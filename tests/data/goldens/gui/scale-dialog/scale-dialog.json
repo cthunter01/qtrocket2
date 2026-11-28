@@ -57,7 +57,9 @@
   "SPINNER 7 tip=Define the scaling based on an original and resulting length.",
   "SPINNER 3.18 tip=Define the scaling based on an original and resulting length.",
   "SPINNER 8.71 tip=Define the scaling based on an original and resulting length.",
-  "SPINNER 7.62 tip=Define the scaling based on an original and resulting length."
+  "SPINNER 7.62 tip=Define the scaling based on an original and resulting length.",
+  "SPINNER 11.2 tip=Define the scaling based on an original and resulting length.",
+  "SPINNER 6 tip=Define the scaling based on an original and resulting length."
  ],
  "cases": [
   {
@@ -8871,6 +8873,253 @@
     ["+", 360, "<aftradius>0.005</aftradius>"]
    ],
    "undone": []
+  },
+  {
+   "id": "shoulder-apocd-x2",
+   "kind": "legacy",
+   "file": "tests/data/goldens/legacy-v1-6-apocd/resave/rocket.ork",
+   "onlySelection": false,
+   "steps": ["multiplier=200", "scale"],
+   "selection": [["Stage", "Transition"]],
+   "title": "Scale design",
+   "modality": "APPLICATION_MODAL",
+   "closeOperation": "DISPOSE_ON_CLOSE",
+   "defaultButton": "Scale",
+   "escape": "escape:WINDOW_CLOSING",
+   "walk": [0, 38, 2, 3, 4, 5, 6, 21, 8, 9, 21, 8, 10, 40, 12, 13],
+   "diameters": [],
+   "fixedInitialSize": 0.1,
+   "states": [
+    {"options": ["Entire rocket", "Only selected component(s)"], "selected": "Only selected component(s)", "from": 0.1, "to": 0.1, "multiplier": 1.0, "fromText": "10", "toText": "10", "multiplierText": "100", "fromUnit": "cm", "toUnit": "cm", "multiplierUnit": "%", "slider": 500, "scaleMass": {"enabled": true, "selected": true}, "scaleOffsets": {"enabled": true, "selected": false}},
+    {"options": ["Entire rocket", "Only selected component(s)"], "selected": "Only selected component(s)", "from": 0.1, "to": 0.2, "multiplier": 2.0, "fromText": "10", "toText": "20", "multiplierText": "200", "fromUnit": "cm", "toUnit": "cm", "multiplierUnit": "%", "slider": 760, "scaleMass": {"enabled": true, "selected": true}, "scaleOffsets": {"enabled": true, "selected": false}}
+   ],
+   "events": [{"type": 6, "source": "apocalypse"}, {"type": 6, "source": "apocalypse"}],
+   "undoBefore": {"position": 0, "descriptions": [null], "next": null, "stored": null, "clean": true, "saved": true, "undoAvailable": false, "undoDescription": null, "redoAvailable": false, "redoDescription": null},
+   "undoAfter": {"position": 0, "descriptions": [null], "next": null, "stored": null, "clean": false, "saved": false, "undoAvailable": true, "undoDescription": null, "redoAvailable": false, "redoDescription": null},
+   "finsBefore": [
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-1"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.406, "tabHeight": 0.023370000000000002, "tabLength": 0.406, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 1a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 1b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-2"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 2a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 2b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-3"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 3a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 3b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-4"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 4a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 4b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478}
+   ],
+   "finsAfter": [
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-1"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.406, "tabHeight": 0.023370000000000002, "tabLength": 0.406, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 1a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 1b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-2"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 2a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 2b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-3"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 3a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 3b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-4"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 4a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 4b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478}
+   ],
+   "changes": [
+    ["-", 815, "<length>0.04445</length>"],
+    ["-", 816, "<thickness>0.00521</thickness>"],
+    ["+", 815, "<length>0.0889</length>"],
+    ["+", 816, "<thickness>0.01042</thickness>"],
+    ["-", 818, "<foreradius>0.05</foreradius>"],
+    ["-", 819, "<aftradius>0.03975</aftradius>"],
+    ["-", 820, "<foreshoulderradius>0.049530000000000005</foreshoulderradius>"],
+    ["-", 821, "<foreshoulderlength>0.00635</foreshoulderlength>"],
+    ["-", 822, "<foreshoulderthickness>0.00521</foreshoulderthickness>"],
+    ["+", 818, "<foreradius>0.1</foreradius>"],
+    ["+", 819, "<aftradius>0.0795</aftradius>"],
+    ["+", 820, "<foreshoulderradius>0.09906000000000001</foreshoulderradius>"],
+    ["+", 821, "<foreshoulderlength>0.0127</foreshoulderlength>"],
+    ["+", 822, "<foreshoulderthickness>0.01042</foreshoulderthickness>"],
+    ["-", 826, "<aftshoulderthickness>0.00521</aftshoulderthickness>"],
+    ["+", 826, "<aftshoulderthickness>0.01042</aftshoulderthickness>"]
+   ],
+   "undone": []
+  },
+  {
+   "id": "shoulder-apocd-x0.5",
+   "kind": "legacy",
+   "file": "tests/data/goldens/legacy-v1-6-apocd/resave/rocket.ork",
+   "onlySelection": false,
+   "steps": ["multiplier=50", "scale"],
+   "selection": [["Stage", "Transition"]],
+   "title": "Scale design",
+   "modality": "APPLICATION_MODAL",
+   "closeOperation": "DISPOSE_ON_CLOSE",
+   "defaultButton": "Scale",
+   "escape": "escape:WINDOW_CLOSING",
+   "walk": [0, 38, 2, 3, 4, 5, 6, 21, 8, 9, 21, 8, 10, 40, 12, 13],
+   "diameters": [],
+   "fixedInitialSize": 0.1,
+   "states": [
+    {"options": ["Entire rocket", "Only selected component(s)"], "selected": "Only selected component(s)", "from": 0.1, "to": 0.1, "multiplier": 1.0, "fromText": "10", "toText": "10", "multiplierText": "100", "fromUnit": "cm", "toUnit": "cm", "multiplierUnit": "%", "slider": 500, "scaleMass": {"enabled": true, "selected": true}, "scaleOffsets": {"enabled": true, "selected": false}},
+    {"options": ["Entire rocket", "Only selected component(s)"], "selected": "Only selected component(s)", "from": 0.1, "to": 0.05, "multiplier": 0.5, "fromText": "10", "toText": "5", "multiplierText": "50", "fromUnit": "cm", "toUnit": "cm", "multiplierUnit": "%", "slider": 166, "scaleMass": {"enabled": true, "selected": true}, "scaleOffsets": {"enabled": true, "selected": false}}
+   ],
+   "events": [{"type": 6, "source": "apocalypse"}, {"type": 6, "source": "apocalypse"}],
+   "undoBefore": {"position": 0, "descriptions": [null], "next": null, "stored": null, "clean": true, "saved": true, "undoAvailable": false, "undoDescription": null, "redoAvailable": false, "redoDescription": null},
+   "undoAfter": {"position": 0, "descriptions": [null], "next": null, "stored": null, "clean": false, "saved": false, "undoAvailable": true, "undoDescription": null, "redoAvailable": false, "redoDescription": null},
+   "finsBefore": [
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-1"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.406, "tabHeight": 0.023370000000000002, "tabLength": 0.406, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 1a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 1b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-2"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 2a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 2b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-3"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 3a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 3b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-4"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 4a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 4b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478}
+   ],
+   "finsAfter": [
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-1"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.406, "tabHeight": 0.023370000000000002, "tabLength": 0.406, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 1a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 1b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-2"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 2a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 2b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-3"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 3a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 3b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Custom Fin-4"], "length": 0.406, "tabOffset": 0.0, "tabOffsetMethod": "TOP", "tabFrontEdge": 0.0, "tabTrailingEdge": 0.3175, "tabHeight": 0.023370000000000002, "tabLength": 0.3175, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 4a"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478},
+    {"path": ["Stage", "Body tube inf2", "Contre fins 4b"], "length": 0.3921009999999999, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.17105049999999997, "tabTrailingEdge": 0.22105049999999998, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.00478}
+   ],
+   "changes": [
+    ["-", 815, "<length>0.04445</length>"],
+    ["-", 816, "<thickness>0.00521</thickness>"],
+    ["+", 815, "<length>0.022225</length>"],
+    ["+", 816, "<thickness>0.002605</thickness>"],
+    ["-", 818, "<foreradius>0.05</foreradius>"],
+    ["-", 819, "<aftradius>0.03975</aftradius>"],
+    ["-", 820, "<foreshoulderradius>0.049530000000000005</foreshoulderradius>"],
+    ["-", 821, "<foreshoulderlength>0.00635</foreshoulderlength>"],
+    ["-", 822, "<foreshoulderthickness>0.00521</foreshoulderthickness>"],
+    ["+", 818, "<foreradius>0.025</foreradius>"],
+    ["+", 819, "<aftradius>0.019875</aftradius>"],
+    ["+", 820, "<foreshoulderradius>0.024765000000000002</foreshoulderradius>"],
+    ["+", 821, "<foreshoulderlength>0.003175</foreshoulderlength>"],
+    ["+", 822, "<foreshoulderthickness>0.002605</foreshoulderthickness>"],
+    ["-", 826, "<aftshoulderthickness>0.00521</aftshoulderthickness>"],
+    ["+", 826, "<aftshoulderthickness>0.002605</aftshoulderthickness>"]
+   ],
+   "undone": []
+  },
+  {
+   "id": "shoulder-boosted-dart-x0.5",
+   "kind": "legacy",
+   "file": "tests/data/goldens/legacy-v1-6-boosted-dart/resave/rocket.ork",
+   "onlySelection": false,
+   "steps": ["multiplier=50", "scale"],
+   "selection": [["Booster", {"name": "Transition", "occurrence": 2}]],
+   "title": "Scale design",
+   "modality": "APPLICATION_MODAL",
+   "closeOperation": "DISPOSE_ON_CLOSE",
+   "defaultButton": "Scale",
+   "escape": "escape:WINDOW_CLOSING",
+   "walk": [0, 38, 2, 3, 4, 5, 6, 54, 8, 9, 54, 8, 10, 40, 12, 13],
+   "diameters": [],
+   "fixedInitialSize": 0.11249999999999999,
+   "states": [
+    {"options": ["Entire rocket", "Only selected component(s)"], "selected": "Only selected component(s)", "from": 0.11249999999999999, "to": 0.11249999999999999, "multiplier": 1.0, "fromText": "11.2", "toText": "11.2", "multiplierText": "100", "fromUnit": "cm", "toUnit": "cm", "multiplierUnit": "%", "slider": 500, "scaleMass": {"enabled": true, "selected": true}, "scaleOffsets": {"enabled": true, "selected": false}},
+    {"options": ["Entire rocket", "Only selected component(s)"], "selected": "Only selected component(s)", "from": 0.11249999999999999, "to": 0.056249999999999994, "multiplier": 0.5, "fromText": "11.2", "toText": "5.62", "multiplierText": "50", "fromUnit": "cm", "toUnit": "cm", "multiplierUnit": "%", "slider": 166, "scaleMass": {"enabled": true, "selected": true}, "scaleOffsets": {"enabled": true, "selected": false}}
+   ],
+   "events": [{"type": 6, "source": "Nike Apache Boosted Dart"}, {"type": 6, "source": "Nike Apache Boosted Dart"}],
+   "undoBefore": {"position": 0, "descriptions": [null], "next": null, "stored": null, "clean": true, "saved": true, "undoAvailable": false, "undoDescription": null, "redoAvailable": false, "redoDescription": null},
+   "undoAfter": {"position": 0, "descriptions": [null], "next": null, "stored": null, "clean": false, "saved": false, "undoAvailable": true, "undoDescription": null, "redoAvailable": false, "redoDescription": null},
+   "finsBefore": [
+    {"path": ["Dart", {"name": "Body tube", "occurrence": 2}, "Trapezoidal fin set"], "length": 0.003, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": -0.0235, "tabTrailingEdge": 0.026500000000000003, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.001},
+    {"path": ["Dart", {"name": "Body tube", "occurrence": 4}, "Trapezoidal fin set"], "length": 0.126, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.038, "tabTrailingEdge": 0.088, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.0045000000000000005},
+    {"path": ["Booster", "Body tube", "Trapezoidal fin set #1"], "length": 0.14250000000000002, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.046250000000000006, "tabTrailingEdge": 0.09625, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.0045000000000000005},
+    {"path": ["Booster", "Body tube", "Trapezoidal fin set #2"], "length": 0.14250000000000002, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.046250000000000006, "tabTrailingEdge": 0.09625, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.0045000000000000005},
+    {"path": ["Booster", "Body tube", "Trapezoidal fin set #3"], "length": 0.14250000000000002, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.046250000000000006, "tabTrailingEdge": 0.09625, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.0045000000000000005},
+    {"path": ["Booster", "Body tube", "Trapezoidal fin set #4"], "length": 0.14250000000000002, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.046250000000000006, "tabTrailingEdge": 0.09625, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.0045000000000000005}
+   ],
+   "finsAfter": [
+    {"path": ["Dart", {"name": "Body tube", "occurrence": 2}, "Trapezoidal fin set"], "length": 0.003, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": -0.0235, "tabTrailingEdge": 0.026500000000000003, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.001},
+    {"path": ["Dart", {"name": "Body tube", "occurrence": 4}, "Trapezoidal fin set"], "length": 0.126, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.038, "tabTrailingEdge": 0.088, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.0045000000000000005},
+    {"path": ["Booster", "Body tube", "Trapezoidal fin set #1"], "length": 0.14250000000000002, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.046250000000000006, "tabTrailingEdge": 0.09625, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.0045000000000000005},
+    {"path": ["Booster", "Body tube", "Trapezoidal fin set #2"], "length": 0.14250000000000002, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.046250000000000006, "tabTrailingEdge": 0.09625, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.0045000000000000005},
+    {"path": ["Booster", "Body tube", "Trapezoidal fin set #3"], "length": 0.14250000000000002, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.046250000000000006, "tabTrailingEdge": 0.09625, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.0045000000000000005},
+    {"path": ["Booster", "Body tube", "Trapezoidal fin set #4"], "length": 0.14250000000000002, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.046250000000000006, "tabTrailingEdge": 0.09625, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.0045000000000000005}
+   ],
+   "changes": [
+    ["-", 286, "<aftradius>auto 0.056249999999999994</aftradius>"],
+    ["+", 286, "<aftradius>auto 0.028124999999999997</aftradius>"],
+    ["-", 307, "<length>0.07500000000000001</length>"],
+    ["+", 307, "<length>0.037500000000000006</length>"],
+    ["-", 310, "<foreradius>0.056249999999999994</foreradius>"],
+    ["+", 310, "<foreradius>0.028124999999999997</foreradius>"],
+    ["-", 312, "<foreshoulderradius>0.003</foreshoulderradius>"],
+    ["+", 312, "<foreshoulderradius>0.0015</foreshoulderradius>"],
+    ["-", 316, "<aftshoulderradius>0.04725</aftshoulderradius>"],
+    ["-", 317, "<aftshoulderlength>0.056999999999999995</aftshoulderlength>"],
+    ["-", 318, "<aftshoulderthickness>0.0075</aftshoulderthickness>"],
+    ["+", 316, "<aftshoulderradius>0.023625</aftshoulderradius>"],
+    ["+", 317, "<aftshoulderlength>0.028499999999999998</aftshoulderlength>"],
+    ["+", 318, "<aftshoulderthickness>0.00375</aftshoulderthickness>"]
+   ],
+   "undone": []
+  },
+  {
+   "id": "shoulder-pods-fairing-x2",
+   "kind": "legacy",
+   "file": "tests/data/goldens/legacy-v1-8-pods-example/resave/rocket.ork",
+   "onlySelection": false,
+   "steps": ["multiplier=200", "scale"],
+   "selection": [["Payload Fairing", "Payload Fairing Transition"]],
+   "title": "Scale design",
+   "modality": "APPLICATION_MODAL",
+   "closeOperation": "DISPOSE_ON_CLOSE",
+   "defaultButton": "Scale",
+   "escape": "escape:WINDOW_CLOSING",
+   "walk": [0, 38, 2, 3, 4, 5, 6, 55, 8, 9, 55, 8, 10, 40, 12, 13],
+   "diameters": [],
+   "fixedInitialSize": 0.06,
+   "states": [
+    {"options": ["Entire rocket", "Only selected component(s)"], "selected": "Only selected component(s)", "from": 0.06, "to": 0.06, "multiplier": 1.0, "fromText": "6", "toText": "6", "multiplierText": "100", "fromUnit": "cm", "toUnit": "cm", "multiplierUnit": "%", "slider": 500, "scaleMass": {"enabled": true, "selected": true}, "scaleOffsets": {"enabled": true, "selected": false}},
+    {"options": ["Entire rocket", "Only selected component(s)"], "selected": "Only selected component(s)", "from": 0.06, "to": 0.12, "multiplier": 2.0, "fromText": "6", "toText": "12", "multiplierText": "200", "fromUnit": "cm", "toUnit": "cm", "multiplierUnit": "%", "slider": 760, "scaleMass": {"enabled": true, "selected": true}, "scaleOffsets": {"enabled": true, "selected": false}}
+   ],
+   "events": [{"type": 6, "source": "Pod Rocket"}, {"type": 6, "source": "Pod Rocket"}],
+   "undoBefore": {"position": 0, "descriptions": [null], "next": null, "stored": null, "clean": true, "saved": true, "undoAvailable": false, "undoDescription": null, "redoAvailable": false, "redoDescription": null},
+   "undoAfter": {"position": 0, "descriptions": [null], "next": null, "stored": null, "clean": false, "saved": false, "undoAvailable": true, "undoDescription": null, "redoAvailable": false, "redoDescription": null},
+   "finsBefore": [
+    {"path": ["Core Stage", "Core Stage Fuselage", "Trapezoidal fin set"], "length": 0.24000000000000007, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.09500000000000003, "tabTrailingEdge": 0.14500000000000002, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.003}
+   ],
+   "finsAfter": [
+    {"path": ["Core Stage", "Core Stage Fuselage", "Trapezoidal fin set"], "length": 0.24000000000000007, "tabOffset": 0.0, "tabOffsetMethod": "MIDDLE", "tabFrontEdge": 0.09500000000000003, "tabTrailingEdge": 0.14500000000000002, "tabHeight": 0.0, "tabLength": 0.05, "thickness": 0.003}
+   ],
+   "changes": [
+    ["-", 76, "<length>0.040999999999999995</length>"],
+    ["-", 77, "<thickness>0.002</thickness>"],
+    ["+", 76, "<length>0.08199999999999999</length>"],
+    ["+", 77, "<thickness>0.004</thickness>"],
+    ["-", 81, "<foreshoulderradius>0.028999999999999998</foreshoulderradius>"],
+    ["-", 82, "<foreshoulderlength>0.016</foreshoulderlength>"],
+    ["-", 83, "<foreshoulderthickness>0.0010000000000000078</foreshoulderthickness>"],
+    ["+", 81, "<foreshoulderradius>0.057999999999999996</foreshoulderradius>"],
+    ["+", 82, "<foreshoulderlength>0.032</foreshoulderlength>"],
+    ["+", 83, "<foreshoulderthickness>0.0020000000000000157</foreshoulderthickness>"],
+    ["-", 85, "<aftshoulderradius>0.023</aftshoulderradius>"],
+    ["-", 86, "<aftshoulderlength>0.02</aftshoulderlength>"],
+    ["+", 85, "<aftshoulderradius>0.046</aftshoulderradius>"],
+    ["+", 86, "<aftshoulderlength>0.04</aftshoulderlength>"]
+   ],
+   "undone": [
+    ["-", 155, "<ignitionevent>launch</ignitionevent>"],
+    ["+", 155, "<ignitionevent>automatic</ignitionevent>"],
+    ["-", 210, "<ignitionevent>launch</ignitionevent>"],
+    ["+", 210, "<ignitionevent>automatic</ignitionevent>"]
+   ]
   }
  ]
 }

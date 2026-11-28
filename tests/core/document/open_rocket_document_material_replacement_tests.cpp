@@ -197,6 +197,19 @@ TEST_F(MaterialReplacementDocument, NothingForAMaterialNoComponentUses)
     EXPECT_EQ(densities(m_alpha), "500/500");
 }
 
+// The old material may be a component's own (a getter returns a reference to its slot, which
+// the replacement overwrites first): the body tube after the nose cone and both states of the
+// history are still compared with the old material.
+TEST_F(MaterialReplacementDocument, AComponentsOwnMaterialReachesEveryComponentAndUndoState)
+{
+    EXPECT_TRUE(m_document->replaceMaterial(m_alpha.nose().getMaterial(), myMat(600.0)));
+    EXPECT_EQ(densities(m_alpha), "600/600");
+    m_document->undo();
+    EXPECT_EQ(densities(m_alpha), "600/" + cardboard());
+    m_document->redo();
+    EXPECT_EQ(densities(m_alpha), "600/600");
+}
+
 // Another type is a BugError (Java's loadFrom()), before anything is written.
 TEST_F(MaterialReplacementDocument, AnotherTypeChangesNothing)
 {

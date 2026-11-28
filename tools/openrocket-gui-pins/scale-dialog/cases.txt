@@ -3,9 +3,10 @@
 #   id  kind  file  selection  onlySelection  steps
 #
 # - id: the case's name (its UUIDs are seeded from it);
-# - kind: example (data/examples), testrocket (a test rocket's re-save: TestRockets' seven motors), coverage (a
-#   coverage document's re-save) or gui (a save of the GUI reference): the environment of QtRocket's
-#   OpenDesignsExitGolden for that kind (the bundled motors but for testrocket, the six presets of the example designs);
+# - kind: example (data/examples), testrocket (a test rocket's re-save: TestRockets' seven motors), legacy (a legacy
+#   file's re-save), coverage (a coverage document's re-save) or gui (a save of the GUI reference): the environment of
+#   QtRocket's OpenDesignsExitGolden for that kind (the bundled motors but for testrocket, the six presets of the
+#   example designs);
 # - file: the design, relative to the repository;
 # - selection: the components selected when the dialog opens, "-" for none, else "name" or "name#k" (the k-th
 #   component of that name in tree order, the rocket included) joined by "|", in the selection's order;
@@ -122,3 +123,10 @@ tube-fins-only-x2	example	data/examples/Tube fin rocket.ork	Tube fin set	0	multi
 tube-fins-only-x0.5	example	data/examples/Tube fin rocket.ork	Tube fin set	0	multiplier=50;scale
 tr-beta-tail-cone-x2	testrocket	tests/data/goldens/testrocket-beta/resave/rocket.ork	Booster Tail Cone	0	multiplier=200;scale
 tr-beta-tail-cone-x0.5	testrocket	tests/data/goldens/testrocket-beta/resave/rocket.ork	Booster Tail Cone	0	multiplier=50;scale
+# A transition's shoulders: one with manual radii and a fore shoulder whose radius is close to the fore radius (the
+# scalers' order for a multiplier below 1), one with a manual fore radius, an automatic aft radius and both shoulders,
+# and a fairing transition with automatic radii and both shoulders.
+shoulder-apocd-x2	legacy	tests/data/goldens/legacy-v1-6-apocd/resave/rocket.ork	Transition	0	multiplier=200;scale
+shoulder-apocd-x0.5	legacy	tests/data/goldens/legacy-v1-6-apocd/resave/rocket.ork	Transition	0	multiplier=50;scale
+shoulder-boosted-dart-x0.5	legacy	tests/data/goldens/legacy-v1-6-boosted-dart/resave/rocket.ork	Transition#4	0	multiplier=50;scale
+shoulder-pods-fairing-x2	legacy	tests/data/goldens/legacy-v1-8-pods-example/resave/rocket.ork	Payload Fairing Transition	0	multiplier=200;scale

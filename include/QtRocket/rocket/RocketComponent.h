@@ -320,15 +320,22 @@ public:
     /// (RecoveryDevice::getDefaultMaterial(), Parachute::getDefaultLineMaterial()) are not slots,
     /// as Java never edits them (they are never document materials there). A class whose cached
     /// values depend on a density clears them when it replaced one (SymmetricComponent, FinSet),
-    /// since no event reaches the copies of an undo history. The base version replaces nothing;
-    /// an override calls its base class's version first.
+    /// since no event reaches the copies of an undo history. Each class replaces its own slots in
+    /// replaceMaterialInSlots().
+    ///
+    /// @p old and @p replacement may be materials of this very component (a material getter
+    /// returns a reference to its slot, as in fins.replaceMaterial(fins.getMaterial(), edited)):
+    /// both are copied before any slot is written, so a slot of the old material that comes
+    /// after the one @p old refers to is still reached (a fin set's fillet of its fin's
+    /// material). A reference into a material storage (MaterialDatabase::get()) is copied by the
+    /// caller before the storage changes, which invalidates it.
     ///
     /// OpenRocketDocument::replaceMaterial() applies it to a document's rocket and its undo
     /// history and fires the change event.
     /// @throws BugError when @p old and @p replacement differ in type (Java's loadFrom():
     ///         IllegalArgumentException "Material type mismatch"), whether or not a slot holds
     ///         @p old
-    virtual bool replaceMaterial(const Material& old, const Material& replacement);
+    bool replaceMaterial(const Material& old, const Material& replacement);
 
     /// How many instances this component represents on its own (1 unless overridden).
     [[nodiscard]] virtual int getInstanceCount() const;
@@ -1138,9 +1145,16 @@ protected:
     /// (inner^2 + outer^2) / 2.
     [[nodiscard]] static double ringRotationalUnitInertia(double outerRadius, double innerRadius);
 
-    /// One slot of replaceMaterial(): when @p slot equals @p old (Material::operator==), loads
-    /// @p replacement into it (Material::loadFrom()) and returns true; else leaves it and returns
-    /// false. The caller has checked that the two types are the same (the base replaceMaterial()).
+    /// The material slots of this class in replaceMaterial(), given copies of its arguments (so
+    /// neither is a slot) of the same type: replaces every slot of this class that holds @p old
+    /// (replaceMaterialSlot()) and returns whether one did. The base version replaces nothing; an
+    /// override calls its base class's version first, then replaces its own slots.
+    virtual bool replaceMaterialInSlots(const Material& old, const Material& replacement);
+
+    /// One slot of replaceMaterialInSlots(): when @p slot equals @p old (Material::operator==),
+    /// loads @p replacement into it (Material::loadFrom()) and returns true; else leaves it and
+    /// returns false. The caller has checked that the two types are the same, and neither
+    /// @p old nor @p replacement is a slot (replaceMaterial()).
     static bool replaceMaterialSlot(Material& slot, const Material& old,
                                     const Material& replacement);
 

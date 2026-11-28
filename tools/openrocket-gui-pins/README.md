@@ -411,13 +411,13 @@ Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toStr
   (`setSelectedItem()`, `setSelectedIndex()`, `doClick()`), with the configuration the next tab starts from.
   Its transcript is appended to `PlotDialogProbe`'s. The tests pin the whole transcript by hand.
 - `scale-dialog`: OpenRocket's scale dialog (`ScaleDialog`, Milestone 5, run 1, part C3, the exit check E4), on
-  the cases of `scale-dialog/cases.txt` (94: the whole rocket of every example and of every test rocket's re-save
+  the cases of `scale-dialog/cases.txt` (98: the whole rocket of every example and of every test rocket's re-save
   at several factors, the kitchen-sink coverage document and the GUI reference's design; the scopes and selections
   of "A simple model rocket"; the steps that couple the multiplier, "Scale from" and "to", the slider and the
   spinners' limits; Scale Fin on freeform fin sets; pod sets, booster sets, rail buttons, masses with and without
-  "Update explicit mass values", tube fins and a transition). Each case's design is loaded in the environment of
-  its kind (`shared/probe/DesignInjectors.java`: the bundled motors or TestRockets' seven, the six presets of the
-  example designs), left as `OpenFileWorker` leaves a document File > Open loads, its UUIDs seeded from the case's
+  "Update explicit mass values", tube fins, a transition, and the shoulders of three legacy files' transitions).
+  Each case's design is loaded in the environment of its kind (`shared/probe/DesignInjectors.java`: the bundled
+  motors or TestRockets' seven, the six presets of the example designs), left as `OpenFileWorker` leaves a document File > Open loads, its UUIDs seeded from the case's
   id, and settled as the golden harness settles a design (OpenRocket's window paints the design before a user can
   open the dialog, which refreshes its automatic dimensions); FlatLaf Light. The probe saves it
   (`OpenRocketSaver`, no simulation data), makes the dialog over the case's selection (`ScaleDialog(doc,
@@ -719,6 +719,7 @@ Milestone 5's run 1, part C3, added `scale-dialog` (the M5 scale scout's `ScaleP
 by reflection on its models: its cases generalised to steps a user takes in the dialog, the designs settled and
 seeded, the changes placed as QtRocket's `placedLineChanges()` places them, the diameters of the initial size and
 QtRocket's fix of bug 71 added), with the shared `DesignInjectors.java` (`simulation-dialog`'s set-up, copied).
+Its review added the four `shoulder-*` cases (no case had scaled a transition's shoulders).
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

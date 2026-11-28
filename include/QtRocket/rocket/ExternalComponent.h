@@ -82,9 +82,6 @@ public:
     /// The materials of the base class (none) followed by this component's material.
     [[nodiscard]] std::vector<Material> getAllMaterials() const override;
 
-    /// The base class's slots, then the material (see RocketComponent::replaceMaterial()).
-    bool replaceMaterial(const Material& old, const Material& replacement) override;
-
     [[nodiscard]] Finish getFinish() const noexcept { return m_finish; }
 
     /// Sets the surface finish; fires AERODYNAMIC_CHANGE | GRAPHIC_CHANGE when it changes (it
@@ -92,6 +89,10 @@ public:
     void setFinish(Finish finish);
 
 protected:
+    /// The base class's slots, then the material (see RocketComponent::replaceMaterial() and
+    /// replaceMaterialInSlots()).
+    bool replaceMaterialInSlots(const Material& old, const Material& replacement) override;
+
     /// A component positioned by @p relativePosition, with defaultMaterial() and NORMAL finish.
     explicit ExternalComponent(AxialMethod relativePosition);
 

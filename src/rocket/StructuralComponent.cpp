@@ -55,9 +55,9 @@ std::vector<Material> StructuralComponent::getAllMaterials() const
     return materials;
 }
 
-bool StructuralComponent::replaceMaterial(const Material& old, const Material& replacement)
+bool StructuralComponent::replaceMaterialInSlots(const Material& old, const Material& replacement)
 {
-    const bool base = InternalComponent::replaceMaterial(old, replacement);
+    const bool base = InternalComponent::replaceMaterialInSlots(old, replacement);
     return replaceMaterialSlot(m_material, old, replacement) || base;
 }
 

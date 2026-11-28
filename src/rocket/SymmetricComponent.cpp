@@ -498,9 +498,9 @@ void SymmetricComponent::applyDefaultMaterial(const Preferences&     preferences
     clearIntegratedProperties();
 }
 
-bool SymmetricComponent::replaceMaterial(const Material& old, const Material& replacement)
+bool SymmetricComponent::replaceMaterialInSlots(const Material& old, const Material& replacement)
 {
-    const bool replaced = ExternalComponent::replaceMaterial(old, replacement);
+    const bool replaced = ExternalComponent::replaceMaterialInSlots(old, replacement);
     if (replaced)
     {
         // Not Java's, whose undo states may keep a CG of the old density (see the header).

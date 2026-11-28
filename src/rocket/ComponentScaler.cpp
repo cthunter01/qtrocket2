@@ -257,6 +257,8 @@ void scaleFinShape(FinSet& finSet, double multiplier)
 void scaleFinSet(FinSet& finSet, double multiplier)
 {
     const AxialMethod originalTabOffsetMethod = finSet.getTabOffsetMethod();
+    // The offset in its own method, for a trapezoidal fin (bug 67, below); Java reads none here.
+    const double originalTabOffset = finSet.getTabOffset();
     finSet.setTabOffsetMethod(AxialMethod::ABSOLUTE);
 
     const double tabOffset = finSet.getTabOffset() * multiplier;
@@ -278,6 +280,15 @@ void scaleFinSet(FinSet& finSet, double multiplier)
     // chord (and the offset of an elliptical or freeform fin's tab, whose position Java keeps,
     // is no longer the one of the old length).
     finSet.setTabOffsetMethod(originalTabOffsetMethod);
+    if (dynamic_cast<const TrapezoidFinSet*>(&finSet) != nullptr)
+    {
+        // A trapezoidal fin's tab is placed by its offset (its setters recompute the position
+        // from it): the offset in its method times the multiplier is the same place, and an
+        // offset of 0 stays exactly 0 (worked out from the scaled position, it could come back
+        // as a rounding residue, 1.4e-17 for a tab of 5 cm on a fin of 5.08 cm scaled by 3). An
+        // elliptical or freeform fin keeps the offset of its position, as Java saves it.
+        finSet.setTabOffset(originalTabOffset * multiplier);
+    }
 }
 
 /// A tube fin set's dimensions, which Java never scales (OpenRocket bug 72).

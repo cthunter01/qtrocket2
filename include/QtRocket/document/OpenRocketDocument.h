@@ -637,6 +637,15 @@ public:
     /// Left alone: the simulations and their stored results, the document's own material lists
     /// (getDocumentMaterials()), which the caller updates as Java's page does (it removes the old
     /// material before and adds the edited one after), and everything outside the document.
+    ///
+    /// @p old and @p replacement may be materials of the rocket's components (a material getter
+    /// returns a reference to its slot, as in replaceMaterial(nose.getMaterial(), edited)): both
+    /// are copied before anything is written, so every component and undo state that held the
+    /// old material is reached. A material of a storage (MaterialDatabase::get() of a database of
+    /// getDocumentMaterials() or of the application's MaterialStorage) is a reference into it
+    /// that the storage's removeMaterial() or addMaterial() invalidates: in Java's order (the old
+    /// material removed first) the caller copies it before the removal and passes the copy.
+    ///
     /// Deviations from Java: a clipboard's copies of components keep the old material (Java's
     /// copies share the edited instance); and the event is fired only when the rocket changed:
     /// Java's page fires it after every action (OpenRocket bug 85, which the page fixes), and

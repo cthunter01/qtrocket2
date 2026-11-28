@@ -544,4 +544,27 @@ TEST(MaterialReplacement, AFinSetsCachedMassFollowsTheNewFilletDensity)
     EXPECT_EQ(fins.getMaterial(), ExternalComponent::defaultMaterial());
 }
 
+// The old material may be the component's own (a getter returns a reference to its slot): the
+// fin's material is replaced first, and the fillet, which held the same material, is still
+// compared with the old one, not with the new values the reference then shows.
+TEST(MaterialReplacement, AFinSetsOwnMaterialAlsoReachesItsFillet)
+{
+    const Material old         = docMaterial(Type::BULK, "MyBulk", 500.0);
+    const Material replacement = docMaterial(Type::BULK, "MyBulk", 600.0);
+    BodyTube       body(0.3, 0.0125, 0.0005);
+    FinSet&        fins = filletedFinsOn(body, old);
+    fins.setMaterial(old);
+
+    EXPECT_TRUE(fins.replaceMaterial(fins.getMaterial(), replacement));
+    EXPECT_EQ(fins.getMaterial(), replacement);
+    EXPECT_EQ(fins.getFilletMaterial(), replacement);
+
+    // The replacement may be a slot's too: the fillet's, given to the fin's other material.
+    const Material other = docMaterial(Type::BULK, "Other", 700.0);
+    fins.setMaterial(other);
+    EXPECT_TRUE(fins.replaceMaterial(fins.getMaterial(), fins.getFilletMaterial()));
+    EXPECT_EQ(fins.getMaterial(), replacement);
+    EXPECT_EQ(fins.getFilletMaterial(), replacement);
+}
+
 }  // namespace

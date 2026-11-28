@@ -77,9 +77,9 @@ std::vector<Material> ExternalComponent::getAllMaterials() const
     return materials;
 }
 
-bool ExternalComponent::replaceMaterial(const Material& old, const Material& replacement)
+bool ExternalComponent::replaceMaterialInSlots(const Material& old, const Material& replacement)
 {
-    const bool base = RocketComponent::replaceMaterial(old, replacement);
+    const bool base = RocketComponent::replaceMaterialInSlots(old, replacement);
     return replaceMaterialSlot(m_material, old, replacement) || base;
 }
 

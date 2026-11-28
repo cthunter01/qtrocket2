@@ -229,12 +229,24 @@ std::vector<Material> RocketComponent::getAllMaterials() const
 
 bool RocketComponent::replaceMaterial(const Material& old, const Material& replacement)
 {
-    // Java's loadFrom() refuses another type whatever the components hold; checking here, at the
-    // root of every override's chain, refuses it before any slot is compared.
+    // Java's loadFrom() refuses another type whatever the components hold; checking here, before
+    // the slots, refuses it before any slot is compared.
     if (old.getType() != replacement.getType())
     {
         bug("Material type mismatch");
     }
+    // Either may be a reference to a slot of this component, which the first replaced slot
+    // overwrites: the later slots are compared with the copy of the old material.
+    // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): old may alias a slot
+    const Material oldMaterial = old;
+    // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): it may alias a slot too
+    const Material replacementMaterial = replacement;
+    return replaceMaterialInSlots(oldMaterial, replacementMaterial);
+}
+
+bool RocketComponent::replaceMaterialInSlots(const Material& /*old*/,
+                                             const Material& /*replacement*/)
+{
     return false;
 }
 

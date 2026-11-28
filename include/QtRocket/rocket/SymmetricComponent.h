@@ -134,12 +134,6 @@ public:
     void applyDefaultMaterial(const Preferences&     preferences,
                               const MaterialStorage& storage) override;
 
-    /// ExternalComponent::replaceMaterial(); when it replaced the material, the integrated
-    /// properties are cleared as by applyDefaultMaterial(): the cached CG carries the mass of the
-    /// old density, and no event reaches a component of an undo state (see
-    /// RocketComponent::replaceMaterial()).
-    bool replaceMaterial(const Material& old, const Material& replacement) override;
-
     // ---- bounds
 
     /// From (0, -r, -r) to (length, r, r) with r the larger of the fore and aft radii (Java's
@@ -221,6 +215,12 @@ public:
     [[nodiscard]] ModId getIdentity() const noexcept { return m_identity.id; }
 
 protected:
+    /// ExternalComponent's slots; when it replaced the material, the integrated properties are
+    /// cleared as by applyDefaultMaterial(): the cached CG carries the mass of the old density,
+    /// and no event reaches a component of an undo state (see RocketComponent::replaceMaterial()
+    /// and replaceMaterialInSlots()).
+    bool replaceMaterialInSlots(const Material& old, const Material& replacement) override;
+
     /// A component positioned AFTER (BodyComponent's constructor), hollow, kDefaultThickness.
     SymmetricComponent();
 
@@ -249,7 +249,7 @@ protected:
 
 private:
     /// Empties the caches of the integrated properties (componentChanged() on an aerodynamic or
-    /// mass change, applyDefaultMaterial(), replaceMaterial()).
+    /// mass change, applyDefaultMaterial(), replaceMaterialInSlots()).
     void clearIntegratedProperties() const noexcept;
 
     /// A pointer to a SymmetricComponent with the constness of @p Self.

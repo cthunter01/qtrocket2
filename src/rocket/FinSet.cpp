@@ -432,9 +432,9 @@ void FinSet::applyDefaultMaterial(const Preferences& preferences, const Material
     m_totalVolume        = kNaN;
 }
 
-bool FinSet::replaceMaterial(const Material& old, const Material& replacement)
+bool FinSet::replaceMaterialInSlots(const Material& old, const Material& replacement)
 {
-    const bool material = ExternalComponent::replaceMaterial(old, replacement);
+    const bool material = ExternalComponent::replaceMaterialInSlots(old, replacement);
     const bool fillet   = replaceMaterialSlot(m_filletMaterial, old, replacement);
     if (!material && !fillet)
     {

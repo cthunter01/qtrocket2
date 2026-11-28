@@ -24,9 +24,9 @@
 // OpenRocket bugs are the only differences, each listed with its reason in kScaleSaveDifferences
 // (GoldenScaleDialog.h; the GUI's tests of the dialog apply the same list):
 // - bug 67, the tab of a trapezoidal fin moved off the fin: QtRocket's tab is scaled in place (its
-//   offset and edges are those before times the multiplier, within kScaledTabTolerance: an offset
-//   of 0 can come back as a rounding residue); in the saves wherever a fin has a tab, in the tabs'
-//   records of every scaled fin set whose tab OpenRocket moved (counted by group: CaseGroup);
+//   offset and edges are those before times the multiplier, within kScaledTabTolerance: the saved
+//   offset is worked out from the tab's position); in the saves wherever a fin has a tab, in the
+//   tabs' records of every scaled fin set whose tab OpenRocket moved (counted by group: CaseGroup);
 // - bug 70, override masses and CG overrides scaled only with "Scale component offsets": QtRocket's
 //   save has them scaled where OpenRocket's left them;
 // - bug 72, tube fin sets never scaled: QtRocket's save has their length and wall scaled.
@@ -77,7 +77,7 @@ using QtRocket::Test::ScaleComparison;
 using QtRocket::Test::ScaleDialogCase;
 
 /// The cases of the file (cases.txt).
-constexpr std::size_t kCases = 94;
+constexpr std::size_t kCases = 98;
 
 /// A group of the cases, by the prefixes of their ids, scaled by a test of its own (so that ctest
 /// runs them side by side), with what its cases hold.
@@ -95,9 +95,12 @@ struct CaseGroup
 /// The whole rocket of every example at several factors.
 constexpr CaseGroup kExamples{
     .prefixes = {"ex-"}, .cases = 25, .changedLines = 3268, .movedTabs = 39};
-/// The test rockets' re-saves, the coverage document and the GUI reference's design.
-constexpr CaseGroup kOtherDesigns{
-    .prefixes = {"tr-", "cov-", "gui-"}, .cases = 20, .changedLines = 1260, .movedTabs = 16};
+/// The test rockets' re-saves, the coverage document, the GUI reference's design and the
+/// shoulders of three legacy files' transitions.
+constexpr CaseGroup kOtherDesigns{.prefixes     = {"tr-", "cov-", "gui-", "shoulder-"},
+                                  .cases        = 24,
+                                  .changedLines = 1320,
+                                  .movedTabs    = 16};
 /// The scopes, selections and steps of the dialog ("A simple model rocket" mostly).
 constexpr CaseGroup kSelections{
     .prefixes = {"sel-", "cpl-"}, .cases = 31, .changedLines = 540, .movedTabs = 7};

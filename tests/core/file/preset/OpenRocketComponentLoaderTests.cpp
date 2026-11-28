@@ -566,4 +566,33 @@ TEST(OpenRocketComponentLoader, NamesAFileByItsNameAndFailsForOneItCannotRead)
     EXPECT_TRUE(warnings.empty());
 }
 
+// OpenRocket bug 99, fixed: UnitGroup.java:251 gives kg/cm3 the multiplier 1000999, so OpenRocket
+// loads a material whose density a preset file gives in kg/cm3 0.1 % too dense (1501498.5 kg/m3
+// for 1.5 kg/cm3). The bundled files give none in kg/cm3; a user's file may.
+TEST(OpenRocketComponentLoader, ReadsADensityInKilogramsPerCubicCentimetreAsAMillionInSi)
+{
+    const std::string text =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<OpenRocketComponent><Version>0.1</Version>"
+        R"(<Materials><Material UnitsOfMeasure="kg/cm3"><Name>Dense</Name>)"
+        "<Density>1.5</Density><Type>BULK</Type></Material></Materials><Components>"
+        "<BodyTube><Manufacturer>Estes</Manufacturer><PartNumber>BT-X</PartNumber>"
+        R"(<Description>d</Description><Material Type="BULK">Dense</Material>)"
+        R"(<InsideDiameter Unit="in">0.95</InsideDiameter>)"
+        R"(<OutsideDiameter Unit="in">0.976</OutsideDiameter><Length Unit="in">18.0</Length>)"
+        "</BodyTube></Components></OpenRocketComponent>\n";
+    const auto                      materials = builtinMaterialStorage();
+    const OpenRocketComponentLoader loader(*materials);
+    WarningSet                      warnings;
+    const Result<Presets>           presets =
+        loader.load(std::as_bytes(std::span(text)), "dense.orc", warnings);
+    ASSERT_TRUE(presets) << failureOf(presets);
+    ASSERT_EQ(presets->size(), 1U);
+    const QtRocket::Material& material =
+        presets->front()->get(QtRocket::ComponentPreset::kMaterial);
+    EXPECT_EQ(material.getName(), "Dense");
+    EXPECT_EQ(material.getDensity(), 1.5e6);
+    EXPECT_TRUE(warnings.empty());
+}
+
 }  // namespace

@@ -43,10 +43,11 @@ class RocketComponent;
 ///   - a LaunchLug: the outer radius, the thickness and the length;
 ///   - a FinSet: the thickness and the tab's height (limited by the parent, as setTabHeight()
 ///     does), length and position (the tab offset method ABSOLUTE while the fin is scaled, then
-///     restored; see bug 67); then a TrapezoidFinSet's sweep, root chord, tip chord and height,
-///     an EllipticalFinSet's length and height, a FreeformFinSet's points (every coordinate and
-///     the weight, FreeformFinSet::setPoints() without the tab validation). The fillet radius,
-///     the cant and the radius offset are not scaled;
+///     restored, and a trapezoidal fin's tab offset scaled in its method; see bug 67); then a
+///     TrapezoidFinSet's sweep, root chord, tip chord and height, an EllipticalFinSet's length and
+///     height, a FreeformFinSet's points (every coordinate and the weight,
+///     FreeformFinSet::setPoints() without the tab validation). The fillet radius, the cant and the
+///     radius offset are not scaled;
 ///   - a TubeFinSet (see bug 72): the length, then the outer radius (unless automatic) and the
 ///     wall thickness, in the order of a thickness ring's;
 ///   - a MassObject: the radius unless automatic, the length; then a MassComponent's mass times
@@ -77,11 +78,11 @@ class RocketComponent;
 ///   root chord is scaled, and TrapezoidFinSet::setRootChord() then recomputes the tab position
 ///   from the offset kept for the old root chord: a tab positioned from the MIDDLE moves back by
 ///   (multiplier - 1) * root chord / 2 (from the BOTTOM by twice that), off the fin. Here the
-///   method is restored after the fin's shape is scaled, so the tab stays where it is scaled to
-///   (and the offset of an elliptical or freeform fin's tab is that of the new length). The
-///   offset is worked out from the scaled position, as Java does for those fins, so an offset of
-///   0 can come back as a rounding residue (1.1102230246251565E-16 for a tab of "Two stage high
-///   power rocket" scaled by 2).
+///   method is restored after the fin's shape is scaled, so the tab stays where it is scaled to,
+///   and a trapezoidal fin's tab is then given its offset (in its method) times the multiplier:
+///   the same place, and an offset of 0 stays exactly 0. The offset of an elliptical or freeform
+///   fin's tab is the one Java gives it (worked out from the scaled position: that of the new
+///   length).
 /// - Bug 70: Java's OverrideScaler sits among the offset scalers (SCALERS_OFFSET), so "Update
 ///   explicit mass values" scaled no override mass (and no CG override) unless "Scale component
 ///   offsets" was ticked too. Here the overrides are dimensions: scale() scales them, whatever

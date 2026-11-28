@@ -42,10 +42,11 @@ public:
     /// The materials of the base class followed by this component's material.
     [[nodiscard]] std::vector<Material> getAllMaterials() const override;
 
-    /// The base class's slots, then the material (see RocketComponent::replaceMaterial()).
-    bool replaceMaterial(const Material& old, const Material& replacement) override;
-
 protected:
+    /// The base class's slots, then the material (see RocketComponent::replaceMaterial() and
+    /// replaceMaterialInSlots()).
+    bool replaceMaterialInSlots(const Material& old, const Material& replacement) override;
+
     /// A component of the built-in default bulk material, positioned BOTTOM.
     StructuralComponent();
 

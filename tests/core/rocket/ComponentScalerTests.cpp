@@ -1664,6 +1664,94 @@ TEST_F(ScalerTree, ScaleDesignScalesWhatTheScopeCovers)
     EXPECT_EQ(0.2, m_tail->getLength());
 }
 
+// ======================================================= QtRocket's own: a transition's shoulders
+
+/// A transition with manual radii and both shoulders, the fore shoulder's radius close to the
+/// fore radius and the aft shoulder's clearly inside the aft radius (the transition of the legacy
+/// file "APOCD" with an aft shoulder), set as OpenRocket's setters would be called.
+struct ShoulderedTransition
+{
+    static constexpr double kForeRadius            = 0.05;
+    static constexpr double kAftRadius             = 0.03975;
+    static constexpr double kThickness             = 0.002;
+    static constexpr double kLength                = 0.1;
+    static constexpr double kForeShoulderRadius    = 0.04953;
+    static constexpr double kForeShoulderLength    = 0.00635;
+    static constexpr double kForeShoulderThickness = 0.00521;
+    static constexpr double kAftShoulderRadius     = 0.03;
+    static constexpr double kAftShoulderLength     = 0.02;
+    static constexpr double kAftShoulderThickness  = 0.003;
+
+    Transition transition;
+
+    ShoulderedTransition()
+    {
+        transition.setLength(kLength);
+        transition.setForeRadius(kForeRadius);
+        transition.setAftRadius(kAftRadius);
+        transition.setThickness(kThickness);
+        transition.setForeShoulderLength(kForeShoulderLength);
+        transition.setForeShoulderRadius(kForeShoulderRadius);
+        transition.setForeShoulderThickness(kForeShoulderThickness);
+        transition.setAftShoulderLength(kAftShoulderLength);
+        transition.setAftShoulderRadius(kAftShoulderRadius);
+        transition.setAftShoulderThickness(kAftShoulderThickness);
+    }
+};
+
+/// The values of @p t that a scale changes, in the order of ShoulderedTransition's constants.
+[[nodiscard]] std::array<double, 10> shoulderedTransitionValues(const Transition& t)
+{
+    return {t.getForeRadius(),
+            t.getAftRadius(),
+            t.getThickness(),
+            t.getLength(),
+            t.getForeShoulderRadius(),
+            t.getForeShoulderLength(),
+            t.getForeShoulderThickness(),
+            t.getAftShoulderRadius(),
+            t.getAftShoulderLength(),
+            t.getAftShoulderThickness()};
+}
+
+/// Scales a ShoulderedTransition by @p multiplier and expects every value of it multiplied, as
+/// OpenRocket's TransitionScaler and Transition's table (ScaleDialog.java:113-118 and 746-771)
+/// set them: each value is its stored value times the multiplier, bit for bit (the scale-dialog
+/// family's shoulder-* cases compare a transition with both shoulders through OpenRocket's real
+/// dialog). Scaling the radii first below a multiplier of 1 would clamp the shoulders to the
+/// smaller radii (setForeRadius() and setAftRadius() limit them): the fore shoulder's radius at
+/// 0.5 would be 0.0125, the aft one's 0.0099375.
+void expectTheShoulderedTransitionScaledBy(double multiplier)
+{
+    using S = ShoulderedTransition;
+    const std::array<double, 10> expected{S::kForeRadius * multiplier,
+                                          S::kAftRadius * multiplier,
+                                          S::kThickness * multiplier,
+                                          S::kLength * multiplier,
+                                          S::kForeShoulderRadius * multiplier,
+                                          S::kForeShoulderLength * multiplier,
+                                          S::kForeShoulderThickness * multiplier,
+                                          S::kAftShoulderRadius * multiplier,
+                                          S::kAftShoulderLength * multiplier,
+                                          S::kAftShoulderThickness * multiplier};
+    ShoulderedTransition         shouldered;
+    ComponentScaler::scale(shouldered.transition, multiplier, false);
+    EXPECT_FALSE(shouldered.transition.isForeRadiusAutomatic()) << multiplier;
+    EXPECT_FALSE(shouldered.transition.isAftRadiusAutomatic()) << multiplier;
+    EXPECT_EQ(shoulderedTransitionValues(shouldered.transition), expected) << multiplier;
+}
+
+// The fore and aft shoulders' radii, thicknesses and lengths are scaled with the transition:
+// above a multiplier of 1 the radii first, below it the shoulders first, so that no clamp to a
+// radius changes a shoulder (the Java ports pin only the aft shoulder's radius).
+TEST(ComponentScalerShoulders, EveryShoulderValueOfATransitionIsScaled)
+{
+    expectTheShoulderedTransitionScaledBy(0.5);
+    expectTheShoulderedTransitionScaledBy(2.0);
+    expectTheShoulderedTransitionScaledBy(0.25);
+    expectTheShoulderedTransitionScaledBy(3.0);
+}
+
 // ============================================================ QtRocket's own: kept as Java
 
 // A flipped nose cone (a tail cone) is scaled through the base accessors, its base being the fore
@@ -1754,18 +1842,23 @@ TEST(ComponentScalerBug67, AMiddleTabStaysOnTheTrapezoidalFin)
 
 // OpenRocket bug 67 for a tab placed from the BOTTOM (Java moves it back by (multiplier - 1) *
 // root chord) and from the TOP (which Java got right): the scaled tab is the tab scaled, and its
-// offset the offset scaled.
+// offset the offset scaled. A trapezoidal fin's tab is placed by that offset, as its setters
+// place it: the position is the one the scaled offset gives on the scaled fin.
 TEST(ComponentScalerBug67, BottomAndTopTabsScaleWithTheFin)
 {
     const FinWithTab bottom(0.1, 0.04, AxialMethod::BOTTOM);
     bottom.fins->setTabOffset(-0.01);
-    const double front = bottom.fins->getTabFrontEdge();
+    const double front  = bottom.fins->getTabFrontEdge();
+    const double offset = bottom.fins->getTabOffset();
     EXPECT_NEAR(0.05, front, 1e-15);
 
     ComponentScaler::scale(*bottom.fins, 3.0, false);
 
     EXPECT_EQ(AxialMethod::BOTTOM, bottom.fins->getTabOffsetMethod());
-    EXPECT_EQ(front * 3.0, bottom.fins->getTabFrontEdge());
+    EXPECT_EQ(QtRocket::getAsPosition(AxialMethod::BOTTOM, offset * 3.0,
+                                      bottom.fins->getTabLength(), bottom.fins->getRootChord()),
+              bottom.fins->getTabFrontEdge());
+    EXPECT_NEAR(front * 3.0, bottom.fins->getTabFrontEdge(), 1e-15);
     EXPECT_NEAR(-0.03, bottom.fins->getTabOffset(), 1e-15);
     EXPECT_NEAR(0.27, bottom.fins->getTabTrailingEdge(), 1e-15);
 
@@ -1775,6 +1868,29 @@ TEST(ComponentScalerBug67, BottomAndTopTabsScaleWithTheFin)
     EXPECT_EQ(AxialMethod::TOP, top.fins->getTabOffsetMethod());
     EXPECT_NEAR(0.01, top.fins->getTabFrontEdge(), 1e-15);
     EXPECT_NEAR(0.01, top.fins->getTabOffset(), 1e-15);
+}
+
+/// Scales the tab of a FinWithTab placed from the MIDDLE at offset 0 by @p multiplier and expects
+/// its offset to stay exactly 0 (worked out from the scaled position, it would come back as a
+/// rounding residue for every multiplier but a power of 2: 1.3877787807814457E-17 for 3).
+void expectAMiddleTabAtZeroStaysAtZero(double multiplier)
+{
+    const FinWithTab tab(0.0508, 0.05, AxialMethod::MIDDLE);
+    const double     front = tab.fins->getTabFrontEdge();
+    ComponentScaler::scale(*tab.fins, multiplier, false);
+    EXPECT_EQ(0.0, tab.fins->getTabOffset()) << multiplier;
+    EXPECT_NEAR(front * multiplier, tab.fins->getTabFrontEdge(), 1e-15) << multiplier;
+}
+
+// OpenRocket bug 67: a trapezoidal fin's tab in the middle of the fin (offset 0 from the MIDDLE)
+// stays there with an offset of exactly 0, whatever the multiplier, so the save shows 0.0.
+TEST(ComponentScalerBug67, AMiddleTabAtZeroKeepsAnOffsetOfExactlyZero)
+{
+    expectAMiddleTabAtZeroStaysAtZero(2.0);
+    expectAMiddleTabAtZeroStaysAtZero(3.0);
+    expectAMiddleTabAtZeroStaysAtZero(1.5);
+    expectAMiddleTabAtZeroStaysAtZero(0.3);
+    expectAMiddleTabAtZeroStaysAtZero(0.07);
 }
 
 /// Whether the offset @p fins keeps for its tab gives the tab's position again: what Java's

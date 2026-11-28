@@ -326,12 +326,6 @@ public:
     void applyDefaultMaterial(const Preferences&     preferences,
                               const MaterialStorage& storage) override;
 
-    /// ExternalComponent::replaceMaterial() (the fin's material), then the fillet material (see
-    /// RocketComponent::replaceMaterial()). When either was replaced, the cached area, volume and
-    /// CG are cleared as by applyDefaultMaterial(): the CG carries the mass of the old density,
-    /// and no event reaches a component of an undo state.
-    bool replaceMaterial(const Material& old, const Material& replacement) override;
-
     /// The volume (as the weight) and centroid of the two fillets of one fin: circular concave
     /// fillets tangent to the fin and the body, summed over the root segments; the y of the
     /// centroid is a heuristic (body radius + fillet radius / 5). For a single fin the centroid
@@ -540,6 +534,13 @@ public:
         std::source_location where = std::source_location::current()) const override;
 
 protected:
+    /// ExternalComponent's slots (the fin's material), then the fillet material (see
+    /// RocketComponent::replaceMaterial() and replaceMaterialInSlots(): the fillet is compared
+    /// with a copy of the old material, also when it was the fin's own). When either was
+    /// replaced, the cached area, volume and CG are cleared as by applyDefaultMaterial(): the CG
+    /// carries the mass of the old density, and no event reaches a component of an undo state.
+    bool replaceMaterialInSlots(const Material& old, const Material& replacement) override;
+
     using RocketComponent::setAxialOffset;
 
     /// A fin set of three fins positioned BOTTOM, 3 mm thick, square edges, no cant, no tab

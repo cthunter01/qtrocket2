@@ -120,10 +120,6 @@ public:
     /// The materials of the base class followed by the line material.
     [[nodiscard]] std::vector<Material> getAllMaterials() const override;
 
-    /// The base class's slots (the canopy's material), then the line material (see
-    /// RocketComponent::replaceMaterial()). The default line material is not a slot: it stays.
-    bool replaceMaterial(const Material& old, const Material& replacement) override;
-
     /// The canopy's mass plus line count * getLineLength() * the line material's density.
     [[nodiscard]] double getComponentMass() const override;
 
@@ -134,6 +130,11 @@ public:
     [[nodiscard]] bool isCompatible(ComponentKind kind) const override;
 
 protected:
+    /// The base class's slots (the canopy's material), then the line material (see
+    /// RocketComponent::replaceMaterial() and replaceMaterialInSlots()). The default line
+    /// material is not a slot: it stays.
+    bool replaceMaterialInSlots(const Material& old, const Material& replacement) override;
+
     [[nodiscard]] std::unique_ptr<RocketComponent> cloneShallow() const override;
 
     /// Substitutes the preset's parachute values for the component's (Java's loadFromPreset(

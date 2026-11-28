@@ -102,9 +102,9 @@ std::vector<Material> RecoveryDevice::getAllMaterials() const
     return materials;
 }
 
-bool RecoveryDevice::replaceMaterial(const Material& old, const Material& replacement)
+bool RecoveryDevice::replaceMaterialInSlots(const Material& old, const Material& replacement)
 {
-    const bool base = MassObject::replaceMaterial(old, replacement);
+    const bool base = MassObject::replaceMaterialInSlots(old, replacement);
     return replaceMaterialSlot(m_material, old, replacement) || base;
 }
 

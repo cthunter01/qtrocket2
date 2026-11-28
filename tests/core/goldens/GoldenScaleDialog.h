@@ -175,7 +175,7 @@ struct ScaleDialogLineChange
 struct ScaleDialogCase
 {
     std::string id;
-    /// The environment of the design: "example", "testrocket", "coverage" or "gui"
+    /// The environment of the design: "example", "testrocket", "legacy", "coverage" or "gui"
     /// (loadScaleDialogDesign()).
     std::string kind;
     /// The design, relative to the repository's root (guiRepositoryFile()).
@@ -327,7 +327,7 @@ enum class ScaleDifferenceKind
     SCALED,
     /// OpenRocket's scale moved a tab off its fin (bug 67): its line says where; QtRocket's keeps
     /// the text around the number and the number is the one before the scale times the multiplier,
-    /// within kScaledTabTolerance (an offset of 0 can come back as a rounding residue).
+    /// within kScaledTabTolerance (the saved offset is worked out from the tab's position).
     TAB_IN_PLACE,
 };
 
@@ -343,9 +343,10 @@ struct ScaleSaveDifference
 };
 
 /// How far a tab's offset or edge, scaled in place, may be from its value before the scale times
-/// the multiplier: the offset QtRocket works out from the scaled position is a sum of lengths of
-/// the order of a metre, and comes back within a few units in the last place
-/// (1.1102230246251565E-16 where the offset was 0); far below anything a design shows (0.01 mm).
+/// the multiplier: QtRocket works one out from the other (a trapezoidal fin's position from its
+/// scaled offset, an elliptical or freeform fin's offset from its scaled position) in sums of
+/// lengths of the order of a metre, which come back within a few units in the last place; far
+/// below anything a design shows (0.01 mm).
 inline constexpr double kScaledTabTolerance = 1e-12;
 
 /// The lines of the saves where QtRocket's scale differs from OpenRocket's, by case in the file's
@@ -399,7 +400,8 @@ inline constexpr std::array<ScaleSaveDifference, 24> kScaleSaveDifferences{{
      .kind   = ScaleDifferenceKind::SCALED,
      .scaled = "<thickness>6.60399999999995E-4</thickness>"},
     // Bug 67, the tabs of the sustainer's and the booster's trapezoidal fin sets, in the middle of
-    // their fins (offsets of 0 that come back as rounding residues).
+    // their fins (the file's offsets, 5.551115123125783E-17 and 1.3877787807814457E-17, are the
+    // rounding residues of an earlier save; QtRocket's are those times 2).
     {.caseId = "ex-two-stage-x2",
      .line   = 391,
      .bug    = ScaleBug::BUG_67,

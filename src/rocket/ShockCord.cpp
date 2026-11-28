@@ -48,9 +48,9 @@ std::vector<Material> ShockCord::getAllMaterials() const
     return materials;
 }
 
-bool ShockCord::replaceMaterial(const Material& old, const Material& replacement)
+bool ShockCord::replaceMaterialInSlots(const Material& old, const Material& replacement)
 {
-    const bool base = MassObject::replaceMaterial(old, replacement);
+    const bool base = MassObject::replaceMaterialInSlots(old, replacement);
     return replaceMaterialSlot(m_material, old, replacement) || base;
 }
 
