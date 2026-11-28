@@ -78,8 +78,11 @@ the workflow or create a tag only when the user asks.
     `OpenRocketSaverTestMotors.h` in `tests/core/file/openrocket/`, `tests/core/goldens/Golden*.h` (with
     `GoldenGuiReference.h`, the GUI reference's scenarios and records, and `guiSimulationStates()`, a document's
     simulations as the records hold them), `GuiReferenceEnvironment.h` and `GuiInteropInputs.h` (the inputs of
-    the GUI's interop saves),
-    `tests/core/figure/FigureTestSupport.h`, `ShapePinSupport.h` and `DesignPinSupport.h`,
+    the GUI's interop saves), the Milestone 5 gui-pins tables' readers `GoldenScaleDialog.h` (the scale dialog's
+    cases), `DesignTabPins.h` (the Design tab's inventory), `AppearancePanelPins.h` and `MaterialsPins.h`, with
+    `SwingEntryPin.h` and `SwingPinJson.h` (a walked Swing widget, the tables' JSON),
+    `tests/core/figure/FigureTestSupport.h`, `ShapePinSupport.h`, `DesignPinSupport.h`, `CaliperSnapTestSupport.h`,
+    `CaliperSnapPins.h` and `CaliperSnapPinChecks.h` (the calipers' snap targets, the GUI's caliper tests too),
     `tests/core/cli/CliRunSupport.h`
   - GUI (`tests/gui/`, namespace `QtRocket::Gui::Test`): `GuiTestSupport.h` (the fixture `GuiTest`),
     `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`, `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a base for a
@@ -231,8 +234,7 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   is a child of the window, never a `QToolTip`), `widgets/CollapsiblePanel`, `widgets/GroupedSearchPopup` (the
   grouped, searchable popup of `MaterialComboBox` and `DataTypeComboBox`), `widgets/UnitSelector` over a bare
   `UnitGroup`, `util/FileNames` (`forceExtension()`, the CSV, image, decal image, PNG and All Files filters),
-  `util/WaitCursor`,
-  `util/EnumText`'s `flightDataTypeText()` (a flight data type's shown name), the CSV widgets
+  `util/WaitCursor`, `util/EnumText`'s `flightDataTypeText()` (a flight data type's shown name), the CSV widgets
   (`widgets/CsvOptionPanel`, `CsvExportPanel`, `FieldSeparatorComboBox`; their stored values through
   `settings/CsvOptionPreferences`; `dialogs/simulation/CsvOptionsDialog` for a save that asks for them,
   `UserPrompts::SaveFileRequest::csvOptions`), the plot rows' `widgets/DataTypeComboBox`, `ColorChooserButton` and
