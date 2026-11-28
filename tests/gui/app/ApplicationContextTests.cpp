@@ -58,6 +58,7 @@
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
+#include "QtRocket/gui/util/ThemeController.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/material/Material.h"
 #include "QtRocket/material/MaterialPreferences.h"
@@ -229,16 +230,18 @@ struct MotorlessDesign
     Simulation                          simulation{document->getRocket(), preferences};
 };
 
-TEST_F(ApplicationContextTest, TheServicesHaveMilestoneFivesLauncherAndOpener)
+TEST_F(ApplicationContextTest, TheServicesHaveMilestoneFivesLauncherOpenerAndTheme)
 {
-    // Step 11: the desktop's launcher and an opener that opens nothing until run 3 of Milestone
-    // 5; the watcher and the theme controller come with the parts that make them.
+    // Step 11: the desktop's launcher, an opener that opens nothing until run 3 of Milestone 5
+    // and the application's theme (which changes nothing until it is applied:
+    // ApplicationThemeTests); the watcher comes with the part that makes it.
     ApplicationContext& context  = makeContext();
     const GuiServices&  services = context.services();
     EXPECT_EQ(services.externalLauncher(), &context.externalLauncher());
     EXPECT_EQ(services.preferencesOpener(), &context.preferencesOpener());
     EXPECT_EQ(services.decalFileWatcher(), nullptr);
-    EXPECT_EQ(services.themeController(), nullptr);
+    EXPECT_EQ(services.themeController(), &context.applicationTheme());
+    EXPECT_EQ(context.applicationTheme().currentTheme(), ThemeController::Theme::AUTO);
     const std::unique_ptr<OpenRocketDocument> document =
         OpenRocketDocumentFactory::createNewRocket();
     context.preferencesOpener().showPreferences(*document, PreferencesTab::MATERIALS);

@@ -63,10 +63,10 @@ class UserPrompts;
 /// (no simulation runs without an executor: neither the tab's Run nor the background estimate;
 /// no link opens without a launcher). The tests' services (TestGuiServices) have all seven, as
 /// doubles. The application's (app/ApplicationContext) have the simulations' three, the
-/// launcher (app/DesktopExternalLauncher) and a preferences opener that opens nothing until run 3
-/// of Milestone 5 (plan 12.7: app/WindowPreferencesOpener over WindowManager); the decal file
-/// watcher (run 2's util/PollingDecalFileWatcher) and the theme controller
-/// (app/ApplicationTheme) come with the parts that make them.
+/// launcher (app/DesktopExternalLauncher), the theme controller (app/ApplicationTheme) and a
+/// preferences opener that opens nothing until run 3 of Milestone 5 (plan 12.7:
+/// app/WindowPreferencesOpener over WindowManager); the decal file watcher (run 2's
+/// util/PollingDecalFileWatcher) comes with the part that makes it.
 ///
 /// Trivially copyable: a copy refers to the same objects (withPrompts() makes one with other
 /// questions).

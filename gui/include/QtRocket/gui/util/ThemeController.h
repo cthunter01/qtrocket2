@@ -8,12 +8,17 @@ namespace QtRocket::Gui
 /// What sets the application's UI theme (OpenRocket's UITheme.applyTheme(), the UI preference
 /// page's "UI Theme:"), the one seam through which the GUI changes the process-wide look: the
 /// widget style, the palette and the colour scheme asked of the platform. The application's is
-/// app/ApplicationTheme (K4 of plan 12.7: an explicit Light or Dark asks the platform first,
+/// app/ApplicationTheme (an explicit Light or Dark asks the platform first,
 /// QStyleHints::setColorScheme() through util/ColorSchemeRequest, and switches to Fusion with a
-/// util/ThemePalettes palette when the platform's colour scheme does not follow; Auto gives back
-/// the start's style and palette and follows a later change of the platform's scheme). The tests'
-/// (tests/gui/RecordingThemeController.h, in TestGuiServices) records the themes it is given and
-/// changes nothing; only ApplicationThemeTests apply the real theme.
+/// util/ThemePalettes palette when the platform's colour scheme, or its palette, does not follow;
+/// Auto gives back the start's style and palette, which follow a later change of the platform's
+/// scheme). The tests' (tests/gui/RecordingThemeController.h, in TestGuiServices) records the
+/// themes it is given and changes nothing; only ApplicationThemeTests apply the real theme.
+///
+/// Who applies a theme: the start (ApplicationSession, the stored one), the UI page's theme box
+/// (run 2 of Milestone 5: at once, as OpenRocket's), and the preferences dialog's Cancel and
+/// "Reset all preferences" (run 3: applyTheme(UiPreferences::theme()) of the restored
+/// preferences, the fixes of OpenRocket bugs 95 and 96). currentTheme() is the choice in force.
 ///
 /// The choice is stored by the caller (settings/UiPreferences, under the core's
 /// PreferenceKeys::kUiTheme "UITheme"), as AUTO, LIGHT or DARK (any other value reads as AUTO;
@@ -21,8 +26,10 @@ namespace QtRocket::Gui
 class ThemeController
 {
 public:
-    /// The themes (U-M5-2), in the order of the UI page's list: "Auto (detect)" (the default),
-    /// "Light", "Dark". OpenRocket's "Dark, high-contrast" is not offered.
+    /// The themes (U-M5-2): "Auto (detect)" (the default), "Light", "Dark". OpenRocket's "Dark,
+    /// high-contrast" is not offered. The UI page lists them sorted by their texts, as
+    /// UIPreferencesPanel sorts its Named themes with the collator: "Auto (detect)", "Dark",
+    /// "Light".
     enum class Theme
     {
         AUTO,

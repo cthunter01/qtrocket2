@@ -33,6 +33,7 @@ target_sources(QtRocket_gui PRIVATE
     TableSortKeys.cpp ${gui_include_dir}/util/TableSortKeys.h
     ThemeColors.cpp ${gui_include_dir}/util/ThemeColors.h
     ${gui_include_dir}/util/ThemeController.h
+    ThemePalettes.cpp ${gui_include_dir}/util/ThemePalettes.h
     ${gui_include_dir}/util/UserPrompts.h
     WaitCursor.cpp ${gui_include_dir}/util/WaitCursor.h
 )

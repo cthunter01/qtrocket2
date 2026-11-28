@@ -69,8 +69,10 @@ ApplicationSession::ApplicationSession(Application&                        appli
         m_previousErrorHook =
             Guard::setHook([this](const Guard::Failure& failure) { showInternalError(failure); });
 
-        // 2. The windows, their file operations, the recent files (MRUDesignFile) and the menus
-        // of the recent files and the examples, before any window opens.
+        // 2. GUIUtil.applyLAF(): the stored theme and font size, before any window opens.
+        m_context->applicationTheme().applyStoredPreferences(m_context->services().preferences());
+        // The windows, their file operations, the recent files (MRUDesignFile) and the menus of
+        // the recent files and the examples, before any window opens.
         m_recentFiles = std::make_unique<RecentFiles>(m_context->services().preferences());
         m_windows =
             std::make_unique<WindowManager>(m_context->services(), options.lastWindowBehaviour);

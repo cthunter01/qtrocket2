@@ -10,6 +10,7 @@
 #include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/file/motor/MotorDatabaseLoader.h"
 #include "QtRocket/file/preset/ComponentPresetDatabaseLoader.h"
+#include "QtRocket/gui/app/ApplicationTheme.h"
 #include "QtRocket/gui/app/DataPaths.h"
 #include "QtRocket/gui/app/DesktopExternalLauncher.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -78,12 +79,14 @@ class SettingsPreferences;
 ///    SimulationConfigDialog::edit(), and the plot dialog, SimulationPlotDialog::showPlot(), over
 ///    these services);
 /// 11. Milestone 5's services: the launcher of links and programs (GuiServices::
-///    externalLauncher(): a DesktopExternalLauncher) and the opener of the preferences dialog
+///    externalLauncher(): a DesktopExternalLauncher), the opener of the preferences dialog
 ///    (GuiServices::preferencesOpener(), which opens nothing until run 3 of Milestone 5 makes the
 ///    one over the windows, app/WindowPreferencesOpener: the context has no windows, and the
-///    preferences dialog no Materials page yet). The decal file watcher (run 2's
-///    util/PollingDecalFileWatcher) and the theme controller (app/ApplicationTheme) are set by
-///    the parts that make them; until then the services have none.
+///    preferences dialog no Materials page yet) and the UI theme (GuiServices::themeController():
+///    the ApplicationTheme, made with the context, which notes the look the application has then
+///    as the start's and gives it back when the context goes; the start applies the stored theme,
+///    ApplicationSession). The decal file watcher (run 2's util/PollingDecalFileWatcher) is set
+///    by the part that makes it; until then the services have none.
 /// The user's files that could not be loaded and that OpenRocket shows a warning for are kept for
 /// the user (databaseProblems(): the start shows them after its first window).
 ///
@@ -202,6 +205,9 @@ public:
     {
         return *m_preferencesOpener;
     }
+    /// The UI theme, as the services hand it out (their ThemeController), for the start's
+    /// ApplicationTheme::applyStoredPreferences().
+    [[nodiscard]] ApplicationTheme& applicationTheme() noexcept { return m_theme; }
 
 private:
     /// Step 2 and 3 of the class comment.
@@ -237,9 +243,10 @@ private:
     MemoryPlotDefaults                  m_plotDefaults;
     /// Made in the constructor, after the services it refers to (their pointer to it is set then).
     std::unique_ptr<SimulationDialogs> m_simulationDialogs;
-    /// Step 11.
+    /// Step 11 (the theme gives the start's look back when the context goes, after the windows).
     DesktopExternalLauncher            m_externalLauncher;
     std::unique_ptr<PreferencesOpener> m_preferencesOpener;
+    ApplicationTheme                   m_theme;
     /// Declared before the services, which refer to it.
     GuiServices::StartupData m_startupData;
     GuiServices              m_services;

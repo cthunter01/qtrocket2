@@ -26,5 +26,6 @@ target_sources(QtRocket_gui_tests PRIVATE
     SvgIconEngineTests.cpp
     TableSortKeysTests.cpp
     ThemeColorsTests.cpp
+    ThemePalettesTests.cpp
     WaitCursorTests.cpp
 )

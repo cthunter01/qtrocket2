@@ -167,6 +167,7 @@ ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> pref
     m_preferencesOpener = std::make_unique<NoPreferencesOpener>();
     m_services.setExternalLauncher(&m_externalLauncher);
     m_services.setPreferencesOpener(m_preferencesOpener.get());
+    m_services.setThemeController(&m_theme);
 }
 
 ApplicationContext::~ApplicationContext() = default;

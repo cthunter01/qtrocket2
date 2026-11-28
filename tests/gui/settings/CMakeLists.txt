@@ -6,5 +6,6 @@ target_sources(QtRocket_gui_tests PRIVATE
     PreferencesTranscript.cpp
     SettingsPreferencesTests.cpp
     TableUiPreferencesTests.cpp
+    UiPreferencesTests.cpp
     WindowGeometryTests.cpp
 )

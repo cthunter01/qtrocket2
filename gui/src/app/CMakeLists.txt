@@ -4,6 +4,7 @@ target_sources(QtRocket_gui PRIVATE
     Application.cpp ${gui_include_dir}/app/Application.h
     ApplicationContext.cpp ${gui_include_dir}/app/ApplicationContext.h
     ApplicationSession.cpp ${gui_include_dir}/app/ApplicationSession.h
+    ApplicationTheme.cpp ${gui_include_dir}/app/ApplicationTheme.h
     DataPaths.cpp ${gui_include_dir}/app/DataPaths.h
     DesktopExternalLauncher.cpp ${gui_include_dir}/app/DesktopExternalLauncher.h
     MotorDatabaseMetadataIO.cpp ${gui_include_dir}/app/MotorDatabaseMetadataIO.h
