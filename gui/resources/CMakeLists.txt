@@ -4,7 +4,16 @@
 # drops its static initialiser). Resource paths are case-sensitive: file names in lower case. List each file, in
 # alphabetical order; the origin and licence of each set go into a README.md beside them and into NOTICE.
 # icons/ (icons/README.md): actions/ the SVG icons of the actions, the tree and the figure (util/Icons), components/
-# the component icons (util/ComponentIcons), app/ the window icons. Each file is at :/<its path here>.
+# the component icons (util/ComponentIcons), app/ the window icons and the About and License dialogs' logo. Each file
+# is at :/<its path here>.
+# licenses/: the licence texts the License dialog shows (util/LicenseTexts), each embedded from where it is in the
+# repository (it stays there) under the alias set here: Qt refuses a file outside this directory without a
+# QT_RESOURCE_ALIAS. QtRocket's LICENSE (GPL-3.0), its NOTICE (OpenRocket's and the third-party notices) and the
+# LICENSE of the bundled component database (Apache-2.0); listed after the icons, in the order of their aliases.
+set_source_files_properties("${PROJECT_SOURCE_DIR}/LICENSE" PROPERTIES QT_RESOURCE_ALIAS licenses/license.txt)
+set_source_files_properties("${PROJECT_SOURCE_DIR}/NOTICE" PROPERTIES QT_RESOURCE_ALIAS licenses/notice.txt)
+set_source_files_properties("${PROJECT_SOURCE_DIR}/data/components/database/LICENSE"
+    PROPERTIES QT_RESOURCE_ALIAS licenses/openrocket-database-license.txt)
 qt_add_resources(QtRocket_gui "gui_resources"
     PREFIX "/"
     FILES
@@ -12,6 +21,7 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/actions/arrow-big-up-dash.svg
     icons/actions/ban.svg
     icons/actions/bookmark-check.svg
+    icons/actions/camera.svg
     icons/actions/cd-override.svg
     icons/actions/cg-override.svg
     icons/actions/chart-spline.svg
@@ -22,13 +32,16 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/actions/cog.svg
     icons/actions/copy-plus.svg
     icons/actions/copy.svg
+    icons/actions/ellipsis-vertical.svg
     icons/actions/eye-off.svg
     icons/actions/eye.svg
     icons/actions/file-clock.svg
     icons/actions/file-cog.svg
+    icons/actions/file-image.svg
     icons/actions/file-info.svg
     icons/actions/file-plus-corner.svg
     icons/actions/file.svg
+    icons/actions/image-plus.svg
     icons/actions/import.svg
     icons/actions/info-filled.svg
     icons/actions/info.svg
@@ -36,6 +49,7 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/actions/lock.svg
     icons/actions/magnet-click.svg
     icons/actions/magnet-filled.svg
+    icons/actions/monitor-cog.svg
     icons/actions/move.svg
     icons/actions/play-filled.svg
     icons/actions/power.svg
@@ -46,6 +60,8 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/actions/ruler-dimension-line.svg
     icons/actions/save-as.svg
     icons/actions/save.svg
+    icons/actions/scale.svg
+    icons/actions/scaling.svg
     icons/actions/scissors.svg
     icons/actions/sheet.svg
     icons/actions/square-pen.svg
@@ -59,6 +75,7 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/app/icon-016.png
     icons/app/icon-048.png
     icons/app/icon-064.png
+    icons/app/icon-128.png
     icons/app/icon-256.png
     icons/components/altimeter-small.png
     icons/components/altimeter_dark-small.png
@@ -150,4 +167,7 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/status/warning_high.png
     icons/status/warning_low.png
     icons/status/warning_normal.png
+    "${PROJECT_SOURCE_DIR}/LICENSE"
+    "${PROJECT_SOURCE_DIR}/NOTICE"
+    "${PROJECT_SOURCE_DIR}/data/components/database/LICENSE"
 )

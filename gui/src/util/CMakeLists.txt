@@ -11,6 +11,7 @@ target_sources(QtRocket_gui PRIVATE
     Guard.cpp ${gui_include_dir}/util/Guard.h
     ${gui_include_dir}/util/GuiServices.h
     Icons.cpp ${gui_include_dir}/util/Icons.h
+    LicenseTexts.cpp ${gui_include_dir}/util/LicenseTexts.h
     ${gui_include_dir}/util/MakeChild.h
     MemoryPlotDefaults.cpp ${gui_include_dir}/util/MemoryPlotDefaults.h
     MenuText.cpp ${gui_include_dir}/util/MenuText.h

@@ -5,7 +5,7 @@ This program is free software: you can redistribute it and/or modify it under th
 Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
 option) any later version. See LICENSE for the full text.
 
-QtRocket is a C++ re-implementation of OpenRocket (https://openrocket.info), Copyright (C) 2007-2025 Sampo
+QtRocket is a C++ re-implementation of OpenRocket (https://openrocket.info), Copyright (C) 2007-2026 Sampo
 Niskanen and others, licensed under the GNU General Public License version 3 or later. The component model,
 aerodynamic and mass calculations, simulation engine and the .ork file format follow OpenRocket's design and
 algorithms. The bundled motor database (data/motors/initial_motors.db, with its version in
@@ -54,8 +54,9 @@ GNU General Public License version 2 or 3). Its plots are drawn by rocketplot 0.
 cmake/Dependencies.cmake; without the library's optional math font): Copyright (c) 2026 Travis Hunter. MIT License
 (below). It contains icons copied from OpenRocket (gui/resources/icons/, whose README.md lists the files):
 
-- OpenRocket's component icons, window icons, its own icons in Lucide's style and the simulations' status and
-  flight event icons: part of OpenRocket, GNU General Public License version 3 or later, as above.
+- OpenRocket's component icons, window icons (also the About and License dialogs' logo), its own icons in
+  Lucide's style and the simulations' status and flight event icons: part of OpenRocket, GNU General Public
+  License version 3 or later, as above.
 - Icons of Lucide (https://lucide.dev), some of them as OpenRocket edited them: Copyright (c) 2026 Lucide Icons
   and Contributors. ISC License (below). The Lucide icons derived from Feather (https://feathericons.com) are
   also Copyright (c) 2013-present Cole Bemis, MIT License (below).

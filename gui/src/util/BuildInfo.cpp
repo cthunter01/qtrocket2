@@ -40,4 +40,22 @@ QString versionText()
     return fromUtf8(creatorString());
 }
 
+QString copyrightText()
+{
+    return QStringLiteral("Copyright \u00A9 2026 Travis Hunter");
+}
+
+QString openRocketCopyrightYears()
+{
+    return QStringLiteral("2007-2026");
+}
+
+QString openRocketCredit()
+{
+    return QStringLiteral(
+               "QtRocket is a C++ re-implementation of OpenRocket, Copyright %1 Sampo Niskanen "
+               "and others")
+        .arg(openRocketCopyrightYears());
+}
+
 }  // namespace QtRocket::Gui::BuildInfo

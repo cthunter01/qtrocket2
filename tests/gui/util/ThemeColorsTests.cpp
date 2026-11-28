@@ -115,6 +115,9 @@ constexpr std::array kThemeValues{
     value(Key::ICONS_MOVE_DOWN, "#9F5CF5", "#C592FF"),
     value(Key::ICONS_UNDO, "#c80000", "#e56767"),
     value(Key::ICONS_REDO, "#2D7FF9", "#6EA8FE"),
+    value(Key::ICONS_IMAGE_MOUNTAIN, "#000000", "#ffffff"),  // $OR.icons.default
+    value(Key::ICONS_IMAGE_SUN, "#000000", "#ffffff"),       // $OR.icons.default
+    value(Key::ICONS_CAMERA, "#2D7FF9", "#6EA8FE"),          // $OR.icons.tintColor
     value(Key::ICONS_MAGNET_RED, "#fc5e42", "#E86B55"),
     value(Key::ICONS_MAGNET_WHITE, "#ffffff", "#E1E3E2"),
 };
@@ -240,6 +243,33 @@ TEST_F(ThemeColorsTest, ThePalettesColourIsTheIconsDefault)
     // The others are the theme's.
     EXPECT_EQ(ThemeColors::color(Key::CG, dark), ThemeColors::themeColor(Key::CG, Theme::DARK));
     EXPECT_EQ(ThemeColors::color(Key::CG, light), ThemeColors::themeColor(Key::CG, Theme::LIGHT));
+}
+
+/// Expects the image icons' colours to be the icons' default and the camera's the tint in
+/// @p palette.
+void expectImageAndCameraColours(const QPalette& palette)
+{
+    const QColor text = ThemeColors::color(Key::ICONS_DEFAULT, palette);
+    EXPECT_EQ(ThemeColors::color(Key::ICONS_IMAGE_MOUNTAIN, palette), text);
+    EXPECT_EQ(ThemeColors::color(Key::ICONS_IMAGE_SUN, palette), text);
+    EXPECT_EQ(ThemeColors::color(Key::ICONS_CAMERA, palette),
+              ThemeColors::color(Key::ICONS_TINT_COLOR, palette));
+}
+
+TEST_F(ThemeColorsTest, TheImageIconsColoursAreTheIconsDefaultAndTheCamerasTheTint)
+{
+    // Both theme files: OR.icons.imageMountain = OR.icons.imageSun = $OR.icons.default and
+    // OR.icons.camera = $OR.icons.tintColor.
+    EXPECT_EQ(ThemeColors::keyName(Key::ICONS_IMAGE_MOUNTAIN), "OR.icons.imageMountain");
+    EXPECT_EQ(ThemeColors::keyName(Key::ICONS_IMAGE_SUN), "OR.icons.imageSun");
+    EXPECT_EQ(ThemeColors::keyName(Key::ICONS_CAMERA), "OR.icons.camera");
+    expectImageAndCameraColours(Palette::light());
+    expectImageAndCameraColours(Palette::dark());
+    // Also a palette whose text is not black: the icons' default follows it.
+    QPalette grey = Palette::light();
+    grey.setColor(QPalette::WindowText, QColor(0x23, 0x26, 0x29));
+    EXPECT_EQ(ThemeColors::color(Key::ICONS_IMAGE_SUN, grey), QColor(0x23, 0x26, 0x29));
+    EXPECT_EQ(ThemeColors::color(Key::ICONS_CAMERA, Palette::dark()), QColor(0x6e, 0xa8, 0xfe));
 }
 
 TEST_F(ThemeColorsTest, HiddenTextIsThePalettesTextLightenedOrDarkened)
