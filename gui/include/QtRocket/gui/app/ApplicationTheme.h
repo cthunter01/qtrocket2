@@ -46,7 +46,14 @@ namespace QtRocket::Gui
 /// Applying the current theme again changes nothing. While an explicit theme is applied, a
 /// change of the platform's colour scheme (QStyleHints::colorSchemeChanged()) decides between the
 /// platform and the fallback again: the platform may have taken the request after the theme was
-/// applied, or dropped it.
+/// applied, or dropped it. The first decision is made at once, from QStyleHints::colorScheme()
+/// right after the request: on a platform that reports a scheme it took only later, with its
+/// window system's theme event (perhaps macOS, where Qt sets NSApp.appearance; not checked, as
+/// the offscreen platform, X11 and the KDE platform theme refuse the request), the fallback shows
+/// first and the platform's look replaces it when colorSchemeChanged() arrives, a turn of the
+/// event loop later (a short flash of Fusion at the start or at the UI page's theme box; the
+/// manual check on macOS and Windows tells). Deciding a turn later instead would show the
+/// platform's look first wherever the request is refused, the usual case on Linux.
 ///
 /// The start (ApplicationSession, before its first window) applies the stored theme and font
 /// size (applyStoredPreferences()); the UI page applies the theme it shows at once (run 2), and

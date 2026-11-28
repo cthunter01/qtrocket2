@@ -69,6 +69,8 @@ TEST_F(KebabMenuTest, IsAButtonOfTheMoreOptionsIconAlone)
     EXPECT_EQ(menu.popupMenu().parent(), &menu);
     EXPECT_TRUE(menu.popupMenu().actions().isEmpty());
     EXPECT_TRUE(menu.popupMenu().separatorsCollapsible());
+    // A JMenuItem shows its action's tooltip (SHORT_DESCRIPTION); a QMenu only when asked to.
+    EXPECT_TRUE(menu.popupMenu().toolTipsVisible());
 }
 
 TEST_F(KebabMenuTest, HoldsTheCallersActionsInOrder)

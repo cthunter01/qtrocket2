@@ -87,9 +87,10 @@ the workflow or create a tag only when the user asks.
     `TestGuiServices.h`, `ManualSimulationExecutor.h` (the tests' `SimulationExecutor`: a job runs on the GUI
     thread in the next turn of the event loop, when the test says, or never), `RecordingSimulationDialogs.h`,
     `RecordingGuardHook.h`, `ScopedApplicationPalette.h`, the doubles of Milestone 5's services in
-    `TestGuiServices` (`RecordingExternalLauncher.h`, `ManualDecalFileWatcher.h`: a poll when the test says,
-    `RecordingThemeController.h`, `RecordingPreferencesOpener.h`), `ImageReadback.h` (an image read back from a
-    file, a save or the clipboard: its size and validity, a generated texture's pixels); in the areas
+    `TestGuiServices` (`RecordingExternalLauncher.h`, `ManualDecalFileWatcher.h`: it fires a watch when the test
+    says, `fire()`, `fireAll()`, and reads no file, `RecordingThemeController.h`, `RecordingPreferencesOpener.h`),
+    `UrlHandlerBackstop.h` (`GuiTestMain.cpp`'s), `ImageReadback.h` (`readImageFile()`, `readImageBytes()`,
+    `readClipboardImage()`: an image's format, size and validity, a generated texture's pixels); in the areas
     `configdialog/ConfigDialogTestSupport.h` (the fixture `ConfigDialogTest`), `dialogs/PreferencesPageTranscript.h`
     (`chooseItem()`), `main/FileMenusTestSupport.h`, `widgets/WidgetTestSupport.h` (focus, typing, the wheel),
     `figure/RecordingPaintDevice.h` (what is painted, without pixels), `FigureMouse.h`, `tree/TreeViewMouse.h`,
@@ -229,7 +230,8 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   change `Signal`, `PropertySource::ofObject`), `widgets/FieldValidator` (a field's warnings and errors; its popup
   is a child of the window, never a `QToolTip`), `widgets/CollapsiblePanel`, `widgets/GroupedSearchPopup` (the
   grouped, searchable popup of `MaterialComboBox` and `DataTypeComboBox`), `widgets/UnitSelector` over a bare
-  `UnitGroup`, `util/FileNames` (`forceExtension()`, the CSV, image, PNG and All Files filters), `util/WaitCursor`,
+  `UnitGroup`, `util/FileNames` (`forceExtension()`, the CSV, image, decal image, PNG and All Files filters),
+  `util/WaitCursor`,
   `util/EnumText`'s `flightDataTypeText()` (a flight data type's shown name), the CSV widgets
   (`widgets/CsvOptionPanel`, `CsvExportPanel`, `FieldSeparatorComboBox`; their stored values through
   `settings/CsvOptionPreferences`; `dialogs/simulation/CsvOptionsDialog` for a save that asks for them,
@@ -241,10 +243,11 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   table's text, for its CSV file and Copy), `util/SimulationStatusText` (a status's shown description),
   `dialogs/simulation/TurbulenceIntensityText`, and from Milestone 5 `widgets/ThemedToggleButton` (a toggle whose
   icon greys when off), `widgets/KebabMenu` (the configuration dialog's menu button), `binding/ColorBinding`,
-  `EnumBinding`'s null item ("Default style"), `ColorChooserButton`'s user-choice signal (a refresh never writes),
-  `util/ColorConversion::compositeColor()`, `StyledLabel`'s colour by `ThemeColors` key (a colour fixed at
-  construction would miss a palette change), `util/ThemePalettes` (QtRocket's light and dark palettes) and
-  `util/LicenseTexts` (the licence texts, embedded)
+  `EnumBinding`'s null item ("Default style"), `ColorChooserButton::colorChosen()` (the user's choice: a refresh
+  never writes), `util/ColorConversion::compositeColor()`, the colour by `ThemeColors` key of `StyledLabel`,
+  `MessageList` and `DescriptionArea` (a colour fixed at construction would miss a palette change),
+  `util/ThemePalettes` (QtRocket's light and dark palettes), `util/PreferencesTab` (the preferences dialog's tabs)
+  and `util/LicenseTexts` (the licence texts, embedded)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -284,16 +287,21 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   `main/ConfigDialogRequests` answers; `app/ApplicationSession` makes it, with the error hook, the windows, the
   file operations and the recent files (a `WindowManager` alone answers no request). `gui/main.cpp`'s test hooks:
   `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`, `QTROCKET_TEST_QUIT_AFTER_START` (the
-  ctests `gui.version`, `gui.help`, `gui.start`, on Linux `gui.start-data-home`, labels `gui` and `lint`: nothing
-  may reach the standard error)
-- External programs and the theme (Milestone 5): only `util/ExternalLauncher` (`openUrl()`, `startDetached()`) and
-  its desktop implementation in `app/` use `QDesktopServices` or `QProcess`; no test starts a program or a browser
-  (`TestGuiServices` gives a `RecordingExternalLauncher`, and `GuiTestMain.cpp`'s URL handlers for http, https,
-  file and mailto fail a test that reaches `QDesktopServices::openUrl()`). The UI theme goes only through
-  `util/ThemeController` (`app/ApplicationTheme`: `QStyleHints::setColorScheme()`, else Fusion with a
-  `util/ThemePalettes` palette); tests use a `RecordingThemeController`, and only `ApplicationThemeTests` apply the
-  real theme, under a scoped restore. The decal watch polls on the GUI thread (`util/DecalFileWatcher`, a
-  `QTimer`; no `QFileSystemWatcher`)
+  ctests `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a preferences file it writes first
+  (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui` and `lint`: nothing may reach the
+  standard error)
+- External programs and the theme (Milestone 5): programs and links start only through `util/ExternalLauncher`
+  (`openUrl()`, `startDetached()`), whose desktop implementation `app/DesktopExternalLauncher` alone uses
+  `QDesktopServices` or `QProcess`; no test starts a program or a browser (`TestGuiServices` gives a
+  `RecordingExternalLauncher`, and `GuiTestMain.cpp`'s `UrlHandlerBackstop` fails a test whose link of http,
+  https, file, mailto, ftp, help or no scheme reaches `QDesktopServices::openUrl()`). A started program inherits
+  QtRocket's environment: `gui/main.cpp` sets `QT_SCALE_FACTOR` only while it makes the QApplication
+  (`app/ScaleFactorEnvironment`). The UI theme goes only through `util/ThemeController` (`app/ApplicationTheme`:
+  the platform's scheme, asked through `util/ColorSchemeRequest`, never `QStyleHints` directly, as `GuiTest`'s
+  guard reads `ColorSchemeRequest::requested()`; else Fusion with a `util/ThemePalettes` palette; Auto gives back
+  the start's style object and palette); tests use a `RecordingThemeController`, and only `ApplicationThemeTests`
+  apply the real theme, under a scoped restore. A `util/DecalFileWatcher` polls with a `QTimer` on the GUI thread
+  (no `QFileSystemWatcher`)
 - Text: every user-visible string is `tr("<the English text of OpenRocket's messages.properties>")` with a
   `//: <key>` translator comment above it (OpenRocket's typos verbatim; "OpenRocket" becomes "QtRocket" in
   QtRocket's own texts); core enums through `util/EnumText`, menu texts through `util/MenuText` (mnemonics, `&`);

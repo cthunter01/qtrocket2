@@ -1,6 +1,8 @@
 #include "QtRocket/gui/util/FileNames.h"
 
+#include <array>
 #include <filesystem>
+#include <string_view>
 #include <system_error>
 
 #include <QByteArray>
@@ -16,6 +18,25 @@
 
 namespace QtRocket::Gui
 {
+
+namespace
+{
+
+/// The suffixes of OpenRocket's image filter, JDK 17's ImageIO.getReaderFileSuffixes() in lower
+/// case and sorted (FileHelper.getImageFileFilter(); a probe of Temurin 17.0.20 printed
+/// "bmp gif jpeg jpg png tif tiff wbmp").
+constexpr std::array<std::string_view, 8> kOpenRocketImageSuffixes{"bmp", "gif", "jpeg", "jpg",
+                                                                   "png", "tif", "tiff", "wbmp"};
+
+/// "Image files (<patterns>)" (FileHelper.IMAGES), the patterns separated by spaces.
+[[nodiscard]] QString imageFilterOf(const QStringList& patterns)
+{
+    //: FileHelper.IMAGES
+    return FileNames::tr("Image files") + QStringLiteral(" (") + patterns.join(QChar(u' ')) +
+           QChar(u')');
+}
+
+}  // namespace
 
 std::filesystem::path FileNames::absoluteFile(const std::filesystem::path& file)
 {
@@ -67,8 +88,26 @@ QString FileNames::imageFilter()
     }
     patterns.sort();
     patterns.removeDuplicates();
-    //: FileHelper.IMAGES
-    return tr("Image files") + QStringLiteral(" (") + patterns.join(QChar(u' ')) + QChar(u')');
+    return imageFilterOf(patterns);
+}
+
+QString FileNames::decalImageFilter()
+{
+    QList<QByteArray> readable;
+    for (const QByteArray& format : QImageReader::supportedImageFormats())
+    {
+        readable.append(format.toLower());
+    }
+    QStringList patterns;
+    for (const std::string_view suffix : kOpenRocketImageSuffixes)
+    {
+        const QByteArray format(suffix.data(), static_cast<qsizetype>(suffix.size()));
+        if (readable.contains(format))
+        {
+            patterns.append(QStringLiteral("*.") + QString::fromLatin1(format));
+        }
+    }
+    return imageFilterOf(patterns);
 }
 
 QString FileNames::pngFilter()

@@ -21,8 +21,11 @@ class UrlHandlerBackstop final : public QObject
     Q_OBJECT
 
 public:
-    /// The schemes caught.
-    static constexpr std::array kSchemes{"http", "https", "file", "mailto"};
+    /// The schemes caught: the web's, a local file's and a mail's, Qt's help and FTP, and none
+    /// (the empty scheme: a link made with QUrl(path) where QUrl::fromLocalFile() was meant, which
+    /// the desktop would open as a relative file). A link of another scheme is not caught
+    /// (offscreen, QDesktopServices then opens nothing and answers false).
+    static constexpr std::array kSchemes{"http", "https", "file", "mailto", "ftp", "help", ""};
 
     /// Installs the handler for every scheme of kSchemes.
     UrlHandlerBackstop();

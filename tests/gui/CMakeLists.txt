@@ -176,11 +176,12 @@ add_test(NAME gui.start
         "-DEXPECT_DIRECTORIES=user/ThrustCurves|user/Components"
         -P "${PROJECT_SOURCE_DIR}/tests/core/cli/RunCli.cmake")
 set_tests_properties(gui.start PROPERTIES LABELS "gui;lint" TIMEOUT 300 ENVIRONMENT "${gui_start_environment}")
-# The same start over a preferences file that holds the UI page's values (Milestone 5): the UI scale 1.5, which
-# gui/main.cpp makes QT_SCALE_FACTOR 3 before the QApplication (over the environment's 2), the font size and the
-# dark theme, which the offscreen platform shows as the fallback (Fusion with QtRocket's dark palette). Nothing on the
-# standard error, and the file keeps the values (RunGuiStart.cmake writes it first: RunCli.cmake empties the work
-# directory).
+# The same start over a preferences file that holds the UI page's values (Milestone 5): the UI scale 1.5 over the
+# environment's QT_SCALE_FACTOR of 2, the font size and the dark theme, which the offscreen platform shows as the
+# fallback (Fusion with QtRocket's dark palette). The start reads and keeps them: nothing on the standard error, and
+# the file keeps the values (RunGuiStart.cmake writes it first: RunCli.cmake empties the work directory). What the
+# program makes of them shows only inside it, so the factor (3 here) and its restore after the QApplication are
+# ScaleFactorEnvironmentTests', the theme and the font size ApplicationThemeTests'.
 set(gui_scaled_directory ${CMAKE_CURRENT_BINARY_DIR}/work/start-scaled)
 set(gui_scaled_settings_directory ${CMAKE_CURRENT_BINARY_DIR}/work/start-scaled-settings)
 set(gui_scaled_environment ${gui_start_environment})

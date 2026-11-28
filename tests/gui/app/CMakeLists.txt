@@ -9,6 +9,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     DesktopExternalLauncherTests.cpp
     design_window_integration_tests.cpp
     MotorDatabaseMetadataIOTests.cpp
+    ScaleFactorEnvironmentTests.cpp
     simulation_window_integration_tests.cpp
     StartupGuardTests.cpp
 )

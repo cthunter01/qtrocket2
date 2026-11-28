@@ -26,6 +26,9 @@ KebabMenu::KebabMenu(QWidget* parent) : QToolButton(parent), m_menu(makeChild<QM
 
     m_menu->setObjectName(QStringLiteral("popupMenu"));
     m_menu->setSeparatorsCollapsible(true);
+    // A JMenuItem shows its action's SHORT_DESCRIPTION (Scale...:
+    // RocketActions.ScaleAct.ttip.Scale); a QMenu shows its actions' tooltips only when asked to.
+    m_menu->setToolTipsVisible(true);
     // A press on the button closes the shown menu and is not handed on to the button, which would
     // show the menu again on its release (Java: popupVisibleOnPress).
     m_menu->setNoReplayFor(this);

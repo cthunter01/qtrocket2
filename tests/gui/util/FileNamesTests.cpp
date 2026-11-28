@@ -38,6 +38,37 @@ using FileNamesTest = Test::GuiTest;
     return FileNames::forceExtension(file, QStringLiteral("csv"));
 }
 
+/// The patterns of the image filter @p filter, "Image files (<patterns>)"; empty when it is
+/// none.
+[[nodiscard]] QStringList imageFilterPatterns(const QString& filter)
+{
+    const QString prefix = QStringLiteral("Image files (");
+    if (!filter.startsWith(prefix) || !filter.endsWith(QChar(u')')))
+    {
+        ADD_FAILURE() << "not an image filter: " << filter.toStdString();
+        return {};
+    }
+    return filter.mid(prefix.size(), filter.size() - prefix.size() - 1)
+        .split(QChar(u' '), Qt::SkipEmptyParts);
+}
+
+/// The suffixes of OpenRocket's image filter (JDK 17's ImageIO readers) whose formats Qt reads,
+/// as imageFilter() lists them, in Java's order.
+[[nodiscard]] QStringList expectedDecalPatterns()
+{
+    const QStringList readable = imageFilterPatterns(FileNames::imageFilter());
+    QStringList       expected;
+    for (const char* const suffix : {"bmp", "gif", "jpeg", "jpg", "png", "tif", "tiff", "wbmp"})
+    {
+        const QString pattern = QStringLiteral("*.") + QString::fromLatin1(suffix);
+        if (readable.contains(pattern))
+        {
+            expected.append(pattern);
+        }
+    }
+    return expected;
+}
+
 }  // namespace
 
 TEST_F(FileNamesTest, ForcesTheExtensionAsFileHelperDoes)
@@ -136,6 +167,22 @@ TEST_F(FileNamesTest, TheImageFilterListsTheFormatsQtReads)
     EXPECT_EQ(patterns, sorted);
     EXPECT_EQ(patterns.filter(QStringLiteral("*.")).size(), patterns.size());
     EXPECT_EQ(filter, filter.toLower().replace(0, 1, QChar(u'I')));
+}
+
+TEST_F(FileNamesTest, TheDecalFilterListsTheFormatsOpenRocketReadsToo)
+{
+    // DecalModel.java:115: FileHelper.getImageFileFilter(), whose suffixes are JDK 17's ImageIO
+    // readers'; of them the formats Qt reads, so that a chosen decal is one OpenRocket shows.
+    const QStringList patterns = imageFilterPatterns(FileNames::decalImageFilter());
+    EXPECT_EQ(patterns, expectedDecalPatterns());
+    // Every platform's Qt reads these (the decal fixtures' formats and BMP).
+    EXPECT_EQ(patterns.mid(0, 5), QStringList({QStringLiteral("*.bmp"), QStringLiteral("*.gif"),
+                                               QStringLiteral("*.jpeg"), QStringLiteral("*.jpg"),
+                                               QStringLiteral("*.png")}));
+    // No format only Qt's plugins read.
+    EXPECT_FALSE(patterns.contains(QStringLiteral("*.svg")));
+    EXPECT_FALSE(patterns.contains(QStringLiteral("*.webp")));
+    EXPECT_FALSE(patterns.contains(QStringLiteral("*.ico")));
 }
 
 TEST_F(FileNamesTest, ThePngFilterIsFileHelpers)

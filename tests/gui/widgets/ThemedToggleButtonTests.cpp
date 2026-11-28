@@ -114,11 +114,17 @@ TEST_F(ThemedToggleButtonTest, AClickTogglesItAndAPlainIconShowsInBothStates)
     EXPECT_FALSE(button.isChecked());
     EXPECT_EQ(toggled.count(), 2);
 
-    // Java's setIcon(): one icon for both states; setSelectedIcon() again greys it again.
+    // A plain setIcon() shows its icon in both states (the documented deviation: Java's keeps
+    // the selected icon), and selectedIcon() still names the ruler; setSelectedIcon() again
+    // greys the unselected state again.
     const QIcon help = Icons::icon(Icons::Id::HELP_ABOUT);
     button.setIcon(help);
     EXPECT_EQ(iconImage(button.icon(), QIcon::Normal, QIcon::Off),
               iconImage(help, QIcon::Normal, QIcon::Off));
+    EXPECT_EQ(iconImage(button.icon(), QIcon::Normal, QIcon::On),
+              iconImage(help, QIcon::Normal, QIcon::On));
+    EXPECT_EQ(iconImage(button.selectedIcon(), QIcon::Normal, QIcon::On),
+              iconImage(Icons::icon(Icons::Id::RULER), QIcon::Normal, QIcon::On));
     button.setSelectedIcon(help);
     EXPECT_EQ(iconImage(button.icon(), QIcon::Normal, QIcon::Off),
               iconImage(help, QIcon::Disabled, QIcon::Off));

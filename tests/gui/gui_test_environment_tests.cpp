@@ -54,6 +54,24 @@ TEST(GuiTestEnvironment, ALinkOpenedThroughTheDesktopFailsTheTestAndOpensNothing
                             "the test opened file:///qtrocket-test/decal.png");
 }
 
+TEST(GuiTestEnvironment, ALinkOfFtpHelpOrNoSchemeFailsTheTestToo)
+{
+    // A decal's file given as QUrl(path) instead of QUrl::fromLocalFile(path) has no scheme (or
+    // the drive's letter as its scheme on Windows: the path here has none).
+    EXPECT_NONFATAL_FAILURE(static_cast<void>(QDesktopServices::openUrl(
+                                QUrl(QStringLiteral("qtrocket-test/decal.png")))),
+                            "the test opened qtrocket-test/decal.png");
+    EXPECT_NONFATAL_FAILURE(static_cast<void>(QDesktopServices::openUrl(
+                                QUrl(QStringLiteral("/qtrocket-test/decal.png")))),
+                            "the test opened /qtrocket-test/decal.png");
+    EXPECT_NONFATAL_FAILURE(static_cast<void>(QDesktopServices::openUrl(
+                                QUrl(QStringLiteral("ftp://example.invalid/qtrocket")))),
+                            "the test opened ftp://example.invalid/qtrocket");
+    EXPECT_NONFATAL_FAILURE(
+        static_cast<void>(QDesktopServices::openUrl(QUrl(QStringLiteral("help:index")))),
+        "the test opened help:index");
+}
+
 TEST(GuiTestEnvironment, QtPaintsOnTheGuiThreadOnly)
 {
     // Qt's thread pool of the raster engine is off: its threads' locking is invisible to

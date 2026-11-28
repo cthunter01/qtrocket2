@@ -61,14 +61,14 @@ class MainWindow;
 /// waits for an uncaught exception's, invokeAndWait()), so that a worker the GUI thread waits for
 /// cannot block it. OpenRocket's splash screen, welcome dialog, update checks and plug-in
 /// migration have no counterpart (the splash: Milestone 9); the UI scale is applied before the
-/// QApplication exists (gui/main.cpp, QT_SCALE_FACTOR), where OpenRocket sets FlatLaf's
-/// flatlaf.uiScale with its theme. OpenRocket's loaders
-/// show a modeless warning, always on top, for each user file they cannot load, from their
-/// threads, while the first window opens; here one modal message lists them all once that
-/// window is open (O-M3-21). On macOS, Qt reports the
-/// Dock's reopen as the application becoming active, which it also becomes by other means
-/// (Cmd-Tab): whenever the application becomes active without a window, a New design opens,
-/// where OpenRocket opens one only for the Dock's reopen.
+/// QApplication exists (gui/main.cpp, QT_SCALE_FACTOR while the QApplication is made:
+/// ScaleFactorEnvironment), where OpenRocket sets FlatLaf's flatlaf.uiScale with its theme.
+/// OpenRocket's loaders show a modeless warning, always on top, for each user file they cannot
+/// load, from their threads, while the first window opens; here one modal message lists them all
+/// once that window is open (O-M3-21). On macOS, Qt reports the Dock's reopen as the application
+/// becoming active, which it also becomes by other means (Cmd-Tab): whenever the application
+/// becomes active without a window, a New design opens, where OpenRocket opens one only for the
+/// Dock's reopen.
 class ApplicationSession final : public QObject
 {
     Q_OBJECT

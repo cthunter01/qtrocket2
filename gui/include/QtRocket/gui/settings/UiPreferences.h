@@ -27,7 +27,8 @@ namespace QtRocket::Gui
 ///   font size in points before the scale, an int, 5 to 25; absent means the platform's font.
 /// The theme applies at once (ThemeController::applyTheme(): the page's theme box), the scale and
 /// the font size at the next start (gui/main.cpp sets QT_SCALE_FACTOR from scaleFactorVariable()
-/// before the QApplication; ApplicationTheme::applyStoredPreferences() sets the font size of
+/// while it makes the QApplication, app/ScaleFactorEnvironment, and puts the environment's own
+/// value back then; ApplicationTheme::applyStoredPreferences() sets the font size of
 /// appliedFontSize(), with the theme, before the first window). OpenRocket's "Font Style" and
 /// "Character Spacing" (UIFontStyle, UIFontTracking) are not ported (the user's decision U-M5-4).
 ///

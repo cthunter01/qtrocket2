@@ -14,8 +14,8 @@ namespace QtRocket::Gui
 /// (main/DocumentFileOperations), the fin points' CSV export and their import from an image
 /// (configdialog/FreeformFinSetConfig), from Milestone 4 the simulation data's and the simulation
 /// table's CSV exports, the wind levels' and the aerodynamic lookup's CSV files and the plots'
-/// images (plot/PlotExport, dialogs/plot/PlotDialog), and from Milestone 5 the decals' and the
-/// design view's images.
+/// images (plot/PlotExport, dialogs/plot/PlotDialog), and from Milestone 5 the decals'
+/// (decalImageFilter()) and the design view's images.
 class FileNames final
 {
     Q_DECLARE_TR_FUNCTIONS(FileNames)
@@ -49,6 +49,20 @@ public:
     /// duplicates, separated by spaces as Qt's name filters are (Java lists the suffixes of
     /// ImageIO's readers, separated by "; "): "Image files (*.bmp *.gif *.jpeg *.jpg ...)".
     [[nodiscard]] static QString imageFilter();
+
+    /// The filter of a decal's image file (DecalModel.java:115, its "Select file": also
+    /// FileHelper.getImageFileFilter()) as a Qt name filter: "Image files" (FileHelper.IMAGES) and
+    /// the suffixes OpenRocket's filter lists, those of JDK 17's ImageIO readers (bmp, gif, jpeg,
+    /// jpg, png, tif, tiff, wbmp: ImageIO.getReaderFileSuffixes(), probed), each one whose format
+    /// QImageReader reads too, in that order: "Image files (*.bmp *.gif *.jpeg *.jpg *.png ...)"
+    /// (without *.tif and *.tiff where Qt has no TIFF plugin, as CI's has not).
+    ///
+    /// Deviation from imageFilter(), which lists every format Qt reads (the fin import, whose image
+    /// only QtRocket reads): a decal's bytes go into the design file, where OpenRocket reads them
+    /// through ImageIO, so the formats only Qt's plugins read (svg, webp, ico, tga, ...) are left
+    /// out, as they would make a design whose decal OpenRocket cannot show. "All Files" (with
+    /// allFilesFilter()) still offers every file, as Java's file chooser does.
+    [[nodiscard]] static QString decalImageFilter();
 
     /// FileHelper.PNG_FILTER as a Qt name filter: "PNG image (*.png)".
     [[nodiscard]] static QString pngFilter();

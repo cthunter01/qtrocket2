@@ -205,12 +205,13 @@ inline constexpr double           kUiScalingMaximum = 2.0;
 
 /// SwingPreferences.UI_FONT_SIZE: the user interface's font size in points before the UI scale
 /// (getUIFontSizeRaw(), the UI page's "Font Size:", 5 to 25; UIPreferencesPanel's IntegerModel),
-/// an int. Unset, OpenRocket's is its look and feel's font size (getDefaultFontSize(): the
-/// "defaultFont" of the UIManager, FlatLaf's 13 as the field's tooltip says; 12 without one,
-/// kUiFontSizeFallback); QtRocket's is the application font's at start. OpenRocket's
-/// getUIFontSize() is it times the UI scale, truncated, and at least kUiFontSizeScaledMinimum;
-/// QtRocket does not multiply it, as QT_SCALE_FACTOR scales the text with everything else (plan
-/// 12.3, U-M5-4).
+/// an int. Unset, OpenRocket's is its look and feel's font size (getDefaultFontSize(): the size of
+/// the UIManager's "defaultFont", 14, from OpenRocket's themes/FlatLaf.properties, 'defaultFont =
+/// 14 "Inter"'; the field's tooltip, generalprefs.lbl.FontSize.ttip, says 13, wrongly; 12 without
+/// a "defaultFont", kUiFontSizeFallback); QtRocket's is the application font's at start.
+/// OpenRocket's getUIFontSize() is it times the UI scale, truncated, and at least
+/// kUiFontSizeScaledMinimum; QtRocket does not multiply it, as QT_SCALE_FACTOR scales the text with
+/// everything else (plan 12.3, U-M5-4).
 inline constexpr std::string_view kUiFontSize              = "UIFontSize";
 inline constexpr int              kUiFontSizeFallback      = 12;
 inline constexpr int              kUiFontSizeMinimum       = 5;

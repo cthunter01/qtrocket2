@@ -22,11 +22,17 @@ namespace QtRocket::Gui
 /// QIcon::Disabled version (the application style's greyed pixmap, QStyle::generatedIconPixmap(),
 /// as Java takes LookAndFeel.getDisabledIcon()). The icon of a disabled button is the
 /// QIcon::Disabled version in both states (Java derives the disabled icons from these two the same
-/// way). A plain QAbstractButton::setIcon() shows one icon in both states, as Java's setIcon().
+/// way).
 ///
-/// Deviation from OpenRocket: the greyed icon is drawn from the coloured one each time it is
-/// painted (an icon engine over it), so it follows a change of the style or the palette; Java
-/// makes it once, in setSelectedIcon().
+/// Deviations from OpenRocket:
+/// - The greyed icon is drawn from the coloured one each time it is painted (an icon engine over
+///   it), so it follows a change of the style or the palette; Java makes it once, in
+///   setSelectedIcon().
+/// - A plain QAbstractButton::setIcon() after setSelectedIcon() replaces the icon of both states,
+///   so that the selected state shows it too and selectedIcon() names an icon no state shows any
+///   more; Java's setIcon() replaces the unselected icon alone and keeps the selected one. No
+///   caller does this: OpenRocket's two buttons (RocketPanel.java:938, 2494) take their icon in
+///   the constructor and never set another.
 class ThemedToggleButton final : public QPushButton
 {
     Q_OBJECT
