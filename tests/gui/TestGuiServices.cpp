@@ -17,6 +17,10 @@ TestGuiServices::TestGuiServices()
     m_services.setSimulationExecutor(&m_executor);
     m_services.setPlotDefaults(&m_plotDefaults);
     m_services.setSimulationDialogs(&m_simulationDialogs);
+    m_services.setExternalLauncher(&m_externalLauncher);
+    m_services.setDecalFileWatcher(&m_decalFileWatcher);
+    m_services.setThemeController(&m_themeController);
+    m_services.setPreferencesOpener(&m_preferencesOpener);
     // A new component's dialog does not open the parts library, and no window runs a simulation
     // on its own (GuiTestSupport.h).
     m_preferences.putBoolean(GuiPreferenceKeys::kAutoOpenPartsLibrary, false);

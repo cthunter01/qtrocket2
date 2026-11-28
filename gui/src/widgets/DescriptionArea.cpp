@@ -4,7 +4,6 @@
 #include <cmath>
 
 #include <QColor>
-#include <QDesktopServices>
 #include <QFont>
 #include <QPalette>
 #include <QScrollBar>
@@ -16,6 +15,8 @@
 #include <QUrl>
 #include <QWidget>
 #include <Qt>
+
+#include "QtRocket/gui/util/ExternalLauncher.h"
 
 namespace QtRocket::Gui
 {
@@ -131,10 +132,13 @@ QFont DescriptionArea::textFont() const
 
 void DescriptionArea::openLink(const QUrl& url)
 {
+    // Read first: a receiver of the signal may destroy the area.
+    ExternalLauncher* const launcher = m_launcher;
     Q_EMIT linkActivated(url);
-    if (m_opensLinks)
+    // URLUtil.openWebpage() only logs a link it cannot open.
+    if (launcher != nullptr)
     {
-        static_cast<void>(QDesktopServices::openUrl(url));
+        static_cast<void>(launcher->openUrl(url));
     }
 }
 

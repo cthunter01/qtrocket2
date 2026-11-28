@@ -8,6 +8,7 @@
 #include <span>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <QColor>
 #include <QString>
@@ -18,10 +19,12 @@
 #include <gtest/gtest.h>
 
 #include "ManualSimulationExecutor.h"
+#include "QtRocket/document/DecalImage.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationBatch.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/material/Material.h"
 #include "QtRocket/motor/IgnitionEvent.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/DeploymentConfiguration.h"
@@ -147,6 +150,8 @@ constexpr int kBatchSafetyNetMilliseconds = 120000;
             return QStringLiteral("WARNING");
         case UserPrompts::Severity::ERROR:
             return QStringLiteral("ERROR");
+        case UserPrompts::Severity::QUESTION:
+            return QStringLiteral("QUESTION");
     }
     QTROCKET_UNREACHABLE();
 }
@@ -209,6 +214,119 @@ constexpr int kBatchSafetyNetMilliseconds = 120000;
             return QStringLiteral("ERROR_CONDITION");
     }
     QTROCKET_UNREACHABLE();
+}
+
+/// The range of TextureCreationDialog's spin boxes: the resolution and the outline width.
+constexpr double kMinimumTextureDpi   = 10.0;
+constexpr double kMaximumTextureDpi   = 2000.0;
+constexpr int    kMaximumOutlineWidth = 50;
+
+/// Whether @p value is within @p minimum to @p maximum (a NaN is not).
+[[nodiscard]] bool isWithin(double value, double minimum, double maximum) noexcept
+{
+    return value >= minimum && value <= maximum;
+}
+
+/// The name of @p type ("BULK"), or "none" without one.
+[[nodiscard]] QString materialTypeText(const std::optional<Material::Type>& type)
+{
+    return type.has_value() ? QtStrings::fromUtf8(toString(*type)) : QStringLiteral("none");
+}
+
+/// @p value as "true" or "false", or "none" without one.
+[[nodiscard]] QString optionalBooleanText(const std::optional<bool>& value)
+{
+    return value.has_value() ? booleanText(*value) : QStringLiteral("none");
+}
+
+/// Why the scale dialog of @p request cannot answer @p choice, or an empty text when it can.
+[[nodiscard]] QString impossibleScale(const UserPrompts::ScaleRequest& request,
+                                      const UserPrompts::ScaleChoice&  choice)
+{
+    if (std::ranges::find(request.scopes, choice.scope) == request.scopes.end())
+    {
+        return QStringLiteral("a scope the dialog does not offer: ") +
+               ScriptedUserPrompts::scaleScopeName(choice.scope);
+    }
+    return {};
+}
+
+/// Why the custom material dialog of @p request cannot answer @p answer, or an empty text when it
+/// can.
+[[nodiscard]] QString impossibleCustomMaterial(const UserPrompts::CustomMaterialRequest& request,
+                                               const UserPrompts::CustomMaterialAnswer&  answer)
+{
+    if (request.material.has_value() && answer.type != request.material->getType())
+    {
+        return QStringLiteral("a material of another type than the dialog's material");
+    }
+    if (!request.material.has_value() && answer.type == Material::Type::CUSTOM)
+    {
+        return QStringLiteral("the type CUSTOM, which the dialog does not offer");
+    }
+    if (!request.addToDatabase.has_value() && answer.addToDatabase)
+    {
+        return QStringLiteral("\"Add to database\" ticked in a dialog without the box");
+    }
+    return {};
+}
+
+/// Why the decal editor's dialog of @p request cannot answer @p answer, or an empty text when it
+/// can.
+[[nodiscard]] QString impossibleEditDecal(const UserPrompts::EditDecalRequest& request,
+                                          const UserPrompts::EditDecalAnswer&  answer)
+{
+    if (!answer.editOne && request.usageCount <= 1)
+    {
+        return QStringLiteral("\"all\" for a decal used once (the dialog offers no choice)");
+    }
+    if (!request.askForEditor &&
+        (!answer.useSystemEditor || !answer.commandLine.isEmpty() || answer.rememberEditor))
+    {
+        return QStringLiteral("an editor chosen in a dialog that does not ask for one");
+    }
+    return {};
+}
+
+/// Why the texture creation dialog of @p request cannot answer @p answer, or an empty text when
+/// it can.
+[[nodiscard]] QString impossibleTextureCreation(const UserPrompts::TextureCreationRequest&  request,
+                                                const UserPrompts::TextureCreationSettings& answer)
+{
+    if (!request.finSet && (answer.drawOutline || answer.outlineWidth != 0))
+    {
+        return QStringLiteral("an outline for a component that is no fin set");
+    }
+    return {};
+}
+
+/// The decals of @p request named @p names, in that order, or nullopt (a test failure) for a name
+/// the request does not have or one named twice.
+[[nodiscard]] std::optional<std::vector<std::shared_ptr<DecalImage>>> decalsNamed(
+    const UserPrompts::ExportDecalsRequest& request, const QStringList& names)
+{
+    std::vector<std::shared_ptr<DecalImage>> decals;
+    for (const QString& name : names)
+    {
+        const auto found =
+            std::ranges::find_if(request.decals, [&name](const std::shared_ptr<DecalImage>& decal) {
+                return decal != nullptr && QtStrings::fromUtf8(decal->getName()) == name;
+            });
+        if (found == request.decals.end())
+        {
+            ADD_FAILURE() << "the scripted decals to export name a decal the dialog does not list: "
+                          << QtStrings::toUtf8(name);
+            return std::nullopt;
+        }
+        if (std::ranges::find(decals, *found) != decals.end())
+        {
+            ADD_FAILURE() << "the scripted decals to export name a decal twice: "
+                          << QtStrings::toUtf8(name);
+            return std::nullopt;
+        }
+        decals.push_back(*found);
+    }
+    return decals;
 }
 
 }  // namespace
@@ -282,6 +400,22 @@ std::string_view ScriptedUserPrompts::kindName(Kind kind)
             return "WIND_CSV_IMPORT_SETTINGS";
         case Kind::COLOR:
             return "COLOR";
+        case Kind::SCALE:
+            return "SCALE";
+        case Kind::CUSTOM_MATERIAL:
+            return "CUSTOM_MATERIAL";
+        case Kind::EDIT_DECAL:
+            return "EDIT_DECAL";
+        case Kind::TEXTURE_CREATION:
+            return "TEXTURE_CREATION";
+        case Kind::EXPORT_DECALS:
+            return "EXPORT_DECALS";
+        case Kind::OVERWRITE_ALL:
+            return "OVERWRITE_ALL";
+        case Kind::CAPTURE_DESTINATION:
+            return "CAPTURE_DESTINATION";
+        case Kind::OK_CANCEL:
+            return "OK_CANCEL";
     }
     QTROCKET_UNREACHABLE();
 }
@@ -294,6 +428,20 @@ QString ScriptedUserPrompts::scopeName(ConfigurationScope scope)
             return QStringLiteral("ALL_CONFIGURATIONS");
         case ConfigurationScope::THIS_CONFIGURATION:
             return QStringLiteral("THIS_CONFIGURATION");
+    }
+    QTROCKET_UNREACHABLE();
+}
+
+QString ScriptedUserPrompts::scaleScopeName(ScaleScope scope)
+{
+    switch (scope)
+    {
+        case ScaleScope::ROCKET:
+            return QStringLiteral("ROCKET");
+        case ScaleScope::SUBSELECTION:
+            return QStringLiteral("SUBSELECTION");
+        case ScaleScope::SELECTION:
+            return QStringLiteral("SELECTION");
     }
     QTROCKET_UNREACHABLE();
 }
@@ -438,6 +586,80 @@ void ScriptedUserPrompts::answerWindCsvImportSettings(std::optional<WindCsvImpor
 void ScriptedUserPrompts::answerColor(std::optional<QColor> answer)
 {
     script(Kind::COLOR, Answer(std::in_place_type<std::optional<QColor>>, answer));
+}
+
+void ScriptedUserPrompts::answerScale(std::optional<ScaleChoice> answer)
+{
+    if (answer.has_value() && !isWithin(answer->multiplier, ScaleChoice::kMinimumMultiplier,
+                                        ScaleChoice::kMaximumMultiplier))
+    {
+        ADD_FAILURE() << "a scripted scale with a multiplier outside the dialog's range: "
+                      << answer->multiplier;
+    }
+    script(Kind::SCALE, Answer(std::in_place_type<std::optional<ScaleChoice>>, answer));
+}
+
+void ScriptedUserPrompts::answerCustomMaterial(std::optional<CustomMaterialAnswer> answer)
+{
+    if (answer.has_value())
+    {
+        if (answer->name.trimmed().isEmpty() || answer->name != answer->name.trimmed())
+        {
+            ADD_FAILURE() << "a scripted custom material whose name is empty or not trimmed ('"
+                          << QtStrings::toUtf8(answer->name) << "')";
+        }
+        if (!(answer->density >= 0.0) || !(answer->inPlaneShearModulus >= 0.0))
+        {
+            ADD_FAILURE() << "a scripted custom material with a negative density or shear modulus";
+        }
+    }
+    script(Kind::CUSTOM_MATERIAL,
+           Answer(std::in_place_type<std::optional<CustomMaterialAnswer>>, std::move(answer)));
+}
+
+void ScriptedUserPrompts::answerEditDecal(std::optional<EditDecalAnswer> answer)
+{
+    script(Kind::EDIT_DECAL,
+           Answer(std::in_place_type<std::optional<EditDecalAnswer>>, std::move(answer)));
+}
+
+void ScriptedUserPrompts::answerTextureCreation(std::optional<TextureCreationSettings> answer)
+{
+    if (answer.has_value() &&
+        (!isWithin(answer->dpi, kMinimumTextureDpi, kMaximumTextureDpi) ||
+         answer->outlineWidth < 0 || answer->outlineWidth > kMaximumOutlineWidth))
+    {
+        ADD_FAILURE() << "scripted texture settings outside the dialog's ranges (resolution "
+                      << answer->dpi << ", outline width " << answer->outlineWidth << ")";
+    }
+    script(Kind::TEXTURE_CREATION,
+           Answer(std::in_place_type<std::optional<TextureCreationSettings>>, std::move(answer)));
+}
+
+void ScriptedUserPrompts::answerExportDecals(std::optional<QStringList> decalNames)
+{
+    if (decalNames.has_value() && decalNames->isEmpty())
+    {
+        ADD_FAILURE() << "scripted decals to export without a decal (the dialog's OK refuses none)";
+    }
+    script(Kind::EXPORT_DECALS,
+           Answer(std::in_place_type<std::optional<QStringList>>, std::move(decalNames)));
+}
+
+void ScriptedUserPrompts::answerOverwriteAll(OverwriteChoice answer)
+{
+    script(Kind::OVERWRITE_ALL, Answer(std::in_place_type<OverwriteChoice>, answer));
+}
+
+void ScriptedUserPrompts::answerCaptureDestination(std::optional<CaptureDestination> answer)
+{
+    script(Kind::CAPTURE_DESTINATION,
+           Answer(std::in_place_type<std::optional<CaptureDestination>>, answer));
+}
+
+void ScriptedUserPrompts::answerOkCancel(bool ok)
+{
+    script(Kind::OK_CANCEL, Answer(std::in_place_type<bool>, ok));
 }
 
 UserPrompts::InsertPositionAnswer ScriptedUserPrompts::askInsertPosition(
@@ -650,6 +872,137 @@ std::optional<QColor> ScriptedUserPrompts::askColor(QWidget* /*parent*/, const Q
     m_colorQuestions.push_back({.initial = initial, .title = title});
     return next(makePrompt(Kind::COLOR, title, {initial.name(QColor::HexArgb)}),
                 std::optional<QColor>());
+}
+
+std::optional<UserPrompts::ScaleChoice> ScriptedUserPrompts::askScale(QWidget* /*parent*/,
+                                                                      const ScaleRequest& request)
+{
+    m_scaleRequests.push_back(request);
+    QStringList texts{scaleScopeName(request.initialScope), numberText(request.initialSize),
+                      booleanText(request.scaleMassEnabled)};
+    for (const ScaleScope scope : request.scopes)
+    {
+        texts.append(scaleScopeName(scope));
+    }
+    const std::optional<ScaleChoice> answer =
+        next(makePrompt(Kind::SCALE, {}, texts), std::optional<ScaleChoice>());
+    if (answer.has_value())
+    {
+        if (const QString impossible = impossibleScale(request, *answer); !impossible.isEmpty())
+        {
+            ADD_FAILURE() << "a scripted scale the dialog cannot give: "
+                          << QtStrings::toUtf8(impossible);
+            return std::nullopt;
+        }
+    }
+    return answer;
+}
+
+std::optional<UserPrompts::CustomMaterialAnswer> ScriptedUserPrompts::askCustomMaterial(
+    QWidget* /*parent*/, const CustomMaterialRequest& request)
+{
+    m_customMaterialRequests.push_back(request);
+    const std::optional<Material::Type> type =
+        request.material.has_value() ? std::optional(request.material->getType()) : std::nullopt;
+    std::optional<CustomMaterialAnswer> answer = next(
+        makePrompt(Kind::CUSTOM_MATERIAL, request.title,
+                   {request.note,
+                    request.material.has_value() ? QtStrings::fromUtf8(request.material->getName())
+                                                 : QStringLiteral("none"),
+                    materialTypeText(type), booleanText(request.copyTypeOnly),
+                    optionalBooleanText(request.addToDatabase)}),
+        std::optional<CustomMaterialAnswer>());
+    if (answer.has_value())
+    {
+        if (const QString impossible = impossibleCustomMaterial(request, *answer);
+            !impossible.isEmpty())
+        {
+            ADD_FAILURE() << "a scripted custom material the dialog cannot give: "
+                          << QtStrings::toUtf8(impossible);
+            return std::nullopt;
+        }
+    }
+    return answer;
+}
+
+std::optional<UserPrompts::EditDecalAnswer> ScriptedUserPrompts::askEditDecal(
+    QWidget* /*parent*/, const EditDecalRequest& request)
+{
+    m_editDecalRequests.push_back(request);
+    std::optional<EditDecalAnswer> answer =
+        next(makePrompt(Kind::EDIT_DECAL, {},
+                        {booleanText(request.askForEditor), QString::number(request.usageCount)}),
+             std::optional<EditDecalAnswer>());
+    if (answer.has_value())
+    {
+        if (const QString impossible = impossibleEditDecal(request, *answer); !impossible.isEmpty())
+        {
+            ADD_FAILURE() << "a scripted decal edit the dialog cannot give: "
+                          << QtStrings::toUtf8(impossible);
+            return std::nullopt;
+        }
+    }
+    return answer;
+}
+
+std::optional<UserPrompts::TextureCreationSettings> ScriptedUserPrompts::askTextureCreation(
+    QWidget* /*parent*/, const TextureCreationRequest& request)
+{
+    m_textureCreationRequests.push_back(request);
+    std::optional<TextureCreationSettings> answer =
+        next(makePrompt(Kind::TEXTURE_CREATION, {},
+                        {request.initial.fileName, numberText(request.initial.dpi),
+                         booleanText(request.finSet)}),
+             std::optional<TextureCreationSettings>());
+    if (answer.has_value())
+    {
+        if (const QString impossible = impossibleTextureCreation(request, *answer);
+            !impossible.isEmpty())
+        {
+            ADD_FAILURE() << "scripted texture settings the dialog cannot give: "
+                          << QtStrings::toUtf8(impossible);
+            return std::nullopt;
+        }
+    }
+    return answer;
+}
+
+std::optional<std::vector<std::shared_ptr<DecalImage>>> ScriptedUserPrompts::askExportDecals(
+    QWidget* /*parent*/, const ExportDecalsRequest& request)
+{
+    ExportDecalsQuestion question;
+    for (const std::shared_ptr<DecalImage>& decal : request.decals)
+    {
+        question.decalNames.append(decal == nullptr ? QStringLiteral("<none>")
+                                                    : QtStrings::fromUtf8(decal->getName()));
+    }
+    m_exportDecalsQuestions.push_back(question);
+    const std::optional<QStringList> names = next(
+        makePrompt(Kind::EXPORT_DECALS, {}, question.decalNames), std::optional<QStringList>());
+    if (!names.has_value())
+    {
+        return std::nullopt;
+    }
+    return decalsNamed(request, *names);
+}
+
+UserPrompts::OverwriteChoice ScriptedUserPrompts::askOverwriteAll(QWidget* /*parent*/,
+                                                                  const QString& fileName)
+{
+    return next(makePrompt(Kind::OVERWRITE_ALL, {}, {fileName}), OverwriteChoice::CANCEL);
+}
+
+std::optional<UserPrompts::CaptureDestination> ScriptedUserPrompts::askCaptureDestination(
+    QWidget* /*parent*/)
+{
+    return next(makePrompt(Kind::CAPTURE_DESTINATION, {}, {}), std::optional<CaptureDestination>());
+}
+
+bool ScriptedUserPrompts::askOkCancel(QWidget* /*parent*/, const Question& question)
+{
+    return next(makePrompt(Kind::OK_CANCEL, question.title,
+                           {severityName(question.severity), question.text}),
+                false);
 }
 
 void ScriptedUserPrompts::showMessage(QWidget* /*parent*/, const Message& message)

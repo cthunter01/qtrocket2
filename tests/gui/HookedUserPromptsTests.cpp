@@ -40,6 +40,18 @@ struct CountingHook
     }
 };
 
+/// The kinds of what @p prompts recorded, in order.
+[[nodiscard]] std::vector<Kind> recordedKinds(const ScriptedUserPrompts& prompts)
+{
+    std::vector<Kind> kinds;
+    kinds.reserve(prompts.prompts().size());
+    for (const ScriptedUserPrompts::Prompt& prompt : prompts.prompts())
+    {
+        kinds.push_back(prompt.kind);
+    }
+    return kinds;
+}
+
 TEST_F(HookedUserPromptsTest, RunsTheHookOnceBeforeTheNextMessage)
 {
     HookedUserPrompts prompts;
@@ -88,6 +100,40 @@ TEST_F(HookedUserPromptsTest, AsksTheMilestoneFourQuestionsWithoutTheHook)
     ASSERT_EQ(prompts.scripted().prompts().size(), 4U);
     EXPECT_EQ(prompts.scripted().prompts().at(1).kind, Kind::RUN_SIMULATIONS);
     EXPECT_EQ(prompts.scripted().prompts().at(3).kind, Kind::COLOR);
+}
+
+TEST_F(HookedUserPromptsTest, AsksTheMilestoneFiveQuestionsWithoutTheHook)
+{
+    HookedUserPrompts prompts;
+    int               hooked   = 0;
+    std::size_t       recorded = 0;
+    prompts.beforeNextMessage(
+        CountingHook{.prompts = &prompts, .calls = &hooked, .recorded = &recorded});
+    ScriptedUserPrompts& scripted = prompts.scripted();
+    scripted.answerScale(std::nullopt);
+    scripted.answerCustomMaterial(std::nullopt);
+    scripted.answerEditDecal(std::nullopt);
+    scripted.answerTextureCreation(std::nullopt);
+    scripted.answerExportDecals(std::nullopt);
+    scripted.answerOverwriteAll(UserPrompts::OverwriteChoice::OVERWRITE);
+    scripted.answerCaptureDestination(UserPrompts::CaptureDestination::SAVE_TO_FILE);
+    scripted.answerOkCancel(true);
+
+    EXPECT_FALSE(prompts.askScale(nullptr, {}).has_value());
+    EXPECT_FALSE(prompts.askCustomMaterial(nullptr, {}).has_value());
+    EXPECT_FALSE(prompts.askEditDecal(nullptr, {}).has_value());
+    EXPECT_FALSE(prompts.askTextureCreation(nullptr, {}).has_value());
+    EXPECT_FALSE(prompts.askExportDecals(nullptr, {}).has_value());
+    EXPECT_EQ(prompts.askOverwriteAll(nullptr, QStringLiteral("a.png")),
+              UserPrompts::OverwriteChoice::OVERWRITE);
+    EXPECT_EQ(prompts.askCaptureDestination(nullptr),
+              std::optional(UserPrompts::CaptureDestination::SAVE_TO_FILE));
+    EXPECT_TRUE(prompts.askOkCancel(nullptr, {}));
+    EXPECT_EQ(hooked, 0);
+    EXPECT_EQ(recordedKinds(scripted),
+              (std::vector<Kind>{Kind::SCALE, Kind::CUSTOM_MATERIAL, Kind::EDIT_DECAL,
+                                 Kind::TEXTURE_CREATION, Kind::EXPORT_DECALS, Kind::OVERWRITE_ALL,
+                                 Kind::CAPTURE_DESTINATION, Kind::OK_CANCEL}));
 }
 
 }  // namespace

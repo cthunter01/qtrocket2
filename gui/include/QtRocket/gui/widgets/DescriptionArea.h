@@ -13,11 +13,18 @@ class QWidget;
 namespace QtRocket::Gui
 {
 
+class ExternalLauncher;
+
 /// A read-only area of HTML text, a given number of rows high and scrolling vertically when the
 /// text is longer, never horizontally (OpenRocket's DescriptionArea): the configuration
 /// dialogs' component descriptions and notes. The text is shown in the area's font changed by
-/// a number of points (one point smaller by default). A link opens in the system's browser
-/// (URLUtil.openWebpage(): QDesktopServices::openUrl()), after linkActivated() is emitted.
+/// a number of points (one point smaller by default). A clicked link is reported
+/// (linkActivated()) and then opened in the system's browser (URLUtil.openWebpage()) through the
+/// launcher the area is given (setExternalLauncher(): GuiServices::externalLauncher(), O-M5-3);
+/// an area without one only reports it. The users that have the services give it theirs (the
+/// configuration dialogs' descriptions and notes, the simulation dialog's extensions and the
+/// plot tab); the others show QtRocket's own texts, which have no links (the preferences'
+/// General page, the file dialogs' descriptions).
 ///
 /// Its preferred height is OpenRocket's: the height of one line times the rows, plus what one
 /// line has beyond its line height, plus 2 (and the frame).
@@ -58,10 +65,10 @@ public:
     void setForegroundColor(const QColor& color);
     void setBackgroundColor(const QColor& color);
 
-    /// Whether a link opens in the system's browser (true at first); false leaves it to the
-    /// receivers of linkActivated().
-    void               setOpensLinks(bool opensLinks) noexcept { m_opensLinks = opensLinks; }
-    [[nodiscard]] bool opensLinks() const noexcept { return m_opensLinks; }
+    /// The launcher a clicked link is opened with (borrowed: it must outlive the area), or null
+    /// (the default) to leave it to the receivers of linkActivated().
+    void setExternalLauncher(ExternalLauncher* launcher) noexcept { m_launcher = launcher; }
+    [[nodiscard]] ExternalLauncher* externalLauncher() const noexcept { return m_launcher; }
 
     /// Scrolls back to the beginning of the text.
     void scrollToTop();
@@ -80,10 +87,10 @@ private:
     [[nodiscard]] QFont textFont() const;
     void                openLink(const QUrl& url);
 
-    double  m_size;
-    int     m_rows;
-    QString m_text;
-    bool    m_opensLinks = true;
+    double            m_size;
+    int               m_rows;
+    QString           m_text;
+    ExternalLauncher* m_launcher{nullptr};
 };
 
 }  // namespace QtRocket::Gui

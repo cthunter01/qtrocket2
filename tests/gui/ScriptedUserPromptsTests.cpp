@@ -21,12 +21,15 @@
 
 #include "GuiTestSupport.h"
 #include "ManualSimulationExecutor.h"
+#include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/material/Material.h"
+#include "QtRocket/material/MaterialGroup.h"
 #include "QtRocket/motor/IgnitionEvent.h"
 #include "QtRocket/motor/ThrustCurveMotor.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
@@ -45,6 +48,7 @@
 #include "QtRocket/unit/UnitGroup.h"
 #include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
+#include "document/TestAttachments.h"
 #include "document/TestDocuments.h"
 #include "rocket/preset/ExamplePresets.h"
 
@@ -666,6 +670,263 @@ TEST_F(ScriptedUserPromptsTest, AMilestoneFourAnswerThatCannotBeUsedFailsTheTest
     // The script's answers are still asked for.
     static_cast<void>(prompts.runSimulations(nullptr, {}));
     static_cast<void>(prompts.askWindCsvImportSettings(nullptr, settings));
+}
+
+// ------------------------------------------------------------------ Milestone 5
+
+/// The scale dialog's request of a selection without children: the whole rocket or the selection.
+[[nodiscard]] UserPrompts::ScaleRequest scaleRequest()
+{
+    return {.scopes       = {UserPrompts::ScaleScope::ROCKET, UserPrompts::ScaleScope::SELECTION},
+            .initialScope = UserPrompts::ScaleScope::SELECTION,
+            .initialSize  = 0.025,
+            .scaleMassEnabled = true};
+}
+
+/// The custom material dialog of the material combo box's "Add custom material".
+[[nodiscard]] UserPrompts::CustomMaterialRequest customMaterialRequest()
+{
+    return {.title         = QStringLiteral("Define custom material"),
+            .note          = QString(),
+            .material      = Material::newMaterial(Material::Type::BULK, "Balsa", 170.0, false),
+            .copyTypeOnly  = true,
+            .addToDatabase = false};
+}
+
+/// A decal image named @p name with bytes in memory.
+[[nodiscard]] std::shared_ptr<DecalImage> decalNamed(const std::string& name)
+{
+    return std::make_shared<DecalImage>(
+        name, std::make_shared<QtRocket::Test::MemoryAttachment>(name, "png"));
+}
+
+TEST_F(ScriptedUserPromptsTest, AnswersTheMilestoneFiveQuestionsAndKeepsTheirRequests)
+{
+    ScriptedUserPrompts            prompts;
+    const UserPrompts::ScaleChoice scale{.scope        = UserPrompts::ScaleScope::ROCKET,
+                                         .multiplier   = 1.5,
+                                         .scaleMass    = false,
+                                         .scaleOffsets = true};
+    prompts.answerScale(scale);
+    const UserPrompts::CustomMaterialAnswer material{.type    = Material::Type::BULK,
+                                                     .name    = QStringLiteral("Spruce"),
+                                                     .density = 450.0,
+                                                     .inPlaneShearModulus = 0.0,
+                                                     .group               = MaterialGroup::WOODS,
+                                                     .addToDatabase       = true};
+    prompts.answerCustomMaterial(material);
+    const UserPrompts::EditDecalAnswer editor{.editOne         = false,
+                                              .useSystemEditor = false,
+                                              .commandLine     = QStringLiteral("gimp %%"),
+                                              .rememberEditor  = true};
+    prompts.answerEditDecal(editor);
+    const UserPrompts::TextureCreationSettings texture{.dpi             = 300.0,
+                                                       .fileName        = QStringLiteral("fins"),
+                                                       .resetTransforms = true,
+                                                       .drawOutline     = true,
+                                                       .outlineWidth    = 3,
+                                                       .outlineColor    = QColor(0, 0, 0)};
+    prompts.answerTextureCreation(texture);
+    prompts.answerOverwriteAll(UserPrompts::OverwriteChoice::OVERWRITE_ALL);
+    prompts.answerCaptureDestination(UserPrompts::CaptureDestination::COPY_TO_CLIPBOARD);
+    prompts.answerOkCancel(true);
+
+    EXPECT_EQ(prompts.askScale(nullptr, scaleRequest()), std::optional(scale));
+    EXPECT_EQ(prompts.askCustomMaterial(nullptr, customMaterialRequest()), std::optional(material));
+    const UserPrompts::EditDecalRequest edit{
+        .askForEditor = true, .usageCount = 2, .editorDirectory = "/usr/bin"};
+    EXPECT_EQ(prompts.askEditDecal(nullptr, edit), std::optional(editor));
+    const UserPrompts::TextureCreationRequest textureRequest{
+        .initial = {.dpi             = 150.0,
+                    .fileName        = QStringLiteral("trapezoidal-fin-set"),
+                    .resetTransforms = false,
+                    .drawOutline     = false,
+                    .outlineWidth    = 1,
+                    .outlineColor    = QColor(255, 0, 0)},
+        .finSet  = true};
+    EXPECT_EQ(prompts.askTextureCreation(nullptr, textureRequest), std::optional(texture));
+    EXPECT_EQ(prompts.askOverwriteAll(nullptr, QStringLiteral("decal.png")),
+              UserPrompts::OverwriteChoice::OVERWRITE_ALL);
+    EXPECT_EQ(prompts.askCaptureDestination(nullptr),
+              std::optional(UserPrompts::CaptureDestination::COPY_TO_CLIPBOARD));
+    EXPECT_TRUE(prompts.askOkCancel(
+        nullptr, {.severity = UserPrompts::Severity::WARNING,
+                  .title    = QStringLiteral("Delete texture"),
+                  .text = QStringLiteral("Delete texture 'decal.png'?\nThis removes it from all "
+                                         "components.")}));
+    EXPECT_EQ(prompts.unusedAnswers(), 0U);
+
+    ASSERT_EQ(prompts.prompts().size(), 7U);
+    EXPECT_EQ(prompts.prompts().at(0).kind, Kind::SCALE);
+    EXPECT_EQ(
+        prompts.prompts().at(0).texts,
+        (QStringList{QStringLiteral("SELECTION"), QStringLiteral("0.025"), QStringLiteral("true"),
+                     QStringLiteral("ROCKET"), QStringLiteral("SELECTION")}));
+    EXPECT_EQ(prompts.prompts().at(1).kind, Kind::CUSTOM_MATERIAL);
+    EXPECT_EQ(prompts.prompts().at(1).title, QStringLiteral("Define custom material"));
+    EXPECT_EQ(prompts.prompts().at(1).texts,
+              (QStringList{QString(), QStringLiteral("Balsa"), QStringLiteral("BULK"),
+                           QStringLiteral("true"), QStringLiteral("false")}));
+    EXPECT_EQ(prompts.prompts().at(2).texts,
+              (QStringList{QStringLiteral("true"), QStringLiteral("2")}));
+    EXPECT_EQ(prompts.prompts().at(3).texts,
+              (QStringList{QStringLiteral("trapezoidal-fin-set"), QStringLiteral("150"),
+                           QStringLiteral("true")}));
+    EXPECT_EQ(prompts.prompts().at(4).kind, Kind::OVERWRITE_ALL);
+    EXPECT_EQ(prompts.prompts().at(4).texts, QStringList{QStringLiteral("decal.png")});
+    EXPECT_EQ(prompts.prompts().at(5).kind, Kind::CAPTURE_DESTINATION);
+    EXPECT_EQ(prompts.prompts().at(6).kind, Kind::OK_CANCEL);
+    EXPECT_EQ(prompts.prompts().at(6).title, QStringLiteral("Delete texture"));
+    EXPECT_EQ(prompts.prompts().at(6).texts.front(), QStringLiteral("WARNING"));
+
+    EXPECT_EQ(prompts.scaleRequests(), std::vector<UserPrompts::ScaleRequest>{scaleRequest()});
+    EXPECT_EQ(prompts.customMaterialRequests(),
+              std::vector<UserPrompts::CustomMaterialRequest>{customMaterialRequest()});
+    EXPECT_EQ(prompts.editDecalRequests(), std::vector<UserPrompts::EditDecalRequest>{edit});
+    EXPECT_EQ(prompts.textureCreationRequests(),
+              std::vector<UserPrompts::TextureCreationRequest>{textureRequest});
+}
+
+TEST_F(ScriptedUserPromptsTest, ExportsTheDecalsTheScriptNamesInItsOrder)
+{
+    const std::shared_ptr<DecalImage>      first  = decalNamed("decals/flame.png");
+    const std::shared_ptr<DecalImage>      second = decalNamed("decals/stripes.jpg");
+    const UserPrompts::ExportDecalsRequest request{.decals = {first, second}};
+    ScriptedUserPrompts                    prompts;
+    prompts.answerExportDecals(
+        QStringList{QStringLiteral("decals/stripes.jpg"), QStringLiteral("decals/flame.png")});
+    prompts.answerExportDecals(std::nullopt);
+    EXPECT_EQ(prompts.askExportDecals(nullptr, request),
+              std::optional(std::vector<std::shared_ptr<DecalImage>>{second, first}));
+    EXPECT_EQ(prompts.askExportDecals(nullptr, request), std::nullopt);
+    ASSERT_EQ(prompts.exportDecalsQuestions().size(), 2U);
+    EXPECT_EQ(
+        prompts.exportDecalsQuestions().front().decalNames,
+        (QStringList{QStringLiteral("decals/flame.png"), QStringLiteral("decals/stripes.jpg")}));
+    EXPECT_EQ(prompts.prompts().front().kind, Kind::EXPORT_DECALS);
+    EXPECT_EQ(prompts.prompts().front().texts, prompts.exportDecalsQuestions().front().decalNames);
+}
+
+TEST_F(ScriptedUserPromptsTest, TheMilestoneFiveQuestionsCancelWithoutAScript)
+{
+    ScriptedUserPrompts                     prompts;
+    std::optional<UserPrompts::ScaleChoice> scale     = UserPrompts::ScaleChoice{};
+    UserPrompts::OverwriteChoice            overwrite = UserPrompts::OverwriteChoice::OVERWRITE;
+    bool                                    ok        = true;
+    EXPECT_NONFATAL_FAILURE(scale = prompts.askScale(nullptr, scaleRequest()),
+                            "unexpected SCALE question");
+    EXPECT_NONFATAL_FAILURE(overwrite = prompts.askOverwriteAll(nullptr, QStringLiteral("a.png")),
+                            "unexpected OVERWRITE_ALL question");
+    EXPECT_NONFATAL_FAILURE(ok = prompts.askOkCancel(nullptr, {}), "unexpected OK_CANCEL question");
+    EXPECT_FALSE(scale.has_value());
+    EXPECT_EQ(overwrite, UserPrompts::OverwriteChoice::CANCEL);
+    EXPECT_FALSE(ok);
+    // An OK/Cancel question is not a yes/no one.
+    prompts.answerYesNo(true);
+    EXPECT_NONFATAL_FAILURE(
+        ok = prompts.askOkCancel(nullptr, {}),
+        "a OK_CANCEL question, but the script's next answer is to a YES_NO question");
+    EXPECT_FALSE(ok);
+    EXPECT_TRUE(prompts.askYesNo(nullptr, {}));
+}
+
+TEST_F(ScriptedUserPromptsTest, AMilestoneFiveAnswerThatCannotBeGivenFailsTheTest)
+{
+    ScriptedUserPrompts prompts;
+    EXPECT_NONFATAL_FAILURE(
+        prompts.answerScale(UserPrompts::ScaleChoice{
+            .scope = {}, .multiplier = 101.0, .scaleMass = true, .scaleOffsets = true}),
+        "a scripted scale with a multiplier outside the dialog's range");
+    EXPECT_NONFATAL_FAILURE(prompts.answerCustomMaterial(
+                                UserPrompts::CustomMaterialAnswer{.type    = Material::Type::BULK,
+                                                                  .name    = QStringLiteral("  "),
+                                                                  .density = 1.0,
+                                                                  .inPlaneShearModulus = 0.0,
+                                                                  .group = MaterialGroup::CUSTOM,
+                                                                  .addToDatabase = false}),
+                            "a scripted custom material whose name is empty or not trimmed");
+    EXPECT_NONFATAL_FAILURE(
+        prompts.answerTextureCreation(UserPrompts::TextureCreationSettings{.dpi             = 5.0,
+                                                                           .fileName        = {},
+                                                                           .resetTransforms = false,
+                                                                           .drawOutline     = false,
+                                                                           .outlineWidth    = 0,
+                                                                           .outlineColor    = {}}),
+        "scripted texture settings outside the dialog's ranges");
+    EXPECT_NONFATAL_FAILURE(prompts.answerExportDecals(QStringList{}),
+                            "scripted decals to export without a decal");
+    // The script's answers are still asked for.
+    static_cast<void>(prompts.askScale(nullptr, scaleRequest()));
+    static_cast<void>(prompts.askCustomMaterial(nullptr, {}));
+    static_cast<void>(prompts.askTextureCreation(nullptr, {}));
+    static_cast<void>(prompts.askExportDecals(nullptr, {}));
+}
+
+TEST_F(ScriptedUserPromptsTest, AnAnswerTheRequestsDialogCannotGiveFailsTheTestAndCancels)
+{
+    ScriptedUserPrompts                     prompts;
+    std::optional<UserPrompts::ScaleChoice> scale;
+    // "Entire rocket" for Scale Fin, which offers only the selection.
+    prompts.answerScale(UserPrompts::ScaleChoice{.scope        = UserPrompts::ScaleScope::ROCKET,
+                                                 .multiplier   = 2.0,
+                                                 .scaleMass    = true,
+                                                 .scaleOffsets = false});
+    EXPECT_NONFATAL_FAILURE(
+        scale = prompts.askScale(nullptr, {.scopes           = {UserPrompts::ScaleScope::SELECTION},
+                                           .initialScope     = UserPrompts::ScaleScope::SELECTION,
+                                           .initialSize      = 0.05,
+                                           .scaleMassEnabled = false}),
+        "a scope the dialog does not offer: ROCKET");
+    EXPECT_FALSE(scale.has_value());
+
+    // A surface material for the dialog of a bulk one, whose type it shows.
+    prompts.answerCustomMaterial(UserPrompts::CustomMaterialAnswer{.type = Material::Type::SURFACE,
+                                                                   .name = QStringLiteral("Mylar"),
+                                                                   .density             = 0.02,
+                                                                   .inPlaneShearModulus = 0.0,
+                                                                   .group = MaterialGroup::CUSTOM,
+                                                                   .addToDatabase = false});
+    std::optional<UserPrompts::CustomMaterialAnswer> material;
+    EXPECT_NONFATAL_FAILURE(material = prompts.askCustomMaterial(nullptr, customMaterialRequest()),
+                            "a material of another type than the dialog's material");
+    EXPECT_FALSE(material.has_value());
+
+    // "all" for a decal used once, and an editor where the preference is set.
+    std::optional<UserPrompts::EditDecalAnswer> edit;
+    prompts.answerEditDecal(UserPrompts::EditDecalAnswer{
+        .editOne = false, .useSystemEditor = true, .commandLine = {}, .rememberEditor = false});
+    EXPECT_NONFATAL_FAILURE(
+        edit = prompts.askEditDecal(nullptr,
+                                    {.askForEditor = true, .usageCount = 1, .editorDirectory = {}}),
+        "\"all\" for a decal used once");
+    prompts.answerEditDecal(UserPrompts::EditDecalAnswer{.editOne         = true,
+                                                         .useSystemEditor = false,
+                                                         .commandLine     = QStringLiteral("gimp"),
+                                                         .rememberEditor  = false});
+    EXPECT_NONFATAL_FAILURE(
+        edit = prompts.askEditDecal(
+            nullptr, {.askForEditor = false, .usageCount = 3, .editorDirectory = {}}),
+        "an editor chosen in a dialog that does not ask for one");
+    EXPECT_FALSE(edit.has_value());
+
+    // An outline of a body tube's texture, and a decal the dialog does not list.
+    prompts.answerTextureCreation(UserPrompts::TextureCreationSettings{.dpi             = 150.0,
+                                                                       .fileName        = {},
+                                                                       .resetTransforms = false,
+                                                                       .drawOutline     = true,
+                                                                       .outlineWidth    = 2,
+                                                                       .outlineColor    = {}});
+    std::optional<UserPrompts::TextureCreationSettings> texture;
+    EXPECT_NONFATAL_FAILURE(
+        texture = prompts.askTextureCreation(nullptr, {.initial = {}, .finSet = false}),
+        "an outline for a component that is no fin set");
+    EXPECT_FALSE(texture.has_value());
+    prompts.answerExportDecals(QStringList{QStringLiteral("missing.png")});
+    std::optional<std::vector<std::shared_ptr<DecalImage>>> decals;
+    EXPECT_NONFATAL_FAILURE(
+        decals = prompts.askExportDecals(nullptr, {.decals = {decalNamed("a.png")}}),
+        "name a decal the dialog does not list: missing.png");
+    EXPECT_FALSE(decals.has_value());
 }
 
 TEST_F(ScriptedUserPromptsTest, AnUnscriptedQuestionFailsTheTestAndCancels)

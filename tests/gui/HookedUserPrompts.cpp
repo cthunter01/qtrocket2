@@ -3,9 +3,11 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
 #include <utility>
+#include <vector>
 
 #include <QColor>
 #include <QString>
@@ -138,6 +140,53 @@ std::optional<QColor> HookedUserPrompts::askColor(QWidget* parent, const QColor&
                                                   const QString& title)
 {
     return m_scripted.askColor(parent, initial, title);
+}
+
+std::optional<UserPrompts::ScaleChoice> HookedUserPrompts::askScale(QWidget*            parent,
+                                                                    const ScaleRequest& request)
+{
+    return m_scripted.askScale(parent, request);
+}
+
+std::optional<UserPrompts::CustomMaterialAnswer> HookedUserPrompts::askCustomMaterial(
+    QWidget* parent, const CustomMaterialRequest& request)
+{
+    return m_scripted.askCustomMaterial(parent, request);
+}
+
+std::optional<UserPrompts::EditDecalAnswer> HookedUserPrompts::askEditDecal(
+    QWidget* parent, const EditDecalRequest& request)
+{
+    return m_scripted.askEditDecal(parent, request);
+}
+
+std::optional<UserPrompts::TextureCreationSettings> HookedUserPrompts::askTextureCreation(
+    QWidget* parent, const TextureCreationRequest& request)
+{
+    return m_scripted.askTextureCreation(parent, request);
+}
+
+std::optional<std::vector<std::shared_ptr<DecalImage>>> HookedUserPrompts::askExportDecals(
+    QWidget* parent, const ExportDecalsRequest& request)
+{
+    return m_scripted.askExportDecals(parent, request);
+}
+
+UserPrompts::OverwriteChoice HookedUserPrompts::askOverwriteAll(QWidget*       parent,
+                                                                const QString& fileName)
+{
+    return m_scripted.askOverwriteAll(parent, fileName);
+}
+
+std::optional<UserPrompts::CaptureDestination> HookedUserPrompts::askCaptureDestination(
+    QWidget* parent)
+{
+    return m_scripted.askCaptureDestination(parent);
+}
+
+bool HookedUserPrompts::askOkCancel(QWidget* parent, const Question& question)
+{
+    return m_scripted.askOkCancel(parent, question);
 }
 
 void HookedUserPrompts::showMessage(QWidget* parent, const Message& message)

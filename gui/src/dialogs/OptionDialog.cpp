@@ -68,6 +68,8 @@ OptionDialog::MessageType OptionDialog::messageType(UserPrompts::Severity severi
             return MessageType::WARNING;
         case UserPrompts::Severity::ERROR:
             return MessageType::ERROR;
+        case UserPrompts::Severity::QUESTION:
+            return MessageType::QUESTION;
     }
     QTROCKET_UNREACHABLE();
 }

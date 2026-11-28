@@ -778,6 +778,7 @@ void RocketComponentConfig::addComponentInfo(QHBoxLayout& buttons)
         this, QStringLiteral("<html>") + componentInfoText(m_mainKind) + QStringLiteral("</html>"),
         5);
     m_componentInfo->setObjectName(QStringLiteral("componentInfo"));
+    m_componentInfo->setExternalLauncher(services().externalLauncher());
     m_componentInfo->setVisible(false);
     m_layout->addWidget(m_componentInfo);
 

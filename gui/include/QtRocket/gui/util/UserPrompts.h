@@ -14,6 +14,8 @@
 
 #include "QtRocket/gui/util/CsvOptionValues.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/material/Material.h"
+#include "QtRocket/material/MaterialGroup.h"
 #include "QtRocket/motor/IgnitionEvent.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/DeploymentConfiguration.h"
@@ -25,6 +27,7 @@ class QWidget;
 namespace QtRocket
 {
 class ComponentPreset;
+class DecalImage;
 class FlightConfigurationId;
 class Motor;
 class MotorMount;
@@ -136,6 +139,88 @@ class SimulationExecutor;
 /// - the launch conditions' easter egg (SimulationConditionsPanel.addEasterEgg(), O-M4-19):
 ///   INFORMATION, title "42", the line "The answer to the ultimate question of life, the universe,
 ///   and everything." (Java's literals).
+///
+/// The questions of Milestone 5 (the Design tab's Appearance tab and decals, Scale, the custom
+/// materials, the design view's capture and Save decal images) are all declared here too, with
+/// what OpenRocket's call sites give their dialogs and read back; as before, each answer is a
+/// value that the caller applies as the dialog's OK action did, and no request or answer holds a
+/// component:
+/// - askScale(): ScaleDialog ("Scale design"), opened by Edit > Scale, the tree's and the
+///   figure's popup, the configuration dialog's kebab menu (RocketActions.ScaleAction,
+///   RocketComponentConfig) and the fin point editor's Scale Fin (FreeformFinSetConfig). The
+///   dialog answers the scale's parameters (ScaleChoice) and util/DesignScaling applies them to
+///   the selection it kept as component ids across the modal dialog (plan 12.3): DesignScaling
+///   works the request out of the design and the selection before it asks (the scopes offered,
+///   the initial "Scale from", whether masses can be scaled: ScaleDialog.init()) and, after the
+///   answer, scales as the Scale button's action and doScale() do (its undo, events and fixes).
+///   So the dialog holds no component while its event loop runs (a component removed meanwhile
+///   is not looked up), its behaviour is tested without a dialog through ScriptedUserPrompts, and
+///   Scale Fin and Edit > Scale apply in one place. Java scales before the dialog hides; here it
+///   hides first, which nothing shows.
+/// - askCustomMaterial(): CustomMaterialDialog ("Custom material") of the material combo box's
+///   "Add custom material" (MaterialModel.addCustomMaterial()) and of the Materials page's New and
+///   Edit (MaterialEditPanel); its answer carries the dialog's fields, and the caller makes the
+///   material of them (Databases.findMaterial(), CustomMaterialDialog.getMaterial()) at Java's
+///   moment (O-M5-9: the page's Edit removes the original material first).
+/// - askEditDecal(): EditDecalDialog ("Edit decal") of the Appearance tab's Edit
+///   (EditDecalHelper.editDecal(), util/DecalEditor), asked unless the editor preference is set
+///   and the decal is used once.
+/// - askTextureCreation(): TextureCreationDialog ("Create texture") of the Appearance tab's
+///   Create texture (AppearancePanel.handleCreateTexture()).
+/// - askExportDecals(): ExportDecalSelectionDialog ("Select decals") of File > Save decal
+///   images... (ExportDecalAction.export()), whose decals then go to askSaveFile() (one decal:
+///   SaveFileChooser.configureForTargets()'s SINGLE_FILE, the decal's file name proposed in the
+///   default directory, then askOverwrite()) or to askOpenFiles() with
+///   OpenFileSelection::DIRECTORY (several: its DIRECTORY mode, starting in the default
+///   directory, then askOverwriteAll() for each file that exists until Overwrite all).
+/// - askOverwriteAll(): OverwritePrompter.defaultPrompt() ("File exists" with Overwrite,
+///   Overwrite all and Cancel) of the multi-decal export.
+/// - askCaptureDestination(): RocketPanel.showCaptureDesignViewDialog() ("Capture Design View":
+///   Save to file or Copy to clipboard), then for a file askSaveFile() (title
+///   RocketPanel.dlg.captureDesignView.title, a PNG filter, "<rocket>_<view>.png" in the default
+///   directory) and askOverwrite().
+/// - askOkCancel(): an OK/Cancel question with the caller's texts (JOptionPane.showConfirmDialog
+///   OK_CANCEL_OPTION). The only one Milestone 5 asks is the Appearance tab's Delete texture
+///   (AppearancePanel.handleDeleteTexture()): WARNING, title DecalModel.msg.deleteTitle "Delete
+///   texture", text DecalModel.msg.deleteConfirm "Delete texture '<name>'?\nThis removes it from
+///   all components." (MessageFormat: the decal's name for {0}, the line break as Java's "\n").
+///   TextureCreationDialog's OK_CANCEL panel is askTextureCreation(); the other confirmations of
+///   Milestone 5 are yes/no questions (askYesNo()): the Materials page's Revert all
+///   (MaterialEditPanel: WARNING, title matedtpan.title.Revertall "Revert all?", text
+///   matedtpan.title.Deletealluser-defined "Delete all user-defined materials?") and View
+///   settings' Save as Default (DisplaySettingsDialog: QUESTION, title
+///   RocketPanel.dlg.saveAsDefault.confirm.title "Save as Default", text .confirm.message "Save
+///   the current display settings as default for all new designs?").
+/// The decal file that is missing during an edit or an export is askDecalFile() (Milestone 2's
+/// DecalNotFoundDialog). Every file question of Milestone 5 goes through askOpenFiles() and
+/// askSaveFile().
+///
+/// The messages of Milestone 5 go through showMessage() with these texts:
+/// - Delete texture without a decal (DecalModel.msg.noSelection "Select a texture before
+///   deleting.", INFORMATION) and a deletion that failed (DecalModel.msg.deleteFailed "Unable to
+///   delete the selected texture.", ERROR), both titled DecalModel.msg.deleteTitle;
+/// - Create texture's errors (AppearancePanel.showCreateTextureError(): ERROR, title
+///   AppearanceCfg.createTexture.dialog.title "Create texture", the line
+///   AppearanceCfg.createTexture.msg.invalidFilename, .generateFailed or .writeFailed);
+/// - an edit of a decal that failed (AppearancePanel.editButtonAction(): ERROR, an empty title,
+///   the EditDecalHelper message: EditDecalHelper.createFileException,
+///   .launchSystemEditorException or .launchCustomEditorException, a line break and
+///   EditDecalHelper.editPreferencesHelp);
+/// - the Materials page's removal of a material in use (MaterialEditPanel.removeMaterial():
+///   WARNING, matedtpan.dlg.RemoveUsedMaterial.Document.title/.msg or .Application.title/.msg,
+///   rich text with the designs and components);
+/// - View settings' Save as Default (DisplaySettingsDialog: INFORMATION,
+///   RocketPanel.dlg.saveAsDefault.alreadyDefault.title with .message or, from the third click,
+///   .funny; RocketPanel.dlg.saveAsDefault.success.title with .message);
+/// - the capture that failed (RocketPanel.captureViewScreenshot(), saveDesignViewToFile(): ERROR,
+///   Java's literals: title "Error", the line "Failed to capture design view image." or "Failed to
+///   save image: " + the error's message);
+/// - Save decal images (ExportDecalAction, ExportDecalSelectionDialog): INFORMATION with
+///   JOptionPane's title "Message" and the line ExportDecalDialog.selection.required "Select at
+///   least one decal to export." (a design without decals, and the selection dialog's OK with none
+///   ticked, from inside that dialog through the same prompts) or
+///   ExportDecalDialog.directory.required; a decal that could not be written (ERROR, an empty
+///   title, ExportDecalDialog.exception "Unable to write decal to file '<file>'").
 class UserPrompts
 {
 public:
@@ -211,12 +296,15 @@ public:
         QUIT,
     };
 
-    /// The icon and kind of a message or question.
+    /// The icon and kind of a message or question (JOptionPane's message types; PLAIN_MESSAGE
+    /// has no counterpart).
     enum class Severity
     {
         INFORMATION,
         WARNING,
         ERROR,
+        /// QUESTION_MESSAGE (Milestone 5: View settings' "Save as Default").
+        QUESTION,
     };
 
     /// A yes/no question with the caller's texts (JOptionPane.showConfirmDialog YES_NO), such
@@ -269,6 +357,11 @@ public:
         /// the two, with a menu "File..." / "Directory..." (the user's decision U-M3-6c), and
         /// then shows the platform's dialog for it.
         FILES_AND_DIRECTORIES,
+        /// An existing directory (DIRECTORIES_ONLY: SaveFileChooser.configureForTargets()'s
+        /// DIRECTORY mode, the directory of a multi-decal export): the platform's folder
+        /// dialog; the answer's one file is the directory chosen. The request's name filters are
+        /// not shown.
+        DIRECTORY,
     };
 
     /// The files to open (a JFileChooser in OPEN mode).
@@ -666,6 +759,221 @@ public:
         [[nodiscard]] bool operator==(const WindCsvImportSettings& other) const = default;
     };
 
+    // ------------------------------------------------------------------ the Design tab (M5)
+
+    /// What the scale dialog scales: the items of its "Scale:" combo box (ScaleDialog's
+    /// SCALE_ROCKET, SCALE_SUBSELECTION, SCALE_SELECTION), in Java's order.
+    enum class ScaleScope
+    {
+        /// "Entire rocket" (ScaleDialog.lbl.scaleRocket): the rocket and all its components.
+        ROCKET,
+        /// "Selection and all subcomponents" (ScaleDialog.lbl.scaleSubselection).
+        SUBSELECTION,
+        /// "Only selected component(s)" (ScaleDialog.lbl.scaleSelection).
+        SELECTION,
+    };
+
+    /// What the scale dialog ("Scale design") shows when it opens, as util/DesignScaling works it
+    /// out of the design and the selection (ScaleDialog.init()).
+    struct ScaleRequest
+    {
+        /// The items of "Scale:", in ScaleScope's order, at least one: ROCKET unless only the
+        /// selection may be scaled (Scale Fin's onlySelection), SUBSELECTION when a selected
+        /// component has children, SELECTION when the selection is not empty.
+        std::vector<ScaleScope> scopes;
+        /// The item chosen when it opens, one of scopes (Java: the second item when there are
+        /// several, the selection is not empty and holds neither the rocket nor an axial stage
+        /// that is no parallel stage; else the first). "Scale component offsets" starts ticked
+        /// unless it is SELECTION, and follows the item chosen.
+        ScaleScope initialScope = ScaleScope::ROCKET;
+        /// "Scale from" and "to" when it opens, in m (above 0).
+        double initialSize = 0.0;
+        /// Whether "Update explicit mass values" is enabled (a component of the rocket is a mass
+        /// component or has its mass overridden); it starts ticked either way.
+        bool scaleMassEnabled = false;
+
+        [[nodiscard]] bool operator==(const ScaleRequest& other) const = default;
+    };
+
+    /// The scale chosen with the dialog's Scale button.
+    struct ScaleChoice
+    {
+        /// ScaleDialog.SCALE_MIN, SCALE_MAX: the range of "Scaling to apply:".
+        static constexpr double kMinimumMultiplier = 0.01;
+        static constexpr double kMaximumMultiplier = 100.0;
+
+        /// The item of "Scale:", one of the request's scopes.
+        ScaleScope scope = ScaleScope::SELECTION;
+        /// "Scaling to apply:" as a factor (1 for 100 %), kMinimumMultiplier to
+        /// kMaximumMultiplier; "Scale from ... to ..." sets it too.
+        double multiplier = 1.0;
+        /// "Update explicit mass values" is ticked (Java reads it also while it is disabled).
+        bool scaleMass = true;
+        /// "Scale component offsets" is ticked.
+        bool scaleOffsets = true;
+
+        [[nodiscard]] bool operator==(const ScaleChoice& other) const = default;
+    };
+
+    /// CustomMaterialDialog ("Custom material") as its caller makes it (its constructors'
+    /// arguments).
+    struct CustomMaterialRequest
+    {
+        /// The bold line at the top, followed by ':' (Java's title: MaterialModel.title.Defcustmat
+        /// "Define custom material", matedtpan.title.Addcustmaterial "Add a custom material",
+        /// matedtpan.title.Editmaterial "Edit material"); empty for none.
+        QString title;
+        /// The note under it (Java's note, a StyledLabel one point smaller:
+        /// matedtpan.title2.Editmaterial "The built-in materials cannot be modified."); empty for
+        /// none.
+        QString note;
+        /// The material the dialog starts from (Java's material): its type is shown, not chosen,
+        /// and its name, density (in its type's unit group), shear modulus and group are the
+        /// fields' start. nullopt (the Materials page's New): a "Material type:" combo box of
+        /// Bulk, Surface and Line (Java removes Custom), Bulk chosen, the density and shear
+        /// modulus 0 and the group Custom.
+        std::optional<Material> material;
+        /// Java's onlyCopyTypeFromMaterial (the combo box's "Add custom material"): only the
+        /// material's type is taken; the name is empty, the density and shear modulus 0 and the
+        /// group Custom.
+        bool copyTypeOnly = false;
+        /// "Add material to application database", ticked or not when it opens (Java's
+        /// saveOption and addToApplicationDatabase); nullopt for no such box (no caller of Java
+        /// leaves it out).
+        std::optional<bool> addToDatabase;
+
+        [[nodiscard]] bool operator==(const CustomMaterialRequest& other) const = default;
+    };
+
+    /// The fields of CustomMaterialDialog when OK closed it: the caller makes the material of
+    /// them (Databases.findMaterial(type, name, density, shear modulus, group), as
+    /// CustomMaterialDialog.getMaterial() does) and adds it to the application's or the design's
+    /// materials as addToDatabase says (O-M5-9).
+    struct CustomMaterialAnswer
+    {
+        /// The material's type (the request material's, else the type chosen: never CUSTOM).
+        Material::Type type = Material::Type::BULK;
+        /// "Material name:", trimmed (getMaterial()); never empty, as OK is disabled while it is
+        /// (OpenRocket bug 78).
+        QString name;
+        /// "Material density:" in SI units of the type's unit group (kg/m^3, kg/m^2, kg/m); 0 or
+        /// more.
+        double density = 0.0;
+        /// "In-Plane Shear Modulus (G):" in Pa; 0 or more (OpenRocket bug 79: Java's least value
+        /// is 1 Pa).
+        double inPlaneShearModulus = 0.0;
+        /// "Material group:".
+        MaterialGroup group = MaterialGroup::CUSTOM;
+        /// "Add material to application database" is ticked (false without the box).
+        bool addToDatabase = false;
+
+        [[nodiscard]] bool operator==(const CustomMaterialAnswer& other) const = default;
+    };
+
+    /// EditDecalDialog ("Edit decal") as EditDecalHelper.editDecal() makes it.
+    struct EditDecalRequest
+    {
+        /// The dialog asks for the editor (Java's promptForEditor: the decal editor preference,
+        /// GuiPreferenceKeys::kDecalEditorPreference, is unset): "Select Editor" with "Use
+        /// Default Editor" (chosen) and "Command Line" with its field and "Select Graphics Editor
+        /// Program", and "Always use these settings".
+        bool askForEditor = true;
+        /// How many components use the decal (OpenRocketDocument::countDecalUsage()): with more
+        /// than one the dialog offers "just this one" (chosen) and "all" (Java's literals).
+        std::size_t usageCount = 1;
+        /// Where "Select Graphics Editor Program" starts (GraphicsEditorChooser.
+        /// determineInitialDirectory(): the default directory, else the platform's applications
+        /// directory, else the user's home); empty for the dialog's own choice.
+        std::filesystem::path editorDirectory;
+
+        [[nodiscard]] bool operator==(const EditDecalRequest& other) const = default;
+    };
+
+    /// EditDecalDialog closed with OK.
+    struct EditDecalAnswer
+    {
+        /// "just this one" (also when the dialog does not offer the choice): the caller gives the
+        /// component a copy of the decal of its own (makeUniqueDecal) and edits that; false for
+        /// "all".
+        bool editOne = true;
+        /// For a dialog that asks for the editor: "Use Default Editor" (the image opens with the
+        /// desktop's program for it); false for "Command Line". Ignored otherwise (the caller
+        /// takes the preference's editor).
+        bool useSystemEditor = true;
+        /// For "Command Line": the command, in which "%%" stands for the image's file.
+        QString commandLine;
+        /// "Always use these settings": the caller stores the editor as the preference
+        /// (SwingPreferences.setDecalEditorPreference()).
+        bool rememberEditor = false;
+
+        [[nodiscard]] bool operator==(const EditDecalAnswer& other) const = default;
+    };
+
+    /// The fields of TextureCreationDialog ("Create texture").
+    struct TextureCreationSettings
+    {
+        /// "Resolution (DPI):", 10 to 2000 in steps of 10.
+        double dpi = 0.0;
+        /// "File name:" as it was typed: the caller makes its slug
+        /// (TextureCreationDialog.slugifyFileName()) and refuses an empty one
+        /// (AppearanceCfg.createTexture.msg.invalidFilename).
+        QString fileName;
+        /// "Reset texture transforms".
+        bool resetTransforms = false;
+        /// For a fin set only (TextureCreationRequest::finSet): "Draw component outline",
+        /// "Outline width (px):" (0 to 50) and "Outline color"; for another component the
+        /// dialog answers false, 0 and the colour it was given.
+        bool   drawOutline  = false;
+        int    outlineWidth = 0;
+        QColor outlineColor;
+
+        [[nodiscard]] bool operator==(const TextureCreationSettings& other) const = default;
+    };
+
+    /// TextureCreationDialog as AppearancePanel.promptForTextureParameters() makes it.
+    struct TextureCreationRequest
+    {
+        /// What the fields start with: the stored texture preferences
+        /// (Preferences::getTextureGenerationDpi(), ...) and the slug of the component's name
+        /// (TextureCreationDialog.defaultFileName()). The caller stores the answer's values as
+        /// the dialog's OK did (the outline ones only for a fin set).
+        TextureCreationSettings initial;
+        /// The component is a fin set: the dialog has the outline fields.
+        bool finSet = false;
+
+        [[nodiscard]] bool operator==(const TextureCreationRequest& other) const = default;
+    };
+
+    /// ExportDecalSelectionDialog ("Select decals") of Save decal images.
+    struct ExportDecalsRequest
+    {
+        /// The design's decals, in their order (OpenRocketDocument::getDecalList()), at least
+        /// one: each is listed by the last part of its name, ticked, with its preview beside the
+        /// list (read from the image, DecalImage::getBytes()).
+        std::vector<std::shared_ptr<DecalImage>> decals;
+    };
+
+    /// OverwritePrompter's question about one file of a multi-decal export ("File exists":
+    /// "File '<name>' exists.  Do you want to overwrite it?").
+    enum class OverwriteChoice
+    {
+        /// "Overwrite" (the initial option): this file.
+        OVERWRITE,
+        /// "Overwrite all": this file and every later one of the export without asking.
+        OVERWRITE_ALL,
+        /// "Cancel", Escape or the close button: the export stops.
+        CANCEL,
+    };
+
+    /// Where the capture of the design view goes (RocketPanel.showCaptureDesignViewDialog()).
+    enum class CaptureDestination
+    {
+        /// "Save to file" (RocketPanel.btn.saveToFile).
+        SAVE_TO_FILE,
+        /// "Copy to clipboard" (RocketPanel.btn.copyToClipboard).
+        COPY_TO_CLIPBOARD,
+    };
+
     // ------------------------------------------------------------------ the questions
 
     UserPrompts()                              = default;
@@ -796,6 +1104,52 @@ public:
     /// colour back).
     [[nodiscard]] virtual std::optional<QColor> askColor(QWidget* parent, const QColor& initial,
                                                          const QString& title) = 0;
+
+    /// The scale of the design or of the selection (ScaleDialog, "Scale design", modal to the
+    /// application), starting as @p request says: the choice made with Scale, or nullopt for
+    /// Cancel, Escape and the close button (see the class comment for who applies it).
+    [[nodiscard]] virtual std::optional<ScaleChoice> askScale(QWidget*            parent,
+                                                              const ScaleRequest& request) = 0;
+
+    /// A custom material (CustomMaterialDialog, "Custom material", modal to the application) as
+    /// @p request describes it: its fields with OK, or nullopt for Cancel, Escape and the close
+    /// button.
+    [[nodiscard]] virtual std::optional<CustomMaterialAnswer> askCustomMaterial(
+        QWidget* parent, const CustomMaterialRequest& request) = 0;
+
+    /// How to edit a decal (EditDecalDialog, "Edit decal", modal to the application): the choice
+    /// made with OK, or nullopt for Cancel, Escape and the close button (OpenRocket bug 62: Java's
+    /// Escape and close act as OK).
+    [[nodiscard]] virtual std::optional<EditDecalAnswer> askEditDecal(
+        QWidget* parent, const EditDecalRequest& request) = 0;
+
+    /// The texture to create (TextureCreationDialog, "Create texture"): its fields with OK, or
+    /// nullopt for Cancel, Escape and the close button.
+    [[nodiscard]] virtual std::optional<TextureCreationSettings> askTextureCreation(
+        QWidget* parent, const TextureCreationRequest& request) = 0;
+
+    /// The decals to save (ExportDecalSelectionDialog, "Select decals", modal to the
+    /// application): with OK, the decals of the request ticked, at least one (OK with none ticked
+    /// shows ExportDecalDialog.selection.required and keeps the dialog open), in the order Java's
+    /// LinkedHashSet holds them (the request's order when it opens and after "Select all"; a decal
+    /// ticked again goes last); nullopt for Cancel, Escape and the close button.
+    [[nodiscard]] virtual std::optional<std::vector<std::shared_ptr<DecalImage>>> askExportDecals(
+        QWidget* parent, const ExportDecalsRequest& request) = 0;
+
+    /// Whether to overwrite the existing file named @p fileName of a multi-decal export, or every
+    /// later one too (OverwritePrompter.defaultPrompt(): "File exists", WARNING, Overwrite,
+    /// Overwrite all, Cancel); closing the dialog is CANCEL.
+    [[nodiscard]] virtual OverwriteChoice askOverwriteAll(QWidget*       parent,
+                                                          const QString& fileName) = 0;
+
+    /// Where to put the capture of the design view (RocketPanel.showCaptureDesignViewDialog(),
+    /// "Capture Design View", modal to the application): nullopt for Escape and the close button.
+    [[nodiscard]] virtual std::optional<CaptureDestination> askCaptureDestination(
+        QWidget* parent) = 0;
+
+    /// An OK/Cancel question with the caller's texts (JOptionPane.showConfirmDialog
+    /// OK_CANCEL_OPTION); true for OK (Cancel, Escape and the close button: false).
+    [[nodiscard]] virtual bool askOkCancel(QWidget* parent, const Question& question) = 0;
 
     // ------------------------------------------------------------------ the messages
 

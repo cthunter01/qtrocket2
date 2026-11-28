@@ -18,6 +18,8 @@
 #include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
 #include "QtRocket/gui/util/PollingSimulationExecutor.h"
+#include "QtRocket/gui/util/PreferencesOpener.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/UserPrompts.h"
@@ -100,6 +102,17 @@ private:
     const GuiServices* m_services;
 };
 
+/// The application's preferences opener until run 3 of Milestone 5 (plan 12.7) makes the one over
+/// the windows (app/WindowPreferencesOpener over WindowManager::showPreferences(window, tab)):
+/// it opens nothing, as the context has no windows (the material combo box's "Edit materials"
+/// does nothing until then).
+class NoPreferencesOpener final : public PreferencesOpener
+{
+public:
+    void showPreferences(const OpenRocketDocument& /*document*/, PreferencesTab /*tab*/) override {
+    }
+};
+
 /// The problem of the database @p database with the file @p file and the message of @p error.
 [[nodiscard]] UserPrompts::DatabaseProblem databaseProblem(UserPrompts::DatabaseKind    database,
                                                            const std::filesystem::path& file,
@@ -150,6 +163,10 @@ ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> pref
     m_services.setPlotDefaults(&m_plotDefaults);
     m_simulationDialogs = std::make_unique<ApplicationSimulationDialogs>(m_services);
     m_services.setSimulationDialogs(m_simulationDialogs.get());
+    // Step 11.
+    m_preferencesOpener = std::make_unique<NoPreferencesOpener>();
+    m_services.setExternalLauncher(&m_externalLauncher);
+    m_services.setPreferencesOpener(m_preferencesOpener.get());
 }
 
 ApplicationContext::~ApplicationContext() = default;

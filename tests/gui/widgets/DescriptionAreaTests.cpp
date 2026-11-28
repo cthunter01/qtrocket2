@@ -1,7 +1,11 @@
 #include "QtRocket/gui/widgets/DescriptionArea.h"
 
+#include <cstddef>
+#include <vector>
+
 #include <QColor>
 #include <QFont>
+#include <QObject>
 #include <QPalette>
 #include <QSignalSpy>
 #include <QString>
@@ -14,6 +18,7 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "RecordingExternalLauncher.h"
 
 namespace QtRocket::Gui
 {
@@ -77,14 +82,36 @@ TEST_F(DescriptionAreaTest, TakesItsColoursAndFont)
 
 TEST_F(DescriptionAreaTest, ReportsAClickedLink)
 {
+    // Without a launcher (the default) a link is only reported.
     DescriptionArea area(QStringLiteral("<a href=\"https://openrocket.info/\">OpenRocket</a>"), 2,
                          nullptr);
-    area.setOpensLinks(false);
-    EXPECT_FALSE(area.opensLinks());
+    EXPECT_EQ(area.externalLauncher(), nullptr);
     const QSignalSpy spy(&area, &DescriptionArea::linkActivated);
     Q_EMIT area.anchorClicked(QUrl(QStringLiteral("https://openrocket.info/")));
     ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.at(0).at(0).toUrl(), QUrl(QStringLiteral("https://openrocket.info/")));
+}
+
+TEST_F(DescriptionAreaTest, OpensAClickedLinkThroughItsLauncher)
+{
+    // URLUtil.openWebpage(), through the services' launcher (O-M5-3), after the signal.
+    Gui::Test::RecordingExternalLauncher launcher;
+    DescriptionArea area(QStringLiteral("<a href=\"https://openrocket.info/\">OpenRocket</a>"), 2,
+                         nullptr);
+    area.setExternalLauncher(&launcher);
+    EXPECT_EQ(area.externalLauncher(), &launcher);
+    std::size_t launchesWhenReported = 1;
+    QObject::connect(
+        &area, &DescriptionArea::linkActivated, &area,
+        [&launcher, &launchesWhenReported] { launchesWhenReported = launcher.launches().size(); });
+    Q_EMIT area.anchorClicked(QUrl(QStringLiteral("https://openrocket.info/")));
+    EXPECT_EQ(launchesWhenReported, 0U);
+    EXPECT_EQ(launcher.openedUrls(),
+              std::vector<QUrl>{QUrl(QStringLiteral("https://openrocket.info/"))});
+    // A link that cannot be opened changes nothing (Java only logs it).
+    launcher.setSucceeds(false);
+    Q_EMIT area.anchorClicked(QUrl(QStringLiteral("mailto:nobody@example.invalid")));
+    EXPECT_EQ(launcher.launches().size(), 2U);
 }
 
 }  // namespace

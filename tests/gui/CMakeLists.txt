@@ -15,18 +15,29 @@ add_executable(QtRocket_gui_tests
     GuiTestSupportTests.cpp
     HookedUserPrompts.cpp
     HookedUserPromptsTests.cpp
+    ManualDecalFileWatcher.cpp
+    ManualDecalFileWatcherTests.cpp
     ManualSimulationExecutor.cpp
     ManualSimulationExecutorTests.cpp
     NextModalDialog.cpp
+    RecordingExternalLauncher.cpp
+    RecordingExternalLauncherTests.cpp
     RecordingGuardHook.cpp
+    RecordingPreferencesOpener.cpp
+    RecordingPreferencesOpenerTests.cpp
     RecordingSimulationDialogs.cpp
     RecordingSimulationDialogsTests.cpp
+    RecordingThemeController.cpp
+    RecordingThemeControllerTests.cpp
     ScopedApplicationPalette.cpp
     ScriptedUserPrompts.cpp
     ScriptedUserPromptsTests.cpp
     SimulationRunTestSupport.cpp
     TestGuiServices.cpp
     TestGuiServicesTests.cpp
+    UrlHandlerBackstop.cpp
+    # A Q_OBJECT header (its handler is called by name): AUTOMOC reads the headers it is given.
+    UrlHandlerBackstop.h
 )
 add_subdirectory(util)
 add_subdirectory(settings)

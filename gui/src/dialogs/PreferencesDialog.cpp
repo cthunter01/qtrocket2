@@ -1,5 +1,6 @@
 #include "QtRocket/gui/dialogs/PreferencesDialog.h"
 
+#include <array>
 #include <memory>
 #include <span>
 #include <utility>
@@ -26,6 +27,7 @@
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/BindingScope.h"
 #include "QtRocket/gui/widgets/ConfigurationComboBox.h"
@@ -51,8 +53,8 @@ QString context()
 
 PreferencesDialog::PreferencesDialog(Preferences& preferences, UserPrompts& prompts,
                                      RocketPanels                         rocketPanels,
-                                     GeneralPreferencesPanel::Environment general, Tab selectedTab,
-                                     QWidget* parent)
+                                     GeneralPreferencesPanel::Environment general,
+                                     PreferencesTab selectedTab, QWidget* parent)
   : QDialog(parent),
     m_preferences(&preferences),
     m_prompts(&prompts),
@@ -111,7 +113,7 @@ PreferencesDialog& PreferencesDialog::showPreferences(Preferences& preferences,
                                                       UserPrompts& prompts,
                                                       RocketPanels rocketPanels,
                                                       GeneralPreferencesPanel::Environment general,
-                                                      QWidget& parent, Tab selectedTab)
+                                                      QWidget& parent, PreferencesTab selectedTab)
 {
     auto* dialog = makeChild<PreferencesDialog>(
         &parent, preferences, prompts, std::move(rocketPanels), std::move(general), selectedTab);
@@ -226,10 +228,10 @@ void PreferencesDialog::reopen()
     // of the reset store.
     m_launchPreferences = std::make_shared<LaunchPreferences>(*m_preferences);
     m_snapshot          = PreferencesStore::snapshot(*m_preferences);
-    buildPages(Tab::GENERAL);
+    buildPages(PreferencesTab::GENERAL);
 }
 
-void PreferencesDialog::buildPages(Tab selectedTab)
+void PreferencesDialog::buildPages(PreferencesTab selectedTab)
 {
     m_scope = std::make_unique<BindingScope>(*this, nullptr);
 
@@ -277,7 +279,29 @@ void PreferencesDialog::buildPages(Tab selectedTab)
     //: pref.dlg.tab.Defaultunits
     m_tabs->setTabToolTip(m_tabs->indexOf(m_units), tr("Default units"));
 
-    m_tabs->setCurrentIndex(static_cast<int>(selectedTab));
+    QWidget* const selected = pageOf(selectedTab);
+    m_tabs->setCurrentWidget(selected != nullptr ? selected : m_generalPage);
+}
+
+QWidget* PreferencesDialog::pageOf(PreferencesTab tab) const
+{
+    // The pages the dialog has; UI, Materials and Graphics come with run 3 of Milestone 5.
+    const std::array<std::pair<PreferencesTab, QWidget*>, 6> pages{{
+        {PreferencesTab::GENERAL, m_generalPage},
+        {PreferencesTab::DESIGN, m_design},
+        {PreferencesTab::SIMULATION, m_simulation},
+        {PreferencesTab::WARNINGS, m_warnings},
+        {PreferencesTab::LAUNCH, m_launch},
+        {PreferencesTab::UNITS, m_units},
+    }};
+    for (const auto& [pageTab, page] : pages)
+    {
+        if (pageTab == tab)
+        {
+            return page;
+        }
+    }
+    return nullptr;
 }
 
 void PreferencesDialog::finishSession(bool store, bool resolveSeed)

@@ -5,6 +5,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     ApplicationSessionTests.cpp
     ApplicationTests.cpp
     DataPathsTests.cpp
+    DesktopExternalLauncherTests.cpp
     design_window_integration_tests.cpp
     MotorDatabaseMetadataIOTests.cpp
     simulation_window_integration_tests.cpp

@@ -737,11 +737,16 @@ std::optional<UserPrompts::OpenFileAnswer> WidgetUserPrompts::askDecalFile(
 std::optional<UserPrompts::OpenFileAnswer> WidgetUserPrompts::askOpenFiles(
     QWidget* parent, const OpenFileRequest& request)
 {
-    if (request.selection == OpenFileSelection::FILES_AND_DIRECTORIES)
+    switch (request.selection)
     {
-        return chooseFileOrDirectoryToOpen(parent, request);
+        case OpenFileSelection::FILES:
+            return chooseFilesToOpen(parent, request, QStringLiteral("openFileDialog"));
+        case OpenFileSelection::FILES_AND_DIRECTORIES:
+            return chooseFileOrDirectoryToOpen(parent, request);
+        case OpenFileSelection::DIRECTORY:
+            return chooseDirectoryToOpen(parent, request);
     }
-    return chooseFilesToOpen(parent, request, QStringLiteral("openFileDialog"));
+    QTROCKET_UNREACHABLE();
 }
 
 std::optional<UserPrompts::SaveFileAnswer> WidgetUserPrompts::askSaveFile(
@@ -972,6 +977,95 @@ std::optional<QColor> WidgetUserPrompts::askColor(QWidget* parent, const QColor&
         return std::nullopt;
     }
     return answered->selectedColor();
+}
+
+std::optional<UserPrompts::ScaleChoice> WidgetUserPrompts::askScale(QWidget* /*parent*/,
+                                                                    const ScaleRequest& /*request*/)
+{
+    return std::nullopt;
+}
+
+std::optional<UserPrompts::CustomMaterialAnswer> WidgetUserPrompts::askCustomMaterial(
+    QWidget* /*parent*/, const CustomMaterialRequest& /*request*/)
+{
+    return std::nullopt;
+}
+
+std::optional<UserPrompts::EditDecalAnswer> WidgetUserPrompts::askEditDecal(
+    QWidget* /*parent*/, const EditDecalRequest& /*request*/)
+{
+    return std::nullopt;
+}
+
+std::optional<UserPrompts::TextureCreationSettings> WidgetUserPrompts::askTextureCreation(
+    QWidget* /*parent*/, const TextureCreationRequest& /*request*/)
+{
+    return std::nullopt;
+}
+
+std::optional<std::vector<std::shared_ptr<DecalImage>>> WidgetUserPrompts::askExportDecals(
+    QWidget* /*parent*/, const ExportDecalsRequest& /*request*/)
+{
+    return std::nullopt;
+}
+
+UserPrompts::OverwriteChoice WidgetUserPrompts::askOverwriteAll(QWidget*       parent,
+                                                                const QString& fileName)
+{
+    // OverwritePrompter.defaultPrompt(): JOptionPane.showOptionDialog(DEFAULT_OPTION,
+    // WARNING_MESSAGE) with the options Overwrite, Overwrite all and Cancel, Overwrite initial.
+    ModalDialog<OptionDialog> dialog(parent, OptionDialog::MessageType::WARNING,
+                                     //: error.fileExists.title
+                                     tr("File exists"));
+    OptionDialog&             asking = *dialog.get();
+    asking.setObjectName(QStringLiteral("overwriteAllQuestion"));
+    asking.addMessageLine(overwriteText(fileName));
+    //: FileChooser.overwrite
+    QPushButton* const overwrite = asking.addOption(tr("Overwrite"), QDialogButtonBox::AcceptRole);
+    const QPushButton* const overwriteAll =
+        //: FileChooser.overwriteAll
+        asking.addOption(tr("Overwrite all"), QDialogButtonBox::AcceptRole);
+    //: dlg.but.cancel
+    asking.addOption(tr("Cancel"), QDialogButtonBox::RejectRole);
+    asking.setInitialOption(overwrite);
+    dialog.exec();
+
+    const OptionDialog* const answered = dialog.get();
+    if (answered == nullptr)
+    {
+        return OverwriteChoice::CANCEL;
+    }
+    if (answered->chosenOption() == overwrite)
+    {
+        return OverwriteChoice::OVERWRITE;
+    }
+    if (answered->chosenOption() == overwriteAll)
+    {
+        return OverwriteChoice::OVERWRITE_ALL;
+    }
+    return OverwriteChoice::CANCEL;
+}
+
+std::optional<UserPrompts::CaptureDestination> WidgetUserPrompts::askCaptureDestination(
+    QWidget* /*parent*/)
+{
+    return std::nullopt;
+}
+
+bool WidgetUserPrompts::askOkCancel(QWidget* parent, const Question& question)
+{
+    // JOptionPane.showConfirmDialog(OK_CANCEL_OPTION) of the caller's message type: OK initial.
+    ModalDialog<OptionDialog> dialog(parent, OptionDialog::messageType(question.severity),
+                                     question.title);
+    OptionDialog&             asking = *dialog.get();
+    asking.setObjectName(QStringLiteral("okCancelQuestion"));
+    asking.addMessageLine(question.text);
+    QPushButton* const ok = asking.addOption(QDialogButtonBox::Ok);
+    asking.addOption(QDialogButtonBox::Cancel);
+    asking.setInitialOption(ok);
+    dialog.exec();
+    const OptionDialog* const answered = dialog.get();
+    return answered != nullptr && answered->chosenOption() == ok;
 }
 
 void WidgetUserPrompts::showMessage(QWidget* parent, const Message& message)

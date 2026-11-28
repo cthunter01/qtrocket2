@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "ManualDecalFileWatcher.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/gui/util/MemoryPlotDefaults.h"
@@ -12,7 +13,10 @@
 #include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/preset/ComponentPresetDatabase.h"
+#include "RecordingExternalLauncher.h"
+#include "RecordingPreferencesOpener.h"
 #include "RecordingSimulationDialogs.h"
+#include "RecordingThemeController.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
 
@@ -95,6 +99,42 @@ TEST_F(GuiServicesTest, WithOtherPromptsKeepsEverythingElse)
     EXPECT_EQ(services.simulationExecutor(), &test.executor());
     EXPECT_EQ(services.plotDefaults(), &test.plotDefaults());
     EXPECT_EQ(services.simulationDialogs(), &test.simulationDialogs());
+    EXPECT_EQ(services.externalLauncher(), &test.externalLauncher());
+    EXPECT_EQ(services.decalFileWatcher(), &test.decalFileWatcher());
+    EXPECT_EQ(services.themeController(), &test.themeController());
+    EXPECT_EQ(services.preferencesOpener(), &test.preferencesOpener());
+}
+
+TEST_F(GuiServicesTest, HasNoMilestoneFiveServicesUntilTheyAreSet)
+{
+    InMemoryPreferences               preferences;
+    MaterialStorage                   materials;
+    const ThrustCurveMotorSetDatabase motors;
+    const ComponentPresetDatabase     presets;
+    const DocumentLoadingContext      context;
+    Gui::Test::ScriptedUserPrompts    prompts;
+    GuiServices services(preferences, materials, motors, presets, context, prompts);
+    // Without a launcher no link opens (the services a test makes of its own objects).
+    EXPECT_EQ(services.externalLauncher(), nullptr);
+    EXPECT_EQ(services.decalFileWatcher(), nullptr);
+    EXPECT_EQ(services.themeController(), nullptr);
+    EXPECT_EQ(services.preferencesOpener(), nullptr);
+
+    Gui::Test::RecordingExternalLauncher  launcher;
+    Gui::Test::ManualDecalFileWatcher     watcher;
+    Gui::Test::RecordingThemeController   theme;
+    Gui::Test::RecordingPreferencesOpener opener;
+    const GuiServices                     before = services;
+    services.setExternalLauncher(&launcher);
+    services.setDecalFileWatcher(&watcher);
+    services.setThemeController(&theme);
+    services.setPreferencesOpener(&opener);
+    EXPECT_EQ(services.externalLauncher(), &launcher);
+    EXPECT_EQ(services.decalFileWatcher(), &watcher);
+    EXPECT_EQ(services.themeController(), &theme);
+    EXPECT_EQ(services.preferencesOpener(), &opener);
+    EXPECT_EQ(before.externalLauncher(), nullptr);
+    EXPECT_EQ(before.preferencesOpener(), nullptr);
 }
 
 }  // namespace

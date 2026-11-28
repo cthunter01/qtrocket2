@@ -382,6 +382,7 @@ void InnerTubeConfig::addRadialPositionTab()
            "located outside of the body tube."),
         4);
     m_radialNote->setObjectName(QStringLiteral("radialNote"));
+    m_radialNote->setExternalLauncher(services().externalLauncher());
     grid->addWidget(m_radialNote, 3, 0, 1, 4);
     grid->setColumnStretch(3, 1);
     grid->setRowStretch(4, 1);

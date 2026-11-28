@@ -17,14 +17,16 @@
 /// text, with its Java origin in the comment. Each key's default is OpenRocket's, as a
 /// k...Default constant beside it.
 ///
-/// Not here yet, with the milestone of the code that reads them: SwingPreferences' UI_SCALE,
-/// UI_FONT_SIZE, UI_FONT_STYLE, UI_FONT_TRACKING (the UI page, M5), UPDATE_PLATFORM (update
-/// checks, not ported), "exportsComponentAnalysis" (the component analysis export, M7),
-/// "decalEditorPreference" (M5); never: getTableColumnWidth()'s "cw.<key>.<index>" in
-/// NODE_TABLES, which no code of OpenRocket calls. SwingPreferences' NODE_PLOT_DEFAULT_APPEARANCES
-/// ("PlotDefaultAppearances", the default colour and line style of each flight data type's plot)
-/// is not here: the core's preferences read the default plot appearances (Milestone 4), so its
-/// key is the core's.
+/// Not here, with the milestone of the code that would read them: SwingPreferences'
+/// UI_FONT_STYLE and UI_FONT_TRACKING (the UI page's "Font Style" and "Character Spacing", which
+/// QtRocket leaves out: the user's decision U-M5-4), UPDATE_PLATFORM (update checks, not ported),
+/// "exportsComponentAnalysis" (the component analysis export, M7); never: getTableColumnWidth()'s
+/// "cw.<key>.<index>" in NODE_TABLES, which no code of OpenRocket calls. The UI theme's key is the
+/// core's (PreferenceKeys::kUiTheme, "UITheme": ApplicationPreferences.UI_THEME), as are the
+/// texture creation's (PreferenceKeys::kTextureGenerationDpi, ...). SwingPreferences'
+/// NODE_PLOT_DEFAULT_APPEARANCES ("PlotDefaultAppearances", the default colour and line style of
+/// each flight data type's plot) is not here: the core's preferences read the default plot
+/// appearances (Milestone 4), so its key is the core's.
 ///
 /// Milestone 3's keys of the motor chooser and the preset favourites are the core's, since the
 /// core reads them (QtRocket/preferences/PreferenceKeys.h: MotorHideSimilar,
@@ -190,6 +192,44 @@ inline constexpr bool             kCsvOptionDefault = true;
 {
     return std::format("{}{}.{}", kCsvOptionsPrefix, baseClassName, index);
 }
+
+// ------------------------------------------------------------------- the UI page (M5)
+
+/// SwingPreferences.UI_SCALE: the factor the whole user interface is scaled by (getUIScale(),
+/// the UI page's "UI Scale:", 0.5 to 2.0; UIPreferencesPanel's DoubleModel), a double. QtRocket
+/// applies it at the next start (QT_SCALE_FACTOR, set before the QApplication: gui/main.cpp).
+inline constexpr std::string_view kUiScaling        = "UIScaling";
+inline constexpr double           kUiScalingDefault = 1.0;
+inline constexpr double           kUiScalingMinimum = 0.5;
+inline constexpr double           kUiScalingMaximum = 2.0;
+
+/// SwingPreferences.UI_FONT_SIZE: the user interface's font size in points before the UI scale
+/// (getUIFontSizeRaw(), the UI page's "Font Size:", 5 to 25; UIPreferencesPanel's IntegerModel),
+/// an int. Unset, OpenRocket's is its look and feel's font size (getDefaultFontSize(): the
+/// "defaultFont" of the UIManager, FlatLaf's 13 as the field's tooltip says; 12 without one,
+/// kUiFontSizeFallback); QtRocket's is the application font's at start. OpenRocket's
+/// getUIFontSize() is it times the UI scale, truncated, and at least kUiFontSizeScaledMinimum;
+/// QtRocket does not multiply it, as QT_SCALE_FACTOR scales the text with everything else (plan
+/// 12.3, U-M5-4).
+inline constexpr std::string_view kUiFontSize              = "UIFontSize";
+inline constexpr int              kUiFontSizeFallback      = 12;
+inline constexpr int              kUiFontSizeMinimum       = 5;
+inline constexpr int              kUiFontSizeMaximum       = 25;
+inline constexpr int              kUiFontSizeScaledMinimum = 8;
+
+// ------------------------------------------------------------- the decal editor (M5)
+
+/// SwingPreferences' DECAL_EDITOR_PREFERNCE_NODE (sic): the graphics editor the decal editor
+/// starts without asking (the Graphics page's "Graphics Editor" group, EditDecalDialog's
+/// "Always use these settings"), a string: kDecalEditorUseSystemDefault for "Use Default
+/// Editor", any other text the command line ("%%" stands for the image's file); unset (the
+/// default) for "Show Prompt": the decal editor asks (EditDecalDialog). OpenRocket stores a
+/// command line also when it is empty, and removes the key (clearDecalEditorPreference()) for
+/// "Show Prompt".
+inline constexpr std::string_view kDecalEditorPreference = "decalEditorPreference";
+/// SwingPreferences.DECAL_EDITOR_USE_SYSTEM_DEFAULT: kDecalEditorPreference's value for the
+/// desktop's default editor.
+inline constexpr std::string_view kDecalEditorUseSystemDefault = "<SYSTEM>";
 
 // ---------------------------------------------------------------------- recent files
 

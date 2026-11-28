@@ -23,6 +23,7 @@ class SimulationExtension;
 namespace QtRocket::Gui
 {
 
+class ExternalLauncher;
 class StyledLabel;
 
 /// The extensions of a simulation, as the simulation options tab lists them (OpenRocket's
@@ -38,7 +39,8 @@ class StyledLabel;
 /// - Help (showHelp()): a dialog titled with the extension's name, modal for the application,
 ///   with the extension's description in a DescriptionArea of 10 rows (400 pixels wide) and
 ///   "Close", the default button, which Escape clicks too (Java: GUIUtil.
-///   setDisposableDialogOptions()); a ModalDialog child of the list's window.
+///   setDisposableDialogOptions()); a ModalDialog child of the list's window. A link of the
+///   description opens through the list's launcher (setExternalLauncher()), if it has one.
 /// - Delete (deleteExtension()): removes the extension from the simulation's list (by identity,
 ///   as Java), lists the rest and emits extensionsChanged(). As in Java the simulation tells
 ///   nobody (Simulation emits no changed() for its list, and its status does not depend on it).
@@ -104,6 +106,11 @@ public:
     /// Lists the simulation's extensions again (Java: updateCurrentExtensions()).
     void refresh();
 
+    /// The launcher of the links of the help dialog's description (GuiServices::
+    /// externalLauncher(), borrowed: it must outlive the list), or null (the default) for links
+    /// that open nothing.
+    void setExternalLauncher(ExternalLauncher* launcher) noexcept { m_launcher = launcher; }
+
     /// The help dialog of the extension at @p index (see the class comment); returns when it is
     /// closed. Nothing for an extension without a description.
     void showHelp(std::size_t index);
@@ -145,6 +152,7 @@ private:
     QWidget*                    m_content{nullptr};
     std::vector<Row>            m_rows;
     StyledLabel*                m_noExtensions{nullptr};
+    ExternalLauncher*           m_launcher{nullptr};
 };
 
 }  // namespace QtRocket::Gui

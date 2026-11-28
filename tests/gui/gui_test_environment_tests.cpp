@@ -1,6 +1,7 @@
-// What GuiTestMain.cpp sets up for every GUI test: the platform, the environment, the locale and
-// where QSettings writes.
+// What GuiTestMain.cpp sets up for every GUI test: the platform, the environment, the locale,
+// where QSettings writes and the backstop of the links.
 
+#include <QDesktopServices>
 #include <QDir>
 #include <QFontDatabase>
 #include <QGuiApplication>
@@ -8,8 +9,10 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
+#include <QUrl>
 #include <QtEnvironmentVariables>
 
+#include <gtest/gtest-spi.h>
 #include <gtest/gtest.h>
 
 namespace
@@ -30,6 +33,25 @@ TEST(GuiTestEnvironment, LeavesNoScaleThemeOrStyleVariable)
     {
         EXPECT_FALSE(qEnvironmentVariableIsSet(name)) << name;
     }
+}
+
+TEST(GuiTestEnvironment, ALinkOpenedThroughTheDesktopFailsTheTestAndOpensNothing)
+{
+    // UrlHandlerBackstop (O-M5-3): links go through util/ExternalLauncher, whose double records
+    // them; one that reaches QDesktopServices starts no browser or program.
+    EXPECT_NONFATAL_FAILURE(static_cast<void>(QDesktopServices::openUrl(
+                                QUrl(QStringLiteral("https://example.invalid/qtrocket")))),
+                            "the test opened https://example.invalid/qtrocket through "
+                            "QDesktopServices::openUrl()");
+    EXPECT_NONFATAL_FAILURE(static_cast<void>(QDesktopServices::openUrl(
+                                QUrl(QStringLiteral("http://example.invalid/qtrocket")))),
+                            "the test opened http://example.invalid/qtrocket");
+    EXPECT_NONFATAL_FAILURE(static_cast<void>(QDesktopServices::openUrl(
+                                QUrl(QStringLiteral("mailto:nobody@example.invalid")))),
+                            "the test opened mailto:nobody@example.invalid");
+    EXPECT_NONFATAL_FAILURE(static_cast<void>(QDesktopServices::openUrl(
+                                QUrl(QStringLiteral("file:///qtrocket-test/decal.png")))),
+                            "the test opened file:///qtrocket-test/decal.png");
 }
 
 TEST(GuiTestEnvironment, QtPaintsOnTheGuiThreadOnly)

@@ -3,6 +3,7 @@
 target_sources(QtRocket_gui_tests PRIVATE
     BuildInfoTests.cpp
     ColorConversionTests.cpp
+    ColorSchemeRequestTests.cpp
     ComponentIconsTests.cpp
     CustomFinImporterTests.cpp
     EnumTextTests.cpp

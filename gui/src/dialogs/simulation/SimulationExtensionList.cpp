@@ -205,6 +205,7 @@ void SimulationExtensionList::showHelpOf(const SimulationExtension& extension)
         makeChild<DescriptionArea>(help, QtStrings::fromUtf8(*description), kHelpRows, 0.0);
     area->setObjectName(QStringLiteral("descriptionArea"));
     area->setMinimumWidth(kHelpWidth);
+    area->setExternalLauncher(m_launcher);
     layout->addWidget(area);
     //: button.close
     auto* close = makeChild<QPushButton>(help, tr("Close"));

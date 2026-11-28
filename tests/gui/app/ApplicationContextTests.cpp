@@ -53,6 +53,8 @@
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MemoryPlotDefaults.h"
 #include "QtRocket/gui/util/PollingSimulationExecutor.h"
+#include "QtRocket/gui/util/PreferencesOpener.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
@@ -226,6 +228,22 @@ struct MotorlessDesign
     std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
     Simulation                          simulation{document->getRocket(), preferences};
 };
+
+TEST_F(ApplicationContextTest, TheServicesHaveMilestoneFivesLauncherAndOpener)
+{
+    // Step 11: the desktop's launcher and an opener that opens nothing until run 3 of Milestone
+    // 5; the watcher and the theme controller come with the parts that make them.
+    ApplicationContext& context  = makeContext();
+    const GuiServices&  services = context.services();
+    EXPECT_EQ(services.externalLauncher(), &context.externalLauncher());
+    EXPECT_EQ(services.preferencesOpener(), &context.preferencesOpener());
+    EXPECT_EQ(services.decalFileWatcher(), nullptr);
+    EXPECT_EQ(services.themeController(), nullptr);
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    context.preferencesOpener().showPreferences(*document, PreferencesTab::MATERIALS);
+    EXPECT_TRUE(QApplication::topLevelWidgets().isEmpty());
+}
 
 TEST_F(ApplicationContextTest, TheServicesHaveTheSimulationsServices)
 {
