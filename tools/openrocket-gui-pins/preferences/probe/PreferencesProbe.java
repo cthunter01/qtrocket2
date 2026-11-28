@@ -10,6 +10,8 @@ import info.openrocket.core.database.ComponentPresetDao;
 import info.openrocket.core.database.ComponentPresetDatabase;
 import info.openrocket.core.database.motor.MotorDatabase;
 import info.openrocket.core.database.motor.ThrustCurveMotorSetDatabase;
+import info.openrocket.core.document.OpenRocketDocument;
+import info.openrocket.core.document.OpenRocketDocumentFactory;
 import info.openrocket.core.plugin.PluginModule;
 import info.openrocket.core.preferences.ApplicationPreferences;
 import info.openrocket.core.startup.Application;
@@ -19,9 +21,12 @@ import info.openrocket.core.util.GeodeticComputationStrategy;
 import info.openrocket.swing.gui.components.CollapsiblePanel;
 import info.openrocket.swing.gui.dialogs.preferences.DesignPreferencesPanel;
 import info.openrocket.swing.gui.dialogs.preferences.GeneralPreferencesPanel;
+import info.openrocket.swing.gui.dialogs.preferences.GraphicsPreferencesPanel;
 import info.openrocket.swing.gui.dialogs.preferences.LaunchPreferencesPanel;
+import info.openrocket.swing.gui.dialogs.preferences.MaterialEditPanel;
 import info.openrocket.swing.gui.dialogs.preferences.PreferencesDialog;
 import info.openrocket.swing.gui.dialogs.preferences.SimulationPreferencesPanel;
+import info.openrocket.swing.gui.dialogs.preferences.UIPreferencesPanel;
 import info.openrocket.swing.gui.dialogs.preferences.UnitsPreferencesPanel;
 import info.openrocket.swing.gui.dialogs.preferences.WarningsPreferencesPanel;
 import info.openrocket.swing.gui.theme.UITheme;
@@ -43,9 +48,11 @@ import javax.swing.JSeparator;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
+import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.border.TitledBorder;
 import javax.swing.text.JTextComponent;
 import java.awt.Component;
@@ -57,6 +64,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.prefs.Preferences;
 
 /**
@@ -84,6 +92,17 @@ import java.util.prefs.Preferences;
  * these pages is printed). A random seed drawn by Java is never printed (only whether the field
  * shows the stored seed). Stored values are printed as the store holds them (Double.toString for a
  * double).</li>
+ * <li>Milestone 5 (run 1, part N4): the UI, Materials and Graphics pages, each over a store just
+ * cleared, in the walk's form (WALKPAGE); a TABLE line gives a table's columns and row count. Each
+ * walk is followed by MARKS name / MARK code ... END MARKS, one code per WALK line: "" for a row
+ * QtRocket shows as OpenRocket does, "out" for one it leaves out (the UI page's font style and
+ * character spacing, U-M5-4), "items" for one it shows with other items (the UI page's theme combo:
+ * Auto (detect), Light and Dark, U-M5-2), "M6" for the Graphics page's 3D group (Milestone 6).
+ * Their steps (STEPS): the UI page's font size, scale and theme (not Auto (detect), which asks the
+ * desktop for its theme) with the restart notice and the stored keys, the Graphics page's decal
+ * editor choices with the stored decalEditorPreference, the Materials page's buttons per
+ * selection. The Graphics page has no "Use Default Editor" radio: OpenRocket offers it only where
+ * java.awt.Desktop supports EDIT, which a headless AWT never does.</li>
  * </ul>
  */
 public class PreferencesProbe {
@@ -133,6 +152,7 @@ public class PreferencesProbe {
 		storeAndApply();
 		merge();
 		simulationPages();
+		milestone5Pages();
 	}
 
 	// --------------------------------------------------------------------------- the pages
@@ -725,6 +745,189 @@ public class PreferencesProbe {
 		System.out.println("STEP latitude typed=[45] | " + spinnerText(spinners.get(7), null) + " | "
 				+ stored("LaunchLatitude"));
 		System.out.println("END STEPS");
+	}
+
+	// ------------------------------------------------------- the pages of Milestone 5
+
+	/** A TABLE line: a table's columns and row count. */
+	static String tableLine(JTable table) {
+		StringBuilder columns = new StringBuilder();
+		for (int i = 0; i < table.getColumnCount(); i++) {
+			columns.append(i > 0 ? "|" : "").append(table.getColumnName(i));
+		}
+		return "TABLE columns=" + clean(columns.toString()) + " rows=" + table.getRowCount();
+	}
+
+	/**
+	 * walkInto() with a mark for each line (@p marker's for the component, else the enclosing
+	 * border's), into @p marks; a table is a TABLE line.
+	 */
+	static void walkIntoMarked(Component c, String indent, Function<Component, String> marker, String inherited,
+			List<String> marks) {
+		if (!c.isVisible() || c instanceof JScrollBar || c instanceof JEditorPane) {
+			return;
+		}
+		String own = marker.apply(c);
+		String mark = own == null || own.isEmpty() ? inherited : own;
+		String line = c instanceof JTable table ? tableLine(table) : walkLine(c);
+		if (line != null) {
+			System.out.println("WALK " + indent + line + (line.equals("SEPARATOR") ? "" : walkState(c)));
+			marks.add(mark);
+			return;
+		}
+		if (c instanceof JTabbedPane) {
+			throw new IllegalStateException("a tabbed pane in a page of Milestone 5");
+		}
+		if (c instanceof Container k) {
+			String inner = indent;
+			if (c instanceof JComponent jc && jc.getBorder() instanceof TitledBorder tb) {
+				System.out.println("WALK " + indent + "BORDER " + tb.getTitle());
+				marks.add(mark);
+				inner = indent + "  ";
+			}
+			for (Component child : k.getComponents()) {
+				walkIntoMarked(child, inner, marker, mark, marks);
+			}
+		}
+	}
+
+	static void walkPageMarked(String name, Container page, Function<Component, String> marker) {
+		System.out.println("WALKPAGE " + name);
+		List<String> marks = new ArrayList<>();
+		walkIntoMarked(page, "", marker, "", marks);
+		System.out.println("END " + name);
+		System.out.println("MARKS " + name);
+		for (String mark : marks) {
+			System.out.println("MARK " + mark);
+		}
+		System.out.println("END MARKS");
+	}
+
+	static void milestone5Pages() throws Exception {
+		uiPage();
+		materialsPage();
+		graphicsPage();
+		prefs.clearPreferences();
+	}
+
+	static String restartText(UIPreferencesPanel page) throws Exception {
+		return "restart=[" + ((JLabel) field(page, UIPreferencesPanel.class, "lblRestartOR")).getText() + "]";
+	}
+
+	static String uiStored() {
+		return stored("UIScaling") + " " + stored("UIFontSize") + " " + stored("UITheme");
+	}
+
+	static void uiPage() throws Exception {
+		prefs.clearPreferences();
+		UIPreferencesPanel page = new UIPreferencesPanel(null);
+		List<JComboBox> combos = find(page, JComboBox.class);
+		List<JSpinner> spinners = find(page, JSpinner.class);
+		JComboBox<?> themes = combos.get(0);
+		JComboBox<?> fontStyle = combos.get(1);
+		JSpinner scale = spinners.get(0);
+		JSpinner fontSize = spinners.get(1);
+		JSpinner spacing = spinners.get(2);
+		String styleLabel = Application.getTranslator().get("generalprefs.lbl.FontStyle");
+		String spacingLabel = Application.getTranslator().get("generalprefs.lbl.CharacterSpacing");
+		Function<Component, String> marker = c -> {
+			if (c == fontStyle || c == spacing || c instanceof JLabel l
+					&& (styleLabel.equals(l.getText()) || spacingLabel.equals(l.getText()))) {
+				return "out";
+			}
+			return c == themes ? "items" : "";
+		};
+		walkPageMarked("UI", page, marker);
+
+		System.out.println("STEPS UI");
+		int size = ((Number) fontSize.getValue()).intValue();
+		for (int typed : new int[] { size + 1, size, 30, 2, size }) {
+			fontSize.getModel().setValue(typed);
+			System.out.println("STEP font size set " + typed + " | " + spinnerText(fontSize, null) + " "
+					+ restartText(page) + " | " + uiStored());
+		}
+		for (double typed : new double[] { 1.5, 0.25, 3.0, 1.0 }) {
+			scale.getModel().setValue(typed);
+			System.out.println("STEP scale set " + typed + " | " + spinnerText(scale, null) + " " + restartText(page)
+					+ " | " + uiStored());
+		}
+		// The themes but Auto (detect), whose applyTheme() asks the desktop for its theme; Light last.
+		for (String theme : new String[] { "Dark", "Dark, high-contrast", "Light (default)" }) {
+			for (int i = 0; i < themes.getItemCount(); i++) {
+				if (themes.getItemAt(i).toString().equals(theme)) {
+					themes.setSelectedIndex(i);
+				}
+			}
+			System.out.println("STEP theme " + theme + " | selected=" + themes.getSelectedItem() + " laf="
+					+ UIManager.getLookAndFeel().getName() + " " + restartText(page) + " | " + uiStored());
+		}
+		System.out.println("END STEPS");
+		UITheme.Themes.LIGHT.applyTheme();
+		prefs.clearPreferences();
+	}
+
+	static void materialsPage() throws Exception {
+		prefs.clearPreferences();
+		OpenRocketDocument doc = OpenRocketDocumentFactory.createNewRocket();
+		MaterialEditPanel page = new MaterialEditPanel(doc);
+		walkPageMarked("MATERIALS", page, c -> "");
+		JTable table = find(page, JTable.class).get(0);
+		System.out.println("STEPS MATERIALS");
+		for (int row : new int[] { 0, 40, 81 }) {
+			table.setRowSelectionInterval(row, row);
+			StringBuilder line = new StringBuilder("STEP select row " + row + " (" + table.getValueAt(row, 0) + ") |");
+			for (JButton b : find(page, JButton.class)) {
+				// The page's buttons (not the scroll bars' arrows).
+				if (b.getText() != null && !b.getText().isEmpty()) {
+					line.append(' ').append(b.getText()).append(b.isEnabled() ? "=enabled" : "=disabled");
+				}
+			}
+			System.out.println(line);
+		}
+		System.out.println("END STEPS");
+	}
+
+	static String decalEditorState(Container page) {
+		StringBuilder line = new StringBuilder();
+		for (JRadioButton radio : find(page, JRadioButton.class)) {
+			line.append('[').append(radio.getText()).append(radio.isSelected() ? " selected" : "").append("] ");
+		}
+		JTextField field = find(page, JTextField.class).get(0);
+		JButton chooser = find(page, JButton.class).get(0);
+		return line + "field=[" + field.getText() + "]" + (field.isEnabled() ? "" : " disabled") + " chooser"
+				+ (chooser.isEnabled() ? "" : " disabled") + " | " + stored("decalEditorPreference");
+	}
+
+	static void graphicsPage() throws Exception {
+		prefs.clearPreferences();
+		String title3d = Application.getTranslator().get("pref.dlg.opengl.lbl.title");
+		Function<Component, String> marker = c -> c instanceof JComponent jc
+				&& jc.getBorder() instanceof TitledBorder tb && title3d.equals(tb.getTitle()) ? "M6" : "";
+		GraphicsPreferencesPanel page = new GraphicsPreferencesPanel(null);
+		walkPageMarked("GRAPHICS", page, marker);
+		List<JRadioButton> radios = find(page, JRadioButton.class);
+		JRadioButton prompt = radios.get(0);
+		JRadioButton command = radios.get(radios.size() - 1);
+		JTextField field = find(page, JTextField.class).get(0);
+		System.out.println("STEPS GRAPHICS");
+		System.out.println("STEP made | " + decalEditorState(page));
+		command.doClick();
+		System.out.println("STEP click '" + command.getText() + "' | " + decalEditorState(page));
+		field.setText("gimp %%");
+		System.out.println("STEP command typed=[gimp %%] | " + decalEditorState(page));
+		field.setText("");
+		System.out.println("STEP command typed=[] | " + decalEditorState(page));
+		field.setText("open -a Preview %%");
+		prompt.doClick();
+		System.out.println("STEP click '" + prompt.getText() + "' | " + decalEditorState(page));
+		prefs.setDecalEditorPreference(false, "gimp %%");
+		System.out.println("STEP page made with the command stored | "
+				+ decalEditorState(new GraphicsPreferencesPanel(null)));
+		prefs.setDecalEditorPreference(true, null);
+		System.out.println("STEP page made with the system editor stored | "
+				+ decalEditorState(new GraphicsPreferencesPanel(null)));
+		System.out.println("END STEPS");
+		prefs.clearPreferences();
 	}
 
 	// --------------------------------------------------------------------------- set-up

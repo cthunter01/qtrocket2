@@ -41,6 +41,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenSimulations.cpp
     goldens/GoldenStableSimulations.cpp
     goldens/GoldenWarnings.cpp
+    goldens/MaterialsPins.cpp
     goldens/SwingEntryPin.cpp
     goldens/SwingPinJson.cpp
 )
@@ -539,6 +540,7 @@ add_executable(QtRocket_core_tests
     goldens/from_scratch_reference_golden_tests.cpp
     goldens/GoldenExamplesTests.cpp
     goldens/goldens_schema_tests.cpp
+    goldens/materials_pins_golden_tests.cpp
     goldens/motors_golden_tests.cpp
     goldens/ork_interop_saves_tests.cpp
     goldens/ork_resave_diff_golden_tests.cpp

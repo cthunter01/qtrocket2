@@ -61,6 +61,11 @@
 #   appearance-panel   tests/data/goldens/gui/appearance-panel/appearance-panel.json (the Appearance tab of every
 #                      massive component of each design of OpenDesignsExitGolden, with the dialog's tabs; the probe
 #                      runs under xvfb-run)
+#   materials          tests/data/goldens/gui/materials/materials.json (OpenRocket's Materials preference page: its
+#                      table, its buttons per selection and its sort keys over two designs, the custom material dialog
+#                      of each entry point, and the page's, a material combo box's and the preferences dialog's
+#                      actions with QtRocket's results where its fixes of OpenRocket's bugs 73-85 change them; the
+#                      probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -95,13 +100,14 @@
 # Linux's preferences implementation reads: elsewhere the probes would clear the user's own OpenRocket
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
-# simulation-table, simulation-dialog, plot-dialog, design-tab and appearance-panel, xvfb-run.
+# simulation-table, simulation-dialog, plot-dialog, design-tab, appearance-panel and materials, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog calipers design-tab
-    appearance-panel)
+    appearance-panel
+    materials)
 
 check=false
 families=()
@@ -160,7 +166,7 @@ for tool in python3 "${clang_format}"; do
     fi
 done
 for family in rocket-panel thrust-curves flight-config preset-chooser open-designs simulation-table \
-    simulation-dialog plot-dialog design-tab appearance-panel; do
+    simulation-dialog plot-dialog design-tab appearance-panel materials; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -616,6 +622,15 @@ for family in "${families[@]}"; do
             "${repo}/data/components"
         file=tests/data/goldens/gui/appearance-panel/appearance-panel.json
         python3 -I "${here}/${family}/gen_appearance_panel_pins.py" "${work}/AppearancePanelProbe.txt" \
+            "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    materials)
+        # OpenRocket's MaterialEditPanel and CustomMaterialDialog, with real BasicFrames (made, never shown) for the
+        # page's in-use checks; the dialogs are JDialogs shown modally (answered from inside their event loops), which
+        # a headless AWT refuses. A JSON document, written whole (nothing to copy first).
+        run_probe "${family}" MaterialsProbe xvfb
+        file=tests/data/goldens/gui/materials/materials.json
+        python3 -I "${here}/${family}/gen_materials_pins.py" "${work}/MaterialsProbe.txt" \
             "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac

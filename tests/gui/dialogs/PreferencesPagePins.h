@@ -679,4 +679,131 @@ inline constexpr std::array<std::string_view, 4> kLaunchPageSteps{
     "rod length typed=[150] | [150] | LaunchRodLength=1.5",
     "latitude typed=[45] | [45] | LaunchLatitude=45.0"};
 
+/// UIPreferencesPanel (Milestone 5), in the form of the dialog walk.
+inline constexpr std::array<std::string_view, 19> kUiPageWalk{
+    "LABEL UI Theme:",
+    "COMBO selected=Light (default) items=Auto (detect)|Dark|Dark, high-contrast|Light (default)",
+    "LABEL UI Scale: tip=The scale of the user interface (default = 1.0, < 1.0 = smaller UI, > 1.0 "
+    "= bigger UI).",
+    "SPINNER 1.00 tip=The scale of the user interface (default = 1.0, < 1.0 = smaller UI, > 1.0 = "
+    "bigger UI).",
+    "LABEL Font Size: tip=The font size of the user interface (default = 13).",
+    "SPINNER 12 tip=The font size of the user interface (default = 13).",
+    "LABEL Font Style: tip=The font style/weight of the user interface (default = Medium).",
+    "COMBO selected=Regular items=Light|Regular|Medium|Bold",
+    "LABEL Character Spacing: tip=The character spacing (separation/font tracking) of the user "
+    "interface (default = 0, > 0 = letters further apart, < 0 = letters closer together).",
+    "SPINNER 0",
+    "LABEL ",
+    "BORDER UI Preview",
+    "  LABEL Preview Heading",
+    "  LABEL This is how your text will look",
+    "  BUTTON Sample Button",
+    "  FIELD Sample Text Input",
+    "  COMBO selected=Combo Box Item 1 items=Combo Box Item 1|Combo Box Item 2",
+    "  SPINNER 42",
+    "  CHECK Sample Checkbox selected=true"};
+
+/// What QtRocket does with each line of kUiPageWalk: "" shows it as OpenRocket does, "out" leaves
+/// it out (the font style and the character spacing, U-M5-4), "items" shows it with other items
+/// (the theme combo: Auto (detect), Light and Dark, U-M5-2).
+inline constexpr std::array<std::string_view, 19> kUiPageWalkMarks{
+    "", "items", "", "", "", "", "out", "out", "out", "out", "", "", "", "", "", "", "", "", ""};
+
+/// The UI page's font size and scale set (with the restart notice and the stored UIScaling,
+/// UIFontSize and UITheme), then the themes but Auto (detect) chosen, Light last.
+inline constexpr std::array<std::string_view, 12> kUiPageSteps{
+    "font size set 13 | [13] restart=[You must restart OpenRocket for the UI changes to take "
+    "effect.] | UIScaling=1.0 UIFontSize=13 UITheme=LIGHT",
+    "font size set 12 | [12] restart=[] | UIScaling=1.0 UIFontSize=12 UITheme=LIGHT",
+    "font size set 30 | [25] restart=[You must restart OpenRocket for the UI changes to take "
+    "effect.] | UIScaling=1.0 UIFontSize=25 UITheme=LIGHT",
+    "font size set 2 | [5] restart=[You must restart OpenRocket for the UI changes to take "
+    "effect.] | UIScaling=1.0 UIFontSize=5 UITheme=LIGHT",
+    "font size set 12 | [12] restart=[] | UIScaling=1.0 UIFontSize=12 UITheme=LIGHT",
+    "scale set 1.5 | [1.50] restart=[You must restart OpenRocket for the UI changes to take "
+    "effect.] | UIScaling=1.5 UIFontSize=12 UITheme=LIGHT",
+    "scale set 0.25 | [0.50] restart=[You must restart OpenRocket for the UI changes to take "
+    "effect.] | UIScaling=0.5 UIFontSize=12 UITheme=LIGHT",
+    "scale set 3.0 | [2.00] restart=[You must restart OpenRocket for the UI changes to take "
+    "effect.] | UIScaling=2.0 UIFontSize=12 UITheme=LIGHT",
+    "scale set 1.0 | [1.00] restart=[] | UIScaling=1.0 UIFontSize=12 UITheme=LIGHT",
+    "theme Dark | selected=Dark laf=FlatLaf Darcula restart=[] | UIScaling=1.0 UIFontSize=12 "
+    "UITheme=DARK",
+    "theme Dark, high-contrast | selected=Dark, high-contrast laf=One Dark restart=[] | "
+    "UIScaling=1.0 UIFontSize=12 UITheme=DARK_CONTRAST",
+    "theme Light (default) | selected=Light (default) laf=FlatLaf Light restart=[] | UIScaling=1.0 "
+    "UIFontSize=12 UITheme=LIGHT"};
+
+/// MaterialEditPanel of a new design (Milestone 5); its TABLE line gives the columns and the row
+/// count (the rows: the materials family, tests/data/goldens/gui/materials).
+inline constexpr std::array<std::string_view, 6> kMaterialsPageWalk{
+    "TABLE columns=Material|Type|Density|Shear Modulus (G)|Group|Scope rows=82",
+    "BUTTON New tip=Add a new material",
+    "BUTTON Edit disabled tip=Edit an existing material",
+    "BUTTON Delete disabled tip=Delete a user-defined material",
+    "BUTTON Revert all disabled tip=Delete all user-defined materials",
+    "LABEL <html>Editing application materials will not affect existing rocket designs. "
+    "<br>Editing document materials <b>does</b> affect the rocket design using the "
+    "material.</html>"};
+
+/// What QtRocket does with each line of kMaterialsPageWalk (all shown).
+inline constexpr std::array<std::string_view, 6> kMaterialsPageWalkMarks{"", "", "", "", "", ""};
+
+/// The Materials page's buttons with a row selected.
+inline constexpr std::array<std::string_view, 3> kMaterialsPageSteps{
+    "select row 0 (ABS - 100% infill) | New=enabled Edit=enabled Delete=disabled Revert "
+    "all=disabled",
+    "select row 40 (Braided nylon (2 mm, 1/16 in)) | New=enabled Edit=enabled Delete=disabled "
+    "Revert all=disabled",
+    "select row 81 (Tubular nylon (25 mm, 1 in)) | New=enabled Edit=enabled Delete=disabled Revert "
+    "all=disabled"};
+
+/// GraphicsPreferencesPanel (Milestone 5): the decal editor group (without "Use Default Editor",
+/// which OpenRocket offers only where java.awt.Desktop supports EDIT: never headless; QtRocket
+/// offers it on every platform, plan 12.3) and the 3D group.
+inline constexpr std::array<std::string_view, 18> kGraphicsPageWalk{
+    "BORDER Graphics Editor",
+    "  RADIO Show Prompt selected=true",
+    "  RADIO Command Line selected=false",
+    "  FIELD  disabled",
+    "  BUTTON Select Graphics Editor Program disabled",
+    "BORDER 3D Graphics",
+    "  LABEL The effects will take place the next time you open a window.",
+    "  CHECK Enable 3D Graphics selected=true",
+    "  LABEL Level of detail:",
+    "  COMBO selected=HIGH items=LOW|MEDIUM|HIGH",
+    "  CHECK Enable multisample anti-aliasing (MSAA) selected=true",
+    "  CHECK Enable Anti-aliasing (FXAA) selected=true",
+    "  CHECK Enable shadows selected=false",
+    "  CHECK Enable ambient occlusion selected=false",
+    "  CHECK Disable shadows and post-processing during 3D interaction selected=false",
+    "  CHECK Enable surface roughness selected=true",
+    "  LABEL 3D drag sensitivity:",
+    "  SPINNER 1"};
+
+/// What QtRocket does with each line of kGraphicsPageWalk: "" shows it, "M6" comes with Milestone 6
+/// (the 3D group).
+inline constexpr std::array<std::string_view, 18> kGraphicsPageWalkMarks{
+    "",   "",   "",   "",   "",   "M6", "M6", "M6", "M6",
+    "M6", "M6", "M6", "M6", "M6", "M6", "M6", "M6", "M6"};
+
+/// The decal editor's radio buttons clicked and the command line typed, with the stored
+/// decalEditorPreference, then the page made over a stored command line and over the system editor.
+inline constexpr std::array<std::string_view, 7> kGraphicsPageSteps{
+    "made | [Show Prompt selected] [Command Line] field=[] disabled chooser disabled | "
+    "decalEditorPreference=null",
+    "click 'Command Line' | [Show Prompt] [Command Line selected] field=[] chooser | "
+    "decalEditorPreference=null",
+    "command typed=[gimp %%] | [Show Prompt] [Command Line selected] field=[gimp %%] chooser | "
+    "decalEditorPreference=gimp %%",
+    "command typed=[] | [Show Prompt] [Command Line selected] field=[] chooser | "
+    "decalEditorPreference=",
+    "click 'Show Prompt' | [Show Prompt selected] [Command Line] field=[open -a Preview %%] "
+    "disabled chooser disabled | decalEditorPreference=null",
+    "page made with the command stored | [Show Prompt] [Command Line selected] field=[gimp %%] "
+    "chooser | decalEditorPreference=gimp %%",
+    "page made with the system editor stored | [Show Prompt] [Command Line] field=[] disabled "
+    "chooser disabled | decalEditorPreference=<SYSTEM>"};
+
 }  // namespace QtRocket::Gui::Test::PreferencesPagePins

@@ -1,0 +1,116 @@
+THEME background=ffffffff text=ff000000
+RENDERHEIGHT holder=0 (600,800)=700 (480,720)=700 (0,0)=700 (600,0)=700 (0,800)=700 (-5,-5)=700
+RENDERHEIGHT holder=1 (600,800)=600 (480,720)=480 (0,0)=1 (600,0)=600 (0,800)=1 (-5,-5)=1
+RENDERHEIGHT holder=280 (600,800)=600 (480,720)=480 (0,0)=280 (600,0)=600 (0,800)=280 (-5,-5)=280
+RENDERHEIGHT holder=480 (600,800)=600 (480,720)=480 (0,0)=480 (600,0)=600 (0,800)=480 (-5,-5)=480
+RENDERHEIGHT holder=599 (600,800)=600 (480,720)=599 (0,0)=599 (600,0)=600 (0,800)=599 (-5,-5)=599
+RENDERHEIGHT holder=600 (600,800)=600 (480,720)=600 (0,0)=600 (600,0)=600 (0,800)=600 (-5,-5)=600
+RENDERHEIGHT holder=700 (600,800)=700 (480,720)=700 (0,0)=700 (600,0)=700 (0,800)=700 (-5,-5)=700
+RENDERHEIGHT holder=780 (600,800)=780 (480,720)=720 (0,0)=780 (600,0)=780 (0,800)=780 (-5,-5)=780
+RENDERHEIGHT holder=800 (600,800)=800 (480,720)=720 (0,0)=800 (600,0)=800 (0,800)=800 (-5,-5)=800
+RENDERHEIGHT holder=801 (600,800)=800 (480,720)=720 (0,0)=801 (600,0)=801 (0,800)=800 (-5,-5)=801
+RENDERHEIGHT holder=1180 (600,800)=800 (480,720)=720 (0,0)=1180 (600,0)=1180 (0,800)=800 (-5,-5)=1180
+SCALE source=1000x600 target=1000 min=600 max=800 -> 1000x600 scaled image
+SCALE source=1000x700 target=1000 min=600 max=800 -> 1000x700 scaled image
+SCALE source=1000x800 target=1000 min=600 max=800 -> 1000x800 scaled image
+SCALE source=500x300 target=1000 min=600 max=800 -> 1000x600 scaled image
+SCALE source=500x200 target=1000 min=600 max=800 -> 1000x600 letterbox scaled=1000x400 at (0,100)
+SCALE source=2000x1000 target=1000 min=600 max=800 -> 1000x600 letterbox scaled=1000x500 at (0,50)
+SCALE source=1000x2000 target=1000 min=600 max=800 -> 1000x800 letterbox scaled=400x800 at (300,0)
+SCALE source=300x900 target=1000 min=600 max=800 -> 1000x800 letterbox scaled=267x800 at (366,0)
+SCALE source=1200x500 target=1000 min=600 max=800 -> 1000x600 letterbox scaled=1000x417 at (0,91)
+SCALE source=999x601 target=1000 min=600 max=800 -> 1000x602 scaled image
+SCALE source=1x1 target=1000 min=600 max=800 -> 1000x800 letterbox scaled=800x800 at (100,0)
+SCALE source=1001x1 target=1000 min=600 max=800 -> 1000x600 letterbox scaled=1000x1 at (0,299)
+SCALE source=3000x1 target=1000 min=600 max=800 -> 1000x600 letterbox scaled=1000x1 at (0,299)
+SCALE source=1000x600 target=640 min=480 max=720 -> 640x480 letterbox scaled=640x384 at (0,48)
+SCALE source=1000x700 target=640 min=480 max=720 -> 640x480 letterbox scaled=640x448 at (0,16)
+SCALE source=1000x800 target=640 min=480 max=720 -> 640x512 scaled image
+SCALE source=500x300 target=640 min=480 max=720 -> 640x480 letterbox scaled=640x384 at (0,48)
+SCALE source=500x200 target=640 min=480 max=720 -> 640x480 letterbox scaled=640x256 at (0,112)
+SCALE source=2000x1000 target=640 min=480 max=720 -> 640x480 letterbox scaled=640x320 at (0,80)
+SCALE source=1000x2000 target=640 min=480 max=720 -> 640x720 letterbox scaled=360x720 at (140,0)
+SCALE source=300x900 target=640 min=480 max=720 -> 640x720 letterbox scaled=240x720 at (200,0)
+SCALE source=1200x500 target=640 min=480 max=720 -> 640x480 letterbox scaled=640x267 at (0,106)
+SCALE source=999x601 target=640 min=480 max=720 -> 640x480 letterbox scaled=640x385 at (0,47)
+SCALE source=1x1 target=640 min=480 max=720 -> 640x640 scaled image
+SCALE source=1001x1 target=640 min=480 max=720 -> 640x480 letterbox scaled=640x1 at (0,239)
+SCALE source=3000x1 target=640 min=480 max=720 -> 640x480 letterbox scaled=640x1 at (0,239)
+SCALE source=1000x600 target=1000 min=0 max=0 -> 1000x600 scaled image
+SCALE source=1000x700 target=1000 min=0 max=0 -> 1000x700 scaled image
+SCALE source=1000x800 target=1000 min=0 max=0 -> 1000x800 scaled image
+SCALE source=500x300 target=1000 min=0 max=0 -> 1000x600 scaled image
+SCALE source=500x200 target=1000 min=0 max=0 -> 1000x400 scaled image
+SCALE source=2000x1000 target=1000 min=0 max=0 -> 1000x500 scaled image
+SCALE source=1000x2000 target=1000 min=0 max=0 -> 1000x2000 scaled image
+SCALE source=300x900 target=1000 min=0 max=0 -> 1000x3000 scaled image
+SCALE source=1200x500 target=1000 min=0 max=0 -> 1000x417 scaled image
+SCALE source=999x601 target=1000 min=0 max=0 -> 1000x602 scaled image
+SCALE source=1x1 target=1000 min=0 max=0 -> 1000x1000 scaled image
+SCALE source=1001x1 target=1000 min=0 max=0 -> 1000x1 scaled image
+SCALE source=3000x1 target=1000 min=0 max=0 -> 1000x1 scaled image
+SCALE source=1000x600 target=1000 min=600 max=0 -> 1000x600 scaled image
+SCALE source=1000x700 target=1000 min=600 max=0 -> 1000x700 scaled image
+SCALE source=1000x800 target=1000 min=600 max=0 -> 1000x800 scaled image
+SCALE source=500x300 target=1000 min=600 max=0 -> 1000x600 scaled image
+SCALE source=500x200 target=1000 min=600 max=0 -> 1000x600 letterbox scaled=1000x400 at (0,100)
+SCALE source=2000x1000 target=1000 min=600 max=0 -> 1000x600 letterbox scaled=1000x500 at (0,50)
+SCALE source=1000x2000 target=1000 min=600 max=0 -> 1000x2000 scaled image
+SCALE source=300x900 target=1000 min=600 max=0 -> 1000x3000 scaled image
+SCALE source=1200x500 target=1000 min=600 max=0 -> 1000x600 letterbox scaled=1000x417 at (0,91)
+SCALE source=999x601 target=1000 min=600 max=0 -> 1000x602 scaled image
+SCALE source=1x1 target=1000 min=600 max=0 -> 1000x1000 scaled image
+SCALE source=1001x1 target=1000 min=600 max=0 -> 1000x600 letterbox scaled=1000x1 at (0,299)
+SCALE source=3000x1 target=1000 min=600 max=0 -> 1000x600 letterbox scaled=1000x1 at (0,299)
+SCALE source=1000x600 target=1000 min=0 max=800 -> 1000x600 scaled image
+SCALE source=1000x700 target=1000 min=0 max=800 -> 1000x700 scaled image
+SCALE source=1000x800 target=1000 min=0 max=800 -> 1000x800 scaled image
+SCALE source=500x300 target=1000 min=0 max=800 -> 1000x600 scaled image
+SCALE source=500x200 target=1000 min=0 max=800 -> 1000x400 scaled image
+SCALE source=2000x1000 target=1000 min=0 max=800 -> 1000x500 scaled image
+SCALE source=1000x2000 target=1000 min=0 max=800 -> 1000x800 letterbox scaled=400x800 at (300,0)
+SCALE source=300x900 target=1000 min=0 max=800 -> 1000x800 letterbox scaled=267x800 at (366,0)
+SCALE source=1200x500 target=1000 min=0 max=800 -> 1000x417 scaled image
+SCALE source=999x601 target=1000 min=0 max=800 -> 1000x602 scaled image
+SCALE source=1x1 target=1000 min=0 max=800 -> 1000x800 letterbox scaled=800x800 at (100,0)
+SCALE source=1001x1 target=1000 min=0 max=800 -> 1000x1 scaled image
+SCALE source=3000x1 target=1000 min=0 max=800 -> 1000x1 scaled image
+PREVIEW unlaid holder=0x0
+PREVIEW unlaid SideView(1000,600,800) png=true 1000x700 alpha=true transparentPixels=0
+PREVIEW unlaid TopView(1000,600,800) png=true 1000x700 alpha=true transparentPixels=0
+PREVIEW unlaid BackView(1000,600,800) png=true 1000x700 alpha=true transparentPixels=0
+PREVIEW unlaid Figure3D(1000,600,800) null
+PREVIEW unlaid SideView(640,480,720) png=true 640x700 alpha=true transparentPixels=0
+SIZE holder=922x280 preview png=true 1000x600 alpha=true transparentPixels=0 capture=922x280
+SIZE holder=922x480 preview png=true 1000x600 alpha=true transparentPixels=0 capture=922x480
+SIZE holder=1122x780 preview png=true 1000x780 alpha=true transparentPixels=0 capture=1122x780
+SIZE holder=722x1180 preview png=true 1000x800 alpha=true transparentPixels=0 capture=722x1180
+SIZE holder=1522x880 preview png=true 1000x800 alpha=true transparentPixels=0 capture=1522x880
+SIZE holder=300x100 preview png=true 1000x600 alpha=true transparentPixels=0 capture=300x100
+SIZE holder=1000x600 preview png=true 1000x600 alpha=true transparentPixels=0 capture=1000x600
+SIZE holder=1000x800 preview png=true 1000x800 alpha=true transparentPixels=0 capture=1000x800
+SIZE holder=1000x801 preview png=true 1000x800 alpha=true transparentPixels=0 capture=1000x801
+VIEWTYPE [SideView] fromName=SideView preview view=SideView png=true 1000x600 alpha=true transparentPixels=0
+VIEWTYPE [sideview] fromName=SideView preview view=SideView png=true 1000x600 alpha=true transparentPixels=0
+VIEWTYPE [SIDEVIEW] fromName=SideView preview view=SideView png=true 1000x600 alpha=true transparentPixels=0
+VIEWTYPE [TopView] fromName=TopView preview view=TopView png=true 1000x600 alpha=true transparentPixels=0
+VIEWTYPE [BackView] fromName=BackView preview view=BackView png=true 1000x600 alpha=true transparentPixels=0
+VIEWTYPE [Figure3D] fromName=Figure3D preview view=Figure3D null
+VIEWTYPE [Unfinished] fromName=Unfinished preview view=Unfinished null
+VIEWTYPE [Finished] fromName=Finished preview view=Finished null
+VIEWTYPE [SEPARATOR] fromName=null preview view=SideView png=true 1000x600 alpha=true transparentPixels=0
+VIEWTYPE [] fromName=null preview view=SideView png=true 1000x600 alpha=true transparentPixels=0
+VIEWTYPE [Side view] fromName=null preview view=SideView png=true 1000x600 alpha=true transparentPixels=0
+VIEWTYPE (none) fromName=null preview view=SideView png=true 1000x600 alpha=true transparentPixels=0
+CARETS live=SideView rotation=0.0 cp=(0.33055802703513604, 0.0) cg=(0.259812312416435, 9.52418032191465E-5)
+CARETS live=SideView rotation=1.0 cp=(0.33055802703513604, 0.0) cg=(0.259812312416435, 7.905488747500598E-5)
+CARETS live=TopView rotation=0.0 cp=(0.33055802703513604, 0.0) cg=(0.259812312416435, 3.279438278785266E-5)
+CARETS live=TopView rotation=1.0 cp=(0.33055802703513604, 0.0) cg=(0.259812312416435, -6.242433330989588E-5)
+CARETS live=BackView rotation=0.0 cp=(NaN, NaN) cg=(NaN, NaN)
+CARETS live=BackView rotation=1.0 cp=(NaN, NaN) cg=(NaN, NaN)
+BACKGROUND theme corner=ffffffff
+BACKGROUND application default 255,0,0 corner=ffff0000
+BACKGROUND document 10,200,30 over the application default corner=ff0ac81e (without updateBackgroundColors())
+BACKGROUND cleared corner=ffffffff
+SAVE entries=[rocket.ork(DEFLATED), preview.png(DEFLATED), decals/BodyStripe.png(DEFLATED), decals/TailStripe.png(DEFLATED), thrustcurves/c049499ca03fd69115352e5d4be72de7.rse(DEFLATED), thrustcurves/be11a726b56813c4b1aea0574c8302b2.rse(DEFLATED), thrustcurves/2967cd7a160b396ef96f09695429d8e9.rse(DEFLATED)] preview after the save=null
+RELOAD preview=null decals=2

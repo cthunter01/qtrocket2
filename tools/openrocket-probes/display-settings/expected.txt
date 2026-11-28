@@ -1,0 +1,177 @@
+THEME background=ffffffff text=ff000000
+DESIGN walk
+STEP the window made
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+DIALOG title=[Design View Display Settings] modality=APPLICATION_MODAL default=OK closeOperation=0
+WALK TABS selected=0
+WALK TAB General
+WALK   LABEL 2D View Background: tip=Set the background color used in the 2D design view.
+WALK   COLOR ffffffff tip=Set the background color used in the 2D design view.
+WALK   BUTTON  icon disabled tip=Reset to factory default
+WALK   LABEL 2D View Text Color: tip=Set the text and measurement color used in the 2D design view.
+WALK   COLOR ff000000 tip=Set the text and measurement color used in the 2D design view.
+WALK   BUTTON  icon disabled tip=Reset to factory default
+WALK   LABEL 3D View Background: tip=Set the background color used in the 3D design view.
+WALK   COLOR ffffffff tip=Set the background color used in the 3D design view.
+WALK   BUTTON  icon disabled tip=Reset to factory default
+WALK   LABEL 3D View Text Color: tip=Set the text and measurement color used in the 3D design view.
+WALK   COLOR ff000000 tip=Set the text and measurement color used in the 3D design view.
+WALK   BUTTON  icon disabled tip=Reset to factory default
+WALK   BORDER 3D Rendering
+WALK     LABEL Level of detail: tip=Choose the 3D rendering quality and detail level.
+WALK     COMBO selected=HIGH items=3 disabled tip=Choose the 3D rendering quality and detail level.
+WALK     CHECK Render shadows selected=false disabled tip=Enable dynamic shadows in the 3D view.
+WALK     CHECK Ambient occlusion selected=false disabled tip=Add contact shadowing in creases and tight spaces.
+WALK     CHECK Surface roughness selected=true disabled tip=Enable procedural surface roughness shading.
+WALK     LABEL Open a 3D view to adjust live rendering settings.
+WALK TAB Advanced
+WALK BUTTON Save as Default tip=Save current settings as default for new designs
+WALK BUTTON OK
+WALK BUTTON Cancel
+DESIGN no application default
+STEP the window made
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+DIALOG choices
+STEP opened
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+STEP choose color2DButton 1,2,3,255
+STATE buttons ff010203/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=1,2,3 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP choose color2DButton 255,255,255,255
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP choose color2DButton 10,20,30,128
+STATE buttons 800a141e/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=10,20,30 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff0a141e saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP click reset2DBgButton
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP choose textColor2DButton 200,0,200,255
+STATE buttons ffffffff/- ffc800c8/reset ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=200,0,200 RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP click reset2DTextButton
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP choose textColor2DButton 0,0,0,255
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP choose color2DButton 40,50,60,255
+STATE buttons ff28323c/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=40,50,60 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff28323c saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP click OK
+STATE document RocketPanel.2DBackgroundColor=40,50,60 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff28323c saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP after the dialog (RocketPanel.updateBackgroundColors(), updateTextColors())
+STATE document RocketPanel.2DBackgroundColor=40,50,60 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff28323c saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+DIALOG reopened
+STEP opened
+STATE buttons ff28323c/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=40,50,60 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff28323c saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP click Cancel
+STATE document RocketPanel.2DBackgroundColor=40,50,60 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff28323c saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP after the dialog (RocketPanel.updateBackgroundColors(), updateTextColors())
+STATE document RocketPanel.2DBackgroundColor=40,50,60 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff28323c saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+DESIGN cancel on a saved design
+STEP the window made
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+DIALOG change then Cancel
+STEP opened
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+STEP choose color2DButton 1,2,3,255
+STATE buttons ff010203/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=1,2,3 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP choose textColor2DButton 4,5,6,255
+STATE buttons ff010203/reset ff040506/reset ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=1,2,3 RocketPanel.2DTextColor=4,5,6 RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP click Cancel
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+STEP after the dialog (RocketPanel.updateBackgroundColors(), updateTextColors())
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+DIALOG change then the close button
+STEP opened
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+STEP choose color2DButton 7,8,9,255
+STATE buttons ff070809/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=7,8,9 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff070809 saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP close button (WINDOW_CLOSING)
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+STEP after the dialog (RocketPanel.updateBackgroundColors(), updateTextColors())
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+DESIGN application default
+STEP the window made
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+STEP application default 255,0,0 set, RocketPanel.updateBackgroundColors()
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=255,0,0 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffff0000 saved=true title=[A simple model rocket (A simple model rocket.ork)]
+DIALOG reset to factory default, OK
+STEP opened
+STATE buttons ffff0000/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=255,0,0 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffff0000 saved=true title=[A simple model rocket (A simple model rocket.ork)]
+STEP click reset2DBgButton
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=255,0,0 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+STEP click OK
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=255,0,0 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+STEP after the dialog (RocketPanel.updateBackgroundColors(), updateTextColors())
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=255,0,0 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffff0000 saved=true title=[A simple model rocket (A simple model rocket.ork)]
+DIALOG reopened, the theme's colour
+STEP opened
+STATE buttons ffff0000/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=255,0,0 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffff0000 saved=true title=[A simple model rocket (A simple model rocket.ork)]
+STEP choose color2DButton 1,2,3,255
+STATE buttons ff010203/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=1,2,3 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=255,0,0 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP choose color2DButton 255,255,255,255
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=255,0,0 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffff0000 saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP click Cancel
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=255,0,0 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffff0000 saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+STEP after the dialog (RocketPanel.updateBackgroundColors(), updateTextColors())
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=255,0,0 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffff0000 saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+DESIGN save as default
+STEP the window made
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+DIALOG at the defaults
+STEP opened
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+MESSAGE title=[Already Using Defaults] message=[Your current settings are already at their default values.] type=INFORMATION buttons=[OK] pressed=OK
+STEP click Save as Default
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+MESSAGE title=[Already Using Defaults] message=[Your current settings are already at their default values.] type=INFORMATION buttons=[OK] pressed=OK
+STEP click Save as Default
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+MESSAGE title=[Already Using Defaults] message=[Your settings are already at default. Are you testing if something will happen if you keep pressing this button? Well, it worked!] type=INFORMATION buttons=[OK] pressed=OK
+STEP click Save as Default
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+MESSAGE title=[Already Using Defaults] message=[Your settings are already at default. Are you testing if something will happen if you keep pressing this button? Well, it worked!] type=INFORMATION buttons=[OK] pressed=OK
+STEP click Save as Default
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+STEP click Cancel
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+STEP after the dialog (RocketPanel.updateBackgroundColors(), updateTextColors())
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+DIALOG after a change
+STEP opened
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+STEP choose color2DButton 1,2,3,255
+STATE buttons ff010203/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=1,2,3 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+MESSAGE title=[Save as Default] message=[Save the current display settings as default for all new designs?] type=QUESTION buttons=[Yes, No] pressed=No
+STEP click Save as Default
+STATE buttons ff010203/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=1,2,3 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+MESSAGE title=[Save as Default] message=[Save the current display settings as default for all new designs?] type=QUESTION buttons=[Yes, No] pressed=Yes
+MESSAGE title=[Settings Saved] message=[Display settings have been saved as default for new designs.] type=INFORMATION buttons=[OK] pressed=OK
+STEP click Save as Default
+STATE buttons ff010203/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=1,2,3 RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=1,2,3 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=false title=[*A simple model rocket (A simple model rocket.ork)]
+STEP click Cancel
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=1,2,3 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+STEP after the dialog (RocketPanel.updateBackgroundColors(), updateTextColors())
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=1,2,3 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+DIALOG the theme's colours with application defaults
+STEP opened
+STATE buttons ff010203/reset ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=1,2,3 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+STEP choose color2DButton 255,255,255,255
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=1,2,3 DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+MESSAGE title=[Save as Default] message=[Save the current display settings as default for all new designs?] type=QUESTION buttons=[Yes, No] pressed=Yes
+MESSAGE title=[Settings Saved] message=[Display settings have been saved as default for new designs.] type=INFORMATION buttons=[OK] pressed=OK
+STEP click Save as Default
+STATE buttons ffffffff/- ff000000/- ffffffff/- ff000000/- | document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ff010203 saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+STEP click Cancel
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+STEP after the dialog (RocketPanel.updateBackgroundColors(), updateTextColors())
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[*A simple model rocket (A simple model rocket.ork)]
+DESIGN capture
+STEP the window made
+STATE document RocketPanel.2DBackgroundColor=none RocketPanel.2DTextColor=none RocketPanel.3DBackgroundColor=none RocketPanel.3DTextColor=none | application DesignView.default2DBackgroundColor=none DesignView.default2DTextColor=none DesignView.default3DBackgroundColor=none DesignView.default3DTextColor=none | figure background=ffffffff saved=true title=[A simple model rocket (A simple model rocket.ork)]
+CHOOSER rocket=[A simple model rocket] view=SideView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[A_simple_model_rocket_Side_view.png]
+CHOOSER rocket=[A simple model rocket] view=TopView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[A_simple_model_rocket_Top_view.png]
+CHOOSER rocket=[A simple model rocket] view=BackView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[A_simple_model_rocket_Back_view.png]
+CHOOSER rocket=[Rocket] view=SideView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[Rocket_Side_view.png]
+CHOOSER rocket=[Rocket] view=TopView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[Rocket_Top_view.png]
+CHOOSER rocket=[Rocket] view=BackView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[Rocket_Back_view.png]
+CHOOSER rocket=[Crêpe/Rocket: v2.0*] view=SideView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[Cr_pe_Rocket__v2.0__Side_view.png]
+CHOOSER rocket=[Crêpe/Rocket: v2.0*] view=TopView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[Cr_pe_Rocket__v2.0__Top_view.png]
+CHOOSER rocket=[Crêpe/Rocket: v2.0*] view=BackView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[Cr_pe_Rocket__v2.0__Back_view.png]
+CHOOSER rocket=[rocket.with-dots_and_underscores] view=SideView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[rocket.with-dots_and_underscores_Side_view.png]
+CHOOSER rocket=[rocket.with-dots_and_underscores] view=TopView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[rocket.with-dots_and_underscores_Top_view.png]
+CHOOSER rocket=[rocket.with-dots_and_underscores] view=BackView title=[Capture Design View] dialogTitle=[Capture Design View] filters=[All Files, PNG image (*.png)] selected filter=[PNG image (*.png)] directory=[<home>] file=[rocket.with-dots_and_underscores_Back_view.png]
