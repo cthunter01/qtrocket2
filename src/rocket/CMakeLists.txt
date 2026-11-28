@@ -11,6 +11,7 @@ target_sources(QtRocket_core PRIVATE
     ComponentChangeEvent.cpp
     ComponentFactory.cpp
     ComponentKind.cpp
+    ComponentScaler.cpp
     Decal.cpp
     DefaultAppearance.cpp
     DeploymentConfiguration.cpp

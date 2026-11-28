@@ -157,6 +157,7 @@ add_executable(QtRocket_core_tests
     rocket/ClusterConfigurationTests.cpp
     rocket/ComponentChangeEventTests.cpp
     rocket/ComponentFactoryTests.cpp
+    rocket/ComponentScalerTests.cpp
     rocket/DefaultAppearanceTests.cpp
     rocket/DeploymentConfigurationTests.cpp
     rocket/document_material_tests.cpp
