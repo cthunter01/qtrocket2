@@ -157,6 +157,7 @@ add_executable(QtRocket_core_tests
     rocket/ClusterConfigurationTests.cpp
     rocket/ComponentChangeEventTests.cpp
     rocket/ComponentFactoryTests.cpp
+    rocket/DefaultAppearanceTests.cpp
     rocket/DeploymentConfigurationTests.cpp
     rocket/document_material_tests.cpp
     rocket/EllipticalFinSetTests.cpp
@@ -347,6 +348,7 @@ add_executable(QtRocket_core_tests
     file/csv_export_golden_tests.cpp
     file/CsvExportTests.cpp
     file/DatabaseMotorFinderTests.cpp
+    file/default_appearance_save_tests.cpp
     file/DirectoryIteratorTests.cpp
     file/DocumentLoadingContextTests.cpp
     file/FileSystemAttachmentFactoryTests.cpp

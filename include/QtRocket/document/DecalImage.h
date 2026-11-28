@@ -43,7 +43,8 @@ class Attachment;
 /// Deviations from OpenRocket:
 /// - Java's other implementations of the interface (ResourceDecalImage and FileDecalImage of
 ///   appearance/defaults, the images of the built-in default appearances) are not ported: they
-///   belong to the GUI.
+///   belong to the GUI. The built-in images' names are rocket/DefaultAppearance.h's
+///   Texture::resourceName, which never becomes a component's decal.
 /// - The constructors are public (Java: private to the registry), and a null attachment is a
 ///   BugError there (Java: a NullPointerException at the first use).
 /// - getBytes() returns the bytes (Java: an InputStream) and a Result where Java throws:

@@ -12,6 +12,7 @@ target_sources(QtRocket_core PRIVATE
     ComponentFactory.cpp
     ComponentKind.cpp
     Decal.cpp
+    DefaultAppearance.cpp
     DeploymentConfiguration.cpp
     DesignType.cpp
     EllipticalFinSet.cpp
