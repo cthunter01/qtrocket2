@@ -50,6 +50,9 @@
 #                      tests/gui/plot/DataPlotTests.cpp and the plot tab's tests (PlotTypeSelectorTests.cpp,
 #                      SimulationPlotTypeSelectorTests.cpp, SimulationPlotPanelTests.cpp of tests/gui/dialogs/plot/)
 #                      pin by hand (checked only, see README.md; the probes run under xvfb-run)
+#   scale-dialog       tests/data/goldens/gui/scale-dialog/scale-dialog.json (OpenRocket's scale dialog on the
+#                      cases of scale-dialog/cases.txt: its states, the steps taken in it, and what its Scale did to
+#                      the design's save; the probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -84,12 +87,12 @@
 # Linux's preferences implementation reads: elsewhere the probes would clear the user's own OpenRocket
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
-# simulation-table, simulation-dialog and plot-dialog, xvfb-run.
+# simulation-table, simulation-dialog, plot-dialog and scale-dialog, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
-    preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog)
+    preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog)
 
 check=false
 families=()
@@ -148,7 +151,7 @@ for tool in python3 "${clang_format}"; do
     fi
 done
 for family in rocket-panel thrust-curves flight-config preset-chooser open-designs simulation-table \
-    simulation-dialog plot-dialog; do
+    simulation-dialog plot-dialog scale-dialog; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -575,6 +578,16 @@ for family in "${families[@]}"; do
         check_hand_pins "${family}" PlotDialogProbe \
             "tests/gui/dialogs/plot/PlotDialogTests.cpp, SimulationPlotDialogTests.cpp, tests/gui/plot/DataPlotTests.cpp and the plot tab's tests of tests/gui/dialogs/plot/"
         continue
+        ;;
+    scale-dialog)
+        # OpenRocket's ScaleDialog is a JDialog, which a headless AWT refuses to make (it is never shown); the
+        # cases' designs are files of the repository, the six presets of the example designs come from the
+        # bundled presets' directory.
+        run_probe "${family}" ScaleDialogProbe xvfb "${here}/${family}/cases.txt" "${repo}" \
+            "${repo}/data/components"
+        file=tests/data/goldens/gui/scale-dialog/scale-dialog.json
+        python3 -I "${here}/${family}/gen_scale_dialog_pins.py" "${work}/ScaleDialogProbe.txt" \
+            "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac
     finish "${file}"

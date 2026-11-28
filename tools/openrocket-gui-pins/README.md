@@ -27,11 +27,17 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `simulation-table` | `tests/data/goldens/gui/simulation-table/simulation-table.json`; values pinned by hand | `SimulationTableProbe`; `SimulationTableViewProbe` | `gen_simulation_table_pins.py` (and `open-designs/designs.py`); none | `tests/gui/simulation/SimulationTablePins.h`: `SimulationTableModelTests.cpp`, `SimulationColumnsTests.cpp`, `SimulationTableViewTests.cpp`, `SimulationPanelTests.cpp`, `SimulationTableCsvExportTests.cpp`, `SimulationEditingTests.cpp`, `simulations_window_tests.cpp`, `open_designs_exit_tests.cpp`; `SimulationTableViewTests.cpp`, `SimulationColumnVisibilityTests.cpp` |
 | `simulation-dialog` | `tests/data/goldens/gui/simulation-dialog/simulation-dialog.json` | `SimulationDialogProbe` | `gen_simulation_dialog_pins.py` (and `open-designs/designs.py`) | `tests/gui/dialogs/simulation/SimulationDialogPins.h`: `open_designs_exit_tests.cpp` (through `SimulationDialogPinChecks.h`) |
 | `plot-dialog` | values pinned by hand | `PlotDialogProbe`, `PlotTabProbe` | none | `PlotDialogTests.cpp`, `SimulationPlotDialogTests.cpp`, `PlotTypeSelectorTests.cpp`, `SimulationPlotTypeSelectorTests.cpp`, `SimulationPlotPanelTests.cpp` (`tests/gui/dialogs/plot/`), `tests/gui/plot/DataPlotTests.cpp` |
+| `scale-dialog` | `tests/data/goldens/gui/scale-dialog/scale-dialog.json` | `ScaleDialogProbe` | `gen_scale_dialog_pins.py` (the cases: `scale-dialog/cases.txt`) | `tests/core/goldens/GoldenScaleDialog.h` (in `QtRocket_test_support`): `component_scaler_golden_tests.cpp` (`ComponentScalerGolden`) and the GUI's tests of the scale dialog (Milestone 5, run 2) |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
 and `rocket-info` record what OpenRocket paints through it. `shared/probe/DeterministicUuids.java` makes
-OpenRocket's UUIDs reproducible (see "Reproducibility"). Every probe is compiled with both.
+OpenRocket's UUIDs reproducible (see "Reproducibility"). `shared/probe/DesignInjectors.java` (Milestone 5) is the
+environment of a probe that loads designs as QtRocket's GUI tests load them (`DesignFileEnvironment` with the six
+presets of the example designs): the injectors of the designs (the bundled motors) and of the test rockets'
+re-saves (TestRockets' seven motors), one `SwingPreferences` with `MotorNameColumn` false, DeterministicUuids
+installed; a copy of `simulation-dialog`'s set-up, which keeps its own (`scale-dialog` uses it). Every probe is
+compiled with all three.
 
 ## What the probes pin
 
@@ -404,6 +410,31 @@ Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toStr
   name, the marker style, Set as default, Reset to factory default and `doPlot()` do, set as Swing sets them
   (`setSelectedItem()`, `setSelectedIndex()`, `doClick()`), with the configuration the next tab starts from.
   Its transcript is appended to `PlotDialogProbe`'s. The tests pin the whole transcript by hand.
+- `scale-dialog`: OpenRocket's scale dialog (`ScaleDialog`, Milestone 5, run 1, part C3, the exit check E4), on
+  the cases of `scale-dialog/cases.txt` (94: the whole rocket of every example and of every test rocket's re-save
+  at several factors, the kitchen-sink coverage document and the GUI reference's design; the scopes and selections
+  of "A simple model rocket"; the steps that couple the multiplier, "Scale from" and "to", the slider and the
+  spinners' limits; Scale Fin on freeform fin sets; pod sets, booster sets, rail buttons, masses with and without
+  "Update explicit mass values", tube fins and a transition). Each case's design is loaded in the environment of
+  its kind (`shared/probe/DesignInjectors.java`: the bundled motors or TestRockets' seven, the six presets of the
+  example designs), left as `OpenFileWorker` leaves a document File > Open loads, its UUIDs seeded from the case's
+  id, and settled as the golden harness settles a design (OpenRocket's window paints the design before a user can
+  open the dialog, which refreshes its automatic dimensions); FlatLaf Light. The probe saves it
+  (`OpenRocketSaver`, no simulation data), makes the dialog over the case's selection (`ScaleDialog(doc,
+  selection, null, onlySelection)`, Scale Fin's with `onlySelection`; never shown, so the probe runs under
+  `xvfb-run`), prints its title, window options, walk and state (the combo's items, the three values in SI units
+  and as their spinners show them, the slider, the two check boxes), takes each step as a user takes it (a combo
+  item chosen, a click on a check box, text typed into a spinner and committed through its model as the editor
+  commits it, the slider moved; a step a user cannot take, a disabled box or an item the combo does not offer,
+  fails the probe) with the state after it, clicks Scale or Cancel (`doClick()`), and prints the events the rocket
+  fired, the document's undo state, the lines of the save the click changed (placed as `GoldenResaves.h`'s
+  `placedLineChanges()` places them: the same longest common subsequence, without the indentation), the fin sets'
+  tabs before and after, and what the document's Undo gives back. For no or several selected components it also
+  prints the diameters the dialog's initial size reads and the initial size of QtRocket's fix of OpenRocket bug 71
+  (the largest diameter, where OpenRocket takes the last), and checks that the dialog's own initial size is the
+  last of them. The table is JSON (the walks share their lines, one change per line), read once per test process
+  by `tests/core/goldens/GoldenScaleDialog.h`, whose `kScaleSaveDifferences` lists where QtRocket's scale differs
+  (its fixes of OpenRocket bugs 67, 70 and 72).
 
 The two component generators hold QtRocket's deliberate differences from OpenRocket's transcripts in their
 `EDITS` tables (30 rows: the selection after a Cut or a Delete, which the probe's tree-less selection model
@@ -442,7 +473,7 @@ Requirements:
   `build.properties` on the class path (`<version>-SNAPSHOT-<short commit>`, stamped by OpenRocket's build)
   and refuses classes of another commit (`ALLOW_OTHER_COMMIT=1` overrides).
 - `python3`, `clang-format` and, for `rocket-panel`, `thrust-curves`, `flight-config`, `preset-chooser`,
-  `open-designs`, `simulation-table`, `simulation-dialog` and `plot-dialog`, `xvfb-run`.
+  `open-designs`, `simulation-table`, `simulation-dialog`, `plot-dialog` and `scale-dialog`, `xvfb-run`.
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-gui-pins/generate.sh        # every family
@@ -570,6 +601,8 @@ table. Its `SimulationTableViewProbe` reseeds from the design's file name before
 design (it prints no UUID); two runs gave the same transcript.
 `simulation-dialog` (Milestone 4) reseeds from the design's name before each design (its loads draw no UUID the
 table shows); two runs gave the same table.
+`scale-dialog` (Milestone 5) reseeds from the case's id before each case's load (the table shows no UUID); two runs
+gave the same table, and the transcript is the same in a KDE session and outside one (it runs outside one).
 `rocket-info`'s `RocketInfoFlightProbe` runs four fresh flights (the estimate's runs of Milestone 4's run 3,
 part Y3). OpenRocket's flights at the default time step do not repeat from one set of component ids to another
 (`tools/openrocket-goldens/README.md`, "Reproducibility of the simulations"); seeded, they repeated (two runs
@@ -681,6 +714,11 @@ those four), the rest of it byte for byte the same. Runs 2 and 3 ran the probes 
 of two families made there, `simulation-table` and `plot-dialog`, differ outside a KDE session. Run 4's part A1
 found the cause (FlatLaf's UI scale, "Reproducibility") and made `generate.sh` run each family in the
 session of its tables (`kde_families`); since then every table regenerates byte for byte from either session.
+
+Milestone 5's run 1, part C3, added `scale-dialog` (the M5 scale scout's `ScaleProbe`, which drove the real dialog
+by reflection on its models: its cases generalised to steps a user takes in the dialog, the designs settled and
+seeded, the changes placed as QtRocket's `placedLineChanges()` places them, the diameters of the initial size and
+QtRocket's fix of bug 71 added), with the shared `DesignInjectors.java` (`simulation-dialog`'s set-up, copied).
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

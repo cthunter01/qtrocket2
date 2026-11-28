@@ -1,0 +1,124 @@
+# The cases of ScaleDialogProbe (the scale-dialog family): one line each, six fields separated by tabs:
+#
+#   id  kind  file  selection  onlySelection  steps
+#
+# - id: the case's name (its UUIDs are seeded from it);
+# - kind: example (data/examples), testrocket (a test rocket's re-save: TestRockets' seven motors), coverage (a
+#   coverage document's re-save) or gui (a save of the GUI reference): the environment of QtRocket's
+#   OpenDesignsExitGolden for that kind (the bundled motors but for testrocket, the six presets of the example designs);
+# - file: the design, relative to the repository;
+# - selection: the components selected when the dialog opens, "-" for none, else "name" or "name#k" (the k-th
+#   component of that name in tree order, the rocket included) joined by "|", in the selection's order;
+# - onlySelection: 1 for Scale Fin's dialog (FreeformFinSetConfig's "Scale Fin": ScaleDialog(..., true)), else 0;
+# - steps: what the user does, joined by ";": scope=<an item of the "Scale:" combo>, mass=0|1 and offsets=0|1 (a
+#   click on "Update explicit mass values" or "Scale component offsets" when it is not so), multiplier=<text>,
+#   from=<text> and to=<text> (text typed into the spinner, in its unit: % and the default length unit, cm), slider=<0
+#   to 1000>; the last step is scale (the Scale button) or cancel (Cancel).
+#
+# The whole rocket of every example, twice its size.
+ex-3d-printable-x2	example	data/examples/3D printable nose cone and fins.ork	-	0	multiplier=200;scale
+ex-simple-x2	example	data/examples/A simple model rocket.ork	-	0	multiplier=200;scale
+ex-arc-payload-x2	example	data/examples/ARC payload rocket.ork	-	0	multiplier=200;scale
+ex-airstart-x2	example	data/examples/Airstart timing.ork	-	0	multiplier=200;scale
+ex-chute-release-x2	example	data/examples/Chute release.ork	-	0	multiplier=200;scale
+ex-clustered-x2	example	data/examples/Clustered motors.ork	-	0	multiplier=200;scale
+ex-deployable-x2	example	data/examples/Deployable payload.ork	-	0	multiplier=200;scale
+ex-dual-parachute-x2	example	data/examples/Dual parachute deployment.ork	-	0	multiplier=200;scale
+ex-parallel-boosters-x2	example	data/examples/Parallel booster staging.ork	-	0	multiplier=200;scale
+ex-pods-airframes-x2	example	data/examples/Pods--airframes and winglets.ork	-	0	multiplier=200;scale
+ex-pods-powered-x2	example	data/examples/Pods--powered with recovery deployment.ork	-	0	multiplier=200;scale
+ex-sim-extensions-x2	example	data/examples/Simulation extensions.ork	-	0	multiplier=200;scale
+ex-three-stage-x2	example	data/examples/Three stage low power rocket.ork	-	0	multiplier=200;scale
+ex-tube-fin-x2	example	data/examples/Tube fin rocket.ork	-	0	multiplier=200;scale
+ex-two-stage-x2	example	data/examples/Two stage high power rocket.ork	-	0	multiplier=200;scale
+# Half their size (the scalers' order for a multiplier below 1), and other factors.
+ex-simple-x0.5	example	data/examples/A simple model rocket.ork	-	0	multiplier=50;scale
+ex-chute-release-x0.5	example	data/examples/Chute release.ork	-	0	multiplier=50;scale
+ex-dual-parachute-x0.5	example	data/examples/Dual parachute deployment.ork	-	0	multiplier=50;scale
+ex-parallel-boosters-x0.5	example	data/examples/Parallel booster staging.ork	-	0	multiplier=50;scale
+ex-simple-x1.5	example	data/examples/A simple model rocket.ork	-	0	multiplier=150;scale
+ex-arc-payload-x3	example	data/examples/ARC payload rocket.ork	-	0	multiplier=300;scale
+ex-simple-x0.25	example	data/examples/A simple model rocket.ork	-	0	multiplier=25;scale
+ex-simple-x100	example	data/examples/A simple model rocket.ork	-	0	multiplier=10000;scale
+ex-simple-x0.01	example	data/examples/A simple model rocket.ork	-	0	multiplier=1;scale
+ex-simple-x1	example	data/examples/A simple model rocket.ork	-	0	scale
+# The test rockets' re-saves, each at a factor of its own.
+tr-alpha-iii-x3	testrocket	tests/data/goldens/testrocket-estes-alpha-iii/resave/rocket.ork	-	0	multiplier=300;scale
+tr-beta-x2	testrocket	tests/data/goldens/testrocket-beta/resave/rocket.ork	-	0	multiplier=200;scale
+tr-beta-x0.5	testrocket	tests/data/goldens/testrocket-beta/resave/rocket.ork	-	0	multiplier=50;scale
+tr-simple-2-stage-x0.5	testrocket	tests/data/goldens/testrocket-simple-2-stage/resave/rocket.ork	-	0	multiplier=50;scale
+tr-big-blue-x1.5	testrocket	tests/data/goldens/testrocket-big-blue/resave/rocket.ork	-	0	multiplier=150;scale
+tr-iso-haisu-x2	testrocket	tests/data/goldens/testrocket-iso-haisu/resave/rocket.ork	-	0	multiplier=200;scale
+tr-falcon-9-heavy-x0.5	testrocket	tests/data/goldens/testrocket-falcon-9-heavy/resave/rocket.ork	-	0	multiplier=50;scale
+tr-multi-stage-event-x2	testrocket	tests/data/goldens/testrocket-multi-stage-event-test-rocket/resave/rocket.ork	-	0	multiplier=200;scale
+tr-end-plate-x2	testrocket	tests/data/goldens/testrocket-end-plate-rocket/resave/rocket.ork	-	0	multiplier=200;scale
+tr-alpha-iii-pods-x2	testrocket	tests/data/goldens/testrocket-estes-alpha-iii-with-pods/resave/rocket.ork	-	0	multiplier=200;scale
+tr-alpha-iii-motor-pods-x0.5	testrocket	tests/data/goldens/testrocket-estes-alpha-iii-with-motor-pods/resave/rocket.ork	-	0	multiplier=50;scale
+tr-alpha-iii-second-motor-x2	testrocket	tests/data/goldens/testrocket-estes-alpha-iii-with-second-motor/resave/rocket.ork	-	0	multiplier=200;scale
+tr-alpha-iii-inline-pod-x3	testrocket	tests/data/goldens/testrocket-estes-alpha-iii-with-inline-pod/resave/rocket.ork	-	0	multiplier=300;scale
+tr-cluster-pods-x2	testrocket	tests/data/goldens/testrocket-cluster-pods/resave/rocket.ork	-	0	multiplier=200;scale
+# The coverage document of the kitchen sink (a CG override) and the GUI reference's design.
+cov-kitchen-sink-x2	coverage	tests/data/goldens/coverage-kitchen-sink/resave/rocket.ork	-	0	multiplier=200;scale
+cov-kitchen-sink-bt-only-x2	coverage	tests/data/goldens/coverage-kitchen-sink/resave/rocket.ork	Body Tube	0	scope=Only selected component(s);multiplier=200;scale
+gui-simulations-x2	gui	tests/data/goldens/gui/simulations/rocket.ork	-	0	multiplier=200;scale
+# Scopes and selections: the rocket or a stage selected (the dialog stays on "Entire rocket"), a component with
+# subcomponents ("Selection and all subcomponents"), one without ("Only selected component(s)"), several, and the
+# scope or the boxes changed.
+sel-simple-rocket	example	data/examples/A simple model rocket.ork	A simple model rocket	0	multiplier=200;cancel
+sel-simple-stage	example	data/examples/A simple model rocket.ork	Sustainer	0	multiplier=200;cancel
+sel-simple-stage-sub-x2	example	data/examples/A simple model rocket.ork	Sustainer	0	scope=Selection and all subcomponents;multiplier=200;scale
+sel-simple-stage-only-x2	example	data/examples/A simple model rocket.ork	Sustainer	0	scope=Only selected component(s);multiplier=200;scale
+sel-simple-bt-x1.5	example	data/examples/A simple model rocket.ork	Body tube	0	multiplier=150;scale
+sel-simple-bt-only-x1.5	example	data/examples/A simple model rocket.ork	Body tube	0	scope=Only selected component(s);multiplier=150;scale
+sel-simple-bt-only-offsets-x1.5	example	data/examples/A simple model rocket.ork	Body tube	0	scope=Only selected component(s);offsets=1;multiplier=150;scale
+sel-simple-bt-entire	example	data/examples/A simple model rocket.ork	Body tube	0	scope=Only selected component(s);scope=Entire rocket;multiplier=150;cancel
+sel-simple-bt-inner-x2	example	data/examples/A simple model rocket.ork	Body tube|Inner Tube	0	multiplier=200;scale
+sel-simple-inner-bt-x2	example	data/examples/A simple model rocket.ork	Inner Tube|Body tube	0	multiplier=200;scale
+sel-simple-fins-x2	example	data/examples/A simple model rocket.ork	Trapezoidal fin set	0	multiplier=200;scale
+sel-simple-fins-offsets-x2	example	data/examples/A simple model rocket.ork	Trapezoidal fin set	0	offsets=1;multiplier=200;scale
+sel-simple-nose-lug-x2	example	data/examples/A simple model rocket.ork	Nose cone|Launch lug	0	multiplier=200;scale
+sel-simple-lug-wadding-x3	example	data/examples/A simple model rocket.ork	Launch lug|Wadding	0	multiplier=300;scale
+sel-simple-wadding-x2	example	data/examples/A simple model rocket.ork	Wadding	0	multiplier=200;scale
+sel-simple-wadding-nomass-x2	example	data/examples/A simple model rocket.ork	Wadding	0	mass=0;multiplier=200;scale
+sel-simple-chute-x2	example	data/examples/A simple model rocket.ork	Parachute	0	multiplier=200;scale
+sel-simple-shock-cord-x2	example	data/examples/A simple model rocket.ork	Shock cord	0	multiplier=200;scale
+sel-simple-engine-block-x0.5	example	data/examples/A simple model rocket.ork	Engine block	0	multiplier=50;scale
+sel-simple-ring-x0.5	example	data/examples/A simple model rocket.ork	Centering ring#2	0	multiplier=50;scale
+sel-simple-nose-to-x2	example	data/examples/A simple model rocket.ork	Nose cone	0	to=5;scale
+sel-three-stage-bts-x2	example	data/examples/Three stage low power rocket.ork	Body tube#1|Body tube#2	0	scope=Only selected component(s);multiplier=200;scale
+sel-dual-nose-bt-cancel	example	data/examples/Dual parachute deployment.ork	Nose cone|Body tube	0	cancel
+# The coupling of the multiplier, "Scale from" and "to", the slider and the spinners' limits.
+cpl-simple-to	example	data/examples/A simple model rocket.ork	-	0	to=5;cancel
+cpl-simple-from-to	example	data/examples/A simple model rocket.ork	-	0	from=10;to=25;multiplier=40;scale
+cpl-simple-clamp-high	example	data/examples/A simple model rocket.ork	-	0	to=1000;multiplier=20000;cancel
+cpl-simple-clamp-low	example	data/examples/A simple model rocket.ork	-	0	multiplier=0.5;to=0.001;cancel
+cpl-simple-from-zero	example	data/examples/A simple model rocket.ork	-	0	from=0;to=5;multiplier=200;from=4;cancel
+cpl-simple-slider	example	data/examples/A simple model rocket.ork	-	0	slider=0;slider=250;slider=500;slider=750;slider=1000;slider=600;cancel
+cpl-simple-expression	example	data/examples/A simple model rocket.ork	-	0	multiplier=2*75;from=1+1.5;cancel
+cpl-simple-cancel	example	data/examples/A simple model rocket.ork	-	0	multiplier=200;cancel
+# Scale Fin: the dialog of a freeform fin set (only "Only selected component(s)", the offsets unticked, "Scale from"
+# the fin's length).
+fin-pods-wings-x2	example	data/examples/Pods--airframes and winglets.ork	Wings	1	multiplier=200;scale
+fin-pods-wings-offsets-x0.5	example	data/examples/Pods--airframes and winglets.ork	Wings	1	offsets=1;multiplier=50;scale
+fin-pods-cockpit-to	example	data/examples/Pods--airframes and winglets.ork	Cockpit	1	to=15;scale
+fin-three-stage-x1.5	example	data/examples/Three stage low power rocket.ork	Freeform fin set	1	multiplier=150;scale
+fin-big-blue-x0.5	testrocket	tests/data/goldens/testrocket-big-blue/resave/rocket.ork	Freeform Fin Set	1	multiplier=50;scale
+fin-gui-simulations-x2	gui	tests/data/goldens/gui/simulations/rocket.ork	Freeform Fin Set	1	multiplier=200;scale
+# Pod sets and booster sets ("Scale from" their radius offset), rail buttons.
+pods-wing-pods-x2	example	data/examples/Pods--airframes and winglets.ork	Wing pods	0	multiplier=200;scale
+pods-wing-pods-only-offsets-x2	example	data/examples/Pods--airframes and winglets.ork	Wing pods	0	scope=Only selected component(s);offsets=1;multiplier=200;scale
+pods-stab-pod-x0.5	example	data/examples/Pods--airframes and winglets.ork	Horizontal stab pod	0	multiplier=50;scale
+boosters-set-x2	example	data/examples/Parallel booster staging.ork	Booster Set	0	multiplier=200;scale
+boosters-set-only-offsets-x2	example	data/examples/Parallel booster staging.ork	Booster Set	0	scope=Only selected component(s);offsets=1;multiplier=200;scale
+boosters-rail-button-x0.5	example	data/examples/Parallel booster staging.ork	Rail Button	0	multiplier=50;scale
+gui-rail-button-offsets-x2	gui	tests/data/goldens/gui/simulations/rocket.ork	Rail Button	0	offsets=1;multiplier=200;scale
+# Masses: "Update explicit mass values" with and without the offsets (OpenRocket bug 70), and unticked.
+mass-dual-chute-x2	example	data/examples/Dual parachute deployment.ork	Elliptical 12-Gore 42" Parachute	0	multiplier=200;scale
+mass-dual-chute-offsets-x2	example	data/examples/Dual parachute deployment.ork	Elliptical 12-Gore 42" Parachute	0	offsets=1;multiplier=200;scale
+mass-dual-chute-nomass-x2	example	data/examples/Dual parachute deployment.ork	Elliptical 12-Gore 42" Parachute	0	mass=0;multiplier=200;scale
+mass-airstart-nomass-x2	example	data/examples/Airstart timing.ork	-	0	mass=0;multiplier=200;scale
+# Tube fins (OpenRocket bug 72) and a transition alone.
+tube-fins-only-x2	example	data/examples/Tube fin rocket.ork	Tube fin set	0	multiplier=200;scale
+tube-fins-only-x0.5	example	data/examples/Tube fin rocket.ork	Tube fin set	0	multiplier=50;scale
+tr-beta-tail-cone-x2	testrocket	tests/data/goldens/testrocket-beta/resave/rocket.ork	Booster Tail Cone	0	multiplier=200;scale
+tr-beta-tail-cone-x0.5	testrocket	tests/data/goldens/testrocket-beta/resave/rocket.ork	Booster Tail Cone	0	multiplier=50;scale

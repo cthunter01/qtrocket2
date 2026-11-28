@@ -33,6 +33,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenMismatches.cpp
     goldens/GoldenPresets.cpp
     goldens/GoldenResaves.cpp
+    goldens/GoldenScaleDialog.cpp
     goldens/GoldenSettings.cpp
     goldens/GoldenSimulations.cpp
     goldens/GoldenStableSimulations.cpp
@@ -515,6 +516,7 @@ add_executable(QtRocket_core_tests
     goldens/aero_golden_tests.cpp
     goldens/attachment_geometry_golden_tests.cpp
     goldens/body_geometry_golden_tests.cpp
+    goldens/component_scaler_golden_tests.cpp
     goldens/example_design_golden_tests.cpp
     goldens/example_simulation_golden_tests.cpp
     goldens/example_simulation_stable_golden_tests.cpp
