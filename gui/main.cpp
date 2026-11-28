@@ -9,15 +9,20 @@
 // --help and --version are answered before the QApplication is made, so that they work without
 // a display too (the QApplication's platform would end the program first); a command line that
 // holds Qt's own options (-platform, -style, ...) is read once more after the QApplication, which
-// takes those out. On Windows the program has no console (WIN32_EXECUTABLE): what --help and
-// --version print shows only where the output goes to a file or a pipe
-// (QtRocket.exe --version | more).
+// takes those out. Before the QApplication too, the UI scale of the user's preferences (the UI
+// page's "UI Scale", UiPreferences::uiScale()) becomes QT_SCALE_FACTOR, which Qt reads once, when
+// the QApplication makes the screens: multiplied by the factor the environment asks for already,
+// and left alone at the scale 1. Right after the QApplication the variable is put back as the
+// environment had it (ScaleFactorEnvironment::restore()), so that no program QtRocket starts (a
+// decal editor, xdg-open and what it opens) inherits the scale. On Windows the program has no
+// console (WIN32_EXECUTABLE): what --help and --version print shows only where the output goes
+// to a file or a pipe (QtRocket.exe --version | more).
 //
-// Three environment variables are test hooks of the program (the test gui.start,
-// tests/gui/CMakeLists.txt); nothing else sets them:
+// Three environment variables are test hooks of the program (the tests gui.start and
+// gui.start-scaled, tests/gui/CMakeLists.txt); nothing else sets them:
 // - QTROCKET_TEST_SETTINGS_DIRECTORY: the directory the preferences file goes into
 //   (<directory>/QtRocket/QtRocket.ini) instead of the user's, so that a test of the program
-//   leaves the user's preferences alone;
+//   leaves the user's preferences alone (the UI scale is read from there too);
 // - QTROCKET_TEST_USER_DATA_DIRECTORY: the user's data directory (DataPaths::userDataDirectory(),
 //   where the start makes the default directories of the user's thrust curves and component
 //   presets and reads them) instead of the platform's, so that a test of the program makes no
@@ -46,9 +51,11 @@
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/ApplicationSession.h"
 #include "QtRocket/gui/app/DataPaths.h"
+#include "QtRocket/gui/app/ScaleFactorEnvironment.h"
 #include "QtRocket/gui/app/StartupGuard.h"
 #include "QtRocket/gui/main/WidgetUserPrompts.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
+#include "QtRocket/gui/settings/UiPreferences.h"
 #include "QtRocket/gui/util/BuildInfo.h"
 #include "QtRocket/gui/util/QtStrings.h"
 
@@ -114,30 +121,53 @@ CommandLine readCommandLine(bool reportErrors)
     return commandLine;
 }
 
-/// The exit code of --help, --version or an option QtRocket does not know when the command line
-/// asks for one of them without Qt's own options, read before the QApplication exists (with a
-/// QCoreApplication of its own, which loads no platform); empty to start the application.
-std::optional<int> answerBeforeTheApplication(int& argc, char** argv)
-{
-    const QCoreApplication commandLineApplication(argc, argv);
-    QCoreApplication::setApplicationName(QtRocket::Gui::BuildInfo::applicationName());
-    QCoreApplication::setApplicationVersion(QtRocket::Gui::BuildInfo::applicationVersion());
-    const CommandLine commandLine = readCommandLine(false);
-    if (commandLine.exitCode >= 0)
-    {
-        return commandLine.exitCode;
-    }
-    return std::nullopt;
-}
-
-/// Makes the services, starts the application and runs its event loop.
-int startApplication(QtRocket::Gui::Application& application, const CommandLine& commandLine)
+/// The test hook QTROCKET_TEST_SETTINGS_DIRECTORY: the user's preferences file in that directory.
+void useTestSettingsDirectory()
 {
     if (const QString directory = qEnvironmentVariable("QTROCKET_TEST_SETTINGS_DIRECTORY");
         !directory.isEmpty())
     {
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, directory);
     }
+}
+
+/// What the program learns before the QApplication exists.
+struct BeforeTheApplication
+{
+    /// The exit code of --help, --version or an option QtRocket does not know; empty to start the
+    /// application.
+    std::optional<int> exitCode;
+    /// The UI scale of the user's preferences (UiPreferences::uiScale()), for QT_SCALE_FACTOR
+    /// (ScaleFactorEnvironment).
+    double uiScale = 1.0;
+};
+
+/// Answers --help, --version or an option QtRocket does not know when the command line asks for
+/// one of them without Qt's own options, before the QApplication exists (with a QCoreApplication
+/// of its own, which loads no platform); otherwise reads the UI scale of the user's preferences
+/// (OpenRocket's flatlaf.uiScale, set with its theme), whose file is only read.
+BeforeTheApplication answerBeforeTheApplication(int& argc, char** argv)
+{
+    const QCoreApplication commandLineApplication(argc, argv);
+    QCoreApplication::setApplicationName(QtRocket::Gui::BuildInfo::applicationName());
+    QCoreApplication::setApplicationVersion(QtRocket::Gui::BuildInfo::applicationVersion());
+    const CommandLine    commandLine = readCommandLine(false);
+    BeforeTheApplication before;
+    if (commandLine.exitCode >= 0)
+    {
+        before.exitCode = commandLine.exitCode;
+        return before;
+    }
+    useTestSettingsDirectory();
+    before.uiScale =
+        QtRocket::Gui::UiPreferences::uiScale(*QtRocket::Gui::SettingsPreferences::openDefault());
+    return before;
+}
+
+/// Makes the services, starts the application and runs its event loop.
+int startApplication(QtRocket::Gui::Application& application, const CommandLine& commandLine)
+{
+    useTestSettingsDirectory();
     QtRocket::Gui::DataPaths dataPaths = QtRocket::Gui::DataPaths::forApplication();
     if (const QString directory = qEnvironmentVariable("QTROCKET_TEST_USER_DATA_DIRECTORY");
         !directory.isEmpty())
@@ -159,13 +189,18 @@ int startApplication(QtRocket::Gui::Application& application, const CommandLine&
 
 int run(int argc, char** argv)
 {
-    if (const std::optional<int> exitCode = answerBeforeTheApplication(argc, argv);
-        exitCode.has_value())
+    const BeforeTheApplication before = answerBeforeTheApplication(argc, argv);
+    if (before.exitCode.has_value())
     {
-        return *exitCode;
+        return *before.exitCode;
     }
-    QtRocket::Gui::Application application(argc, argv);
-    const CommandLine          commandLine = readCommandLine(true);
+    // QT_SCALE_FACTOR for the UI scale while the QApplication makes its screens, then the
+    // environment's own value again: Qt has read the factor, and the programs QtRocket starts
+    // inherit the environment QtRocket was started with.
+    QtRocket::Gui::ScaleFactorEnvironment scaleFactor(before.uiScale);
+    QtRocket::Gui::Application            application(argc, argv);
+    scaleFactor.restore();
+    const CommandLine commandLine = readCommandLine(true);
     if (commandLine.exitCode >= 0)
     {
         return commandLine.exitCode;

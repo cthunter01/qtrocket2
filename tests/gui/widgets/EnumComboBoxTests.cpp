@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <tuple>
 
@@ -44,6 +45,7 @@
 #include "QtRocket/rocket/position/AxialMethod.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/LineStyle.h"
 #include "RecordingGuardHook.h"
 #include "WidgetTestSupport.h"
 #include "binding/BindingTestSupport.h"
@@ -344,6 +346,69 @@ TEST_F(EnumComboBoxTest, TheWheelChoosesOnlyWithTheFocus)
         combo->style()->styleHint(QStyle::SH_ComboBox_AllowWheelScrolling, nullptr, combo) != 0;
     static_cast<void>(turnWheel(*combo, -120));
     EXPECT_EQ(design.tubeA->getAxialMethod(), scrolls ? AxialMethod::TOP : AxialMethod::AFTER);
+}
+
+/// The source of a component's line style, null for the default style (AppearancePanel).
+[[nodiscard]] NullableEnumSource<LineStyle> componentLineStyle()
+{
+    return NullableEnumSource<LineStyle>::of<RocketComponent>({
+        .get = [](const RocketComponent& component) { return component.getLineStyle(); },
+        .set = [](RocketComponent&                component,
+                  const std::optional<LineStyle>& style) { component.setLineStyle(style); },
+    });
+}
+
+/// A binding of a component's line style with the null item, on @p component alone.
+[[nodiscard]] std::shared_ptr<EnumBinding<LineStyle>> lineStyleOn(RocketComponent& component)
+{
+    return std::make_shared<EnumBinding<LineStyle>>(std::make_shared<ComponentSelection>(component),
+                                                    componentLineStyle(), kAllLineStyles);
+}
+
+TEST_F(EnumComboBoxTest, TheNullItemShowsItsTextFirstAndWritesNull)
+{
+    // AppearancePanel's "Component line style:" [Default style, Solid, Dashed, Dotted,
+    // Dash-dotted] (LineStyle.Defaultstyle). OpenRocket bug 57 fixed: Java's first row is blank
+    // and choosing it does nothing.
+    const TwoTubeRocket design;
+    EnumComboBox        combo(lineStyleOn(*design.tubeA), QStringLiteral("Default style"), nullptr);
+    EXPECT_EQ(items(combo), (QStringList{QStringLiteral("Default style"), QStringLiteral("Solid"),
+                                         QStringLiteral("Dashed"), QStringLiteral("Dotted"),
+                                         QStringLiteral("Dash-dotted")}));
+    EXPECT_EQ(combo.currentIndex(), 0);
+    EXPECT_EQ(combo.shownText(), QStringLiteral("Default style"));
+
+    Q_EMIT combo.activated(2);
+    EXPECT_EQ(design.tubeA->getLineStyle(), LineStyle::DASHED);
+    EXPECT_EQ(combo.currentIndex(), 2);
+    EXPECT_EQ(combo.shownText(), QStringLiteral("Dashed"));
+
+    Q_EMIT combo.activated(0);
+    EXPECT_EQ(design.tubeA->getLineStyle(), std::nullopt);
+    EXPECT_EQ(combo.currentIndex(), 0);
+
+    // Changed elsewhere.
+    design.tubeA->setLineStyle(LineStyle::DASHDOT);
+    EXPECT_EQ(combo.currentIndex(), 4);
+    design.tubeA->setLineStyle(std::nullopt);
+    EXPECT_EQ(combo.currentIndex(), 0);
+}
+
+TEST_F(EnumComboBoxTest, TheNullItemsTextGoesWithABindingThatHasOne)
+{
+    const TwoTubeRocket design;
+    EXPECT_THROW(std::ignore = EnumComboBox(lineStyleOn(*design.tubeA), nullptr), BugError);
+    EXPECT_THROW(std::ignore = EnumComboBox(bindOn(*design.tubeA, axialMethod(), kAllAxialMethods),
+                                            QStringLiteral("Default"), nullptr),
+                 BugError);
+    // With a text function of the caller's.
+    const EnumComboBox named(
+        lineStyleOn(*design.tubeA),
+        [](LineStyle style) { return QtStrings::fromUtf8(toString(style)); },
+        QStringLiteral("(default)"), nullptr);
+    EXPECT_EQ(items(named), (QStringList{QStringLiteral("(default)"), QStringLiteral("solid"),
+                                         QStringLiteral("dashed"), QStringLiteral("dotted"),
+                                         QStringLiteral("dashdot")}));
 }
 
 TEST_F(EnumComboBoxTest, ACoreErrorOfAChoiceIsReported)

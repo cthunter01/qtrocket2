@@ -44,6 +44,14 @@ constexpr int kMaxChannel = 255;
     return value;
 }
 
+/// One channel of compositeColor() (compositeChannel(): integer rounding).
+[[nodiscard]] int compositeChannel(int foreground, int background, int foregroundAlpha,
+                                   int backgroundAlpha) noexcept
+{
+    constexpr int kHalf = 127;
+    return ((foreground * foregroundAlpha) + (background * backgroundAlpha) + kHalf) / kMaxChannel;
+}
+
 /// Two hex digits of @p value, in upper case.
 [[nodiscard]] QString twoHexDigits(int value)
 {
@@ -106,6 +114,18 @@ QColor brightenColor(const QColor& color, int amount)
     return QColor::fromRgb(std::min(kMaxChannel, rgb.red() + amount),
                            std::min(kMaxChannel, rgb.green() + amount),
                            std::min(kMaxChannel, rgb.blue() + amount));
+}
+
+QColor compositeColor(const QColor& foreground, const QColor& background)
+{
+    const QColor front           = foreground.toRgb();
+    const QColor back            = background.toRgb();
+    const int    foregroundAlpha = front.alpha();
+    const int    backgroundAlpha = kMaxChannel - foregroundAlpha;
+    return QColor::fromRgb(
+        compositeChannel(front.red(), back.red(), foregroundAlpha, backgroundAlpha),
+        compositeChannel(front.green(), back.green(), foregroundAlpha, backgroundAlpha),
+        compositeChannel(front.blue(), back.blue(), foregroundAlpha, backgroundAlpha));
 }
 
 std::optional<Color> fromHexColor(QStringView text)

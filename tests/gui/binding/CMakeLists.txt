@@ -3,6 +3,7 @@
 target_sources(QtRocket_gui_tests PRIVATE
     BindingTestSupport.cpp
     BoolBindingTests.cpp
+    ColorBindingTests.cpp
     ComponentSelectionTests.cpp
     DoubleBindingTests.cpp
     EnumBindingTests.cpp

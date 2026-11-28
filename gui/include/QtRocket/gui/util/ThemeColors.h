@@ -19,17 +19,20 @@ namespace QtRocket::Gui
 /// flight data in FLIGHTDATA_TEXT_ACTIVE and _INACTIVE; the status colours ERROR, WARNING and
 /// TEXT through util/SimulationStatusColors; ICONS_PLAY, ICONS_PLOT and ICONS_WARNING_* for
 /// util/Icons; ICONS_EXPORT, OR.icons.export, is FILE_EXPORT's, whose icon comes later: the
-/// simulation table's export icon, SIM_TABLE_EXPORT, draws in ICONS_DEFAULT). OpenRocket takes them
-/// from its FlatLaf theme (themes/FlatLightLaf.properties, FlatDarculaLaf.properties); QtRocket
-/// follows the platform's style and its light or dark palette instead (the theme selector is
-/// Milestone 5), so it takes the light theme's values on a light palette and the dark theme's on
-/// a dark one, as theme() decides.
+/// simulation table's export icon, SIM_TABLE_EXPORT, draws in ICONS_DEFAULT), and from Milestone 5
+/// the image icons' ICONS_IMAGE_MOUNTAIN and ICONS_IMAGE_SUN (SAVE_DECAL, IMAGE_NEW) and the
+/// design view's capture icon's ICONS_CAMERA (SCREENSHOT). OpenRocket takes them from its FlatLaf
+/// theme (themes/FlatLightLaf.properties, FlatDarculaLaf.properties); QtRocket follows the
+/// palette of the application's style instead (the platform's light or dark one, or under the UI
+/// theme a palette of QtRocket's), so it takes the light theme's values on a light palette and
+/// the dark theme's on a dark one, as theme() decides.
 ///
 /// Deviations from OpenRocket, where its value refers to FlatLaf's own colours, which QtRocket
 /// does not have: ICONS_DEFAULT (OR.icons.default: OR.colors.text in the light theme, white in
 /// the dark one) is the palette's window text, so that the icons look like the text around them
-/// in any style; VISIBILITY_HIDDEN_FOREGROUND is the palette's text lightened by 25 % (light) or
-/// darkened by 25 % (dark) in HSL lightness, as FlatLaf's lighten()/darken() of
+/// in any style, and so are ICONS_IMAGE_MOUNTAIN and ICONS_IMAGE_SUN, which both theme files set to
+/// $OR.icons.default; VISIBILITY_HIDDEN_FOREGROUND is the palette's text lightened by 25 % (light)
+/// or darkened by 25 % (dark) in HSL lightness, as FlatLaf's lighten()/darken() of
 /// Tree.textForeground.
 class ThemeColors
 {
@@ -106,6 +109,9 @@ public:
         ICONS_MOVE_DOWN,
         ICONS_UNDO,
         ICONS_REDO,
+        ICONS_IMAGE_MOUNTAIN,
+        ICONS_IMAGE_SUN,
+        ICONS_CAMERA,
         ICONS_MAGNET_RED,
         ICONS_MAGNET_WHITE,
     };
@@ -172,6 +178,9 @@ public:
         Key::ICONS_MOVE_DOWN,
         Key::ICONS_UNDO,
         Key::ICONS_REDO,
+        Key::ICONS_IMAGE_MOUNTAIN,
+        Key::ICONS_IMAGE_SUN,
+        Key::ICONS_CAMERA,
         Key::ICONS_MAGNET_RED,
         Key::ICONS_MAGNET_WHITE,
     };
@@ -187,15 +196,16 @@ public:
     [[nodiscard]] static Theme currentTheme();
 
     /// The colour of @p key for @p palette: the value of its theme(), or the palette's own for
-    /// ICONS_DEFAULT and VISIBILITY_HIDDEN_FOREGROUND (see the class comment).
+    /// ICONS_DEFAULT, ICONS_IMAGE_MOUNTAIN, ICONS_IMAGE_SUN and VISIBILITY_HIDDEN_FOREGROUND (see
+    /// the class comment).
     [[nodiscard]] static QColor color(Key key, const QPalette& palette);
 
     /// color() for the application's palette, read now (call it when painting, not once).
     [[nodiscard]] static QColor color(Key key);
 
-    /// The value of @p key in @p theme; for ICONS_DEFAULT and VISIBILITY_HIDDEN_FOREGROUND,
-    /// which come from the palette, the value of OpenRocket's theme file (black/white, and the
-    /// lightened/darkened text of FlatLaf's default text colours).
+    /// The value of @p key in @p theme; for the keys that come from the palette (color()), the
+    /// value of OpenRocket's theme file (black/white, and the lightened/darkened text of FlatLaf's
+    /// default text colours).
     [[nodiscard]] static QColor themeColor(Key key, Theme theme);
 
     /// OpenRocket's key of @p key, e.g. "OR.colors.cg", "OR.icons.tintColor".

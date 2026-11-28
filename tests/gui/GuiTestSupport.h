@@ -33,7 +33,12 @@
 #include <array>
 #include <filesystem>
 
+#include <QFont>
 #include <QPalette>
+#include <QPointer>
+#include <QString>
+#include <QStyle>
+#include <Qt>
 
 #include <gtest/gtest.h>
 
@@ -48,11 +53,13 @@ namespace QtRocket::Gui::Test
 /// that it left nothing of the process behind: no top-level widget (after the objects it gave to
 /// deleteLater() are deleted), nothing on the clipboard nor on the application's clipboard of
 /// components and simulations (OpenRocketClipboard::instance()), the default units, the current
-/// directory and the application's palette as the test found them. Each check that fails is a
-/// test failure; the clipboards, the units, the directory and the palette are put back all the
-/// same, so that the next test of the same process starts clean (ScopedApplicationPalette changes
-/// the palette for a scope). A top-level widget left over is reported, never deleted (whoever
-/// made it may still own it).
+/// directory, and the application's widget style, palette and font as the test found them, and
+/// no colour scheme asked of the platform (util/ColorSchemeRequest, the theme seam's way to
+/// QStyleHints::setColorScheme(); Milestone 5, O-M5-14). Each check that fails is a test failure;
+/// the clipboards, the units, the directory, the style (by its name), the palette, the font and
+/// the colour scheme (withdrawn) are put back all the same, so that the next test of the same
+/// process starts clean (ScopedApplicationPalette changes the palette for a scope). A top-level
+/// widget left over is reported, never deleted (whoever made it may still own it).
 class GuiTest : public ::testing::Test
 {
 protected:
@@ -60,10 +67,20 @@ protected:
     void TearDown() override;
 
 private:
+    /// The style, colour scheme, palette and font checks of TearDown().
+    void checkTheme();
+
     QtRocket::Test::DefaultUnitsGuard m_units;
     std::array<int, kUnitGroupCount>  m_defaultUnits{};
     std::filesystem::path             m_currentDirectory;
-    QPalette                          m_palette;
+    /// The application's style (null once QApplication::setStyle() replaced it) and its name.
+    QPointer<QStyle> m_style;
+    QString          m_styleName;
+    QPalette         m_palette;
+    QFont            m_font;
+    /// The platform's colour scheme (QStyleHints::colorScheme()) and QtRocket's request of one.
+    Qt::ColorScheme m_colorScheme          = Qt::ColorScheme::Unknown;
+    Qt::ColorScheme m_requestedColorScheme = Qt::ColorScheme::Unknown;
 };
 
 }  // namespace QtRocket::Gui::Test

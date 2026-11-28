@@ -31,16 +31,18 @@ class MainWindow;
 ///    dialog (UserPrompts::showInternalError()) on the GUI thread (a report from another thread
 ///    is handed to it, queued); Quit there ends the application at once with
 ///    kInternalErrorExitCode (exitRequested()), without saving anything;
-/// 2. the windows (WindowManager over the context's services, with the platform's last-window
-///    behaviour); their exit (the last window closed, File > Quit) is exitRequested(0); their
-///    component configuration dialog (ConfigDialogRequests: every window's requests for it
-///    answered by ComponentConfigDialog); their file operations (DocumentFileOperations: File >
-///    Open, Save, Save as and Properties of every window and of the menus of no window, and the
-///    Save of the "Design not saved" question); the
-///    recent files (RecentFiles over the context's store, MRUDesignFile: every file opened and
-///    every file saved as goes to its top) and, in the menus of every window and of no window,
-///    File > Open recent (RecentFilesMenu) and File > Open example (ExampleDesignsMenu over the
-///    data directory's examples);
+/// 2. the UI theme and the font size of the preferences (the context's ApplicationTheme::
+///    applyStoredPreferences(): SwingStartup's GUIUtil.applyLAF() and UITheme's applyTheme()
+///    before the first window), and the windows (WindowManager over the context's services, with
+///    the platform's last-window behaviour); their exit (the last window closed, File > Quit) is
+///    exitRequested(0); their component configuration dialog (ConfigDialogRequests: every window's
+///    requests for it answered by ComponentConfigDialog); their file operations
+///    (DocumentFileOperations: File > Open, Save, Save as and Properties of every window and of the
+///    menus of no window, and the Save of the "Design not saved" question); the recent files
+///    (RecentFiles over the context's store, MRUDesignFile: every file opened and every file saved
+///    as goes to its top) and, in the menus of every window and of no window, File > Open recent
+///    (RecentFilesMenu) and File > Open example (ExampleDesignsMenu over the data directory's
+///    examples);
 /// 3. the platform's requests (OSXSetup): a quit (QEvent::Quit: the macOS Dock and application
 ///    menu) closes the windows as File > Quit does; a file to open (QFileOpenEvent) goes to
 ///    openFiles(); on macOS, where the application runs without a window, it opens one when it
@@ -57,14 +59,16 @@ class MainWindow;
 ///
 /// Deviations: a report from another thread does not wait for the dialog (SwingExceptionHandler
 /// waits for an uncaught exception's, invokeAndWait()), so that a worker the GUI thread waits for
-/// cannot block it. OpenRocket's splash screen, welcome dialog, update checks, plug-in migration
-/// and look-and-feel set-up have no counterpart (the splash: Milestone 9). OpenRocket's loaders
-/// show a modeless warning, always on top, for each user file they cannot load, from their
-/// threads, while the first window opens; here one modal message lists them all once that
-/// window is open (O-M3-21). On macOS, Qt reports the
-/// Dock's reopen as the application becoming active, which it also becomes by other means
-/// (Cmd-Tab): whenever the application becomes active without a window, a New design opens,
-/// where OpenRocket opens one only for the Dock's reopen.
+/// cannot block it. OpenRocket's splash screen, welcome dialog, update checks and plug-in
+/// migration have no counterpart (the splash: Milestone 9); the UI scale is applied before the
+/// QApplication exists (gui/main.cpp, QT_SCALE_FACTOR while the QApplication is made:
+/// ScaleFactorEnvironment), where OpenRocket sets FlatLaf's flatlaf.uiScale with its theme.
+/// OpenRocket's loaders show a modeless warning, always on top, for each user file they cannot
+/// load, from their threads, while the first window opens; here one modal message lists them all
+/// once that window is open (O-M3-21). On macOS, Qt reports the Dock's reopen as the application
+/// becoming active, which it also becomes by other means (Cmd-Tab): whenever the application
+/// becomes active without a window, a New design opens, where OpenRocket opens one only for the
+/// Dock's reopen.
 class ApplicationSession final : public QObject
 {
     Q_OBJECT

@@ -45,6 +45,7 @@
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/widgets/ConfigurationComboBox.h"
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
@@ -69,7 +70,7 @@ namespace
 {
 
 using Kind      = Gui::Test::ScriptedUserPrompts::Kind;
-using Tab       = PreferencesDialog::Tab;
+using Tab       = PreferencesTab;
 using UserFiles = GeneralPreferencesPanel::UserFiles;
 
 /// Delivers the posted events until the layouts and the figure are done.
@@ -260,6 +261,26 @@ TEST_F(PreferencesDialogTest, OpensOnTheTabAskedFor)
     {
         const PreferencesDialog& dialog = makeDialog(Tab::LAUNCH);
         EXPECT_EQ(dialog.tabs()->currentWidget(), dialog.launchPage());
+    }
+    {
+        const PreferencesDialog& dialog = makeDialog(Tab::DESIGN);
+        EXPECT_EQ(dialog.tabs()->currentWidget(), dialog.designPage());
+    }
+}
+
+TEST_F(PreferencesDialogTest, ATabWithoutItsPageOpensOnTheGeneralPage)
+{
+    // The UI, Materials and Graphics pages come with run 3 of Milestone 5 (plan 12.7); their
+    // tabs have Java's values already (PreferencesDialog.TAB_UI 1, TAB_MATERIALS 7,
+    // TAB_GRAPHICS 8).
+    EXPECT_EQ(static_cast<int>(Tab::UI), 1);
+    EXPECT_EQ(static_cast<int>(Tab::UNITS), 6);
+    EXPECT_EQ(static_cast<int>(Tab::GRAPHICS), 8);
+    for (const Tab tab : {Tab::UI, Tab::MATERIALS, Tab::GRAPHICS})
+    {
+        const PreferencesDialog& dialog = makeDialog(tab);
+        EXPECT_EQ(dialog.tabs()->currentWidget(), dialog.generalPage())
+            << "tab " << static_cast<int>(tab);
     }
 }
 

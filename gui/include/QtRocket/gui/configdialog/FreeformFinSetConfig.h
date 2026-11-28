@@ -180,7 +180,7 @@ public:
     /// to (@p x, @p y) as one edit, then updateFields().
     void setPointFromTable(int row, double x, double y);
     /// Import from image (importImage()): asks for the image (UserPrompts::askOpenFiles(), the
-    /// filters CustomFinImporter::imageNameFilter() and "All Files (*)", the text
+    /// filters FileNames::imageFilter() and "All Files (*)", the text
     /// "CustomFinImport.description", in the default directory) and, unless cancelled, as one
     /// edit of the history: reads the fin's points from it (CustomFinImporter::getPoints()) and
     /// sets them on every selected fin set (FinPointSelection::setPoints()) inside

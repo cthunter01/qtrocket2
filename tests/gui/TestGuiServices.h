@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ManualDecalFileWatcher.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/file/DatabaseMotorFinder.h"
 #include "QtRocket/file/DocumentLoadingContext.h"
@@ -9,7 +10,10 @@
 #include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/preset/ComponentPresetDatabase.h"
+#include "RecordingExternalLauncher.h"
+#include "RecordingPreferencesOpener.h"
 #include "RecordingSimulationDialogs.h"
+#include "RecordingThemeController.h"
 #include "ScriptedUserPrompts.h"
 
 namespace QtRocket::Gui::Test
@@ -35,6 +39,13 @@ namespace QtRocket::Gui::Test
 /// the others), the
 /// last plotted configuration is kept in memory (MemoryPlotDefaults), and the simulation dialogs
 /// are recorded, never shown (RecordingSimulationDialogs).
+///
+/// Milestone 5's services are doubles that change nothing outside the test: the launcher records
+/// the links and programs it would start (RecordingExternalLauncher: no test starts a program or
+/// a browser), the decal file watcher fires when the test says (ManualDecalFileWatcher), the
+/// theme controller records the themes (RecordingThemeController: only ApplicationThemeTests
+/// apply the real theme), and the preferences opener records its requests
+/// (RecordingPreferencesOpener).
 class TestGuiServices
 {
 public:
@@ -66,6 +77,32 @@ public:
     {
         return m_simulationDialogs;
     }
+    [[nodiscard]] RecordingExternalLauncher& externalLauncher() noexcept
+    {
+        return m_externalLauncher;
+    }
+    [[nodiscard]] const RecordingExternalLauncher& externalLauncher() const noexcept
+    {
+        return m_externalLauncher;
+    }
+    [[nodiscard]] ManualDecalFileWatcher& decalFileWatcher() noexcept { return m_decalFileWatcher; }
+    [[nodiscard]] const ManualDecalFileWatcher& decalFileWatcher() const noexcept
+    {
+        return m_decalFileWatcher;
+    }
+    [[nodiscard]] RecordingThemeController& themeController() noexcept { return m_themeController; }
+    [[nodiscard]] const RecordingThemeController& themeController() const noexcept
+    {
+        return m_themeController;
+    }
+    [[nodiscard]] RecordingPreferencesOpener& preferencesOpener() noexcept
+    {
+        return m_preferencesOpener;
+    }
+    [[nodiscard]] const RecordingPreferencesOpener& preferencesOpener() const noexcept
+    {
+        return m_preferencesOpener;
+    }
 
 private:
     InMemoryPreferences         m_preferences;
@@ -78,6 +115,10 @@ private:
     ManualSimulationExecutor    m_executor;
     MemoryPlotDefaults          m_plotDefaults;
     RecordingSimulationDialogs  m_simulationDialogs;
+    RecordingExternalLauncher   m_externalLauncher;
+    ManualDecalFileWatcher      m_decalFileWatcher;
+    RecordingThemeController    m_themeController;
+    RecordingPreferencesOpener  m_preferencesOpener;
     GuiServices::StartupData    m_startupData;
     GuiServices                 m_services;
 };

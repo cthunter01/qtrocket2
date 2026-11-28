@@ -777,6 +777,101 @@ TEST_F(WidgetUserPromptsTest, AsksAYesNoQuestionWithTheCallersTexts)
                                             .text     = QStringLiteral("Text")}));
 }
 
+TEST_F(WidgetUserPromptsTest, AsksAnOkCancelQuestionWithTheCallersTexts)
+{
+    // AppearancePanel.handleDeleteTexture()'s question (JOptionPane OK_CANCEL_OPTION, WARNING).
+    WidgetUserPrompts           prompts;
+    const UserPrompts::Question question{
+        .severity = UserPrompts::Severity::WARNING,
+        .title    = QStringLiteral("Delete texture"),
+        .text =
+            QStringLiteral("Delete texture 'flame.png'?\nThis removes it from all components.")};
+    OptionQuestion seen;
+    {
+        const Gui::Test::NextModalDialog ok(AnswerOption{
+            .standard = QDialogButtonBox::Ok, .text = QString(), .tick = false, .seen = &seen});
+        EXPECT_TRUE(prompts.askOkCancel(nullptr, question));
+    }
+    EXPECT_EQ(seen.objectName, QStringLiteral("okCancelQuestion"));
+    EXPECT_EQ(seen.title, QStringLiteral("Delete texture"));
+    EXPECT_EQ(seen.lines, QStringList{question.text});
+    EXPECT_EQ(seen.options, optionTexts(QDialogButtonBox::Ok, QDialogButtonBox::Cancel));
+    EXPECT_EQ(seen.initial, optionText(QDialogButtonBox::Ok));
+    EXPECT_TRUE(seen.icon);
+    {
+        const Gui::Test::NextModalDialog cancel(AnswerOption{.standard = QDialogButtonBox::Cancel,
+                                                             .text     = QString(),
+                                                             .tick     = false,
+                                                             .seen     = nullptr});
+        EXPECT_FALSE(prompts.askOkCancel(nullptr, question));
+    }
+    const Gui::Test::NextModalDialog escape(AnswerOption{});
+    EXPECT_FALSE(prompts.askOkCancel(nullptr, question));
+}
+
+TEST_F(WidgetUserPromptsTest, AYesNoQuestionCanBeAQuestion)
+{
+    // DisplaySettingsDialog's "Save as Default" (QUESTION_MESSAGE).
+    EXPECT_EQ(OptionDialog::messageType(UserPrompts::Severity::QUESTION),
+              OptionDialog::MessageType::QUESTION);
+    WidgetUserPrompts                prompts;
+    OptionQuestion                   seen;
+    const Gui::Test::NextModalDialog yes(AnswerOption{
+        .standard = QDialogButtonBox::Yes, .text = QString(), .tick = false, .seen = &seen});
+    EXPECT_TRUE(prompts.askYesNo(
+        nullptr, {.severity = UserPrompts::Severity::QUESTION,
+                  .title    = QStringLiteral("Save as Default"),
+                  .text     = QStringLiteral(
+                      "Save the current display settings as default for all new designs?")}));
+    EXPECT_TRUE(seen.icon);
+}
+
+/// Records OverwritePrompter's question and clicks its option @p text (Escape for none).
+[[nodiscard]] UserPrompts::OverwriteChoice askOverwriteAllAnswering(const QString&  text,
+                                                                    OptionQuestion* seen)
+{
+    WidgetUserPrompts                prompts;
+    const Gui::Test::NextModalDialog answer(AnswerOption{
+        .standard = QDialogButtonBox::NoButton, .text = text, .tick = false, .seen = seen});
+    return prompts.askOverwriteAll(nullptr, QStringLiteral("flame.png"));
+}
+
+TEST_F(WidgetUserPromptsTest, AsksWhetherToOverwriteOneFileOrAllOfAnExport)
+{
+    // OverwritePrompter.defaultPrompt(): "File exists", WARNING, Overwrite (initial), Overwrite
+    // all, Cancel.
+    OptionQuestion seen;
+    EXPECT_EQ(askOverwriteAllAnswering(QStringLiteral("Overwrite"), &seen),
+              UserPrompts::OverwriteChoice::OVERWRITE);
+    EXPECT_EQ(seen.objectName, QStringLiteral("overwriteAllQuestion"));
+    EXPECT_EQ(seen.title, QStringLiteral("File exists"));
+    EXPECT_EQ(
+        seen.lines,
+        QStringList{QStringLiteral("File 'flame.png' exists.  Do you want to overwrite it?")});
+    EXPECT_EQ(seen.options, (QStringList{QStringLiteral("Cancel"), QStringLiteral("Overwrite"),
+                                         QStringLiteral("Overwrite all")}));
+    EXPECT_EQ(seen.initial, QStringLiteral("Overwrite"));
+    EXPECT_TRUE(seen.icon);
+    EXPECT_EQ(askOverwriteAllAnswering(QStringLiteral("Overwrite all"), nullptr),
+              UserPrompts::OverwriteChoice::OVERWRITE_ALL);
+    EXPECT_EQ(askOverwriteAllAnswering(QStringLiteral("Cancel"), nullptr),
+              UserPrompts::OverwriteChoice::CANCEL);
+    EXPECT_EQ(askOverwriteAllAnswering(QString(), nullptr), UserPrompts::OverwriteChoice::CANCEL);
+}
+
+TEST_F(WidgetUserPromptsTest, TheQuestionsOfMilestoneFivesDialogsCancelUntilTheDialogsCome)
+{
+    // Runs 2 and 3 of Milestone 5 (plan 12.7) bring the dialogs; until then nothing is shown (the
+    // fixture fails a test that leaves a window) and each answers its cancelling answer.
+    WidgetUserPrompts prompts;
+    EXPECT_FALSE(prompts.askScale(nullptr, {}).has_value());
+    EXPECT_FALSE(prompts.askCustomMaterial(nullptr, {}).has_value());
+    EXPECT_FALSE(prompts.askEditDecal(nullptr, {}).has_value());
+    EXPECT_FALSE(prompts.askTextureCreation(nullptr, {}).has_value());
+    EXPECT_FALSE(prompts.askExportDecals(nullptr, {}).has_value());
+    EXPECT_FALSE(prompts.askCaptureDestination(nullptr).has_value());
+}
+
 /// Chooses "Only summary data" in the storage options and OK, or Cancel when @p
 /// cancel.
 struct ChooseStorage
@@ -1799,6 +1894,33 @@ TEST_F(WidgetFileDialogTest, AFileOrADirectoryIsChosenInAMenuFirst)
     EXPECT_EQ(seen.acceptMode, QFileDialog::AcceptOpen);
     EXPECT_EQ(seen.acceptLabel, QStringLiteral("Add"));
     // The platform's own dialog where it has one.
+    EXPECT_FALSE(seen.qtDialog);
+}
+
+TEST_F(WidgetFileDialogTest, ADirectoryAloneIsChosenInTheFolderDialogWithoutAMenu)
+{
+    // OpenFileSelection::DIRECTORY (SaveFileChooser.configureForTargets()'s DIRECTORY mode, the
+    // directory of a multi-decal export): the folder dialog at once.
+    WidgetUserPrompts           prompts;
+    const std::filesystem::path decals = directory().resolve("decals");
+    std::filesystem::create_directory(decals);
+    UserPrompts::OpenFileRequest request;
+    request.directory = directory().path();
+    request.selection = UserPrompts::OpenFileSelection::DIRECTORY;
+    FileDialogSeen                             seen;
+    std::optional<UserPrompts::OpenFileAnswer> answer;
+    {
+        const Gui::Test::NextModalDialog folder(
+            ChooseFile{.file = QtStrings::fromPath(decals), .seen = &seen});
+        answer = prompts.askOpenFiles(nullptr, request);
+    }
+    ASSERT_TRUE(answer.has_value());
+    EXPECT_TRUE(isFile(filesOf(answer), decals));
+    EXPECT_EQ(seen.objectName, QStringLiteral("openDirectoryDialog"));
+    EXPECT_TRUE(isDirectory(seen.directory, directory().path()));
+    EXPECT_EQ(seen.fileMode, QFileDialog::Directory);
+    EXPECT_TRUE(seen.showDirsOnly);
+    EXPECT_EQ(seen.acceptMode, QFileDialog::AcceptOpen);
     EXPECT_FALSE(seen.qtDialog);
 }
 

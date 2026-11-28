@@ -243,7 +243,7 @@ void SimulationPreferencesPanel::buildMethods(QWidget& parent, QGridLayout& grid
             QStringLiteral("</html>"),
         0, StyledLabel::Style::BOLD);
     m_launchWarning->setObjectName(QStringLiteral("launchWarning"));
-    m_launchWarning->setFontColor(ThemeColors::color(ThemeColors::Key::DARK_ERROR, palette()));
+    m_launchWarning->setFontColor(ThemeColors::Key::DARK_ERROR);
     //: pref.dlg.lbl.launchWarning.ttip
     m_launchWarning->setToolTip(tr("You would not be the first one to be confused by this :)"));
     grid.addWidget(m_launchWarning, kWarningRow, kLabelColumn, 1, kColumnCount);

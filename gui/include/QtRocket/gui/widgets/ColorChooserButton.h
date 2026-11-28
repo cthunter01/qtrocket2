@@ -27,6 +27,14 @@ class UserPrompts;
 /// (Java: null) or the selected one changes nothing. A button made without a valid colour
 /// has none (selectedColor() is invalid) and no icon until it is given one.
 ///
+/// colorChosen() tells of the user's choices alone: a colour chosen in the dialog that differs
+/// from the selected one, once it is selected (after its selectedColorChanged()). A refresh, a
+/// setSelectedColor() of the caller's showing what its model holds, never emits it. A model is
+/// written from colorChosen(), so that showing its value never writes it back (Java's
+/// AppearancePanel writes from the property change, which its own refresh fires too: "Use default
+/// style" leaves an explicit copy of the default colour, OpenRocket bug 56, fixed by the
+/// Appearance tab through this signal).
+///
 /// Deviations from OpenRocket:
 /// - The colour changes once the dialog is closed with OK; Java's chooser shows each colour picked
 ///   in the button at once (a ChangeListener on its selection model) and puts the first one back
@@ -58,7 +66,8 @@ public:
     /// Selects @p color (see the class comment).
     void setSelectedColor(const QColor& color);
 
-    /// Asks for a colour, as a click does.
+    /// Asks for a colour, as a click does: one chosen with OK that differs from the selected one is
+    /// selected, then told of by colorChosen().
     void chooseColor();
 
     /// The icon of @p color: Java's ColorIcon, drawn by a QIconEngine (filled in every mode but
@@ -69,7 +78,13 @@ Q_SIGNALS:
     /// The selected colour changed to @p color.
     void selectedColorChanged(const QColor& color);
 
+    /// The user chose @p color, which is now the selected one (see the class comment).
+    void colorChosen(const QColor& color);
+
 private:
+    /// Whether @p color is valid and differs from the selected colour (see the class comment).
+    [[nodiscard]] bool isNewColor(const QColor& color) const noexcept;
+
     UserPrompts& m_prompts;
     QColor       m_color;
 };

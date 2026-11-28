@@ -51,6 +51,21 @@ namespace QtRocket::Gui
 /// enabled, and select() changes that value and tells the listeners (dropped while they are told,
 /// as every widget write is).
 ///
+/// The null item (Milestone 5): a binding of a property that may be unset, a NullableEnumSource
+/// (a component's line style, whose null is "the default style"), offers a null item before the
+/// values (hasNullItem(); Java: EnumModel(source, name, values, nullText) with null as the first
+/// of the values, AppearancePanel's line style). isNull() tells that the main component's value
+/// is unset, nullableValue() gives it either way, and selectNull() is the null item's write: it
+/// sets null on every selected component unless the value is null already (Java:
+/// setSelectedItem() of the null text, "if (currentValue != null) set(null)"). The values API
+/// (size(), elementAt(), indexOf(), displayedValues()) is the values' alone, without the null
+/// item, and value() is a BugError while the value is null; the widget shows the null item first,
+/// with its text (Java's nullText; widgets/EnumComboBox). OpenRocket bug 57, fixed: Java's row of
+/// the null value is blank (its getElementAt() gives null for it, which the combo box renders
+/// empty, and nullText only for the selected item) and choosing it does nothing (its
+/// setSelectedItem(null) returns at once, "Clear selection - huh?"), so the line style's "Default
+/// style" can be shown but never chosen again; here the null item shows its text and writes null.
+///
 /// Deviations from OpenRocket:
 /// - Java's EnumModel reads its source once, when it is made: it is not a listener of it and its
 ///   combo shows a value changed elsewhere only after its own setSelectedItem(). Here the binding
@@ -62,11 +77,11 @@ namespace QtRocket::Gui
 ///   the component holds.
 /// - Hiding a value tells the listeners (Java's removeElement() tells nobody; its combo reads the
 ///   list when it opens).
-/// - Not ported: the null text (Java's EnumModel(source, name, values, nullText): a String item
-///   that sets null, which no dialog uses: QtRocket's enums have no null), addElement() and
-///   insertElementAt() (no-ops in Java). A source without a setter is a BugError (Java refuses a
-///   source without set<Name>), as is a source whose getChecked gives an Error when it does
-///   (only a DoubleBinding shows one).
+/// - Not ported: addElement() and insertElementAt() (no-ops in Java), and a null text without a
+///   null item (Java's EnumModel shows its nullText for a null value that its values do not hold;
+///   here a property that may be null always offers the null item). A source without a setter is
+///   a BugError (Java refuses a source without set<Name>), as is a source whose getChecked gives an
+///   Error when it does (only a DoubleBinding shows one).
 template <class E>
     requires std::is_enum_v<E>
 class EnumBinding final : public Binding
@@ -94,6 +109,29 @@ public:
         readState();
     }
 
+    /// A binding of @p source, a property that may be unset, over @p context, the components of a
+    /// ComponentSelection or the object of an ObjectSelection, offering the null item and then
+    /// @p values (see the class comment).
+    /// @throws BugError when @p context is null, the source has no setter, or the source cannot
+    ///         read the context's main component or object
+    EnumBinding(std::shared_ptr<BindingContext> context, NullableEnumSource<E> source,
+                std::span<const E> values)
+      : Binding(std::move(context)),
+        m_nullableSource(std::move(source)),
+        m_values(values.begin(), values.end()),
+        m_displayed(m_values)
+    {
+        if (getContext() == nullptr)
+        {
+            bug("A binding of a property needs a context: a component or object selection");
+        }
+        if (!m_nullableSource->isWritable())
+        {
+            bug("An enum combo box needs a setter (Java: EnumModel requires set<Name>)");
+        }
+        readState();
+    }
+
     /// A binding of its own value @p value (see the class comment), offering @p values.
     EnumBinding(E value, std::span<const E> values)
       : Binding(nullptr),
@@ -111,30 +149,74 @@ public:
 
     /// The cached value of the main component (Java: getSelectedItem()), or the binding's own
     /// value; once the selection is invalid, the last value read.
-    [[nodiscard]] E value() const noexcept { return m_value; }
+    /// @throws BugError while the value is null (isNull(): only with the null item)
+    [[nodiscard]] E value() const
+    {
+        if (!m_value.has_value())
+        {
+            bug("The enum property is unset (the null item): ask isNull() first");
+        }
+        return *m_value;
+    }
+
+    /// The cached value of the main component, nullopt while it is null (see the class comment).
+    [[nodiscard]] const std::optional<E>& nullableValue() const noexcept { return m_value; }
+
+    /// Whether the binding offers the null item: a binding of a NullableEnumSource.
+    [[nodiscard]] bool hasNullItem() const noexcept { return m_nullableSource.has_value(); }
+
+    /// Whether the main component's value is null (never without the null item).
+    [[nodiscard]] bool isNull() const noexcept { return !m_value.has_value(); }
 
     /// The combo box's write (Java: setSelectedItem()): sets @p value on every selected
     /// component, or as the binding's own value, see the class comment. False, with nothing set,
     /// when it is value(), while firing and once the selection is invalid.
     bool select(E value)
     {
-        if (!isWidgetWriteAllowed() || value == m_value)
+        if (!isWidgetWriteAllowed() || m_value == value)
         {
             return false;
         }
-        if (!m_source.has_value())
-        {
-            // A binding of its own value (Java: EnumModel.setSelectedItem() sets the object's
-            // property and fires).
-            m_value = value;
-            fireChanged();
-            return true;
-        }
-        const EnumSource<E>& source = *m_source;
         // The selection's event (or its own refresh) updates the cache and tells the listeners,
         // one of which may drop the last owner of this binding.
+        if (m_source.has_value())
+        {
+            const EnumSource<E>&           source    = *m_source;
+            const std::shared_ptr<Binding> keepAlive = weak_from_this().lock();
+            source.set(*getContext(), value);
+            return true;
+        }
+        if (m_nullableSource.has_value())
+        {
+            const NullableEnumSource<E>&   source    = *m_nullableSource;
+            const std::shared_ptr<Binding> keepAlive = weak_from_this().lock();
+            source.set(*getContext(), std::optional<E>(value));
+            return true;
+        }
+        // A binding of its own value (Java: EnumModel.setSelectedItem() sets the object's property
+        // and fires).
+        m_value = value;
+        fireChanged();
+        return true;
+    }
+
+    /// The null item's write (Java: setSelectedItem() of the null text): sets null on every
+    /// selected component. False, with nothing set, when the value is null already, while firing
+    /// and once the selection is invalid.
+    /// @throws BugError for a binding without the null item
+    bool selectNull()
+    {
+        if (!m_nullableSource.has_value())
+        {
+            bug("The enum binding has no null item: its property cannot be unset");
+        }
+        if (!isWidgetWriteAllowed() || isNull())
+        {
+            return false;
+        }
+        const NullableEnumSource<E>&   source    = *m_nullableSource;
         const std::shared_ptr<Binding> keepAlive = weak_from_this().lock();
-        source.set(*getContext(), value);
+        source.set(*getContext(), std::nullopt);
         return true;
     }
 
@@ -200,27 +282,42 @@ protected:
     // NOLINTNEXTLINE(portability-template-virtual-member-function): valid for every E
     bool readState() override
     {
-        if (!m_source.has_value())
+        std::optional<E>      value;
+        bool                  enabled = true;
+        const BindingContext* context = getContext().get();
+        if (m_source.has_value())
+        {
+            const EnumSource<E>& source = *m_source;
+            value                       = source.getValue(*context);
+            enabled                     = source.isEnabled(*context);
+        }
+        else if (m_nullableSource.has_value())
+        {
+            const NullableEnumSource<E>& source = *m_nullableSource;
+            value                               = source.getValue(*context);
+            enabled                             = source.isEnabled(*context);
+        }
+        else
         {
             return false;  // a binding of its own value has no selection to read
         }
-        const EnumSource<E>&  source  = *m_source;
-        const BindingContext& context = *getContext();
-        const E               value   = source.getValue(context);
-        const bool            enabled = source.isEnabled(context);
-        const bool            changed = value != m_value || enabled != m_enabled;
-        m_value                       = value;
-        m_enabled                     = enabled;
+        const bool changed = value != m_value || enabled != m_enabled;
+        m_value            = value;
+        m_enabled          = enabled;
         return changed;
     }
 
 private:
-    /// nullopt for a binding of its own value.
+    /// The source of a property that cannot be null; nullopt for a binding of its own value or of
+    /// a nullable property.
     std::optional<EnumSource<E>> m_source;
-    std::vector<E>               m_values;
-    std::vector<E>               m_displayed;
-    E                            m_value{};
-    bool                         m_enabled{true};
+    /// The source of a property that may be null (the null item); nullopt otherwise.
+    std::optional<NullableEnumSource<E>> m_nullableSource;
+    std::vector<E>                       m_values;
+    std::vector<E>                       m_displayed;
+    /// Null only for a binding with the null item (before the first read too).
+    std::optional<E> m_value;
+    bool             m_enabled{true};
 };
 
 }  // namespace QtRocket::Gui

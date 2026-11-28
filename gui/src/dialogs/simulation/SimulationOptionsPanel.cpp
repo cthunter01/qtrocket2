@@ -513,10 +513,12 @@ void SimulationOptionsPanel::buildExtensions()
            "them."),
         kExtensionDescriptionRows);
     m_extensionsDescription->setObjectName(QStringLiteral("extensionsDescription"));
+    m_extensionsDescription->setExternalLauncher(m_services.externalLauncher());
     m_extensionsDescription->setMinimumHeight(kExtensionDescriptionMinHeight);
     column->addWidget(m_extensionsDescription);
     // Java's "Add extension" button with its menu (and "Copy extension") comes with Milestone 7.
     m_extensionList = makeChild<SimulationExtensionList>(m_extensionsBox, m_simulation);
+    m_extensionList->setExternalLauncher(m_services.externalLauncher());
     column->addWidget(m_extensionList, 1);
 }
 

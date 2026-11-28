@@ -9,11 +9,13 @@ namespace QtRocket::Gui
 {
 
 /// The file names of OpenRocket's file questions (its gui/util/FileHelper.java): the extension a
-/// saved file is given, the absolute path Java's File makes, and the name filters every CSV
-/// question offers. One copy for every caller: the design files (main/DocumentFileOperations),
-/// the fin points' CSV export (configdialog/FreeformFinSetConfig) and, from Milestone 4, the
-/// simulation data's and the simulation table's CSV exports and the wind levels' and the
-/// aerodynamic lookup's CSV files.
+/// saved file is given, the absolute path Java's File makes, and the name filters the file
+/// questions offer (CSV, images, PNG, all files). One copy for every caller: the design files
+/// (main/DocumentFileOperations), the fin points' CSV export and their import from an image
+/// (configdialog/FreeformFinSetConfig), from Milestone 4 the simulation data's and the simulation
+/// table's CSV exports, the wind levels' and the aerodynamic lookup's CSV files and the plots'
+/// images (plot/PlotExport, dialogs/plot/PlotDialog), and from Milestone 5 the decals'
+/// (decalImageFilter()) and the design view's images.
 class FileNames final
 {
     Q_DECLARE_TR_FUNCTIONS(FileNames)
@@ -41,6 +43,29 @@ public:
 
     /// FileHelper.CSV_FILTER as a Qt name filter: "Comma Separated Files (*.csv)".
     [[nodiscard]] static QString csvFilter();
+
+    /// FileHelper.getImageFileFilter() as a Qt name filter: "Image files" (FileHelper.IMAGES) and
+    /// the suffixes of the formats QImageReader reads, "*.<format>" in lower case, sorted, without
+    /// duplicates, separated by spaces as Qt's name filters are (Java lists the suffixes of
+    /// ImageIO's readers, separated by "; "): "Image files (*.bmp *.gif *.jpeg *.jpg ...)".
+    [[nodiscard]] static QString imageFilter();
+
+    /// The filter of a decal's image file (DecalModel.java:115, its "Select file": also
+    /// FileHelper.getImageFileFilter()) as a Qt name filter: "Image files" (FileHelper.IMAGES) and
+    /// the suffixes OpenRocket's filter lists, those of JDK 17's ImageIO readers (bmp, gif, jpeg,
+    /// jpg, png, tif, tiff, wbmp: ImageIO.getReaderFileSuffixes(), probed), each one whose format
+    /// QImageReader reads too, in that order: "Image files (*.bmp *.gif *.jpeg *.jpg *.png ...)"
+    /// (without *.tif and *.tiff where Qt has no TIFF plugin, as CI's has not).
+    ///
+    /// Deviation from imageFilter(), which lists every format Qt reads (the fin import, whose image
+    /// only QtRocket reads): a decal's bytes go into the design file, where OpenRocket reads them
+    /// through ImageIO, so the formats only Qt's plugins read (svg, webp, ico, tga, ...) are left
+    /// out, as they would make a design whose decal OpenRocket cannot show. "All Files" (with
+    /// allFilesFilter()) still offers every file, as Java's file chooser does.
+    [[nodiscard]] static QString decalImageFilter();
+
+    /// FileHelper.PNG_FILTER as a Qt name filter: "PNG image (*.png)".
+    [[nodiscard]] static QString pngFilter();
 
     /// The file chooser's accept-all filter (Swing's FileChooser.acceptAllFileFilterText) as a Qt
     /// name filter: "All Files (*)".

@@ -991,6 +991,43 @@ public:
     {
         return m_delegate->askColor(parent, initial, title);
     }
+    [[nodiscard]] std::optional<ScaleChoice> askScale(QWidget*            parent,
+                                                      const ScaleRequest& request) override
+    {
+        return m_delegate->askScale(parent, request);
+    }
+    [[nodiscard]] std::optional<CustomMaterialAnswer> askCustomMaterial(
+        QWidget* parent, const CustomMaterialRequest& request) override
+    {
+        return m_delegate->askCustomMaterial(parent, request);
+    }
+    [[nodiscard]] std::optional<EditDecalAnswer> askEditDecal(
+        QWidget* parent, const EditDecalRequest& request) override
+    {
+        return m_delegate->askEditDecal(parent, request);
+    }
+    [[nodiscard]] std::optional<TextureCreationSettings> askTextureCreation(
+        QWidget* parent, const TextureCreationRequest& request) override
+    {
+        return m_delegate->askTextureCreation(parent, request);
+    }
+    [[nodiscard]] std::optional<std::vector<std::shared_ptr<DecalImage>>> askExportDecals(
+        QWidget* parent, const ExportDecalsRequest& request) override
+    {
+        return m_delegate->askExportDecals(parent, request);
+    }
+    [[nodiscard]] OverwriteChoice askOverwriteAll(QWidget* parent, const QString& fileName) override
+    {
+        return m_delegate->askOverwriteAll(parent, fileName);
+    }
+    [[nodiscard]] std::optional<CaptureDestination> askCaptureDestination(QWidget* parent) override
+    {
+        return m_delegate->askCaptureDestination(parent);
+    }
+    [[nodiscard]] bool askOkCancel(QWidget* parent, const Question& question) override
+    {
+        return m_delegate->askOkCancel(parent, question);
+    }
     void showMessage(QWidget* parent, const Message& message) override
     {
         m_delegate->showMessage(parent, message);

@@ -3,6 +3,7 @@
 target_sources(QtRocket_gui_tests PRIVATE
     BuildInfoTests.cpp
     ColorConversionTests.cpp
+    ColorSchemeRequestTests.cpp
     ComponentIconsTests.cpp
     CustomFinImporterTests.cpp
     EnumTextTests.cpp
@@ -12,6 +13,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     GuiServicesTests.cpp
     icon_resources_tests.cpp
     IconsTests.cpp
+    LicenseTextsTests.cpp
     MakeChildTests.cpp
     MemoryPlotDefaultsTests.cpp
     MenuTextTests.cpp
@@ -24,5 +26,6 @@ target_sources(QtRocket_gui_tests PRIVATE
     SvgIconEngineTests.cpp
     TableSortKeysTests.cpp
     ThemeColorsTests.cpp
+    ThemePalettesTests.cpp
     WaitCursorTests.cpp
 )

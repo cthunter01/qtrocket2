@@ -9,16 +9,21 @@
 #include <QClipboard>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QFont>
 #include <QGuiApplication>
 #include <QMimeData>
 #include <QPalette>
 #include <QString>
 #include <QStringList>
+#include <QStyle>
+#include <QStyleHints>
 #include <QWidget>
+#include <Qt>
 
 #include <gtest/gtest.h>
 
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
+#include "QtRocket/gui/util/ColorSchemeRequest.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/FileIo.h"
 
@@ -43,6 +48,21 @@ std::string describeWidget(const QWidget& widget)
     return text;
 }
 
+/// The name of @p scheme ("Dark").
+[[nodiscard]] const char* colorSchemeName(Qt::ColorScheme scheme)
+{
+    switch (scheme)
+    {
+        case Qt::ColorScheme::Unknown:
+            return "Unknown";
+        case Qt::ColorScheme::Light:
+            return "Light";
+        case Qt::ColorScheme::Dark:
+            return "Dark";
+    }
+    return "another";
+}
+
 }  // namespace
 
 void GuiTest::SetUp()
@@ -52,8 +72,13 @@ void GuiTest::SetUp()
         m_defaultUnits.at(index) = unitGroup(kAllUnitGroupIds.at(index)).getDefaultUnitIndex();
     }
     std::error_code error;
-    m_currentDirectory = std::filesystem::current_path(error);
-    m_palette          = QGuiApplication::palette();
+    m_currentDirectory     = std::filesystem::current_path(error);
+    m_style                = QApplication::style();
+    m_styleName            = m_style->name();
+    m_palette              = QGuiApplication::palette();
+    m_font                 = QGuiApplication::font();
+    m_colorScheme          = QGuiApplication::styleHints()->colorScheme();
+    m_requestedColorScheme = ColorSchemeRequest::requested();
 }
 
 void GuiTest::TearDown()
@@ -100,10 +125,42 @@ void GuiTest::TearDown()
         std::filesystem::current_path(m_currentDirectory, error);
     }
 
+    checkTheme();
+}
+
+void GuiTest::checkTheme()
+{
+    // The colour scheme first, which may change the palette, and the style before the palette,
+    // which its standard palette replaces.
+    if (ColorSchemeRequest::requested() != m_requestedColorScheme)
+    {
+        ADD_FAILURE() << "the test left a colour-scheme request behind: "
+                      << colorSchemeName(ColorSchemeRequest::requested());
+        ColorSchemeRequest::request(m_requestedColorScheme);
+    }
+    if (QGuiApplication::styleHints()->colorScheme() != m_colorScheme)
+    {
+        ADD_FAILURE() << "the test changed the platform's colour scheme to "
+                      << colorSchemeName(QGuiApplication::styleHints()->colorScheme());
+        QGuiApplication::styleHints()->unsetColorScheme();
+    }
+    if (m_style.isNull() || m_style.data() != QApplication::style())
+    {
+        ADD_FAILURE() << "the test changed the application's widget style to "
+                      << QApplication::style()->name().toStdString();
+        QApplication::setStyle(m_styleName);
+        m_style = QApplication::style();
+    }
     if (QGuiApplication::palette() != m_palette)
     {
         ADD_FAILURE() << "the test changed the application's palette";
         QApplication::setPalette(m_palette);
+    }
+    if (QGuiApplication::font() != m_font)
+    {
+        ADD_FAILURE() << "the test changed the application's font to "
+                      << QGuiApplication::font().toString().toStdString();
+        QApplication::setFont(m_font);
     }
 }
 

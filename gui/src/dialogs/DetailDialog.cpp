@@ -54,6 +54,8 @@ namespace
             return QStyle::SP_MessageBoxWarning;
         case UserPrompts::Severity::ERROR:
             return QStyle::SP_MessageBoxCritical;
+        case UserPrompts::Severity::QUESTION:
+            return QStyle::SP_MessageBoxQuestion;
     }
     QTROCKET_UNREACHABLE();
 }

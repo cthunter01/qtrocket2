@@ -16,9 +16,13 @@ class ThrustCurveMotorSetDatabase;
 namespace QtRocket::Gui
 {
 
+class DecalFileWatcher;
+class ExternalLauncher;
 class PlotDefaults;
+class PreferencesOpener;
 class SimulationDialogs;
 class SimulationExecutor;
+class ThemeController;
 class UserPrompts;
 
 /// The application's services that the areas below the application need, handed down by
@@ -47,11 +51,22 @@ class UserPrompts;
 /// - plotDefaults(): the plot configuration last plotted, which every simulation's plot tab
 ///   starts from (PlotDefaults);
 /// - simulationDialogs(): the simulation settings dialog and the plot dialog, as the
-///   Simulations tab opens them (SimulationDialogs).
-/// The last three are none until they are set (setSimulationExecutor(), ...): the services a
+///   Simulations tab opens them (SimulationDialogs);
+/// - externalLauncher() (Milestone 5): what opens a link and starts another program
+///   (ExternalLauncher: the decal editor, a link of a DescriptionArea);
+/// - decalFileWatcher(): what watches the files decals are edited in (DecalFileWatcher);
+/// - themeController(): what applies the UI theme (ThemeController: the UI page, the start);
+/// - preferencesOpener(): what opens the preferences dialog on a tab (PreferencesOpener: the
+///   material combo box's "Edit materials").
+/// The last seven are none until they are set (setSimulationExecutor(), ...): the services a
 /// test makes of its own objects have none, and whoever would use one does nothing without it
-/// (no simulation runs without an executor: neither the tab's Run nor the background estimate).
-/// The application's (app/ApplicationContext) and the tests' (TestGuiServices) have all three.
+/// (no simulation runs without an executor: neither the tab's Run nor the background estimate;
+/// no link opens without a launcher). The tests' services (TestGuiServices) have all seven, as
+/// doubles. The application's (app/ApplicationContext) have the simulations' three, the
+/// launcher (app/DesktopExternalLauncher), the theme controller (app/ApplicationTheme) and a
+/// preferences opener that opens nothing until run 3 of Milestone 5 (plan 12.7:
+/// app/WindowPreferencesOpener over WindowManager); the decal file watcher (run 2's
+/// util/PollingDecalFileWatcher) comes with the part that makes it.
 ///
 /// Trivially copyable: a copy refers to the same objects (withPrompts() makes one with other
 /// questions).
@@ -131,6 +146,32 @@ public:
         m_simulationDialogs = dialogs;
     }
 
+    /// The launcher of links and programs, or null when the services have none.
+    [[nodiscard]] ExternalLauncher* externalLauncher() const noexcept { return m_externalLauncher; }
+    /// Refers to @p launcher from now on (null: none), borrowed as setStartupData()'s data.
+    void setExternalLauncher(ExternalLauncher* launcher) noexcept { m_externalLauncher = launcher; }
+
+    /// The watcher of the decals' edited files, or null when the services have none.
+    [[nodiscard]] DecalFileWatcher* decalFileWatcher() const noexcept { return m_decalFileWatcher; }
+    /// Refers to @p watcher from now on (null: none), borrowed as setStartupData()'s data.
+    void setDecalFileWatcher(DecalFileWatcher* watcher) noexcept { m_decalFileWatcher = watcher; }
+
+    /// What applies the UI theme, or null when the services have none.
+    [[nodiscard]] ThemeController* themeController() const noexcept { return m_themeController; }
+    /// Refers to @p controller from now on (null: none), borrowed as setStartupData()'s data.
+    void setThemeController(ThemeController* controller) noexcept
+    {
+        m_themeController = controller;
+    }
+
+    /// What opens the preferences dialog on a tab, or null when the services have none.
+    [[nodiscard]] PreferencesOpener* preferencesOpener() const noexcept
+    {
+        return m_preferencesOpener;
+    }
+    /// Refers to @p opener from now on (null: none), borrowed as setStartupData()'s data.
+    void setPreferencesOpener(PreferencesOpener* opener) noexcept { m_preferencesOpener = opener; }
+
     /// A copy of these services that asks its questions through @p prompts (borrowed as the
     /// other objects are), with everything else of these: a test's prompts that act on one
     /// question of their own.
@@ -152,6 +193,10 @@ private:
     SimulationExecutor*                m_simulationExecutor{nullptr};
     PlotDefaults*                      m_plotDefaults{nullptr};
     SimulationDialogs*                 m_simulationDialogs{nullptr};
+    ExternalLauncher*                  m_externalLauncher{nullptr};
+    DecalFileWatcher*                  m_decalFileWatcher{nullptr};
+    ThemeController*                   m_themeController{nullptr};
+    PreferencesOpener*                 m_preferencesOpener{nullptr};
 
     /// The StartupData of nothing.
     [[nodiscard]] static const StartupData& noStartupData() noexcept

@@ -2,8 +2,10 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <QChar>
 #include <QColor>
@@ -18,6 +20,7 @@ class QWidget;
 
 namespace QtRocket
 {
+class DecalImage;
 class FlightConfigurationId;
 class MotorMount;
 class OpenRocketDocument;
@@ -100,6 +103,15 @@ class GuiServices;
 /// (dialogs/simulation/CsvImportSettingsDialog, a ModalDialog parented to the asking window, whose
 /// OK reports invalid columns through these prompts). A save with CSV options asks them once the
 /// file is chosen (CsvOptionsDialog, see askSaveFile() above).
+///
+/// Milestone 5's: askOkCancel() is a question with the caller's title, text and severity, OK
+/// (initial) and Cancel (JOptionPane.showConfirmDialog(OK_CANCEL_OPTION)); askOverwriteAll()
+/// OverwritePrompter.defaultPrompt()'s "File exists" (a warning with "Overwrite" (initial),
+/// "Overwrite all" and "Cancel", the text of askOverwrite()); an open request for a directory
+/// (OpenFileSelection::DIRECTORY) shows the platform's folder dialog. The questions of
+/// Milestone 5's dialogs answer cancel until those dialogs come (plan 12.7, runs 2 and 3: the
+/// scale dialog, the custom material, the decal editor's dialog, the texture creation, the decals
+/// to export and the capture's destination).
 ///
 /// Each dialog is made for its question (ModalDialog), and so is the menu of a file or a
 /// directory, so that it survives its parent being destroyed while it is open: the question then
@@ -198,8 +210,28 @@ public:
         QWidget* parent, const WindCsvImportSettings& initial) override;
     [[nodiscard]] std::optional<QColor> askColor(QWidget* parent, const QColor& initial,
                                                  const QString& title) override;
-    void showMessage(QWidget* parent, const Message& message) override;
-    void showWarnings(QWidget* parent, const WarningsMessage& message) override;
+    /// Cancelled until run 2's ScaleDialog (dialogs/ScaleDialog).
+    [[nodiscard]] std::optional<ScaleChoice> askScale(QWidget*            parent,
+                                                      const ScaleRequest& request) override;
+    /// Cancelled until run 2's CustomMaterialDialog (dialogs/CustomMaterialDialog).
+    [[nodiscard]] std::optional<CustomMaterialAnswer> askCustomMaterial(
+        QWidget* parent, const CustomMaterialRequest& request) override;
+    /// Cancelled until run 2's EditDecalDialog (dialogs/EditDecalDialog).
+    [[nodiscard]] std::optional<EditDecalAnswer> askEditDecal(
+        QWidget* parent, const EditDecalRequest& request) override;
+    /// Cancelled until run 2's TextureCreationDialog (dialogs/TextureCreationDialog).
+    [[nodiscard]] std::optional<TextureCreationSettings> askTextureCreation(
+        QWidget* parent, const TextureCreationRequest& request) override;
+    /// Cancelled until run 3's ExportDecalSelectionDialog (dialogs/ExportDecalSelectionDialog).
+    [[nodiscard]] std::optional<std::vector<std::shared_ptr<DecalImage>>> askExportDecals(
+        QWidget* parent, const ExportDecalsRequest& request) override;
+    [[nodiscard]] OverwriteChoice askOverwriteAll(QWidget*       parent,
+                                                  const QString& fileName) override;
+    /// Cancelled until run 2's CaptureDesignViewDialog (dialogs/CaptureDesignViewDialog).
+    [[nodiscard]] std::optional<CaptureDestination> askCaptureDestination(QWidget* parent) override;
+    [[nodiscard]] bool askOkCancel(QWidget* parent, const Question& question) override;
+    void               showMessage(QWidget* parent, const Message& message) override;
+    void               showWarnings(QWidget* parent, const WarningsMessage& message) override;
     void showErrorsAndWarnings(QWidget* parent, const ErrorsAndWarningsMessage& message) override;
     void showDatabaseProblems(QWidget* parent, std::span<const DatabaseProblem> problems) override;
     [[nodiscard]] InternalErrorAnswer showInternalError(QWidget*              parent,

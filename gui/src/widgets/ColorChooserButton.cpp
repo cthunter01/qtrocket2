@@ -82,10 +82,15 @@ QIcon ColorChooserButton::colorIcon(const QColor& color)
     return QIcon(makeQtOwned<ColorIconEngine>(color));
 }
 
-void ColorChooserButton::setSelectedColor(const QColor& color)
+bool ColorChooserButton::isNewColor(const QColor& color) const noexcept
 {
     // Java: Color.equals(), the RGB values and the alpha.
-    if (!color.isValid() || (m_color.isValid() && color.rgba() == m_color.rgba()))
+    return color.isValid() && (!m_color.isValid() || color.rgba() != m_color.rgba());
+}
+
+void ColorChooserButton::setSelectedColor(const QColor& color)
+{
+    if (!isNewColor(color))
     {
         return;
     }
@@ -100,9 +105,15 @@ void ColorChooserButton::chooseColor()
     const QString                      title = tr("Select color");
     const QPointer<ColorChooserButton> self(this);
     const std::optional<QColor>        chosen = m_prompts.askColor(this, m_color, title);
-    if (!self.isNull() && chosen.has_value())
+    if (self.isNull() || !chosen.has_value() || !isNewColor(*chosen))
     {
-        setSelectedColor(*chosen);
+        return;
+    }
+    setSelectedColor(*chosen);
+    // A receiver of selectedColorChanged() may have destroyed the button.
+    if (!self.isNull())
+    {
+        Q_EMIT colorChosen(*chosen);
     }
 }
 

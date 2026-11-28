@@ -9,8 +9,9 @@
 #include "QtRocket/util/Color.h"
 
 /// The core's colour (util/Color, OpenRocket's ORColor) and Qt's QColor (OpenRocket's
-/// ColorConversion between ORColor and java.awt.Color), and the colour texts OpenRocket writes.
-/// compositeColor() is Milestone 5's (the calipers' only user), with its test.
+/// ColorConversion between ORColor and java.awt.Color), the colour texts OpenRocket writes, and the
+/// composite of a translucent colour over an opaque one (compositeColor(), the calipers' distance
+/// field's background).
 namespace QtRocket::Gui::ColorConversion
 {
 
@@ -36,6 +37,12 @@ namespace QtRocket::Gui::ColorConversion
 /// The opaque colour with @p amount added to each channel, at most 255 (brightenColor(); the
 /// alpha is dropped, as Java's new Color(r, g, b) drops it).
 [[nodiscard]] QColor brightenColor(const QColor& color, int amount);
+
+/// The opaque colour of @p foreground drawn over @p background (compositeColor()): each channel
+/// (f * a + b * (255 - a) + 127) / 255 in integers, a being @p foreground's alpha; only the red,
+/// green and blue of @p background count (Java's background is opaque by contract). An opaque
+/// @p foreground comes back as it is, a transparent one as @p background made opaque.
+[[nodiscard]] QColor compositeColor(const QColor& foreground, const QColor& background);
 
 /// The opaque colour of "#RGB", "RGB", "#RRGGBB" or "RRGGBB" (fromHexColor(): the '#' is
 /// removed first, then the rest trimmed). nullopt for a blank text (Java returns null) and for

@@ -539,7 +539,7 @@ void addOverrideBlock(BindingScope& scope, QGridLayout& grid, int row, const Ove
             checks, withName(block.overriddenByText, *block.overriddenBy, block.richText), 0.0,
             StyledLabel::Style::BOLD);
         label->setTextFormat(block.richText ? Qt::RichText : Qt::PlainText);
-        label->setFontColor(ThemeColors::color(ThemeColors::Key::DARK_ERROR));
+        label->setFontColor(ThemeColors::Key::DARK_ERROR);
         label->setToolTip(withName(block.overriddenByTip, *block.overriddenBy, block.richText));
         label->setObjectName(block.checkProperty + QStringLiteral("By"));
         checksGrid->addWidget(label, 2, 1);
@@ -741,7 +741,7 @@ void RocketComponentConfig::addButtonRow()
     // The multi-component edit label and the mass label.
     m_multiCompEditLabel = makeChild<StyledLabel>(row, QString(), -1.0, StyledLabel::Style::BOLD);
     m_multiCompEditLabel->setObjectName(QStringLiteral("multiCompEditLabel"));
-    m_multiCompEditLabel->setFontColor(ThemeColors::color(ThemeColors::Key::MULTI_COMP_EDIT));
+    m_multiCompEditLabel->setFontColor(ThemeColors::Key::MULTI_COMP_EDIT);
     m_buttonRow->addWidget(m_multiCompEditLabel);
     m_infoLabel = makeChild<StyledLabel>(row, QString(), -1.0);
     m_infoLabel->setObjectName(QStringLiteral("infoLabel"));
@@ -778,6 +778,7 @@ void RocketComponentConfig::addComponentInfo(QHBoxLayout& buttons)
         this, QStringLiteral("<html>") + componentInfoText(m_mainKind) + QStringLiteral("</html>"),
         5);
     m_componentInfo->setObjectName(QStringLiteral("componentInfo"));
+    m_componentInfo->setExternalLauncher(services().externalLauncher());
     m_componentInfo->setVisible(false);
     m_layout->addWidget(m_componentInfo);
 

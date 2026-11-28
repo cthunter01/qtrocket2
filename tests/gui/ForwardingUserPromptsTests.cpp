@@ -152,6 +152,36 @@ TEST_F(ForwardingUserPromptsTest, ForwardsTheMilestoneFourQuestions)
                                                     Kind::WIND_CSV_IMPORT_SETTINGS, Kind::COLOR}));
 }
 
+TEST_F(ForwardingUserPromptsTest, ForwardsTheMilestoneFiveQuestions)
+{
+    ScriptedUserPrompts   scripted;
+    ForwardingUserPrompts forwarding(scripted);
+    scripted.answerScale(std::nullopt);
+    scripted.answerCustomMaterial(std::nullopt);
+    scripted.answerEditDecal(std::nullopt);
+    scripted.answerTextureCreation(std::nullopt);
+    scripted.answerExportDecals(std::nullopt);
+    scripted.answerOverwriteAll(UserPrompts::OverwriteChoice::OVERWRITE);
+    scripted.answerCaptureDestination(UserPrompts::CaptureDestination::SAVE_TO_FILE);
+    scripted.answerOkCancel(true);
+
+    EXPECT_FALSE(forwarding.askScale(nullptr, {}).has_value());
+    EXPECT_FALSE(forwarding.askCustomMaterial(nullptr, {}).has_value());
+    EXPECT_FALSE(forwarding.askEditDecal(nullptr, {}).has_value());
+    EXPECT_FALSE(forwarding.askTextureCreation(nullptr, {}).has_value());
+    EXPECT_FALSE(forwarding.askExportDecals(nullptr, {}).has_value());
+    EXPECT_EQ(forwarding.askOverwriteAll(nullptr, QStringLiteral("a.png")),
+              UserPrompts::OverwriteChoice::OVERWRITE);
+    EXPECT_EQ(forwarding.askCaptureDestination(nullptr),
+              std::optional(UserPrompts::CaptureDestination::SAVE_TO_FILE));
+    EXPECT_TRUE(forwarding.askOkCancel(nullptr, {}));
+
+    EXPECT_EQ(kindsOf(scripted),
+              (std::vector<Kind>{Kind::SCALE, Kind::CUSTOM_MATERIAL, Kind::EDIT_DECAL,
+                                 Kind::TEXTURE_CREATION, Kind::EXPORT_DECALS, Kind::OVERWRITE_ALL,
+                                 Kind::CAPTURE_DESTINATION, Kind::OK_CANCEL}));
+}
+
 TEST_F(ForwardingUserPromptsTest, TheServicesWithOtherPromptsKeepTheSimulationsServices)
 {
     // withPrompts() (a double's services) keeps the executor, the plot defaults and the

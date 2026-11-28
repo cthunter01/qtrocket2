@@ -10,18 +10,14 @@
 #include <optional>
 #include <vector>
 
-#include <QByteArray>
 #include <QChar>
 #include <QColor>
 #include <QImage>
 #include <QImageReader>
-#include <QList>
 #include <QPixelFormat>
 #include <QRgb>
 #include <QRgba64>
 #include <QString>
-#include <QStringList>
-#include <QtContainerFwd>
 
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/util/Coordinate.h"
@@ -522,19 +518,6 @@ bool CustomFinImporter::isBlack(QRgb rgb) noexcept
     const int blue  = qBlue(rgb);
     const int pixel = static_cast<int>((0.299 * red) + (0.587 * green) + (0.114 * blue));
     return pixel <= kWhiteAbove;
-}
-
-QString CustomFinImporter::imageNameFilter()
-{
-    QStringList patterns;
-    for (const QByteArray& format : QImageReader::supportedImageFormats())
-    {
-        patterns.append(QStringLiteral("*.") + QString::fromLatin1(format).toLower());
-    }
-    patterns.sort();
-    patterns.removeDuplicates();
-    //: FileHelper.IMAGES
-    return tr("Image files") + QStringLiteral(" (") + patterns.join(QChar(u' ')) + QChar(u')');
 }
 
 }  // namespace QtRocket::Gui

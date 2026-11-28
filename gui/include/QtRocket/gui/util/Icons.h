@@ -5,6 +5,7 @@
 #include <vector>
 
 #include <QIcon>
+#include <QPixmap>
 #include <QRgb>
 #include <QString>
 #include <QStringList>
@@ -19,15 +20,18 @@ namespace QtRocket::Gui
 /// OpenRocket's icons (Icons.java) that the GUI shows: the File and Edit actions (and the flight
 /// configuration tab's Rename), the component tree's markers, the figure's tools, the simulations'
 /// actions and warning levels (Milestone 4: SIM_RUN, SIM_PLOT, SIM_TABLE_EXPORT, FILE_IMPORT,
-/// REFRESH, SET_AS_DEFAULT, WARNING_LOW/NORMAL/HIGH) and the window icon. Each is one of
-/// OpenRocket's SVGs, in
-/// the resources at :/icons/actions/ (lower-case names: Icons.java asks for cd-override.svg, the
-/// file is CD-override.svg), drawn by an SvgIconEngine with the same colour mapping as
-/// Icons.java's loadIcon()/loadSvgIcon(): black is OR.icons.default unless the icon names another
-/// key for it, and the other placeholders are the keys Icons.java names. OpenRocket's raster
-/// fallbacks (pix/icons/*.png) are not needed: every SVG is there. Its raster-only icons of the
-/// simulations (the status icons, the flight events' and the SIM_WARN events' images) are
-/// util/SimulationIcons.
+/// REFRESH, SET_AS_DEFAULT, WARNING_LOW/NORMAL/HIGH), the Design tab's of Milestone 5 (SAVE_DECAL,
+/// EDIT_SCALE, the configuration dialog's MORE_OPTIONS, the decals' IMAGE_OPEN, IMAGE_EDIT and
+/// IMAGE_NEW, HELP_LICENSE, the design view's SCREENSHOT and CONFIGURE_DISPLAY), the window icon
+/// and the About and License dialogs' logo. Each is one of OpenRocket's SVGs, in the resources at
+/// :/icons/actions/ (lower-case names: Icons.java asks for cd-override.svg, the file is
+/// CD-override.svg), drawn by an SvgIconEngine with the same colour mapping as Icons.java's
+/// loadIcon()/loadSvgIcon(): black is OR.icons.default unless the icon names another key for it,
+/// and the other placeholders are the keys Icons.java names. Two ids may draw one file in other
+/// colours: IMAGE_OPEN is SAVE_DECAL's file-image.svg with its sun and mountain left as drawn, and
+/// IMAGE_EDIT is EDIT_EDIT's square-pen.svg. OpenRocket's raster fallbacks (pix/icons/*.png) are
+/// not needed: every SVG is there. Its raster-only icons of the simulations (the status icons, the
+/// flight events' and the SIM_WARN events' images) are util/SimulationIcons.
 ///
 /// Size: OpenRocket sizes an SVG icon to 1.25 times the font size (times 0.75 for the
 /// "subcomponent" override markers); a QIcon has no size of its own, so whoever draws one picks
@@ -44,6 +48,7 @@ public:
         FILE_OPEN_EXAMPLE,
         FILE_SAVE,
         FILE_SAVE_AS,
+        SAVE_DECAL,
         FILE_IMPORT,
         SIM_TABLE_EXPORT,
         FILE_CLOSE,
@@ -57,9 +62,15 @@ public:
         EDIT_PASTE,
         EDIT_DUPLICATE,
         EDIT_DELETE,
+        EDIT_SCALE,
+        MORE_OPTIONS,
+        IMAGE_OPEN,
+        IMAGE_EDIT,
+        IMAGE_NEW,
         SIM_RUN,
         SIM_PLOT,
         HELP_ABOUT,
+        HELP_LICENSE,
         ZOOM_IN,
         ZOOM_OUT,
         ZOOM_RESET,
@@ -90,6 +101,8 @@ public:
         COMPONENT_ENABLED,
         LOCKED,
         UNLOCKED,
+        SCREENSHOT,
+        CONFIGURE_DISPLAY,
     };
 
     /// Every icon, in declaration order (Icons.java's order).
@@ -100,6 +113,7 @@ public:
         Id::FILE_OPEN_EXAMPLE,
         Id::FILE_SAVE,
         Id::FILE_SAVE_AS,
+        Id::SAVE_DECAL,
         Id::FILE_IMPORT,
         Id::SIM_TABLE_EXPORT,
         Id::FILE_CLOSE,
@@ -113,9 +127,15 @@ public:
         Id::EDIT_PASTE,
         Id::EDIT_DUPLICATE,
         Id::EDIT_DELETE,
+        Id::EDIT_SCALE,
+        Id::MORE_OPTIONS,
+        Id::IMAGE_OPEN,
+        Id::IMAGE_EDIT,
+        Id::IMAGE_NEW,
         Id::SIM_RUN,
         Id::SIM_PLOT,
         Id::HELP_ABOUT,
+        Id::HELP_LICENSE,
         Id::ZOOM_IN,
         Id::ZOOM_OUT,
         Id::ZOOM_RESET,
@@ -146,6 +166,8 @@ public:
         Id::COMPONENT_ENABLED,
         Id::LOCKED,
         Id::UNLOCKED,
+        Id::SCREENSHOT,
+        Id::CONFIGURE_DISPLAY,
     };
 
     Icons() = delete;
@@ -179,6 +201,15 @@ public:
 
     /// The resources of windowIcon(), ":/icons/app/icon-<size>.png", smallest first.
     [[nodiscard]] static QStringList windowIconResources();
+
+    /// The logo of the About and License dialogs: OpenRocket's icon-128.png, 128 by 128 pixels
+    /// (AboutDialog.java and LicenseDialog.java load pix/icon/icon-128.png). A missing resource
+    /// is reported as an error condition (Guard) and gives a null pixmap, as Icons.java's
+    /// loadImageIcon() reports it and returns null.
+    [[nodiscard]] static QPixmap applicationLogo();
+
+    /// The resource of applicationLogo(), ":/icons/app/icon-128.png".
+    [[nodiscard]] static QString applicationLogoResource();
 };
 
 }  // namespace QtRocket::Gui

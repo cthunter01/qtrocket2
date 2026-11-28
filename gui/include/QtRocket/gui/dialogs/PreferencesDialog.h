@@ -9,6 +9,7 @@
 #include <QObject>
 
 #include "QtRocket/gui/dialogs/GeneralPreferencesPanel.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 
 class QPushButton;
 class QTabWidget;
@@ -79,9 +80,13 @@ class WarningsPreferencesPanel;
 /// WindowManager gives every window's; none in a test). A design view's refresh is
 /// refreshRocketPanels(): Java's refreshParentFrame() and the configuration combo box's names.
 ///
+/// The dialog opens on the tab it is given (util/PreferencesTab, Java's TAB_* values), or on
+/// General for a tab whose page it does not have.
+///
 /// Deviations from OpenRocket:
-/// - The tabs of later milestones are left out: UI (Milestone 5), Materials and Graphics
-///   (Milestone 5); Java's dead Display page too.
+/// - The tabs of later milestones are left out: UI, Materials and Graphics (Milestone 5, run 3 of
+///   plan 12.7: asked for one of them, the dialog opens on General); Java's dead Display page
+///   too.
 /// - "Reset all preferences" does not resolve the old Simulation page's seed (prepareForSave()):
 ///   Java's old dialog does it in its windowClosed listener, which runs after the new dialog has
 ///   read the store and taken its snapshot, so that its new page shows an unfixed seed while the
@@ -113,18 +118,6 @@ class PreferencesDialog final : public QDialog
     Q_OBJECT
 
 public:
-    /// The tabs, in their order (Java's TAB_GENERAL, TAB_DESIGN, TAB_SIMULATION, TAB_WARNINGS,
-    /// TAB_LAUNCH, TAB_UNITS; Java's TAB_UI comes with Milestone 5).
-    enum class Tab
-    {
-        GENERAL,
-        DESIGN,
-        SIMULATION,
-        WARNINGS,
-        LAUNCH,
-        UNITS,
-    };
-
     /// The design views to refresh, asked each time (see the class comment).
     using RocketPanels = std::function<std::vector<RocketPanel*>()>;
 
@@ -133,7 +126,7 @@ public:
     /// the General page in @p general, on the tab @p selectedTab. Not shown yet.
     /// @throws BugError for a store of another kind (PreferencesStore)
     PreferencesDialog(Preferences& preferences, UserPrompts& prompts, RocketPanels rocketPanels,
-                      GeneralPreferencesPanel::Environment general, Tab selectedTab,
+                      GeneralPreferencesPanel::Environment general, PreferencesTab selectedTab,
                       QWidget* parent);
     ~PreferencesDialog() override;
     PreferencesDialog(const PreferencesDialog&)            = delete;
@@ -147,7 +140,8 @@ public:
     static PreferencesDialog& showPreferences(Preferences& preferences, UserPrompts& prompts,
                                               RocketPanels                         rocketPanels,
                                               GeneralPreferencesPanel::Environment general,
-                                              QWidget& parent, Tab selectedTab = Tab::GENERAL);
+                                              QWidget&                             parent,
+                                              PreferencesTab selectedTab = PreferencesTab::GENERAL);
 
     /// Java's storeAndApplyPreferences(): stores the default units (Preferences::
     /// storeDefaultUnits()) and refreshes @p rocketPanels (refreshRocketPanels()).
@@ -193,7 +187,9 @@ public:
 
 private:
     /// Makes the pages (and the binding scope of their fields) on @p selectedTab.
-    void buildPages(Tab selectedTab);
+    void buildPages(PreferencesTab selectedTab);
+    /// The page of @p tab, or null for a tab the dialog has no page for (see the class comment).
+    [[nodiscard]] QWidget* pageOf(PreferencesTab tab) const;
     /// Java's windowClosed listener: resolves the Simulation page's seed (unless the session ends
     /// for a reset: @p resolveSeed false, see the class comment), stores and refreshes (@p store),
     /// or restores the snapshot and the units and refreshes; then writes the confirmation's

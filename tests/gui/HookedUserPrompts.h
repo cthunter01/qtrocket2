@@ -3,8 +3,10 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <QColor>
 #include <QString>
@@ -17,6 +19,7 @@ class QWidget;
 
 namespace QtRocket
 {
+class DecalImage;
 class FlightConfigurationId;
 class MotorMount;
 class OpenRocketDocument;
@@ -87,10 +90,24 @@ public:
         QWidget* parent, const RunSimulationsRequest& request) override;
     [[nodiscard]] std::optional<WindCsvImportSettings> askWindCsvImportSettings(
         QWidget* parent, const WindCsvImportSettings& initial) override;
-    [[nodiscard]] std::optional<QColor> askColor(QWidget* parent, const QColor& initial,
-                                                 const QString& title) override;
-    void showMessage(QWidget* parent, const Message& message) override;
-    void showWarnings(QWidget* parent, const WarningsMessage& message) override;
+    [[nodiscard]] std::optional<QColor>      askColor(QWidget* parent, const QColor& initial,
+                                                      const QString& title) override;
+    [[nodiscard]] std::optional<ScaleChoice> askScale(QWidget*            parent,
+                                                      const ScaleRequest& request) override;
+    [[nodiscard]] std::optional<CustomMaterialAnswer> askCustomMaterial(
+        QWidget* parent, const CustomMaterialRequest& request) override;
+    [[nodiscard]] std::optional<EditDecalAnswer> askEditDecal(
+        QWidget* parent, const EditDecalRequest& request) override;
+    [[nodiscard]] std::optional<TextureCreationSettings> askTextureCreation(
+        QWidget* parent, const TextureCreationRequest& request) override;
+    [[nodiscard]] std::optional<std::vector<std::shared_ptr<DecalImage>>> askExportDecals(
+        QWidget* parent, const ExportDecalsRequest& request) override;
+    [[nodiscard]] OverwriteChoice askOverwriteAll(QWidget*       parent,
+                                                  const QString& fileName) override;
+    [[nodiscard]] std::optional<CaptureDestination> askCaptureDestination(QWidget* parent) override;
+    [[nodiscard]] bool askOkCancel(QWidget* parent, const Question& question) override;
+    void               showMessage(QWidget* parent, const Message& message) override;
+    void               showWarnings(QWidget* parent, const WarningsMessage& message) override;
     void showErrorsAndWarnings(QWidget* parent, const ErrorsAndWarningsMessage& message) override;
     void showDatabaseProblems(QWidget* parent, std::span<const DatabaseProblem> problems) override;
     [[nodiscard]] InternalErrorAnswer showInternalError(QWidget*              parent,

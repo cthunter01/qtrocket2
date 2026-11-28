@@ -3,6 +3,7 @@
 #include <QAbstractItemView>
 #include <QBrush>
 #include <QColor>
+#include <QEvent>
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMouseEvent>
@@ -10,6 +11,8 @@
 #include <QStringList>
 #include <QWidget>
 #include <QtContainerFwd>
+
+#include "QtRocket/gui/util/ThemeColors.h"
 
 namespace QtRocket::Gui
 {
@@ -28,10 +31,31 @@ MessageList::MessageList(const QStringList& messages, const QColor& textColor, Q
     addItems(messages);
     if (textColor.isValid())
     {
-        for (int row = 0; row < count(); ++row)
-        {
-            item(row)->setForeground(QBrush(textColor));
-        }
+        setTextColor(textColor);
+    }
+}
+
+MessageList::MessageList(const QStringList& messages, ThemeColors::Key textColor, QWidget* parent)
+  : MessageList(messages, QColor(), parent)
+{
+    m_textColorKey = textColor;
+    setTextColor(ThemeColors::color(textColor, palette()));
+}
+
+void MessageList::setTextColor(const QColor& color)
+{
+    for (int row = 0; row < count(); ++row)
+    {
+        item(row)->setForeground(QBrush(color));
+    }
+}
+
+void MessageList::changeEvent(QEvent* event)
+{
+    QListWidget::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange && m_textColorKey.has_value())
+    {
+        setTextColor(ThemeColors::color(*m_textColorKey, palette()));
     }
 }
 

@@ -10,6 +10,7 @@
 #include <QFont>
 #include <QFontInfo>
 #include <QIcon>
+#include <QPixmap>
 #include <QRgb>
 #include <QString>
 #include <QStringList>
@@ -41,16 +42,18 @@ constexpr double kIconFontSizeMultiplier = 1.25;
 /// Icons.java's scale multiplier of the subcomponent override markers.
 constexpr double kSubcomponentScale = 0.75;
 
-/// An icon of Icons.java: its name, its SVG and the placeholders of its colour map (at most
-/// three).
+/// The most placeholders an icon's colour map has (IMAGE_NEW's four).
+constexpr std::size_t kMaxPlaceholders = 4;
+
+/// An icon of Icons.java: its name, its SVG and the placeholders of its colour map.
 struct Entry
 {
-    Id                         id;
-    std::string_view           name;
-    std::string_view           file;
-    std::array<Placeholder, 3> colors;
-    std::size_t                colorCount;
-    double                     scale = 1.0;
+    Id                                        id;
+    std::string_view                          name;
+    std::string_view                          file;
+    std::array<Placeholder, kMaxPlaceholders> colors;
+    std::size_t                               colorCount;
+    double                                    scale = 1.0;
 };
 
 /// loadIcon(svg, png, name) and loadSvgIcon(svg, name): black is OR.icons.default.
@@ -96,6 +99,27 @@ constexpr Entry magnet(Id id, std::string_view name, std::string_view file)
             .colorCount = 2};
 }
 
+/// loadIcon(svg, png, name, Map.of(...)) and loadSvgIcon(svg, name, Map.of(...)) with more than
+/// one colour besides black: the placeholders @p colors.
+template <std::size_t N>
+constexpr Entry mapped(Id id, std::string_view name, std::string_view file,
+                       const std::array<Placeholder, N>& colors)
+{
+    static_assert(N <= kMaxPlaceholders);
+    Entry value{.id = id, .name = name, .file = file, .colors = {}, .colorCount = N};
+    for (std::size_t index = 0; index < N; ++index)
+    {
+        value.colors.at(index) = colors.at(index);
+    }
+    return value;
+}
+
+/// The placeholders of the image icons (SAVE_DECAL, IMAGE_NEW): black is OR.icons.default, the
+/// sun's 0xFAC132 OR.icons.imageSun and the mountain's 0x2F6536 OR.icons.imageMountain.
+constexpr Placeholder kImageBlack{kBlack, Key::ICONS_DEFAULT};
+constexpr Placeholder kImageSun{0xFAC132, Key::ICONS_IMAGE_SUN};
+constexpr Placeholder kImageMountain{0x2F6536, Key::ICONS_IMAGE_MOUNTAIN};
+
 // Icons.java, in its order. The SVG files are in gui/resources/icons/actions/.
 constexpr std::array<Entry, Icons::kAllIds.size()> kEntries{{
     tinted(Id::FILE_NEW, "FILE_NEW", "file-plus-corner", 0x499C54, Key::ICONS_PLUS),
@@ -105,6 +129,8 @@ constexpr std::array<Entry, Icons::kAllIds.size()> kEntries{{
            Key::ICONS_TINT_COLOR),
     plain(Id::FILE_SAVE, "FILE_SAVE", "save"),
     tinted(Id::FILE_SAVE_AS, "FILE_SAVE_AS", "save-as", 0xFAC132, Key::ICONS_PENCIL),
+    mapped(Id::SAVE_DECAL, "SAVE_DECAL", "file-image",
+           std::array{kImageBlack, kImageSun, kImageMountain}),
     tinted(Id::FILE_IMPORT, "FILE_IMPORT", "import", 0xc80000, Key::ICONS_IMPORT),
     plain(Id::SIM_TABLE_EXPORT, "SIM_TABLE_EXPORT", "sheet"),
     tinted(Id::FILE_CLOSE, "FILE_CLOSE", "circle-x", 0xc80000, Key::RED),
@@ -118,9 +144,18 @@ constexpr std::array<Entry, Icons::kAllIds.size()> kEntries{{
     tinted(Id::EDIT_PASTE, "EDIT_PASTE", "clipboard-paste", 0xc80000, Key::ICONS_IMPORT),
     tinted(Id::EDIT_DUPLICATE, "EDIT_DUPLICATE", "copy-plus", 0x2d2dbd, Key::ICONS_DUPLICATE),
     single(Id::EDIT_DELETE, "EDIT_DELETE", "trash", Key::ICONS_DELETE),
+    tinted(Id::EDIT_SCALE, "EDIT_SCALE", "scaling", 0x2D2DBD, Key::ICONS_TINT_COLOR),
+    plain(Id::MORE_OPTIONS, "MORE_OPTIONS", "ellipsis-vertical"),
+    // loadSvgIcon(svg, name): the sun and the mountain of file-image.svg stay as drawn.
+    plain(Id::IMAGE_OPEN, "IMAGE_OPEN", "file-image"),
+    tinted(Id::IMAGE_EDIT, "IMAGE_EDIT", "square-pen", 0xFAC132, Key::ICONS_PENCIL),
+    mapped(
+        Id::IMAGE_NEW, "IMAGE_NEW", "image-plus",
+        std::array{kImageBlack, kImageSun, Placeholder{0x499C54, Key::ICONS_PLUS}, kImageMountain}),
     single(Id::SIM_RUN, "SIM_RUN", "play-filled", Key::ICONS_PLAY),
     tinted(Id::SIM_PLOT, "SIM_PLOT", "chart-spline", 0x006cb6, Key::ICONS_PLOT),
     single(Id::HELP_ABOUT, "HELP_ABOUT", "info", Key::ICONS_HELP),
+    plain(Id::HELP_LICENSE, "HELP_LICENSE", "scale"),
     tinted(Id::ZOOM_IN, "ZOOM_IN", "zoom-in", 0x499C54, Key::ICONS_ZOOM_IN),
     tinted(Id::ZOOM_OUT, "ZOOM_OUT", "zoom-out", 0xC80000, Key::ICONS_ZOOM_OUT),
     tinted(Id::ZOOM_RESET, "ZOOM_RESET", "zoom-fit", 0x2d2dbd, Key::ICONS_ZOOM_FIT),
@@ -155,6 +190,9 @@ constexpr std::array<Entry, Icons::kAllIds.size()> kEntries{{
     tinted(Id::COMPONENT_ENABLED, "COMPONENT_ENABLED", "circle-check", 0x499C54, Key::GREEN),
     tinted(Id::LOCKED, "LOCKED", "lock", 0xf1c066, Key::ICONS_LOCKED),
     plain(Id::UNLOCKED, "UNLOCKED", "lock-open"),
+    single(Id::SCREENSHOT, "SCREENSHOT", "camera", Key::ICONS_CAMERA),
+    tinted(Id::CONFIGURE_DISPLAY, "CONFIGURE_DISPLAY", "monitor-cog", 0x2D2DBD,
+           Key::ICONS_TINT_COLOR),
 }};
 
 /// The window icons' sizes: GUIUtil's (it also asks for icon-032.png, which OpenRocket does not
@@ -235,6 +273,24 @@ QStringList Icons::windowIconResources()
                          QStringLiteral(".png"));
     }
     return resources;
+}
+
+QPixmap Icons::applicationLogo()
+{
+    const QString path = applicationLogoResource();
+    if (!QFile::exists(path))
+    {
+        Guard::reportErrorCondition(QStringLiteral("Image file %1 not found, ignoring.").arg(path));
+        return {};
+    }
+    QPixmap logo;
+    logo.load(path);
+    return logo;
+}
+
+QString Icons::applicationLogoResource()
+{
+    return QStringLiteral(":/icons/app/icon-128.png");
 }
 
 }  // namespace QtRocket::Gui

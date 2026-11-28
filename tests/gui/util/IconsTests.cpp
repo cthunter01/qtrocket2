@@ -17,6 +17,7 @@
 #include <QImage>
 #include <QList>
 #include <QPalette>
+#include <QPixmap>
 #include <QRgb>
 #include <QSize>
 #include <QString>
@@ -119,6 +120,10 @@ struct IconColors
         tinted(Id::FILE_OPEN_EXAMPLE, 0x2D2DBD, Key::ICONS_TINT_COLOR),
         plain(Id::FILE_SAVE),
         tinted(Id::FILE_SAVE_AS, 0xFAC132, Key::ICONS_PENCIL),
+        IconColors{.id     = Id::SAVE_DECAL,
+                   .colors = {{0x000000, Key::ICONS_DEFAULT},
+                              {0xFAC132, Key::ICONS_IMAGE_SUN},
+                              {0x2F6536, Key::ICONS_IMAGE_MOUNTAIN}}},
         tinted(Id::FILE_IMPORT, 0xC80000, Key::ICONS_IMPORT),
         plain(Id::SIM_TABLE_EXPORT),
         tinted(Id::FILE_CLOSE, 0xC80000, Key::RED),
@@ -132,9 +137,19 @@ struct IconColors
         tinted(Id::EDIT_PASTE, 0xC80000, Key::ICONS_IMPORT),
         tinted(Id::EDIT_DUPLICATE, 0x2D2DBD, Key::ICONS_DUPLICATE),
         single(Id::EDIT_DELETE, Key::ICONS_DELETE),
+        tinted(Id::EDIT_SCALE, 0x2D2DBD, Key::ICONS_TINT_COLOR),
+        plain(Id::MORE_OPTIONS),
+        plain(Id::IMAGE_OPEN),
+        tinted(Id::IMAGE_EDIT, 0xFAC132, Key::ICONS_PENCIL),
+        IconColors{.id     = Id::IMAGE_NEW,
+                   .colors = {{0x000000, Key::ICONS_DEFAULT},
+                              {0xFAC132, Key::ICONS_IMAGE_SUN},
+                              {0x499C54, Key::ICONS_PLUS},
+                              {0x2F6536, Key::ICONS_IMAGE_MOUNTAIN}}},
         single(Id::SIM_RUN, Key::ICONS_PLAY),
         tinted(Id::SIM_PLOT, 0x006CB6, Key::ICONS_PLOT),
         single(Id::HELP_ABOUT, Key::ICONS_HELP),
+        plain(Id::HELP_LICENSE),
         tinted(Id::ZOOM_IN, 0x499C54, Key::ICONS_ZOOM_IN),
         tinted(Id::ZOOM_OUT, 0xC80000, Key::ICONS_ZOOM_OUT),
         tinted(Id::ZOOM_RESET, 0x2D2DBD, Key::ICONS_ZOOM_FIT),
@@ -165,6 +180,8 @@ struct IconColors
         tinted(Id::COMPONENT_ENABLED, 0x499C54, Key::GREEN),
         tinted(Id::LOCKED, 0xF1C066, Key::ICONS_LOCKED),
         plain(Id::UNLOCKED),
+        single(Id::SCREENSHOT, Key::ICONS_CAMERA),
+        tinted(Id::CONFIGURE_DISPLAY, 0x2D2DBD, Key::ICONS_TINT_COLOR),
     };
 }
 
@@ -393,8 +410,91 @@ TEST_F(IconsTest, NamesEachIconAsIconsJava)
     EXPECT_EQ(Icons::name(Id::EDIT_RENAME), QStringLiteral("EDIT_RENAME"));
     EXPECT_EQ(Icons::name(Id::SIM_TABLE_EXPORT), QStringLiteral("SIM_TABLE_EXPORT"));
     EXPECT_EQ(Icons::name(Id::WARNING_HIGH), QStringLiteral("WARNING_HIGH"));
-    // Milestones 2 and 3: 43; Milestone 4: the simulations' 9.
-    EXPECT_EQ(Icons::kAllIds.size(), 52U);
+    EXPECT_EQ(Icons::name(Id::IMAGE_EDIT), QStringLiteral("IMAGE_EDIT"));
+    EXPECT_EQ(Icons::name(Id::CONFIGURE_DISPLAY), QStringLiteral("CONFIGURE_DISPLAY"));
+    // Milestones 2 and 3: 43; Milestone 4: the simulations' 9; Milestone 5: the Design tab's 9.
+    EXPECT_EQ(Icons::kAllIds.size(), 61U);
+}
+
+TEST_F(IconsTest, TheDesignTabsIconsHaveTheFilesOfIconsJava)
+{
+    // Icons.java's SAVE_DECAL and IMAGE_OPEN load file-image.svg, IMAGE_EDIT EDIT_EDIT's
+    // square-pen.svg, HELP_LICENSE scale.svg and SCREENSHOT camera.svg.
+    EXPECT_EQ(Icons::resourcePath(Id::SAVE_DECAL),
+              QStringLiteral(":/icons/actions/file-image.svg"));
+    EXPECT_EQ(Icons::resourcePath(Id::IMAGE_OPEN), Icons::resourcePath(Id::SAVE_DECAL));
+    EXPECT_EQ(Icons::resourcePath(Id::IMAGE_NEW), QStringLiteral(":/icons/actions/image-plus.svg"));
+    EXPECT_EQ(Icons::resourcePath(Id::IMAGE_EDIT), Icons::resourcePath(Id::EDIT_EDIT));
+    EXPECT_EQ(Icons::resourcePath(Id::EDIT_SCALE), QStringLiteral(":/icons/actions/scaling.svg"));
+    EXPECT_EQ(Icons::resourcePath(Id::MORE_OPTIONS),
+              QStringLiteral(":/icons/actions/ellipsis-vertical.svg"));
+    EXPECT_EQ(Icons::resourcePath(Id::HELP_LICENSE), QStringLiteral(":/icons/actions/scale.svg"));
+    EXPECT_EQ(Icons::resourcePath(Id::SCREENSHOT), QStringLiteral(":/icons/actions/camera.svg"));
+    EXPECT_EQ(Icons::resourcePath(Id::CONFIGURE_DISPLAY),
+              QStringLiteral(":/icons/actions/monitor-cog.svg"));
+}
+
+TEST_F(IconsTest, TheImageIconsDrawTheirSunAndMountainInTheDefaultColour)
+{
+    // OR.icons.imageSun and imageMountain are $OR.icons.default, the palette's text.
+    {
+        const Palette light(Palette::light());
+        const QRgb    text = rgbOf(Palette::light().color(QPalette::WindowText));
+        EXPECT_EQ(opaqueColors(Id::SAVE_DECAL), std::set<QRgb>{text});
+        // image-plus.svg's plus is OR.icons.plus.
+        EXPECT_EQ(opaqueColors(Id::IMAGE_NEW),
+                  (std::set<QRgb>{text, themeRgb(Key::ICONS_PLUS, Theme::LIGHT)}));
+    }
+    const Palette dark(Palette::dark());
+    const QRgb    text = rgbOf(Palette::dark().color(QPalette::WindowText));
+    EXPECT_EQ(opaqueColors(Id::SAVE_DECAL), std::set<QRgb>{text});
+    EXPECT_EQ(opaqueColors(Id::IMAGE_NEW),
+              (std::set<QRgb>{text, themeRgb(Key::ICONS_PLUS, Theme::DARK)}));
+}
+
+TEST_F(IconsTest, OpenImageKeepsTheSunAndTheMountainAsDrawn)
+{
+    // IMAGE_OPEN is loadSvgIcon(file-image.svg, name): only its black is OR.icons.default.
+    const Palette        light(Palette::light());
+    const std::set<QRgb> colors = opaqueColors(Id::IMAGE_OPEN);
+    EXPECT_TRUE(colors.contains(rgbOf(Palette::light().color(QPalette::WindowText))));
+    EXPECT_TRUE(colors.contains(0xFAC132));
+    EXPECT_TRUE(colors.contains(0x2F6536));
+    // Edit image is the Edit icon.
+    EXPECT_EQ(opaqueColors(Id::IMAGE_EDIT), opaqueColors(Id::EDIT_EDIT));
+}
+
+TEST_F(IconsTest, TheScaleCaptureAndDisplayIconsTakeTheirThemeKeys)
+{
+    const Palette light(Palette::light());
+    const QRgb    text = rgbOf(Palette::light().color(QPalette::WindowText));
+    // camera.svg strokes in currentColor, which is black: OR.icons.camera.
+    EXPECT_EQ(opaqueColors(Id::SCREENSHOT),
+              std::set<QRgb>{themeRgb(Key::ICONS_CAMERA, Theme::LIGHT)});
+    // scale.svg and ellipsis-vertical.svg: black only.
+    EXPECT_EQ(opaqueColors(Id::HELP_LICENSE), std::set<QRgb>{text});
+    EXPECT_EQ(opaqueColors(Id::MORE_OPTIONS), std::set<QRgb>{text});
+    // scaling.svg and monitor-cog.svg: black and rgb(45,45,189), OR.icons.tintColor.
+    const QRgb           tint    = themeRgb(Key::ICONS_TINT_COLOR, Theme::LIGHT);
+    const std::set<QRgb> scale   = opaqueColors(Id::EDIT_SCALE);
+    const std::set<QRgb> display = opaqueColors(Id::CONFIGURE_DISPLAY);
+    EXPECT_TRUE(scale.contains(text));
+    EXPECT_TRUE(scale.contains(tint));
+    EXPECT_FALSE(scale.contains(0x2D2DBD));
+    EXPECT_TRUE(display.contains(text));
+    EXPECT_TRUE(display.contains(tint));
+    EXPECT_FALSE(display.contains(0x2D2DBD));
+}
+
+TEST_F(IconsTest, TheLogoOfTheAboutAndLicenseDialogsIsOpenRocketsIcon128)
+{
+    // AboutDialog.java and LicenseDialog.java: pix/icon/icon-128.png.
+    EXPECT_EQ(Icons::applicationLogoResource(), QStringLiteral(":/icons/app/icon-128.png"));
+    const QPixmap logo = Icons::applicationLogo();
+    EXPECT_FALSE(logo.isNull());
+    EXPECT_EQ(logo.size(), QSize(128, 128));
+    // Not one of the window icons (GUIUtil's sizes).
+    EXPECT_FALSE(Icons::windowIconResources().contains(Icons::applicationLogoResource()));
 }
 
 }  // namespace

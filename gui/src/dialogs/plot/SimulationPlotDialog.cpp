@@ -105,7 +105,7 @@ StyledLabel* SimulationPlotDialog::makeTimeSeriesWarning()
         kSmallTextSize);
     warning->setObjectName(QStringLiteral("timeSeriesWarning"));
     warning->setTextFormat(Qt::PlainText);
-    warning->setFontColor(ThemeColors::color(ThemeColors::Key::DARK_ERROR, warning->palette()));
+    warning->setFontColor(ThemeColors::Key::DARK_ERROR);
     return warning;
 }
 

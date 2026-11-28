@@ -3,6 +3,7 @@
 #include <QAbstractItemView>
 #include <QBrush>
 #include <QColor>
+#include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QLabel>
 #include <QListWidgetItem>
@@ -23,6 +24,7 @@
 #include "QtRocket/gui/dialogs/MessageList.h"
 #include "QtRocket/gui/util/ThemeColors.h"
 #include "QtRocket/gui/widgets/StyledLabel.h"
+#include "ScopedApplicationPalette.h"
 
 namespace QtRocket::Gui
 {
@@ -89,6 +91,24 @@ TEST_F(ErrorWarningDialogTest, ShowsTheLinesTheErrorsAndTheWarnings)
     EXPECT_EQ(dialog.warningList().item(0)->data(Qt::ForegroundRole), QVariant());
     EXPECT_EQ(ErrorWarningDialog::kErrorsGapTop, 15);
     ASSERT_EQ(dialog.buttonBox()->buttons().size(), 1);
+}
+
+TEST_F(ErrorWarningDialogTest, TheErrorColourFollowsThePalette)
+{
+    // Colours set when the dialog is made follow a later change between the light and the dark
+    // palette (OpenRocket: its theme listeners; QtRocket: StyledLabel's and MessageList's keys).
+    using Gui::Test::ScopedApplicationPalette;
+    const ScopedApplicationPalette light(ScopedApplicationPalette::light());
+    const ErrorWarningDialog       dialog({QStringLiteral("Problems")}, QStringLiteral("Errors"),
+                                          {QStringLiteral("an error")}, {});
+    EXPECT_EQ(dialog.errorsLabel().fontColorKey(), ThemeColors::Key::DARK_ERROR);
+    EXPECT_EQ(dialog.errorList().textColorKey(), ThemeColors::Key::DARK_ERROR);
+    const ScopedApplicationPalette dark(ScopedApplicationPalette::dark());
+    QCoreApplication::sendPostedEvents();
+    const QColor darkError =
+        ThemeColors::themeColor(ThemeColors::Key::DARK_ERROR, ThemeColors::Theme::DARK);
+    EXPECT_EQ(dialog.errorsLabel().palette().color(QPalette::WindowText), darkError);
+    EXPECT_EQ(dialog.errorList().item(0)->foreground().color(), darkError);
 }
 
 TEST_F(ErrorWarningDialogTest, ShowErrorsAndWarningsShowsTheDialogUntilItIsClosed)

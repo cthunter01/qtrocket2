@@ -740,8 +740,7 @@ void FreeformFinSetConfig::importImage()
     UserPrompts::OpenFileRequest request;
     // FileHelper.getImageFileFilter(), chosen, and the accept-all filter of Swing's file chooser
     // (FileChooser.acceptAllFileFilterText).
-    request.nameFilters =
-        QStringList{CustomFinImporter::imageNameFilter(), FileNames::allFilesFilter()};
+    request.nameFilters = QStringList{FileNames::imageFilter(), FileNames::allFilesFilter()};
     if (const std::optional<std::filesystem::path> directory = preferences.getDefaultDirectory())
     {
         request.directory = *directory;

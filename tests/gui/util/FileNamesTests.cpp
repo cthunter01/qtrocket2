@@ -1,11 +1,15 @@
 // The file names of OpenRocket's file questions (FileHelper): the forced extension, Java's
-// absolute path and the CSV questions' name filters.
+// absolute path and the questions' name filters.
 
 #include "QtRocket/gui/util/FileNames.h"
 
 #include <filesystem>
 
+#include <QChar>
 #include <QString>
+#include <QStringList>
+#include <Qt>
+#include <QtContainerFwd>
 
 #include <gtest/gtest.h>
 
@@ -32,6 +36,37 @@ using FileNamesTest = Test::GuiTest;
 [[nodiscard]] std::filesystem::path forceCsv(const std::filesystem::path& file)
 {
     return FileNames::forceExtension(file, QStringLiteral("csv"));
+}
+
+/// The patterns of the image filter @p filter, "Image files (<patterns>)"; empty when it is
+/// none.
+[[nodiscard]] QStringList imageFilterPatterns(const QString& filter)
+{
+    const QString prefix = QStringLiteral("Image files (");
+    if (!filter.startsWith(prefix) || !filter.endsWith(QChar(u')')))
+    {
+        ADD_FAILURE() << "not an image filter: " << filter.toStdString();
+        return {};
+    }
+    return filter.mid(prefix.size(), filter.size() - prefix.size() - 1)
+        .split(QChar(u' '), Qt::SkipEmptyParts);
+}
+
+/// The suffixes of OpenRocket's image filter (JDK 17's ImageIO readers) whose formats Qt reads,
+/// as imageFilter() lists them, in Java's order.
+[[nodiscard]] QStringList expectedDecalPatterns()
+{
+    const QStringList readable = imageFilterPatterns(FileNames::imageFilter());
+    QStringList       expected;
+    for (const char* const suffix : {"bmp", "gif", "jpeg", "jpg", "png", "tif", "tiff", "wbmp"})
+    {
+        const QString pattern = QStringLiteral("*.") + QString::fromLatin1(suffix);
+        if (readable.contains(pattern))
+        {
+            expected.append(pattern);
+        }
+    }
+    return expected;
 }
 
 }  // namespace
@@ -110,6 +145,50 @@ TEST_F(FileNamesTest, TheCsvQuestionsFiltersAreFileHelpersAndSwingsAcceptAllFilt
     // FileHelper.CSV_FILTER and Swing's FileChooser.acceptAllFileFilterText, as Qt name filters.
     EXPECT_EQ(FileNames::csvFilter(), QStringLiteral("Comma Separated Files (*.csv)"));
     EXPECT_EQ(FileNames::allFilesFilter(), QStringLiteral("All Files (*)"));
+}
+
+TEST_F(FileNamesTest, TheImageFilterListsTheFormatsQtReads)
+{
+    // Moved here with the function from CustomFinImporterTests (the fin import's image file).
+    // FileHelper.getImageFileFilter(): "Image files" and the readers' suffixes, sorted.
+    const QString filter = FileNames::imageFilter();
+    ASSERT_TRUE(filter.startsWith(QStringLiteral("Image files ("))) << filter.toStdString();
+    ASSERT_TRUE(filter.endsWith(QChar(u')')));
+    const QStringList patterns =
+        filter.mid(13, filter.size() - 14).split(QChar(u' '), Qt::SkipEmptyParts);
+    EXPECT_TRUE(patterns.contains(QStringLiteral("*.png")));
+    // The decal fixtures' formats (tests/data/decals), which every platform's Qt reads.
+    EXPECT_TRUE(patterns.contains(QStringLiteral("*.jpg")));
+    EXPECT_TRUE(patterns.contains(QStringLiteral("*.jpeg")));
+    EXPECT_TRUE(patterns.contains(QStringLiteral("*.gif")));
+    QStringList sorted = patterns;
+    sorted.sort();
+    sorted.removeDuplicates();
+    EXPECT_EQ(patterns, sorted);
+    EXPECT_EQ(patterns.filter(QStringLiteral("*.")).size(), patterns.size());
+    EXPECT_EQ(filter, filter.toLower().replace(0, 1, QChar(u'I')));
+}
+
+TEST_F(FileNamesTest, TheDecalFilterListsTheFormatsOpenRocketReadsToo)
+{
+    // DecalModel.java:115: FileHelper.getImageFileFilter(), whose suffixes are JDK 17's ImageIO
+    // readers'; of them the formats Qt reads, so that a chosen decal is one OpenRocket shows.
+    const QStringList patterns = imageFilterPatterns(FileNames::decalImageFilter());
+    EXPECT_EQ(patterns, expectedDecalPatterns());
+    // Every platform's Qt reads these (the decal fixtures' formats and BMP).
+    EXPECT_EQ(patterns.mid(0, 5), QStringList({QStringLiteral("*.bmp"), QStringLiteral("*.gif"),
+                                               QStringLiteral("*.jpeg"), QStringLiteral("*.jpg"),
+                                               QStringLiteral("*.png")}));
+    // No format only Qt's plugins read.
+    EXPECT_FALSE(patterns.contains(QStringLiteral("*.svg")));
+    EXPECT_FALSE(patterns.contains(QStringLiteral("*.webp")));
+    EXPECT_FALSE(patterns.contains(QStringLiteral("*.ico")));
+}
+
+TEST_F(FileNamesTest, ThePngFilterIsFileHelpers)
+{
+    // FileHelper.PNG_FILTER: the plots' and, from Milestone 5, the design view's images.
+    EXPECT_EQ(FileNames::pngFilter(), QStringLiteral("PNG image (*.png)"));
 }
 
 }  // namespace QtRocket::Gui

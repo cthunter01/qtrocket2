@@ -2,6 +2,7 @@
 
 #include <concepts>
 #include <functional>
+#include <optional>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -338,6 +339,10 @@ using BoolSource = PropertySource<bool>;
 /// The source of an enum property (a combo box of the enum's values).
 template <class E>
 using EnumSource = PropertySource<E>;
+/// The source of an enum property that may be unset, nullopt (a combo box of the enum's values
+/// after its null item: a component's line style, "Default style").
+template <class E>
+using NullableEnumSource = PropertySource<std::optional<E>>;
 /// The source of a text property (a name, a comment).
 using StringSource = PropertySource<std::string>;
 

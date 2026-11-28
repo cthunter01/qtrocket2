@@ -261,6 +261,7 @@ QWidget& TransitionConfig::makeDescriptionColumn(QWidget& page)
     layout->setContentsMargins(0, 0, 0, 0);
     m_description = makeChild<DescriptionArea>(column, kDescriptionRows);
     m_description->setMinimumWidth(kDescriptionMinWidth);
+    m_description->setExternalLauncher(services().externalLauncher());
     layout->addWidget(m_description);
     m_material = makeChild<MaterialPanel>(column, scope(), document(), services().materials(),
                                           Material::Type::BULK);

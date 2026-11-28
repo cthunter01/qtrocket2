@@ -21,6 +21,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     IconButtonTests.cpp
     IconToggleButtonTests.cpp
     IntSpinBoxTests.cpp
+    KebabMenuTests.cpp
     LineStyleComboBoxTests.cpp
     MaterialComboBoxTests.cpp
     number_field_tests.cpp
@@ -35,6 +36,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     StyledLabelTests.cpp
     TableRowTraversalTests.cpp
     TextCommitterTests.cpp
+    ThemedToggleButtonTests.cpp
     UnitSelectorTests.cpp
     UnitSpinBoxTests.cpp
     ValueSliderTests.cpp

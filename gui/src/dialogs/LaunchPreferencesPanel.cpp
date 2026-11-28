@@ -65,7 +65,7 @@ LaunchPreferencesPanel::LaunchPreferencesPanel(std::shared_ptr<LaunchPreferences
 
     // Warning message
     m_launchWarning->setObjectName(QStringLiteral("launchWarning"));
-    m_launchWarning->setFontColor(ThemeColors::color(ThemeColors::Key::DARK_ERROR, palette()));
+    m_launchWarning->setFontColor(ThemeColors::Key::DARK_ERROR);
     //: pref.dlg.lbl.launchWarning.ttip
     m_launchWarning->setToolTip(tr("You would not be the first one to be confused by this :)"));
     // "spanx, growx 0, gapbottom para, wrap".

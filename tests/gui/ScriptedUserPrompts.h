@@ -4,6 +4,7 @@
 #include <deque>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -25,6 +26,7 @@ class QWidget;
 
 namespace QtRocket
 {
+class DecalImage;
 class MotorMount;
 class OpenRocketDocument;
 }  // namespace QtRocket
@@ -65,6 +67,14 @@ namespace QtRocket::Gui::Test
 /// (answerRunSimulations(): a run the test cancels, or one that must not run), or with an action
 /// of the test that is given the request (answerRunSimulationsWith()). Their requests are kept as
 /// values (the simulations of a run by their names).
+///
+/// The questions of Milestone 5 too: the scale dialog, the custom material, the decal editor's
+/// dialog, the texture creation and the capture's destination (a value, or nullopt for Cancel),
+/// the decals to export (by their names, picked from the request's decals in the scripted order),
+/// the multi-decal export's "Overwrite all" and the OK/Cancel question. An answer the dialog of
+/// the request could not give (a scope it does not offer, a material of another type than the
+/// one it shows, an editor chosen in a dialog that does not ask for one, ...) fails the test.
+/// Their requests are kept as values (the decals by their names).
 class ScriptedUserPrompts final : public UserPrompts
 {
 public:
@@ -96,6 +106,14 @@ public:
         RUN_SIMULATIONS,
         WIND_CSV_IMPORT_SETTINGS,
         COLOR,
+        SCALE,
+        CUSTOM_MATERIAL,
+        EDIT_DECAL,
+        TEXTURE_CREATION,
+        EXPORT_DECALS,
+        OVERWRITE_ALL,
+        CAPTURE_DESTINATION,
+        OK_CANCEL,
     };
 
     /// One question or message, as the code under test asked it.
@@ -144,6 +162,13 @@ public:
         QString title;
     };
 
+    /// A question of askExportDecals(), as it was asked: the decals by their names, in order (so
+    /// that nothing keeps them).
+    struct ExportDecalsQuestion
+    {
+        QStringList decalNames;
+    };
+
     ScriptedUserPrompts() = default;
     ~ScriptedUserPrompts() override;
     ScriptedUserPrompts(const ScriptedUserPrompts&)            = delete;
@@ -186,6 +211,29 @@ public:
     void answerWindCsvImportSettings(std::optional<WindCsvImportSettings> answer);
     /// nullopt answers Cancel.
     void answerColor(std::optional<QColor> answer);
+    /// nullopt answers Cancel; a multiplier outside the dialog's range fails the test, and so
+    /// does, when asked, a scope the request does not offer.
+    void answerScale(std::optional<ScaleChoice> answer);
+    /// nullopt answers Cancel; an empty (trimmed) name, a negative density or shear modulus or a
+    /// CUSTOM type fails the test, and so do, when asked, another type than the request's
+    /// material's and a ticked "Add to database" without the box.
+    void answerCustomMaterial(std::optional<CustomMaterialAnswer> answer);
+    /// nullopt answers Cancel; when asked, "all" (editOne false) for a decal used once fails the
+    /// test, and so does an editor chosen (a command line, "Command Line" or "Always use these
+    /// settings") in a dialog that does not ask for one.
+    void answerEditDecal(std::optional<EditDecalAnswer> answer);
+    /// nullopt answers Cancel; a resolution outside 10 to 2000 or an outline width outside 0 to
+    /// 50 fails the test, and so does, when asked, an outline drawn for a component that is no
+    /// fin set.
+    void answerTextureCreation(std::optional<TextureCreationSettings> answer);
+    /// OK with the decals of the request named @p decalNames, in that order (none fails the test,
+    /// as the dialog's OK refuses none; and so does, when asked, a name the request does not
+    /// have); nullopt answers Cancel.
+    void answerExportDecals(std::optional<QStringList> decalNames);
+    void answerOverwriteAll(OverwriteChoice answer);
+    /// nullopt answers Escape.
+    void answerCaptureDestination(std::optional<CaptureDestination> answer);
+    void answerOkCancel(bool ok);
 
     /// Every question and message so far, in order.
     [[nodiscard]] const std::vector<Prompt>& prompts() const noexcept { return m_prompts; }
@@ -237,6 +285,28 @@ public:
     [[nodiscard]] const std::vector<ColorQuestion>& colorQuestions() const noexcept
     {
         return m_colorQuestions;
+    }
+    /// The requests of the Milestone 5 questions so far, each kind in order.
+    [[nodiscard]] const std::vector<ScaleRequest>& scaleRequests() const noexcept
+    {
+        return m_scaleRequests;
+    }
+    [[nodiscard]] const std::vector<CustomMaterialRequest>& customMaterialRequests() const noexcept
+    {
+        return m_customMaterialRequests;
+    }
+    [[nodiscard]] const std::vector<EditDecalRequest>& editDecalRequests() const noexcept
+    {
+        return m_editDecalRequests;
+    }
+    [[nodiscard]] const std::vector<TextureCreationRequest>& textureCreationRequests()
+        const noexcept
+    {
+        return m_textureCreationRequests;
+    }
+    [[nodiscard]] const std::vector<ExportDecalsQuestion>& exportDecalsQuestions() const noexcept
+    {
+        return m_exportDecalsQuestions;
     }
     /// The answers of the script not asked for yet.
     [[nodiscard]] std::size_t unusedAnswers() const noexcept { return m_script.size(); }
@@ -300,8 +370,36 @@ public:
     /// text; the cancelling answer is nullopt.
     [[nodiscard]] std::optional<QColor> askColor(QWidget* parent, const QColor& initial,
                                                  const QString& title) override;
-    void showMessage(QWidget* parent, const Message& message) override;
-    void showWarnings(QWidget* parent, const WarningsMessage& message) override;
+    /// Recorded with the initial scope, the initial size, whether masses can be scaled ("true",
+    /// "false") and the scopes offered as the texts; the cancelling answer is nullopt.
+    [[nodiscard]] std::optional<ScaleChoice> askScale(QWidget*            parent,
+                                                      const ScaleRequest& request) override;
+    /// Recorded with the title as the title and the note, the material's name ("none" without
+    /// one), its type ("none"), whether only the type is copied and the box's start ("none",
+    /// "true", "false") as the texts; the cancelling answer is nullopt.
+    [[nodiscard]] std::optional<CustomMaterialAnswer> askCustomMaterial(
+        QWidget* parent, const CustomMaterialRequest& request) override;
+    /// Recorded with whether the dialog asks for the editor and the usage count as the texts; the
+    /// cancelling answer is nullopt.
+    [[nodiscard]] std::optional<EditDecalAnswer> askEditDecal(
+        QWidget* parent, const EditDecalRequest& request) override;
+    /// Recorded with the initial file name, resolution and whether the component is a fin set as
+    /// the texts; the cancelling answer is nullopt.
+    [[nodiscard]] std::optional<TextureCreationSettings> askTextureCreation(
+        QWidget* parent, const TextureCreationRequest& request) override;
+    /// Recorded with the decals' names as the texts; the cancelling answer is nullopt.
+    [[nodiscard]] std::optional<std::vector<std::shared_ptr<DecalImage>>> askExportDecals(
+        QWidget* parent, const ExportDecalsRequest& request) override;
+    /// Recorded with the file's name as the text; the cancelling answer is CANCEL.
+    [[nodiscard]] OverwriteChoice askOverwriteAll(QWidget*       parent,
+                                                  const QString& fileName) override;
+    /// Recorded without texts; the cancelling answer is nullopt.
+    [[nodiscard]] std::optional<CaptureDestination> askCaptureDestination(QWidget* parent) override;
+    /// Recorded as askYesNo(): the title, and the severity and the text as the texts; the
+    /// cancelling answer is false (Cancel).
+    [[nodiscard]] bool askOkCancel(QWidget* parent, const Question& question) override;
+    void               showMessage(QWidget* parent, const Message& message) override;
+    void               showWarnings(QWidget* parent, const WarningsMessage& message) override;
     /// Recorded with the lines, then the errors, then the warnings as the texts.
     void showErrorsAndWarnings(QWidget* parent, const ErrorsAndWarningsMessage& message) override;
     /// Recorded with the failure's kind (BUG, EXCEPTION, UNKNOWN, ERROR_CONDITION), its message
@@ -314,6 +412,8 @@ public:
 
     /// The name of @p scope ("ALL_CONFIGURATIONS").
     [[nodiscard]] static QString scopeName(ConfigurationScope scope);
+    /// The name of @p scope ("SELECTION").
+    [[nodiscard]] static QString scaleScopeName(ScaleScope scope);
 
 private:
     /// A scripted rename: the "Save as default" clicks, then the answer.
@@ -330,14 +430,15 @@ private:
         RunSimulationsAction action;
     };
 
-    using Answer =
-        std::variant<InsertPositionAnswer, DiscardAnswer, SaveChangesAnswer, bool,
-                     std::optional<bool>, std::optional<OpenFileAnswer>,
-                     std::optional<SaveFileAnswer>, DesignInformationEdit, InternalErrorAnswer,
-                     std::optional<IgnitionChoice>, std::optional<DeploymentChoice>,
-                     std::optional<SeparationChoice>, RenameScript, std::optional<MotorChoice>,
-                     PresetAnswer, DeleteSimulationsAnswer, RunScript,
-                     std::optional<WindCsvImportSettings>, std::optional<QColor>>;
+    using Answer = std::variant<
+        InsertPositionAnswer, DiscardAnswer, SaveChangesAnswer, bool, std::optional<bool>,
+        std::optional<OpenFileAnswer>, std::optional<SaveFileAnswer>, DesignInformationEdit,
+        InternalErrorAnswer, std::optional<IgnitionChoice>, std::optional<DeploymentChoice>,
+        std::optional<SeparationChoice>, RenameScript, std::optional<MotorChoice>, PresetAnswer,
+        DeleteSimulationsAnswer, RunScript, std::optional<WindCsvImportSettings>,
+        std::optional<QColor>, std::optional<ScaleChoice>, std::optional<CustomMaterialAnswer>,
+        std::optional<EditDecalAnswer>, std::optional<TextureCreationSettings>,
+        std::optional<QStringList>, OverwriteChoice, std::optional<CaptureDestination>>;
 
     struct Scripted
     {
@@ -365,6 +466,11 @@ private:
     std::vector<RunSimulationsQuestion> m_runSimulationsQuestions;
     std::vector<WindCsvImportSettings>  m_windCsvImportRequests;
     std::vector<ColorQuestion>          m_colorQuestions;
+    std::vector<ScaleRequest>           m_scaleRequests;
+    std::vector<CustomMaterialRequest>  m_customMaterialRequests;
+    std::vector<EditDecalRequest>       m_editDecalRequests;
+    std::vector<TextureCreationRequest> m_textureCreationRequests;
+    std::vector<ExportDecalsQuestion>   m_exportDecalsQuestions;
 };
 
 }  // namespace QtRocket::Gui::Test

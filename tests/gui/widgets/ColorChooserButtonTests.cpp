@@ -8,13 +8,17 @@
 
 #include "QtRocket/gui/widgets/ColorChooserButton.h"
 
+#include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include <QColor>
 #include <QIcon>
+#include <QObject>
 #include <QPainter>
 #include <QPoint>
+#include <QPointer>
 #include <QRect>
 #include <QRectF>
 #include <QSignalSpy>
@@ -154,6 +158,52 @@ TEST_F(ColorChooserButtonTest, CancelKeepsTheColour)
     EXPECT_EQ(changes.count(), 0);
     ASSERT_EQ(prompts.colorQuestions().size(), 2U);
     EXPECT_EQ(prompts.colorQuestions().back().initial, QColor(1, 2, 3));
+}
+
+TEST_F(ColorChooserButtonTest, OnlyTheUsersChoiceIsToldOfAsChosen)
+{
+    // colorChosen(): a refresh never writes (the foundation of OpenRocket bug 56's fix). A colour
+    // chosen with OK that differs from the selected one: selectedColorChanged(), then
+    // colorChosen().
+    ScriptedUserPrompts      prompts;
+    ColorChooserButton       button(QColor(1, 2, 3), prompts, nullptr);
+    std::vector<std::string> heard;
+    QObject::connect(&button, &ColorChooserButton::selectedColorChanged, &button,
+                     [&heard](const QColor&) { heard.emplace_back("changed"); });
+    QObject::connect(&button, &ColorChooserButton::colorChosen, &button,
+                     [&heard](const QColor&) { heard.emplace_back("chosen"); });
+    const QSignalSpy chosen(&button, &ColorChooserButton::colorChosen);
+    button.setSelectedColor(QColor(4, 5, 6));
+    EXPECT_EQ(chosen.count(), 0);
+    prompts.answerColor(QColor(10, 20, 30, 40));
+    button.click();
+    ASSERT_EQ(chosen.count(), 1);
+    EXPECT_EQ(chosen.at(0).at(0).value<QColor>(), QColor(10, 20, 30, 40));
+    EXPECT_EQ(heard, (std::vector<std::string>{"changed", "changed", "chosen"}));
+    // The selected colour again, and Cancel: nothing chosen (Java fires nothing for either).
+    prompts.answerColor(QColor(10, 20, 30, 40));
+    button.chooseColor();
+    prompts.answerColor(std::nullopt);
+    button.chooseColor();
+    EXPECT_EQ(chosen.count(), 1);
+    EXPECT_EQ(prompts.colorQuestions().size(), 3U);
+}
+
+TEST_F(ColorChooserButtonTest, AButtonGoneWhileItsChangeIsToldOfTellsNoChoice)
+{
+    // A listener of selectedColorChanged() may end the button's dialog, and the button with it.
+    ScriptedUserPrompts prompts;
+    auto button = std::make_unique<ColorChooserButton>(QColor(1, 2, 3), prompts, nullptr);
+    std::optional<QColor>              told;
+    const QPointer<ColorChooserButton> watched(button.get());
+    QObject::connect(button.get(), &ColorChooserButton::selectedColorChanged, button.get(),
+                     [&button](const QColor&) { button.reset(); });
+    QObject::connect(button.get(), &ColorChooserButton::colorChosen, button.get(),
+                     [&told](const QColor& color) { told = color; });
+    prompts.answerColor(QColor(7, 8, 9));
+    watched->chooseColor();
+    EXPECT_TRUE(watched.isNull());
+    EXPECT_EQ(told, std::nullopt);
 }
 
 }  // namespace

@@ -33,6 +33,10 @@
 //   Color...), which QtRocket's plots replace with questions through UserPrompts
 //   (plot/PlotExport.h): a test that reached one would otherwise wait in a modal dialog for a
 //   user who isn't there.
+// - So does a link opened through QDesktopServices::openUrl() with the scheme http, https, file,
+//   mailto, ftp or help or without a scheme (UrlHandlerBackstop, O-M5-3): it starts no browser or
+//   program. The code under test opens links and starts programs through util/ExternalLauncher,
+//   whose double in the test services (RecordingExternalLauncher) records them.
 
 #include <cstdio>
 #include <optional>
@@ -56,6 +60,7 @@
 #include "QtRocket/gui/app/Application.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "UrlHandlerBackstop.h"
 
 namespace
 {
@@ -148,6 +153,7 @@ int runTests(int argc, char** argv)
     QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
     QStandardPaths::setTestModeEnabled(true);
     resolveTheApplicationFont();
+    const QtRocket::Gui::Test::UrlHandlerBackstop urlHandlers;
 
     const QTemporaryDir settingsDirectory;
     if (!settingsDirectory.isValid())

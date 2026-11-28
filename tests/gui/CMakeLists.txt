@@ -15,18 +15,31 @@ add_executable(QtRocket_gui_tests
     GuiTestSupportTests.cpp
     HookedUserPrompts.cpp
     HookedUserPromptsTests.cpp
+    ImageReadback.cpp
+    ImageReadbackTests.cpp
+    ManualDecalFileWatcher.cpp
+    ManualDecalFileWatcherTests.cpp
     ManualSimulationExecutor.cpp
     ManualSimulationExecutorTests.cpp
     NextModalDialog.cpp
+    RecordingExternalLauncher.cpp
+    RecordingExternalLauncherTests.cpp
     RecordingGuardHook.cpp
+    RecordingPreferencesOpener.cpp
+    RecordingPreferencesOpenerTests.cpp
     RecordingSimulationDialogs.cpp
     RecordingSimulationDialogsTests.cpp
+    RecordingThemeController.cpp
+    RecordingThemeControllerTests.cpp
     ScopedApplicationPalette.cpp
     ScriptedUserPrompts.cpp
     ScriptedUserPromptsTests.cpp
     SimulationRunTestSupport.cpp
     TestGuiServices.cpp
     TestGuiServicesTests.cpp
+    UrlHandlerBackstop.cpp
+    # A Q_OBJECT header (its handler is called by name): AUTOMOC reads the headers it is given.
+    UrlHandlerBackstop.h
 )
 add_subdirectory(util)
 add_subdirectory(settings)
@@ -163,6 +176,31 @@ add_test(NAME gui.start
         "-DEXPECT_DIRECTORIES=user/ThrustCurves|user/Components"
         -P "${PROJECT_SOURCE_DIR}/tests/core/cli/RunCli.cmake")
 set_tests_properties(gui.start PROPERTIES LABELS "gui;lint" TIMEOUT 300 ENVIRONMENT "${gui_start_environment}")
+# The same start over a preferences file that holds the UI page's values (Milestone 5): the UI scale 1.5 over the
+# environment's QT_SCALE_FACTOR of 2, the font size and the dark theme, which the offscreen platform shows as the
+# fallback (Fusion with QtRocket's dark palette). The start reads and keeps them: nothing on the standard error, and
+# the file keeps the values (RunGuiStart.cmake writes it first: RunCli.cmake empties the work directory). What the
+# program makes of them shows only inside it, so the factor (3 here) and its restore after the QApplication are
+# ScaleFactorEnvironmentTests', the theme and the font size ApplicationThemeTests'.
+set(gui_scaled_directory ${CMAKE_CURRENT_BINARY_DIR}/work/start-scaled)
+set(gui_scaled_settings_directory ${CMAKE_CURRENT_BINARY_DIR}/work/start-scaled-settings)
+set(gui_scaled_environment ${gui_start_environment})
+list(FILTER gui_scaled_environment EXCLUDE REGEX "^QTROCKET_TEST_(SETTINGS|USER_DATA)_DIRECTORY=")
+list(APPEND gui_scaled_environment QT_SCALE_FACTOR=2 QTROCKET_TEST_SETTINGS_DIRECTORY=${gui_scaled_settings_directory}
+    QTROCKET_TEST_USER_DATA_DIRECTORY=${gui_scaled_directory}/user)
+add_test(NAME gui.start-scaled
+    COMMAND ${CMAKE_COMMAND}
+        "-DRUN_CLI=${PROJECT_SOURCE_DIR}/tests/core/cli/RunCli.cmake"
+        "-DSETTINGS_DIR=${gui_scaled_settings_directory}"
+        "-DSETTINGS_LINES=UIScaling=1.5|UIFontSize=14|UITheme=DARK"
+        "-DEXPECT_SETTINGS=UIScaling=1.5|UIFontSize=14|UITheme=DARK|NoseCone=BULK.Polystyrene"
+        "-DCLI=$<TARGET_FILE:QtRocket>"
+        "-DWORK_DIR=${gui_scaled_directory}"
+        "-DEXPECT_EXIT=0"
+        "-DEXPECT_EMPTY_STDERR=ON"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/RunGuiStart.cmake")
+set_tests_properties(gui.start-scaled PROPERTIES LABELS "gui;lint" TIMEOUT 300
+    ENVIRONMENT "${gui_scaled_environment}")
 # The same start without the hook of the user's data directory, which is then where the platform puts it: on Linux,
 # under XDG_DATA_HOME (here in the test's work directory), QtRocket/ThrustCurves and QtRocket/Components (macOS and
 # Windows have no variable that moves it).

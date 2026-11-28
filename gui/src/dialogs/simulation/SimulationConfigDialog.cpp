@@ -454,7 +454,7 @@ void SimulationConfigDialog::buildBottomPanel()
         m_multiSimEditLabel = makeChild<StyledLabel>(m_bottomPanel, QString(), kMultiSimEditSize,
                                                      StyledLabel::Style::BOLD);
         m_multiSimEditLabel->setObjectName(QStringLiteral("multiSimEditLabel"));
-        m_multiSimEditLabel->setFontColor(ThemeColors::color(ThemeColors::Key::MULTI_COMP_EDIT));
+        m_multiSimEditLabel->setFontColor(ThemeColors::Key::MULTI_COMP_EDIT);
         //: simedtdlg.title.MultiSimEdit
         m_multiSimEditLabel->setText(tr("Multi-simulation edit"));
         //: simedtdlg.title.MultiSimEdit.ttip (the names of the simulations follow)

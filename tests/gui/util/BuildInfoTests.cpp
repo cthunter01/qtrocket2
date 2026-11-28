@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include <QChar>
 #include <QString>
 
 #include <gtest/gtest.h>
@@ -31,6 +32,18 @@ TEST(BuildInfo, VersionTextIsTheCreatorStringOfSavedFiles)
     EXPECT_EQ(BuildInfo::versionText().toStdString(), std::string(creatorString()));
     EXPECT_EQ(BuildInfo::versionText(),
               QStringLiteral("QtRocket ") + BuildInfo::applicationVersion());
+}
+
+TEST(BuildInfo, HasTheCopyrightTextsOfTheAboutDialog)
+{
+    // U-M5-8: "Copyright (c) 2026 Travis Hunter" with the copyright sign, U+00A9 (AboutDialog.java
+    // writes Chars.COPY), and the credit to OpenRocket with its years 2007 to build.copyright.
+    EXPECT_EQ(BuildInfo::copyrightText(),
+              QStringLiteral("Copyright ") + QChar(0x00A9) + QStringLiteral(" 2026 Travis Hunter"));
+    EXPECT_EQ(BuildInfo::openRocketCopyrightYears(), QStringLiteral("2007-2026"));
+    EXPECT_EQ(BuildInfo::openRocketCredit(),
+              QStringLiteral("QtRocket is a C++ re-implementation of OpenRocket, Copyright "
+                             "2007-2026 Sampo Niskanen and others"));
 }
 
 }  // namespace

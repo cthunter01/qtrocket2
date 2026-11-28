@@ -103,6 +103,9 @@ constexpr std::array<Entry, ThemeColors::kAllKeys.size()> kEntries{{
     colors(Key::ICONS_MOVE_DOWN, "OR.icons.moveDown", 0xff9f5cf5, 0xffc592ff),
     colors(Key::ICONS_UNDO, "OR.icons.undo", 0xffc80000, 0xffe56767),
     colors(Key::ICONS_REDO, "OR.icons.redo", 0xff2d7ff9, 0xff6ea8fe),
+    colors(Key::ICONS_IMAGE_MOUNTAIN, "OR.icons.imageMountain", 0xff000000, 0xffffffff),
+    colors(Key::ICONS_IMAGE_SUN, "OR.icons.imageSun", 0xff000000, 0xffffffff),
+    colors(Key::ICONS_CAMERA, "OR.icons.camera", 0xff2d7ff9, 0xff6ea8fe),
     colors(Key::ICONS_MAGNET_RED, "OR.icons.magnet.red", 0xfffc5e42, 0xffe86b55),
     colors(Key::ICONS_MAGNET_WHITE, "OR.icons.magnet.white", 0xffffffff, 0xffe1e3e2),
 }};
@@ -171,7 +174,10 @@ QColor ThemeColors::color(Key key, const QPalette& palette)
     constexpr float kHiddenTextShift = 0.25F;
     switch (key)
     {
+        // OR.icons.imageMountain and imageSun are $OR.icons.default in both theme files.
         case Key::ICONS_DEFAULT:
+        case Key::ICONS_IMAGE_MOUNTAIN:
+        case Key::ICONS_IMAGE_SUN:
             return palette.color(QPalette::Active, QPalette::WindowText);
         case Key::VISIBILITY_HIDDEN_FOREGROUND:
             return shiftLightness(

@@ -7,11 +7,16 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QFont>
 #include <QGuiApplication>
 #include <QMimeData>
 #include <QPalette>
 #include <QString>
+#include <QStringList>
+#include <QStyle>
+#include <QStyleFactory>
 #include <QWidget>
+#include <Qt>
 
 #include <gtest/gtest-spi.h>
 #include <gtest/gtest.h>
@@ -21,6 +26,7 @@
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/document/SimulationCopy.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
+#include "QtRocket/gui/util/ColorSchemeRequest.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/Simulation.h"
@@ -175,6 +181,76 @@ TEST(GuiTest, FailsATestThatChangesTheApplicationPaletteAndPutsItBack)
         },
         "the test changed the application's palette");
     EXPECT_EQ(QGuiApplication::palette(), palette);
+}
+
+/// A style of the platform's other than the application's: "Windows", which every Qt build has,
+/// unless the application's is that one (then "Fusion").
+[[nodiscard]] QString anotherStyle()
+{
+    const QString current = QApplication::style()->name();
+    return current.compare(QStringLiteral("Windows"), Qt::CaseInsensitive) == 0
+               ? QStringLiteral("Fusion")
+               : QStringLiteral("Windows");
+}
+
+TEST(GuiTest, FailsATestThatChangesTheApplicationsStyleAndPutsItBack)
+{
+    // Milestone 5's theme seam (O-M5-14): only ApplicationThemeTests apply a theme, and they put
+    // the style back.
+    const QString style   = QApplication::style()->name();
+    const QString another = anotherStyle();
+    ASSERT_TRUE(QStyleFactory::keys().contains(another, Qt::CaseInsensitive));
+    EXPECT_NONFATAL_FAILURE(
+        {
+            GuiTestProbe probe;
+            probe.runSetUp();
+            QApplication::setStyle(another);
+            probe.runTearDown();
+        },
+        "the test changed the application's widget style to ");
+    EXPECT_EQ(QApplication::style()->name(), style);
+}
+
+TEST(GuiTest, FailsATestThatChangesTheApplicationsFontAndPutsItBack)
+{
+    const QFont font = QGuiApplication::font();
+    EXPECT_NONFATAL_FAILURE(
+        {
+            GuiTestProbe probe;
+            probe.runSetUp();
+            QFont larger = QGuiApplication::font();
+            larger.setPointSizeF(larger.pointSizeF() + 4.0);
+            QApplication::setFont(larger);
+            probe.runTearDown();
+        },
+        "the test changed the application's font to ");
+    EXPECT_EQ(QGuiApplication::font(), font);
+}
+
+TEST(GuiTest, FailsATestThatLeavesAColourSchemeRequestBehindAndWithdrawsIt)
+{
+    // Offscreen the platform ignores the request (QStyleHints::colorScheme() stays as it was),
+    // so the fixture checks the one QtRocket makes through its seam.
+    ASSERT_EQ(ColorSchemeRequest::requested(), Qt::ColorScheme::Unknown);
+    EXPECT_NONFATAL_FAILURE(
+        {
+            GuiTestProbe probe;
+            probe.runSetUp();
+            ColorSchemeRequest::request(Qt::ColorScheme::Dark);
+            probe.runTearDown();
+        },
+        "the test left a colour-scheme request behind: Dark");
+    EXPECT_EQ(ColorSchemeRequest::requested(), Qt::ColorScheme::Unknown);
+}
+
+TEST(GuiTest, PassesATestThatWithdrawsItsColourSchemeRequest)
+{
+    GuiTestProbe probe;
+    probe.runSetUp();
+    ColorSchemeRequest::request(Qt::ColorScheme::Light);
+    EXPECT_EQ(ColorSchemeRequest::requested(), Qt::ColorScheme::Light);
+    ColorSchemeRequest::request(Qt::ColorScheme::Unknown);
+    probe.runTearDown();
 }
 
 TEST(GuiTest, PassesATestWhoseScopedPaletteEndsInIt)

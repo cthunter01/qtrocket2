@@ -55,7 +55,8 @@ the workflow or create a tag only when the user asks.
   the build tree (where the target `QtRocket_data` copies `data/`) as in an installed archive; so does the GUI
 - `gui/`: the GUI (section GUI): `QtRocket_gui` (alias `QtRocket::gui`), headers in
   `gui/include/QtRocket/gui/<area>/`, sources in `gui/src/<area>/` (a `CMakeLists.txt` per area), `gui/resources/`
-  (OpenRocket's icons; `icons/README.md` lists them), and the program `QtRocket` (`gui/main.cpp`)
+  (OpenRocket's icons, `icons/README.md` lists them; the licence texts `LICENSE`, `NOTICE` and the component
+  database's are embedded from where they are), and the program `QtRocket` (`gui/main.cpp`)
 - `docs/gui-differences.md`: every difference from OpenRocket's GUI that a user can notice (README links it)
 - `tests/core/<subsystem>/`: GoogleTest files, all in `QtRocket_core_tests` (`tests/core/CMakeLists.txt`);
   `tests/core/goldens/` compares with OpenRocket's golden data; `tests/core/cli/` also runs the executable through
@@ -85,7 +86,11 @@ the workflow or create a tag only when the user asks.
     double that overrides one question), `NextModalDialog.h` (for the widget prompts and the dialogs themselves),
     `TestGuiServices.h`, `ManualSimulationExecutor.h` (the tests' `SimulationExecutor`: a job runs on the GUI
     thread in the next turn of the event loop, when the test says, or never), `RecordingSimulationDialogs.h`,
-    `RecordingGuardHook.h`, `ScopedApplicationPalette.h`; in the areas
+    `RecordingGuardHook.h`, `ScopedApplicationPalette.h`, the doubles of Milestone 5's services in
+    `TestGuiServices` (`RecordingExternalLauncher.h`, `ManualDecalFileWatcher.h`: it fires a watch when the test
+    says, `fire()`, `fireAll()`, and reads no file, `RecordingThemeController.h`, `RecordingPreferencesOpener.h`),
+    `UrlHandlerBackstop.h` (`GuiTestMain.cpp`'s), `ImageReadback.h` (`readImageFile()`, `readImageBytes()`,
+    `readClipboardImage()`: an image's format, size and validity, a generated texture's pixels); in the areas
     `configdialog/ConfigDialogTestSupport.h` (the fixture `ConfigDialogTest`), `dialogs/PreferencesPageTranscript.h`
     (`chooseItem()`), `main/FileMenusTestSupport.h`, `widgets/WidgetTestSupport.h` (focus, typing, the wheel),
     `figure/RecordingPaintDevice.h` (what is painted, without pixels), `FigureMouse.h`, `tree/TreeViewMouse.h`,
@@ -112,10 +117,10 @@ the workflow or create a tag only when the user asks.
     half, several under ASan), never per test; only the tests that start the application as `main()` does
     (`app/`, `exit/`) read them for each `ApplicationContext` (the presets only when a test asks for them);
     models, choosers and `QAbstractItemModelTester` take the small ones
-- `tests/data/`: test fixtures (`ork/`, `motors/`, `csv/`, `cli/`, `fin-images/`, ...) and `goldens/`, OpenRocket's
-  results for the 16 examples and the 13 test rockets (generated; never edited by hand), with the GUI reference's
-  scenarios `goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/` and `simulations/` (each
-  `scenario.json`, the input, is written by hand)
+- `tests/data/`: test fixtures (`ork/`, `motors/`, `csv/`, `cli/`, `fin-images/`, `decals/`, ...) and `goldens/`,
+  OpenRocket's results for the 16 examples and the 13 test rockets (generated; never edited by hand), with the GUI
+  reference's scenarios `goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/` and `simulations/`
+  (each `scenario.json`, the input, is written by hand)
 - `data/`: the shipped data, installed to `share/QtRocket/`: `motors/initial_motors.db` (OpenRocket's motor
   database) with `metadata.json` (its version), `components/` (the bundled presets, byte for byte: `database/`,
   the Apache-2.0 openrocket-database, and `internal/`, OpenRocket's legacy files) and `examples/*.ork`
@@ -225,7 +230,8 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   change `Signal`, `PropertySource::ofObject`), `widgets/FieldValidator` (a field's warnings and errors; its popup
   is a child of the window, never a `QToolTip`), `widgets/CollapsiblePanel`, `widgets/GroupedSearchPopup` (the
   grouped, searchable popup of `MaterialComboBox` and `DataTypeComboBox`), `widgets/UnitSelector` over a bare
-  `UnitGroup`, `util/FileNames` (`forceExtension()`, the CSV and All Files filters), `util/WaitCursor`,
+  `UnitGroup`, `util/FileNames` (`forceExtension()`, the CSV, image, decal image, PNG and All Files filters),
+  `util/WaitCursor`,
   `util/EnumText`'s `flightDataTypeText()` (a flight data type's shown name), the CSV widgets
   (`widgets/CsvOptionPanel`, `CsvExportPanel`, `FieldSeparatorComboBox`; their stored values through
   `settings/CsvOptionPreferences`; `dialogs/simulation/CsvOptionsDialog` for a save that asks for them,
@@ -234,8 +240,14 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   `dialogs/simulation/SimulationConfigDialog` (the settings dialog behind `util/SimulationDialogs`), the
   simulations' undoable editing `simulation/SimulationEditing` and its `SimulationClipboard` (the area
   `simulation` reaches `main/OpenRocketClipboard` only through it), `simulation/SimulationTableCsvExport` (the
-  table's text, for its CSV file and Copy), `util/SimulationStatusText` (a status's shown description) and
-  `dialogs/simulation/TurbulenceIntensityText`
+  table's text, for its CSV file and Copy), `util/SimulationStatusText` (a status's shown description),
+  `dialogs/simulation/TurbulenceIntensityText`, and from Milestone 5 `widgets/ThemedToggleButton` (a toggle whose
+  icon greys when off), `widgets/KebabMenu` (the configuration dialog's menu button), `binding/ColorBinding`,
+  `EnumBinding`'s null item ("Default style"), `ColorChooserButton::colorChosen()` (the user's choice: a refresh
+  never writes), `util/ColorConversion::compositeColor()`, the colour by `ThemeColors` key of `StyledLabel`,
+  `MessageList` and `DescriptionArea` (a colour fixed at construction would miss a palette change),
+  `util/ThemePalettes` (QtRocket's light and dark palettes), `util/PreferencesTab` (the preferences dialog's tabs)
+  and `util/LicenseTexts` (the licence texts, embedded)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -253,7 +265,8 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
 - Every header is listed with its source in its area's `CMakeLists.txt` (AUTOMOC reads only listed headers: an
   unlisted `Q_OBJECT` header fails to link, "undefined reference to vtable"; `QtRocket_automoc_follows_sources()`
   makes AUTOMOC run again when a list changes). Resources only through the `qt_add_resources()` call in
-  `gui/resources/CMakeLists.txt` (a `.qrc` with AUTORCC in a static library loses its files at run time). Layouts
+  `gui/resources/CMakeLists.txt` (a `.qrc` with AUTORCC in a static library loses its files at run time; a file
+  outside `gui/resources/`, such as `LICENSE`, stays where it is and goes in under a `QT_RESOURCE_ALIAS`). Layouts
   are built in code (no `.ui` files). No `<windows.h>`: its macros `ABSOLUTE`, `RELATIVE` and `ERROR` clash with
   enum constants of the core
 - Ownership: `util/MakeChild.h` holds the GUI's only `new`: `makeChild<T>(parent, args...)` for a parented
@@ -262,22 +275,38 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   `deleteLater()`, never `delete`; a modal question's dialog through `dialogs/ModalDialog` (on the heap: its parent
   may be destroyed during its event loop; `dialogs/OptionDialog` for JOptionPane's)
 - Services: `util/GuiServices` (preferences, materials, motors, presets, loading context, `UserPrompts`, the
-  start's data, by reference, and the one `SimulationExecutor`, `PlotDefaults` and `SimulationDialogs` as
-  pointers; keep it trivially copyable), built for the program only by `app/ApplicationContext`. Every modal
-  question goes through `UserPrompts` (widgets: `main/WidgetUserPrompts`). The only process-wide state:
+  start's data, by reference, and the one `SimulationExecutor`, `PlotDefaults`, `SimulationDialogs`,
+  `ExternalLauncher`, `DecalFileWatcher`, `ThemeController` and `PreferencesOpener` as pointers; keep it trivially
+  copyable), built for the program only by `app/ApplicationContext`. Every modal question goes through
+  `UserPrompts` (widgets: `main/WidgetUserPrompts`). The only process-wide state:
   `main/OpenRocketClipboard::instance()`, the configuration dialog (`ComponentConfigDialog`'s statics), `Guard`'s
-  error hook and `UndoRedoActions`' undo-error flag (`resetUndoErrorReported()`); `ComponentIcons`' icon cache is
+  error hook, `UndoRedoActions`' undo-error flag (`resetUndoErrorReported()`) and the application's theme (style,
+  palette, font, colour-scheme request: set only by `app/ApplicationTheme`); `ComponentIcons`' icon cache is
   a cache, and rocketplot's light/dark rule (set by `Application`) reads only the palette it is given. A window's
   parts ask for the configuration dialog by signal (`MainWindow::configDialogRequested`), which
   `main/ConfigDialogRequests` answers; `app/ApplicationSession` makes it, with the error hook, the windows, the
   file operations and the recent files (a `WindowManager` alone answers no request). `gui/main.cpp`'s test hooks:
   `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`, `QTROCKET_TEST_QUIT_AFTER_START` (the
-  ctests `gui.version`, `gui.help`, `gui.start`, on Linux `gui.start-data-home`, labels `gui` and `lint`: nothing
-  may reach the standard error)
+  ctests `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a preferences file it writes first
+  (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui` and `lint`: nothing may reach the
+  standard error)
+- External programs and the theme (Milestone 5): programs and links start only through `util/ExternalLauncher`
+  (`openUrl()`, `startDetached()`), whose desktop implementation `app/DesktopExternalLauncher` alone uses
+  `QDesktopServices` or `QProcess`; no test starts a program or a browser (`TestGuiServices` gives a
+  `RecordingExternalLauncher`, and `GuiTestMain.cpp`'s `UrlHandlerBackstop` fails a test whose link of http,
+  https, file, mailto, ftp, help or no scheme reaches `QDesktopServices::openUrl()`). A started program inherits
+  QtRocket's environment: `gui/main.cpp` sets `QT_SCALE_FACTOR` only while it makes the QApplication
+  (`app/ScaleFactorEnvironment`). The UI theme goes only through `util/ThemeController` (`app/ApplicationTheme`:
+  the platform's scheme, asked through `util/ColorSchemeRequest`, never `QStyleHints` directly, as `GuiTest`'s
+  guard reads `ColorSchemeRequest::requested()`; else Fusion with a `util/ThemePalettes` palette; Auto gives back
+  the start's style object and palette); tests use a `RecordingThemeController`, and only `ApplicationThemeTests`
+  apply the real theme, under a scoped restore. A `util/DecalFileWatcher` polls with a `QTimer` on the GUI thread
+  (no `QFileSystemWatcher`)
 - Text: every user-visible string is `tr("<the English text of OpenRocket's messages.properties>")` with a
   `//: <key>` translator comment above it (OpenRocket's typos verbatim; "OpenRocket" becomes "QtRocket" in
   QtRocket's own texts); core enums through `util/EnumText`, menu texts through `util/MenuText` (mnemonics, `&`);
-  other literals are `QStringLiteral`; non-ASCII as escapes (no digit right after an octal escape: MSVC's C4125;
+  other literals are `QStringLiteral`; the licence and copyright texts (`util/LicenseTexts`, `util/BuildInfo`) are
+  shown verbatim, never through `tr()`; non-ASCII as escapes (no digit right after an octal escape: MSVC's C4125;
   the editing tools can turn a typed `\u` escape into its character: check with `grep -P '[^\x00-\x7F]'`).
   Paths go through `pathFromUtf8`/`pathToUtf8`, never `toStdString()`
 - The core's objects: no component pointer survives a `TREE` or `UNDO` event (`Rocket::loadFrom` replaces every
@@ -300,8 +329,9 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   Qt warning no `ExpectedQtMessage` expects or an error report (`Guard`) no `RecordingGuardHook` records. A test is
   a `TEST_F` of the fixture `GuiTest`, through an alias named after the class (`using MainWindow = GuiTest;`),
   which fails it for a top-level widget, clipboard content (`OpenRocketClipboard::instance()` too: give a
-  `WindowManager` its own), a default unit, a current directory or a palette left behind; one that opens the
-  configuration dialog calls `ComponentConfigDialog::forgetPreviousDialogs()` (or derives from `ConfigDialogTest`).
+  `WindowManager` its own), a default unit, a current directory, a palette, a widget style, an application font or
+  a colour-scheme request left behind; one that opens the configuration dialog calls
+  `ComponentConfigDialog::forgetPreviousDialogs()` (or derives from `ConfigDialogTest`).
   The whole application: an `ApplicationSession` over `SettingsPreferences` of a temporary INI file and the test's
   prompts (`app/design_window_integration_tests.cpp`); there `DataPaths::forApplication()` has no bundled presets
   and no user data directory (QStandardPaths' test mode): a test opts in with `withComponentDirectory()` or
@@ -311,10 +341,13 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   opts in; a fresh run flies only "A simple model rocket" #1, "Clustered motors" #1 or "3D printable nose cone and
   fins" #1 (except the flight-block exit's estimates of four test rockets' re-saves, plan 11.6 E5, which pin none
   of their values). Never show a window on the desktop; every modal question is answered by a scripted double; no
-  pixel or font assertions (compare geometry and texts); `objectName` = the Java property. A test that shows Qt's own
-  `QFileDialog` is a `WidgetFileDialogTest` (`main/WidgetUserPromptsTests.cpp`): only that suite runs under the
-  `RESOURCE_LOCK` `qt_file_dialog_settings` of `tests/gui/CMakeLists.txt`, as QFileDialog's history lives in the
-  registry or CFPreferences on Windows and macOS, where parallel dialogs watch each other's temporary directories
+  pixel or font assertions (compare geometry and texts), except on the images QtRocket generates itself without
+  text (the textures of `util/TextureCreationService`: exact sizes and Java's relational checks; a preview or a
+  capture holds text: its size, validity, zip entry and `RecordingPaintDevice` records only); `objectName` = the
+  Java property. A test that shows Qt's own `QFileDialog` is a `WidgetFileDialogTest`
+  (`main/WidgetUserPromptsTests.cpp`): only that suite runs under the `RESOURCE_LOCK` `qt_file_dialog_settings` of
+  `tests/gui/CMakeLists.txt`, as QFileDialog's history lives in the registry or CFPreferences on Windows and macOS,
+  where parallel dialogs watch each other's temporary directories
 - Labels: `tests/gui/` gives its tests the label `gui` as a directory property and its `*Golden*` suites `golden`
   through a second `gtest_discover_tests()` (a list in its `PROPERTIES` loses its `;`, and a `TEST_FILTER` made
   by `set()` of several strings is such a list: `string(CONCAT ...)`). The suites that run simulations on threads
