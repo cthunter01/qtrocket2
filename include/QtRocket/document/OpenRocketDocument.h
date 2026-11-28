@@ -615,6 +615,46 @@ public:
     /// rocket that got such materials before it belonged to the document.
     void reloadDocumentMaterials();
 
+    /// Gives every component that holds a material equal to @p old (Material::operator==) the
+    /// values of @p replacement instead (RocketComponent::replaceMaterial(), with the flags of
+    /// @p replacement): first the components of the rocket, then those of the rocket of every
+    /// state of the undo history, the redo states included, each written directly, without an
+    /// event, a new modification id or clearPreset(). Then, when a component of the rocket held
+    /// it, the rocket fires one MASS_CHANGE (Java's fireChange() of the Materials page), which
+    /// makes the document unsaved and dirty and drops the redo states as every change of the
+    /// rocket does. Returns whether a component of the rocket held it.
+    ///
+    /// It is what OpenRocket's Materials page does when the user edits a document material
+    /// (MaterialEditPanel.java:248-256): Java loads the new values into the material object
+    /// itself, which the components holding it and the undo history's copies of them share, so
+    /// the edit reaches the design and every state an undo or redo brings back, and is not
+    /// undoable itself. Materials are values here (see Material), so the replacement goes by
+    /// equality: also every component of a design loaded from a file is reached, where Java's
+    /// loader gives each component its own instance and the edit changes one of them (OpenRocket
+    /// bug 73), and a component that holds an equal material that is not the document's (a
+    /// built-in one of the same values) is reached too.
+    ///
+    /// Left alone: the simulations and their stored results, the document's own material lists
+    /// (getDocumentMaterials()), which the caller updates as Java's page does (it removes the old
+    /// material before and adds the edited one after), and everything outside the document.
+    ///
+    /// @p old and @p replacement may be materials of the rocket's components (a material getter
+    /// returns a reference to its slot, as in replaceMaterial(nose.getMaterial(), edited)): both
+    /// are copied before anything is written, so every component and undo state that held the
+    /// old material is reached. A material of a storage (MaterialDatabase::get() of a database of
+    /// getDocumentMaterials() or of the application's MaterialStorage) is a reference into it
+    /// that the storage's removeMaterial() or addMaterial() invalidates: in Java's order (the old
+    /// material removed first) the caller copies it before the removal and passes the copy.
+    ///
+    /// Deviations from Java: a clipboard's copies of components keep the old material (Java's
+    /// copies share the edited instance); and the event is fired only when the rocket changed:
+    /// Java's page fires it after every action (OpenRocket bug 85, which the page fixes), and
+    /// one fired for a material that only states of the history hold would drop the very redo
+    /// states that were just rewritten and mark an unchanged design unsaved.
+    /// @throws BugError when @p old and @p replacement differ in type (Java's loadFrom():
+    ///         IllegalArgumentException); nothing is changed then
+    bool replaceMaterial(const Material& old, const Material& replacement);
+
     // HOOK(optimizer): Java's copy() comes with the optimizer, its only user.
     // HOOK(obj-export): Java's getDefaultOBJOptions() comes with the OBJ export.
 

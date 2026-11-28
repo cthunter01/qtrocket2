@@ -11,7 +11,9 @@ target_sources(QtRocket_core PRIVATE
     ComponentChangeEvent.cpp
     ComponentFactory.cpp
     ComponentKind.cpp
+    ComponentScaler.cpp
     Decal.cpp
+    DefaultAppearance.cpp
     DeploymentConfiguration.cpp
     DesignType.cpp
     EllipticalFinSet.cpp
@@ -31,6 +33,7 @@ target_sources(QtRocket_core PRIVATE
     LaunchLug.cpp
     MassComponent.cpp
     MassObject.cpp
+    MaterialUse.cpp
     MotorConfiguration.cpp
     MotorConfigurationSet.cpp
     NoseCone.cpp

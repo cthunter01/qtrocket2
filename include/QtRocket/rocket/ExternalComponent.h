@@ -17,10 +17,11 @@ class Preferences;
 
 /// A component with a well-defined physical appearance that affects the aerodynamics
 /// (OpenRocket's ExternalComponent): body components, fin sets, launch lugs, rail buttons and
-/// tube fin sets. It has a bulk material, held by value (see the plan's decision: a document
-/// material that the user edits is re-applied to every component whose material equals it), and
-/// its mass is the material's density times getComponentVolume(). Its surface finish is a
-/// rocket/Finish (Java's nested ExternalComponent.Finish), NORMAL by default.
+/// tube fin sets. It has a bulk material, held by value (a document material that the user
+/// edits reaches every component whose material equals it: replaceMaterial(),
+/// OpenRocketDocument::replaceMaterial()), and its mass is the material's density times
+/// getComponentVolume(). Its surface finish is a rocket/Finish (Java's nested
+/// ExternalComponent.Finish), NORMAL by default.
 ///
 /// Deviations from OpenRocket:
 /// - A new component's material is the built-in bulk default, "Cardboard" (defaultMaterial()).
@@ -88,6 +89,10 @@ public:
     void setFinish(Finish finish);
 
 protected:
+    /// The base class's slots, then the material (see RocketComponent::replaceMaterial() and
+    /// replaceMaterialInSlots()).
+    bool replaceMaterialInSlots(const Material& old, const Material& replacement) override;
+
     /// A component positioned by @p relativePosition, with defaultMaterial() and NORMAL finish.
     explicit ExternalComponent(AxialMethod relativePosition);
 

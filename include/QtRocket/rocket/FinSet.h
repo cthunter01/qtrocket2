@@ -534,6 +534,13 @@ public:
         std::source_location where = std::source_location::current()) const override;
 
 protected:
+    /// ExternalComponent's slots (the fin's material), then the fillet material (see
+    /// RocketComponent::replaceMaterial() and replaceMaterialInSlots(): the fillet is compared
+    /// with a copy of the old material, also when it was the fin's own). When either was
+    /// replaced, the cached area, volume and CG are cleared as by applyDefaultMaterial(): the CG
+    /// carries the mass of the old density, and no event reaches a component of an undo state.
+    bool replaceMaterialInSlots(const Material& old, const Material& replacement) override;
+
     using RocketComponent::setAxialOffset;
 
     /// A fin set of three fins positioned BOTTOM, 3 mm thick, square edges, no cant, no tab

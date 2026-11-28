@@ -70,6 +70,10 @@ public:
     [[nodiscard]] bool isCompatible(ComponentKind kind) const override;
 
 protected:
+    /// The base class's slots, then the cord material (see RocketComponent::replaceMaterial()
+    /// and replaceMaterialInSlots()).
+    bool replaceMaterialInSlots(const Material& old, const Material& replacement) override;
+
     [[nodiscard]] std::unique_ptr<RocketComponent> cloneShallow() const override;
 
 private:

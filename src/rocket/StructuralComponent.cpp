@@ -55,4 +55,10 @@ std::vector<Material> StructuralComponent::getAllMaterials() const
     return materials;
 }
 
+bool StructuralComponent::replaceMaterialInSlots(const Material& old, const Material& replacement)
+{
+    const bool base = InternalComponent::replaceMaterialInSlots(old, replacement);
+    return replaceMaterialSlot(m_material, old, replacement) || base;
+}
+
 }  // namespace QtRocket

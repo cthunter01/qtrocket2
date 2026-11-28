@@ -33,6 +33,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenMismatches.cpp
     goldens/GoldenPresets.cpp
     goldens/GoldenResaves.cpp
+    goldens/GoldenScaleDialog.cpp
     goldens/GoldenSettings.cpp
     goldens/GoldenSimulations.cpp
     goldens/GoldenStableSimulations.cpp
@@ -157,6 +158,8 @@ add_executable(QtRocket_core_tests
     rocket/ClusterConfigurationTests.cpp
     rocket/ComponentChangeEventTests.cpp
     rocket/ComponentFactoryTests.cpp
+    rocket/ComponentScalerTests.cpp
+    rocket/DefaultAppearanceTests.cpp
     rocket/DeploymentConfigurationTests.cpp
     rocket/document_material_tests.cpp
     rocket/EllipticalFinSetTests.cpp
@@ -177,6 +180,8 @@ add_executable(QtRocket_core_tests
     rocket/LaunchLugTests.cpp
     rocket/MassComponentTests.cpp
     rocket/MassObjectTests.cpp
+    rocket/material_replacement_tests.cpp
+    rocket/MaterialUseTests.cpp
     rocket/MotorConfigurationSetTests.cpp
     rocket/MotorConfigurationTests.cpp
     rocket/NoseConeTests.cpp
@@ -333,6 +338,7 @@ add_executable(QtRocket_core_tests
     document/DecalRegistryTests.cpp
     document/events/DocumentChangeEventTests.cpp
     document/MotorChooserInputTests.cpp
+    document/open_rocket_document_material_replacement_tests.cpp
     document/open_rocket_document_material_tests.cpp
     document/open_rocket_document_name_pinning_tests.cpp
     document/open_rocket_document_preferences_tests.cpp
@@ -347,6 +353,7 @@ add_executable(QtRocket_core_tests
     file/csv_export_golden_tests.cpp
     file/CsvExportTests.cpp
     file/DatabaseMotorFinderTests.cpp
+    file/default_appearance_save_tests.cpp
     file/DirectoryIteratorTests.cpp
     file/DocumentLoadingContextTests.cpp
     file/FileSystemAttachmentFactoryTests.cpp
@@ -354,6 +361,7 @@ add_executable(QtRocket_core_tests
     file/GeneralRocketSaverTests.cpp
     file/GzipStreamTests.cpp
     file/loader_hostile_input_tests.cpp
+    file/material_replacement_load_tests.cpp
     file/motor/GeneralMotorLoaderTests.cpp
     file/motor/MotorDatabaseLoaderTests.cpp
     file/motor/RaspMotorLoaderTests.cpp
@@ -512,6 +520,7 @@ add_executable(QtRocket_core_tests
     goldens/aero_golden_tests.cpp
     goldens/attachment_geometry_golden_tests.cpp
     goldens/body_geometry_golden_tests.cpp
+    goldens/component_scaler_golden_tests.cpp
     goldens/example_design_golden_tests.cpp
     goldens/example_simulation_golden_tests.cpp
     goldens/example_simulation_stable_golden_tests.cpp

@@ -5,6 +5,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "QtRocket/material/Material.h"
 #include "QtRocket/rocket/BoxBounded.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/ExternalComponent.h"
@@ -214,6 +215,12 @@ public:
     [[nodiscard]] ModId getIdentity() const noexcept { return m_identity.id; }
 
 protected:
+    /// ExternalComponent's slots; when it replaced the material, the integrated properties are
+    /// cleared as by applyDefaultMaterial(): the cached CG carries the mass of the old density,
+    /// and no event reaches a component of an undo state (see RocketComponent::replaceMaterial()
+    /// and replaceMaterialInSlots()).
+    bool replaceMaterialInSlots(const Material& old, const Material& replacement) override;
+
     /// A component positioned AFTER (BodyComponent's constructor), hollow, kDefaultThickness.
     SymmetricComponent();
 
@@ -242,7 +249,7 @@ protected:
 
 private:
     /// Empties the caches of the integrated properties (componentChanged() on an aerodynamic or
-    /// mass change, applyDefaultMaterial()).
+    /// mass change, applyDefaultMaterial(), replaceMaterialInSlots()).
     void clearIntegratedProperties() const noexcept;
 
     /// A pointer to a SymmetricComponent with the constness of @p Self.

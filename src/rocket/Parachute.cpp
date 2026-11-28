@@ -186,6 +186,12 @@ std::vector<Material> Parachute::getAllMaterials() const
     return materials;
 }
 
+bool Parachute::replaceMaterialInSlots(const Material& old, const Material& replacement)
+{
+    const bool base = RecoveryDevice::replaceMaterialInSlots(old, replacement);
+    return replaceMaterialSlot(m_lineMaterial, old, replacement) || base;
+}
+
 double Parachute::getComponentMass() const
 {
     return RecoveryDevice::getComponentMass() +

@@ -75,6 +75,18 @@ void pinConfigurationNames(Rocket& rocket, std::string_view defaultName)
     }
 }
 
+/// RocketComponent::replaceMaterial() on every component of @p rocket (see
+/// OpenRocketDocument::replaceMaterial()); true when one of them held @p old.
+bool replaceMaterialIn(Rocket& rocket, const Material& old, const Material& replacement)
+{
+    bool replaced = false;
+    for (RocketComponent& component : rocket.subtree())
+    {
+        replaced = component.replaceMaterial(old, replacement) || replaced;
+    }
+    return replaced;
+}
+
 /// Whether @p appearance has a decal of the image named @p name (Java: hasDecal(), which compares
 /// the image objects).
 [[nodiscard]] bool hasDecal(const std::optional<Appearance>& appearance, std::string_view name)
@@ -1227,6 +1239,34 @@ void OpenRocketDocument::reloadDocumentMaterials()
             }
         }
     }
+}
+
+bool OpenRocketDocument::replaceMaterial(const Material& old, const Material& replacement)
+{
+    // Java's loadFrom() refuses another type; refused before anything is written.
+    if (old.getType() != replacement.getType())
+    {
+        bug("Material type mismatch");
+    }
+    // Either may be a reference to a material of a component, which its replacement overwrites:
+    // every later component and undo state is compared with the copy of the old material.
+    // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): old may alias a slot
+    const Material oldMaterial = old;
+    // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): it may alias a slot too
+    const Material replacementMaterial = replacement;
+    const bool replacedInRocket = replaceMaterialIn(*m_rocket, oldMaterial, replacementMaterial);
+    // Java's undo states share the edited instance; their copies here get the same values.
+    for (const std::shared_ptr<UndoState>& state : m_undoHistory)
+    {
+        replaceMaterialIn(*state->rocket, oldMaterial, replacementMaterial);
+    }
+    if (replacedInRocket)
+    {
+        // Java: fireChange(), MASS_CHANGE on the document's rocket (see the header for why only
+        // when the rocket changed).
+        m_rocket->fireComponentChangeEvent(ComponentChangeEvent::kMassChange);
+    }
+    return replacedInRocket;
 }
 
 }  // namespace QtRocket

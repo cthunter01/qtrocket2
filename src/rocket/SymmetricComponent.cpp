@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "QtRocket/material/Material.h"
 #include "QtRocket/rocket/ComponentAssembly.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/ExternalComponent.h"
@@ -495,6 +496,17 @@ void SymmetricComponent::applyDefaultMaterial(const Preferences&     preferences
     ExternalComponent::applyDefaultMaterial(preferences, storage);
     // Not Java's: a getter may have cached values of the built-in material (see the header).
     clearIntegratedProperties();
+}
+
+bool SymmetricComponent::replaceMaterialInSlots(const Material& old, const Material& replacement)
+{
+    const bool replaced = ExternalComponent::replaceMaterialInSlots(old, replacement);
+    if (replaced)
+    {
+        // Not Java's, whose undo states may keep a CG of the old density (see the header).
+        clearIntegratedProperties();
+    }
+    return replaced;
 }
 
 // ============================================================================= neighbours
