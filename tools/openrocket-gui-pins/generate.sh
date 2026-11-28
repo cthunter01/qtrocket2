@@ -50,6 +50,10 @@
 #                      tests/gui/plot/DataPlotTests.cpp and the plot tab's tests (PlotTypeSelectorTests.cpp,
 #                      SimulationPlotTypeSelectorTests.cpp, SimulationPlotPanelTests.cpp of tests/gui/dialogs/plot/)
 #                      pin by hand (checked only, see README.md; the probes run under xvfb-run)
+#   calipers           tests/data/goldens/gui/calipers/snap-targets.json (the snap targets of the design view's
+#                      calipers for the examples and two test rockets in the three views, both modes and two
+#                      rotations, with QtRocket's fixes of OpenRocket's bugs 86 and 87, and what the calipers'
+#                      searches find at each target)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -89,7 +93,7 @@ set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
-    preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog)
+    preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog calipers)
 
 check=false
 families=()
@@ -575,6 +579,14 @@ for family in "${families[@]}"; do
         check_hand_pins "${family}" PlotDialogProbe \
             "tests/gui/dialogs/plot/PlotDialogTests.cpp, SimulationPlotDialogTests.cpp, tests/gui/plot/DataPlotTests.cpp and the plot tab's tests of tests/gui/dialogs/plot/"
         continue
+        ;;
+    calipers)
+        # OpenRocket's RocketFigure and CaliperManager over the examples and two test rockets, headless (the figure
+        # is painted into an image, never shown). A JSON document, written whole (nothing to copy first).
+        run_probe "${family}" CaliperSnapProbe headless "${examples}"
+        file=tests/data/goldens/gui/calipers/snap-targets.json
+        python3 -I "${here}/${family}/gen_caliper_snap_pins.py" "${work}/CaliperSnapProbe.txt" \
+            "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac
     finish "${file}"

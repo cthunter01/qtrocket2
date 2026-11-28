@@ -1,0 +1,65 @@
+#pragma once
+
+// Comparisons of QtRocket's caliper snap targets and searches with the calipers' pins
+// (CaliperSnapPins.h): the core's CaliperSnapGolden over CaliperSnapRegistry::figureSnapTargets(),
+// and the GUI's caliper tests over the targets of their caliper manager. Each returns the
+// mismatches as lines (none when everything matches: compare with noGoldenMismatches()).
+// Test-only, Qt-free: QtRocket_test_support.
+
+#include <cstddef>
+#include <span>
+#include <string>
+#include <vector>
+
+#include "QtRocket/figure/CaliperSnapTarget.h"
+#include "QtRocket/rocket/RocketComponent.h"
+#include "figure/CaliperSnapPins.h"
+
+namespace QtRocket::Test
+{
+
+/// The tolerance of a target's coordinates, relative to max(1, |pinned|) (figureValueNear()): the
+/// table rounds them to 15 significant digits, and the coordinates that went through sin, cos or
+/// atan2 differ between Java and the C libraries in the last bits.
+inline constexpr double kCaliperSnapCoordinateTolerance = 1e-14;
+
+/// How far apart (in metres) two distances may be and still tie for a search (or one tie with
+/// the search's tolerance): a search's answer may be another target than OpenRocket's when their
+/// distances from the point differ by no more than the last bits of their coordinates.
+inline constexpr double kCaliperSnapTieTolerance = 1e-12;
+
+/// What of @p targets differs from the targets of @p block: their number, and for each target its
+/// component (the tree index of its id in @p order; the rocket for the CG and CP), type,
+/// orientation, description and coordinates (within kCaliperSnapCoordinateTolerance). Each line
+/// begins with @p where.
+[[nodiscard]] std::vector<std::string> caliperSnapTargetMismatches(
+    std::span<const CaliperSnapTarget> targets, const CaliperSnapBlockPin& block,
+    std::span<const RocketComponent* const> order, const std::string& where);
+
+/// What QtRocket's searches found at each target of @p block, in @p scenario, for the mode at
+/// @p modeIndex of the block.
+struct CaliperSnapSearchCheck
+{
+    /// The answers that differ from OpenRocket's beyond a tie, one line each.
+    std::vector<std::string> mismatches;
+    /// The answers that differ from OpenRocket's only by a tie (kCaliperSnapTieTolerance):
+    /// another of two targets equally far from the point, or one at the search's tolerance.
+    std::size_t ties{};
+    /// The answers compared (two per target).
+    std::size_t compared{};
+};
+
+/// CaliperSnapSearch::findNearestSnapTarget() at the model point under each target's anchor
+/// pixel (CaliperSnapScenarioPin::modelPoint()) within kSnapPixelTolerance / the scenario's scale,
+/// and findNearestSnapTargetForCaliper() for a caliper of the mode dragged to that point within
+/// kShiftDragSnapPixelTolerance / the scale, over @p targets (QtRocket's list, which
+/// caliperSnapTargetMismatches() compares with the block), against the pinned answers of
+/// OpenRocket's CaliperManager over the same list. An answer that differs is a tie when both
+/// targets are equally far from the point within kCaliperSnapTieTolerance (measured on
+/// QtRocket's targets), or when one search found none and the other found a target at its
+/// tolerance; anything else is a mismatch, whose line begins with @p where.
+[[nodiscard]] CaliperSnapSearchCheck checkCaliperSnapSearches(
+    std::span<const CaliperSnapTarget> targets, const CaliperSnapScenarioPin& scenario,
+    const CaliperSnapBlockPin& block, std::size_t modeIndex, const std::string& where);
+
+}  // namespace QtRocket::Test

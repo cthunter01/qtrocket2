@@ -21,6 +21,8 @@ add_library(QtRocket_test_support STATIC
     file/openrocket/OpenRocketSaverTestMotors.cpp
     file/preset/OrcEdgeCases.cpp
     file/preset/OrcProbeTranscript.cpp
+    figure/CaliperSnapPinChecks.cpp
+    figure/CaliperSnapPins.cpp
     plot/SimulationPlotGoldens.cpp
     cli/CliRunSupport.cpp
     goldens/GoldenBodies.cpp
@@ -465,6 +467,7 @@ add_executable(QtRocket_core_tests
     figure/AffineTransform2DTests.cpp
     figure/body_shapes_design_tests.cpp
     figure/BodyTubeShapesTests.cpp
+    figure/caliper_snap_golden_tests.cpp
     figure/CaliperSnapRegistryTests.cpp
     figure/CaliperSnapSearchTests.cpp
     figure/CaliperSnapTargetTests.cpp

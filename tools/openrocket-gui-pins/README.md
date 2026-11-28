@@ -27,6 +27,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `simulation-table` | `tests/data/goldens/gui/simulation-table/simulation-table.json`; values pinned by hand | `SimulationTableProbe`; `SimulationTableViewProbe` | `gen_simulation_table_pins.py` (and `open-designs/designs.py`); none | `tests/gui/simulation/SimulationTablePins.h`: `SimulationTableModelTests.cpp`, `SimulationColumnsTests.cpp`, `SimulationTableViewTests.cpp`, `SimulationPanelTests.cpp`, `SimulationTableCsvExportTests.cpp`, `SimulationEditingTests.cpp`, `simulations_window_tests.cpp`, `open_designs_exit_tests.cpp`; `SimulationTableViewTests.cpp`, `SimulationColumnVisibilityTests.cpp` |
 | `simulation-dialog` | `tests/data/goldens/gui/simulation-dialog/simulation-dialog.json` | `SimulationDialogProbe` | `gen_simulation_dialog_pins.py` (and `open-designs/designs.py`) | `tests/gui/dialogs/simulation/SimulationDialogPins.h`: `open_designs_exit_tests.cpp` (through `SimulationDialogPinChecks.h`) |
 | `plot-dialog` | values pinned by hand | `PlotDialogProbe`, `PlotTabProbe` | none | `PlotDialogTests.cpp`, `SimulationPlotDialogTests.cpp`, `PlotTypeSelectorTests.cpp`, `SimulationPlotTypeSelectorTests.cpp`, `SimulationPlotPanelTests.cpp` (`tests/gui/dialogs/plot/`), `tests/gui/plot/DataPlotTests.cpp` |
+| `calipers` | `tests/data/goldens/gui/calipers/snap-targets.json` | `CaliperSnapProbe` | `gen_caliper_snap_pins.py` | `tests/core/figure/CaliperSnapPins.h` (with `CaliperSnapPinChecks.h`): `caliper_snap_golden_tests.cpp` |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -404,6 +405,39 @@ Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toStr
   name, the marker style, Set as default, Reset to factory default and `doPlot()` do, set as Swing sets them
   (`setSelectedItem()`, `setSelectedIndex()`, `doClick()`), with the configuration the next tab starts from.
   Its transcript is appended to `PlotDialogProbe`'s. The tests pin the whole transcript by hand.
+- `calipers`: the snap targets of the design view's calipers (Milestone 5, run 1, part N2, from the M5 calipers
+  scout's `CaliperSnapProbe`), for the sixteen examples and the test rockets `makeBeta` and `makeFalcon9Heavy` (no
+  example has a body transition): every design in the side and back views at rotation 0, four examples and
+  `makeBeta` in the top view, three examples (the rail button, the pods) and `makeFalcon9Heavy` rotated by 30
+  degrees, 48 scenarios. Like `figure-paint` it binds `SwingPreferences` at their defaults, applies FlatLaf Light,
+  loads OpenRocket's motor database and no presets, and settles each design afresh for each scenario; it makes the
+  `RocketFigure` as `figure-paint` does (headless, 96 dpi, fitted to 1000 x 700, painted once into an image for its
+  projection) and a real `CaliperManager` over it with the CG and CP `RocketPanel.updateExtras()` gives it
+  (computed as there), its state loaded for the view and enabled. It prints the figure's scale, origin and size,
+  the CG and CP, the calipers' initial positions in both modes (with the distance field's text), and for each mode
+  the targets `enterSnapMode(1)` collects, which come in the order of `RocketFigure.getComponentTransformations()`'s
+  `HashMap` keyed by component: the probe sorts them stably by the component's tree index (the CG and CP last),
+  which is QtRocket's tree order, a component's targets being one run of the list in their instances' and the
+  provider's order. Each target is printed as QtRocket computes it, with QtRocket's fixes of OpenRocket's bugs 86
+  (a transition's or nose cone's end and shoulder targets: the probe runs OpenRocket's own
+  `TransitionSnapProvider` with a transformation that takes the instance's transformation of the axis point (x, 0,
+  0) and adds r to its y, where OpenRocket transforms (x, +-r, 0) itself, whose r the rotations shorten to r
+  cos(angle), down to 0 in the top view) and 87 (an elliptical fin set's "Fin top": the transformed point at the
+  greatest untransformed y, the tip, where OpenRocket takes the greatest transformed y, the root for fins that do
+  not point up), and where a fix changes a target also with OpenRocket's own coordinates and the bug's number
+  (both lists pair up target for target, or the probe fails). Then, at each target's anchor pixel (its position
+  projected, rounded down), what `CaliperManager`'s two searches find over QtRocket's list, put into its
+  `currentSnapTargets` by reflection so that ties go to the first target in tree order: `findNearestSnapTarget()`
+  (the snap mode's 2D search within 8 px) and the private `findNearestSnapTargetForCaliper()` (by reflection: the
+  drag's 1D search within 20 px, for a caliper dragged to the model point under the pixel, which the probe checks is
+  `(px - originX) / scale, (py - originY) / -scale` to the last bit, as the test computes it). The back view's
+  targets are the same in both modes (the probe compares the lists and prints one block for both; the drag's
+  answers differ per mode). The table is JSON, one target per line, compact: about 6,000 targets of 93
+  features (an orientation and a description each, listed once in "features"), the targets' coordinates rounded to
+  15 significant digits (the scenarios' doubles exact), about 460 KB; read once per test process by
+  `tests/core/figure/CaliperSnapPins.h` (`QtRocket_test_support`, Qt-free), which the core's `CaliperSnapGolden`
+  compares `CaliperSnapRegistry::figureSnapTargets()` and `CaliperSnapSearch` with (`CaliperSnapPinChecks.h`), and
+  the GUI's caliper tests their caliper manager.
 
 The two component generators hold QtRocket's deliberate differences from OpenRocket's transcripts in their
 `EDITS` tables (30 rows: the selection after a Cut or a Delete, which the probe's tree-less selection model
@@ -570,6 +604,9 @@ table. Its `SimulationTableViewProbe` reseeds from the design's file name before
 design (it prints no UUID); two runs gave the same transcript.
 `simulation-dialog` (Milestone 4) reseeds from the design's name before each design (its loads draw no UUID the
 table shows); two runs gave the same table.
+`calipers` (Milestone 5) reseeds from the design and the scenario before each scenario's design (a test rocket
+draws UUIDs; OpenRocket's collection order, which follows them, is sorted away); two runs gave the same table, and
+so did a run in a KDE session (it prints no size that depends on the fonts).
 `rocket-info`'s `RocketInfoFlightProbe` runs four fresh flights (the estimate's runs of Milestone 4's run 3,
 part Y3). OpenRocket's flights at the default time step do not repeat from one set of component ids to another
 (`tools/openrocket-goldens/README.md`, "Reproducibility of the simulations"); seeded, they repeated (two runs
@@ -681,6 +718,10 @@ those four), the rest of it byte for byte the same. Runs 2 and 3 ran the probes 
 of two families made there, `simulation-table` and `plot-dialog`, differ outside a KDE session. Run 4's part A1
 found the cause (FlatLaf's UI scale, "Reproducibility") and made `generate.sh` run each family in the
 session of its tables (`kde_families`); since then every table regenerates byte for byte from either session.
+
+Milestone 5's run 1, part N2, added `calipers` (the M5 calipers scout's `CaliperSnapProbe`: its scenarios cut to the
+table's size and two test rockets added, the fixes of bugs 86 and 87 computed by their rules, the searches run over
+QtRocket's list in tree order, and the table made compact JSON).
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,
