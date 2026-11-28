@@ -96,8 +96,11 @@ import java.util.prefs.Preferences;
  * cleared, in the walk's form (WALKPAGE); a TABLE line gives a table's columns and row count. Each
  * walk is followed by MARKS name / MARK code ... END MARKS, one code per WALK line: "" for a row
  * QtRocket shows as OpenRocket does, "out" for one it leaves out (the UI page's font style and
- * character spacing, U-M5-4), "items" for one it shows with other items (the UI page's theme combo:
- * Auto (detect), Light and Dark, U-M5-2), "M6" for the Graphics page's 3D group (Milestone 6).
+ * character spacing, U-M5-4), "items" for one it shows with other items and another default (the
+ * UI page's theme combo: Auto (detect), the default, Light and Dark, U-M5-2), "value" for one whose
+ * value depends on the environment (the UI page's font size: the session's UI font), "M6" for the
+ * Graphics page's 3D group (Milestone 6). The UI page's steps have marks too (MARKS UI-STEPS):
+ * "value" for a font size relative to the walk's, "none" for the theme QtRocket does not have.
  * Their steps (STEPS): the UI page's font size, scale and theme (not Auto (detect), which asks the
  * desktop for its theme) with the restart notice and the stored keys, the Graphics page's decal
  * editor choices with the stored decalEditorPreference, the Materials page's buttons per
@@ -835,21 +838,33 @@ public class PreferencesProbe {
 					&& (styleLabel.equals(l.getText()) || spacingLabel.equals(l.getText()))) {
 				return "out";
 			}
+			// The font size shows SwingPreferences.getDefaultFontSize(), the size of UIManager's "defaultFont",
+			// which OpenRocket's theme sets from the session's UI font: 12 here (headless, in any session), 13
+			// or 14 under a display (design-tab's inventory: outside KDE, in KDE). QtRocket's is its own.
+			if (c == fontSize) {
+				return "value";
+			}
 			return c == themes ? "items" : "";
 		};
 		walkPageMarked("UI", page, marker);
 
 		System.out.println("STEPS UI");
+		// A mark per step (MARKS UI-STEPS): "value" for a font size relative to the walk's (12 here: "value" in
+		// the walk's marks), "none" for a theme QtRocket does not have (Dark, high-contrast: U-M5-2), "" for the
+		// others.
+		List<String> stepMarks = new ArrayList<>();
 		int size = ((Number) fontSize.getValue()).intValue();
 		for (int typed : new int[] { size + 1, size, 30, 2, size }) {
 			fontSize.getModel().setValue(typed);
 			System.out.println("STEP font size set " + typed + " | " + spinnerText(fontSize, null) + " "
 					+ restartText(page) + " | " + uiStored());
+			stepMarks.add(typed == size || typed == size + 1 ? "value" : "");
 		}
 		for (double typed : new double[] { 1.5, 0.25, 3.0, 1.0 }) {
 			scale.getModel().setValue(typed);
 			System.out.println("STEP scale set " + typed + " | " + spinnerText(scale, null) + " " + restartText(page)
 					+ " | " + uiStored());
+			stepMarks.add("");
 		}
 		// The themes but Auto (detect), whose applyTheme() asks the desktop for its theme; Light last.
 		for (String theme : new String[] { "Dark", "Dark, high-contrast", "Light (default)" }) {
@@ -860,8 +875,14 @@ public class PreferencesProbe {
 			}
 			System.out.println("STEP theme " + theme + " | selected=" + themes.getSelectedItem() + " laf="
 					+ UIManager.getLookAndFeel().getName() + " " + restartText(page) + " | " + uiStored());
+			stepMarks.add(theme.equals("Dark, high-contrast") ? "none" : "");
 		}
 		System.out.println("END STEPS");
+		System.out.println("MARKS UI-STEPS");
+		for (String mark : stepMarks) {
+			System.out.println("MARK " + mark);
+		}
+		System.out.println("END MARKS");
 		UITheme.Themes.LIGHT.applyTheme();
 		prefs.clearPreferences();
 	}
@@ -918,6 +939,7 @@ public class PreferencesProbe {
 		field.setText("");
 		System.out.println("STEP command typed=[] | " + decalEditorState(page));
 		field.setText("open -a Preview %%");
+		System.out.println("STEP command typed=[open -a Preview %%] | " + decalEditorState(page));
 		prompt.doClick();
 		System.out.println("STEP click '" + prompt.getText() + "' | " + decalEditorState(page));
 		prefs.setDecalEditorPreference(false, "gimp %%");

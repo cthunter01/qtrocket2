@@ -10,7 +10,9 @@ their keys are those of messages.properties whose English is the text, narrowed 
 was asked for while the surface was made: RecordingTranslator). The generator gives every entry a stable id: its
 parent's id (the surface's for a top-level entry) and "/<kind>:<label>", where the label is the entry's key when
 exactly one is left, else its text, else its tooltip's one key or its tooltip, else its model's property, else
-nothing; an id a sibling already took gets "#2", "#3", ... in order. So an id names where the entry lives (the menu
+nothing; for an entry that shows a value (a spinner, slider, unit selector, field, text area or combo box) its
+model's property, else its tooltip's one key or its tooltip, comes first; an id a sibling already took gets "#2",
+"#3", ... in order. So an id names where the entry lives (the menu
 path, the dialog and tab, the titled border) and what it is:
 "new/stage/menubar/menu:main.menu.file/item:main.menu.file.exportDecal".
 
@@ -76,7 +78,21 @@ def read(path):
     return surfaces
 
 
+# The kinds whose text is the value they show (a number, a unit, a field's text, a combo box's selected item): their
+# label is what they are, the property their model binds, else their tooltip's one key or their tooltip, before what
+# they show, so that a changed default or value does not rename them (nor their siblings' "#2", "#3").
+VALUE_KINDS = {"SPINNER", "SLIDER", "UNIT", "FIELD", "TEXTAREA", "COMBO"}
+
+
 def label(entry):
+    if entry["kind"] in VALUE_KINDS:
+        if entry.get("name"):
+            return entry["name"]
+        tip_keys = entry.get("tipKeys")
+        if tip_keys and len(tip_keys) == 1:
+            return tip_keys[0]
+        if entry.get("tip"):
+            return entry["tip"]
     for member in ("keys", "tipKeys"):
         keys = entry.get(member)
         if keys and len(keys) == 1:

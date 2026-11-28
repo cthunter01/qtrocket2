@@ -92,7 +92,21 @@ def check(tables, dialogs, scenarios):
             fail("%s: a QtRocket result without a bug or a bug without one" % scenario["id"])
 
 
+# The kinds whose text is the value they show (a number, a unit, a field's text, a combo box's selected item): their
+# label is what they are, the property their model binds, else their tooltip's one key or their tooltip, before what
+# they show, so that a changed default or value does not rename them (nor their siblings' "#2", "#3").
+VALUE_KINDS = {"SPINNER", "SLIDER", "UNIT", "FIELD", "TEXTAREA", "COMBO"}
+
+
 def label(entry):
+    if entry["kind"] in VALUE_KINDS:
+        if entry.get("name"):
+            return entry["name"]
+        tip_keys = entry.get("tipKeys")
+        if tip_keys and len(tip_keys) == 1:
+            return tip_keys[0]
+        if entry.get("tip"):
+            return entry["tip"]
     for member in ("keys", "tipKeys"):
         keys = entry.get(member)
         if keys and len(keys) == 1:

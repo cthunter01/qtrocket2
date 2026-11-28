@@ -73,7 +73,8 @@ import java.util.function.Function;
  * <p>
  * Each scenario loads (or builds) its design afresh, settles it as the golden harness does, makes a RocketFigure of
  * it in the view and rotation, fitted to 1000 x 700 and painted once (the projection is made at paint time), and a
- * CaliperManager over it with the CG and CP that RocketPanel.updateExtras() gives it (computed here as there), its
+ * CaliperManager over it with the CG and CP that RocketPanel.updateExtras() gives it (read from a RocketPanel over
+ * the design, with its figure in the view and rotation, and checked against the same computation made here), its
  * state loaded for the view and enabled. Then, for each mode, enterSnapMode(1) makes OpenRocket's own list of
  * targets, in the iteration order of RocketFigure's HashMap keyed by component (README.md, "Reproducibility"),
  * which the probe sorts stably by the component's tree index (the CG and CP, the rocket's, last): QtRocket's tree
@@ -87,7 +88,7 @@ import java.util.function.Function;
  * in the top view; fixed, the end and shoulder points are the transformed axis point (x, 0, 0) with r added to its
  * y, where TransitionShapes draws the outline. The probe runs OpenRocket's own TransitionSnapProvider with a
  * transformation that applies that rule (AxisOutlineTransformation);</li>
- * <li>bug 87 (FinSetSnapProvider.java:250-263): the elliptical fin set's "Fin top" is the transformed point of the
+ * <li>bug 87 (FinSetSnapProvider.java:101-114): the elliptical fin set's "Fin top" is the transformed point of the
  * greatest transformed y, the root for fins that do not point up; fixed, it is the transformed point at the index of
  * the greatest y of the untransformed fin points (the first of equal ones).</li>
  * </ul>
@@ -172,9 +173,26 @@ public class CaliperSnapProbe {
 		return designs;
 	}
 
-	public static void main(String[] args) throws Exception {
+	public static void main(String[] args) {
+		// The RocketPanels leave Swing's threads running: the probe ends the JVM itself, also when it fails.
+		int status = 0;
+		try {
+			run(args);
+		} catch (Throwable e) {
+			e.printStackTrace();
+			status = 1;
+		}
+		System.out.flush();
+		System.exit(status);
+	}
+
+	static void run(String[] args) throws Exception {
+		// The RocketPanels that give the CG and CP make no 3D figure.
+		System.setProperty("openrocket.3d.disable", "true");
 		bootstrap();
 		UITheme.Themes.LIGHT.applyTheme();
+		// Nor do they run the design's flight in the background (updateExtras()).
+		((SwingPreferences) Application.getPreferences()).setComputeFlightInBackground(false);
 		File examples = new File(args[0]);
 		for (Design design : designs(examples)) {
 			System.out.println("D\t" + design.source() + "\t" + design.name());
@@ -490,7 +508,10 @@ public class CaliperSnapProbe {
 		g.dispose();
 		AffineTransform projection = projectionOf(fig);
 
-		// The CG and CP, as RocketPanel.updateExtras() gives them to the CaliperManager.
+		// The CG and CP, as RocketPanel.updateExtras() gives them to the CaliperManager: read from a real
+		// RocketPanel over the design (headless, never shown; its figure in the view and rotation), and checked
+		// against the same computation done here (RocketPanel.java:1473-1546), which must agree to the last bit.
+		double[] panelCarets = rocketPanelCarets(document, view, rotation);
 		FlightConfiguration config = rocket.getSelectedConfiguration();
 		RocketInfo info = new RocketInfo(config);
 		FlightConditions conditions = new FlightConditions(config);
@@ -521,6 +542,17 @@ public class CaliperSnapProbe {
 		if (!(physics.length() > 0 && view != BACK)) {
 			cgx = cgy = cpx = cpy = Double.NaN;
 		}
+		double[] computed = { cgx, cgy, cpx, cpy };
+		for (int i = 0; i < computed.length; i++) {
+			if (Double.compare(computed[i], panelCarets[i]) != 0) {
+				throw new IllegalStateException("RocketPanel.updateExtras() gives " + java.util.Arrays.toString(
+						panelCarets) + ", the probe's computation " + java.util.Arrays.toString(computed));
+			}
+		}
+		cgx = panelCarets[0];
+		cgy = panelCarets[1];
+		cpx = panelCarets[2];
+		cpy = panelCarets[3];
 
 		CaliperManager cm = new CaliperManager(fig, document, () -> view, () -> {
 		}, () -> {
@@ -555,6 +587,20 @@ public class CaliperSnapProbe {
 			}
 		}
 		System.out.println("E");
+	}
+
+	/**
+	 * The CG and CP carets' positions (cgX, cgY, cpX, cpY; NaN for none) of a RocketPanel over @p document after
+	 * updateExtras(), with its figure in @p view and @p rotation: what the panel gives its CaliperManager
+	 * (setCGPosition(), setCPPosition()). The panel computes no flight in the background (main() turns it off).
+	 */
+	static double[] rocketPanelCarets(OpenRocketDocument document, RocketPanel.VIEW_TYPE view, double rotation) {
+		RocketPanel panel = new RocketPanel(document);
+		panel.getFigure().setType(view);
+		panel.getFigure().setRotation(rotation);
+		panel.updateExtras();
+		return new double[] { panel.getExtraCG().getX(), panel.getExtraCG().getY(), panel.getExtraCP().getX(),
+				panel.getExtraCP().getY() };
 	}
 
 	static AffineTransform projectionOf(RocketFigure fig) throws Exception {

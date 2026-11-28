@@ -705,10 +705,14 @@ inline constexpr std::array<std::string_view, 19> kUiPageWalk{
     "  CHECK Sample Checkbox selected=true"};
 
 /// What QtRocket does with each line of kUiPageWalk: "" shows it as OpenRocket does, "out" leaves
-/// it out (the font style and the character spacing, U-M5-4), "items" shows it with other items
-/// (the theme combo: Auto (detect), Light and Dark, U-M5-2).
+/// it out (the font style and the character spacing, U-M5-4), "items" shows it with other items and
+/// another default (the theme combo: Auto (detect), the default, Light and Dark, U-M5-2; OpenRocket
+/// selects Light), "value" shows it with a value of its own (the font size: OpenRocket shows the
+/// size of its theme's UI font, which depends on the session, 12 for this headless probe, 13 or 14
+/// with a display: the design-tab family).
 inline constexpr std::array<std::string_view, 19> kUiPageWalkMarks{
-    "", "items", "", "", "", "", "out", "out", "out", "out", "", "", "", "", "", "", "", "", ""};
+    "", "items", "", "", "", "value", "out", "out", "out", "out",
+    "", "",      "", "", "", "",      "",    "",    ""};
 
 /// The UI page's font size and scale set (with the restart notice and the stored UIScaling,
 /// UIFontSize and UITheme), then the themes but Auto (detect) chosen, Light last.
@@ -734,6 +738,13 @@ inline constexpr std::array<std::string_view, 12> kUiPageSteps{
     "UIScaling=1.0 UIFontSize=12 UITheme=DARK_CONTRAST",
     "theme Light (default) | selected=Light (default) laf=FlatLaf Light restart=[] | UIScaling=1.0 "
     "UIFontSize=12 UITheme=LIGHT"};
+
+/// What QtRocket does with each step of kUiPageSteps: "" does it as OpenRocket does, "value" with
+/// another font size (the step sets the walk's font size, 12, or one more: relative to the value
+/// QtRocket shows, its restart notice and stored UIFontSize follow from that), "none" has no
+/// counterpart (the theme Dark, high-contrast, which QtRocket does not have, U-M5-2).
+inline constexpr std::array<std::string_view, 12> kUiPageStepMarks{
+    "value", "value", "", "", "value", "", "", "", "", "", "none", ""};
 
 /// MaterialEditPanel of a new design (Milestone 5); its TABLE line gives the columns and the row
 /// count (the rows: the materials family, tests/data/goldens/gui/materials).
@@ -788,9 +799,10 @@ inline constexpr std::array<std::string_view, 18> kGraphicsPageWalkMarks{
     "",   "",   "",   "",   "",   "M6", "M6", "M6", "M6",
     "M6", "M6", "M6", "M6", "M6", "M6", "M6", "M6", "M6"};
 
-/// The decal editor's radio buttons clicked and the command line typed, with the stored
-/// decalEditorPreference, then the page made over a stored command line and over the system editor.
-inline constexpr std::array<std::string_view, 7> kGraphicsPageSteps{
+/// The decal editor's radio buttons clicked and the command line typed (each typing a step of its
+/// own, the field's whole text replaced), with the stored decalEditorPreference, then the page made
+/// over a stored command line and over the system editor.
+inline constexpr std::array<std::string_view, 8> kGraphicsPageSteps{
     "made | [Show Prompt selected] [Command Line] field=[] disabled chooser disabled | "
     "decalEditorPreference=null",
     "click 'Command Line' | [Show Prompt] [Command Line selected] field=[] chooser | "
@@ -799,6 +811,8 @@ inline constexpr std::array<std::string_view, 7> kGraphicsPageSteps{
     "decalEditorPreference=gimp %%",
     "command typed=[] | [Show Prompt] [Command Line selected] field=[] chooser | "
     "decalEditorPreference=",
+    "command typed=[open -a Preview %%] | [Show Prompt] [Command Line selected] field=[open -a "
+    "Preview %%] chooser | decalEditorPreference=open -a Preview %%",
     "click 'Show Prompt' | [Show Prompt selected] [Command Line] field=[open -a Preview %%] "
     "disabled chooser disabled | decalEditorPreference=null",
     "page made with the command stored | [Show Prompt] [Command Line selected] field=[gimp %%] "

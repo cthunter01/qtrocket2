@@ -22,9 +22,9 @@ an array, one per line:
 
 The scenarios' doubles (the rotation, the scale, the CG and CP, the calipers' positions) are the probe's to the last
 bit: the shortest text that reads back as it, an integral value without its ".0" (-0.0 kept). The targets'
-coordinates are rounded to 15 significant digits (within 5e-16 of the double, relatively): the table stays near
-450 KB, and the test compares them within 1e-14 all the same, since sin and cos differ between Java and the C
-libraries in the last bits.
+coordinates are rounded to 15 significant digits (within 5e-15 of the double, relatively: half a unit in the 15th
+digit): the table stays near 450 KB, and the test compares them within 1e-14 all the same (the rounding takes up to
+half of it), since sin and cos differ between Java and the C libraries in the last bits.
 
 usage: gen_caliper_snap_pins.py TRANSCRIPT OUTPUT COMMIT
 """

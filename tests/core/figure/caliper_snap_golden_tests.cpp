@@ -38,6 +38,7 @@
 #include "QtRocket/util/Coordinate.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Geometry2D.h"
+#include "QtRocket/util/Uuid.h"
 #include "figure/CaliperSnapPinChecks.h"
 #include "figure/CaliperSnapPins.h"
 #include "figure/DesignPinSupport.h"
@@ -573,6 +574,74 @@ TEST(CaliperSnapGoldenTable, TheReaderReadsATarget)
     EXPECT_EQ(target.searches.at(0).nearest, 0U);
     EXPECT_FALSE(target.searches.at(0).drag.has_value());
     EXPECT_EQ(target.openRocket.value_or(QtRocket::Test::CaliperSnapOpenRocketPin{}).bug, 86);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The search check's tie rule
+
+/// The model point (0.1, 0): the pixel (20, 20) of tieScenario()'s figure.
+constexpr QtRocket::Coordinate kTiePoint(0.1, 0, 0);
+
+/// A side view of scale 100 with the model's origin at the pixel (10, 20), whose one VERTICAL
+/// block holds two targets at the pixel (20, 20), at both of which OpenRocket's searches found
+/// the target @p pinned.
+[[nodiscard]] CaliperSnapScenarioPin tieScenario(std::size_t pinned)
+{
+    CaliperSnapScenarioPin scenario;
+    scenario.view   = FigureView::SIDE;
+    scenario.scale  = 100;
+    scenario.origin = {.x = 10, .y = 20};
+    scenario.size   = {.x = 1000, .y = 700};
+    CaliperSnapBlockPin block;
+    block.modes = {CaliperMode::VERTICAL};
+    for (const std::string_view description : {"First", "Second"})
+    {
+        CaliperSnapTargetPin target;
+        target.treeIndex   = 1;
+        target.orientation = CaliperMode::VERTICAL;
+        target.description = description;
+        target.start       = kTiePoint;
+        target.pixel       = {.x = 20, .y = 20};
+        target.searches = {QtRocket::Test::CaliperSnapSearchPin{.nearest = pinned, .drag = pinned}};
+        block.targets.push_back(std::move(target));
+    }
+    scenario.blocks.push_back(std::move(block));
+    return scenario;
+}
+
+/// QtRocket's two targets at kTiePoint: the first of @p first's orientation, the second VERTICAL.
+[[nodiscard]] std::vector<CaliperSnapTarget> tieTargets(CaliperMode first)
+{
+    constexpr QtRocket::Uuid kComponent{1, 1};
+    return {CaliperSnapTarget(kTiePoint, first, kComponent, "First"),
+            CaliperSnapTarget(kTiePoint, CaliperMode::VERTICAL, kComponent, "Second")};
+}
+
+// Of two targets exactly as far from the point, the searches must find the first in tree order
+// (U-M5-7 (10), Java's strict '<'): the check counts QtRocket's answer of an earlier target than
+// OpenRocket's as a tie (OpenRocket's distances may differ in the last bits), but that of a later
+// one as a mismatch. Here OpenRocket's answer is a HORIZONTAL target, which QtRocket's VERTICAL
+// searches pass over for the second: as a search that broke the tie rule would answer.
+TEST(CaliperSnapGoldenTable, TheSearchCheckGivesAnExactTieToTheFirstTarget)
+{
+    const std::vector<CaliperSnapTarget> sameTargets = tieTargets(CaliperMode::VERTICAL);
+    const CaliperSnapScenarioPin         first       = tieScenario(0);
+    const CaliperSnapSearchCheck         same        = QtRocket::Test::checkCaliperSnapSearches(
+        sameTargets, first, first.blocks.front(), 0, "same");
+    EXPECT_EQ(same.mismatches, QtRocket::Test::noGoldenMismatches());
+    EXPECT_EQ(same.compared, 4U);
+    EXPECT_EQ(same.ties, 0U);
+
+    const CaliperSnapScenarioPin second  = tieScenario(1);
+    const CaliperSnapSearchCheck earlier = QtRocket::Test::checkCaliperSnapSearches(
+        sameTargets, second, second.blocks.front(), 0, "earlier");
+    EXPECT_EQ(earlier.mismatches, QtRocket::Test::noGoldenMismatches());
+    EXPECT_EQ(earlier.ties, 4U);
+
+    const CaliperSnapSearchCheck later = QtRocket::Test::checkCaliperSnapSearches(
+        tieTargets(CaliperMode::HORIZONTAL), first, first.blocks.front(), 0, "later");
+    EXPECT_EQ(later.mismatches.size(), 4U);
+    EXPECT_EQ(later.ties, 0U);
 }
 
 /// Whether @p result is a parse error.

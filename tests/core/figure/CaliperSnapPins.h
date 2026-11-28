@@ -8,12 +8,12 @@
 //
 // For each design (the sixteen examples and the test rockets makeBeta and makeFalcon9Heavy), each
 // scenario (a 2D view and a rotation of a figure fitted to 1000 x 700) holds the figure's scale,
-// origin and size, the CG and CP the calipers get (RocketPanel.updateExtras()), the calipers'
-// initial positions in both modes, and the targets of each mode in blocks (a block serves the
-// modes it names: the back view's one block both, since its targets do not depend on the mode),
-// in QtRocket's tree order. Each target carries its anchor pixel and, per mode of its block, what
-// OpenRocket's CaliperManager searches find there over that list (the snap mode's 2D search within
-// 8 px, the drag's 1D search within 20 px).
+// origin and size, the CG and CP the calipers get (the carets of a RocketPanel over the design
+// after RocketPanel.updateExtras()), the calipers' initial positions in both modes, and the
+// targets of each mode in blocks (a block serves the modes it names: the back view's one block
+// both, since its targets do not depend on the mode), in QtRocket's tree order. Each target carries
+// its anchor pixel and, per mode of its block, what OpenRocket's CaliperManager searches find there
+// over that list (the snap mode's 2D search within 8 px, the drag's 1D search within 20 px).
 //
 // The coordinates are QtRocket's: OpenRocket's but where QtRocket fixes OpenRocket's bugs 86 (the
 // transitions' and nose cones' end and shoulder targets) and 87 (an elliptical fin set's "Fin

@@ -31,8 +31,10 @@
 //   the decal export's selection).
 // Each entry is a SwingEntryPin with its id: the surface's id, then per level "/<kind>:<label>"
 // (the label the entry's one key, else its text, else its tooltip's key or tooltip, else its
-// property; "#2", "#3" for a sibling's repeat): "new/stage/menubar/menu:main.menu.file/
-// item:main.menu.file.exportDecal". Ids are unique in the whole inventory.
+// property; for an entry that shows a value, a SPINNER, SLIDER, UNIT, FIELD, TEXTAREA or COMBO, its
+// property first, then its tooltip's key or tooltip; "#2", "#3" for a sibling's repeat):
+// "new/stage/menubar/menu:main.menu.file/item:main.menu.file.exportDecal". Ids are unique in the
+// whole inventory.
 
 #include <cstddef>
 #include <functional>

@@ -19,13 +19,16 @@ namespace QtRocket::Test
 {
 
 /// The tolerance of a target's coordinates, relative to max(1, |pinned|) (figureValueNear()): the
-/// table rounds them to 15 significant digits, and the coordinates that went through sin, cos or
+/// table rounds them to 15 significant digits, which alone takes up to half of it (5e-15
+/// relatively, half a unit in the 15th digit), and the coordinates that went through sin, cos or
 /// atan2 differ between Java and the C libraries in the last bits.
 inline constexpr double kCaliperSnapCoordinateTolerance = 1e-14;
 
 /// How far apart (in metres) two distances may be and still tie for a search (or one tie with
 /// the search's tolerance): a search's answer may be another target than OpenRocket's when their
-/// distances from the point differ by no more than the last bits of their coordinates.
+/// distances from the point differ by no more than the last bits of their coordinates. Two
+/// distances that are exactly equal are no such tie: the first target in tree order must win
+/// (U-M5-7 (10), Java's strict '<'), so a later answer is a mismatch.
 inline constexpr double kCaliperSnapTieTolerance = 1e-12;
 
 /// What of @p targets differs from the targets of @p block: their number, and for each target its
@@ -56,8 +59,10 @@ struct CaliperSnapSearchCheck
 /// caliperSnapTargetMismatches() compares with the block), against the pinned answers of
 /// OpenRocket's CaliperManager over the same list. An answer that differs is a tie when both
 /// targets are equally far from the point within kCaliperSnapTieTolerance (measured on
-/// QtRocket's targets), or when one search found none and the other found a target at its
-/// tolerance; anything else is a mismatch, whose line begins with @p where.
+/// QtRocket's targets) but not exactly (an exact tie must go to the lower index, OpenRocket's:
+/// QtRocket's answer of a later target exactly as far away is a mismatch), or when one search
+/// found none and the other found a target at its tolerance; anything else is a mismatch, whose
+/// line begins with @p where.
 [[nodiscard]] CaliperSnapSearchCheck checkCaliperSnapSearches(
     std::span<const CaliperSnapTarget> targets, const CaliperSnapScenarioPin& scenario,
     const CaliperSnapBlockPin& block, std::size_t modeIndex, const std::string& where);

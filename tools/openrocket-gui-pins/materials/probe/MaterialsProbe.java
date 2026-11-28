@@ -1133,11 +1133,13 @@ public class MaterialsProbe {
 		editBuiltin(false);
 		editBuiltin(true);
 		deleteUnused();
+		deleteApplicationUnused();
 		deleteDocumentMaterialInUse();
 		deleteApplicationMaterialInUse();
 		deleteApplicationMaterialFillet();
 		revertAll(false);
 		revertAll(true);
+		revertAllApplicationOnly();
 		comboAddCustomMaterial();
 		comboEmptyName();
 		refreshKeepsSortKeys();
@@ -1334,12 +1336,13 @@ public class MaterialsProbe {
 		String id = changed ? "edit-builtin-changed" : "edit-builtin-unchanged";
 		reset(id);
 		Scenario s = new Scenario(id, changed
-				? "Edit of the built-in Aluminum the tube uses, its density changed to 2800 kg/m3"
-				: "Edit of the built-in Aluminum the tube uses, OK without a change");
+				? "Edit of the built-in Aluminum the tube uses, its density changed to 2800 kg/m3, in a saved design"
+				: "Edit of the built-in Aluminum the tube uses, OK without a change, in a saved design");
 		OpenRocketDocument a = newDesign();
 		frame(a);
 		Material aluminum = appMaterial(Material.Type.BULK, "Aluminum");
 		tube(a).setMaterial(aluminum);
+		a.setSaved(true);
 		Map<String, OpenRocketDocument> ds = designs("A", a);
 		s.o.raw("setup", setupOf(ds, "A"));
 		MaterialEditPanel panel = new MaterialEditPanel(a);
@@ -1372,6 +1375,9 @@ public class MaterialsProbe {
 				it.remove();
 			}
 		}
+		// The design, whose components and document materials the fixed Edit leaves as they were, stays saved.
+		s.bug(85, RULE_85);
+		a.setSaved(true);
 		s.print(before, after, state(ds, new MaterialEditPanel(a)));
 	}
 
@@ -1394,6 +1400,27 @@ public class MaterialsProbe {
 		select(panel, docMat);
 		s.step("Delete", "UnusedDoc", whileModal(() -> button(panel, "deleteButton").doClick()));
 		s.print(before, state(ds, panel), null);
+	}
+
+	static void deleteApplicationUnused() throws Exception {
+		reset("delete-application-unused");
+		Scenario s = new Scenario("delete-application-unused",
+				"Delete of an application user material no design uses, on the page of a saved design");
+		OpenRocketDocument a = newDesign();
+		frame(a);
+		Material user = material(Material.Type.BULK, "UnusedApp", 720, 0, MaterialGroup.WOODS, false);
+		Databases.addMaterial(user);
+		a.setSaved(true);
+		Map<String, OpenRocketDocument> ds = designs("A", a);
+		s.o.raw("setup", setupOf(ds, "A"));
+		MaterialEditPanel panel = new MaterialEditPanel(a);
+		Obj before = state(ds, panel);
+		select(panel, user);
+		s.step("Delete", "UnusedApp", whileModal(() -> button(panel, "deleteButton").doClick()));
+		Obj after = state(ds, panel);
+		s.bug(85, RULE_85);
+		a.setSaved(true);
+		s.print(before, after, state(ds, new MaterialEditPanel(a)));
 	}
 
 	static final String RULE_84 = "the in-use messages escape the names of components and files for their HTML";
@@ -1486,7 +1513,7 @@ public class MaterialsProbe {
 		reset(id);
 		Scenario s = new Scenario(id, yes
 				? "Revert all, answered Yes, with user materials in use and unused, in the application and the document"
-				: "Revert all, answered No");
+				: "Revert all, answered No, on the page of a saved design");
 		OpenRocketDocument a = newDesign();
 		frame(a);
 		Material docUsed = material(Material.Type.BULK, "DocMat6", 650, 0, MaterialGroup.CUSTOM, true);
@@ -1498,6 +1525,10 @@ public class MaterialsProbe {
 		nose(a).setMaterial(appUsed);
 		Material appUnused = material(Material.Type.LINE, "Unused6", 0.003, 0, MaterialGroup.OTHER, false);
 		Databases.addMaterial(appUnused);
+		if (!yes) {
+			// No changes nothing and fires no change: the saved design stays saved.
+			a.setSaved(true);
+		}
 		Map<String, OpenRocketDocument> ds = designs("A", a);
 		s.o.raw("setup", setupOf(ds, "A"));
 		MaterialEditPanel panel = new MaterialEditPanel(a);
@@ -1515,6 +1546,27 @@ public class MaterialsProbe {
 		a.getDocumentPreferences().addMaterial(docUsed);
 		a.getDocumentPreferences().addMaterial(Material.newMaterial(appUsed.getType(), appUsed.getName(),
 				appUsed.getDensity(), appUsed.getInPlaneShearModulus(), appUsed.getGroup(), true, true));
+		s.print(before, after, state(ds, new MaterialEditPanel(a)));
+	}
+
+	static void revertAllApplicationOnly() throws Exception {
+		reset("revert-all-application-only");
+		Scenario s = new Scenario("revert-all-application-only",
+				"Revert all, answered Yes, with an application user material no design uses and no document material, "
+						+ "on the page of a saved design");
+		OpenRocketDocument a = newDesign();
+		frame(a);
+		Material appUnused = material(Material.Type.SURFACE, "UnusedApp7", 0.05, 0, MaterialGroup.FABRICS, false);
+		Databases.addMaterial(appUnused);
+		a.setSaved(true);
+		Map<String, OpenRocketDocument> ds = designs("A", a);
+		s.o.raw("setup", setupOf(ds, "A"));
+		MaterialEditPanel panel = new MaterialEditPanel(a);
+		Obj before = state(ds, panel);
+		s.step("Revert all", null, whileModal(() -> button(panel, "revertButton").doClick(), pane("Yes")));
+		Obj after = state(ds, panel);
+		s.bug(85, RULE_85);
+		a.setSaved(true);
 		s.print(before, after, state(ds, new MaterialEditPanel(a)));
 	}
 

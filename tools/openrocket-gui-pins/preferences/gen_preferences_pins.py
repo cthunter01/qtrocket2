@@ -10,7 +10,8 @@ characters as \\u escapes; HOME, the probe's user.home (generate.sh gives it a f
 written as <home>. So do the walks of the pages of Milestone 4 (WALKPAGE name ... END name, each
 WALK line without "WALK ") and their steps (STEPS name ... END STEPS, each STEP line without
 "STEP "), and those of the pages of Milestone 5 (UI, MATERIALS, GRAPHICS) with the marks of
-their walks (MARKS name ... END MARKS, each MARK line's code without "MARK ": one per WALK line).
+their walks (MARKS name ... END MARKS, each MARK line's code without "MARK ": one per WALK line)
+and of the UI page's steps (MARKS UI-STEPS: one per STEP line).
 clang-format is run on the header.
 """
 import gzip
@@ -202,17 +203,31 @@ def main():
     for name in ('UI', 'MATERIALS', 'GRAPHICS'):
         if len(marks[name]) != len(walks[name]):
             raise SystemExit('%d marks for the %d lines of the walk %s' % (len(marks[name]), len(walks[name]), name))
-        unknown = set(marks[name]) - {'', 'out', 'items', 'M6'}
+        unknown = set(marks[name]) - {'', 'out', 'items', 'value', 'M6'}
         if unknown:
             raise SystemExit('unknown marks %r in %s' % (sorted(unknown), name))
+    if len(marks['UI-STEPS']) != len(stepLists['UI']):
+        raise SystemExit('%d marks for the %d steps of UI' % (len(marks['UI-STEPS']), len(stepLists['UI'])))
+    unknown = set(marks['UI-STEPS']) - {'', 'value', 'none'}
+    if unknown:
+        raise SystemExit('unknown marks %r in the steps of UI' % sorted(unknown))
     out.append(table('kUiPageWalk', walks['UI'], 'UIPreferencesPanel (Milestone 5), in the form of the dialog walk.'))
     out.append(table('kUiPageWalkMarks', marks['UI'],
                      'What QtRocket does with each line of kUiPageWalk: "" shows it as OpenRocket does, "out" '
                      'leaves it out (the font style and the character spacing, U-M5-4), "items" shows it with '
-                     'other items (the theme combo: Auto (detect), Light and Dark, U-M5-2).'))
+                     'other items and another default (the theme combo: Auto (detect), the default, Light and '
+                     'Dark, U-M5-2; OpenRocket selects Light), "value" shows it with a value of its own (the font '
+                     'size: OpenRocket shows the size of its theme\'s UI font, which depends on the session, 12 '
+                     'for this headless probe, 13 or 14 with a display: the design-tab family).'))
     out.append(table('kUiPageSteps', stepLists['UI'],
                      'The UI page\'s font size and scale set (with the restart notice and the stored UIScaling, '
                      'UIFontSize and UITheme), then the themes but Auto (detect) chosen, Light last.'))
+    out.append(table('kUiPageStepMarks', marks['UI-STEPS'],
+                     'What QtRocket does with each step of kUiPageSteps: "" does it as OpenRocket does, "value" '
+                     'with another font size (the step sets the walk\'s font size, 12, or one more: relative to '
+                     'the value QtRocket shows, its restart notice and stored UIFontSize follow from that), '
+                     '"none" has no counterpart (the theme Dark, high-contrast, which QtRocket does not have, '
+                     'U-M5-2).'))
     out.append(table('kMaterialsPageWalk', walks['MATERIALS'],
                      'MaterialEditPanel of a new design (Milestone 5); its TABLE line gives the columns and the '
                      'row count (the rows: the materials family, tests/data/goldens/gui/materials).'))
@@ -228,7 +243,8 @@ def main():
                      'What QtRocket does with each line of kGraphicsPageWalk: "" shows it, "M6" comes with '
                      'Milestone 6 (the 3D group).'))
     out.append(table('kGraphicsPageSteps', stepLists['GRAPHICS'],
-                     'The decal editor\'s radio buttons clicked and the command line typed, with the stored '
+                     'The decal editor\'s radio buttons clicked and the command line typed (each typing a '
+                     'step of its own, the field\'s whole text replaced), with the stored '
                      'decalEditorPreference, then the page made over a stored command line and over the '
                      'system editor.'))
     out.append('}  // namespace QtRocket::Gui::Test::PreferencesPagePins')

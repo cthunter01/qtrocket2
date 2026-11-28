@@ -600,5 +600,96 @@ TEST(DesignTabPinsGolden, ListsThePreferencesTabsWithThePagesOfMilestoneFive)
                                   "pref.dlg.tab.Launch", "pref.dlg.tab.Units"}));
 }
 
+/// Whether @p kind's text is the value its widget shows (a number, a unit, a field's text, a
+/// combo box's selected item).
+[[nodiscard]] bool showsAValue(SwingEntryKind kind) noexcept
+{
+    return kind == SwingEntryKind::SPINNER || kind == SwingEntryKind::SLIDER ||
+           kind == SwingEntryKind::UNIT || kind == SwingEntryKind::FIELD ||
+           kind == SwingEntryKind::TEXTAREA || kind == SwingEntryKind::COMBO;
+}
+
+/// Whether @p id is @p base or @p base with a sibling's "#<n>".
+[[nodiscard]] bool isIdOrRepeat(std::string_view id, std::string_view base)
+{
+    if (!id.starts_with(base))
+    {
+        return false;
+    }
+    const std::string_view rest = id.substr(base.size());
+    return rest.empty() ||
+           (rest.size() > 1 && rest.front() == '#' &&
+            rest.substr(1).find_first_not_of("0123456789") == std::string_view::npos);
+}
+
+/// The entries that show a value and have a bound property whose id does not name that property:
+/// "<parent's id>/<kind>:<property>", with "#<n>" for a sibling's repeat.
+[[nodiscard]] Mismatches valueWidgetIdMismatches(const DesignTabPins& pins)
+{
+    Mismatches mismatches;
+    for (const DesignTabSurfacePin& surface : pins.surfaces)
+    {
+        for (const SwingEntryPin& entry : surface.entries)
+        {
+            if (!showsAValue(entry.kind) || entry.name.empty())
+            {
+                continue;
+            }
+            const std::string& parent =
+                entry.parent.has_value() ? surface.entries.at(*entry.parent).id : surface.id;
+            std::string kind(swingEntryKindName(entry.kind));
+            std::ranges::transform(kind, kind.begin(), [](char c) {
+                return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+            });
+            if (!isIdOrRepeat(entry.id, std::format("{}/{}:{}", parent, kind, entry.name)))
+            {
+                mismatches.push_back(entry.id);
+            }
+        }
+    }
+    return mismatches;
+}
+
+// The id of an entry that shows a value names the property its model binds (QtRocket's
+// objectName), not the value: a changed default or value renames no entry of the checklist.
+TEST(DesignTabPinsGolden, NamesTheWidgetsThatShowAValueByTheirProperty)
+{
+    const DesignTabPins* pins = committedPins();
+    ASSERT_NE(pins, nullptr);
+    EXPECT_EQ(valueWidgetIdMismatches(*pins), noGoldenMismatches());
+    EXPECT_NE(pins->findEntry("new/config/BodyTube/tabs:/tab:RocketCompCfg.tab.Appearance/"
+                              "border:AppearanceCfg.TitledBorder.3DAppearance/spinner:ScaleY"),
+              nullptr);
+}
+
+// The items of File > Open example are the example designs' titles, which OpenRocket does not
+// translate: they have no key, even where messages.properties has a key of that English
+// ("Simulation extensions", simedtdlg.border.SimExt).
+TEST(DesignTabPinsGolden, GivesTheExampleDesignsTitlesNoKey)
+{
+    const DesignTabSurfacePin* surface = committedSurface("new/stage/menubar");
+    ASSERT_NE(surface, nullptr);
+    const std::optional<std::size_t> menu =
+        surface->indexOf("new/stage/menubar/menu:main.menu.file/menu:main.menu.file.openExample");
+    ASSERT_TRUE(menu.has_value());
+    std::size_t items = 0;
+    for (const std::size_t child : swingEntryChildren(surface->entries, menu))
+    {
+        const SwingEntryPin& item = surface->entries.at(child);
+        if (item.kind == SwingEntryKind::ITEM)
+        {
+            ++items;
+            EXPECT_TRUE(item.keys.empty()) << item.id;
+        }
+    }
+    // The sixteen examples (between three separators).
+    EXPECT_EQ(items, 16U);
+    const SwingEntryPin* extensions = surface->find(
+        "new/stage/menubar/menu:main.menu.file/menu:main.menu.file.openExample/"
+        "item:Simulation extensions");
+    ASSERT_NE(extensions, nullptr);
+    EXPECT_EQ(extensions->textOrEmpty(), "Simulation extensions");
+}
+
 }  // namespace
 }  // namespace QtRocket::Test

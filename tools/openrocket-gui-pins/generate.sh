@@ -100,14 +100,15 @@
 # Linux's preferences implementation reads: elsewhere the probes would clear the user's own OpenRocket
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
-# simulation-table, simulation-dialog, plot-dialog, design-tab, appearance-panel and materials, xvfb-run.
+# simulation-table, simulation-dialog and plot-dialog, xvfb-run.
+# (Milestone 5: design-tab, appearance-panel and materials need xvfb-run too.)
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
-    preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog calipers design-tab
-    appearance-panel
-    materials)
+    preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog)
+# The families of Milestone 5, run 1, group N.
+all_families+=(calipers design-tab appearance-panel materials)
 
 check=false
 families=()
@@ -166,7 +167,14 @@ for tool in python3 "${clang_format}"; do
     fi
 done
 for family in rocket-panel thrust-curves flight-config preset-chooser open-designs simulation-table \
-    simulation-dialog plot-dialog design-tab appearance-panel materials; do
+    simulation-dialog plot-dialog; do
+    if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
+        echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
+        exit 1
+    fi
+done
+# The families of Milestone 5, run 1, group N, that need a display.
+for family in design-tab appearance-panel materials; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1

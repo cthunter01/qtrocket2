@@ -76,7 +76,8 @@ import javax.swing.table.TableModel;
  * whose popup holds extra buttons), among the entries of the same walk; -1 (left out) for the walk's top level</li>
  * <li>"text": the text the widget shows (a label's, button's, menu item's or check box's text, a spinner's or a
  * field's text, a combo box's selected item as its renderer shows it, a unit selector's unit, a tab's title)</li>
- * <li>"keys": the keys of messages.properties whose English text is "text" (of a text that is the English of several:
+ * <li>"keys": the keys of messages.properties whose English text is "text" and that the translator was asked for (none
+ * for a text OpenRocket does not translate, such as an example design's title; of a text that is the English of several:
  * those the translator was asked for while the surface was made, else since the probe started, then those whose
  * ".ttip" or ".desc" sibling is the tooltip or accessible description, then those beside the tooltip's one key;
  * several only where none of these tells them apart; left out when there is none, and for the values a widget shows:
@@ -158,7 +159,9 @@ public final class SwingFacts {
 	public static java.util.Set<String> asked;
 
 	/**
-	 * The keys whose English text is @p text, sorted; where there are several, those asked for while the surface was
+	 * The keys whose English text is @p text, sorted, but only those the translator was asked for (window or asked,
+	 * when the probe records them: none when it was asked for none of them, as for a text OpenRocket does not
+	 * translate, such as an example design's title); where there are several, those asked for while the surface was
 	 * made (window) when any is, else those asked for at all (asked) when any is, then those whose ".ttip" or ".desc"
 	 * sibling is @p hint (the widget's tooltip or accessible description) when any is.
 	 */
@@ -175,6 +178,18 @@ public final class SwingFacts {
 		}
 		if (keys == null) {
 			return List.of();
+		}
+		if (window != null || asked != null) {
+			List<String> requested = new ArrayList<>();
+			for (String key : keys) {
+				if (window != null && window.contains(key) || asked != null && asked.contains(key)) {
+					requested.add(key);
+				}
+			}
+			if (requested.isEmpty()) {
+				return List.of();
+			}
+			keys = requested;
 		}
 		for (java.util.Set<String> record : java.util.Arrays.asList(window, asked)) {
 			if (keys.size() > 1 && record != null) {

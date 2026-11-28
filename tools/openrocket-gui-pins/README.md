@@ -35,17 +35,19 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
 and `rocket-info` record what OpenRocket paints through it. `shared/probe/DeterministicUuids.java` makes
-OpenRocket's UUIDs reproducible (see "Reproducibility"). `shared/probe/SwingFacts.java` walks a Swing hierarchy
-into entries (one JSON object per widget: its kind, text, the keys of the text, tooltip, bound property, value and
-state), and `shared/probe/RecordingTranslator.java` is OpenRocket's translator recording the keys it is asked for,
-so that the walk can tell which of a text's keys a surface was made from; `design-tab` and `appearance-panel` use
-both. Every probe is compiled with all four.
+OpenRocket's UUIDs reproducible (see "Reproducibility"). Every probe is compiled with both.
+
+`shared/probe/SwingFacts.java` walks a Swing hierarchy into entries (one JSON object per widget: its kind, text, the
+keys of the text, tooltip, bound property, value and state), and `shared/probe/RecordingTranslator.java` is
+OpenRocket's translator recording the keys it is asked for, so that the walk can tell which of a text's keys a
+surface was made from, and gives a text no key OpenRocket was never asked for (Milestone 5, run 1); `design-tab`,
+`appearance-panel` and `materials` use both. Every probe is compiled with these two as well.
 
 ## What the probes pin
 
 Every probe starts OpenRocket with core's or swing's `ServicesForTesting`. Those of the Swing views
 (`figure-paint`, `rocket-info`, `ribbon`, `rocket-panel`, `preferences`, `thrust-curves`,
-`flight-config`, `motor-chooser`, `plot-widgets`, `plot-dialog`, `materials`) bind `SwingPreferences`, at their defaults (a fresh `java.util.prefs` store),
+`flight-config`, `motor-chooser`, `plot-widgets`, `plot-dialog`) bind `SwingPreferences`, at their defaults (a fresh `java.util.prefs` store),
 and apply FlatLaf Light, as the application does (`thrust-curves` switches to FlatLaf Dark for its dark charts
 and back); `open-designs` binds `SwingPreferences` with one value changed (its parts-library probe: at their
 defaults) and FlatLaf Light (below);
@@ -55,6 +57,9 @@ defaults) and FlatLaf Light (below);
 `ribbon`, `rocket-panel` and `motor-chooser` settle a design they load from `data/examples` or build with
 `TestRockets` as the golden harness settles it (a copy of `tools/openrocket-goldens`' `AutomaticDimensions`).
 Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toString`).
+The families of Milestone 5's run 1, `calipers`, `design-tab`, `appearance-panel` and `materials`, bind
+`SwingPreferences` at their defaults too, apply FlatLaf Light and load OpenRocket's motor database; `design-tab`
+and `appearance-panel` also the six presets of the example designs (their bullets below say more).
 
 - `figure-paint`: OpenRocket's `RocketFigure` painted headless, as `RocketPanel.create2DPreviewFigure()`
   makes it (96 dpi, fitted to 1000 x 700), into a recording `Graphics2D`: every `draw` and `fill` with its
@@ -118,12 +123,16 @@ Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toStr
   each over a store just cleared, in the same walk's form (`WALKPAGE`; a table is a `TABLE` line with its
   columns and row count), each walk with a mark per line (`MARKS`: `""` for a line QtRocket shows as OpenRocket
   does, `out` for one it leaves out: the UI page's font style and character spacing, U-M5-4; `items` for one
-  it shows with other items: the theme combo, Auto (detect), Light and Dark, U-M5-2; `M6` for the Graphics
-  page's 3D group), and their steps (`STEPS`: the UI page's font size and scale set with the restart notice
-  and the stored `UIScaling`, `UIFontSize` and `UITheme`, and the themes but Auto (detect), whose
-  `applyTheme()` asks the desktop for its theme; the Materials page's buttons with rows selected; the Graphics
-  page's decal editor radio buttons and command line with the stored `decalEditorPreference`, and the page
-  made over a stored command line and over the system editor). The Graphics page has no "Use Default Editor":
+  it shows with other items and another default: the theme combo, Auto (detect), the default, Light and Dark,
+  U-M5-2, where OpenRocket selects Light; `value` for one whose value depends on the environment: the font
+  size, the size of the UI font OpenRocket's theme sets, 12 for this headless probe, 13 or 14 with a display, as
+  `design-tab` shows it; `M6` for the Graphics page's 3D group), and their steps (`STEPS`: the UI page's font
+  size and scale set with the restart notice and the stored `UIScaling`, `UIFontSize` and `UITheme`, and the
+  themes but Auto (detect), whose `applyTheme()` asks the desktop for its theme, with a mark per step,
+  `MARKS UI-STEPS`: `value` for a font size relative to the walk's, `none` for Dark, high-contrast, which
+  QtRocket does not have; the Materials page's buttons with rows selected; the Graphics page's decal editor
+  radio buttons and command line, each typing a step of its own, with the stored `decalEditorPreference`, and
+  the page made over a stored command line and over the system editor). The Graphics page has no "Use Default Editor":
   OpenRocket offers it only where `java.awt.Desktop` supports `EDIT`, which a headless AWT never does (QtRocket
   offers it on every platform, plan 12.3). The tables of the earlier pages stayed byte for byte the same.
 - `scale-figure`: `RocketFigure`'s fit scale, user scale, preferred size, size, subject origin and auto-zoom
@@ -430,8 +439,10 @@ Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toStr
   degrees, 48 scenarios. Like `figure-paint` it binds `SwingPreferences` at their defaults, applies FlatLaf Light,
   loads OpenRocket's motor database and no presets, and settles each design afresh for each scenario; it makes the
   `RocketFigure` as `figure-paint` does (headless, 96 dpi, fitted to 1000 x 700, painted once into an image for its
-  projection) and a real `CaliperManager` over it with the CG and CP `RocketPanel.updateExtras()` gives it
-  (computed as there), its state loaded for the view and enabled. It prints the figure's scale, origin and size,
+  projection) and a real `CaliperManager` over it with the CG and CP `RocketPanel.updateExtras()` gives it (read
+  from the carets of a headless `RocketPanel` over the design, its figure in the view and rotation, without the
+  background flight or a 3D figure, and checked to the last bit against the same computation made in the probe),
+  its state loaded for the view and enabled. It prints the figure's scale, origin and size,
   the CG and CP, the calipers' initial positions in both modes (with the distance field's text), and for each mode
   the targets `enterSnapMode(1)` collects, which come in the order of `RocketFigure.getComponentTransformations()`'s
   `HashMap` keyed by component: the probe sorts them stably by the component's tree index (the CG and CP last),
@@ -481,16 +492,20 @@ Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toStr
   set, About, License, and the decal export's selection of the decal example; the capture dialog, which RocketPanel
   shows modally, is walked and closed from inside its modal loop). An entry has its kind (`MENU`, `ITEM`, `BUTTON`,
   `COMBO`, `SPINNER`, `TABS`, `TAB`, `BORDER`, ... `SwingFacts.java` lists them), its text, the keys of
-  messages.properties whose English it is (of several, those the translator was asked for while the surface was
-  made, else since the probe started, then those beside the tooltip's key: 69 of 2131 key lists keep two or three),
+  messages.properties whose English it is and that the translator was asked for (none for a text OpenRocket does
+  not translate, such as an example design's title in File > Open example; of several, those the translator was
+  asked for while the surface was made, else since the probe started, then those beside the tooltip's key),
   its tooltip and its keys, the property its model binds (`DoubleModel`'s `valueName`: the objectName QtRocket gives
   the widget), its value and unit, items, selection, enabled state and visibility (each left out at its default),
   a menu item's accelerator and mnemonic, whether it has an icon, and its parent in the walk. The generator gives
   every entry an id, unique in the inventory: its parent's id (the surface's for a top-level entry) and
   `/<kind>:<label>`, the label being the entry's one key, else its text, else its tooltip's key or tooltip, else its
-  property, with `#2`, `#3` for a sibling's repeat (`new/stage/menubar/menu:main.menu.file/
-  item:main.menu.file.exportDecal`). The table is JSON, one entry per line, compact: about 2,300 entries, 560 KB;
-  read once per test process by `tests/core/goldens/DesignTabPins.h` (`QtRocket_test_support`, Qt-free).
+  property (for a widget that shows a value, a spinner, slider, unit selector, field, text area or combo box, its
+  property first, then its tooltip's key or tooltip, so that a changed value or default renames nothing), with `#2`,
+  `#3` for a sibling's repeat (`new/stage/menubar/menu:main.menu.file/item:main.menu.file.exportDecal`,
+  `.../border:AppearanceCfg.TitledBorder.3DAppearance/spinner:ScaleY`). The table is JSON, one entry per line,
+  compact: about 2,300 entries, 570 KB; read once per test process by `tests/core/goldens/DesignTabPins.h`
+  (`QtRocket_test_support`, Qt-free).
 - `appearance-panel`: OpenRocket's Appearance tab (`AppearancePanel`) of every massive component of each design of
   `OpenDesignsExitGolden` (Milestone 5, run 1, part N3, from the M5 tests-exit scout's `AppearancePanelProbe`,
   generalised to the 66 designs, seeded), for the GUI's Appearance tab (run 2's A3) and the exit check E2. Each
@@ -527,11 +542,13 @@ Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toStr
   and Line in its type combo; Edit of a built-in, an application user and a document material; a material combo
   box's "Add custom material" of a bulk, a surface and a line material, `MaterialModel.addCustomMaterial()` as the
   combo's button calls it): what it shows (the fields' values, units and bounds, OK's state, the default button) and
-  its walk (`SwingFacts`' entries with ids as `design-tab` gives them); and 21 scenarios (New of an application, a
+  its walk (`SwingFacts`' entries with ids as `design-tab` gives them); and 23 scenarios (New of an application, a
   document, an equal-to-built-in and a zero-shear material; Edit of a document material, also of a design opened
   from a file and with Add ticked, of an application material two designs use, of a built-in with and without a
-  change; Delete of unused materials, of a document material in use (named with HTML characters, in a saved
-  design), of an application material two designs use and of one only a fillet uses; Revert all, Yes and No; a
+  change; Delete of unused materials, of an unused application material alone, of a document material in use
+  (named with HTML characters, in a saved design), of an application material two designs use and of one only a
+  fillet uses; Revert all, Yes and No, and Yes with an unused application material alone; a page action that
+  changes only the application, New, Edit of a built-in, Delete and Revert all, on a saved design, for bug 85; a
   combo's Add custom material, also with a blank name and the design reopened; the page's refresh with the table
   sorted; the preferences dialog's Cancel and Reset) with the state before and after (the application's user and
   flagged materials, the built-ins missing, the store's `userMaterials` node, each design's components with their
@@ -543,7 +560,7 @@ Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toStr
   a `HashMap` keyed by documents (identity hashes: another order every run), so their design lines are sorted (the
   message's list too, and `lines` holds them). A component's material is printed without the `documentMaterial`
   flag, which in OpenRocket follows the instance it shares with a database. The table is JSON, one table row, entry
-  or scenario part per line, about 170 KB; read once per test process by `tests/core/goldens/MaterialsPins.h`
+  or scenario part per line, about 180 KB; read once per test process by `tests/core/goldens/MaterialsPins.h`
   (`QtRocket_test_support`, Qt-free), which the core's `MaterialsPinsGolden` compares with QtRocket's built-in
   materials and storages (the rows in the page's order, the cells' texts in the default units, the sort orders from
   `JavaCollator` and `Value::compareTo`, the sort keys from the clicks, bug 77's rows, the buttons' rules, the
@@ -586,8 +603,8 @@ Requirements:
   `build.properties` on the class path (`<version>-SNAPSHOT-<short commit>`, stamped by OpenRocket's build)
   and refuses classes of another commit (`ALLOW_OTHER_COMMIT=1` overrides).
 - `python3`, `clang-format` and, for `rocket-panel`, `thrust-curves`, `flight-config`, `preset-chooser`,
-  `open-designs`, `simulation-table`, `simulation-dialog`, `plot-dialog`, `design-tab`, `appearance-panel` and
-  `materials`, `xvfb-run`.
+  `open-designs`, `simulation-table`, `simulation-dialog` and `plot-dialog`, `xvfb-run`.
+- `xvfb-run` also for `design-tab`, `appearance-panel` and `materials` (Milestone 5).
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-gui-pins/generate.sh        # every family
@@ -720,8 +737,9 @@ draws UUIDs; OpenRocket's collection order, which follows them, is sorted away);
 so did a run in a KDE session (it prints no size that depends on the fonts).
 `design-tab` and `appearance-panel` (Milestone 5) reseed from the design before each design (the new design, the
 decal example, each of the 66 designs); two runs gave the same tables. `design-tab` prints the UI page's font size,
-which follows the desktop session (13 outside KDE, 14 in it: FlatLaf's UI font, below), so it runs outside any
-session as the others do; `appearance-panel` gave the same table from a KDE session. Neither prints a size or a
+which follows the desktop session (13 outside KDE, 14 in it), so it runs outside any session as the others do: the
+spinner shows `SwingPreferences.getDefaultFontSize()`, the size of `UIManager`'s `defaultFont`, which OpenRocket's
+theme sets from the session's UI font (`UITheme.setGlobalFont()`); `appearance-panel` gave the same table from a KDE session. Neither prints a size or a
 position. Two of `design-tab`'s entries depend on the platform's desktop integration: the Graphics page and the Edit
 decal dialog offer "System default" only where Java's `Desktop` can edit a file (`Desktop.Action.EDIT`), which it
 cannot on xvfb (the tables hold Show Prompt and Command Line alone).
@@ -730,7 +748,8 @@ same table, and so did a run in a KDE session (it prints no size). Its answers c
 prints does not depend on when the timer fires: each answer runs inside the dialog's modal loop, and the
 transcript holds no time. The in-use messages' design order, a `HashMap`'s of documents, is sorted away.
 `preferences`' pages of Milestone 5 gave the same tables in two runs and from a KDE session (the probe runs
-headless: the UI page's font size is 12 in either).
+headless: the UI page's font size is 12 in either, where `design-tab`, under a display, shows 13 or 14: the
+table marks that line `value`).
 `rocket-info`'s `RocketInfoFlightProbe` runs four fresh flights (the estimate's runs of Milestone 4's run 3,
 part Y3). OpenRocket's flights at the default time step do not repeat from one set of component ids to another
 (`tools/openrocket-goldens/README.md`, "Reproducibility of the simulations"); seeded, they repeated (two runs
@@ -859,6 +878,13 @@ Milestone 5's run 1, part N4, added `materials` (the M5 materials scout's `Mater
 instead of a polling thread, each from a fresh application, seeded, with QtRocket's results of the fixes of bugs
 73-85, the dialogs walked by `SwingFacts`, and the transcript made JSON) and the UI, Materials and Graphics pages to
 `preferences` (from the M5 shell scout's `UiPageProbe`; the walks' marks, a probe-side table of what QtRocket shows).
+
+Milestone 5's run 1, after its review: `calipers` reads the CG and CP from a headless `RocketPanel`'s carets (its
+own computation kept as a check); `SwingFacts` gives a text no key OpenRocket's translator was never asked for
+(`RecordingTranslator` also records the keys of `get(base, text)`), and `design-tab` and `materials` name the widgets
+that show a value by their model's property; `materials` pins bug 85 for Edit, Delete and Revert all too (saved
+designs); `preferences`' UI page marks the font size `value` and its steps (`MARKS UI-STEPS`), and the Graphics
+page's last typing is a step of its own. The tables changed only through their generators.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

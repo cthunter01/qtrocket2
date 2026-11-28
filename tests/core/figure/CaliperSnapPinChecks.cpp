@@ -134,6 +134,14 @@ public:
         }
         if (ours.has_value() && theirs.has_value())
         {
+            // An exact tie goes to the first target in tree order (U-M5-7 (10); Java's strict '<'
+            // over the list the probe sorted into that order): a later one is a broken tie rule,
+            // never a difference of the last bits. Measured on QtRocket's own targets, as the
+            // search measures them, so a correct search never meets this.
+            if (distance(*ours) == distance(*theirs) && *ours > *theirs)
+            {
+                return Answer::MISMATCH;
+            }
             return std::abs(distance(*ours) - distance(*theirs)) <= kCaliperSnapTieTolerance
                        ? Answer::TIE
                        : Answer::MISMATCH;

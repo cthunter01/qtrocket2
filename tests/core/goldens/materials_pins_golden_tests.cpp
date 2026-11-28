@@ -716,5 +716,66 @@ TEST(MaterialsPinsGolden, DialogsShowTheirMaterials)
     EXPECT_EQ(fresh->shown.add, std::optional<bool>(true));
 }
 
+/// Whether every design of @p state is saved.
+[[nodiscard]] bool allDesignsSaved(const MaterialsStatePin& state)
+{
+    return std::ranges::all_of(state.designs, &MaterialDesignStatePin::saved);
+}
+
+/// Whether @p scenario pins OpenRocket bug 85 for one page action on saved designs: its steps are
+/// all of one action, its designs saved before, OpenRocket's not all saved after and QtRocket's
+/// all saved.
+[[nodiscard]] bool pinsBug85(const MaterialScenarioPin& scenario)
+{
+    if (std::ranges::find(scenario.bugs, 85) == scenario.bugs.end() || scenario.steps.empty() ||
+        !scenario.qtRocket.has_value())
+    {
+        return false;
+    }
+    const std::string& action = scenario.steps.front().action;
+    for (const MaterialStepPin& step : scenario.steps)
+    {
+        if (step.action != action)
+        {
+            return false;
+        }
+    }
+    const MaterialsStatePin& fixed = scenario.expected();
+    return allDesignsSaved(scenario.before) && !allDesignsSaved(scenario.openRocket) &&
+           allDesignsSaved(fixed);
+}
+
+/// The page actions of the scenarios that pin bug 85 (pinsBug85()).
+[[nodiscard]] std::set<std::string> bug85Actions(const MaterialsPins& pins)
+{
+    std::set<std::string> actions;
+    for (const MaterialScenarioPin& scenario : pins.scenarios)
+    {
+        if (pinsBug85(scenario))
+        {
+            actions.insert(scenario.steps.front().action);
+        }
+    }
+    return actions;
+}
+
+// OpenRocket bug 85: every action of the page marks the current design modified
+// (MaterialEditPanel.java:381-385, a MASS_CHANGE). The table pins QtRocket's fix for each of
+// them, New, Edit, Delete and Revert all, on a saved design that only the application's materials
+// change: OpenRocket's is no longer saved, QtRocket's is.
+TEST(MaterialsPinsGolden, Bug85IsPinnedForEveryPageAction)
+{
+    const MaterialsPins* pins = committedPins();
+    ASSERT_NE(pins, nullptr);
+    EXPECT_EQ(bug85Actions(*pins), (std::set<std::string>{"Delete", "Edit", "New", "Revert all"}));
+    // Revert all answered No changes nothing, and OpenRocket fires no change: the design stays
+    // saved in both.
+    const MaterialScenarioPin* no = pins->scenario("revert-all-no");
+    ASSERT_NE(no, nullptr);
+    EXPECT_TRUE(allDesignsSaved(no->before));
+    EXPECT_TRUE(allDesignsSaved(no->openRocket));
+    EXPECT_FALSE(no->qtRocket.has_value());
+}
+
 }  // namespace
 }  // namespace QtRocket::Test

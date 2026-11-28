@@ -73,8 +73,8 @@ void addEllipticalSnapTargets(std::vector<CaliperSnapTarget>& targets, const Uui
     targets.emplace_back(Coordinate{end.x, end.y, end.z}, CaliperMode::BOTH, component, "Fin end");
 
     // Top of ellipse: the point with maximum Y of the fin itself. OpenRocket bug 87, fixed: Java
-    // takes the maximum Y of the transformed points, the root for a fin that does not point up
-    // in the figure.
+    // takes the maximum Y of the transformed points (FinSetSnapProvider.java:101-114), the root
+    // for a fin that does not point up in the figure.
     const Coordinate& top = transformedPoints.at(indexOfGreatestY(finPoints));
     targets.emplace_back(Coordinate{top.x, top.y, top.z}, CaliperMode::BOTH, component, "Fin top");
 }
