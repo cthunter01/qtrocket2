@@ -33,6 +33,7 @@ target_sources(QtRocket_core PRIVATE
     LaunchLug.cpp
     MassComponent.cpp
     MassObject.cpp
+    MaterialUse.cpp
     MotorConfiguration.cpp
     MotorConfigurationSet.cpp
     NoseCone.cpp

@@ -5,6 +5,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "QtRocket/material/Material.h"
 #include "QtRocket/rocket/BoxBounded.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/ExternalComponent.h"
@@ -133,6 +134,12 @@ public:
     void applyDefaultMaterial(const Preferences&     preferences,
                               const MaterialStorage& storage) override;
 
+    /// ExternalComponent::replaceMaterial(); when it replaced the material, the integrated
+    /// properties are cleared as by applyDefaultMaterial(): the cached CG carries the mass of the
+    /// old density, and no event reaches a component of an undo state (see
+    /// RocketComponent::replaceMaterial()).
+    bool replaceMaterial(const Material& old, const Material& replacement) override;
+
     // ---- bounds
 
     /// From (0, -r, -r) to (length, r, r) with r the larger of the fore and aft radii (Java's
@@ -242,7 +249,7 @@ protected:
 
 private:
     /// Empties the caches of the integrated properties (componentChanged() on an aerodynamic or
-    /// mass change, applyDefaultMaterial()).
+    /// mass change, applyDefaultMaterial(), replaceMaterial()).
     void clearIntegratedProperties() const noexcept;
 
     /// A pointer to a SymmetricComponent with the constness of @p Self.

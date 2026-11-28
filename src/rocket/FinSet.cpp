@@ -432,6 +432,21 @@ void FinSet::applyDefaultMaterial(const Preferences& preferences, const Material
     m_totalVolume        = kNaN;
 }
 
+bool FinSet::replaceMaterial(const Material& old, const Material& replacement)
+{
+    const bool material = ExternalComponent::replaceMaterial(old, replacement);
+    const bool fillet   = replaceMaterialSlot(m_filletMaterial, old, replacement);
+    if (!material && !fillet)
+    {
+        return false;
+    }
+    // Not Java's, whose undo states may keep a CG of the old densities (see the header).
+    m_singlePlanformArea = kNaN;
+    m_centerOfMass       = Coordinate::kNaN;
+    m_totalVolume        = kNaN;
+    return true;
+}
+
 Coordinate FinSet::calculateFilletCrossSection(double filletRadius, double bodyRadius)
 {
     const double hypotenuse    = filletRadius + bodyRadius;

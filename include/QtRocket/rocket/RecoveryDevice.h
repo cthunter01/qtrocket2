@@ -92,6 +92,10 @@ public:
     /// The materials of the base class followed by the surface material.
     [[nodiscard]] std::vector<Material> getAllMaterials() const override;
 
+    /// The base class's slots, then the surface material (see
+    /// RocketComponent::replaceMaterial()). The default material is not a slot: it stays.
+    bool replaceMaterial(const Material& old, const Material& replacement) override;
+
     /// When the device deploys, per flight configuration.
     [[nodiscard]] FlightConfigurableParameterSet<DeploymentConfiguration>&
     getDeploymentConfigurations() noexcept

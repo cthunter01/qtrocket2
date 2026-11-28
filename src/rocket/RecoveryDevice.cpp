@@ -102,6 +102,12 @@ std::vector<Material> RecoveryDevice::getAllMaterials() const
     return materials;
 }
 
+bool RecoveryDevice::replaceMaterial(const Material& old, const Material& replacement)
+{
+    const bool base = MassObject::replaceMaterial(old, replacement);
+    return replaceMaterialSlot(m_material, old, replacement) || base;
+}
+
 void RecoveryDevice::copyFlightConfiguration(const FlightConfigurationId& oldConfigId,
                                              const FlightConfigurationId& newConfigId)
 {

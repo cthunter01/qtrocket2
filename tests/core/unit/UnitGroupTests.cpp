@@ -195,7 +195,8 @@ std::vector<ExpectedGroup> expectedGroups()
          "DENSITY_BULK",
          "g/cm³",
          {{"g/cm³", 1000},
-          {"kg/cm³", 1000999},
+          // OpenRocket bug 99, fixed: UnitGroup.java gives 1000999.
+          {"kg/cm³", 1e6},
           {"kg/dm³", 1000},
           {"kg/m³", 1},
           {"oz/in³", 1729.99404},

@@ -227,6 +227,28 @@ std::vector<Material> RocketComponent::getAllMaterials() const
     return {};
 }
 
+bool RocketComponent::replaceMaterial(const Material& old, const Material& replacement)
+{
+    // Java's loadFrom() refuses another type whatever the components hold; checking here, at the
+    // root of every override's chain, refuses it before any slot is compared.
+    if (old.getType() != replacement.getType())
+    {
+        bug("Material type mismatch");
+    }
+    return false;
+}
+
+bool RocketComponent::replaceMaterialSlot(Material& slot, const Material& old,
+                                          const Material& replacement)
+{
+    if (slot != old)
+    {
+        return false;
+    }
+    slot.loadFrom(replacement);
+    return true;
+}
+
 int RocketComponent::getInstanceCount() const
 {
     return 1;

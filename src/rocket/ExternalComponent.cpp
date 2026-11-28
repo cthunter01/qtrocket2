@@ -77,6 +77,12 @@ std::vector<Material> ExternalComponent::getAllMaterials() const
     return materials;
 }
 
+bool ExternalComponent::replaceMaterial(const Material& old, const Material& replacement)
+{
+    const bool base = RocketComponent::replaceMaterial(old, replacement);
+    return replaceMaterialSlot(m_material, old, replacement) || base;
+}
+
 void ExternalComponent::setFinish(Finish finish)
 {
     if (m_finish == finish)

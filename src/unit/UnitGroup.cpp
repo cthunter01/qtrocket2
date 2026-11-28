@@ -398,7 +398,10 @@ void addUnits(UnitGroup& group, UnitGroupId id)
 
         case UnitGroupId::DENSITY_BULK:
             group.addUnit(general(1000, cubed("g/cm")));
-            group.addUnit(general(1000999, cubed("kg/cm")));
+            // OpenRocket bug 99: UnitGroup.java:251 gives kg/cm^3 the multiplier 1000999, so a
+            // density typed in kg/cm^3 is stored 0.1 % too high and one shown in it 0.1 % too low.
+            // 1 kg/cm^3 is 1e6 kg/m^3.
+            group.addUnit(general(1e6, cubed("kg/cm")));
             group.addUnit(general(1000, cubed("kg/dm")));
             group.addUnit(general(1, cubed("kg/m")));
             group.addUnit(general(1729.99404, cubed("oz/in")));

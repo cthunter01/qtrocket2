@@ -180,6 +180,8 @@ add_executable(QtRocket_core_tests
     rocket/LaunchLugTests.cpp
     rocket/MassComponentTests.cpp
     rocket/MassObjectTests.cpp
+    rocket/material_replacement_tests.cpp
+    rocket/MaterialUseTests.cpp
     rocket/MotorConfigurationSetTests.cpp
     rocket/MotorConfigurationTests.cpp
     rocket/NoseConeTests.cpp
@@ -336,6 +338,7 @@ add_executable(QtRocket_core_tests
     document/DecalRegistryTests.cpp
     document/events/DocumentChangeEventTests.cpp
     document/MotorChooserInputTests.cpp
+    document/open_rocket_document_material_replacement_tests.cpp
     document/open_rocket_document_material_tests.cpp
     document/open_rocket_document_name_pinning_tests.cpp
     document/open_rocket_document_preferences_tests.cpp
@@ -358,6 +361,7 @@ add_executable(QtRocket_core_tests
     file/GeneralRocketSaverTests.cpp
     file/GzipStreamTests.cpp
     file/loader_hostile_input_tests.cpp
+    file/material_replacement_load_tests.cpp
     file/motor/GeneralMotorLoaderTests.cpp
     file/motor/MotorDatabaseLoaderTests.cpp
     file/motor/RaspMotorLoaderTests.cpp

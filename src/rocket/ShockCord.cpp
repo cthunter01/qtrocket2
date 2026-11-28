@@ -48,6 +48,12 @@ std::vector<Material> ShockCord::getAllMaterials() const
     return materials;
 }
 
+bool ShockCord::replaceMaterial(const Material& old, const Material& replacement)
+{
+    const bool base = MassObject::replaceMaterial(old, replacement);
+    return replaceMaterialSlot(m_material, old, replacement) || base;
+}
+
 double ShockCord::getCordLength() const
 {
     if (m_cordLengthAutomatic)

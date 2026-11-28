@@ -46,6 +46,9 @@ public:
     /// The materials of the base class followed by the cord material.
     [[nodiscard]] std::vector<Material> getAllMaterials() const override;
 
+    /// The base class's slots, then the cord material (see RocketComponent::replaceMaterial()).
+    bool replaceMaterial(const Material& old, const Material& replacement) override;
+
     /// The cord length; when automatic, kAutoCordLengthRatio times the rocket's length (the
     /// stored length when the root is not a Rocket), stored first.
     [[nodiscard]] double getCordLength() const;
