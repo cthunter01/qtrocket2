@@ -465,6 +465,10 @@ add_executable(QtRocket_core_tests
     figure/AffineTransform2DTests.cpp
     figure/body_shapes_design_tests.cpp
     figure/BodyTubeShapesTests.cpp
+    figure/CaliperSnapRegistryTests.cpp
+    figure/CaliperSnapSearchTests.cpp
+    figure/CaliperSnapTargetTests.cpp
+    figure/CoaxialSnapProviderTests.cpp
     figure/ComponentAssemblyShapesTests.cpp
     figure/ComponentShapeTests.cpp
     figure/EmptyShapesTests.cpp
@@ -479,11 +483,14 @@ add_executable(QtRocket_core_tests
     figure/FigureViewTests.cpp
     figure/fin_mass_shapes_design_tests.cpp
     figure/FinSetShapesTests.cpp
+    figure/FinSetSnapProviderTests.cpp
     figure/LaunchLugShapesTests.cpp
     figure/MassComponentShapesTests.cpp
+    figure/MassObjectSnapProviderTests.cpp
     figure/ParachuteShapesTests.cpp
     figure/PathSegmentTests.cpp
     figure/RailButtonShapesTests.cpp
+    figure/RailButtonSnapProviderTests.cpp
     figure/RingComponentShapesTests.cpp
     figure/rocket_figure_geometry_design_tests.cpp
     figure/RocketComponentShapeProviderTests.cpp
@@ -492,7 +499,9 @@ add_executable(QtRocket_core_tests
     figure/StreamerShapesTests.cpp
     figure/SymmetricComponentShapesTests.cpp
     figure/TransitionShapesTests.cpp
+    figure/TransitionSnapProviderTests.cpp
     figure/TubeFinSetShapesTests.cpp
+    figure/TubeFinSetSnapProviderTests.cpp
     figure/TubeShapesTests.cpp
     plot/PlotAxisBoundsTests.cpp
     plot/PlotConfigurationTests.cpp

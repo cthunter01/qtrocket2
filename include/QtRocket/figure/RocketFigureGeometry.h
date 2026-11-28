@@ -7,6 +7,7 @@
 #include "QtRocket/figure/FigureShape.h"
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/util/Geometry2D.h"
+#include "QtRocket/util/Transformation.h"
 
 namespace QtRocket
 {
@@ -63,6 +64,34 @@ public:
         /// is drawn at.
         int locationIndex{0};
     };
+
+    /// The transformations of one component's instances in the figure (an entry of the map
+    /// RocketFigure.getComponentTransformations returns).
+    struct ComponentTransformations
+    {
+        /// The component (an observer, like ComponentShape::component()).
+        const RocketComponent* component{nullptr};
+        /// figureRotation(view, rotation).applyTransformation(context.transform) of each of its
+        /// instance contexts, in order.
+        std::vector<Transformation> transformations;
+    };
+
+    /// The transformations of every visible component's instances in the figure of @p config in
+    /// @p view, rotated by @p rotation radians (RocketFigure.getComponentTransformations, which
+    /// the caliper snap targets are computed over): for every component of the active instances,
+    /// then of the extra render instances, that is RocketComponent::isVisible(), the
+    /// transformations build() gives its shapes, in order; when @p showMarkers is set, pod sets
+    /// and booster sets that are not in @p selection (by identity) are left out, as build()
+    /// leaves out their shapes. A component without instances has no entry.
+    ///
+    /// The entries come in tree order (each InstanceMap's order, the active instances first),
+    /// where Java returns a HashMap, whose order follows the components' hash codes. Java puts
+    /// the extra render instances' entries into the same map, replacing an entry of the same
+    /// component; a component is never in both maps (an extra render instance is an inactive
+    /// booster set), so the entries are only appended here.
+    [[nodiscard]] static std::vector<ComponentTransformations> componentTransformations(
+        const FlightConfiguration& config, FigureView view, double rotation,
+        std::span<const RocketComponent* const> selection, bool showMarkers);
 
     /// The figure of @p config in @p view, rotated by @p rotation radians about the rocket's axis:
     /// - for every active instance, then every extra render instance (each with the

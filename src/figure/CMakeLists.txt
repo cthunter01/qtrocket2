@@ -1,6 +1,10 @@
 target_sources(QtRocket_core PRIVATE
     AffineTransform2D.cpp
     BodyTubeShapes.cpp
+    CaliperSnapRegistry.cpp
+    CaliperSnapSearch.cpp
+    CaliperSnapTarget.cpp
+    CoaxialSnapProvider.cpp
     ComponentAssemblyShapes.cpp
     ComponentShape.cpp
     EmptyShapes.cpp
@@ -13,11 +17,14 @@ target_sources(QtRocket_core PRIVATE
     FigureShape.cpp
     FigureView.cpp
     FinSetShapes.cpp
+    FinSetSnapProvider.cpp
     LaunchLugShapes.cpp
     MassComponentShapes.cpp
+    MassObjectSnapProvider.cpp
     ParachuteShapes.cpp
     PathSegment.cpp
     RailButtonShapes.cpp
+    RailButtonSnapProvider.cpp
     RingComponentShapes.cpp
     RocketComponentShapeProvider.cpp
     RocketFigureGeometry.cpp
@@ -25,6 +32,8 @@ target_sources(QtRocket_core PRIVATE
     StreamerShapes.cpp
     SymmetricComponentShapes.cpp
     TransitionShapes.cpp
+    TransitionSnapProvider.cpp
     TubeFinSetShapes.cpp
+    TubeFinSetSnapProvider.cpp
     TubeShapes.cpp
 )
