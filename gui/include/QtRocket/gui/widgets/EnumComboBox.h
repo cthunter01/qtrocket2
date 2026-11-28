@@ -43,6 +43,12 @@ class Binding;
 /// Enabled: the binding's isEnabled() AND setFieldEnabled() (the dialog's part, FieldEnabling);
 /// once the binding's selection is invalid the combo box keeps the last value and is disabled.
 ///
+/// A binding with the null item (EnumBinding::hasNullItem(), Milestone 5: a component's line
+/// style) is shown with that item first, as the text given for it (Java's nullText, "Default
+/// style"), then the values; the null item is current while the value is null, and choosing it
+/// goes to EnumBinding::selectNull() (OpenRocket bug 57 fixed, see EnumBinding). Such a binding
+/// needs the constructors with the null item's text, and they need such a binding.
+///
 /// Deviations from OpenRocket: the keys are the platform's (Qt's QComboBox: Up and Down choose
 /// the previous or the next value without opening the popup, as OpenRocket's FlatLaf look does
 /// with its selectNext2 and selectPrevious2: the M3 run 2 probe ComboKeysProbe); the wheel
@@ -62,11 +68,31 @@ public:
     }
 
     /// A combo box of @p binding, its values shown as @p text gives them.
-    /// @throws BugError when @p binding or @p text is null
+    /// @throws BugError when @p binding or @p text is null, or the binding has the null item
     template <class E>
     EnumComboBox(std::shared_ptr<EnumBinding<E>>                        binding,
                  const std::type_identity_t<std::function<QString(E)>>& text, QWidget* parent)
-      : EnumComboBox(modelOf(std::move(binding), text), parent)
+      : EnumComboBox(modelOf(std::move(binding), text, std::nullopt), parent)
+    {
+    }
+
+    /// A combo box of @p binding, a binding with the null item: the item @p nullText, then the
+    /// values shown as enumText() (see the class comment).
+    /// @throws BugError when @p binding is null or has no null item
+    template <DisplayedEnum E>
+    EnumComboBox(std::shared_ptr<EnumBinding<E>> binding, const QString& nullText, QWidget* parent)
+      : EnumComboBox(std::move(binding), [](E value) { return enumText(value); }, nullText, parent)
+    {
+    }
+
+    /// A combo box of @p binding, a binding with the null item: the item @p nullText, then the
+    /// values shown as @p text gives them.
+    /// @throws BugError when @p binding or @p text is null, or the binding has no null item
+    template <class E>
+    EnumComboBox(std::shared_ptr<EnumBinding<E>>                        binding,
+                 const std::type_identity_t<std::function<QString(E)>>& text,
+                 const QString& nullText, QWidget* parent)
+      : EnumComboBox(modelOf(std::move(binding), text, nullText), parent)
     {
     }
 
@@ -117,28 +143,56 @@ private:
         std::function<bool()>       isEnabled;
     };
 
+    /// The model of @p binding, its values shown as @p text gives them, after the null item
+    /// @p nullText when the binding has one (items 1 and on are then the binding's values 0 and
+    /// on).
     template <class E>
     [[nodiscard]] static Model modelOf(std::shared_ptr<EnumBinding<E>>  binding,
-                                       const std::function<QString(E)>& text)
+                                       const std::function<QString(E)>& text,
+                                       const std::optional<QString>&    nullText)
     {
         if (binding == nullptr || text == nullptr)
         {
             bug("An enum combo box needs a binding and a text for its values");
         }
-        const std::shared_ptr<EnumBinding<E>> typed = binding;
+        if (binding->hasNullItem() != nullText.has_value())
+        {
+            bug("An enum combo box shows a text for the null item exactly when its binding has "
+                "one");
+        }
+        const std::shared_ptr<EnumBinding<E>> typed  = binding;
+        const int                             offset = nullText.has_value() ? 1 : 0;
+        const QString                         none   = nullText.value_or(QString());
         return Model{
             .binding = std::move(binding),
-            .size    = [typed] { return typed->size(); },
+            .size    = [typed, offset] { return typed->size() + offset; },
             .textAt =
-                [typed, text](int index) {
-                    const std::optional<E> value = typed->elementAt(index);
+                [typed, text, offset, none](int index) {
+                    if (offset > 0 && index == 0)
+                    {
+                        return QString(none);
+                    }
+                    const std::optional<E> value = typed->elementAt(index - offset);
                     return value.has_value() ? text(*value) : QString();
                 },
-            .currentIndex = [typed] { return typed->indexOf(typed->value()); },
-            .valueText    = [typed, text] { return text(typed->value()); },
+            .currentIndex =
+                [typed, offset] {
+                    if (typed->isNull())
+                    {
+                        return 0;  // the null item
+                    }
+                    const int index = typed->indexOf(typed->value());
+                    return index < 0 ? -1 : index + offset;
+                },
+            .valueText = [typed, text,
+                          none] { return typed->isNull() ? none : text(typed->value()); },
             .selectAt =
-                [typed](int index) {
-                    const std::optional<E> value = typed->elementAt(index);
+                [typed, offset](int index) {
+                    if (offset > 0 && index == 0)
+                    {
+                        return typed->selectNull();
+                    }
+                    const std::optional<E> value = typed->elementAt(index - offset);
                     return value.has_value() && typed->select(*value);
                 },
             .isEnabled = [typed] { return typed->isEnabled(); },

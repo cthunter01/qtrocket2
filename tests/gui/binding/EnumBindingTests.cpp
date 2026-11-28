@@ -1,11 +1,11 @@
 // The model of a combo box of an enum's values (Java: EnumModel).
 //
-// The first five tests port EnumModelTest (swing/src/test/java/info/openrocket/swing/gui/adaptors/
+// The first six tests port EnumModelTest (swing/src/test/java/info/openrocket/swing/gui/adaptors/
 // EnumModelTest.java). Its source is a plain bean; here it is BeanMode, a property that is not a
-// component's, bound through a component of a rocket as every binding is. Not ported (plan O24:
-// 5 of 7): stringSelectionClearsValueAndShowsNullText (QtRocket's enums have no null value and no
-// dialog uses EnumModel's null text) and setSelectedItemRejectsNonEnumValues (select() takes the
-// enum: C++ rejects anything else at compile time).
+// component's, bound through a component of a rocket as every binding is. Not ported (plan O24):
+// setSelectedItemRejectsNonEnumValues (select() takes the enum: C++ rejects anything else at
+// compile time). stringSelectionClearsValueAndShowsNullText came with the null item (Milestone 5:
+// the line style's "Default style"), after the other five.
 //
 // Expectations marked "probe" are OpenRocket's own results, printed by the Java probe of this part
 // (tools/openrocket-gui-pins/material-binding/probe/B2Probe.java, run on OpenRocket
@@ -17,8 +17,11 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <tuple>
 #include <utility>
 #include <vector>
+
+#include <QString>
 
 #include <gtest/gtest.h>
 
@@ -27,11 +30,14 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/binding/ComponentSelection.h"
 #include "QtRocket/gui/binding/PropertySource.h"
+#include "QtRocket/gui/widgets/EnumComboBox.h"
+#include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/MassComponent.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/rocket/position/AxialMethod.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/LineStyle.h"
 #include "QtRocket/util/Signal.h"
 
 namespace QtRocket::Gui
@@ -81,6 +87,47 @@ struct SampleSource
         });
     }
 };
+
+/// SampleSource of a mode that may be null (Java's SampleSource: its getMode() returns null after
+/// setMode(null)).
+struct NullableSampleSource
+{
+    std::optional<SampleMode> mode{SampleMode::ALPHA};
+    int                       setCount{0};
+
+    /// The property "Mode" of the bean, on any component.
+    [[nodiscard]] NullableEnumSource<SampleMode> source()
+    {
+        return NullableEnumSource<SampleMode>::of<RocketComponent>({
+            .get = [this](const RocketComponent&) { return mode; },
+            .set =
+                [this](RocketComponent&, const std::optional<SampleMode>& newMode) {
+                    mode = newMode;
+                    ++setCount;
+                },
+        });
+    }
+};
+
+/// EnumModel(source, "Mode", SampleMode.values(), nullText) on the component @p component: the
+/// null item, then every mode.
+[[nodiscard]] std::shared_ptr<EnumBinding<SampleMode>> nullableSampleModel(
+    NullableSampleSource& source, RocketComponent& component)
+{
+    return std::make_shared<EnumBinding<SampleMode>>(
+        std::make_shared<ComponentSelection>(component), source.source(), kAllSampleModes);
+}
+
+/// The source of a component's line style, null for the default style (AppearancePanel's
+/// EnumModel(c, "LineStyle", [null, SOLID, DASHED, DOTTED, DASHDOT], "Default style")).
+[[nodiscard]] NullableEnumSource<LineStyle> componentLineStyle()
+{
+    return NullableEnumSource<LineStyle>::of<RocketComponent>({
+        .get = [](const RocketComponent& component) { return component.getLineStyle(); },
+        .set = [](RocketComponent&                component,
+                  const std::optional<LineStyle>& style) { component.setLineStyle(style); },
+    });
+}
 
 /// EnumModel(source, "Mode"): every mode, on the component @p component.
 [[nodiscard]] std::shared_ptr<EnumBinding<SampleMode>> sampleModel(SampleSource&    source,
@@ -208,6 +255,26 @@ TEST_F(EnumBindingTest, RemoveElementBoundsAreGraceful)
     model->removeElementAt(originalSize);
 
     EXPECT_EQ(model->size(), originalSize);
+}
+
+TEST_F(EnumBindingTest, StringSelectionClearsValueAndShowsNullText)
+{
+    // Port of EnumModelTest.stringSelectionClearsValueAndShowsNullText. Java's String item is the
+    // null item's write, selectNull(); its null text is the combo box's (EnumComboBox), which
+    // shows it for the null value.
+    TwoTubeRocket        design;
+    NullableSampleSource source;
+    const auto           model = nullableSampleModel(source, *design.tubeA);
+    const EnumComboBox   combo(
+        model, [](SampleMode mode) { return QString::number(static_cast<int>(mode)); },
+        QStringLiteral("<none>"), nullptr);
+
+    EXPECT_TRUE(model->selectNull());
+    design.tubeA->fireComponentChangeEvent(ComponentChangeEvent::kNonFunctionalChange);
+
+    EXPECT_EQ(source.mode, std::nullopt);
+    EXPECT_TRUE(model->isNull());
+    EXPECT_EQ(combo.shownText(), QStringLiteral("<none>"));
 }
 
 // ------------------------------------------------------------------------------------- the rest
@@ -407,6 +474,115 @@ TEST_F(EnumBindingTest, AValueOfItsOwnDropsTheComboBoxWriteWhileFiring)
     EXPECT_EQ(mode->value(), SampleMode::GAMMA);
 }
 
+// ------------------------------------------------------------------- the null item
+
+TEST_F(EnumBindingTest, TheNullItemComesBeforeTheValues)
+{
+    // A property that may be null offers the null item; the values API is the values' alone.
+    TwoTubeRocket        design;
+    NullableSampleSource source{.mode = std::nullopt};
+    const auto           model = nullableSampleModel(source, *design.tubeA);
+    EXPECT_TRUE(model->hasNullItem());
+    EXPECT_TRUE(model->isNull());
+    EXPECT_EQ(model->nullableValue(), std::nullopt);
+    EXPECT_THROW(std::ignore = model->value(), BugError);
+    EXPECT_EQ(model->size(), 3);
+    EXPECT_EQ(model->elementAt(0), SampleMode::ALPHA);
+    EXPECT_EQ(model->indexOf(SampleMode::GAMMA), 2);
+
+    // A binding of a property that is never null has no null item.
+    SampleSource plain;
+    const auto   other = sampleModel(plain, *design.tubeA);
+    EXPECT_FALSE(other->hasNullItem());
+    EXPECT_FALSE(other->isNull());
+    EXPECT_EQ(other->nullableValue(), SampleMode::ALPHA);
+    EXPECT_THROW(std::ignore = other->selectNull(), BugError);
+}
+
+TEST_F(EnumBindingTest, TheNullItemsWriteSkipsANullValue)
+{
+    // Java: setSelectedItem(nullText) sets null only "if (currentValue != null)"; a value after
+    // null is written as any.
+    TwoTubeRocket        design;
+    NullableSampleSource source;
+    const auto           model = nullableSampleModel(source, *design.tubeA);
+    const ChangeCounter  changes(*model);
+    EXPECT_FALSE(model->isNull());
+    EXPECT_EQ(model->value(), SampleMode::ALPHA);
+    EXPECT_TRUE(model->selectNull());
+    EXPECT_EQ(source.setCount, 1);
+    EXPECT_TRUE(model->isNull());
+    EXPECT_EQ(changes.count(), 1);
+    EXPECT_FALSE(model->selectNull());
+    EXPECT_EQ(source.setCount, 1);
+    EXPECT_TRUE(model->select(SampleMode::BETA));
+    EXPECT_EQ(source.mode, SampleMode::BETA);
+    EXPECT_EQ(model->value(), SampleMode::BETA);
+    EXPECT_FALSE(model->select(SampleMode::BETA));
+    EXPECT_EQ(source.setCount, 2);
+    EXPECT_EQ(changes.count(), 2);
+}
+
+/// What the null item's write gave from the change listener of a binding that tells of a select().
+struct FiringNullWrite
+{
+    bool                selected{false};
+    std::optional<bool> nullTaken;
+};
+
+/// select(@p mode) of @p model, whose change listener tries the null item's write meanwhile.
+[[nodiscard]] FiringNullWrite selectNullWhileFiring(EnumBinding<SampleMode>& model, SampleMode mode)
+{
+    FiringNullWrite                  write;
+    const Signal<>::ScopedConnection connection(
+        model.addChangeListener([&model, &write] { write.nullTaken = model.selectNull(); }));
+    write.selected = model.select(mode);
+    return write;
+}
+
+TEST_F(EnumBindingTest, TheNullItemsWriteIsAWidgetWrite)
+{
+    // Dropped while the binding tells its listeners and once the selection is invalid.
+    TwoTubeRocket         design;
+    NullableSampleSource  source;
+    const auto            model = nullableSampleModel(source, *design.tubeA);
+    const FiringNullWrite write = selectNullWhileFiring(*model, SampleMode::GAMMA);
+    EXPECT_TRUE(write.selected);
+    EXPECT_EQ(write.nullTaken, false);
+    EXPECT_EQ(source.mode, SampleMode::GAMMA);
+    std::ignore = design.stage->addChild(std::make_unique<BodyTube>());
+    EXPECT_FALSE(model->isValid());
+    EXPECT_FALSE(model->selectNull());
+    EXPECT_EQ(source.mode, SampleMode::GAMMA);
+    EXPECT_EQ(source.setCount, 1);
+}
+
+TEST_F(EnumBindingTest, TheLineStylesDefaultStyleOfEverySelectedComponent)
+{
+    // AppearancePanel's line style (OpenRocket bug 57 fixed: its "Default style" row can be chosen
+    // again); a multi-edit writes every selected component, in one event.
+    const TwoTubeRocket design;
+    design.tubeB->setLineStyle(LineStyle::DOTTED);
+    const auto selection = std::make_shared<ComponentSelection>(
+        *design.tubeA, std::array<RocketComponent*, 1>{design.tubeB});
+    const auto style =
+        std::make_shared<EnumBinding<LineStyle>>(selection, componentLineStyle(), kAllLineStyles);
+    EXPECT_TRUE(style->isNull());
+    const RocketEventRecorder events(*design.rocket);
+    EXPECT_TRUE(style->select(LineStyle::DASHED));
+    EXPECT_EQ(design.tubeA->getLineStyle(), LineStyle::DASHED);
+    EXPECT_EQ(design.tubeB->getLineStyle(), LineStyle::DASHED);
+    EXPECT_EQ(events.count(), 1U);
+    EXPECT_TRUE(style->selectNull());
+    EXPECT_EQ(design.tubeA->getLineStyle(), std::nullopt);
+    EXPECT_EQ(design.tubeB->getLineStyle(), std::nullopt);
+    EXPECT_EQ(events.count(), 2U);
+    EXPECT_TRUE(style->isNull());
+    // Changed elsewhere.
+    design.tubeA->setLineStyle(LineStyle::SOLID);
+    EXPECT_EQ(style->nullableValue(), LineStyle::SOLID);
+}
+
 TEST_F(EnumBindingTest, RefusesAMissingSelectionOrSetter)
 {
     const MassRocket rocket;
@@ -422,6 +598,17 @@ TEST_F(EnumBindingTest, RefusesAMissingSelectionOrSetter)
                      std::make_shared<ComponentSelection>(*rocket.design.tubeA),
                      massComponentType(), kMassTypeChoices)),
                  BugError);
+    // The same for a property that may be null.
+    const NullableEnumSource<LineStyle> readOnly =
+        NullableEnumSource<LineStyle>::of<RocketComponent>(
+            {.get = [](const RocketComponent& part) { return part.getLineStyle(); }});
+    EXPECT_THROW(
+        static_cast<void>(EnumBinding<LineStyle>(nullptr, componentLineStyle(), kAllLineStyles)),
+        BugError);
+    EXPECT_THROW(
+        static_cast<void>(EnumBinding<LineStyle>(
+            std::make_shared<ComponentSelection>(*rocket.massA), readOnly, kAllLineStyles)),
+        BugError);
 }
 
 }  // namespace

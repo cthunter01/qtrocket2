@@ -11,7 +11,6 @@
 #include <vector>
 
 #include <QByteArray>
-#include <QChar>
 #include <QColor>
 #include <QImage>
 #include <QImageReader>
@@ -20,9 +19,7 @@
 #include <QRgb>
 #include <QRgba64>
 #include <QString>
-#include <QStringList>
 #include <Qt>
-#include <QtContainerFwd>
 #include <QtTypes>
 
 #include <gtest/gtest.h>
@@ -550,22 +547,6 @@ TEST_F(CustomFinImporterTest, ALargeImageGivesItsOutline)
     EXPECT_EQ(points->back().y, 0.0);
     EXPECT_GT(points->back().x, 0.5);
     EXPECT_LT(points->size(), 200U);
-}
-
-TEST_F(CustomFinImporterTest, TheNameFilterListsTheFormatsQtReads)
-{
-    const QString filter = CustomFinImporter::imageNameFilter();
-    ASSERT_TRUE(filter.startsWith(QStringLiteral("Image files ("))) << filter.toStdString();
-    ASSERT_TRUE(filter.endsWith(QChar(u')')));
-    const QStringList patterns =
-        filter.mid(13, filter.size() - 14).split(QChar(u' '), Qt::SkipEmptyParts);
-    EXPECT_TRUE(patterns.contains(QStringLiteral("*.png")));
-    QStringList sorted = patterns;
-    sorted.sort();
-    sorted.removeDuplicates();
-    EXPECT_EQ(patterns, sorted);
-    EXPECT_EQ(patterns.filter(QStringLiteral("*.")).size(), patterns.size());
-    EXPECT_EQ(filter, filter.toLower().replace(0, 1, QChar(u'I')));
 }
 
 }  // namespace

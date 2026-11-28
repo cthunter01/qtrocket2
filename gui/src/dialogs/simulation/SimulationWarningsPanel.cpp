@@ -219,13 +219,12 @@ void SimulationWarningsPanel::buildWarningGroups(QWidget& panel, QVBoxLayout& co
         Group& widgets = *groupOf(look.priority);
         widgets.title =
             makeChild<StyledLabel>(group, look.title, kTitleSize, StyledLabel::Style::BOLD);
-        widgets.title->setFontColor(ThemeColors::color(look.color, palette()));
+        widgets.title->setFontColor(look.color);
         grid->addWidget(widgets.title, 0, 0);
         widgets.description = makeChild<StyledLabel>(
             group, QString(QChar(0x2014)) + QStringLiteral(" ") + look.description,
             StyledLabel::Style::ITALIC);
-        widgets.description->setFontColor(
-            ThemeColors::color(ThemeColors::Key::TEXT_DIM, palette()));
+        widgets.description->setFontColor(ThemeColors::Key::TEXT_DIM);
         widgets.description->setContentsMargins(kDescriptionGap, 0, 0, 0);
         grid->addWidget(widgets.description, 0, 1);
         grid->setColumnStretch(1, 1);

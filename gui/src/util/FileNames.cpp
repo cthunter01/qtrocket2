@@ -3,8 +3,13 @@
 #include <filesystem>
 #include <system_error>
 
+#include <QByteArray>
 #include <QChar>
+#include <QImageReader>
+#include <QList>
 #include <QString>
+#include <QStringList>
+#include <QtContainerFwd>
 #include <QtTypes>
 
 #include "QtRocket/gui/util/QtStrings.h"
@@ -51,6 +56,25 @@ QString FileNames::csvFilter()
 {
     //: FileHelper.CSV_FILTER
     return tr("Comma Separated Files (*.csv)");
+}
+
+QString FileNames::imageFilter()
+{
+    QStringList patterns;
+    for (const QByteArray& format : QImageReader::supportedImageFormats())
+    {
+        patterns.append(QStringLiteral("*.") + QString::fromLatin1(format).toLower());
+    }
+    patterns.sort();
+    patterns.removeDuplicates();
+    //: FileHelper.IMAGES
+    return tr("Image files") + QStringLiteral(" (") + patterns.join(QChar(u' ')) + QChar(u')');
+}
+
+QString FileNames::pngFilter()
+{
+    //: FileHelper.PNG_FILTER
+    return tr("PNG image (*.png)");
 }
 
 QString FileNames::allFilesFilter()

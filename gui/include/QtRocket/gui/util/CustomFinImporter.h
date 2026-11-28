@@ -55,8 +55,8 @@ namespace QtRocket::Gui
 ///   image gives the outline an image of the same colours without a palette gives.
 /// - Java reads the image with ImageIO.read(), which picks its reader by the file's content;
 ///   here QImageReader does, also by the content and without turning the image by its
-///   orientation metadata (as ImageIO), with the formats Qt reads (imageNameFilter()). A file Qt
-///   cannot read as an image fails with "Error loading file:" and Qt's reason
+///   orientation metadata (as ImageIO), with the formats Qt reads (FileNames::imageFilter()). A
+///   file Qt cannot read as an image fails with "Error loading file:" and Qt's reason
 ///   (CustomFinImport.errorLoadingFile, unused in Java); Java shows the text of ImageIO's
 ///   IOException ("Can't read input file!", "Error reading PNG image data") or, for a file that
 ///   is no image at all, ends in a NullPointerException. An image beyond Qt's allocation limit
@@ -129,12 +129,6 @@ public:
     /// Whether the colour @p rgb is black for the fin (step 1 of the class comment); the alpha is
     /// ignored.
     [[nodiscard]] static bool isBlack(QRgb rgb) noexcept;
-
-    /// The name filter of the file dialog (FileHelper.getImageFileFilter()): "Image files"
-    /// (FileHelper.IMAGES) and the suffixes of the formats QImageReader reads, "*.<format>" in
-    /// lower case, sorted, separated by spaces as Qt's name filters are (Java lists the suffixes
-    /// of ImageIO's readers, separated by "; ").
-    [[nodiscard]] static QString imageNameFilter();
 };
 
 }  // namespace QtRocket::Gui

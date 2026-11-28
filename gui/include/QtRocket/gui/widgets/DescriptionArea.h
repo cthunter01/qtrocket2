@@ -1,12 +1,17 @@
 #pragma once
 
+#include <optional>
+
 #include <QObject>
 #include <QSize>
 #include <QString>
 #include <QTextBrowser>
 #include <QUrl>
 
+#include "QtRocket/gui/util/ThemeColors.h"
+
 class QColor;
+class QEvent;
 class QFont;
 class QWidget;
 
@@ -28,6 +33,11 @@ class ExternalLauncher;
 ///
 /// Its preferred height is OpenRocket's: the height of one line times the rows, plus what one
 /// line has beyond its line height, plus 2 (and the frame).
+///
+/// The colours follow a palette change (the light and the dark palette, Milestone 5's theme): a
+/// transparent area's background is its palette's window colour again, and a text colour given
+/// by its ThemeColors key is resolved again (OpenRocket's theme listeners). A colour given as a
+/// QColor stays as it is.
 ///
 /// Deviations from OpenRocket: a link into OpenRocket's jar (a "jar:" URL, which OpenRocket
 /// copies to a temporary file first) has no counterpart; QtRocket's own texts have no links
@@ -61,9 +71,20 @@ public:
     /// The font the text is shown in, before the size change (setTextFont()).
     void setTextFont(const QFont& font);
 
-    /// The text colour and the background (setForeground(), setBackground()).
+    /// The text colour and the background (setForeground(), setBackground()), fixed: the text
+    /// colour no longer follows a key, the background no longer the window's.
     void setForegroundColor(const QColor& color);
     void setBackgroundColor(const QColor& color);
+
+    /// The text colour of @p key (ThemeColors::color() of the area's palette), now and after every
+    /// palette change.
+    void setForegroundColor(ThemeColors::Key key);
+
+    /// The key of the text colour, if setForegroundColor(ThemeColors::Key) gave it.
+    [[nodiscard]] std::optional<ThemeColors::Key> foregroundColorKey() const noexcept
+    {
+        return m_foregroundKey;
+    }
 
     /// The launcher a clicked link is opened with (borrowed: it must outlive the area), or null
     /// (the default) to leave it to the receivers of linkActivated().
@@ -80,7 +101,14 @@ Q_SIGNALS:
     /// A link of the text was clicked.
     void linkActivated(const QUrl& url);
 
+protected:
+    /// Resolves the colours that follow the palette again (see the class comment).
+    void changeEvent(QEvent* event) override;
+
 private:
+    /// Sets the window's background (a transparent area) and the key's text colour, as far as
+    /// they follow the palette.
+    void applyPaletteColors();
     /// The height of @p rows rows in the current font (DescriptionArea's constructor).
     [[nodiscard]] int heightOfRows(int rows) const;
     /// The text's font: the area's with the size change.
@@ -91,6 +119,10 @@ private:
     int               m_rows;
     QString           m_text;
     ExternalLauncher* m_launcher{nullptr};
+    /// Whether the background is the window's (a transparent area, until setBackgroundColor()).
+    bool m_windowBackground{false};
+    /// The key of the text colour; nullopt for the palette's text or a fixed colour.
+    std::optional<ThemeColors::Key> m_foregroundKey;
 };
 
 }  // namespace QtRocket::Gui

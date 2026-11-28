@@ -55,7 +55,7 @@
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
-#include "QtRocket/gui/util/CustomFinImporter.h"
+#include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/UserPrompts.h"
@@ -469,7 +469,7 @@ TEST_F(FreeformFinSetConfigTest, ImportFromImageAsksForAnImageFileInTheDefaultDi
     ASSERT_EQ(services.prompts().openFileRequests().size(), 1U);
     const UserPrompts::OpenFileRequest& request = services.prompts().openFileRequests().front();
     EXPECT_EQ(request.nameFilters,
-              (QStringList{CustomFinImporter::imageNameFilter(), QStringLiteral("All Files (*)")}));
+              (QStringList{FileNames::imageFilter(), QStringLiteral("All Files (*)")}));
     EXPECT_EQ(request.directory, directory.path());
     EXPECT_FALSE(request.multipleFiles);
     EXPECT_EQ(request.description, QString::fromLatin1(kImportDescription));

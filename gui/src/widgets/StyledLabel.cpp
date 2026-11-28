@@ -4,12 +4,16 @@
 #include <cmath>
 
 #include <QColor>
+#include <QEvent>
 #include <QFont>
+#include <QGuiApplication>
 #include <QLabel>
 #include <QPalette>
 #include <QString>
 #include <QWidget>
 #include <Qt>
+
+#include "QtRocket/gui/util/ThemeColors.h"
 
 namespace QtRocket::Gui
 {
@@ -74,8 +78,41 @@ void StyledLabel::setFontStyle(Style style)
 
 void StyledLabel::setFontColor(const QColor& color)
 {
+    m_fontColorKey.reset();
     QPalette colored = palette();
     colored.setColor(QPalette::WindowText, color);
+    setPalette(colored);
+}
+
+void StyledLabel::setFontColor(ThemeColors::Key key)
+{
+    m_fontColorKey = key;
+    applyFontColorKey();
+}
+
+void StyledLabel::changeEvent(QEvent* event)
+{
+    QLabel::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::ParentChange)
+    {
+        applyFontColorKey();
+    }
+}
+
+void StyledLabel::applyFontColorKey()
+{
+    if (!m_fontColorKey.has_value())
+    {
+        return;
+    }
+    // The surroundings' palette: the label's own has the key's colour as its window text, which
+    // ThemeColors would read as the theme's text colour. Setting the same colour again changes
+    // nothing and sends no further PaletteChange.
+    const QWidget* surroundings = parentWidget();
+    const QPalette theme =
+        surroundings != nullptr ? surroundings->palette() : QGuiApplication::palette();
+    QPalette colored = palette();
+    colored.setColor(QPalette::WindowText, ThemeColors::color(*m_fontColorKey, theme));
     setPalette(colored);
 }
 

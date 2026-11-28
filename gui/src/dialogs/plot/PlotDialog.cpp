@@ -22,6 +22,7 @@
 
 #include "QtRocket/gui/plot/DataPlot.h"
 #include "QtRocket/gui/settings/WindowGeometry.h"
+#include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/Icons.h"
@@ -226,8 +227,7 @@ QString PlotDialog::controlKeyName()
 UserPrompts::SaveFileRequest PlotDialog::exportImageRequest(const Preferences& preferences)
 {
     UserPrompts::SaveFileRequest request;
-    //: FileHelper.PNG_FILTER
-    request.nameFilters = QStringList{tr("PNG image (*.png)")};
+    request.nameFilters = QStringList{FileNames::pngFilter()};
     if (const std::optional<std::filesystem::path> directory = preferences.getDefaultDirectory())
     {
         request.directory = *directory;

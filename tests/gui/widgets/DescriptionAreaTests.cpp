@@ -1,9 +1,11 @@
 #include "QtRocket/gui/widgets/DescriptionArea.h"
 
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 #include <QColor>
+#include <QCoreApplication>
 #include <QFont>
 #include <QObject>
 #include <QPalette>
@@ -18,7 +20,9 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/gui/util/ThemeColors.h"
 #include "RecordingExternalLauncher.h"
+#include "ScopedApplicationPalette.h"
 
 namespace QtRocket::Gui
 {
@@ -64,6 +68,39 @@ TEST_F(DescriptionAreaTest, ATransparentAreaHasTheWindowsBackground)
     const DescriptionArea area(QString(), 2, -1.5, false, nullptr);
     EXPECT_EQ(area.palette().color(QPalette::Base), area.palette().color(QPalette::Window));
     EXPECT_DOUBLE_EQ(area.textSize(), -1.5);
+}
+
+TEST_F(DescriptionAreaTest, ItsPaletteColoursFollowAPaletteChange)
+{
+    // A transparent area keeps the window's background, a key's text colour is resolved again
+    // (OpenRocket's theme listeners; the plot tab's DARK_ERROR description).
+    using Gui::Test::ScopedApplicationPalette;
+    const ScopedApplicationPalette light(ScopedApplicationPalette::light());
+    DescriptionArea                area(QStringLiteral("text"), 2, -1.0, false, nullptr);
+    area.setForegroundColor(ThemeColors::Key::DARK_ERROR);
+    EXPECT_EQ(area.foregroundColorKey(), ThemeColors::Key::DARK_ERROR);
+    EXPECT_EQ(area.palette().color(QPalette::Text),
+              ThemeColors::themeColor(ThemeColors::Key::DARK_ERROR, ThemeColors::Theme::LIGHT));
+    {
+        const ScopedApplicationPalette dark(ScopedApplicationPalette::dark());
+        QCoreApplication::sendPostedEvents();
+        EXPECT_EQ(area.palette().color(QPalette::Base),
+                  ScopedApplicationPalette::dark().color(QPalette::Window));
+        EXPECT_EQ(area.palette().color(QPalette::Text),
+                  ThemeColors::themeColor(ThemeColors::Key::DARK_ERROR, ThemeColors::Theme::DARK));
+    }
+    QCoreApplication::sendPostedEvents();
+    EXPECT_EQ(area.palette().color(QPalette::Base),
+              ScopedApplicationPalette::light().color(QPalette::Window));
+
+    // Fixed colours stay.
+    area.setForegroundColor(QColor(10, 20, 30));
+    area.setBackgroundColor(QColor(200, 210, 220));
+    EXPECT_EQ(area.foregroundColorKey(), std::nullopt);
+    const ScopedApplicationPalette dark(ScopedApplicationPalette::dark());
+    QCoreApplication::sendPostedEvents();
+    EXPECT_EQ(area.palette().color(QPalette::Text), QColor(10, 20, 30));
+    EXPECT_EQ(area.palette().color(QPalette::Base), QColor(200, 210, 220));
 }
 
 TEST_F(DescriptionAreaTest, TakesItsColoursAndFont)

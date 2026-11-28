@@ -15,6 +15,8 @@ add_executable(QtRocket_gui_tests
     GuiTestSupportTests.cpp
     HookedUserPrompts.cpp
     HookedUserPromptsTests.cpp
+    ImageReadback.cpp
+    ImageReadbackTests.cpp
     ManualDecalFileWatcher.cpp
     ManualDecalFileWatcherTests.cpp
     ManualSimulationExecutor.cpp

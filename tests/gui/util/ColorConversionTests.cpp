@@ -4,6 +4,7 @@
 
 #include <QColor>
 #include <QString>
+#include <Qt>
 
 #include <gtest/gtest.h>
 
@@ -11,8 +12,9 @@
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 
-// ColorConversionTest (swing gui/util) tests compositeColor(), which comes in Milestone 5 with
-// the calipers; these are the other conversions.
+// The last three tests port ColorConversionTest
+// (swing/src/test/java/info/openrocket/swing/gui/util/ ColorConversionTest.java), all three of its
+// methods, which test compositeColor(); the others test the other conversions.
 
 namespace QtRocket::Gui
 {
@@ -79,6 +81,43 @@ TEST_F(ColorConversionTest, ReadsAHexColour)
 TEST_F(ColorConversionTest, BrightensAColourUpToWhite)
 {
     EXPECT_EQ(ColorConversion::brightenColor(QColor(210, 31, 0, 100), 50), QColor(255, 81, 50));
+}
+
+TEST_F(ColorConversionTest, CompositeColorReturnsOpaqueForegroundUnchanged)
+{
+    // Port of ColorConversionTest.compositeColorReturnsOpaqueForegroundUnchanged.
+    const QColor foreground(12, 34, 56);
+
+    EXPECT_EQ(ColorConversion::compositeColor(foreground, QColor(Qt::white)), foreground);
+}
+
+TEST_F(ColorConversionTest, CompositeColorReturnsBackgroundForTransparentForeground)
+{
+    // Port of ColorConversionTest.compositeColorReturnsBackgroundForTransparentForeground.
+    const QColor background(12, 34, 56);
+
+    EXPECT_EQ(ColorConversion::compositeColor(QColor(200, 150, 100, 0), background), background);
+}
+
+TEST_F(ColorConversionTest, CompositeColorBlendsTranslucentForegroundIntoOpaqueBackground)
+{
+    // Port of ColorConversionTest.compositeColorBlendsTranslucentForegroundIntoOpaqueBackground.
+    const QColor foreground(80, 45, 10, 60);
+    const QColor background(73, 76, 79);
+
+    EXPECT_EQ(ColorConversion::compositeColor(foreground, background), QColor(75, 69, 63));
+}
+
+TEST_F(ColorConversionTest, TheCompositeIsOpaqueAndIgnoresTheBackgroundsAlpha)
+{
+    // Java's new Color(r, g, b) is opaque; the background's alpha is not read.
+    const QColor composite =
+        ColorConversion::compositeColor(QColor(80, 45, 10, 60), QColor(73, 76, 79, 10));
+    EXPECT_EQ(composite, QColor(75, 69, 63));
+    EXPECT_EQ(composite.alpha(), 255);
+    // Any colour model: the RGB values count.
+    EXPECT_EQ(ColorConversion::compositeColor(QColor::fromHsv(0, 255, 255), QColor(Qt::black)),
+              QColor(255, 0, 0));
 }
 
 }  // namespace

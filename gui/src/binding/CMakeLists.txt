@@ -5,6 +5,7 @@ target_sources(QtRocket_gui PRIVATE
     Binding.cpp ${gui_include_dir}/binding/Binding.h
     BindingContext.cpp ${gui_include_dir}/binding/BindingContext.h
     BoolBinding.cpp ${gui_include_dir}/binding/BoolBinding.h
+    ColorBinding.cpp ${gui_include_dir}/binding/ColorBinding.h
     ComponentSelection.cpp ${gui_include_dir}/binding/ComponentSelection.h
     DoubleBinding.cpp ${gui_include_dir}/binding/DoubleBinding.h
     ${gui_include_dir}/binding/EnumBinding.h

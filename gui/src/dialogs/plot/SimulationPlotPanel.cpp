@@ -159,8 +159,7 @@ DescriptionArea* SimulationPlotPanel::makeDescription()
         makeChild<DescriptionArea>(this, QString(), kDescriptionRows, kDescriptionSize, false);
     description->setObjectName(QStringLiteral("simPlotPanelDesc"));
     description->setExternalLauncher(services().externalLauncher());
-    description->setForegroundColor(
-        ThemeColors::color(ThemeColors::Key::DARK_ERROR, description->palette()));
+    description->setForegroundColor(ThemeColors::Key::DARK_ERROR);
     // MigLayout's hidemode 0: hidden, it keeps its place.
     QSizePolicy policy = description->sizePolicy();
     policy.setRetainSizeWhenHidden(true);

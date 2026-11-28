@@ -21,6 +21,7 @@ target_sources(QtRocket_gui PRIVATE
     IconButton.cpp ${gui_include_dir}/widgets/IconButton.h
     IconToggleButton.cpp ${gui_include_dir}/widgets/IconToggleButton.h
     IntSpinBox.cpp ${gui_include_dir}/widgets/IntSpinBox.h
+    KebabMenu.cpp ${gui_include_dir}/widgets/KebabMenu.h
     LineStyleComboBox.cpp ${gui_include_dir}/widgets/LineStyleComboBox.h
     MaterialComboBox.cpp ${gui_include_dir}/widgets/MaterialComboBox.h
     PresetComboBox.cpp ${gui_include_dir}/widgets/PresetComboBox.h
@@ -32,6 +33,7 @@ target_sources(QtRocket_gui PRIVATE
     StyledLabel.cpp ${gui_include_dir}/widgets/StyledLabel.h
     TableRowTraversal.cpp ${gui_include_dir}/widgets/TableRowTraversal.h
     TextCommitter.cpp ${gui_include_dir}/widgets/TextCommitter.h
+    ThemedToggleButton.cpp ${gui_include_dir}/widgets/ThemedToggleButton.h
     UnitSelector.cpp ${gui_include_dir}/widgets/UnitSelector.h
     UnitSpinBox.cpp ${gui_include_dir}/widgets/UnitSpinBox.h
     ValueSlider.cpp ${gui_include_dir}/widgets/ValueSlider.h

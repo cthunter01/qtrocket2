@@ -1,11 +1,15 @@
 // The file names of OpenRocket's file questions (FileHelper): the forced extension, Java's
-// absolute path and the CSV questions' name filters.
+// absolute path and the questions' name filters.
 
 #include "QtRocket/gui/util/FileNames.h"
 
 #include <filesystem>
 
+#include <QChar>
 #include <QString>
+#include <QStringList>
+#include <Qt>
+#include <QtContainerFwd>
 
 #include <gtest/gtest.h>
 
@@ -110,6 +114,34 @@ TEST_F(FileNamesTest, TheCsvQuestionsFiltersAreFileHelpersAndSwingsAcceptAllFilt
     // FileHelper.CSV_FILTER and Swing's FileChooser.acceptAllFileFilterText, as Qt name filters.
     EXPECT_EQ(FileNames::csvFilter(), QStringLiteral("Comma Separated Files (*.csv)"));
     EXPECT_EQ(FileNames::allFilesFilter(), QStringLiteral("All Files (*)"));
+}
+
+TEST_F(FileNamesTest, TheImageFilterListsTheFormatsQtReads)
+{
+    // Moved here with the function from CustomFinImporterTests (the fin import's image file).
+    // FileHelper.getImageFileFilter(): "Image files" and the readers' suffixes, sorted.
+    const QString filter = FileNames::imageFilter();
+    ASSERT_TRUE(filter.startsWith(QStringLiteral("Image files ("))) << filter.toStdString();
+    ASSERT_TRUE(filter.endsWith(QChar(u')')));
+    const QStringList patterns =
+        filter.mid(13, filter.size() - 14).split(QChar(u' '), Qt::SkipEmptyParts);
+    EXPECT_TRUE(patterns.contains(QStringLiteral("*.png")));
+    // The decal fixtures' formats (tests/data/decals), which every platform's Qt reads.
+    EXPECT_TRUE(patterns.contains(QStringLiteral("*.jpg")));
+    EXPECT_TRUE(patterns.contains(QStringLiteral("*.jpeg")));
+    EXPECT_TRUE(patterns.contains(QStringLiteral("*.gif")));
+    QStringList sorted = patterns;
+    sorted.sort();
+    sorted.removeDuplicates();
+    EXPECT_EQ(patterns, sorted);
+    EXPECT_EQ(patterns.filter(QStringLiteral("*.")).size(), patterns.size());
+    EXPECT_EQ(filter, filter.toLower().replace(0, 1, QChar(u'I')));
+}
+
+TEST_F(FileNamesTest, ThePngFilterIsFileHelpers)
+{
+    // FileHelper.PNG_FILTER: the plots' and, from Milestone 5, the design view's images.
+    EXPECT_EQ(FileNames::pngFilter(), QStringLiteral("PNG image (*.png)"));
 }
 
 }  // namespace QtRocket::Gui

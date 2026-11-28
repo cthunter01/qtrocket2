@@ -19,6 +19,7 @@
 #include <rocketplot/Legend.h>
 #include <rocketplot/PlotWidget.h>
 
+#include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
@@ -89,16 +90,14 @@ namespace
 QStringList PlotExport::nameFilters()
 {
     return {
-        //: FileHelper.PNG_FILTER
-        tr("PNG image (*.png)"),
+        FileNames::pngFilter(),
         //: rocketplot's text (a kind of file of its Export... dialog), not in OpenRocket
         tr("JPEG image (*.jpg)"),
         //: FileHelper.SVG_FILTER
         tr("SVG files (*.svg)"),
         //: FileHelper.PDF_FILTER
         tr("PDF files (*.pdf)"),
-        //: FileHelper.CSV_FILTER
-        tr("Comma Separated Files (*.csv)"),
+        FileNames::csvFilter(),
     };
 }
 

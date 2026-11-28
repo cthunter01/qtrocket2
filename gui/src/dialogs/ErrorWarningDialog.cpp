@@ -28,8 +28,7 @@ ErrorWarningDialog::ErrorWarningDialog(const QStringList& message, const QString
     m_content(makeChild<QWidget>(messageArea())),
     //: ErrorWarningDialog's text (not in messages.properties)
     m_errorsLabel(makeChild<StyledLabel>(m_content, tr("Errors"))),
-    m_errors(makeChild<MessageList>(m_content, errors,
-                                    ThemeColors::color(ThemeColors::Key::DARK_ERROR))),
+    m_errors(makeChild<MessageList>(m_content, errors, ThemeColors::Key::DARK_ERROR)),
     m_warnings(makeChild<MessageList>(m_content, warnings))
 {
     setObjectName(QStringLiteral("errorWarningDialog"));
@@ -40,7 +39,7 @@ ErrorWarningDialog::ErrorWarningDialog(const QStringList& message, const QString
     layout->setContentsMargins(0, 0, 0, 0);
 
     m_errorsLabel->setObjectName(QStringLiteral("errorsLabel"));
-    m_errorsLabel->setFontColor(ThemeColors::color(ThemeColors::Key::DARK_ERROR));
+    m_errorsLabel->setFontColor(ThemeColors::Key::DARK_ERROR);
     layout->addSpacing(kErrorsGapTop);
     layout->addWidget(m_errorsLabel);
 

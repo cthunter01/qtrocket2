@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include <QColor>
+#include <QEvent>
 #include <QFont>
 #include <QPalette>
 #include <QScrollBar>
@@ -17,6 +18,7 @@
 #include <Qt>
 
 #include "QtRocket/gui/util/ExternalLauncher.h"
+#include "QtRocket/gui/util/ThemeColors.h"
 
 namespace QtRocket::Gui
 {
@@ -53,9 +55,8 @@ DescriptionArea::DescriptionArea(const QString& text, int rows, double size, boo
     if (!opaque)
     {
         // Java: the background of a default JPanel.
-        QPalette window = palette();
-        window.setColor(QPalette::Base, window.color(QPalette::Window));
-        setPalette(window);
+        m_windowBackground = true;
+        applyPaletteColors();
     }
     setDescription(text);
 }
@@ -77,6 +78,7 @@ void DescriptionArea::setTextFont(const QFont& font)
 
 void DescriptionArea::setForegroundColor(const QColor& color)
 {
+    m_foregroundKey.reset();
     QPalette colored = palette();
     colored.setColor(QPalette::Text, color);
     setPalette(colored);
@@ -84,8 +86,44 @@ void DescriptionArea::setForegroundColor(const QColor& color)
 
 void DescriptionArea::setBackgroundColor(const QColor& color)
 {
-    QPalette colored = palette();
+    m_windowBackground = false;
+    QPalette colored   = palette();
     colored.setColor(QPalette::Base, color);
+    setPalette(colored);
+}
+
+void DescriptionArea::setForegroundColor(ThemeColors::Key key)
+{
+    m_foregroundKey = key;
+    applyPaletteColors();
+}
+
+void DescriptionArea::changeEvent(QEvent* event)
+{
+    QTextBrowser::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange)
+    {
+        applyPaletteColors();
+    }
+}
+
+void DescriptionArea::applyPaletteColors()
+{
+    if (!m_windowBackground && !m_foregroundKey.has_value())
+    {
+        return;
+    }
+    // The window and window text roles are the inherited ones (ThemeColors decides the theme by
+    // them); setting the same colours again changes nothing and sends no further PaletteChange.
+    QPalette colored = palette();
+    if (m_windowBackground)
+    {
+        colored.setColor(QPalette::Base, colored.color(QPalette::Window));
+    }
+    if (m_foregroundKey.has_value())
+    {
+        colored.setColor(QPalette::Text, ThemeColors::color(*m_foregroundKey, colored));
+    }
     setPalette(colored);
 }
 
