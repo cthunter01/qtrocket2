@@ -54,6 +54,13 @@
 #                      calipers for the examples and two test rockets in the three views, both modes and two
 #                      rotations, with QtRocket's fixes of OpenRocket's bugs 86 and 87, and what the calipers'
 #                      searches find at each target)
+#   design-tab         tests/data/goldens/gui/design-tab/inventory.json (the inventory of OpenRocket's Design tab: the
+#                      window's menus, popup and panels, every component kind's configuration dialog, the preferences'
+#                      tabs and the dialogs the tab reaches, each entry with its id, kind, keys, text and state; the
+#                      probe runs under xvfb-run)
+#   appearance-panel   tests/data/goldens/gui/appearance-panel/appearance-panel.json (the Appearance tab of every
+#                      massive component of each design of OpenDesignsExitGolden, with the dialog's tabs; the probe
+#                      runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -88,12 +95,13 @@
 # Linux's preferences implementation reads: elsewhere the probes would clear the user's own OpenRocket
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
-# simulation-table, simulation-dialog and plot-dialog, xvfb-run.
+# simulation-table, simulation-dialog, plot-dialog, design-tab and appearance-panel, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
-    preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog calipers)
+    preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog calipers design-tab
+    appearance-panel)
 
 check=false
 families=()
@@ -152,7 +160,7 @@ for tool in python3 "${clang_format}"; do
     fi
 done
 for family in rocket-panel thrust-curves flight-config preset-chooser open-designs simulation-table \
-    simulation-dialog plot-dialog; do
+    simulation-dialog plot-dialog design-tab appearance-panel; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -586,6 +594,28 @@ for family in "${families[@]}"; do
         run_probe "${family}" CaliperSnapProbe headless "${examples}"
         file=tests/data/goldens/gui/calipers/snap-targets.json
         python3 -I "${here}/${family}/gen_caliper_snap_pins.py" "${work}/CaliperSnapProbe.txt" \
+            "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    design-tab)
+        # OpenRocket's real BasicFrame over a new design with a component of every kind and over the example with
+        # decals: its menus, popup and panels, the configuration dialog of every kind, the preferences' tabs and the
+        # dialogs the tab reaches. A window and JDialogs, which a headless AWT refuses (the configuration dialogs,
+        # the capture dialog and the caliper popup are shown on xvfb's display). The six presets of the example
+        # designs come from the bundled presets' directory. A JSON document, written whole (nothing to copy first).
+        run_probe "${family}" DesignTabInventoryProbe xvfb "${examples}" "${repo}/data/components"
+        file=tests/data/goldens/gui/design-tab/inventory.json
+        python3 -I "${here}/${family}/gen_design_tab_pins.py" "${work}/DesignTabInventoryProbe.txt" \
+            "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    appearance-panel)
+        # The designs of OpenDesignsExitGolden (the open-designs family's list), in its order; OpenRocket's
+        # configuration dialog of each massive component, a JDialog shown on xvfb's display, and its Appearance tab.
+        # The six presets of the example designs come from the bundled presets' directory.
+        python3 -I "${here}/open-designs/designs.py" "${repo}" > "${work}/appearance-panel-designs.txt"
+        run_probe "${family}" AppearancePanelProbe xvfb "${work}/appearance-panel-designs.txt" \
+            "${repo}/data/components"
+        file=tests/data/goldens/gui/appearance-panel/appearance-panel.json
+        python3 -I "${here}/${family}/gen_appearance_panel_pins.py" "${work}/AppearancePanelProbe.txt" \
             "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac

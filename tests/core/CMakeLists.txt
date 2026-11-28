@@ -25,6 +25,8 @@ add_library(QtRocket_test_support STATIC
     figure/CaliperSnapPins.cpp
     plot/SimulationPlotGoldens.cpp
     cli/CliRunSupport.cpp
+    goldens/AppearancePanelPins.cpp
+    goldens/DesignTabPins.cpp
     goldens/GoldenBodies.cpp
     goldens/GoldenData.cpp
     goldens/GoldenDesign.cpp
@@ -39,6 +41,8 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenSimulations.cpp
     goldens/GoldenStableSimulations.cpp
     goldens/GoldenWarnings.cpp
+    goldens/SwingEntryPin.cpp
+    goldens/SwingPinJson.cpp
 )
 target_include_directories(QtRocket_test_support PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(QtRocket_test_support PUBLIC QtRocket::core QtRocket::cli GTest::gtest pugixml::pugixml
@@ -522,8 +526,10 @@ add_executable(QtRocket_core_tests
     cli/MotorsCommandTests.cpp
     cli/SimulateCommandTests.cpp
     goldens/aero_golden_tests.cpp
+    goldens/appearance_panel_pins_golden_tests.cpp
     goldens/attachment_geometry_golden_tests.cpp
     goldens/body_geometry_golden_tests.cpp
+    goldens/design_tab_pins_golden_tests.cpp
     goldens/example_design_golden_tests.cpp
     goldens/example_simulation_golden_tests.cpp
     goldens/example_simulation_stable_golden_tests.cpp
@@ -542,6 +548,7 @@ add_executable(QtRocket_core_tests
     goldens/simulation_golden_tests.cpp
     goldens/simulation_stable_golden_tests.cpp
     goldens/simulations_reference_golden_tests.cpp
+    goldens/SwingEntryPinTests.cpp
     goldens/test_documents_golden_tests.cpp
     goldens/test_rockets_golden_tests.cpp
 )
