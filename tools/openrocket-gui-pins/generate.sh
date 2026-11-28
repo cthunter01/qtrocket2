@@ -53,6 +53,22 @@
 #   scale-dialog       tests/data/goldens/gui/scale-dialog/scale-dialog.json (OpenRocket's scale dialog on the
 #                      cases of scale-dialog/cases.txt: its states, the steps taken in it, and what its Scale did to
 #                      the design's save; the probe runs under xvfb-run)
+#   calipers           tests/data/goldens/gui/calipers/snap-targets.json (the snap targets of the design view's
+#                      calipers for the examples and two test rockets in the three views, both modes and two
+#                      rotations, with QtRocket's fixes of OpenRocket's bugs 86 and 87, and what the calipers'
+#                      searches find at each target)
+#   design-tab         tests/data/goldens/gui/design-tab/inventory.json (the inventory of OpenRocket's Design tab: the
+#                      window's menus, popup and panels, every component kind's configuration dialog, the preferences'
+#                      tabs and the dialogs the tab reaches, each entry with its id, kind, keys, text and state; the
+#                      probe runs under xvfb-run)
+#   appearance-panel   tests/data/goldens/gui/appearance-panel/appearance-panel.json (the Appearance tab of every
+#                      massive component of each design of OpenDesignsExitGolden, with the dialog's tabs; the probe
+#                      runs under xvfb-run)
+#   materials          tests/data/goldens/gui/materials/materials.json (OpenRocket's Materials preference page: its
+#                      table, its buttons per selection and its sort keys over two designs, the custom material dialog
+#                      of each entry point, and the page's, a material combo box's and the preferences dialog's
+#                      actions with QtRocket's results where its fixes of OpenRocket's bugs 73-85 change them; the
+#                      probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -87,12 +103,14 @@
 # Linux's preferences implementation reads: elsewhere the probes would clear the user's own OpenRocket
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
-# simulation-table, simulation-dialog, plot-dialog and scale-dialog, xvfb-run.
+# simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel and materials,
+# xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
-    preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog)
+    preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
+    design-tab appearance-panel materials)
 
 check=false
 families=()
@@ -152,6 +170,13 @@ for tool in python3 "${clang_format}"; do
 done
 for family in rocket-panel thrust-curves flight-config preset-chooser open-designs simulation-table \
     simulation-dialog plot-dialog scale-dialog; do
+    if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
+        echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
+        exit 1
+    fi
+done
+# The families of Milestone 5, run 1, group N, that need a display.
+for family in design-tab appearance-panel materials; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -587,6 +612,45 @@ for family in "${families[@]}"; do
             "${repo}/data/components"
         file=tests/data/goldens/gui/scale-dialog/scale-dialog.json
         python3 -I "${here}/${family}/gen_scale_dialog_pins.py" "${work}/ScaleDialogProbe.txt" \
+            "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    calipers)
+        # OpenRocket's RocketFigure and CaliperManager over the examples and two test rockets, headless (the figure
+        # is painted into an image, never shown). A JSON document, written whole (nothing to copy first).
+        run_probe "${family}" CaliperSnapProbe headless "${examples}"
+        file=tests/data/goldens/gui/calipers/snap-targets.json
+        python3 -I "${here}/${family}/gen_caliper_snap_pins.py" "${work}/CaliperSnapProbe.txt" \
+            "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    design-tab)
+        # OpenRocket's real BasicFrame over a new design with a component of every kind and over the example with
+        # decals: its menus, popup and panels, the configuration dialog of every kind, the preferences' tabs and the
+        # dialogs the tab reaches. A window and JDialogs, which a headless AWT refuses (the configuration dialogs,
+        # the capture dialog and the caliper popup are shown on xvfb's display). The six presets of the example
+        # designs come from the bundled presets' directory. A JSON document, written whole (nothing to copy first).
+        run_probe "${family}" DesignTabInventoryProbe xvfb "${examples}" "${repo}/data/components"
+        file=tests/data/goldens/gui/design-tab/inventory.json
+        python3 -I "${here}/${family}/gen_design_tab_pins.py" "${work}/DesignTabInventoryProbe.txt" \
+            "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    appearance-panel)
+        # The designs of OpenDesignsExitGolden (the open-designs family's list), in its order; OpenRocket's
+        # configuration dialog of each massive component, a JDialog shown on xvfb's display, and its Appearance tab.
+        # The six presets of the example designs come from the bundled presets' directory.
+        python3 -I "${here}/open-designs/designs.py" "${repo}" > "${work}/appearance-panel-designs.txt"
+        run_probe "${family}" AppearancePanelProbe xvfb "${work}/appearance-panel-designs.txt" \
+            "${repo}/data/components"
+        file=tests/data/goldens/gui/appearance-panel/appearance-panel.json
+        python3 -I "${here}/${family}/gen_appearance_panel_pins.py" "${work}/AppearancePanelProbe.txt" \
+            "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    materials)
+        # OpenRocket's MaterialEditPanel and CustomMaterialDialog, with real BasicFrames (made, never shown) for the
+        # page's in-use checks; the dialogs are JDialogs shown modally (answered from inside their event loops), which
+        # a headless AWT refuses. A JSON document, written whole (nothing to copy first).
+        run_probe "${family}" MaterialsProbe xvfb
+        file=tests/data/goldens/gui/materials/materials.json
+        python3 -I "${here}/${family}/gen_materials_pins.py" "${work}/MaterialsProbe.txt" \
             "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac

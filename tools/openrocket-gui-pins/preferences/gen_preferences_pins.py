@@ -9,7 +9,10 @@ units node of the store after storeAndApplyPreferences() become C++ string table
 characters as \\u escapes; HOME, the probe's user.home (generate.sh gives it a fresh one), is
 written as <home>. So do the walks of the pages of Milestone 4 (WALKPAGE name ... END name, each
 WALK line without "WALK ") and their steps (STEPS name ... END STEPS, each STEP line without
-"STEP "). clang-format is run on the header.
+"STEP "), and those of the pages of Milestone 5 (UI, MATERIALS, GRAPHICS) with the marks of
+their walks (MARKS name ... END MARKS, each MARK line's code without "MARK ": one per WALK line)
+and of the UI page's steps (MARKS UI-STEPS: one per STEP line).
+clang-format is run on the header.
 """
 import gzip
 import os
@@ -47,11 +50,25 @@ def main():
     stores = {}
     walks = {}
     stepLists = {}
+    marks = {}
     page = None
     store = None
     walk = None
     stepList = None
+    markList = None
     for line in lines:
+        if markList is not None:
+            if line == 'END MARKS':
+                markList = None
+            elif line == 'MARK' or line.startswith('MARK '):
+                marks[markList].append(line[5:])
+            else:
+                raise SystemExit('unexpected line in the marks of %s: %r' % (markList, line))
+            continue
+        if line.startswith('MARKS '):
+            markList = line[6:]
+            marks[markList] = []
+            continue
         if walk is not None:
             if line == 'END ' + walk:
                 walk = None
@@ -181,6 +198,55 @@ def main():
     out.append(table('kLaunchPageWalk', walks['LAUNCH'], 'LaunchPreferencesPanel.'))
     out.append(table('kLaunchPageSteps', stepLists['LAUNCH'],
                      'The Launch page made, then its average wind, rod length and latitude typed.'))
+    # Milestone 5: the UI, Materials and Graphics pages, each over a store just cleared, with the
+    # marks of their walks.
+    for name in ('UI', 'MATERIALS', 'GRAPHICS'):
+        if len(marks[name]) != len(walks[name]):
+            raise SystemExit('%d marks for the %d lines of the walk %s' % (len(marks[name]), len(walks[name]), name))
+        unknown = set(marks[name]) - {'', 'out', 'items', 'value', 'M6'}
+        if unknown:
+            raise SystemExit('unknown marks %r in %s' % (sorted(unknown), name))
+    if len(marks['UI-STEPS']) != len(stepLists['UI']):
+        raise SystemExit('%d marks for the %d steps of UI' % (len(marks['UI-STEPS']), len(stepLists['UI'])))
+    unknown = set(marks['UI-STEPS']) - {'', 'value', 'none'}
+    if unknown:
+        raise SystemExit('unknown marks %r in the steps of UI' % sorted(unknown))
+    out.append(table('kUiPageWalk', walks['UI'], 'UIPreferencesPanel (Milestone 5), in the form of the dialog walk.'))
+    out.append(table('kUiPageWalkMarks', marks['UI'],
+                     'What QtRocket does with each line of kUiPageWalk: "" shows it as OpenRocket does, "out" '
+                     'leaves it out (the font style and the character spacing, U-M5-4), "items" shows it with '
+                     'other items and another default (the theme combo: Auto (detect), the default, Light and '
+                     'Dark, U-M5-2; OpenRocket selects Light), "value" shows it with a value of its own (the font '
+                     'size: OpenRocket shows the size of its theme\'s UI font, which depends on the session, 12 '
+                     'for this headless probe, 13 or 14 with a display: the design-tab family).'))
+    out.append(table('kUiPageSteps', stepLists['UI'],
+                     'The UI page\'s font size and scale set (with the restart notice and the stored UIScaling, '
+                     'UIFontSize and UITheme), then the themes but Auto (detect) chosen, Light last.'))
+    out.append(table('kUiPageStepMarks', marks['UI-STEPS'],
+                     'What QtRocket does with each step of kUiPageSteps: "" does it as OpenRocket does, "value" '
+                     'with another font size (the step sets the walk\'s font size, 12, or one more: relative to '
+                     'the value QtRocket shows, its restart notice and stored UIFontSize follow from that), '
+                     '"none" has no counterpart (the theme Dark, high-contrast, which QtRocket does not have, '
+                     'U-M5-2).'))
+    out.append(table('kMaterialsPageWalk', walks['MATERIALS'],
+                     'MaterialEditPanel of a new design (Milestone 5); its TABLE line gives the columns and the '
+                     'row count (the rows: the materials family, tests/data/goldens/gui/materials).'))
+    out.append(table('kMaterialsPageWalkMarks', marks['MATERIALS'],
+                     'What QtRocket does with each line of kMaterialsPageWalk (all shown).'))
+    out.append(table('kMaterialsPageSteps', stepLists['MATERIALS'],
+                     'The Materials page\'s buttons with a row selected.'))
+    out.append(table('kGraphicsPageWalk', walks['GRAPHICS'],
+                     'GraphicsPreferencesPanel (Milestone 5): the decal editor group (without "Use Default '
+                     'Editor", which OpenRocket offers only where java.awt.Desktop supports EDIT: never '
+                     'headless; QtRocket offers it on every platform, plan 12.3) and the 3D group.'))
+    out.append(table('kGraphicsPageWalkMarks', marks['GRAPHICS'],
+                     'What QtRocket does with each line of kGraphicsPageWalk: "" shows it, "M6" comes with '
+                     'Milestone 6 (the 3D group).'))
+    out.append(table('kGraphicsPageSteps', stepLists['GRAPHICS'],
+                     'The decal editor\'s radio buttons clicked and the command line typed (each typing a '
+                     'step of its own, the field\'s whole text replaced), with the stored '
+                     'decalEditorPreference, then the page made over a stored command line and over the '
+                     'system editor.'))
     out.append('}  // namespace QtRocket::Gui::Test::PreferencesPagePins')
     open(header, 'w', encoding='ascii').write('\n'.join(out) + '\n')
     # The repository's style (its .clang-format, wherever the header is written: generate.sh

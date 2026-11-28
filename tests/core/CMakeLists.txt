@@ -21,8 +21,12 @@ add_library(QtRocket_test_support STATIC
     file/openrocket/OpenRocketSaverTestMotors.cpp
     file/preset/OrcEdgeCases.cpp
     file/preset/OrcProbeTranscript.cpp
+    figure/CaliperSnapPinChecks.cpp
+    figure/CaliperSnapPins.cpp
     plot/SimulationPlotGoldens.cpp
     cli/CliRunSupport.cpp
+    goldens/AppearancePanelPins.cpp
+    goldens/DesignTabPins.cpp
     goldens/GoldenBodies.cpp
     goldens/GoldenData.cpp
     goldens/GoldenDesign.cpp
@@ -38,6 +42,9 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenSimulations.cpp
     goldens/GoldenStableSimulations.cpp
     goldens/GoldenWarnings.cpp
+    goldens/MaterialsPins.cpp
+    goldens/SwingEntryPin.cpp
+    goldens/SwingPinJson.cpp
 )
 target_include_directories(QtRocket_test_support PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(QtRocket_test_support PUBLIC QtRocket::core QtRocket::cli GTest::gtest pugixml::pugixml
@@ -473,6 +480,11 @@ add_executable(QtRocket_core_tests
     figure/AffineTransform2DTests.cpp
     figure/body_shapes_design_tests.cpp
     figure/BodyTubeShapesTests.cpp
+    figure/caliper_snap_golden_tests.cpp
+    figure/CaliperSnapRegistryTests.cpp
+    figure/CaliperSnapSearchTests.cpp
+    figure/CaliperSnapTargetTests.cpp
+    figure/CoaxialSnapProviderTests.cpp
     figure/ComponentAssemblyShapesTests.cpp
     figure/ComponentShapeTests.cpp
     figure/EmptyShapesTests.cpp
@@ -487,11 +499,14 @@ add_executable(QtRocket_core_tests
     figure/FigureViewTests.cpp
     figure/fin_mass_shapes_design_tests.cpp
     figure/FinSetShapesTests.cpp
+    figure/FinSetSnapProviderTests.cpp
     figure/LaunchLugShapesTests.cpp
     figure/MassComponentShapesTests.cpp
+    figure/MassObjectSnapProviderTests.cpp
     figure/ParachuteShapesTests.cpp
     figure/PathSegmentTests.cpp
     figure/RailButtonShapesTests.cpp
+    figure/RailButtonSnapProviderTests.cpp
     figure/RingComponentShapesTests.cpp
     figure/rocket_figure_geometry_design_tests.cpp
     figure/RocketComponentShapeProviderTests.cpp
@@ -500,7 +515,9 @@ add_executable(QtRocket_core_tests
     figure/StreamerShapesTests.cpp
     figure/SymmetricComponentShapesTests.cpp
     figure/TransitionShapesTests.cpp
+    figure/TransitionSnapProviderTests.cpp
     figure/TubeFinSetShapesTests.cpp
+    figure/TubeFinSetSnapProviderTests.cpp
     figure/TubeShapesTests.cpp
     plot/PlotAxisBoundsTests.cpp
     plot/PlotConfigurationTests.cpp
@@ -518,9 +535,11 @@ add_executable(QtRocket_core_tests
     cli/MotorsCommandTests.cpp
     cli/SimulateCommandTests.cpp
     goldens/aero_golden_tests.cpp
+    goldens/appearance_panel_pins_golden_tests.cpp
     goldens/attachment_geometry_golden_tests.cpp
     goldens/body_geometry_golden_tests.cpp
     goldens/component_scaler_golden_tests.cpp
+    goldens/design_tab_pins_golden_tests.cpp
     goldens/example_design_golden_tests.cpp
     goldens/example_simulation_golden_tests.cpp
     goldens/example_simulation_stable_golden_tests.cpp
@@ -530,6 +549,7 @@ add_executable(QtRocket_core_tests
     goldens/from_scratch_reference_golden_tests.cpp
     goldens/GoldenExamplesTests.cpp
     goldens/goldens_schema_tests.cpp
+    goldens/materials_pins_golden_tests.cpp
     goldens/motors_golden_tests.cpp
     goldens/ork_interop_saves_tests.cpp
     goldens/ork_resave_diff_golden_tests.cpp
@@ -539,6 +559,7 @@ add_executable(QtRocket_core_tests
     goldens/simulation_golden_tests.cpp
     goldens/simulation_stable_golden_tests.cpp
     goldens/simulations_reference_golden_tests.cpp
+    goldens/SwingEntryPinTests.cpp
     goldens/test_documents_golden_tests.cpp
     goldens/test_rockets_golden_tests.cpp
 )

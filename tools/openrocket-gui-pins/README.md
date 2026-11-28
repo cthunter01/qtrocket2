@@ -11,7 +11,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `rocket-info` | `tests/gui/figure/RocketInfoPins.h`; `tests/data/goldens/gui/rocket-info/flight-blocks.json` | `RocketInfoProbe`; `RocketInfoFlightProbe` | `gen_rocket_info_pins.py`; `gen_rocket_info_flight_pins.py` | `rocket_info_golden_tests.cpp`; `rocket_info_flight_golden_tests.cpp` and `open_designs_flight_block_exit_tests.cpp` (through `RocketInfoFlightPins.h` and `RocketInfoFlightPinChecks.h`) |
 | `ribbon` | `tests/gui/widgets/RibbonPins.h` | `RibbonProbe` | `gen_ribbon_pins.py` | `ribbon_golden_tests.cpp` |
 | `rocket-panel` | `tests/gui/figure/RocketPanelPins.h` | `RocketPanelProbe` | `gen_rocket_panel_pins.py` | `rocket_panel_golden_tests.cpp` |
-| `preferences` | `tests/gui/dialogs/PreferencesPagePins.h` | `PreferencesProbe` | `gen_preferences_pins.py` | `preferences_pages_golden_tests.cpp`, `PreferencesDialogTests.cpp`, `SimulationPreferencesPanelTests.cpp`, `WarningsPreferencesPanelTests.cpp`, `LaunchPreferencesPanelTests.cpp` |
+| `preferences` | `tests/gui/dialogs/PreferencesPagePins.h` | `PreferencesProbe` | `gen_preferences_pins.py` | `preferences_pages_golden_tests.cpp`, `PreferencesDialogTests.cpp`, `SimulationPreferencesPanelTests.cpp`, `WarningsPreferencesPanelTests.cpp`, `LaunchPreferencesPanelTests.cpp`; the UI, Materials and Graphics pages' tests (Milestone 5, run 3) |
 | `scale-figure` | `kFigureRows` in `tests/gui/figure/ScaleFigureTests.cpp` | `ScaleProbe` | `figure_rows.py`, `splice_figure_rows.py` | that file |
 | `material-binding` | the six row and group tables of `tests/gui/binding/MaterialBindingTests.cpp` | `B2Probe` | `rows.py`, `splice_material_rows.py` | that file |
 | `material-combo` | the groups and searches of `tests/gui/widgets/MaterialComboBoxTests.cpp` (checked, not written) | `B4Probe` | `rows.py`, `check_combo_rows.py` | that file |
@@ -28,6 +28,10 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `simulation-dialog` | `tests/data/goldens/gui/simulation-dialog/simulation-dialog.json` | `SimulationDialogProbe` | `gen_simulation_dialog_pins.py` (and `open-designs/designs.py`) | `tests/gui/dialogs/simulation/SimulationDialogPins.h`: `open_designs_exit_tests.cpp` (through `SimulationDialogPinChecks.h`) |
 | `plot-dialog` | values pinned by hand | `PlotDialogProbe`, `PlotTabProbe` | none | `PlotDialogTests.cpp`, `SimulationPlotDialogTests.cpp`, `PlotTypeSelectorTests.cpp`, `SimulationPlotTypeSelectorTests.cpp`, `SimulationPlotPanelTests.cpp` (`tests/gui/dialogs/plot/`), `tests/gui/plot/DataPlotTests.cpp` |
 | `scale-dialog` | `tests/data/goldens/gui/scale-dialog/scale-dialog.json` | `ScaleDialogProbe` | `gen_scale_dialog_pins.py` (the cases: `scale-dialog/cases.txt`) | `tests/core/goldens/GoldenScaleDialog.h` (in `QtRocket_test_support`): `component_scaler_golden_tests.cpp` (`ComponentScalerGolden`) and the GUI's tests of the scale dialog (Milestone 5, run 2) |
+| `calipers` | `tests/data/goldens/gui/calipers/snap-targets.json` | `CaliperSnapProbe` | `gen_caliper_snap_pins.py` | `tests/core/figure/CaliperSnapPins.h` (with `CaliperSnapPinChecks.h`): `caliper_snap_golden_tests.cpp` |
+| `design-tab` | `tests/data/goldens/gui/design-tab/inventory.json` | `DesignTabInventoryProbe` | `gen_design_tab_pins.py` | `tests/core/goldens/DesignTabPins.h` (with `SwingEntryPin.h`): `design_tab_pins_golden_tests.cpp`; the exit check `DesignTabChecklistGolden` (Milestone 5, run 4) |
+| `appearance-panel` | `tests/data/goldens/gui/appearance-panel/appearance-panel.json` | `AppearancePanelProbe` | `gen_appearance_panel_pins.py` (and `open-designs/designs.py`) | `tests/core/goldens/AppearancePanelPins.h` (with `SwingEntryPin.h`): `appearance_panel_pins_golden_tests.cpp`; the GUI's Appearance tab and `OpenDesignsExitGolden` (Milestone 5, runs 2 and 3) |
+| `materials` | `tests/data/goldens/gui/materials/materials.json` | `MaterialsProbe` | `gen_materials_pins.py` | `tests/core/goldens/MaterialsPins.h` (with `SwingEntryPin.h`): `materials_pins_golden_tests.cpp`; the GUI's custom material dialog, material combo boxes, Materials page and preferences dialog (Milestone 5, runs 2 and 3) |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -38,6 +42,12 @@ presets of the example designs): the injectors of the designs (the bundled motor
 re-saves (TestRockets' seven motors), one `SwingPreferences` with `MotorNameColumn` false, DeterministicUuids
 installed; a copy of `simulation-dialog`'s set-up, which keeps its own (`scale-dialog` uses it). Every probe is
 compiled with all three.
+
+`shared/probe/SwingFacts.java` walks a Swing hierarchy into entries (one JSON object per widget: its kind, text, the
+keys of the text, tooltip, bound property, value and state), and `shared/probe/RecordingTranslator.java` is
+OpenRocket's translator recording the keys it is asked for, so that the walk can tell which of a text's keys a
+surface was made from, and gives a text no key OpenRocket was never asked for (Milestone 5, run 1); `design-tab`,
+`appearance-panel` and `materials` use both. Every probe is compiled with these two as well.
 
 ## What the probes pin
 
@@ -53,6 +63,9 @@ defaults) and FlatLaf Light (below);
 `ribbon`, `rocket-panel` and `motor-chooser` settle a design they load from `data/examples` or build with
 `TestRockets` as the golden harness settles it (a copy of `tools/openrocket-goldens`' `AutomaticDimensions`).
 Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toString`).
+The families of Milestone 5's run 1, `calipers`, `design-tab`, `appearance-panel` and `materials`, bind
+`SwingPreferences` at their defaults too, apply FlatLaf Light and load OpenRocket's motor database; `design-tab`
+and `appearance-panel` also the six presets of the example designs (their bullets below say more).
 
 - `figure-paint`: OpenRocket's `RocketFigure` painted headless, as `RocketPanel.create2DPreviewFigure()`
   makes it (96 dpi, fitted to 1000 x 700), into a recording `Graphics2D`: every `draw` and `fill` with its
@@ -112,7 +125,22 @@ Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toStr
   page, as OpenRocket's `GuiModule` does (`Scopes.SINGLETON`): each instance keeps a cache of the stored keys,
   and a getter of one that missed a key another instance stored writes the default over it. The getters of
   `SwingPreferences` store the default they read; QtRocket's do not, so the tests print an absent key with
-  the default the probe saw stored.
+  the default the probe saw stored. Milestone 5 (run 1, part N4) added the UI, Materials and Graphics pages,
+  each over a store just cleared, in the same walk's form (`WALKPAGE`; a table is a `TABLE` line with its
+  columns and row count), each walk with a mark per line (`MARKS`: `""` for a line QtRocket shows as OpenRocket
+  does, `out` for one it leaves out: the UI page's font style and character spacing, U-M5-4; `items` for one
+  it shows with other items and another default: the theme combo, Auto (detect), the default, Light and Dark,
+  U-M5-2, where OpenRocket selects Light; `value` for one whose value depends on the environment: the font
+  size, the size of the UI font OpenRocket's theme sets, 12 for this headless probe, 13 or 14 with a display, as
+  `design-tab` shows it; `M6` for the Graphics page's 3D group), and their steps (`STEPS`: the UI page's font
+  size and scale set with the restart notice and the stored `UIScaling`, `UIFontSize` and `UITheme`, and the
+  themes but Auto (detect), whose `applyTheme()` asks the desktop for its theme, with a mark per step,
+  `MARKS UI-STEPS`: `value` for a font size relative to the walk's, `none` for Dark, high-contrast, which
+  QtRocket does not have; the Materials page's buttons with rows selected; the Graphics page's decal editor
+  radio buttons and command line, each typing a step of its own, with the stored `decalEditorPreference`, and
+  the page made over a stored command line and over the system editor). The Graphics page has no "Use Default Editor":
+  OpenRocket offers it only where `java.awt.Desktop` supports `EDIT`, which a headless AWT never does (QtRocket
+  offers it on every platform, plan 12.3). The tables of the earlier pages stayed byte for byte the same.
 - `scale-figure`: `RocketFigure`'s fit scale, user scale, preferred size, size, subject origin and auto-zoom
   point for "A simple model rocket", "Two stage high power rocket" and a new `Rocket`, in each view, for seven
   visible areas. The probe also prints the scale selector's items and texts and the ruler's ticks, which
@@ -435,6 +463,139 @@ Every double is printed exactly (`Double.toHexString` or Java 17's `Double.toStr
   last of them. The table is JSON (the walks share their lines, one change per line), read once per test process
   by `tests/core/goldens/GoldenScaleDialog.h`, whose `kScaleSaveDifferences` lists where QtRocket's scale differs
   (its fixes of OpenRocket bugs 67, 70 and 72).
+- `calipers`: the snap targets of the design view's calipers (Milestone 5, run 1, part N2, from the M5 calipers
+  scout's `CaliperSnapProbe`), for the sixteen examples and the test rockets `makeBeta` and `makeFalcon9Heavy` (no
+  example has a body transition): every design in the side and back views at rotation 0, four examples and
+  `makeBeta` in the top view, three examples (the rail button, the pods) and `makeFalcon9Heavy` rotated by 30
+  degrees, 48 scenarios. Like `figure-paint` it binds `SwingPreferences` at their defaults, applies FlatLaf Light,
+  loads OpenRocket's motor database and no presets, and settles each design afresh for each scenario; it makes the
+  `RocketFigure` as `figure-paint` does (headless, 96 dpi, fitted to 1000 x 700, painted once into an image for its
+  projection) and a real `CaliperManager` over it with the CG and CP `RocketPanel.updateExtras()` gives it (read
+  from the carets of a headless `RocketPanel` over the design, its figure in the view and rotation, without the
+  background flight or a 3D figure, and checked to the last bit against the same computation made in the probe),
+  its state loaded for the view and enabled. It prints the figure's scale, origin and size,
+  the CG and CP, the calipers' initial positions in both modes (with the distance field's text), and for each mode
+  the targets `enterSnapMode(1)` collects, which come in the order of `RocketFigure.getComponentTransformations()`'s
+  `HashMap` keyed by component: the probe sorts them stably by the component's tree index (the CG and CP last),
+  which is QtRocket's tree order, a component's targets being one run of the list in their instances' and the
+  provider's order. Each target is printed as QtRocket computes it, with QtRocket's fixes of OpenRocket's bugs 86
+  (a transition's or nose cone's end and shoulder targets: the probe runs OpenRocket's own
+  `TransitionSnapProvider` with a transformation that takes the instance's transformation of the axis point (x, 0,
+  0) and adds r to its y, where OpenRocket transforms (x, +-r, 0) itself, whose r the rotations shorten to r
+  cos(angle), down to 0 in the top view) and 87 (an elliptical fin set's "Fin top": the transformed point at the
+  greatest untransformed y, the tip, where OpenRocket takes the greatest transformed y, the root for fins that do
+  not point up), and where a fix changes a target also with OpenRocket's own coordinates and the bug's number
+  (both lists pair up target for target, or the probe fails). Then, at each target's anchor pixel (its position
+  projected, rounded down), what `CaliperManager`'s two searches find over QtRocket's list, put into its
+  `currentSnapTargets` by reflection so that ties go to the first target in tree order: `findNearestSnapTarget()`
+  (the snap mode's 2D search within 8 px) and the private `findNearestSnapTargetForCaliper()` (by reflection: the
+  drag's 1D search within 20 px, for a caliper dragged to the model point under the pixel, which the probe checks is
+  `(px - originX) / scale, (py - originY) / -scale` to the last bit, as the test computes it). The back view's
+  targets are the same in both modes (the probe compares the lists and prints one block for both; the drag's
+  answers differ per mode). The table is JSON, one target per line, compact: about 6,000 targets of 93
+  features (an orientation and a description each, listed once in "features"), the targets' coordinates rounded to
+  15 significant digits (the scenarios' doubles exact), about 460 KB; read once per test process by
+  `tests/core/figure/CaliperSnapPins.h` (`QtRocket_test_support`, Qt-free), which the core's `CaliperSnapGolden`
+  compares `CaliperSnapRegistry::figureSnapTargets()` and `CaliperSnapSearch` with (`CaliperSnapPinChecks.h`), and
+  the GUI's caliper tests their caliper manager.
+- `design-tab`: the inventory of OpenRocket's Design tab (Milestone 5, run 1, part N3, from the M5 tests-exit
+  scout's `DesignTabInventoryProbe`, extended by the critic's G3), for the exit check `DesignTabChecklistGolden`
+  (plan 12.6, E1: every entry present in QtRocket's window unless labelled M6, M7, M8, M9 or out). The probe makes
+  a real `BasicFrame` (never shown) over a new design with a component of every kind (the scout's: a nose cone, a
+  body tube and a transition in the sustainer, the other 17 kinds in the body tube) and over the example "A simple
+  model rocket", whose decals enable File > Save decal images..., in the other families' environment (swing's
+  `ServicesForTesting` with one `SwingPreferences` in the fresh store, FlatLaf Light, the bundled motors, the six
+  presets of the example designs, `WatchServiceImpl`, seeded UUIDs). It walks 54 surfaces: the menu bar, the
+  component tree's popup (as it becomes visible: its listener shows Disable for a stage) and the design panel with
+  four selections (BasicFrame's own, the sustainer; the body tube; the nose cone and the body tube; the rocket),
+  the design view's ribbon (each widget with its MigLayout cell), rotation control and footer, the ribbon's caliper
+  panel with the calipers on and the position popup of caliper 1 (shown below its button, so the window is shown on
+  xvfb's display for it, last), the configuration dialog of every kind as the tree's Edit opens it
+  (`ComponentConfigDialog.showDialog()`, shown on xvfb's display: the header with the preset row and the kebab menu,
+  the tabs, the bottom row, the Appearance tab in full, the other tabs in summary, keeping only the widgets that hold
+  a menu or extra entries: the material combos' "Add custom material" and "Edit materials", the freeform fin set's
+  "Point Actions" with "Scale Fin", whose pages tools/openrocket-panel-pins and the configuration dialog's tests pin),
+  the Rocket's dialog (`RocketConfig`, without tabs: the scout's probe failed on it looking for a tabbed pane), a
+  mixed selection's (nose cone and body tube, as Edit opens a multi-selection: tab index 1), the preferences
+  dialog's tabs with the UI, Materials and Graphics pages in full, and the dialogs the tab reaches (made and walked
+  without being shown: Scale from Edit > Scale and from Scale Fin, the custom material dialog as the material combo
+  opens it, View settings, Edit decal for a decal used once and twice, Create texture of a body tube and of a fin
+  set, About, License, and the decal export's selection of the decal example; the capture dialog, which RocketPanel
+  shows modally, is walked and closed from inside its modal loop). An entry has its kind (`MENU`, `ITEM`, `BUTTON`,
+  `COMBO`, `SPINNER`, `TABS`, `TAB`, `BORDER`, ... `SwingFacts.java` lists them), its text, the keys of
+  messages.properties whose English it is and that the translator was asked for (none for a text OpenRocket does
+  not translate, such as an example design's title in File > Open example; of several, those the translator was
+  asked for while the surface was made, else since the probe started, then those beside the tooltip's key),
+  its tooltip and its keys, the property its model binds (`DoubleModel`'s `valueName`: the objectName QtRocket gives
+  the widget), its value and unit, items, selection, enabled state and visibility (each left out at its default),
+  a menu item's accelerator and mnemonic, whether it has an icon, and its parent in the walk. The generator gives
+  every entry an id, unique in the inventory: its parent's id (the surface's for a top-level entry) and
+  `/<kind>:<label>`, the label being the entry's one key, else its text, else its tooltip's key or tooltip, else its
+  property (for a widget that shows a value, a spinner, slider, unit selector, field, text area or combo box, its
+  property first, then its tooltip's key or tooltip, so that a changed value or default renames nothing), with `#2`,
+  `#3` for a sibling's repeat (`new/stage/menubar/menu:main.menu.file/item:main.menu.file.exportDecal`,
+  `.../border:AppearanceCfg.TitledBorder.3DAppearance/spinner:ScaleY`). The table is JSON, one entry per line,
+  compact: about 2,300 entries, 570 KB; read once per test process by `tests/core/goldens/DesignTabPins.h`
+  (`QtRocket_test_support`, Qt-free).
+- `appearance-panel`: OpenRocket's Appearance tab (`AppearancePanel`) of every massive component of each design of
+  `OpenDesignsExitGolden` (Milestone 5, run 1, part N3, from the M5 tests-exit scout's `AppearancePanelProbe`,
+  generalised to the 66 designs, seeded), for the GUI's Appearance tab (run 2's A3) and the exit check E2. Each
+  design is loaded as `simulation-dialog` loads it; for each massive component in tree order the probe opens the
+  configuration dialog as the tree's Edit opens it (shown on xvfb's display, each in a task of its own on the event
+  dispatch thread so that the closing's listeners have run before the next) and records the dialog's title, tabs,
+  selected tab, the Appearance tab's index, whether opening it changed the rocket (only the two body tubes of
+  `makeClusterPods`), and the walk of the Appearance tab (`SwingFacts`' entries: the 2D figure style, the 3D
+  appearance with the inside and outside sections, every widget with its text, model value, colour, items, state
+  and visibility); then a mixed multi-component edit (the design's first massive component with its first massive
+  component of another class, as RocketActions' Edit opens it: tab index 1) when the design has one. The table is
+  JSON: the walks share their entries ("entries" lists the 371 distinct ones, "panels" the 179 distinct walks as
+  their indices, and a dialog names its walk), one dialog per line, about 250 KB; read once per test process by
+  `tests/core/goldens/AppearancePanelPins.h` (`QtRocket_test_support`, Qt-free), which the core's
+  `AppearancePanelPinsGolden` compares with the sixteen examples and their re-saves as QtRocket loads them (the
+  components in tree order, and the values the tab shows of a component's own colour, line style, inside and
+  outside appearances; QtRocket refuses the absolute decal paths of the plain re-save of "Parallel booster
+  staging", decision 8 of 2026-10-14, where OpenRocket lists them as "decals/<file>").
+- `materials`: OpenRocket's Materials preference page (`MaterialEditPanel`) and its custom material dialog
+  (`CustomMaterialDialog`) (Milestone 5, run 1, part N4, from the M5 materials scout's `MaterialsProbe` and
+  `MaterialsFramesProbe`), for the GUI's custom material dialog, material combo boxes and Materials page (run 2's
+  M1, M2 and M3) and the preferences dialog's Cancel and Reset (run 3's I1). The probe makes real `BasicFrame`s
+  (never shown: the page's in-use checks walk `BasicFrame.getAllFrames()`) in the other families' environment
+  (swing's `ServicesForTesting` with one `SwingPreferences` in the fresh store, FlatLaf Light, the bundled motors,
+  no presets, the design estimate off, `RecordingTranslator`, seeded UUIDs) and shows the dialogs modally, answered
+  by a timer from inside their event loops (as `tools/openrocket-probes`' `SimulationOptionsProbe`), under
+  `xvfb-run`. Before each table, dialog and scenario it puts the application back to the built-in materials (the
+  start's instances and flags), clears the store's `userMaterials` node and closes every frame. It pins: the page's
+  table over a new design and over one with three document materials and five application user materials (every
+  row in the page's snapshot order with its cells' rendered texts and whether it is grey; New, Edit, Delete and
+  Revert all with no selection, with each row selected and with two rows selected; a sequence of header clicks with
+  the row sorter's sort keys, the view's model rows and the view rows the renderer draws in the wrong colour,
+  OpenRocket bug 77); the custom material dialog as each entry point opens it (the page's New, also after Surface
+  and Line in its type combo; Edit of a built-in, an application user and a document material; a material combo
+  box's "Add custom material" of a bulk, a surface and a line material, `MaterialModel.addCustomMaterial()` as the
+  combo's button calls it): what it shows (the fields' values, units and bounds, OK's state, the default button) and
+  its walk (`SwingFacts`' entries with ids as `design-tab` gives them); and 23 scenarios (New of an application, a
+  document, an equal-to-built-in and a zero-shear material; Edit of a document material, also of a design opened
+  from a file and with Add ticked, of an application material two designs use, of a built-in with and without a
+  change; Delete of unused materials, of an unused application material alone, of a document material in use
+  (named with HTML characters, in a saved design), of an application material two designs use and of one only a
+  fillet uses; Revert all, Yes and No, and Yes with an unused application material alone; a page action that
+  changes only the application, New, Edit of a built-in, Delete and Revert all, on a saved design, for bug 85; a
+  combo's Add custom material, also with a blank name and the design reopened; the page's refresh with the table
+  sorted; the preferences dialog's Cancel and Reset) with the state before and after (the application's user and
+  flagged materials, the built-ins missing, the store's `userMaterials` node, each design's components with their
+  materials, document materials, saved state and undo, the page's user rows and buttons) and the dialogs each step
+  shows with the answers given. Where one of OpenRocket's bugs 73-85 changes a result (all but 77, which the tables
+  show), the scenario holds QtRocket's result too (`qtRocket`), made in the probe by applying the fix's rule to the
+  live objects after OpenRocket's result was printed, and the rule (`rules`); for 80 and 84 the messages QtRocket
+  shows (`qtRocketDialogs`), for 78 OK's state (`qtRocketDialog`). The in-use messages list designs in the order of
+  a `HashMap` keyed by documents (identity hashes: another order every run), so their design lines are sorted (the
+  message's list too, and `lines` holds them). A component's material is printed without the `documentMaterial`
+  flag, which in OpenRocket follows the instance it shares with a database. The table is JSON, one table row, entry
+  or scenario part per line, about 180 KB; read once per test process by `tests/core/goldens/MaterialsPins.h`
+  (`QtRocket_test_support`, Qt-free), which the core's `MaterialsPinsGolden` compares with QtRocket's built-in
+  materials and storages (the rows in the page's order, the cells' texts in the default units, the sort orders from
+  `JavaCollator` and `Value::compareTo`, the sort keys from the clicks, bug 77's rows, the buttons' rules, the
+  store's strings).
 
 The two component generators hold QtRocket's deliberate differences from OpenRocket's transcripts in their
 `EDITS` tables (30 rows: the selection after a Cut or a Delete, which the probe's tree-less selection model
@@ -473,7 +634,8 @@ Requirements:
   `build.properties` on the class path (`<version>-SNAPSHOT-<short commit>`, stamped by OpenRocket's build)
   and refuses classes of another commit (`ALLOW_OTHER_COMMIT=1` overrides).
 - `python3`, `clang-format` and, for `rocket-panel`, `thrust-curves`, `flight-config`, `preset-chooser`,
-  `open-designs`, `simulation-table`, `simulation-dialog`, `plot-dialog` and `scale-dialog`, `xvfb-run`.
+  `open-designs`, `simulation-table`, `simulation-dialog`, `plot-dialog`, `scale-dialog`, `design-tab`,
+  `appearance-panel` and `materials`, `xvfb-run`.
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-gui-pins/generate.sh        # every family
@@ -603,6 +765,24 @@ design (it prints no UUID); two runs gave the same transcript.
 table shows); two runs gave the same table.
 `scale-dialog` (Milestone 5) reseeds from the case's id before each case's load (the table shows no UUID); two runs
 gave the same table, and the transcript is the same in a KDE session and outside one (it runs outside one).
+`calipers` (Milestone 5) reseeds from the design and the scenario before each scenario's design (a test rocket
+draws UUIDs; OpenRocket's collection order, which follows them, is sorted away); two runs gave the same table, and
+so did a run in a KDE session (it prints no size that depends on the fonts).
+`design-tab` and `appearance-panel` (Milestone 5) reseed from the design before each design (the new design, the
+decal example, each of the 66 designs); two runs gave the same tables. `design-tab` prints the UI page's font size,
+which follows the desktop session (13 outside KDE, 14 in it), so it runs outside any session as the others do: the
+spinner shows `SwingPreferences.getDefaultFontSize()`, the size of `UIManager`'s `defaultFont`, which OpenRocket's
+theme sets from the session's UI font (`UITheme.setGlobalFont()`); `appearance-panel` gave the same table from a
+KDE session. Neither prints a size or a position. Two of `design-tab`'s entries depend on the platform's desktop
+integration: the Graphics page and the Edit decal dialog offer "System default" only where Java's `Desktop` can edit a file (`Desktop.Action.EDIT`), which it
+cannot on xvfb (the tables hold Show Prompt and Command Line alone).
+`materials` (Milestone 5) reseeds from the table's, dialog's or scenario's id before its designs; two runs gave the
+same table, and so did a run in a KDE session (it prints no size). Its answers come from a timer, but what it
+prints does not depend on when the timer fires: each answer runs inside the dialog's modal loop, and the
+transcript holds no time. The in-use messages' design order, a `HashMap`'s of documents, is sorted away.
+`preferences`' pages of Milestone 5 gave the same tables in two runs and from a KDE session (the probe runs
+headless: the UI page's font size is 12 in either, where `design-tab`, under a display, shows 13 or 14: the
+table marks that line `value`).
 `rocket-info`'s `RocketInfoFlightProbe` runs four fresh flights (the estimate's runs of Milestone 4's run 3,
 part Y3). OpenRocket's flights at the default time step do not repeat from one set of component ids to another
 (`tools/openrocket-goldens/README.md`, "Reproducibility of the simulations"); seeded, they repeated (two runs
@@ -720,6 +900,30 @@ by reflection on its models: its cases generalised to steps a user takes in the 
 seeded, the changes placed as QtRocket's `placedLineChanges()` places them, the diameters of the initial size and
 QtRocket's fix of bug 71 added), with the shared `DesignInjectors.java` (`simulation-dialog`'s set-up, copied).
 Its review added the four `shoulder-*` cases (no case had scaled a transition's shoulders).
+
+Milestone 5's run 1, part N2, added `calipers` (the M5 calipers scout's `CaliperSnapProbe`: its scenarios cut to the
+table's size and two test rockets added, the fixes of bugs 86 and 87 computed by their rules, the searches run over
+QtRocket's list in tree order, and the table made compact JSON).
+
+Milestone 5's run 1, part N3, added `design-tab` (the M5 tests-exit scout's `DesignTabInventoryProbe`: its Rocket's
+dialog fixed, the configuration dialog's header, the decal example, the selections' popups, the caliper panel and
+popup, the dialogs of Milestone 5 and the M5 preference pages added, the configuration dialogs' other tabs walked
+in summary, every entry with an id and the keys the translator was asked for) and `appearance-panel` (the scout's
+`AppearancePanelProbe` over the 66 designs, every field's state, the dialog's tabs, shared walks), with
+`shared/probe/SwingFacts.java` and `RecordingTranslator.java`.
+
+Milestone 5's run 1, part N4, added `materials` (the M5 materials scout's `MaterialsProbe` and
+`MaterialsFramesProbe` in one probe with real frames: their scenarios answered from inside the dialogs' modal loops
+instead of a polling thread, each from a fresh application, seeded, with QtRocket's results of the fixes of bugs
+73-85, the dialogs walked by `SwingFacts`, and the transcript made JSON) and the UI, Materials and Graphics pages to
+`preferences` (from the M5 shell scout's `UiPageProbe`; the walks' marks, a probe-side table of what QtRocket shows).
+
+Milestone 5's run 1, after its review: `calipers` reads the CG and CP from a headless `RocketPanel`'s carets (its
+own computation kept as a check); `SwingFacts` gives no key to a text OpenRocket's translator was never asked for
+(`RecordingTranslator` also records the keys of `get(base, text)`), and `design-tab` and `materials` name the widgets
+that show a value by their model's property; `materials` pins bug 85 for Edit, Delete and Revert all too (saved
+designs); `preferences`' UI page marks the font size `value` and its steps (`MARKS UI-STEPS`), and the Graphics
+page's last typing is a step of its own. The tables changed only through their generators.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

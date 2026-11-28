@@ -16,6 +16,8 @@
 #include "QtRocket/figure/RocketComponentShapeProvider.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
+#include "QtRocket/rocket/InstanceContext.h"
+#include "QtRocket/rocket/InstanceMap.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Geometry2D.h"
@@ -35,6 +37,7 @@ using QtRocket::Rectangle2D;
 using QtRocket::Rocket;
 using QtRocket::RocketComponent;
 using QtRocket::RocketFigureGeometry;
+using QtRocket::Transformation;
 using QtRocket::Test::TestEstesAlphaIII;
 using QtRocket::Test::TestFalcon9Heavy;
 
@@ -266,6 +269,125 @@ TEST(RocketFigureGeometry, ComponentsAtAnswersInDrawingOrder)
         }
     }
     EXPECT_TRUE(geometry.componentsAt(Point2D{-1, 0}).empty());
+}
+
+/// The number of transformations of @p component's entry of @p entries; 0 without an entry.
+[[nodiscard]] std::size_t transformationCountOf(
+    const std::vector<RocketFigureGeometry::ComponentTransformations>& entries,
+    const RocketComponent*                                             component)
+{
+    for (const RocketFigureGeometry::ComponentTransformations& entry : entries)
+    {
+        if (entry.component == component)
+        {
+            return entry.transformations.size();
+        }
+    }
+    return 0;
+}
+
+/// Success when @p entries are the instances of the active instances followed by those of the
+/// extra render instances of @p config (each map in its order, every visible component except
+/// @p skip), each instance's transformation figureRotation(view, rotation).applyTransformation(
+/// context.transform).
+[[nodiscard]] ::testing::AssertionResult transformationsOfInstances(
+    const std::vector<RocketFigureGeometry::ComponentTransformations>& entries,
+    const FlightConfiguration& config, FigureView view, double rotation,
+    const RocketComponent* skip = nullptr)
+{
+    const Transformation figureRot = QtRocket::figureRotation(view, rotation);
+    std::size_t          i         = 0;
+    for (const QtRocket::InstanceMap* map :
+         {&config.getActiveInstances(), &config.getExtraRenderInstances()})
+    {
+        for (const auto& [component, contexts] : *map)
+        {
+            if (!component->isVisible() || component == skip)
+            {
+                continue;
+            }
+            if (i >= entries.size() || entries[i].component != component ||
+                entries[i].transformations.size() != contexts.size())
+            {
+                return ::testing::AssertionFailure()
+                       << component->getName() << " is not entry " << i;
+            }
+            for (std::size_t j = 0; j < contexts.size(); ++j)
+            {
+                if (!(entries[i].transformations[j] ==
+                      figureRot.applyTransformation(contexts[j].transform)))
+                {
+                    return ::testing::AssertionFailure()
+                           << component->getName() << ": instance " << j;
+                }
+            }
+            ++i;
+        }
+    }
+    if (i != entries.size())
+    {
+        return ::testing::AssertionFailure() << entries.size() << " entries, expected " << i;
+    }
+    return ::testing::AssertionSuccess();
+}
+
+TEST(RocketFigureGeometry, ComponentTransformationsAreEveryVisibleInstanceInTreeOrder)
+{
+    // RocketFigure.getComponentTransformations (the caliper snap targets go over it): Java's
+    // HashMap, in tree order here.
+    const TestEstesAlphaIII    alpha;
+    const FlightConfiguration& config = alpha.rocket->getSelectedConfiguration();
+    for (const FigureView view : QtRocket::kAllFigureViews)
+    {
+        EXPECT_TRUE(transformationsOfInstances(
+            RocketFigureGeometry::componentTransformations(config, view, 0.4, {}, false), config,
+            view, 0.4));
+    }
+    const auto entries =
+        RocketFigureGeometry::componentTransformations(config, FigureView::SIDE, 0, {}, false);
+    ASSERT_FALSE(entries.empty());
+    EXPECT_EQ(entries.front().component, alpha.rocket.get());
+    EXPECT_EQ(transformationCountOf(entries, alpha.fins), 3U);
+
+    // A hidden component has no entry; its children keep theirs.
+    alpha.body->setVisible(false);
+    EXPECT_TRUE(transformationsOfInstances(
+        RocketFigureGeometry::componentTransformations(config, FigureView::SIDE, 0, {}, false),
+        config, FigureView::SIDE, 0, alpha.body));
+}
+
+TEST(RocketFigureGeometry, ComponentTransformationsFollowTheMarkersPreference)
+{
+    // As build(): with ShowMarkers, an unselected booster set is left out.
+    const TestFalcon9Heavy     falcon;
+    const FlightConfiguration& config   = falcon.rocket->getSelectedConfiguration();
+    const RocketComponent*     boosters = falcon.boosterStage;
+    EXPECT_EQ(transformationCountOf(RocketFigureGeometry::componentTransformations(
+                                        config, FigureView::SIDE, 0, {}, false),
+                                    boosters),
+              2U);
+    EXPECT_EQ(transformationCountOf(RocketFigureGeometry::componentTransformations(
+                                        config, FigureView::SIDE, 0, {}, true),
+                                    boosters),
+              0U);
+    const std::vector<const RocketComponent*> selection{boosters};
+    EXPECT_EQ(transformationCountOf(RocketFigureGeometry::componentTransformations(
+                                        config, FigureView::SIDE, 0, selection, true),
+                                    boosters),
+              2U);
+}
+
+TEST(RocketFigureGeometry, ComponentTransformationsEndWithTheExtraRenderInstances)
+{
+    const std::unique_ptr<Rocket> rocket = QtRocket::Test::makeEmptyBoosterSetsRocket();
+    const FlightConfiguration&    config = rocket->getSelectedConfiguration();
+    const auto                    entries =
+        RocketFigureGeometry::componentTransformations(config, FigureView::BACK, 0, {}, false);
+    EXPECT_TRUE(transformationsOfInstances(entries, config, FigureView::BACK, 0));
+    ASSERT_FALSE(entries.empty());
+    EXPECT_EQ(entries.back().component->kind(), ComponentKind::PARALLEL_STAGE);
+    EXPECT_EQ(entries.back().component->getChildCount(), 0U);
+    EXPECT_EQ(entries.back().transformations.size(), 3U);
 }
 
 }  // namespace

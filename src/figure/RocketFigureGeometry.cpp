@@ -100,6 +100,39 @@ void addShapesFromInstanceEntries(std::vector<RocketFigureGeometry::InstanceShap
     }
 }
 
+/// The addTransforms consumer of RocketFigure.getComponentTransformations, over @p instances.
+void addComponentTransformations(
+    std::vector<RocketFigureGeometry::ComponentTransformations>& result,
+    const InstanceMap& instances, const Transformation& viewRotation,
+    std::span<const RocketComponent* const> selection, bool showMarkers)
+{
+    for (const auto& [comp, contextList] : instances)
+    {
+        if (!comp->isVisible())
+        {
+            continue;
+        }
+
+        // Only include pod sets and boosters when they are selected
+        if (showMarkers && isMarkerAssembly(*comp) && !isSelected(*comp, selection))
+        {
+            continue;
+        }
+
+        std::vector<Transformation> transforms;
+        transforms.reserve(contextList.size());
+        for (const InstanceContext& context : contextList)
+        {
+            transforms.push_back(viewRotation.applyTransformation(context.transform));
+        }
+        if (!transforms.empty())
+        {
+            result.push_back(RocketFigureGeometry::ComponentTransformations{
+                .component = comp, .transformations = std::move(transforms)});
+        }
+    }
+}
+
 /// RocketFigure.drawMotors, without the drawing.
 [[nodiscard]] std::vector<RocketFigureGeometry::MotorShape> motorShapesOf(
     const FlightConfiguration& config, FigureView view, const Transformation& viewRotation)
@@ -175,6 +208,21 @@ RocketFigureGeometry RocketFigureGeometry::build(const FlightConfiguration& conf
 
     geometry.m_motors = motorShapesOf(config, view, figureRot);
     return geometry;
+}
+
+std::vector<RocketFigureGeometry::ComponentTransformations>
+RocketFigureGeometry::componentTransformations(const FlightConfiguration& config, FigureView view,
+                                               double                                  rotation,
+                                               std::span<const RocketComponent* const> selection,
+                                               bool                                    showMarkers)
+{
+    std::vector<ComponentTransformations> result;
+    const Transformation                  figureRot = figureRotation(view, rotation);
+    addComponentTransformations(result, config.getActiveInstances(), figureRot, selection,
+                                showMarkers);
+    addComponentTransformations(result, config.getExtraRenderInstances(), figureRot, selection,
+                                showMarkers);
+    return result;
 }
 
 std::vector<const RocketComponent*> RocketFigureGeometry::componentsAt(Point2D p) const
