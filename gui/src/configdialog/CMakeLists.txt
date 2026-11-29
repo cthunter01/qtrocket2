@@ -23,6 +23,7 @@ target_sources(QtRocket_gui PRIVATE
     LaunchLugConfig.cpp ${gui_include_dir}/configdialog/LaunchLugConfig.h
     MassComponentConfig.cpp ${gui_include_dir}/configdialog/MassComponentConfig.h
     MassObjectFields.cpp ${gui_include_dir}/configdialog/MassObjectFields.h
+    MaterialComboActions.cpp ${gui_include_dir}/configdialog/MaterialComboActions.h
     MaterialPanel.cpp ${gui_include_dir}/configdialog/MaterialPanel.h
     MotorConfig.cpp ${gui_include_dir}/configdialog/MotorConfig.h
     NoseConeConfig.cpp ${gui_include_dir}/configdialog/NoseConeConfig.h

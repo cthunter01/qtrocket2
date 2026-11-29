@@ -42,7 +42,6 @@
 #include "QtRocket/material/MaterialStorage.h"
 #include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/ExternalComponent.h"
-#include "QtRocket/rocket/NoseCone.h"
 #include "QtRocket/rocket/Parachute.h"
 #include "QtRocket/rocket/RecoveryDevice.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -50,6 +49,7 @@
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Signal.h"
+#include "goldens/MaterialsPinChecks.h"
 #include "goldens/MaterialsPins.h"
 
 namespace QtRocket::Gui
@@ -618,24 +618,14 @@ TEST_F(MaterialBindingTest, RefusesAMissingSelectionSetterOrDocument)
     return *added;
 }
 
-/// @p material as a line of its fields and flags, the document flag only when @p withDocument.
-[[nodiscard]] std::string materialLine(const Material& material, bool withDocument)
-{
-    std::string line =
-        material.toStorableString() + (material.isUserDefined() ? " user-defined" : " built-in");
-    if (withDocument)
-    {
-        line += material.isDocumentMaterial() ? " document" : " application";
-    }
-    return line;
-}
+using QtRocket::Test::materialStateLine;
 
 /// Whether @p database holds a material of every field and flag of @p material (Material's
 /// equality ignores the flags).
 [[nodiscard]] bool holdsExactly(const MaterialDatabase& database, const Material& material)
 {
     return std::ranges::any_of(database, [&material](const Material& held) {
-        return materialLine(held, true) == materialLine(material, true);
+        return materialStateLine(held, true) == materialStateLine(material, true);
     });
 }
 
@@ -649,11 +639,11 @@ TEST_F(MaterialBindingTest, ACustomMaterialOfTheDesignIsAddedToItAndSet)
     const RocketEventRecorder events(design.document->getRocket());
     const Material            added = requiredMaterial(bulk->addCustomMaterial(
         customFields("Combo bulk", 900, 1.2e9, MaterialGroup::PLASTICS, false)));
-    EXPECT_EQ(materialLine(added, true),
+    EXPECT_EQ(materialStateLine(added, true),
               "BULK|Combo bulk|900.0|1.2E9|Plastics user-defined document");
     EXPECT_TRUE(holdsExactly(design.document->getDocumentMaterials().bulkMaterials(), added));
     EXPECT_FALSE(design.application.bulkMaterials().contains(added));
-    EXPECT_EQ(materialLine(design.tube->getMaterial(), true), materialLine(added, true));
+    EXPECT_EQ(materialStateLine(design.tube->getMaterial(), true), materialStateLine(added, true));
     EXPECT_EQ(row(bulk->value()), "(ud) Combo bulk (0.9 g/cm\u00b3) [Plastics, doc]");
     EXPECT_EQ(bulk->indexOf(bulk->value()), 32);
     // The document's database, then the tube's change.
@@ -684,11 +674,12 @@ TEST_F(MaterialBindingTest, ACustomMaterialOfTheApplicationIsAddedToItAndSet)
         design.application.userMaterialAdded.connect(RecordStorableStrings{.stored = &stored}));
     const Material added = requiredMaterial(
         line->addCustomMaterial(customFields("Probe cord", 0.005, 0, MaterialGroup::CUSTOM, true)));
-    EXPECT_EQ(materialLine(added, true),
+    EXPECT_EQ(materialStateLine(added, true),
               "LINE|Probe cord|0.005|0.0|Custom user-defined application");
     EXPECT_TRUE(holdsExactly(design.application.lineMaterials(), added));
     EXPECT_EQ(design.document->getDocumentMaterials().totalMaterialCount(), 0U);
-    EXPECT_EQ(materialLine(design.chute->getLineMaterial(), true), materialLine(added, true));
+    EXPECT_EQ(materialStateLine(design.chute->getLineMaterial(), true),
+              materialStateLine(added, true));
     EXPECT_EQ(stored, std::vector<std::string>{"LINE|Probe cord|0.005|0.0|Custom"});
 }
 
@@ -702,7 +693,7 @@ TEST_F(MaterialBindingTest, ACustomMaterialEqualToAnApplicationMaterialIsACopy)
     const auto     bulk  = design.bind(*design.tube, externalMaterial(), Material::Type::BULK);
     const Material added = requiredMaterial(bulk->addCustomMaterial(
         customFields(" \tpla  ", 1250, 2.4e9, MaterialGroup::CUSTOM, false)));
-    EXPECT_EQ(materialLine(added, true),
+    EXPECT_EQ(materialStateLine(added, true),
               "BULK|PLA - 100% infill|1250.0|2.4E9|Plastics built-in document");
     EXPECT_TRUE(holdsExactly(design.document->getDocumentMaterials().bulkMaterials(), added));
     const Material builtin = materialNamed(design.application.bulkMaterials(), "PLA - 100% infill");
@@ -718,7 +709,7 @@ TEST_F(MaterialBindingTest, ACustomMaterialTheApplicationHasIsNotAddedAgain)
     const ChangeCounter changes(*line);
     const Material      thread = requiredMaterial(line->addCustomMaterial(
         customFields("Thread (heavy-duty)", 0.0003, 0, MaterialGroup::CUSTOM, true)));
-    EXPECT_EQ(materialLine(thread, true),
+    EXPECT_EQ(materialStateLine(thread, true),
               "LINE|Thread (heavy-duty)|3.0E-4|0.0|Other built-in application");
     EXPECT_EQ(design.chute->getLineMaterial().getName(), "Thread (heavy-duty)");
     EXPECT_EQ(design.document->getDocumentMaterials().lineMaterials().size(), 0U);
@@ -736,8 +727,8 @@ TEST_F(MaterialBindingTest, ACustomMaterialIsSetOnEveryComponent)
         Material::Type::BULK, design.application, *design.document);
     const Material added = requiredMaterial(
         bulk->addCustomMaterial(customFields("Pair", 640, 0, MaterialGroup::WOODS, false)));
-    EXPECT_EQ(materialLine(design.tube->getMaterial(), true), materialLine(added, true));
-    EXPECT_EQ(materialLine(other.getMaterial(), true), materialLine(added, true));
+    EXPECT_EQ(materialStateLine(design.tube->getMaterial(), true), materialStateLine(added, true));
+    EXPECT_EQ(materialStateLine(other.getMaterial(), true), materialStateLine(added, true));
 }
 
 TEST_F(MaterialBindingTest, ACustomMaterialAfterTheSelectionEndedIsDropped)
@@ -804,66 +795,24 @@ TEST_F(MaterialBindingTest, ACustomMaterialNeedsAName)
 
 using MaterialBindingScenarioGolden = Test::GuiTest;
 using QtRocket::Test::MaterialComponentPin;
-using QtRocket::Test::MaterialPin;
 using QtRocket::Test::MaterialScenarioPin;
 using QtRocket::Test::MaterialStepPin;
 
-/// The group whose display name is @p name (a failure and CUSTOM for none).
-[[nodiscard]] MaterialGroup groupNamed(std::string_view name)
-{
-    for (const MaterialGroup group : kAllMaterialGroups)
-    {
-        if (displayName(group) == name)
-        {
-            return group;
-        }
-    }
-    ADD_FAILURE() << "no group " << name;
-    return MaterialGroup::CUSTOM;
-}
+using QtRocket::Test::applicationMaterialLines;
+using QtRocket::Test::componentMaterialLines;
+using QtRocket::Test::documentMaterialLines;
+using QtRocket::Test::materialGroupNamed;
+using QtRocket::Test::materialPinLines;
+using QtRocket::Test::pinnedComponentMaterialLines;
 
-/// @p pin as materialLine() writes a material, the document flag when the pin has one.
-[[nodiscard]] std::string pinLine(const MaterialPin& pin)
+/// The scenario's design "A" (MaterialsProbe.newDesign() with a parachute in the tube) and the
+/// application's built-in materials.
+struct ScenarioDesign : QtRocket::Test::MaterialsScenarioDesign
 {
-    Material material = pin.material();
-    material.setDocumentMaterial(pin.documentMaterial.value_or(false));
-    return materialLine(material, pin.documentMaterial.has_value());
-}
+    MaterialStorage application;
 
-/// The scenario's design "A" as the probe makes it (MaterialsProbe.newDesign() with a parachute
-/// in the tube): a stage holding the nose cone "Nose" and the body tube "Tube", saved.
-struct ScenarioDesign
-{
-    MaterialStorage                     application;
-    std::unique_ptr<OpenRocketDocument> document;
-    NoseCone*                           nose{nullptr};
-    BodyTube*                           tube{nullptr};
-    Parachute*                          chute{nullptr};
-
-    ScenarioDesign();
+    ScenarioDesign() : MaterialsScenarioDesign(true) { addBuiltinMaterials(application); }
 };
-
-ScenarioDesign::ScenarioDesign() : document(OpenRocketDocumentFactory::createNewRocket())
-{
-    addBuiltinMaterials(application);
-    RocketComponent& stage = document->getRocket().getChild(0);
-    nose                   = &stage.addChild(std::make_unique<NoseCone>());
-    nose->setName("Nose");
-    tube = &stage.addChild(std::make_unique<BodyTube>());
-    tube->setName("Tube");
-    chute = &tube->addChild(std::make_unique<Parachute>());
-    document->setSaved(true);
-}
-
-/// The material of @p component's @p slot, the probe's "Material" or "LineMaterial".
-[[nodiscard]] Material slotMaterial(const RocketComponent& component, std::string_view slot)
-{
-    if (const auto* const parachute = dynamic_cast<const Parachute*>(&component))
-    {
-        return slot == "LineMaterial" ? parachute->getLineMaterial() : parachute->getMaterial();
-    }
-    return dynamic_cast<const ExternalComponent&>(component).getMaterial();
-}
 
 /// The binding of the probe's combo box @p target ("<component> <slot>") in @p design.
 [[nodiscard]] std::shared_ptr<MaterialBinding> comboBindingOf(ScenarioDesign&  design,
@@ -901,11 +850,11 @@ void applyComboStep(ScenarioDesign& design, const MaterialStepPin& step)
         return;  // Cancel: no answer
     }
     const auto& filled = dialog.filled;
-    EXPECT_TRUE(
-        binding
-            ->addCustomMaterial(customFields(filled.name, filled.density.value, filled.shear.value,
-                                             groupNamed(filled.group), filled.add.value_or(false)))
-            .has_value())
+    EXPECT_TRUE(binding
+                    ->addCustomMaterial(
+                        customFields(filled.name, filled.density.value, filled.shear.value,
+                                     materialGroupNamed(filled.group), filled.add.value_or(false)))
+                    .has_value())
         << target;
 }
 
@@ -918,88 +867,13 @@ void applyComboSteps(ScenarioDesign& design, const std::vector<MaterialStepPin>&
     }
 }
 
-/// The lines of the materials of @p components, "<name> <slot>: <material>", in order.
-[[nodiscard]] std::vector<std::string> componentLines(
-    const std::vector<const RocketComponent*>& components,
-    const std::vector<MaterialComponentPin>&   pins)
-{
-    std::vector<std::string> lines;
-    for (std::size_t index = 0; index < components.size() && index < pins.size(); ++index)
-    {
-        for (const auto& [slot, material] : pins.at(index).materials)
-        {
-            lines.push_back(components.at(index)->getName() + " " + slot + ": " +
-                            materialLine(slotMaterial(*components.at(index), slot),
-                                         material.documentMaterial.has_value()));
-        }
-    }
-    return lines;
-}
-
-/// The lines of the pins' @p pins, as componentLines() writes them.
-[[nodiscard]] std::vector<std::string> pinnedComponentLines(
-    const std::vector<MaterialComponentPin>& pins)
-{
-    std::vector<std::string> lines;
-    for (const MaterialComponentPin& pin : pins)
-    {
-        for (const auto& [slot, material] : pin.materials)
-        {
-            lines.push_back(pin.name + " " + slot + ": " + pinLine(material));
-        }
-    }
-    return lines;
-}
-
 /// Expects the components of @p design to hold the materials of the pins' @p components.
 void expectComponents(const ScenarioDesign&                    design,
                       const std::vector<MaterialComponentPin>& components)
 {
-    const std::vector<const RocketComponent*> held{design.nose, design.tube, design.chute};
+    const std::vector<const RocketComponent*> held = design.components();
     EXPECT_EQ(components.size(), held.size());
-    EXPECT_EQ(componentLines(held, components), pinnedComponentLines(components));
-}
-
-/// The lines of the application's materials that are user-defined or document materials, by type
-/// (the pins' MaterialsStatePin::application).
-[[nodiscard]] std::vector<std::string> applicationUserLines(const MaterialStorage& application)
-{
-    std::vector<std::string> lines;
-    for (const Material::Type type :
-         {Material::Type::BULK, Material::Type::SURFACE, Material::Type::LINE})
-    {
-        for (const Material& material : application.database(type))
-        {
-            if (material.isUserDefined() || material.isDocumentMaterial())
-            {
-                lines.push_back(materialLine(material, true));
-            }
-        }
-    }
-    return lines;
-}
-
-/// The lines of the document materials of @p design, in the order a saver writes them.
-[[nodiscard]] std::vector<std::string> documentMaterialLines(const ScenarioDesign& design)
-{
-    std::vector<std::string> lines;
-    for (const Material& material : design.document->getDocumentMaterials().allMaterials())
-    {
-        lines.push_back(materialLine(material, true));
-    }
-    return lines;
-}
-
-/// The lines of the pins' @p pins, in order.
-[[nodiscard]] std::vector<std::string> pinnedLines(const std::vector<MaterialPin>& pins)
-{
-    std::vector<std::string> lines;
-    lines.reserve(pins.size());
-    for (const MaterialPin& pin : pins)
-    {
-        lines.push_back(pinLine(pin));
-    }
-    return lines;
+    EXPECT_EQ(componentMaterialLines(held, components), pinnedComponentMaterialLines(components));
 }
 
 TEST_F(MaterialBindingScenarioGolden, TheComboBoxesCustomMaterials)
@@ -1019,10 +893,11 @@ TEST_F(MaterialBindingScenarioGolden, TheComboBoxesCustomMaterials)
     applyComboSteps(design, scenario->steps);
 
     const QtRocket::Test::MaterialsStatePin& after = scenario->expected();
-    EXPECT_EQ(applicationUserLines(design.application), pinnedLines(after.application));
+    EXPECT_EQ(applicationMaterialLines(design.application), materialPinLines(after.application));
     ASSERT_EQ(after.designs.size(), 1U);
     expectComponents(design, after.designs.front().components);
-    EXPECT_EQ(documentMaterialLines(design), pinnedLines(after.designs.front().documentMaterials));
+    EXPECT_EQ(documentMaterialLines(*design.document),
+              materialPinLines(after.designs.front().documentMaterials));
     EXPECT_EQ(design.document->isSaved(), after.designs.front().saved);
 }
 

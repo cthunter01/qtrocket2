@@ -281,8 +281,8 @@ QWidget& RailButtonConfig::makeRightColumn(QWidget& page)
         {.slider = SliderMapping::linear(-std::numbers::pi, std::numbers::pi)});
 
     // The material.
-    m_material = makeChild<MaterialPanel>(column, scope(), document(), services().materials(),
-                                          Material::Type::BULK);
+    m_material =
+        makeChild<MaterialPanel>(column, scope(), document(), services(), Material::Type::BULK);
     layout->addWidget(m_material);
     layout->addStretch(1);
     return *column;

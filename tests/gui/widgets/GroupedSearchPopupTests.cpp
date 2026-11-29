@@ -18,9 +18,12 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMenu>
+#include <QObject>
+#include <QPushButton>
 #include <QString>
 #include <QTest>
 #include <QWidget>
+#include <QWidgetAction>
 #include <Qt>
 
 #include <gtest/gtest.h>
@@ -326,6 +329,199 @@ TEST_F(GroupedSearchPopupTest, RefillsOnlyWhileOpen)
     EXPECT_EQ(searchRows(owner.popup()),
               (std::vector<std::string>{"\u2713 apple", "Apricot", "Avocado", "Banana"}));
     EXPECT_EQ(owner.popup().groupMenu(1).actions().size(), 3);
+}
+
+// ------------------------------------------------------ the buttons below the groups (M5, M2)
+
+/// Each visible entry of @p popup, in order: "field", "separator", "menu <title>", "button
+/// <text>" or "list" (Java's groups popup: its components, the extra widgets after the menus).
+[[nodiscard]] std::vector<std::string> entryLines(const GroupedSearchPopup& popup)
+{
+    std::vector<std::string> lines;
+    for (const QAction* action : popup.actions())
+    {
+        if (!action->isVisible())
+        {
+            continue;
+        }
+        const auto* const    widgetAction = qobject_cast<const QWidgetAction*>(action);
+        const QWidget* const widget =
+            widgetAction != nullptr ? widgetAction->defaultWidget() : nullptr;
+        if (action->menu() != nullptr)
+        {
+            lines.push_back("menu " + QtStrings::toUtf8(action->text()));
+        }
+        else if (action->isSeparator())
+        {
+            lines.emplace_back("separator");
+        }
+        else if (widget == &popup.searchField())
+        {
+            lines.emplace_back("field");
+        }
+        else if (widget == &popup.searchList())
+        {
+            lines.emplace_back("list");
+        }
+        else if (const auto* const button =
+                     widget != nullptr ? widget->findChild<QPushButton*>() : nullptr)
+        {
+            lines.push_back("button " + QtStrings::toUtf8(button->text()));
+        }
+        else
+        {
+            lines.emplace_back("other");
+        }
+    }
+    return lines;
+}
+
+/// Records each click of a button, with whether the popup was visible then.
+struct ButtonClicks
+{
+    std::vector<std::string> clicked;
+    std::vector<bool>        visibleWhenClicked;
+};
+
+/// The action of a button named @p name: records the click in @p clicks.
+[[nodiscard]] std::function<void()> recordClick(ButtonClicks& clicks, std::string name,
+                                                const GroupedSearchPopup& popup)
+{
+    return [&clicks, name = std::move(name), &popup] {
+        clicks.clicked.push_back(name);
+        clicks.visibleWhenClicked.push_back(popup.isVisible());
+    };
+}
+
+TEST_F(GroupedSearchPopupTest, TheButtonsFollowTheGroups)
+{
+    // Java: the extra widgets of the groups popup come after its submenus.
+    Owner        owner;
+    ButtonClicks clicks;
+    QPushButton& one = owner.popup().addButton(QStringLiteral("One"), QStringLiteral("oneButton"),
+                                               recordClick(clicks, "one", owner.popup()));
+    QPushButton& two = owner.popup().addButton(QStringLiteral("Two"), QStringLiteral("twoButton"),
+                                               recordClick(clicks, "two", owner.popup()));
+    EXPECT_EQ(owner.popup().buttons(), (std::vector<QPushButton*>{&one, &two}));
+    EXPECT_EQ(one.objectName(), QStringLiteral("oneButton"));
+    EXPECT_EQ(two.text(), QStringLiteral("Two"));
+    EXPECT_FALSE(one.autoDefault());
+    ASSERT_TRUE(showActive(owner.window()));
+    const OffscreenPopupWarnings warnings;
+    owner.popup().popUpBelow(owner.window());
+    EXPECT_EQ(entryLines(owner.popup()),
+              (std::vector<std::string>{"field", "separator", "menu Fruit", "menu Stone",
+                                        "button One", "button Two"}));
+    EXPECT_TRUE(one.isVisible());
+    EXPECT_TRUE(one.isEnabled());
+    EXPECT_TRUE(two.isVisible());
+    // The groups and the buttons are still the groups popup's alone: no button in the search.
+    EXPECT_EQ(groupLines(owner.popup()),
+              (std::vector<std::string>{"Fruit [checked]: Banana | [x] apple",
+                                        "Stone: (x) Cherry | Avocado"}));
+    EXPECT_TRUE(clicks.clicked.empty());
+}
+
+TEST_F(GroupedSearchPopupTest, TheButtonsAreHiddenWhileSearching)
+{
+    // Java's search popup has the search field and the list only.
+    Owner              owner;
+    ButtonClicks       clicks;
+    const QPushButton& one =
+        owner.popup().addButton(QStringLiteral("One"), QStringLiteral("oneButton"),
+                                recordClick(clicks, "one", owner.popup()));
+    ASSERT_TRUE(showActive(owner.window()));
+    const OffscreenPopupWarnings warnings;
+    owner.popup().popUpBelow(owner.window());
+    QTest::keyClicks(&owner.popup().searchField(), QStringLiteral("a"));
+    EXPECT_EQ(entryLines(owner.popup()), (std::vector<std::string>{"field", "separator", "list"}));
+    EXPECT_FALSE(one.isVisible());
+    QTest::keyClick(&owner.popup().searchField(), Qt::Key_Backspace);
+    EXPECT_EQ(
+        entryLines(owner.popup()),
+        (std::vector<std::string>{"field", "separator", "menu Fruit", "menu Stone", "button One"}));
+    EXPECT_TRUE(one.isVisible());
+    // Opened again while searching: the groups popup with its button.
+    QTest::keyClicks(&owner.popup().searchField(), QStringLiteral("b"));
+    owner.popup().hide();
+    owner.popup().popUpBelow(owner.window());
+    EXPECT_TRUE(one.isVisible());
+}
+
+TEST_F(GroupedSearchPopupTest, AButtonKeepsItsWidthAtTheLeft)
+{
+    // Java: a JButton in the popup's BoxLayout keeps its preferred width, left-aligned.
+    Owner              owner;
+    ButtonClicks       clicks;
+    const QPushButton& one =
+        owner.popup().addButton(QStringLiteral("1"), QStringLiteral("oneButton"),
+                                recordClick(clicks, "one", owner.popup()));
+    ASSERT_TRUE(showActive(owner.window()));
+    const OffscreenPopupWarnings warnings;
+    owner.popup().popUpBelow(owner.window());
+    const QWidget* const row = one.parentWidget();
+    ASSERT_NE(row, nullptr);
+    EXPECT_EQ(one.x(), 0);
+    EXPECT_EQ(one.width(), one.sizeHint().width());
+    EXPECT_LT(one.width(), row->width());
+    EXPECT_EQ(row->width(), owner.popup().searchField().width());
+}
+
+TEST_F(GroupedSearchPopupTest, AButtonClosesThePopupFirst)
+{
+    Owner        owner;
+    ButtonClicks clicks;
+    QPushButton& one = owner.popup().addButton(QStringLiteral("One"), QStringLiteral("oneButton"),
+                                               recordClick(clicks, "one", owner.popup()));
+    QPushButton& two = owner.popup().addButton(QStringLiteral("Two"), QStringLiteral("twoButton"),
+                                               recordClick(clicks, "two", owner.popup()));
+    ASSERT_TRUE(showActive(owner.window()));
+    const OffscreenPopupWarnings warnings;
+    owner.popup().popUpBelow(owner.window());
+    QTest::mouseClick(&two, Qt::LeftButton);
+    EXPECT_FALSE(owner.popup().isVisible());
+    owner.popup().popUpBelow(owner.window());
+    one.click();
+    EXPECT_FALSE(owner.popup().isVisible());
+    EXPECT_EQ(clicks.clicked, (std::vector<std::string>{"two", "one"}));
+    EXPECT_EQ(clicks.visibleWhenClicked, (std::vector<bool>{false, false}));
+    EXPECT_TRUE(owner.chosen.empty());
+}
+
+TEST_F(GroupedSearchPopupTest, AnErrorOfAButtonIsReportedWithTheOwnersName)
+{
+    Owner        owner;
+    QPushButton& broken = owner.popup().addButton(QStringLiteral("Broken"), QStringLiteral("x"),
+                                                  [] { bug("a broken button"); });
+    ASSERT_TRUE(showActive(owner.window()));
+    const RecordingGuardHook     hook;
+    const OffscreenPopupWarnings warnings;
+    owner.popup().popUpBelow(owner.window());
+    broken.click();
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(hook.failures().front().context, QStringLiteral("owner"));
+    EXPECT_FALSE(owner.popup().isVisible());
+}
+
+TEST_F(GroupedSearchPopupTest, AButtonMayDestroyThePopup)
+{
+    // The popup uses nothing of itself after it called the button's action (proved under ASan).
+    auto         owner   = std::make_unique<Owner>();
+    QPushButton& destroy = owner->popup().addButton(QStringLiteral("Destroy"), QStringLiteral("x"),
+                                                    [&owner] { owner.reset(); });
+    ASSERT_TRUE(showActive(owner->window()));
+    const OffscreenPopupWarnings warnings;
+    owner->popup().popUpBelow(owner->window());
+    destroy.click();
+    EXPECT_EQ(owner, nullptr);
+}
+
+TEST_F(GroupedSearchPopupTest, AButtonNeedsItsAction)
+{
+    const Owner owner;
+    EXPECT_THROW(static_cast<void>(owner.popup().addButton(QStringLiteral("None"), QString(), {})),
+                 BugError);
+    EXPECT_TRUE(owner.popup().buttons().empty());
 }
 
 }  // namespace

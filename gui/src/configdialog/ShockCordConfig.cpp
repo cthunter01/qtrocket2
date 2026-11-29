@@ -100,8 +100,7 @@ ShockCordConfig::ShockCordConfig(OpenRocketDocument& document, const GuiServices
     grid->setColumnStretch(3, 1);
 
     // The line material (no finish: a shock cord is no external component).
-    m_material = makeChild<MaterialPanel>(left, bindings, document, services.materials(),
-                                          Material::Type::LINE,
+    m_material = makeChild<MaterialPanel>(left, bindings, document, services, Material::Type::LINE,
                                           //: ShockCordCfg.lbl.Shockcordmaterial
                                           tr("Shock cord material:"), QString());
     leftLayout->addWidget(m_material);

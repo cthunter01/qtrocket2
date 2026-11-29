@@ -16,15 +16,16 @@
 #include "QtRocket/gui/binding/EnumBinding.h"
 #include "QtRocket/gui/binding/MaterialBinding.h"
 #include "QtRocket/gui/binding/PropertySource.h"
+#include "QtRocket/gui/configdialog/MaterialComboActions.h"
 #include "QtRocket/gui/util/EnumText.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/widgets/BindingScope.h"
 #include "QtRocket/gui/widgets/EnumComboBox.h"
 #include "QtRocket/gui/widgets/MaterialComboBox.h"
 #include "QtRocket/material/Material.h"
-#include "QtRocket/material/MaterialStorage.h"
 #include "QtRocket/rocket/ExternalComponent.h"
 #include "QtRocket/rocket/Finish.h"
 #include "QtRocket/rocket/RecoveryDevice.h"
@@ -114,9 +115,8 @@ QString MaterialPanel::finishText(Finish finish)
 }
 
 MaterialPanel::MaterialPanel(BindingScope& scope, OpenRocketDocument& document,
-                             MaterialStorage& applicationMaterials, Material::Type type,
-                             QWidget* parent)
-  : MaterialPanel(scope, document, applicationMaterials, type,
+                             const GuiServices& services, Material::Type type, QWidget* parent)
+  : MaterialPanel(scope, document, services, type,
                   //: MaterialPanel.lbl.ComponentMaterial
                   tr("Component material:"),
                   //: MaterialPanel.lbl.ComponentFinish
@@ -125,7 +125,7 @@ MaterialPanel::MaterialPanel(BindingScope& scope, OpenRocketDocument& document,
 }
 
 MaterialPanel::MaterialPanel(BindingScope& scope, OpenRocketDocument& document,
-                             MaterialStorage& applicationMaterials, Material::Type type,
+                             const GuiServices& services, Material::Type type,
                              const QString& materialText, const QString& finishLabelText,
                              QWidget* parent)
   //: MaterialPanel.title.Material
@@ -145,10 +145,11 @@ MaterialPanel::MaterialPanel(BindingScope& scope, OpenRocketDocument& document,
 
     m_material = makeChild<MaterialComboBox>(
         this, scope.make<MaterialBinding>(selection, componentMaterialSource(), type,
-                                          applicationMaterials, document));
+                                          services.materials(), document));
     m_material->setObjectName(QStringLiteral("Material"));
     //: MaterialPanel.combo.ttip.ComponentMaterialAffects
     m_material->setToolTip(tr("The component material affects the weight of the component."));
+    MaterialComboActions::connectComboBox(*m_material, services, document);
     grid->addWidget(m_material, 1, 0, 1, 2);
 
     // No surface finish for internal components.

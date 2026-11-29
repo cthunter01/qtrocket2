@@ -14,7 +14,6 @@ class QWidget;
 
 namespace QtRocket
 {
-class MaterialStorage;
 class OpenRocketDocument;
 }  // namespace QtRocket
 
@@ -23,12 +22,14 @@ namespace QtRocket::Gui
 
 class BindingScope;
 class EnumComboBox;
+class GuiServices;
 class MaterialComboBox;
 
 /// The material of a component and, for an external component, its surface finish (OpenRocket's
 /// MaterialPanel, swing gui/configdialog/MaterialPanel.java): the border "Material", the material
 /// label and the material combo box (MaterialComboBox: the application's materials of the type,
-/// then the document's, grouped and searchable), then, only for an ExternalComponent, "Component
+/// then the document's, grouped and searchable, with the popup's "Add custom material" and "Edit
+/// materials": configdialog/MaterialComboActions), then, only for an ExternalComponent, "Component
 /// finish:", the finish combo box (each finish with its roughness in the default roughness unit,
 /// Java's Finish.toString()) and "Set for all", which gives the main component's finish to every
 /// external component of the rocket in one undo step "Set rocket finish"
@@ -37,27 +38,26 @@ class MaterialComboBox;
 /// The material is the component's own (Java: MaterialModel's part "Material": ExternalComponent,
 /// StructuralComponent, RecoveryDevice and ShockCord each have getMaterial() and setMaterial()):
 /// componentMaterialSource(). The bindings live in the dialog's BindingScope.
-///
-/// Deviation from OpenRocket: the combo box has no "Add custom material" and "Edit materials"
-/// buttons yet (the material editor is Milestone 5; MaterialComboBox).
 class MaterialPanel : public QGroupBox
 {
     Q_OBJECT
 
 public:
     /// The material of type @p type of the components of @p scope's selection, offering the
-    /// materials of @p applicationMaterials and of @p document, with OpenRocket's texts
-    /// "Component material:" and "Component finish:".
+    /// application's materials (GuiServices::materials() of @p services) and those of
+    /// @p document, with OpenRocket's texts "Component material:" and "Component finish:"; the
+    /// combo box's "Add custom material" asks @p services' prompts and its "Edit materials" opens
+    /// the preferences through @p services' opener (MaterialComboActions).
     /// @throws BugError when the scope has no valid selection or the main component has no
     ///         material of @p type
-    MaterialPanel(BindingScope& scope, OpenRocketDocument& document,
-                  MaterialStorage& applicationMaterials, Material::Type type, QWidget* parent);
+    MaterialPanel(BindingScope& scope, OpenRocketDocument& document, const GuiServices& services,
+                  Material::Type type, QWidget* parent);
 
     /// The same with the label texts @p materialText and @p finishLabelText (Java: a shock
     /// cord's "Shock cord material:").
-    MaterialPanel(BindingScope& scope, OpenRocketDocument& document,
-                  MaterialStorage& applicationMaterials, Material::Type type,
-                  const QString& materialText, const QString& finishLabelText, QWidget* parent);
+    MaterialPanel(BindingScope& scope, OpenRocketDocument& document, const GuiServices& services,
+                  Material::Type type, const QString& materialText, const QString& finishLabelText,
+                  QWidget* parent);
 
     [[nodiscard]] MaterialComboBox& materialComboBox() const noexcept { return *m_material; }
     /// The finish combo box and the "Set for all" button; null for a component that is not an

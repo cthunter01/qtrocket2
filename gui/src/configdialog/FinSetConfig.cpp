@@ -29,6 +29,7 @@
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
 #include "QtRocket/gui/configdialog/ConfigFields.h"
 #include "QtRocket/gui/configdialog/FinTabCalculator.h"
+#include "QtRocket/gui/configdialog/MaterialComboActions.h"
 #include "QtRocket/gui/configdialog/MaterialPanel.h"
 #include "QtRocket/gui/configdialog/PlacementPanel.h"
 #include "QtRocket/gui/configdialog/RocketComponentConfig.h"
@@ -500,8 +501,8 @@ QWidget& FinSetConfig::makeRightColumn(QWidget& page, bool boundedRotation)
     m_baseRotation.label->setToolTip(tr("The angle of the first fin in the fin set."));
 
     // Material
-    m_material = makeChild<MaterialPanel>(column, scope(), document(), services().materials(),
-                                          Material::Type::BULK);
+    m_material =
+        makeChild<MaterialPanel>(column, scope(), document(), services(), Material::Type::BULK);
     layout->addWidget(m_material);
 
     // Root fillets
@@ -554,6 +555,7 @@ QGroupBox& FinSetConfig::makeFilletPanel(QWidget& parent)
     m_filletMaterial->setObjectName(QStringLiteral("FilletMaterial"));
     //: MaterialPanel.combo.ttip.ComponentMaterialAffects
     m_filletMaterial->setToolTip(tr("The component material affects the weight of the component."));
+    MaterialComboActions::connectComboBox(*m_filletMaterial, services(), document());
     grid->addWidget(m_filletMaterial, 2, 0, 1, kColumnCount);
     m_filletPanel->setToolTip(tip);
     grid->setColumnStretch(kSliderColumn, 1);
