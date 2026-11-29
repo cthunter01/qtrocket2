@@ -55,16 +55,18 @@ class StyledLabel;
 ///   the design's materials or the application's.
 /// - Edit of the lowest selected row's material m: askCustomMaterial() with m, titled "Edit
 ///   material" (matedtpan.title.Editmaterial) for a user-defined m and "Add a custom material"
-///   with the note matedtpan.title2.Editmaterial "The built-in materials cannot be modified." for a
-///   built-in one, Add ticked unless m is a document material. On OK a user-defined m is removed
-///   (from the design's materials or the application's) and only then the answer's material made
-///   (findMaterial(), which so no longer finds m), a document material unless Add was ticked. A
-///   document m is replaced by it in the design (OpenRocketDocument::replaceMaterial(): every
-///   component holding m, in the rocket and in every state of the undo history, not undoable, as
-///   Java's m.loadFrom()), which is added to the design's or the application's materials. An
-///   application m used by a component of an open design (MaterialUse::componentsUsingMaterial())
-///   becomes a document material of every design that uses it (their components keep it), and the
-///   new material is added to the application's materials.
+///   with the note matedtpan.title2.Editmaterial "The built-in materials cannot be modified." for
+///   one that is not (a built-in, or a design's copy of one), Add ticked unless m is a document
+///   material. On OK an m other than an application built-in is removed (from the design's
+///   materials or the application's) and only then the answer's material made (findMaterial(),
+///   which so no longer finds m), a document material unless Add was ticked. A document m
+///   (user-defined or not, as Java decides by isDocumentMaterial()) is replaced by it in the
+///   design (OpenRocketDocument::replaceMaterial(): every component holding m, in the rocket and in
+///   every state of the undo history, not undoable, as Java's m.loadFrom()), which is added to the
+///   design's or the application's materials. An application m used by a component of an open
+///   design (MaterialUse::componentsUsingMaterial()) becomes a document material of every design
+///   that uses it (their components keep it), also when the Edit changed nothing, and the new
+///   material is added to the design's or the application's materials.
 /// - Delete of the lowest selected row's material, only a user-defined one: a document material
 ///   that a component of an open design uses stays, with the warning "Cannot remove material"
 ///   (matedtpan.dlg.RemoveUsedMaterial.Document.title and .msg) that lists the designs and the
@@ -85,11 +87,16 @@ class StyledLabel;
 /// - OpenRocket bug 73: an edit of a document material reaches every component of the design that
 ///   holds an equal material (Material::operator==), also in a design opened from a file, whose
 ///   components hold an instance each in Java, of which the edit changes one.
-/// - OpenRocket bug 74: Edit of a built-in material removes nothing and converts nothing: the
-///   built-in stays in the application, no design gets it as a document material, and only a
-///   changed material is added (findMaterial() then makes a new user-defined one; an unchanged one
-///   finds the built-in, which the database does not take twice). Java removes the built-in for
-///   the session, stores a user-defined copy of it and converts it in every design that uses it.
+/// - OpenRocket bug 74: Edit of an application built-in material removes nothing and converts
+///   nothing: the built-in stays in the application, no design that uses it gets it as a document
+///   material, and only the dialog's material is added, made by findMaterial() before any
+///   removal. A changed material is a new user-defined one. An unchanged one is a copy of the
+///   built-in: with Add ticked the application's database does not take it twice, so nothing
+///   changes; with Add unticked the page's design gets it as a document material that is not
+///   user-defined (marked modified; Delete and Revert all leave such a row, as Java's do, and
+///   Edit changes it or, with Add ticked, removes it). Java removes the built-in for the session,
+///   stores a user-defined copy of it (in the application, or with Add unticked in the design)
+///   and converts the built-in in every design that uses it.
 /// - OpenRocket bug 75, by construction: findMaterial() gives a copy, so a new material equal to
 ///   an application material does not turn the application's into a document material.
 /// - OpenRocket bug 76: Delete of an application material in use makes it a document material of
@@ -106,7 +113,10 @@ class StyledLabel;
 /// - OpenRocket bug 85: the page tells the design of a change (the rocket's MASS_CHANGE, which
 ///   makes it unsaved) only when its components or its document materials changed; Java fires it
 ///   after every action, so that a change of the application's materials alone marks the design
-///   modified.
+///   modified. So an action that changes only the application's materials, an unchanged Edit of
+///   a document material or of an application material the design does not use, and a refused
+///   Delete leave a saved design saved; an Edit of an application material the design uses,
+///   changed or not, gives the design a document copy of it and marks it modified, as Java's.
 /// - A double click on a row clicks Edit in the next turn of the event loop (Java: at once, in the
 ///   mouse event), so that the custom material dialog does not run inside the table's mouse
 ///   handler.

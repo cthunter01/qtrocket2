@@ -3,11 +3,10 @@
 // The UI page of the preferences dialog (UIPreferencesPanel) in a window of its own, as the tests
 // of the page and of its pins make it.
 
-#include <memory>
-
 #include <QWidget>
 
 #include "QtRocket/gui/dialogs/UIPreferencesPanel.h"
+#include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/widgets/BindingScope.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "RecordingThemeController.h"
@@ -17,16 +16,13 @@ namespace QtRocket::Gui::Test
 
 /// The UI page over a store of its own (preferences(), filled by the test before page() is made),
 /// applying its themes through a RecordingThemeController (themeController(); or through none),
-/// its bindings kept by a scope released before the page goes, as the preferences dialog's.
+/// its bindings kept by a scope released before the page goes, as the preferences dialog's. The
+/// page is a child of a root widget, which deletes it after the scope's release.
 class UiPreferencesPage
 {
 public:
     UiPreferencesPage() = default;
-    ~UiPreferencesPage()
-    {
-        m_scope.release();
-        m_page.reset();
-    }
+    ~UiPreferencesPage() { m_scope.release(); }
     UiPreferencesPage(const UiPreferencesPage&)            = delete;
     UiPreferencesPage& operator=(const UiPreferencesPage&) = delete;
     UiPreferencesPage(UiPreferencesPage&&)                 = delete;
@@ -41,20 +37,21 @@ public:
     /// themeController() (@p withThemeController) or through none; once.
     UIPreferencesPanel& make(int defaultFontSize, bool withThemeController = true)
     {
-        m_page = std::make_unique<UIPreferencesPanel>(
-            m_preferences, withThemeController ? &m_themeController : nullptr, m_scope,
-            defaultFontSize, &m_root);
+        m_page = makeChild<UIPreferencesPanel>(&m_root, m_preferences,
+                                               withThemeController ? &m_themeController : nullptr,
+                                               m_scope, defaultFontSize);
         return *m_page;
     }
     /// The page make() made.
     [[nodiscard]] UIPreferencesPanel& page() const noexcept { return *m_page; }
 
 private:
-    InMemoryPreferences                 m_preferences;
-    RecordingThemeController            m_themeController;
-    QWidget                             m_root;
-    BindingScope                        m_scope{m_root, nullptr};
-    std::unique_ptr<UIPreferencesPanel> m_page;
+    InMemoryPreferences      m_preferences;
+    RecordingThemeController m_themeController;
+    QWidget                  m_root;
+    BindingScope             m_scope{m_root, nullptr};
+    /// Owned by m_root.
+    UIPreferencesPanel* m_page{nullptr};
 };
 
 }  // namespace QtRocket::Gui::Test

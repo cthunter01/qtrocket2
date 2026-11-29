@@ -316,12 +316,17 @@ void MaterialEditPanel::editMaterial()
         return;
     }
     // The selection's copy: the removal below invalidates what the storages hand out.
-    const Material& old     = *selected;
-    const bool      builtin = !old.isUserDefined();
+    const Material& old = *selected;
+    // Java chooses the dialog by isUserDefined() and what to do after OK by isDocumentMaterial():
+    // a document material that is not user-defined (the copy of a built-in that New or the combo
+    // box's "Add custom material" gives a design, or an Edit of a built-in with Add unticked) is
+    // edited as a document material, and only an application built-in takes OpenRocket bug 74's
+    // path below.
+    const bool builtin = !old.isUserDefined() && !old.isDocumentMaterial();
     //: matedtpan.title.Editmaterial
     QString title = tr("Edit material");
     QString note;
-    if (builtin)
+    if (!old.isUserDefined())
     {
         //: matedtpan.title.Addcustmaterial
         title = tr("Add a custom material");
@@ -352,8 +357,12 @@ void MaterialEditPanel::editMaterial()
         // OpenRocket bug 74: Java removes the built-in material from the application for the
         // session (removeMaterial(m, false) of every material) and gives it to every design that
         // uses it as a document material, although the dialog says that it cannot be modified.
-        // Here it stays as it is, and only the dialog's material is added: an unchanged one is the
-        // built-in itself (findMaterial() finds it), which the database does not take twice.
+        // Here it stays as it is, and only the dialog's material is added. findMaterial() runs
+        // before any removal, so an unchanged material is a copy of the built-in itself: with Add
+        // ticked the application's database does not take it twice (nothing changes); with Add
+        // unticked the page's design gets it as a document material that is not user-defined
+        // (Delete and Revert all leave it, as Java's do every such row; Edit changes or removes
+        // it), where Java, having removed the built-in, gives the design a user-defined copy.
         addToDatabase(materialOf(*answer));
         fireChange(before, false);
         return;
@@ -387,7 +396,8 @@ void MaterialEditPanel::editMaterial()
     else
     {
         // Editing an application material does not affect the designs: those that use it keep it
-        // as a document material.
+        // as a document material, also after an unchanged Edit (as Java's), which so marks the
+        // page's design modified when it uses the material.
         convertToDocumentMaterial(old);
         addToDatabase(edited);
     }

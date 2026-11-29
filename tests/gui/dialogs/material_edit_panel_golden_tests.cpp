@@ -1285,7 +1285,10 @@ TEST_F(MaterialEditPanelGolden, DeleteOfAnUnusedApplicationMaterial)
 /// The pins' expected state of delete-document-material-in-use with OpenRocket bug 85's fix:
 /// the material stays and nothing of the design changes, so that the design stays as it was
 /// before (saved, nothing to undo). The pins' "qtRocket" state applies the rule of bug 84 only
-/// and keeps OpenRocket's design, which its MASS_CHANGE made unsaved.
+/// and keeps OpenRocket's design, which its MASS_CHANGE made unsaved. The pins change only
+/// through their generator (tools/openrocket-gui-pins, the materials family): once it lists bug
+/// 85 for this scenario and keeps the design there, the check of the bugs below fails, and this
+/// correction goes.
 void keepDesignAsBefore(MaterialsStatePin& expected, const MaterialScenarioPin& scenario)
 {
     EXPECT_EQ(scenario.bugs, std::vector<int>{84});

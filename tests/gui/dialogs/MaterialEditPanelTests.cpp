@@ -107,12 +107,15 @@ struct PageHost
     }
 };
 
-/// The row of the material named @p name in @p page, -1 for none.
-[[nodiscard]] int rowNamed(const MaterialEditPanel& page, const std::string& name)
+/// The first row of the material named @p name in @p page (with @p documentOnly, of the design's
+/// material of that name), -1 for none.
+[[nodiscard]] int rowNamed(const MaterialEditPanel& page, const std::string& name,
+                           bool documentOnly = false)
 {
     for (int row = 0; row < page.model().rowCount(); ++row)
     {
-        if (page.model().material(row).getName() == name)
+        const Material& material = page.model().material(row);
+        if (material.getName() == name && (!documentOnly || material.isDocumentMaterial()))
         {
             return row;
         }
@@ -120,10 +123,10 @@ struct PageHost
     return -1;
 }
 
-/// Selects the row of the material named @p name alone.
-void selectNamed(const MaterialEditPanel& page, const std::string& name)
+/// Selects the row of the material named @p name alone (with @p documentOnly, the design's).
+void selectNamed(const MaterialEditPanel& page, const std::string& name, bool documentOnly = false)
 {
-    const int row = rowNamed(page, name);
+    const int row = rowNamed(page, name, documentOnly);
     ASSERT_GE(row, 0) << name;
     page.table().selectRow(row);
 }
@@ -535,6 +538,110 @@ TEST_F(MaterialEditPanelTest, AnEditOfAnApplicationMaterialKeepsItForTheOtherDes
         (std::vector<std::string>{"BULK|Used elsewhere|610.0|0.0|Woods user-defined document"}));
     EXPECT_TRUE(QtRocket::Test::documentMaterialLines(*host.design.document).empty());
     EXPECT_TRUE(host.design.document->isSaved());
+}
+
+TEST_F(MaterialEditPanelTest, AnUnchangedEditOfAnApplicationMaterialTheDesignUsesConvertsIt)
+{
+    // As Java's: the design keeps the material as a document material, which marks it modified
+    // although the dialog changed nothing (OpenRocket bug 85 counts the design's own materials).
+    PageHost       host;
+    const Material used =
+        userMaterial(Material::Type::BULK, "Used here", 610, MaterialGroup::WOODS, false);
+    host.application.addMaterial(used);
+    host.design.tube->setMaterial(used);
+    host.design.document->setSaved(true);
+    const MaterialEditPanel& page = host.makePage();
+    selectNamed(page, "Used here");
+    host.prompts.answerCustomMaterial(answerOf(used, true));
+    page.editButton().click();
+    EXPECT_EQ(
+        QtRocket::Test::applicationMaterialLines(host.application),
+        (std::vector<std::string>{"BULK|Used here|610.0|0.0|Woods user-defined application"}));
+    EXPECT_EQ(QtRocket::Test::documentMaterialLines(*host.design.document),
+              (std::vector<std::string>{"BULK|Used here|610.0|0.0|Woods user-defined document"}));
+    EXPECT_FALSE(host.design.document->isSaved());
+}
+
+TEST_F(MaterialEditPanelTest, AnEditOfADesignsCopyOfABuiltinEditsItAsADocumentMaterial)
+{
+    // Java decides by isDocumentMaterial() what an Edit does after OK (MaterialEditPanel.java:241
+    // and 248-256): a document material that is not user-defined (here New's copy of the built-in
+    // Balsa, OpenRocket bug 75) is replaced in the design's materials and in the components
+    // holding it, with the dialog of a built-in material (chosen by isUserDefined()).
+    PageHost       host;
+    const Material balsa = host.application.findMaterial(Material::Type::BULK, "Balsa", 170, 0.23e9,
+                                                         MaterialGroup::WOODS);
+    ASSERT_FALSE(balsa.isUserDefined());
+    host.design.tube->setMaterial(balsa);
+    const MaterialEditPanel& page = host.makePage();
+    Answer                   copy = answerOf(balsa, false);
+    copy.name                     = QStringLiteral("balsa");
+    host.prompts.answerCustomMaterial(copy);
+    page.addButton().click();
+    EXPECT_EQ(QtRocket::Test::documentMaterialLines(*host.design.document),
+              (std::vector<std::string>{"BULK|Balsa|170.0|2.3E8|Woods built-in document"}));
+    host.design.document->setSaved(true);
+
+    selectNamed(page, "Balsa", true);
+    Answer denser  = answerOf(balsa, false);
+    denser.density = 200;
+    host.prompts.answerCustomMaterial(denser);
+    page.editButton().click();
+    ASSERT_EQ(host.prompts.customMaterialRequests().size(), 2U);
+    Material designCopy = balsa;
+    designCopy.setDocumentMaterial(true);
+    const Request& request = host.prompts.customMaterialRequests().back();
+    EXPECT_EQ(request, (Request{.title         = QStringLiteral("Add a custom material"),
+                                .note          = QStringLiteral("The built-in materials cannot be "
+                                                                "modified."),
+                                .material      = designCopy,
+                                .copyTypeOnly  = false,
+                                .addToDatabase = false}));
+    EXPECT_TRUE(request.material.value_or(balsa).isDocumentMaterial());
+    const std::vector<std::string> edited{"BULK|Balsa|200.0|2.3E8|Woods user-defined document"};
+    EXPECT_EQ(QtRocket::Test::documentMaterialLines(*host.design.document), edited);
+    EXPECT_EQ(QtRocket::Test::materialStateLine(host.design.tube->getMaterial(), true),
+              edited.front());
+    EXPECT_EQ(host.design.nose->getMaterial().getName(), "Cardboard");
+    EXPECT_FALSE(host.design.document->isSaved());
+    // The built-in stays in the application; the design's row is now user-defined: deletable.
+    EXPECT_TRUE(QtRocket::Test::applicationMaterialLines(host.application).empty());
+    EXPECT_GE(rowNamed(page, "Balsa"), 0);
+    EXPECT_LT(rowNamed(page, "Balsa"), rowNamed(page, "Balsa", true));
+    selectNamed(page, "Balsa", true);
+    EXPECT_EQ(buttonStates(page), (std::array{true, true, true, true}));
+}
+
+TEST_F(MaterialEditPanelTest, AnUnchangedEditOfABuiltinWithAddUntickedGivesTheDesignACopyOfIt)
+{
+    // OpenRocket bug 74: the built-in stays in the application, and findMaterial(), run before any
+    // removal, finds it, so the design gets a copy of the built-in that is not user-defined; Delete
+    // and Revert all leave such a row (as Java's do every one), and an Edit with Add ticked
+    // removes it again (the application does not take the built-in twice).
+    PageHost host;
+    host.design.document->setSaved(true);
+    const MaterialEditPanel& page = host.makePage();
+    const int                rows = page.model().rowCount();
+    selectNamed(page, "Aluminum");
+    const Material aluminum = page.model().material(page.selectedRow());
+    ASSERT_FALSE(aluminum.isUserDefined());
+    host.prompts.answerCustomMaterial(answerOf(aluminum, false));
+    page.editButton().click();
+    EXPECT_EQ(QtRocket::Test::documentMaterialLines(*host.design.document),
+              (std::vector<std::string>{"BULK|Aluminum|2700.0|2.6E10|Metals built-in document"}));
+    EXPECT_TRUE(QtRocket::Test::applicationMaterialLines(host.application).empty());
+    EXPECT_EQ(page.model().rowCount(), rows + 1);
+    EXPECT_FALSE(host.design.document->isSaved());
+    selectNamed(page, "Aluminum", true);
+    EXPECT_EQ(buttonStates(page), (std::array{true, true, false, false}));
+
+    host.design.document->setSaved(true);
+    host.prompts.answerCustomMaterial(answerOf(aluminum, true));
+    page.editButton().click();
+    EXPECT_TRUE(QtRocket::Test::documentMaterialLines(*host.design.document).empty());
+    EXPECT_TRUE(QtRocket::Test::applicationMaterialLines(host.application).empty());
+    EXPECT_EQ(page.model().rowCount(), rows);
+    EXPECT_FALSE(host.design.document->isSaved());
 }
 
 TEST_F(MaterialEditPanelTest, RevertAllKeepsTheMaterialsEveryDesignUses)
