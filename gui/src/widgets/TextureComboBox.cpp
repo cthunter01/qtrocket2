@@ -17,6 +17,7 @@
 #include <QWheelEvent>
 #include <QWidget>
 
+#include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/widgets/DecalListModel.h"
 #include "QtRocket/gui/widgets/DecalPreviewPopup.h"
@@ -168,9 +169,11 @@ void TextureComboBox::activatedByUser(int index)
     {
         return;
     }
-    // A listener of the choice's event may destroy the combo box (a dialog that closes).
+    // A listener of the choice's event may destroy the combo box (a dialog that closes). The
+    // write reaches the core (the selected components, the rocket's listeners): a BugError there
+    // is reported, never let out of the event handler.
     const QPointer<TextureComboBox> alive(this);
-    static_cast<void>(m_model->choose(index));
+    Guard::run([this, index] { static_cast<void>(m_model->choose(index)); }, objectName());
     if (!alive.isNull())
     {
         showSelection();

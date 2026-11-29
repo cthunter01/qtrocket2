@@ -28,6 +28,11 @@ namespace QtRocket::Gui
 /// A commit (commit(): Enter or the loss of the focus, QLineEdit::editingFinished, as Java's
 /// action and focus listeners; and the dialog's commit of its pending edits before OK) reads the
 /// text:
+/// - the field is disabled (its section's "Use default appearance" or "Use default style" ticked):
+///   nothing, and the text shown comes back. On macOS a click on the box leaves the focus in the
+///   field, and the box disables the field before the loss of the focus commits it, which would
+///   otherwise write the typed colour after the box and lose the tick (Java's click takes the
+///   focus first, so the text is written before the box, whose default wins);
 /// - the text shown is still there (not edited): nothing (OpenRocket bug 58, fixed: Java parses
 ///   the text on every Enter and focus loss and writes the colour back, opaque);
 /// - a colour fromHexColor() reads ("#RGB", "RRGGBB", ...): colorTyped() with that colour and the

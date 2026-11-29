@@ -33,6 +33,7 @@
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Error.h"
+#include "configdialog/AppearancePanelPinChecks.h"
 #include "exit/OpenDesigns.h"
 #include "figure/DesignPinSupport.h"
 #include "goldens/AppearancePanelPins.h"
@@ -52,12 +53,6 @@ using QtRocket::Test::SwingEntryKind;
 using QtRocket::Test::SwingEntryPin;
 using Side       = AppearanceEditing::Side;
 using Mismatches = std::vector<std::string>;
-
-/// The designs whose decal images QtRocket refuses (as the core's AppearancePanelPinsGolden
-/// has them): OpenRocket's plain re-save of "Parallel booster staging" names its built-in
-/// textures by absolute paths, which OpenRocket lists in the texture combo box.
-constexpr std::array<std::string_view, 1> kRefusedDecalDesigns{
-    "resave_example_parallel_booster_staging"};
 
 /// What a section of a walk is compared with: the model, its side, the document's decal images.
 struct SectionContext
@@ -126,7 +121,8 @@ void compareTexture(const SectionContext& context, std::size_t section, Side sid
     }
     if (context.refusedDecals)
     {
-        return;  // OpenRocket lists images QtRocket refused (see kRefusedDecalDesigns)
+        // OpenRocket lists images QtRocket refused (see Test::kAppearanceRefusedDecalDesigns).
+        return;
     }
     std::vector<std::string> items{"<none>"};
     items.insert(items.end(), context.decals->begin(), context.decals->end());
@@ -352,8 +348,8 @@ void compareDialog(const AppearancePanelPins& pins, const AppearancePanelDialogP
         const DecalImage& image = *pointer;
         decals.push_back(image.getName());
     }
-    const bool refused =
-        std::ranges::find(kRefusedDecalDesigns, design.name) != kRefusedDecalDesigns.end();
+    const bool refused = std::ranges::find(Test::kAppearanceRefusedDecalDesigns, design.name) !=
+                         Test::kAppearanceRefusedDecalDesigns.end();
     Mismatches mismatches;
     for (const AppearancePanelDialogPin& dialog : design.dialogs)
     {

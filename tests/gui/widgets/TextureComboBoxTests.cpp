@@ -39,7 +39,11 @@
 #include "QtRocket/gui/widgets/DecalListModel.h"
 #include "QtRocket/gui/widgets/DecalPreviewPopup.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
+#include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Signal.h"
+#include "RecordingGuardHook.h"
 #include "SimulationRunTestSupport.h"
 #include "binding/BindingTestSupport.h"
 #include "widgets/DecalTestSupport.h"
@@ -59,6 +63,7 @@ using Test::ExampleDesign;
 using Test::itemTexts;
 using Test::OffscreenPopupWarnings;
 using Test::outsideImageOf;
+using Test::RecordingGuardHook;
 using Test::RocketEventRecorder;
 using Test::showActive;
 using Test::turnWheel;
@@ -182,6 +187,34 @@ TEST_F(TextureComboBoxTest, ChoicesDoNothingOnceTheTabsModelHasGone)
     EXPECT_EQ(combo.currentIndex(), 1);
 }
 
+/// A listener of @p rocket's events that fails on every event, connected while it lives.
+struct BrokenRocketListener
+{
+    explicit BrokenRocketListener(Rocket& rocket)
+      : connection(rocket.addComponentChangeListener(
+            [](const ComponentChangeEvent& /*event*/) { bug("a broken listener"); }))
+    {
+    }
+
+    ComponentChangeSignal::ScopedConnection connection;
+};
+
+TEST_F(TextureComboBoxTest, ACoreErrorOfAChoiceIsReported)
+{
+    // The choice writes into the core through Guard, as EnumComboBox's: the error is reported
+    // (never let out of the event handler) and the combo box shows the model's item again.
+    const ComboWindow          shown;
+    TextureComboBox&           combo = *shown.combo;
+    const RecordingGuardHook   hook;
+    const BrokenRocketListener broken(shown.example.document().getRocket());
+    combo.setObjectName(QStringLiteral("textureDropDown"));
+    combo.setCurrentIndex(2);
+    Q_EMIT combo.activated(2);
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(hook.failures().front().context, QStringLiteral("textureDropDown"));
+    EXPECT_EQ(combo.currentIndex(), combo.decalModel().selectedRow());
+}
+
 TEST_F(TextureComboBoxTest, PointerOverTheClosedComboShowsTheCurrentItemsPreview)
 {
     ComboWindow      shown;
@@ -194,7 +227,7 @@ TEST_F(TextureComboBoxTest, PointerOverTheClosedComboShowsTheCurrentItemsPreview
     ASSERT_TRUE(preview.isVisible());
     EXPECT_EQ(preview.pos(), combo.mapToGlobal(QPoint(combo.width() + 8, 0)));
     EXPECT_EQ(preview.titleLabel().text(), QStringLiteral("decals/BodyStripe.png"));
-    EXPECT_EQ(preview.usageArea().text(), QStringLiteral("- Body tube (outside)"));
+    EXPECT_EQ(preview.usageArea().text(), QStringLiteral("- Body tube"));
 
     // A move over it shows the current item again, also after a choice.
     combo.setCurrentIndex(0);

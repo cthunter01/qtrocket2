@@ -70,7 +70,7 @@ constexpr std::array<std::string_view, 11> kDesigns{
     // The transition.
     "testrocket_beta",
     // The refused decal images.
-    "resave_example_parallel_booster_staging",
+    Test::kAppearanceRefusedDecalDesigns.front(),
     // 2D colours of their own.
     "legacy_v1_6_boosted_dart",
 };

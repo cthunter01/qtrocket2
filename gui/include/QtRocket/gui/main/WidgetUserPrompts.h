@@ -216,10 +216,10 @@ public:
     /// Cancelled until run 2's CustomMaterialDialog (dialogs/CustomMaterialDialog).
     [[nodiscard]] std::optional<CustomMaterialAnswer> askCustomMaterial(
         QWidget* parent, const CustomMaterialRequest& request) override;
-    /// Cancelled until run 2's EditDecalDialog (dialogs/EditDecalDialog).
+    /// EditDecalDialog::ask() (dialogs/EditDecalDialog).
     [[nodiscard]] std::optional<EditDecalAnswer> askEditDecal(
         QWidget* parent, const EditDecalRequest& request) override;
-    /// Cancelled until run 2's TextureCreationDialog (dialogs/TextureCreationDialog).
+    /// TextureCreationDialog::ask() (dialogs/TextureCreationDialog).
     [[nodiscard]] std::optional<TextureCreationSettings> askTextureCreation(
         QWidget* parent, const TextureCreationRequest& request) override;
     /// Cancelled until run 3's ExportDecalSelectionDialog (dialogs/ExportDecalSelectionDialog).

@@ -30,6 +30,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTabWidget>
+#include <QTest>
 #include <QWidget>
 #include <QtContainerFwd>
 #include <QtTypes>
@@ -41,6 +42,7 @@
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/binding/AppearanceEditing.h"
+#include "QtRocket/gui/binding/DoubleBinding.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
 #include "QtRocket/gui/configdialog/HexColorField.h"
 #include "QtRocket/gui/configdialog/RocketComponentConfig.h"
@@ -58,6 +60,7 @@
 #include "QtRocket/gui/widgets/ValueSlider.h"
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/Appearance.h"
+#include "QtRocket/rocket/AppearanceBuilder.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/Decal.h"
@@ -73,6 +76,7 @@
 #include "SimulationRunTestSupport.h"
 #include "TestTempDir.h"
 #include "widgets/DecalTestSupport.h"
+#include "widgets/WidgetTestSupport.h"
 
 namespace QtRocket::Gui
 {
@@ -594,6 +598,63 @@ TEST_F(AppearancePanelTest, AHexFieldWritesOnlyAChangedTextAndKeepsTheAlpha)
     EXPECT_EQ(outsidePaintOf(tube), Color(0x11, 0x22, 0x33, 128));
 }
 
+/// Types @p text over the whole text of @p field, which gets the focus, without committing it.
+void typeOver(HexColorField& field, const QString& text)
+{
+    field.setFocus();
+    field.selectAll();
+    QTest::keyClicks(&field, text);
+}
+
+TEST_F(AppearancePanelTest, AColorTypedBeforeUseDefaultIsTickedIsNotWritten)
+{
+    // A hex field disabled by its box commits nothing. On macOS a click on the box leaves the focus
+    // in the field (a button takes no focus there; click() does not move it either), the box then
+    // disables the field, and the field's loss of the focus would write the typed colour after the
+    // box, which would lose the tick. Java's click takes the focus first, so its text is written
+    // before the box, whose default wins. The dialog's commit at OK writes nothing either.
+    const ConfigDialogServices   services;
+    EveryKindDesign              design;
+    QWidget                      window;
+    RocketComponent&             tube   = design.component(ComponentKind::BODY_TUBE);
+    ComponentConfigDialog* const dialog = showFor(window, services, *design.document, tube);
+    const AppearancePanel* const panel  = appearanceOf(dialog);
+    ASSERT_NE(panel, nullptr);
+    ASSERT_TRUE(Gui::Test::showActive(*dialog));
+    const AppearancePanel::Section& outside = panel->section(Side::OUTSIDE);
+    outside.useDefault->click();
+    ASSERT_TRUE(tube.getAppearance().has_value());
+    typeOver(*outside.paintHex, QStringLiteral("123456"));
+    outside.useDefault->click();
+    EXPECT_FALSE(outside.paintHex->isEnabled());
+    EXPECT_FALSE(tube.getAppearance().has_value());
+    EXPECT_TRUE(outside.useDefault->isChecked());
+
+    // The 2D colour's field the same.
+    BoolCheckBox&  box    = panel->useDefaultStyleBox();
+    HexColorField& figure = panel->figureColorHexField();
+    box.click();
+    ASSERT_TRUE(tube.getColor().has_value());
+    typeOver(figure, QStringLiteral("456"));
+    box.click();
+    EXPECT_FALSE(figure.isEnabled());
+    EXPECT_FALSE(tube.getColor().has_value());
+    EXPECT_TRUE(box.isChecked());
+
+    // A commit of a disabled field: nothing, and the shown text back.
+    figure.setText(QStringLiteral("#789"));
+    EXPECT_FALSE(figure.commit());
+    EXPECT_EQ(figure.text(), figure.shownText());
+    EXPECT_FALSE(tube.getColor().has_value());
+
+    // A text left in the disabled fields at OK.
+    outside.paintHex->setText(QStringLiteral("#789"));
+    figure.setText(QStringLiteral("#abc"));
+    closeDialog();
+    EXPECT_FALSE(tube.getAppearance().has_value());
+    EXPECT_FALSE(tube.getColor().has_value());
+}
+
 // --------------------------------------------------------------------------- 3D Appearance
 
 /// Whether every widget of @p section but its box, the labels and the buttons Edit and Create
@@ -652,6 +713,54 @@ TEST_F(AppearancePanelTest, ASectionUsingTheDefaultHasOnlyItsBoxEnabled)
     parachute.setAppearance(std::nullopt);
     EXPECT_TRUE(section.useDefault->isChecked());
     EXPECT_EQ(sectionEnabledStates(section), std::string(20, '0'));
+    closeDialog();
+}
+
+TEST_F(AppearancePanelTest, OpacityAndOpacityAffectsTextureShowAndWriteTheComponents)
+{
+    // Every dialog of the appearance-panel pins shows 100 % and an unticked box: a component of
+    // other values, shown and written through the fields.
+    const ConfigDialogServices services;
+    EveryKindDesign            design;
+    QWidget                    window;
+    RocketComponent&           tube = design.component(ComponentKind::BODY_TUBE);
+    AppearanceBuilder          builder;
+    builder.setPaint(Color(10, 20, 30, 128));
+    builder.setOpacityAffectsTexture(true);
+    tube.setAppearance(builder.getAppearance());
+    ComponentConfigDialog* const dialog = showFor(window, services, *design.document, tube);
+    const AppearancePanel* const panel  = appearanceOf(dialog);
+    ASSERT_NE(panel, nullptr);
+    ASSERT_TRUE(Gui::Test::showActive(*dialog));
+    const AppearancePanel::Section& outside = panel->section(Side::OUTSIDE);
+    const DoubleBinding&            opacity = *outside.opacity->binding();
+    EXPECT_EQ(opacity.value(), 128.0 / 255);
+    EXPECT_EQ(outside.opacitySlider->binding(), outside.opacity->binding());
+    EXPECT_TRUE(outside.opacityAffects->isChecked());
+
+    outside.opacityAffects->click();
+    const std::optional<Appearance>& written = tube.getAppearance();
+    EXPECT_TRUE(written.has_value() && !written->isOpacityAffectsTexture());
+    Gui::Test::typeInto(*outside.opacity, QStringLiteral("25"));
+    EXPECT_TRUE(outside.opacity->commitEdit());
+    // AppearanceBuilder.setOpacity(): (int) (0.25 * 255).
+    EXPECT_EQ(outsidePaintOf(tube), Color(10, 20, 30, 63));
+    EXPECT_EQ(opacity.value(), 63.0 / 255);
+    closeDialog();
+}
+
+TEST_F(AppearancePanelTest, DeleteHasTheUnrelatedGapBeforeIt)
+{
+    // Java: "gapleft unrel" before Delete, MigLayout's unrelated gap, whatever the style's metric
+    // (one that spaces by the kinds of the widgets gives -1).
+    const ConfigDialogServices   services;
+    EveryKindDesign              design;
+    QWidget                      window;
+    const AppearancePanel* const panel = appearanceOf(
+        showFor(window, services, *design.document, design.component(ComponentKind::BODY_TUBE)));
+    ASSERT_NE(panel, nullptr);
+    EXPECT_EQ(Gui::Test::spacingBefore(*panel->section(Side::OUTSIDE).deleteTexture), 12);
+    EXPECT_EQ(Gui::Test::spacingBefore(*panel->section(Side::OUTSIDE).createTexture), -1);
     closeDialog();
 }
 
@@ -776,6 +885,38 @@ TEST_F(AppearancePanelTest, SeparateSidesShowTheSectionsAsTabs)
     EXPECT_FALSE(panel->section(Side::OUTSIDE).panel->isHidden());
     EXPECT_FALSE(edges.isEnabled());
     EXPECT_EQ(edges.currentIndex(), 1);
+    closeDialog();
+}
+
+TEST_F(AppearancePanelTest, ChoosingTheEdgesItemShownGivesItToEveryComponent)
+{
+    // Java's edgesComboBox writes on every choice (its action listener), the item it shows too,
+    // and InsideColorComponentHandler.setEdgesSameAsInside() forwards the main component's flag to
+    // every selected component also when the main one's is unchanged.
+    const ConfigDialogServices services;
+    EveryKindDesign            design;
+    QWidget                    window;
+    RocketComponent&           tube = design.component(ComponentKind::BODY_TUBE);
+    RocketComponent&           nose = design.component(ComponentKind::NOSE_CONE);
+    for (RocketComponent* const component : std::array<RocketComponent*, 2>{&tube, &nose})
+    {
+        dynamic_cast<InsideColorComponent&>(*component)
+            .getInsideColorComponentHandler()
+            .setSeparateInsideOutside(true);
+    }
+    dynamic_cast<InsideColorComponent&>(nose).getInsideColorComponentHandler().setEdgesSameAsInside(
+        true);
+    const std::array<RocketComponent*, 1> others{&nose};
+    const AppearancePanel* const          panel =
+        appearanceOf(showFor(window, services, *design.document, tube, others));
+    ASSERT_NE(panel, nullptr);
+    QComboBox& edges = *panel->edgesComboBox();
+    ASSERT_TRUE(edges.isEnabled());
+    EXPECT_EQ(edges.currentIndex(), 0);
+    Q_EMIT edges.activated(0);
+    EXPECT_FALSE(handlerOf(tube).isEdgesSameAsInside());
+    EXPECT_FALSE(handlerOf(nose).isEdgesSameAsInside());
+    EXPECT_EQ(edges.currentIndex(), 0);
     closeDialog();
 }
 

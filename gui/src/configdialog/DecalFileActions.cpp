@@ -194,28 +194,25 @@ std::optional<DecalFileActions::CreatedTexture> DecalFileActions::createTexture(
              .outlineWidthPx = static_cast<float>(answer->outlineWidth),
              .mirror         = inside && request.finSet,
              .outlineColor   = answer->outlineColor});
+    // The refusals show their reason alone, as Java's (see the class comment).
     if (!texture.has_value())
     {
-        //: AppearanceCfg.createTexture.msg.generateFailed (MessageFormat: {0} the reason)
-        showCreateTextureError(
-            prompts, parentAlive.data(),
-            tr("Unable to create texture: %1").arg(QtStrings::fromUtf8(texture.error().message)));
+        showCreateTextureError(prompts, parentAlive.data(),
+                               QtStrings::fromUtf8(texture.error().message));
         return std::nullopt;
     }
 
     // Files.createTempDirectory("OR_texture_"), then <slug>.png in it.
-    //: AppearanceCfg.createTexture.msg.writeFailed (MessageFormat: {0} the reason)
-    const QString                              writeFailed = tr("Failed to write texture data: %1");
-    TemporaryFiles* const                      temporary   = services.temporaryFiles();
+    TemporaryFiles* const                      temporary = services.temporaryFiles();
     const std::optional<std::filesystem::path> directory =
         temporary != nullptr ? temporary->createDirectory(QStringLiteral("OR_texture_"))
                              : std::nullopt;
     if (!directory.has_value())
     {
-        //: QtRocket's own text: the reason of AppearanceCfg.createTexture.msg.writeFailed when
-        //: the temporary directory of the texture could not be made
+        //: QtRocket's own text: why Create texture failed when the temporary directory of the
+        //: texture could not be made (Java shows its IOException's message)
         showCreateTextureError(prompts, parentAlive.data(),
-                               writeFailed.arg(tr("The temporary directory could not be made.")));
+                               tr("The temporary directory could not be made."));
         return std::nullopt;
     }
     const std::filesystem::path file =
@@ -224,7 +221,7 @@ std::optional<DecalFileActions::CreatedTexture> DecalFileActions::createTexture(
         !written.has_value())
     {
         showCreateTextureError(prompts, parentAlive.data(),
-                               writeFailed.arg(QtStrings::fromUtf8(written.error().message)));
+                               QtStrings::fromUtf8(written.error().message));
         return std::nullopt;
     }
 
@@ -313,9 +310,8 @@ std::optional<UserPrompts::Message> DecalFileActions::refusal(
 
 QString DecalFileActions::deleteQuestionText(const QString& imageName)
 {
-    // OpenRocket bug found while porting (see the class comment): Java shows the name alone.
-    //: DecalModel.msg.deleteConfirm (MessageFormat: '' is one quote, \n a line break)
-    return tr("Delete texture '%1'?\nThis removes it from all components.").arg(imageName);
+    // The image's name alone, as Java's (see the class comment).
+    return imageName;
 }
 
 }  // namespace QtRocket::Gui

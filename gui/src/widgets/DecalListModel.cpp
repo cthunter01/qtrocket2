@@ -344,35 +344,23 @@ QImage DecalListModel::loadPreview(const DecalImage& image)
 QStringList DecalListModel::usageOf(const DecalImage& image) const
 {
     // Java: buildUsageList(), every component of the rocket in its iterator's order (pre-order,
-    // the Rocket first), the outside's use before the inside's.
+    // the Rocket first), the outside's use before the inside's, each the component's name alone
+    // (formatComponentLabel(): getName(), or getComponentName() for an empty name, which getName()
+    // gives here; see the class comment for the texts of messages.properties it does not show).
     const std::string& name = image.getName();
     QStringList        usage;
     const Rocket&      rocket = m_document->getRocket();
     rocket.forEach([&usage, &name](const RocketComponent& component) {
         if (hasDecalOf(component.getAppearance(), name))
         {
-            usage.append(usageLine(component.getName(), false));
+            usage.append(QtStrings::fromUtf8(component.getName()));
         }
         if (hasInsideDecalOf(component, name))
         {
-            usage.append(usageLine(component.getName(), true));
+            usage.append(QtStrings::fromUtf8(component.getName()));
         }
     });
     return usage;
-}
-
-QString DecalListModel::usageLine(const std::string& componentName, bool inside)
-{
-    // Java: getName(), or getComponentName() for an empty name, which getName() gives here.
-    // OpenRocket bug found while porting (see the class comment): Java shows the name alone.
-    const QString name = QtStrings::fromUtf8(componentName);
-    if (inside)
-    {
-        //: DecalModel.preview.componentInside
-        return tr("%1 (inside)").arg(name);
-    }
-    //: DecalModel.preview.componentOutside
-    return tr("%1 (outside)").arg(name);
 }
 
 }  // namespace QtRocket::Gui

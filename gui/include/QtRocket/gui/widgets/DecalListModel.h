@@ -67,18 +67,17 @@ class ObjectSelection;
 /// - an image: its name; its picture scaled to fit kPreviewMaxSize x kPreviewMaxSize, never
 /// enlarged
 ///   (previewSize()), or none when its bytes cannot be read or are no image Qt reads; and its uses:
-///   for every component of the rocket in tree order (the Rocket first), "<name> (outside)"
-///   (DecalModel.preview.componentOutside) when its appearance has a decal of the image, then
-///   "<name> (inside)" (.componentInside) when its inside appearance has one.
+///   for every component of the rocket in tree order (the Rocket first), the component's name when
+///   its appearance has a decal of the image, then its name again when its inside appearance has
+///   one. As in Java: DecalModel.formatComponentLabel() calls Translator.get(base, text) with the
+///   name, which looks up the key "DecalModel.preview.componentOutside.<name>" (or
+///   ".componentInside."), finds none and gives the name back (probe: "== inside usage", "==
+///   texts"), so OpenRocket never shows the texts of messages.properties "{0} (outside)" and "{0}
+///   (inside)" (kept as Java, an OpenRocket bug that neither crashes nor loses a change).
 /// Both are cached by image until the next change of the document or refresh() (Java's caches).
 /// What Java gives is printed by tools/openrocket-probes/decal-model.
 ///
 /// Deviations from OpenRocket:
-/// - The uses read "<name> (outside)" and "<name> (inside)", the texts of messages.properties. Java
-///   shows the component's name alone ("Body tube", twice for a component that uses the image on
-///   both sides): DecalModel.formatComponentLabel() calls Translator.get(base, text) with the name,
-///   which looks up the key "DecalModel.preview.componentOutside.<name>", finds none and gives the
-///   name back (probe: "== inside usage", "== texts"). An OpenRocket bug found while porting.
 /// - An image whose bytes cannot be read (a decal file or a file that has gone) shows no picture
 ///   ("Preview not available"), as one Qt cannot read. Java reports the DecalNotFoundException or
 ///   IOException to the application's exception handler, which opens its error dialog, from the
@@ -111,7 +110,8 @@ public:
         bool placeholder = false;
         /// The picture, scaled (previewSize()); a null image when it cannot be read.
         QImage image;
-        /// The uses, "<component> (outside)" and "<component> (inside)", in tree order.
+        /// The uses, the name of each component using the image outside, then inside, in tree
+        /// order (a component using it on both sides twice).
         QStringList usage;
     };
 
@@ -209,9 +209,8 @@ private:
     void documentChanged(const DocumentChangeEvent& event);
     void editingChanged(BindingContext::Phase phase);
 
-    [[nodiscard]] static QImage  loadPreview(const DecalImage& image);
-    [[nodiscard]] QStringList    usageOf(const DecalImage& image) const;
-    [[nodiscard]] static QString usageLine(const std::string& componentName, bool inside);
+    [[nodiscard]] static QImage loadPreview(const DecalImage& image);
+    [[nodiscard]] QStringList   usageOf(const DecalImage& image) const;
 
     OpenRocketDocument*                      m_document;
     std::shared_ptr<ObjectSelection>         m_editing;

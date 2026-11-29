@@ -77,10 +77,14 @@ std::filesystem::path writeFileAt(const std::filesystem::path& directory, const 
     return file;
 }
 
-/// A modification time long ago, so that the file system's own times never reach it.
+/// A modification time long ago, so that the file system's own times never reach it: one time
+/// for the whole process, read once, so that base() + 1 s is always earlier than base() + 2 s
+/// (the clock read again between two calls could pass a second or step).
 [[nodiscard]] std::filesystem::file_time_type base()
 {
-    return std::filesystem::file_time_type::clock::now() - std::chrono::hours(24 * 365);
+    static const std::filesystem::file_time_type kBase =
+        std::filesystem::file_time_type::clock::now() - std::chrono::hours(24 * 365);
+    return kBase;
 }
 
 TEST_F(PollingDecalFileWatcherTest, PollsEverySecondWhileAFileIsWatched)

@@ -1,7 +1,7 @@
 // The hexadecimal text field of the Appearance tab's colours (AppearancePanel's
 // PlaceholderTextField with its HexColorListener, AppearancePanel.java:195-228): what it shows,
 // and what a commit gives (OpenRocket bug 58, fixed: nothing for an unchanged text, the alpha
-// kept).
+// kept; nothing either while it is disabled).
 
 #include "QtRocket/gui/configdialog/HexColorField.h"
 
@@ -12,11 +12,15 @@
 #include <QLineEdit>
 #include <QObject>
 #include <QString>
+#include <QTest>
+#include <QWidget>
 
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/util/Color.h"
+#include "widgets/WidgetTestSupport.h"
 
 namespace QtRocket::Gui
 {
@@ -82,6 +86,36 @@ TEST_F(HexColorFieldTest, ACommitGivesOnlyAChangedColorWithItsAlpha)
     EXPECT_FALSE(field.commit());
     EXPECT_EQ(field.text(), QStringLiteral("#C86432"));
     EXPECT_EQ(typed.colors->size(), 2U);
+}
+
+TEST_F(HexColorFieldTest, ADisabledFieldCommitsNothing)
+{
+    // Disabled while it has the focus (its box ticked): the loss of the focus commits nothing and
+    // the text shown comes back; nor does a commit of the disabled field.
+    QWidget     window;
+    auto* const field = makeChild<HexColorField>(&window);
+    auto* const other = makeChild<QLineEdit>(&window);
+    ASSERT_TRUE(Gui::Test::showActiveWith(window, {field, other}));
+    const TypedColors typed(*field);
+    field->showColor(Color(1, 2, 3));
+    field->setFocus();
+    field->selectAll();
+    QTest::keyClicks(field, QStringLiteral("FFF"));
+    ASSERT_EQ(field->text(), QStringLiteral("FFF"));
+    field->setEnabled(false);
+    EXPECT_FALSE(field->hasFocus());
+    EXPECT_TRUE(typed.colors->empty());
+    EXPECT_EQ(field->text(), QStringLiteral("#010203"));
+    field->setText(QStringLiteral("#FFF"));
+    EXPECT_FALSE(field->commit());
+    EXPECT_EQ(field->text(), QStringLiteral("#010203"));
+    EXPECT_TRUE(typed.colors->empty());
+
+    // Enabled again: a commit writes.
+    field->setEnabled(true);
+    field->setText(QStringLiteral("#FFF"));
+    EXPECT_TRUE(field->commit());
+    EXPECT_EQ(*typed.colors, (std::vector<Color>{Color(255, 255, 255)}));
 }
 
 TEST_F(HexColorFieldTest, EnterCommits)

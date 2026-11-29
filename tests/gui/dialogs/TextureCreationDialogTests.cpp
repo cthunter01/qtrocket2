@@ -237,8 +237,9 @@ TEST_F(TextureCreationDialogTest, AnotherComponentAnswersNoOutlineAndTheStoredCo
 
 TEST_F(TextureCreationDialogTest, ARequestOutOfTheRangesIsShownAtTheBounds)
 {
-    // Deviations: Java's SpinnerNumberModel throws for a stored resolution of 5000, 5 or 0 and an
-    // outline width of 60 (the probe), and Java keeps a stored 155.5 while it shows "156".
+    // Deviation: Java's SpinnerNumberModel throws for a stored resolution of 5000, 5 or 0 and an
+    // outline width of 60 (the probe). A stored 155.5 shows "156" and answers 156 in both (Java's
+    // OK commits the shown text).
     Gui::Test::ScriptedUserPrompts prompts;
     Request                        request = freshRequest(QStringLiteral("fins"), true);
     request.initial.dpi                    = 5000.0;
@@ -372,8 +373,9 @@ struct TypeResolutionAndOk
 
 TEST_F(TextureCreationDialogTest, OkTakesTheTypedResolutionOrPutsBackTheLastValidOne)
 {
-    // Java: dpiSpinner.commitEdit(), whose ParseException shows "Enter a DPI value greater than
-    // zero."; here (a deviation) a text out of the range is put back to the last valid value.
+    // As Java's: a text out of the range is put back to the last valid value when the field loses
+    // the focus or OK takes it (Java's COMMIT_OR_REVERT puts it back before OK commits, so its
+    // "Enter a DPI value greater than zero." never shows).
     Gui::Test::ScriptedUserPrompts prompts;
     {
         const Gui::Test::NextModalDialog answering(

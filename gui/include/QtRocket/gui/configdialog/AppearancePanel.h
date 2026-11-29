@@ -84,7 +84,9 @@ class ValueSlider;
 ///   first "Use separate appearance for outside and inside" ("customInside"; for a fin set main
 ///   component "... for left and right side(s)", with its tooltip), and "Appearance for edges:"
 ///   ("edgesText") with its two-item combo box ("edgesComboBox": Outside, Inside, or Left Side,
-///   Right Side; index 1 is the inside), both enabled while separate. While separate, the sections
+///   Right Side; index 1 is the inside), both enabled while separate; a choice of an edges item
+///   gives it to every selected component, the item shown too (Java's action listener). While
+///   separate, the sections
 ///   are the tabs ("outsideInsidePane") Outside and Inside (Left Side, Right Side), whose tooltips
 ///   are Java's literals "Outside Tool Tip" and "Inside Tool Tip"; otherwise the outside section
 ///   alone. When the box changes, the dialog takes the size of its contents (Java: parent.pack()).
@@ -284,6 +286,9 @@ private:
     void refreshFigureColor();
     /// The button Edit of @p side, enabled while it has an image and does not use the default.
     void refreshEditButton(Side side);
+    /// The user's choice of the edges' item @p index (0 the outside, 1 the inside), written to
+    /// every selected component, the item shown too (Java's action listener).
+    void edgesChosen(int index);
     /// The edges' combo box from its binding.
     void refreshEdges();
     /// Shows the sections as the tabs or the outside section alone, as the inside and outside are

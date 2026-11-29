@@ -353,11 +353,10 @@ TEST_F(DecalFileActionsTest, DeleteAsksAndCancelKeepsTheTexture)
     const ScriptedUserPrompts::Prompt& question = section.prompts().prompts().front();
     EXPECT_EQ(question.kind, Kind::OK_CANCEL);
     EXPECT_EQ(question.title, QStringLiteral("Delete texture"));
-    // Probe "== texts", the intended deleteConfirm (Java shows the name alone: the deviation).
+    // Probe "== texts": Java's Translator.get(base, text) gives the image's name alone, not the
+    // text of DecalModel.msg.deleteConfirm (kept as Java).
     EXPECT_EQ(question.texts,
-              (QStringList{QStringLiteral("WARNING"),
-                           QStringLiteral("Delete texture 'decals/BodyStripe.png'?\nThis removes "
-                                          "it from all components.")}));
+              (QStringList{QStringLiteral("WARNING"), QStringLiteral("decals/BodyStripe.png")}));
     EXPECT_EQ(section.document().getDecalImageCount(), 2U);
     EXPECT_EQ(outsideImageOf(section.tube), std::optional<std::string>("decals/BodyStripe.png"));
 }
@@ -408,14 +407,14 @@ TEST_F(DecalFileActionsTest, DeleteDoesNothingWhenTheTabWentDuringTheQuestion)
     EXPECT_EQ(outsideImageOf(section.tube), std::optional<std::string>("decals/BodyStripe.png"));
 }
 
-TEST_F(DecalFileActionsTest, DeleteQuestionTextHasTheNameAndTheSecondLine)
+TEST_F(DecalFileActionsTest, DeleteQuestionTextIsTheNameAlone)
 {
+    // Probe "== texts": "deleteConfirm: 'decals/a b.png'" (Translator.get(base, text)).
     EXPECT_EQ(DecalFileActions::deleteQuestionText(QStringLiteral("decals/a b.png")),
-              QStringLiteral("Delete texture 'decals/a b.png'?\nThis removes it from all "
-                             "components."));
+              QStringLiteral("decals/a b.png"));
     // The name is not read as a placeholder.
     EXPECT_EQ(DecalFileActions::deleteQuestionText(QStringLiteral("%1.png")),
-              QStringLiteral("Delete texture '%1.png'?\nThis removes it from all components."));
+              QStringLiteral("%1.png"));
 }
 
 // --------------------------------------------------------------------------- Create texture
@@ -664,7 +663,9 @@ TEST_F(DecalFileActionsTest, CreateTextureRefusesAFileNameWithoutLettersOrDigits
 
 TEST_F(DecalFileActionsTest, CreateTextureShowsWhyTheTextureCouldNotBeMade)
 {
-    // A filled body tube has no inside radius; the answer is stored first (Java's order).
+    // A filled body tube has no inside radius; the answer is stored first (Java's order). The
+    // message is the reason alone, as Java's Translator.get(base, text) gives it (probe
+    // texture-creation, "== texts").
     ExampleDesign    example{ExampleDesign::kSimpleModelRocket};
     RocketComponent& tube = componentNamed(example.document(), "Body tube");
     dynamic_cast<BodyTube&>(tube).setFilled(true);
@@ -677,8 +678,8 @@ TEST_F(DecalFileActionsTest, CreateTextureShowsWhyTheTextureCouldNotBeMade)
               std::nullopt);
     EXPECT_EQ(lastMessageOf(services.prompts()),
               (QStringList{QStringLiteral("Create texture"), QStringLiteral("ERROR"),
-                           QStringLiteral("Unable to create texture: Component radius must be "
-                                          "greater than zero to create a texture.")}));
+                           QStringLiteral("Component radius must be greater than zero to create "
+                                          "a texture.")}));
     EXPECT_EQ(services.preferences().getTextureGenerationDpi(), 10.0);
     EXPECT_EQ(example.document().getDecalImageCount(), 2U);
 }
@@ -694,8 +695,7 @@ TEST_F(DecalFileActionsTest, CreateTextureWithoutATemporaryDirectoryCannotWriteI
               std::nullopt);
     EXPECT_EQ(lastMessageOf(section.prompts()),
               (QStringList{QStringLiteral("Create texture"), QStringLiteral("ERROR"),
-                           QStringLiteral("Failed to write texture data: The temporary directory "
-                                          "could not be made.")}));
+                           QStringLiteral("The temporary directory could not be made.")}));
     EXPECT_EQ(section.document().getDecalImageCount(), 2U);
 }
 

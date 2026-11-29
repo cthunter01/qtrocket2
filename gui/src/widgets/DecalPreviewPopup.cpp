@@ -5,6 +5,7 @@
 #include <QFrame>
 #include <QGridLayout>
 #include <QLabel>
+#include <QLatin1Char>
 #include <QLayout>
 #include <QPalette>
 #include <QPixmap>

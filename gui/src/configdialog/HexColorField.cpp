@@ -39,6 +39,14 @@ void HexColorField::showColor(const std::optional<Color>& color)
 
 bool HexColorField::commit()
 {
+    // A field its box disabled (a default ticked) writes nothing: on macOS the click on the box
+    // leaves the focus here, and the loss of the focus that the disabling brings would write the
+    // typed colour after the box, which would lose the tick (Java's click takes the focus first).
+    if (!isEnabled())
+    {
+        setText(m_shownText);
+        return false;
+    }
     const QString typed = text();
     // OpenRocket bug 58, fixed: an unchanged text writes nothing.
     if (typed == m_shownText)

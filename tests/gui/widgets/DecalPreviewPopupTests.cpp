@@ -2,7 +2,7 @@
 // gui/components/DecalPreviewPopup.java): its window, its texts and the bound of its picture.
 // OpenRocket has no test of it: its labels are pinned from tools/openrocket-probes/decal-model ("==
 // popup": updateContent() of the placeholder, of a used image, of an unused one and of one whose
-// file has gone), with the uses' "(outside)" of QtRocket's (DecalListModel's deviations).
+// file has gone).
 
 #include "QtRocket/gui/widgets/DecalPreviewPopup.h"
 
@@ -105,8 +105,7 @@ TEST_F(DecalPreviewPopupTest, ShowsThePlaceholdersTitleAlone)
 
 TEST_F(DecalPreviewPopupTest, ShowsAUsedImagesPictureAndUses)
 {
-    // Probe "== popup", used: the picture 64x64, no text in its place, "- Body tube" (here with
-    // "(outside)").
+    // Probe "== popup", used: the picture 64x64, no text in its place, "- Body tube".
     ExampleSection     example;
     DecalPreviewPopup& popup = *makeChild<DecalPreviewPopup>(&example.owner);
     popup.setContent(example.model.previewData(1));
@@ -117,7 +116,7 @@ TEST_F(DecalPreviewPopupTest, ShowsAUsedImagesPictureAndUses)
     EXPECT_TRUE(popup.imageLabel().text().isEmpty());
     EXPECT_FALSE(popup.usageLabel().isHidden());
     EXPECT_FALSE(popup.usageArea().isHidden());
-    EXPECT_EQ(popup.usageArea().text(), QStringLiteral("- Body tube (outside)"));
+    EXPECT_EQ(popup.usageArea().text(), QStringLiteral("- Body tube"));
 
     // Back to the placeholder and to the image again (Java's updateContent() shows each part
     // again).
@@ -161,9 +160,10 @@ TEST_F(DecalPreviewPopupTest, UsageTextPutsEachUseOnALineOfItsOwn)
 {
     // Java: formatUsageLines(), "- " before each.
     EXPECT_EQ(DecalPreviewPopup::usageText({}), QString());
-    EXPECT_EQ(DecalPreviewPopup::usageText(
-                  {QStringLiteral("Body tube (outside)"), QStringLiteral("Body tube (inside)")}),
-              QStringLiteral("- Body tube (outside)\n- Body tube (inside)"));
+    EXPECT_EQ(
+        DecalPreviewPopup::usageText({QStringLiteral("Body tube"), QStringLiteral("Body tube"),
+                                      QStringLiteral("Trapezoidal fin set")}),
+        QStringLiteral("- Body tube\n- Body tube\n- Trapezoidal fin set"));
 }
 
 TEST_F(DecalPreviewPopupTest, ShowAtShowsItThereAndHidePopupHidesIt)

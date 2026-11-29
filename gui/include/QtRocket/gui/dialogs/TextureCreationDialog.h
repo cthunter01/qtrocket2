@@ -46,13 +46,22 @@ class ColorChooserButton;
 /// answer nullopt (JOptionPane's CANCEL_OPTION and CLOSED_OPTION).
 ///
 /// Deviations from OpenRocket:
-/// - A resolution is a whole number (QDoubleSpinBox without decimals: a value of the request or
-///   typed with a fraction is rounded). Java's spinner shows it rounded (the format "0") but keeps
-///   the fraction it was given or typed.
-/// - A resolution or a width typed outside its range (or no number) is put back to the last valid
-///   one when the field loses the focus or OK takes it (Qt's spin box). Java's OK then shows
-///   AppearanceCfg.createTexture.msg.invalidDpi "Enter a DPI value greater than zero." (for the
-///   resolution) and makes no texture.
+/// - The resolution: both answer the whole number the field shows (Java's OK commits the shown
+///   text, dpiSpinner.commitEdit(), so a stored 155.5, shown "156", answers and is stored as 156,
+///   as here). What differs: a stored value halfway between two whole numbers is shown rounded half
+///   to even in Java (154.5 shows "154") and half away from zero here ("155"); and a fraction
+///   cannot be typed here (Qt's validator refuses the digit after the point: typed "155.5" answers
+///   155, where Java's field rounds it to 156).
+/// - A resolution or a width typed outside its range (or no number): both put the text back to the
+///   last valid value when the field loses the focus (Java's JFormattedTextField COMMIT_OR_REVERT),
+///   so a click on OK answers the last valid value in both, and Java never shows its
+///   AppearanceCfg.createTexture.msg.invalidDpi "Enter a DPI value greater than zero." (neither OK
+///   nor Enter reaches it). What differs: in Java, Enter on an edited invalid text leaves the
+///   dialog open with the text, and Enter on an edited valid text only commits it (a second Enter
+///   presses OK); here Enter takes the text, or puts it back, and presses OK at once. And Qt's
+///   validator refuses a key that cannot give a number in the range, so typing "5000" leaves
+///   "500" (answered 500, where Java's OK answers the last valid value), and a letter cannot be
+///   typed.
 /// - A request outside the ranges (preferences edited by hand: a resolution below 10 or above
 ///   2000, a width above 50) is shown at the nearest bound. Java's SpinnerNumberModel throws
 ///   (IllegalArgumentException) and the application's error dialog shows in place of the dialog:

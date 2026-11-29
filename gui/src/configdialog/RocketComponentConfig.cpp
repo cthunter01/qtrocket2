@@ -22,7 +22,6 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QString>
-#include <QStyle>
 #include <QTabWidget>
 #include <QTextOption>
 #include <QVBoxLayout>
@@ -83,6 +82,11 @@ namespace
 /// and "growx 110").
 constexpr int kNameStretch   = 100;
 constexpr int kPresetStretch = 110;
+
+/// MigLayout's unrelated gap ("gapleft unrel" before the header menu), as the other panels take
+/// it: not a style's metric, which a style that spaces by the kinds of the widgets (macOS's) gives
+/// as -1.
+constexpr int kUnrelatedGap = 12;
 
 /// A check box's property of every component (RocketComponent's is<Name> and set<Name>).
 [[nodiscard]] BoolSource componentFlag(bool (RocketComponent::*is)() const,
@@ -304,7 +308,7 @@ void RocketComponentConfig::addHeaderActionMenu(QWidget& header, QHBoxLayout& la
         m_headerMenu->addMenuItem(action);
     }
     // Java: "gapleft unrel, gapright 0".
-    layout.addSpacing(style()->pixelMetric(QStyle::PM_LayoutHorizontalSpacing, nullptr, this) * 2);
+    layout.addSpacing(kUnrelatedGap);
     layout.addWidget(m_headerMenu);
 }
 

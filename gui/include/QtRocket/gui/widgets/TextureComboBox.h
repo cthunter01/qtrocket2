@@ -36,7 +36,9 @@ class ObjectSelection;
 /// user's (QComboBox::activated: the open list, the keys, the wheel) chooses the item
 /// (DecalListModel::choose()), also when it is the current one already (Java's
 /// handleSelectionChange() writes a re-chosen item again), and then shows the model's selected item
-/// again (what the choice gave, or what the model kept once it is invalid).
+/// again (what the choice gave, or what the model kept once it is invalid). A BugError of the
+/// write (of the core, or of a listener of the rocket's event) is reported through Guard, under
+/// the combo box's objectName(), and the combo box shows the model's selected item again.
 ///
 /// The hover preview (a DecalPreviewPopup, the combo box's child; Java: its previewPopup):
 /// - over the closed combo box (the pointer entering it or moving over it while the list is closed)

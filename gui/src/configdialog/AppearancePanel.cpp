@@ -25,7 +25,6 @@
 #include <QPushButton>
 #include <QString>
 #include <QStringList>
-#include <QStyle>
 #include <QTabWidget>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -84,6 +83,10 @@ namespace
 {
 
 using Side = AppearanceEditing::Side;
+
+/// MigLayout's unrelated gap ("gapleft unrel"), as the other panels take it: not a style's
+/// metric, which a style that spaces by the kinds of the widgets (macOS's) gives as -1.
+constexpr int kUnrelatedGap = 12;
 
 /// The index of @p side in the panel's arrays.
 [[nodiscard]] std::size_t indexOf(Side side) noexcept
@@ -438,17 +441,30 @@ void AppearancePanel::addInsideFlags(QGridLayout& grid)
                                                 AppearanceEditing::edgesSameAsInsideSource());
     m_scope->keepConnection(m_edgesBinding->addChangeListener([this] { refreshEdges(); }));
     connect(m_edgesCombo, &QComboBox::activated, this,
-            guarded(
-                [this](int index) {
-                    // Java: the item chosen, Inside (or Right Side) for the inside appearance.
-                    if (index >= 0)
-                    {
-                        m_edgesBinding->setChecked(index == 1);
-                    }
-                    refreshEdges();
-                },
-                QStringLiteral("edgesComboBox")));
+            guarded([this](int index) { edgesChosen(index); }, QStringLiteral("edgesComboBox")));
     refreshEdges();
+}
+
+void AppearancePanel::edgesChosen(int index)
+{
+    // Java: the item chosen, Inside (or Right Side) for the inside appearance, written on every
+    // choice, the item shown too (the combo box's action listener): InsideColorComponentHandler.
+    // setEdgesSameAsInside() gives the main component's flag to every selected component also when
+    // its own is unchanged. So not BoolBinding::setChecked(), which skips the value it holds.
+    // A listener of the write's event may close the dialog (the panel and its model go): the
+    // selection is held for the call, and the panel checked after it.
+    const QPointer<AppearancePanel>        alive(this);
+    const std::shared_ptr<ObjectSelection> selection = m_editingSelection;
+    if (index >= 0 && selection->isValid() && m_editing->isValid() && m_edgesBinding->isEnabled())
+    {
+        const bool inside = index == 1;
+        selection->apply<AppearanceEditing>(
+            [inside](AppearanceEditing& editing) { editing.setEdgesSameAsInside(inside); });
+    }
+    if (!alive.isNull())
+    {
+        refreshEdges();
+    }
 }
 
 void AppearancePanel::refreshEdges()
@@ -610,8 +626,7 @@ void AppearancePanel::addTextureRow(Side side, Section& section, QGridLayout& gr
     //: DecalModel.but.delete
     section.deleteTexture->setToolTip(tr("Delete"));
     // Java: gapleft unrel.
-    buttonsLayout->addSpacing(
-        style()->pixelMetric(QStyle::PM_LayoutHorizontalSpacing, nullptr, this) * 2);
+    buttonsLayout->addSpacing(kUnrelatedGap);
     buttonsLayout->addWidget(section.deleteTexture);
     for (QPushButton* const button : std::array<QPushButton*, 4>{
              section.selectFile, section.edit, section.createTexture, section.deleteTexture})

@@ -60,8 +60,9 @@ class TextCommitter;
 ///   when the panel's dialog belongs to a window that has header actions
 ///   (ConfigDialogHeaderActions::of() of the dialog's parent, the window it was shown for; Java:
 ///   the dialog's owner is a BasicFrame) and there is one to show: the actions in their order, the
-///   window's (Milestone 5: Scale..., which main/ConfigDialogRequests installs for every design
-///   window). A panel that is not in a dialog, or whose window has none, has no menu.
+///   window's (Milestone 5: Scale..., which main/ConfigDialogRequests is to install for every
+///   design window with the menu items of plan 12.7's run 3; until then no window has any). A
+///   panel that is not in a dialog, or whose window has none, has no menu.
 /// - The tabs: the panel's own, then "Override" (the mass, the CG and the CD), "Appearance"
 ///   (AppearancePanel; RocketCompCfg.tab.Appearance, "Component's appearance") when the main
 ///   component and every other selected component are massive (isAllMassive(): no rocket, stage,

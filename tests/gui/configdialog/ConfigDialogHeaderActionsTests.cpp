@@ -143,9 +143,11 @@ TEST_F(ConfigDialogHeaderActionsTest, ADialogOfAWindowWithActionsHasTheMenuInIts
     EXPECT_FALSE(rocketMenu->isVisibleTo(ComponentConfigDialog::dialog()));
     closeDialog();
 
-    // Choosing the item triggers the window's action.
+    // Choosing the item triggers the window's action. Before the menu: MigLayout's unrelated gap
+    // ("gapleft unrel"), whatever the style's metric.
     const KebabMenu* const menu = headerMenuOf(window, services, design, ComponentKind::NOSE_CONE);
     ASSERT_NE(menu, nullptr);
+    EXPECT_EQ(Gui::Test::spacingBefore(*menu), 12);
     const QSignalSpy triggered(scale.get(), &QAction::triggered);
     menu->popupMenu().actions().front()->trigger();
     EXPECT_EQ(triggered.count(), 1);
