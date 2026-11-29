@@ -5,10 +5,12 @@ target_sources(QtRocket_gui PRIVATE
     CaliperLine.cpp ${gui_include_dir}/figure/CaliperLine.h
     CaliperManager.cpp ${gui_include_dir}/figure/CaliperManager.h
     CaliperPaintSupport.cpp CaliperPaintSupport.h
+    CaliperRibbonPanel.cpp ${gui_include_dir}/figure/CaliperRibbonPanel.h
     Caret.cpp ${gui_include_dir}/figure/Caret.h
     CGCaret.cpp ${gui_include_dir}/figure/CGCaret.h
     CPCaret.cpp ${gui_include_dir}/figure/CPCaret.h
     DesignPhysics.cpp ${gui_include_dir}/figure/DesignPhysics.h
+    DesignViewColors.cpp ${gui_include_dir}/figure/DesignViewColors.h
     ${gui_include_dir}/figure/FigureElement.h
     FinPointEditHistory.cpp ${gui_include_dir}/figure/FinPointEditHistory.h
     FinPointFigure.cpp ${gui_include_dir}/figure/FinPointFigure.h

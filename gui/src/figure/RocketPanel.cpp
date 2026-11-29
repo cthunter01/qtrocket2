@@ -15,12 +15,15 @@
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLayout>
 #include <QMouseEvent>
 #include <QObject>
 #include <QPoint>
 #include <QPointF>
+#include <QPushButton>
+#include <QShortcut>
 #include <QSize>
 #include <QSizePolicy>
 #include <QSpacerItem>
@@ -32,8 +35,12 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/gui/figure/BackgroundSimulation.h"
+#include "QtRocket/gui/figure/CaliperManager.h"
+#include "QtRocket/gui/figure/CaliperRibbonPanel.h"
 #include "QtRocket/gui/figure/DesignPhysics.h"
+#include "QtRocket/gui/figure/DesignViewColors.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
+#include "QtRocket/gui/figure/RocketInfo.h"
 #include "QtRocket/gui/figure/RulerUnitSelector.h"
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
 #include "QtRocket/gui/figure/ScaleSelector.h"
@@ -41,11 +48,13 @@
 #include "QtRocket/gui/figure/ViewRotationControl.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/widgets/ConfigurationComboBox.h"
 #include "QtRocket/gui/widgets/SingleRowScrollArea.h"
 #include "QtRocket/gui/widgets/StageSelector.h"
 #include "QtRocket/gui/widgets/StyledLabel.h"
+#include "QtRocket/gui/widgets/ThemedToggleButton.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -60,6 +69,9 @@ namespace
 
 /// MigLayout's paragraph gap ("gapleft para", "gapright para") between the groups of the ribbon.
 constexpr int kParagraphGap = 12;
+/// MigLayout's related and unrelated gaps ("gapright rel", "gapright unrel" in the footer).
+constexpr int kRelatedGap   = 6;
+constexpr int kUnrelatedGap = 12;
 /// The info message's size relative to the default font (new StyledLabel(..., -3)).
 constexpr double kInfoMessageSize = -3.0;
 
@@ -117,7 +129,10 @@ RocketPanel::RocketPanel(OpenRocketDocument& document, Preferences& preferences,
     m_physics(makeChild<DesignPhysics>(this, *m_figure, preferences)),
     m_rotation(makeChild<ViewRotationControl>(this, *m_figure, preferences)),
     // The flight part of updateExtras(): after the numbers, at each of their computations.
-    m_background(makeChild<BackgroundSimulation>(this, *m_physics, document, preferences))
+    m_background(makeChild<BackgroundSimulation>(this, *m_physics, document, preferences)),
+    // The calipers (CaliperManager: their positions loaded for the view, as addExtras() loads
+    // them), after the numbers, whose CG and CP they snap to.
+    m_calipers(makeChild<CaliperManager>(this, *m_figure, *m_physics))
 {
     setObjectName(QStringLiteral("rocketPanel"));
 
@@ -162,6 +177,44 @@ RocketPanel::RocketPanel(OpenRocketDocument& document, Preferences& preferences,
     layout->addWidget(footerHolder, 2, 1);
     layout->setColumnStretch(1, 1);
     layout->setRowStretch(1, 1);
+
+    // The calipers: the moves without a button (their hover), the hints, Escape in snap mode.
+    m_figure->setMouseTracking(true);
+    connect(
+        m_calipers, &CaliperManager::infoMessageChanged, this,
+        guarded(
+            [this] {
+                m_infoMessage->setText(CaliperManager::infoMessageText(m_calipers->infoMessage()));
+            },
+            context()));
+    connect(m_calipers, &CaliperManager::snapModeChanged, this,
+            guarded([this](bool active) { snapModeChanged(active); }, context()));
+    // The root pane's WHEN_IN_FOCUSED_WINDOW Escape (exitTransientRocketPanelMode), enabled in
+    // snap mode only, so that it takes Escape from no widget of the window otherwise.
+    m_snapEscape = makeChild<QShortcut>(this, QKeySequence(Qt::Key_Escape));
+    m_snapEscape->setObjectName(QStringLiteral("exitTransientRocketPanelMode"));
+    m_snapEscape->setContext(Qt::WindowShortcut);
+    m_snapEscape->setEnabled(false);
+    connect(m_snapEscape, &QShortcut::activated, this,
+            guarded(
+                [this] {
+                    if (m_calipers->isSnapModeActive())
+                    {
+                        m_calipers->exitSnapMode();
+                    }
+                },
+                context()));
+
+    // The design view's colours: the document's, else the application's defaults, else the
+    // theme's (updateBackgroundColors(), updateTextColors()), followed as they change.
+    m_documentPreferencesConnection = document.getDocumentPreferences().changed().connect(guarded(
+        [this] {
+            updateBackgroundColors();
+            updateTextColors();
+        },
+        context()));
+    updateBackgroundColors();
+    updateTextColors();
 
     m_figure->installEventFilter(this);
     m_viewSelector->installEventFilter(this);
@@ -214,7 +267,8 @@ void RocketPanel::makeRibbon(QWidget& ribbon, QGridLayout& layout)
     moveInto(*m_scaleSelector, *m_scaleSelector->zoomInButton(), layout, 1, 4);
     moveInto(*m_scaleSelector, *m_scaleSelector->zoomFitButton(), layout, 1, 5);
 
-    // cell 4: Show CG/CP ("gapleft para"; the calipers below it are Milestone 5's).
+    // cell 4: Show CG/CP ("cell 4 0, gapleft para") over the calipers' toggle ("cell 4 1, gapleft
+    // para").
     addGap(layout, 6, kParagraphGap);
     //: RocketPanel.checkbox.ShowCGCP
     m_showCgCp = makeChild<QCheckBox>(&ribbon, tr("Show CG/CP"));
@@ -232,6 +286,35 @@ void RocketPanel::makeRibbon(QWidget& ribbon, QGridLayout& layout)
                 context()));
     layout.addWidget(m_showCgCp, 0, 7);
 
+    // Calipers toggle button - directly enables/disables the caliper tool (off at first).
+    //: RocketPanel.checkbox.Calipers
+    m_showCalipers =
+        makeChild<ThemedToggleButton>(&ribbon, tr("Calipers"), Icons::icon(Icons::Id::RULER));
+    m_showCalipers->setObjectName(QStringLiteral("showCalipersButton"));
+    //: RocketPanel.checkbox.Calipers.ttip
+    m_showCalipers->setToolTip(
+        tr("Show/hide the calipers in the rocket view. The calipers tool can be used to measure "
+           "distances between points and edges in the rocket design."));
+    m_showCalipers->setChecked(false);
+    layout.addWidget(m_showCalipers, 1, 7, Qt::AlignLeft);
+
+    // cell 5: the inline caliper controls ("spany 2, gapleft para, gapright para, aligny
+    // center"), shown only when the calipers are on; hidemode 2: hidden, neither the panel nor
+    // its gaps take room, so the gaps are the panel's own margins.
+    m_caliperRibbon = makeChild<CaliperRibbonPanel>(&ribbon, *m_calipers);
+    m_caliperRibbon->setContentsMargins(kParagraphGap, 0, kParagraphGap, 0);
+    m_caliperRibbon->setVisible(false);
+    layout.addWidget(m_caliperRibbon, 0, 8, 2, 1, Qt::AlignVCenter);
+    connect(m_showCalipers, &QAbstractButton::toggled, this,
+            guarded(
+                [this](bool enabled) {
+                    m_calipers->setEnabled(enabled);
+                    updateCaliperUiState();
+                    updateFigures();
+                },
+                context()));
+    updateCaliperUiState();
+
     // cell 6: the vertical separator ("spany 2, gapright para"), 0.7 of the ribbon's height so
     // far.
     auto* separator = makeChild<QFrame>(&ribbon);
@@ -239,24 +322,24 @@ void RocketPanel::makeRibbon(QWidget& ribbon, QGridLayout& layout)
     separator->setFrameShape(QFrame::VLine);
     separator->setFrameShadow(QFrame::Sunken);
     separator->setFixedHeight(static_cast<int>(kSeparatorHeight * layout.sizeHint().height()));
-    layout.addWidget(separator, 0, 8, 2, 1, Qt::AlignVCenter);
-    addGap(layout, 9, kParagraphGap);
+    layout.addWidget(separator, 0, 9, 2, 1, Qt::AlignVCenter);
+    addGap(layout, 10, kParagraphGap);
 
     // cell 7: the stages ("pushx": the column takes the room left).
     //: RocketPanel.lbl.Stages
-    layout.addWidget(makeChild<QLabel>(&ribbon, tr("Stages:")), 0, 10);
+    layout.addWidget(makeChild<QLabel>(&ribbon, tr("Stages:")), 0, 11);
     m_stages = makeChild<StageSelector>(&ribbon, rocket);
     m_stages->setObjectName(QStringLiteral("stageSelector"));
-    layout.addWidget(m_stages, 1, 10);
-    layout.setColumnStretch(10, 1);
+    layout.addWidget(m_stages, 1, 11);
+    layout.setColumnStretch(11, 1);
 
     // cell 8: the flight configuration ("width 16%, wmin 100").
     //: RocketPanel.lbl.Flightcfg
-    layout.addWidget(makeChild<QLabel>(&ribbon, tr("Flight configuration:")), 0, 11);
+    layout.addWidget(makeChild<QLabel>(&ribbon, tr("Flight configuration:")), 0, 12);
     m_configurations = makeChild<ConfigurationComboBox>(&ribbon, rocket, *m_preferences);
     m_configurations->setObjectName(QStringLiteral("configComboBox"));
     m_configurations->setMinimumWidth(kConfigurationMinimumWidth);
-    layout.addWidget(m_configurations, 1, 11);
+    layout.addWidget(m_configurations, 1, 12);
 }
 
 void RocketPanel::makeFooter(QWidget& footer)
@@ -264,15 +347,35 @@ void RocketPanel::makeFooter(QWidget& footer)
     auto* layout = makeChild<QHBoxLayout>(&footer);
     layout->setContentsMargins(0, 0, 0, 0);
 
-    // The hint ("wmin 0, growx, pushx"); "View settings" and "Capture" are Milestone 5's.
-    //: RocketPanel.lbl.infoMessage
+    // The hint ("wmin 0, growx, pushx"): the calipers' info message (RocketPanel.lbl.infoMessage
+    // while they are off).
     m_infoMessage = makeChild<StyledLabel>(
-        &footer,
-        tr("<html>Click to select &nbsp;&nbsp; Shift+click to select other &nbsp;&nbsp; "
-           "Double-click to edit &nbsp;&nbsp; Click+drag to move"),
-        kInfoMessageSize);
+        &footer, CaliperManager::infoMessageText(m_calipers->infoMessage()), kInfoMessageSize);
     m_infoMessage->setObjectName(QStringLiteral("infoMessage"));
     layout->addWidget(m_infoMessage, 1);
+
+    //// Configure display button ("right, gapright rel")
+    //: RocketPanel.btn.configureDisplay
+    m_configureDisplay = makeChild<QPushButton>(&footer, tr("View settings"));
+    m_configureDisplay->setIcon(Icons::icon(Icons::Id::CONFIGURE_DISPLAY));
+    m_configureDisplay->setObjectName(QStringLiteral("configureDisplayButton"));
+    //: RocketPanel.btn.configureDisplay.ttip
+    m_configureDisplay->setToolTip(tr("Design view display settings"));
+    connect(m_configureDisplay, &QPushButton::clicked, this,
+            [this] { Q_EMIT displaySettingsRequested(); });
+    layout->addWidget(m_configureDisplay);
+    layout->addSpacing(kRelatedGap);
+
+    //// Screenshot button ("right, gapright unrel")
+    //: RocketPanel.btn.captureDesignView
+    m_screenshot = makeChild<QPushButton>(&footer, tr("Capture"));
+    m_screenshot->setIcon(Icons::icon(Icons::Id::SCREENSHOT));
+    m_screenshot->setObjectName(QStringLiteral("screenshotButton"));
+    //: RocketPanel.btn.captureDesignView.ttip
+    m_screenshot->setToolTip(tr("Capture design view"));
+    connect(m_screenshot, &QPushButton::clicked, this, [this] { Q_EMIT captureRequested(); });
+    layout->addWidget(m_screenshot);
+    layout->addSpacing(kUnrelatedGap);
 
     // Show warnings: the document's preference.
     //: RocketPanel.check.showWarnings
@@ -343,6 +446,68 @@ void RocketPanel::updatePanButtons()
     m_scrollArea->setPanButtons(buttons);
 }
 
+void RocketPanel::updateCaliperUiState()
+{
+    const bool enabled = m_calipers->isEnabled();
+    m_showCalipers->setChecked(enabled);
+    m_caliperRibbon->setVisible(enabled);
+}
+
+void RocketPanel::snapModeChanged(bool active)
+{
+    m_snapEscape->setEnabled(active);
+    if (active)
+    {
+        // Request focus on scrollPane when entering snap mode
+        m_scrollArea->setFocus(Qt::OtherFocusReason);
+    }
+}
+
+void RocketPanel::updateCursor()
+{
+    // getViewportCursor(): the hand over a caliper (the pan mode's MOVE cursor is Milestone 6's).
+    if (m_calipers->isAnyLineHovered())
+    {
+        m_figure->setCursor(Qt::PointingHandCursor);
+    }
+    else
+    {
+        m_figure->unsetCursor();
+    }
+}
+
+void RocketPanel::updateBackgroundColors()
+{
+    // document preference -> application default -> theme default (an invalid colour)
+    m_figure->setCustomBackgroundColor(
+        DesignViewColors::customColor(m_document->getDocumentPreferences(), *m_preferences,
+                                      DesignViewColors::Item::BACKGROUND_2D)
+            .value_or(QColor()));
+}
+
+void RocketPanel::updateTextColors()
+{
+    m_physics->info().setCustomTextColor(
+        DesignViewColors::customColor(m_document->getDocumentPreferences(), *m_preferences,
+                                      DesignViewColors::Item::TEXT_2D)
+            .value_or(QColor()));
+    m_figure->update();
+}
+
+void RocketPanel::changeEvent(QEvent* event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange && m_physics != nullptr)
+    {
+        Guard::run(
+            [this] {
+                updateBackgroundColors();
+                updateTextColors();
+            },
+            context());
+    }
+}
+
 void RocketPanel::setSelectionModel(DocumentSelectionModel* selection)
 {
     m_selection = selection;
@@ -379,6 +544,14 @@ QSize RocketPanel::sizeHint() const
     return kPreferredSize;
 }
 
+QSize RocketPanel::minimumSizeHint() const
+{
+    QSize hint = QWidget::minimumSizeHint();
+    hint.rheight() -=
+        m_ribbonScroll->horizontalScrollBarSpace() + m_footerScroll->horizontalScrollBarSpace();
+    return hint;
+}
+
 bool RocketPanel::eventFilter(QObject* watched, QEvent* event)
 {
     if (watched == m_figure)
@@ -399,6 +572,13 @@ bool RocketPanel::eventFilter(QObject* watched, QEvent* event)
 
 bool RocketPanel::figureMouseEvent(QEvent& event)
 {
+    if (event.type() == QEvent::Leave)
+    {
+        // mouseExited(): the calipers' hover is cleared, the cursor follows.
+        m_calipers->handleMouseExited();
+        updateCursor();
+        return false;
+    }
     if (event.type() == QEvent::ContextMenu)
     {
         // The right button's click asks for the popup (Java's mouseClicked()); the platform's
@@ -436,12 +616,32 @@ bool RocketPanel::figurePressed(QMouseEvent& event)
     m_press = Press{.button           = event.button(),
                     .viewportPosition = viewportPosition(event),
                     .doubleClick      = event.type() == QEvent::MouseButtonDblClick};
+    // In snap mode, disable normal mouse press behavior (component selection, etc.): the press is
+    // taken (no pan) and its click comes at the release.
+    if (m_calipers->isSnapModeActive())
+    {
+        m_press.calipers = true;
+        event.accept();
+        return true;
+    }
     // shouldRotateOnDrag(): the left button, the rotation lock off; any other press is the scroll
     // area's to pan (its pan buttons), as the figure leaves it unaccepted.
     if (event.button() == Qt::LeftButton && !m_rotation->isDragRotationLocked())
     {
         m_press.rotating         = true;
         m_press.originalRotation = m_figure->rotation();
+    }
+    // Check if clicking on a caliper handle or out-of-view indicator: the drag of a line, or a
+    // press there that does not pan (so that its click can bring the line back).
+    if (event.button() == Qt::LeftButton && (m_calipers->handleMousePressed(event.position()) ||
+                                             m_calipers->isPressingIndicator(event.position())))
+    {
+        m_press.calipers = true;
+        event.accept();
+        return true;
+    }
+    if (m_press.rotating)
+    {
         event.accept();
         return true;
     }
@@ -450,6 +650,21 @@ bool RocketPanel::figurePressed(QMouseEvent& event)
 
 bool RocketPanel::figureMoved(QMouseEvent& event)
 {
+    if (event.buttons() == Qt::NoButton)
+    {
+        // mouseMoved(): the calipers' hover (in snap mode the target under the mouse), then the
+        // cursor.
+        if (m_calipers->isSnapModeActive())
+        {
+            m_calipers->handleSnapModeMouseMoved(event.position());
+        }
+        else
+        {
+            m_calipers->handleMouseMoved(event.position());
+        }
+        updateCursor();
+        return false;
+    }
     if (m_press.button == Qt::NoButton)
     {
         return false;
@@ -459,6 +674,14 @@ bool RocketPanel::figureMoved(QMouseEvent& event)
         QApplication::startDragDistance())
     {
         m_press.moved = true;
+    }
+    // In snap mode, disable rotation dragging; a caliper's drag takes the move.
+    if (m_calipers->isSnapModeActive() ||
+        m_calipers->handleMouseDragged(event.position(),
+                                       event.modifiers().testFlag(Qt::ShiftModifier)))
+    {
+        event.accept();
+        return true;
     }
     if (!m_press.rotating)
     {
@@ -477,18 +700,29 @@ bool RocketPanel::figureMoved(QMouseEvent& event)
 
 bool RocketPanel::figureReleased(QMouseEvent& event)
 {
+    // mouseReleased(): every release ends a caliper's drag.
+    m_calipers->handleMouseReleased();
     if (m_press.button == Qt::NoButton || event.button() != m_press.button)
     {
         return false;
     }
-    const Press press = m_press;
-    m_press           = Press{};
+    const Press press   = m_press;
+    m_press             = Press{};
+    const bool snapMode = m_calipers->isSnapModeActive();
     if (!press.moved)
     {
-        click(press.button, press.doubleClick ? 2 : 1, event.modifiers(), event.position(),
-              event.globalPosition().toPoint());
+        if (snapMode)
+        {
+            // Try to snap, but don't process normal click behavior in snap mode.
+            m_calipers->handleSnapModeMouseClicked(event.position());
+        }
+        else if (!m_calipers->handleIndicatorClick(event.position()))
+        {
+            click(press.button, press.doubleClick ? 2 : 1, event.modifiers(), event.position(),
+                  event.globalPosition().toPoint());
+        }
     }
-    if (press.rotating)
+    if (press.rotating || press.calipers)
     {
         event.accept();
         return true;
