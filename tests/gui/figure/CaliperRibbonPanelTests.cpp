@@ -21,6 +21,7 @@
 #include <QFont>
 #include <QFontMetrics>
 #include <QLabel>
+#include <QLatin1Char>
 #include <QLineEdit>
 #include <QList>
 #include <QMenu>

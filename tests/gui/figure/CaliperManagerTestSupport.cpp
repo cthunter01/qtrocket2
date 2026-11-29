@@ -109,10 +109,19 @@ bool CaliperMouseRouter::moved(QMouseEvent& event)
     {
         m_moved = true;
     }
-    if (m_calipers->isSnapModeActive() ||
-        m_calipers->handleMouseDragged(event.position(),
+    if (m_calipers->isSnapModeActive())
+    {
+        event.accept();
+        return true;
+    }
+    if (m_calipers->handleMouseDragged(event.position(),
                                        event.modifiers().testFlag(Qt::ShiftModifier)))
     {
+        // A drag of a line that moved is no click, however short (RocketPanel::figureMoved()).
+        if (event.position() != m_pressPosition)
+        {
+            m_moved = true;
+        }
         event.accept();
         return true;
     }

@@ -410,8 +410,10 @@ void DisplaySettingsDialog::cancel()
 
 void DisplaySettingsDialog::reject()
 {
-    // DO_NOTHING_ON_CLOSE + windowClosing() and Escape (WINDOW_CLOSING): cancelAndDispose().
-    cancel();
+    // DO_NOTHING_ON_CLOSE + windowClosing() and Escape (WINDOW_CLOSING): cancelAndDispose(). Qt
+    // calls it from the dialog's key and close events, so what the core throws is reported here,
+    // as the Cancel button's connection reports it.
+    Guard::run([this] { cancel(); }, QStringLiteral("cancelButton"));
 }
 
 void DisplaySettingsDialog::makeRow(QGridLayout& grid, DesignViewColors::Item item, int gridRow)

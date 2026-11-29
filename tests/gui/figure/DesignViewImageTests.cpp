@@ -488,8 +488,9 @@ TEST_F(DesignViewImageTest, ThePreviewsViewIsJavasFromName)
     // VIEW_TYPE.fromName(): the constants' names ignoring case, SEPARATOR skipped; null (an
     // unknown name) is the side view; the 3D views give no preview.
     expectPreviewViews();
-    // String.equalsIgnoreCase() folds as Java's Character does: the long s is an s.
-    EXPECT_EQ(DesignViewImage::previewViewOf("\u017FideView"), FigureView::SIDE);
+    // String.equalsIgnoreCase() folds as Java's Character does: the long s is an s, so this is
+    // "Finished", a 3D view (an unfolded comparison would give the side view of an unknown name).
+    EXPECT_EQ(DesignViewImage::previewViewOf("Fini\u017Fhed"), std::nullopt);
     EXPECT_EQ(DesignViewImage::previewViewOf("BACKVIEW"), FigureView::BACK);
     EXPECT_EQ(DesignViewImage::previewViewOf("figure3d"), std::nullopt);
 }

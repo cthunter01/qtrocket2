@@ -148,18 +148,23 @@ struct DragStep
 /// The probe's drag of line 1 with Snap on (behaviour.txt, "drag snap"). Where two targets are
 /// equally near, QtRocket's answer is the first in tree order (U-M5-7 (10)): the nose cone's aft
 /// end where OpenRocket's HashMap gave the body tube's left edge at the same 0.1 m, and the nose
-/// cone's aft shoulder where it gave the shock cord's left edge at the same 0.1 + 0.02 m.
+/// cone's aft shoulder where it gave the shock cord's left edge at the same 0.1 + 0.02 m. The
+/// steps to x = 231 and 270 are not the probe's but Java's rule at the first pixels inside the 20
+/// pixels on each side of 0.1 m (250.97: 19.97 and 19.03 pixels away, where the probe's 230 and
+/// 271 are 20.97 and 20.03 away), so that the tolerance is pinned between 19.97 and 20.03.
 const std::vector<DragStep>& snappedDragSteps()
 {
     static const std::vector<DragStep> kSteps{
         {.x = 200, .position = 0.07693404255319147, .target = "none", .label = "7.69 cm"},
         {.x = 230, .position = 0.09051063829787233, .target = "none", .label = "9.05 cm"},
+        {.x = 231, .position = 0.1, .target = "Nose cone/Aft end", .label = "10 cm"},
         {.x = 238, .position = 0.1, .target = "Nose cone/Aft end", .label = "10 cm"},
         {.x = 240, .position = 0.1, .target = "Nose cone/Aft end", .label = "10 cm"},
         {.x = 245, .position = 0.1, .target = "Nose cone/Aft end", .label = "10 cm"},
         {.x = 250, .position = 0.1, .target = "Nose cone/Aft end", .label = "10 cm"},
         {.x = 258, .position = 0.1, .target = "Nose cone/Aft end", .label = "10 cm"},
         {.x = 262, .position = 0.1, .target = "Nose cone/Aft end", .label = "10 cm"},
+        {.x = 270, .position = 0.1, .target = "Nose cone/Aft end", .label = "10 cm"},
         {.x = 271, .position = 0.10906531914893615, .target = "none", .label = "10.9 cm"},
         {.x        = 300,
          .position = 0.12000000000000001,
@@ -291,8 +296,9 @@ TEST_F(CaliperManagerTest, HoversFindsTheHandlesAndStartsADragAsTheProbe)
 }
 
 // With Snap on, a drag snaps to the nearest target within 20 pixels in x (the probe's 238 to 262
-// to the 0.1 m of the nose cone's aft end, 271 free), shows the position under the handle; the
-// release clears the target and the label and gives back the snap's hint.
+// to the 0.1 m of the nose cone's aft end, 230 and 271 free; 231 and 270 snap), shows the
+// position under the handle; the release clears the target and the label and gives back the
+// snap's hint.
 TEST_F(CaliperManagerTest, ADragWithSnapOnSnapsWithinTwentyPixelsAsTheProbe)
 {
     const CaliperTestFigure test("example", kSimpleRocket);

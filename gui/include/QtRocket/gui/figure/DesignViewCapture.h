@@ -35,6 +35,8 @@ class RocketPanel;
 ///
 /// Deviations from OpenRocket:
 /// - Escape closes the question (CaptureDesignViewDialog; Java's dialog has no key for it).
+/// - The file dialog lists the PNG filter first, chosen, then All Files (Java's JFileChooser
+///   lists its accept-all filter first and chooses the PNG filter).
 /// - The clipboard gets the image through Qt on every platform, which offers it in the platform's
 ///   own image formats; Java's macOS branch writes a temporary PNG file and runs osascript to put
 ///   it there as PNG.

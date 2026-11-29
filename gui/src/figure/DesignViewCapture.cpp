@@ -6,6 +6,7 @@
 #include <system_error>
 #include <vector>
 
+#include <QChar>
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QImage>

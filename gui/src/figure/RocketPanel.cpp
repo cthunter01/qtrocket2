@@ -692,8 +692,24 @@ bool RocketPanel::figureMouseEvent(QEvent& event)
 
 bool RocketPanel::figurePressed(QMouseEvent& event)
 {
-    if (m_press.button != Qt::NoButton && m_press.button != event.button() &&
-        event.buttons().testFlag(m_press.button))
+    const bool anotherButtonDown = m_press.button != Qt::NoButton &&
+                                   m_press.button != event.button() &&
+                                   event.buttons().testFlag(m_press.button);
+    // In snap mode, disable normal mouse press behavior (component selection, etc.): every press
+    // is taken (no pan), a second button's too, and the first button's click comes at its release.
+    if (m_calipers->isSnapModeActive())
+    {
+        if (!anotherButtonDown)
+        {
+            m_press          = Press{.button           = event.button(),
+                                     .viewportPosition = viewportPosition(event),
+                                     .doubleClick      = event.type() == QEvent::MouseButtonDblClick};
+            m_press.calipers = true;
+        }
+        event.accept();
+        return true;
+    }
+    if (anotherButtonDown)
     {
         return false;  // another button is down: this one is neither a click nor a drag
     }
@@ -701,14 +717,6 @@ bool RocketPanel::figurePressed(QMouseEvent& event)
     m_press = Press{.button           = event.button(),
                     .viewportPosition = viewportPosition(event),
                     .doubleClick      = event.type() == QEvent::MouseButtonDblClick};
-    // In snap mode, disable normal mouse press behavior (component selection, etc.): the press is
-    // taken (no pan) and its click comes at the release.
-    if (m_calipers->isSnapModeActive())
-    {
-        m_press.calipers = true;
-        event.accept();
-        return true;
-    }
     // shouldRotateOnDrag(): the left button, the rotation lock off; any other press is the scroll
     // area's to pan (its pan buttons), as the figure leaves it unaccepted.
     if (event.button() == Qt::LeftButton && !m_rotation->isDragRotationLocked())
@@ -718,9 +726,20 @@ bool RocketPanel::figurePressed(QMouseEvent& event)
     }
     // Check if clicking on a caliper handle or out-of-view indicator: the drag of a line, or a
     // press there that does not pan (so that its click can bring the line back).
-    if (event.button() == Qt::LeftButton && (m_calipers->handleMousePressed(event.position()) ||
-                                             m_calipers->isPressingIndicator(event.position())))
+    if (event.button() == Qt::LeftButton && m_calipers->handleMousePressed(event.position()))
     {
+        // The line's drag takes every move of the press: Java's mouseDragged() hands them to the
+        // calipers until a release, and every release ends both the drag and dragRotating, so a
+        // press that drags a line never rotates (also after another button's release has ended
+        // the drag while this one is still down).
+        m_press.calipers = true;
+        m_press.rotating = false;
+        event.accept();
+        return true;
+    }
+    if (event.button() == Qt::LeftButton && m_calipers->isPressingIndicator(event.position()))
+    {
+        // An indicator's press keeps the rotation decision: a drag from it rotates (Java's).
         m_press.calipers = true;
         event.accept();
         return true;
@@ -760,11 +779,22 @@ bool RocketPanel::figureMoved(QMouseEvent& event)
     {
         m_press.moved = true;
     }
-    // In snap mode, disable rotation dragging; a caliper's drag takes the move.
-    if (m_calipers->isSnapModeActive() ||
-        m_calipers->handleMouseDragged(event.position(),
+    // In snap mode, disable rotation dragging.
+    if (m_calipers->isSnapModeActive())
+    {
+        event.accept();
+        return true;
+    }
+    // A caliper's drag takes the move. One that moved the line is no click, however short (AWT
+    // sends no mouseClicked after a drag), so its release selects nothing: a still press and
+    // release on a line still is a click (Java's).
+    if (m_calipers->handleMouseDragged(event.position(),
                                        event.modifiers().testFlag(Qt::ShiftModifier)))
     {
+        if (position != m_press.viewportPosition)
+        {
+            m_press.moved = true;
+        }
         event.accept();
         return true;
     }

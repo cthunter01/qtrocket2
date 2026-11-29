@@ -4,7 +4,8 @@
 // RocketPanel.java:336-470), against the calipers' pins (the gui-pins family "calipers": a drag
 // of a line to each target of the side view snaps it to that target's position), the hover and
 // the cursor, snap mode from the ribbon's popup, Escape in the window, an out-of-view indicator's
-// click, and OpenRocket bug 89. The manager alone is CaliperManagerTests' and
+// click, a short drag of a line (no click), another button during a drag and in snap mode, and
+// OpenRocket bug 89. The manager alone is CaliperManagerTests' and
 // caliper_manager_golden_tests.cpp's.
 
 #include <algorithm>
@@ -262,12 +263,9 @@ struct PinnedSnap
     return isolated;
 }
 
-/// Drags caliper 1 of @p mode from its line to the pixel of each isolated pinned target of the
-/// side view (at least @p least of them) and checks that it snapped there, and that the drag
-/// neither rotated nor panned the figure, nor clicked a component. Each drag ends 40 pixels off
-/// the line's middle across the mode, so that the mouse moves beyond the drag distance whatever
-/// the line's way (a release closer to the press is a click).
-/// Drags caliper 1 of @p mode to each of @p snaps (see expectDragsSnapToThePins()).
+/// Drags caliper 1 of @p mode to each of @p snaps (see expectDragsSnapToThePins()). Each drag
+/// ends 40 pixels off the line's middle across the mode, so that the mouse moves whatever the
+/// line's way: a drag to the target the line is at already would otherwise be a still click.
 void dragCaliperOneTo(const CaliperPanel& shown, CaliperMode mode,
                       const std::vector<PinnedSnap>& snaps)
 {
@@ -287,6 +285,9 @@ void dragCaliperOneTo(const CaliperPanel& shown, CaliperMode mode,
     }
 }
 
+/// Drags caliper 1 of @p mode from its line to the pixel of each isolated pinned target of the
+/// side view (at least @p least of them) and checks that it snapped there, and that the drag
+/// neither rotated nor panned the figure, nor clicked a component.
 void expectDragsSnapToThePins(const CaliperPanel& shown, CaliperMode mode, std::size_t least)
 {
     const CaliperSnapScenarioPin* scenario = pinnedSideView();
@@ -373,6 +374,69 @@ TEST_F(RocketPanelCaliperTest, WithSnapOffADragSnapsOnlyWithShiftAndNeverPans)
     EXPECT_EQ(horizontal.value(), scrolled);
     EXPECT_EQ(figure.rotation(), 0.0);
     shown.panel->rotationControl().setDragRotationLocked(false);
+}
+
+// A drag of a line by fewer pixels than the platform's drag distance moves the line and is no
+// click (AWT sends no mouseClicked after a drag: nothing is selected); a still press and release
+// on the line is a click, of the component under it (Java's).
+TEST_F(RocketPanelCaliperTest, ANudgeOfALineMovesItAndClicksNothing)
+{
+    const CaliperPanel shown;
+    ASSERT_TRUE(shown.isReady());
+    shown.turnOn();
+    const CaliperManager& calipers = shown.calipers();
+    RocketFigure&         figure   = shown.figure();
+    const int             y        = figure.visibleRect().center().y();
+    constexpr int         kNudge   = 3;
+    ASSERT_GT(QApplication::startDragDistance(), kNudge);
+    const double before = calipers.caliperPosition(1);
+    const QPoint line   = linePixel(calipers, CaliperMode::VERTICAL, 1, y);
+    dragOnFigure(figure, line, line + QPoint(kNudge, 0));
+    EXPECT_GT(calipers.caliperPosition(1), before);
+    EXPECT_FALSE(calipers.isDragging());
+    EXPECT_EQ(shown.selected(), "[]");
+    EXPECT_EQ(shown.popups, 0);
+
+    Gui::Test::clickAt(figure, linePixel(calipers, CaliperMode::VERTICAL, 1, y));
+    EXPECT_EQ(shown.selected(), "[Nose cone]");
+    EXPECT_FALSE(calipers.isDragging());
+}
+
+// Another button's release ends a line's drag (Java's mouseReleased()), and the rest of the
+// left button's drag neither moves the line nor rotates the figure (Java's dragRotating ends with
+// any release); nothing is clicked.
+TEST_F(RocketPanelCaliperTest, AnotherButtonsReleaseEndsALinesDragWithoutARotation)
+{
+    const CaliperPanel shown;
+    ASSERT_TRUE(shown.isReady());
+    shown.turnOn();
+    const CaliperManager&  calipers = shown.calipers();
+    RocketFigure&          figure   = shown.figure();
+    const ScaleScrollArea& area     = shown.panel->scrollArea();
+    const int              y        = figure.visibleRect().center().y();
+    const QPoint           line     = linePixel(calipers, CaliperMode::VERTICAL, 1, y);
+    const QPoint           dragged  = line + QPoint(20, 0);
+    Gui::Test::sendMouse(figure, QEvent::MouseButtonPress, line, Qt::LeftButton, Qt::LeftButton);
+    Gui::Test::sendMouse(figure, QEvent::MouseMove, dragged, Qt::NoButton, Qt::LeftButton);
+    ASSERT_TRUE(calipers.isDragging());
+    const double position = calipers.caliperPosition(1);
+    Gui::Test::sendMouse(figure, QEvent::MouseButtonPress, dragged, Qt::RightButton,
+                         Qt::LeftButton | Qt::RightButton);
+    Gui::Test::sendMouse(figure, QEvent::MouseButtonRelease, dragged, Qt::RightButton,
+                         Qt::LeftButton);
+    EXPECT_FALSE(calipers.isDragging());
+    EXPECT_FALSE(area.isPanning());
+
+    Gui::Test::sendMouse(figure, QEvent::MouseMove, dragged + QPoint(0, 80), Qt::NoButton,
+                         Qt::LeftButton);
+    EXPECT_EQ(figure.rotation(), 0.0);
+    EXPECT_EQ(calipers.caliperPosition(1), position);
+    Gui::Test::sendMouse(figure, QEvent::MouseButtonRelease, dragged + QPoint(0, 80),
+                         Qt::LeftButton, Qt::NoButton);
+    EXPECT_EQ(figure.rotation(), 0.0);
+    EXPECT_FALSE(area.isPanning());
+    EXPECT_EQ(shown.selected(), "[]");
+    EXPECT_EQ(shown.popups, 0);
 }
 
 // The hover: over a line the hand cursor, off it the figure's own; the mouse leaving the figure
@@ -494,6 +558,38 @@ TEST_F(RocketPanelCaliperTest, SnapModeTakesTheMouseAndAClickSnapsTheCaliper)
     // Outside snap mode the same click is a component's.
     Gui::Test::clickAt(figure, target + QPoint(-20, 0));
     EXPECT_NE(shown.selected(), "[]");
+}
+
+// In snap mode a second button's press is taken too (Java's mousePressed() returns for every
+// press in snap mode): the scroll area does not pan, and the first button's click comes at its
+// release and snaps the caliper.
+TEST_F(RocketPanelCaliperTest, InSnapModeASecondButtonNeitherPansNorClicks)
+{
+    const CaliperPanel shown;
+    ASSERT_TRUE(shown.isReady());
+    shown.turnOn();
+    CaliperManager&        calipers = shown.calipers();
+    RocketFigure&          figure   = shown.figure();
+    const ScaleScrollArea& area     = shown.panel->scrollArea();
+    calipers.enterSnapMode(1);
+    // The nose cone's aft end, at mid height of the figure (a line from -r to +r at 0.1 m).
+    const QPoint target = calipers.modelToScreenTransform().map(QPointF(0.1, 0.0)).toPoint();
+    hoverOver(figure, target);
+    ASSERT_TRUE(calipers.hoveredSnapTarget().has_value());
+    Gui::Test::sendMouse(figure, QEvent::MouseButtonPress, target, Qt::LeftButton, Qt::LeftButton);
+    EXPECT_TRUE(Gui::Test::sendMouse(figure, QEvent::MouseButtonPress, target, Qt::RightButton,
+                                     Qt::LeftButton | Qt::RightButton));
+    EXPECT_FALSE(area.isPanning());
+    Gui::Test::sendMouse(figure, QEvent::MouseButtonRelease, target, Qt::RightButton,
+                         Qt::LeftButton);
+    EXPECT_TRUE(calipers.isSnapModeActive());
+    EXPECT_FALSE(area.isPanning());
+    Gui::Test::sendMouse(figure, QEvent::MouseButtonRelease, target, Qt::LeftButton, Qt::NoButton);
+    EXPECT_FALSE(calipers.isSnapModeActive());
+    EXPECT_EQ(calipers.caliperPosition(1), 0.1);
+    EXPECT_EQ(figure.rotation(), 0.0);
+    EXPECT_EQ(shown.selected(), "[]");
+    EXPECT_EQ(shown.popups, 0);
 }
 
 // Escape leaves snap mode wherever the focus is in the design view's window (a shortcut of the

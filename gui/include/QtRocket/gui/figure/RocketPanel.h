@@ -175,7 +175,8 @@ class ViewRotationControl;
 ///   (CustomClickCountListener); a third quick click is a click of its own here (Java: a
 ///   double-click again).
 /// - A click is a press and a release of the same button less than the platform's drag distance
-///   apart (Java: AWT's mouseClicked, a press and a release at the same point on most platforms).
+///   apart (Java: AWT's mouseClicked, a press and a release at the same point on most platforms);
+///   a caliper's drag that moved its line is no click, however short.
 /// - The component popup and the configuration dialog are asked for by signals (decision O12):
 ///   the design window connects them to its RocketActions' popup and to
 ///   MainWindow::requestConfigDialog() (Java calls BasicFrame.doComponentTreePopup() and
@@ -386,7 +387,8 @@ private:
         QPoint viewportPosition;
         /// Whether it is the second press of a double-click.
         bool doubleClick = false;
-        /// Whether the mouse moved beyond the drag distance since: then it is no click.
+        /// Whether the mouse moved beyond the drag distance since, or a caliper's drag moved with
+        /// it at all: then it is no click.
         bool moved = false;
         /// Whether the press rotates the figure (dragRotating), and the rotation it started at.
         bool   rotating         = false;

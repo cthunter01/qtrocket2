@@ -44,8 +44,8 @@ namespace QtRocket::Gui::Test
 ///   with Shift as the event has it. A move without one: handleSnapModeMouseMoved() in snap mode,
 ///   handleMouseMoved() otherwise.
 /// - The release: handleMouseReleased(); then, when the mouse moved less than the platform's drag
-///   distance since the press (a click), handleSnapModeMouseClicked() in snap mode (any button),
-///   handleIndicatorClick() otherwise.
+///   distance since the press and no drag of a line moved with it (a click: RocketPanel's rule),
+///   handleSnapModeMouseClicked() in snap mode (any button), handleIndicatorClick() otherwise.
 /// - The mouse leaving the figure: handleMouseExited().
 class CaliperMouseRouter final : public QObject
 {

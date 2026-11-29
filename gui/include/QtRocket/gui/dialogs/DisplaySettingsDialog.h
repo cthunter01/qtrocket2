@@ -172,7 +172,8 @@ public:
     void ok();
     /// Cancel: puts the colours and the saved state back and closes (once).
     void cancel();
-    /// Escape and the close button: Cancel.
+    /// Escape and the close button: Cancel, a failure of it reported through Guard (context
+    /// "cancelButton").
     void reject() override;
 
 private:

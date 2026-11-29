@@ -34,10 +34,14 @@
 #include "QtRocket/gui/figure/RocketInfo.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
+#include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/ThemeColors.h"
 #include "QtRocket/gui/widgets/ColorChooserButton.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
+#include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
+#include "QtRocket/util/Signal.h"
+#include "RecordingGuardHook.h"
 #include "ScopedApplicationPalette.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
@@ -427,6 +431,23 @@ TEST_F(DisplaySettingsDialogTest, EscapeCancels)
     EXPECT_EQ(design.stored(Item::BACKGROUND_2D), "none");
     EXPECT_TRUE(design.document->isSaved());
     EXPECT_EQ(design.prompts().colorQuestions().size(), 1U);
+}
+
+TEST_F(DisplaySettingsDialogTest, AFailureOfEscapesCancelIsReported)
+{
+    // Qt calls reject() (Escape, the close button) from the dialog's key and close events: what
+    // the core throws while it cancels is reported through Guard (as the Cancel button's
+    // connection reports it), never thrown out of the event handler (macOS terminates there).
+    const Gui::Test::RecordingGuardHook hook;
+    DisplayDesign                       design;
+    DisplaySettingsDialog               dialog(design.panel, design.services.services());
+    chooseDisplayColor(design.prompts(), dialog, Item::BACKGROUND_2D, QColor(1, 2, 3));
+    const Signal<>::ScopedConnection failing{design.documentPreferences().changed().connect(
+        [] { bug("a listener of the document's preferences fails"); })};
+    dialog.reject();
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(hook.failures().front().kind, Guard::Failure::Kind::BUG);
+    EXPECT_EQ(hook.failures().front().context, QStringLiteral("cancelButton"));
 }
 
 TEST_F(DisplaySettingsDialogTest, ReturnPressesOkAlsoOnAColourButton)
