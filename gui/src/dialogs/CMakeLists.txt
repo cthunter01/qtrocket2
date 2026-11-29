@@ -14,6 +14,8 @@ target_sources(QtRocket_gui PRIVATE
     IgnitionSelectionDialog.cpp ${gui_include_dir}/dialogs/IgnitionSelectionDialog.h
     InternalErrorDialog.cpp ${gui_include_dir}/dialogs/InternalErrorDialog.h
     LaunchPreferencesPanel.cpp ${gui_include_dir}/dialogs/LaunchPreferencesPanel.h
+    MaterialEditPanel.cpp ${gui_include_dir}/dialogs/MaterialEditPanel.h
+    MaterialTableModel.cpp ${gui_include_dir}/dialogs/MaterialTableModel.h
     MessageList.cpp ${gui_include_dir}/dialogs/MessageList.h
     OptionDialog.cpp ${gui_include_dir}/dialogs/OptionDialog.h
     PrefChoiceSelector.cpp ${gui_include_dir}/dialogs/PrefChoiceSelector.h

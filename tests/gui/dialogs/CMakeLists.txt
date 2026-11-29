@@ -14,6 +14,9 @@ target_sources(QtRocket_gui_tests PRIVATE
     IgnitionSelectionDialogTests.cpp
     InternalErrorDialogTests.cpp
     LaunchPreferencesPanelTests.cpp
+    material_edit_panel_golden_tests.cpp
+    MaterialEditPanelTests.cpp
+    MaterialTableModelTests.cpp
     MessageListTests.cpp
     ModalDialogTests.cpp
     OptionDialogTests.cpp
