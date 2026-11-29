@@ -363,7 +363,8 @@ TEST_F(RocketComponentConfigTest, TheCommentTabCommitsWithTheName)
     tube.setComment("first");
     const auto panel = panelOf(*design.document, services, tube);
     EXPECT_EQ(panel->commentArea().toPlainText(), QStringLiteral("first"));
-    EXPECT_TRUE(labelTextsOf(*panel->tabs().widget(1))
+    // The tabs Override, Appearance (a body tube is massive) and Comment.
+    EXPECT_TRUE(labelTextsOf(*panel->tabs().widget(2))
                     .contains(QStringLiteral("Comments on the Body Tube:")));
 
     // Java's TextFieldListener: the name field's commit commits the comment too.
@@ -527,9 +528,11 @@ TEST_F(RocketComponentConfigTest, TheOverrideTabIsNamedAfterJavasProperties)
                              "motors. <br>The center of gravity is measured from the front end of "
                              "the body tube."));
     EXPECT_EQ(tabTitles(*panel),
-              (QStringList{QStringLiteral("Override"), QStringLiteral("Comment")}));
+              (QStringList{QStringLiteral("Override"), QStringLiteral("Appearance"),
+                           QStringLiteral("Comment")}));
     EXPECT_EQ(panel->tabs().tabToolTip(0), QStringLiteral("Override auto-calculated properties."));
-    EXPECT_EQ(panel->tabs().tabToolTip(1), QStringLiteral("Specify a comment for the component"));
+    EXPECT_EQ(panel->tabs().tabToolTip(1), QStringLiteral("Component's appearance"));
+    EXPECT_EQ(panel->tabs().tabToolTip(2), QStringLiteral("Specify a comment for the component"));
 }
 
 TEST_F(RocketComponentConfigTest, TabsAreInsertedAndSelectedByTitle)
@@ -540,13 +543,17 @@ TEST_F(RocketComponentConfigTest, TabsAreInsertedAndSelectedByTitle)
         panelOf(*design.document, services, design.component(ComponentKind::BODY_TUBE));
     auto* page = makeChild<QWidget>(panel.get());
     panel->insertTab(0, *page, QStringLiteral("General"), QStringLiteral("General properties"));
-    EXPECT_EQ(tabTitles(*panel), (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
-                                              QStringLiteral("Comment")}));
+    EXPECT_EQ(tabTitles(*panel),
+              (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
+                           QStringLiteral("Appearance"), QStringLiteral("Comment")}));
     EXPECT_EQ(panel->tabs().tabToolTip(0), QStringLiteral("General properties"));
     panel->setSelectedTab(QStringLiteral("Comment"));
-    EXPECT_EQ(panel->selectedTabIndex(), 2);
+    EXPECT_EQ(panel->selectedTabIndex(), 3);
     EXPECT_EQ(panel->selectedTabName(), QStringLiteral("Comment"));
     panel->setSelectedTab(QStringLiteral("Appearance"));
+    EXPECT_EQ(panel->selectedTabIndex(), 2);
+    // A title the panel has no tab of selects the first.
+    panel->setSelectedTab(QStringLiteral("Shoulder"));
     EXPECT_EQ(panel->selectedTabIndex(), 0);
     panel->setSelectedTabIndex(1);
     EXPECT_EQ(panel->selectedTabName(), QStringLiteral("Override"));

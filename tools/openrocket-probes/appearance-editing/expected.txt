@@ -1,0 +1,78 @@
+== seeding
+BodyTube without appearances:
+  ab: [paint=212,185,145,255 shine=0.3 oat=false decal='/datafiles/textures/spiral-wound-alpha.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] image='/datafiles/textures/spiral-wound-alpha.png' scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  previousUserSelectedAppearance: [paint=187,187,187,255 shine=0.3 oat=false]
+  insideAb: [paint=212,185,145,255 shine=0.3 oat=false decal='/datafiles/textures/spiral-wound-alpha.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] image='/datafiles/textures/spiral-wound-alpha.png' scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  previousUserSelectedInsideAppearance: [paint=187,187,187,255 shine=0.3 oat=false]
+TrapezoidFinSet without appearances:
+  ab: [paint=1,1,1,255 shine=0.3 oat=false decal='/datafiles/textures/balsa.jpg' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] image='/datafiles/textures/balsa.jpg' scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  previousUserSelectedAppearance: [paint=187,187,187,255 shine=0.3 oat=false]
+  insideAb: [paint=1,1,1,255 shine=0.3 oat=false decal='/datafiles/textures/balsa.jpg' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] image='/datafiles/textures/balsa.jpg' scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  previousUserSelectedInsideAppearance: [paint=187,187,187,255 shine=0.3 oat=false]
+MassComponent without appearances:
+  ab: [paint=1,1,1,255 shine=0.3 oat=false decal='/datafiles/textures/wadding.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] image='/datafiles/textures/wadding.png' scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  previousUserSelectedAppearance: [paint=187,187,187,255 shine=0.3 oat=false]
+BodyTube with an outside appearance (9,9,9 shine 0.7) only:
+  ab: [paint=9,9,9,255 shine=0.7 oat=false] image=null scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  insideAb: [paint=212,185,145,255 shine=0.7 oat=false decal='/datafiles/textures/spiral-wound-alpha.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] image='/datafiles/textures/spiral-wound-alpha.png' scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+== multi-edit seeding
+  ab of TrapezoidFinSet: [paint=7,7,7,255 shine=0.3 oat=false] image=null scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  ab of LaunchLug: [paint=187,187,187,255 shine=0.3 oat=false] image=null scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  ab: [paint=212,185,145,255 shine=0.3 oat=false decal='/datafiles/textures/spiral-wound-alpha.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] image='/datafiles/textures/spiral-wound-alpha.png' scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  insideAb of TrapezoidFinSet: [paint=187,187,187,255 shine=0.3 oat=false] image=null scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  insideAb of LaunchLug: [paint=5,5,5,255 shine=0.3 oat=false] image=null scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  insideAb: [paint=212,185,145,255 shine=0.3 oat=false decal='/datafiles/textures/spiral-wound-alpha.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] image='/datafiles/textures/spiral-wound-alpha.png' scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+after open:
+  TrapezoidFinSet outside=[paint=7,7,7,255 shine=0.3 oat=false] inside=null
+  LaunchLug outside=null inside=[paint=5,5,5,255 shine=0.3 oat=false]
+  BodyTube outside=null inside=null
+== multi-edit setters
+after setShine(0.5):
+  TrapezoidFinSet outside=[paint=7,7,7,255 shine=0.5 oat=false] inside=null
+  LaunchLug outside=[paint=187,187,187,255 shine=0.5 oat=false] inside=null
+  BodyTube outside=[paint=9,9,9,255 shine=0.5 oat=false] inside=null
+after setOpacity(0.5):
+  TrapezoidFinSet outside=[paint=9,9,9,127 shine=0.5 oat=false] inside=null
+  LaunchLug outside=[paint=9,9,9,127 shine=0.5 oat=false] inside=null
+  BodyTube outside=[paint=9,9,9,127 shine=0.5 oat=false] inside=null
+after setPaint(1,2,3):
+  TrapezoidFinSet outside=[paint=1,2,3,255 shine=0.5 oat=false] inside=null
+  LaunchLug outside=[paint=1,2,3,255 shine=0.5 oat=false] inside=null
+  BodyTube outside=[paint=1,2,3,255 shine=0.5 oat=false] inside=null
+== multi-edit inside setter
+after the inside setPaint(4,5,6):
+  LaunchLug outside=null inside=[paint=4,5,6,255 shine=0.3 oat=false]
+  BodyTube outside=null inside=[paint=4,5,6,255 shine=0.3 oat=false]
+  insideAb of LaunchLug: [paint=4,5,6,255 shine=0.8 oat=false] image=null scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  insideAb: [paint=4,5,6,255 shine=0.3 oat=false] image=null scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+== multi-edit Use default appearance
+box before: false
+after ticking:
+  TrapezoidFinSet outside=[paint=212,185,145,255 shine=0.30000001192092896 oat=false decal='/datafiles/textures/spiral-wound-alpha.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] inside=null
+  BodyTube outside=null inside=null
+  ab of TrapezoidFinSet: [paint=212,185,145,255 shine=0.30000001192092896 oat=false decal='/datafiles/textures/spiral-wound-alpha.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] image='/datafiles/textures/spiral-wound-alpha.png' scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+  ab: [paint=212,185,145,255 shine=0.30000001192092896 oat=false decal='/datafiles/textures/spiral-wound-alpha.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] image='/datafiles/textures/spiral-wound-alpha.png' scaleX=1.0 scaleY=1.0 offsetU=0.0 offsetV=0.0 rotation=0.0 opacity=1.0 edge=REPEAT
+after unticking:
+  TrapezoidFinSet outside=[paint=9,9,9,255 shine=0.3 oat=false] inside=null
+  BodyTube outside=[paint=9,9,9,255 shine=0.3 oat=false] inside=null
+== multi-edit Use default appearance, the main component without an appearance
+box before: true
+after unticking:
+  TrapezoidFinSet outside=[paint=187,187,187,255 shine=0.3 oat=false] inside=null
+  BodyTube outside=[paint=187,187,187,255 shine=0.3 oat=false] inside=null
+after ticking:
+  TrapezoidFinSet outside=[paint=212,185,145,255 shine=0.30000001192092896 oat=false decal='/datafiles/textures/spiral-wound-alpha.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0] inside=null
+  BodyTube outside=null inside=null
+== Use default appearance on the Inside tab
+boxes: 2
+after ticking the inside box:
+  BodyTube outside=null inside=[paint=212,185,145,255 shine=0.30000001192092896 oat=false decal='/datafiles/textures/spiral-wound-alpha.png' rot=0.0 REPEAT center=0.0,0.0 offset=0.0,0.0 scale=1.0,1.0]
+  outside box selected: false, separate=true edgesInside=false
+after unticking it:
+  BodyTube outside=null inside=[paint=7,7,7,255 shine=0.3 oat=false]
+== multi-edit inside flags on open
+before: LaunchLug separate=false edgesInside=false; TrapezoidFinSet separate=false edgesInside=true; BodyTube separate=true edgesInside=true
+after open: LaunchLug separate=true edgesInside=true; TrapezoidFinSet separate=true edgesInside=true; BodyTube separate=true edgesInside=true
+before: LaunchLug separate=true edgesInside=true; BodyTube separate=false edgesInside=false
+after open: LaunchLug separate=false edgesInside=false; BodyTube separate=false edgesInside=false
+errors reported: []

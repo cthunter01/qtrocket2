@@ -78,8 +78,9 @@ TEST_F(RailButtonConfigTest, ShowsJavasTabsAndFields)
     RailButton&                          button = railButton(design);
     const FactoryPanel<RailButtonConfig> panel(*design.document, services, button);
     ASSERT_NE(panel.get(), nullptr);
-    EXPECT_EQ(tabTitles(*panel), (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
-                                              QStringLiteral("Comment")}));
+    EXPECT_EQ(tabTitles(*panel),
+              (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
+                           QStringLiteral("Appearance"), QStringLiteral("Comment")}));
     EXPECT_EQ(panel->tabs().tabToolTip(0), QStringLiteral("General properties"));
     EXPECT_EQ(panel->selectedTabIndex(), 0);
 

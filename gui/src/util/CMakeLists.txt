@@ -7,7 +7,9 @@ target_sources(QtRocket_gui PRIVATE
     ComponentIcons.cpp ${gui_include_dir}/util/ComponentIcons.h
     ${gui_include_dir}/util/CsvOptionValues.h
     CustomFinImporter.cpp ${gui_include_dir}/util/CustomFinImporter.h
+    DecalEditor.cpp ${gui_include_dir}/util/DecalEditor.h
     ${gui_include_dir}/util/DecalFileWatcher.h
+    EditorCommandLine.cpp ${gui_include_dir}/util/EditorCommandLine.h
     EnumText.cpp ${gui_include_dir}/util/EnumText.h
     ${gui_include_dir}/util/ExternalLauncher.h
     FileNames.cpp ${gui_include_dir}/util/FileNames.h
@@ -19,6 +21,7 @@ target_sources(QtRocket_gui PRIVATE
     MemoryPlotDefaults.cpp ${gui_include_dir}/util/MemoryPlotDefaults.h
     MenuText.cpp ${gui_include_dir}/util/MenuText.h
     ${gui_include_dir}/util/PlotDefaults.h
+    PollingDecalFileWatcher.cpp ${gui_include_dir}/util/PollingDecalFileWatcher.h
     PollingSimulationExecutor.cpp ${gui_include_dir}/util/PollingSimulationExecutor.h
     ${gui_include_dir}/util/PreferencesOpener.h
     ${gui_include_dir}/util/PreferencesTab.h
@@ -31,6 +34,8 @@ target_sources(QtRocket_gui PRIVATE
     SimulationStatusText.cpp ${gui_include_dir}/util/SimulationStatusText.h
     SvgIconEngine.cpp ${gui_include_dir}/util/SvgIconEngine.h
     TableSortKeys.cpp ${gui_include_dir}/util/TableSortKeys.h
+    TemporaryFiles.cpp ${gui_include_dir}/util/TemporaryFiles.h
+    TextureCreationService.cpp ${gui_include_dir}/util/TextureCreationService.h
     ThemeColors.cpp ${gui_include_dir}/util/ThemeColors.h
     ${gui_include_dir}/util/ThemeController.h
     ThemePalettes.cpp ${gui_include_dir}/util/ThemePalettes.h

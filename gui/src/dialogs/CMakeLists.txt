@@ -7,9 +7,11 @@ target_sources(QtRocket_gui PRIVATE
     DeploymentSelectionDialog.cpp ${gui_include_dir}/dialogs/DeploymentSelectionDialog.h
     DesignPreferencesPanel.cpp ${gui_include_dir}/dialogs/DesignPreferencesPanel.h
     DetailDialog.cpp ${gui_include_dir}/dialogs/DetailDialog.h
+    EditDecalDialog.cpp ${gui_include_dir}/dialogs/EditDecalDialog.h
     ErrorWarningDialog.cpp ${gui_include_dir}/dialogs/ErrorWarningDialog.h
     FlightConfigurationValueDialog.cpp ${gui_include_dir}/dialogs/FlightConfigurationValueDialog.h
     GeneralPreferencesPanel.cpp ${gui_include_dir}/dialogs/GeneralPreferencesPanel.h
+    GraphicsPreferencesPanel.cpp ${gui_include_dir}/dialogs/GraphicsPreferencesPanel.h
     IgnitionSelectionDialog.cpp ${gui_include_dir}/dialogs/IgnitionSelectionDialog.h
     InternalErrorDialog.cpp ${gui_include_dir}/dialogs/InternalErrorDialog.h
     LaunchPreferencesPanel.cpp ${gui_include_dir}/dialogs/LaunchPreferencesPanel.h
@@ -23,6 +25,7 @@ target_sources(QtRocket_gui PRIVATE
     SeparationSelectionDialog.cpp ${gui_include_dir}/dialogs/SeparationSelectionDialog.h
     SimulationPreferencesPanel.cpp ${gui_include_dir}/dialogs/SimulationPreferencesPanel.h
     StorageOptionsDialog.cpp ${gui_include_dir}/dialogs/StorageOptionsDialog.h
+    TextureCreationDialog.cpp ${gui_include_dir}/dialogs/TextureCreationDialog.h
     ThrustCurveMotorPlotDialog.cpp ${gui_include_dir}/dialogs/ThrustCurveMotorPlotDialog.h
     UnitsPreferencesPanel.cpp ${gui_include_dir}/dialogs/UnitsPreferencesPanel.h
     WarningDialog.cpp ${gui_include_dir}/dialogs/WarningDialog.h

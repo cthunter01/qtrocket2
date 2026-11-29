@@ -2,6 +2,7 @@
 # and no header of another GUI area here, only the core and binding/ itself (lint.layers).
 # Each source with its header (${gui_include_dir}/binding/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
+    AppearanceEditing.cpp ${gui_include_dir}/binding/AppearanceEditing.h
     Binding.cpp ${gui_include_dir}/binding/Binding.h
     BindingContext.cpp ${gui_include_dir}/binding/BindingContext.h
     BoolBinding.cpp ${gui_include_dir}/binding/BoolBinding.h

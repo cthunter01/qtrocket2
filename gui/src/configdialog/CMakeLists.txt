@@ -1,6 +1,7 @@
 # GUI area 8, configdialog: the component configuration dialog and its panels.
 # Each source with its header (${gui_include_dir}/configdialog/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
+    AppearancePanel.cpp ${gui_include_dir}/configdialog/AppearancePanel.h
     AxialStageConfig.cpp ${gui_include_dir}/configdialog/AxialStageConfig.h
     BodyComponentFields.cpp ${gui_include_dir}/configdialog/BodyComponentFields.h
     BodyTubeConfig.cpp ${gui_include_dir}/configdialog/BodyTubeConfig.h
@@ -11,13 +12,16 @@ target_sources(QtRocket_gui PRIVATE
     CommonStrings.cpp ${gui_include_dir}/configdialog/CommonStrings.h
     ComponentAssemblyConfig.cpp ${gui_include_dir}/configdialog/ComponentAssemblyConfig.h
     ComponentConfigDialog.cpp ${gui_include_dir}/configdialog/ComponentConfigDialog.h
+    ConfigDialogHeaderActions.cpp ${gui_include_dir}/configdialog/ConfigDialogHeaderActions.h
     ConfigFields.cpp ${gui_include_dir}/configdialog/ConfigFields.h
     ConfigPanelFactory.cpp ${gui_include_dir}/configdialog/ConfigPanelFactory.h
+    DecalFileActions.cpp ${gui_include_dir}/configdialog/DecalFileActions.h
     EllipticalFinSetConfig.cpp ${gui_include_dir}/configdialog/EllipticalFinSetConfig.h
     FinPointTableModel.cpp ${gui_include_dir}/configdialog/FinPointTableModel.h
     FinSetConfig.cpp ${gui_include_dir}/configdialog/FinSetConfig.h
     FinTabCalculator.cpp ${gui_include_dir}/configdialog/FinTabCalculator.h
     FreeformFinSetConfig.cpp ${gui_include_dir}/configdialog/FreeformFinSetConfig.h
+    HexColorField.cpp ${gui_include_dir}/configdialog/HexColorField.h
     InnerTubeConfig.cpp ${gui_include_dir}/configdialog/InnerTubeConfig.h
     InstancesPanel.cpp ${gui_include_dir}/configdialog/InstancesPanel.h
     LaunchLugConfig.cpp ${gui_include_dir}/configdialog/LaunchLugConfig.h

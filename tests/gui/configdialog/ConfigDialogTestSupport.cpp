@@ -4,6 +4,9 @@
 #include <memory>
 #include <span>
 
+#include <QLayout>
+#include <QLayoutItem>
+#include <QSpacerItem>
 #include <QString>
 #include <QStringList>
 #include <QTabWidget>
@@ -121,6 +124,16 @@ QStringList tabTitles(const RocketComponentConfig& panel)
         titles.append(tabs.tabText(i));
     }
     return titles;
+}
+
+int spacingBefore(const QWidget& widget)
+{
+    const QWidget* const     parent = widget.parentWidget();
+    const QLayout* const     layout = parent != nullptr ? parent->layout() : nullptr;
+    const int                index  = layout != nullptr ? layout->indexOf(&widget) : -1;
+    QLayoutItem* const       before = index > 0 ? layout->itemAt(index - 1) : nullptr;
+    const QSpacerItem* const spacer = before != nullptr ? before->spacerItem() : nullptr;
+    return spacer != nullptr ? spacer->sizeHint().width() : -1;
 }
 
 PanelHost::PanelHost(RocketComponent& main, std::span<RocketComponent* const> others)

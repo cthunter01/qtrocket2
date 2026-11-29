@@ -1,6 +1,9 @@
 # The tests of the GUI area configdialog (gui/src/configdialog): XTests.cpp for the class X, lower_snake_case_tests.cpp
 # for tests about no one class, in alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
+    appearance_panel_golden_tests.cpp
+    AppearancePanelPinChecks.cpp
+    AppearancePanelTests.cpp
     AssemblyPanelTestSupport.cpp
     AxialStageConfigTests.cpp
     body_panel_golden_tests.cpp
@@ -13,9 +16,11 @@ target_sources(QtRocket_gui_tests PRIVATE
     CommonStringsTests.cpp
     ComponentAssemblyConfigTests.cpp
     ComponentConfigDialogTests.cpp
+    ConfigDialogHeaderActionsTests.cpp
     ConfigDialogTestSupport.cpp
     ConfigFieldsTests.cpp
     ConfigPanelFactoryTests.cpp
+    DecalFileActionsTests.cpp
     EllipticalFinSetConfigTests.cpp
     fin_import_golden_tests.cpp
     fin_panel_golden_tests.cpp
@@ -24,6 +29,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     FinTabCalculatorTests.cpp
     freeform_panel_golden_tests.cpp
     FreeformFinSetConfigTests.cpp
+    HexColorFieldTests.cpp
     InnerTubeConfigTests.cpp
     InstancesPanelTests.cpp
     LaunchLugConfigTests.cpp

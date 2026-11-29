@@ -15,9 +15,11 @@
 #include "QtRocket/gui/app/DesktopExternalLauncher.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MemoryPlotDefaults.h"
+#include "QtRocket/gui/util/PollingDecalFileWatcher.h"
 #include "QtRocket/gui/util/PreferencesOpener.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
+#include "QtRocket/gui/util/TemporaryFiles.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/material/Material.h"
 #include "QtRocket/material/MaterialStorage.h"
@@ -85,8 +87,10 @@ class SettingsPreferences;
 ///    preferences dialog no Materials page yet) and the UI theme (GuiServices::themeController():
 ///    the ApplicationTheme, made with the context, which notes the look the application has then
 ///    as the start's and gives it back when the context goes; the start applies the stored theme,
-///    ApplicationSession). The decal file watcher (run 2's util/PollingDecalFileWatcher) is set
-///    by the part that makes it; until then the services have none.
+///    ApplicationSession), the watcher of the decals' edited files (GuiServices::
+///    decalFileWatcher(): a PollingDecalFileWatcher, polling every second on the GUI thread) and
+///    the temporary files (GuiServices::temporaryFiles(): QtRocket's own temporary directory, made
+///    at the decal editor's first file and removed with the context, when QtRocket ends).
 /// The user's files that could not be loaded and that OpenRocket shows a warning for are kept for
 /// the user (databaseProblems(): the start shows them after its first window).
 ///
@@ -205,6 +209,11 @@ public:
     {
         return *m_preferencesOpener;
     }
+    [[nodiscard]] PollingDecalFileWatcher& decalFileWatcher() noexcept
+    {
+        return m_decalFileWatcher;
+    }
+    [[nodiscard]] TemporaryFiles& temporaryFiles() noexcept { return m_temporaryFiles; }
     /// The UI theme, as the services hand it out (their ThemeController), for the start's
     /// ApplicationTheme::applyStoredPreferences().
     [[nodiscard]] ApplicationTheme& applicationTheme() noexcept { return m_theme; }
@@ -247,6 +256,8 @@ private:
     DesktopExternalLauncher            m_externalLauncher;
     std::unique_ptr<PreferencesOpener> m_preferencesOpener;
     ApplicationTheme                   m_theme;
+    PollingDecalFileWatcher            m_decalFileWatcher;
+    TemporaryFiles                     m_temporaryFiles;
     /// Declared before the services, which refer to it.
     GuiServices::StartupData m_startupData;
     GuiServices              m_services;

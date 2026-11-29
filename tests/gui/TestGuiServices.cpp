@@ -21,6 +21,7 @@ TestGuiServices::TestGuiServices()
     m_services.setDecalFileWatcher(&m_decalFileWatcher);
     m_services.setThemeController(&m_themeController);
     m_services.setPreferencesOpener(&m_preferencesOpener);
+    m_services.setTemporaryFiles(&m_temporaryFiles);
     // A new component's dialog does not open the parts library, and no window runs a simulation
     // on its own (GuiTestSupport.h).
     m_preferences.putBoolean(GuiPreferenceKeys::kAutoOpenPartsLibrary, false);

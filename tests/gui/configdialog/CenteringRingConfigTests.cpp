@@ -39,8 +39,9 @@ TEST_F(CenteringRingConfigTest, ACenteringRingHasBothDiametersAutomaticAndNoWall
     const FactoryPanel         created(*design.document, services.services(), *design.centering);
     const auto*                panel = created.as<CenteringRingConfig>();
     ASSERT_NE(panel, nullptr);
-    EXPECT_EQ(tabTitles(*panel), (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
-                                              QStringLiteral("Comment")}));
+    EXPECT_EQ(tabTitles(*panel),
+              (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
+                           QStringLiteral("Appearance"), QStringLiteral("Comment")}));
     EXPECT_EQ(panel->tabs().tabToolTip(0), QStringLiteral("General properties"));
     const RingComponentConfig::GeneralTab& tab = panel->generalTab();
     EXPECT_EQ(rowLabels(tab),

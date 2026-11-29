@@ -6,6 +6,7 @@
 #include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MemoryPlotDefaults.h"
+#include "QtRocket/gui/util/TemporaryFiles.h"
 #include "QtRocket/material/MaterialStorage.h"
 #include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
@@ -45,7 +46,9 @@ namespace QtRocket::Gui::Test
 /// a browser), the decal file watcher fires when the test says (ManualDecalFileWatcher), the
 /// theme controller records the themes (RecordingThemeController: only ApplicationThemeTests
 /// apply the real theme), and the preferences opener records its requests
-/// (RecordingPreferencesOpener).
+/// (RecordingPreferencesOpener). The temporary files (the decal editor's) are the application's
+/// kind (TemporaryFiles), in a temporary directory made at the first file and removed with these
+/// services.
 class TestGuiServices
 {
 public:
@@ -103,6 +106,7 @@ public:
     {
         return m_preferencesOpener;
     }
+    [[nodiscard]] TemporaryFiles& temporaryFiles() noexcept { return m_temporaryFiles; }
 
 private:
     InMemoryPreferences         m_preferences;
@@ -119,6 +123,7 @@ private:
     ManualDecalFileWatcher      m_decalFileWatcher;
     RecordingThemeController    m_themeController;
     RecordingPreferencesOpener  m_preferencesOpener;
+    TemporaryFiles              m_temporaryFiles;
     GuiServices::StartupData    m_startupData;
     GuiServices                 m_services;
 };

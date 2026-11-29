@@ -72,7 +72,9 @@ class RocketComponentConfig;
 ///   the contents' (Java: pack()). The selected tab is remembered by its title for the next dialog,
 ///   unless that dialog is the Rocket's, or a stage's and the next component is no stage, unless
 ///   showDialog() is told not to and never with the preference "always open the leftmost tab"
-///   (Preferences::isAlwaysOpenLeftmostTab()). A dialog of several classes opens on its first tab.
+///   (Preferences::isAlwaysOpenLeftmostTab()). A dialog of several classes opens on the tab of
+///   index 1 (Java's literal: the Appearance tab when every selected component is massive, else
+///   Comment).
 ///
 /// Deviations from OpenRocket:
 /// - Modifications count only after the session's undo position (the user's decision U4): what
@@ -103,8 +105,6 @@ class RocketComponentConfig;
 ///   ("<name>AlwaysOpenPreset" first, then AutoOpenPartsLibrary, as its condition reaches them).
 /// - Java moves the dialog onto the screen of the start-up window; here a remembered place on no
 ///   screen is not used, and Qt places the dialog over its window.
-/// - A different-class selection opens on its first tab (Java selects tab 1, the Appearance tab of
-///   Milestone 5).
 ///
 /// Who shows it: the parts of a design window ask their window by signal (the tree, the figure,
 /// Edit, the add buttons, File > Properties, the examples), and the application's

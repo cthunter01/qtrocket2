@@ -91,11 +91,17 @@ class OpenRocketDocument;
 ///   them, and an image of the target with the same name is saved in their place (DecalRegistry,
 ///   deviations; probe DecalTransferProbe of Milestone 2).
 /// - The images are copies taken when the copy is taken (see above). Java's clipboard holds the
-///   source's image objects and sees a later change of their decal files.
+///   source's image objects and sees a later change of their decal files. An image that the decal
+///   editor is editing (the GUI's util/DecalEditor: its decal file is the temporary file the
+///   user's graphics editor saves into) comes into the target with that decal file: the target's
+///   image reads what the editor saves there, as the source's does, but only the source's image
+///   is watched, so only the source's components fire TEXTURE_CHANGE when the editor saves (Java:
+///   the pasted components hold the source's image object and hear it too).
 /// - Two images of the source that share their source (an image and a copy of it that
-///   makeUniqueDecal() made and nothing gave a decal file of its own) come into the target as
-///   one image, and the decals of the second are renamed to the first (DecalRegistry,
-///   deviations). Java's pasted components keep the two image objects.
+///   makeUniqueDecal() made and nothing gave a decal file of its own: the decal editor gives its
+///   copy one at once, so only a copy whose export failed) come into the target as one image, and
+///   the decals of the second are renamed to the first (DecalRegistry, deviations). Java's pasted
+///   components keep the two image objects.
 /// - Every placement is checked before anything changes. Java's paste adds what it can, one by
 ///   one, and an addChild() that fails half-way leaves the earlier ones in.
 /// - Not copyable (copy() makes another copy with new ids); movable.

@@ -394,8 +394,7 @@ void addStateLines(const FreeformFinSetConfig& panel, const FreeformFinSet& main
 // ------------------------------------------------------------------------------- the differences
 
 /// The pin @p pinned with QtRocket's differences by design:
-/// - the Appearance tab is Milestone 5 (Comment is the fifth tab);
-/// - the Point Actions menu has no "Scale Fin" (Milestone 5);
+/// - the Point Actions menu has no "Scale Fin" (Milestone 5's run 3);
 /// - the CSV lines end with '\n' (Java: "\r\n");
 /// - a right click on a point shows the figure's menu (Java's popup, which cannot show in a
 ///   dialog that is not, throws an IllegalComponentStateException, after selecting the row).
@@ -404,16 +403,11 @@ void addStateLines(const FreeformFinSetConfig& panel, const FreeformFinSet& main
     std::vector<std::string> lines;
     for (const std::string_view line : pinned)
     {
-        if (line.starts_with("tab4 \"Appearance\"") ||
-            line == R"(shape menu "Scale Fin" enabled=true)")
+        if (line == R"(shape menu "Scale Fin" enabled=true)")
         {
             continue;
         }
         std::string ours(line);
-        if (ours.starts_with("tab5 \"Comment\""))
-        {
-            ours.replace(0, std::string_view("tab5").size(), "tab4");
-        }
         if (ours.starts_with("csv "))
         {
             for (std::size_t at = ours.find("\\r\\n"); at != std::string::npos;

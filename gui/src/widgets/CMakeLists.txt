@@ -9,6 +9,8 @@ target_sources(QtRocket_gui PRIVATE
     CsvExportPanel.cpp ${gui_include_dir}/widgets/CsvExportPanel.h
     CsvOptionPanel.cpp ${gui_include_dir}/widgets/CsvOptionPanel.h
     DataTypeComboBox.cpp ${gui_include_dir}/widgets/DataTypeComboBox.h
+    DecalListModel.cpp ${gui_include_dir}/widgets/DecalListModel.h
+    DecalPreviewPopup.cpp ${gui_include_dir}/widgets/DecalPreviewPopup.h
     DescriptionArea.cpp ${gui_include_dir}/widgets/DescriptionArea.h
     DropdownButton.cpp ${gui_include_dir}/widgets/DropdownButton.h
     EnumComboBox.cpp ${gui_include_dir}/widgets/EnumComboBox.h
@@ -33,6 +35,8 @@ target_sources(QtRocket_gui PRIVATE
     StyledLabel.cpp ${gui_include_dir}/widgets/StyledLabel.h
     TableRowTraversal.cpp ${gui_include_dir}/widgets/TableRowTraversal.h
     TextCommitter.cpp ${gui_include_dir}/widgets/TextCommitter.h
+    TextureComboBox.cpp ${gui_include_dir}/widgets/TextureComboBox.h
+    TextureUnit.cpp ${gui_include_dir}/widgets/TextureUnit.h
     ThemedToggleButton.cpp ${gui_include_dir}/widgets/ThemedToggleButton.h
     UnitSelector.cpp ${gui_include_dir}/widgets/UnitSelector.h
     UnitSpinBox.cpp ${gui_include_dir}/widgets/UnitSpinBox.h

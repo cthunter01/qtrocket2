@@ -123,7 +123,8 @@ std::optional<UserPrompts::Message> ComponentLimits::refusal(const OpenRocketDoc
     const std::size_t images = document.getDecalImageCount() + addition.decalImages;
     if (addition.decalImages > 0 && images > DocumentConfig::kMaxDecalImages)
     {
-        //: QtRocket's own text (decision O27): a paste or drop of decal images refused
+        //: QtRocket's own text (decisions O27 and O-M5-21): a paste or drop of decal images, or
+        //: an image the Appearance tab adds, refused
         lines.append(tr("The design would have %1 decal images. QtRocket opens at most %2 decal "
                         "images of a design and would ignore the decals of the ones beyond when "
                         "it opens this design again.")

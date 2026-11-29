@@ -261,10 +261,11 @@ TEST_F(InnerTubeConfigTest, TheTabsAreJavas)
     const RingDesign           design;
     const FactoryPanel         created(*design.document, services.services(), *design.inner);
     const InnerTubeConfig&     panel = tubePanel(created);
-    EXPECT_EQ(tabTitles(panel),
-              (QStringList{QStringLiteral("General"), QStringLiteral("Motor"),
-                           QStringLiteral("Cluster"), QStringLiteral("Radial position"),
-                           QStringLiteral("Override"), QStringLiteral("Comment")}));
+    EXPECT_EQ(
+        tabTitles(panel),
+        (QStringList{QStringLiteral("General"), QStringLiteral("Motor"), QStringLiteral("Cluster"),
+                     QStringLiteral("Radial position"), QStringLiteral("Override"),
+                     QStringLiteral("Appearance"), QStringLiteral("Comment")}));
     EXPECT_EQ(panel.tabs().tabToolTip(0), QStringLiteral("General properties"));
     EXPECT_EQ(panel.tabs().tabToolTip(1), QStringLiteral("Motor mount configuration"));
     EXPECT_EQ(panel.tabs().tabToolTip(2), QStringLiteral("Cluster configuration"));

@@ -168,6 +168,8 @@ ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> pref
     m_services.setExternalLauncher(&m_externalLauncher);
     m_services.setPreferencesOpener(m_preferencesOpener.get());
     m_services.setThemeController(&m_theme);
+    m_services.setDecalFileWatcher(&m_decalFileWatcher);
+    m_services.setTemporaryFiles(&m_temporaryFiles);
 }
 
 ApplicationContext::~ApplicationContext() = default;

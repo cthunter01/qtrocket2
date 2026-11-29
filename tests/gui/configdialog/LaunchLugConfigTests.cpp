@@ -77,8 +77,9 @@ TEST_F(LaunchLugConfigTest, ShowsJavasTabsAndFields)
     LaunchLug&                          lug = launchLug(design);
     const FactoryPanel<LaunchLugConfig> panel(*design.document, services, lug);
     ASSERT_NE(panel.get(), nullptr);
-    EXPECT_EQ(tabTitles(*panel), (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
-                                              QStringLiteral("Comment")}));
+    EXPECT_EQ(tabTitles(*panel),
+              (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
+                           QStringLiteral("Appearance"), QStringLiteral("Comment")}));
     EXPECT_EQ(panel->tabs().tabToolTip(0), QStringLiteral("General properties"));
     EXPECT_EQ(panel->selectedTabIndex(), 0);
 

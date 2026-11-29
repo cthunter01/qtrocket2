@@ -82,6 +82,10 @@ protected:
 /// The titles of the tabs of @p panel, in order.
 [[nodiscard]] QStringList tabTitles(const RocketComponentConfig& panel);
 
+/// The width of the spacing (a QSpacerItem, QBoxLayout::addSpacing()) right before @p widget in
+/// the layout of its parent widget; -1 when there is none.
+[[nodiscard]] int spacingBefore(const QWidget& widget);
+
 /// A panel's root widget with the BindingScope of a selection, for the tests of the shared
 /// panels: the scope's root is the widget, and the selection is made of @p main and @p others.
 class PanelHost

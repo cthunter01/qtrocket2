@@ -1,0 +1,94 @@
+== example items
+Nose cone: size=3 items=[<none>, decals/BodyStripe.png, decals/TailStripe.png] selected=<none> active=null
+Body tube: size=3 items=[<none>, decals/BodyStripe.png, decals/TailStripe.png] selected=decals/BodyStripe.png active=decals/BodyStripe.png
+Trapezoidal fin set: size=3 items=[<none>, decals/BodyStripe.png, decals/TailStripe.png] selected=decals/TailStripe.png active=decals/TailStripe.png
+preview 0: title='No texture applied (solid color only)' placeholder=true icon=null usage=[]
+preview 1: title='decals/BodyStripe.png' placeholder=false icon=64x64 usage=[Body tube]
+preview 2: title='decals/TailStripe.png' placeholder=false icon=64x64 usage=[Trapezoidal fin set]
+preview null: title='Hover over a texture to preview it' placeholder=true icon=null usage=[]
+== example selection
+chosen 2: builder image=decals/TailStripe.png
+after choosing 2: size=3 items=[<none>, decals/BodyStripe.png, decals/TailStripe.png] selected=decals/TailStripe.png active=decals/TailStripe.png
+chosen 0: builder image=null
+after choosing 0: size=3 items=[<none>, decals/BodyStripe.png, decals/TailStripe.png] selected=<none> active=null
+chosen null: builder image=null
+== inside usage
+preview 1: title='decals/BodyStripe.png' placeholder=false icon=64x64 usage=[Body tube, Body tube, Trapezoidal fin set]
+countDecalUsage: 3
+== registered files
+small.png: name='decals/small.png' decalFile=<tmp>/a/small.png
+  preview: title='decals/small.png' placeholder=false icon=48x32 usage=[]
+wide.png: name='decals/wide.png' decalFile=<tmp>/a/wide.png
+  preview: title='decals/wide.png' placeholder=false icon=140x93 usage=[]
+tall.png: name='decals/tall.png' decalFile=<tmp>/a/tall.png
+  preview: title='decals/tall.png' placeholder=false icon=35x140 usage=[]
+photo.jpg: name='decals/photo.jpg' decalFile=<tmp>/a/photo.jpg
+  preview: title='decals/photo.jpg' placeholder=false icon=64x48 usage=[]
+pattern.gif: name='decals/pattern.gif' decalFile=<tmp>/a/pattern.gif
+  preview: title='decals/pattern.gif' placeholder=false icon=40x30 usage=[]
+broken.png: name='decals/broken.png' decalFile=<tmp>/a/broken.png
+  preview: title='decals/broken.png' placeholder=false icon=null usage=[]
+before refresh: size=3 items=[<none>, decals/BodyStripe.png, decals/TailStripe.png] selected=<none> active=null
+after refresh: size=9 items=[<none>, decals/BodyStripe.png, decals/TailStripe.png, decals/broken.png, decals/pattern.gif, decals/photo.jpg, decals/small.png, decals/tall.png, decals/wide.png] selected=<none> active=null
+the same file again: name='decals/small.png' same object=true
+small.png of another directory: name='decals/small (1).png'
+small.png of a third directory: name='decals/small (2).png'
+a missing file: name='decals/missing.png'
+  preview: title='decals/missing.png' placeholder=false icon=null usage=[]
+  errors reported: [exception: DecalNotFoundException]
+  preview again: title='decals/missing.png' placeholder=false icon=null usage=[]
+  errors reported: [exception: DecalNotFoundException, exception: DecalNotFoundException]
+chosen the second small.png: builder image=decals/small (1).png
+after choosing: size=9 items=[<none>, decals/BodyStripe.png, decals/TailStripe.png, decals/broken.png, decals/pattern.gif, decals/photo.jpg, decals/small.png, decals/tall.png, decals/wide.png] selected=decals/small (1).png active=decals/small (1).png
+after refresh: size=12 items=[<none>, decals/BodyStripe.png, decals/TailStripe.png, decals/broken.png, decals/missing.png, decals/pattern.gif, decals/photo.jpg, decals/small (1).png, decals/small (2).png, decals/small.png, decals/tall.png, decals/wide.png] selected=decals/small (1).png active=decals/small (1).png
+== deletion
+before: size=3 items=[<none>, decals/BodyStripe.png, decals/TailStripe.png] selected=decals/BodyStripe.png active=decals/BodyStripe.png
+usage of decals/BodyStripe.png: 1
+deleteDecal: true builder image=null tube decal=null
+after: size=2 items=[<none>, decals/TailStripe.png] selected=<none> active=null
+deleteDecal again: false
+deleteDecal of <none>: false
+isDeletable(<none>): false
+builder of a removed image: builder image=decals/TailStripe.png
+its model: size=2 items=[<none>, decals/TailStripe.png] selected=<none> active=null
+== popup
+<none>: title='No texture applied (solid color only)' bold=true wrapper=false image=null imageText='' imagePreferred=150x150 usedBy=false:'Used by' usage=false:'' rows=6 wrap=true/true editable=false focusable=false
+used: title='decals/BodyStripe.png' bold=true wrapper=true image=64x64 imageText='' imagePreferred=150x150 usedBy=true:'Used by' usage=true:'- Body tube' rows=6 wrap=true/true editable=false focusable=false
+unused: title='decals/wide.png' bold=true wrapper=true image=140x93 imageText='' imagePreferred=150x150 usedBy=true:'Used by' usage=true:'Not used by any components' rows=6 wrap=true/true editable=false focusable=false
+missing: title='decals/missing.png' bold=true wrapper=true image=null imageText='Preview not available' imagePreferred=150x150 usedBy=true:'Used by' usage=true:'Not used by any components' rows=6 wrap=true/true editable=false focusable=false
+errors reported: [exception: DecalNotFoundException]
+== texture unit
+units=1 default='' si=''
+value 0.0: toString='0' toStringUnit='0 ' round=0.0 next=0.1 previous=-0.1
+value 0.05: toString='0.05' toStringUnit='0.05 ' round=0.0 next=0.15000000000000002 previous=-0.05
+value 0.1: toString='0.1' toStringUnit='0.1 ' round=0.1 next=0.2 previous=0.0
+value 0.25: toString='0.25' toStringUnit='0.25 ' round=0.2 next=0.35 previous=0.15
+value 0.333333: toString='0.333' toStringUnit='0.333 ' round=0.3 next=0.43333299999999997 previous=0.23333299999999998
+value 1.0: toString='1' toStringUnit='1 ' round=1.0 next=1.1 previous=0.9
+value 1.05: toString='1.05' toStringUnit='1.05 ' round=1.0 next=1.1500000000000001 previous=0.9500000000000001
+value 2.5: toString='2.5' toStringUnit='2.5 ' round=2.5 next=2.6 previous=2.4
+value 9.96: toString='9.96' toStringUnit='9.96 ' round=10.0 next=10.06 previous=9.860000000000001
+value 10.0: toString='10' toStringUnit='10 ' round=10.0 next=10.1 previous=9.9
+value 12.34: toString='12.3' toStringUnit='12.3 ' round=12.0 next=12.44 previous=12.24
+value 123.456: toString='123' toStringUnit='123 ' round=120.0 next=123.556 previous=123.35600000000001
+value -0.4: toString='-0.4' toStringUnit='-0.4 ' round=-0.4 next=-0.30000000000000004 previous=-0.5
+value -2.5: toString='-2.5' toStringUnit='-2.5 ' round=-2.5 next=-2.4 previous=-2.6
+value 1000.0: toString='1000' toStringUnit='1000 ' round=1000.0 next=1000.1 previous=999.9
+== texts
+deleteConfirm: 'decals/a b.png'
+DecalModel.lbl.select: '<none>'
+DecalModel.lbl.choose: 'Select file'
+DecalModel.preview.placeholder: 'Hover over a texture to preview it'
+DecalModel.preview.noneSelected: 'No texture applied (solid color only)'
+DecalModel.preview.usedBy: 'Used by'
+DecalModel.preview.none: 'Not used by any components'
+DecalModel.preview.imageUnavailable: 'Preview not available'
+DecalModel.but.delete: 'Delete'
+DecalModel.msg.deleteTitle: 'Delete texture'
+DecalModel.msg.noSelection: 'Select a texture before deleting.'
+DecalModel.msg.deleteFailed: 'Unable to delete the selected texture.'
+componentOutside: 'X'
+componentInside: 'X'
+intended deleteConfirm: 'Delete texture 'decals/a b.png'?\nThis removes it from all components.'
+intended componentOutside: 'X (outside)'
+intended componentInside: 'X (inside)'

@@ -38,8 +38,9 @@ TEST_F(ThicknessRingComponentConfigTest, ATubeCouplerHasEveryRow)
     const FactoryPanel         created(*design.document, services.services(), *design.coupler);
     const auto*                panel = created.as<ThicknessRingComponentConfig>();
     ASSERT_NE(panel, nullptr);
-    EXPECT_EQ(tabTitles(*panel), (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
-                                              QStringLiteral("Comment")}));
+    EXPECT_EQ(tabTitles(*panel),
+              (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
+                           QStringLiteral("Appearance"), QStringLiteral("Comment")}));
     EXPECT_EQ(panel->tabs().tabToolTip(0), QStringLiteral("General properties"));
     EXPECT_EQ(panel->selectedTabIndex(), 0);
     const RingComponentConfig::GeneralTab& tab = panel->generalTab();

@@ -6,9 +6,11 @@ target_sources(QtRocket_gui_tests PRIVATE
     DeploymentSelectionDialogTests.cpp
     DesignPreferencesPanelTests.cpp
     DetailDialogTests.cpp
+    EditDecalDialogTests.cpp
     ErrorWarningDialogTests.cpp
     FlightConfigurationValueDialogTests.cpp
     GeneralPreferencesPanelTests.cpp
+    GraphicsPreferencesPanelTests.cpp
     IgnitionSelectionDialogTests.cpp
     InternalErrorDialogTests.cpp
     LaunchPreferencesPanelTests.cpp
@@ -25,6 +27,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     SeparationSelectionDialogTests.cpp
     SimulationPreferencesPanelTests.cpp
     StorageOptionsDialogTests.cpp
+    TextureCreationDialogTests.cpp
     ThrustCurveMotorPlotDialogTests.cpp
     UnitsPreferencesPanelTests.cpp
     WarningDialogTests.cpp

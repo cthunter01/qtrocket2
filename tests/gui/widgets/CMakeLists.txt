@@ -9,6 +9,9 @@ target_sources(QtRocket_gui_tests PRIVATE
     CsvExportPanelTests.cpp
     CsvOptionPanelTests.cpp
     DataTypeComboBoxTests.cpp
+    DecalListModelTests.cpp
+    DecalPreviewPopupTests.cpp
+    DecalTestSupport.cpp
     DescriptionAreaTests.cpp
     DropdownButtonTests.cpp
     EnumComboBoxTests.cpp
@@ -36,6 +39,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     StyledLabelTests.cpp
     TableRowTraversalTests.cpp
     TextCommitterTests.cpp
+    TextureComboBoxTests.cpp
+    TextureUnitTests.cpp
     ThemedToggleButtonTests.cpp
     UnitSelectorTests.cpp
     UnitSpinBoxTests.cpp

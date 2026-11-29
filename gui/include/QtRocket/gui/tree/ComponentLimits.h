@@ -31,7 +31,8 @@ namespace QtRocket::Gui
 ///   counted as DocumentConfig::assemblyCount() counts them (the same extension);
 /// - the decal images of the document (DocumentConfig::kMaxDecalImages), counted as
 ///   OpenRocketDocument::getDecalImageCount() (the registry) counts them, which grows by what
-///   ComponentCopy::countNewDecalImages() says.
+///   ComponentCopy::countNewDecalImages() says; the Appearance tab bounds the images it adds by it
+///   too (configdialog/DecalFileActions, decision O-M5-21).
 /// The bounds of the component instances (DocumentConfig::kMaxInstances and kMaxCount) are not
 /// kept here: the configuration dialog's edits of a count can exceed them as well.
 ///

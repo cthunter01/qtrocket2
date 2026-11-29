@@ -224,8 +224,9 @@ ComponentConfigDialog::ComponentConfigDialog(Key /*key*/, const GuiServices& ser
     }
     else
     {
-        // Java selects tab 1, the Appearance tab (Milestone 5); here the first.
-        m_configurator->setSelectedTabIndex(0);
+        // Java's literal tab 1 (ComponentConfigDialog.java:115-120, "the most prominent use
+        // case"): the Appearance tab when every selected component is massive, else Comment.
+        m_configurator->setSelectedTabIndex(1);
     }
 
     const QString name = enumText(m_mainKind);

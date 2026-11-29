@@ -1013,6 +1013,41 @@ TEST(DecalTransfer, TwoImagesOfOneSourceComeAsOneImage)
     EXPECT_EQ(bytesOf(target.document(), "decals/a (1).png"), "source a");
 }
 
+// G9 of the Milestone 5 scouting: the decal editor (the GUI's util/DecalEditor, OpenRocket's
+// EditDecalHelper) gives the copy that "just this one" makes (makeUniqueDecal()) a decal file of
+// its own right away, its export, so that the image and its copy are two sources from then on and
+// come into another document as two images, each with its own bytes (as Java's pasted components
+// keep the two image objects). The target's copy of the edited image reads the same file, so what
+// the user's editor saves there reaches it too (ComponentCopy, deviations).
+TEST(DecalTransfer, AnImageAndTheCopyTheDecalEditorGaveAFileComeAsTwoImages)
+{
+    const TempDir                     dir;
+    const Source                      source;
+    const std::shared_ptr<DecalImage> unique = source.document().makeUniqueDecal(source.a());
+    ASSERT_EQ(unique->getName(), "decals/a (1).png");
+    // What the decal editor does: the export, then the exported file as the decal file.
+    const std::filesystem::path exported = dir.resolve("OR_graphics1.png");
+    ASSERT_TRUE(unique->exportImage(exported).has_value());
+    unique->setDecalFile(exported);
+    source.alpha().body().getChild(0).setAppearance(decalAppearance("decals/a (1).png"));
+    EXPECT_FALSE(unique->hasSameSource(*source.a()));
+    // What the user's editor saves.
+    ASSERT_TRUE(QtRocket::writeTextFile(exported, "edited a").has_value());
+    const AlphaDocument target;
+    const ComponentCopy clipboard = source.copyOfBody();
+
+    const RocketComponent& pasted = pasteIntoStage(clipboard, target);
+
+    EXPECT_EQ(listOf(target.document()), "[decals/a (1).png, decals/a.png, decals/b.png]");
+    EXPECT_EQ(decalsOf(pasted), "decals/a.png decals/b.png");
+    EXPECT_EQ(decalsOf(pasted.getChild(0)), "decals/a (1).png -");
+    EXPECT_EQ(bytesOf(target.document(), "decals/a.png"), "source a");
+    EXPECT_EQ(bytesOf(target.document(), "decals/a (1).png"), "edited a");
+    const std::shared_ptr<DecalImage> copied = target.document().findDecalImage("decals/a (1).png");
+    ASSERT_NE(copied, nullptr);
+    EXPECT_EQ(copied->getDecalFile().value_or(std::filesystem::path()), exported);
+}
+
 // An imported image that the user removes, or chooses again, no longer follows the undo
 // history: undo and redo leave it alone from then on, as they leave every other image (and as
 // in Java).
