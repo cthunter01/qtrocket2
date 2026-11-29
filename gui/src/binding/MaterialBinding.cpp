@@ -4,7 +4,9 @@
 #include <cstddef>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -16,6 +18,7 @@
 #include "QtRocket/material/MaterialGroup.h"
 #include "QtRocket/material/MaterialStorage.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Strings.h"
 
 namespace QtRocket::Gui
 {
@@ -60,6 +63,7 @@ MaterialBinding::MaterialBinding(std::shared_ptr<ComponentSelection> selection,
   : Binding(std::move(selection)),
     m_source(std::move(source)),
     m_type(type),
+    m_applicationMaterials(&applicationMaterials),
     m_applicationDatabase(&applicationMaterials.database(type)),
     m_documentDatabase(&document.getDocumentMaterials().database(type)),
     m_value(firstValue(getSelection(), m_source, type))
@@ -131,6 +135,37 @@ bool MaterialBinding::select(const Material& material)
     const std::shared_ptr<Binding> keepAlive = weak_from_this().lock();
     m_source.set(*getSelection(), material);
     return true;
+}
+
+std::optional<Material> MaterialBinding::addCustomMaterial(const CustomMaterialFields& fields)
+{
+    // CustomMaterialDialog.getMaterial(): name.trim().
+    const std::string_view name = Strings::trim(fields.name);
+    if (name.empty())
+    {
+        bug("A custom material needs a name (OpenRocket bug 78: the dialog's OK is disabled "
+            "without one)");
+    }
+    if (!isWidgetWriteAllowed())
+    {
+        return std::nullopt;
+    }
+    // A database's listeners and the selection's event tell the binding's listeners, one of which
+    // may drop the last owner of this binding.
+    const std::shared_ptr<Binding> keepAlive = weak_from_this().lock();
+    // Databases.findMaterial(type, name, density, shearModulus, group) in the application's
+    // materials: a copy (OpenRocket bug 75 fixed by construction, see the class comment).
+    Material material = m_applicationMaterials->findMaterial(
+        m_type, name, fields.density, fields.inPlaneShearModulus, fields.group);
+    material.setDocumentMaterial(!fields.addToApplication);
+    (fields.addToApplication ? m_applicationDatabase : m_documentDatabase)->add(material);
+    // setMethod.invoke(rocketComponent, material), unless a listener of the database ended the
+    // selection meanwhile.
+    if (!select(material))
+    {
+        return std::nullopt;
+    }
+    return material;
 }
 
 int MaterialBinding::size() const noexcept

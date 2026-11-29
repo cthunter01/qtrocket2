@@ -36,6 +36,7 @@
 #include <QtContainerFwd>
 #include <QtTypes>
 
+#include "QtRocket/gui/dialogs/CustomMaterialDialog.h"
 #include "QtRocket/gui/dialogs/DecalNotFoundDialog.h"
 #include "QtRocket/gui/dialogs/DeploymentSelectionDialog.h"
 #include "QtRocket/gui/dialogs/DetailDialog.h"
@@ -986,9 +987,11 @@ std::optional<UserPrompts::ScaleChoice> WidgetUserPrompts::askScale(QWidget* /*p
 }
 
 std::optional<UserPrompts::CustomMaterialAnswer> WidgetUserPrompts::askCustomMaterial(
-    QWidget* /*parent*/, const CustomMaterialRequest& /*request*/)
+    QWidget* parent, const CustomMaterialRequest& request)
 {
-    return std::nullopt;
+    // CustomMaterialDialog(window, ...).setVisible(true): modal to the application; its fields
+    // when OK closed it (dialog.getOkClicked()).
+    return CustomMaterialDialog::ask(parent, request);
 }
 
 std::optional<UserPrompts::EditDecalAnswer> WidgetUserPrompts::askEditDecal(

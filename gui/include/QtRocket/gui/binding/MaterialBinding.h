@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -64,8 +65,13 @@ using MaterialSource = PropertySource<Material>;
 ///   setters throw an IllegalArgumentException), as are a source without a setter, a source
 ///   whose getChecked gives an Error (only a DoubleBinding shows one) and a document of another
 ///   rocket than the selection's.
-/// - Not ported: addCustomMaterial() and the combo box's "Add custom material" and "Edit
-///   materials" buttons (the custom material dialog and the material editor, Milestone 5).
+/// - addCustomMaterial() takes the custom material dialog's fields (CustomMaterialFields, which
+///   the caller has from UserPrompts::askCustomMaterial()), where Java's opens the dialog itself:
+///   the binding knows no widget. It is dropped while the binding notifies and once the selection
+///   is invalid, as select() (a TREE or UNDO change while the dialog was open). The material it
+///   adds is a copy: an application material equal to the fields stays an application material,
+///   where Java flags the database's own instance as the design's (OpenRocket bug 75, fixed by
+///   construction: materials are values).
 class MaterialBinding final : public Binding
 {
 public:
@@ -75,6 +81,26 @@ public:
         MaterialGroup group{MaterialGroup::OTHER};
         /// Indices into materials(), sorted by Material::compareTo().
         std::vector<int> indices;
+    };
+
+    /// The fields of a custom material as the custom material dialog answers them (Java:
+    /// CustomMaterialDialog.getMaterial() and isAddSelected(); UserPrompts::CustomMaterialAnswer
+    /// without Qt). The type is the binding's (the dialog of the combo box's "Add custom
+    /// material" shows the main component's material's type).
+    struct CustomMaterialFields
+    {
+        /// "Material name:"; trimmed by addCustomMaterial() as String.trim() trims it.
+        std::string name;
+        /// "Material density:", in the SI unit of the binding's type (kg/m^3, kg/m^2 or kg/m).
+        double density{0.0};
+        /// "In-Plane Shear Modulus (G):", in Pa.
+        double inPlaneShearModulus{0.0};
+        /// "Material group:".
+        MaterialGroup group{MaterialGroup::CUSTOM};
+        /// "Add material to application database" is ticked: the material goes to the
+        /// application's materials (and with them to the user's preferences), else to the
+        /// document's.
+        bool addToApplication{false};
     };
 
     /// A binding of @p source, a material of @p type, on the components of @p selection, offering
@@ -104,6 +130,23 @@ public:
     /// selection is invalid.
     /// @throws BugError when @p material is not of the binding's type
     bool select(const Material& material);
+
+    /// The combo box's "Add custom material" after the custom material dialog's OK
+    /// (MaterialModel.addCustomMaterial(), MaterialModel.java:94-115): the material of @p fields
+    /// is looked up in the application's materials (MaterialStorage::findMaterial() of the
+    /// binding's type with the trimmed name, the density, the shear modulus and the group: a copy
+    /// of the application's material that matches, else a new user-defined material), made an
+    /// application material when @p fields says so and a document material otherwise
+    /// (setDocumentMaterial(!add)), added to the application's or the document's database of the
+    /// type (which tell the binding and the user's preferences, as Java's database listeners), and
+    /// then set on every selected component (select(); Java sets it on the main component, whose
+    /// setter forwards it to the others of a multi-edit). The material set, or nullopt with
+    /// nothing done while the binding notifies and once the selection is invalid (as select());
+    /// nullopt too when a listener of the database ended the selection meanwhile (the material is
+    /// then added but set on no component).
+    /// @throws BugError when the trimmed name is empty (the dialog's OK is disabled then:
+    ///         OpenRocket bug 78)
+    std::optional<Material> addCustomMaterial(const CustomMaterialFields& fields);
 
     /// Whether the combo box can be used: the source's isEnabled of the main component (true
     /// without one); false once the selection is invalid.
@@ -140,6 +183,7 @@ private:
 
     MaterialSource                    m_source;
     Material::Type                    m_type;
+    MaterialStorage*                  m_applicationMaterials;
     MaterialDatabase*                 m_applicationDatabase;
     MaterialDatabase*                 m_documentDatabase;
     std::vector<Material>             m_materials;

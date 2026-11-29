@@ -213,7 +213,7 @@ public:
     /// Cancelled until run 2's ScaleDialog (dialogs/ScaleDialog).
     [[nodiscard]] std::optional<ScaleChoice> askScale(QWidget*            parent,
                                                       const ScaleRequest& request) override;
-    /// Cancelled until run 2's CustomMaterialDialog (dialogs/CustomMaterialDialog).
+    /// CustomMaterialDialog::ask() (dialogs/CustomMaterialDialog).
     [[nodiscard]] std::optional<CustomMaterialAnswer> askCustomMaterial(
         QWidget* parent, const CustomMaterialRequest& request) override;
     /// Cancelled until run 2's EditDecalDialog (dialogs/EditDecalDialog).

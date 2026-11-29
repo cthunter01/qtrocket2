@@ -52,6 +52,7 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/configdialog/RocketConfig.h"
+#include "QtRocket/gui/dialogs/CustomMaterialDialog.h"
 #include "QtRocket/gui/dialogs/DecalNotFoundDialog.h"
 #include "QtRocket/gui/dialogs/DeploymentSelectionDialog.h"
 #include "QtRocket/gui/dialogs/DetailDialog.h"
@@ -74,6 +75,8 @@
 #include "QtRocket/gui/widgets/CsvOptionPanel.h"
 #include "QtRocket/gui/widgets/DescriptionArea.h"
 #include "QtRocket/gui/widgets/StyledLabel.h"
+#include "QtRocket/material/Material.h"
+#include "QtRocket/material/MaterialGroup.h"
 #include "QtRocket/motor/IgnitionEvent.h"
 #include "QtRocket/rocket/DeploymentConfiguration.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -865,7 +868,6 @@ TEST_F(WidgetUserPromptsTest, TheQuestionsOfMilestoneFivesDialogsCancelUntilTheD
     // fixture fails a test that leaves a window) and each answers its cancelling answer.
     WidgetUserPrompts prompts;
     EXPECT_FALSE(prompts.askScale(nullptr, {}).has_value());
-    EXPECT_FALSE(prompts.askCustomMaterial(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askEditDecal(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askTextureCreation(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askExportDecals(nullptr, {}).has_value());
@@ -2321,6 +2323,64 @@ TEST_F(WidgetUserPromptsTest, TheMessageOfManyDatabaseProblemsScrolls)
     prompts.showDatabaseProblems(nullptr, problems);
     EXPECT_TRUE(wrapped);
     EXPECT_TRUE(fits);
+}
+
+// ------------------------------------------------------------------ askCustomMaterial (M5, M1)
+
+/// Checks that the modal dialog is a CustomMaterialDialog parented to @p parent, names the
+/// material "Oak" and clicks OK.
+struct NameTheMaterialAndOk
+{
+    const QWidget* parent;
+
+    void operator()(QWidget& widget) const
+    {
+        auto* const dialog = qobject_cast<CustomMaterialDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        EXPECT_EQ(dialog->parentWidget(), parent);
+        EXPECT_EQ(dialog->windowModality(), Qt::ApplicationModal);
+        dialog->nameField().setText(QStringLiteral(" Oak "));
+        dialog->okButton().click();
+    }
+};
+
+TEST_F(WidgetUserPromptsTest, AskCustomMaterialIsOpenRocketsCustomMaterialDialog)
+{
+    // A material combo box's "Add custom material" of a surface material: the dialog's fields,
+    // the name trimmed.
+    WidgetUserPrompts                       prompts;
+    QWidget                                 parent;
+    const Gui::Test::NextModalDialog        ok(NameTheMaterialAndOk{.parent = &parent});
+    const UserPrompts::CustomMaterialAnswer answer = required(prompts.askCustomMaterial(
+        &parent, {.title         = QStringLiteral("Define custom material"),
+                  .note          = QString(),
+                  .material      = Material::newMaterial(Material::Type::SURFACE, "Silk", 0.06,
+                                                         MaterialGroup::FABRICS, false),
+                  .copyTypeOnly  = true,
+                  .addToDatabase = false}));
+    EXPECT_EQ(answer, (UserPrompts::CustomMaterialAnswer{.type    = Material::Type::SURFACE,
+                                                         .name    = QStringLiteral("Oak"),
+                                                         .density = 0.0,
+                                                         .inPlaneShearModulus = 0.0,
+                                                         .group         = MaterialGroup::CUSTOM,
+                                                         .addToDatabase = false}));
+}
+
+TEST_F(WidgetUserPromptsTest, ACustomMaterialQuestionWhoseParentIsDestroyedAnswersNothing)
+{
+    // The configuration dialog can go while the question is open (its window closed by another
+    // event): the dialog is made for the question (ModalDialog). Proved under ASan.
+    WidgetUserPrompts                prompts;
+    auto                             parent = std::make_unique<QWidget>();
+    const Gui::Test::NextModalDialog destroy(DestroyParent{.parent = &parent});
+    EXPECT_FALSE(prompts
+                     .askCustomMaterial(parent.get(), {.title         = QStringLiteral("x"),
+                                                       .note          = QString(),
+                                                       .material      = std::nullopt,
+                                                       .copyTypeOnly  = false,
+                                                       .addToDatabase = true})
+                     .has_value());
+    EXPECT_EQ(parent, nullptr);
 }
 }  // namespace
 
