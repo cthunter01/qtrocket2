@@ -50,7 +50,10 @@ namespace
 }  // namespace
 
 ScaleFigure::ScaleFigure(double dotsPerInch, QWidget* parent)
-  : QWidget(parent), m_baseScale(dotsPerInch * kInchesPerMeter), m_scale(m_baseScale * m_userScale)
+  : QWidget(parent),
+    m_dotsPerInch(dotsPerInch),
+    m_baseScale(dotsPerInch * kInchesPerMeter),
+    m_scale(m_baseScale * m_userScale)
 {
     // Java: preferred size and size 100 x 100.
     resize(m_canvasSize);

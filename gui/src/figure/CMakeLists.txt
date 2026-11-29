@@ -3,6 +3,7 @@
 target_sources(QtRocket_gui PRIVATE
     BackgroundSimulation.cpp ${gui_include_dir}/figure/BackgroundSimulation.h
     CaliperLine.cpp ${gui_include_dir}/figure/CaliperLine.h
+    CaliperManager.cpp ${gui_include_dir}/figure/CaliperManager.h
     CaliperPaintSupport.cpp CaliperPaintSupport.h
     Caret.cpp ${gui_include_dir}/figure/Caret.h
     CGCaret.cpp ${gui_include_dir}/figure/CGCaret.h

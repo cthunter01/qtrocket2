@@ -2,7 +2,10 @@
 # for tests about no one class, in alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
     BackgroundSimulationTests.cpp
+    caliper_manager_golden_tests.cpp
     CaliperLineTests.cpp
+    CaliperManagerTests.cpp
+    CaliperManagerTestSupport.cpp
     CaretTests.cpp
     CGCaretTests.cpp
     CPCaretTests.cpp
