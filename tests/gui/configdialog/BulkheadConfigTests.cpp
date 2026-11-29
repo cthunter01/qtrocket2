@@ -40,8 +40,9 @@ TEST_F(BulkheadConfigTest, ABulkheadHasItsThicknessAndDiameterOnly)
     const FactoryPanel         created(*design.document, services.services(), *design.bulkhead);
     const auto*                panel = created.as<BulkheadConfig>();
     ASSERT_NE(panel, nullptr);
-    EXPECT_EQ(tabTitles(*panel), (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
-                                              QStringLiteral("Comment")}));
+    EXPECT_EQ(tabTitles(*panel),
+              (QStringList{QStringLiteral("General"), QStringLiteral("Override"),
+                           QStringLiteral("Appearance"), QStringLiteral("Comment")}));
     EXPECT_EQ(panel->tabs().tabToolTip(0), QStringLiteral("General properties"));
     const RingComponentConfig::GeneralTab& tab = panel->generalTab();
     EXPECT_EQ(rowLabels(tab), (QStringList{QStringLiteral("Thickness:"),

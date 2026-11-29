@@ -82,7 +82,8 @@ TEST_F(TransitionConfigTest, ShowsJavasTabsAndFields)
     ASSERT_NE(panel.get(), nullptr);
     EXPECT_EQ(tabTitles(*panel),
               (QStringList{QStringLiteral("General"), QStringLiteral("Shoulder"),
-                           QStringLiteral("Override"), QStringLiteral("Comment")}));
+                           QStringLiteral("Override"), QStringLiteral("Appearance"),
+                           QStringLiteral("Comment")}));
     EXPECT_EQ(panel->tabs().tabToolTip(0), QStringLiteral("General properties"));
     EXPECT_EQ(panel->tabs().tabToolTip(1), QStringLiteral("Shoulder properties"));
     EXPECT_EQ(qobject_cast<ShoulderPanel*>(panel->tabs().widget(1)), &panel->shoulderPanel());

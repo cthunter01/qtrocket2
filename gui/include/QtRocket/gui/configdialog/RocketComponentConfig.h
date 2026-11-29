@@ -31,9 +31,11 @@ class RocketComponent;
 namespace QtRocket::Gui
 {
 
+class AppearancePanel;
 class ComponentSelection;
 class DescriptionArea;
 class IconToggleButton;
+class KebabMenu;
 class PresetComboBox;
 class StyledLabel;
 class TextCommitter;
@@ -53,8 +55,17 @@ class TextCommitter;
 ///   favourite presets; Java's "growx 110" against the name field's "growx", here the stretch
 ///   factors 110 and 100) and the button "Parts Library" (PresetModel.lbl.partsLib), which opens
 ///   the parts library (selectPreset()). The focus goes from the name field to the combo box and
-///   the button, then to the tabs (Java's order list).
-/// - The tabs: the panel's own, then "Override" (the mass, the CG and the CD) and "Comment".
+///   the button, then to the tabs (Java's order list). Last, the header menu (KebabMenu,
+///   objectName "kebabMenu"; Java: addHeaderActionMenu(), RocketComponentConfig.java:225-260)
+///   when the panel's dialog belongs to a window that has header actions
+///   (ConfigDialogHeaderActions::of() of the dialog's parent, the window it was shown for; Java:
+///   the dialog's owner is a BasicFrame) and there is one to show: the actions in their order, the
+///   window's (Milestone 5: Scale..., which main/ConfigDialogRequests installs for every design
+///   window). A panel that is not in a dialog, or whose window has none, has no menu.
+/// - The tabs: the panel's own, then "Override" (the mass, the CG and the CD), "Appearance"
+///   (AppearancePanel; RocketCompCfg.tab.Appearance, "Component's appearance") when the main
+///   component and every other selected component are massive (isAllMassive(): no rocket, stage,
+///   booster set or pod set), and "Comment".
 /// - Below them the component's description (DescriptionArea, ComponentInfo.<class>), hidden until
 ///   the info button shows it; not in a multi-component edit.
 /// - The button row: the info button, the bold "Multi-component edit" label of a multi-component
@@ -78,7 +89,9 @@ class TextCommitter;
 /// getOverrideCD() stores the calculated CD whenever it is read).
 ///
 /// The bindings live in scope() (Java: register() and invalidateMe()); a subclass makes its own
-/// there too, and the shared panels (PlacementPanel, MaterialPanel, ...) take the scope. The panel
+/// there too, and the shared panels (PlacementPanel, MaterialPanel, the AppearancePanel, ...) take
+/// the scope; release() and commitAll() reach the Appearance tab's model and hex fields too. The
+/// panel
 /// keeps no component pointer: it reaches the components through the selection, which drops them
 /// in the TREE or UNDO change that ends it. updateFields() refreshes what no binding shows (the
 /// mass label); the dialog calls it after every other change of the rocket (Java's updateFields()).
@@ -104,7 +117,9 @@ class TextCommitter;
 /// - While a component is based on a preset its fields look and work as always (Java).
 ///
 /// Deviations from OpenRocket:
-/// - No header menu (Milestones 5 and 8), and no Appearance tab (Milestone 5).
+/// - The header menu holds the window's header actions alone: Java's "Export as OBJ" is not in
+///   QtRocket and its "Export as SVG" comes with Milestone 8, so Milestone 5's menu holds Scale...
+///   without the separator Java puts after it.
 /// - Component names never change the markup of a text: they are escaped in the multi-component
 ///   tooltip and in the CD's "overridden by" label (rich text), and the mass and CG "overridden by"
 ///   labels and the mass label are plain text (Java inserts the names into HTML, or into a label
@@ -183,6 +198,10 @@ public:
     }
     [[nodiscard]] StyledLabel& infoLabel() const noexcept { return *m_infoLabel; }
     [[nodiscard]] QPushButton& okButton() const noexcept { return *m_okButton; }
+    /// The Appearance tab; null when a selected component is not massive.
+    [[nodiscard]] AppearancePanel* appearancePanel() const noexcept { return m_appearancePanel; }
+    /// The header menu; null without one (see the class comment).
+    [[nodiscard]] KebabMenu*   headerMenu() const noexcept { return m_headerMenu; }
     [[nodiscard]] QPushButton& cancelButton() const noexcept { return *m_cancelButton; }
 
     /// Adds @p button to the button row, before Cancel (Java: addButtons(JButton...)).
@@ -246,6 +265,8 @@ protected:
 private:
     void addHeader();
     void addPresetRow(QWidget& header, QHBoxLayout& layout);
+    /// The header menu, when the window has header actions (see the class comment).
+    void addHeaderActionMenu(QWidget& header, QHBoxLayout& layout);
     /// The parts library itself (selectPreset()'s queued call).
     void openPartsLibrary();
     /// Gives the focus to presetFocusField() (presetChosen()'s queued call).
@@ -254,6 +275,7 @@ private:
     void addMassOverride(QGridLayout& grid);
     void addCGOverride(QGridLayout& grid);
     void addCDOverride(QGridLayout& grid);
+    void addAppearanceTab();
     void addCommentTab();
     void addButtonRow();
     void addComponentInfo(QHBoxLayout& buttons);
@@ -280,6 +302,8 @@ private:
     QPushButton*      m_okButton{nullptr};
     PresetComboBox*   m_presetCombo{nullptr};
     QPushButton*      m_partsLibrary{nullptr};
+    KebabMenu*        m_headerMenu{nullptr};
+    AppearancePanel*  m_appearancePanel{nullptr};
     QPointer<QWidget> m_presetFocusField;
 };
 

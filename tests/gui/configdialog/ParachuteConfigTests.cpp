@@ -94,7 +94,8 @@ TEST_F(ParachuteConfigTest, TheTabsAreJavas)
     const ParachuteConfig&     panel = parachutePanel(created);
     EXPECT_EQ(tabTitles(panel),
               (QStringList{QStringLiteral("General"), QStringLiteral("Radial position"),
-                           QStringLiteral("Override"), QStringLiteral("Comment")}));
+                           QStringLiteral("Override"), QStringLiteral("Appearance"),
+                           QStringLiteral("Comment")}));
     EXPECT_EQ(panel.tabs().tabToolTip(0), QStringLiteral("General properties"));
     EXPECT_EQ(panel.tabs().widget(1), &panel.radialPosition());
 }

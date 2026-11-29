@@ -229,7 +229,8 @@ TEST_F(ConfigDialogRequestsTest, AShiftOrCtrlDoubleClickOpensTheDialogOfTheSelec
     ComponentConfigDialog::disposeDialog();
     select(window, {"NC"});
     doubleClickRow(window, "BT1", Qt::ShiftModifier);
-    EXPECT_EQ(openDialog(), "Multi-component configuration: BT1 [NC] Override");
+    // A selection of several classes opens on Java's literal tab 1: the Appearance tab.
+    EXPECT_EQ(openDialog(), "Multi-component configuration: BT1 [NC] Appearance");
 }
 
 TEST_F(ConfigDialogRequestsTest, EditOpensTheDialogOfTheFirstSelectedWithTheOthers)

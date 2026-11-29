@@ -72,7 +72,8 @@ TEST_F(ShockCordConfigTest, TheTabsAreJavas)
     const ShockCordConfig&     panel = cordPanel(created);
     EXPECT_EQ(tabTitles(panel),
               (QStringList{QStringLiteral("General"), QStringLiteral("Radial position"),
-                           QStringLiteral("Override"), QStringLiteral("Comment")}));
+                           QStringLiteral("Override"), QStringLiteral("Appearance"),
+                           QStringLiteral("Comment")}));
     EXPECT_EQ(panel.tabs().tabToolTip(0), QStringLiteral("General properties"));
     EXPECT_EQ(panel.tabs().widget(1), &panel.radialPosition());
 }

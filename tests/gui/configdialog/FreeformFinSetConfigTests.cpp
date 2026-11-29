@@ -111,10 +111,10 @@ TEST_F(FreeformFinSetConfigTest, ShowsJavasTabs)
     const FreeformDesign                     design;
     const FactoryPanel<FreeformFinSetConfig> panel(design.document(), services, design.fins());
     ASSERT_NE(panel.get(), nullptr);
-    EXPECT_EQ(
-        tabTitles(*panel),
-        (QStringList{QStringLiteral("General"), QStringLiteral("Shape"), QStringLiteral("Fin tabs"),
-                     QStringLiteral("Override"), QStringLiteral("Comment")}));
+    EXPECT_EQ(tabTitles(*panel),
+              (QStringList{QStringLiteral("General"), QStringLiteral("Shape"),
+                           QStringLiteral("Fin tabs"), QStringLiteral("Override"),
+                           QStringLiteral("Appearance"), QStringLiteral("Comment")}));
     const QTabWidget& tabs = panel->tabs();
     EXPECT_EQ(tabs.tabToolTip(0), QStringLiteral("General properties"));
     EXPECT_EQ(tabs.tabToolTip(1), QStringLiteral("Fin shape"));

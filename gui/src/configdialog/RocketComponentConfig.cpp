@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include <QAction>
+#include <QDialog>
 #include <QFont>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -20,6 +22,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QString>
+#include <QStyle>
 #include <QTabWidget>
 #include <QTextOption>
 #include <QVBoxLayout>
@@ -36,6 +39,8 @@
 #include "QtRocket/gui/binding/PropertySource.h"
 #include "QtRocket/gui/binding/SliderMapping.h"
 #include "QtRocket/gui/binding/StringBinding.h"
+#include "QtRocket/gui/configdialog/AppearancePanel.h"
+#include "QtRocket/gui/configdialog/ConfigDialogHeaderActions.h"
 #include "QtRocket/gui/configdialog/ConfigFields.h"
 #include "QtRocket/gui/util/EnumText.h"
 #include "QtRocket/gui/util/Guard.h"
@@ -50,6 +55,7 @@
 #include "QtRocket/gui/widgets/DescriptionArea.h"
 #include "QtRocket/gui/widgets/FieldEnabling.h"
 #include "QtRocket/gui/widgets/IconToggleButton.h"
+#include "QtRocket/gui/widgets/KebabMenu.h"
 #include "QtRocket/gui/widgets/PresetComboBox.h"
 #include "QtRocket/gui/widgets/StyledLabel.h"
 #include "QtRocket/gui/widgets/TextCommitter.h"
@@ -229,6 +235,11 @@ RocketComponentConfig::RocketComponentConfig(OpenRocketDocument&                
     m_tabs->setObjectName(QStringLiteral("tabbedPane"));
     m_layout->addWidget(m_tabs, 1);
     addOverrideTab();
+    // Java: the Appearance tab only when every selected component is massive.
+    if (m_allMassive)
+    {
+        addAppearanceTab();
+    }
     addCommentTab();
     addButtonRow();
     updateFields();
@@ -268,7 +279,33 @@ void RocketComponentConfig::addHeader()
     {
         addPresetRow(*header, *headerLayout);
     }
+    addHeaderActionMenu(*header, *headerLayout);
     m_layout->addWidget(header);
+}
+
+void RocketComponentConfig::addHeaderActionMenu(QWidget& header, QHBoxLayout& layout)
+{
+    // Java: only for a dialog whose owner is a design window (BasicFrame) with its RocketActions;
+    // here a dialog whose window has header actions (ConfigDialogHeaderActions).
+    const auto* const    dialog = qobject_cast<const QDialog*>(parentWidget());
+    const QWidget* const owner  = dialog != nullptr ? dialog->parentWidget() : nullptr;
+    if (owner == nullptr)
+    {
+        return;
+    }
+    const QList<QAction*> actions = ConfigDialogHeaderActions::of(*owner);
+    if (actions.isEmpty())
+    {
+        return;
+    }
+    m_headerMenu = makeChild<KebabMenu>(&header);
+    for (QAction* const action : actions)
+    {
+        m_headerMenu->addMenuItem(action);
+    }
+    // Java: "gapleft unrel, gapright 0".
+    layout.addSpacing(style()->pixelMetric(QStyle::PM_LayoutHorizontalSpacing, nullptr, this) * 2);
+    layout.addWidget(m_headerMenu);
 }
 
 void RocketComponentConfig::addPresetRow(QWidget& header, QHBoxLayout& layout)
@@ -702,6 +739,18 @@ void RocketComponentConfig::addCDOverride(QGridLayout& grid)
         });
 }
 
+// -------------------------------------------------------------------------- appearance tab
+
+void RocketComponentConfig::addAppearanceTab()
+{
+    m_appearancePanel = makeChild<AppearancePanel>(this, *m_document, m_services, m_scope);
+    m_appearancePanel->setObjectName(QStringLiteral("appearancePanel"));
+    //: RocketCompCfg.tab.Appearance
+    const int index = m_tabs->addTab(m_appearancePanel, tr("Appearance"));
+    //: RocketCompCfg.tab.Appearance.ttip
+    m_tabs->setTabToolTip(index, tr("Component's appearance"));
+}
+
 // ----------------------------------------------------------------------------- comment tab
 
 void RocketComponentConfig::addCommentTab()
@@ -885,12 +934,23 @@ void RocketComponentConfig::updateFields()
 
 bool RocketComponentConfig::commitAll()
 {
-    return m_scope.commitAll();
+    bool taken = m_scope.commitAll();
+    // The Appearance tab's hex fields, which no binding of the scope commits (Java: their focus
+    // listeners).
+    if (m_appearancePanel != nullptr && !m_scope.isReleased())
+    {
+        taken = m_appearancePanel->commitAll() || taken;
+    }
+    return taken;
 }
 
 void RocketComponentConfig::release() noexcept
 {
     m_scope.release();
+    if (m_appearancePanel != nullptr)
+    {
+        m_appearancePanel->release();
+    }
 }
 
 void RocketComponentConfig::orderFocus()

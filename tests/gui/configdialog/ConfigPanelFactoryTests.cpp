@@ -89,8 +89,10 @@ TEST_F(ConfigPanelFactoryTest, SeveralClassesGetThePlainConfiguration)
                                                  &design.component(ComponentKind::INNER_TUBE)};
     const auto panel = createdPanel(*design.document, services,
                                     design.component(ComponentKind::BODY_TUBE), others);
+    // The three are massive: the Appearance tab too.
     EXPECT_EQ(tabTitles(*panel),
-              (QStringList{QStringLiteral("Override"), QStringLiteral("Comment")}));
+              (QStringList{QStringLiteral("Override"), QStringLiteral("Appearance"),
+                           QStringLiteral("Comment")}));
     EXPECT_EQ(panel->findChild<MaterialPanel*>(), nullptr);
 }
 

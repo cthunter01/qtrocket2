@@ -115,10 +115,11 @@ struct KindTabs
 
 [[nodiscard]] std::vector<KindTabs> expectedTabsOfEveryKind()
 {
-    const QString     override = QStringLiteral("Override");
-    const QString     comment  = QStringLiteral("Comment");
-    const QString     general  = QStringLiteral("General");
-    const QStringList generalTabs{general, override, comment};
+    const QString     override   = QStringLiteral("Override");
+    const QString     comment    = QStringLiteral("Comment");
+    const QString     general    = QStringLiteral("General");
+    const QString     appearance = QStringLiteral("Appearance");
+    const QStringList generalTabs{general, override, appearance, comment};
     return {
         // RocketConfig hides its base's tab widget, which keeps its tabs (Java's removeAll()).
         {.kind  = ComponentKind::ROCKET,
@@ -131,25 +132,29 @@ struct KindTabs
          .title = "Booster Set configuration",
          .tabs  = {QStringLiteral("Separation"), general, override, comment,
                    QStringLiteral("Recovery")}},
-        {.kind = ComponentKind::POD_SET, .title = "Pod Set configuration", .tabs = generalTabs},
+        // Not massive: no Appearance tab (nor for the rocket, the stages, the booster set).
+        {.kind  = ComponentKind::POD_SET,
+         .title = "Pod Set configuration",
+         .tabs  = {general, override, comment}},
         {.kind  = ComponentKind::BODY_TUBE,
          .title = "Body Tube configuration",
-         .tabs  = {general, QStringLiteral("Motor"), override, comment}},
+         .tabs  = {general, QStringLiteral("Motor"), override, appearance, comment}},
         {.kind  = ComponentKind::TRANSITION,
          .title = "Transition configuration",
-         .tabs  = {general, QStringLiteral("Shoulder"), override, comment}},
+         .tabs  = {general, QStringLiteral("Shoulder"), override, appearance, comment}},
         {.kind  = ComponentKind::NOSE_CONE,
          .title = "Nose Cone configuration",
-         .tabs  = {general, QStringLiteral("Shoulder"), override, comment}},
+         .tabs  = {general, QStringLiteral("Shoulder"), override, appearance, comment}},
         {.kind  = ComponentKind::TRAPEZOID_FIN_SET,
          .title = "Trapezoidal Fin Set configuration",
-         .tabs  = {general, QStringLiteral("Fin tabs"), override, comment}},
+         .tabs  = {general, QStringLiteral("Fin tabs"), override, appearance, comment}},
         {.kind  = ComponentKind::ELLIPTICAL_FIN_SET,
          .title = "Elliptical Fin Set configuration",
-         .tabs  = {general, QStringLiteral("Fin tabs"), override, comment}},
+         .tabs  = {general, QStringLiteral("Fin tabs"), override, appearance, comment}},
         {.kind  = ComponentKind::FREEFORM_FIN_SET,
          .title = "Freeform Fin Set configuration",
-         .tabs = {general, QStringLiteral("Shape"), QStringLiteral("Fin tabs"), override, comment}},
+         .tabs  = {general, QStringLiteral("Shape"), QStringLiteral("Fin tabs"), override,
+                   appearance, comment}},
         {.kind  = ComponentKind::TUBE_FIN_SET,
          .title = "Tube Fin Set configuration",
          .tabs  = generalTabs},
@@ -162,7 +167,7 @@ struct KindTabs
         {.kind  = ComponentKind::INNER_TUBE,
          .title = "Inner Tube configuration",
          .tabs  = {general, QStringLiteral("Motor"), QStringLiteral("Cluster"),
-                   QStringLiteral("Radial position"), override, comment}},
+                   QStringLiteral("Radial position"), override, appearance, comment}},
         {.kind  = ComponentKind::TUBE_COUPLER,
          .title = "Tube Coupler configuration",
          .tabs  = generalTabs},
@@ -175,16 +180,16 @@ struct KindTabs
         {.kind = ComponentKind::BULKHEAD, .title = "Bulkhead configuration", .tabs = generalTabs},
         {.kind  = ComponentKind::MASS_COMPONENT,
          .title = "Mass Component configuration",
-         .tabs  = {general, QStringLiteral("Radial position"), override, comment}},
+         .tabs  = {general, QStringLiteral("Radial position"), override, appearance, comment}},
         {.kind  = ComponentKind::SHOCK_CORD,
          .title = "Shock Cord configuration",
-         .tabs  = {general, QStringLiteral("Radial position"), override, comment}},
+         .tabs  = {general, QStringLiteral("Radial position"), override, appearance, comment}},
         {.kind  = ComponentKind::PARACHUTE,
          .title = "Parachute configuration",
-         .tabs  = {general, QStringLiteral("Radial position"), override, comment}},
+         .tabs  = {general, QStringLiteral("Radial position"), override, appearance, comment}},
         {.kind  = ComponentKind::STREAMER,
          .title = "Streamer configuration",
-         .tabs  = {general, QStringLiteral("Radial position"), override, comment}},
+         .tabs  = {general, QStringLiteral("Radial position"), override, appearance, comment}},
     };
 }
 
@@ -265,8 +270,8 @@ TEST_F(ComponentConfigDialogTest, OpensForEveryKindWithItsTitleAndTabs)
 TEST_F(ComponentConfigDialogTest, SeveralClassesGetTheGenericConfiguration)
 {
     // Java: getDialogContents() gives the plain RocketComponentConfig, titled
-    // "Multi-component configuration", and selects tab 1 (Appearance, Milestone 5): here the
-    // first.
+    // "Multi-component configuration", and selects tab 1 (ComponentConfigDialog.java:115-120):
+    // the Appearance tab, the components being massive.
     const ConfigDialogServices            services;
     EveryKindDesign                       design;
     QWidget                               window;
@@ -277,8 +282,10 @@ TEST_F(ComponentConfigDialogTest, SeveralClassesGetTheGenericConfiguration)
     ASSERT_NE(dialog, nullptr);
     EXPECT_EQ(dialog->windowTitle(), QStringLiteral("Multi-component configuration"));
     EXPECT_EQ(tabTitles(dialog->configurator()),
-              (QStringList{QStringLiteral("Override"), QStringLiteral("Comment")}));
-    EXPECT_EQ(dialog->configurator().selectedTabIndex(), 0);
+              (QStringList{QStringLiteral("Override"), QStringLiteral("Appearance"),
+                           QStringLiteral("Comment")}));
+    EXPECT_EQ(dialog->configurator().selectedTabIndex(), 1);
+    EXPECT_EQ(dialog->configurator().selectedTabName(), QStringLiteral("Appearance"));
     EXPECT_FALSE(dialog->configurator().isAllSameType());
     EXPECT_EQ(design.document->getUndoDetail().nextDescription, "Modify components");
 }
@@ -294,9 +301,10 @@ TEST_F(ComponentConfigDialogTest, SeveralComponentsOfOneClassGetTheirClasssConfi
     const ComponentConfigDialog* dialog = ComponentConfigDialog::dialog();
     ASSERT_NE(dialog, nullptr);
     EXPECT_EQ(dialog->windowTitle(), QStringLiteral("(Multi-component) Body Tube configuration"));
-    EXPECT_EQ(tabTitles(dialog->configurator()),
-              (QStringList{QStringLiteral("General"), QStringLiteral("Motor"),
-                           QStringLiteral("Override"), QStringLiteral("Comment")}));
+    EXPECT_EQ(
+        tabTitles(dialog->configurator()),
+        (QStringList{QStringLiteral("General"), QStringLiteral("Motor"), QStringLiteral("Override"),
+                     QStringLiteral("Appearance"), QStringLiteral("Comment")}));
     EXPECT_EQ(design.document->getUndoDetail().nextDescription, "Modify components");
 }
 

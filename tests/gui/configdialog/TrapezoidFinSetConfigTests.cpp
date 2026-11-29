@@ -110,7 +110,8 @@ TEST_F(TrapezoidFinSetConfigTest, ShowsJavasTabsAndFields)
     ASSERT_NE(panel.get(), nullptr);
     EXPECT_EQ(tabTitles(*panel),
               (QStringList{QStringLiteral("General"), QStringLiteral("Fin tabs"),
-                           QStringLiteral("Override"), QStringLiteral("Comment")}));
+                           QStringLiteral("Override"), QStringLiteral("Appearance"),
+                           QStringLiteral("Comment")}));
     EXPECT_EQ(panel->tabs().tabToolTip(0), QStringLiteral("General properties"));
     EXPECT_EQ(panel->tabs().tabToolTip(1), QStringLiteral("Through-the-wall fin tabs"));
     EXPECT_EQ(panel->selectedTabIndex(), 0);

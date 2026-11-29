@@ -97,9 +97,10 @@ TEST_F(BodyTubeConfigTest, ShowsJavasTabsAndFields)
     auto& tube = dynamic_cast<BodyTube&>(design.component(ComponentKind::BODY_TUBE));
     const FactoryPanel<BodyTubeConfig> panel(*design.document, services, tube);
     ASSERT_NE(panel.get(), nullptr);
-    EXPECT_EQ(tabTitles(*panel),
-              (QStringList{QStringLiteral("General"), QStringLiteral("Motor"),
-                           QStringLiteral("Override"), QStringLiteral("Comment")}));
+    EXPECT_EQ(
+        tabTitles(*panel),
+        (QStringList{QStringLiteral("General"), QStringLiteral("Motor"), QStringLiteral("Override"),
+                     QStringLiteral("Appearance"), QStringLiteral("Comment")}));
     EXPECT_EQ(panel->tabs().tabToolTip(0), QStringLiteral("General properties"));
     EXPECT_EQ(panel->tabs().tabToolTip(1), QStringLiteral("Motor mount configuration"));
     EXPECT_EQ(panel->selectedTabIndex(), 0);
