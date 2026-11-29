@@ -18,6 +18,7 @@
 #include "QtRocket/gui/binding/SliderMapping.h"
 #include "QtRocket/gui/configdialog/ConfigFields.h"
 #include "QtRocket/gui/configdialog/MassObjectFields.h"
+#include "QtRocket/gui/configdialog/MaterialComboActions.h"
 #include "QtRocket/gui/configdialog/MaterialPanel.h"
 #include "QtRocket/gui/configdialog/PlacementPanel.h"
 #include "QtRocket/gui/configdialog/RadialPositionPanel.h"
@@ -181,6 +182,7 @@ void StreamerConfig::addStripFields(QWidget& left)
     m_material->setObjectName(QStringLiteral("Material"));
     //: StreamerCfg.combo.ttip.MaterialModel
     m_material->setToolTip(tr("The component material affects the weight of the component."));
+    MaterialComboActions::connectComboBox(*m_material, services(), document());
     grid->addWidget(m_material, 4, 1, 1, 3);
 
     // The drag coefficient: no unit selector, no slider, its "Automatic" at the row's end.

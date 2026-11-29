@@ -10,8 +10,10 @@
 #include <QList>
 #include <QMenu>
 #include <QPointer>
+#include <QPushButton>
 #include <QString>
 #include <QStyleOptionComboBox>
+#include <QTimer>
 #include <QWheelEvent>
 #include <QWidget>
 #include <Qt>
@@ -66,6 +68,7 @@ MaterialComboBox::MaterialComboBox(std::shared_ptr<MaterialBinding> binding, QWi
     m_connection =
         m_binding->addChangeListener([this] { Guard::run([this] { refresh(); }, objectName()); });
     connect(this, &QComboBox::activated, this, [this](int index) { activatedByUser(index); });
+    addButtons();
     refresh();
 }
 
@@ -107,6 +110,20 @@ GroupedSearchPopup* MaterialComboBox::makePopup()
     //: MaterialPanel.MaterialComboBox.placeholder
     const QString placeholder = tr("Enter the material name");
     return makeChild<GroupedSearchPopup>(this, placeholder, titles, std::move(content));
+}
+
+void MaterialComboBox::addButtons()
+{
+    // Java: each button's listener hides the popups and runs its action with invokeLater(), so
+    // that the modal dialog it opens runs after the popup's event.
+    m_addCustomMaterial = &m_popup->addButton(
+        //: MaterialPanel.but.AddCustomMaterial
+        tr("Add custom material"), QStringLiteral("customMaterialButton"),
+        [this] { QTimer::singleShot(0, this, [this] { Q_EMIT addCustomMaterialRequested(); }); });
+    m_editMaterials = &m_popup->addButton(
+        //: MaterialPanel.but.EditMaterials
+        tr("Edit materials"), QStringLiteral("editMaterialsButton"),
+        [this] { QTimer::singleShot(0, this, [this] { Q_EMIT editMaterialsRequested(); }); });
 }
 
 QMenu& MaterialComboBox::groupMenu(MaterialGroup group) const

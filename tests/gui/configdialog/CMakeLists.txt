@@ -37,6 +37,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     MassComponentConfigTests.cpp
     MassObjectFieldsTests.cpp
     MassPanelTestSupport.cpp
+    material_combo_actions_golden_tests.cpp
+    MaterialComboActionsTests.cpp
     MaterialPanelTests.cpp
     MotorConfigTests.cpp
     NoseConeConfigTests.cpp

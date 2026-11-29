@@ -42,6 +42,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenSimulations.cpp
     goldens/GoldenStableSimulations.cpp
     goldens/GoldenWarnings.cpp
+    goldens/MaterialsPinChecks.cpp
     goldens/MaterialsPins.cpp
     goldens/SwingEntryPin.cpp
     goldens/SwingPinJson.cpp

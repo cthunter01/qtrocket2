@@ -18,6 +18,7 @@
 
 #include "QtRocket/gui/binding/MaterialBinding.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <memory>
@@ -46,7 +47,10 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Error.h"
 #include "QtRocket/util/Signal.h"
+#include "goldens/MaterialsPinChecks.h"
+#include "goldens/MaterialsPins.h"
 
 namespace QtRocket::Gui
 {
@@ -586,6 +590,315 @@ TEST_F(MaterialBindingTest, RefusesAMissingSelectionSetterOrDocument)
                      std::make_shared<ComponentSelection>(*design.tube), externalMaterial(),
                      Material::Type::BULK, design.application, *other.document)),
                  BugError);
+}
+
+// ------------------------------------------------------------------ the combo's custom material
+
+/// The fields of a custom material @p name of @p density, @p shear and @p group, added to the
+/// application's materials when @p add.
+[[nodiscard]] MaterialBinding::CustomMaterialFields customFields(std::string name, double density,
+                                                                 double shear, MaterialGroup group,
+                                                                 bool add)
+{
+    return {.name                = std::move(name),
+            .density             = density,
+            .inPlaneShearModulus = shear,
+            .group               = group,
+            .addToApplication    = add};
+}
+
+/// The material @p added, which must be there (a failure and a placeholder otherwise).
+[[nodiscard]] Material requiredMaterial(const std::optional<Material>& added)
+{
+    if (!added.has_value())
+    {
+        ADD_FAILURE() << "no material was added";
+        return Material::newMaterial(Material::Type::BULK, "none", 0, false);
+    }
+    return *added;
+}
+
+using QtRocket::Test::materialStateLine;
+
+/// Whether @p database holds a material of every field and flag of @p material (Material's
+/// equality ignores the flags).
+[[nodiscard]] bool holdsExactly(const MaterialDatabase& database, const Material& material)
+{
+    return std::ranges::any_of(database, [&material](const Material& held) {
+        return materialStateLine(held, true) == materialStateLine(material, true);
+    });
+}
+
+TEST_F(MaterialBindingTest, ACustomMaterialOfTheDesignIsAddedToItAndSet)
+{
+    // MaterialModel.addCustomMaterial(), Add unticked: findMaterial() finds nothing, a new
+    // user-defined material, a document material of the design, set on the component.
+    MaterialDesign      design;
+    const auto          bulk = design.bind(*design.tube, externalMaterial(), Material::Type::BULK);
+    const ChangeCounter changes(*bulk);
+    const RocketEventRecorder events(design.document->getRocket());
+    const Material            added = requiredMaterial(bulk->addCustomMaterial(
+        customFields("Combo bulk", 900, 1.2e9, MaterialGroup::PLASTICS, false)));
+    EXPECT_EQ(materialStateLine(added, true),
+              "BULK|Combo bulk|900.0|1.2E9|Plastics user-defined document");
+    EXPECT_TRUE(holdsExactly(design.document->getDocumentMaterials().bulkMaterials(), added));
+    EXPECT_FALSE(design.application.bulkMaterials().contains(added));
+    EXPECT_EQ(materialStateLine(design.tube->getMaterial(), true), materialStateLine(added, true));
+    EXPECT_EQ(row(bulk->value()), "(ud) Combo bulk (0.9 g/cm\u00b3) [Plastics, doc]");
+    EXPECT_EQ(bulk->indexOf(bulk->value()), 32);
+    // The document's database, then the tube's change.
+    EXPECT_EQ(changes.count(), 2);
+    EXPECT_EQ(events.count(), 1U);
+}
+
+/// Records the storable string of each material it is told of (MaterialStorage's
+/// userMaterialAdded, which the preferences store).
+struct RecordStorableStrings
+{
+    std::vector<std::string>* stored;
+
+    void operator()(const Material& material) const
+    {
+        stored->push_back(material.toStorableString());
+    }
+};
+
+TEST_F(MaterialBindingTest, ACustomMaterialOfTheApplicationIsAddedToItAndSet)
+{
+    // Add ticked: setDocumentMaterial(false) and the application's database (whose listener
+    // stores a user-defined material in the preferences).
+    MaterialDesign design;
+    const auto     line = design.bind(*design.chute, lineMaterial(), Material::Type::LINE);
+    std::vector<std::string>                        stored;
+    const Signal<const Material&>::ScopedConnection storing(
+        design.application.userMaterialAdded.connect(RecordStorableStrings{.stored = &stored}));
+    const Material added = requiredMaterial(
+        line->addCustomMaterial(customFields("Probe cord", 0.005, 0, MaterialGroup::CUSTOM, true)));
+    EXPECT_EQ(materialStateLine(added, true),
+              "LINE|Probe cord|0.005|0.0|Custom user-defined application");
+    EXPECT_TRUE(holdsExactly(design.application.lineMaterials(), added));
+    EXPECT_EQ(design.document->getDocumentMaterials().totalMaterialCount(), 0U);
+    EXPECT_EQ(materialStateLine(design.chute->getLineMaterial(), true),
+              materialStateLine(added, true));
+    EXPECT_EQ(stored, std::vector<std::string>{"LINE|Probe cord|0.005|0.0|Custom"});
+}
+
+TEST_F(MaterialBindingTest, ACustomMaterialEqualToAnApplicationMaterialIsACopy)
+{
+    // findMaterial() with the trimmed name (String.trim()), translated ("PLA" is "PLA - 100%
+    // infill") and compared ignoring case: the built-in material. OpenRocket bug 75 (fixed by
+    // construction): Java flags the database's own instance as a document material; here the
+    // design gets a copy, and the application's stays as it was.
+    MaterialDesign design;
+    const auto     bulk  = design.bind(*design.tube, externalMaterial(), Material::Type::BULK);
+    const Material added = requiredMaterial(bulk->addCustomMaterial(
+        customFields(" \tpla  ", 1250, 2.4e9, MaterialGroup::CUSTOM, false)));
+    EXPECT_EQ(materialStateLine(added, true),
+              "BULK|PLA - 100% infill|1250.0|2.4E9|Plastics built-in document");
+    EXPECT_TRUE(holdsExactly(design.document->getDocumentMaterials().bulkMaterials(), added));
+    const Material builtin = materialNamed(design.application.bulkMaterials(), "PLA - 100% infill");
+    EXPECT_FALSE(builtin.isDocumentMaterial());
+    EXPECT_EQ(design.tube->getMaterial().getName(), "PLA - 100% infill");
+}
+
+TEST_F(MaterialBindingTest, ACustomMaterialTheApplicationHasIsNotAddedAgain)
+{
+    // Add ticked with the values of a built-in material: the application has it already.
+    MaterialDesign      design;
+    const auto          line = design.bind(*design.chute, lineMaterial(), Material::Type::LINE);
+    const ChangeCounter changes(*line);
+    const Material      thread = requiredMaterial(line->addCustomMaterial(
+        customFields("Thread (heavy-duty)", 0.0003, 0, MaterialGroup::CUSTOM, true)));
+    EXPECT_EQ(materialStateLine(thread, true),
+              "LINE|Thread (heavy-duty)|3.0E-4|0.0|Other built-in application");
+    EXPECT_EQ(design.chute->getLineMaterial().getName(), "Thread (heavy-duty)");
+    EXPECT_EQ(design.document->getDocumentMaterials().lineMaterials().size(), 0U);
+    EXPECT_EQ(changes.count(), 1);  // the chute's change only
+}
+
+TEST_F(MaterialBindingTest, ACustomMaterialIsSetOnEveryComponent)
+{
+    // Java sets it on the main component, whose setter forwards it to the others.
+    MaterialDesign design;
+    BodyTube&      other = design.tube->getParent()->addChild(std::make_unique<BodyTube>());
+    const std::array<RocketComponent*, 1> others{&other};
+    const auto                            bulk = std::make_shared<MaterialBinding>(
+        std::make_shared<ComponentSelection>(*design.tube, others), externalMaterial(),
+        Material::Type::BULK, design.application, *design.document);
+    const Material added = requiredMaterial(
+        bulk->addCustomMaterial(customFields("Pair", 640, 0, MaterialGroup::WOODS, false)));
+    EXPECT_EQ(materialStateLine(design.tube->getMaterial(), true), materialStateLine(added, true));
+    EXPECT_EQ(materialStateLine(other.getMaterial(), true), materialStateLine(added, true));
+}
+
+TEST_F(MaterialBindingTest, ACustomMaterialAfterTheSelectionEndedIsDropped)
+{
+    // An undo while the dialog was open destroyed the components (Rocket::loadFrom()): nothing is
+    // added or set (proved under ASan).
+    MaterialDesign design;
+    const auto     bulk = design.bind(*design.tube, externalMaterial(), Material::Type::BULK);
+    design.document->addUndoPosition("Modify body tube");
+    EXPECT_TRUE(bulk->select(*bulk->materialAt(3)));  // Aluminum
+    design.document->undo();
+    ASSERT_FALSE(bulk->isValid());
+    EXPECT_FALSE(bulk->addCustomMaterial(customFields("Late", 900, 0, MaterialGroup::CUSTOM, true))
+                     .has_value());
+    EXPECT_FALSE(bulk->addCustomMaterial(customFields("Late", 900, 0, MaterialGroup::CUSTOM, false))
+                     .has_value());
+    EXPECT_EQ(design.application.bulkMaterials().size(), 32U);
+    EXPECT_EQ(design.document->getDocumentMaterials().totalMaterialCount(), 0U);
+}
+
+/// What adding a custom material gave while the binding told its listeners.
+struct FiringAdd
+{
+    int  calls{0};
+    bool added{false};
+};
+
+/// Tries to add a custom material of @p binding from its change listener, into @p add.
+[[nodiscard]] Signal<>::ScopedConnection tryAddWhileFiring(MaterialBinding& binding, FiringAdd& add)
+{
+    return Signal<>::ScopedConnection(binding.addChangeListener([&binding, &add] {
+        ++add.calls;
+        add.added =
+            add.added ||
+            binding.addCustomMaterial(customFields("Echo", 700, 0, MaterialGroup::CUSTOM, true))
+                .has_value();
+    }));
+}
+
+TEST_F(MaterialBindingTest, ACustomMaterialIsDroppedWhileFiring)
+{
+    MaterialDesign design;
+    const auto     bulk = design.bind(*design.tube, externalMaterial(), Material::Type::BULK);
+    FiringAdd      add;
+    const Signal<>::ScopedConnection connection = tryAddWhileFiring(*bulk, add);
+    EXPECT_TRUE(bulk->select(*bulk->materialAt(3)));  // Aluminum
+    EXPECT_EQ(add.calls, 1);
+    EXPECT_FALSE(add.added);
+    EXPECT_EQ(design.application.bulkMaterials().size(), 32U);
+}
+
+TEST_F(MaterialBindingTest, ACustomMaterialNeedsAName)
+{
+    // OpenRocket bug 78: the dialog's OK is disabled while the trimmed name is empty.
+    MaterialDesign design;
+    const auto     bulk = design.bind(*design.tube, externalMaterial(), Material::Type::BULK);
+    EXPECT_THROW(static_cast<void>(bulk->addCustomMaterial(
+                     customFields(" \t ", 900, 0, MaterialGroup::CUSTOM, false))),
+                 BugError);
+    EXPECT_EQ(design.document->getDocumentMaterials().totalMaterialCount(), 0U);
+}
+
+// ------------------------------------- the materials pins' scenario combo-add-custom-material
+
+using MaterialBindingScenarioGolden = Test::GuiTest;
+using QtRocket::Test::MaterialComponentPin;
+using QtRocket::Test::MaterialScenarioPin;
+using QtRocket::Test::MaterialStepPin;
+
+using QtRocket::Test::applicationMaterialLines;
+using QtRocket::Test::componentMaterialLines;
+using QtRocket::Test::documentMaterialLines;
+using QtRocket::Test::materialGroupNamed;
+using QtRocket::Test::materialPinLines;
+using QtRocket::Test::pinnedComponentMaterialLines;
+
+/// The scenario's design "A" (MaterialsProbe.newDesign() with a parachute in the tube) and the
+/// application's built-in materials.
+struct ScenarioDesign : QtRocket::Test::MaterialsScenarioDesign
+{
+    MaterialStorage application;
+
+    ScenarioDesign() : MaterialsScenarioDesign(true) { addBuiltinMaterials(application); }
+};
+
+/// The binding of the probe's combo box @p target ("<component> <slot>") in @p design.
+[[nodiscard]] std::shared_ptr<MaterialBinding> comboBindingOf(ScenarioDesign&  design,
+                                                              std::string_view target)
+{
+    if (target == "Tube Material")
+    {
+        return std::make_shared<MaterialBinding>(std::make_shared<ComponentSelection>(*design.tube),
+                                                 externalMaterial(), Material::Type::BULK,
+                                                 design.application, *design.document);
+    }
+    if (target == "Parachute LineMaterial")
+    {
+        return std::make_shared<MaterialBinding>(
+            std::make_shared<ComponentSelection>(*design.chute), lineMaterial(),
+            Material::Type::LINE, design.application, *design.document);
+    }
+    EXPECT_EQ(target, "Parachute Material");
+    return std::make_shared<MaterialBinding>(std::make_shared<ComponentSelection>(*design.chute),
+                                             surfaceMaterial(), Material::Type::SURFACE,
+                                             design.application, *design.document);
+}
+
+/// Applies @p step to @p design as its target's combo box does with the dialog's answer: the
+/// fields of the dialog's "filled" state, if its button was OK.
+void applyComboStep(ScenarioDesign& design, const MaterialStepPin& step)
+{
+    ASSERT_EQ(step.action, "Add custom material");
+    ASSERT_EQ(step.dialogs.size(), 1U);
+    const std::string                      target  = step.target.value_or("");
+    const std::shared_ptr<MaterialBinding> binding = comboBindingOf(design, target);
+    const auto&                            dialog  = step.dialogs.front();
+    if (dialog.given.button != "OK")
+    {
+        return;  // Cancel: no answer
+    }
+    const auto& filled = dialog.filled;
+    EXPECT_TRUE(binding
+                    ->addCustomMaterial(
+                        customFields(filled.name, filled.density.value, filled.shear.value,
+                                     materialGroupNamed(filled.group), filled.add.value_or(false)))
+                    .has_value())
+        << target;
+}
+
+/// applyComboStep() of each of @p steps, in order.
+void applyComboSteps(ScenarioDesign& design, const std::vector<MaterialStepPin>& steps)
+{
+    for (const MaterialStepPin& step : steps)
+    {
+        applyComboStep(design, step);
+    }
+}
+
+/// Expects the components of @p design to hold the materials of the pins' @p components.
+void expectComponents(const ScenarioDesign&                    design,
+                      const std::vector<MaterialComponentPin>& components)
+{
+    const std::vector<const RocketComponent*> held = design.components();
+    EXPECT_EQ(components.size(), held.size());
+    EXPECT_EQ(componentMaterialLines(held, components), pinnedComponentMaterialLines(components));
+}
+
+TEST_F(MaterialBindingScenarioGolden, TheComboBoxesCustomMaterials)
+{
+    // combo-add-custom-material: the tube's material (Add unticked), the parachute's shroud line's
+    // (Add ticked) and its canopy's (Cancel), each step's answer the probe's filled dialog. No bug
+    // of OpenRocket changes it: QtRocket's result is OpenRocket's.
+    const Result<QtRocket::Test::MaterialsPins>& pins = QtRocket::Test::materialsPins();
+    ASSERT_TRUE(pins.has_value()) << pins.error().message;
+    const MaterialScenarioPin* const scenario = pins->scenario("combo-add-custom-material");
+    ASSERT_NE(scenario, nullptr);
+    EXPECT_TRUE(scenario->bugs.empty());
+    ScenarioDesign design;
+    ASSERT_EQ(scenario->before.designs.size(), 1U);
+    expectComponents(design, scenario->before.designs.front().components);
+    ASSERT_EQ(scenario->steps.size(), 3U);
+    applyComboSteps(design, scenario->steps);
+
+    const QtRocket::Test::MaterialsStatePin& after = scenario->expected();
+    EXPECT_EQ(applicationMaterialLines(design.application), materialPinLines(after.application));
+    ASSERT_EQ(after.designs.size(), 1U);
+    expectComponents(design, after.designs.front().components);
+    EXPECT_EQ(documentMaterialLines(*design.document),
+              materialPinLines(after.designs.front().documentMaterials));
+    EXPECT_EQ(design.document->isSaved(), after.designs.front().saved);
 }
 
 }  // namespace

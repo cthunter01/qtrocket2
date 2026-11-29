@@ -244,8 +244,8 @@ QWidget& TubeFinSetConfig::makeRightColumn(QWidget& page)
     m_baseRotation.label->setToolTip(tr("The angle of the first fin in the fin set."));
 
     // The material.
-    m_material = makeChild<MaterialPanel>(column, scope(), document(), services().materials(),
-                                          Material::Type::BULK);
+    m_material =
+        makeChild<MaterialPanel>(column, scope(), document(), services(), Material::Type::BULK);
     layout->addWidget(m_material);
     layout->addStretch(1);
     return *column;

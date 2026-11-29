@@ -13,12 +13,14 @@
 #include <QChar>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMenu>
 #include <QPoint>
+#include <QPushButton>
 #include <QScopedValueRollback>
 #include <QSize>
 #include <QString>
@@ -154,6 +156,35 @@ void GroupedSearchPopup::refill()
     }
 }
 
+QPushButton& GroupedSearchPopup::addButton(const QString& text, const QString& objectName,
+                                           std::function<void()> clicked)
+{
+    if (!clicked)
+    {
+        bug("A button of a grouped search popup needs its action");
+    }
+    // A menu gives a widget action its whole width: the button sits at the left of a row of its
+    // own, at its own width (Java: a JButton in the popup's BoxLayout, left-aligned).
+    auto* row    = makeChild<QWidget>(this);
+    auto* layout = makeChild<QHBoxLayout>(row);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto* button = makeChild<QPushButton>(row, text);
+    button->setObjectName(objectName);
+    button->setAutoDefault(false);
+    layout->addWidget(button);
+    layout->addStretch(1);
+    auto* action = makeChild<QWidgetAction>(this);
+    action->setDefaultWidget(row);
+    insertAction(m_searchListAction, action);  // after the submenus and the earlier buttons
+    action->setVisible(!m_searching);
+    row->setVisible(!m_searching);  // a widget action's visibility does not reach its widget
+    m_buttons.push_back(button);
+    m_buttonActions.push_back(action);
+    connect(button, &QPushButton::clicked, this,
+            [this, action = std::move(clicked)] { press(action); });
+    return *button;
+}
+
 void GroupedSearchPopup::fillGroups()
 {
     const int current = m_content.current();
@@ -239,6 +270,12 @@ void GroupedSearchPopup::search(const QString& text)
         m_searchList->setFixedWidth(std::max(size.width(), m_searchField->sizeHint().width()));
         fillSearchList();
     }
+    // Java: the extra widgets are the groups popup's; the search popup has none.
+    for (QWidgetAction* const action : m_buttonActions)
+    {
+        action->setVisible(!m_searching);
+        action->defaultWidget()->setVisible(!m_searching);
+    }
     m_searchListAction->setVisible(m_searching);
     // A widget action's visibility does not reach its widget in a menu.
     m_searchList->setVisible(m_searching);
@@ -290,6 +327,16 @@ void GroupedSearchPopup::take(int item)
     const QString        context = owner != nullptr ? owner->objectName() : QString();
     const auto           choose  = m_content.choose;
     Guard::run([&choose, item] { choose(item); }, context);
+}
+
+void GroupedSearchPopup::press(const std::function<void()>& clicked)
+{
+    hide();  // Java: the button's listener hides the popups (MaterialComboBox.createComboBox())
+    // The action may destroy the popup (and with it the connection that holds @p clicked).
+    const QWidget* const        owner   = parentWidget();
+    const QString               context = owner != nullptr ? owner->objectName() : QString();
+    const std::function<void()> action  = clicked;
+    Guard::run([&action] { action(); }, context);
 }
 
 bool GroupedSearchPopup::event(QEvent* event)

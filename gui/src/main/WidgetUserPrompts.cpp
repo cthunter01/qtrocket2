@@ -36,6 +36,7 @@
 #include <QtContainerFwd>
 #include <QtTypes>
 
+#include "QtRocket/gui/dialogs/CustomMaterialDialog.h"
 #include "QtRocket/gui/dialogs/DecalNotFoundDialog.h"
 #include "QtRocket/gui/dialogs/DeploymentSelectionDialog.h"
 #include "QtRocket/gui/dialogs/DetailDialog.h"
@@ -47,6 +48,7 @@
 #include "QtRocket/gui/dialogs/OptionDialog.h"
 #include "QtRocket/gui/dialogs/RenameConfigDialog.h"
 #include "QtRocket/gui/dialogs/SaveDesignInfoDialog.h"
+#include "QtRocket/gui/dialogs/ScaleDialog.h"
 #include "QtRocket/gui/dialogs/SeparationSelectionDialog.h"
 #include "QtRocket/gui/dialogs/StorageOptionsDialog.h"
 #include "QtRocket/gui/dialogs/TextureCreationDialog.h"
@@ -981,16 +983,21 @@ std::optional<QColor> WidgetUserPrompts::askColor(QWidget* parent, const QColor&
     return answered->selectedColor();
 }
 
-std::optional<UserPrompts::ScaleChoice> WidgetUserPrompts::askScale(QWidget* /*parent*/,
-                                                                    const ScaleRequest& /*request*/)
+std::optional<UserPrompts::ScaleChoice> WidgetUserPrompts::askScale(QWidget*            parent,
+                                                                    const ScaleRequest& request)
 {
-    return std::nullopt;
+    // new ScaleDialog(document, selection, window[, onlySelection]).setVisible(true): modal to the
+    // application, over its window (U-M5-7); the choice made with Scale, which DesignScaling
+    // applies.
+    return ScaleDialog::ask(parent, request);
 }
 
 std::optional<UserPrompts::CustomMaterialAnswer> WidgetUserPrompts::askCustomMaterial(
-    QWidget* /*parent*/, const CustomMaterialRequest& /*request*/)
+    QWidget* parent, const CustomMaterialRequest& request)
 {
-    return std::nullopt;
+    // CustomMaterialDialog(window, ...).setVisible(true): modal to the application; its fields
+    // when OK closed it (dialog.getOkClicked()).
+    return CustomMaterialDialog::ask(parent, request);
 }
 
 std::optional<UserPrompts::EditDecalAnswer> WidgetUserPrompts::askEditDecal(

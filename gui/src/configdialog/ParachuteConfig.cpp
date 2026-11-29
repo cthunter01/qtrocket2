@@ -22,6 +22,7 @@
 #include "QtRocket/gui/binding/SliderMapping.h"
 #include "QtRocket/gui/configdialog/ConfigFields.h"
 #include "QtRocket/gui/configdialog/MassObjectFields.h"
+#include "QtRocket/gui/configdialog/MaterialComboActions.h"
 #include "QtRocket/gui/configdialog/MaterialPanel.h"
 #include "QtRocket/gui/configdialog/PlacementPanel.h"
 #include "QtRocket/gui/configdialog/RadialPositionPanel.h"
@@ -184,6 +185,7 @@ QGroupBox& ParachuteConfig::addCanopyGroup(QWidget& left)
     m_material->setObjectName(QStringLiteral("Material"));
     //: ParachuteCfg.combo.MaterialModel
     m_material->setToolTip(tr("The component material affects the weight of the component."));
+    MaterialComboActions::connectComboBox(*m_material, services(), document());
     grid->addWidget(m_material, 2, 0, 1, 4);
 
     // The drag coefficient: no unit selector, no slider, and a Reset.
@@ -256,6 +258,7 @@ QGroupBox& ParachuteConfig::addShroudGroup(QWidget& left)
         m_shroud, bindings.make<MaterialBinding>(valid, lineMaterialSource(), Material::Type::LINE,
                                                  services().materials(), document()));
     m_lineMaterial->setObjectName(QStringLiteral("LineMaterial"));
+    MaterialComboActions::connectComboBox(*m_lineMaterial, services(), document());
     grid->addWidget(m_lineMaterial, 4, 0, 1, 4);
     grid->setColumnStretch(3, 1);
     return *m_shroud;

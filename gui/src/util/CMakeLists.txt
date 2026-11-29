@@ -9,6 +9,7 @@ target_sources(QtRocket_gui PRIVATE
     CustomFinImporter.cpp ${gui_include_dir}/util/CustomFinImporter.h
     DecalEditor.cpp ${gui_include_dir}/util/DecalEditor.h
     ${gui_include_dir}/util/DecalFileWatcher.h
+    DesignScaling.cpp ${gui_include_dir}/util/DesignScaling.h
     EditorCommandLine.cpp ${gui_include_dir}/util/EditorCommandLine.h
     EnumText.cpp ${gui_include_dir}/util/EnumText.h
     ${gui_include_dir}/util/ExternalLauncher.h

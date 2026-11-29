@@ -13,6 +13,7 @@
 class QEvent;
 class QLineEdit;
 class QListWidget;
+class QPushButton;
 class QWidget;
 class QWidgetAction;
 
@@ -22,7 +23,8 @@ namespace QtRocket::Gui
 /// The popup of a grouped, searchable combo box (OpenRocket's GroupableAndSearchableComboBox,
 /// swing gui/widgets/: its groups popup and its search popup), which MaterialComboBox and
 /// DataTypeComboBox show below themselves: a search field (the placeholder given), a separator,
-/// one submenu per group that has items, and the search list.
+/// one submenu per group that has items, the buttons its owner added (addButton()) and the search
+/// list.
 ///
 /// The items are its owner's, numbered from 0 to Content::itemCount() - 1, and read through
 /// Content each time the popup fills (popUpBelow(), refill()). The submenus are made once, one
@@ -52,10 +54,10 @@ namespace QtRocket::Gui
 /// - Items whose sort keys are equal ignoring case are all listed in the search (Java's TreeSet
 ///   keeps one of them).
 /// - The search list does not underline the typed text in the rows (Java's HTML renderer).
-/// - Not ported: the extra widgets below the groups (Java's extraGroupPopupWidgets: the material
-///   combo box's "Add custom material" and "Edit materials" buttons, Milestone 5), and Java's
-///   delayed hover handling of the submenus (DeselectMenuListener: Qt's menus open and close their
-///   submenus themselves).
+/// - Java's extra widgets of the groups popup (extraGroupPopupWidgets, any component) are buttons
+///   only (addButton(): the material combo box's "Add custom material" and "Edit materials", the
+///   only ones OpenRocket has). Not ported: Java's delayed hover handling of the submenus
+///   (DeselectMenuListener: Qt's menus open and close their submenus themselves).
 class GroupedSearchPopup final : public QMenu
 {
     Q_OBJECT
@@ -108,6 +110,18 @@ public:
     /// list (the owner's items or value changed). Nothing while it is closed.
     void refill();
 
+    /// Adds a button showing @p text, named @p objectName, below the group submenus and the
+    /// buttons added before (Java's extraGroupPopupWidgets: each widget of the groups popup after
+    /// its submenus, none in its search popup). The button is hidden while searching and always
+    /// enabled; it keeps its own width at the popup's left edge (Java's JButton in the popup's
+    /// BoxLayout, left-aligned). A click closes the popup first, then calls @p clicked through
+    /// Guard (the context is the owner's object name); @p clicked may destroy the popup.
+    /// @throws BugError when @p clicked is not set
+    QPushButton& addButton(const QString& text, const QString& objectName,
+                           std::function<void()> clicked);
+    /// The buttons added (addButton()), in order.
+    [[nodiscard]] const std::vector<QPushButton*>& buttons() const noexcept { return m_buttons; }
+
     /// The search field.
     [[nodiscard]] QLineEdit& searchField() const noexcept { return *m_searchField; }
     /// The search list (shown while searching).
@@ -136,6 +150,8 @@ private:
     bool searchKey(int key);
     /// Takes @p item: closes the popup and hands it to the content.
     void take(int item);
+    /// A click of a button whose action is @p clicked: closes the popup and calls it.
+    void press(const std::function<void()>& clicked);
 
     // The state comes first: the children below are made in the constructor's member
     // initializers, and each sends this popup an event (QEvent::ChildAdded) that event() sees.
@@ -145,9 +161,12 @@ private:
     bool                m_forwardingKey{false};
     std::vector<QMenu*> m_groupMenus;
     std::vector<int>    m_searchRows;
-    QLineEdit*          m_searchField{nullptr};
-    QListWidget*        m_searchList{nullptr};
-    QWidgetAction*      m_searchListAction{nullptr};
+    /// The buttons and the actions that hold them (each a row with the button at its left).
+    std::vector<QPushButton*>   m_buttons;
+    std::vector<QWidgetAction*> m_buttonActions;
+    QLineEdit*                  m_searchField{nullptr};
+    QListWidget*                m_searchList{nullptr};
+    QWidgetAction*              m_searchListAction{nullptr};
 };
 
 }  // namespace QtRocket::Gui

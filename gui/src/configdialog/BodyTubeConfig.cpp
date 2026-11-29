@@ -185,8 +185,8 @@ QWidget& BodyTubeConfig::makeGeneralTab()
     grid->addWidget(m_filled, kFilledRow, 1, 1, 2);
 
     // The material, to the right of the fields.
-    m_material = makeChild<MaterialPanel>(page, bindings, document(), services().materials(),
-                                          Material::Type::BULK);
+    m_material =
+        makeChild<MaterialPanel>(page, bindings, document(), services(), Material::Type::BULK);
     grid->setColumnMinimumWidth(kGapColumn, kMaterialGap);
     grid->addWidget(m_material, 0, kMaterialColumn, kRowCount, 1, Qt::AlignTop);
     grid->setColumnStretch(kSliderColumn, 1);

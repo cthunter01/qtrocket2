@@ -14,6 +14,7 @@
 class QLineEdit;
 class QListWidget;
 class QMenu;
+class QPushButton;
 class QStyleOptionComboBox;
 class QWheelEvent;
 class QWidget;
@@ -52,6 +53,14 @@ class MaterialBinding;
 /// again. It also shows it whenever the binding tells of a change (a material added to or removed
 /// from a database: the items and an open popup are rebuilt).
 ///
+/// Below the submenus the popup has the buttons "Add custom material" and "Edit materials"
+/// (MaterialPanel.but.AddCustomMaterial and EditMaterials; Java's extra widgets of the groups
+/// popup, MaterialComboBox.createComboBox()), hidden while searching and always enabled. A click
+/// closes the popup, and in the next turn of the event loop (a zero-time QTimer whose context is
+/// the combo box: Java's invokeLater()) the combo box emits addCustomMaterialRequested() or
+/// editMaterialsRequested(): what they do is its owner's (configdialog/MaterialComboActions: the
+/// custom material dialog and the Materials preferences), the combo box knows no dialog.
+///
 /// Enabled: the binding's isEnabled() AND setFieldEnabled() (FieldEnabling); once the binding's
 /// selection is invalid the combo box keeps the last material, is disabled and closes its popup.
 ///
@@ -61,8 +70,6 @@ class MaterialBinding;
 ///   search (Java's TreeSet keeps one of them, whichever its HashSet of the items gives first).
 /// - The keys and the wheel on the closed combo box are EnumComboBox's (Java's Down opens the
 ///   plain list popup of the items).
-/// - Not shown: the buttons "Add custom material" and "Edit materials" (the custom material
-///   dialog and the material editor, Milestone 5).
 class MaterialComboBox : public QComboBox
 {
     Q_OBJECT
@@ -113,6 +120,20 @@ public:
     {
         return m_popup->searchRows();
     }
+    /// The popup's "Add custom material" (objectName "customMaterialButton", Java's local name).
+    [[nodiscard]] QPushButton& addCustomMaterialButton() const noexcept
+    {
+        return *m_addCustomMaterial;
+    }
+    /// The popup's "Edit materials" (objectName "editMaterialsButton").
+    [[nodiscard]] QPushButton& editMaterialsButton() const noexcept { return *m_editMaterials; }
+
+Q_SIGNALS:
+    /// "Add custom material" was clicked: emitted in the event loop's next turn after the popup
+    /// closed (see the class comment).
+    void addCustomMaterialRequested();
+    /// "Edit materials" was clicked: emitted as addCustomMaterialRequested().
+    void editMaterialsRequested();
 
 protected:
     void initStyleOption(QStyleOptionComboBox* option) const override;
@@ -121,6 +142,8 @@ protected:
 private:
     /// The popup, made once: a submenu per material group, its content the binding's materials.
     [[nodiscard]] GroupedSearchPopup* makePopup();
+    /// Adds the popup's buttons "Add custom material" and "Edit materials".
+    void addButtons();
     /// Takes the material at @p index of the binding's materials: closes the popup and sets it.
     void choose(int index);
     /// A choice of the user's on the closed combo box.
@@ -131,6 +154,8 @@ private:
     std::shared_ptr<MaterialBinding> m_binding;
     Signal<>::ScopedConnection       m_connection;
     GroupedSearchPopup*              m_popup{nullptr};
+    QPushButton*                     m_addCustomMaterial{nullptr};
+    QPushButton*                     m_editMaterials{nullptr};
     bool                             m_fieldEnabled{true};
     /// The text of the binding's material while no item holds it, else empty.
     QString m_apartText;

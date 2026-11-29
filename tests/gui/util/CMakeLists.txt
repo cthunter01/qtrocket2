@@ -7,6 +7,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     ComponentIconsTests.cpp
     CustomFinImporterTests.cpp
     DecalEditorTests.cpp
+    DesignScalingTests.cpp
     EditorCommandLineTests.cpp
     EnumTextTests.cpp
     FileNamesTests.cpp

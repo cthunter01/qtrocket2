@@ -257,8 +257,8 @@ RingComponentConfig::GeneralTab RingComponentConfig::makeGeneralTab(RocketCompon
     rightLayout->setContentsMargins(0, 0, 0, 0);
     tab.placement = makeChild<PlacementPanel>(right, scope);
     rightLayout->addWidget(tab.placement);
-    tab.material = makeChild<MaterialPanel>(right, scope, panel.document(),
-                                            panel.services().materials(), Material::Type::BULK);
+    tab.material = makeChild<MaterialPanel>(right, scope, panel.document(), panel.services(),
+                                            Material::Type::BULK);
     rightLayout->addWidget(tab.material);
     rightLayout->addStretch(1);
     primary->addWidget(right, 0, Qt::AlignTop);

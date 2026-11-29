@@ -48,8 +48,7 @@ using Test::PanelHost;
 [[nodiscard]] MaterialPanel& bulkPanel(PanelHost& host, const ConfigDialogServices& services,
                                        OpenRocketDocument& document)
 {
-    return host.make<MaterialPanel>(document, services.services().materials(),
-                                    Material::Type::BULK);
+    return host.make<MaterialPanel>(document, services.services(), Material::Type::BULK);
 }
 
 /// The texts of the labels of @p panel, in the order they were made.
@@ -134,9 +133,9 @@ TEST_F(MaterialPanelTest, AShockCordHasALineMaterialWithItsOwnLabel)
     const EveryKindDesign      design;
     auto&       cord = dynamic_cast<ShockCord&>(design.component(ComponentKind::SHOCK_CORD));
     PanelHost   host(cord);
-    auto const* panel = &host.make<MaterialPanel>(
-        *design.document, services.services().materials(), Material::Type::LINE,
-        QStringLiteral("Shock cord material:"), QStringLiteral("unused"));
+    auto const* panel =
+        &host.make<MaterialPanel>(*design.document, services.services(), Material::Type::LINE,
+                                  QStringLiteral("Shock cord material:"), QStringLiteral("unused"));
     const auto* label = panel->findChild<QLabel*>();
     ASSERT_NE(label, nullptr);
     EXPECT_EQ(label->text(), QStringLiteral("Shock cord material:"));

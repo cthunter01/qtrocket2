@@ -27,16 +27,21 @@
 
 #include <QAction>
 #include <QChar>
+#include <QCoreApplication>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMenu>
+#include <QObject>
+#include <QPushButton>
+#include <QSignalSpy>
 #include <QString>
 #include <QStringList>
 #include <QStyle>
 #include <QTest>
 #include <QWidget>
+#include <QWidgetAction>
 #include <Qt>
 
 #include <gtest/gtest.h>
@@ -738,6 +743,155 @@ TEST_F(MaterialComboBoxTest, ACoreErrorOfAChoiceIsReported)
     ASSERT_EQ(hook.failures().size(), 1U);
     EXPECT_EQ(hook.failures().front().context, QStringLiteral("Material"));
     EXPECT_EQ(QtStrings::toUtf8(combo.shownText()), kSelectedDocFoam);
+}
+
+// ---------------------------------- "Add custom material" and "Edit materials" (M5, run 2, M2)
+
+/// Each visible entry of the popup of @p combo, in order: "field", "separator", "menu", "button
+/// <text>" or "list". The probe printed the groups popup's components in order, the menus' as
+/// group lines (hand-pinned.txt keeps the others: "PlaceholderTextField text=''", "Separator",
+/// "JButton", "JButton"; MaterialComboBox.java gives the buttons their texts).
+[[nodiscard]] std::vector<std::string> popupEntries(const MaterialComboBox& combo)
+{
+    std::vector<std::string> entries;
+    for (const QAction* action : combo.popupMenu().actions())
+    {
+        if (!action->isVisible())
+        {
+            continue;
+        }
+        const auto* const    widgetAction = qobject_cast<const QWidgetAction*>(action);
+        const QWidget* const widget =
+            widgetAction != nullptr ? widgetAction->defaultWidget() : nullptr;
+        const auto* const button = widget != nullptr ? widget->findChild<QPushButton*>() : nullptr;
+        if (action->menu() != nullptr)
+        {
+            entries.emplace_back("menu");
+        }
+        else if (action->isSeparator())
+        {
+            entries.emplace_back("separator");
+        }
+        else if (widget == &combo.searchField())
+        {
+            entries.emplace_back("field");
+        }
+        else if (widget == &combo.searchList())
+        {
+            entries.emplace_back("list");
+        }
+        else
+        {
+            entries.push_back(button != nullptr ? "button " + QtStrings::toUtf8(button->text())
+                                                : std::string("other"));
+        }
+    }
+    return entries;
+}
+
+/// The entries of the groups popup with @p menus group submenus.
+[[nodiscard]] std::vector<std::string> groupsPopupEntries(std::size_t menus)
+{
+    std::vector<std::string> entries{"field", "separator"};
+    entries.insert(entries.end(), menus, "menu");
+    entries.emplace_back("button Add custom material");
+    entries.emplace_back("button Edit materials");
+    return entries;
+}
+
+TEST_F(MaterialComboBoxTest, TheButtonsFollowTheGroupsAsOpenRocket)
+{
+    MaterialDesign design;
+    const Window   window(design.bind());
+    ASSERT_TRUE(window.isActive());
+    MaterialComboBox& combo = window.combo();
+    EXPECT_EQ(combo.addCustomMaterialButton().text(), QStringLiteral("Add custom material"));
+    EXPECT_EQ(combo.addCustomMaterialButton().objectName(), QStringLiteral("customMaterialButton"));
+    EXPECT_EQ(combo.editMaterialsButton().text(), QStringLiteral("Edit materials"));
+    EXPECT_EQ(combo.editMaterialsButton().objectName(), QStringLiteral("editMaterialsButton"));
+    EXPECT_EQ(combo.popupMenu().buttons(),
+              (std::vector<QPushButton*>{&combo.addCustomMaterialButton(),
+                                         &combo.editMaterialsButton()}));
+    const OffscreenPopupWarnings warnings;
+    combo.showPopup();
+    EXPECT_EQ(popupEntries(combo), groupsPopupEntries(kDocFoamGroups.size()));
+    EXPECT_TRUE(combo.addCustomMaterialButton().isVisible());
+    EXPECT_TRUE(combo.addCustomMaterialButton().isEnabled());
+    EXPECT_TRUE(combo.editMaterialsButton().isVisible());
+    EXPECT_TRUE(combo.editMaterialsButton().isEnabled());
+    // The group lines are the probe's still.
+    EXPECT_EQ(groupLines(combo), strings(kDocFoamGroups));
+}
+
+TEST_F(MaterialComboBoxTest, TheButtonsAreHiddenWhileSearching)
+{
+    // Java's search popup has no extra widgets.
+    MaterialDesign design;
+    const Window   window(design.bind());
+    ASSERT_TRUE(window.isActive());
+    const OffscreenPopupWarnings warnings;
+    MaterialComboBox&            combo = window.combo();
+    combo.showPopup();
+    QTest::keyClicks(&combo.searchField(), QStringLiteral("alu"));
+    EXPECT_EQ(popupEntries(combo), (std::vector<std::string>{"field", "separator", "list"}));
+    EXPECT_FALSE(combo.addCustomMaterialButton().isVisible());
+    EXPECT_FALSE(combo.editMaterialsButton().isVisible());
+    combo.searchField().clear();
+    Q_EMIT combo.searchField().textEdited(QString());
+    EXPECT_EQ(popupEntries(combo), groupsPopupEntries(kDocFoamGroups.size()));
+}
+
+TEST_F(MaterialComboBoxTest, AButtonClosesThePopupAndRequestsInTheNextTurn)
+{
+    // Java: the button's listeners hide the popups and invokeLater() its action.
+    MaterialDesign design;
+    const Window   window(design.bind());
+    ASSERT_TRUE(window.isActive());
+    MaterialComboBox&            combo = window.combo();
+    const QSignalSpy             added(&combo, &MaterialComboBox::addCustomMaterialRequested);
+    const QSignalSpy             edited(&combo, &MaterialComboBox::editMaterialsRequested);
+    const OffscreenPopupWarnings warnings;
+    combo.showPopup();
+    QTest::mouseClick(&combo.addCustomMaterialButton(), Qt::LeftButton);
+    EXPECT_FALSE(combo.popupMenu().isVisible());
+    EXPECT_EQ(added.count(), 0);
+    QCoreApplication::processEvents();
+    EXPECT_EQ(added.count(), 1);
+    EXPECT_EQ(edited.count(), 0);
+
+    combo.showPopup();
+    QTest::mouseClick(&combo.editMaterialsButton(), Qt::LeftButton);
+    EXPECT_FALSE(combo.popupMenu().isVisible());
+    EXPECT_EQ(edited.count(), 0);
+    QCoreApplication::processEvents();
+    EXPECT_EQ(edited.count(), 1);
+    EXPECT_EQ(added.count(), 1);
+    // The buttons choose no material.
+    EXPECT_EQ(design.tube->getMaterial().getName(), "Doc foam");
+    EXPECT_EQ(QtStrings::toUtf8(combo.shownText()), kSelectedDocFoam);
+}
+
+TEST_F(MaterialComboBoxTest, ARequestOfAComboBoxDestroyedBeforeItsTurnIsDropped)
+{
+    // The zero-time timer's context is the combo box (proved under ASan).
+    MaterialDesign design;
+    auto           window = std::make_unique<QWidget>();
+    auto*          combo  = makeChild<MaterialComboBox>(window.get(), design.bind());
+    ASSERT_TRUE(showActiveWith(*window, {combo}));
+    int           requests = 0;
+    const QObject receiver;
+    QObject::connect(combo, &MaterialComboBox::addCustomMaterialRequested, &receiver,
+                     [&requests] { ++requests; });
+    QObject::connect(combo, &MaterialComboBox::editMaterialsRequested, &receiver,
+                     [&requests] { ++requests; });
+    const OffscreenPopupWarnings warnings;
+    combo->showPopup();
+    combo->addCustomMaterialButton().click();
+    combo->showPopup();
+    combo->editMaterialsButton().click();
+    window.reset();  // with the combo box, before the timers' turn
+    QCoreApplication::processEvents();
+    EXPECT_EQ(requests, 0);
 }
 
 }  // namespace
