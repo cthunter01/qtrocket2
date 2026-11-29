@@ -2,16 +2,19 @@
 # for tests about no one class, in alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
     BackgroundSimulationTests.cpp
+    CaliperLineTests.cpp
     CaretTests.cpp
     CGCaretTests.cpp
     CPCaretTests.cpp
     DesignPhysicsTests.cpp
+    FigureElementTestSupport.cpp
     FigureMouse.cpp
     FinPointEditHistoryTests.cpp
     FinPointFigureTests.cpp
     FinPointScrollAreaTests.cpp
     FinPointSelectionTests.cpp
     FinPointTestSupport.cpp
+    HorizontalCaliperLineTests.cpp
     PaintedRegionRecorder.cpp
     RecordingPaintDevice.cpp
     rocket_figure_paint_golden_tests.cpp
@@ -30,6 +33,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     ScaleScrollAreaTests.cpp
     ScaleSelectorTests.cpp
     ScrollAreaZoomModelTests.cpp
+    SnapModeInfoTests.cpp
+    SnapTargetHighlightTests.cpp
     stage_toggle_tests.cpp
     TestScaleFigure.cpp
     ViewRotationControlTests.cpp
