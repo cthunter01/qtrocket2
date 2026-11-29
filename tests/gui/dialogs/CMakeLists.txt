@@ -33,6 +33,9 @@ target_sources(QtRocket_gui_tests PRIVATE
     SimulationPreferencesPanelTests.cpp
     StorageOptionsDialogTests.cpp
     ThrustCurveMotorPlotDialogTests.cpp
+    ui_preferences_panel_golden_tests.cpp
+    UIPreferencesPanelTests.cpp
+    UIPreviewPanelTests.cpp
     UnitsPreferencesPanelTests.cpp
     WarningDialogTests.cpp
     WarningsPreferencesPanelTests.cpp

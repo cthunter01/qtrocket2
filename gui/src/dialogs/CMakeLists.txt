@@ -28,6 +28,8 @@ target_sources(QtRocket_gui PRIVATE
     SimulationPreferencesPanel.cpp ${gui_include_dir}/dialogs/SimulationPreferencesPanel.h
     StorageOptionsDialog.cpp ${gui_include_dir}/dialogs/StorageOptionsDialog.h
     ThrustCurveMotorPlotDialog.cpp ${gui_include_dir}/dialogs/ThrustCurveMotorPlotDialog.h
+    UIPreferencesPanel.cpp ${gui_include_dir}/dialogs/UIPreferencesPanel.h
+    UIPreviewPanel.cpp ${gui_include_dir}/dialogs/UIPreviewPanel.h
     UnitsPreferencesPanel.cpp ${gui_include_dir}/dialogs/UnitsPreferencesPanel.h
     WarningDialog.cpp ${gui_include_dir}/dialogs/WarningDialog.h
     WarningsPreferencesPanel.cpp ${gui_include_dir}/dialogs/WarningsPreferencesPanel.h
