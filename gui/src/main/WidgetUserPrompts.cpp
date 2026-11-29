@@ -36,6 +36,7 @@
 #include <QtContainerFwd>
 #include <QtTypes>
 
+#include "QtRocket/gui/dialogs/CaptureDesignViewDialog.h"
 #include "QtRocket/gui/dialogs/DecalNotFoundDialog.h"
 #include "QtRocket/gui/dialogs/DeploymentSelectionDialog.h"
 #include "QtRocket/gui/dialogs/DetailDialog.h"
@@ -1047,9 +1048,10 @@ UserPrompts::OverwriteChoice WidgetUserPrompts::askOverwriteAll(QWidget*       p
 }
 
 std::optional<UserPrompts::CaptureDestination> WidgetUserPrompts::askCaptureDestination(
-    QWidget* /*parent*/)
+    QWidget* parent)
 {
-    return std::nullopt;
+    // RocketPanel.showCaptureDesignViewDialog()'s JDialog.
+    return CaptureDesignViewDialog::ask(parent);
 }
 
 bool WidgetUserPrompts::askOkCancel(QWidget* parent, const Question& question)

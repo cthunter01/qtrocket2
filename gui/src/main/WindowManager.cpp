@@ -20,6 +20,7 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/dialogs/PreferencesDialog.h"
+#include "QtRocket/gui/figure/DesignViewCapture.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/flightconfig/FlightConfigurationEditing.h"
 #include "QtRocket/gui/flightconfig/FlightConfigurationPanel.h"
@@ -225,6 +226,10 @@ void installRocketPanel(MainWindow& window, DesignPanel& designPanel, const GuiS
                 window.requestConfigDialog(*component, others);
             },
             QStringLiteral("Design view edit")));
+    // "Capture": the design view's capture (RocketPanel.showCaptureDesignViewDialog()).
+    QObject::connect(panel, &RocketPanel::captureRequested, panel,
+                     guarded([panel, services] { DesignViewCapture::capture(*panel, services); },
+                             QStringLiteral("Capture design view")));
     window.setRocketPanel(panel);
     panel->setSimulationExecutor(services.simulationExecutor());
 }

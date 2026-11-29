@@ -11,7 +11,9 @@ target_sources(QtRocket_gui_tests PRIVATE
     CGCaretTests.cpp
     CPCaretTests.cpp
     DesignPhysicsTests.cpp
+    DesignViewCaptureTests.cpp
     DesignViewColorsTests.cpp
+    DesignViewImageTests.cpp
     FigureElementTestSupport.cpp
     FigureMouse.cpp
     FinPointEditHistoryTests.cpp
@@ -27,6 +29,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     rocket_info_golden_tests.cpp
     rocket_panel_caliper_tests.cpp
     rocket_panel_golden_tests.cpp
+    rocket_panel_preview_tests.cpp
     RocketFigurePainterTests.cpp
     RocketFigureTests.cpp
     RocketInfoFlightPinChecks.cpp

@@ -1,14 +1,18 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
+#include <QImage>
 #include <QObject>
 #include <QPoint>
 #include <QPointF>
 #include <QPointer>
 #include <QSize>
+#include <QString>
 #include <QWidget>
 #include <Qt>
 
@@ -98,6 +102,12 @@ class ViewRotationControl;
 /// defaults, else the theme's), set at construction, at every change of the document's
 /// preferences and at a change of the palette.
 ///
+/// The images of the design view (capturePreviewImage(), createPreviewPng(),
+/// attachPreviewToDocument(), createFilePreviewPng(): the preview of a .ork save;
+/// captureViewImage(): "Capture", which the design window answers with DesignViewCapture) are
+/// DesignViewImage's: a hidden figure of their own, fitted, at rotation 0, with their own carets
+/// (OpenRocket bug 90) and the panel's overlay.
+///
 /// The mouse over the figure (the scroll pane's mouse listeners of RocketPanel), in the figure's
 /// pixels; the figure tracks the mouse, so that the calipers see the moves without a button:
 /// - In snap mode a press does nothing (no selection, no pan, no rotation), nor does a drag; the
@@ -147,6 +157,11 @@ class ViewRotationControl;
 ///   which the design window answers.
 /// - OpenRocket bug 89: the calipers and their highlights are painted while "Show CG/CP" is off
 ///   too (Java hid them, still draggable).
+/// - OpenRocket bug 90: a preview's and a capture's carets are placed for the image's own view at
+///   rotation 0 (Java draws the live view's, placed for its view and rotation: DesignViewImage).
+/// - The figure holder whose height a preview counts is the scroll area while it is visible; a
+///   panel that was never shown counts as one never laid out (700 pixels), where Java reads the
+///   holder's height, 0 until it is laid out (an unshown Qt widget has its minimum size).
 /// - The colours follow a change of the document's preferences and of the palette at once (Java
 ///   applies them when the panel is made, after its display settings dialog and at a switch from
 ///   3D to 2D).
@@ -202,9 +217,15 @@ public:
     [[nodiscard]] static double dragRotation(double originalRotation, int dy, int height,
                                              bool snap) noexcept;
 
+    /// The name of @p view in the view combo box (VIEW_TYPE.toString(): "Top view", "Side view",
+    /// "Back view").
+    [[nodiscard]] static QString viewTypeText(FigureView view);
+
     [[nodiscard]] OpenRocketDocument& document() const noexcept { return *m_document; }
-    [[nodiscard]] RocketFigure&       figure() const noexcept { return *m_figure; }
-    [[nodiscard]] ScaleScrollArea&    scrollArea() const noexcept { return *m_scrollArea; }
+    /// The preferences the panel was made with.
+    [[nodiscard]] const Preferences& preferences() const noexcept { return *m_preferences; }
+    [[nodiscard]] RocketFigure&      figure() const noexcept { return *m_figure; }
+    [[nodiscard]] ScaleScrollArea&   scrollArea() const noexcept { return *m_scrollArea; }
     /// The numbers, the carets and the overlay (extraCG, extraCP, extraText).
     [[nodiscard]] DesignPhysics& physics() const noexcept { return *m_physics; }
     /// The estimate of the flight shown in the overlay (the background simulation): its pause,
@@ -289,6 +310,39 @@ public:
     void updateBackgroundColors();
     /// The overlay's text to DesignViewColors' TEXT_2D (updateTextColors()) and repaints.
     void updateTextColors();
+
+    /// The image of the design in @p view for a preview (capturePreviewImage(), its 2D part): the
+    /// DesignViewImage of @p view fitted to @p targetWidth by DesignViewImage::renderHeight() of
+    /// the figure holder's height (the scroll area's while it is visible, else none: a panel
+    /// that was never shown counts as 700 pixels high), @p minHeight and @p maxHeight, then
+    /// DesignViewImage::scaleForPreview(). In 2D it is targetWidth wide and renderHeight() high
+    /// unless the design's content needs more room. A null image only when Qt cannot make an
+    /// image that large.
+    [[nodiscard]] QImage capturePreviewImage(FigureView view, int targetWidth, int minHeight,
+                                             int maxHeight);
+    /// capturePreviewImage() as a PNG file's bytes (createPreviewPng(),
+    /// DesignViewImage::pngBytes()); nullopt when the image is null or Qt cannot encode it (Java
+    /// throws an UncheckedIOException for a failed encoding).
+    [[nodiscard]] std::optional<std::vector<std::byte>> createPreviewPng(FigureView view,
+                                                                         int        targetWidth,
+                                                                         int        minHeight,
+                                                                         int        maxHeight);
+    /// Sets createPreviewPng() as the preview image of @p document's default storage options and
+    /// returns true (attachPreviewToDocument()); clears it and returns false when there is no PNG
+    /// or it is empty.
+    bool attachPreviewToDocument(OpenRocketDocument& document, FigureView view, int targetWidth,
+                                 int minHeight, int maxHeight);
+    /// The preview a .ork save holds (BasicFrame.generatePreviewImage() for this panel, the
+    /// window's): createPreviewPng() of the view the preference FilePreviewViewType names
+    /// (DesignViewImage::filePreviewView(): the side view when unset or unknown), at
+    /// DesignViewImage::kPreviewWidth by kPreviewMinHeight to kPreviewMaxHeight; nullopt for a 3D
+    /// view's name, which gives no preview (Milestone 6), and when createPreviewPng() gives none.
+    [[nodiscard]] std::optional<std::vector<std::byte>> createFilePreviewPng();
+    /// The capture of the design view (captureViewScreenshot()): capturePreviewImage() of the view
+    /// shown, as wide as the figure holder (the scroll area with its rulers) and exactly as high
+    /// (its height as the minimum and the maximum): fitted, at rotation 0, with the carets
+    /// whatever "Show CG/CP" says and without the calipers (a re-render, as in Java).
+    [[nodiscard]] QImage captureViewImage();
 
     [[nodiscard]] QSize sizeHint() const override;
     /// The layout's least size without the height the ribbon's and the footer's scroll bars take

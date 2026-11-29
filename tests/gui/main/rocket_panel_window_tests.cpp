@@ -12,13 +12,16 @@
 #include <vector>
 
 #include <QApplication>
+#include <QClipboard>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QGuiApplication>
 #include <QImage>
 #include <QMenu>
 #include <QObject>
 #include <QPainter>
 #include <QPoint>
+#include <QPushButton>
 #include <QSignalSpy>
 #include <QSplitter>
 #include <QString>
@@ -29,21 +32,25 @@
 
 #include "ExpectedQtMessage.h"
 #include "GuiTestSupport.h"
+#include "ImageReadback.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
+#include "QtRocket/gui/figure/ScaleScrollArea.h"
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 #include "QtRocket/gui/main/RocketActions.h"
 #include "QtRocket/gui/main/WindowManager.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
+#include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Uuid.h"
+#include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
 #include "figure/FigureMouse.h"
 #include "goldens/GoldenExamples.h"
@@ -126,8 +133,12 @@ protected:
     [[nodiscard]] RocketPanel&  panel() const { return *window().componentRocketPanel(); }
     [[nodiscard]] RocketFigure& figure() const { return panel().figure(); }
     [[nodiscard]] Rocket&       rocket() const { return window().document().getRocket(); }
-    [[nodiscard]] DocumentSelectionModel&   selection() const { return design().selection(); }
-    [[nodiscard]] std::vector<std::string>& requests() noexcept { return m_requests; }
+    [[nodiscard]] DocumentSelectionModel&         selection() const { return design().selection(); }
+    [[nodiscard]] std::vector<std::string>&       requests() noexcept { return m_requests; }
+    [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() noexcept
+    {
+        return m_services.prompts();
+    }
 
     [[nodiscard]] RocketComponent& find(std::string_view name) const
     {
@@ -229,6 +240,22 @@ TEST_F(RocketPanelWindowTest, ARightClickShowsTheComponentPopupMenu)
     // The topmost clicked component was selected first (decision U4).
     EXPECT_EQ(selection().selectedComponent(), &find("IT"));
     EXPECT_EQ(selection().selectedComponents().size(), 1U);
+}
+
+TEST_F(RocketPanelWindowTest, CaptureAsksWhereTheCaptureOfTheDesignViewGoes)
+{
+    // The footer's "Capture" (RocketPanel.showCaptureDesignViewDialog()): DesignViewCapture over
+    // the window's services; here to the clipboard, at the figure holder's size.
+    openProbeDesign();
+    prompts().answerCaptureDestination(UserPrompts::CaptureDestination::COPY_TO_CLIPBOARD);
+    panel().screenshotButton().click();
+    const Gui::Test::ImageReadback clipboard = Gui::Test::readClipboardImage();
+    QGuiApplication::clipboard()->clear();
+    ASSERT_EQ(prompts().prompts().size(), 1U);
+    EXPECT_EQ(prompts().prompts().front().kind,
+              Gui::Test::ScriptedUserPrompts::Kind::CAPTURE_DESTINATION);
+    EXPECT_TRUE(clipboard.valid);
+    EXPECT_EQ(clipboard.size, panel().scrollArea().size());
 }
 
 /// OpenRocket's sixteen example designs.

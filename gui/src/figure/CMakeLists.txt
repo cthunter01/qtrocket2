@@ -10,7 +10,9 @@ target_sources(QtRocket_gui PRIVATE
     CGCaret.cpp ${gui_include_dir}/figure/CGCaret.h
     CPCaret.cpp ${gui_include_dir}/figure/CPCaret.h
     DesignPhysics.cpp ${gui_include_dir}/figure/DesignPhysics.h
+    DesignViewCapture.cpp ${gui_include_dir}/figure/DesignViewCapture.h
     DesignViewColors.cpp ${gui_include_dir}/figure/DesignViewColors.h
+    DesignViewImage.cpp ${gui_include_dir}/figure/DesignViewImage.h
     ${gui_include_dir}/figure/FigureElement.h
     FinPointEditHistory.cpp ${gui_include_dir}/figure/FinPointEditHistory.h
     FinPointFigure.cpp ${gui_include_dir}/figure/FinPointFigure.h

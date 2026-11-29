@@ -5,7 +5,9 @@
 #include <cstddef>
 #include <iterator>
 #include <numbers>
+#include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <QApplication>
@@ -15,6 +17,7 @@
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QImage>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLayout>
@@ -33,12 +36,14 @@
 #include <Qt>
 
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/document/StorageOptions.h"
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/gui/figure/BackgroundSimulation.h"
 #include "QtRocket/gui/figure/CaliperManager.h"
 #include "QtRocket/gui/figure/CaliperRibbonPanel.h"
 #include "QtRocket/gui/figure/DesignPhysics.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
+#include "QtRocket/gui/figure/DesignViewImage.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketInfo.h"
 #include "QtRocket/gui/figure/RulerUnitSelector.h"
@@ -60,6 +65,7 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Error.h"
 
 namespace QtRocket::Gui
 {
@@ -238,12 +244,10 @@ void RocketPanel::makeRibbon(QWidget& ribbon, QGridLayout& layout)
     layout.addWidget(makeChild<QLabel>(&ribbon, tr("View Type:")), 0, 0);
     m_viewSelector = makeChild<QComboBox>(&ribbon);
     m_viewSelector->setObjectName(QStringLiteral("viewSelector"));
-    //: RocketPanel.FigTypeAct.TopView
-    m_viewSelector->addItem(tr("Top view"));
-    //: RocketPanel.FigTypeAct.SideView
-    m_viewSelector->addItem(tr("Side view"));
-    //: RocketPanel.FigTypeAct.BackView
-    m_viewSelector->addItem(tr("Back view"));
+    for (const FigureView view : kViewTypes)
+    {
+        m_viewSelector->addItem(viewTypeText(view));
+    }
     // VIEW_TYPE.getDefaultViewType(): the side view.
     m_viewSelector->setCurrentIndex(viewIndex(FigureView::SIDE));
     connect(m_viewSelector, &QComboBox::currentIndexChanged, this,
@@ -397,6 +401,23 @@ void RocketPanel::makeFooter(QWidget& footer)
     layout->addWidget(m_showWarnings);
 }
 
+QString RocketPanel::viewTypeText(FigureView view)
+{
+    switch (view)
+    {
+        case FigureView::TOP:
+            //: RocketPanel.FigTypeAct.TopView
+            return tr("Top view");
+        case FigureView::SIDE:
+            //: RocketPanel.FigTypeAct.SideView
+            return tr("Side view");
+        case FigureView::BACK:
+            //: RocketPanel.FigTypeAct.BackView
+            return tr("Back view");
+    }
+    bug("A view that the design view does not show");
+}
+
 double RocketPanel::dragRotation(double originalRotation, int dy, int height, bool snap) noexcept
 {
     // handleMouseDragged(), operation for operation.
@@ -537,6 +558,70 @@ void RocketPanel::updateFigures()
 void RocketPanel::updateRulers()
 {
     m_scrollArea->updateRulerUnit();
+}
+
+QImage RocketPanel::capturePreviewImage(FigureView view, int targetWidth, int minHeight,
+                                        int maxHeight)
+{
+    // capturePreviewImage() of a 2D view: create2DPreviewFigure() at resolveRenderHeight(), then
+    // scaleForPreview(). The holder counts while it is visible (class comment).
+    const int    holderHeight = m_scrollArea->isVisible() ? m_scrollArea->height() : 0;
+    const int    height       = DesignViewImage::renderHeight(holderHeight, minHeight, maxHeight);
+    const QImage source       = DesignViewImage::render2D(*this, view, QSize(targetWidth, height));
+    return DesignViewImage::scaleForPreview(source, targetWidth, minHeight, maxHeight);
+}
+
+std::optional<std::vector<std::byte>> RocketPanel::createPreviewPng(FigureView view,
+                                                                    int targetWidth, int minHeight,
+                                                                    int maxHeight)
+{
+    Result<std::vector<std::byte>> png =
+        DesignViewImage::pngBytes(capturePreviewImage(view, targetWidth, minHeight, maxHeight));
+    if (!png.has_value())
+    {
+        return std::nullopt;
+    }
+    return std::move(*png);
+}
+
+bool RocketPanel::attachPreviewToDocument(OpenRocketDocument& document, FigureView view,
+                                          int targetWidth, int minHeight, int maxHeight)
+{
+    std::optional<std::vector<std::byte>> png =
+        createPreviewPng(view, targetWidth, minHeight, maxHeight);
+    if (!png.has_value() || png->empty())
+    {
+        document.getDefaultStorageOptions().clearPreviewImage();
+        return false;
+    }
+    document.getDefaultStorageOptions().setPreviewImage(std::move(png));
+    return true;
+}
+
+std::optional<std::vector<std::byte>> RocketPanel::createFilePreviewPng()
+{
+    // BasicFrame.generatePreviewImage() after its check for a RocketPanel.
+    const std::optional<FigureView> view = DesignViewImage::filePreviewView(*m_preferences);
+    if (!view.has_value())
+    {
+        return std::nullopt;
+    }
+    std::optional<std::vector<std::byte>> png =
+        createPreviewPng(*view, DesignViewImage::kPreviewWidth, DesignViewImage::kPreviewMinHeight,
+                         DesignViewImage::kPreviewMaxHeight);
+    if (png.has_value() && png->empty())
+    {
+        png.reset();
+    }
+    return png;
+}
+
+QImage RocketPanel::captureViewImage()
+{
+    // captureViewScreenshot(): the figure holder's size, its height as both bounds.
+    const int width  = m_scrollArea->width();
+    const int height = m_scrollArea->height();
+    return capturePreviewImage(viewType(), width, height, height);
 }
 
 QSize RocketPanel::sizeHint() const
