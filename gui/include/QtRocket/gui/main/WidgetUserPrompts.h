@@ -109,9 +109,10 @@ class GuiServices;
 /// OverwritePrompter.defaultPrompt()'s "File exists" (a warning with "Overwrite" (initial),
 /// "Overwrite all" and "Cancel", the text of askOverwrite()); an open request for a directory
 /// (OpenFileSelection::DIRECTORY) shows the platform's folder dialog. The questions of
-/// Milestone 5's dialogs answer cancel until those dialogs come (plan 12.7, runs 2 and 3: the
-/// scale dialog, the custom material, the decal editor's dialog, the texture creation, the decals
-/// to export and the capture's destination).
+/// Milestone 5's dialogs show them: the scale dialog (ScaleDialog), the custom material
+/// (CustomMaterialDialog), the decal editor's dialog (EditDecalDialog), the texture creation
+/// (TextureCreationDialog) and the capture's destination (CaptureDesignViewDialog); the decals to
+/// export answer cancel until run 3's ExportDecalSelectionDialog (plan 12.7, I3).
 ///
 /// Each dialog is made for its question (ModalDialog), and so is the menu of a file or a
 /// directory, so that it survives its parent being destroyed while it is open: the question then
@@ -227,7 +228,7 @@ public:
         QWidget* parent, const ExportDecalsRequest& request) override;
     [[nodiscard]] OverwriteChoice askOverwriteAll(QWidget*       parent,
                                                   const QString& fileName) override;
-    /// Cancelled until run 2's CaptureDesignViewDialog (dialogs/CaptureDesignViewDialog).
+    /// CaptureDesignViewDialog::ask() (dialogs/CaptureDesignViewDialog).
     [[nodiscard]] std::optional<CaptureDestination> askCaptureDestination(QWidget* parent) override;
     [[nodiscard]] bool askOkCancel(QWidget* parent, const Question& question) override;
     void               showMessage(QWidget* parent, const Message& message) override;
