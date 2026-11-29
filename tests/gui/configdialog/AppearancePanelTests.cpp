@@ -11,6 +11,7 @@
 #include <array>
 #include <filesystem>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -59,6 +60,7 @@
 #include "QtRocket/rocket/Appearance.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/ComponentKind.h"
+#include "QtRocket/rocket/Decal.h"
 #include "QtRocket/rocket/InsideColorComponent.h"
 #include "QtRocket/rocket/InsideColorComponentHandler.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -1042,6 +1044,166 @@ TEST_F(AppearancePanelTest, ADialogClosedDuringEditDecalEndsTheEdit)
     EXPECT_EQ(outsideImageOf(tube), std::optional<std::string>("decals/BodyStripe.png"));
     EXPECT_EQ(document.findDecalImage("decals/BodyStripe (1).png"), nullptr);
     EXPECT_TRUE(services.externalLauncher().launches().empty());
+}
+
+// ---------------------------------------------------------------------------- Create texture
+
+/// The answer of "Create texture" for a body tube at 10 DPI named "Body tube", the transforms
+/// reset when @p reset.
+[[nodiscard]] UserPrompts::TextureCreationSettings tubeTextureAnswer(bool reset)
+{
+    return {.dpi             = 10.0,
+            .fileName        = QStringLiteral("Body tube"),
+            .resetTransforms = reset,
+            .drawOutline     = false,
+            .outlineWidth    = 0,
+            .outlineColor    = QColor(0, 0, 0)};
+}
+
+/// The texture transforms of @p component's outside decal: its scale u and v, its offset u and v
+/// and its rotation; NaNs with a test failure without one.
+[[nodiscard]] std::array<double, 5> outsideTransformsOf(const RocketComponent& component)
+{
+    const std::optional<Appearance>& appearance = component.getAppearance();
+    if (!appearance.has_value() || !appearance->getTexture().has_value())
+    {
+        ADD_FAILURE() << component.getName() << " has no decal";
+        constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
+        return {kNaN, kNaN, kNaN, kNaN, kNaN};
+    }
+    const Decal& decal = *appearance->getTexture();
+    return {decal.getScale().x, decal.getScale().y, decal.getOffset().x, decal.getOffset().y,
+            decal.getRotation()};
+}
+
+/// The body tube's Appearance tab of "A simple model rocket" with its texture transforms set
+/// (scale x 4, offset x 0.25, rotation 1 rad), shown for its own window.
+struct TransformedTube
+{
+    ConfigDialogServices         services;
+    ExampleDesign                example{ExampleDesign::kSimpleModelRocket};
+    RocketComponent&             tube{componentNamed(example.document(), "Body tube")};
+    QWidget                      window;
+    const AppearancePanel* const panel{
+        appearanceOf(showFor(window, services, example.document(), tube))};
+
+    TransformedTube()
+    {
+        if (panel != nullptr)
+        {
+            panel->editing().setScaleX(Side::OUTSIDE, 4.0);
+            panel->editing().setOffsetU(Side::OUTSIDE, 0.25);
+            panel->editing().setRotation(Side::OUTSIDE, 1.0);
+        }
+    }
+};
+
+TEST_F(AppearancePanelTest, CreateTextureMakesATextureAndOpensItInTheEditor)
+{
+    // AppearancePanel.handleCreateTexture(): TextureCreationDialog, the texture registered and
+    // chosen on the section, its transforms reset, then the decal editor (editButtonAction()).
+    TransformedTube test;
+    ASSERT_NE(test.panel, nullptr);
+    const AppearancePanel::Section& section = test.panel->section(Side::OUTSIDE);
+    ASSERT_TRUE(section.createTexture->isEnabled());
+    const std::array<double, 5> transformed = outsideTransformsOf(test.tube);
+    EXPECT_EQ(transformed.at(0), 0.25);
+    test.services.prompts().answerTextureCreation(tubeTextureAnswer(true));
+    test.services.prompts().answerEditDecal(defaultEditorAnswer(true));
+    section.createTexture->click();
+
+    ASSERT_EQ(test.services.prompts().textureCreationRequests().size(), 1U);
+    EXPECT_EQ(test.services.prompts().textureCreationRequests().front().initial.fileName,
+              QStringLiteral("body-tube"));
+    EXPECT_EQ(outsideImageOf(test.tube), std::optional<std::string>("decals/body-tube.png"));
+    EXPECT_EQ(section.texture->currentText(), QStringLiteral("decals/body-tube.png"));
+    // Java's resetTextureTransforms(): scale 1, offset 0, rotation 0.
+    EXPECT_EQ(outsideTransformsOf(test.tube), (std::array<double, 5>{1.0, 1.0, 0.0, 0.0, 0.0}));
+    // The decal editor on the new image, used by the tube alone: a temporary copy given to the
+    // default editor, watched.
+    ASSERT_EQ(test.services.prompts().editDecalRequests().size(), 1U);
+    EXPECT_EQ(test.services.prompts().editDecalRequests().front().usageCount, 1U);
+    EXPECT_EQ(test.services.externalLauncher().openedUrls().size(), 1U);
+    EXPECT_EQ(test.services.decalFileWatcher().currentWatches().size(), 1U);
+    EXPECT_TRUE(section.edit->isEnabled());
+    closeDialog();
+}
+
+TEST_F(AppearancePanelTest, CreateTextureWithoutTheResetKeepsTheTransforms)
+{
+    TransformedTube test;
+    ASSERT_NE(test.panel, nullptr);
+    test.services.prompts().answerTextureCreation(tubeTextureAnswer(false));
+    test.services.prompts().answerEditDecal(std::nullopt);
+    test.panel->section(Side::OUTSIDE).createTexture->click();
+    EXPECT_EQ(outsideImageOf(test.tube), std::optional<std::string>("decals/body-tube.png"));
+    const std::array<double, 5> transforms = outsideTransformsOf(test.tube);
+    EXPECT_EQ(transforms.at(0), 0.25);
+    EXPECT_EQ(transforms.at(2), 0.25);
+    EXPECT_EQ(transforms.at(4), 1.0);
+    // "Edit decal" cancelled: no editor, the texture stays chosen (Java: the builder's image).
+    EXPECT_EQ(test.services.prompts().editDecalRequests().size(), 1U);
+    EXPECT_TRUE(test.services.externalLauncher().openedUrls().empty());
+    closeDialog();
+}
+
+TEST_F(AppearancePanelTest, CreateTextureCancelledChangesNothing)
+{
+    TransformedTube test;
+    ASSERT_NE(test.panel, nullptr);
+    test.services.prompts().answerTextureCreation(std::nullopt);
+    test.panel->section(Side::OUTSIDE).createTexture->click();
+    EXPECT_EQ(outsideImageOf(test.tube), std::optional<std::string>("decals/BodyStripe.png"));
+    EXPECT_EQ(test.example.document().findDecalImage("decals/body-tube.png"), nullptr);
+    EXPECT_TRUE(test.services.prompts().editDecalRequests().empty());
+    EXPECT_EQ(outsideTransformsOf(test.tube).at(0), 0.25);
+    closeDialog();
+}
+
+/// The prompts of a test's ScriptedUserPrompts that run @p whileAsked in "Create texture" before
+/// the script answers it (the configuration dialog closed by a change in another window).
+class WhileTextureCreationAsked final : public Test::ForwardingUserPrompts
+{
+public:
+    WhileTextureCreationAsked(UserPrompts& delegate, std::function<void()> whileAsked)
+      : ForwardingUserPrompts(delegate), m_whileAsked(std::move(whileAsked))
+    {
+    }
+
+    // The parent is not passed on: it may have gone.
+    [[nodiscard]] std::optional<TextureCreationSettings> askTextureCreation(
+        QWidget* /*parent*/, const TextureCreationRequest& request) override
+    {
+        m_whileAsked();
+        return delegate().askTextureCreation(nullptr, request);
+    }
+
+private:
+    std::function<void()> m_whileAsked;
+};
+
+TEST_F(AppearancePanelTest, ADialogClosedDuringCreateTextureEndsIt)
+{
+    // The tab goes with its dialog while "Create texture" is open: no texture is made, registered
+    // or edited (its writes would fall outside the closed dialog's undo session).
+    ConfigDialogServices      services;
+    WhileTextureCreationAsked closing(services.prompts(), closeDialog);
+    const GuiServices         asking = Gui::Test::withPrompts(services.services(), closing);
+    const ExampleDesign       example{ExampleDesign::kSimpleModelRocket};
+    OpenRocketDocument&       document = example.document();
+    RocketComponent&          tube     = componentNamed(document, "Body tube");
+    QWidget                   window;
+    ComponentConfigDialog::showDialog(window, asking, document, tube, {}, false, false);
+    const AppearancePanel* const panel = appearanceOf(ComponentConfigDialog::dialog());
+    ASSERT_NE(panel, nullptr);
+    services.prompts().answerTextureCreation(tubeTextureAnswer(true));
+    panel->section(Side::OUTSIDE).createTexture->click();
+    EXPECT_EQ(ComponentConfigDialog::dialog(), nullptr);
+    EXPECT_EQ(services.prompts().textureCreationRequests().size(), 1U);
+    EXPECT_EQ(outsideImageOf(tube), std::optional<std::string>("decals/BodyStripe.png"));
+    EXPECT_EQ(document.findDecalImage("decals/body-tube.png"), nullptr);
+    EXPECT_TRUE(services.prompts().editDecalRequests().empty());
+    EXPECT_FALSE(services.temporaryFiles().directory().has_value());
 }
 
 }  // namespace

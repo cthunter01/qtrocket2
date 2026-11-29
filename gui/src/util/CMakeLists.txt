@@ -35,6 +35,7 @@ target_sources(QtRocket_gui PRIVATE
     SvgIconEngine.cpp ${gui_include_dir}/util/SvgIconEngine.h
     TableSortKeys.cpp ${gui_include_dir}/util/TableSortKeys.h
     TemporaryFiles.cpp ${gui_include_dir}/util/TemporaryFiles.h
+    TextureCreationService.cpp ${gui_include_dir}/util/TextureCreationService.h
     ThemeColors.cpp ${gui_include_dir}/util/ThemeColors.h
     ${gui_include_dir}/util/ThemeController.h
     ThemePalettes.cpp ${gui_include_dir}/util/ThemePalettes.h

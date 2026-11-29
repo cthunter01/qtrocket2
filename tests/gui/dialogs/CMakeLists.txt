@@ -27,6 +27,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     SeparationSelectionDialogTests.cpp
     SimulationPreferencesPanelTests.cpp
     StorageOptionsDialogTests.cpp
+    TextureCreationDialogTests.cpp
     ThrustCurveMotorPlotDialogTests.cpp
     UnitsPreferencesPanelTests.cpp
     WarningDialogTests.cpp

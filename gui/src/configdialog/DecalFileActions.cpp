@@ -16,13 +16,22 @@
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/FileSystemAttachmentFactory.h"
+#include "QtRocket/gui/binding/AppearanceEditing.h"
 #include "QtRocket/gui/tree/ComponentLimits.h"
+#include "QtRocket/gui/util/ColorConversion.h"
 #include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/TemporaryFiles.h"
+#include "QtRocket/gui/util/TextureCreationService.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/DecalListModel.h"
 #include "QtRocket/preferences/Preferences.h"
+#include "QtRocket/rocket/ComponentKind.h"
+#include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/util/Error.h"
+#include "QtRocket/util/Uuid.h"
 
 namespace QtRocket::Gui
 {
@@ -35,6 +44,52 @@ namespace
 {
     //: DecalModel.msg.deleteTitle
     return DecalFileActions::tr("Delete texture");
+}
+
+/// The title of Create texture's dialog and messages (AppearanceCfg.createTexture.dialog.title).
+[[nodiscard]] QString createTextureTitle()
+{
+    //: AppearanceCfg.createTexture.dialog.title
+    return DecalFileActions::tr("Create texture");
+}
+
+/// AppearancePanel.showCreateTextureError(): an ERROR of @p line titled "Create texture".
+void showCreateTextureError(UserPrompts& prompts, QWidget* parent, const QString& line)
+{
+    prompts.showMessage(
+        parent,
+        {.severity = UserPrompts::Severity::ERROR, .title = createTextureTitle(), .lines = {line}});
+}
+
+/// TextureCreationDialog as AppearancePanel.promptForTextureParameters() makes it for
+/// @p component: the stored preferences of @p preferences and the component's file name.
+[[nodiscard]] UserPrompts::TextureCreationRequest textureCreationRequest(
+    const Preferences& preferences, const RocketComponent& component)
+{
+    return {.initial = {.dpi             = preferences.getTextureGenerationDpi(),
+                        .fileName        = TextureCreationService::defaultFileName(component),
+                        .resetTransforms = preferences.isTextureGenerationResetTransforms(),
+                        .drawOutline     = preferences.isTextureGenerationDrawOutline(),
+                        .outlineWidth    = preferences.getTextureGenerationOutlinePx(),
+                        .outlineColor    = ColorConversion::toQColor(
+                            preferences.getTextureGenerationOutlineColor())},
+            .finSet  = isFinSet(component.kind())};
+}
+
+/// TextureCreationDialog.showDialog() after OK: the answer @p settings of a component that is a
+/// fin set when @p finSet stored as the preferences (the outline's only for a fin set).
+void storeTextureCreationSettings(Preferences&                                preferences,
+                                  const UserPrompts::TextureCreationSettings& settings, bool finSet)
+{
+    preferences.setTextureGenerationDpi(settings.dpi);
+    if (finSet)
+    {
+        preferences.setTextureGenerationDrawOutline(settings.drawOutline);
+        preferences.setTextureGenerationOutlinePx(settings.outlineWidth);
+        preferences.setTextureGenerationOutlineColor(
+            ColorConversion::fromQColor(settings.outlineColor));
+    }
+    preferences.setTextureGenerationResetTransforms(settings.resetTransforms);
 }
 
 }  // namespace
@@ -87,6 +142,108 @@ std::optional<std::string> DecalFileActions::selectFile(QWidget*           paren
         return std::nullopt;
     }
     return image->getName();
+}
+
+std::optional<DecalFileActions::CreatedTexture> DecalFileActions::createTexture(
+    QWidget* parent, const GuiServices& services, DecalListModel& model, Uuid componentId)
+{
+    OpenRocketDocument&    document  = model.document();
+    const RocketComponent* component = document.getRocket().findComponent(componentId);
+    if (component == nullptr || !model.isValid())
+    {
+        return std::nullopt;
+    }
+    Preferences&                              preferences = services.preferences();
+    UserPrompts&                              prompts     = services.prompts();
+    const UserPrompts::TextureCreationRequest request =
+        textureCreationRequest(preferences, *component);
+    // The question runs the event loop, in which the configuration dialog may go (a change of the
+    // tree in another window): nothing of the section is used once it has gone.
+    const QPointer<QWidget>                                   parentAlive(parent);
+    const QPointer<DecalListModel>                            alive(&model);
+    const std::optional<UserPrompts::TextureCreationSettings> answer =
+        prompts.askTextureCreation(parent, request);
+    if (!answer.has_value() || alive.isNull() || !model.isValid())
+    {
+        return std::nullopt;
+    }
+    component = document.getRocket().findComponent(componentId);
+    if (component == nullptr)
+    {
+        return std::nullopt;
+    }
+
+    // TextureCreationDialog.showDialog(): the file name's slug, refused when empty, then the
+    // preferences.
+    const QString fileName = TextureCreationService::slugifyFileName(answer->fileName);
+    if (fileName.isEmpty())
+    {
+        //: AppearanceCfg.createTexture.msg.invalidFilename
+        showCreateTextureError(prompts, parentAlive.data(),
+                               tr("Enter a file name containing letters or digits."));
+        return std::nullopt;
+    }
+    storeTextureCreationSettings(preferences, *answer, request.finSet);
+
+    // The texture (the right side of a fin set mirrored: mirrorFinOutline).
+    const bool inside = model.side() == AppearanceEditing::Side::INSIDE;
+    const Result<TextureCreationService::TextureGenerationResult> texture =
+        TextureCreationService::generateTextureImage(
+            *component, inside, answer->dpi,
+            {.drawFinOutline = answer->drawOutline,
+             .outlineWidthPx = static_cast<float>(answer->outlineWidth),
+             .mirror         = inside && request.finSet,
+             .outlineColor   = answer->outlineColor});
+    if (!texture.has_value())
+    {
+        //: AppearanceCfg.createTexture.msg.generateFailed (MessageFormat: {0} the reason)
+        showCreateTextureError(
+            prompts, parentAlive.data(),
+            tr("Unable to create texture: %1").arg(QtStrings::fromUtf8(texture.error().message)));
+        return std::nullopt;
+    }
+
+    // Files.createTempDirectory("OR_texture_"), then <slug>.png in it.
+    //: AppearanceCfg.createTexture.msg.writeFailed (MessageFormat: {0} the reason)
+    const QString                              writeFailed = tr("Failed to write texture data: %1");
+    TemporaryFiles* const                      temporary   = services.temporaryFiles();
+    const std::optional<std::filesystem::path> directory =
+        temporary != nullptr ? temporary->createDirectory(QStringLiteral("OR_texture_"))
+                             : std::nullopt;
+    if (!directory.has_value())
+    {
+        //: QtRocket's own text: the reason of AppearanceCfg.createTexture.msg.writeFailed when
+        //: the temporary directory of the texture could not be made
+        showCreateTextureError(prompts, parentAlive.data(),
+                               writeFailed.arg(tr("The temporary directory could not be made.")));
+        return std::nullopt;
+    }
+    const std::filesystem::path file =
+        *directory / QtStrings::toPath(fileName + QStringLiteral(".png")).filename();
+    if (const Result<void> written = TextureCreationService::writeTexture(file, *texture);
+        !written.has_value())
+    {
+        showCreateTextureError(prompts, parentAlive.data(),
+                               writeFailed.arg(QtStrings::fromUtf8(written.error().message)));
+        return std::nullopt;
+    }
+
+    // Registered and chosen (Java: decalModel.setSelectedItem(document.getDecalImage(a))).
+    const std::shared_ptr<const Attachment> attachment =
+        FileSystemAttachmentFactory::getFileAttachment(file);
+    if (const std::optional<UserPrompts::Message> refused =
+            refusal(document, attachment, file, createTextureTitle()))
+    {
+        prompts.showMessage(parentAlive.data(), *refused);
+        return std::nullopt;
+    }
+    const std::shared_ptr<DecalImage> image = document.getDecalImage(attachment);
+    if (!model.chooseImage(image->getName()))
+    {
+        return std::nullopt;
+    }
+    return CreatedTexture{.imageName       = image->getName(),
+                          .resetTransforms = answer->resetTransforms};
 }
 
 bool DecalFileActions::deleteTexture(QWidget* parent, UserPrompts& prompts, DecalListModel& model)

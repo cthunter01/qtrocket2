@@ -25,6 +25,7 @@ target_sources(QtRocket_gui PRIVATE
     SeparationSelectionDialog.cpp ${gui_include_dir}/dialogs/SeparationSelectionDialog.h
     SimulationPreferencesPanel.cpp ${gui_include_dir}/dialogs/SimulationPreferencesPanel.h
     StorageOptionsDialog.cpp ${gui_include_dir}/dialogs/StorageOptionsDialog.h
+    TextureCreationDialog.cpp ${gui_include_dir}/dialogs/TextureCreationDialog.h
     ThrustCurveMotorPlotDialog.cpp ${gui_include_dir}/dialogs/ThrustCurveMotorPlotDialog.h
     UnitsPreferencesPanel.cpp ${gui_include_dir}/dialogs/UnitsPreferencesPanel.h
     WarningDialog.cpp ${gui_include_dir}/dialogs/WarningDialog.h

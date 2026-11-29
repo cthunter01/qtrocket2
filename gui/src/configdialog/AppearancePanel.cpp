@@ -53,6 +53,7 @@
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/util/TextureCreationService.h"
 #include "QtRocket/gui/widgets/BindingScope.h"
 #include "QtRocket/gui/widgets/BoolCheckBox.h"
 #include "QtRocket/gui/widgets/ColorChooserButton.h"
@@ -74,6 +75,7 @@
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/LineStyle.h"
+#include "QtRocket/util/Uuid.h"
 
 namespace QtRocket::Gui
 {
@@ -813,7 +815,10 @@ void AppearancePanel::connectSection(Side side, Section& section)
     // is Java's editButtonAction() (editDecal()).
     connect(section.edit, &QPushButton::clicked, this,
             guarded([this, side] { editDecal(side); }, QStringLiteral("editBtn")));
-    // Create texture: for the kinds Java supports, while not the default.
+    // Create texture: for the kinds Java supports, while not the default; its action is Java's
+    // handleCreateTexture() (createTexture()).
+    connect(section.createTexture, &QPushButton::clicked, this,
+            guarded([this, side] { createTexture(side); }, QStringLiteral("createTextureBtn")));
     if (isTextureCreationSupported(m_mainKind))
     {
         //: AppearanceCfg.but.createTexture
@@ -827,9 +832,6 @@ void AppearancePanel::connectSection(Side side, Section& section)
             tr("Automatic texture creation is not supported for this component type"));
         section.createTexture->setEnabled(false);
     }
-    // Its action, Java's handleCreateTexture() (TextureCreationDialog, TextureCreationService, the
-    // image registered and chosen, the transforms reset when asked, then the decal editor), is
-    // part A5's of Milestone 5's run 2, which connects it here.
     m_scope->keepConnection(
         m_editingSelection->addListener([this, side](BindingContext::Phase phase) {
             if (phase != BindingContext::Phase::READ)
@@ -925,6 +927,33 @@ void AppearancePanel::editDecal(Side side)
     m_editing->setImage(side, edited->getName());
 }
 
+void AppearancePanel::createTexture(Side side)
+{
+    // AppearancePanel.handleCreateTexture(): the texture made, registered and chosen on the section
+    // (DecalFileActions::createTexture()), the transforms reset when asked, then the decal editor
+    // (editButtonAction()). The questions run the event loop, in which the dialog may go with this
+    // panel: the actions get services and the component's id of their own (copies), and the panel
+    // and the model are checked again afterwards.
+    if (!m_editing->isValid())
+    {
+        return;
+    }
+    const GuiServices                                     services = m_services;
+    const Uuid                                            mainId   = m_editing->mainId();
+    const QPointer<AppearancePanel>                       alive(this);
+    const std::optional<DecalFileActions::CreatedTexture> created = DecalFileActions::createTexture(
+        this, services, sectionOf(side).texture->decalModel(), mainId);
+    if (!created.has_value() || alive.isNull() || !m_editing->isValid())
+    {
+        return;
+    }
+    if (created->resetTransforms)
+    {
+        m_editing->resetTextureTransforms(side);
+    }
+    editDecal(side);
+}
+
 void AppearancePanel::deleteTexture(Side side)
 {
     const GuiServices               services = m_services;
@@ -967,10 +996,8 @@ void AppearancePanel::release() noexcept
 
 bool AppearancePanel::isTextureCreationSupported(ComponentKind kind) noexcept
 {
-    // FinSet, SymmetricComponent (the nose cone, the transition, the body tube), InnerTube and
-    // TubeCoupler (TextureCreationService.java:112-117).
-    return isFinSet(kind) || isBodyComponent(kind) || kind == ComponentKind::INNER_TUBE ||
-           kind == ComponentKind::TUBE_COUPLER;
+    // TextureCreationService.isComponentSupported().
+    return TextureCreationService::isComponentSupported(kind);
 }
 
 }  // namespace QtRocket::Gui

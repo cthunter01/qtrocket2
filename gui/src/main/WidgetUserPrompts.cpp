@@ -49,6 +49,7 @@
 #include "QtRocket/gui/dialogs/SaveDesignInfoDialog.h"
 #include "QtRocket/gui/dialogs/SeparationSelectionDialog.h"
 #include "QtRocket/gui/dialogs/StorageOptionsDialog.h"
+#include "QtRocket/gui/dialogs/TextureCreationDialog.h"
 #include "QtRocket/gui/dialogs/WarningDialog.h"
 #include "QtRocket/gui/dialogs/motor/MotorChooserDialog.h"
 #include "QtRocket/gui/dialogs/preset/ComponentPresetChooserDialog.h"
@@ -1000,9 +1001,10 @@ std::optional<UserPrompts::EditDecalAnswer> WidgetUserPrompts::askEditDecal(
 }
 
 std::optional<UserPrompts::TextureCreationSettings> WidgetUserPrompts::askTextureCreation(
-    QWidget* /*parent*/, const TextureCreationRequest& /*request*/)
+    QWidget* parent, const TextureCreationRequest& request)
 {
-    return std::nullopt;
+    // TextureCreationDialog, whose "Outline color" asks through these prompts.
+    return TextureCreationDialog::ask(parent, request, *this);
 }
 
 std::optional<std::vector<std::shared_ptr<DecalImage>>> WidgetUserPrompts::askExportDecals(

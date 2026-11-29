@@ -107,9 +107,11 @@ class ValueSlider;
 ///     the main component and the section's image, with the decal editor preference of
 ///     settings/DecalEditorPreferences and the copy of "just this one" bounded as Select file's,
 ///     ComponentLimits; then the image it gives set on the section, AppearanceEditing::
-///     setImage(), which reaches every selected component). Create texture's action is the
-///     texture creation's (part A5 of Milestone 5's run 2 connects it; until then a click does
-///     nothing).
+///     setImage(), which reaches every selected component). Create texture makes a texture for
+///     the main component (Java's handleCreateTexture(): DecalFileActions::createTexture(), the
+///     dialog, the texture of util/TextureCreationService, its file registered and chosen on the
+///     section), resets the section's texture transforms when its dialog says so
+///     (AppearanceEditing::resetTextureTransforms()), then runs Edit's decal editor on it.
 ///   - Delete, as Java's: enabled while the section does not use the default whenever the box
 ///     changes (and when the tab opens), else as the texture combo box's selection changes,
 ///     enabled while a texture image is selected; so Delete may be enabled with "<none>" selected,
@@ -144,7 +146,7 @@ class ValueSlider;
 ///   default; Java leaves it enabled (its UnitSelector is not among the box's enable components,
 ///   AppearancePanel.java:828).
 /// - The texture section's file actions and multi-component writes are AppearanceEditing's,
-///   DecalListModel's and DecalFileActions' (their deviations).
+///   DecalListModel's, DecalFileActions' and TextureCreationService's (their deviations).
 /// Kept as Java: the hex field of the 2D colour is empty, for a component without a colour, until
 /// the rocket first changes; a texture scale of 0 (an infinite scale); Delete enabled with no
 /// texture selected.
@@ -248,9 +250,9 @@ public:
     /// ended already.
     void release() noexcept;
 
-    /// Whether Create texture can make a texture for a main component of @p kind (Java:
-    /// TextureCreationService.isComponentSupported(): the fin sets, the nose cone, the transition,
-    /// the body tube, the inner tube and the tube coupler).
+    /// Whether Create texture can make a texture for a main component of @p kind
+    /// (TextureCreationService::isComponentSupported(): the fin sets, the nose cone, the
+    /// transition, the body tube, the inner tube and the tube coupler).
     [[nodiscard]] static bool isTextureCreationSupported(ComponentKind kind) noexcept;
 
 private:
@@ -293,9 +295,11 @@ private:
     /// "Right Side".
     [[nodiscard]] QString sideTitle(Side side) const;
 
-    /// Select file, Edit (the decal editor, util/DecalEditor) and Delete of @p side.
+    /// Select file, Edit (the decal editor, util/DecalEditor), Create texture and Delete of
+    /// @p side.
     void selectFile(Side side);
     void editDecal(Side side);
+    void createTexture(Side side);
     void deleteTexture(Side side);
 
     [[nodiscard]] Section& sectionOf(Side side);

@@ -20,6 +20,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QLabel>
@@ -65,6 +66,7 @@
 #include "QtRocket/gui/dialogs/SaveDesignInfoDialog.h"
 #include "QtRocket/gui/dialogs/SeparationSelectionDialog.h"
 #include "QtRocket/gui/dialogs/StorageOptionsDialog.h"
+#include "QtRocket/gui/dialogs/TextureCreationDialog.h"
 #include "QtRocket/gui/dialogs/WarningDialog.h"
 #include "QtRocket/gui/dialogs/simulation/CsvOptionsDialog.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
@@ -867,7 +869,6 @@ TEST_F(WidgetUserPromptsTest, TheQuestionsOfMilestoneFivesDialogsCancelUntilTheD
     WidgetUserPrompts prompts;
     EXPECT_FALSE(prompts.askScale(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askCustomMaterial(nullptr, {}).has_value());
-    EXPECT_FALSE(prompts.askTextureCreation(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askExportDecals(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askCaptureDestination(nullptr).has_value());
 }
@@ -2352,6 +2353,49 @@ TEST_F(WidgetUserPromptsTest, AskEditDecalIsOpenRocketsEditDecalDialog)
                                                     .useSystemEditor = true,
                                                     .commandLine     = QString(),
                                                     .rememberEditor  = false}));
+}
+
+// ------------------------------------------------- Milestone 5, run 2, part A5: Create texture
+
+/// Answers "Create texture": checks that it is TextureCreationDialog over @p parent with the
+/// request's fields, then a resolution of 50 and OK.
+struct ResolutionThenOk
+{
+    QWidget* parent = nullptr;
+
+    void operator()(QWidget& widget) const
+    {
+        auto* const dialog = qobject_cast<TextureCreationDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        EXPECT_EQ(dialog->parentWidget(), parent);
+        EXPECT_EQ(dialog->fileNameField().text(), QStringLiteral("nose-cone"));
+        EXPECT_EQ(dialog->outlineBox(), nullptr);
+        dialog->dpiSpinner().setValue(50.0);
+        dialog->okButton().click();
+    }
+};
+
+TEST_F(WidgetUserPromptsTest, AskTextureCreationIsOpenRocketsTextureCreationDialog)
+{
+    WidgetUserPrompts                         prompts;
+    QWidget                                   parent;
+    const Gui::Test::NextModalDialog          answering(ResolutionThenOk{.parent = &parent});
+    const UserPrompts::TextureCreationRequest request{
+        .initial = {.dpi             = 300.0,
+                    .fileName        = QStringLiteral("nose-cone"),
+                    .resetTransforms = true,
+                    .drawOutline     = true,
+                    .outlineWidth    = 1,
+                    .outlineColor    = QColor(0, 0, 0)},
+        .finSet  = false};
+    const std::optional<UserPrompts::TextureCreationSettings> answer =
+        prompts.askTextureCreation(&parent, request);
+    EXPECT_EQ(answer, (UserPrompts::TextureCreationSettings{.dpi      = 50.0,
+                                                            .fileName = QStringLiteral("nose-cone"),
+                                                            .resetTransforms = true,
+                                                            .drawOutline     = false,
+                                                            .outlineWidth    = 0,
+                                                            .outlineColor    = QColor(0, 0, 0)}));
 }
 }  // namespace
 

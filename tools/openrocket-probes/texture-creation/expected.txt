@@ -1,0 +1,217 @@
+== dimensions
+body tube 0.5/0.05 outside: 3711 x 5906 px; metres 0.3141592653589793 (0x1.41b2f769cf0ep-2) x 0.5 (0x1.0p-1); dpi 300.0; unrounded 3710.5425042399133 x 5905.511811023623; type 2
+body tube 0.4/0.06/0.005 inside: 4082 x 4724 px; metres 0.34557519189487723 (0x1.61de768dfd5c3p-2) x 0.4 (0x1.999999999999ap-2); dpi 300.0; unrounded 4081.596754663905 x 4724.409448818898; type 2
+body tube 0.4/0.06/0.005 outside: 4453 x 4724 px; metres 0.37699111843077515 (0x1.8209f5b22baa6p-2) x 0.4 (0x1.999999999999ap-2); dpi 300.0; unrounded 4452.651005087896 x 4724.409448818898; type 2
+body tube 0.3/0.0124/0.0005 outside at 10.0: 31 x 118 px; metres 0.07791149780902687 (0x1.3f2020712782ap-4) x 0.3 (0x1.3333333333333p-2); dpi 10.0; unrounded 30.67381803504995 x 118.11023622047244; type 2
+body tube 0.3/0.0124/0.0005 inside at 10.0: 29 x 118 px; metres 0.07476990515543708 (0x1.3241ed95e1c9cp-4) x 0.3 (0x1.3333333333333p-2); dpi 10.0; unrounded 29.436970533636647 x 118.11023622047244; type 2
+body tube 0.3/0.0124/0.0005 outside at 72.0: 221 x 850 px; metres 0.07791149780902687 (0x1.3f2020712782ap-4) x 0.3 (0x1.3333333333333p-2); dpi 72.0; unrounded 220.85148985235966 x 850.3937007874016; type 2
+body tube 0.3/0.0124/0.0005 inside at 72.0: 212 x 850 px; metres 0.07476990515543708 (0x1.3241ed95e1c9cp-4) x 0.3 (0x1.3333333333333p-2); dpi 72.0; unrounded 211.94618784218386 x 850.3937007874016; type 2
+body tube 0.3/0.0124/0.0005 outside at 96.0: 294 x 1134 px; metres 0.07791149780902687 (0x1.3f2020712782ap-4) x 0.3 (0x1.3333333333333p-2); dpi 96.0; unrounded 294.46865313647953 x 1133.8582677165355; type 2
+body tube 0.3/0.0124/0.0005 inside at 96.0: 283 x 1134 px; metres 0.07476990515543708 (0x1.3241ed95e1c9cp-4) x 0.3 (0x1.3333333333333p-2); dpi 96.0; unrounded 282.5949171229118 x 1133.8582677165355; type 2
+body tube 0.3/0.0124/0.0005 outside at 150.0: 460 x 1772 px; metres 0.07791149780902687 (0x1.3f2020712782ap-4) x 0.3 (0x1.3333333333333p-2); dpi 150.0; unrounded 460.1072705257493 x 1771.6535433070867; type 2
+body tube 0.3/0.0124/0.0005 inside at 150.0: 442 x 1772 px; metres 0.07476990515543708 (0x1.3241ed95e1c9cp-4) x 0.3 (0x1.3333333333333p-2); dpi 150.0; unrounded 441.55455800454973 x 1771.6535433070867; type 2
+body tube 0.3/0.0124/0.0005 outside at 600.0: 1840 x 7087 px; metres 0.07791149780902687 (0x1.3f2020712782ap-4) x 0.3 (0x1.3333333333333p-2); dpi 600.0; unrounded 1840.4290821029972 x 7086.614173228347; type 2
+body tube 0.3/0.0124/0.0005 inside at 600.0: 1766 x 7087 px; metres 0.07476990515543708 (0x1.3241ed95e1c9cp-4) x 0.3 (0x1.3333333333333p-2); dpi 600.0; unrounded 1766.218232018199 x 7086.614173228347; type 2
+body tube 0.3/0.0124/0.0005 outside at 15.5: 48 x 183 px; metres 0.07791149780902687 (0x1.3f2020712782ap-4) x 0.3 (0x1.3333333333333p-2); dpi 15.5; unrounded 47.54441795432742 x 183.0708661417323; type 2
+nose cone ogive 0.15/0.025/0.002 outside: 618 x 591 px; metres 0.15707963267948966 (0x1.41b2f769cf0ep-3) x 0.15 (0x1.3333333333333p-3); dpi 100.0; unrounded 618.4237507066522 x 590.5511811023622; type 2
+nose cone ogive 0.15/0.025/0.002 inside: 569 x 591 px; metres 0.1445132620651305 (0x1.27f691b3439c4p-3) x 0.15 (0x1.3333333333333p-3); dpi 100.0; unrounded 568.9498506501201 x 590.5511811023622; type 2
+nose cone ogive filled inside: 569 x 591 px; metres 0.1445132620651305 (0x1.27f691b3439c4p-3) x 0.15 (0x1.3333333333333p-3); dpi 100.0; unrounded 568.9498506501201 x 590.5511811023622; type 2
+transition conical 0.06 fore 0.03 aft 0.02 outside: 1484 x 472 px; metres 0.18849555921538758 (0x1.8209f5b22baa6p-3) x 0.06 (0x1.eb851eb851eb8p-5); dpi 200.0; unrounded 1484.2170016959653 x 472.4409448818898; type 2
+transition conical 0.06 fore 0.03 aft 0.02 inside: 1336 x 472 px; metres 0.16964600329384882 (0x1.5b6f5d205a7fcp-3) x 0.06 (0x1.eb851eb851eb8p-5); dpi 200.0; unrounded 1335.7953015263688 x 472.4409448818898; type 2
+transition haack 0.333 0.08 fore 0.015 aft 0.035 outside: 2597 x 945 px; metres 0.21991148575128555 (0x1.c260f3fa8846ep-3) x 0.08 (0x1.47ae147ae147bp-4); dpi 300.0; unrounded 2597.37975296794 x 944.8818897637797; type 2
+inner tube 0.07/0.012 outside: 891 x 827 px; metres 0.07539822368615504 (0x1.34d4c48e89552p-4) x 0.07 (0x1.1eb851eb851ecp-4); dpi 300.0; unrounded 890.5302010175792 x 826.7716535433073; type 2
+inner tube 0.07/0.012 inside: 891 x 827 px; metres 0.07539822368615504 (0x1.34d4c48e89552p-4) x 0.07 (0x1.1eb851eb851ecp-4); dpi 300.0; unrounded 890.5302010175792 x 826.7716535433073; type 2
+tube coupler 0.06/0.024 outside: 712 x 283 px; metres 0.15079644737231007 (0x1.34d4c48e89552p-3) x 0.06 (0x1.eb851eb851eb8p-5); dpi 120.0; unrounded 712.4241608140633 x 283.46456692913387; type 2
+tube coupler 0.06/0.024 inside: 712 x 283 px; metres 0.15079644737231007 (0x1.34d4c48e89552p-3) x 0.06 (0x1.eb851eb851eb8p-5); dpi 120.0; unrounded 712.4241608140633 x 283.46456692913387; type 2
+trapezoid fin set (JUnit) outside: 2362 x 1772 px; metres 0.2 (0x1.999999999999ap-3) x 0.15 (0x1.3333333333333p-3); dpi 300.0; unrounded 2362.204724409449 x 1771.6535433070867; type 2
+trapezoid fin set (JUnit) inside: 2362 x 1772 px; metres 0.2 (0x1.999999999999ap-3) x 0.15 (0x1.3333333333333p-3); dpi 300.0; unrounded 2362.204724409449 x 1771.6535433070867; type 2
+trapezoid fin set without a tip chord: 827 x 591 px; metres 0.07 (0x1.1eb851eb851ecp-4) x 0.05 (0x1.999999999999ap-5); dpi 300.0; unrounded 826.7716535433073 x 590.5511811023623; type 2
+elliptical fin set 0.08/0.05: 945 x 591 px; metres 0.08 (0x1.47ae147ae147bp-4) x 0.05 (0x1.999999999999ap-5); dpi 300.0; unrounded 944.8818897637797 x 590.5511811023623; type 2
+freeform fin set (0,0) (0.03,0.06) (0.09,0.06) (0.12,0): 1181 x 591 px; metres 0.12 (0x1.eb851eb851eb8p-4) x 0.06 (0x1.eb851eb851eb8p-5); dpi 250.0; unrounded 1181.1023622047246 x 590.5511811023623; type 2
+freeform fin set (0,0) (0.08,0.05) (0.1,0.05) (0.06,0): 984 x 492 px; metres 0.1 (0x1.999999999999ap-4) x 0.05 (0x1.999999999999ap-5); dpi 250.0; unrounded 984.2519685039372 x 492.1259842519686; type 2
+fin set on a body tube, canted: points (0.0,-0.0026698849049924603) (0.05,0.15) (0.16999999999999998,0.15) (0.20000000000000012,-0.0026698849049924672)
+fin set on a body tube, canted: 2362 x 1803 px; metres 0.20000000000000012 (0x1.999999999999ep-3) x 0.15266988490499245 (0x1.38aafd16021a4p-3); dpi 300.0; unrounded 2362.2047244094506 x 1803.1876169881; type 2
+== refusals
+dpi 0: TextureGenerationException: DPI must be larger than zero.
+dpi -10: TextureGenerationException: DPI must be larger than zero.
+body tube of length 0: TextureGenerationException: Component length must be greater than zero to create a texture.
+body tube of radius 0: TextureGenerationException: Component radius must be greater than zero to create a texture.
+filled body tube inside: TextureGenerationException: Component radius must be greater than zero to create a texture.
+filled body tube outside: 1484 x 3543 px; metres 0.12566370614359174 (0x1.015bf9217271ap-3) x 0.3 (0x1.3333333333333p-2); dpi 300.0; unrounded 1484.2170016959656 x 3543.3070866141734; type 2
+inner tube of length 0: TextureGenerationException: Component length must be greater than zero to create a texture.
+inner tube of radius 0: TextureGenerationException: Component outer radius must be greater than zero to create a texture.
+trapezoid fin set of height 0: TextureGenerationException: Fin geometry has zero extent, cannot create texture.
+parachute: TextureGenerationException: Component type Parachute is not supported for automatic texture creation.
+launch lug: TextureGenerationException: Component type LaunchLug is not supported for automatic texture creation.
+mass component: TextureGenerationException: Component type MassComponent is not supported for automatic texture creation.
+tube fin set: TextureGenerationException: Component type TubeFinSet is not supported for automatic texture creation.
+isComponentSupported(BodyTube) = true
+isComponentSupported(NoseCone) = true
+isComponentSupported(Transition) = true
+isComponentSupported(InnerTube) = true
+isComponentSupported(TubeCoupler) = true
+isComponentSupported(TrapezoidFinSet) = true
+isComponentSupported(EllipticalFinSet) = true
+isComponentSupported(FreeformFinSet) = true
+isComponentSupported(Parachute) = false
+isComponentSupported(LaunchLug) = false
+isComponentSupported(TubeFinSet) = false
+isComponentSupported(MassComponent) = false
+== outlines
+outline off: opaque 0
+outline width -1.0: opaque 21692, first (0,4) c8000000
+outline width 0.0: opaque 0, first none
+outline width 1.0: opaque 3538, first (0,4) c8000000
+outline width 2.0: opaque 7068, first (0,4) c8000000
+outline width 5.0: opaque 18195, first (0,4) c8000000
+outline width 50.0: opaque 172931, first (0,4) c8000000
+mirrored is the left-right reflection: true; same: false
+custom colour 120,10,180,255: first (0,4) ff780ab4
+custom colour 120,10,180,100: first (0,4) 64780ab5
+null colour: first (0,4) c8000000
+rectangular fin 945 x 591: opaque 0
+body tube with the outline asked: opaque 0
+== slugs
+'Body tube' -> 'body-tube'
+'Nose cone' -> 'nose-cone'
+'Trapezoidal fin set' -> 'trapezoidal-fin-set'
+'  Leading and trailing  ' -> 'leading-and-trailing'
+'--Dashes--' -> 'dashes'
+'fin_set#2 (left)' -> 'fin-set-2-left'
+'A.B.C' -> 'a-b-c'
+'UPPER lower 123' -> 'upper-lower-123'
+'\u00DCn\u00EFc\u00F6d\u00E9 F\u00EFn' -> 'unicode-fin'
+'Stra\u00DFe' -> 'stra-e'
+'\u00C5NGSTR\u00D6M' -> 'angstrom'
+'\u212A\u212B' -> 'ka'
+'\u0130stanbul' -> 'istanbul'
+'\uFB01n' -> 'n'
+'\uFF21\uFF22' -> ''
+'\u65E5\u672C\u8A9E' -> ''
+'\u65E5\u672C\u8A9E 2' -> '2'
+'\u00E6\u00F8' -> ''
+'\u00C7a\u00E7\u00E3o' -> 'cacao'
+'e\u0301\u0302' -> 'e'
+'\u1E9E' -> ''
+'\u0391\u03B2\u03B3' -> ''
+'Tab\u0009and\u000Anewline' -> 'tab-and-newline'
+'' -> ''
+' ' -> ''
+'-' -> ''
+'\uD83D\uDE80 rocket \uD83D\uDE80' -> 'rocket'
+== default file names
+BodyTube 'Body Tube' -> 'body-tube'
+NoseCone 'Nose Cone' -> 'nose-cone'
+Transition 'Transition' -> 'transition'
+InnerTube 'Inner Tube' -> 'inner-tube'
+TubeCoupler 'Tube Coupler' -> 'tube-coupler'
+TrapezoidFinSet 'Trapezoidal Fin Set' -> 'trapezoidal-fin-set'
+EllipticalFinSet 'Elliptical Fin Set' -> 'elliptical-fin-set'
+FreeformFinSet 'Freeform Fin Set' -> 'freeform-fin-set'
+body tube named 'My Tube!' (getName 'My Tube!') -> 'my-tube'
+body tube named '\u65E5\u672C\u8A9E' (getName '\u65E5\u672C\u8A9E') -> 'texture'
+body tube named '\u0001' (getName '\u0001') -> 'body-tube'
+body tube named '  ' (getName 'Body Tube') -> 'body-tube'
+body tube named '\u00C9tage 1' (getName '\u00C9tage 1') -> 'etage-1'
+== dialogs
+body tube, fresh preferences:
+  layout 'ins 0' columns '[right][grow]'
+  LABEL 'Resolution (DPI):' enabled=true constraint='null' tooltip='Dots per inch (DPI) of the generated texture'
+  SPINNER value=300.0 (Double) min=10.0 max=2000.0 step=10.0 text='300' enabled=true constraint='wrap' tooltip='Dots per inch (DPI) of the generated texture'
+  LABEL 'File name:' enabled=true constraint='null' tooltip='null'
+  FIELD 'body-tube' columns=20 enabled=true constraint='growx, wrap' tooltip='null'
+  CHECK 'Reset texture transforms' selected=true enabled=true constraint='skip, wrap' tooltip='Set texture scale to 1, offsets to 0, and rotation to 0 when creating a new texture'
+trapezoid fin set, fresh preferences:
+  layout 'ins 0' columns '[right][grow]'
+  LABEL 'Resolution (DPI):' enabled=true constraint='null' tooltip='Dots per inch (DPI) of the generated texture'
+  SPINNER value=300.0 (Double) min=10.0 max=2000.0 step=10.0 text='300' enabled=true constraint='wrap' tooltip='Dots per inch (DPI) of the generated texture'
+  LABEL 'File name:' enabled=true constraint='null' tooltip='null'
+  FIELD 'trapezoidal-fin-set' columns=20 enabled=true constraint='growx, wrap' tooltip='null'
+  CHECK 'Reset texture transforms' selected=true enabled=true constraint='skip, wrap' tooltip='Set texture scale to 1, offsets to 0, and rotation to 0 when creating a new texture'
+  CHECK 'Draw component outline' selected=true enabled=true constraint='skip, wrap' tooltip='Adds a fin outline guide for the generated texture'
+  LABEL 'Outline width (px):' enabled=true constraint='null' tooltip='Thickness of the fin-outline guide in pixels'
+  SPINNER value=1 (Integer) min=0 max=50 step=1 text='1' enabled=true constraint='wrap' tooltip='Thickness of the fin-outline guide in pixels'
+  LABEL 'Outline color' enabled=true constraint='null' tooltip='Select the color used to draw the fin outline guide'
+  COLORBUTTON 0,0,0,255 enabled=true constraint='wrap' tooltip='Select the color used to draw the fin outline guide'
+trapezoid fin set, the outline box clicked:
+  layout 'ins 0' columns '[right][grow]'
+  LABEL 'Resolution (DPI):' enabled=true constraint='null' tooltip='Dots per inch (DPI) of the generated texture'
+  SPINNER value=300.0 (Double) min=10.0 max=2000.0 step=10.0 text='300' enabled=true constraint='wrap' tooltip='Dots per inch (DPI) of the generated texture'
+  LABEL 'File name:' enabled=true constraint='null' tooltip='null'
+  FIELD 'trapezoidal-fin-set' columns=20 enabled=true constraint='growx, wrap' tooltip='null'
+  CHECK 'Reset texture transforms' selected=true enabled=true constraint='skip, wrap' tooltip='Set texture scale to 1, offsets to 0, and rotation to 0 when creating a new texture'
+  CHECK 'Draw component outline' selected=false enabled=true constraint='skip, wrap' tooltip='Adds a fin outline guide for the generated texture'
+  LABEL 'Outline width (px):' enabled=false constraint='null' tooltip='Thickness of the fin-outline guide in pixels'
+  SPINNER value=1 (Integer) min=0 max=50 step=1 text='1' enabled=false constraint='wrap' tooltip='Thickness of the fin-outline guide in pixels'
+  LABEL 'Outline color' enabled=false constraint='null' tooltip='Select the color used to draw the fin outline guide'
+  COLORBUTTON 0,0,0,255 enabled=false constraint='wrap' tooltip='Select the color used to draw the fin outline guide'
+trapezoid fin set, the outline box clicked again:
+  layout 'ins 0' columns '[right][grow]'
+  LABEL 'Resolution (DPI):' enabled=true constraint='null' tooltip='Dots per inch (DPI) of the generated texture'
+  SPINNER value=300.0 (Double) min=10.0 max=2000.0 step=10.0 text='300' enabled=true constraint='wrap' tooltip='Dots per inch (DPI) of the generated texture'
+  LABEL 'File name:' enabled=true constraint='null' tooltip='null'
+  FIELD 'trapezoidal-fin-set' columns=20 enabled=true constraint='growx, wrap' tooltip='null'
+  CHECK 'Reset texture transforms' selected=true enabled=true constraint='skip, wrap' tooltip='Set texture scale to 1, offsets to 0, and rotation to 0 when creating a new texture'
+  CHECK 'Draw component outline' selected=true enabled=true constraint='skip, wrap' tooltip='Adds a fin outline guide for the generated texture'
+  LABEL 'Outline width (px):' enabled=true constraint='null' tooltip='Thickness of the fin-outline guide in pixels'
+  SPINNER value=1 (Integer) min=0 max=50 step=1 text='1' enabled=true constraint='wrap' tooltip='Thickness of the fin-outline guide in pixels'
+  LABEL 'Outline color' enabled=true constraint='null' tooltip='Select the color used to draw the fin outline guide'
+  COLORBUTTON 0,0,0,255 enabled=true constraint='wrap' tooltip='Select the color used to draw the fin outline guide'
+stored colour 10,20,30,40 reads back 10,20,30,255
+elliptical fin set, stored preferences:
+  layout 'ins 0' columns '[right][grow]'
+  LABEL 'Resolution (DPI):' enabled=true constraint='null' tooltip='Dots per inch (DPI) of the generated texture'
+  SPINNER value=150.0 (Double) min=10.0 max=2000.0 step=10.0 text='150' enabled=true constraint='wrap' tooltip='Dots per inch (DPI) of the generated texture'
+  LABEL 'File name:' enabled=true constraint='null' tooltip='null'
+  FIELD 'elliptical-fin-set' columns=20 enabled=true constraint='growx, wrap' tooltip='null'
+  CHECK 'Reset texture transforms' selected=false enabled=true constraint='skip, wrap' tooltip='Set texture scale to 1, offsets to 0, and rotation to 0 when creating a new texture'
+  CHECK 'Draw component outline' selected=false enabled=true constraint='skip, wrap' tooltip='Adds a fin outline guide for the generated texture'
+  LABEL 'Outline width (px):' enabled=false constraint='null' tooltip='Thickness of the fin-outline guide in pixels'
+  SPINNER value=3 (Integer) min=0 max=50 step=1 text='3' enabled=false constraint='wrap' tooltip='Thickness of the fin-outline guide in pixels'
+  LABEL 'Outline color' enabled=true constraint='null' tooltip='Select the color used to draw the fin outline guide'
+  COLORBUTTON 10,20,30,255 enabled=false constraint='wrap' tooltip='Select the color used to draw the fin outline guide'
+nose cone, stored preferences:
+  layout 'ins 0' columns '[right][grow]'
+  LABEL 'Resolution (DPI):' enabled=true constraint='null' tooltip='Dots per inch (DPI) of the generated texture'
+  SPINNER value=150.0 (Double) min=10.0 max=2000.0 step=10.0 text='150' enabled=true constraint='wrap' tooltip='Dots per inch (DPI) of the generated texture'
+  LABEL 'File name:' enabled=true constraint='null' tooltip='null'
+  FIELD 'nose-cone' columns=20 enabled=true constraint='growx, wrap' tooltip='null'
+  CHECK 'Reset texture transforms' selected=false enabled=true constraint='skip, wrap' tooltip='Set texture scale to 1, offsets to 0, and rotation to 0 when creating a new texture'
+body tube, stored resolution 155.5:
+  layout 'ins 0' columns '[right][grow]'
+  LABEL 'Resolution (DPI):' enabled=true constraint='null' tooltip='Dots per inch (DPI) of the generated texture'
+  SPINNER value=155.5 (Double) min=10.0 max=2000.0 step=10.0 text='156' enabled=true constraint='wrap' tooltip='Dots per inch (DPI) of the generated texture'
+  LABEL 'File name:' enabled=true constraint='null' tooltip='null'
+  FIELD 'body-tube' columns=20 enabled=true constraint='growx, wrap' tooltip='null'
+  CHECK 'Reset texture transforms' selected=false enabled=true constraint='skip, wrap' tooltip='Set texture scale to 1, offsets to 0, and rotation to 0 when creating a new texture'
+stored outline width -4 reads back 0
+stored resolution 5000.0: IllegalArgumentException: (minimum <= value <= maximum) is false
+stored resolution 5.0: IllegalArgumentException: (minimum <= value <= maximum) is false
+stored resolution 0.0: IllegalArgumentException: (minimum <= value <= maximum) is false
+stored outline width 60: IllegalArgumentException: (minimum <= value <= maximum) is false
+stored outline width 60, a body tube: made
+== written
+written into a missing directory: exists true; read back 236 x 177, alpha true, opaque 782 of 782
+directory name starts with OR_texture_: true
+== texts
+AppearanceCfg.but.createTexture = 'Create texture'
+AppearanceCfg.but.createTexture.ttip.unsupported = 'Automatic texture creation is not supported for this component type'
+AppearanceCfg.createTexture.dialog.title = 'Create texture'
+AppearanceCfg.createTexture.lbl.dpi = 'Resolution (DPI):'
+AppearanceCfg.createTexture.lbl.ttip.dpi = 'Dots per inch (DPI) of the generated texture'
+AppearanceCfg.createTexture.lbl.filename = 'File name:'
+AppearanceCfg.createTexture.lbl.outline = 'Draw component outline'
+AppearanceCfg.createTexture.lbl.ttip.outline = 'Adds a fin outline guide for the generated texture'
+AppearanceCfg.createTexture.lbl.outlineWidth = 'Outline width (px):'
+AppearanceCfg.createTexture.lbl.ttip.outlineWidth = 'Thickness of the fin-outline guide in pixels'
+AppearanceCfg.createTexture.lbl.resetTransforms = 'Reset texture transforms'
+AppearanceCfg.createTexture.lbl.ttip.resetTransforms = 'Set texture scale to 1, offsets to 0, and rotation to 0 when creating a new texture'
+AppearanceCfg.createTexture.lbl.outlineColor = 'Outline color'
+AppearanceCfg.createTexture.lbl.ttip.outlineColor = 'Select the color used to draw the fin outline guide'
+AppearanceCfg.createTexture.msg.invalidDpi = 'Enter a DPI value greater than zero.'
+AppearanceCfg.createTexture.msg.generateFailed = 'Unable to create texture: {0}'
+AppearanceCfg.createTexture.msg.writeFailed = 'Failed to write texture data: {0}'
+AppearanceCfg.createTexture.msg.invalidFilename = 'Enter a file name containing letters or digits.'
+get(generateFailed, message) = 'Some message.'
+get(writeFailed, message) = 'Some message.'
+errors reported: []

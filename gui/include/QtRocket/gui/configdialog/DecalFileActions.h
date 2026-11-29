@@ -9,6 +9,7 @@
 #include <QString>
 
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/util/Uuid.h"
 
 class QWidget;
 
@@ -28,6 +29,8 @@ class GuiServices;
 /// section's texture combo box's model (TextureComboBox::decalModel()):
 /// - selectFile(): "Select file" (DecalModel.lbl.choose; Java:
 /// DecalModel.promptForFileSelection());
+/// - createTexture(): Create texture (AppearanceCfg.but.createTexture; Java: AppearancePanel.
+///   handleCreateTexture() up to its decal editor, which the tab then runs);
 /// - deleteTexture(): the Delete button (DecalModel.but.delete; Java: AppearancePanel.
 ///   handleDeleteTexture() with DecalModel.deleteDecal()).
 /// They live here rather than with the model in widgets/ because the bound of the decal images is
@@ -65,15 +68,51 @@ class GuiServices;
 /// The appearances Delete clears are changes of the configuration dialog's undo session, which its
 /// Cancel undoes; the image stays out of the document's list (as in Java).
 ///
-/// Both questions run the event loop, in which the dialog may close (a change of the tree from
+/// Create texture, for the section's main component (the one the tab is of, looked up by its id
+/// before and after each question) and the section's side (DecalListModel::side()):
+/// - asks for the texture (UserPrompts::askTextureCreation(): TextureCreationDialog, its fields
+///   from the stored preferences Preferences::getTextureGenerationDpi(), ...ResetTransforms,
+///   ...DrawOutline, ...OutlinePx and ...OutlineColor, the file name TextureCreationService::
+///   defaultFileName() of the component, the outline for a fin set); Cancel ends it;
+/// - the file name's slug (TextureCreationService::slugifyFileName()); an empty one is refused
+///   with AppearanceCfg.createTexture.msg.invalidFilename "Enter a file name containing letters or
+///   digits.", and nothing is stored (Java: TextureCreationDialog.showDialog());
+/// - the answer becomes the stored preferences: the resolution, for a fin set the outline, its
+///   width and colour (stored without its alpha, as Java's), and "Reset texture transforms";
+/// - the texture (TextureCreationService::generateTextureImage() of the component's side, the
+///   inside's radius for a symmetric component, mirrored for a fin set's right side), refused with
+///   AppearanceCfg.createTexture.msg.generateFailed "Unable to create texture: <why>";
+/// - written as <slug>.png into a new directory "OR_texture_" and six characters of QtRocket's
+///   temporary directory (GuiServices::temporaryFiles(); Java: Files.createTempDirectory()), or
+///   refused with AppearanceCfg.createTexture.msg.writeFailed "Failed to write texture data:
+///   <why>";
+/// - refused as Select file's images are (refusal(), titled "Create texture");
+/// - registered (OpenRocketDocument::getDecalImage() of its FileSystemAttachment: "decals/<slug>
+///   .png", numbered when the name is taken) and chosen on the section (DecalListModel::
+///   chooseImage(), which reaches every selected component; Java: decalModel.setSelectedItem()).
+/// Its other refusals are ERROR messages titled AppearanceCfg.createTexture.dialog.title "Create
+/// texture" (Java: AppearancePanel.showCreateTextureError()). The caller then resets the section's
+/// texture transforms when the answer says so and runs the decal editor on the image (Java:
+/// resetTextureTransforms(builder) and editButtonAction()).
+///
+/// The questions run the event loop, in which the dialog may close (a change of the tree from
 /// another window): the model is then gone or invalid, and nothing is done after the question (a
 /// directory chosen is stored all the same). The model's document must outlive the call.
 ///
-/// Deviation from OpenRocket: the question reads "Delete texture '<name>'?" and "This removes it
-/// from all components.", the text of messages.properties. Java shows the image's name alone:
-/// AppearancePanel calls Translator.get(base, text) with the name, which looks up the key
-/// "DecalModel.msg.deleteConfirm.<name>", finds none and gives the name back
-/// (tools/openrocket-probes/decal-model, "== texts"). An OpenRocket bug found while porting.
+/// Deviations from OpenRocket:
+/// - The question reads "Delete texture '<name>'?" and "This removes it from all components.", the
+///   text of messages.properties. Java shows the image's name alone: AppearancePanel calls
+///   Translator.get(base, text) with the name, which looks up the key
+///   "DecalModel.msg.deleteConfirm.<name>", finds none and gives the name back
+///   (tools/openrocket-probes/decal-model, "== texts"). An OpenRocket bug found while porting.
+/// - Create texture's refusals read "Unable to create texture: <why>" and "Failed to write texture
+///   data: <why>", the texts of messages.properties; Java shows the reason alone, by the same
+///   Translator.get(base, text) (tools/openrocket-probes/texture-creation, "== texts").
+/// - Create texture refuses, as Select file does, an image beyond the design's 1000 or of more than
+///   32 MiB (O-M5-21; OpenRocket refuses neither), and a texture of more than
+///   TextureCreationService::kMaxPixels pixels (TextureCreationService's deviation).
+/// - Create texture's files go with QtRocket's temporary directory when QtRocket ends (the user's
+///   decision U-M5-1); Java marks them deleteOnExit() and leaves their directories.
 class DecalFileActions
 {
     Q_DECLARE_TR_FUNCTIONS(DecalFileActions)
@@ -86,6 +125,21 @@ public:
     /// dialog was cancelled, the file refused or the model gone meanwhile.
     static std::optional<std::string> selectFile(QWidget* parent, const GuiServices& services,
                                                  DecalListModel& model);
+
+    /// What Create texture made: the image chosen on the section, and whether its texture
+    /// transforms are to be reset ("Reset texture transforms").
+    struct CreatedTexture
+    {
+        std::string imageName;
+        bool        resetTransforms = false;
+    };
+
+    /// Create texture for the section of @p model of the component @p componentId, asked with
+    /// @p parent as the questions' parent (see the class comment): the texture made and chosen,
+    /// or nullopt when the dialog was cancelled, a refusal shown, or the model or the component
+    /// gone meanwhile.
+    static std::optional<CreatedTexture> createTexture(QWidget* parent, const GuiServices& services,
+                                                       DecalListModel& model, Uuid componentId);
 
     /// Delete for the section of @p model (see the class comment): whether the image was removed.
     static bool deleteTexture(QWidget* parent, UserPrompts& prompts, DecalListModel& model);
