@@ -6,6 +6,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     ColorSchemeRequestTests.cpp
     ComponentIconsTests.cpp
     CustomFinImporterTests.cpp
+    DecalEditorTests.cpp
+    EditorCommandLineTests.cpp
     EnumTextTests.cpp
     FileNamesTests.cpp
     FinImportReport.cpp
@@ -17,6 +19,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     MakeChildTests.cpp
     MemoryPlotDefaultsTests.cpp
     MenuTextTests.cpp
+    PollingDecalFileWatcherTests.cpp
     PollingSimulationExecutorTests.cpp
     QtStringsTests.cpp
     SimulationBatchTests.cpp
@@ -25,6 +28,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     SimulationStatusTextTests.cpp
     SvgIconEngineTests.cpp
     TableSortKeysTests.cpp
+    TemporaryFilesTests.cpp
     ThemeColorsTests.cpp
     ThemePalettesTests.cpp
     WaitCursorTests.cpp

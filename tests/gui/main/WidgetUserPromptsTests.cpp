@@ -55,6 +55,7 @@
 #include "QtRocket/gui/dialogs/DecalNotFoundDialog.h"
 #include "QtRocket/gui/dialogs/DeploymentSelectionDialog.h"
 #include "QtRocket/gui/dialogs/DetailDialog.h"
+#include "QtRocket/gui/dialogs/EditDecalDialog.h"
 #include "QtRocket/gui/dialogs/ErrorWarningDialog.h"
 #include "QtRocket/gui/dialogs/IgnitionSelectionDialog.h"
 #include "QtRocket/gui/dialogs/InternalErrorDialog.h"
@@ -866,7 +867,6 @@ TEST_F(WidgetUserPromptsTest, TheQuestionsOfMilestoneFivesDialogsCancelUntilTheD
     WidgetUserPrompts prompts;
     EXPECT_FALSE(prompts.askScale(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askCustomMaterial(nullptr, {}).has_value());
-    EXPECT_FALSE(prompts.askEditDecal(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askTextureCreation(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askExportDecals(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askCaptureDestination(nullptr).has_value());
@@ -2321,6 +2321,37 @@ TEST_F(WidgetUserPromptsTest, TheMessageOfManyDatabaseProblemsScrolls)
     prompts.showDatabaseProblems(nullptr, problems);
     EXPECT_TRUE(wrapped);
     EXPECT_TRUE(fits);
+}
+
+// ------------------------------------------------------ Milestone 5, run 2, part A4: Edit decal
+
+/// Answers "Edit decal": checks that it is EditDecalDialog over @p parent, then "all" and OK.
+struct AllThenOk
+{
+    QWidget* parent = nullptr;
+
+    void operator()(QWidget& widget) const
+    {
+        auto* const dialog = qobject_cast<EditDecalDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        EXPECT_EQ(dialog->parentWidget(), parent);
+        ASSERT_NE(dialog->allRadio(), nullptr);
+        dialog->allRadio()->click();
+        dialog->okButton().click();
+    }
+};
+
+TEST_F(WidgetUserPromptsTest, AskEditDecalIsOpenRocketsEditDecalDialog)
+{
+    WidgetUserPrompts                                 prompts;
+    QWidget                                           parent;
+    const Gui::Test::NextModalDialog                  answering(AllThenOk{.parent = &parent});
+    const std::optional<UserPrompts::EditDecalAnswer> answer = prompts.askEditDecal(
+        &parent, {.askForEditor = true, .usageCount = 2, .editorDirectory = {}});
+    EXPECT_EQ(answer, (UserPrompts::EditDecalAnswer{.editOne         = false,
+                                                    .useSystemEditor = true,
+                                                    .commandLine     = QString(),
+                                                    .rememberEditor  = false}));
 }
 }  // namespace
 

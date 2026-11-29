@@ -1,0 +1,170 @@
+== command lines
+command <gimp %%> file </tmp/OR_graphics1.png>
+  split   [<gimp>, <%%>]
+  unix    [<gimp>, </tmp/OR_graphics1.png>]
+  windows [<gimp>, </tmp/OR_graphics1.png>]
+  macos   [<open>, <-a>, <gimp>, </tmp/OR_graphics1.png>]
+command <gimp> file </tmp/OR_graphics1.png>
+  split   [<gimp>]
+  unix    [<gimp>, </tmp/OR_graphics1.png>]
+  windows [<gimp>, </tmp/OR_graphics1.png>]
+  macos   [<open>, <-a>, <gimp>, </tmp/OR_graphics1.png>]
+command <  gimp  > file </tmp/OR_graphics1.png>
+  split   [<gimp>]
+  unix    [<gimp>, </tmp/OR_graphics1.png>]
+  windows [<gimp>, </tmp/OR_graphics1.png>]
+  macos   [<open>, <-a>, <gimp>, </tmp/OR_graphics1.png>]
+command <> file </tmp/OR_graphics1.png>
+  split   []
+  unix    [</tmp/OR_graphics1.png>]
+  windows [</tmp/OR_graphics1.png>]
+  macos   [<open>, <-a>, </tmp/OR_graphics1.png>]
+command <   > file </tmp/OR_graphics1.png>
+  split   []
+  unix    [</tmp/OR_graphics1.png>]
+  windows [</tmp/OR_graphics1.png>]
+  macos   [<open>, <-a>, </tmp/OR_graphics1.png>]
+command <""> file </tmp/OR_graphics1.png>
+  split   []
+  unix    [<"">, </tmp/OR_graphics1.png>]
+  windows [<"">, </tmp/OR_graphics1.png>]
+  macos   [<open>, <-a>, <"">, </tmp/OR_graphics1.png>]
+command <''> file </tmp/OR_graphics1.png>
+  split   []
+  unix    [<''>, </tmp/OR_graphics1.png>]
+  windows [<''>, </tmp/OR_graphics1.png>]
+  macos   [<open>, <-a>, <''>, </tmp/OR_graphics1.png>]
+command <%%> file </tmp/OR_graphics1.png>
+  split   [<%%>]
+  unix    [</tmp/OR_graphics1.png>]
+  windows [</tmp/OR_graphics1.png>]
+  macos   [<open>, <-a>, </tmp/OR_graphics1.png>]
+command <"%%"> file </tmp/a b.png>
+  split   [<%%>]
+  unix    [</tmp/a b.png>]
+  windows [</tmp/a b.png>]
+  macos   [<open>, <-a>, </tmp/a b.png>]
+command <gimp --new %% --x=%%> file </tmp/f.png>
+  split   [<gimp>, <--new>, <%%>, <--x=%%>]
+  unix    [<gimp>, <--new>, </tmp/f.png>, <--x=/tmp/f.png>]
+  windows [<gimp>, <--new>, </tmp/f.png>, <--x=/tmp/f.png>]
+  macos   [<open>, <-a>, <gimp>, <--new>, </tmp/f.png>, <--x=/tmp/f.png>]
+command <gimp a%%b> file </tmp/f.png>
+  split   [<gimp>, <a%%b>]
+  unix    [<gimp>, <a/tmp/f.pngb>]
+  windows [<gimp>, <a/tmp/f.pngb>]
+  macos   [<open>, <-a>, <gimp>, <a/tmp/f.pngb>]
+command <gimp %%%> file </tmp/f.png>
+  split   [<gimp>, <%%%>]
+  unix    [<gimp>, </tmp/f.png%>]
+  windows [<gimp>, </tmp/f.png%>]
+  macos   [<open>, <-a>, <gimp>, </tmp/f.png%>]
+command <"C:\\Program Files\\X\\x.exe" "%%"> file </tmp/a b.png>
+  split   [<C:\Program Files\X\x.exe>, <%%>]
+  unix    [<C:\Program Files\X\x.exe>, </tmp/a b.png>]
+  windows [<C:\Program Files\X\x.exe>, </tmp/a b.png>]
+  macos   [<open>, <-a>, <C:\Program Files\X\x.exe>, </tmp/a b.png>]
+command <C:\GIMP\gimp.exe %%> file <C:\t\f.png>
+  split   [<C:GIMPgimp.exe>, <%%>]
+  unix    [<C:GIMPgimp.exe>, <C:\t\f.png>]
+  windows [<C:GIMPgimp.exe>, <C:\t\f.png>]
+  macos   [<open>, <-a>, <C:GIMPgimp.exe>, <C:\t\f.png>]
+command <'it''s' %%> file </tmp/f.png>
+  split   [<its>, <%%>]
+  unix    [<its>, </tmp/f.png>]
+  windows [<its>, </tmp/f.png>]
+  macos   [<open>, <-a>, <its>, </tmp/f.png>]
+command <"a 'b' c" 'd "e" f'> file </tmp/f.png>
+  split   [<a 'b' c>, <d "e" f>]
+  unix    [<a 'b' c>, <d "e" f>, </tmp/f.png>]
+  windows [<a 'b' c>, <d "e" f>, </tmp/f.png>]
+  macos   [<open>, <-a>, <a 'b' c>, <d "e" f>, </tmp/f.png>]
+command <a\ b %%> file </tmp/f.png>
+  split   [<a b>, <%%>]
+  unix    [<a b>, </tmp/f.png>]
+  windows [<a b>, </tmp/f.png>]
+  macos   [<open>, <-a>, <a b>, </tmp/f.png>]
+command <'a\ b' %%> file </tmp/f.png>
+  split   [<a\ b>, <%%>]
+  unix    [<a\ b>, </tmp/f.png>]
+  windows [<a\ b>, </tmp/f.png>]
+  macos   [<open>, <-a>, <a\ b>, </tmp/f.png>]
+command <"a\" b" %%> file </tmp/f.png>
+  split   [<a" b>, <%%>]
+  unix    [<a" b>, </tmp/f.png>]
+  windows [<a" b>, </tmp/f.png>]
+  macos   [<open>, <-a>, <a" b>, </tmp/f.png>]
+command <x\> file </tmp/f.png>
+  split   [<x>]
+  unix    [<x>, </tmp/f.png>]
+  windows [<x>, </tmp/f.png>]
+  macos   [<open>, <-a>, <x>, </tmp/f.png>]
+command <a\u0009b\u000Ac\u000Bd\u001Ce\u2003f\u00A0g\u2007h\u202Fi> file </tmp/f.png>
+  split   [<a>, <b>, <c>, <d>, <e>, <f\u00A0g\u2007h\u202Fi>]
+  unix    [<a>, <b>, <c>, <d>, <e>, <f\u00A0g\u2007h\u202Fi>, </tmp/f.png>]
+  windows [<a>, <b>, <c>, <d>, <e>, <f\u00A0g\u2007h\u202Fi>, </tmp/f.png>]
+  macos   [<open>, <-a>, <a>, <b>, <c>, <d>, <e>, <f\u00A0g\u2007h\u202Fi>, </tmp/f.png>]
+command <gimp> file <>
+  split   [<gimp>]
+  unix    [<gimp>]
+  windows [<gimp>]
+  macos   [<open>, <-a>, <gimp>]
+command <> file <>
+  split   []
+  unix    []
+  windows []
+  macos   [<open>, <-a>]
+command <open -a Preview %%> file </tmp/f.png>
+  split   [<open>, <-a>, <Preview>, <%%>]
+  unix    [<open>, <-a>, <Preview>, </tmp/f.png>]
+  windows [<open>, <-a>, <Preview>, </tmp/f.png>]
+  macos   [<open>, <-a>, <Preview>, </tmp/f.png>]
+command <open -a> file </tmp/f.png>
+  split   [<open>, <-a>]
+  unix    [<open>, <-a>, </tmp/f.png>]
+  windows [<open>, <-a>, </tmp/f.png>]
+  macos   [<open>, <-a>, </tmp/f.png>]
+command <open> file </tmp/f.png>
+  split   [<open>]
+  unix    [<open>, </tmp/f.png>]
+  windows [<open>, </tmp/f.png>]
+  macos   [<open>, <-a>, <open>, </tmp/f.png>]
+command <"open" -a gimp> file </tmp/f.png>
+  split   [<open>, <-a>, <gimp>]
+  unix    [<open>, <-a>, <gimp>, </tmp/f.png>]
+  windows [<open>, <-a>, <gimp>, </tmp/f.png>]
+  macos   [<open>, <-a>, <gimp>, </tmp/f.png>]
+== chooser quoting
+<> -> <>
+</usr/bin/gimp> -> </usr/bin/gimp>
+</Applications/GIMP 2.app> -> <"/Applications/GIMP 2.app">
+<C:\GIMP\gimp.exe> -> <C:\GIMP\gimp.exe>
+<C:\Program Files\GIMP 2\bin\gimp.exe> -> <"C:\\Program Files\\GIMP 2\\bin\\gimp.exe">
+</a\u0009b> -> <"/a\u0009b">
+</a"b c> -> <"/a\"b c">
+</a"b> -> </a"b>
+== file watcher
+missing: null
+made at 1000000000000: null
+unchanged: null
+later 1000000002000: MODIFIED
+unchanged: null
+earlier 1000000001000: null
+later 1000000003000: MODIFIED
+gone: null
+back at 1000000004000: MODIFIED
+== preference
+fresh store: set=false system=false commandLine=null stored=null
+set(true, null): set=true system=true commandLine=<SYSTEM> stored=<SYSTEM>
+set(true, gimp %%): set=true system=true commandLine=<SYSTEM> stored=<SYSTEM>
+set(false, gimp %%): set=true system=false commandLine=gimp %% stored=gimp %%
+set(false, ''): set=true system=false commandLine= stored=
+set(false, <SYSTEM>): set=true system=true commandLine=<SYSTEM> stored=<SYSTEM>
+set(false, null): set=false system=false commandLine=null stored=null
+clear(): set=false system=false commandLine=null stored=null
+== temporary files
+image decals/a.png: file <tmp>/OR_graphics<digits>.png bytes=bytes of a.png
+image decals/noext: file <tmp>/OR_graphics<digits>tmp bytes=bytes of noext
+image decals/.hidden: file <tmp>/OR_graphics<digits>.hidden bytes=bytes of .hidden
+image decals/b.tar.gz: file <tmp>/OR_graphics<digits>.gz bytes=bytes of b.tar.gz
+image decals/c.: file <tmp>/OR_graphics<digits>. bytes=bytes of c.

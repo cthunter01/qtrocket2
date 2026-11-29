@@ -102,9 +102,14 @@ class ValueSlider;
 ///   - Edit is enabled while the section has a texture image and does not use the default (Java);
 ///     Create texture, for the kinds Java's TextureCreationService supports
 ///     (isTextureCreationSupported()), while the section does not use the default, and otherwise
-///     disabled with the tooltip AppearanceCfg.but.createTexture.ttip.unsupported. Their actions
-///     are the decal editor's and the texture creation's (parts A4 and A5 of Milestone 5's run 2
-///     connect them; until then a click does nothing).
+///     disabled with the tooltip AppearanceCfg.but.createTexture.ttip.unsupported. Edit runs the
+///     decal editor (util/DecalEditor, Java's editButtonAction(): EditDecalHelper.editDecal() of
+///     the main component and the section's image, with the decal editor preference of
+///     settings/DecalEditorPreferences and the copy of "just this one" bounded as Select file's,
+///     ComponentLimits; then the image it gives set on the section, AppearanceEditing::
+///     setImage(), which reaches every selected component). Create texture's action is the
+///     texture creation's (part A5 of Milestone 5's run 2 connects it; until then a click does
+///     nothing).
 ///   - Delete, as Java's: enabled while the section does not use the default whenever the box
 ///     changes (and when the tab opens), else as the texture combo box's selection changes,
 ///     enabled while a texture image is selected; so Delete may be enabled with "<none>" selected,
@@ -288,8 +293,9 @@ private:
     /// "Right Side".
     [[nodiscard]] QString sideTitle(Side side) const;
 
-    /// Select file and Delete of @p side.
+    /// Select file, Edit (the decal editor, util/DecalEditor) and Delete of @p side.
     void selectFile(Side side);
+    void editDecal(Side side);
     void deleteTexture(Side side);
 
     [[nodiscard]] Section& sectionOf(Side side);

@@ -7,9 +7,11 @@ target_sources(QtRocket_gui PRIVATE
     DeploymentSelectionDialog.cpp ${gui_include_dir}/dialogs/DeploymentSelectionDialog.h
     DesignPreferencesPanel.cpp ${gui_include_dir}/dialogs/DesignPreferencesPanel.h
     DetailDialog.cpp ${gui_include_dir}/dialogs/DetailDialog.h
+    EditDecalDialog.cpp ${gui_include_dir}/dialogs/EditDecalDialog.h
     ErrorWarningDialog.cpp ${gui_include_dir}/dialogs/ErrorWarningDialog.h
     FlightConfigurationValueDialog.cpp ${gui_include_dir}/dialogs/FlightConfigurationValueDialog.h
     GeneralPreferencesPanel.cpp ${gui_include_dir}/dialogs/GeneralPreferencesPanel.h
+    GraphicsPreferencesPanel.cpp ${gui_include_dir}/dialogs/GraphicsPreferencesPanel.h
     IgnitionSelectionDialog.cpp ${gui_include_dir}/dialogs/IgnitionSelectionDialog.h
     InternalErrorDialog.cpp ${gui_include_dir}/dialogs/InternalErrorDialog.h
     LaunchPreferencesPanel.cpp ${gui_include_dir}/dialogs/LaunchPreferencesPanel.h

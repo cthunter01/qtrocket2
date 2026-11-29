@@ -132,12 +132,16 @@ class DecalImage;
 ///   bytes).
 /// - importImage() takes images of the same source for one image (rules 1 and 2), also two
 ///   images that another document keeps apart: an image and a copy that makeUniqueImage() made
-///   of it, while the copy has no decal file of its own (OpenRocket's decal editor gives it one
-///   right away, EditDecalHelper.launchEditor(); the two share theirs only when that export
-///   failed, and QtRocket has no decal editor yet). Components that show the two
-///   then come into this registry with one image, the first in name order, and the decals of
-///   the other are renamed to it; the bytes are the same. Java's pasted components keep the two
-///   image objects, which its saver writes under their two names.
+///   of it, while the copy has no decal file of its own. The decal editor, which makes such a
+///   copy for "just this one" (OpenRocketDocument::makeUniqueDecal(); the GUI's util/DecalEditor,
+///   OpenRocket's EditDecalHelper), gives it a file of its own right away (the image exported to
+///   a temporary file, EditDecalHelper.launchEditor()), so that the two are two sources from then
+///   on and come in as two images; they share their source only while that export failed (a
+///   source that is missing and was not looked for, a temporary file that could not be written).
+///   Components that show two such images then come into this registry with one image, the first
+///   in name order, and the decals of the other are renamed to it; the bytes are the same. Java's
+///   pasted components keep the two image objects, which its saver writes under their two
+///   names.
 /// - A null attachment is a BugError (Java: NullPointerException).
 /// - Not copyable or movable: a copy would share the images of another document.
 class DecalRegistry

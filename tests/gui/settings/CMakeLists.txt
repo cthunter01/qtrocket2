@@ -2,6 +2,7 @@
 # for tests about no one class, in alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
     CsvOptionPreferencesTests.cpp
+    DecalEditorPreferencesTests.cpp
     GuiPreferenceKeysTests.cpp
     PreferencesTranscript.cpp
     SettingsPreferencesTests.cpp

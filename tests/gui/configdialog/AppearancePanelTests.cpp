@@ -10,10 +10,12 @@
 
 #include <array>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 
 #include <QAction>
 #include <QColor>
@@ -34,11 +36,16 @@
 #include <gtest/gtest.h>
 
 #include "ConfigDialogTestSupport.h"
+#include "ForwardingUserPrompts.h"
+#include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/binding/AppearanceEditing.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
 #include "QtRocket/gui/configdialog/HexColorField.h"
 #include "QtRocket/gui/configdialog/RocketComponentConfig.h"
+#include "QtRocket/gui/settings/DecalEditorPreferences.h"
+#include "QtRocket/gui/util/EditorCommandLine.h"
+#include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/BoolCheckBox.h"
 #include "QtRocket/gui/widgets/ColorChooserButton.h"
@@ -50,12 +57,14 @@
 #include "QtRocket/gui/widgets/ValueSlider.h"
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/Appearance.h"
+#include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/InsideColorComponent.h"
 #include "QtRocket/rocket/InsideColorComponentHandler.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Color.h"
+#include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/LineStyle.h"
 #include "QtRocket/util/Uuid.h"
 #include "ScriptedUserPrompts.h"
@@ -862,6 +871,177 @@ TEST_F(AppearancePanelTest, TextureCreationIsJavasForTheseKinds)
     EXPECT_EQ(textureCreationKinds(),
               "BodyTube Transition NoseCone TrapezoidFinSet EllipticalFinSet FreeformFinSet "
               "InnerTube TubeCoupler ");
+}
+
+// --------------------------------------------------------------------------- the decal editor
+
+/// The answer of "Edit decal" with the default editor: "just this one" when @p editOne.
+[[nodiscard]] UserPrompts::EditDecalAnswer defaultEditorAnswer(bool editOne)
+{
+    return {.editOne         = editOne,
+            .useSystemEditor = true,
+            .commandLine     = QString(),
+            .rememberEditor  = false};
+}
+
+TEST_F(AppearancePanelTest, EditOpensTheImageInTheEditorAndTheDesignFollowsItsSaves)
+{
+    // AppearancePanel.editButtonAction(): EditDecalHelper.editDecal() of the main component, then
+    // the image it gives on the builder. No program starts: the tests' launcher records.
+    ConfigDialogServices         services;
+    const ExampleDesign          example{ExampleDesign::kSimpleModelRocket};
+    OpenRocketDocument&          document = example.document();
+    RocketComponent&             tube     = componentNamed(document, "Body tube");
+    QWidget                      window;
+    const AppearancePanel* const panel = appearanceOf(showFor(window, services, document, tube));
+    ASSERT_NE(panel, nullptr);
+    const AppearancePanel::Section& section = panel->section(Side::OUTSIDE);
+    ASSERT_TRUE(section.edit->isEnabled());
+    const std::shared_ptr<DecalImage> image = document.findDecalImage("decals/BodyStripe.png");
+    ASSERT_NE(image, nullptr);
+
+    services.prompts().answerEditDecal(defaultEditorAnswer(true));
+    section.edit->click();
+    ASSERT_EQ(services.prompts().editDecalRequests().size(), 1U);
+    EXPECT_TRUE(services.prompts().editDecalRequests().front().askForEditor);
+    EXPECT_EQ(services.prompts().editDecalRequests().front().usageCount, 1U);
+    ASSERT_TRUE(image->getDecalFile().has_value());
+    const std::filesystem::path file = image->getDecalFile().value_or(std::filesystem::path());
+    EXPECT_EQ(file.parent_path(),
+              services.temporaryFiles().directory().value_or(std::filesystem::path()));
+    EXPECT_EQ(services.externalLauncher().openedUrls().size(), 1U);
+    ASSERT_EQ(services.decalFileWatcher().currentWatches().size(), 1U);
+    EXPECT_EQ(services.decalFileWatcher().currentWatches().front().file, file);
+    EXPECT_EQ(outsideImageOf(tube), std::optional<std::string>("decals/BodyStripe.png"));
+    EXPECT_EQ(section.texture->currentText(), QStringLiteral("decals/BodyStripe.png"));
+
+    // The editor saved: the components that show the image fire TEXTURE_CHANGE.
+    ASSERT_TRUE(QtRocket::writeTextFile(file, "edited").has_value());
+    int                                           textureChanges = 0;
+    const ComponentChangeSignal::ScopedConnection counting(
+        document.getRocket().addComponentChangeListener(
+            [&textureChanges](const ComponentChangeEvent& event) {
+                textureChanges += event.isTextureChange() ? 1 : 0;
+            }));
+    EXPECT_TRUE(services.decalFileWatcher().fire(*image));
+    EXPECT_EQ(textureChanges, 1);
+    closeDialog();
+}
+
+TEST_F(AppearancePanelTest, EditOfASharedImageGivesTheEditedComponentsACopy)
+{
+    // "just this one": the main component's copy (EditDecalHelper.makeDecalUnique()), which the
+    // builder then gives every selected component (Java: the config listeners), and not the
+    // components outside the selection.
+    ConfigDialogServices services;
+    const ExampleDesign  example{ExampleDesign::kSimpleModelRocket};
+    OpenRocketDocument&  document = example.document();
+    RocketComponent&     tube     = componentNamed(document, "Body tube");
+    RocketComponent&     nose     = componentNamed(document, "Nose cone");
+    RocketComponent&     fins     = componentNamed(document, "Trapezoidal fin set");
+    nose.setAppearance(tube.getAppearance());
+    fins.setAppearance(tube.getAppearance());
+    QWidget                               window;
+    const std::array<RocketComponent*, 1> others{&nose};
+    const AppearancePanel* const          panel =
+        appearanceOf(showFor(window, services, document, tube, others));
+    ASSERT_NE(panel, nullptr);
+    services.prompts().answerEditDecal(defaultEditorAnswer(true));
+    panel->section(Side::OUTSIDE).edit->click();
+    ASSERT_EQ(services.prompts().editDecalRequests().size(), 1U);
+    EXPECT_EQ(services.prompts().editDecalRequests().front().usageCount, 3U);
+    EXPECT_EQ(outsideImageOf(tube), std::optional<std::string>("decals/BodyStripe (1).png"));
+    EXPECT_EQ(outsideImageOf(nose), std::optional<std::string>("decals/BodyStripe (1).png"));
+    EXPECT_EQ(outsideImageOf(fins), std::optional<std::string>("decals/BodyStripe.png"));
+    EXPECT_EQ(panel->section(Side::OUTSIDE).texture->currentText(),
+              QStringLiteral("decals/BodyStripe (1).png"));
+    const std::shared_ptr<DecalImage> copy = document.findDecalImage("decals/BodyStripe (1).png");
+    ASSERT_NE(copy, nullptr);
+    EXPECT_TRUE(copy->getDecalFile().has_value());
+    EXPECT_FALSE(document.findDecalImage("decals/BodyStripe.png")->getDecalFile().has_value());
+    closeDialog();
+}
+
+TEST_F(AppearancePanelTest, EditWithAStoredEditorAsksNothingAndCancelUndoesTheCopy)
+{
+    // A stored editor and an image used once: the editor starts at once. The writes belong to the
+    // dialog's undo session: its Cancel takes the copy off the component (the image stays in the
+    // document's list, as Java's).
+    ConfigDialogServices services;
+    services.preferences().setShowDiscardConfirmation(false);
+    DecalEditorPreferences::setEditor(
+        services.preferences(), {.useSystemEditor = false, .commandLine = QStringLiteral("gimp")});
+    const ExampleDesign          example{ExampleDesign::kSimpleModelRocket};
+    OpenRocketDocument&          document = example.document();
+    RocketComponent&             tube     = componentNamed(document, "Body tube");
+    const Uuid                   id       = tube.getId();
+    QWidget                      window;
+    const AppearancePanel* const panel = appearanceOf(showFor(window, services, document, tube));
+    ASSERT_NE(panel, nullptr);
+    panel->section(Side::OUTSIDE).edit->click();
+    EXPECT_TRUE(services.prompts().editDecalRequests().empty());
+    ASSERT_EQ(services.externalLauncher().launches().size(), 1U);
+    EXPECT_EQ(services.externalLauncher().launches().front().program,
+              EditorCommandLine::build(QStringLiteral("gimp"), QStringLiteral("f")).first());
+
+    // "just this one" of an image used twice, then Cancel.
+    componentNamed(document, "Nose cone").setAppearance(tube.getAppearance());
+    services.prompts().answerEditDecal(defaultEditorAnswer(true));
+    panel->section(Side::OUTSIDE).edit->click();
+    EXPECT_EQ(outsideImageOf(tube), std::optional<std::string>("decals/BodyStripe (1).png"));
+    ComponentConfigDialog::dialog()->configurator().cancelButton().click();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    const RocketComponent* const restored = document.getRocket().findComponent(id);
+    ASSERT_NE(restored, nullptr);
+    EXPECT_EQ(outsideImageOf(*restored), std::optional<std::string>("decals/BodyStripe.png"));
+    EXPECT_NE(document.findDecalImage("decals/BodyStripe (1).png"), nullptr);
+}
+
+/// The prompts of a test's ScriptedUserPrompts that run @p whileAsked in "Edit decal" before the
+/// script answers it, as something its event loop runs (the configuration dialog closed by a
+/// change in another window).
+class WhileEditDecalAsked final : public Test::ForwardingUserPrompts
+{
+public:
+    WhileEditDecalAsked(UserPrompts& delegate, std::function<void()> whileAsked)
+      : ForwardingUserPrompts(delegate), m_whileAsked(std::move(whileAsked))
+    {
+    }
+
+    // The parent is not passed on: it may have gone.
+    [[nodiscard]] std::optional<EditDecalAnswer> askEditDecal(
+        QWidget* /*parent*/, const EditDecalRequest& request) override
+    {
+        m_whileAsked();
+        return delegate().askEditDecal(nullptr, request);
+    }
+
+private:
+    std::function<void()> m_whileAsked;
+};
+
+TEST_F(AppearancePanelTest, ADialogClosedDuringEditDecalEndsTheEdit)
+{
+    // The tab goes with its dialog while "Edit decal" is open: nothing is copied, written or
+    // started afterwards (the writes would fall outside the closed dialog's undo session).
+    ConfigDialogServices services;
+    WhileEditDecalAsked  closing(services.prompts(), [] { closeDialog(); });
+    const GuiServices    asking = Gui::Test::withPrompts(services.services(), closing);
+    const ExampleDesign  example{ExampleDesign::kSimpleModelRocket};
+    OpenRocketDocument&  document = example.document();
+    RocketComponent&     tube     = componentNamed(document, "Body tube");
+    componentNamed(document, "Nose cone").setAppearance(tube.getAppearance());
+    QWidget window;
+    ComponentConfigDialog::showDialog(window, asking, document, tube, {}, false, false);
+    const AppearancePanel* const panel = appearanceOf(ComponentConfigDialog::dialog());
+    ASSERT_NE(panel, nullptr);
+    services.prompts().answerEditDecal(defaultEditorAnswer(true));
+    panel->section(Side::OUTSIDE).edit->click();
+    EXPECT_EQ(ComponentConfigDialog::dialog(), nullptr);
+    EXPECT_EQ(services.prompts().editDecalRequests().size(), 1U);
+    EXPECT_EQ(outsideImageOf(tube), std::optional<std::string>("decals/BodyStripe.png"));
+    EXPECT_EQ(document.findDecalImage("decals/BodyStripe (1).png"), nullptr);
+    EXPECT_TRUE(services.externalLauncher().launches().empty());
 }
 
 }  // namespace

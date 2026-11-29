@@ -7,6 +7,7 @@
 #include <numbers>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -30,6 +31,7 @@
 #include <QWidget>
 #include <Qt>
 
+#include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/binding/AppearanceEditing.h"
 #include "QtRocket/gui/binding/BindingContext.h"
@@ -43,7 +45,10 @@
 #include "QtRocket/gui/binding/SliderMapping.h"
 #include "QtRocket/gui/configdialog/DecalFileActions.h"
 #include "QtRocket/gui/configdialog/HexColorField.h"
+#include "QtRocket/gui/settings/DecalEditorPreferences.h"
+#include "QtRocket/gui/tree/ComponentLimits.h"
 #include "QtRocket/gui/util/ColorConversion.h"
+#include "QtRocket/gui/util/DecalEditor.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/Icons.h"
@@ -804,9 +809,10 @@ void AppearancePanel::connectSection(Side side, Section& section)
     refreshDelete();
     useDefault.addEnableFollower(*remove, false);
 
-    // Edit: an image and not the default (Java: the builder's and the box's listeners). Its action,
-    // Java's editButtonAction() (EditDecalHelper.editDecal(), then setImage() of the image it
-    // gives), is the decal editor's: part A4 of Milestone 5's run 2 connects it here.
+    // Edit: an image and not the default (Java: the builder's and the box's listeners); its action
+    // is Java's editButtonAction() (editDecal()).
+    connect(section.edit, &QPushButton::clicked, this,
+            guarded([this, side] { editDecal(side); }, QStringLiteral("editBtn")));
     // Create texture: for the kinds Java supports, while not the default.
     if (isTextureCreationSupported(m_mainKind))
     {
@@ -870,6 +876,53 @@ void AppearancePanel::selectFile(Side side)
     const GuiServices services = m_services;
     DecalListModel&   model    = sectionOf(side).texture->decalModel();
     static_cast<void>(DecalFileActions::selectFile(this, services, model));
+}
+
+void AppearancePanel::editDecal(Side side)
+{
+    // AppearancePanel.editButtonAction(): EditDecalHelper.editDecal() of the main component and
+    // the builder's image, then builder.setImage() of the image it gives (which reaches every
+    // selected component). The questions run the event loop, in which the dialog may go with this
+    // panel: the editor gets services and requests of its own (copies), and the model is checked
+    // again before its image is set.
+    if (!m_editing->isValid())
+    {
+        return;
+    }
+    const std::optional<std::string>& name = m_editing->builder(side).getImage();
+    if (!name.has_value())
+    {
+        return;
+    }
+    std::shared_ptr<DecalImage> image = m_document->findDecalImage(*name);
+    if (image == nullptr)
+    {
+        return;
+    }
+    const GuiServices          services    = m_services;
+    OpenRocketDocument&        document    = *m_document;
+    Preferences&               preferences = services.preferences();
+    const DecalEditor::Request request{
+        .componentId = m_editing->mainId(),
+        .image       = std::move(image),
+        .inside      = side == Side::INSIDE,
+        .preference  = DecalEditorPreferences::editor(preferences),
+        .rememberEditor =
+            [&preferences](const DecalEditor::Editor& editor) {
+                DecalEditorPreferences::setEditor(preferences, editor);
+            },
+        // The orchestrator's decision O-M5-21: the copy of "just this one" is one more image.
+        .copyRefusal =
+            [&document] {
+                return ComponentLimits::refusal(document, {.decalImages = 1}, DecalEditor::title());
+            }};
+    const QPointer<AppearancePanel>   alive(this);
+    const std::shared_ptr<DecalImage> edited = DecalEditor::edit(this, services, document, request);
+    if (edited == nullptr || alive.isNull() || !m_editing->isValid())
+    {
+        return;
+    }
+    m_editing->setImage(side, edited->getName());
 }
 
 void AppearancePanel::deleteTexture(Side side)

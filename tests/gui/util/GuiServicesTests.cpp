@@ -9,6 +9,7 @@
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/gui/util/MemoryPlotDefaults.h"
+#include "QtRocket/gui/util/TemporaryFiles.h"
 #include "QtRocket/material/MaterialStorage.h"
 #include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
@@ -103,6 +104,7 @@ TEST_F(GuiServicesTest, WithOtherPromptsKeepsEverythingElse)
     EXPECT_EQ(services.decalFileWatcher(), &test.decalFileWatcher());
     EXPECT_EQ(services.themeController(), &test.themeController());
     EXPECT_EQ(services.preferencesOpener(), &test.preferencesOpener());
+    EXPECT_EQ(services.temporaryFiles(), &test.temporaryFiles());
 }
 
 TEST_F(GuiServicesTest, HasNoMilestoneFiveServicesUntilTheyAreSet)
@@ -119,6 +121,7 @@ TEST_F(GuiServicesTest, HasNoMilestoneFiveServicesUntilTheyAreSet)
     EXPECT_EQ(services.decalFileWatcher(), nullptr);
     EXPECT_EQ(services.themeController(), nullptr);
     EXPECT_EQ(services.preferencesOpener(), nullptr);
+    EXPECT_EQ(services.temporaryFiles(), nullptr);
 
     Gui::Test::RecordingExternalLauncher  launcher;
     Gui::Test::ManualDecalFileWatcher     watcher;
@@ -129,6 +132,9 @@ TEST_F(GuiServicesTest, HasNoMilestoneFiveServicesUntilTheyAreSet)
     services.setDecalFileWatcher(&watcher);
     services.setThemeController(&theme);
     services.setPreferencesOpener(&opener);
+    TemporaryFiles files;
+    services.setTemporaryFiles(&files);
+    EXPECT_EQ(services.temporaryFiles(), &files);
     EXPECT_EQ(services.externalLauncher(), &launcher);
     EXPECT_EQ(services.decalFileWatcher(), &watcher);
     EXPECT_EQ(services.themeController(), &theme);

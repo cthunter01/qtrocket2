@@ -52,12 +52,14 @@
 #include "QtRocket/gui/settings/SettingsPreferences.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MemoryPlotDefaults.h"
+#include "QtRocket/gui/util/PollingDecalFileWatcher.h"
 #include "QtRocket/gui/util/PollingSimulationExecutor.h"
 #include "QtRocket/gui/util/PreferencesOpener.h"
 #include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
+#include "QtRocket/gui/util/TemporaryFiles.h"
 #include "QtRocket/gui/util/ThemeController.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/material/Material.h"
@@ -230,16 +232,21 @@ struct MotorlessDesign
     Simulation                          simulation{document->getRocket(), preferences};
 };
 
-TEST_F(ApplicationContextTest, TheServicesHaveMilestoneFivesLauncherOpenerAndTheme)
+TEST_F(ApplicationContextTest, TheServicesHaveMilestoneFivesServices)
 {
-    // Step 11: the desktop's launcher, an opener that opens nothing until run 3 of Milestone 5
-    // and the application's theme (which changes nothing until it is applied:
-    // ApplicationThemeTests); the watcher comes with the part that makes it.
+    // Step 11: the desktop's launcher, an opener that opens nothing until run 3 of Milestone 5,
+    // the application's theme (which changes nothing until it is applied:
+    // ApplicationThemeTests), the polling watcher, idle until a decal is edited, and the
+    // temporary files, whose directory is made at the first file only.
     ApplicationContext& context  = makeContext();
     const GuiServices&  services = context.services();
     EXPECT_EQ(services.externalLauncher(), &context.externalLauncher());
     EXPECT_EQ(services.preferencesOpener(), &context.preferencesOpener());
-    EXPECT_EQ(services.decalFileWatcher(), nullptr);
+    EXPECT_EQ(services.decalFileWatcher(), &context.decalFileWatcher());
+    EXPECT_EQ(context.decalFileWatcher().interval(), PollingDecalFileWatcher::kPollInterval);
+    EXPECT_FALSE(context.decalFileWatcher().isPolling());
+    EXPECT_EQ(services.temporaryFiles(), &context.temporaryFiles());
+    EXPECT_FALSE(context.temporaryFiles().directory().has_value());
     EXPECT_EQ(services.themeController(), &context.applicationTheme());
     EXPECT_EQ(context.applicationTheme().currentTheme(), ThemeController::Theme::AUTO);
     const std::unique_ptr<OpenRocketDocument> document =

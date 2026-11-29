@@ -22,6 +22,7 @@ class PlotDefaults;
 class PreferencesOpener;
 class SimulationDialogs;
 class SimulationExecutor;
+class TemporaryFiles;
 class ThemeController;
 class UserPrompts;
 
@@ -57,16 +58,20 @@ class UserPrompts;
 /// - decalFileWatcher(): what watches the files decals are edited in (DecalFileWatcher);
 /// - themeController(): what applies the UI theme (ThemeController: the UI page, the start);
 /// - preferencesOpener(): what opens the preferences dialog on a tab (PreferencesOpener: the
-///   material combo box's "Edit materials").
-/// The last seven are none until they are set (setSimulationExecutor(), ...): the services a
+///   material combo box's "Edit materials");
+/// - temporaryFiles(): where QtRocket makes the files it needs while it runs (TemporaryFiles: the
+///   decal editor's copies of the images, Create texture's textures), removed when it ends.
+/// The last eight are none until they are set (setSimulationExecutor(), ...): the services a
 /// test makes of its own objects have none, and whoever would use one does nothing without it
 /// (no simulation runs without an executor: neither the tab's Run nor the background estimate;
-/// no link opens without a launcher). The tests' services (TestGuiServices) have all seven, as
-/// doubles. The application's (app/ApplicationContext) have the simulations' three, the
-/// launcher (app/DesktopExternalLauncher), the theme controller (app/ApplicationTheme) and a
-/// preferences opener that opens nothing until run 3 of Milestone 5 (plan 12.7:
-/// app/WindowPreferencesOpener over WindowManager); the decal file watcher (run 2's
-/// util/PollingDecalFileWatcher) comes with the part that makes it.
+/// no link opens without a launcher; without temporary files the decal editor cannot make its
+/// file and says so, util/DecalEditor). The tests' services (TestGuiServices) have all eight, as
+/// doubles but for the temporary files, which are a test's own. The application's
+/// (app/ApplicationContext) have the simulations' three, the launcher
+/// (app/DesktopExternalLauncher), the decal file watcher (util/PollingDecalFileWatcher), the theme
+/// controller (app/ApplicationTheme), a preferences opener that opens nothing until run 3 of
+/// Milestone 5 (plan 12.7: app/WindowPreferencesOpener over WindowManager) and its temporary
+/// files.
 ///
 /// Trivially copyable: a copy refers to the same objects (withPrompts() makes one with other
 /// questions).
@@ -172,6 +177,11 @@ public:
     /// Refers to @p opener from now on (null: none), borrowed as setStartupData()'s data.
     void setPreferencesOpener(PreferencesOpener* opener) noexcept { m_preferencesOpener = opener; }
 
+    /// Where QtRocket makes its temporary files, or null when the services have none.
+    [[nodiscard]] TemporaryFiles* temporaryFiles() const noexcept { return m_temporaryFiles; }
+    /// Refers to @p files from now on (null: none), borrowed as setStartupData()'s data.
+    void setTemporaryFiles(TemporaryFiles* files) noexcept { m_temporaryFiles = files; }
+
     /// A copy of these services that asks its questions through @p prompts (borrowed as the
     /// other objects are), with everything else of these: a test's prompts that act on one
     /// question of their own.
@@ -197,6 +207,7 @@ private:
     DecalFileWatcher*                  m_decalFileWatcher{nullptr};
     ThemeController*                   m_themeController{nullptr};
     PreferencesOpener*                 m_preferencesOpener{nullptr};
+    TemporaryFiles*                    m_temporaryFiles{nullptr};
 
     /// The StartupData of nothing.
     [[nodiscard]] static const StartupData& noStartupData() noexcept

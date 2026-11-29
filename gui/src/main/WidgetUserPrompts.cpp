@@ -39,6 +39,7 @@
 #include "QtRocket/gui/dialogs/DecalNotFoundDialog.h"
 #include "QtRocket/gui/dialogs/DeploymentSelectionDialog.h"
 #include "QtRocket/gui/dialogs/DetailDialog.h"
+#include "QtRocket/gui/dialogs/EditDecalDialog.h"
 #include "QtRocket/gui/dialogs/ErrorWarningDialog.h"
 #include "QtRocket/gui/dialogs/IgnitionSelectionDialog.h"
 #include "QtRocket/gui/dialogs/InternalErrorDialog.h"
@@ -992,9 +993,10 @@ std::optional<UserPrompts::CustomMaterialAnswer> WidgetUserPrompts::askCustomMat
 }
 
 std::optional<UserPrompts::EditDecalAnswer> WidgetUserPrompts::askEditDecal(
-    QWidget* /*parent*/, const EditDecalRequest& /*request*/)
+    QWidget* parent, const EditDecalRequest& request)
 {
-    return std::nullopt;
+    // EditDecalDialog, whose "Select Graphics Editor Program" asks through these prompts.
+    return EditDecalDialog::ask(parent, request, *this);
 }
 
 std::optional<UserPrompts::TextureCreationSettings> WidgetUserPrompts::askTextureCreation(

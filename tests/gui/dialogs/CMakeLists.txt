@@ -6,9 +6,11 @@ target_sources(QtRocket_gui_tests PRIVATE
     DeploymentSelectionDialogTests.cpp
     DesignPreferencesPanelTests.cpp
     DetailDialogTests.cpp
+    EditDecalDialogTests.cpp
     ErrorWarningDialogTests.cpp
     FlightConfigurationValueDialogTests.cpp
     GeneralPreferencesPanelTests.cpp
+    GraphicsPreferencesPanelTests.cpp
     IgnitionSelectionDialogTests.cpp
     InternalErrorDialogTests.cpp
     LaunchPreferencesPanelTests.cpp
