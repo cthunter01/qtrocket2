@@ -13,6 +13,7 @@ target_sources(QtRocket_gui PRIVATE
     ComponentConfigDialog.cpp ${gui_include_dir}/configdialog/ComponentConfigDialog.h
     ConfigFields.cpp ${gui_include_dir}/configdialog/ConfigFields.h
     ConfigPanelFactory.cpp ${gui_include_dir}/configdialog/ConfigPanelFactory.h
+    DecalFileActions.cpp ${gui_include_dir}/configdialog/DecalFileActions.h
     EllipticalFinSetConfig.cpp ${gui_include_dir}/configdialog/EllipticalFinSetConfig.h
     FinPointTableModel.cpp ${gui_include_dir}/configdialog/FinPointTableModel.h
     FinSetConfig.cpp ${gui_include_dir}/configdialog/FinSetConfig.h

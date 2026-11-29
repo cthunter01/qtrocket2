@@ -16,6 +16,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     ConfigDialogTestSupport.cpp
     ConfigFieldsTests.cpp
     ConfigPanelFactoryTests.cpp
+    DecalFileActionsTests.cpp
     EllipticalFinSetConfigTests.cpp
     fin_import_golden_tests.cpp
     fin_panel_golden_tests.cpp
