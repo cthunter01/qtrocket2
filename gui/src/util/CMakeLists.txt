@@ -8,6 +8,7 @@ target_sources(QtRocket_gui PRIVATE
     ${gui_include_dir}/util/CsvOptionValues.h
     CustomFinImporter.cpp ${gui_include_dir}/util/CustomFinImporter.h
     ${gui_include_dir}/util/DecalFileWatcher.h
+    DesignScaling.cpp ${gui_include_dir}/util/DesignScaling.h
     EnumText.cpp ${gui_include_dir}/util/EnumText.h
     ${gui_include_dir}/util/ExternalLauncher.h
     FileNames.cpp ${gui_include_dir}/util/FileNames.h

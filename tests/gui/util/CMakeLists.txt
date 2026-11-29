@@ -6,6 +6,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     ColorSchemeRequestTests.cpp
     ComponentIconsTests.cpp
     CustomFinImporterTests.cpp
+    DesignScalingTests.cpp
     EnumTextTests.cpp
     FileNamesTests.cpp
     FinImportReport.cpp

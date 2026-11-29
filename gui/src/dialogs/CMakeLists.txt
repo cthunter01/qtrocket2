@@ -23,6 +23,7 @@ target_sources(QtRocket_gui PRIVATE
     PreferencesStore.cpp ${gui_include_dir}/dialogs/PreferencesStore.h
     RenameConfigDialog.cpp ${gui_include_dir}/dialogs/RenameConfigDialog.h
     SaveDesignInfoDialog.cpp ${gui_include_dir}/dialogs/SaveDesignInfoDialog.h
+    ScaleDialog.cpp ${gui_include_dir}/dialogs/ScaleDialog.h
     SeparationSelectionDialog.cpp ${gui_include_dir}/dialogs/SeparationSelectionDialog.h
     SimulationPreferencesPanel.cpp ${gui_include_dir}/dialogs/SimulationPreferencesPanel.h
     StorageOptionsDialog.cpp ${gui_include_dir}/dialogs/StorageOptionsDialog.h

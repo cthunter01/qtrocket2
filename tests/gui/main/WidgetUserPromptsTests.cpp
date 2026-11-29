@@ -17,6 +17,7 @@
 #include <QCheckBox>
 #include <QColor>
 #include <QColorDialog>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -51,6 +52,7 @@
 #include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/gui/binding/DoubleBinding.h"
 #include "QtRocket/gui/configdialog/RocketConfig.h"
 #include "QtRocket/gui/dialogs/CustomMaterialDialog.h"
 #include "QtRocket/gui/dialogs/DecalNotFoundDialog.h"
@@ -63,6 +65,7 @@
 #include "QtRocket/gui/dialogs/OptionDialog.h"
 #include "QtRocket/gui/dialogs/RenameConfigDialog.h"
 #include "QtRocket/gui/dialogs/SaveDesignInfoDialog.h"
+#include "QtRocket/gui/dialogs/ScaleDialog.h"
 #include "QtRocket/gui/dialogs/SeparationSelectionDialog.h"
 #include "QtRocket/gui/dialogs/StorageOptionsDialog.h"
 #include "QtRocket/gui/dialogs/WarningDialog.h"
@@ -867,7 +870,6 @@ TEST_F(WidgetUserPromptsTest, TheQuestionsOfMilestoneFivesDialogsCancelUntilTheD
     // Runs 2 and 3 of Milestone 5 (plan 12.7) bring the dialogs; until then nothing is shown (the
     // fixture fails a test that leaves a window) and each answers its cancelling answer.
     WidgetUserPrompts prompts;
-    EXPECT_FALSE(prompts.askScale(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askEditDecal(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askTextureCreation(nullptr, {}).has_value());
     EXPECT_FALSE(prompts.askExportDecals(nullptr, {}).has_value());
@@ -2380,6 +2382,87 @@ TEST_F(WidgetUserPromptsTest, ACustomMaterialQuestionWhoseParentIsDestroyedAnswe
                                                        .copyTypeOnly  = false,
                                                        .addToDatabase = true})
                      .has_value());
+    EXPECT_EQ(parent, nullptr);
+}
+
+// ----------------------------------------------------------------------- askScale (M5, M4)
+
+/// Edit > Scale... with a leaf component selected (ScaleDialog's request).
+[[nodiscard]] UserPrompts::ScaleRequest leafScaleRequest()
+{
+    return {.scopes       = {UserPrompts::ScaleScope::ROCKET, UserPrompts::ScaleScope::SELECTION},
+            .initialScope = UserPrompts::ScaleScope::SELECTION,
+            .initialSize  = 0.05,
+            .scaleMassEnabled = true};
+}
+
+/// Expects @p dialog to be the ScaleDialog of leafScaleRequest() over @p parent.
+void expectTheLeafScaleDialog(const ScaleDialog& dialog, const QWidget* parent)
+{
+    EXPECT_EQ(dialog.parentWidget(), parent);
+    EXPECT_EQ(dialog.windowModality(), Qt::ApplicationModal);
+    EXPECT_EQ(dialog.windowTitle(), QStringLiteral("Scale design"));
+    EXPECT_EQ(dialog.selectionOption().currentText(), QStringLiteral("Only selected component(s)"));
+}
+
+/// Checks that the modal dialog is the ScaleDialog of leafScaleRequest() parented to @p parent,
+/// types 200 % into its multiplier and clicks Scale; with @p cancel clicks Cancel, with @p escape
+/// presses Escape instead.
+struct ScaleByTwo
+{
+    const QWidget* parent;
+    bool           cancel = false;
+    bool           escape = false;
+
+    void operator()(QWidget& widget) const
+    {
+        auto* const dialog = qobject_cast<ScaleDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        expectTheLeafScaleDialog(*dialog, parent);
+        DoubleBinding& multiplier = *dialog->multiplier();
+        ASSERT_TRUE(multiplier.commitText("200"));
+        if (escape)
+        {
+            QTest::keyClick(dialog, Qt::Key_Escape);
+            return;
+        }
+        (cancel ? dialog->cancelButton() : dialog->scaleButton()).click();
+    }
+};
+
+TEST_F(WidgetUserPromptsTest, AskScaleIsOpenRocketsScaleDialogOverItsWindow)
+{
+    // Edit > Scale... over its window (U-M5-7): the choice made with Scale.
+    WidgetUserPrompts                prompts;
+    QWidget                          parent;
+    const Gui::Test::NextModalDialog scale(ScaleByTwo{.parent = &parent});
+    const UserPrompts::ScaleChoice answer = required(prompts.askScale(&parent, leafScaleRequest()));
+    EXPECT_EQ(answer, (UserPrompts::ScaleChoice{.scope        = UserPrompts::ScaleScope::SELECTION,
+                                                .multiplier   = 2.0,
+                                                .scaleMass    = true,
+                                                .scaleOffsets = false}));
+}
+
+TEST_F(WidgetUserPromptsTest, CancelAndEscapeOfTheScaleDialogAnswerNothing)
+{
+    WidgetUserPrompts prompts;
+    QWidget           parent;
+    {
+        const Gui::Test::NextModalDialog cancel(ScaleByTwo{.parent = &parent, .cancel = true});
+        EXPECT_FALSE(prompts.askScale(&parent, leafScaleRequest()).has_value());
+    }
+    const Gui::Test::NextModalDialog escape(ScaleByTwo{.parent = &parent, .escape = true});
+    EXPECT_FALSE(prompts.askScale(&parent, leafScaleRequest()).has_value());
+}
+
+TEST_F(WidgetUserPromptsTest, AScaleQuestionWhoseParentIsDestroyedAnswersNothing)
+{
+    // The window can go while the question is open: the dialog is made for the question
+    // (ModalDialog). Proved under ASan.
+    WidgetUserPrompts                prompts;
+    auto                             parent = std::make_unique<QWidget>();
+    const Gui::Test::NextModalDialog destroy(DestroyParent{.parent = &parent});
+    EXPECT_FALSE(prompts.askScale(parent.get(), leafScaleRequest()).has_value());
     EXPECT_EQ(parent, nullptr);
 }
 }  // namespace

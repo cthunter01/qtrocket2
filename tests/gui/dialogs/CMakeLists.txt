@@ -27,6 +27,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     PreferencesStoreTests.cpp
     RenameConfigDialogTests.cpp
     SaveDesignInfoDialogTests.cpp
+    scale_dialog_golden_tests.cpp
+    ScaleDialogTests.cpp
     SeparationSelectionDialogTests.cpp
     SimulationPreferencesPanelTests.cpp
     StorageOptionsDialogTests.cpp

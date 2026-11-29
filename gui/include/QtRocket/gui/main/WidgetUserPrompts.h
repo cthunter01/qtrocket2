@@ -210,7 +210,7 @@ public:
         QWidget* parent, const WindCsvImportSettings& initial) override;
     [[nodiscard]] std::optional<QColor> askColor(QWidget* parent, const QColor& initial,
                                                  const QString& title) override;
-    /// Cancelled until run 2's ScaleDialog (dialogs/ScaleDialog).
+    /// ScaleDialog::ask() (dialogs/ScaleDialog).
     [[nodiscard]] std::optional<ScaleChoice> askScale(QWidget*            parent,
                                                       const ScaleRequest& request) override;
     /// CustomMaterialDialog::ask() (dialogs/CustomMaterialDialog).
