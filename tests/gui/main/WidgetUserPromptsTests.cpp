@@ -55,6 +55,7 @@
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/binding/DoubleBinding.h"
 #include "QtRocket/gui/configdialog/RocketConfig.h"
+#include "QtRocket/gui/dialogs/CaptureDesignViewDialog.h"
 #include "QtRocket/gui/dialogs/CustomMaterialDialog.h"
 #include "QtRocket/gui/dialogs/DecalNotFoundDialog.h"
 #include "QtRocket/gui/dialogs/DeploymentSelectionDialog.h"
@@ -874,7 +875,6 @@ TEST_F(WidgetUserPromptsTest, TheQuestionsOfMilestoneFivesDialogsCancelUntilTheD
     // fixture fails a test that leaves a window) and each answers its cancelling answer.
     WidgetUserPrompts prompts;
     EXPECT_FALSE(prompts.askExportDecals(nullptr, {}).has_value());
-    EXPECT_FALSE(prompts.askCaptureDestination(nullptr).has_value());
 }
 
 /// Chooses "Only summary data" in the storage options and OK, or Cancel when @p
@@ -2539,6 +2539,57 @@ TEST_F(WidgetUserPromptsTest, AScaleQuestionWhoseParentIsDestroyedAnswersNothing
     const Gui::Test::NextModalDialog destroy(DestroyParent{.parent = &parent});
     EXPECT_FALSE(prompts.askScale(parent.get(), leafScaleRequest()).has_value());
     EXPECT_EQ(parent, nullptr);
+}
+
+// ------------------------------------------------------------- Milestone 5, run 2, part F4
+
+/// Clicks "Save to file" or "Copy to clipboard" of the capture's question, or closes it with
+/// Escape (nullopt), recording its title.
+struct AnswerCaptureDestination
+{
+    std::optional<UserPrompts::CaptureDestination> destination;
+    QString*                                       title = nullptr;
+
+    void operator()(QWidget& widget) const
+    {
+        auto* const dialog = qobject_cast<CaptureDesignViewDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        if (title != nullptr)
+        {
+            *title = dialog->windowTitle();
+        }
+        if (!destination.has_value())
+        {
+            QTest::keyClick(dialog, Qt::Key_Escape);
+            return;
+        }
+        (*destination == UserPrompts::CaptureDestination::SAVE_TO_FILE
+             ? dialog->saveToFileButton()
+             : dialog->copyToClipboardButton())
+            .click();
+    }
+};
+
+TEST_F(WidgetUserPromptsTest, AsksWhereTheCaptureGoes)
+{
+    // RocketPanel.showCaptureDesignViewDialog(): CaptureDesignViewDialog.
+    WidgetUserPrompts prompts;
+    QString           title;
+    {
+        const Gui::Test::NextModalDialog answer(AnswerCaptureDestination{
+            .destination = UserPrompts::CaptureDestination::SAVE_TO_FILE, .title = &title});
+        EXPECT_EQ(prompts.askCaptureDestination(nullptr),
+                  std::optional(UserPrompts::CaptureDestination::SAVE_TO_FILE));
+    }
+    EXPECT_EQ(title, QStringLiteral("Capture Design View"));
+    {
+        const Gui::Test::NextModalDialog answer(AnswerCaptureDestination{
+            .destination = UserPrompts::CaptureDestination::COPY_TO_CLIPBOARD});
+        EXPECT_EQ(prompts.askCaptureDestination(nullptr),
+                  std::optional(UserPrompts::CaptureDestination::COPY_TO_CLIPBOARD));
+    }
+    const Gui::Test::NextModalDialog escape(AnswerCaptureDestination{});
+    EXPECT_EQ(prompts.askCaptureDestination(nullptr), std::nullopt);
 }
 }  // namespace
 

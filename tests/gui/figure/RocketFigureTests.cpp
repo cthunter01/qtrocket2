@@ -482,13 +482,16 @@ TEST_F(RocketFigureTest, PaintsTheExtrasInOpenRocketsOrderAndCoordinates)
     EXPECT_EQ(calls[2].element, &top);
     EXPECT_EQ(calls[2].transform, figure.projection());
 
-    // Without the carets, only the absolute extras.
+    // Without the carets, the absolute extras and the top extras: OpenRocket bug 89 (Java painted
+    // the top extras, the calipers, only with the carets: the absolute extras alone).
     calls.clear();
     figure.setDrawCarets(false);
     EXPECT_FALSE(figure.isDrawCarets());
     paintImage(figure);
-    ASSERT_EQ(calls.size(), 1U);
+    ASSERT_EQ(calls.size(), 2U);
     EXPECT_EQ(calls[0].element, &absolute);
+    EXPECT_EQ(calls[1].element, &top);
+    EXPECT_EQ(calls[1].transform, figure.projection());
 
     calls.clear();
     figure.setDrawCarets(true);

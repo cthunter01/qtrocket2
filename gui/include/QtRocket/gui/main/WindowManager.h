@@ -51,8 +51,12 @@ class RocketPanel;
 ///   cancelBackgroundRuns(), O-M4-16) and its design view (a RocketPanel below the tabs: its
 ///   clicks select in the tree's selection, its figure draws the design panel's highlight, its
 ///   right-click shows the actions' popup menu, its double-click asks for the window's
-///   configuration dialog, and its estimate of the flight (BackgroundSimulation) runs on the
-///   services' executor as jobs of the window: RocketPanel::setSimulationExecutor()), its size
+///   configuration dialog, its "View settings" is DisplaySettingsDialog::showDialog() over the
+///   window and the services, after which the window renews its title (MainWindow::
+///   refreshTitle(): a Cancel that marked the saved design saved again tells no document event
+///   of it, OpenRocket bug 93), its "Capture" is DesignViewCapture::capture() over the services,
+///   and its estimate of the flight (BackgroundSimulation) runs on the services' executor as jobs
+///   of the window: RocketPanel::setSimulationExecutor()), its size
 ///   and the remembered geometry (MainWindow), then 30 pixels right of and below the window
 ///   opened before it (WindowGeometry::cascade()), then shown. Every window's design panel and
 ///   simulations tab share the clipboard of components and simulations (the application's,

@@ -280,11 +280,10 @@ void RocketFigure::paintFigure(QPainter& painter)
         painter.restore();
     }
 
-    // Draw relative top extras (on top of everything, using the rocket transform)
-    if (m_drawCarets)
-    {
-        paintRelativeExtras(painter, m_relativeTopExtras, visible);
-    }
+    // Draw relative top extras (on top of everything, using the rocket transform). OpenRocket bug
+    // 89: whatever isDrawCarets() says (Java painted them only with the carets, so that unticking
+    // "Show CG/CP" hid the calipers and their highlights, which stayed draggable).
+    paintRelativeExtras(painter, m_relativeTopExtras, visible);
 }
 
 void RocketFigure::componentChanged()

@@ -2,12 +2,14 @@
 # Each source with its header (${gui_include_dir}/dialogs/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
     ${gui_include_dir}/dialogs/ModalDialog.h
+    CaptureDesignViewDialog.cpp ${gui_include_dir}/dialogs/CaptureDesignViewDialog.h
     CustomMaterialDialog.cpp ${gui_include_dir}/dialogs/CustomMaterialDialog.h
     DecalNotFoundDialog.cpp ${gui_include_dir}/dialogs/DecalNotFoundDialog.h
     DefaultUnitSelector.cpp ${gui_include_dir}/dialogs/DefaultUnitSelector.h
     DeploymentSelectionDialog.cpp ${gui_include_dir}/dialogs/DeploymentSelectionDialog.h
     DesignPreferencesPanel.cpp ${gui_include_dir}/dialogs/DesignPreferencesPanel.h
     DetailDialog.cpp ${gui_include_dir}/dialogs/DetailDialog.h
+    DisplaySettingsDialog.cpp ${gui_include_dir}/dialogs/DisplaySettingsDialog.h
     EditDecalDialog.cpp ${gui_include_dir}/dialogs/EditDecalDialog.h
     ErrorWarningDialog.cpp ${gui_include_dir}/dialogs/ErrorWarningDialog.h
     FlightConfigurationValueDialog.cpp ${gui_include_dir}/dialogs/FlightConfigurationValueDialog.h

@@ -1,14 +1,18 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
+#include <QImage>
 #include <QObject>
 #include <QPoint>
 #include <QPointF>
 #include <QPointer>
 #include <QSize>
+#include <QString>
 #include <QWidget>
 #include <Qt>
 
@@ -18,6 +22,7 @@
 // RocketComponent* checks for completeness, and GCC's -Wsfinae-incomplete rejects a class that
 // another moc file of the same compilation sees complete later.
 #include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/util/Signal.h"
 
 class QCheckBox;
 class QComboBox;
@@ -25,6 +30,8 @@ class QEvent;
 class QGridLayout;
 class QLabel;
 class QMouseEvent;
+class QPushButton;
+class QShortcut;
 
 namespace QtRocket
 {
@@ -36,6 +43,8 @@ namespace QtRocket::Gui
 {
 
 class BackgroundSimulation;
+class CaliperManager;
+class CaliperRibbonPanel;
 class ConfigurationComboBox;
 class DesignPhysics;
 class RocketFigure;
@@ -46,6 +55,7 @@ class ScrollAreaZoomModel;
 class SimulationExecutor;
 class SingleRowScrollArea;
 class StageSelector;
+class ThemedToggleButton;
 class ViewRotationControl;
 
 /// The design view of a document, below the design window's tabs (OpenRocket's RocketPanel, its
@@ -56,15 +66,19 @@ class ViewRotationControl;
 /// - the ribbon across the top, in a SingleRowScrollArea: "View Type:" over the view combo box
 ///   (Top view, Side view, Back view; Side view at first); the zoom out button, "Zoom:" over the
 ///   zoom combo box, the zoom in and zoom to fit buttons (ScaleSelector, with the zoom relative
-///   to the fit, 100 % fitting the rocket into the view); "Show CG/CP" (checked at first); a
-///   vertical separator; "Stages:" over the stage buttons (StageSelector); "Flight
-///   configuration:" over the configuration combo box (ConfigurationComboBox, at least 100
-///   pixels wide);
+///   to the fit, 100 % fitting the rocket into the view); "Show CG/CP" (checked at first) over
+///   "Calipers" (showCalipersButton(): a ThemedToggleButton with the ruler, off at first), the
+///   calipers' controls (caliperRibbonPanel(), CaliperRibbonPanel: shown while the calipers are
+///   on; hidden, neither it nor its gaps take room, MigLayout's hidemode 2); a vertical
+///   separator; "Stages:" over the stage buttons (StageSelector); "Flight configuration:" over
+///   the configuration combo box (ConfigurationComboBox, at least 100 pixels wide);
 /// - on the left the rotation control (ViewRotationControl);
 /// - the figure (RocketFigure) in a ScaleScrollArea with rulers, fitted at first, at least
 ///   300 x 100 pixels, the unit selector of the rulers in their corner (RulerUnitSelector);
-/// - the footer below the figure, 25 pixels in, in a SingleRowScrollArea: the hint
-///   RocketPanel.lbl.infoMessage, 3 points smaller, and "Show warnings" (the document's
+/// - the footer below the figure, 25 pixels in, in a SingleRowScrollArea: the hint (the
+///   calipers' CaliperManager::infoMessage(), RocketPanel.lbl.infoMessage while they are off), 3
+///   points smaller, "View settings" (configureDisplayButton(): displaySettingsRequested()) and
+///   "Capture" (screenshotButton(): captureRequested()), and "Show warnings" (the document's
 ///   preference RocketPanel.showWarnings, true when unset, written back when it is toggled).
 /// The numbers, the carets and the overlay are a DesignPhysics of the figure, computed whenever
 /// the figure caught up with the rocket's change events; the scroll area fits the figure again
@@ -75,14 +89,48 @@ class ViewRotationControl;
 /// until the panel has an executor (setSimulationExecutor(): the design window gives it the
 /// application's).
 ///
-/// The mouse over the figure (the scroll pane's mouse listeners of RocketPanel):
+/// The calipers (calipers(): a CaliperManager of the figure and the numbers, made after them) are
+/// turned on and off by "Calipers" (CaliperManager::setEnabled()); the manager draws their lines
+/// and highlights as the figure's top extras, painted last whatever "Show CG/CP" says (OpenRocket
+/// bug 89, RocketFigure), and swaps the information overlay (its snap mode's instruction, nothing
+/// while a line is dragged). In snap mode Escape anywhere in the panel's window leaves it (a
+/// QShortcut of the window, snapModeEscape(), enabled in snap mode only: Java's
+/// WHEN_IN_FOCUSED_WINDOW binding of the root pane), and the scroll area takes the focus.
+///
+/// The colours (updateBackgroundColors(), updateTextColors()): the figure's background and the
+/// overlay's text are DesignViewColors' (the document's 2D colours, else the application's
+/// defaults, else the theme's), set at construction, at every change of the document's
+/// preferences and at a change of the palette.
+///
+/// The images of the design view (capturePreviewImage(), createPreviewPng(),
+/// attachPreviewToDocument(), createFilePreviewPng(): the preview of a .ork save;
+/// captureViewImage(): "Capture", which the design window answers with DesignViewCapture) are
+/// DesignViewImage's: a hidden figure of their own, fitted, at rotation 0, with their own carets
+/// (OpenRocket bug 90) and the panel's overlay.
+///
+/// The mouse over the figure (the scroll pane's mouse listeners of RocketPanel), in the figure's
+/// pixels; the figure tracks the mouse, so that the calipers see the moves without a button:
+/// - In snap mode a press does nothing (no selection, no pan, no rotation), nor does a drag; the
+///   release of a press that did not move (a click, any button) is the snap mode's
+///   (CaliperManager::handleSnapModeMouseClicked()), and no component is clicked.
+/// - A press of the left button on a caliper's line or handle starts its drag
+///   (CaliperManager::handleMousePressed()): neither a pan nor a rotation; the drag moves the
+///   line (handleMouseDragged(), Shift as held). A press of the left button on an out-of-view
+///   indicator is no pan (isPressingIndicator(); a drag from it still rotates, as in Java).
+/// - A move without a button sets the calipers' hover (handleSnapModeMouseMoved() in snap mode,
+///   handleMouseMoved() otherwise), the cursor the hand while a line, a handle or an indicator is
+///   hovered (isAnyLineHovered()); the mouse leaving the figure clears the hover and the cursor.
+/// - Every release ends a caliper's drag (handleMouseReleased()) first.
 /// - A left drag rotates the figure about the rocket's axis by the vertical distance from the
 ///   press: dragRotation() (dy / the scroll area's height * pi, modulo 2 pi, snapped with Shift),
 ///   unless the rotation lock is on: then it pans, as a middle or right drag always does (the
 ///   scroll area's pan buttons).
-/// - A click (a press and its release with no drag in between) on no component clears the
-///   selection, whatever the button. Otherwise, with the components there in the figure's order
-///   (RocketFigure::componentsAt(), the topmost first):
+/// - A click (a press and its release with no drag in between) on an out-of-view indicator of the
+///   calipers brings its line back into view (handleIndicatorClick()), whatever the button, and
+///   no component is clicked. A click on no component clears the selection, whatever the button.
+///   Otherwise, with the components there in the figure's order (RocketFigure::componentsAt(), the
+///   topmost first; a click on a caliper's handle that did not move clicks them too, as in
+///   Java):
 ///   - left: selects the first one, unless it is selected already; with Shift or Ctrl (Cmd on
 ///     macOS) adds the first one that is not selected, or removes the first one when all are;
 ///   - left, the second click of a double-click: asks for the configuration dialog
@@ -103,9 +151,23 @@ class ViewRotationControl;
 /// The document and the preferences must outlive the panel; the selection model may go first.
 ///
 /// Deviations from OpenRocket:
-/// - The 3D views, the pan mode and its button (Milestone 6), the calipers, "View settings" and
-///   "Capture" (Milestone 5) and the CP conditions of the component analysis (Milestone 7) are not
-///   here.
+/// - The 3D views, the pan mode and its button (Milestone 6) and the CP conditions of the
+///   component analysis (Milestone 7) are not here. "View settings" and "Capture" are asked for by
+///   signals (displaySettingsRequested(), captureRequested(): figure/ cannot reach the dialogs),
+///   which the design window answers.
+/// - OpenRocket bug 89: the calipers and their highlights are painted while "Show CG/CP" is off
+///   too (Java hid them, still draggable).
+/// - OpenRocket bug 90: a preview's and a capture's carets are placed for the image's own view at
+///   rotation 0 (Java draws the live view's, placed for its view and rotation: DesignViewImage).
+/// - The figure holder whose height a preview counts is the scroll area while it is visible; a
+///   panel that was never shown counts as one never laid out (700 pixels), where Java reads the
+///   holder's height, 0 until it is laid out (an unshown Qt widget has its minimum size).
+/// - The colours follow a change of the document's preferences and of the palette at once (Java
+///   applies them when the panel is made, after its display settings dialog and at a switch from
+///   3D to 2D).
+/// - Escape is a shortcut of the window only in snap mode, so that it takes Escape from no other
+///   widget of the window otherwise (Java's binding is always there and does nothing outside snap
+///   mode).
 /// - The estimate's own deviations are BackgroundSimulation's (OpenRocket bugs 54 and 55, the
 ///   pause while a simulation dialog is open, the adoption of a duplicate's run).
 /// - A double-click is Qt's: the platform's interval and distance, and the button's own clicks
@@ -113,7 +175,8 @@ class ViewRotationControl;
 ///   (CustomClickCountListener); a third quick click is a click of its own here (Java: a
 ///   double-click again).
 /// - A click is a press and a release of the same button less than the platform's drag distance
-///   apart (Java: AWT's mouseClicked, a press and a release at the same point on most platforms).
+///   apart (Java: AWT's mouseClicked, a press and a release at the same point on most platforms);
+///   a caliper's drag that moved its line is no click, however short.
 /// - The component popup and the configuration dialog are asked for by signals (decision O12):
 ///   the design window connects them to its RocketActions' popup and to
 ///   MainWindow::requestConfigDialog() (Java calls BasicFrame.doComponentTreePopup() and
@@ -155,9 +218,15 @@ public:
     [[nodiscard]] static double dragRotation(double originalRotation, int dy, int height,
                                              bool snap) noexcept;
 
+    /// The name of @p view in the view combo box (VIEW_TYPE.toString(): "Top view", "Side view",
+    /// "Back view").
+    [[nodiscard]] static QString viewTypeText(FigureView view);
+
     [[nodiscard]] OpenRocketDocument& document() const noexcept { return *m_document; }
-    [[nodiscard]] RocketFigure&       figure() const noexcept { return *m_figure; }
-    [[nodiscard]] ScaleScrollArea&    scrollArea() const noexcept { return *m_scrollArea; }
+    /// The preferences the panel was made with.
+    [[nodiscard]] const Preferences& preferences() const noexcept { return *m_preferences; }
+    [[nodiscard]] RocketFigure&      figure() const noexcept { return *m_figure; }
+    [[nodiscard]] ScaleScrollArea&   scrollArea() const noexcept { return *m_scrollArea; }
     /// The numbers, the carets and the overlay (extraCG, extraCP, extraText).
     [[nodiscard]] DesignPhysics& physics() const noexcept { return *m_physics; }
     /// The estimate of the flight shown in the overlay (the background simulation): its pause,
@@ -184,6 +253,27 @@ public:
     }
     /// The hint in the footer ("infoMessage").
     [[nodiscard]] QLabel& infoMessage() const noexcept { return *m_infoMessage; }
+    /// "View settings" ("configureDisplayButton").
+    [[nodiscard]] QPushButton& configureDisplayButton() const noexcept
+    {
+        return *m_configureDisplay;
+    }
+    /// "Capture" ("screenshotButton").
+    [[nodiscard]] QPushButton& screenshotButton() const noexcept { return *m_screenshot; }
+    /// The calipers of the figure.
+    [[nodiscard]] CaliperManager& calipers() const noexcept { return *m_calipers; }
+    /// "Calipers" ("showCalipersButton").
+    [[nodiscard]] ThemedToggleButton& showCalipersButton() const noexcept
+    {
+        return *m_showCalipers;
+    }
+    /// The calipers' controls ("caliperRibbonPanel"), shown while the calipers are on.
+    [[nodiscard]] CaliperRibbonPanel& caliperRibbonPanel() const noexcept
+    {
+        return *m_caliperRibbon;
+    }
+    /// Escape, which leaves snap mode ("exitTransientRocketPanelMode"; enabled in snap mode only).
+    [[nodiscard]] QShortcut& snapModeEscape() const noexcept { return *m_snapEscape; }
     /// "Show warnings" ("showWarnings").
     [[nodiscard]] QCheckBox& showWarningsCheckBox() const noexcept { return *m_showWarnings; }
     [[nodiscard]] SingleRowScrollArea& ribbonScrollArea() const noexcept { return *m_ribbonScroll; }
@@ -213,8 +303,57 @@ public:
     void updateFigures();
     /// The rulers' unit to the default length unit (updateRulers(): after the preferences).
     void updateRulers();
+    /// The figure's background to DesignViewColors' BACKGROUND_2D (updateBackgroundColors(): the
+    /// document's, else the application's default, else the theme's) and repaints. The design
+    /// window calls it after the display settings dialog, whose "Save as Default" changes an
+    /// application default (which tells of no change); a change of the document's preferences
+    /// calls it itself.
+    void updateBackgroundColors();
+    /// The overlay's text to DesignViewColors' TEXT_2D (updateTextColors()) and repaints.
+    void updateTextColors();
+
+    /// The image of the design in @p view for a preview (capturePreviewImage(), its 2D part): the
+    /// DesignViewImage of @p view fitted to @p targetWidth by DesignViewImage::renderHeight() of
+    /// the figure holder's height (the scroll area's while it is visible, else none: a panel
+    /// that was never shown counts as 700 pixels high), @p minHeight and @p maxHeight, then
+    /// DesignViewImage::scaleForPreview(). In 2D it is targetWidth wide and renderHeight() high
+    /// unless the design's content needs more room. A null image only when Qt cannot make an
+    /// image that large.
+    [[nodiscard]] QImage capturePreviewImage(FigureView view, int targetWidth, int minHeight,
+                                             int maxHeight);
+    /// capturePreviewImage() as a PNG file's bytes (createPreviewPng(),
+    /// DesignViewImage::pngBytes()); nullopt when the image is null or Qt cannot encode it (Java
+    /// throws an UncheckedIOException for a failed encoding).
+    [[nodiscard]] std::optional<std::vector<std::byte>> createPreviewPng(FigureView view,
+                                                                         int        targetWidth,
+                                                                         int        minHeight,
+                                                                         int        maxHeight);
+    /// Sets createPreviewPng() as the preview image of @p document's default storage options and
+    /// returns true (attachPreviewToDocument()); clears it and returns false when there is no PNG
+    /// or it is empty.
+    bool attachPreviewToDocument(OpenRocketDocument& document, FigureView view, int targetWidth,
+                                 int minHeight, int maxHeight);
+    /// The preview a .ork save holds (BasicFrame.generatePreviewImage() for this panel, the
+    /// window's): createPreviewPng() of the view the preference FilePreviewViewType names
+    /// (DesignViewImage::filePreviewView(): the side view when unset or unknown), at
+    /// DesignViewImage::kPreviewWidth by kPreviewMinHeight to kPreviewMaxHeight; nullopt for a 3D
+    /// view's name, which gives no preview (Milestone 6), and when createPreviewPng() gives none.
+    [[nodiscard]] std::optional<std::vector<std::byte>> createFilePreviewPng();
+    /// The capture of the design view (captureViewScreenshot()): capturePreviewImage() of the view
+    /// shown, as wide as the figure holder (the scroll area with its rulers) and exactly as high
+    /// (its height as the minimum and the maximum): fitted, at rotation 0, with the carets
+    /// whatever "Show CG/CP" says and without the calipers (a re-render, as in Java).
+    [[nodiscard]] QImage captureViewImage();
 
     [[nodiscard]] QSize sizeHint() const override;
+    /// The layout's least size without the height the ribbon's and the footer's scroll bars take
+    /// while they show (SingleRowScrollArea::horizontalScrollBarSpace()): so the window's least
+    /// size does not change when a row starts or stops scrolling. A row's scroll bar is decided
+    /// when the panel is first laid out, as its window shows (the footer scrolls in a window too
+    /// narrow for it); a least size that changes then reaches the platform window, which the
+    /// offscreen platform cannot take ("This plugin does not support propagateSizeHints()").
+    /// At the window's least height a scrolling row takes its room from the figure.
+    [[nodiscard]] QSize minimumSizeHint() const override;
 
     /// The mouse over the figure, the wheel over the combo boxes of the ribbon.
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -228,6 +367,16 @@ Q_SIGNALS:
     /// the emission only: connect directly.
     void editRequested(QtRocket::RocketComponent*                     component,
                        const std::vector<QtRocket::RocketComponent*>& others);
+    /// "View settings" was clicked: the design view display settings are asked for
+    /// (showDisplaySettingsDialog()).
+    void displaySettingsRequested();
+    /// "Capture" was clicked: the capture of the design view is asked for
+    /// (showCaptureDesignViewDialog()).
+    void captureRequested();
+
+protected:
+    /// A new palette: the colours again (the theme's may have changed).
+    void changeEvent(QEvent* event) override;
 
 private:
     /// A press of a mouse button on the figure, until its release.
@@ -238,11 +387,15 @@ private:
         QPoint viewportPosition;
         /// Whether it is the second press of a double-click.
         bool doubleClick = false;
-        /// Whether the mouse moved beyond the drag distance since: then it is no click.
+        /// Whether the mouse moved beyond the drag distance since, or a caliper's drag moved with
+        /// it at all: then it is no click.
         bool moved = false;
         /// Whether the press rotates the figure (dragRotating), and the rotation it started at.
         bool   rotating         = false;
         double originalRotation = 0.0;
+        /// Whether the calipers took the press (snap mode, a line's drag, an out-of-view
+        /// indicator): the scroll area gets none of it.
+        bool calipers = false;
     };
 
     /// Makes the ribbon's controls in @p layout.
@@ -253,6 +406,12 @@ private:
     void viewTypeChosen(int index);
     /// The rotation lock changed: a left drag pans or rotates.
     void updatePanButtons();
+    /// "Calipers" and the calipers' controls to the manager's state (updateCaliperUiState()).
+    void updateCaliperUiState();
+    /// Snap mode began (@p active) or ended: Escape, and the focus for it.
+    void snapModeChanged(bool active);
+    /// The figure's cursor: the hand while a caliper is hovered (getViewportCursor()).
+    void updateCursor();
 
     /// The figure's mouse events; true when the event was taken.
     bool figureMouseEvent(QEvent& event);
@@ -281,18 +440,26 @@ private:
     DesignPhysics*                   m_physics{nullptr};
     ViewRotationControl*             m_rotation{nullptr};
     BackgroundSimulation*            m_background{nullptr};
+    CaliperManager*                  m_calipers{nullptr};
     QComboBox*                       m_viewSelector{nullptr};
     ScrollAreaZoomModel*             m_zoomModel{nullptr};
     ScaleSelector*                   m_scaleSelector{nullptr};
     QCheckBox*                       m_showCgCp{nullptr};
+    ThemedToggleButton*              m_showCalipers{nullptr};
+    CaliperRibbonPanel*              m_caliperRibbon{nullptr};
     StageSelector*                   m_stages{nullptr};
     ConfigurationComboBox*           m_configurations{nullptr};
     QLabel*                          m_infoMessage{nullptr};
+    QPushButton*                     m_configureDisplay{nullptr};
+    QPushButton*                     m_screenshot{nullptr};
     QCheckBox*                       m_showWarnings{nullptr};
+    QShortcut*                       m_snapEscape{nullptr};
     SingleRowScrollArea*             m_ribbonScroll{nullptr};
     SingleRowScrollArea*             m_footerScroll{nullptr};
     QPointer<DocumentSelectionModel> m_selection;
     Press                            m_press;
+    /// The document's preferences' changes: the colours.
+    Signal<>::ScopedConnection m_documentPreferencesConnection;
 };
 
 }  // namespace QtRocket::Gui

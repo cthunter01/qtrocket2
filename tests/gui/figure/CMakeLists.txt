@@ -2,22 +2,34 @@
 # for tests about no one class, in alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
     BackgroundSimulationTests.cpp
+    caliper_manager_golden_tests.cpp
+    CaliperLineTests.cpp
+    CaliperManagerTests.cpp
+    CaliperManagerTestSupport.cpp
+    CaliperRibbonPanelTests.cpp
     CaretTests.cpp
     CGCaretTests.cpp
     CPCaretTests.cpp
     DesignPhysicsTests.cpp
+    DesignViewCaptureTests.cpp
+    DesignViewColorsTests.cpp
+    DesignViewImageTests.cpp
+    FigureElementTestSupport.cpp
     FigureMouse.cpp
     FinPointEditHistoryTests.cpp
     FinPointFigureTests.cpp
     FinPointScrollAreaTests.cpp
     FinPointSelectionTests.cpp
     FinPointTestSupport.cpp
+    HorizontalCaliperLineTests.cpp
     PaintedRegionRecorder.cpp
     RecordingPaintDevice.cpp
     rocket_figure_paint_golden_tests.cpp
     rocket_info_flight_golden_tests.cpp
     rocket_info_golden_tests.cpp
+    rocket_panel_caliper_tests.cpp
     rocket_panel_golden_tests.cpp
+    rocket_panel_preview_tests.cpp
     RocketFigurePainterTests.cpp
     RocketFigureTests.cpp
     RocketInfoFlightPinChecks.cpp
@@ -30,6 +42,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     ScaleScrollAreaTests.cpp
     ScaleSelectorTests.cpp
     ScrollAreaZoomModelTests.cpp
+    SnapModeInfoTests.cpp
+    SnapTargetHighlightTests.cpp
     stage_toggle_tests.cpp
     TestScaleFigure.cpp
     ViewRotationControlTests.cpp

@@ -88,13 +88,7 @@ namespace
            coordinatesNear(*start, pin.start) && coordinatesNear(*end, *pin.end);
 }
 
-/// How a search's answer compares with OpenRocket's.
-enum class Answer
-{
-    SAME,
-    TIE,
-    MISMATCH,
-};
+using Answer = CaliperSnapAnswer;
 
 /// A search over targets: the distance of target i from the point, and the search's tolerance.
 class SearchDistances
@@ -186,6 +180,16 @@ void record(CaliperSnapSearchCheck& check, Answer answer, std::string_view where
 }
 
 }  // namespace
+
+CaliperSnapAnswer compareCaliperSnapAnswers(std::span<const CaliperSnapTarget> targets,
+                                            const Coordinate& point, FigureView view,
+                                            CaliperMode mode, bool oneDimensional, double tolerance,
+                                            std::optional<std::size_t> ours,
+                                            std::optional<std::size_t> theirs)
+{
+    return SearchDistances(targets, point, view, mode, oneDimensional, tolerance)
+        .compare(ours, theirs);
+}
 
 std::vector<std::string> caliperSnapTargetMismatches(std::span<const CaliperSnapTarget> targets,
                                                      const CaliperSnapBlockPin&         block,

@@ -2,6 +2,7 @@
 # Each source with its header (${gui_include_dir}/util/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
     BuildInfo.cpp ${gui_include_dir}/util/BuildInfo.h
+    CaliperColors.cpp ${gui_include_dir}/util/CaliperColors.h
     ColorConversion.cpp ${gui_include_dir}/util/ColorConversion.h
     ColorSchemeRequest.cpp ${gui_include_dir}/util/ColorSchemeRequest.h
     ComponentIcons.cpp ${gui_include_dir}/util/ComponentIcons.h

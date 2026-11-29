@@ -19,6 +19,7 @@
 #include <QAbstractScrollArea>
 #include <QApplication>
 #include <QCheckBox>
+#include <QColor>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QEvent>
@@ -29,8 +30,10 @@
 #include <QObject>
 #include <QPoint>
 #include <QPointF>
+#include <QPushButton>
 #include <QRect>
 #include <QScrollBar>
+#include <QSignalSpy>
 #include <QSize>
 #include <QString>
 #include <QStringList>
@@ -50,6 +53,8 @@
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/gui/binding/DoubleBinding.h"
 #include "QtRocket/gui/figure/BackgroundSimulation.h"
+#include "QtRocket/gui/figure/CaliperManager.h"
+#include "QtRocket/gui/figure/CaliperRibbonPanel.h"
 #include "QtRocket/gui/figure/DesignPhysics.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketInfo.h"
@@ -57,13 +62,16 @@
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
 #include "QtRocket/gui/figure/ScaleSelector.h"
 #include "QtRocket/gui/figure/ViewRotationControl.h"
+#include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/tree/ComponentTreeModel.h"
 #include "QtRocket/gui/tree/ComponentTreeView.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/util/ThemeColors.h"
 #include "QtRocket/gui/widgets/ConfigurationComboBox.h"
 #include "QtRocket/gui/widgets/SingleRowScrollArea.h"
 #include "QtRocket/gui/widgets/StageSelector.h"
+#include "QtRocket/gui/widgets/ThemedToggleButton.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
@@ -74,7 +82,9 @@
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
+#include "QtRocket/util/Color.h"
 #include "QtRocket/util/Uuid.h"
+#include "ScopedApplicationPalette.h"
 #include "SimulationRunTestSupport.h"
 #include "figure/FigureMouse.h"
 #include "tree/ProbeDesign.h"
@@ -211,13 +221,30 @@ TEST_F(RocketPanelTest, MakesTheRibbonOfOpenRocket)
     EXPECT_EQ(zoom.zoomFitButton()->parentWidget(), &ribbon);
     EXPECT_EQ(zoom.scaleCombo()->currentText(), QStringLiteral("100%(fit)"));
 
-    // Show CG/CP, checked.
+    // Show CG/CP, checked; below it "Calipers", off, and the calipers' controls hidden.
     const QCheckBox& carets = panel.showCgCpCheckBox();
     EXPECT_EQ(carets.text(), QStringLiteral("Show CG/CP"));
     EXPECT_TRUE(carets.isChecked());
     EXPECT_EQ(
         carets.toolTip(),
         QStringLiteral("Disabling this checkbox hides the CG and CP markings in the rocket view."));
+    const ThemedToggleButton& calipers = panel.showCalipersButton();
+    EXPECT_EQ(calipers.objectName(), QStringLiteral("showCalipersButton"));
+    EXPECT_EQ(calipers.text(), QStringLiteral("Calipers"));
+    EXPECT_EQ(calipers.toolTip(),
+              QStringLiteral("Show/hide the calipers in the rocket view. The calipers tool can be "
+                             "used to measure distances between points and edges in the rocket "
+                             "design."));
+    EXPECT_TRUE(calipers.isCheckable());
+    EXPECT_FALSE(calipers.isChecked());
+    EXPECT_FALSE(calipers.icon().isNull());
+    EXPECT_EQ(calipers.parentWidget(), &ribbon);
+    EXPECT_EQ(calipers.geometry().left(), carets.geometry().left());
+    EXPECT_GE(calipers.geometry().top(), carets.geometry().bottom());
+    const CaliperRibbonPanel& caliperPanel = panel.caliperRibbonPanel();
+    EXPECT_EQ(caliperPanel.objectName(), QStringLiteral("caliperRibbonPanel"));
+    EXPECT_EQ(caliperPanel.parentWidget(), &ribbon);
+    EXPECT_TRUE(caliperPanel.isHidden());
 
     // The stages of the design and its configurations.
     EXPECT_EQ(panel.stageSelector().buttonCount(), 3U);
@@ -251,17 +278,33 @@ TEST_F(RocketPanelTest, MakesTheFooterAndTheLayoutOfOpenRocket)
     EXPECT_EQ(panel.sizeHint(), QSize(800, 300));
     EXPECT_EQ(panel.objectName(), QStringLiteral("rocketPanel"));
 
-    // The footer: the hint, 3 points smaller, and Show warnings.
+    // The footer: the hint, 3 points smaller, View settings, Capture and Show warnings.
     const QLabel& hint = panel.infoMessage();
     EXPECT_EQ(hint.text(), QStringLiteral("<html>Click to select &nbsp;&nbsp; Shift+click to "
                                           "select other &nbsp;&nbsp; Double-click to edit "
                                           "&nbsp;&nbsp; Click+drag to move"));
     EXPECT_EQ(hint.font().pointSizeF(), QApplication::font().pointSizeF() - 3);
+    const QPushButton& settings = panel.configureDisplayButton();
+    EXPECT_EQ(settings.objectName(), QStringLiteral("configureDisplayButton"));
+    EXPECT_EQ(settings.text(), QStringLiteral("View settings"));
+    EXPECT_EQ(settings.toolTip(), QStringLiteral("Design view display settings"));
+    EXPECT_FALSE(settings.icon().isNull());
+    const QPushButton& capture = panel.screenshotButton();
+    EXPECT_EQ(capture.objectName(), QStringLiteral("screenshotButton"));
+    EXPECT_EQ(capture.text(), QStringLiteral("Capture"));
+    EXPECT_EQ(capture.toolTip(), QStringLiteral("Capture design view"));
+    EXPECT_FALSE(capture.icon().isNull());
     const QCheckBox& warnings = panel.showWarningsCheckBox();
     EXPECT_EQ(warnings.text(), QStringLiteral("Show warnings"));
     EXPECT_EQ(warnings.toolTip(),
               QStringLiteral("Show/hide geometry warnings in the rocket design view."));
     EXPECT_EQ(panel.footerScrollArea().widget(), hint.parentWidget());
+    EXPECT_EQ(settings.parentWidget(), hint.parentWidget());
+    EXPECT_EQ(capture.parentWidget(), hint.parentWidget());
+    // In OpenRocket's order, from left to right.
+    EXPECT_LT(hint.geometry().right(), settings.geometry().left());
+    EXPECT_LT(settings.geometry().right(), capture.geometry().left());
+    EXPECT_LT(capture.geometry().right(), warnings.geometry().left());
 
     // The figure in its scroll area, fitted, at least 300 x 100, the rulers' unit selector in
     // the corner.
@@ -283,6 +326,24 @@ TEST_F(RocketPanelTest, MakesTheFooterAndTheLayoutOfOpenRocket)
     const SingleRowScrollArea& footer = panel.footerScrollArea();
     EXPECT_GE(footer.mapTo(&panel, QPoint(0, 0)).y(), figure.bottom());
     EXPECT_EQ(leftIn(footer, panel), figure.left() + RocketPanel::kFooterIndent);
+}
+
+// The least size is the same whether the footer scrolls (a panel too narrow for it) or not, so
+// that a window's least size does not change as it is first laid out.
+TEST_F(RocketPanelTest, ItsLeastSizeIsTheSameWhetherItsRowsScrollOrNot)
+{
+    Panel                      shown;
+    RocketPanel&               panel  = shown.panel;
+    const SingleRowScrollArea& footer = panel.footerScrollArea();
+    ASSERT_FALSE(footer.isHorizontalScrollBarShown());
+    const QSize least = panel.minimumSizeHint();
+    panel.resize(420, 600);
+    settle();
+    ASSERT_TRUE(footer.isHorizontalScrollBarShown());
+    ASSERT_GT(footer.horizontalScrollBarSpace(), 0);
+    EXPECT_EQ(panel.minimumSizeHint(), least);
+    // The footer keeps its full height, the scroll bar below it.
+    EXPECT_EQ(footer.height(), footer.sizeHint().height());
 }
 
 // ========================================================================== the ribbon
@@ -411,6 +472,124 @@ TEST_F(RocketPanelTest, TheConfigurationComboSelectsTheRocketsConfiguration)
     Gui::Test::pickComboItem(configurations, 0);
     EXPECT_EQ(shown.rocket().getSelectedConfiguration().getId(),
               FlightConfigurationId::defaultValueId());
+}
+
+TEST_F(RocketPanelTest, TheFootersButtonsAskForTheDisplaySettingsAndTheCapture)
+{
+    const Panel        shown;
+    const RocketPanel& panel = shown.panel;
+    const QSignalSpy   settings(&panel, &RocketPanel::displaySettingsRequested);
+    const QSignalSpy   capture(&panel, &RocketPanel::captureRequested);
+    panel.configureDisplayButton().click();
+    EXPECT_EQ(settings.count(), 1);
+    EXPECT_EQ(capture.count(), 0);
+    panel.screenshotButton().click();
+    EXPECT_EQ(settings.count(), 1);
+    EXPECT_EQ(capture.count(), 1);
+}
+
+// The calipers' toggle turns them on (its icon in colour), shows their controls between it and
+// the separator, and the hint follows the calipers; off again, the controls are hidden and the
+// hint is the default one.
+TEST_F(RocketPanelTest, CalipersShowsTheCalipersTheirControlsAndTheirHints)
+{
+    const Panel           shown;
+    const RocketPanel&    panel    = shown.panel;
+    const CaliperManager& calipers = panel.calipers();
+    const QString         original = panel.infoMessage().text();
+    panel.showCalipersButton().click();
+    settle();
+    EXPECT_TRUE(calipers.isEnabled());
+    EXPECT_TRUE(panel.showCalipersButton().isChecked());
+    const CaliperRibbonPanel& controls = panel.caliperRibbonPanel();
+    EXPECT_TRUE(controls.isVisible());
+    EXPECT_EQ(panel.infoMessage().text(),
+              CaliperManager::infoMessageText(CaliperManager::InfoMessage::CALIPER_SNAP));
+    const QWidget& ribbon    = *panel.ribbonScrollArea().widget();
+    const auto*    separator = ribbon.findChild<const QFrame*>(QStringLiteral("ribbonSeparator"));
+    ASSERT_NE(separator, nullptr);
+    // Between "Calipers" and the separator, with the paragraph gaps on both sides.
+    EXPECT_GE(controls.geometry().left(), panel.showCgCpCheckBox().geometry().right());
+    EXPECT_LE(controls.geometry().right(), separator->geometry().left());
+    EXPECT_EQ(controls.contentsMargins().left(), 12);
+    EXPECT_EQ(controls.contentsMargins().right(), 12);
+
+    // The Snap toggle sets the drag's snap, and the hint follows.
+    controls.snapToggle().click();
+    EXPECT_FALSE(calipers.isSnapEnabled());
+    EXPECT_EQ(panel.infoMessage().text(),
+              CaliperManager::infoMessageText(CaliperManager::InfoMessage::CALIPER_DRAGGING));
+
+    panel.showCalipersButton().click();
+    settle();
+    EXPECT_FALSE(calipers.isEnabled());
+    EXPECT_TRUE(controls.isHidden());
+    EXPECT_EQ(panel.infoMessage().text(), original);
+}
+
+// The figure's background and the overlay's text are the document's 2D colours, else the
+// application's defaults, else the theme's (an invalid custom colour); a change of the document's
+// preferences shows at once, an application default at updateBackgroundColors() and
+// updateTextColors() (what the display settings call after "Save as Default").
+TEST_F(RocketPanelTest, TheColoursAreTheDocumentsElseTheDefaultsElseTheThemes)
+{
+    Panel                shown;
+    RocketPanel&         panel       = shown.panel;
+    DocumentPreferences& document    = shown.design.document().getDocumentPreferences();
+    const RocketInfo&    info        = panel.physics().info();
+    const QColor         themeColour = ThemeColors::color(ThemeColors::Key::BACKGROUND);
+    EXPECT_FALSE(info.customTextColor().isValid());
+    EXPECT_EQ(panel.figure().backgroundColor(), themeColour);
+
+    shown.preferences.putString(GuiPreferenceKeys::kDefault2dBackgroundColor, "10,20,30");
+    shown.preferences.putString(GuiPreferenceKeys::kDefault2dTextColor, "40,50,60");
+    EXPECT_EQ(panel.figure().backgroundColor(), themeColour);
+    panel.updateBackgroundColors();
+    panel.updateTextColors();
+    EXPECT_EQ(panel.figure().backgroundColor(), QColor(10, 20, 30));
+    EXPECT_EQ(info.customTextColor(), QColor(40, 50, 60));
+
+    document.putColor(DocumentPreferences::kPref2DBackgroundColor, Color(200, 100, 0));
+    EXPECT_EQ(panel.figure().backgroundColor(), QColor(200, 100, 0));
+    EXPECT_EQ(info.customTextColor(), QColor(40, 50, 60));
+    document.putColor(DocumentPreferences::kPref2DTextColor, Color(1, 2, 3));
+    EXPECT_EQ(info.customTextColor(), QColor(1, 2, 3));
+
+    // Another view of the document starts with them.
+    const RocketPanel other(shown.design.document(), shown.preferences, nullptr);
+    EXPECT_EQ(other.figure().backgroundColor(), QColor(200, 100, 0));
+    EXPECT_EQ(other.physics().info().customTextColor(), QColor(1, 2, 3));
+
+    document.putColor(DocumentPreferences::kPref2DBackgroundColor, std::nullopt);
+    document.putColor(DocumentPreferences::kPref2DTextColor, std::nullopt);
+    EXPECT_EQ(panel.figure().backgroundColor(), QColor(10, 20, 30));
+    EXPECT_EQ(info.customTextColor(), QColor(40, 50, 60));
+    shown.preferences.putString(GuiPreferenceKeys::kDefault2dBackgroundColor, std::nullopt);
+    shown.preferences.putString(GuiPreferenceKeys::kDefault2dTextColor, "not a colour");
+    panel.updateBackgroundColors();
+    panel.updateTextColors();
+    EXPECT_EQ(panel.figure().backgroundColor(), themeColour);
+    EXPECT_FALSE(info.customTextColor().isValid());
+}
+
+// The theme's colours follow a palette change (they are read when the figure paints); the custom
+// ones stay.
+TEST_F(RocketPanelTest, ThePaletteChangesTheThemesColoursOnly)
+{
+    const Panel        shown;
+    const RocketPanel& panel = shown.panel;
+    {
+        const Gui::Test::ScopedApplicationPalette dark(Gui::Test::ScopedApplicationPalette::dark());
+        QCoreApplication::sendPostedEvents();
+        EXPECT_EQ(panel.figure().backgroundColor(),
+                  ThemeColors::themeColor(ThemeColors::Key::BACKGROUND, ThemeColors::Theme::DARK));
+        shown.design.document().getDocumentPreferences().putColor(
+            DocumentPreferences::kPref2DBackgroundColor, Color(1, 2, 3));
+        EXPECT_EQ(panel.figure().backgroundColor(), QColor(1, 2, 3));
+    }
+    QCoreApplication::sendPostedEvents();
+    EXPECT_EQ(panel.figure().backgroundColor(), QColor(1, 2, 3));
+    EXPECT_FALSE(panel.physics().info().customTextColor().isValid());
 }
 
 TEST_F(RocketPanelTest, TheWheelOverTheRibbonsComboBoxesChoosesNothing)

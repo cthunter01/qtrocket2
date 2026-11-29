@@ -7,12 +7,16 @@
 // Test-only, Qt-free: QtRocket_test_support.
 
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
 
+#include "QtRocket/figure/CaliperMode.h"
 #include "QtRocket/figure/CaliperSnapTarget.h"
+#include "QtRocket/figure/FigureView.h"
 #include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/util/Coordinate.h"
 #include "figure/CaliperSnapPins.h"
 
 namespace QtRocket::Test
@@ -38,6 +42,29 @@ inline constexpr double kCaliperSnapTieTolerance = 1e-12;
 [[nodiscard]] std::vector<std::string> caliperSnapTargetMismatches(
     std::span<const CaliperSnapTarget> targets, const CaliperSnapBlockPin& block,
     std::span<const RocketComponent* const> order, const std::string& where);
+
+/// How an answer of a search compares with OpenRocket's (compareCaliperSnapAnswers()).
+enum class CaliperSnapAnswer
+{
+    SAME,
+    TIE,
+    MISMATCH,
+};
+
+/// QtRocket's answer @p ours against OpenRocket's @p theirs (indices of @p targets, nullopt for
+/// none found) of a search of @p targets at @p point (figure coordinates: CaliperSnapSearch::
+/// viewPointCoordinate() of the model point) in @p view for calipers of @p mode: the snap mode's
+/// search (2D) or, with @p oneDimensional, the drag's (the distance in the moved direction),
+/// within @p tolerance metres. SAME when they are the same; TIE when both found a target and
+/// their distances from the point differ by no more than kCaliperSnapTieTolerance but not
+/// exactly 0 with ours the later one (an exact tie must go to the lower index), or when one found
+/// none and the other's target is at the tolerance's edge; MISMATCH otherwise (also when
+/// @p theirs is out of range). The rule of checkCaliperSnapSearches(), for answers found another
+/// way (the GUI's caliper manager under the mouse).
+[[nodiscard]] CaliperSnapAnswer compareCaliperSnapAnswers(
+    std::span<const CaliperSnapTarget> targets, const Coordinate& point, FigureView view,
+    CaliperMode mode, bool oneDimensional, double tolerance, std::optional<std::size_t> ours,
+    std::optional<std::size_t> theirs);
 
 /// What QtRocket's searches found at each target of @p block, in @p scenario, for the mode at
 /// @p modeIndex of the block.

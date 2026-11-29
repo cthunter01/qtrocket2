@@ -68,6 +68,9 @@ public:
 
     /// The pixels per metre of a user scale of 1 (baseScale).
     [[nodiscard]] double baseScale() const noexcept { return m_baseScale; }
+    /// The dots per inch the figure was made with (baseScale() / kInchesPerMeter, exactly as
+    /// given): the resolution the design view's calipers draw at (CaliperLine::dotsPerInch()).
+    [[nodiscard]] double figureDotsPerInch() const noexcept { return m_dotsPerInch; }
     /// The scale the user chose, 1 being life size (getUserScale()).
     [[nodiscard]] double userScale() const noexcept { return m_userScale; }
     /// The pixels per metre: baseScale() * userScale() (getAbsoluteScale()).
@@ -180,6 +183,7 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
 
 private:
+    double      m_dotsPerInch;
     double      m_baseScale;
     double      m_userScale{1.0};
     double      m_scale;

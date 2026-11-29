@@ -54,8 +54,8 @@ class FigureElement;
 ///
 /// Paint order, as Java's paintComponent(): the background, the shapes and the motors
 /// (RocketFigurePainter), the relative extras (when isDrawCarets()), the absolute extras, the
-/// relative top extras (when isDrawCarets()). The figure elements are observers: whoever adds one
-/// keeps it alive until it is removed or the figure is destroyed.
+/// relative top extras (always: OpenRocket bug 89, below). The figure elements are observers:
+/// whoever adds one keeps it alive until it is removed or the figure is destroyed.
 ///
 /// Deviations from OpenRocket:
 /// - Java rebuilds the shapes at every paint, and its hit test (getComponentsByPoint()) uses the
@@ -73,6 +73,9 @@ class FigureElement;
 ///   keeps the detached components selected and the figure highlights nothing.
 /// - Java's figure is told of rocket changes by RocketPanel (updateFigure() from its listeners);
 ///   here it listens itself, coalesced per pass of the event loop.
+/// - OpenRocket bug 89: the relative top extras (the calipers' lines and highlights) are painted
+///   whatever isDrawCarets() says; Java painted them only with the carets, so that unticking "Show
+///   CG/CP" hid the calipers, which stayed draggable.
 class RocketFigure final : public ScaleFigure
 {
     Q_OBJECT
@@ -123,8 +126,8 @@ public:
     void addAbsoluteExtra(FigureElement& element);
     void removeAbsoluteExtra(const FigureElement& element);
     void clearAbsoluteExtra() noexcept;
-    /// The elements painted last, in the figure's coordinates (the calipers' highlights,
-    /// Milestone 5).
+    /// The elements painted last, in the figure's coordinates, also without the carets (the
+    /// calipers' lines and highlights; OpenRocket bug 89).
     void addRelativeTopExtra(FigureElement& element);
     void removeRelativeTopExtra(const FigureElement& element);
     void clearRelativeTopExtra() noexcept;

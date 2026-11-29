@@ -19,7 +19,9 @@
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/gui/dialogs/DisplaySettingsDialog.h"
 #include "QtRocket/gui/dialogs/PreferencesDialog.h"
+#include "QtRocket/gui/figure/DesignViewCapture.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/flightconfig/FlightConfigurationEditing.h"
 #include "QtRocket/gui/flightconfig/FlightConfigurationPanel.h"
@@ -225,6 +227,25 @@ void installRocketPanel(MainWindow& window, DesignPanel& designPanel, const GuiS
                 window.requestConfigDialog(*component, others);
             },
             QStringLiteral("Design view edit")));
+    // "View settings": the design view's display settings over the window
+    // (RocketPanel.showDisplaySettingsDialog()), then the title: a Cancel that marked the saved
+    // design saved again tells no document event of it (OpenRocket bug 93: Java's title kept its
+    // modified mark). The window closed while the dialog is open takes the dialog along.
+    QObject::connect(panel, &RocketPanel::displaySettingsRequested, panel,
+                     guarded(
+                         [panel, &window, services] {
+                             const QPointer<MainWindow> alive(&window);
+                             DisplaySettingsDialog::showDialog(&window, *panel, services);
+                             if (MainWindow* const shown = alive.data(); shown != nullptr)
+                             {
+                                 shown->refreshTitle();
+                             }
+                         },
+                         QStringLiteral("Design view display settings")));
+    // "Capture": the design view's capture (RocketPanel.showCaptureDesignViewDialog()).
+    QObject::connect(panel, &RocketPanel::captureRequested, panel,
+                     guarded([panel, services] { DesignViewCapture::capture(*panel, services); },
+                             QStringLiteral("Capture design view")));
     window.setRocketPanel(panel);
     panel->setSimulationExecutor(services.simulationExecutor());
 }

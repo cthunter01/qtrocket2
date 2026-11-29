@@ -5,6 +5,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     ComponentEditingTests.cpp
     ConfigDialogRequestsTests.cpp
     DesignPanelTests.cpp
+    display_settings_window_tests.cpp
     DocumentFileOperationsTests.cpp
     ExampleDesignsMenuTests.cpp
     ExampleDesignsTests.cpp
