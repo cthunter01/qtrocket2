@@ -33,6 +33,7 @@
 #include <QStringList>
 #include <QStyledItemDelegate>
 #include <QTableView>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -50,6 +51,7 @@
 #include "QtRocket/gui/figure/ScrollAreaZoomModel.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/CustomFinImporter.h"
+#include "QtRocket/gui/util/DesignScaling.h"
 #include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -66,6 +68,7 @@
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/Geometry2D.h"
+#include "QtRocket/util/Uuid.h"
 
 namespace QtRocket::Gui
 {
@@ -345,7 +348,18 @@ QWidget& FreeformFinSetConfig::makePointList(QWidget& page)
     m_pointActions->setObjectName(QStringLiteral("pointActionsButton"));
     m_pointActions->setAutoDefault(false);
     m_pointActions->setFocusPolicy(Qt::ClickFocus);
-    // Scale Fin: Milestone 5 (the scale dialog).
+    //// Scale Fin
+    //: FreeformFinSetConfig.lbl.scaleFin
+    m_scaleFin = m_pointActions->addMenuItem(tr("Scale Fin"));
+    m_scaleFin->setObjectName(QStringLiteral("scaleFinAction"));
+    // The modal dialog runs after the menu has closed (a zero-time timer; the panel its context).
+    connect(m_scaleFin, &QAction::triggered, this,
+            guarded(
+                [this] {
+                    QTimer::singleShot(
+                        0, this, guarded([this] { scaleFin(); }, QStringLiteral("scaleFinAction")));
+                },
+                QStringLiteral("scaleFinAction")));
     //// Import from image
     //: CustomFinImport.button.label
     m_importImage = m_pointActions->addMenuItem(tr("Import from image"));
@@ -731,6 +745,47 @@ void FreeformFinSetConfig::setPointFromTable(int row, double x, double y)
     commitFinPointEdit();
 
     updateFields();
+}
+
+void FreeformFinSetConfig::scaleFin()
+{
+    if (editsEnded())
+    {
+        return;
+    }
+    // The services and the design outlive the panel while it is there; a modal dialog runs the
+    // event loop, in which the configuration dialog may go (an undo in another window, for one):
+    // nothing of the panel is used once it has gone.
+    UserPrompts&                         prompts  = services().prompts();
+    OpenRocketDocument&                  design   = document();
+    const Uuid                           mainId   = m_finPoints.mainId();
+    const std::vector<Uuid>              otherIds = m_finPoints.otherIds();
+    const QPointer<FreeformFinSetConfig> alive(this);
+    beginFinPointEdit();
+    // Java's finally: the edit of the history is committed whatever happened (while the panel is
+    // there to commit it).
+    const auto finish = [this, &alive] {
+        if (!alive.isNull())
+        {
+            commitFinPointEdit();
+        }
+    };
+    try
+    {
+        const UserPrompts::ScaleRequest request =
+            DesignScaling::scaleFinRequest(design.getRocket(), mainId);
+        const std::optional<UserPrompts::ScaleChoice> choice = prompts.askScale(window(), request);
+        if (choice.has_value() && !alive.isNull() && !editsEnded())
+        {
+            static_cast<void>(DesignScaling::applyScaleFin(design, mainId, otherIds, *choice));
+        }
+    }
+    catch (...)
+    {
+        finish();
+        throw;
+    }
+    finish();
 }
 
 void FreeformFinSetConfig::importImage()

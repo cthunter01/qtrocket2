@@ -57,7 +57,8 @@ class RocketPanel;
 ///   refreshTitle(): a Cancel that marked the saved design saved again tells no document event
 ///   of it, OpenRocket bug 93), its "Capture" is DesignViewCapture::capture() over the services,
 ///   and its estimate of the flight (BackgroundSimulation) runs on the services' executor as jobs
-///   of the window: RocketPanel::setSimulationExecutor()), its size
+///   of the window: RocketPanel::setSimulationExecutor()), its File menu's "Save decal images..."
+///   (DecalExport::install(): enabled as the design has decals, OpenRocket bug 64), its size
 ///   and the remembered geometry (MainWindow), then 30 pixels right of and below the window
 ///   opened before it (WindowGeometry::cascade()), then shown. Every window's design panel and
 ///   simulations tab share the clipboard of components and simulations (the application's,

@@ -2,11 +2,15 @@
 
 #include <vector>
 
+#include <QAction>
+#include <QList>
 #include <QObject>
 #include <QString>
 
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/configdialog/ConfigDialogHeaderActions.h"
 #include "QtRocket/gui/main/DesignPanel.h"
+#include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/UndoRedoActions.h"
 #include "QtRocket/gui/main/WindowManager.h"
@@ -62,6 +66,11 @@ void ConfigDialogRequests::connectWindow(MainWindow& window)
     {
         panel->setConfigDialogVisible([] { return ComponentConfigDialog::isDialogVisible(); });
     }
+    // The dialog's header menu (RocketComponentConfig.createHeaderActionMenu(): the owner
+    // BasicFrame's RocketActions): the window's Scale (RocketActions' ScaleAction, the Edit menu's
+    // item), alone until Milestone 8's Export as SVG (O-M5-18; Java's Export as OBJ is not in
+    // QtRocket, and so neither is the separator before it).
+    ConfigDialogHeaderActions::install(window, QList<QAction*>{window.menus().scaleAction()});
 }
 
 }  // namespace QtRocket::Gui

@@ -25,6 +25,7 @@
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/flightconfig/FlightConfigurationEditing.h"
 #include "QtRocket/gui/flightconfig/FlightConfigurationPanel.h"
+#include "QtRocket/gui/main/DecalExport.h"
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
@@ -482,6 +483,9 @@ MainWindow& WindowManager::open(std::unique_ptr<OpenRocketDocument> document, bo
                                     [this] { return documents(); });
     // BasicFrame's RocketPanel, sharing the tree's selection.
     installRocketPanel(window, *designPanel, m_services);
+    // File > Save decal images... (BasicFrame.exportDecalAction()), enabled as the design has
+    // decals.
+    static_cast<void>(DecalExport::install(window, m_services));
     // BasicFrame.positionRelativeToExistingFrames(), after the remembered geometry.
     if (!m_entries.empty())
     {

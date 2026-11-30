@@ -18,10 +18,13 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QList>
+#include <QMenu>
 #include <QObject>
 #include <QPoint>
 #include <QPointer>
 #include <QString>
+#include <QTest>
 #include <Qt>
 #include <QtCore/qtestsupport_core.h>
 
@@ -30,6 +33,7 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/binding/ComponentSelection.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/configdialog/ConfigDialogHeaderActions.h"
 #include "QtRocket/gui/configdialog/RocketComponentConfig.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
@@ -47,6 +51,7 @@
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/gui/widgets/KebabMenu.h"
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/preferences/PreferenceKeys.h"
@@ -551,6 +556,101 @@ TEST_F(ConfigDialogRequestsTest, ASavedDesignWithoutAnEditClosesWithoutAQuestion
     EXPECT_TRUE(manager().close(window));
     EXPECT_TRUE(prompts().prompts().empty());
     EXPECT_EQ(manager().windowCount(), 0U);
+    EXPECT_EQ(openDialog(), "none");
+}
+
+// =========================================================================== the header menu
+
+TEST_F(ConfigDialogRequestsTest, TheDialogsHeaderMenuHoldsTheWindowsScale)
+{
+    // RocketComponentConfig.createHeaderActionMenu(): the owner BasicFrame's RocketActions'
+    // Scale, alone until Milestone 8 (Java's separator, Export as OBJ and Export as SVG).
+    const MainWindow& window = open();
+    doubleClickRow(window, "BT1");
+    const ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    ASSERT_NE(dialog, nullptr);
+    const KebabMenu* const menu = dialog->configurator().headerMenu();
+    ASSERT_NE(menu, nullptr);
+    QAction* const scale = window.menus().scaleAction();
+    EXPECT_EQ(menu->popupMenu().actions(), QList<QAction*>{scale});
+    EXPECT_EQ(scale->text(), QStringLiteral("Scale"));
+    EXPECT_EQ(scale->toolTip(), QStringLiteral("Scale parts of the rocket design"));
+    EXPECT_FALSE(scale->icon().isNull());
+    EXPECT_TRUE(scale->isEnabled());
+    // Each window hands its own in, those opened later too.
+    const MainWindow& second = open();
+    EXPECT_EQ(ConfigDialogHeaderActions::of(second), QList<QAction*>{second.menus().scaleAction()});
+    EXPECT_EQ(ConfigDialogHeaderActions::of(window), QList<QAction*>{scale});
+}
+
+/// The scale of the selected components alone by @p multiplier, their masses and not their
+/// offsets.
+[[nodiscard]] UserPrompts::ScaleChoice componentScale(double multiplier)
+{
+    return {.scope        = UserPrompts::ScaleScope::SELECTION,
+            .multiplier   = multiplier,
+            .scaleMass    = true,
+            .scaleOffsets = false};
+}
+
+/// Chooses Scale in the header menu of the open dialog as a user does: the menu shown, the item
+/// clicked (which closes the menu); whether it was there to choose.
+[[nodiscard]] bool chooseScaleInTheHeaderMenu(const MainWindow& window)
+{
+    const ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    KebabMenu* const menu = dialog != nullptr ? dialog->configurator().headerMenu() : nullptr;
+    if (menu == nullptr)
+    {
+        return false;
+    }
+    QMenu&                                  popup = menu->popupMenu();
+    const Gui::Test::OffscreenPopupWarnings warnings;
+    menu->showPopup();
+    if (!popup.isVisible())
+    {
+        return false;
+    }
+    QTest::mouseClick(&popup, Qt::LeftButton, Qt::NoModifier,
+                      popup.actionGeometry(window.menus().scaleAction()).center());
+    return !popup.isVisible();
+}
+
+TEST_F(ConfigDialogRequestsTest, CancelAfterAScaleFromTheHeaderMenuUndoesTheScaleAlone)
+{
+    // O-M5-23 (G5): the dialog's Cancel does OpenRocket's one document.undo()
+    // (RocketComponentConfig.java:350-380), which takes back the scale chosen in the dialog's
+    // header menu and keeps the dialog's earlier edits; the scale (DesignScaling::apply()) is one
+    // undo step.
+    const MainWindow& window = open();
+    doubleClickRow(window, "BT1");
+    ASSERT_TRUE(activateDialog());
+    typeIntoDialog(QStringLiteral("Length"), QStringLiteral("5"));
+    ASSERT_TRUE(ComponentConfigDialog::commitPendingEdits());
+    EXPECT_DOUBLE_EQ(find(window, "BT1").getLength(), 0.05);
+    ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    ASSERT_NE(dialog, nullptr);
+
+    prompts().answerScale(componentScale(2));
+    ASSERT_TRUE(chooseScaleInTheHeaderMenu(window));
+    // Asked once the menu has closed, for the window's selection.
+    EXPECT_TRUE(prompts().scaleRequests().empty());
+    QCoreApplication::processEvents();
+    ASSERT_EQ(prompts().scaleRequests().size(), 1U);
+    EXPECT_DOUBLE_EQ(find(window, "BT1").getLength(), 0.1);
+    EXPECT_EQ(window.document().getUndoDescription(),
+              std::optional<std::string>("Scale component"));
+    // The dialog stays open, its title marked.
+    EXPECT_EQ(openDialog(), "*Body Tube configuration: BT1 [] General");
+
+    prompts().answerDiscardChanges({.discard = true, .doNotAskAgain = false});
+    dialog->cancel();
+    EXPECT_EQ(ComponentConfigDialog::dialog(), nullptr);
+    EXPECT_DOUBLE_EQ(find(window, "BT1").getLength(), 0.05);
+    EXPECT_EQ(window.document().getUndoDescription(),
+              std::optional<std::string>("Modify Body Tube"));
+    EXPECT_EQ(window.document().getRedoDescription(),
+              std::optional<std::string>("Scale component"));
+    QCoreApplication::processEvents();
     EXPECT_EQ(openDialog(), "none");
 }
 

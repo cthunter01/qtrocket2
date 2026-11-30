@@ -230,6 +230,8 @@ constexpr std::array kDesignWindowItems{
     item("saveAction", "&Save", "Save the current rocket design", "", Id::FILE_SAVE),
     item("saveAsAction", "S&ave as\u2026", "Save the current rocket design to a new file", "",
          Id::FILE_SAVE_AS),
+    item("exportDecalAction", "Save decal images\u2026",
+         "Save a decal from the current rocket design to a file for editing.", "", Id::SAVE_DECAL),
     item("exportSimulationTableAction", "Export simulation table as CSV file", "", "",
          Id::SIM_TABLE_EXPORT),
     item("propertiesAction", "Propert&ies", "View the file properties", "", Id::CONFIGURE),
@@ -250,8 +252,11 @@ constexpr std::array kDesignWindowItems{
     item("deleteAction", "Delete", "", "Delete the selected components or simulations.",
          Id::EDIT_DELETE),
     item("selectMenu", "Select", "", "", std::nullopt),
+    item("selectSameColorAction", "Components of same color", "",
+         "Select all components of the same color as this component.", std::nullopt),
     item("deselectAllAction", "Deselect all", "", "Deselect all currently selected components.",
          std::nullopt),
+    item("scaleAction", "Scale", "", "Scale parts of the rocket design", Id::EDIT_SCALE),
     item("visibilityMenu", "Visibility", "", "", std::nullopt),
     item("toggleVisibilityAction", "Hide selected", "", "Hide selected component(s).",
          Id::COMPONENT_HIDDEN),
@@ -384,28 +389,33 @@ TEST_F(DesignWindowMenusTest, HasFileEditAndAnEmptyHiddenHelpMenu)
 
 TEST_F(DesignWindowMenusTest, FileMenuHasOpenRocketsItemsInItsOrder)
 {
-    EXPECT_EQ(itemNames(*menus().fileMenu()),
-              (Texts{"newAction", "openAction", "openRecentMenu", "openExampleMenu", "---",
-                     "saveAction", "saveAsAction", "---", "exportSimulationTableAction", "---",
-                     "propertiesAction", "closeAction", "---", "quitAction"}));
+    EXPECT_EQ(
+        itemNames(*menus().fileMenu()),
+        (Texts{"newAction", "openAction", "openRecentMenu", "openExampleMenu", "---", "saveAction",
+               "saveAsAction", "---", "exportDecalAction", "exportSimulationTableAction", "---",
+               "propertiesAction", "closeAction", "---", "quitAction"}));
     EXPECT_EQ(itemTexts(*menus().fileMenu()),
               (Texts{"&New", "&Open\u2026", "Open recent", "Open example", "---", "&Save",
-                     "S&ave as\u2026", "---", "Export simulation table as CSV file", "---",
-                     "Propert&ies", "&Close design", "---", "&Quit"}));
+                     "S&ave as\u2026", "---", "Save decal images\u2026",
+                     "Export simulation table as CSV file", "---", "Propert&ies", "&Close design",
+                     "---", "&Quit"}));
 }
 
 TEST_F(DesignWindowMenusTest, EditMenuHasOpenRocketsItemsInItsOrder)
 {
+    // BasicFrame: Scale shares the Visibility submenu's section.
     EXPECT_EQ(itemNames(*menus().editMenu()),
               (Texts{"undoAction", "redoAction", "---", "editAction", "cutAction", "copyAction",
                      "pasteAction", "duplicateAction", "deleteAction", "---", "selectMenu", "---",
-                     "visibilityMenu", "---", "preferencesAction"}));
-    EXPECT_EQ(itemTexts(*menus().editMenu()),
-              (Texts{"&Undo", "&Redo", "---", "&Edit", "Cu&t", "&Copy", "Paste", "&Duplicate",
-                     "Delete", "---", "Select", "---", "Visibility", "---", "Preferences"}));
-    // Components of same color comes with Milestone 5.
-    EXPECT_EQ(itemNames(*menus().selectMenu()), (Texts{"deselectAllAction"}));
-    EXPECT_EQ(itemTexts(*menus().selectMenu()), (Texts{"Deselect all"}));
+                     "scaleAction", "visibilityMenu", "---", "preferencesAction"}));
+    EXPECT_EQ(
+        itemTexts(*menus().editMenu()),
+        (Texts{"&Undo", "&Redo", "---", "&Edit", "Cu&t", "&Copy", "Paste", "&Duplicate", "Delete",
+               "---", "Select", "---", "Scale", "Visibility", "---", "Preferences"}));
+    EXPECT_EQ(itemNames(*menus().selectMenu()),
+              (Texts{"selectSameColorAction", "deselectAllAction"}));
+    EXPECT_EQ(itemTexts(*menus().selectMenu()),
+              (Texts{"Components of same color", "Deselect all"}));
     EXPECT_EQ(itemNames(*menus().visibilityMenu()),
               (Texts{"toggleVisibilityAction", "showAllComponentsAction"}));
     EXPECT_EQ(itemTexts(*menus().visibilityMenu()), (Texts{"Hide selected", "Show all"}));
@@ -420,6 +430,7 @@ TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
     EXPECT_EQ(m.openExampleMenu()->objectName(), QStringLiteral("openExampleMenu"));
     EXPECT_EQ(m.saveAction()->objectName(), QStringLiteral("saveAction"));
     EXPECT_EQ(m.saveAsAction()->objectName(), QStringLiteral("saveAsAction"));
+    EXPECT_EQ(m.exportDecalAction()->objectName(), QStringLiteral("exportDecalAction"));
     EXPECT_EQ(m.exportSimulationTableAction()->objectName(),
               QStringLiteral("exportSimulationTableAction"));
     EXPECT_EQ(m.propertiesAction()->objectName(), QStringLiteral("propertiesAction"));
@@ -434,7 +445,9 @@ TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
     EXPECT_EQ(m.duplicateAction()->objectName(), QStringLiteral("duplicateAction"));
     EXPECT_EQ(m.deleteAction()->objectName(), QStringLiteral("deleteAction"));
     EXPECT_EQ(m.selectMenu()->objectName(), QStringLiteral("selectMenu"));
+    EXPECT_EQ(m.selectSameColorAction()->objectName(), QStringLiteral("selectSameColorAction"));
     EXPECT_EQ(m.deselectAllAction()->objectName(), QStringLiteral("deselectAllAction"));
+    EXPECT_EQ(m.scaleAction()->objectName(), QStringLiteral("scaleAction"));
     EXPECT_EQ(m.visibilityMenu()->objectName(), QStringLiteral("visibilityMenu"));
     EXPECT_EQ(m.toggleVisibilityAction()->objectName(), QStringLiteral("toggleVisibilityAction"));
     EXPECT_EQ(m.showAllComponentsAction()->objectName(), QStringLiteral("showAllComponentsAction"));
@@ -450,6 +463,8 @@ TEST_F(DesignWindowMenusTest, ItemsHaveTheStandardKeysOrMenuKeys)
     EXPECT_EQ(keys(*m.openAction()), standardKeys(QKeySequence::Open));
     EXPECT_EQ(keys(*m.saveAction()), standardKeys(QKeySequence::Save));
     EXPECT_EQ(keys(*m.saveAsAction()), standardKeys(QKeySequence::SaveAs));
+    // BasicFrame's Save decal images... has no accelerator.
+    EXPECT_EQ(keys(*m.exportDecalAction()), "");
     // Java's ExportSimulationTableAsCSVAction has no accelerator.
     EXPECT_EQ(keys(*m.exportSimulationTableAction()), "");
     EXPECT_EQ(keys(*m.propertiesAction()), menuKey(Qt::Key_I));
@@ -464,7 +479,9 @@ TEST_F(DesignWindowMenusTest, ItemsHaveTheStandardKeysOrMenuKeys)
     EXPECT_EQ(keys(*m.duplicateAction()), menuKey(Qt::Key_D));
     // RocketActions' Delete key alone, whatever the platform's key scheme.
     EXPECT_EQ(m.deleteAction()->shortcuts(), QList<QKeySequence>{QKeySequence(Qt::Key_Delete)});
+    EXPECT_EQ(keys(*m.selectSameColorAction()), "");
     EXPECT_EQ(keys(*m.deselectAllAction()), "");
+    EXPECT_EQ(keys(*m.scaleAction()), "");
     EXPECT_EQ(keys(*m.toggleVisibilityAction()), "");
     EXPECT_EQ(keys(*m.showAllComponentsAction()), "");
     EXPECT_EQ(keys(*m.preferencesAction()), "");
@@ -504,12 +521,14 @@ TEST_F(DesignWindowMenusTest, ItemsHaveOpenRocketsIconsDescriptionsAndTooltips)
 {
     const MainMenus& m = menus();
     // OpenRocket's items without an icon: the submenus Select and Visibility, and Select's items.
-    EXPECT_EQ(withoutIcon(allActions()),
-              (Texts{"selectMenu", "deselectAllAction", "visibilityMenu"}));
+    EXPECT_EQ(withoutIcon(allActions()), (Texts{"selectMenu", "selectSameColorAction",
+                                                "deselectAllAction", "visibilityMenu"}));
     EXPECT_EQ(m.newAction()->statusTip(), QStringLiteral("Create a new rocket design"));
     EXPECT_EQ(m.openRecentMenu()->menuAction()->statusTip(),
               QStringLiteral("Open a recent rocket design"));
     EXPECT_EQ(m.propertiesAction()->statusTip(), QStringLiteral("View the file properties"));
+    EXPECT_EQ(m.exportDecalAction()->statusTip(),
+              QStringLiteral("Save a decal from the current rocket design to a file for editing."));
     EXPECT_EQ(m.quitAction()->statusTip(), QStringLiteral("Quit the program"));
     EXPECT_EQ(m.preferencesAction()->statusTip(),
               QStringLiteral("Setup the application preferences"));
@@ -520,6 +539,9 @@ TEST_F(DesignWindowMenusTest, ItemsHaveOpenRocketsIconsDescriptionsAndTooltips)
     EXPECT_EQ(m.deleteAction()->toolTip(),
               QStringLiteral("Delete the selected components or simulations."));
     EXPECT_EQ(m.toggleVisibilityAction()->toolTip(), QStringLiteral("Hide selected component(s)."));
+    EXPECT_EQ(m.selectSameColorAction()->toolTip(),
+              QStringLiteral("Select all components of the same color as this component."));
+    EXPECT_EQ(m.scaleAction()->toolTip(), QStringLiteral("Scale parts of the rocket design"));
     EXPECT_TRUE(m.editMenu()->toolTipsVisible());
     EXPECT_TRUE(m.selectMenu()->toolTipsVisible());
     EXPECT_TRUE(m.visibilityMenu()->toolTipsVisible());
@@ -540,6 +562,7 @@ TEST_F(MainMenusTest, MenusOfNoWindowHaveFileAndHelp)
     EXPECT_FALSE(m.openAction()->isEnabled());
     EXPECT_EQ(m.quitAction()->menuRole(), QAction::QuitRole);
     EXPECT_EQ(m.saveAction(), nullptr);
+    EXPECT_EQ(m.exportDecalAction(), nullptr);
     EXPECT_EQ(m.closeAction(), nullptr);
     EXPECT_EQ(m.editMenu(), nullptr);
     EXPECT_EQ(m.undoAction(), nullptr);

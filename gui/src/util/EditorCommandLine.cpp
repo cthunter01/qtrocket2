@@ -201,7 +201,10 @@ QStringList EditorCommandLine::build(const QString& command, const QString& file
 
 QString EditorCommandLine::quoted(const QString& path)
 {
-    if (path.isEmpty() || (!path.contains(QLatin1Char(' ')) && !path.contains(QLatin1Char('\t'))))
+    // OpenRocket bug 103: a backslash quotes the path too, which split() would otherwise read as
+    // the escape of the next character (Java's quoteIfNeeded() quotes for a space or a tab only).
+    if (path.isEmpty() || (!path.contains(QLatin1Char(' ')) && !path.contains(QLatin1Char('\t')) &&
+                           !path.contains(QLatin1Char('\\'))))
     {
         return path;
     }

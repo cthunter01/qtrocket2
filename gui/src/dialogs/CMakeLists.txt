@@ -12,6 +12,7 @@ target_sources(QtRocket_gui PRIVATE
     DisplaySettingsDialog.cpp ${gui_include_dir}/dialogs/DisplaySettingsDialog.h
     EditDecalDialog.cpp ${gui_include_dir}/dialogs/EditDecalDialog.h
     ErrorWarningDialog.cpp ${gui_include_dir}/dialogs/ErrorWarningDialog.h
+    ExportDecalSelectionDialog.cpp ${gui_include_dir}/dialogs/ExportDecalSelectionDialog.h
     FlightConfigurationValueDialog.cpp ${gui_include_dir}/dialogs/FlightConfigurationValueDialog.h
     GeneralPreferencesPanel.cpp ${gui_include_dir}/dialogs/GeneralPreferencesPanel.h
     GraphicsPreferencesPanel.cpp ${gui_include_dir}/dialogs/GraphicsPreferencesPanel.h

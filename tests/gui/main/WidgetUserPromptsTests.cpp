@@ -26,6 +26,8 @@
 #include <QFileDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QListWidgetItem>
 #include <QMenu>
 #include <QMessageBox>
 #include <QObject>
@@ -51,6 +53,7 @@
 
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
+#include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/binding/DoubleBinding.h"
@@ -62,6 +65,7 @@
 #include "QtRocket/gui/dialogs/DetailDialog.h"
 #include "QtRocket/gui/dialogs/EditDecalDialog.h"
 #include "QtRocket/gui/dialogs/ErrorWarningDialog.h"
+#include "QtRocket/gui/dialogs/ExportDecalSelectionDialog.h"
 #include "QtRocket/gui/dialogs/IgnitionSelectionDialog.h"
 #include "QtRocket/gui/dialogs/InternalErrorDialog.h"
 #include "QtRocket/gui/dialogs/MessageList.h"
@@ -91,6 +95,7 @@
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "configdialog/ConfigDialogTestSupport.h"
+#include "document/TestAttachments.h"
 #include "widgets/WidgetTestSupport.h"
 
 // The dialogs are shown (offscreen) and answered by NextModalDialog from their own event loop.
@@ -869,12 +874,114 @@ TEST_F(WidgetUserPromptsTest, AsksWhetherToOverwriteOneFileOrAllOfAnExport)
     EXPECT_EQ(askOverwriteAllAnswering(QString(), nullptr), UserPrompts::OverwriteChoice::CANCEL);
 }
 
-TEST_F(WidgetUserPromptsTest, TheQuestionsOfMilestoneFivesDialogsCancelUntilTheDialogsCome)
+/// What the decal export's question looked like.
+struct ExportDecalsSeen
 {
-    // Runs 2 and 3 of Milestone 5 (plan 12.7) bring the dialogs; until then nothing is shown (the
-    // fixture fails a test that leaves a window) and each answers its cancelling answer.
-    WidgetUserPrompts prompts;
-    EXPECT_FALSE(prompts.askExportDecals(nullptr, {}).has_value());
+    QString     title;
+    QStringList rows;
+};
+
+/// Answers the decal export's question (ExportDecalSelectionDialog): unticks the row @p untick
+/// (none for -1), then OK (@p ok), Cancel, or Escape (@p escape), recording what it showed.
+struct AnswerExportDecals
+{
+    int               untick = -1;
+    bool              ok     = true;
+    bool              escape = false;
+    ExportDecalsSeen* seen   = nullptr;
+
+    void operator()(QWidget& widget) const
+    {
+        auto* const dialog = qobject_cast<ExportDecalSelectionDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        if (seen != nullptr)
+        {
+            seen->title = dialog->windowTitle();
+            for (int row = 0; row < dialog->decalList().count(); ++row)
+            {
+                seen->rows.append(dialog->decalList().item(row)->text());
+            }
+        }
+        if (untick >= 0)
+        {
+            dialog->decalList().item(untick)->setCheckState(Qt::Unchecked);
+        }
+        if (escape)
+        {
+            QTest::keyClick(dialog, Qt::Key_Escape);
+            return;
+        }
+        (ok ? dialog->okButton() : dialog->cancelButton()).click();
+    }
+};
+
+/// Two decals whose bytes are no image: "decals/flame.png" and "decals/smoke.png".
+[[nodiscard]] UserPrompts::ExportDecalsRequest twoDecals()
+{
+    UserPrompts::ExportDecalsRequest request;
+    for (const char* const name : {"decals/flame.png", "decals/smoke.png"})
+    {
+        request.decals.push_back(std::make_shared<DecalImage>(
+            std::make_shared<QtRocket::Test::MemoryAttachment>(name, "no image")));
+    }
+    return request;
+}
+
+/// The names of the decals @p decals, in order; "none" for no answer.
+[[nodiscard]] QStringList exportedNames(
+    const std::optional<std::vector<std::shared_ptr<DecalImage>>>& decals)
+{
+    if (!decals.has_value())
+    {
+        return {QStringLiteral("none")};
+    }
+    QStringList names;
+    for (const std::shared_ptr<DecalImage>& decal : *decals)
+    {
+        names.append(QtStrings::fromUtf8(decal->getName()));
+    }
+    return names;
+}
+
+TEST_F(WidgetUserPromptsTest, AsksWhichDecalsToExport)
+{
+    // ExportDecalAction.export(): ExportDecalSelectionDialog, every decal ticked; OK gives the
+    // ticked ones, Cancel and Escape none.
+    WidgetUserPrompts                      prompts;
+    const UserPrompts::ExportDecalsRequest request = twoDecals();
+    ExportDecalsSeen                       seen;
+    {
+        const Gui::Test::NextModalDialog answer(AnswerExportDecals{.seen = &seen});
+        EXPECT_EQ(
+            exportedNames(prompts.askExportDecals(nullptr, request)),
+            (QStringList{QStringLiteral("decals/flame.png"), QStringLiteral("decals/smoke.png")}));
+    }
+    EXPECT_EQ(seen.title, QStringLiteral("Select decals"));
+    EXPECT_EQ(seen.rows, (QStringList{QStringLiteral("flame.png"), QStringLiteral("smoke.png")}));
+    {
+        const Gui::Test::NextModalDialog answer(AnswerExportDecals{.untick = 0});
+        EXPECT_EQ(exportedNames(prompts.askExportDecals(nullptr, request)),
+                  QStringList{QStringLiteral("decals/smoke.png")});
+    }
+    {
+        const Gui::Test::NextModalDialog answer(AnswerExportDecals{.ok = false});
+        EXPECT_EQ(exportedNames(prompts.askExportDecals(nullptr, request)),
+                  QStringList{QStringLiteral("none")});
+    }
+    const Gui::Test::NextModalDialog escape(AnswerExportDecals{.escape = true});
+    EXPECT_EQ(exportedNames(prompts.askExportDecals(nullptr, request)),
+              QStringList{QStringLiteral("none")});
+}
+
+TEST_F(WidgetUserPromptsTest, TheDecalsToExportAreNoneWhenTheParentGoes)
+{
+    // The dialog goes with its parent while it is open: no decals.
+    WidgetUserPrompts                      prompts;
+    const UserPrompts::ExportDecalsRequest request = twoDecals();
+    auto                                   parent  = std::make_unique<QWidget>();
+    const Gui::Test::NextModalDialog destroy([&parent](QWidget& /*dialog*/) { parent.reset(); });
+    EXPECT_FALSE(prompts.askExportDecals(parent.get(), request).has_value());
+    EXPECT_EQ(parent, nullptr);
 }
 
 /// Chooses "Only summary data" in the storage options and OK, or Cancel when @p

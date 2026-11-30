@@ -13,6 +13,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QChar>
 #include <QCheckBox>
 #include <QCoreApplication>
 #include <QEvent>
@@ -55,6 +56,7 @@
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
+#include "QtRocket/gui/util/DesignScaling.h"
 #include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
@@ -164,9 +166,12 @@ TEST_F(FreeformFinSetConfigTest, TheShapeTabHoldsTheEditor)
     EXPECT_EQ(panel->pointTable().objectName(), QStringLiteral("FinPoints"));
     EXPECT_EQ(panel->figureArea().figure(), &panel->finPointFigure());
     EXPECT_EQ(panel->pointActionsButton().text(), QStringLiteral("Point Actions\u2026  | \u25BC "));
-    // Java's order (Scale Fin, Milestone 5, would come first).
+    // Java's order.
     EXPECT_EQ(panel->pointActionsButton().popupMenu().actions(),
-              (QList<QAction*>{&panel->importImageAction(), &panel->exportCsvAction()}));
+              (QList<QAction*>{&panel->scaleFinAction(), &panel->importImageAction(),
+                               &panel->exportCsvAction()}));
+    EXPECT_EQ(panel->scaleFinAction().text(), QStringLiteral("Scale Fin"));
+    EXPECT_EQ(panel->scaleFinAction().objectName(), QStringLiteral("scaleFinAction"));
     EXPECT_EQ(panel->importImageAction().text(), QStringLiteral("Import from image"));
     EXPECT_EQ(panel->exportCsvAction().text(), QStringLiteral("Export CSV"));
     EXPECT_EQ(hintTexts(*panel),
@@ -882,6 +887,167 @@ TEST_F(FreeformFinSetConfigTest, AnImportWhoseDialogWentDuringTheFileQuestionDoe
     EXPECT_EQ(finPointsText(design.fins()), kDefaultPoints);
     EXPECT_NE(design.document().getUndoDescription(),
               std::optional<std::string>("Import freeform fin set"));
+}
+
+// ------------------------------------------------------------------------------- Scale Fin
+
+/// Scale Fin's choice: the selected fin sets alone (its dialog's one scope) by @p multiplier.
+[[nodiscard]] UserPrompts::ScaleChoice scaleFinChoice(double multiplier)
+{
+    return {.scope        = UserPrompts::ScaleScope::SELECTION,
+            .multiplier   = multiplier,
+            .scaleMass    = true,
+            .scaleOffsets = false};
+}
+
+TEST_F(FreeformFinSetConfigTest, ScaleFinAsksTheMainFinSetsScaleOnceTheMenuHasClosed)
+{
+    // FreeformFinSetConfig.java:316-329: new ScaleDialog(document, List.of(finset), the panel's
+    // window, true). The modal dialog runs one turn of the event loop after the menu item.
+    ConfigDialogServices                     services;
+    const FreeformDesign                     design;
+    const FactoryPanel<FreeformFinSetConfig> panel(design.document(), services, design.fins());
+    const std::optional<std::string>         before = design.document().getUndoDescription();
+    services.prompts().answerScale(std::nullopt);
+    panel->scaleFinAction().trigger();
+    EXPECT_TRUE(services.prompts().scaleRequests().empty());
+    QCoreApplication::processEvents();
+    ASSERT_EQ(services.prompts().scaleRequests().size(), 1U);
+    EXPECT_EQ(services.prompts().scaleRequests().front(),
+              DesignScaling::scaleFinRequest(design.document().getRocket(), design.fins().getId()));
+    EXPECT_EQ(services.prompts().scaleRequests().front().scopes,
+              std::vector<UserPrompts::ScaleScope>{UserPrompts::ScaleScope::SELECTION});
+    // Cancelled: nothing changes, and the editor's history has no edit.
+    EXPECT_EQ(finPointsText(design.fins()), kDefaultPoints);
+    EXPECT_EQ(design.document().getUndoDescription(), before);
+    EXPECT_FALSE(panel->finPointUndoButton().isEnabled());
+}
+
+TEST_F(FreeformFinSetConfigTest, ScaleFinIsOneEditOfTheDocumentAndOfTheEditor)
+{
+    ConfigDialogServices                     services;
+    const FreeformDesign                     design;
+    const FactoryPanel<FreeformFinSetConfig> panel(design.document(), services, design.fins());
+    const double                             thickness = design.fins().getThickness();
+    services.prompts().answerScale(scaleFinChoice(2));
+    panel->scaleFinAction().trigger();
+    QCoreApplication::processEvents();
+    constexpr const char* kScaled = "(0.0,0.0) (0.05,0.1) (0.15,0.1) (0.09999999999999998,0.0)";
+    EXPECT_EQ(finPointsText(design.fins()), kScaled);
+    EXPECT_EQ(design.fins().getThickness(), 2 * thickness);
+    EXPECT_EQ(design.document().getUndoDescription(),
+              std::optional<std::string>("Scale component"));
+    // The editor's history has the scale as one edit, whose undo gives the points back alone
+    // (SC 62, kept as Java: the history holds points only).
+    EXPECT_TRUE(panel->finPointUndoButton().isEnabled());
+    panel->performFinPointUndo();
+    EXPECT_EQ(finPointsText(design.fins()), kDefaultPoints);
+    EXPECT_EQ(design.fins().getThickness(), 2 * thickness);
+    panel->performFinPointRedo();
+    EXPECT_EQ(finPointsText(design.fins()), kScaled);
+}
+
+TEST_F(FreeformFinSetConfigTest, ScaleFinScalesEverySelectedFinSetByItsOwnValues)
+{
+    // O-M5-7 and U-M5-7: the main fin set's dialog, every fin set the editor edits scaled from its
+    // own values (Java's config listeners would copy the main fin set's to the others).
+    ConfigDialogServices services;
+    const FreeformDesign design(
+        {FreeformDesign::Outline{},
+         FreeformDesign::Outline{0, 0, 0.115, 0.072, 0.255, 0.072, 0.255, 0.037, 0.150, 0}});
+    const std::array<RocketComponent*, 1>    others{&design.fins(1)};
+    const FactoryPanel<FreeformFinSetConfig> panel(design.document(), services, design.fins(0),
+                                                   others);
+    const std::string                        otherBefore = finPointsText(design.fins(1));
+    services.prompts().answerScale(scaleFinChoice(2));
+    panel->scaleFinAction().trigger();
+    QCoreApplication::processEvents();
+    EXPECT_EQ(finPointsText(design.fins(0)),
+              "(0.0,0.0) (0.05,0.1) (0.15,0.1) (0.09999999999999998,0.0)");
+    EXPECT_EQ(finPointsText(design.fins(1)),
+              "(0.0,0.0) (0.23,0.144) (0.51,0.144) (0.51,0.074) (0.3,0.0)");
+    EXPECT_NE(finPointsText(design.fins(1)), otherBefore);
+    // One undo step of the document gives both back.
+    design.document().undo();
+    EXPECT_EQ(finPointsText(design.fins(0)), kDefaultPoints);
+    EXPECT_EQ(finPointsText(design.fins(1)), otherBefore);
+}
+
+/// The questions of a test's ScriptedUserPrompts whose scale dialog runs an event loop, as a
+/// modal dialog does: in it a 0 ms timer does what the test gives (the dialog closed), the
+/// deferred deletions posted meanwhile are carried out, then the scripted answer is given.
+class ScaleQuestionLoopPrompts final : public ForwardingUserPrompts
+{
+public:
+    ScaleQuestionLoopPrompts(UserPrompts& delegate, std::function<void()> whileAsked)
+      : ForwardingUserPrompts(delegate), m_whileAsked(std::move(whileAsked))
+    {
+    }
+
+    // The parent is not passed on: it may have gone in the loop.
+    [[nodiscard]] std::optional<ScaleChoice> askScale(QWidget* /*parent*/,
+                                                      const ScaleRequest& request) override
+    {
+        QEventLoop loop;
+        QTimer::singleShot(0, &loop, [this, &loop] {
+            m_whileAsked();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+            loop.quit();
+        });
+        loop.exec();
+        return delegate().askScale(nullptr, request);
+    }
+
+private:
+    std::function<void()> m_whileAsked;
+};
+
+TEST_F(FreeformFinSetConfigTest, AScaleFinWhoseDialogWentDuringTheQuestionScalesNothing)
+{
+    // The scale dialog's event loop, in which the configuration dialog closes and goes (an undo in
+    // another window, for one): nothing of the panel is used afterwards (AddressSanitizer), and
+    // nothing is scaled.
+    ConfigDialogServices scripted;
+    scripted.prompts().answerScale(scaleFinChoice(2));
+    ScaleQuestionLoopPrompts prompts(scripted.prompts(), &ComponentConfigDialog::disposeDialog);
+    const GuiServices        services = withPrompts(scripted.services(), prompts);
+    const FreeformDesign     design;
+    QWidget                  window;
+    ASSERT_TRUE(showActive(window));
+    FreeformFinSetConfig* panel = openShapeTab(services, design, window);
+    ASSERT_NE(panel, nullptr);
+    const QPointer<FreeformFinSetConfig> alive(panel);
+    panel->scaleFinAction().trigger();
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(alive.isNull());
+    EXPECT_EQ(scripted.prompts().scaleRequests().size(), 1U);
+    EXPECT_EQ(finPointsText(design.fins()), kDefaultPoints);
+    EXPECT_NE(design.document().getUndoDescription(),
+              std::optional<std::string>("Scale component"));
+}
+
+TEST_F(FreeformFinSetConfigTest, ScaleFinOfTheDialogsFinSetMarksTheDialogAndItsCancelUndoesIt)
+{
+    // The configuration dialog hears of the scale (its title marked); its Cancel's one undo takes
+    // the scale back (RocketComponentConfig.java:350-380).
+    ConfigDialogServices services;
+    const FreeformDesign design;
+    QWidget              window;
+    ASSERT_TRUE(showActive(window));
+    const FreeformFinSetConfig* panel = openShapeTab(services.services(), design, window);
+    ASSERT_NE(panel, nullptr);
+    ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    ASSERT_NE(dialog, nullptr);
+    services.prompts().answerScale(scaleFinChoice(2));
+    panel->scaleFinAction().trigger();
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(dialog->windowTitle().startsWith(QLatin1Char('*')));
+    EXPECT_EQ(panel->pointTableModel().valueText(2, 0), QStringLiteral("15"));
+    services.prompts().answerDiscardChanges({.discard = true, .doNotAskAgain = false});
+    dialog->cancel();
+    EXPECT_EQ(ComponentConfigDialog::dialog(), nullptr);
+    EXPECT_EQ(finPointsText(design.fins()), kDefaultPoints);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
 /// Opens the editor of the cell @p row, @p column of @p panel's table and, unless @p text is

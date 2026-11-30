@@ -53,6 +53,22 @@ namespace
     return DecalFileActions::tr("Create texture");
 }
 
+/// AppearanceCfg.createTexture.msg.generateFailed with @p reason, the texture's refusal
+/// (OpenRocket bug 102: Java's Translator.get(base, text) gives the reason alone).
+[[nodiscard]] QString generateFailedText(const QString& reason)
+{
+    //: AppearanceCfg.createTexture.msg.generateFailed
+    return DecalFileActions::tr("Unable to create texture: %1").arg(reason);
+}
+
+/// AppearanceCfg.createTexture.msg.writeFailed with @p reason, the refusal of the texture's file
+/// (OpenRocket bug 102, as generateFailedText()).
+[[nodiscard]] QString writeFailedText(const QString& reason)
+{
+    //: AppearanceCfg.createTexture.msg.writeFailed
+    return DecalFileActions::tr("Failed to write texture data: %1").arg(reason);
+}
+
 /// AppearancePanel.showCreateTextureError(): an ERROR of @p line titled "Create texture".
 void showCreateTextureError(UserPrompts& prompts, QWidget* parent, const QString& line)
 {
@@ -194,11 +210,11 @@ std::optional<DecalFileActions::CreatedTexture> DecalFileActions::createTexture(
              .outlineWidthPx = static_cast<float>(answer->outlineWidth),
              .mirror         = inside && request.finSet,
              .outlineColor   = answer->outlineColor});
-    // The refusals show their reason alone, as Java's (see the class comment).
+    // OpenRocket bug 102: the refusals show the texts Java means (see the class comment).
     if (!texture.has_value())
     {
         showCreateTextureError(prompts, parentAlive.data(),
-                               QtStrings::fromUtf8(texture.error().message));
+                               generateFailedText(QtStrings::fromUtf8(texture.error().message)));
         return std::nullopt;
     }
 
@@ -209,10 +225,11 @@ std::optional<DecalFileActions::CreatedTexture> DecalFileActions::createTexture(
                              : std::nullopt;
     if (!directory.has_value())
     {
-        //: QtRocket's own text: why Create texture failed when the temporary directory of the
-        //: texture could not be made (Java shows its IOException's message)
-        showCreateTextureError(prompts, parentAlive.data(),
-                               tr("The temporary directory could not be made."));
+        showCreateTextureError(
+            prompts, parentAlive.data(),
+            //: QtRocket's own text: why Create texture failed when the temporary directory of the
+            //: texture could not be made (Java shows its IOException's message)
+            writeFailedText(tr("The temporary directory could not be made.")));
         return std::nullopt;
     }
     const std::filesystem::path file =
@@ -221,7 +238,7 @@ std::optional<DecalFileActions::CreatedTexture> DecalFileActions::createTexture(
         !written.has_value())
     {
         showCreateTextureError(prompts, parentAlive.data(),
-                               QtStrings::fromUtf8(written.error().message));
+                               writeFailedText(QtStrings::fromUtf8(written.error().message)));
         return std::nullopt;
     }
 
@@ -310,8 +327,10 @@ std::optional<UserPrompts::Message> DecalFileActions::refusal(
 
 QString DecalFileActions::deleteQuestionText(const QString& imageName)
 {
-    // The image's name alone, as Java's (see the class comment).
-    return imageName;
+    // OpenRocket bug 101: DecalModel.msg.deleteConfirm, which Java means and never shows (see the
+    // class comment); the name is put in as it is, never read as a placeholder.
+    //: DecalModel.msg.deleteConfirm
+    return tr("Delete texture '%1'?\nThis removes it from all components.").arg(imageName);
 }
 
 }  // namespace QtRocket::Gui

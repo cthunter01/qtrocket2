@@ -19,19 +19,22 @@ class UndoRedoActions;
 /// WindowManager; Open, Save, Save as and Properties by the file operations
 /// (DocumentFileOperations); Open recent and Open example by the menus that fill them
 /// (RecentFilesMenu, ExampleDesignsMenu, which the application puts into every window's menus
-/// and those of no window); Export simulation table as CSV file by the WindowManager, which ties
+/// and those of no window); Save decal images... by the window's DecalExport, which the
+/// WindowManager makes for each window; Export simulation table as CSV file by the WindowManager,
+/// which ties
 /// it to the window's simulations tab (SimulationPanel::exportSimulationTableAction(), whose
 /// enabled state it follows and which it triggers: BasicFrame's createMenuItemFromAction() of
-/// getExportSimulationTableAsCSVAction()); Edit, Cut, Copy, Paste, Duplicate, Delete and the
-/// items of Select and Visibility by RocketActions, which also sets their enabled states (and the
-/// toggling text and icon of Hide/Show selected). Until then those items are disabled; Undo and
-/// Redo are UndoRedoActions'.
+/// getExportSimulationTableAsCSVAction()); Edit, Cut, Copy, Paste, Duplicate, Delete, the items
+/// of Select, Scale and the items of Visibility by RocketActions, which also sets their enabled
+/// states (and the toggling text and icon of Hide/Show selected). Until then those items are
+/// disabled; Undo and Redo are UndoRedoActions'.
 ///
 /// A design window's menus (the same in every window), in OpenRocket's order:
 /// - File: New | Open... | Open recent > | Open example > | --- | Save | Save as... | --- |
-///   Export simulation table as CSV file | --- | Properties | Close design | --- | Quit
+///   Save decal images... | Export simulation table as CSV file | --- | Properties | Close design |
+///   --- | Quit
 /// - Edit: Undo | Redo | --- | Edit | Cut | Copy | Paste | Duplicate | Delete | --- |
-///   Select > (Deselect all) | --- |
+///   Select > (Components of same color, Deselect all) | --- | Scale |
 ///   Visibility > (Hide selected, Show all) | --- | Preferences
 /// - Help: none of its items is in Milestone 2 (the About and License dialogs come in Milestone
 ///   5), so it is hidden while it is empty.
@@ -50,9 +53,8 @@ class UndoRedoActions;
 /// menu (their menu roles); every other item keeps its place.
 ///
 /// Deviations: the items of later milestones are left out where OpenRocket has them (File:
-/// Import > (RockSim M8), Export as > (RockSim, SVG M8), Save decal images... (M5), Print design
-/// info... (M8); Edit: Select > Components of same color (M5: it needs the default appearances),
-/// Scale (M5); Tools (M7); Help:
+/// Import > (RockSim M8), Export as > (RockSim, SVG M8), Print design info... (M8); Tools (M7);
+/// Help:
 /// License, About (M5), Bug report (M9)), and OpenRocket's items that QtRocket does not have
 /// (RASAero, Wavefront OBJ, Photo Studio, Guided tours, online Documentation, Debug log, Check for
 /// updates, the debug menu and the banana); a separator that would then stand between nothing is
@@ -92,6 +94,10 @@ public:
     [[nodiscard]] QMenu*   openExampleMenu() const noexcept { return m_openExample; }
     [[nodiscard]] QAction* saveAction() const noexcept { return m_save; }
     [[nodiscard]] QAction* saveAsAction() const noexcept { return m_saveAs; }
+    /// File > Save decal images... ("exportDecalAction"; BasicFrame's main.menu.file.exportDecal,
+    /// no mnemonic or key, as Java's): the design's decals saved to files (main/DecalExport, which
+    /// also enables it).
+    [[nodiscard]] QAction* exportDecalAction() const noexcept { return m_exportDecal; }
     /// File > Export simulation table as CSV file ("exportSimulationTableAction"; no key, no
     /// status tip, as Java's action has none): the simulations tab's export of its table.
     [[nodiscard]] QAction* exportSimulationTableAction() const noexcept
@@ -116,7 +122,13 @@ public:
     [[nodiscard]] QAction* duplicateAction() const noexcept { return m_duplicate; }
     [[nodiscard]] QAction* deleteAction() const noexcept { return m_delete; }
     [[nodiscard]] QMenu*   selectMenu() const noexcept { return m_selectMenu; }
+    /// Select > Components of same color ("selectSameColorAction"; RocketActions'
+    /// SelectSameColorAction, no icon, as Java's).
+    [[nodiscard]] QAction* selectSameColorAction() const noexcept { return m_selectSameColor; }
     [[nodiscard]] QAction* deselectAllAction() const noexcept { return m_deselectAll; }
+    /// Edit > Scale ("scaleAction"; RocketActions' ScaleAction): the scale dialog of the selection.
+    /// The configuration dialog's kebab menu shows it too (main/ConfigDialogRequests).
+    [[nodiscard]] QAction* scaleAction() const noexcept { return m_scale; }
     [[nodiscard]] QMenu*   visibilityMenu() const noexcept { return m_visibilityMenu; }
     /// Hide selected / Show selected / Hide all / Show all (RocketActions'
     /// ToggleVisibilityAction sets the text as the selection asks).
@@ -144,6 +156,8 @@ private:
     void addComponentItems();
     /// Edit's Select submenu.
     void addSelectMenu();
+    /// Edit's Scale.
+    void addScaleItem();
     /// Edit's Visibility submenu.
     void addVisibilityMenu();
     /// The Help menu.
@@ -157,6 +171,7 @@ private:
     QMenu*    m_openExample{nullptr};
     QAction*  m_save{nullptr};
     QAction*  m_saveAs{nullptr};
+    QAction*  m_exportDecal{nullptr};
     QAction*  m_exportSimulationTable{nullptr};
     QAction*  m_properties{nullptr};
     QAction*  m_close{nullptr};
@@ -171,7 +186,9 @@ private:
     QAction*  m_duplicate{nullptr};
     QAction*  m_delete{nullptr};
     QMenu*    m_selectMenu{nullptr};
+    QAction*  m_selectSameColor{nullptr};
     QAction*  m_deselectAll{nullptr};
+    QAction*  m_scale{nullptr};
     QMenu*    m_visibilityMenu{nullptr};
     QAction*  m_toggleVisibility{nullptr};
     QAction*  m_showAll{nullptr};

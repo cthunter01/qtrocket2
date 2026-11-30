@@ -166,7 +166,8 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   probes' design (`DndProbe`, the M2 component-tree scout's).
 - `actions-rules`: the enabled states of `RocketActions`' twelve component actions over OpenRocket's 13 test
   rockets, for nothing selected, each component alone and with the one before it (`ActionsRulesProbe`, run 2,
-  the fixer of group T).
+  the fixer of group T), and since Milestone 5 (run 3, part I2) of `SelectSameColorAction` and `ScaleAction`,
+  appended to each row's states after the twelve, which stay as they were.
 - `thrust-curves`: the motor chooser's thrust-curve charts, `MotorInformationPanel`'s preview (its private
   constructor, `updateData()` and `clearData()` called by reflection) and `ThrustCurveMotorPlotDialog`, for
   every motor set of the bundled database (1458 sets, 1588 curves), each set's curves sorted with

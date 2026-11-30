@@ -60,8 +60,9 @@ class GuiServices;
 ///   DecalModel.msg.noSelection "Select a texture before deleting." titled
 ///   DecalModel.msg.deleteTitle "Delete texture";
 /// - else the WARNING question (UserPrompts::askOkCancel()) titled "Delete texture" whose text is
-///   the image's name ("decals/BodyStripe.png"; see below); OK removes the image from the
-///   document, which takes it off every component,
+///   DecalModel.msg.deleteConfirm, "Delete texture '<the image's name>'?" and on a line of its own
+///   "This removes it from all components." (deleteQuestionText(); see below); OK removes the
+///   image from the document, which takes it off every component,
 ///   and chooses "<none>" (DecalListModel::deleteDecal()); when the document had no such image to
 ///   remove (another window removed it meanwhile), the ERROR message DecalModel.msg.deleteFailed
 ///   "Unable to delete the selected texture.", titled "Delete texture".
@@ -81,11 +82,13 @@ class GuiServices;
 ///   width and colour (stored without its alpha, as Java's), and "Reset texture transforms";
 /// - the texture (TextureCreationService::generateTextureImage() of the component's side, the
 ///   inside's radius for a symmetric component, mirrored for a fin set's right side), refused
-///   with the reason the service gives (see below);
+///   with AppearanceCfg.createTexture.msg.generateFailed, "Unable to create texture: " and the
+///   reason the service gives (see below);
 /// - written as <slug>.png into a new directory "OR_texture_" and six characters of QtRocket's
 ///   temporary directory (GuiServices::temporaryFiles(); Java: Files.createTempDirectory()), or
-///   refused with the reason it could not be (QtRocket's "The temporary directory could not be
-///   made." or the writer's);
+///   refused with AppearanceCfg.createTexture.msg.writeFailed, "Failed to write texture data: "
+///   and the reason it could not be (QtRocket's "The temporary directory could not be made." or
+///   the writer's);
 /// - refused as Select file's images are (refusal(), titled "Create texture");
 /// - registered (OpenRocketDocument::getDecalImage() of its FileSystemAttachment: "decals/<slug>
 ///   .png", numbered when the name is taken) and chosen on the section (DecalListModel::
@@ -99,15 +102,16 @@ class GuiServices;
 /// another window): the model is then gone or invalid, and nothing is done after the question (a
 /// directory chosen is stored all the same). The model's document must outlive the call.
 ///
-/// Kept as Java (an OpenRocket bug that neither crashes nor loses a change): the question of
-/// Delete is the image's name alone, and Create texture's refusals of the texture and of its file
-/// their reason alone. AppearancePanel calls Translator.get(base, text) with the name or the
-/// reason, which looks up the key "<base>.<text>" ("DecalModel.msg.deleteConfirm.<name>",
+/// OpenRocket bugs 101 and 102 (the user's decision of 2026-11-29: QtRocket shows the texts
+/// OpenRocket means): OpenRocket's question of Delete is the image's name alone (bug 101), and
+/// Create texture's refusals of the texture and of its file their reason alone (bug 102).
+/// AppearancePanel calls Translator.get(base, text) with the name or the reason, which looks up
+/// the key "<base>.<text>" ("DecalModel.msg.deleteConfirm.<name>",
 /// "AppearanceCfg.createTexture.msg.generateFailed.<reason>", ".writeFailed.<reason>"), finds none
 /// and gives the text back (tools/openrocket-probes/decal-model, "== texts", and
 /// texture-creation, "== texts"); so OpenRocket never shows the texts of messages.properties
 /// "Delete texture ''{0}''?\nThis removes it from all components.", "Unable to create texture:
-/// {0}" and "Failed to write texture data: {0}".
+/// {0}" and "Failed to write texture data: {0}", which QtRocket shows.
 ///
 /// Deviations from OpenRocket:
 /// - Create texture refuses, as Select file does, an image beyond the design's 1000 or of more than
@@ -157,9 +161,10 @@ public:
         const OpenRocketDocument& document, const std::shared_ptr<const Attachment>& attachment,
         const std::filesystem::path& file, const QString& title);
 
-    /// The text of the question of Delete for the image named @p imageName: the name itself, as
-    /// Java's Translator.get("DecalModel.msg.deleteConfirm", name) gives it (see the class
-    /// comment).
+    /// The text of the question of Delete for the image named @p imageName: DecalModel.msg.
+    /// deleteConfirm, "Delete texture '<imageName>'?", a line break ('\n', Java's "\n") and "This
+    /// removes it from all components." (OpenRocket bug 101: Java's Translator.get(
+    /// "DecalModel.msg.deleteConfirm", name) gives the name alone; see the class comment).
     [[nodiscard]] static QString deleteQuestionText(const QString& imageName);
 };
 

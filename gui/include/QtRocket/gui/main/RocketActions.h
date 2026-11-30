@@ -18,6 +18,7 @@
 // RocketComponent* checks for completeness, and GCC's -Wsfinae-incomplete rejects a class that
 // another moc file of the same compilation sees complete later.
 #include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/util/Uuid.h"
 
 class QPoint;
 
@@ -37,13 +38,15 @@ class SimulationPanel;
 class UserPrompts;
 
 /// The actions of a design window on its components and simulations (OpenRocket's
-/// RocketActions): Edit, Cut, Copy, Paste, Duplicate, Delete, Deselect all, Move up, Move down,
-/// Hide/Show selected, Show all and the stages' Disable/Enable, with their texts, keys, icons and
-/// tooltips, the rules that enable them, and the component tree's popup menu made of them.
+/// RocketActions): Edit, Cut, Copy, Paste, Duplicate, Delete, Components of same color, Deselect
+/// all, Scale, Move up, Move down, Hide/Show selected, Show all and the stages' Disable/Enable,
+/// with their texts, keys, icons and tooltips, the rules that enable them, and the component
+/// tree's popup menu made of them.
 ///
 /// The Edit menu's actions are the window's MainMenus' (Edit, Cut, Copy, Paste, Duplicate,
-/// Delete, Deselect all, Hide selected, Show all), which made them with OpenRocket's texts, keys
-/// and icons: this object connects them and sets their enabled states (and the changing text,
+/// Delete, Components of same color, Deselect all, Scale, Hide selected, Show all), which made
+/// them with OpenRocket's texts, keys and icons: this object connects them and sets their enabled
+/// states (and the changing text,
 /// tooltip and icon of Hide/Show selected). Its own actions are those the Edit menu does not
 /// have: Move up and Move down (the buttons beside the tree, DesignPanel), the popup's Hide/Show
 /// (ContextMenuToggleVisibilityAction) and the stages' Disable/Enable (ToggleActiveAction).
@@ -59,8 +62,10 @@ class UserPrompts;
 /// The configuration dialog is the window's (configdialog/): this object asks for it by signal
 /// (decision O12), editRequested() for Edit, and closeConfigDialogRequested() first where Java's
 /// action disposes the dialog (ComponentConfigDialog.disposeDialog()): Edit, Cut, Paste,
-/// Duplicate, Delete, Move up and Move down. Copy, Deselect all, the visibility actions and the
-/// stage action leave it open, as in Java.
+/// Duplicate, Delete, Move up and Move down. Copy, Components of same color, Deselect all, Scale,
+/// the visibility actions and the stage action leave it open, as in Java (the dialog's kebab menu
+/// shows Scale: main/ConfigDialogRequests; its Cancel then undoes the scale alone, Java's one
+/// document.undo(), O-M5-23).
 ///
 /// The window's tabs are the window's too: after Cut, Copy, Paste, Duplicate and Delete have done
 /// their work this object asks for the design tab (designTabRequested(): Java's
@@ -72,7 +77,19 @@ class UserPrompts;
 ///
 /// - Edit (EditAction): enabled when a component is selected; asks for the dialog of the first
 ///   selected component with the others (editRequested(first, true)).
+/// - Components of same color (SelectSameColorAction, RocketActions.java:1009-1084): enabled when
+///   exactly one component is selected and it is massive (no rocket, stage, booster set or pod
+///   set); selects that component, then every component of the rocket (the Rocket and the stages
+///   too, in pre-order) whose appearance is the same (isAppearanceEqual()):
+///   componentsOfSameColor().
 /// - Deselect all (DeselectAllAction): enabled when a component is selected; selects nothing.
+/// - Scale (ScaleAction): always enabled; the scale dialog of the selection
+/// (UserPrompts::askScale()
+///   over the window), asked one turn of the event loop later (after the menu that triggered it,
+///   the Edit menu, the popup or the configuration dialog's kebab, has closed), for the components
+///   selected when it was triggered, kept as ids; the choice is applied by util/DesignScaling in
+///   one undo step, unless this object (and so its window and design) went while the dialog was
+///   open. It asks for no dialog to close and for no tab.
 /// - Hide/Show selected (ToggleVisibilityAction), enabled when a component is selected: "Hide
 ///   all" / "Show all" by the Rocket's visibility when the Rocket or every other component is
 ///   selected, else "Hide selected" when a selected component is visible, "Show selected"
@@ -99,8 +116,9 @@ class UserPrompts;
 ///   stages the force analysis cannot do (an active booster set below two inactive stages) is
 ///   the user's to make: whoever shows a force analysis then shows its Error.
 /// - The popup menu (contextMenu(), BasicFrame's popupMenu): Edit, Cut, Copy, Paste, Duplicate,
-///   Delete | Select > Deselect all | Hide/Show, Disable/Enable; Disable/Enable is shown only
-///   while every selected component is a stage (popupMenuWillBecomeVisible()).
+///   Delete | Select > (Components of same color, Deselect all) | Scale, Hide/Show,
+///   Disable/Enable; Disable/Enable is shown only while every selected component is a stage
+///   (popupMenuWillBecomeVisible()).
 ///
 /// THE SIMULATIONS (setSimulationPanel(): the window's "Flight simulations" tab, a
 /// SimulationPanel; RocketActions.java:478-1000): while simulations are selected in its table
@@ -124,9 +142,15 @@ class UserPrompts;
 ///
 /// Deviations from OpenRocket:
 /// - The items of later milestones are left out of the popup menu, with the separator that would
-///   stand alone: Select > Components of same color (Milestone 5: no default appearances yet),
-///   Scale (Milestone 5), Export as OBJ (not in QtRocket) and Export as SVG (Milestone 8). The
-///   Edit menu leaves out Components of same color too (MainMenus).
+///   stand alone: Export as OBJ (not in QtRocket) and Export as SVG (Milestone 8).
+/// - Scale's dialog opens over the window (U-M5-7; Java's has no parent and opens in the middle of
+///   the screen) one turn of the event loop after the action (a modal dialog runs after the menu
+///   that started it has closed), and the scale is applied after the dialog has closed, to the
+///   selection as it was when the action was triggered, kept as ids (a component removed meanwhile
+///   is left out; util/DesignScaling); Java scales the components it was given in the dialog's
+///   Scale button.
+/// - Components of same color compares the paints of two appearances only; Java's checks for a
+///   null paint, which an Appearance here never has, are left out.
 /// - Hide/Show and Show all freeze the rocket while they change the components' visibility, so
 ///   that the rocket fires one change event (GRAPHIC_CHANGE) instead of one for each component
 ///   it shows or hides (and two more, the stage's and the Rocket's, for each component): the
@@ -157,8 +181,8 @@ public:
     /// The actions of the components @p selection (not null) selects, its child, driving the
     /// Edit menu's actions of @p menus (a design window's), with the editing of the selection
     /// through @p clipboard and @p prompts (whose messages have the selection's view as their
-    /// parent). @p clipboard and @p prompts must outlive this object; the menus' actions may go
-    /// first (then they are left alone).
+    /// parent, the scale dialog the view's window). @p clipboard and @p prompts must outlive this
+    /// object; the menus' actions may go first (then they are left alone).
     /// @throws BugError when @p selection is null or @p menus are not a design window's.
     RocketActions(MainMenus& menus, OpenRocketClipboard& clipboard, UserPrompts& prompts,
                   DocumentSelectionModel* selection);
@@ -199,6 +223,10 @@ public:
     [[nodiscard]] QAction* duplicateAction() const noexcept { return m_duplicate; }
     [[nodiscard]] QAction* deleteAction() const noexcept { return m_delete; }
     [[nodiscard]] QAction* deselectAllAction() const noexcept { return m_deselectAll; }
+    /// Components of same color, the Edit menu's Select item.
+    [[nodiscard]] QAction* selectSameColorAction() const noexcept { return m_selectSameColor; }
+    /// Scale, the Edit menu's item (and the configuration dialog's kebab menu's).
+    [[nodiscard]] QAction* scaleAction() const noexcept { return m_scale; }
     /// Move up ("moveUpAction"), this object's.
     [[nodiscard]] QAction* moveUpAction() const noexcept { return m_moveUp; }
     /// Move down ("moveDownAction"), this object's.
@@ -249,6 +277,20 @@ public:
         const Rocket& rocket, const FlightConfiguration& configuration,
         std::span<const RocketComponent* const> selection);
 
+    /// Whether Components of same color counts @p first and @p second as of the same colour
+    /// (SelectSameColorAction.isAppearanceEqual()): both have an appearance of their own, or both
+    /// have none (RocketComponent::getAppearance()), and the red, green and blue of their paints,
+    /// that of their default (DefaultAppearance::of()) for a component without one, are equal; the
+    /// alpha is not compared.
+    [[nodiscard]] static bool isAppearanceEqual(const RocketComponent& first,
+                                                const RocketComponent& second);
+
+    /// What Components of same color selects for @p component of @p rocket
+    /// (getComponentsSameColor()): @p component, then every other component of @p rocket, the
+    /// Rocket included, in pre-order, that isAppearanceEqual() to it.
+    [[nodiscard]] static std::vector<RocketComponent*> componentsOfSameColor(
+        Rocket& rocket, RocketComponent& component);
+
 Q_SIGNALS:
     /// Edit was triggered: open the configuration dialog of @p component (never null), the
     /// first selected one, for the whole selection (@p withSelection is always true here; the
@@ -288,8 +330,16 @@ private:
     [[nodiscard]] bool hasSimulationSelection() const;
     /// Whether Paste goes to the simulations without a selected one (see the deviations).
     [[nodiscard]] bool pastesIntoSimulationTab() const;
+    /// Components of same color (SelectSameColorAction.actionPerformed()).
+    void selectSameColor();
     /// Deselect all.
     void deselectAll();
+    /// Scale (ScaleAction.actionPerformed()): the selection's ids kept, and askScale() of them
+    /// queued for the next turn of the event loop.
+    void scale();
+    /// The scale dialog over the components @p selection names (Scale's second half), then the
+    /// scale of the choice (see the class comment).
+    void askScale(const std::vector<Uuid>& selection);
     /// Runs @p operation of the editing (one of Cut, Paste, Duplicate, Delete, Move up, Move
     /// down) when @p allowed, after asking for the configuration dialog to close; whether it did
     /// its work (false when not allowed).
@@ -316,6 +366,7 @@ private:
     void rocketChanged(const ComponentChangeEvent& event);
 
     DocumentSelectionModel*   m_selection;
+    UserPrompts*              m_prompts;
     ComponentEditing          m_editing;
     QPointer<QAction>         m_edit;
     QPointer<QAction>         m_cut;
@@ -323,7 +374,9 @@ private:
     QPointer<QAction>         m_paste;
     QPointer<QAction>         m_duplicate;
     QPointer<QAction>         m_delete;
+    QPointer<QAction>         m_selectSameColor;
     QPointer<QAction>         m_deselectAll;
+    QPointer<QAction>         m_scale;
     QPointer<QAction>         m_toggleVisibility;
     QPointer<QAction>         m_showAll;
     QAction*                  m_moveUp{nullptr};
