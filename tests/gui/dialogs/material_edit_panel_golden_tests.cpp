@@ -15,9 +15,14 @@
 //   materials, each design's components, document materials, saved state and undo, the page's
 //   rows of user and document materials and its buttons), QtRocket's where one of OpenRocket's
 //   bugs 73-85 changes OpenRocket's (MaterialScenarioPin::expected()).
-// The material combo boxes' scenarios are material_combo_actions_golden_tests.cpp's; the
-// preferences dialog's Cancel and Reset (preferences-cancel, preferences-reset) are run 3's, whose
-// dialog holds the page.
+// - the preferences dialog's Cancel and Reset (preferences-cancel, preferences-reset) through the
+//   real dialog (PreferencesDialog, made over the world's services and design as its window's
+//   Edit > Preferences makes it, on the Materials tab): the page's steps on the dialog's Materials
+//   page, then the dialog's Cancel or the General page's "Reset all preferences", with OpenRocket
+//   bugs 82 and 83 fixed (the pins' QtRocket states); the questions their buttons ask, which the
+//   probe's steps do not show (it took them without the buttons), are the test's expected
+//   differences (unpinnedQuestionLines()).
+// The material combo boxes' scenarios are material_combo_actions_golden_tests.cpp's.
 
 #include <algorithm>
 #include <array>
@@ -34,12 +39,11 @@
 
 #include <QHeaderView>
 #include <QItemSelectionModel>
-#include <QLabel>
-#include <QLatin1Char>
 #include <QModelIndex>
 #include <QPushButton>
 #include <QString>
 #include <QStringList>
+#include <QTabWidget>
 #include <QTableView>
 #include <Qt>
 #include <QtContainerFwd>
@@ -51,13 +55,15 @@
 #include "QtRocket/file/GeneralRocketLoader.h"
 #include "QtRocket/file/GeneralRocketSaver.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/gui/dialogs/GeneralPreferencesPanel.h"
 #include "QtRocket/gui/dialogs/MaterialEditPanel.h"
 #include "QtRocket/gui/dialogs/MaterialTableModel.h"
+#include "QtRocket/gui/dialogs/PreferencesDialog.h"
 #include "QtRocket/gui/util/EnumText.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/TableSortKeys.h"
 #include "QtRocket/gui/util/UserPrompts.h"
-#include "QtRocket/gui/widgets/StyledLabel.h"
 #include "QtRocket/material/BuiltinMaterials.h"
 #include "QtRocket/material/Material.h"
 #include "QtRocket/material/MaterialDatabase.h"
@@ -80,6 +86,7 @@
 #include "TestGuiServices.h"
 #include "TestTempDir.h"
 #include "dialogs/PreferencesPagePins.h"
+#include "dialogs/PreferencesPageWalks.h"
 #include "goldens/MaterialsPinChecks.h"
 #include "goldens/MaterialsPins.h"
 
@@ -282,7 +289,31 @@ public:
         return *m_page;
     }
 
-    [[nodiscard]] MaterialEditPanel& page() const noexcept { return *m_page; }
+    /// The real preferences dialog of the design @p name's window on its Materials tab, over the
+    /// world's services (the application's store, materials and prompts) with the world's designs
+    /// as its open documents, as WindowManager::showPreferences() makes it (no design view); not
+    /// shown. The page is its Materials page from then on.
+    PreferencesDialog& makeDialog(std::string_view name)
+    {
+        m_dialog = std::make_unique<PreferencesDialog>(
+            m_services.services(), design(name), PreferencesDialog::RocketPanels(),
+            GeneralPreferencesPanel::Environment{
+                .defaultUserThrustCurveDirectory = std::nullopt,
+                .defaultUserComponentDirectory   = std::nullopt,
+                .openDocuments                   = [this] { return openDocuments(); }},
+            PreferencesTab::MATERIALS, nullptr);
+        return *m_dialog;
+    }
+
+    /// makeDialog()'s dialog (which must have been made).
+    [[nodiscard]] PreferencesDialog& dialog() const noexcept { return *m_dialog; }
+
+    /// The page: the dialog's Materials page once makeDialog() made the dialog (a new one after
+    /// "Reset all preferences"), else makePage()'s.
+    [[nodiscard]] MaterialEditPanel& page() const noexcept
+    {
+        return m_dialog != nullptr ? *m_dialog->materialsPage() : *m_page;
+    }
 
 private:
     OpenRocketDocument& addDesign(std::string name, std::unique_ptr<OpenRocketDocument> document)
@@ -296,6 +327,8 @@ private:
     QtRocket::Test::TempDir                                                  m_directory;
     std::vector<std::pair<std::string, std::unique_ptr<OpenRocketDocument>>> m_designs;
     std::unique_ptr<MaterialEditPanel>                                       m_page;
+    /// Last: it goes first, before the designs its Materials page shows.
+    std::unique_ptr<PreferencesDialog> m_dialog;
 };
 
 // ------------------------------------------------------------------------------ the states
@@ -647,6 +680,10 @@ void selectMaterial(const MaterialEditPanel& page, std::string_view name)
     {
         lines.emplace_back("question Yes|No");
     }
+    else if (prompt.kind == ScriptedUserPrompts::Kind::DISCARD_CHANGES)
+    {
+        lines.emplace_back("discard question");
+    }
     else
     {
         lines.emplace_back(prompt.kind == ScriptedUserPrompts::Kind::MESSAGE ? "message OK"
@@ -831,10 +868,16 @@ struct ScenarioOptions
     PageStep beforeSteps;
     /// Checks the page after the steps against the scenario (none by default).
     std::function<void(const MaterialEditPanel&, const MaterialScenarioPin&)> afterSteps;
-    /// Corrects the pins' expected state where the scenario's "qtRocket" state misses one of
-    /// QtRocket's fixes (none by default).
-    std::function<void(MaterialsStatePin&, const MaterialScenarioPin&)> correctExpected;
 };
+
+/// Gives each design of @p world the saved state the pins' @p state gives it.
+void giveSavedStates(const PageWorld& world, const MaterialsStatePin& state)
+{
+    for (const MaterialDesignStatePin& design : state.designs)
+    {
+        world.design(design.name).setSaved(design.saved);
+    }
+}
 
 /// Runs the pins' scenario @p id: @p setUp makes its designs, each is given the saved state the
 /// pins' state before gives it, the page of its design is made; then the state before, the steps
@@ -847,10 +890,7 @@ void runScenario(std::string_view id, const SetUp& setUp, const ScenarioOptions&
     const std::string pageDesign = scenario->page.value_or("");
     PageWorld         world;
     setUp(world);
-    for (const MaterialDesignStatePin& design : scenario->before.designs)
-    {
-        world.design(design.name).setSaved(design.saved);
-    }
+    giveSavedStates(world, scenario->before);
     const MaterialEditPanel& page = world.makePage(pageDesign);
     if (options.beforeSteps)
     {
@@ -861,12 +901,7 @@ void runScenario(std::string_view id, const SetUp& setUp, const ScenarioOptions&
     {
         takeStep(world, *scenario, step);
     }
-    MaterialsStatePin expected = scenario->expected();
-    if (options.correctExpected)
-    {
-        options.correctExpected(expected, *scenario);
-    }
-    expectState(world, &page, expected, scenario->qtRocket ? "QtRocket" : "after");
+    expectState(world, &page, scenario->expected(), scenario->qtRocket ? "QtRocket" : "after");
     if (options.afterSteps)
     {
         options.afterSteps(page, *scenario);
@@ -1121,29 +1156,6 @@ TEST_F(MaterialEditPanelGolden, TheTableWithUserAndDocumentMaterialsAsOpenRocket
 
 // ------------------------------------------------------------------------------ the walk
 
-/// The page as the preferences probe walks it: the table, the buttons and the note.
-[[nodiscard]] std::vector<std::string> pageWalk(const MaterialEditPanel& page)
-{
-    std::vector<std::string>  lines;
-    const MaterialTableModel& model = page.model();
-    QStringList               columns;
-    for (int column = 0; column < model.columnCount(); ++column)
-    {
-        columns.append(MaterialTableModel::columnName(column));
-    }
-    lines.push_back("TABLE columns=" + QtStrings::toUtf8(columns.join(QLatin1Char('|'))) +
-                    " rows=" + std::to_string(model.rowCount()));
-    for (const QPushButton* const button :
-         {&page.addButton(), &page.editButton(), &page.deleteButton(), &page.revertButton()})
-    {
-        lines.push_back("BUTTON " + QtStrings::toUtf8(button->text()) +
-                        (button->isEnabled() ? "" : " disabled") +
-                        " tip=" + QtStrings::toUtf8(button->toolTip()));
-    }
-    lines.push_back("LABEL " + QtStrings::toUtf8(page.noteLabel().text()));
-    return lines;
-}
-
 /// "select row <row> (<name>) | New=... Edit=... Delete=... Revert all=..." of the page with the
 /// row @p row selected, as the probe's step lines.
 [[nodiscard]] std::string selectStep(const MaterialEditPanel& page, int row)
@@ -1166,8 +1178,10 @@ TEST_F(MaterialEditPanelGolden, ThePagesWalkAsOpenRocket)
     PageWorld world;
     world.addNewDesign("A");
     const MaterialEditPanel& page = world.makePage("A");
-    EXPECT_EQ(pageWalk(page), std::vector<std::string>(Pins::kMaterialsPageWalk.begin(),
-                                                       Pins::kMaterialsPageWalk.end()));
+    EXPECT_EQ(Gui::Test::materialsPageWalk(page), Gui::Test::qtRocketMaterialsPageWalk());
+    EXPECT_EQ(
+        Gui::Test::qtRocketMaterialsPageWalk(),
+        std::vector<std::string>(Pins::kMaterialsPageWalk.begin(), Pins::kMaterialsPageWalk.end()));
     EXPECT_EQ(selectStep(page, 0), Pins::kMaterialsPageSteps.at(0));
     EXPECT_EQ(selectStep(page, 40), Pins::kMaterialsPageSteps.at(1));
     EXPECT_EQ(selectStep(page, 81), Pins::kMaterialsPageSteps.at(2));
@@ -1282,25 +1296,6 @@ TEST_F(MaterialEditPanelGolden, DeleteOfAnUnusedApplicationMaterial)
     });
 }
 
-/// The pins' expected state of delete-document-material-in-use with OpenRocket bug 85's fix:
-/// the material stays and nothing of the design changes, so that the design stays as it was
-/// before (saved, nothing to undo). The pins' "qtRocket" state applies the rule of bug 84 only
-/// and keeps OpenRocket's design, which its MASS_CHANGE made unsaved. The pins change only
-/// through their generator (tools/openrocket-gui-pins, the materials family): once it lists bug
-/// 85 for this scenario and keeps the design there, the check of the bugs below fails, and this
-/// correction goes.
-void keepDesignAsBefore(MaterialsStatePin& expected, const MaterialScenarioPin& scenario)
-{
-    EXPECT_EQ(scenario.bugs, std::vector<int>{84});
-    ASSERT_EQ(expected.designs.size(), 1U);
-    ASSERT_EQ(scenario.before.designs.size(), 1U);
-    const MaterialDesignStatePin& before = scenario.before.designs.front();
-    MaterialDesignStatePin&       design = expected.designs.front();
-    design.saved                         = before.saved;
-    design.undoAvailable                 = before.undoAvailable;
-    design.undoDescription               = before.undoDescription;
-}
-
 /// delete-document-material-in-use's design: its tube "Tube <A&B>" of the document material
 /// Doc1Mat, saved to a file and opened again.
 void documentMaterialInUseDesign(PageWorld& world)
@@ -1316,9 +1311,9 @@ void documentMaterialInUseDesign(PageWorld& world)
 TEST_F(MaterialEditPanelGolden, DeleteOfADocumentMaterialInUse)
 {
     // Bug 84: the message escapes the tube's name "Tube <A&B>". Bug 85: the design, which nothing
-    // changes, stays saved.
-    runScenario("delete-document-material-in-use", documentMaterialInUseDesign,
-                {.beforeSteps = {}, .afterSteps = {}, .correctExpected = keepDesignAsBefore});
+    // changes, stays saved with nothing to undo (the pins' QtRocket state, regenerated in
+    // Milestone 5's run 3: OpenRocket's MASS_CHANGE makes it modified and undoable).
+    runScenario("delete-document-material-in-use", documentMaterialInUseDesign);
 }
 
 TEST_F(MaterialEditPanelGolden, DeleteOfAnApplicationMaterialTwoDesignsUse)
@@ -1390,9 +1385,134 @@ void sortByNameDescendingAndSelectARow(const MaterialEditPanel& page)
 TEST_F(MaterialEditPanelGolden, TheRefreshAfterNewKeepsTheSortKeysAndClearsTheSelection)
 {
     runScenario("refresh-keeps-sort-keys", newDesignA,
-                {.beforeSteps     = sortByNameDescendingAndSelectARow,
-                 .afterSteps      = expectSortAfter,
-                 .correctExpected = {}});
+                {.beforeSteps = sortByNameDescendingAndSelectARow, .afterSteps = expectSortAfter});
+}
+
+// ------------------------------------------------------------------------------ the preferences
+// dialog
+
+/// The design A of the scenarios preferences-* and the application's user material @p name of
+/// the density @p density, Bulk of the group Custom (MaterialsProbe.preferencesCancel(),
+/// preferencesReset(): its newDesign() in a frame, then Databases.addMaterial()).
+void preferencesDesign(PageWorld& world, std::string name, double density)
+{
+    world.addNewDesign("A");
+    world.application().addMaterial(probeMaterial(Material::Type::BULK, std::move(name), density, 0,
+                                                  MaterialGroup::CUSTOM, false));
+}
+
+/// The questions the dialog's buttons ask in the last step of the scenario @p scenario, as
+/// promptLines() writes them: the expected differences from the pins' step, which shows none. The
+/// probe took that step without the button: MaterialsProbe.preferencesCancel() imports the
+/// dialog's snapshot, as PreferencesDialog's Cancel does once its question is answered Yes, and
+/// preferencesReset() calls SwingPreferences.clearPreferences(), as the General page's "Reset all
+/// preferences" does once its question is answered Yes. OpenRocket's buttons ask them as
+/// QtRocket's do (PreferencesDialog.java:123-139; GeneralPreferencesPanel.java:444-461, whose
+/// message QtRocket shows with its own name).
+[[nodiscard]] std::vector<std::string> unpinnedQuestionLines(std::string_view scenario)
+{
+    if (scenario == "preferences-cancel")
+    {
+        // Discard Preference Changes (UserPrompts::askDiscardChanges(PREFERENCE_CHANGES)).
+        return {"discard question", "title ", "text PREFERENCE_CHANGES"};
+    }
+    EXPECT_EQ(scenario, "preferences-reset");
+    return {"question Yes|No",
+            "title Reset preferences?",
+            "text WARNING",
+            "text Are you sure you want to reset all your preferences?",
+            "message OK",
+            "title Reload QtRocket",
+            "text WARNING",
+            "text You may need to restart QtRocket for some of the changes to take effect."};
+}
+
+/// The questions and messages @p world's prompts were asked after their first @p prompted ones,
+/// as promptLines() writes them.
+[[nodiscard]] std::vector<std::string> promptLinesSince(PageWorld& world, std::size_t prompted)
+{
+    std::vector<std::string> lines;
+    for (std::size_t index = prompted; index < world.prompts().prompts().size(); ++index)
+    {
+        std::ranges::copy(promptLines(world.prompts().prompts()[index]), std::back_inserter(lines));
+    }
+    return lines;
+}
+
+/// The step "Cancel" of @p scenario through @p world's dialog as a user takes it: its Cancel
+/// button, the question answered Discard; the dialog closes.
+void cancelThroughTheDialog(PageWorld& world, const MaterialScenarioPin& scenario,
+                            const MaterialStepPin& step)
+{
+    SCOPED_TRACE(step.action + " " + step.target.value_or(""));
+    EXPECT_EQ(step.action, "Cancel");
+    EXPECT_EQ(step.target, std::optional<std::string>("the preferences dialog"));
+    EXPECT_TRUE(step.dialogs.empty());
+    const std::size_t prompted = world.prompts().prompts().size();
+    world.prompts().answerDiscardChanges({.discard = true, .doNotAskAgain = false});
+    world.dialog().cancelButton()->click();
+    EXPECT_TRUE(world.dialog().isClosed());
+    EXPECT_EQ(promptLinesSince(world, prompted), unpinnedQuestionLines(scenario.id));
+}
+
+/// The step "Reset all preferences" of @p scenario through @p world's dialog as a user takes it:
+/// the General tab, its "Reset all preferences", the question answered Yes; the dialog shows its
+/// new pages on the General tab.
+void resetThroughTheDialog(PageWorld& world, const MaterialScenarioPin& scenario,
+                           const MaterialStepPin& step)
+{
+    SCOPED_TRACE(step.action);
+    EXPECT_EQ(step.action, "Reset all preferences");
+    EXPECT_TRUE(step.dialogs.empty());
+    const PreferencesDialog& dialog = world.dialog();
+    dialog.tabs()->setCurrentWidget(dialog.generalPage());
+    const std::size_t prompted = world.prompts().prompts().size();
+    world.prompts().answerYesNo(true);
+    dialog.generalPage()->resetAllPreferencesButton()->click();
+    EXPECT_FALSE(dialog.isClosed());
+    EXPECT_EQ(dialog.tabs()->currentWidget(), dialog.generalPage());
+    EXPECT_EQ(promptLinesSince(world, prompted), unpinnedQuestionLines(scenario.id));
+}
+
+TEST_F(MaterialEditPanelGolden, ThePreferencesDialogsCancelKeepsTheMaterialsAsThePageLeftThem)
+{
+    // Bug 82: the dialog's page deletes the application's user material Before and adds During;
+    // Cancel restores the other preferences and keeps the store's userMaterials node as it is
+    // (OpenRocket's import of its snapshot stores Before again and drops During).
+    const MaterialScenarioPin* const scenario = pinnedScenario("preferences-cancel");
+    ASSERT_NE(scenario, nullptr);
+    EXPECT_EQ(scenario->bugs, std::vector<int>{82});
+    ASSERT_EQ(scenario->steps.size(), 3U);
+    ASSERT_TRUE(scenario->beforeCancel.has_value());
+    PageWorld world;
+    preferencesDesign(world, "Before", 100);
+    giveSavedStates(world, scenario->before);
+    expectState(world, nullptr, scenario->before, "before");
+    world.makeDialog("A");
+    takeStep(world, *scenario, scenario->steps.at(0));
+    takeStep(world, *scenario, scenario->steps.at(1));
+    expectState(world, nullptr, scenario->beforeCancel.value_or(MaterialsStatePin()),
+                "before the Cancel");
+    cancelThroughTheDialog(world, *scenario, scenario->steps.at(2));
+    expectState(world, nullptr, scenario->expected(), "QtRocket");
+}
+
+TEST_F(MaterialEditPanelGolden, ThePreferencesDialogsResetAllPreferencesTakesTheUserMaterialsOut)
+{
+    // Bug 83: the reset takes the application's user material ResetUser out of the application
+    // too, and the dialog's new Materials page lists it no longer (OpenRocket lists it until the
+    // next start).
+    const MaterialScenarioPin* const scenario = pinnedScenario("preferences-reset");
+    ASSERT_NE(scenario, nullptr);
+    EXPECT_EQ(scenario->bugs, std::vector<int>{83});
+    ASSERT_EQ(scenario->steps.size(), 1U);
+    PageWorld world;
+    preferencesDesign(world, "ResetUser", 150);
+    giveSavedStates(world, scenario->before);
+    world.makeDialog("A");
+    expectState(world, &world.page(), scenario->before, "before");
+    resetThroughTheDialog(world, *scenario, scenario->steps.front());
+    expectState(world, &world.page(), scenario->expected(), "QtRocket");
 }
 
 }  // namespace

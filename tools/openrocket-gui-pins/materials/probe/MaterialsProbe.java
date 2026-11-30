@@ -1450,7 +1450,14 @@ public class MaterialsProbe {
 		s.o.raw("qtRocketDialogs", array(List.of(fixedMessage("matedtpan.dlg.RemoveUsedMaterial.Document.title",
 				"matedtpan.dlg.RemoveUsedMaterial.Document.msg",
 				List.of("in-use.ork: " + escaped("Tube <A&B>") + "<br>")))));
-		s.print(before, after, after);
+		// The refused Delete changes neither the components nor the document materials, so with bug 85's fix the
+		// design opened from its file stays as it was: saved, with nothing to undo (OpenRocket's MASS_CHANGE made
+		// it modified and undoable). clearUndo() takes the undo history back to the design as it is, which the
+		// Delete left unchanged.
+		s.bug(85, RULE_85);
+		a.clearUndo();
+		a.setSaved(true);
+		s.print(before, after, state(ds, panel));
 	}
 
 	static void deleteApplicationMaterialInUse() throws Exception {

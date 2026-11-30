@@ -29,6 +29,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     preferences_pages_golden_tests.cpp
     PreferencesDialogTests.cpp
     PreferencesPageTranscript.cpp
+    PreferencesPageWalks.cpp
     PreferencesStoreTests.cpp
     RenameConfigDialogTests.cpp
     SaveDesignInfoDialogTests.cpp

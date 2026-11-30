@@ -37,6 +37,7 @@
 #include "TestTempDir.h"
 #include "dialogs/PreferencesPagePins.h"
 #include "dialogs/PreferencesPageTranscript.h"
+#include "dialogs/PreferencesPageWalks.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
 
 namespace QtRocket::Gui
@@ -75,29 +76,11 @@ private:
     std::unique_ptr<GraphicsPreferencesPanel> m_page;
 };
 
-/// The lines of kGraphicsPageWalk QtRocket shows (its marks ""), with "Use Default Editor" after
-/// "Show Prompt".
-[[nodiscard]] std::vector<std::string> expectedWalk()
-{
-    std::vector<std::string> lines;
-    for (std::size_t i = 0; i < Pins::kGraphicsPageWalk.size(); ++i)
-    {
-        if (Pins::kGraphicsPageWalkMarks.at(i).empty())
-        {
-            lines.emplace_back(Pins::kGraphicsPageWalk.at(i));
-        }
-        if (Pins::kGraphicsPageWalk.at(i) == "  RADIO Show Prompt selected=true")
-        {
-            lines.emplace_back("  RADIO Use Default Editor selected=false");
-        }
-    }
-    return lines;
-}
-
 TEST_F(GraphicsPreferencesPanelTest, ShowsOpenRocketsEditorGroup)
 {
     const GraphicsPage page;
-    Gui::Test::expectSameLines(Gui::Test::dialogWalk(page.page()), expectedWalk());
+    Gui::Test::expectSameLines(Gui::Test::dialogWalk(page.page()),
+                               Gui::Test::qtRocketGraphicsPageWalk());
     // Its title in bold (GUIUtil.changeFontStyle(border, Font.BOLD)), its content not.
     const GraphicsPreferencesPanel& panel = page.page();
     EXPECT_TRUE(panel.editorGroup().font().bold());
