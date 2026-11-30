@@ -172,6 +172,8 @@
     { "name": "msvc-debug", "configurePreset": "msvc-debug" },
     { "name": "msvc-release", "configurePreset": "msvc-release" },
     { "name": "asan", "configurePreset": "asan" },
+    { "name": "asan-core", "configurePreset": "asan", "targets": ["QtRocket_core_tests", "QtRocket_cli"] },
+    { "name": "asan-gui", "configurePreset": "asan", "targets": ["QtRocket_gui_tests", "QtRocket"] },
     { "name": "tsan", "configurePreset": "tsan" },
     { "name": "coverage", "configurePreset": "coverage", "targets": ["coverage"] },
     { "name": "tidy", "configurePreset": "tidy", "nativeToolOptions": ["-k", "0"] },
@@ -216,6 +218,8 @@
         "UBSAN_OPTIONS": "print_stacktrace=1"
       }
     },
+    { "name": "asan-core", "inherits": "asan", "filter": { "exclude": { "label": "gui" } } },
+    { "name": "asan-gui", "inherits": "asan", "filter": { "include": { "label": "gui" } } },
     {
       "name": "tsan",
       "inherits": "test-base",
@@ -316,6 +320,24 @@
         { "type": "configure", "name": "asan" },
         { "type": "build", "name": "asan" },
         { "type": "test", "name": "asan" }
+      ]
+    },
+    {
+      "name": "asan-core",
+      "displayName": "The asan preset's core half (CI): the core's and the command-line tool's targets and tests",
+      "steps": [
+        { "type": "configure", "name": "asan" },
+        { "type": "build", "name": "asan-core" },
+        { "type": "test", "name": "asan-core" }
+      ]
+    },
+    {
+      "name": "asan-gui",
+      "displayName": "The asan preset's GUI half (CI): the GUI's targets and its tests (label gui)",
+      "steps": [
+        { "type": "configure", "name": "asan" },
+        { "type": "build", "name": "asan-gui" },
+        { "type": "test", "name": "asan-gui" }
       ]
     },
     {

@@ -22,10 +22,10 @@ Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
   GUI: `build/clang-debug/bin/QtRocket [file...]`
 - Before finishing a change, also run `cmake --workflow --preset tidy` (clang-tidy, warnings are errors; CI runs it
   in two jobs, the workflows `tidy-core`, without the label `gui`, and `tidy-gui`, the label `gui`),
-  `cmake --workflow --preset asan` (AddressSanitizer + UBSan) and `cmake --workflow --preset ci-gcc` (GCC Release,
-  warnings are errors), then CI's clang-tidy and clang-format (section clang-tidy). Run one preset at a time (two
-  runs in one build directory corrupt ninja's log), send the output to a log file and grep it: the test suite
-  takes minutes under `dev` and about half an hour under `asan`
+  `cmake --workflow --preset asan` (AddressSanitizer + UBSan; CI splits it the same way, `asan-core` and `asan-gui`)
+  and `cmake --workflow --preset ci-gcc` (GCC Release, warnings are errors), then CI's clang-tidy and clang-format
+  (section clang-tidy). Run one preset at a time (two runs in one build directory corrupt ninja's log), send the
+  output to a log file and grep it: the test suite takes minutes under `dev` and about half an hour under `asan`
 - On Windows the presets are `msvc-debug` (workflow `dev-msvc`), `msvc-release` and `ci-msvc`, and cmake must run
   in a Developer PowerShell for VS. `tidy`, `asan`, `tsan` and `coverage` exist on Linux and macOS only
 - Formatting is automatic: a Claude Code hook (`.claude/hooks/format-cpp.sh`) runs clang-format on every C/C++

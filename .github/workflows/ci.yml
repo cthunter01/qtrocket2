@@ -25,8 +25,10 @@ jobs:
         # one job took 261 of GitHub's 360 minutes at Milestone 3's end. tidy-core builds QtRocket_core_tests and
         # QtRocket_cli and runs every test without the label gui (the core, the command-line tool, the lints);
         # tidy-gui builds QtRocket_gui_tests and QtRocket and runs the label gui. Both build the core's library and
-        # the tests' support library, which both test programs link.
-        preset: [ci-gcc, ci-clang, asan, tidy-core, tidy-gui]
+        # the tests' support library, which both test programs link. AddressSanitizer is split the same way, the
+        # workflows asan-core and asan-gui of the asan preset: one job took 304 of the 360 minutes at Milestone 5's
+        # run 2 (64 to build, 239 to test).
+        preset: [ci-gcc, ci-clang, asan-core, asan-gui, tidy-core, tidy-gui]
     steps:
       - name: Install toolchain
         # llvm brings llvm-symbolizer, so sanitizer reports show functions and lines. qt6-base and qt6-svg: the GUI
