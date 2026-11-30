@@ -243,16 +243,17 @@ TEST_F(EditorCommandLineTest, TheCommandLinesAreJavas)
     EXPECT_EQ(commandDifferences(), "");
 }
 
-TEST_F(EditorCommandLineTest, TheChoosersQuotingIsJavas)
+TEST_F(EditorCommandLineTest, TheChoosersQuotingIsJavasButForABackslash)
 {
-    // The probe's "== chooser quoting".
+    // The probe's "== chooser quoting", but for a path with a backslash and no blank, which Java
+    // leaves as it is and QtRocket quotes (OpenRocket bug 103).
     EXPECT_EQ(EditorCommandLine::quoted(QString()), QString());
     EXPECT_EQ(EditorCommandLine::quoted(QStringLiteral("/usr/bin/gimp")),
               QStringLiteral("/usr/bin/gimp"));
     EXPECT_EQ(EditorCommandLine::quoted(QStringLiteral("/Applications/GIMP 2.app")),
               QStringLiteral("\"/Applications/GIMP 2.app\""));
     EXPECT_EQ(EditorCommandLine::quoted(QStringLiteral("C:\\GIMP\\gimp.exe")),
-              QStringLiteral("C:\\GIMP\\gimp.exe"));
+              QStringLiteral("\"C:\\\\GIMP\\\\gimp.exe\""));
     EXPECT_EQ(EditorCommandLine::quoted(QStringLiteral("C:\\Program Files\\GIMP 2\\bin\\gimp.exe")),
               QStringLiteral("\"C:\\\\Program Files\\\\GIMP 2\\\\bin\\\\gimp.exe\""));
     EXPECT_EQ(EditorCommandLine::quoted(QStringLiteral("/a\tb")), QStringLiteral("\"/a\tb\""));
@@ -263,6 +264,20 @@ TEST_F(EditorCommandLineTest, TheChoosersQuotingIsJavas)
     EXPECT_EQ(EditorCommandLine::split(
                   EditorCommandLine::quoted(QStringLiteral("C:\\Program Files\\GIMP 2\\gimp.exe"))),
               QStringList{QStringLiteral("C:\\Program Files\\GIMP 2\\gimp.exe")});
+}
+
+TEST_F(EditorCommandLineTest, AChosenWindowsPathWithoutABlankKeepsItsBackslashes)
+{
+    // OpenRocket bug 103: the chooser's quoted path reads back as the program, where Java's
+    // unquoted one gives "C:GIMPgimp.exe" (kCommandRows, kept for a command typed without quotes).
+    const QString program = QStringLiteral("C:\\GIMP\\gimp.exe");
+    const QString command = EditorCommandLine::quoted(program) + QStringLiteral(" %%");
+    EXPECT_EQ(EditorCommandLine::split(EditorCommandLine::quoted(program)), QStringList{program});
+    EXPECT_EQ(EditorCommandLine::build(command, QStringLiteral("C:\\t\\f.png"), Platform::WINDOWS),
+              (QStringList{program, QStringLiteral("C:\\t\\f.png")}));
+    EXPECT_EQ(EditorCommandLine::build(program + QStringLiteral(" %%"),
+                                       QStringLiteral("C:\\t\\f.png"), Platform::WINDOWS),
+              (QStringList{QStringLiteral("C:GIMPgimp.exe"), QStringLiteral("C:\\t\\f.png")}));
 }
 
 TEST_F(EditorCommandLineTest, ThePlatformIsTheOneQtRocketRunsOn)

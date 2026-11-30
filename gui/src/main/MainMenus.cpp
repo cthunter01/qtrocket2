@@ -150,7 +150,17 @@ void MainMenus::addSaveAndCloseItems()
     //: main.menu.file.saveAs.desc
     m_saveAs->setStatusTip(tr("Save the current rocket design to a new file"));
 
+    // BasicFrame: Export as > (Milestone 8), then a separator, then Save decal images...
     m_fileMenu->addSeparator();
+
+    // Java's item has no mnemonic and no key.
+    //: main.menu.file.exportDecal
+    m_exportDecal = addAction(*m_fileMenu, QStringLiteral("exportDecalAction"),
+                              MenuText::escaped(tr("Save decal images\u2026")));
+    m_exportDecal->setIcon(Icons::icon(Icons::Id::SAVE_DECAL));
+    //: main.menu.file.exportDecal.desc
+    m_exportDecal->setStatusTip(
+        tr("Save a decal from the current rocket design to a file for editing."));
 
     // BasicFrame: createMenuItemFromAction(getExportSimulationTableAsCSVAction()), after Print
     // design info... (Milestone 8), then a separator. Java's action has no mnemonic, key or

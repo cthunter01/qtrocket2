@@ -227,7 +227,8 @@ TEST_F(TextureComboBoxTest, PointerOverTheClosedComboShowsTheCurrentItemsPreview
     ASSERT_TRUE(preview.isVisible());
     EXPECT_EQ(preview.pos(), combo.mapToGlobal(QPoint(combo.width() + 8, 0)));
     EXPECT_EQ(preview.titleLabel().text(), QStringLiteral("decals/BodyStripe.png"));
-    EXPECT_EQ(preview.usageArea().text(), QStringLiteral("- Body tube"));
+    // OpenRocket bug 100: "(outside)" after the name (Java shows the name alone).
+    EXPECT_EQ(preview.usageArea().text(), QStringLiteral("- Body tube (outside)"));
 
     // A move over it shows the current item again, also after a choice.
     combo.setCurrentIndex(0);

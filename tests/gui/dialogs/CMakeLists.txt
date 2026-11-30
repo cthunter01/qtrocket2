@@ -13,6 +13,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     DisplaySettingsTestSupport.cpp
     EditDecalDialogTests.cpp
     ErrorWarningDialogTests.cpp
+    ExportDecalSelectionDialogTests.cpp
     FlightConfigurationValueDialogTests.cpp
     GeneralPreferencesPanelTests.cpp
     GraphicsPreferencesPanelTests.cpp

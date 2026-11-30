@@ -43,6 +43,7 @@
 #include "QtRocket/gui/dialogs/DetailDialog.h"
 #include "QtRocket/gui/dialogs/EditDecalDialog.h"
 #include "QtRocket/gui/dialogs/ErrorWarningDialog.h"
+#include "QtRocket/gui/dialogs/ExportDecalSelectionDialog.h"
 #include "QtRocket/gui/dialogs/IgnitionSelectionDialog.h"
 #include "QtRocket/gui/dialogs/InternalErrorDialog.h"
 #include "QtRocket/gui/dialogs/ModalDialog.h"
@@ -1016,9 +1017,12 @@ std::optional<UserPrompts::TextureCreationSettings> WidgetUserPrompts::askTextur
 }
 
 std::optional<std::vector<std::shared_ptr<DecalImage>>> WidgetUserPrompts::askExportDecals(
-    QWidget* /*parent*/, const ExportDecalsRequest& /*request*/)
+    QWidget* parent, const ExportDecalsRequest& request)
 {
-    return std::nullopt;
+    // ExportDecalAction.export(): new ExportDecalSelectionDialog(parent, decals), modal to the
+    // application; its decals when OK closed it (isApproved()), whose message for none ticked goes
+    // through these prompts.
+    return ExportDecalSelectionDialog::ask(parent, request, *this);
 }
 
 UserPrompts::OverwriteChoice WidgetUserPrompts::askOverwriteAll(QWidget*       parent,

@@ -105,7 +105,8 @@ TEST_F(DecalPreviewPopupTest, ShowsThePlaceholdersTitleAlone)
 
 TEST_F(DecalPreviewPopupTest, ShowsAUsedImagesPictureAndUses)
 {
-    // Probe "== popup", used: the picture 64x64, no text in its place, "- Body tube".
+    // Probe "== popup", used: the picture 64x64, no text in its place, "- Body tube" (OpenRocket
+    // bug 100: "- Body tube (outside)").
     ExampleSection     example;
     DecalPreviewPopup& popup = *makeChild<DecalPreviewPopup>(&example.owner);
     popup.setContent(example.model.previewData(1));
@@ -116,7 +117,7 @@ TEST_F(DecalPreviewPopupTest, ShowsAUsedImagesPictureAndUses)
     EXPECT_TRUE(popup.imageLabel().text().isEmpty());
     EXPECT_FALSE(popup.usageLabel().isHidden());
     EXPECT_FALSE(popup.usageArea().isHidden());
-    EXPECT_EQ(popup.usageArea().text(), QStringLiteral("- Body tube"));
+    EXPECT_EQ(popup.usageArea().text(), QStringLiteral("- Body tube (outside)"));
 
     // Back to the placeholder and to the image again (Java's updateContent() shows each part
     // again).

@@ -67,13 +67,15 @@ class ObjectSelection;
 /// - an image: its name; its picture scaled to fit kPreviewMaxSize x kPreviewMaxSize, never
 /// enlarged
 ///   (previewSize()), or none when its bytes cannot be read or are no image Qt reads; and its uses:
-///   for every component of the rocket in tree order (the Rocket first), the component's name when
-///   its appearance has a decal of the image, then its name again when its inside appearance has
-///   one. As in Java: DecalModel.formatComponentLabel() calls Translator.get(base, text) with the
-///   name, which looks up the key "DecalModel.preview.componentOutside.<name>" (or
+///   for every component of the rocket in tree order (the Rocket first), "<the component's name>
+///   (outside)" (DecalModel.preview.componentOutside) when its appearance has a decal of the
+///   image, then "<its name> (inside)" (.componentInside) when its inside appearance has one.
+///   OpenRocket bug 100: DecalModel.formatComponentLabel() calls Translator.get(base, text) with
+///   the name, which looks up the key "DecalModel.preview.componentOutside.<name>" (or
 ///   ".componentInside."), finds none and gives the name back (probe: "== inside usage", "==
-///   texts"), so OpenRocket never shows the texts of messages.properties "{0} (outside)" and "{0}
-///   (inside)" (kept as Java, an OpenRocket bug that neither crashes nor loses a change).
+///   texts"), so OpenRocket shows the name alone and never the texts of messages.properties "{0}
+///   (outside)" and "{0} (inside)" it means (the user's decision of 2026-11-29: QtRocket shows
+///   them).
 /// Both are cached by image until the next change of the document or refresh() (Java's caches).
 /// What Java gives is printed by tools/openrocket-probes/decal-model.
 ///
@@ -110,8 +112,9 @@ public:
         bool placeholder = false;
         /// The picture, scaled (previewSize()); a null image when it cannot be read.
         QImage image;
-        /// The uses, the name of each component using the image outside, then inside, in tree
-        /// order (a component using it on both sides twice).
+        /// The uses, "<name> (outside)" of each component using the image outside, then "<name>
+        /// (inside)" of the one using it inside, in tree order (a component using it on both sides
+        /// twice).
         QStringList usage;
     };
 

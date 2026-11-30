@@ -183,7 +183,9 @@ class SimulationExecutor;
 ///   OK_CANCEL_OPTION). The only one Milestone 5 asks is the Appearance tab's Delete texture
 ///   (AppearancePanel.handleDeleteTexture()): WARNING, title DecalModel.msg.deleteTitle "Delete
 ///   texture", text DecalModel.msg.deleteConfirm "Delete texture '<name>'?\nThis removes it from
-///   all components." (MessageFormat: the decal's name for {0}, the line break as Java's "\n").
+///   all components." (MessageFormat: the decal's name for {0}, the line break as Java's "\n"),
+///   the text OpenRocket means and never shows (OpenRocket bug 101: its Translator.get(base, text)
+///   gives the name alone; configdialog/DecalFileActions).
 ///   TextureCreationDialog's OK_CANCEL panel is askTextureCreation(); the other confirmations of
 ///   Milestone 5 are yes/no questions (askYesNo()): the Materials page's Revert all
 ///   (MaterialEditPanel: WARNING, title matedtpan.title.Revertall "Revert all?", text

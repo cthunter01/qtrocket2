@@ -19,7 +19,9 @@ class UndoRedoActions;
 /// WindowManager; Open, Save, Save as and Properties by the file operations
 /// (DocumentFileOperations); Open recent and Open example by the menus that fill them
 /// (RecentFilesMenu, ExampleDesignsMenu, which the application puts into every window's menus
-/// and those of no window); Export simulation table as CSV file by the WindowManager, which ties
+/// and those of no window); Save decal images... by the window's DecalExport, which the
+/// WindowManager makes for each window; Export simulation table as CSV file by the WindowManager,
+/// which ties
 /// it to the window's simulations tab (SimulationPanel::exportSimulationTableAction(), whose
 /// enabled state it follows and which it triggers: BasicFrame's createMenuItemFromAction() of
 /// getExportSimulationTableAsCSVAction()); Edit, Cut, Copy, Paste, Duplicate, Delete, the items
@@ -29,7 +31,8 @@ class UndoRedoActions;
 ///
 /// A design window's menus (the same in every window), in OpenRocket's order:
 /// - File: New | Open... | Open recent > | Open example > | --- | Save | Save as... | --- |
-///   Export simulation table as CSV file | --- | Properties | Close design | --- | Quit
+///   Save decal images... | Export simulation table as CSV file | --- | Properties | Close design |
+///   --- | Quit
 /// - Edit: Undo | Redo | --- | Edit | Cut | Copy | Paste | Duplicate | Delete | --- |
 ///   Select > (Components of same color, Deselect all) | --- | Scale |
 ///   Visibility > (Hide selected, Show all) | --- | Preferences
@@ -50,8 +53,8 @@ class UndoRedoActions;
 /// menu (their menu roles); every other item keeps its place.
 ///
 /// Deviations: the items of later milestones are left out where OpenRocket has them (File:
-/// Import > (RockSim M8), Export as > (RockSim, SVG M8), Save decal images... (M5), Print design
-/// info... (M8); Tools (M7); Help:
+/// Import > (RockSim M8), Export as > (RockSim, SVG M8), Print design info... (M8); Tools (M7);
+/// Help:
 /// License, About (M5), Bug report (M9)), and OpenRocket's items that QtRocket does not have
 /// (RASAero, Wavefront OBJ, Photo Studio, Guided tours, online Documentation, Debug log, Check for
 /// updates, the debug menu and the banana); a separator that would then stand between nothing is
@@ -91,6 +94,10 @@ public:
     [[nodiscard]] QMenu*   openExampleMenu() const noexcept { return m_openExample; }
     [[nodiscard]] QAction* saveAction() const noexcept { return m_save; }
     [[nodiscard]] QAction* saveAsAction() const noexcept { return m_saveAs; }
+    /// File > Save decal images... ("exportDecalAction"; BasicFrame's main.menu.file.exportDecal,
+    /// no mnemonic or key, as Java's): the design's decals saved to files (main/DecalExport, which
+    /// also enables it).
+    [[nodiscard]] QAction* exportDecalAction() const noexcept { return m_exportDecal; }
     /// File > Export simulation table as CSV file ("exportSimulationTableAction"; no key, no
     /// status tip, as Java's action has none): the simulations tab's export of its table.
     [[nodiscard]] QAction* exportSimulationTableAction() const noexcept
@@ -164,6 +171,7 @@ private:
     QMenu*    m_openExample{nullptr};
     QAction*  m_save{nullptr};
     QAction*  m_saveAs{nullptr};
+    QAction*  m_exportDecal{nullptr};
     QAction*  m_exportSimulationTable{nullptr};
     QAction*  m_properties{nullptr};
     QAction*  m_close{nullptr};
