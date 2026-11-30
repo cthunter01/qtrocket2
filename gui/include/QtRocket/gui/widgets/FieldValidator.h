@@ -71,8 +71,9 @@ class Binding;
 ///
 /// Deviations from OpenRocket:
 /// - The outline is drawn over the platform style's frame of the field, where FlatLaf draws the
-///   field's own border in the outline's colour (QtRocket has no FlatLaf, Milestone 5's theme
-///   selector aside), and its width and corners approximate FlatLaf's focus ring and arcs.
+///   field's own border in the outline's colour (QtRocket has no FlatLaf: its themes are the
+///   platform's style or Qt's Fusion, app/ApplicationTheme), and its width and corners approximate
+///   FlatLaf's focus ring and arcs.
 /// - The popup is a label in the tooltip's palette and font with a plain frame, where Java shows
 ///   the look and feel's JToolTip. It stays inside the field's window: where Java would show a
 ///   heavyweight popup beyond the window's edge, it goes above the field when there is no room

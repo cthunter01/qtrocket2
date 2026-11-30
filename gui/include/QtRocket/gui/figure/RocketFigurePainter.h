@@ -28,8 +28,9 @@ namespace QtRocket::Gui
 {
 
 /// Paints the rocket of a RocketFigureGeometry with any QPainter (the drawing half of OpenRocket's
-/// RocketFigure.paintComponent() and drawMotors()): the design view's RocketFigure, and later the
-/// design's preview image (Milestone 5) and the printed figure (Milestone 8).
+/// RocketFigure.paintComponent() and drawMotors()): the design view's RocketFigure, also the hidden
+/// one of figure/DesignViewImage that renders the design view's images (Capture, the preview
+/// image), and later the printed figure (Milestone 8).
 ///
 /// - The shapes in the geometry's order (the highest display order first, so the lowest ends up
 ///   on top), each outlined, never filled: in the component's colour, else the preferences'
@@ -51,13 +52,13 @@ namespace QtRocket::Gui
 ///
 /// Deviations from OpenRocket: the default line style comes from the preferences only. Java asks
 /// its UI theme first (OR.defaults.lineStyle.generic SOLID and .massObject DASHED in every theme),
-/// so the default a user saves in the appearance panel (Milestone 5) never shows in Java's figure;
-/// here it does. Java draws every shape, also those of the colour ORColor.INVISIBLE (alpha 0),
-/// which leaves no mark; here they are skipped, as are the shapes without extent (an empty path, or
-/// one whose points are all the same, such as the tip of a nose cone in the back view: QPainterPath
-/// drops such segments, and Java's stroke of them leaves no mark). The rendering hints of Java's
-/// selected (STROKE_PURE) and normal (STROKE_NORMALIZE) strokes have no Qt counterpart; both are
-/// drawn antialiased, as in Java.
+/// so the default a user saves with the Appearance tab's "Save as default style"
+/// (configdialog/AppearancePanel) never shows in Java's figure; here it does. Java draws every
+/// shape, also those of the colour ORColor.INVISIBLE (alpha 0), which leaves no mark; here they are
+/// skipped, as are the shapes without extent (an empty path, or one whose points are all the same,
+/// such as the tip of a nose cone in the back view: QPainterPath drops such segments, and Java's
+/// stroke of them leaves no mark). The rendering hints of Java's selected (STROKE_PURE) and normal
+/// (STROKE_NORMALIZE) strokes have no Qt counterpart; both are drawn antialiased, as in Java.
 class RocketFigurePainter
 {
 public:

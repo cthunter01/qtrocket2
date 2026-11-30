@@ -46,5 +46,5 @@ run it: `tools/openrocket-goldens/README.md`, section "CSV export fixtures". `.g
 (or `VARIANTS`) and in the test's list. `CsvExportDumper --check` compares the fixtures here with
 what the dumper would write, after inflating them.
 
-The fixtures hold data of OpenRocket's example designs, Copyright (C) 2007-2025 Sampo Niskanen and
+The fixtures hold data of OpenRocket's example designs, Copyright (C) 2007-2026 Sampo Niskanen and
 others, licensed under the GNU General Public License version 3 or later (see `NOTICE`).

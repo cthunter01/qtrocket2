@@ -3,8 +3,9 @@
 // materials in the page's order, the texts of the cells in the default units, the row sorter's
 // orders from the cells (JavaCollator on the texts, Value::compareTo on the densities, ties in
 // model order) and its sort keys from the header clicks, the buttons' rules, OpenRocket bug 77's
-// wrong colours, and the store's strings of the scenarios' user materials. What the GUI does with
-// the page is run 2's (M1, M3) to compare.
+// wrong colours, and the store's strings of the scenarios' user materials. The GUI's tests compare
+// what the GUI does with the page (tests/gui/dialogs/custom_material_dialog_golden_tests.cpp,
+// material_edit_panel_golden_tests.cpp and configdialog/material_combo_actions_golden_tests.cpp).
 
 #include <algorithm>
 #include <cstddef>

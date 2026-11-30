@@ -615,11 +615,26 @@ component's wall, mass or sweep. Also:
 - Switching the CD override on gives each component its own calculated CD.
 - Choosing the preset the main component already has still gives it to the others, in the undo step "Use
   Preset ...". OpenRocket gives it to them outside the undo history (`binding/PresetBinding.h`).
+- In the Appearance tab, each component keeps its own values (`binding/AppearanceEditing.h`,
+  `configdialog/AppearancePanel.h`):
+  - Unticking "Use default style" gives each component its own class's default colour and line style, and
+    unticking "Use default appearance" gives each the appearance it had before (the plain grey default for one
+    that had none). OpenRocket gives the others the main component's default colour and line style, or its
+    earlier appearance.
+  - The opacity changes only each component's opacity. OpenRocket also gives every one the main component's
+    paint colour.
+  - An edit in the Inside (Right Side) section keeps each component's other inside values. OpenRocket gives
+    every one the main component's whole inside appearance.
+  - Opening the tab changes nothing. OpenRocket gives the other components the main component's "Use
+    separate appearance for outside and inside" (for left and right side(s)) and "Appearance for edges:" as the
+    tab opens.
 
 ## Windows, menus and keys
 
-- QtRocket uses the platform's own widget style and its light or dark scheme, not OpenRocket's FlatLaf look.
-  OpenRocket's icons are recoloured to match.
+- QtRocket uses the platform's own widget style and its light or dark scheme (the theme "Auto (detect)", see
+  Preferences), not OpenRocket's FlatLaf look. OpenRocket's icons are recoloured to match. A change of the
+  platform's scheme while QtRocket runs reaches every window at once, their coloured texts, design views and
+  plots included (`app/ApplicationTheme.h`).
 - On macOS, unsaved changes show as the dot in the window's close button, not as a `*` before the title.
 - Redo uses the platform's standard keys: Ctrl+Shift+Z on Linux, Cmd+Shift+Z on macOS, Ctrl+Y on Windows.
   OpenRocket binds Ctrl+Y (Cmd+Y) everywhere. The other items with standard keys (Close design, Cut, Copy, ...)
@@ -636,7 +651,8 @@ component's wall, mass or sweep. Also:
 
 ## Files
 
-- Saved designs have no preview image, so OpenRocket's file chooser shows none for them (Milestone 5).
+- Saved designs hold no preview image. OpenRocket's saves hold one (`preview.png`, the design seen from the
+  side), which OpenRocket itself shows nowhere.
 - The storage options ("Save options") are asked only for a design that holds simulated data, as a question
   after the file dialog. OpenRocket's Save as dialog always shows them beside the files.
 - File > Open's filter is "OpenRocket designs (*.ork *.ork.gz)". The RockSim filter comes with Milestone 8.
@@ -669,7 +685,6 @@ component's wall, mass or sweep. Also:
 ## Configuration dialogs and fields
 
 - The dialog remembers its position, not its size. It takes its size from its contents and has no scroll bars.
-- A dialog for components of several classes opens on its first tab. OpenRocket selects the second tab.
 - Choosing the design type the Rocket's combo box already shows changes nothing. OpenRocket marks the dialog as
   changed.
 - A stage's separation fields always show the flight configuration selected at the moment. OpenRocket's keep the
@@ -683,9 +698,10 @@ component's wall, mass or sweep. Also:
   - After a step with the arrows, the text is selected.
 - Count fields refuse a key that cannot make a number in their range.
 - A unit selector opens on the press of any mouse button.
-- Combo boxes, the quantity and line style boxes of the simulation's Plot data tab too, choose with the wheel
-  only while they have the focus. The keys on a closed combo box follow the platform, also on the quantity box,
-  whose Down opens a plain list of the quantities in OpenRocket (`widgets/EnumComboBox.h`, `DataTypeComboBox.h`).
+- Combo boxes, the quantity and line style boxes of the simulation's Plot data tab and the Appearance tab's
+  texture box too, choose with the wheel only while they have the focus. The keys on a closed combo box follow
+  the platform, also on the quantity box, whose Down opens a plain list of the quantities in OpenRocket
+  (`widgets/EnumComboBox.h`, `DataTypeComboBox.h`, `TextureComboBox.h`).
 - The name field and the comment area show changes made elsewhere, unless they hold an edit. OpenRocket
   overwrites the name field even while it is edited, and never refreshes the comment area.
 - The material combo box's search lists every material that matches, including two whose names differ only in
@@ -705,6 +721,54 @@ component's wall, mass or sweep. Also:
   keep their stored grey levels: OpenRocket converts them first, so a pixel near the threshold can fall on the
   other side.
 
+## The Appearance tab and decals
+
+- The colour buttons choose in Qt's colour dialog, as those of the Plot data tab do (see Plots).
+- A line style saved with "Save as default style" is the one the design view draws the class's components in
+  when they have none of their own, and the one unticking "Use default style" gives. OpenRocket saves it but
+  draws, and gives, its look's own default all the same: solid, dashed for mass components
+  (`figure/RocketFigurePainter.h`, `configdialog/AppearancePanel.h`).
+- While a section uses the default appearance, its Rotation unit selector is disabled with the section's other
+  fields. OpenRocket leaves that one enabled (`configdialog/AppearancePanel.h`).
+- The texture box lists at once an image that is added to the design or removed from it in any way: by "Select
+  file", "Create texture", Edit or Delete in the other section, by a paste or by an undo. OpenRocket's list shows
+  such a change only after the next edit in its own section (`widgets/DecalListModel.h`).
+- The file dialog of "Select file" lists its image filter first, chosen, then All Files. OpenRocket's lists All
+  Files first and chooses the image filter. The filter has OpenRocket's formats that Qt reads too, so it lacks
+  TIFF and WBMP where Qt has no plugin for them (`util/FileNames.h`).
+- "Select file" and "Create texture" refuse, with a warning, an image file of more than 32 MiB, which QtRocket
+  could neither show nor save, and an image that would be a design's 1001st, beyond what QtRocket opens; so does
+  Edit for the copy "just this one" makes. OpenRocket refuses neither (`configdialog/DecalFileActions.h`,
+  `util/DecalEditor.h`).
+- "Use Default Editor" is offered on every platform, in "Edit decal" and on the Graphics page of the
+  Preferences, and opens the image with the desktop's program for its type (the user's decision U-M5-1).
+  OpenRocket offers it only where Java can ask the desktop to edit a file, which it cannot on Linux
+  (`util/DecalEditor.h`, `dialogs/EditDecalDialog.h`).
+- "Edit decal" opens over the configuration dialog and does not remember its size and place, which OpenRocket's
+  does. Its "Select Graphics Editor Program" dialog opens over it; OpenRocket's opens over the configuration
+  dialog (`dialogs/EditDecalDialog.h`).
+- The copies of decal images that a graphics editor edits, and the textures "Create texture" makes, are files
+  in a temporary folder of QtRocket's own, which goes with them when QtRocket ends (the user's decision
+  U-M5-1). OpenRocket leaves the editor's copies in the system's temporary folder for good, and the textures'
+  folders too (`util/TemporaryFiles.h`).
+- A component whose decal image is open in a graphics editor can be copied into another design. Its image
+  there reads the file the editor saves into, but only the first design is told of the editor's saves: its
+  components are refreshed and it is marked as changed, the other design is not (its next save writes the
+  edited image all the same). In OpenRocket the copied component holds the first design's image itself and is
+  refreshed too (`document/ComponentCopy.h` in the core).
+- In "Create texture", "Resolution (DPI):" holds a whole number. A fraction cannot be typed ("155.5" gives 155,
+  where OpenRocket's field rounds it to 156), and a stored resolution halfway between two whole numbers shows
+  rounded away from zero, where OpenRocket rounds it to even (a stored 154.5 shows 155, in OpenRocket 154);
+  both take the number shown. A key that cannot give a number in range is refused (typing 5000 leaves 500), and
+  Enter takes the text, or puts the last valid value back, and presses OK at once; OpenRocket's first Enter
+  only takes a changed text that is valid, and keeps one that is not. OK and Cancel are in the platform's order
+  (`dialogs/TextureCreationDialog.h`).
+
+## The scale dialog
+
+- The dialog, which nothing opens yet (see the last section), opens over its design window (the user's
+  decision U-M5-7). OpenRocket's Scale opens it in the middle of the screen (`dialogs/ScaleDialog.h`).
+
 ## Design view
 
 - A double click follows the platform's interval and distance. In OpenRocket, a third quick click counts as a
@@ -723,6 +787,50 @@ component's wall, mass or sweep. Also:
   results are the ones kept. In OpenRocket the estimate and the run dialog can run the same simulation at once,
   and the run that ends last gives the results, which can be the estimate's flight, cut off where it hits the
   ground (`figure/BackgroundSimulation.h`).
+- The background and text colours follow a change of the design's View settings, and of the theme, at once.
+  OpenRocket sets them when the view is made, after its View settings dialog and when the view comes back from
+  3D (`figure/RocketPanel.h`).
+
+## The calipers
+
+- Of two snap targets equally near, as where two components meet, the calipers take and highlight the first
+  in the component tree: in "A simple model rocket", the nose cone's aft end rather than the body tube's front
+  edge. OpenRocket's choice follows the order of a hash table and may highlight the other component (the
+  user's decision U-M5-7). The caliper ends up in the same place (`figure/CaliperManager.h`).
+- A drag of a caliper line never also selects the component under it, however short the drag; a click on a
+  line without moving still selects, as in OpenRocket. On X11, where OpenRocket's toolkit ignores a move of
+  less than 4 pixels, such a small drag leaves OpenRocket's line in place and selects the component
+  (`figure/RocketPanel.h`).
+- The handles stay at the top (for horizontal calipers, at the left) of the part of the design view that shows.
+  OpenRocket places them by the part being repainted, so that a partial repaint can draw a handle at the top of
+  that part (`figure/CaliperLine.h`, `HorizontalCaliperLine.h`).
+- The calipers' texts are in the platform's font, at OpenRocket's sizes in pixels. OpenRocket's are in its own
+  Inter font.
+- The ribbon's icons of the calipers (the two modes, the arrows, the diamond buttons 1 and 2) are drawn at the
+  screen's pixel density, sharp on a HiDPI screen, where OpenRocket scales small images up. The diamond
+  buttons are exactly the size of their diamond; OpenRocket's are a little larger
+  (`figure/CaliperRibbonPanel.h`).
+
+## View settings and Capture
+
+- View settings has only the 2D rows of its General tab, "2D View Background:" and "2D View Text Color:" with
+  their reset buttons. The 3D rows, the "3D Rendering" box and the Advanced tab come with the 3D view
+  (Milestone 6), so "Save as Default" saves, and Cancel puts back, the 2D colours alone
+  (`dialogs/DisplaySettingsDialog.h`).
+- A colour is chosen in Qt's colour dialog, as on the Plot data tab (see Plots), and the design view shows it
+  when that dialog closes with OK. OpenRocket's chooser shows and stores each colour as soon as it is picked.
+- Colours are compared without their transparency, as the design keeps only their red, green and blue: a
+  translucent copy of the theme's colour counts as the theme's colour and stores nothing. OpenRocket stores it,
+  so that the design gets a colour of its own, the theme's (`dialogs/DisplaySettingsDialog.h`).
+- The question of Capture, "Capture Design View", closes with Escape, as with its close button; OpenRocket's
+  has no key for it. It opens centred over the design window, OpenRocket's over the design view
+  (`dialogs/CaptureDesignViewDialog.h`).
+- The file dialog of "Save to file" lists "PNG image (*.png)" first, chosen, then All Files. OpenRocket's lists
+  All Files first and chooses PNG (`figure/DesignViewCapture.h`).
+- "Copy to clipboard" puts the image on the clipboard through Qt on every platform, in the platform's own image
+  formats. On macOS, OpenRocket writes a temporary PNG file and runs osascript to put it on the clipboard.
+- When the image cannot be saved, "Failed to save image:" gives QtRocket's own reason, where OpenRocket gives
+  the text of Java's exception.
 
 ## The "Motors & Configuration" tab
 
@@ -976,9 +1084,9 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 - The preferences are kept in an INI file of QtRocket's own (`~/.config/QtRocket/QtRocket.ini` on Linux and
   macOS, `%APPDATA%\QtRocket\QtRocket.ini` on Windows), with window positions and maximized states in its own
   form. OpenRocket's preferences are not read or imported.
-- The dialog has the General, Design, Simulation, Warnings, Launch and Units pages. The UI and Materials pages
-  come with Milestone 5, the Graphics page (the decal editor and the 3D view) with Milestones 5 and 6. General
-  has the user's thrust curves and component presets, "Open last design file on startup", the confirmation for
+- The dialog has the General, Design, Simulation, Warnings, Launch and Units pages; its UI, Materials and
+  Graphics pages, whose differences follow, are not in it yet (see the last section). General has the user's
+  thrust curves and component presets, "Open last design file on startup", the confirmation for
   discarding preferences, "Automatically open the Parts Library dialog" and "Reset all preferences". Left out:
   the language selector, the update checks, the import and export of preferences, and the RASAero and RockSim
   warnings (RockSim with Milestone 8).
@@ -996,6 +1104,32 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 - After "Reset to default" on the Simulation page, the tool tips of its combo boxes and the "Gravity value" row
   follow the values restored (the row hidden for WGS). OpenRocket's keep what they showed before the reset, so
   that its "Gravity value" stays shown beside WGS (`dialogs/SimulationPreferencesPanel.h`).
+- The UI page has "UI Theme:", "UI Scale:" and "Font Size:" (the user's decision U-M5-4): OpenRocket's "Font
+  Style:" and "Character Spacing:" are left out, and the preview shows the platform's font in the size chosen,
+  where OpenRocket's shows its own Inter font in the style and spacing chosen too
+  (`dialogs/UIPreferencesPanel.h`).
+- The themes are "Auto (detect)", the default, "Dark" and "Light" (the user's decisions U-M5-2 and U-M5-3).
+  OpenRocket's are "Auto (detect)", "Dark", "Dark, high-contrast" and "Light (default)". "Auto (detect)" is the
+  platform's own look and scheme (see Windows, menus and keys); OpenRocket's asks the system when it is applied, at
+  start or when chosen, and then shows "Light (default)", or "Dark, high-contrast" for a dark system. "Light" and
+  "Dark" ask the platform for that scheme and keep its style when it follows; where it does not, QtRocket shows
+  Qt's Fusion style, with Fusion's light colours or dark ones taken from FlatLaf Dark. OpenRocket's are its FlatLaf
+  Light and FlatLaf Darcula looks. A theme chosen applies at once, as in OpenRocket (`app/ApplicationTheme.h`).
+- "UI Scale:" and "Font Size:" take effect at the next start, as the page's notice says, which names QtRocket.
+  The scale is Qt's own (`QT_SCALE_FACTOR`, multiplied with a factor the environment sets already), which
+  scales the text with everything else, so the font size is not multiplied by it: the preview shows the font
+  size alone, and a change of the scale leaves it as it is (the notice still comes). OpenRocket multiplies its
+  font size by the scale, in its preview too. When no size is stored, "Font Size:" shows the size of the
+  platform's font, where OpenRocket shows its own font's, 14 (`settings/UiPreferences.h`).
+- On the Materials page, an edit of a design's own material also reaches a component that holds an equal
+  material that is not the design's (a built-in material of the same name and values), and leaves the
+  components on the clipboard as they were. OpenRocket's edit reaches the components on the clipboard too
+  (`document/OpenRocketDocument.h` in the core).
+- The Materials page's Material column takes the width the other columns leave, which fit their contents.
+  OpenRocket's columns share the table's width and can be resized by hand (`dialogs/MaterialEditPanel.h`).
+- The Graphics page has its "Graphics Editor" group alone; the "3D Graphics" group comes with the 3D view
+  (Milestone 6). Its "Use Default Editor" is offered on every platform (see The Appearance tab and decals)
+  (`dialogs/GraphicsPreferencesPanel.h`).
 
 ## Start-up and errors
 
@@ -1034,10 +1168,12 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 
 These come with later milestones of QtRocket:
 
-- Milestone 5: the Appearance tab and decal editing, the scale dialog, the material editor ("Add custom
-  material", "Edit materials"), "Components of same color", "Scale Fin", "Save decal images", calipers, view
-  capture, the preview image in saved files, the theme selector, Help > About and License.
-- Milestone 6: the 3D views.
+- Milestone 5, still to come: the scale dialog, with "Scale" in the Edit menu, in the popup menus and in the
+  configuration dialog's menu, and the freeform fin editor's "Scale Fin"; the UI (with the theme), Materials
+  and Graphics pages of the Preferences; "Components of same color"; "Save decal images"; the preview image in
+  saved files; Help > License and About.
+- Milestone 6: the 3D views, with the 3D rows and the Advanced tab of View settings and the Graphics page's
+  "3D Graphics".
 - Milestone 7: component analysis, optimization, custom expressions and the Tools menu; Monte Carlo analysis
   (the Monte Carlo button and the "Monte Carlo analysis..." item of the "Flight simulations" tab); adding,
   copying and configuring a simulation's extensions, which the Simulation options tab lists with their Help and
