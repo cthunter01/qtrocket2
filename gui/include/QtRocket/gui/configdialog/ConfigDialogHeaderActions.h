@@ -25,12 +25,11 @@ namespace QtRocket::Gui
 /// of the parts, a dialog shown for some other widget) gets no kebab menu.
 ///
 /// Who installs them: the application's main/ConfigDialogRequests, which connects every design
-/// window to the dialog, is to install the window's Scale action (RocketActions) when Milestone 5's
-/// menu items come (plan 12.7, run 3; Milestone 5's kebab holds Scale alone until Milestone 8's SVG
-/// export: Java's "Export as OBJ" is not in QtRocket, and a separator that would end the menu is
-/// not added, as KebabMenu would hide it anyway). Until then nothing installs any action, and no
-/// dialog of a design window shows the menu. The actions stay their owner's; installing again
-/// replaces the list.
+/// window to the dialog, installs the window's Scale action (MainMenus::scaleAction(), which the
+/// window's RocketActions drives), so that every dialog shown for a design window has the menu;
+/// it holds Scale alone until Milestone 8's SVG export (Java's "Export as OBJ" is not in QtRocket,
+/// and a separator that would end the menu is not added, as KebabMenu would hide it anyway). The
+/// actions stay their owner's; installing again replaces the list.
 ///
 /// GUI thread only.
 class ConfigDialogHeaderActions final : public QObject

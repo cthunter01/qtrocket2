@@ -35,7 +35,9 @@ import sun.misc.Unsafe;
  * (setVisible(false)), then the selections nothing, each component alone, and each component with
  * the one before it in pre-order (in that order: the component first); for each the states of
  * Edit, Cut, Copy, Paste, Duplicate, Delete, Deselect all, Move up, Move down, Hide/Show (the
- * menu's and the popup's) and Show all, after clipboardChanged(), with an empty clipboard. The
+ * menu's and the popup's) and Show all, then (Milestone 5 run 3, part I2, appended so that the
+ * first twelve states stay as they were) Components of same color and Scale, after
+ * clipboardChanged(), with an empty clipboard. The
  * components are listed in pre-order with their index (0 = the Rocket), the hidden one marked; a
  * selection is written as their indexes. RocketActions is allocated
  * without its constructor (it needs a BasicFrame), as in the scouting's ActionsProbe; its
@@ -54,7 +56,7 @@ public class ActionsRulesProbe {
 			"makeEstesAlphaIIIwithInlinePod", "makeClusterPods"};
 	static final String[] ACTIONS = {"EditAction", "CutAction", "CopyAction", "PasteAction", "DuplicateAction",
 			"DeleteAction", "DeselectAllAction", "MoveUpAction", "MoveDownAction", "ToggleVisibilityAction",
-			"ContextMenuToggleVisibilityAction", "ShowAllComponentsAction"};
+			"ContextMenuToggleVisibilityAction", "ShowAllComponentsAction", "SelectSameColorAction", "ScaleAction"};
 
 	public static void main(String[] args) throws Exception {
 		Injector injector = Guice.createInjector(new ServicesForTesting(), new PluginModule());

@@ -250,8 +250,11 @@ constexpr std::array kDesignWindowItems{
     item("deleteAction", "Delete", "", "Delete the selected components or simulations.",
          Id::EDIT_DELETE),
     item("selectMenu", "Select", "", "", std::nullopt),
+    item("selectSameColorAction", "Components of same color", "",
+         "Select all components of the same color as this component.", std::nullopt),
     item("deselectAllAction", "Deselect all", "", "Deselect all currently selected components.",
          std::nullopt),
+    item("scaleAction", "Scale", "", "Scale parts of the rocket design", Id::EDIT_SCALE),
     item("visibilityMenu", "Visibility", "", "", std::nullopt),
     item("toggleVisibilityAction", "Hide selected", "", "Hide selected component(s).",
          Id::COMPONENT_HIDDEN),
@@ -396,16 +399,19 @@ TEST_F(DesignWindowMenusTest, FileMenuHasOpenRocketsItemsInItsOrder)
 
 TEST_F(DesignWindowMenusTest, EditMenuHasOpenRocketsItemsInItsOrder)
 {
+    // BasicFrame: Scale shares the Visibility submenu's section.
     EXPECT_EQ(itemNames(*menus().editMenu()),
               (Texts{"undoAction", "redoAction", "---", "editAction", "cutAction", "copyAction",
                      "pasteAction", "duplicateAction", "deleteAction", "---", "selectMenu", "---",
-                     "visibilityMenu", "---", "preferencesAction"}));
-    EXPECT_EQ(itemTexts(*menus().editMenu()),
-              (Texts{"&Undo", "&Redo", "---", "&Edit", "Cu&t", "&Copy", "Paste", "&Duplicate",
-                     "Delete", "---", "Select", "---", "Visibility", "---", "Preferences"}));
-    // Components of same color comes with Milestone 5.
-    EXPECT_EQ(itemNames(*menus().selectMenu()), (Texts{"deselectAllAction"}));
-    EXPECT_EQ(itemTexts(*menus().selectMenu()), (Texts{"Deselect all"}));
+                     "scaleAction", "visibilityMenu", "---", "preferencesAction"}));
+    EXPECT_EQ(
+        itemTexts(*menus().editMenu()),
+        (Texts{"&Undo", "&Redo", "---", "&Edit", "Cu&t", "&Copy", "Paste", "&Duplicate", "Delete",
+               "---", "Select", "---", "Scale", "Visibility", "---", "Preferences"}));
+    EXPECT_EQ(itemNames(*menus().selectMenu()),
+              (Texts{"selectSameColorAction", "deselectAllAction"}));
+    EXPECT_EQ(itemTexts(*menus().selectMenu()),
+              (Texts{"Components of same color", "Deselect all"}));
     EXPECT_EQ(itemNames(*menus().visibilityMenu()),
               (Texts{"toggleVisibilityAction", "showAllComponentsAction"}));
     EXPECT_EQ(itemTexts(*menus().visibilityMenu()), (Texts{"Hide selected", "Show all"}));
@@ -434,7 +440,9 @@ TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
     EXPECT_EQ(m.duplicateAction()->objectName(), QStringLiteral("duplicateAction"));
     EXPECT_EQ(m.deleteAction()->objectName(), QStringLiteral("deleteAction"));
     EXPECT_EQ(m.selectMenu()->objectName(), QStringLiteral("selectMenu"));
+    EXPECT_EQ(m.selectSameColorAction()->objectName(), QStringLiteral("selectSameColorAction"));
     EXPECT_EQ(m.deselectAllAction()->objectName(), QStringLiteral("deselectAllAction"));
+    EXPECT_EQ(m.scaleAction()->objectName(), QStringLiteral("scaleAction"));
     EXPECT_EQ(m.visibilityMenu()->objectName(), QStringLiteral("visibilityMenu"));
     EXPECT_EQ(m.toggleVisibilityAction()->objectName(), QStringLiteral("toggleVisibilityAction"));
     EXPECT_EQ(m.showAllComponentsAction()->objectName(), QStringLiteral("showAllComponentsAction"));
@@ -464,7 +472,9 @@ TEST_F(DesignWindowMenusTest, ItemsHaveTheStandardKeysOrMenuKeys)
     EXPECT_EQ(keys(*m.duplicateAction()), menuKey(Qt::Key_D));
     // RocketActions' Delete key alone, whatever the platform's key scheme.
     EXPECT_EQ(m.deleteAction()->shortcuts(), QList<QKeySequence>{QKeySequence(Qt::Key_Delete)});
+    EXPECT_EQ(keys(*m.selectSameColorAction()), "");
     EXPECT_EQ(keys(*m.deselectAllAction()), "");
+    EXPECT_EQ(keys(*m.scaleAction()), "");
     EXPECT_EQ(keys(*m.toggleVisibilityAction()), "");
     EXPECT_EQ(keys(*m.showAllComponentsAction()), "");
     EXPECT_EQ(keys(*m.preferencesAction()), "");
@@ -504,8 +514,8 @@ TEST_F(DesignWindowMenusTest, ItemsHaveOpenRocketsIconsDescriptionsAndTooltips)
 {
     const MainMenus& m = menus();
     // OpenRocket's items without an icon: the submenus Select and Visibility, and Select's items.
-    EXPECT_EQ(withoutIcon(allActions()),
-              (Texts{"selectMenu", "deselectAllAction", "visibilityMenu"}));
+    EXPECT_EQ(withoutIcon(allActions()), (Texts{"selectMenu", "selectSameColorAction",
+                                                "deselectAllAction", "visibilityMenu"}));
     EXPECT_EQ(m.newAction()->statusTip(), QStringLiteral("Create a new rocket design"));
     EXPECT_EQ(m.openRecentMenu()->menuAction()->statusTip(),
               QStringLiteral("Open a recent rocket design"));
@@ -520,6 +530,9 @@ TEST_F(DesignWindowMenusTest, ItemsHaveOpenRocketsIconsDescriptionsAndTooltips)
     EXPECT_EQ(m.deleteAction()->toolTip(),
               QStringLiteral("Delete the selected components or simulations."));
     EXPECT_EQ(m.toggleVisibilityAction()->toolTip(), QStringLiteral("Hide selected component(s)."));
+    EXPECT_EQ(m.selectSameColorAction()->toolTip(),
+              QStringLiteral("Select all components of the same color as this component."));
+    EXPECT_EQ(m.scaleAction()->toolTip(), QStringLiteral("Scale parts of the rocket design"));
     EXPECT_TRUE(m.editMenu()->toolTipsVisible());
     EXPECT_TRUE(m.selectMenu()->toolTipsVisible());
     EXPECT_TRUE(m.visibilityMenu()->toolTipsVisible());

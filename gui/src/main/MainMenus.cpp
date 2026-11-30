@@ -212,6 +212,8 @@ void MainMenus::addEditMenu(UndoRedoActions& undoRedo)
     m_editMenu->addSeparator();
     addSelectMenu();
     m_editMenu->addSeparator();
+    // BasicFrame: Scale and the Visibility submenu share a section.
+    addScaleItem();
     addVisibilityMenu();
     m_editMenu->addSeparator();
 
@@ -287,13 +289,29 @@ void MainMenus::addSelectMenu()
         addSubmenu(*m_editMenu, QStringLiteral("selectMenu"), MenuText::escaped(tr("Select")));
     m_selectMenu->setToolTipsVisible(true);
 
-    // RocketActions.Select.SelectSameColorAct ("Components of same color") comes with Milestone 5.
+    // Java's SelectSameColorAction has no icon.
+    //: RocketActions.Select.SelectSameColorAct
+    m_selectSameColor = addAction(*m_selectMenu, QStringLiteral("selectSameColorAction"),
+                                  MenuText::escaped(tr("Components of same color")));
+    m_selectSameColor->setToolTip(
+        //: RocketActions.Select.SelectSameColorAct.ttip
+        tr("Select all components of the same color as this component."));
 
     //: RocketActions.Select.DeselectAllAct
     m_deselectAll = addAction(*m_selectMenu, QStringLiteral("deselectAllAction"),
                               MenuText::escaped(tr("Deselect all")));
     //: RocketActions.Select.DeselectAllAct.ttip
     m_deselectAll->setToolTip(tr("Deselect all currently selected components."));
+}
+
+void MainMenus::addScaleItem()
+{
+    // Java's ScaleAction has no mnemonic and no key.
+    //: RocketActions.ScaleAct.Scale
+    m_scale = addAction(*m_editMenu, QStringLiteral("scaleAction"), MenuText::escaped(tr("Scale")));
+    m_scale->setIcon(Icons::icon(Icons::Id::EDIT_SCALE));
+    //: RocketActions.ScaleAct.ttip.Scale
+    m_scale->setToolTip(tr("Scale parts of the rocket design"));
 }
 
 void MainMenus::addVisibilityMenu()

@@ -18,6 +18,8 @@
 #include <QPoint>
 #include <QPointer>
 #include <QString>
+#include <QTimer>
+#include <QWidget>
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/main/ComponentEditing.h"
@@ -27,19 +29,25 @@
 #include "QtRocket/gui/simulation/SimulationTableView.h"
 #include "QtRocket/gui/tree/ComponentTreeView.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
+#include "QtRocket/gui/util/DesignScaling.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/MenuText.h"
+#include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/rocket/Appearance.h"
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/ComponentAssembly.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/ComponentKind.h"
+#include "QtRocket/rocket/DefaultAppearance.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/FlightConfigurationId.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Color.h"
+#include "QtRocket/util/Uuid.h"
 
 namespace QtRocket::Gui
 {
@@ -179,6 +187,15 @@ void setEnabled(const QPointer<QAction>& action, bool enabled)
     }
 }
 
+/// The paint "Components of same color" compares for @p component: its appearance's, or its
+/// default's when it has none (RocketActions.java:1056-1057).
+[[nodiscard]] const Color& comparedPaint(const RocketComponent& component)
+{
+    const std::optional<Appearance>& appearance = component.getAppearance();
+    return appearance.has_value() ? appearance->getPaint()
+                                  : DefaultAppearance::of(component).getPaint();
+}
+
 /// The simulations tab's actions whose states Edit, Cut, Copy, Paste, Duplicate and Delete
 /// follow, in that order.
 [[nodiscard]] std::array<QAction*, 6> simulationEditActions(const SimulationPanel& panel)
@@ -194,6 +211,7 @@ RocketActions::RocketActions(MainMenus& menus, OpenRocketClipboard& clipboard, U
                              DocumentSelectionModel* selection)
   : QObject(checked(selection)),
     m_selection(selection),
+    m_prompts(&prompts),
     m_editing(*selection, clipboard, prompts, &selection->view()),
     m_edit(checked(menus).editAction()),
     m_cut(menus.cutAction()),
@@ -201,7 +219,9 @@ RocketActions::RocketActions(MainMenus& menus, OpenRocketClipboard& clipboard, U
     m_paste(menus.pasteAction()),
     m_duplicate(menus.duplicateAction()),
     m_delete(menus.deleteAction()),
+    m_selectSameColor(menus.selectSameColorAction()),
     m_deselectAll(menus.deselectAllAction()),
+    m_scale(menus.scaleAction()),
     m_toggleVisibility(menus.toggleVisibilityAction()),
     m_showAll(menus.showAllComponentsAction())
 {
@@ -388,8 +408,12 @@ void RocketActions::connectActions()
                         runClosingDialog(m_editing.canMoveDown(), &ComponentEditing::moveDown));
                 },
                 QStringLiteral("Move down")));
+    connect(m_selectSameColor.data(), &QAction::triggered, this,
+            guarded([this] { selectSameColor(); }, QStringLiteral("Components of same color")));
     connect(m_deselectAll.data(), &QAction::triggered, this,
             guarded([this] { deselectAll(); }, QStringLiteral("Deselect all")));
+    connect(m_scale.data(), &QAction::triggered, this,
+            guarded([this] { scale(); }, QStringLiteral("Scale")));
     connect(m_toggleVisibility.data(), &QAction::triggered, this,
             guarded([this] { toggleVisibility(); }, QStringLiteral("Hide/Show")));
     connect(m_contextToggleVisibility, &QAction::triggered, this,
@@ -420,9 +444,11 @@ void RocketActions::createContextMenu()
     select->setObjectName(QStringLiteral("componentTreePopupSelectMenu"));
     select->setToolTipsVisible(true);
     select->menuAction()->setMenuRole(QAction::NoRole);
+    select->addAction(m_selectSameColor.data());
     select->addAction(m_deselectAll.data());
     m_contextMenu->addMenu(select);
     m_contextMenu->addSeparator();
+    m_contextMenu->addAction(m_scale.data());
     m_contextMenu->addAction(m_contextToggleVisibility);
     m_contextMenu->addAction(m_toggleActive);
     connect(m_contextMenu.data(), &QMenu::aboutToShow, this,
@@ -470,7 +496,11 @@ void RocketActions::updateActions()
     const std::vector<RocketComponent*> selected    = m_selection->selectedComponents();
     const bool                          anySelected = !selected.empty();
     updateEditActions();
+    // SelectSameColorAction: one component, a massive one.
+    setEnabled(m_selectSameColor, selected.size() == 1 && selected.front()->isMassive());
     setEnabled(m_deselectAll, anySelected);
+    // ScaleAction: always.
+    setEnabled(m_scale, true);
     m_moveUp->setEnabled(m_editing.canMoveUp());
     m_moveDown->setEnabled(m_editing.canMoveDown());
     updateVisibilityActions();
@@ -641,6 +671,34 @@ std::optional<QString> RocketActions::cannotDisableReason(
     return std::nullopt;
 }
 
+bool RocketActions::isAppearanceEqual(const RocketComponent& first, const RocketComponent& second)
+{
+    // Both components must have the same default material state (Java's comment).
+    if (first.getAppearance().has_value() != second.getAppearance().has_value())
+    {
+        return false;
+    }
+    // The same RGB values, the alpha ignored.
+    const Color& firstPaint  = comparedPaint(first);
+    const Color& secondPaint = comparedPaint(second);
+    return firstPaint.red() == secondPaint.red() && firstPaint.green() == secondPaint.green() &&
+           firstPaint.blue() == secondPaint.blue();
+}
+
+std::vector<RocketComponent*> RocketActions::componentsOfSameColor(Rocket&          rocket,
+                                                                   RocketComponent& component)
+{
+    std::vector<RocketComponent*> components{&component};
+    // Java: for (RocketComponent c : rocket), the Rocket first.
+    rocket.forEach([&component, &components](RocketComponent& other) {
+        if (&other != &component && isAppearanceEqual(component, other))
+        {
+            components.push_back(&other);
+        }
+    });
+    return components;
+}
+
 void RocketActions::rocketChanged(const ComponentChangeEvent& /*event*/)
 {
     updateActions();
@@ -669,9 +727,50 @@ void RocketActions::edit()
     }
 }
 
+void RocketActions::selectSameColor()
+{
+    const std::vector<RocketComponent*> selected = m_selection->selectedComponents();
+    if (selected.empty())
+    {
+        return;
+    }
+    // The first selected component (the rule enables the action for one alone).
+    const std::vector<RocketComponent*> sameColor =
+        componentsOfSameColor(m_selection->document().getRocket(), *selected.front());
+    m_selection->setSelectedComponents(sameColor);
+}
+
 void RocketActions::deselectAll()
 {
     m_selection->clearComponentSelection();
+}
+
+void RocketActions::scale()
+{
+    // Java's ScaleDialog gets selectionModel.getSelectedComponents() at the action: the selection
+    // of this moment, kept as ids. The modal dialog runs one turn of the event loop later, after
+    // the menu that triggered the action (the Edit menu, the popup, the configuration dialog's
+    // kebab) has closed; this object is its context, so that nothing runs once the window went.
+    QTimer::singleShot(0, this,
+                       guarded([this, ids = m_selection->selectedComponentIds()] { askScale(ids); },
+                               QStringLiteral("Scale")));
+}
+
+void RocketActions::askScale(const std::vector<Uuid>& selection)
+{
+    OpenRocketDocument&             document = m_selection->document();
+    const UserPrompts::ScaleRequest request =
+        DesignScaling::request(document.getRocket(), selection);
+    // The dialog's event loop may close the window: this object, its selection and the window's
+    // design go with it, and then nothing is scaled.
+    const QPointer<RocketActions>                 alive(this);
+    const std::optional<UserPrompts::ScaleChoice> choice =
+        m_prompts->askScale(m_selection->view().window(), request);
+    if (alive.isNull() || !choice.has_value())
+    {
+        return;
+    }
+    static_cast<void>(DesignScaling::apply(document, selection, *choice));
 }
 
 bool RocketActions::runClosingDialog(bool allowed, bool (ComponentEditing::*operation)())

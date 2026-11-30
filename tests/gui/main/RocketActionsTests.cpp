@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <functional>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -24,7 +25,9 @@
 #include <vector>
 
 #include <QAction>
+#include <QChar>
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QImage>
@@ -36,9 +39,11 @@
 #include <QSignalSpy>
 #include <QSize>
 #include <QString>
+#include <QWidget>
 
 #include <gtest/gtest.h>
 
+#include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/aero/ComponentDrag.h"
 #include "QtRocket/document/OpenRocketDocument.h"
@@ -54,22 +59,31 @@
 #include "QtRocket/gui/tree/ComponentTreeModel.h"
 #include "QtRocket/gui/tree/ComponentTreeView.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
+#include "QtRocket/gui/util/DesignScaling.h"
 #include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/rocket/Appearance.h"
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
+#include "QtRocket/rocket/ComponentFactory.h"
+#include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Color.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/Uuid.h"
 #include "RecordingGuardHook.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
+#include "goldens/DesignTabPins.h"
+#include "goldens/SwingEntryPin.h"
 #include "rocket/TestRockets.h"
 #include "simulation/SimulationTableTestSupport.h"
 #include "tree/ProbeDesign.h"
@@ -200,12 +214,12 @@ using RocketActionsTest = Gui::Test::GuiTest;
 }
 
 /// A design window's component actions over the tree of a document: the tree with its
-/// selection, the Edit menu of a menu bar, the clipboard (the test's own), the questions, and the
-/// requests of the configuration dialog recorded.
+/// selection, the Edit menu of a menu bar, the clipboard (the test's own), the questions (the
+/// window's scripted ones, or @p prompts), and the requests of the configuration dialog recorded.
 class Window
 {
 public:
-    explicit Window(OpenRocketDocument& document)
+    explicit Window(OpenRocketDocument& document, UserPrompts* prompts = nullptr)
       : m_document(&document),
         m_model(document, m_preferences),
         m_view(std::make_unique<ComponentTreeView>(m_model)),
@@ -213,7 +227,8 @@ public:
         m_undoRedo(document, nullptr),
         m_menuBar(std::make_unique<QMenuBar>()),
         m_menus(makeChild<MainMenus>(m_menuBar.get(), m_undoRedo)),
-        m_actions(makeChild<RocketActions>(m_selection, *m_menus, m_clipboard, m_prompts))
+        m_actions(makeChild<RocketActions>(m_selection, *m_menus, m_clipboard,
+                                           prompts != nullptr ? *prompts : m_prompts))
     {
         QObject::connect(m_actions, &RocketActions::closeConfigDialogRequested, m_actions,
                          [this] { ++m_closeRequests; });
@@ -330,7 +345,9 @@ TEST_F(RocketActionsTest, DrivesTheEditMenusActionsAndHasItsOwn)
     EXPECT_EQ(actions.pasteAction(), menus.pasteAction());
     EXPECT_EQ(actions.duplicateAction(), menus.duplicateAction());
     EXPECT_EQ(actions.deleteAction(), menus.deleteAction());
+    EXPECT_EQ(actions.selectSameColorAction(), menus.selectSameColorAction());
     EXPECT_EQ(actions.deselectAllAction(), menus.deselectAllAction());
+    EXPECT_EQ(actions.scaleAction(), menus.scaleAction());
     EXPECT_EQ(actions.toggleVisibilityAction(), menus.toggleVisibilityAction());
     EXPECT_EQ(actions.showAllComponentsAction(), menus.showAllComponentsAction());
     EXPECT_EQ(&actions.selection(), &window.selection());
@@ -544,7 +561,9 @@ INSTANTIATE_TEST_SUITE_P(
         {"paste", {a.pasteAction(), false}},
         {"duplicate", {a.duplicateAction(), copy}},
         {"delete", {a.deleteAction(), deletable}},
+        {"same color", {a.selectSameColorAction(), selected.size() == 1 && first->isMassive()}},
         {"deselect all", {a.deselectAllAction(), any}},
+        {"scale", {a.scaleAction(), true}},
         {"move up", {a.moveUpAction(), ComponentEditing::canMoveUp(constSelected)}},
         {"move down", {a.moveDownAction(), ComponentEditing::canMoveDown(constSelected)}},
         {"hide/show", {a.toggleVisibilityAction(), any}},
@@ -620,8 +639,9 @@ INSTANTIATE_TEST_SUITE_P(Makers, RocketActionsTestRocket,
 /// last one hidden first, "(hidden)"), then for nothing selected, each component alone and each
 /// with the one before it (the component first), the selection as indexes and the enabled states, 1
 /// or 0, of Edit, Cut, Copy, Paste, Duplicate, Delete, Deselect all, Move up, Move down, Hide/Show
-/// (the menu's), Hide/Show (the popup's) and Show all. (The probe's simulation panel is null: a
-/// rule whose component part is false and that then asks it throws there; that state is the
+/// (the menu's), Hide/Show (the popup's) and Show all, then Components of same color and Scale
+/// (Milestone 5 run 3, part I2, appended to the probe's twelve). (The probe's simulation panel is
+/// null: a rule whose component part is false and that then asks it throws there; that state is the
 /// component part, false, as the design window's is with no simulation selected.)
 struct RulesTranscript
 {
@@ -644,26 +664,26 @@ struct RulesTranscript
 7 Engine Block
 8 Parachute
 9 Centering Rings (hidden)
-[0] 100000100111
-[1] 101010100111
-[1, 0] 101010100111
-[2] 111011101111
-[2, 1] 101011100111
-[3] 111011110111
-[3, 2] 111011100111
-[4] 111011101111
-[4, 3] 111011110111
-[5] 111011111111
-[5, 4] 111011101111
-[6] 111011111111
-[6, 5] 111011111111
-[7] 111011100111
-[7, 6] 111011111111
-[8] 111011111111
-[8, 7] 111011100111
-[9] 111011110111
-[9, 8] 111011110111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 10101010011101
+[1, 0] 10101010011101
+[2] 11101110111111
+[2, 1] 10101110011101
+[3] 11101111011111
+[3, 2] 11101110011101
+[4] 11101110111111
+[4, 3] 11101111011101
+[5] 11101111111111
+[5, 4] 11101110111101
+[6] 11101111111111
+[6, 5] 11101111111101
+[7] 11101110011111
+[7, 6] 11101111111101
+[8] 11101111111111
+[8, 7] 11101110011101
+[9] 11101111011111
+[9, 8] 11101111011101
+[] 00000000000101)"},
         {.method = "makeBeta", .transcript = R"(0 Kit-bash Beta
 1 Sustainer Stage
 2 Nose Cone
@@ -681,73 +701,73 @@ struct RulesTranscript
 14 Booster MMT
 15 Launch Lugs
 16 Booster Tail Cone (hidden)
-[0] 100000100111
-[1] 111011101111
-[1, 0] 101011100111
-[2] 111011101111
-[2, 1] 111011101111
-[3] 111011110111
-[3, 2] 111011100111
-[4] 111011101111
-[4, 3] 111011110111
-[5] 111011111111
-[5, 4] 111011101111
-[6] 111011111111
-[6, 5] 111011111111
-[7] 111011100111
-[7, 6] 111011111111
-[8] 111011111111
-[8, 7] 111011100111
-[9] 111011110111
-[9, 8] 111011110111
-[10] 111011110111
-[10, 9] 111011110111
-[11] 111011101111
-[11, 10] 111011110111
-[12] 111011101111
-[12, 11] 111011101111
-[13] 111011111111
-[13, 12] 111011101111
-[14] 111011111111
-[14, 13] 111011111111
-[15] 111011110111
-[15, 14] 111011110111
-[16] 111011110111
-[16, 15] 111011110111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 11101110111101
+[1, 0] 10101110011101
+[2] 11101110111111
+[2, 1] 11101110111101
+[3] 11101111011111
+[3, 2] 11101110011101
+[4] 11101110111111
+[4, 3] 11101111011101
+[5] 11101111111111
+[5, 4] 11101110111101
+[6] 11101111111111
+[6, 5] 11101111111101
+[7] 11101110011111
+[7, 6] 11101111111101
+[8] 11101111111111
+[8, 7] 11101110011101
+[9] 11101111011111
+[9, 8] 11101111011101
+[10] 11101111011101
+[10, 9] 11101111011101
+[11] 11101110111111
+[11, 10] 11101111011101
+[12] 11101110111111
+[12, 11] 11101110111101
+[13] 11101111111111
+[13, 12] 11101110111101
+[14] 11101111111111
+[14, 13] 11101111111101
+[15] 11101111011111
+[15, 14] 11101111011101
+[16] 11101111011111
+[16, 15] 11101111011101
+[] 00000000000101)"},
         {.method = "makeSimple2Stage", .transcript = R"(0 Simple 2-Stage Rocket
 1 Sustainer Stage
 2 Sustainer Body Tube
 3 Booster Stage
 4 Booster Body Tube (hidden)
-[0] 100000100111
-[1] 111011101111
-[1, 0] 101011100111
-[2] 111011100111
-[2, 1] 111011101111
-[3] 111011110111
-[3, 2] 111011100111
-[4] 111011100111
-[4, 3] 111011110111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 11101110111101
+[1, 0] 10101110011101
+[2] 11101110011111
+[2, 1] 11101110111101
+[3] 11101111011101
+[3, 2] 11101110011101
+[4] 11101110011111
+[4, 3] 11101111011101
+[] 00000000000101)"},
         {.method = "makeBigBlue", .transcript = R"(0 Rocket
 1 Stage1
 2 Nose Cone
 3 Body Tube
 4 Freeform Fin Set
 5 Mass Component (hidden)
-[0] 100000100111
-[1] 101010100111
-[1, 0] 101010100111
-[2] 111011101111
-[2, 1] 101011100111
-[3] 111011110111
-[3, 2] 111011100111
-[4] 111011101111
-[4, 3] 111011110111
-[5] 111011110111
-[5, 4] 111011100111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 10101010011101
+[1, 0] 10101010011101
+[2] 11101110111111
+[2, 1] 10101110011101
+[3] 11101111011111
+[3, 2] 11101110011101
+[4] 11101110111111
+[4, 3] 11101111011101
+[5] 11101111011111
+[5, 4] 11101110011101
+[] 00000000000101)"},
         {.method = "makeIsoHaisu", .transcript = R"(0 Rocket
 1 Stage1
 2 Nose Cone
@@ -769,48 +789,48 @@ struct RulesTranscript
 18 Centering Ring
 19 Centering Ring
 20 Trapezoidal Fin Set (hidden)
-[0] 100000100111
-[1] 101010100111
-[1, 0] 101010100111
-[2] 111011101111
-[2, 1] 101011100111
-[3] 111011111111
-[3, 2] 111011101111
-[4] 111011101111
-[4, 3] 111011111111
-[5] 111011111111
-[5, 4] 111011101111
-[6] 111011111111
-[6, 5] 111011111111
-[7] 111011111111
-[7, 6] 111011111111
-[8] 111011111111
-[8, 7] 111011111111
-[9] 111011110111
-[9, 8] 111011110111
-[10] 111011111111
-[10, 9] 111011110111
-[11] 111011101111
-[11, 10] 111011111111
-[12] 111011111111
-[12, 11] 111011101111
-[13] 111011111111
-[13, 12] 111011111111
-[14] 111011110111
-[14, 13] 111011110111
-[15] 111011110111
-[15, 14] 111011110111
-[16] 111011101111
-[16, 15] 111011110111
-[17] 111011111111
-[17, 16] 111011101111
-[18] 111011111111
-[18, 17] 111011111111
-[19] 111011111111
-[19, 18] 111011111111
-[20] 111011110111
-[20, 19] 111011110111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 10101010011101
+[1, 0] 10101010011101
+[2] 11101110111111
+[2, 1] 10101110011101
+[3] 11101111111111
+[3, 2] 11101110111101
+[4] 11101110111111
+[4, 3] 11101111111101
+[5] 11101111111111
+[5, 4] 11101110111101
+[6] 11101111111111
+[6, 5] 11101111111101
+[7] 11101111111111
+[7, 6] 11101111111101
+[8] 11101111111111
+[8, 7] 11101111111101
+[9] 11101111011111
+[9, 8] 11101111011101
+[10] 11101111111111
+[10, 9] 11101111011101
+[11] 11101110111111
+[11, 10] 11101111111101
+[12] 11101111111111
+[12, 11] 11101110111101
+[13] 11101111111111
+[13, 12] 11101111111101
+[14] 11101111011111
+[14, 13] 11101111011101
+[15] 11101111011111
+[15, 14] 11101111011101
+[16] 11101110111111
+[16, 15] 11101111011101
+[17] 11101111111111
+[17, 16] 11101110111101
+[18] 11101111111111
+[18, 17] 11101111111101
+[19] 11101111111111
+[19, 18] 11101111111101
+[20] 11101111011111
+[20, 19] 11101111011101
+[] 00000000000101)"},
         {.method = "makeFalcon9Heavy", .transcript = R"(0 Falcon9H Scale Rocket
 1 Payload Fairing Stage
 2 PL Fairing Nose
@@ -827,38 +847,38 @@ struct RulesTranscript
 13 Booster Body
 14 Booster Motor Tubes
 15 Booster Fins (hidden)
-[0] 100000100111
-[1] 111011101111
-[1, 0] 101011100111
-[2] 111011101111
-[2, 1] 111011101111
-[3] 111011111111
-[3, 2] 111011101111
-[4] 111011111111
-[4, 3] 111011111111
-[5] 111011111111
-[5, 4] 111011111111
-[6] 111011101111
-[6, 5] 111011111111
-[7] 111011110111
-[7, 6] 111011100111
-[8] 111011110111
-[8, 7] 111011110111
-[9] 111011110111
-[9, 8] 111011110111
-[10] 111011100111
-[10, 9] 111011110111
-[11] 111011100111
-[11, 10] 111011100111
-[12] 111011101111
-[12, 11] 111011100111
-[13] 111011110111
-[13, 12] 111011100111
-[14] 111011101111
-[14, 13] 111011110111
-[15] 111011110111
-[15, 14] 111011100111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 11101110111101
+[1, 0] 10101110011101
+[2] 11101110111111
+[2, 1] 11101110111101
+[3] 11101111111111
+[3, 2] 11101110111101
+[4] 11101111111111
+[4, 3] 11101111111101
+[5] 11101111111111
+[5, 4] 11101111111101
+[6] 11101110111111
+[6, 5] 11101111111101
+[7] 11101111011111
+[7, 6] 11101110011101
+[8] 11101111011111
+[8, 7] 11101111011101
+[9] 11101111011101
+[9, 8] 11101111011101
+[10] 11101110011111
+[10, 9] 11101111011101
+[11] 11101110011101
+[11, 10] 11101110011101
+[12] 11101110111111
+[12, 11] 11101110011101
+[13] 11101111011111
+[13, 12] 11101110011101
+[14] 11101110111111
+[14, 13] 11101111011101
+[15] 11101111011111
+[15, 14] 11101110011101
+[] 00000000000101)"},
         {.method = "makeMultiStageEventTestRocket", .transcript = R"(0 Rocket
 1 Sustainer
 2 Sustainer Nose Cone
@@ -871,30 +891,30 @@ struct RulesTranscript
 9 Side Booster Nose Cones
 10 Side Booster Body Tubes
 11 Side Chutes (hidden)
-[0] 100000100111
-[1] 111011101111
-[1, 0] 101011100111
-[2] 111011101111
-[2, 1] 111011101111
-[3] 111011110111
-[3, 2] 111011100111
-[4] 111011100111
-[4, 3] 111011110111
-[5] 111011110111
-[5, 4] 111011100111
-[6] 111011100111
-[6, 5] 111011110111
-[7] 111011101111
-[7, 6] 111011100111
-[8] 111011110111
-[8, 7] 111011100111
-[9] 111011101111
-[9, 8] 111011110111
-[10] 111011110111
-[10, 9] 111011100111
-[11] 111011100111
-[11, 10] 111011110111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 11101110111101
+[1, 0] 10101110011101
+[2] 11101110111111
+[2, 1] 11101110111101
+[3] 11101111011111
+[3, 2] 11101110011101
+[4] 11101110011111
+[4, 3] 11101111011101
+[5] 11101111011101
+[5, 4] 11101110011101
+[6] 11101110011111
+[6, 5] 11101111011101
+[7] 11101110111111
+[7, 6] 11101110011101
+[8] 11101111011101
+[8, 7] 11101110011101
+[9] 11101110111111
+[9, 8] 11101111011101
+[10] 11101111011111
+[10, 9] 11101110011101
+[11] 11101110011111
+[11, 10] 11101111011101
+[] 00000000000101)"},
         {.method = "makeEndPlateRocket", .transcript = R"(0 End Plate Test
 1 Sustainer
 2 Nose Cone
@@ -903,22 +923,22 @@ struct RulesTranscript
 5 Pod Set
 6 Phantom
 7 End plates (hidden)
-[0] 100000100111
-[1] 101010100111
-[1, 0] 101010100111
-[2] 111011101111
-[2, 1] 101011100111
-[3] 111011110111
-[3, 2] 111011100111
-[4] 111011101111
-[4, 3] 111011110111
-[5] 111011110111
-[5, 4] 111011100111
-[6] 111011100111
-[6, 5] 111011110111
-[7] 111011100111
-[7, 6] 111011100111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 10101010011101
+[1, 0] 10101010011101
+[2] 11101110111111
+[2, 1] 10101110011101
+[3] 11101111011111
+[3, 2] 11101110011101
+[4] 11101110111111
+[4, 3] 11101111011101
+[5] 11101111011101
+[5, 4] 11101110011101
+[6] 11101110011111
+[6, 5] 11101111011101
+[7] 11101110011111
+[7, 6] 11101110011101
+[] 00000000000101)"},
         {.method     = "makeEstesAlphaIIIWithPods",
          .transcript = R"(0 Estes Alpha III / Code Verification Rocket
 1 Stage
@@ -932,30 +952,30 @@ struct RulesTranscript
 9 Pod Set
 10 Pod Body
 11 3 Fin Set (hidden)
-[0] 100000100111
-[1] 101010100111
-[1, 0] 101010100111
-[2] 111011101111
-[2, 1] 101011100111
-[3] 111011110111
-[3, 2] 111011100111
-[4] 111011101111
-[4, 3] 111011110111
-[5] 111011111111
-[5, 4] 111011101111
-[6] 111011100111
-[6, 5] 111011111111
-[7] 111011111111
-[7, 6] 111011100111
-[8] 111011111111
-[8, 7] 111011111111
-[9] 111011110111
-[9, 8] 111011110111
-[10] 111011100111
-[10, 9] 111011110111
-[11] 111011100111
-[11, 10] 111011100111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 10101010011101
+[1, 0] 10101010011101
+[2] 11101110111111
+[2, 1] 10101110011101
+[3] 11101111011111
+[3, 2] 11101110011101
+[4] 11101110111111
+[4, 3] 11101111011101
+[5] 11101111111111
+[5, 4] 11101110111101
+[6] 11101110011111
+[6, 5] 11101111111101
+[7] 11101111111111
+[7, 6] 11101110011101
+[8] 11101111111111
+[8, 7] 11101111111101
+[9] 11101111011101
+[9, 8] 11101111011101
+[10] 11101110011111
+[10, 9] 11101111011101
+[11] 11101110011111
+[11, 10] 11101110011101
+[] 00000000000101)"},
         {.method = "makeEstesAlphaIIIWithMotorPods", .transcript = R"(0 Alpha III with motor pods
 1 Stage
 2 Nose Cone
@@ -969,32 +989,32 @@ struct RulesTranscript
 10 Motor Pods
 11 Pod Body Tube
 12 Pod Motor Mount (hidden)
-[0] 100000100111
-[1] 101010100111
-[1, 0] 101010100111
-[2] 111011101111
-[2, 1] 101011100111
-[3] 111011110111
-[3, 2] 111011100111
-[4] 111011101111
-[4, 3] 111011110111
-[5] 111011111111
-[5, 4] 111011101111
-[6] 111011111111
-[6, 5] 111011111111
-[7] 111011100111
-[7, 6] 111011111111
-[8] 111011111111
-[8, 7] 111011100111
-[9] 111011111111
-[9, 8] 111011111111
-[10] 111011110111
-[10, 9] 111011110111
-[11] 111011100111
-[11, 10] 111011110111
-[12] 111011100111
-[12, 11] 111011100111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 10101010011101
+[1, 0] 10101010011101
+[2] 11101110111111
+[2, 1] 10101110011101
+[3] 11101111011111
+[3, 2] 11101110011101
+[4] 11101110111111
+[4, 3] 11101111011101
+[5] 11101111111111
+[5, 4] 11101110111101
+[6] 11101111111111
+[6, 5] 11101111111101
+[7] 11101110011111
+[7, 6] 11101111111101
+[8] 11101111111111
+[8, 7] 11101110011101
+[9] 11101111111111
+[9, 8] 11101111111101
+[10] 11101111011101
+[10, 9] 11101111011101
+[11] 11101110011111
+[11, 10] 11101111011101
+[12] 11101110011111
+[12, 11] 11101110011101
+[] 00000000000101)"},
         {.method     = "makeEstesAlphaIIIWithSecondMotor",
          .transcript = R"(0 Alpha III with a second motor
 1 Stage
@@ -1007,28 +1027,28 @@ struct RulesTranscript
 8 Parachute
 9 Centering Rings
 10 Second Motor Mount Tube (hidden)
-[0] 100000100111
-[1] 101010100111
-[1, 0] 101010100111
-[2] 111011101111
-[2, 1] 101011100111
-[3] 111011110111
-[3, 2] 111011100111
-[4] 111011101111
-[4, 3] 111011110111
-[5] 111011111111
-[5, 4] 111011101111
-[6] 111011111111
-[6, 5] 111011111111
-[7] 111011100111
-[7, 6] 111011111111
-[8] 111011111111
-[8, 7] 111011100111
-[9] 111011111111
-[9, 8] 111011111111
-[10] 111011110111
-[10, 9] 111011110111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 10101010011101
+[1, 0] 10101010011101
+[2] 11101110111111
+[2, 1] 10101110011101
+[3] 11101111011111
+[3, 2] 11101110011101
+[4] 11101110111111
+[4, 3] 11101111011101
+[5] 11101111111111
+[5, 4] 11101110111101
+[6] 11101111111111
+[6, 5] 11101111111101
+[7] 11101110011111
+[7, 6] 11101111111101
+[8] 11101111111111
+[8, 7] 11101110011101
+[9] 11101111111111
+[9, 8] 11101111111101
+[10] 11101111011111
+[10, 9] 11101111011101
+[] 00000000000101)"},
         {.method     = "makeEstesAlphaIIIwithInlinePod",
          .transcript = R"(0 Estes Alpha III / Code Verification Rocket
 1 Stage
@@ -1043,32 +1063,32 @@ struct RulesTranscript
 10 Engine Block
 11 Parachute
 12 Centering Rings (hidden)
-[0] 100000100111
-[1] 101010100111
-[1, 0] 101010100111
-[2] 111011101111
-[2, 1] 101011100111
-[3] 111011110111
-[3, 2] 111011100111
-[4] 111011100111
-[4, 3] 111011110111
-[5] 111011101111
-[5, 4] 111011100111
-[6] 111011110111
-[6, 5] 111011100111
-[7] 111011101111
-[7, 6] 111011110111
-[8] 111011111111
-[8, 7] 111011101111
-[9] 111011111111
-[9, 8] 111011111111
-[10] 111011100111
-[10, 9] 111011111111
-[11] 111011111111
-[11, 10] 111011100111
-[12] 111011110111
-[12, 11] 111011110111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 10101010011101
+[1, 0] 10101010011101
+[2] 11101110111111
+[2, 1] 10101110011101
+[3] 11101111011111
+[3, 2] 11101110011101
+[4] 11101110011101
+[4, 3] 11101111011101
+[5] 11101110111111
+[5, 4] 11101110011101
+[6] 11101111011111
+[6, 5] 11101110011101
+[7] 11101110111111
+[7, 6] 11101111011101
+[8] 11101111111111
+[8, 7] 11101110111101
+[9] 11101111111111
+[9, 8] 11101111111101
+[10] 11101110011111
+[10, 9] 11101111111101
+[11] 11101111111111
+[11, 10] 11101110011101
+[12] 11101111011111
+[12, 11] 11101111011101
+[] 00000000000101)"},
         {.method = "makeClusterPods", .transcript = R"(0 Rocket
 1 Sustainer
 2 Sustainer Body Tube
@@ -1076,20 +1096,20 @@ struct RulesTranscript
 4 Booster Set
 5 Side Booster Body Tubes
 6 Inner Tube (hidden)
-[0] 100000100111
-[1] 101010100111
-[1, 0] 101010100111
-[2] 111011100111
-[2, 1] 101011100111
-[3] 111011101111
-[3, 2] 111011100111
-[4] 111011110111
-[4, 3] 111011100111
-[5] 111011100111
-[5, 4] 111011110111
-[6] 111011100111
-[6, 5] 111011100111
-[] 000000000001)"},
+[0] 10000010011101
+[1] 10101010011101
+[1, 0] 10101010011101
+[2] 11101110011111
+[2, 1] 10101110011101
+[3] 11101110111111
+[3, 2] 11101110011101
+[4] 11101111011101
+[4, 3] 11101110011101
+[5] 11101110011111
+[5, 4] 11101111011101
+[6] 11101110011111
+[6, 5] 11101110011101
+[] 00000000000101)"},
 
     }};
     return kTranscripts;
@@ -1099,7 +1119,7 @@ struct RulesTranscript
 [[nodiscard]] std::string enabledStates(const Window& window)
 {
     const RocketActions&                 actions = window.actions();
-    const std::array<const QAction*, 12> inProbeOrder{actions.editAction(),
+    const std::array<const QAction*, 14> inProbeOrder{actions.editAction(),
                                                       actions.cutAction(),
                                                       actions.copyAction(),
                                                       actions.pasteAction(),
@@ -1110,7 +1130,9 @@ struct RulesTranscript
                                                       actions.moveDownAction(),
                                                       actions.toggleVisibilityAction(),
                                                       actions.toggleVisibilityContextMenuAction(),
-                                                      actions.showAllComponentsAction()};
+                                                      actions.showAllComponentsAction(),
+                                                      actions.selectSameColorAction(),
+                                                      actions.scaleAction()};
     std::string                          states;
     for (const QAction* action : inProbeOrder)
     {
@@ -2081,7 +2103,7 @@ TEST_F(RocketActionsTest, AStageToggleFiresOneEventAndAddsNoUndoPosition)
     return names;
 }
 
-TEST_F(RocketActionsTest, ThePopupMenuHasOpenRocketsItemsOfMilestoneTwoInItsOrder)
+TEST_F(RocketActionsTest, ThePopupMenuHasOpenRocketsItemsInItsOrder)
 {
     const ProbeDesign design;
     const Window      window(design.document());
@@ -2092,12 +2114,12 @@ TEST_F(RocketActionsTest, ThePopupMenuHasOpenRocketsItemsOfMilestoneTwoInItsOrde
     EXPECT_EQ(popup.objectName(), QStringLiteral("componentTreePopupMenu"));
     EXPECT_EQ(itemNames(popup),
               (Lines{"editAction", "cutAction", "copyAction", "pasteAction", "duplicateAction",
-                     "deleteAction", "---", "componentTreePopupSelectMenu", "---",
+                     "deleteAction", "---", "componentTreePopupSelectMenu", "---", "scaleAction",
                      "toggleVisibilityContextMenuAction", "toggleActiveAction"}));
     const QMenu* select = popup.findChild<QMenu*>(QStringLiteral("componentTreePopupSelectMenu"));
     ASSERT_NE(select, nullptr);
     EXPECT_EQ(select->title(), QStringLiteral("Select"));
-    EXPECT_EQ(itemNames(*select), Lines{"deselectAllAction"});
+    EXPECT_EQ(itemNames(*select), (Lines{"selectSameColorAction", "deselectAllAction"}));
     EXPECT_TRUE(popup.toolTipsVisible());
     EXPECT_EQ(popup.parent(), &window.selection().view());
 }
@@ -2112,6 +2134,441 @@ TEST_F(RocketActionsTest, ThePopupShowsDisableAndEnableForStagesOnly)
     EXPECT_FALSE(popupShowsTheStageItemFor(window, {"Sustainer", "NC"}));
     EXPECT_FALSE(popupShowsTheStageItemFor(window, {"Rocket"}));
     EXPECT_FALSE(popupShowsTheStageItemFor(window, {"BT1"}));
+}
+
+// ================================================================ the items of Milestone 5
+
+/// The names of the components Components of same color selects in @p window with @p name
+/// selected alone.
+[[nodiscard]] std::string sameColorSelection(const Window& window, std::string_view name)
+{
+    window.select({name});
+    window.actions().selectSameColorAction()->trigger();
+    return window.selectionNames();
+}
+
+TEST_F(RocketActionsTest, ComponentsOfSameColorSelectsTheComponentsOfTheSamePaint)
+{
+    // SelectSameColorAction (RocketActions.java:1009-1084): the selected component, then every
+    // component of the rocket in pre-order of the same appearance state (none or its own) and the
+    // same red, green and blue; one without an appearance compares its default's paint.
+    const ProbeDesign design;
+    const Window      window(design.document());
+    // The body tubes' default (212, 185, 145).
+    EXPECT_EQ(sameColorSelection(window, "BT1"), "[BT1, BT2, BBT, PBT]");
+    EXPECT_EQ(sameColorSelection(window, "BT2"), "[BT2, BT1, BBT, PBT]");
+    // The fin set's balsa, the engine block's hardboard, the centering ring's wood and the
+    // parachute's chute: (1, 1, 1) each.
+    EXPECT_EQ(sameColorSelection(window, "Fins"), "[Fins, EB, CR1, Chute]");
+    // The inner tube's (168, 146, 116) and the nose cone's plastic (255, 255, 255): alone.
+    EXPECT_EQ(sameColorSelection(window, "IT"), "[IT]");
+    EXPECT_EQ(sameColorSelection(window, "NC"), "[NC]");
+    // It leaves the configuration dialog open and asks for no tab.
+    EXPECT_EQ(window.closeRequests(), 0);
+}
+
+TEST_F(RocketActionsTest, ComponentsOfSameColorComparesTheRgbOfTheComponentsOwnAppearances)
+{
+    // An appearance of its own never matches a default (Java: "Both components must have the same
+    // default material state"), even of the same paint; the alpha is not compared.
+    const ProbeDesign design;
+    const Window      window(design.document());
+    design.find("BT2").setAppearance(Appearance(Color(212, 185, 145, 100), 0.3));
+    design.find("PBT").setAppearance(Appearance(Color(212, 185, 145), 0.9));
+    design.find("NC").setAppearance(Appearance(Color(212, 185, 146), 0.3));
+    EXPECT_EQ(sameColorSelection(window, "BT1"), "[BT1, BBT]");
+    EXPECT_EQ(sameColorSelection(window, "BT2"), "[BT2, PBT]");
+    EXPECT_EQ(sameColorSelection(window, "NC"), "[NC]");
+}
+
+TEST_F(RocketActionsTest, ComponentsOfSameColorLooksAtTheRocketAndItsStagesToo)
+{
+    // Java's loop goes over the rocket itself (its iterator() includes it), the Rocket first.
+    const ProbeDesign design;
+    const Window      window(design.document());
+    design.rocket().setAppearance(Appearance(Color(10, 20, 30), 0.5));
+    design.find("Booster").setAppearance(Appearance(Color(10, 20, 30), 0.5));
+    design.find("CR1").setAppearance(Appearance(Color(10, 20, 30, 0), 0));
+    EXPECT_EQ(sameColorSelection(window, "CR1"), "[CR1, Rocket, Booster]");
+    // Without appearances of their own the Rocket and the stages compare OpenRocket's missing
+    // appearance (black), which no massive kind's default is.
+    EXPECT_TRUE(
+        RocketActions::isAppearanceEqual(design.find("Sustainer"), design.find("Side boosters")));
+    EXPECT_FALSE(
+        RocketActions::isAppearanceEqual(design.find("Sustainer"), design.find("Booster")));
+    EXPECT_FALSE(RocketActions::isAppearanceEqual(design.find("Sustainer"), design.find("Fins")));
+    // The same as the action selects.
+    const std::vector<RocketComponent*> same =
+        RocketActions::componentsOfSameColor(design.rocket(), design.find("CR1"));
+    EXPECT_EQ(namesOf(same), "[CR1, Rocket, Booster]");
+}
+
+/// The probe's design "new" of the design-tab pins (DesignTabInventoryProbe.newDesign()): a new
+/// rocket whose stage holds a nose cone, a body tube and a transition, and the body tube a
+/// component of every other kind, in the probe's order.
+[[nodiscard]] std::unique_ptr<OpenRocketDocument> designTabNewDesign()
+{
+    std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
+    RocketComponent&                    stage    = document->getRocket().getChild(0);
+    stage.addChild(ComponentFactory::createWithBuiltinMaterials(ComponentKind::NOSE_CONE));
+    RocketComponent& body =
+        stage.addChild(ComponentFactory::createWithBuiltinMaterials(ComponentKind::BODY_TUBE));
+    stage.addChild(ComponentFactory::createWithBuiltinMaterials(ComponentKind::TRANSITION));
+    for (const ComponentKind kind :
+         {ComponentKind::TRAPEZOID_FIN_SET, ComponentKind::ELLIPTICAL_FIN_SET,
+          ComponentKind::FREEFORM_FIN_SET, ComponentKind::TUBE_FIN_SET, ComponentKind::LAUNCH_LUG,
+          ComponentKind::RAIL_BUTTON, ComponentKind::INNER_TUBE, ComponentKind::TUBE_COUPLER,
+          ComponentKind::CENTERING_RING, ComponentKind::BULKHEAD, ComponentKind::ENGINE_BLOCK,
+          ComponentKind::PARACHUTE, ComponentKind::STREAMER, ComponentKind::SHOCK_CORD,
+          ComponentKind::MASS_COMPONENT, ComponentKind::PARALLEL_STAGE, ComponentKind::POD_SET})
+    {
+        body.addChild(ComponentFactory::createWithBuiltinMaterials(kind));
+    }
+    return document;
+}
+
+/// @p text without the mnemonic marks.
+[[nodiscard]] std::string withoutMnemonic(const QString& text)
+{
+    QString plain = text;
+    plain.remove(QLatin1Char('&'));
+    return QtStrings::toUtf8(plain);
+}
+
+/// An item as the comparisons with the design-tab pins print it.
+[[nodiscard]] std::string itemLine(std::string_view text, std::string_view tip, bool enabled,
+                                   bool icon)
+{
+    return std::string(text) + " tip='" + std::string(tip) + "' enabled=" + javaBool(enabled) +
+           " icon=" + javaBool(icon);
+}
+
+/// The lines of @p menu's items, a submenu's "menu <title>" followed by its own lines indented,
+/// "---" for a separator.
+void addMenuLines(const QMenu& menu, const std::string& indent, Lines& lines)
+{
+    for (const QAction* action : menu.actions())
+    {
+        if (action->isSeparator())
+        {
+            lines.push_back(indent + "---");
+        }
+        else if (const QMenu* submenu = action->menu(); submenu != nullptr)
+        {
+            lines.push_back(indent + "menu " + withoutMnemonic(submenu->title()));
+            addMenuLines(*submenu, indent + "  ", lines);
+        }
+        else
+        {
+            lines.push_back(indent + itemLine(withoutMnemonic(action->text()),
+                                              QtStrings::toUtf8(action->toolTip()),
+                                              action->isEnabled(), !action->icon().isNull()));
+        }
+    }
+}
+
+/// Whether the design-tab pins' entry @p entry is one of the popup's items QtRocket leaves out:
+/// Export as OBJ (not in QtRocket) and Export as SVG (Milestone 8).
+[[nodiscard]] bool isLeftOutExport(const QtRocket::Test::SwingEntryPin& entry)
+{
+    const std::string_view key = entry.key();
+    return key == "RocketActions.ExportOBJAct.ExportOBJ" ||
+           key == "RocketActions.ExportSVGAct.ExportSVG";
+}
+
+/// The lines of the entries below the entry @p parent (nullopt: the top level) of the pins'
+/// @p surface as addMenuLines() prints QtRocket's, the hidden ones and the left-out exports left
+/// out.
+void addPinnedLines(const QtRocket::Test::DesignTabSurfacePin& surface,
+                    std::optional<std::size_t> parent, const std::string& indent, Lines& lines)
+{
+    using QtRocket::Test::SwingEntryKind;
+    for (std::size_t index = 0; index < surface.entries.size(); ++index)
+    {
+        const QtRocket::Test::SwingEntryPin& entry = surface.entries[index];
+        if (entry.parent != parent || !entry.visible || isLeftOutExport(entry))
+        {
+            continue;
+        }
+        if (entry.kind == SwingEntryKind::SEPARATOR)
+        {
+            lines.push_back(indent + "---");
+        }
+        else if (entry.kind == SwingEntryKind::MENU)
+        {
+            lines.push_back(indent + "menu " + entry.text.value_or(""));
+            addPinnedLines(surface, index, indent + "  ", lines);
+        }
+        else
+        {
+            lines.push_back(indent + itemLine(entry.text.value_or(""), entry.tip.value_or(""),
+                                              entry.enabled, entry.icon));
+        }
+    }
+    // A separator that ends the menu is not shown (the one before the exports).
+    while (!lines.empty() && lines.back() == indent + "---")
+    {
+        lines.pop_back();
+    }
+}
+
+/// The design-tab pins' popup of the selection @p selection of the design "new", as
+/// addMenuLines() prints QtRocket's; a failure and none when the pins have none.
+[[nodiscard]] Lines pinnedPopupLines(std::string_view selection)
+{
+    const Result<QtRocket::Test::DesignTabPins>& pins = QtRocket::Test::designTabPins();
+    if (!pins.has_value())
+    {
+        ADD_FAILURE() << pins.error().message;
+        return {};
+    }
+    const std::string                          id      = "new/" + std::string(selection) + "/popup";
+    const QtRocket::Test::DesignTabSurfacePin* surface = pins->find(id);
+    if (surface == nullptr)
+    {
+        ADD_FAILURE() << "no surface " << id;
+        return {};
+    }
+    Lines lines;
+    addPinnedLines(*surface, std::nullopt, "", lines);
+    return lines;
+}
+
+/// The lines of @p window's popup with @p selection selected (prepared as it is before it shows).
+[[nodiscard]] Lines popupLines(const Window& window, const std::vector<RocketComponent*>& selection)
+{
+    window.selection().setSelectedComponents(selection);
+    window.actions().prepareContextMenu();
+    Lines lines;
+    addMenuLines(*window.actions().contextMenu(), "", lines);
+    return lines;
+}
+
+TEST_F(RocketActionsTest, ThePopupIsOpenRocketsButForTheExportsForTheDesignTabPinsSelections)
+{
+    // The tree's popup of the design-tab pins' design "new" (DesignTabInventoryProbe, a real
+    // BasicFrame) with its four selections: every item with its text, tooltip, state and icon,
+    // Components of same color and Scale among them; Export as OBJ and Export as SVG (and the
+    // separator before them) are left out (not in QtRocket, Milestone 8).
+    const std::unique_ptr<OpenRocketDocument> document = designTabNewDesign();
+    const Window                              window(*document);
+    Rocket&                                   rocket = document->getRocket();
+    RocketComponent&                          stage  = rocket.getChild(0);
+    RocketComponent&                          nose   = stage.getChild(0);
+    RocketComponent&                          body   = stage.getChild(1);
+    EXPECT_EQ(lineDifferences(popupLines(window, {&stage}), pinnedPopupLines("stage")), Lines{});
+    EXPECT_EQ(lineDifferences(popupLines(window, {&body}), pinnedPopupLines("body-tube")), Lines{});
+    EXPECT_EQ(lineDifferences(popupLines(window, {&nose, &body}),
+                              pinnedPopupLines("nose-cone+body-tube")),
+              Lines{});
+    EXPECT_EQ(lineDifferences(popupLines(window, {&rocket}), pinnedPopupLines("rocket")), Lines{});
+}
+
+/// The lines of the items of Components of same color and Scale in @p window's Edit menu and
+/// popup, with @p selection selected: "<where> <line>".
+[[nodiscard]] Lines milestoneFiveItemLines(const Window&                        window,
+                                           const std::vector<RocketComponent*>& selection)
+{
+    window.selection().setSelectedComponents(selection);
+    window.actions().prepareContextMenu();
+    const auto line = [](const QAction& action) {
+        return itemLine(withoutMnemonic(action.text()), QtStrings::toUtf8(action.toolTip()),
+                        action.isEnabled(), !action.icon().isNull());
+    };
+    const MainMenus& menus = window.menus();
+    return {"menubar " + line(*menus.selectSameColorAction()),
+            "menubar " + line(*menus.scaleAction())};
+}
+
+/// The pinned lines of the items of Components of same color and Scale in the Edit menu of the
+/// selection @p selection of the design "new", as milestoneFiveItemLines() prints QtRocket's.
+[[nodiscard]] Lines pinnedMilestoneFiveItemLines(std::string_view selection)
+{
+    const Result<QtRocket::Test::DesignTabPins>& pins = QtRocket::Test::designTabPins();
+    if (!pins.has_value())
+    {
+        ADD_FAILURE() << pins.error().message;
+        return {};
+    }
+    const std::string prefix = "new/" + std::string(selection) + "/menubar/menu:main.menu.edit/";
+    Lines             lines;
+    for (const std::string_view item :
+         {"menu:RocketActions.Select/item:RocketActions.Select.SelectSameColorAct",
+          "item:RocketActions.ScaleAct.Scale"})
+    {
+        const QtRocket::Test::SwingEntryPin* entry = pins->findEntry(prefix + std::string(item));
+        if (entry == nullptr)
+        {
+            ADD_FAILURE() << "no entry " << prefix << item;
+            continue;
+        }
+        lines.push_back("menubar " + itemLine(entry->text.value_or(""), entry->tip.value_or(""),
+                                              entry->enabled, entry->icon));
+    }
+    return lines;
+}
+
+TEST_F(RocketActionsTest, TheEditMenusSameColorAndScaleAreOpenRocketsForTheDesignTabPinsSelections)
+{
+    // The Edit menu's Components of same color (for one massive component) and Scale (always), as
+    // design_tab_pins_golden_tests.cpp's EnablesTheMenuItemsOfMilestoneFiveAsOpenRocketDoes reads
+    // them from the pins.
+    const std::unique_ptr<OpenRocketDocument> document = designTabNewDesign();
+    const Window                              window(*document);
+    Rocket&                                   rocket = document->getRocket();
+    RocketComponent&                          stage  = rocket.getChild(0);
+    RocketComponent&                          nose   = stage.getChild(0);
+    RocketComponent&                          body   = stage.getChild(1);
+    EXPECT_EQ(milestoneFiveItemLines(window, {&stage}), pinnedMilestoneFiveItemLines("stage"));
+    EXPECT_EQ(milestoneFiveItemLines(window, {&body}), pinnedMilestoneFiveItemLines("body-tube"));
+    EXPECT_EQ(milestoneFiveItemLines(window, {&nose, &body}),
+              pinnedMilestoneFiveItemLines("nose-cone+body-tube"));
+    EXPECT_EQ(milestoneFiveItemLines(window, {&rocket}), pinnedMilestoneFiveItemLines("rocket"));
+}
+
+/// The scale of the selected components alone by @p multiplier, their masses and not their
+/// offsets.
+[[nodiscard]] UserPrompts::ScaleChoice selectionScale(double multiplier)
+{
+    return {.scope        = UserPrompts::ScaleScope::SELECTION,
+            .multiplier   = multiplier,
+            .scaleMass    = true,
+            .scaleOffsets = false};
+}
+
+/// The descriptions of the states of @p document's undo history.
+[[nodiscard]] std::vector<std::optional<std::string>> undoDescriptions(
+    const OpenRocketDocument& document)
+{
+    return document.getUndoDetail().descriptions;
+}
+
+TEST_F(RocketActionsTest, ScaleAsksOnceTheMenuHasClosedAndScalesInOneUndoStep)
+{
+    // ScaleAction: new ScaleDialog(document, the selected components, null); always enabled. The
+    // modal dialog runs one turn of the event loop later, after the menu that triggered it.
+    const ProbeDesign design;
+    Window            window(design.document());
+    window.select({"BT1"});
+    const double                     length = design.find("BT1").getLength();
+    const std::optional<std::string> before = design.document().getUndoDescription();
+    window.prompts().answerScale(selectionScale(2));
+    window.actions().scaleAction()->trigger();
+    EXPECT_TRUE(window.prompts().scaleRequests().empty());
+    QCoreApplication::processEvents();
+    ASSERT_EQ(window.prompts().scaleRequests().size(), 1U);
+    const std::vector<Uuid> selected{design.find("BT1").getId()};
+    EXPECT_EQ(window.prompts().scaleRequests().front(),
+              DesignScaling::request(design.rocket(), selected));
+    EXPECT_EQ(design.find("BT1").getLength(), 2 * length);
+    // It leaves the configuration dialog open and asks for no tab.
+    EXPECT_EQ(window.closeRequests(), 0);
+    EXPECT_TRUE(window.actions().scaleAction()->isEnabled());
+    // One undo step, the scale's (OpenRocket bug 68: its own text).
+    EXPECT_EQ(design.document().getUndoDescription(),
+              std::optional<std::string>("Scale component"));
+    design.document().undo();
+    EXPECT_EQ(design.find("BT1").getLength(), length);
+    EXPECT_EQ(design.document().getUndoDescription(), before);
+    EXPECT_EQ(design.document().getRedoDescription(),
+              std::optional<std::string>("Scale component"));
+}
+
+TEST_F(RocketActionsTest, ScaleCancelledChangesNothing)
+{
+    const ProbeDesign design;
+    Window            window(design.document());
+    window.select({"BT1"});
+    const double                                  length = design.find("BT1").getLength();
+    const std::vector<std::optional<std::string>> before = undoDescriptions(design.document());
+    window.prompts().answerScale(std::nullopt);
+    window.actions().scaleAction()->trigger();
+    QCoreApplication::processEvents();
+    EXPECT_EQ(window.prompts().scaleRequests().size(), 1U);
+    EXPECT_EQ(design.find("BT1").getLength(), length);
+    EXPECT_EQ(undoDescriptions(design.document()), before);
+}
+
+TEST_F(RocketActionsTest, ScaleScalesTheSelectionOfTheMomentItWasTriggered)
+{
+    // Java reads the selection in the action; the dialog asked later scales those components.
+    const ProbeDesign design;
+    Window            window(design.document());
+    window.select({"BT1"});
+    const double bt1 = design.find("BT1").getLength();
+    const double bt2 = design.find("BT2").getLength();
+    window.prompts().answerScale(selectionScale(3));
+    window.actions().scaleAction()->trigger();
+    window.select({"BT2"});
+    QCoreApplication::processEvents();
+    EXPECT_EQ(design.find("BT1").getLength(), 3 * bt1);
+    EXPECT_EQ(design.find("BT2").getLength(), bt2);
+    // Nothing selected: the dialog offers the entire rocket alone.
+    window.selection().clearComponentSelection();
+    window.prompts().answerScale(std::nullopt);
+    window.actions().scaleAction()->trigger();
+    QCoreApplication::processEvents();
+    ASSERT_EQ(window.prompts().scaleRequests().size(), 2U);
+    EXPECT_EQ(window.prompts().scaleRequests().back().scopes,
+              std::vector<UserPrompts::ScaleScope>{UserPrompts::ScaleScope::ROCKET});
+}
+
+/// Questions of a ScriptedUserPrompts whose scale dialog first runs a hook of the test (inside
+/// its event loop, as a modal dialog would; setHook()) and records its parent.
+class ScaleHookPrompts final : public Gui::Test::ForwardingUserPrompts
+{
+public:
+    explicit ScaleHookPrompts(UserPrompts& delegate) : ForwardingUserPrompts(delegate) { }
+
+    /// Runs @p hook in each scale question, before its answer.
+    void setHook(std::function<void()> hook) { m_hook = std::move(hook); }
+
+    [[nodiscard]] std::optional<ScaleChoice> askScale(QWidget*            parent,
+                                                      const ScaleRequest& request) override
+    {
+        m_parent = parent;
+        if (m_hook)
+        {
+            m_hook();
+        }
+        // The parent is not passed on: the hook may have destroyed it.
+        return delegate().askScale(nullptr, request);
+    }
+
+    [[nodiscard]] const QWidget* parent() const noexcept { return m_parent; }
+
+private:
+    std::function<void()> m_hook;
+    const QWidget*        m_parent{nullptr};
+};
+
+/// A hook that destroys the view of @p window, with its selection and actions.
+[[nodiscard]] std::function<void()> destroyingTheViewOf(Window& window)
+{
+    return [&window] { window.destroyView(); };
+}
+
+TEST_F(RocketActionsTest, ScaleAsksOverTheWindowAndScalesNothingOnceTheWindowWent)
+{
+    const ProbeDesign   design;
+    ScriptedUserPrompts scripted;
+    ScaleHookPrompts    prompts(scripted);
+    Window              window(design.document(), &prompts);
+    prompts.setHook(destroyingTheViewOf(window));
+    window.select({"BT1"});
+    const QWidget* const                          top    = window.selection().view().window();
+    const double                                  length = design.find("BT1").getLength();
+    const std::vector<std::optional<std::string>> before = undoDescriptions(design.document());
+    scripted.answerScale(selectionScale(2));
+    window.actions().scaleAction()->trigger();
+    QCoreApplication::processEvents();
+    // The tree's window was asked over (here the tree itself: it has no other); the view, its
+    // selection and the actions went during the question (AddressSanitizer: nothing of them is
+    // used afterwards), and nothing is scaled.
+    EXPECT_EQ(prompts.parent(), top);
+    EXPECT_EQ(scripted.scaleRequests().size(), 1U);
+    EXPECT_EQ(design.find("BT1").getLength(), length);
+    EXPECT_EQ(undoDescriptions(design.document()), before);
 }
 
 // ========================================================================== the simulations
