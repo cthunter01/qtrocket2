@@ -113,8 +113,8 @@ custom expressions and the configuration of simulation extensions
   table, dragging points, its own undo, CSV export, import from an image). The Appearance tab sets the colour and
   line style the design view draws a component in, and the paint, shine, opacity and decal image of its 3D
   appearance, which the design file keeps (the 3D views come later): an image chosen from a file, edited in the
-  user's graphics editor, which QtRocket starts and watches, or made from the component's outline ("Create
-  texture").
+  user's graphics editor, which QtRocket starts and watches, or a blank one sized to the surface it covers, with
+  a fin set's outline drawn on it if asked ("Create texture").
 - Component presets: the preset box and "Parts Library" of every component that takes one, with OpenRocket's
   5228 bundled parts and the user's own `.orc` files: a table to filter by text and by the neighbours'
   diameters, to sort, and to mark favourites, which the preset box lists.
@@ -336,9 +336,10 @@ designs of `OpenDesignsExitGolden`, and `AppearancePanelGolden`), the calipers' 
 back views of the examples and two test rockets (`CaliperSnapGolden` in the core, `CaliperManagerGolden` through
 the mouse), the custom material dialog, the material boxes' buttons and the Materials page
 (`CustomMaterialDialogGolden`, `MaterialBindingScenarioGolden`, `MaterialComboActionsGolden` and
-`MaterialEditPanelGolden`, with `MaterialsPinsGolden` in the core), the UI page (`UIPreferencesPanelGolden`), and
-the inventory of OpenRocket's Design tab with what QtRocket's core says of its components and designs
-(`DesignTabPinsGolden`).
+`MaterialEditPanelGolden`, with `MaterialsPinsGolden` in the core), the UI and Graphics pages
+(`UIPreferencesPanelGolden`, `GraphicsPreferencesPanelTest`), View settings and the design view's images
+(`DisplaySettingsDialogTest`, `DesignViewImageTest`, `DesignViewCaptureTest`), and the inventory of OpenRocket's
+Design tab with what QtRocket's core says of its components and designs (`DesignTabPinsGolden`).
 
 The suites that run simulations on threads of their own (the core's `SimulationRunner`, `SimulationThreading` and
 `RunSampleListener`, the GUI's `BackgroundSimulationThreadsTest`, `PollingSimulationExecutorTest`,
@@ -390,11 +391,11 @@ virtual display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-con
 `simulation-dialog/`, `rocket-info/`, `scale-dialog/`, `appearance-panel/`, `calipers/`, `design-tab/` and
 `materials/`, and a few tables in test files) are written by Java probes in `tools/openrocket-gui-pins/` and
 `tools/openrocket-panel-pins/`, and `tools/openrocket-probes/` keeps other probes whose output tests pin by hand
-(those of the simulation settings' panels and of the Appearance tab's decals among them). The core's tables of the
-motor chooser come from `tools/openrocket-motor-chooser/`, the core's plot goldens (`tests/data/goldens/plots/`,
-OpenRocket's plots of the examples' stored simulations) from `tools/openrocket-plots/`, and the tables of JDK 17's
-text collation, which OpenRocket's tables sort with, from `tools/openrocket-collation/`. Each tool's README says
-how to run it.
+(those of the simulation settings' panels, of the Appearance tab and its decals, and of the design view's images
+and View settings among them). The core's tables of the motor chooser come from `tools/openrocket-motor-chooser/`,
+the core's plot goldens (`tests/data/goldens/plots/`, OpenRocket's plots of the examples' stored simulations) from
+`tools/openrocket-plots/`, and the tables of JDK 17's text collation, which OpenRocket's tables sort with, from
+`tools/openrocket-collation/`. Each tool's README says how to run it.
 
 <a id="releases"></a>
 

@@ -32,10 +32,11 @@ namespace FinSetSnapProvider
 /// (as FinSetShapes' uncanted back view). Nothing for a component that is not a FinSet.
 ///
 /// Fixes OpenRocket bug 87: Java takes the elliptical fin's "Fin top" as the transformed point of
-/// the greatest y, which is the tip only for a fin that points up in the figure: for any other
-/// (the fins of a set at 120 and 240 degrees, every fin of a rotated figure) it is a root point,
-/// and the tip is no target. Here "Fin top" is the transformed point at the index of the greatest
-/// y of the untransformed fin points (the first of equal ones), the tip of the fin.
+/// the greatest y, which is the tip only for a fin that points up in the figure: for one that
+/// points down (turned by more than 90 degrees from straight up, as the fins of a set of three at
+/// 120 and 240 degrees in the side view; in a rotated figure or the top view, other fins) it is a
+/// root point, and the tip is no target. Here "Fin top" is the transformed point at the index of
+/// the greatest y of the untransformed fin points (the first of equal ones), the tip of the fin.
 [[nodiscard]] std::vector<CaliperSnapTarget> getSnapTargets(const RocketComponent& component,
                                                             FigureView             view,
                                                             CaliperMode            caliperMode,
