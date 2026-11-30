@@ -762,8 +762,10 @@ final class Session {
 		if (!StorageOptionChooser.verifyStorageOptions(document, null)) {
 			throw new IllegalStateException("the storage options were not confirmed");
 		}
-		// generatePreviewImage() draws the rocket panel's figure; QtRocket saves no preview before
-		// Milestone 5 (decision O26), and neither does the reference.
+		// generatePreviewImage() draws the rocket panel's figure, which the reference does not lay out as
+		// a window's: it saves no preview (versions 1 to 3 were made so and are not regenerated). QtRocket's
+		// GUI saves hold one right after rocket.ork since Milestone 5 (plan section 12.6 E6), which the exit
+		// suites check on their own (tests/gui/SavedPreviewChecks.h) and InteropCheck allows.
 		document.getDefaultStorageOptions().clearPreviewImage();
 		document.getDefaultStorageOptions().setFileType(FileType.OPENROCKET);
 		// SaveFileWorker.doInBackground: saver.save(file, document, progressCallback).

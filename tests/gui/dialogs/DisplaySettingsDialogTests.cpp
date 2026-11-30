@@ -26,6 +26,7 @@
 
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
+#include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/figure/DesignPhysics.h"
@@ -38,6 +39,8 @@
 #include "QtRocket/gui/util/ThemeColors.h"
 #include "QtRocket/gui/widgets/ColorChooserButton.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
+#include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Signal.h"
@@ -47,6 +50,7 @@
 #include "TestGuiServices.h"
 #include "dialogs/DisplaySettingsTestSupport.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
+#include "document/TestAttachments.h"
 
 namespace QtRocket::Gui
 {
@@ -616,6 +620,85 @@ TEST_F(DisplaySettingsDialogTest, CancelLeavesAnUnsavedDesignUnsaved)
     chooseDisplayColor(design.prompts(), dialog, Item::BACKGROUND_2D, QColor(4, 5, 6));
     dialog.cancelButton().click();
     EXPECT_EQ(design.stored(Item::BACKGROUND_2D), "none");
+    EXPECT_FALSE(design.document->isSaved());
+}
+
+/// What changes a design from outside the open dialog in the tests of the lost change.
+enum class OutsideChange
+{
+    COMPONENT,
+    SIMULATION,
+};
+
+/// Opens the dialog over a saved design, chooses a colour, makes @p change from outside the
+/// dialog and cancels: the colour is put back, and the design is left unsaved.
+void expectCancelKeepsTheChangeUnsaved(OutsideChange change)
+{
+    DisplayDesign design;
+    ASSERT_TRUE(design.document->isSaved());
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    chooseDisplayColor(design.prompts(), dialog, Item::BACKGROUND_2D, QColor(4, 5, 6));
+    // The preview's write of a colour, which Cancel puts back.
+    EXPECT_TRUE(dialog.isOriginallySaved());
+    switch (change)
+    {
+        case OutsideChange::COMPONENT:
+            design.document->getRocket().setName("Changed");
+            break;
+        case OutsideChange::SIMULATION:
+            design.document->addSimulation(
+                std::make_shared<Simulation>(design.document.get(), design.document->getRocket(),
+                                             design.services.preferences()));
+            break;
+    }
+    EXPECT_FALSE(dialog.isOriginallySaved());
+    dialog.cancelButton().click();
+    EXPECT_EQ(design.stored(Item::BACKGROUND_2D), "none");
+    EXPECT_FALSE(design.document->isSaved());
+}
+
+TEST_F(DisplaySettingsDialogTest, CancelLeavesADesignChangedFromOutsideUnsaved)
+{
+    // A change found while porting that OpenRocket loses (DisplaySettingsDialog.java:96, 170-171:
+    // originalDocumentWasSaved, whatever changed meanwhile): a change of a component or of the
+    // simulations while the dialog is open stays unsaved after Cancel, which puts the preview's
+    // colours back.
+    expectCancelKeepsTheChangeUnsaved(OutsideChange::COMPONENT);
+    expectCancelKeepsTheChangeUnsaved(OutsideChange::SIMULATION);
+}
+
+TEST_F(DisplaySettingsDialogTest, ChangesOfThePreferencesOrOfTheDocumentAloneAreThePreviews)
+{
+    // A change of the document's preferences counts as the preview's (Java's own test writes the
+    // colour there itself: the port above), and an event of the document itself that changes no
+    // component (an unused decal image removed) changes nothing: Cancel marks the design saved.
+    DisplayDesign                     design;
+    const std::shared_ptr<DecalImage> unused = design.document->getDecalImage(
+        std::make_shared<QtRocket::Test::MemoryAttachment>("decals/unused.png", "unused"));
+    design.document->setSaved(true);
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    design.documentPreferences().putBoolean(DocumentPreferences::kPrefShowWarnings, false);
+    EXPECT_TRUE(design.document->removeDecal(unused.get()));
+    EXPECT_TRUE(dialog.isOriginallySaved());
+    dialog.cancelButton().click();
+    EXPECT_TRUE(design.document->isSaved());
+}
+
+TEST_F(DisplaySettingsDialogTest, TheDialogsOwnWritesKeepTheDesignSavedForCancel)
+{
+    // Choices, resets and the Cancel's own writes put back are the dialog's: a saved design is
+    // marked saved again by Cancel (OpenRocket bug 93 aside, as Java).
+    DisplayDesign               design;
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    chooseDisplayColor(design.prompts(), dialog, Item::BACKGROUND_2D, QColor(4, 5, 6));
+    chooseDisplayColor(design.prompts(), dialog, Item::TEXT_2D, QColor(7, 8, 9));
+    dialog.resetButton(Item::TEXT_2D).click();
+    EXPECT_FALSE(design.document->isSaved());
+    EXPECT_TRUE(dialog.isOriginallySaved());
+    dialog.cancelButton().click();
+    EXPECT_TRUE(design.document->isSaved());
+    // A change after the dialog has closed is no longer the dialog's business.
+    design.document->getRocket().setName("Changed");
     EXPECT_FALSE(design.document->isSaved());
 }
 

@@ -24,6 +24,7 @@
 #include <QtContainerFwd>
 
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/document/events/DocumentChangeEvent.h"
 #include "QtRocket/gui/dialogs/ModalDialog.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
@@ -186,6 +187,11 @@ DisplaySettingsDialog::DisplaySettingsDialog(RocketPanel& panel, const GuiServic
             m_originals.at(indexOf(item)) = stored->value();
         }
     }
+    // A change found while porting that OpenRocket loses: a change from outside the dialog while
+    // it is open (the decal file watcher polls on during its event loop: a decal image saved in
+    // its editor changes the components that show it) leaves the design unsaved after a Cancel.
+    m_documentChanges = m_document->documentChanged().connect(
+        [this](const DocumentChangeEvent& event) { documentChanged(event); });
 
     // MigLayout("fill, ins 15", "[grow]", "[grow][]"): the tabs take the room ("grow, wrap").
     auto* layout = makeChild<QVBoxLayout>(this);
@@ -399,6 +405,7 @@ void DisplaySettingsDialog::cancel()
                            m_originals.at(indexOf(item)));
     }
     updateView();
+    // Only when nothing but the preview's writes changed the design (documentChanged()).
     if (m_originallySaved)
     {
         // No document event tells of it: the window renews its title after the dialog
@@ -502,6 +509,20 @@ void DisplaySettingsDialog::saveAsDefaults()
 DocumentPreferences& DisplaySettingsDialog::documentPreferences() const
 {
     return m_document->getDocumentPreferences();
+}
+
+void DisplaySettingsDialog::documentChanged(const DocumentChangeEvent& event)
+{
+    // A change of a component (a decal image's change is one of each component that shows it) or
+    // of a simulation stays after a Cancel: OpenRocket's originalDocumentWasSaved ignored it, a
+    // lost change (class comment). The preview's writes change the document's preferences alone
+    // (Java's test of the dialog writes its colour there itself), which Cancel puts back; an event
+    // of the document itself changes nothing of the design (an unused decal image removed) or
+    // comes with the components' events (undo, redo, a used decal image removed).
+    if (event.getComponent() != nullptr || event.getSimulation() != nullptr)
+    {
+        m_originallySaved = false;
+    }
 }
 
 }  // namespace QtRocket::Gui

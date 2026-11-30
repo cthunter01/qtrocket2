@@ -31,6 +31,8 @@ add_executable(QtRocket_gui_tests
     RecordingSimulationDialogsTests.cpp
     RecordingThemeController.cpp
     RecordingThemeControllerTests.cpp
+    SavedPreviewChecks.cpp
+    SavedPreviewChecksTests.cpp
     ScopedApplicationPalette.cpp
     ScriptedUserPrompts.cpp
     ScriptedUserPromptsTests.cpp

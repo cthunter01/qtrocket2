@@ -8,9 +8,11 @@
 #include <QObject>
 #include <QPointer>
 
+#include "QtRocket/document/events/DocumentChangeEvent.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
+#include "QtRocket/util/Signal.h"
 
 class QGridLayout;
 class QLabel;
@@ -74,8 +76,14 @@ class RocketPanel;
 /// OK (Return, the default button: every button of the dialog is no auto-default) keeps the
 /// changes. Cancel, Escape and the close button put the document's colours back as they were
 /// when the dialog was made, and the design view with them, and mark the design saved again when
-/// it was saved then (OpenRocketDocument::setSaved(): no document event tells of it, so the
-/// window renews its title after the dialog: OpenRocket bug 93, WindowManager).
+/// it was saved then and no component and no simulation of it changed while the dialog was open
+/// (OpenRocketDocument::setSaved(): no document event tells of it, so the window renews its title
+/// after the dialog: OpenRocket bug 93, WindowManager). The preview's writes change the document's
+/// preferences alone, which Cancel puts back. A change of a component or a simulation while the
+/// dialog is open (a decal image's file saved in its editor, which the decal file watcher tells
+/// of during the dialog's event loop, changes the components that show it; the design view's
+/// estimate adopts its run into a simulation) leaves the design unsaved after a Cancel
+/// (isOriginallySaved()).
 ///
 /// The document must outlive the dialog; the panel may go first (then nothing more is shown).
 ///
@@ -97,6 +105,11 @@ class RocketPanel;
 /// - Not visible to users: Cancel puts back the stored values themselves (Java writes back the
 ///   colours it parsed, so a stored value that does not parse as a colour was removed, and one
 ///   written another way was rewritten).
+/// - A change found while porting that OpenRocket loses: a change of a component or a simulation
+///   of the design while the dialog is open (the decal editor's save of a decal image, through
+///   the decal file watcher, which keeps polling during the dialog) is not marked saved by
+///   Cancel. OpenRocket marked the design saved whatever changed meanwhile, so that closing the
+///   window asked nothing and the edited decal was lost (DisplaySettingsDialog.java:96, 170-171).
 class DisplaySettingsDialog final : public QDialog
 {
     Q_OBJECT
@@ -160,6 +173,10 @@ public:
     /// How many clicks of "Save as Default" in a row found the settings at the defaults
     /// (defaultStateClickCount).
     [[nodiscard]] int defaultStateClickCount() const noexcept { return m_defaultStateClicks; }
+    /// Whether Cancel marks the design saved again (originalDocumentWasSaved): the design was
+    /// saved when the dialog was made, and no component and no simulation of it changed since
+    /// (see the class comment).
+    [[nodiscard]] bool isOriginallySaved() const noexcept { return m_originallySaved; }
 
     /// The colour @p color chosen for @p item (the colour button's colorChosen()): stored, the
     /// reset button and the view updated (see the class comment).
@@ -198,11 +215,16 @@ private:
     void saveAsDefaults();
     /// The document's preferences.
     [[nodiscard]] DocumentPreferences& documentPreferences() const;
+    /// A change of the document while the dialog is open (@p event): a component's or a
+    /// simulation's means the design is no longer what was saved, which Cancel then does not mark
+    /// saved again.
+    void documentChanged(const DocumentChangeEvent& event);
 
     GuiServices           m_services;
     OpenRocketDocument*   m_document;
     QPointer<RocketPanel> m_panel;
-    /// Whether the document was saved when the dialog was made (originalDocumentWasSaved).
+    /// Whether the document was saved when the dialog was made (originalDocumentWasSaved), and
+    /// no component and no simulation of it changed since.
     bool m_originallySaved;
     /// The document's stored values of the colours when the dialog was made, by
     /// DesignViewColors::Item (nullopt: none), which Cancel puts back.
@@ -218,6 +240,8 @@ private:
     int m_defaultStateClicks{0};
     /// Whether Cancel ran (cancelling).
     bool m_cancelling{false};
+    /// The document's changes while the dialog lives (documentChanged()).
+    Signal<const DocumentChangeEvent&>::ScopedConnection m_documentChanges;
 };
 
 }  // namespace QtRocket::Gui

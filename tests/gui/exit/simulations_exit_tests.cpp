@@ -38,9 +38,10 @@
 // - (b) the save loads, in the environment of the reference's load (GuiReferenceEnvironment with
 //   the bundled databases), into the state OpenRocket's save loads into (designFileState() with
 //   the document preferences: the simulations' options included), with the same masses, centres
-//   of mass and length; its archive holds OpenRocket's entries, and its document is OpenRocket's
-//   text (rocket.ork), line for line, after the normalisations of the re-save goldens
-//   (GoldenResaves.h);
+//   of mass and length; its archive holds OpenRocket's entries (with QtRocket's preview right
+//   after the document, plan 12.6 E6, which OpenRocket's reference saves without), and its
+//   document is OpenRocket's text (rocket.ork), line for line, after the normalisations of the
+//   re-save goldens (GoldenResaves.h);
 // - (c) a DISABLED_ test writes the save for the interop check (the input gui-simulations of
 //   InteropCheck).
 //
@@ -77,6 +78,7 @@
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/ApplicationSession.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/main/DocumentFileOperations.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -88,6 +90,7 @@
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/Sha256.h"
+#include "SavedPreviewChecks.h"
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "exit/SimulationsScenario.h"
@@ -587,19 +590,19 @@ TEST_F(SimulationsExitGolden, TheSaveIsTheTextOfOpenRocketsSave)
     ASSERT_TRUE(archive.has_value()) << archive.error().toString();
 
     // The archive holds OpenRocket's entries in OpenRocket's order: the document, then the thrust
-    // curves of its motors, each with OpenRocket's bytes.
-    std::vector<std::string> entries;
-    for (const ZipArchive::Entry& entry : archive->entries())
-    {
-        entries.push_back(entry.name);
-    }
-    EXPECT_EQ(entries, reference->archiveEntries);
+    // curves of its motors, each with OpenRocket's bytes; and the preview of the design view right
+    // after the document, a PNG of 1000 x 600..800 (plan 12.6 E6), which OpenRocket's reference
+    // saves without.
+    const std::vector<std::string> entries = Gui::Test::archiveEntryNames(*archive);
+    EXPECT_EQ(entries, Gui::Test::withSavedPreviewEntry(reference->archiveEntries));
+    EXPECT_EQ(Gui::Test::savedPreviewDifference(*archive), "");
     std::map<std::string, std::string, std::less<>> curves;
     std::map<std::string, std::string, std::less<>> expectedCurves;
     for (const std::string& entry : entries)
     {
         if (const std::vector<std::byte>* const curve = archive->find(entry);
-            curve != nullptr && entry != "rocket.ork")
+            curve != nullptr && entry != "rocket.ork" &&
+            entry != DocumentFileOperations::kPreviewEntryName)
         {
             curves.emplace(entry, sha256Hex(*curve));
         }

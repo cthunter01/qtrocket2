@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 #include <QObject>
@@ -75,38 +77,45 @@ class WindowManager;
 ///
 /// WRITING (saveAsOpenRocket()): the extension forced again; the storage options asked when they
 /// are not set explicitly and the design holds simulated data (verifyStorageOptions(): "Save
-/// options"; Cancel cancels the save); no preview image (decision O26: it comes with the 3D
-/// figure of Milestone 5, so the options' image is cleared, as BasicFrame does without one); the
-/// file type OPENROCKET; GeneralRocketSaver. A save that succeeds sets the document's file, marks
-/// it saved and renews the window's title; then the saver's warnings are shown (decision U4:
-/// "Warnings while saving file", "The following problems were encountered while saving
-/// '<name>'." and "Some design features may not have exported correctly.", then each warning), or
-/// its errors with its warnings ("Errors/Warnings while saving file", "<html>Please <b>correct
-/// the errors</b>.</html>"). A decal image whose source file is missing asks for it
-/// (UserPrompts::askDecalFile(), DecalNotFoundDialog): the chosen file becomes the image's source
-/// (and its directory the default one), else the image is left out; then the save is tried
-/// again. Any other failure is "An I/O error occurred while saving:" and the error's text,
-/// titled "Saving failed".
+/// options"; Cancel cancels the save); the preview image (previewImage(): the PNG of the 2D figure
+/// of the window's design view) set into the options, or the options' image cleared when there is
+/// none, as BasicFrame does (GeneralRocketSaver writes it as the archive's entry "preview.png",
+/// right after "rocket.ork", and clears the options' image once the file is written); the file type
+/// OPENROCKET; GeneralRocketSaver. A save that succeeds sets the document's file, marks it saved
+/// and renews the window's title; then the saver's warnings are shown (decision U4: "Warnings while
+/// saving file", "The following problems were encountered while saving '<name>'." and "Some design
+/// features may not have exported correctly.", then each warning), or its errors with its warnings
+/// ("Errors/Warnings while saving file", "<html>Please <b>correct the errors</b>.</html>"). A decal
+/// image whose source file is missing asks for it (UserPrompts::askDecalFile(),
+/// DecalNotFoundDialog): the chosen file becomes the image's source (and its directory the default
+/// one), else the image is left out; then the save is tried again, with the same preview. Any other
+/// failure is "An I/O error occurred while saving:" and the error's text, titled "Saving failed".
 ///
 /// The window of a file operation may be closed while one of its questions is open (another
 /// window's event); the operation then stops, as if cancelled.
 ///
-/// Deviations: the same file opened twice activates its window (U4; OpenRocket opens it again in
-/// a second window, and the two then overwrite each other); the document's file is the absolute
-/// path of what was opened (Java keeps a relative File of the command line as it is: the same
-/// file, since the current directory never changes); the save's warnings are shown (U4; Java
-/// shows none after an .ork save, only after a RASAero one, whose texts these are); no preview
-/// image is written (O26); the storage option is offered only when the design holds simulated
+/// Deviations: the same file opened twice activates its window (U4; OpenRocket opens it again in a
+/// second window, and the two then overwrite each other); the document's file is the absolute path
+/// of what was opened (Java keeps a relative File of the command line as it is: the same file,
+/// since the current directory never changes); the save's warnings are shown (U4; Java shows none
+/// after an .ork save, only after a RASAero one, whose texts these are); OpenRocket bug 94: a
+/// design with a decal image saved under the preview's name ("preview.png", which only an archive
+/// another program wrote can give a decal) is saved without a preview (isPreviewNameTaken();
+/// OpenRocket wrote both entries of that name, and its save failed with "duplicate entry:
+/// preview.png"); the preview of a 3D view's name in the preference FilePreviewViewType, which no
+/// page of the preferences sets, is none until the 3D figure of Milestone 6 (OpenRocket draws its
+/// 3D figure); the save tried again after the decal question keeps its preview (Java draws it
+/// again: the same figure); the storage option is offered only when the design holds simulated
 /// data, as a question after the file dialog (Java's Save As chooser always has it beside the
 /// files; it marks the options explicitly set in both); the filter's text lists both of its
-/// patterns ("OpenRocket designs (*.ork *.ork.gz)"; Java: "OpenRocket designs (*.ork)", which
-/// takes ".ork.gz" too); the decal question has the window as its parent (Java: none); a missing
-/// decal that names no image of the document (which no design QtRocket loads can have) fails as
-/// an I/O error, where Java would ask again forever; the text of an I/O error is QtRocket's
-/// error text (Java: the exception's toString(), "java.io.IOException: ..."); the window does
-/// not ask for the focus back after the questions (BasicFrame.restoreFocus(), for macOS: Qt gives
-/// it back when a modal dialog closes); a load and a save run on the GUI thread under a wait
-/// cursor, without SwingWorkerDialog's progress dialog and its Cancel (O15).
+/// patterns ("OpenRocket designs (*.ork *.ork.gz)"; Java: "OpenRocket designs (*.ork)", which takes
+/// ".ork.gz" too); the decal question has the window as its parent (Java: none); a missing decal
+/// that names no image of the document (which no design QtRocket loads can have) fails as an I/O
+/// error, where Java would ask again forever; the text of an I/O error is QtRocket's error text
+/// (Java: the exception's toString(), "java.io.IOException: ..."); the window does not ask for the
+/// focus back after the questions (BasicFrame.restoreFocus(), for macOS: Qt gives it back when a
+/// modal dialog closes); a load and a save run on the GUI thread under a wait cursor, without
+/// SwingWorkerDialog's progress dialog and its Cancel (O15).
 class DocumentFileOperations final : public QObject
 {
     Q_OBJECT
@@ -139,6 +148,28 @@ public:
     /// (verifyStorageOptions()): a simulation that is not NOT_SIMULATED or EXTERNAL, with
     /// simulated data of which a branch has rows.
     [[nodiscard]] static bool hasSimulatedData(const OpenRocketDocument& document);
+
+    /// The name of the preview image's entry in an .ork archive (GeneralRocketSaver writes it
+    /// right after "rocket.ork").
+    static constexpr std::string_view kPreviewEntryName = "preview.png";
+
+    /// BasicFrame.generatePreviewImage(): the preview image a save of the design of @p window
+    /// holds, the PNG of the 2D figure of the window's design view
+    /// (RocketPanel::createFilePreviewPng(): the view the preference FilePreviewViewType names,
+    /// the side view by default, DesignViewImage::kPreviewWidth wide and kPreviewMinHeight to
+    /// kPreviewMaxHeight high). nullopt when the window has no RocketPanel, for a 3D view's name
+    /// (Milestone 6), when Qt makes no PNG, and for a design with a decal image saved under
+    /// kPreviewEntryName (isPreviewNameTaken(): OpenRocket bug 94).
+    [[nodiscard]] static std::optional<std::vector<std::byte>> previewImage(MainWindow& window);
+
+    /// Whether a decal image of @p document is saved under kPreviewEntryName: the name of its
+    /// entry in the archive (OrkWriter::decalImageName() of a name of
+    /// OpenRocketSaver::decalImageNames(), the images the components show) is the preview's. Only
+    /// an archive another program wrote can name a decal so (QtRocket and OpenRocket name the
+    /// decals they make "decals/..."); such a design is saved without a preview (OpenRocket bug
+    /// 94: OpenRocket wrote both entries, and its save failed with "duplicate entry:
+    /// preview.png").
+    [[nodiscard]] static bool isPreviewNameTaken(const OpenRocketDocument& document);
 
     // ------------------------------------------------------------------ the operations
 

@@ -1,5 +1,6 @@
 package info.qtrocket.goldens;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,6 +26,8 @@ import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+
+import javax.imageio.ImageIO;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -148,7 +151,12 @@ import info.openrocket.core.util.TextUtil;
  * loads with a curve of its digest (MotorDigest.isDigestCompatible, as OpenRocket's MotorHandler takes
  * an embedded curve), or is allowed: a synthetic digest of TestRockets ("digest A8 test") in a test rocket,
  * or the one curve whose digest OpenRocket's RockSim writer does not keep ({@link #ALLOWED_CURVES}: an Estes
- * A10 of the bundled database); either has the bytes of OpenRocket's own archive.</li>
+ * A10 of the bundled database); either has the bytes of OpenRocket's own archive. An archive of QtRocket's
+ * GUI also holds the preview image of the design view right after the document ({@value #PREVIEW_ENTRY},
+ * BasicFrame.generatePreviewImage(), plan section 12.6 E6), which OpenRocket's own archive of O lacks (its
+ * core saves none: only its GUI makes one): allowed ({@link #PREVIEW_IMAGE}) when it is the second entry and
+ * ImageIO reads it as a PNG image {@value #PREVIEW_WIDTH} wide and {@value #PREVIEW_MIN_HEIGHT} to
+ * {@value #PREVIEW_MAX_HEIGHT} high; its pixels are never compared (they hold text).</li>
  * </ul>
  * Prints a report on standard output, every file with what was checked, allowed, not compared and found, and
  * exits with 0 when every file passes and every allowance was used as often as {@link #EXPECTED_ALLOWANCES}
@@ -292,13 +300,30 @@ public final class InteropCheck {
 	private static final String SYNTHETIC_DIGESTS = "TestRockets' synthetic digests";
 	/** The short name of the allowance of {@link #ALLOWED_CURVES}. */
 	private static final String ROCKSIM_WRITER = "OpenRocket's RockSim writer";
+	/**
+	 * The short name of the allowance of the preview image that QtRocket's GUI saves and OpenRocket's own
+	 * archive of the input lacks ({@link #checkPreview}).
+	 */
+	private static final String PREVIEW_IMAGE = "QtRocket's preview image";
+
+	/** The entry of the preview image of an .ork archive (GeneralRocketSaver: right after rocket.ork). */
+	private static final String PREVIEW_ENTRY = "preview.png";
+	/**
+	 * The size of the preview image of a GUI save (BasicFrame.PREVIEW_WIDTH, PREVIEW_MIN_HEIGHT and
+	 * PREVIEW_MAX_HEIGHT; QtRocket's DesignViewImage::kPreviewWidth, kPreviewMinHeight, kPreviewMaxHeight).
+	 */
+	private static final int PREVIEW_WIDTH = 1000;
+	private static final int PREVIEW_MIN_HEIGHT = 600;
+	private static final int PREVIEW_MAX_HEIGHT = 800;
+	/** The signature that starts a PNG file. */
+	private static final byte[] PNG_SIGNATURE = { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' };
 
 	/**
 	 * How often the files of all inputs use each allowance (by the short names of the allow-lists): a count
 	 * that differs fails the check, so that an allowance cannot hide a new case of its kind.
 	 */
 	private static final Map<String, Integer> EXPECTED_ALLOWANCES = Map.of("U8", 13, "D1 and E4", 2,
-			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1);
+			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 6);
 
 	/** A synthetic digest of TestRockets, as the name of an entry gives it: "digest A8 test". */
 	private static final Pattern SYNTHETIC_DIGEST = Pattern.compile("digest [A-Z][0-9]+ test");
@@ -1550,16 +1575,25 @@ public final class InteropCheck {
 	private static void checkArchive(Input input, Path saved, Path own, Report report) throws IOException {
 		Map<String, byte[]> ours = entries(saved);
 		Map<String, byte[]> theirs = entries(own);
-		if (!new ArrayList<>(ours.keySet()).equals(new ArrayList<>(theirs.keySet()))) {
+		// QtRocket's preview image, which only its archive has: the entries are compared without it.
+		boolean preview = ours.containsKey(PREVIEW_ENTRY) && !theirs.containsKey(PREVIEW_ENTRY);
+		List<String> ourNames = new ArrayList<>(ours.keySet());
+		if (preview) {
+			ourNames.remove(PREVIEW_ENTRY);
+		}
+		if (!ourNames.equals(new ArrayList<>(theirs.keySet()))) {
 			report.failures.add("the entries " + ours.keySet() + ", OpenRocket's archive " + theirs.keySet());
 			return;
 		}
 		int failures = report.failures.size();
+		if (preview) {
+			checkPreview(new ArrayList<>(ours.keySet()), ours.get(PREVIEW_ENTRY), report);
+		}
 		int decals = 0;
 		int curves = 0;
 		for (Map.Entry<String, byte[]> entry : ours.entrySet()) {
 			String name = entry.getKey();
-			if (name.equals("rocket.ork")) {
+			if (name.equals("rocket.ork") || (preview && name.equals(PREVIEW_ENTRY))) {
 				continue;
 			}
 			if (!Arrays.equals(entry.getValue(), theirs.get(name))) {
@@ -1574,9 +1608,43 @@ public final class InteropCheck {
 			}
 		}
 		if (report.failures.size() == failures) {
-			report.checked.add("the " + ours.size() + " entries as OpenRocket's archive (" + decals
-					+ " decal images, " + curves + " thrust curves)");
+			report.checked.add("the " + theirs.size() + " entries as OpenRocket's archive (" + decals
+					+ " decal images, " + curves + " thrust curves)" + (preview ? ", and QtRocket's preview image" : ""));
 		}
+	}
+
+	/**
+	 * The preview image {@code bytes} of QtRocket's archive, whose entries are {@code names} in their order, which
+	 * OpenRocket's own archive lacks: allowed when it is the second entry, after rocket.ork (GeneralRocketSaver's
+	 * order) and a PNG image that ImageIO reads, {@value #PREVIEW_WIDTH} pixels wide and {@value #PREVIEW_MIN_HEIGHT}
+	 * to {@value #PREVIEW_MAX_HEIGHT} high (BasicFrame.generatePreviewImage()); a failure otherwise. OpenRocket's
+	 * loader does not read it back (the other checks of the file are those of its load).
+	 */
+	private static void checkPreview(List<String> names, byte[] bytes, Report report) throws IOException {
+		if (names.size() < 2 || !names.get(0).equals("rocket.ork") || !names.get(1).equals(PREVIEW_ENTRY)) {
+			report.failures.add("the entry " + PREVIEW_ENTRY + " is not the second, after rocket.ork: " + names);
+			return;
+		}
+		if (bytes.length < PNG_SIGNATURE.length
+				|| !Arrays.equals(Arrays.copyOf(bytes, PNG_SIGNATURE.length), PNG_SIGNATURE)) {
+			report.failures.add("the entry " + PREVIEW_ENTRY + " is no PNG file");
+			return;
+		}
+		BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
+		if (image == null) {
+			report.failures.add("the entry " + PREVIEW_ENTRY + " is no image ImageIO reads");
+			return;
+		}
+		int width = image.getWidth();
+		int height = image.getHeight();
+		if (width != PREVIEW_WIDTH || height < PREVIEW_MIN_HEIGHT || height > PREVIEW_MAX_HEIGHT) {
+			report.failures.add("the entry " + PREVIEW_ENTRY + " is " + width + " x " + height + ", not "
+					+ PREVIEW_WIDTH + " x " + PREVIEW_MIN_HEIGHT + ".." + PREVIEW_MAX_HEIGHT);
+			return;
+		}
+		report.allowed.put("the entry " + PREVIEW_ENTRY + ", a PNG image of " + width + " x " + height
+				+ " (QtRocket's GUI saves the preview of the design view, BasicFrame.generatePreviewImage(); "
+				+ "OpenRocket's own archive of the input, made by its core, has none)", PREVIEW_IMAGE);
 	}
 
 	/** A thrust curve of the archive: it loads, with a curve of the digest its name gives. */
