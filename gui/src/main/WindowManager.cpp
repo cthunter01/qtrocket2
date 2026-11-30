@@ -37,6 +37,7 @@
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -362,7 +363,7 @@ bool WindowManager::quit()
     return true;
 }
 
-PreferencesDialog& WindowManager::showPreferences(MainWindow& window)
+PreferencesDialog& WindowManager::showPreferences(MainWindow& window, PreferencesTab tab)
 {
     // PreferencesDialog.showPreferences(): "if (dialog != null) dialog.dispose()".
     if (PreferencesDialog* const open = m_preferencesDialog.data(); open != nullptr)
@@ -370,14 +371,15 @@ PreferencesDialog& WindowManager::showPreferences(MainWindow& window)
         open->accept();
     }
     // The General page's default directories of the user's files are the start's; its "Reset
-    // all preferences" pins the configuration names of every window's design first.
+    // all preferences" pins the configuration names of every window's design first, and the
+    // Materials page's open designs are every window's (Java: BasicFrame.getAllFrames()).
     const GuiServices::StartupData& startup = m_services.startupData();
     PreferencesDialog&              dialog  = PreferencesDialog::showPreferences(
-        m_services.preferences(), m_services.prompts(), [this] { return viewsToRefresh(); },
+        m_services, window.document(), [this] { return viewsToRefresh(); },
         {.defaultUserThrustCurveDirectory = startup.defaultUserThrustCurveDirectory,
          .defaultUserComponentDirectory   = startup.defaultUserComponentDirectory,
          .openDocuments                   = [this] { return documents(); }},
-        window);
+        window, tab);
     m_preferencesDialog = &dialog;
     return dialog;
 }

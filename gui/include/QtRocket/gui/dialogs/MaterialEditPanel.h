@@ -37,7 +37,9 @@ class StyledLabel;
 /// designs. Editing document materials does affect the rocket design using the material.", two
 /// points smaller). It writes at once: the dialog's OK, Apply and Cancel do nothing for materials
 /// (the preferences store follows the application's materials through
-/// storeUserMaterialChanges(); what the dialog's Cancel must leave is run 3's, OpenRocket bug 82).
+/// storeUserMaterialChanges(), and the dialog's Cancel keeps the user materials as they are:
+/// OpenRocket bug 82, PreferencesDialog). The preferences dialog shows the page as its tab
+/// "Materials" (util/PreferencesTab::MATERIALS, PreferencesDialog::materialsPage()).
 ///
 /// The buttons (setButtonStates(), after every action and selection change): New (matedtpan.but.
 /// new, tooltip matedtpan.col.but.ttip.New "Add a new material") always enabled; Edit

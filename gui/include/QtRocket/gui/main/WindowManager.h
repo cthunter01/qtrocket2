@@ -11,6 +11,7 @@
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/util/GuiServices.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 
 class QMenuBar;
 
@@ -80,14 +81,17 @@ class RocketPanel;
 ///   question cancelled, its save failed) stops the quit, and the windows closed so far stay
 ///   closed. When all are closed, the application exits.
 ///
-/// - showPreferences() opens the preferences dialog (PreferencesDialog), which every window's
-///   Edit > Preferences does (on macOS that item is the application menu's Preferences): over
-///   the window, modal for the application, refreshing the design view and the simulations table
-///   of every window when it applies or discards (rocketPanels(); MainWindow::
-///   refreshSimulationTable(), so that the table shows a change of the units: critic G6). As Java's
-///   PreferencesDialog.showPreferences(), a dialog still open is closed first (as by its OK); it is
-///   closed so too when its window closes (close(), past the question) or the manager is destroyed
-///   (Java's dialog is owned by its frame, which disposes it).
+/// - showPreferences() opens the preferences dialog (PreferencesDialog) on a tab, which every
+///   window's Edit > Preferences does on General (on macOS that item is the application menu's
+///   Preferences), and the application's PreferencesOpener (app/WindowPreferencesOpener: a
+///   material combo box's "Edit materials") on Materials: over the window, modal for the
+///   application, its Materials page over the window's design and the open designs (documents()),
+///   refreshing the design view and the simulations table of every window when it applies or
+///   discards (rocketPanels(); MainWindow::refreshSimulationTable(), so that the table shows a
+///   change of the units: critic G6). As Java's PreferencesDialog.showPreferences(), a dialog
+///   still open is closed first (as by its OK); it is closed so too when its window closes
+///   (close(), past the question) or the manager is destroyed (Java's dialog is owned by its
+///   frame, which disposes it).
 ///
 /// The application connects exitRequested() to the end of its event loop. menusCreated() and
 /// windowOpened() let the code that owns the other items connect them (MainMenus).
@@ -158,9 +162,11 @@ public:
     /// already under way.
     bool quit();
 
-    /// Opens the preferences dialog over @p window (see the class comment); the dialog, which is
-    /// deleted once it is closed.
-    PreferencesDialog& showPreferences(MainWindow& window);
+    /// Opens the preferences dialog over @p window (one of this manager's) on @p tab (see the
+    /// class comment); the dialog, which is deleted once it is closed. Java's
+    /// PreferencesDialog.showPreferences(frame, tab).
+    PreferencesDialog& showPreferences(MainWindow&    window,
+                                       PreferencesTab tab = PreferencesTab::GENERAL);
     /// The preferences dialog open now, or null.
     [[nodiscard]] PreferencesDialog* preferencesDialog() const noexcept;
     /// The design view (RocketPanel) of every open window, in the order of windows().

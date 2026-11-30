@@ -81,6 +81,7 @@
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
+#include "RecordingPreferencesOpener.h"
 #include "ScriptedUserPrompts.h"
 #include "SimulationRunTestSupport.h"
 #include "TestPaths.h"
@@ -234,8 +235,9 @@ struct MotorlessDesign
 
 TEST_F(ApplicationContextTest, TheServicesHaveMilestoneFivesServices)
 {
-    // Step 11: the desktop's launcher, an opener that opens nothing until run 3 of Milestone 5,
-    // the application's theme (which changes nothing until it is applied:
+    // Step 11: the desktop's launcher, the context's opener (which forwards to the windows'
+    // opener of a running application, app/WindowPreferencesOpener: none here, so it opens
+    // nothing), the application's theme (which changes nothing until it is applied:
     // ApplicationThemeTests), the polling watcher, idle until a decal is edited, and the
     // temporary files, whose directory is made at the first file only.
     ApplicationContext& context  = makeContext();
@@ -252,6 +254,28 @@ TEST_F(ApplicationContextTest, TheServicesHaveMilestoneFivesServices)
     const std::unique_ptr<OpenRocketDocument> document =
         OpenRocketDocumentFactory::createNewRocket();
     context.preferencesOpener().showPreferences(*document, PreferencesTab::MATERIALS);
+    EXPECT_TRUE(QApplication::topLevelWidgets().isEmpty());
+}
+
+TEST_F(ApplicationContextTest, ThePreferencesOpenerForwardsToTheWindowsOpener)
+{
+    // The services' copies keep the context's opener; what it forwards to changes under them
+    // (ApplicationSession sets its WindowPreferencesOpener, then takes it away).
+    ApplicationContext&                       context = makeContext();
+    const GuiServices                         copy    = context.services();
+    Gui::Test::RecordingPreferencesOpener     windows;
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    context.setWindowPreferencesOpener(&windows);
+    ASSERT_NE(copy.preferencesOpener(), nullptr);
+    copy.preferencesOpener()->showPreferences(*document, PreferencesTab::MATERIALS);
+    context.preferencesOpener().showPreferences(*document, PreferencesTab::UI);
+    context.setWindowPreferencesOpener(nullptr);
+    copy.preferencesOpener()->showPreferences(*document, PreferencesTab::GRAPHICS);
+    EXPECT_EQ(windows.requests(),
+              (std::vector<Gui::Test::RecordingPreferencesOpener::Request>{
+                  {.document = document.get(), .tab = PreferencesTab::MATERIALS},
+                  {.document = document.get(), .tab = PreferencesTab::UI}}));
     EXPECT_TRUE(QApplication::topLevelWidgets().isEmpty());
 }
 

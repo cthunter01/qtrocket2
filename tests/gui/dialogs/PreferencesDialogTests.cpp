@@ -1,25 +1,30 @@
 #include "QtRocket/gui/dialogs/PreferencesDialog.h"
 
 #include <array>
+#include <cstddef>
 #include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QEvent>
 #include <QLineEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QSignalSpy>
 #include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTabWidget>
+#include <QTableView>
 #include <QTest>
 #include <QWidget>
 #include <Qt>
@@ -33,9 +38,13 @@
 #include "QtRocket/gui/dialogs/DefaultUnitSelector.h"
 #include "QtRocket/gui/dialogs/DesignPreferencesPanel.h"
 #include "QtRocket/gui/dialogs/GeneralPreferencesPanel.h"
+#include "QtRocket/gui/dialogs/GraphicsPreferencesPanel.h"
 #include "QtRocket/gui/dialogs/LaunchPreferencesPanel.h"
+#include "QtRocket/gui/dialogs/MaterialEditPanel.h"
+#include "QtRocket/gui/dialogs/MaterialTableModel.h"
 #include "QtRocket/gui/dialogs/PrefChoiceSelector.h"
 #include "QtRocket/gui/dialogs/SimulationPreferencesPanel.h"
+#include "QtRocket/gui/dialogs/UIPreferencesPanel.h"
 #include "QtRocket/gui/dialogs/UnitsPreferencesPanel.h"
 #include "QtRocket/gui/dialogs/WarningsPreferencesPanel.h"
 #include "QtRocket/gui/dialogs/simulation/RecoveryWarningsPanel.h"
@@ -45,16 +54,28 @@
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
+#include "QtRocket/gui/settings/UiPreferences.h"
 #include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/ThemeController.h"
+#include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/ConfigurationComboBox.h"
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
+#include "QtRocket/material/BuiltinMaterials.h"
+#include "QtRocket/material/Material.h"
+#include "QtRocket/material/MaterialGroup.h"
+#include "QtRocket/material/MaterialPreferences.h"
+#include "QtRocket/material/MaterialStorage.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/preferences/PreferenceKeys.h"
+#include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
+#include "QtRocket/util/Signal.h"
+#include "RecordingThemeController.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
 #include "TestTempDir.h"
@@ -71,6 +92,7 @@ namespace
 
 using Kind      = Gui::Test::ScriptedUserPrompts::Kind;
 using Tab       = PreferencesTab;
+using Theme     = ThemeController::Theme;
 using UserFiles = GeneralPreferencesPanel::UserFiles;
 
 /// Delivers the posted events until the layouts and the figure are done.
@@ -107,6 +129,74 @@ void settle()
     return [&document] { return std::vector<OpenRocketDocument*>{&document}; };
 }
 
+/// The node "userMaterials" of @p preferences as "key=value" lines, in key order (the materials
+/// pins' "preferences" lines); none when it does not exist.
+[[nodiscard]] std::vector<std::string> storedUserMaterials(const Preferences& preferences)
+{
+    std::vector<std::string> lines;
+    const Preferences* const node = preferences.findNode(PreferenceKeys::kUserMaterialsNode);
+    if (node == nullptr)
+    {
+        return lines;
+    }
+    for (const std::string& key : node->keys())
+    {
+        lines.push_back(key + '=' + node->get(key).value_or("<none>"));
+    }
+    return lines;
+}
+
+/// The names of the user-defined materials of @p materials, every type, in each database's order.
+[[nodiscard]] std::vector<std::string> userMaterialNames(const MaterialStorage& materials)
+{
+    std::vector<std::string> names;
+    for (const Material::Type type :
+         {Material::Type::BULK, Material::Type::SURFACE, Material::Type::LINE})
+    {
+        for (const Material& material : materials.database(type))
+        {
+            if (material.isUserDefined())
+            {
+                names.push_back(material.getName());
+            }
+        }
+    }
+    return names;
+}
+
+/// A user-defined bulk material of the Custom group (the materials pins' scenarios').
+[[nodiscard]] Material customBulkMaterial(std::string name, double density)
+{
+    return Material::newMaterial(Material::Type::BULK, std::move(name), density, 0.0,
+                                 MaterialGroup::CUSTOM, true, false);
+}
+
+/// The first row of the material named @p name on @p page, -1 for none.
+[[nodiscard]] int materialRow(const MaterialEditPanel& page, std::string_view name)
+{
+    for (int row = 0; row < page.model().rowCount(); ++row)
+    {
+        if (page.model().material(row).getName() == name)
+        {
+            return row;
+        }
+    }
+    return -1;
+}
+
+/// Expects every tab of @p dialog at Java's index (PreferencesDialog.TAB_*) with its page.
+void expectEveryTabAtJavasIndex(const PreferencesDialog& dialog)
+{
+    const QTabWidget& tabs = *dialog.tabs();
+    for (const Tab tab : {Tab::GENERAL, Tab::UI, Tab::DESIGN, Tab::SIMULATION, Tab::WARNINGS,
+                          Tab::LAUNCH, Tab::UNITS, Tab::MATERIALS, Tab::GRAPHICS})
+    {
+        const int index = static_cast<int>(tab);
+        ASSERT_NE(dialog.page(tab), nullptr) << "tab " << index;
+        EXPECT_EQ(tabs.widget(index), dialog.page(tab)) << "tab " << index;
+    }
+}
+
 /// The test's services (a store in memory, scripted questions), a design view of a new design
 /// when the test makes one, and the dialog the test makes.
 class PreferencesDialogTest : public Gui::Test::GuiTest
@@ -126,23 +216,31 @@ protected:
         return m_services.prompts();
     }
 
-    /// The design view of a new design, 800 x 300 pixels and shown.
+    [[nodiscard]] MaterialStorage& materials() const noexcept
+    {
+        return m_services.services().materials();
+    }
+    [[nodiscard]] Gui::Test::RecordingThemeController& themes() noexcept
+    {
+        return m_services.themeController();
+    }
+
+    /// The design view of the test's new design, 800 x 300 pixels and shown.
     RocketPanel& makePanel()
     {
-        m_document = OpenRocketDocumentFactory::createNewRocket();
-        m_panel    = std::make_unique<RocketPanel>(*m_document, preferences(), nullptr);
+        m_panel = std::make_unique<RocketPanel>(*m_document, preferences(), nullptr);
         m_panel->resize(RocketPanel::kPreferredSize);
         m_panel->show();
         settle();
         return *m_panel;
     }
 
-    /// The dialog over the test's services and design view (if any), its General pages in
-    /// m_general, on @p tab, not shown.
+    /// The dialog over the test's services, its design and its design view (if any), its General
+    /// pages in m_general, on @p tab, not shown.
     PreferencesDialog& makeDialog(Tab tab = Tab::GENERAL)
     {
         m_dialog = std::make_unique<PreferencesDialog>(
-            preferences(), prompts(),
+            m_services.services(), *m_document,
             [this] {
                 return m_panel == nullptr ? std::vector<RocketPanel*>{}
                                           : std::vector<RocketPanel*>{m_panel.get()};
@@ -151,11 +249,32 @@ protected:
         return *m_dialog;
     }
 
+    /// Expects the dialog made on each tab to open on that tab's page.
+    void expectEveryTabOpensOnItsPage()
+    {
+        for (const Tab tab : {Tab::GENERAL, Tab::UI, Tab::DESIGN, Tab::SIMULATION, Tab::WARNINGS,
+                              Tab::LAUNCH, Tab::UNITS, Tab::MATERIALS, Tab::GRAPHICS})
+        {
+            const PreferencesDialog& dialog = makeDialog(tab);
+            EXPECT_EQ(dialog.tabs()->currentWidget(), dialog.page(tab))
+                << "tab " << static_cast<int>(tab);
+        }
+    }
+
+    /// The store follows the user materials of materials() from now on, as the application's
+    /// (ApplicationContext's storeUserMaterialChanges()), until the test ends.
+    void storeUserMaterials()
+    {
+        m_materialChanges = storeUserMaterialChanges(materials(), preferences());
+    }
+
     Gui::Test::TestGuiServices           m_services;
     GeneralPreferencesPanel::Environment m_general;
-    std::unique_ptr<OpenRocketDocument>  m_document;
-    std::unique_ptr<RocketPanel>         m_panel;
-    std::unique_ptr<PreferencesDialog>   m_dialog;
+    /// The design of the dialog's window (its Materials page's).
+    std::unique_ptr<OpenRocketDocument> m_document = OpenRocketDocumentFactory::createNewRocket();
+    std::array<Signal<const Material&>::ScopedConnection, 2> m_materialChanges;
+    std::unique_ptr<RocketPanel>                             m_panel;
+    std::unique_ptr<PreferencesDialog>                       m_dialog;
 };
 
 // ==================================================================== PreferencesDialogTest
@@ -209,27 +328,38 @@ TEST_F(PreferencesDialogTest, HasJavasTitleTabsAndButtons)
     EXPECT_EQ(dialog.windowTitle(), QStringLiteral("Preferences"));
     EXPECT_EQ(dialog.windowModality(), Qt::ApplicationModal);
 
-    // Java's order, without its UI, Materials and Graphics tabs (Milestone 5).
+    // Java's order and tooltips (PreferencesDialog.java:78-110, messages.properties: pref.dlg.tab.*
+    // and SimulationConfigDialog.tab.Warnings; Design, Simulation, Launch, Warnings and Graphics
+    // have their title as their tooltip).
     const QTabWidget& tabs = *dialog.tabs();
-    ASSERT_EQ(tabs.count(), 6);
+    ASSERT_EQ(tabs.count(), 9);
     EXPECT_EQ(tabs.tabText(0), QStringLiteral("General"));
     EXPECT_EQ(tabs.tabToolTip(0), QStringLiteral("Miscellaneous options"));
     EXPECT_EQ(tabs.widget(0), dialog.generalPage());
-    EXPECT_EQ(tabs.tabText(1), QStringLiteral("Design"));
-    EXPECT_EQ(tabs.tabToolTip(1), QStringLiteral("Design"));
-    EXPECT_EQ(tabs.widget(1), dialog.designPage());
-    EXPECT_EQ(tabs.tabText(2), QStringLiteral("Simulation"));
-    EXPECT_EQ(tabs.tabToolTip(2), QStringLiteral("Simulation"));
-    EXPECT_EQ(tabs.widget(2), dialog.simulationPage());
-    EXPECT_EQ(tabs.tabText(3), QStringLiteral("Warnings"));
-    EXPECT_EQ(tabs.tabToolTip(3), QStringLiteral("Warnings"));
-    EXPECT_EQ(tabs.widget(3), dialog.warningsPage());
-    EXPECT_EQ(tabs.tabText(4), QStringLiteral("Launch"));
-    EXPECT_EQ(tabs.tabToolTip(4), QStringLiteral("Launch"));
-    EXPECT_EQ(tabs.widget(4), dialog.launchPage());
-    EXPECT_EQ(tabs.tabText(5), QStringLiteral("Units"));
-    EXPECT_EQ(tabs.tabToolTip(5), QStringLiteral("Default units"));
-    EXPECT_EQ(tabs.widget(5), dialog.unitsPage());
+    EXPECT_EQ(tabs.tabText(1), QStringLiteral("UI"));
+    EXPECT_EQ(tabs.tabToolTip(1), QStringLiteral("Options related to the user interface."));
+    EXPECT_EQ(tabs.widget(1), dialog.uiPage());
+    EXPECT_EQ(tabs.tabText(2), QStringLiteral("Design"));
+    EXPECT_EQ(tabs.tabToolTip(2), QStringLiteral("Design"));
+    EXPECT_EQ(tabs.widget(2), dialog.designPage());
+    EXPECT_EQ(tabs.tabText(3), QStringLiteral("Simulation"));
+    EXPECT_EQ(tabs.tabToolTip(3), QStringLiteral("Simulation"));
+    EXPECT_EQ(tabs.widget(3), dialog.simulationPage());
+    EXPECT_EQ(tabs.tabText(4), QStringLiteral("Warnings"));
+    EXPECT_EQ(tabs.tabToolTip(4), QStringLiteral("Warnings"));
+    EXPECT_EQ(tabs.widget(4), dialog.warningsPage());
+    EXPECT_EQ(tabs.tabText(5), QStringLiteral("Launch"));
+    EXPECT_EQ(tabs.tabToolTip(5), QStringLiteral("Launch"));
+    EXPECT_EQ(tabs.widget(5), dialog.launchPage());
+    EXPECT_EQ(tabs.tabText(6), QStringLiteral("Units"));
+    EXPECT_EQ(tabs.tabToolTip(6), QStringLiteral("Default units"));
+    EXPECT_EQ(tabs.widget(6), dialog.unitsPage());
+    EXPECT_EQ(tabs.tabText(7), QStringLiteral("Materials"));
+    EXPECT_EQ(tabs.tabToolTip(7), QStringLiteral("Custom materials"));
+    EXPECT_EQ(tabs.widget(7), dialog.materialsPage());
+    EXPECT_EQ(tabs.tabText(8), QStringLiteral("Graphics"));
+    EXPECT_EQ(tabs.tabToolTip(8), QStringLiteral("Graphics"));
+    EXPECT_EQ(tabs.widget(8), dialog.graphicsPage());
     EXPECT_EQ(tabs.currentIndex(), 0);
 
     EXPECT_EQ(dialog.cancelButton()->text(), QStringLiteral("Cancel"));
@@ -268,20 +398,52 @@ TEST_F(PreferencesDialogTest, OpensOnTheTabAskedFor)
     }
 }
 
-TEST_F(PreferencesDialogTest, ATabWithoutItsPageOpensOnTheGeneralPage)
+TEST_F(PreferencesDialogTest, OpensOnTheTabsOfMilestoneFive)
 {
-    // The UI, Materials and Graphics pages come with run 3 of Milestone 5 (plan 12.7); their
-    // tabs have Java's values already (PreferencesDialog.TAB_UI 1, TAB_MATERIALS 7,
-    // TAB_GRAPHICS 8).
+    {
+        const PreferencesDialog& dialog = makeDialog(Tab::UI);
+        EXPECT_EQ(dialog.tabs()->currentWidget(), dialog.uiPage());
+    }
+    {
+        const PreferencesDialog& dialog = makeDialog(Tab::MATERIALS);
+        EXPECT_EQ(dialog.tabs()->currentWidget(), dialog.materialsPage());
+    }
+    {
+        const PreferencesDialog& dialog = makeDialog(Tab::GRAPHICS);
+        EXPECT_EQ(dialog.tabs()->currentWidget(), dialog.graphicsPage());
+    }
+}
+
+TEST_F(PreferencesDialogTest, EveryTabIsAtJavasIndexWithItsPage)
+{
+    // PreferencesDialog.TAB_GENERAL 0, TAB_UI 1, ..., TAB_UNITS 6, TAB_MATERIALS 7, TAB_GRAPHICS 8.
     EXPECT_EQ(static_cast<int>(Tab::UI), 1);
     EXPECT_EQ(static_cast<int>(Tab::UNITS), 6);
+    EXPECT_EQ(static_cast<int>(Tab::MATERIALS), 7);
     EXPECT_EQ(static_cast<int>(Tab::GRAPHICS), 8);
-    for (const Tab tab : {Tab::UI, Tab::MATERIALS, Tab::GRAPHICS})
-    {
-        const PreferencesDialog& dialog = makeDialog(tab);
-        EXPECT_EQ(dialog.tabs()->currentWidget(), dialog.generalPage())
-            << "tab " << static_cast<int>(tab);
-    }
+    expectEveryTabAtJavasIndex(makeDialog());
+    expectEveryTabOpensOnItsPage();
+}
+
+TEST_F(PreferencesDialogTest, ThePagesOfMilestoneFiveAreOverTheDialogsServicesAndDesign)
+{
+    // The UI page applies a theme through the services' ThemeController, the Materials page is
+    // over the window's design and the application's materials, the Graphics page asks the
+    // dialog's prompts; making them stores nothing.
+    materials().addMaterial(customBulkMaterial("Application material", 100.0));
+    const InMemoryPreferences before(preferences());
+    const PreferencesDialog&  dialog = makeDialog();
+    EXPECT_EQ(preferences(), before);
+    EXPECT_EQ(dialog.snapshot(), preferences());
+    EXPECT_EQ(dialog.uiPage()->defaultFontSize(), UIPreferencesPanel::applicationFontSize());
+    EXPECT_GE(materialRow(*dialog.materialsPage(), "Application material"), 0);
+
+    Gui::Test::chooseItem(dialog.uiPage()->themesCombo(), 1);  // Dark
+    EXPECT_EQ(themes().appliedThemes(), std::vector<Theme>{Theme::DARK});
+    EXPECT_EQ(UiPreferences::theme(preferences()), Theme::DARK);
+
+    dialog.graphicsPage()->systemRadio().click();
+    EXPECT_EQ(preferences().get(GuiPreferenceKeys::kDecalEditorPreference), "<SYSTEM>");
 }
 
 TEST_F(PreferencesDialogTest, ApplyStoresRefreshesAndTakesANewSnapshot)
@@ -469,7 +631,7 @@ TEST_F(PreferencesDialogTest, ResetAllPreferencesShowsThePreferencesAnew)
     EXPECT_NE(dialog.simulationPage(), oldSimulation.data());
     EXPECT_NE(dialog.warningsPage(), oldWarnings.data());
     EXPECT_NE(dialog.launchPage(), oldLaunch.data());
-    EXPECT_EQ(dialog.tabs()->count(), 6);
+    EXPECT_EQ(dialog.tabs()->count(), 9);
     EXPECT_EQ(dialog.tabs()->currentWidget(), dialog.generalPage());
     EXPECT_FALSE(dialog.generalPage()->openLastDesign()->isChecked());
     EXPECT_EQ(dialog.designPage()->defaultMachSpinner()->text(), QStringLiteral("0.300"));
@@ -491,6 +653,175 @@ TEST_F(PreferencesDialogTest, ResetAllPreferencesShowsThePreferencesAnew)
     EXPECT_TRUE(oldSimulation.isNull());
     EXPECT_TRUE(oldWarnings.isNull());
     EXPECT_TRUE(oldLaunch.isNull());
+}
+
+TEST_F(PreferencesDialogTest, ResetAllPreferencesMakesThePagesOfMilestoneFiveAnew)
+{
+    UiPreferences::setUiScale(preferences(), 1.5);
+    const PreferencesDialog&                 dialog = makeDialog(Tab::GRAPHICS);
+    const QPointer<UIPreferencesPanel>       oldUi(dialog.uiPage());
+    const QPointer<MaterialEditPanel>        oldMaterials(dialog.materialsPage());
+    const QPointer<GraphicsPreferencesPanel> oldGraphics(dialog.graphicsPage());
+    dialog.graphicsPage()->systemRadio().click();
+
+    prompts().answerYesNo(true);
+    EXPECT_TRUE(dialog.generalPage()->resetAllPreferences());
+    EXPECT_NE(dialog.uiPage(), oldUi.data());
+    EXPECT_NE(dialog.materialsPage(), oldMaterials.data());
+    EXPECT_NE(dialog.graphicsPage(), oldGraphics.data());
+    EXPECT_EQ(dialog.tabs()->indexOf(dialog.uiPage()), 1);
+    EXPECT_EQ(dialog.tabs()->indexOf(dialog.materialsPage()), 7);
+    EXPECT_EQ(dialog.tabs()->indexOf(dialog.graphicsPage()), 8);
+    // They show the reset store.
+    EXPECT_EQ(dialog.uiPage()->uiScaleSpinner().text(), QStringLiteral("1.00"));
+    EXPECT_TRUE(dialog.graphicsPage()->showPromptRadio().isChecked());
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    EXPECT_TRUE(oldUi.isNull());
+    EXPECT_TRUE(oldMaterials.isNull());
+    EXPECT_TRUE(oldGraphics.isNull());
+}
+
+// ========================================================== OpenRocket bugs 82, 83, 95 and 96
+
+TEST_F(PreferencesDialogTest, CancelKeepsTheUserMaterialsAsTheyAre)
+{
+    // OpenRocket bug 82 (the materials pins' scenario preferences-cancel): the page deletes the
+    // application's user material Before and adds During; Java's Cancel imports the snapshot,
+    // which stores Before again (back at the next start) and drops During from the store. Here
+    // the store keeps the user materials as they are at the Cancel, the other preferences go back.
+    storeUserMaterials();
+    materials().addMaterial(customBulkMaterial("Before", 100.0));
+    ASSERT_EQ(storedUserMaterials(preferences()),
+              std::vector<std::string>{"material0=BULK|Before|100.0|0.0|Custom"});
+    const PreferencesDialog& dialog = makeDialog(Tab::MATERIALS);
+    dialog.generalPage()->openLastDesign()->click();
+    const MaterialEditPanel& page = *dialog.materialsPage();
+    const int                row  = materialRow(page, "Before");
+    ASSERT_GE(row, 0);
+    page.table().selectRow(row);
+    page.deleteButton().click();
+    prompts().answerCustomMaterial(UserPrompts::CustomMaterialAnswer{
+        .type                = Material::Type::BULK,
+        .name                = QStringLiteral("During"),
+        .density             = 200.0,
+        .inPlaneShearModulus = 0.0,
+        .group               = MaterialGroup::CUSTOM,
+        .addToDatabase       = true,
+    });
+    page.addButton().click();
+    ASSERT_EQ(storedUserMaterials(preferences()),
+              std::vector<std::string>{"material0=BULK|During|200.0|0.0|Custom"});
+
+    prompts().answerDiscardChanges({.discard = true, .doNotAskAgain = false});
+    dialog.cancelButton()->click();
+    EXPECT_TRUE(dialog.isClosed());
+    EXPECT_EQ(storedUserMaterials(preferences()),
+              std::vector<std::string>{"material0=BULK|During|200.0|0.0|Custom"});
+    EXPECT_EQ(userMaterialNames(materials()), std::vector<std::string>{"During"});
+    // The other preferences are those of the opening again.
+    EXPECT_FALSE(preferences().isAutoOpenLastDesignOnStartupEnabled());
+    EXPECT_EQ(preferences().get(PreferenceKeys::kAutoOpenLastDesign), std::nullopt);
+}
+
+TEST_F(PreferencesDialogTest, CancelLeavesADeletedUserMaterialDeleted)
+{
+    // OpenRocket bug 82: a node emptied on the page stays empty (Java's import puts the deleted
+    // material back), and a store without the node gets none.
+    storeUserMaterials();
+    materials().addMaterial(customBulkMaterial("Before", 100.0));
+    preferences().setShowDiscardPreferencesConfirmation(false);
+    PreferencesDialog&       dialog = makeDialog(Tab::MATERIALS);
+    const MaterialEditPanel& page   = *dialog.materialsPage();
+    page.table().selectRow(materialRow(page, "Before"));
+    page.deleteButton().click();
+    ASSERT_TRUE(userMaterialNames(materials()).empty());
+    EXPECT_TRUE(dialog.cancel());
+    EXPECT_TRUE(storedUserMaterials(preferences()).empty());
+    EXPECT_NE(preferences().findNode(PreferenceKeys::kUserMaterialsNode), nullptr);
+
+    m_dialog.reset();
+    preferences().reset();
+    preferences().setShowDiscardPreferencesConfirmation(false);
+    PreferencesDialog& none = makeDialog();
+    EXPECT_TRUE(none.cancel());
+    EXPECT_EQ(preferences().findNode(PreferenceKeys::kUserMaterialsNode), nullptr);
+}
+
+TEST_F(PreferencesDialogTest, ResetAllPreferencesTakesTheUserMaterialsOutOfTheApplication)
+{
+    // OpenRocket bug 83 (the materials pins' scenario preferences-reset): Java's reset empties
+    // the store, but the application (and so the new Materials page) lists the user materials
+    // until the next start. Here they go from the application too; a component that uses one
+    // keeps it, and nothing becomes a document material.
+    storeUserMaterials();
+    addBuiltinMaterials(materials());
+    const std::size_t builtins = materials().totalMaterialCount();
+    const Material    user     = customBulkMaterial("ResetUser", 150.0);
+    materials().addMaterial(user);
+    BodyTube& tube = m_document->getRocket().getChild(0).addChild(std::make_unique<BodyTube>());
+    tube.setMaterial(user);
+    const PreferencesDialog& dialog = makeDialog(Tab::MATERIALS);
+    ASSERT_GE(materialRow(*dialog.materialsPage(), "ResetUser"), 0);
+    EXPECT_TRUE(dialog.materialsPage()->revertButton().isEnabled());
+
+    prompts().answerYesNo(true);
+    EXPECT_TRUE(dialog.generalPage()->resetAllPreferences());
+    EXPECT_TRUE(userMaterialNames(materials()).empty());
+    EXPECT_EQ(materials().totalMaterialCount(), builtins);
+    EXPECT_TRUE(storedUserMaterials(preferences()).empty());
+    // The new page lists no user material: Revert all has nothing to delete.
+    EXPECT_EQ(materialRow(*dialog.materialsPage(), "ResetUser"), -1);
+    EXPECT_FALSE(dialog.materialsPage()->revertButton().isEnabled());
+    EXPECT_TRUE(tube.getMaterial() == user);
+    EXPECT_EQ(m_document->getDocumentMaterials().totalMaterialCount(), 0U);
+}
+
+TEST_F(PreferencesDialogTest, CancelAppliesTheRestoredThemeAgain)
+{
+    // OpenRocket bug 95: the UI page applies the theme it chooses at once; Java's Cancel restores
+    // the store's old theme and leaves the chosen one on screen.
+    const PreferencesDialog& dialog = makeDialog(Tab::UI);
+    Gui::Test::chooseItem(dialog.uiPage()->themesCombo(), 2);  // Light
+    ASSERT_EQ(themes().appliedThemes(), std::vector<Theme>{Theme::LIGHT});
+    prompts().answerDiscardChanges({.discard = true, .doNotAskAgain = false});
+    dialog.cancelButton()->click();
+    EXPECT_EQ(UiPreferences::theme(preferences()), Theme::AUTO);
+    EXPECT_EQ(themes().appliedThemes(), (std::vector<Theme>{Theme::LIGHT, Theme::AUTO}));
+    EXPECT_EQ(themes().currentTheme(), Theme::AUTO);
+}
+
+TEST_F(PreferencesDialogTest, CancelWithTheThemeInForceAppliesNothing)
+{
+    // The theme the restored store holds is in force already (none chosen, or the stored one
+    // chosen again): nothing is applied.
+    UiPreferences::setTheme(preferences(), Theme::DARK);
+    themes().applyTheme(Theme::DARK);
+    preferences().setShowDiscardPreferencesConfirmation(false);
+    PreferencesDialog& dialog = makeDialog(Tab::UI);
+    dialog.generalPage()->openLastDesign()->click();
+    EXPECT_TRUE(dialog.cancel());
+    EXPECT_EQ(themes().appliedThemes(), std::vector<Theme>{Theme::DARK});
+    // OK keeps the chosen theme, applied by the page.
+    const PreferencesDialog& next = makeDialog(Tab::UI);
+    Gui::Test::chooseItem(next.uiPage()->themesCombo(), 2);  // Light
+    next.okButton()->click();
+    EXPECT_EQ(themes().appliedThemes(), (std::vector<Theme>{Theme::DARK, Theme::LIGHT}));
+    EXPECT_EQ(UiPreferences::theme(preferences()), Theme::LIGHT);
+}
+
+TEST_F(PreferencesDialogTest, ResetAllPreferencesAppliesTheResetTheme)
+{
+    // OpenRocket bug 96: Java's reset leaves the old theme on screen until the next start; here
+    // the reset store's, Auto, is applied, and the new UI page shows it.
+    UiPreferences::setTheme(preferences(), Theme::DARK);
+    themes().applyTheme(Theme::DARK);
+    const PreferencesDialog& dialog = makeDialog(Tab::UI);
+    ASSERT_EQ(dialog.uiPage()->selectedTheme(), Theme::DARK);
+    prompts().answerYesNo(true);
+    EXPECT_TRUE(dialog.generalPage()->resetAllPreferences());
+    EXPECT_EQ(themes().appliedThemes(), (std::vector<Theme>{Theme::DARK, Theme::AUTO}));
+    EXPECT_EQ(dialog.uiPage()->selectedTheme(), Theme::AUTO);
+    EXPECT_EQ(preferences().get(PreferenceKeys::kUiTheme), std::nullopt);
 }
 
 TEST_F(PreferencesDialogTest, OkResolvesTheSeedAndApplyDoesNot)
@@ -628,8 +959,8 @@ TEST_F(PreferencesDialogTest, ShowPreferencesShowsItModalAndDeletesItOnceClosed)
 {
     QWidget parent;
     parent.show();
-    PreferencesDialog& dialog =
-        PreferencesDialog::showPreferences(preferences(), prompts(), {}, {}, parent, Tab::DESIGN);
+    PreferencesDialog& dialog = PreferencesDialog::showPreferences(
+        m_services.services(), *m_document, {}, {}, parent, Tab::DESIGN);
     const QPointer<PreferencesDialog> shown(&dialog);
     EXPECT_EQ(dialog.parentWidget(), &parent);
     EXPECT_TRUE(dialog.isVisible());
