@@ -353,8 +353,25 @@ void MainMenus::addHelpMenu()
                          MenuText::withMnemonic(tr("Help"), QChar(u'H')),
                          //: main.menu.help.desc
                          tr("Information about QtRocket"));
-    // None of OpenRocket's Help items is in Milestone 2, and an empty menu is not shown.
-    m_helpMenu->menuAction()->setVisible(!m_helpMenu->isEmpty());
+    // BasicFrame.generateHelpMenu(): Guided tours, Documentation (Online), a separator, Bug report
+    // (Milestone 9), Debug log and a separator are left out before License, and Check for updates
+    // between License and About.
+
+    //: main.menu.help.license
+    m_license = addAction(*m_helpMenu, QStringLiteral("licenseAction"),
+                          MenuText::withMnemonic(tr("License"), QChar(u'L')));
+    m_license->setIcon(Icons::icon(Icons::Id::HELP_LICENSE));
+    //: main.menu.help.license.desc
+    m_license->setStatusTip(tr("QtRocket license information"));
+
+    //: main.menu.help.about
+    m_about = addAction(*m_helpMenu, QStringLiteral("aboutAction"),
+                        MenuText::withMnemonic(tr("About"), QChar(u'A')));
+    m_about->setIcon(Icons::icon(Icons::Id::HELP_ABOUT));
+    //: main.menu.help.about.desc
+    m_about->setStatusTip(tr("Copyright details about QtRocket"));
+    // macOS: the application menu's About (OSXSetup's AboutHandler).
+    m_about->setMenuRole(QAction::AboutRole);
 }
 
 }  // namespace QtRocket::Gui

@@ -9,7 +9,6 @@
 #include <cstddef>
 #include <initializer_list>
 #include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -50,9 +49,8 @@
 #include "ScriptedUserPrompts.h"
 #include "SimulationRunTestSupport.h"
 #include "TestTempDir.h"
+#include "dialogs/DesignTabSurfaceLines.h"
 #include "document/TestAttachments.h"
-#include "goldens/DesignTabPins.h"
-#include "goldens/SwingEntryPin.h"
 #include "widgets/DecalTestSupport.h"
 
 namespace QtRocket::Gui
@@ -405,70 +403,27 @@ TEST_F(ExportDecalSelectionDialogTest, ANullOrRepeatedDecalIsABug)
 
 // ------------------------------------------------------------------------- the design-tab pins
 
-/// One line of a walk: @p indent, the kind, the text, the items and whether it has an icon.
-[[nodiscard]] std::string entryLine(std::string_view indent, std::string_view kind,
-                                    const std::string& text, const std::vector<std::string>& items,
-                                    bool icon)
-{
-    std::string line = std::string(indent) + std::string(kind);
-    if (!text.empty())
-    {
-        line += " " + text;
-    }
-    for (std::size_t index = 0; index < items.size(); ++index)
-    {
-        line += (index == 0 ? " " : " | ") + items[index];
-    }
-    return line + (icon ? " [icon]" : "");
-}
-
-/// The lines of the pins' surface @p id: its title and modality, then each entry, a child
-/// indented.
-[[nodiscard]] Lines pinnedLines(std::string_view id)
-{
-    const Result<QtRocket::Test::DesignTabPins>& pins = QtRocket::Test::designTabPins();
-    if (!pins.has_value())
-    {
-        ADD_FAILURE() << pins.error().message;
-        return {};
-    }
-    const QtRocket::Test::DesignTabSurfacePin* surface = pins->find(id);
-    if (surface == nullptr)
-    {
-        ADD_FAILURE() << "no surface " << id;
-        return {};
-    }
-    Lines lines{"title " + surface->title + (surface->modal.value_or(false) ? " modal" : "")};
-    for (const QtRocket::Test::SwingEntryPin& entry : surface->entries)
-    {
-        lines.push_back(entryLine(entry.parent.has_value() ? "  " : "",
-                                  QtRocket::Test::swingEntryKindName(entry.kind),
-                                  entry.text.value_or(""), entry.items, entry.icon));
-    }
-    return lines;
-}
-
-/// The lines of @p dialog, as pinnedLines() prints the pins' walk of OpenRocket's.
+/// The lines of @p dialog, as designTabSurfaceLines() prints the pins' walk of OpenRocket's.
 [[nodiscard]] Lines dialogLines(const ExportDecalSelectionDialog& dialog)
 {
+    using Gui::Test::designTabEntryLine;
     std::vector<std::string> items;
     for (const QString& row : rowTexts(dialog))
     {
         items.push_back(QtStrings::toUtf8(row));
     }
     const auto text = [](const QString& shown) { return QtStrings::toUtf8(shown); };
-    return {"title " + text(dialog.windowTitle()) +
-                (dialog.windowModality() == Qt::ApplicationModal ? " modal" : ""),
-            entryLine("", "LABEL", text(dialog.instructionsLabel().text()), {},
-                      !dialog.instructionsLabel().pixmap().isNull()),
-            entryLine("", "LIST", "", items, false),
-            entryLine("", "BORDER", text(dialog.previewPanel().title()), {}, false),
-            entryLine("  ", "LABEL", text(dialog.previewLabel().text()), {},
-                      !dialog.previewLabel().pixmap().isNull()),
-            entryLine("", "BUTTON", text(dialog.selectAllButton().text()), {}, false),
-            entryLine("", "BUTTON", text(dialog.selectNoneButton().text()), {}, false),
-            entryLine("", "BUTTON", text(dialog.okButton().text()), {}, false),
-            entryLine("", "BUTTON", text(dialog.cancelButton().text()), {}, false)};
+    return {Gui::Test::designTabTitleLine(dialog),
+            designTabEntryLine("", "LABEL", text(dialog.instructionsLabel().text()), {},
+                               !dialog.instructionsLabel().pixmap().isNull()),
+            designTabEntryLine("", "LIST", "", items, false),
+            designTabEntryLine("", "BORDER", text(dialog.previewPanel().title()), {}, false),
+            designTabEntryLine("  ", "LABEL", text(dialog.previewLabel().text()), {},
+                               !dialog.previewLabel().pixmap().isNull()),
+            designTabEntryLine("", "BUTTON", text(dialog.selectAllButton().text()), {}, false),
+            designTabEntryLine("", "BUTTON", text(dialog.selectNoneButton().text()), {}, false),
+            designTabEntryLine("", "BUTTON", text(dialog.okButton().text()), {}, false),
+            designTabEntryLine("", "BUTTON", text(dialog.cancelButton().text()), {}, false)};
 }
 
 TEST_F(ExportDecalSelectionDialogGolden, IsOpenRocketsForTheDecalsOfTheExample)
@@ -478,7 +433,7 @@ TEST_F(ExportDecalSelectionDialogGolden, IsOpenRocketsForTheDecalsOfTheExample)
     const Gui::Test::ExampleDesign   example(Gui::Test::ExampleDesign::kSimpleModelRocket);
     ScriptedUserPrompts              prompts;
     const ExportDecalSelectionDialog dialog(example.document().getDecalList(), prompts);
-    EXPECT_EQ(dialogLines(dialog), pinnedLines("decals/dialog/export-decals"));
+    EXPECT_EQ(dialogLines(dialog), Gui::Test::designTabSurfaceLines("decals/dialog/export-decals"));
     EXPECT_EQ(dialog.previewLabel().pixmap().size(), QSize(64, 64));
 }
 

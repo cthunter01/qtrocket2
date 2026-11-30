@@ -1,5 +1,6 @@
 #include "QtRocket/gui/main/MainMenus.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <map>
@@ -10,6 +11,7 @@
 #include <vector>
 
 #include <QAction>
+#include <QChar>
 #include <QIcon>
 #include <QImage>
 #include <QKeySequence>
@@ -19,6 +21,7 @@
 #include <QSize>
 #include <QString>
 #include <Qt>
+#include <QtTypes>
 
 #include <gtest/gtest.h>
 
@@ -29,7 +32,10 @@
 #include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/util/Error.h"
 #include "TestGuiServices.h"
+#include "goldens/DesignTabPins.h"
+#include "goldens/SwingEntryPin.h"
 
 namespace QtRocket::Gui
 {
@@ -220,7 +226,7 @@ constexpr Item item(std::string_view name, std::string_view text, std::string_vi
 
 using Id = Icons::Id;
 
-// Every item of a design window's File and Edit menus, in their order.
+// Every item of a design window's File, Edit and Help menus, in their order.
 constexpr std::array kDesignWindowItems{
     item("newAction", "&New", "Create a new rocket design", "", Id::FILE_NEW),
     item("openAction", "&Open\u2026", "Open a rocket design", "", Id::FILE_OPEN),
@@ -263,6 +269,8 @@ constexpr std::array kDesignWindowItems{
     item("showAllComponentsAction", "Show all", "", "Show all components.", Id::COMPONENT_SHOWING),
     item("preferencesAction", "Preferences", "Setup the application preferences", "",
          Id::PREFERENCES),
+    item("licenseAction", "&License", "QtRocket license information", "", Id::HELP_LICENSE),
+    item("aboutAction", "&About", "Copyright details about QtRocket", "", Id::HELP_ABOUT),
 };
 
 /// @p icon drawn at 16 pixels (two icons are the same when they draw the same).
@@ -354,6 +362,7 @@ protected:
         std::vector<const QAction*> actions;
         collectActions(*menus().fileMenu(), actions);
         collectActions(*menus().editMenu(), actions);
+        collectActions(*menus().helpMenu(), actions);
         return actions;
     }
 
@@ -370,13 +379,12 @@ struct NoWindowMenuBar
     MainMenus* menus = makeChild<MainMenus>(&menuBar);
 };
 
-TEST_F(DesignWindowMenusTest, HasFileEditAndAnEmptyHiddenHelpMenu)
+TEST_F(DesignWindowMenusTest, HasFileEditAndHelpMenus)
 {
     EXPECT_TRUE(menus().isDesignWindowMenus());
-    EXPECT_EQ(shownMenus(*menus().menuBar()), (Texts{"fileMenu", "editMenu"}));
+    EXPECT_EQ(shownMenus(*menus().menuBar()), (Texts{"fileMenu", "editMenu", "helpMenu"}));
     ASSERT_NE(menus().helpMenu(), nullptr);
-    EXPECT_TRUE(menus().helpMenu()->isEmpty());
-    EXPECT_FALSE(menus().helpMenu()->menuAction()->isVisible());
+    EXPECT_TRUE(menus().helpMenu()->menuAction()->isVisible());
     EXPECT_EQ(QtStrings::toUtf8(menus().fileMenu()->title()), "&File");
     EXPECT_EQ(QtStrings::toUtf8(menus().editMenu()->title()), "&Edit");
     EXPECT_EQ(QtStrings::toUtf8(menus().helpMenu()->title()), "&Help");
@@ -421,6 +429,14 @@ TEST_F(DesignWindowMenusTest, EditMenuHasOpenRocketsItemsInItsOrder)
     EXPECT_EQ(itemTexts(*menus().visibilityMenu()), (Texts{"Hide selected", "Show all"}));
 }
 
+TEST_F(DesignWindowMenusTest, HelpMenuHasLicenseAndAbout)
+{
+    // BasicFrame.generateHelpMenu() less the items QtRocket does not have (and Bug report, M9)
+    // and the separators that would stand between them.
+    EXPECT_EQ(itemNames(*menus().helpMenu()), (Texts{"licenseAction", "aboutAction"}));
+    EXPECT_EQ(itemTexts(*menus().helpMenu()), (Texts{"&License", "&About"}));
+}
+
 TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
 {
     const MainMenus& m = menus();
@@ -453,6 +469,8 @@ TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
     EXPECT_EQ(m.showAllComponentsAction()->objectName(), QStringLiteral("showAllComponentsAction"));
     EXPECT_EQ(m.preferencesAction()->objectName(), QStringLiteral("preferencesAction"));
     EXPECT_EQ(m.helpMenu()->objectName(), QStringLiteral("helpMenu"));
+    EXPECT_EQ(m.licenseAction()->objectName(), QStringLiteral("licenseAction"));
+    EXPECT_EQ(m.aboutAction()->objectName(), QStringLiteral("aboutAction"));
     EXPECT_EQ(m.menuBar(), window().menuBar());
 }
 
@@ -485,6 +503,9 @@ TEST_F(DesignWindowMenusTest, ItemsHaveTheStandardKeysOrMenuKeys)
     EXPECT_EQ(keys(*m.toggleVisibilityAction()), "");
     EXPECT_EQ(keys(*m.showAllComponentsAction()), "");
     EXPECT_EQ(keys(*m.preferencesAction()), "");
+    // BasicFrame's License and About have no accelerator.
+    EXPECT_EQ(keys(*m.licenseAction()), "");
+    EXPECT_EQ(keys(*m.aboutAction()), "");
     EXPECT_FALSE(m.newAction()->shortcuts().isEmpty());
     EXPECT_FALSE(m.closeAction()->shortcuts().isEmpty());
 }
@@ -501,16 +522,19 @@ TEST_F(DesignWindowMenusTest, EveryItemHasOpenRocketsTextDescriptionTooltipAndIc
     EXPECT_EQ(itemDifferences(allActions(), items), Texts{});
 }
 
-TEST_F(DesignWindowMenusTest, EveryItemIsAWindowShortcutWithoutAMenuRoleButPreferencesAndQuit)
+TEST_F(DesignWindowMenusTest, EveryItemIsAWindowShortcutWithoutAMenuRoleButPreferencesQuitAndAbout)
 {
+    // macOS moves these to the application menu (OSXSetup's handlers).
     EXPECT_EQ(notWindowShortcuts(allActions()), Texts{});
     EXPECT_EQ(menuRoles(allActions()),
               (Texts{"quitAction " + std::to_string(QAction::QuitRole),
-                     "preferencesAction " + std::to_string(QAction::PreferencesRole)}));
+                     "preferencesAction " + std::to_string(QAction::PreferencesRole),
+                     "aboutAction " + std::to_string(QAction::AboutRole)}));
 }
 
 TEST_F(DesignWindowMenusTest, OnlyNewCloseAndQuitAreEnabledInANewDesign)
 {
+    // The others are enabled by what connects them (License and About by the WindowManager).
     EXPECT_EQ(enabledItems(allActions()),
               (Texts{"newAction", "closeAction", "quitAction", "selectMenu", "visibilityMenu"}));
     EXPECT_TRUE(menus().openRecentMenu()->isEmpty());
@@ -542,6 +566,8 @@ TEST_F(DesignWindowMenusTest, ItemsHaveOpenRocketsIconsDescriptionsAndTooltips)
     EXPECT_EQ(m.selectSameColorAction()->toolTip(),
               QStringLiteral("Select all components of the same color as this component."));
     EXPECT_EQ(m.scaleAction()->toolTip(), QStringLiteral("Scale parts of the rocket design"));
+    EXPECT_EQ(m.licenseAction()->statusTip(), QStringLiteral("QtRocket license information"));
+    EXPECT_EQ(m.aboutAction()->statusTip(), QStringLiteral("Copyright details about QtRocket"));
     EXPECT_TRUE(m.editMenu()->toolTipsVisible());
     EXPECT_TRUE(m.selectMenu()->toolTipsVisible());
     EXPECT_TRUE(m.visibilityMenu()->toolTipsVisible());
@@ -553,8 +579,11 @@ TEST_F(MainMenusTest, MenusOfNoWindowHaveFileAndHelp)
     const MainMenus&      m = *bar.menus;
     EXPECT_FALSE(m.isDesignWindowMenus());
     EXPECT_EQ(m.menuBar(), &bar.menuBar);
-    EXPECT_EQ(shownMenus(bar.menuBar), (Texts{"fileMenu"}));
-    EXPECT_FALSE(m.helpMenu()->menuAction()->isVisible());
+    EXPECT_EQ(shownMenus(bar.menuBar), (Texts{"fileMenu", "helpMenu"}));
+    // BasicFrame.generateHelpMenu(menubar, dummy frame).
+    EXPECT_EQ(itemNames(*m.helpMenu()), (Texts{"licenseAction", "aboutAction"}));
+    EXPECT_EQ(m.aboutAction()->menuRole(), QAction::AboutRole);
+    EXPECT_EQ(m.licenseAction()->menuRole(), QAction::NoRole);
     EXPECT_EQ(itemNames(*m.fileMenu()), (Texts{"newAction", "openAction", "openRecentMenu",
                                                "openExampleMenu", "---", "quitAction"}));
     EXPECT_TRUE(m.newAction()->isEnabled());
@@ -567,6 +596,92 @@ TEST_F(MainMenusTest, MenusOfNoWindowHaveFileAndHelp)
     EXPECT_EQ(m.editMenu(), nullptr);
     EXPECT_EQ(m.undoAction(), nullptr);
     EXPECT_EQ(m.preferencesAction(), nullptr);
+}
+
+// ------------------------------------------------------------------------- the design-tab pins
+
+using DesignWindowMenusGolden = DesignWindowMenusTest;
+
+/// The keys of BasicFrame's Help items that QtRocket leaves out: Guided tours, Documentation
+/// (Online), Debug log and Check for updates (not in QtRocket), Bug report (Milestone 9).
+constexpr std::array<std::string_view, 5> kLeftOutHelpKeys{
+    "main.menu.help.tours", "main.menu.help.documentation", "main.menu.help.bugReport",
+    "main.menu.help.debugLog", "main.menu.help.checkForUpdates"};
+
+/// The pins' menu entry @p entry as a line: its kind, text and mnemonic, " key" when it has an
+/// accelerator, " [icon]" when it has an icon.
+[[nodiscard]] std::string pinnedMenuLine(const QtRocket::Test::SwingEntryPin& entry)
+{
+    return std::string(QtRocket::Test::swingEntryKindName(entry.kind)) + " " +
+           entry.text.value_or("") + " mnemonic=" + entry.mnemonic.value_or("") +
+           (entry.accelerator.has_value() ? " key" : "") + (entry.icon ? " [icon]" : "");
+}
+
+/// @p action as pinnedMenuLine() prints a menu's entry ("MENU" for a menu's action): its text
+/// without the mnemonic's mark, the marked letter.
+[[nodiscard]] std::string menuActionLine(const QAction& action)
+{
+    QString         text = action.text();
+    const qsizetype mark = text.indexOf(QLatin1Char('&'));
+    const QString   mnemonic =
+        mark >= 0 && mark + 1 < text.size() ? QString(text.at(mark + 1)).toUpper() : QString();
+    text.remove(QLatin1Char('&'));
+    return std::string(action.menu() != nullptr ? "MENU" : "ITEM") + " " + QtStrings::toUtf8(text) +
+           " mnemonic=" + QtStrings::toUtf8(mnemonic) +
+           (action.shortcuts().isEmpty() ? "" : " key") + (action.icon().isNull() ? "" : " [icon]");
+}
+
+/// The pins' Help menu of the new design's window ("new/stage/menubar"): the menu, then the items
+/// QtRocket has (not those of kLeftOutHelpKeys, no separator). Pins without the menu, or without
+/// one of the left-out items, fail the test.
+[[nodiscard]] Texts pinnedHelpMenuLines()
+{
+    const Result<QtRocket::Test::DesignTabPins>&     pins = QtRocket::Test::designTabPins();
+    const QtRocket::Test::DesignTabSurfacePin* const surface =
+        pins.has_value() ? pins->find("new/stage/menubar") : nullptr;
+    const std::optional<std::size_t> help =
+        surface != nullptr ? surface->indexOf("new/stage/menubar/menu:main.menu.help")
+                           : std::nullopt;
+    if (!help.has_value())
+    {
+        ADD_FAILURE() << "the pins have no Help menu";
+        return {};
+    }
+    const std::vector<QtRocket::Test::SwingEntryPin>& walk = surface->entries;
+    Texts                                             lines{pinnedMenuLine(walk.at(*help))};
+    std::size_t                                       leftOut = 0;
+    for (const std::size_t child : QtRocket::Test::swingEntryChildren(walk, help))
+    {
+        const QtRocket::Test::SwingEntryPin& entry = walk.at(child);
+        if (std::ranges::find(kLeftOutHelpKeys, entry.key()) != kLeftOutHelpKeys.end())
+        {
+            ++leftOut;
+        }
+        else if (entry.kind != QtRocket::Test::SwingEntryKind::SEPARATOR)
+        {
+            lines.push_back(pinnedMenuLine(entry));
+        }
+    }
+    EXPECT_EQ(leftOut, kLeftOutHelpKeys.size());
+    return lines;
+}
+
+/// @p menu's lines as pinnedHelpMenuLines() prints the pins': the menu, then its items.
+[[nodiscard]] Texts helpMenuLines(const QMenu& menu)
+{
+    Texts lines{menuActionLine(*menu.menuAction())};
+    for (const QAction* action : menu.actions())
+    {
+        lines.push_back(action->isSeparator() ? std::string("---") : menuActionLine(*action));
+    }
+    return lines;
+}
+
+TEST_F(DesignWindowMenusGolden, HelpHasOpenRocketsLicenseAndAbout)
+{
+    // DesignTabInventoryProbe's "new/stage/menubar": BasicFrame's Help menu, of which QtRocket
+    // has License and About (texts, mnemonics, no keys, icons).
+    EXPECT_EQ(helpMenuLines(*menus().helpMenu()), pinnedHelpMenuLines());
 }
 
 }  // namespace

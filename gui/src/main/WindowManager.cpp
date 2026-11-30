@@ -16,10 +16,14 @@
 #include <QPointer>
 #include <QString>
 #include <QTabWidget>
+#include <QTimer>
+#include <QWidget>
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/gui/dialogs/AboutDialog.h"
 #include "QtRocket/gui/dialogs/DisplaySettingsDialog.h"
+#include "QtRocket/gui/dialogs/LicenseDialog.h"
 #include "QtRocket/gui/dialogs/PreferencesDialog.h"
 #include "QtRocket/gui/figure/DesignViewCapture.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
@@ -528,6 +532,41 @@ void WindowManager::connectMenus(MainMenus& menus, MainWindow* window)
                 guarded([this, window] { static_cast<void>(showPreferences(*window)); },
                         QStringLiteral("Preferences")));
         preferences->setEnabled(true);
+    }
+    connectHelpMenu(menus, window);
+}
+
+void WindowManager::connectHelpMenu(MainMenus& menus, MainWindow* window)
+{
+    // BasicFrame.generateHelpMenu(): new LicenseDialog(parent).setVisible(true) and new
+    // AboutDialog(parent).setVisible(true), parent the window (DummyFrameMenuOSX's invisible frame
+    // for the menus of no window: here none).
+    connectHelpItem(*menus.licenseAction(), window, &LicenseDialog::showDialog,
+                    QStringLiteral("License"));
+    connectHelpItem(*menus.aboutAction(), window, &AboutDialog::showDialog,
+                    QStringLiteral("About"));
+}
+
+void WindowManager::connectHelpItem(QAction& item, MainWindow* window, HelpDialog show,
+                                    const QString& what)
+{
+    // The dialog runs once the menu has closed, in the next turn of the event loop: a timer with
+    // the window (or this manager) as its context, which a window destroyed before it takes along.
+    const QObject* const context = window != nullptr ? static_cast<const QObject*>(window) : this;
+    const auto           queued  = [this, window, show] { showHelpDialog(window, show); };
+    connect(
+        &item, &QAction::triggered, context,
+        guarded([context, queued, what] { QTimer::singleShot(0, context, guarded(queued, what)); },
+                what));
+    item.setEnabled(true);
+}
+
+void WindowManager::showHelpDialog(MainWindow* window, HelpDialog show) const
+{
+    // A window closed meanwhile (hidden, still to be deleted) shows nothing.
+    if (window == nullptr || find(*window) != nullptr)
+    {
+        show(window);
     }
 }
 

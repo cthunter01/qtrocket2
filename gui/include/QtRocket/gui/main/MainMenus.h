@@ -26,7 +26,8 @@ class UndoRedoActions;
 /// enabled state it follows and which it triggers: BasicFrame's createMenuItemFromAction() of
 /// getExportSimulationTableAsCSVAction()); Edit, Cut, Copy, Paste, Duplicate, Delete, the items
 /// of Select, Scale and the items of Visibility by RocketActions, which also sets their enabled
-/// states (and the toggling text and icon of Hide/Show selected). Until then those items are
+/// states (and the toggling text and icon of Hide/Show selected); License and About by the
+/// WindowManager, which shows the dialogs (LicenseDialog, AboutDialog). Until then those items are
 /// disabled; Undo and Redo are UndoRedoActions'.
 ///
 /// A design window's menus (the same in every window), in OpenRocket's order:
@@ -36,10 +37,9 @@ class UndoRedoActions;
 /// - Edit: Undo | Redo | --- | Edit | Cut | Copy | Paste | Duplicate | Delete | --- |
 ///   Select > (Components of same color, Deselect all) | --- | Scale |
 ///   Visibility > (Hide selected, Show all) | --- | Preferences
-/// - Help: none of its items is in Milestone 2 (the About and License dialogs come in Milestone
-///   5), so it is hidden while it is empty.
+/// - Help: License | About
 /// The application's menus without a window: File: New | Open... | Open recent > | Open example
-/// > | --- | Quit, and Help.
+/// > | --- | Quit, and Help: License | About.
 ///
 /// Every item has OpenRocket's text (its mnemonic marked: MenuText), icon, keys and description
 /// (the accessible description of the Java item, here the status tip), and OpenRocket's tooltip
@@ -49,16 +49,15 @@ class UndoRedoActions;
 /// Save, Save as, Close, Undo, Redo, Cut, Copy, Paste), Ctrl (on macOS Cmd) with Q (Quit), E
 /// (Edit), D (Duplicate) and I (Properties), which no platform binds for every desktop, and the
 /// Delete key alone for Delete (the GNOME and X11 schemes' standard Delete keys hold Ctrl+D,
-/// Duplicate's). No two items share a key. On macOS, Preferences and Quit go to the application
-/// menu (their menu roles); every other item keeps its place.
+/// Duplicate's). No two items share a key. On macOS, Preferences, Quit and About go to the
+/// application menu (their menu roles: OSXSetup's handlers); every other item keeps its place.
 ///
 /// Deviations: the items of later milestones are left out where OpenRocket has them (File:
 /// Import > (RockSim M8), Export as > (RockSim, SVG M8), Print design info... (M8); Tools (M7);
-/// Help:
-/// License, About (M5), Bug report (M9)), and OpenRocket's items that QtRocket does not have
-/// (RASAero, Wavefront OBJ, Photo Studio, Guided tours, online Documentation, Debug log, Check for
-/// updates, the debug menu and the banana); a separator that would then stand between nothing is
-/// left out too. Standard keys follow the platform where BasicFrame binds the same keys on every
+/// Help: Bug report (M9)), and OpenRocket's items that QtRocket does not have (RASAero, Wavefront
+/// OBJ, Photo Studio, Guided tours, online Documentation, Debug log, Check for updates, the debug
+/// menu and the banana); a separator that would then stand between nothing is left out too (Help's
+/// two). Standard keys follow the platform where BasicFrame binds the same keys on every
 /// platform (Close is Ctrl+W or Ctrl+F4, Redo see UndoRedoActions); an item whose mnemonic letter
 /// is not in its text (Paste: V, Delete: the Delete key) has no mnemonic.
 class MainMenus final : public QObject
@@ -138,8 +137,14 @@ public:
 
     // ----------------------------------------------------------------------------- Help
 
-    /// The Help menu: empty and hidden in Milestone 2.
     [[nodiscard]] QMenu* helpMenu() const noexcept { return m_helpMenu; }
+    /// Help > License ("licenseAction"; main.menu.help.license, mnemonic L, no key, icon
+    /// HELP_LICENSE): the License dialog. In the menus of no window too.
+    [[nodiscard]] QAction* licenseAction() const noexcept { return m_license; }
+    /// Help > About ("aboutAction"; main.menu.help.about, mnemonic A, no key, icon HELP_ABOUT,
+    /// QAction::AboutRole: on macOS the application menu's About): the About dialog. In the menus
+    /// of no window too.
+    [[nodiscard]] QAction* aboutAction() const noexcept { return m_about; }
 
 private:
     /// The File menu, empty.
@@ -194,6 +199,8 @@ private:
     QAction*  m_showAll{nullptr};
     QAction*  m_preferences{nullptr};
     QMenu*    m_helpMenu{nullptr};
+    QAction*  m_license{nullptr};
+    QAction*  m_about{nullptr};
 };
 
 }  // namespace QtRocket::Gui
