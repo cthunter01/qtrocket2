@@ -26,6 +26,7 @@
 #include "QtRocket/gui/app/Application.h"
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/DataPaths.h"
+#include "QtRocket/gui/app/WindowPreferencesOpener.h"
 #include "QtRocket/gui/main/ConfigDialogRequests.h"
 #include "QtRocket/gui/main/DocumentFileOperations.h"
 #include "QtRocket/gui/main/ExampleDesignsMenu.h"
@@ -79,6 +80,10 @@ ApplicationSession::ApplicationSession(Application&                        appli
         connect(m_windows.get(), &WindowManager::exitRequested, this,
                 [this] { Q_EMIT exitRequested(0); });
         m_configDialogRequests = std::make_unique<ConfigDialogRequests>(*m_windows);
+        // The services' opener of the preferences dialog (the context's) opens it over the
+        // windows from now on.
+        m_preferencesOpener = std::make_unique<WindowPreferencesOpener>(*m_windows);
+        m_context->setWindowPreferencesOpener(m_preferencesOpener.get());
         m_fileOperations =
             std::make_unique<DocumentFileOperations>(*m_windows, m_context->services());
         // BasicFrame's MRUDesignFile.addFile() after an open and after a Save as.
@@ -231,6 +236,11 @@ void ApplicationSession::showInternalError(const Guard::Failure& failure)
 
 void ApplicationSession::restoreHooks()
 {
+    // Before the opener and the windows go.
+    if (m_preferencesOpener != nullptr)
+    {
+        m_context->setWindowPreferencesOpener(nullptr);
+    }
     if (m_previousOpenFilesHook.has_value())
     {
         static_cast<void>(m_application->setOpenFilesHook(std::move(*m_previousOpenFilesHook)));

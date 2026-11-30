@@ -27,12 +27,14 @@
 #include <QEvent>
 #include <QFont>
 #include <QGuiApplication>
+#include <QLineEdit>
 #include <QObject>
 #include <QPalette>
 #include <QPointer>
 #include <QString>
 #include <QStyle>
 #include <QStyleHints>
+#include <QTabWidget>
 #include <QWidget>
 #include <Qt>
 
@@ -41,13 +43,19 @@
 #include <rocketplot/Theme.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/app/Application.h"
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/ApplicationSession.h"
 #include "QtRocket/gui/app/DataPaths.h"
+#include "QtRocket/gui/configdialog/AppearancePanel.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/configdialog/RocketComponentConfig.h"
 #include "QtRocket/gui/dialogs/PreferencesDialog.h"
 #include "QtRocket/gui/dialogs/plot/SimulationPlotDialog.h"
+#include "QtRocket/gui/figure/CaliperRibbonPanel.h"
+#include "QtRocket/gui/figure/RocketPanel.h"
+#include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/WindowManager.h"
@@ -56,15 +64,22 @@
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
 #include "QtRocket/gui/settings/UiPreferences.h"
+#include "QtRocket/gui/tree/DocumentSelectionModel.h"
+#include "QtRocket/gui/util/CaliperColors.h"
 #include "QtRocket/gui/util/ColorSchemeRequest.h"
 #include "QtRocket/gui/util/GuiServices.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/ThemeColors.h"
 #include "QtRocket/gui/util/ThemeController.h"
 #include "QtRocket/gui/util/ThemePalettes.h"
 #include "QtRocket/gui/widgets/StyledLabel.h"
+#include "QtRocket/gui/widgets/ThemedToggleButton.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/preferences/Preferences.h"
+#include "QtRocket/rocket/BodyTube.h"
+#include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/util/BugError.h"
 #include "ScopedApplicationPalette.h"
@@ -622,15 +637,37 @@ void expectPalettesFollow(const QWidget& window, ThemeColors::Theme colors, cons
     }
 }
 
-/// Expects the launch warning in @p window (the preferences dialog's StyledLabel, coloured by
-/// key) and the plots in it to show @p colors.
-void expectColoursFollow(const QWidget& window, ThemeColors::Theme colors)
+/// Expects the StyledLabel named @p name in @p window, if any, to be in DARK_ERROR of @p colors
+/// (coloured by key: the preferences dialog's launch warning, the UI page's restart notice).
+void expectErrorLabelFollows(const QWidget& window, const QString& name, ThemeColors::Theme colors)
 {
-    if (const auto* const label = window.findChild<StyledLabel*>(QStringLiteral("launchWarning")))
+    if (const auto* const label = window.findChild<StyledLabel*>(name))
     {
         EXPECT_EQ(label->palette().color(QPalette::WindowText),
-                  ThemeColors::themeColor(ThemeColors::Key::DARK_ERROR, colors));
+                  ThemeColors::themeColor(ThemeColors::Key::DARK_ERROR, colors))
+            << name.toStdString();
     }
+}
+
+/// Expects the distance field of the calipers' ribbon in @p window, while it shows, to be in the
+/// caliper value colour of @p colors (CaliperColors, read again at a palette change).
+void expectCaliperRibbonFollows(const QWidget& window, ThemeColors::Theme colors)
+{
+    if (const auto* const ribbon = window.findChild<CaliperRibbonPanel*>();
+        ribbon != nullptr && ribbon->isVisible())
+    {
+        EXPECT_EQ(ribbon->distanceField().palette().color(QPalette::Text),
+                  CaliperColors::color(CaliperColors::Key::VALUE_FOREGROUND, colors));
+    }
+}
+
+/// Expects the launch warning and the restart notice in @p window (expectErrorLabelFollows()),
+/// the calipers' ribbon (expectCaliperRibbonFollows()) and the plots in it to show @p colors.
+void expectColoursFollow(const QWidget& window, ThemeColors::Theme colors)
+{
+    expectErrorLabelFollows(window, QStringLiteral("launchWarning"), colors);
+    expectErrorLabelFollows(window, QStringLiteral("lblRestartOR"), colors);
+    expectCaliperRibbonFollows(window, colors);
     const bool dark = colors == ThemeColors::Theme::DARK;
     for (const rocketplot::PlotWidget* const plot : window.findChildren<rocketplot::PlotWidget*>())
     {
@@ -647,11 +684,117 @@ void expectWindowFollows(const QWidget& window, ThemeColors::Theme colors, const
     expectColoursFollow(window, colors);
 }
 
+/// Expects each of @p windows to follow @p colors in the style named @p style.
+void expectWindowsFollow(const std::vector<const QWidget*>& windows, ThemeColors::Theme colors,
+                         const QString& style)
+{
+    for (const QWidget* const shown : windows)
+    {
+        expectWindowFollows(*shown, colors, style);
+    }
+}
+
+/// What the theme test checks besides the palettes and is missing: the colours by key of
+/// @p preferences (the launch warning, the UI page's restart notice), its pages of Milestone 5
+/// (UI, Materials, Graphics: nine tabs) and a plot of @p plot. Empty when all are there.
+[[nodiscard]] std::vector<std::string> missingCheckedWidgets(const PreferencesDialog& preferences,
+                                                             const QWidget&           plot)
+{
+    std::vector<std::string> missing;
+    for (const char* const name : {"launchWarning", "lblRestartOR"})
+    {
+        if (preferences.findChild<StyledLabel*>(QString::fromLatin1(name)) == nullptr)
+        {
+            missing.emplace_back(name);
+        }
+    }
+    if (preferences.tabs()->count() != 9)
+    {
+        missing.emplace_back("nine tabs");
+    }
+    for (const PreferencesTab tab :
+         {PreferencesTab::UI, PreferencesTab::MATERIALS, PreferencesTab::GRAPHICS})
+    {
+        if (preferences.page(tab) == nullptr)
+        {
+            missing.push_back("page " + std::to_string(static_cast<int>(tab)));
+        }
+    }
+    if (plot.findChildren<rocketplot::PlotWidget*>().isEmpty())
+    {
+        missing.emplace_back("plot");
+    }
+    return missing;
+}
+
+/// The look the windows show under a theme: offscreen, Light and Dark are Fusion with QtRocket's
+/// palettes, Auto the start's style and palette.
+struct ThemeLooks
+{
+    QString            startStyle;
+    ThemeColors::Theme startColors;
+
+    /// Applies @p applied through @p theme and expects each of @p windows to follow it.
+    void applyAndExpect(ThemeController& theme, Theme applied,
+                        const std::vector<const QWidget*>& windows) const
+    {
+        theme.applyTheme(applied);
+        QCoreApplication::processEvents();
+        if (applied == Theme::AUTO)
+        {
+            expectWindowsFollow(windows, startColors, startStyle);
+            return;
+        }
+        expectWindowsFollow(
+            windows, applied == Theme::DARK ? ThemeColors::Theme::DARK : ThemeColors::Theme::LIGHT,
+            QStringLiteral("fusion"));
+    }
+};
+
+/// Opens the configuration dialog of a body tube added to the design of @p window as the user does
+/// (the tube selected in the tree, Edit: massive, it has the Appearance tab), on its Appearance
+/// tab, and turns the calipers of the window's design view on. The dialog; null, with a failure,
+/// when it did not show.
+[[nodiscard]] const ComponentConfigDialog* showATubesAppearanceWithCalipers(
+    const MainWindow& window)
+{
+    ComponentConfigDialog::disposeDialog();
+    const BodyTube& tube =
+        window.document().getRocket().getChild(0).addChild(std::make_unique<BodyTube>());
+    QCoreApplication::processEvents();
+    const DesignPanel* const designPanel = window.componentDesignPanel();
+    const RocketPanel* const designView  = window.componentRocketPanel();
+    if (designPanel == nullptr || designView == nullptr)
+    {
+        ADD_FAILURE() << "the window has no design panel or design view";
+        return nullptr;
+    }
+    designPanel->selection().setSelectedComponent(tube);
+    window.menus().editAction()->trigger();
+    QCoreApplication::processEvents();
+    const ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    if (dialog == nullptr || !dialog->isVisible() ||
+        dialog->configurator().appearancePanel() == nullptr)
+    {
+        ADD_FAILURE() << "the tube's dialog with its Appearance tab did not show";
+        return nullptr;
+    }
+    const RocketComponentConfig& configurator = dialog->configurator();
+    configurator.tabs().setCurrentWidget(configurator.appearancePanel());
+    designView->showCalipersButton().click();
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(designView->caliperRibbonPanel().isVisible());
+    EXPECT_TRUE(configurator.appearancePanel()->isVisible());
+    return dialog;
+}
+
 TEST_F(ApplicationThemeSessionTest, EveryWindowKindFollowsTheTheme)
 {
-    // A design window, the configuration dialog (File > Properties), the preferences dialog and
-    // a plot dialog, all open while the theme changes: no Qt warning (the fixture fails on one),
-    // and each follows, its children, colours by key and plots too.
+    // A design window, the configuration dialog (File > Properties), the preferences dialog (all
+    // its pages, the UI, Materials and Graphics pages too) and a plot dialog, all open while the
+    // theme changes: no Qt warning (the fixture fails on one), and each follows, its children,
+    // colours by key and plots too. Then a massive component's configuration dialog on its
+    // Appearance tab and the design view's ribbon with Calipers on, through the themes again.
     storePreferences(
         [](Preferences& preferences) { UiPreferences::setTheme(preferences, Theme::DARK); });
     startApplication();
@@ -667,29 +810,24 @@ TEST_F(ApplicationThemeSessionTest, EveryWindowKindFollowsTheTheme)
         session().context().services(), *simulation, Gui::Test::presetConfiguration(0), window);
     plot.plot().setReadoutHook(Gui::Test::silentReadout());
     QCoreApplication::processEvents();
-    // What is checked besides the palettes: a colour by key and a plot.
-    ASSERT_NE(preferences.findChild<StyledLabel*>(QStringLiteral("launchWarning")), nullptr);
-    ASSERT_FALSE(plot.findChildren<rocketplot::PlotWidget*>().isEmpty());
+    EXPECT_EQ(missingCheckedWidgets(preferences, plot), std::vector<std::string>{});
 
-    const std::vector<const QWidget*> windows{&window, configuration, &preferences, &plot};
-    const auto expectAll = [&windows](ThemeColors::Theme colors, const QString& style) {
-        for (const QWidget* const shown : windows)
-        {
-            expectWindowFollows(*shown, colors, style);
-        }
-    };
-    const QString fusion    = QStringLiteral("fusion");
-    const QString startName = startLook().style()->name();
-    expectAll(ThemeColors::Theme::DARK, fusion);
-    theme().applyTheme(Theme::LIGHT);
-    QCoreApplication::processEvents();
-    expectAll(ThemeColors::Theme::LIGHT, fusion);
-    theme().applyTheme(Theme::DARK);
-    QCoreApplication::processEvents();
-    expectAll(ThemeColors::Theme::DARK, fusion);
-    theme().applyTheme(Theme::AUTO);
-    QCoreApplication::processEvents();
-    expectAll(ThemeColors::theme(startLook().palette()), startName);
+    std::vector<const QWidget*> windows{&window, configuration, &preferences, &plot};
+    const ThemeLooks            looks{.startStyle  = startLook().style()->name(),
+                                      .startColors = ThemeColors::theme(startLook().palette())};
+    expectWindowsFollow(windows, ThemeColors::Theme::DARK, QStringLiteral("fusion"));
+    looks.applyAndExpect(theme(), Theme::LIGHT, windows);
+    looks.applyAndExpect(theme(), Theme::DARK, windows);
+    looks.applyAndExpect(theme(), Theme::AUTO, windows);
+
+    // A body tube's dialog in place of the rocket's, on its Appearance tab, and the calipers on.
+    const ComponentConfigDialog* const tubeDialog = showATubesAppearanceWithCalipers(window);
+    ASSERT_NE(tubeDialog, nullptr);
+    windows[1] = tubeDialog;
+    expectWindowsFollow(windows, looks.startColors, looks.startStyle);
+    looks.applyAndExpect(theme(), Theme::DARK, windows);
+    looks.applyAndExpect(theme(), Theme::LIGHT, windows);
+    looks.applyAndExpect(theme(), Theme::AUTO, windows);
 }
 
 }  // namespace

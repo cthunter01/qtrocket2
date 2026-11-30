@@ -16,9 +16,9 @@ namespace QtRocket::Gui
 /// themes it is given and changes nothing; only ApplicationThemeTests apply the real theme.
 ///
 /// Who applies a theme: the start (ApplicationSession, the stored one), the UI page's theme box
-/// (run 2 of Milestone 5: at once, as OpenRocket's), and the preferences dialog's Cancel and
-/// "Reset all preferences" (run 3: applyTheme(UiPreferences::theme()) of the restored
-/// preferences, the fixes of OpenRocket bugs 95 and 96). currentTheme() is the choice in force.
+/// (at once, as OpenRocket's), and the preferences dialog's Cancel and "Reset all preferences"
+/// (applyTheme(UiPreferences::theme()) of the restored or reset preferences when another theme is
+/// in force, the fixes of OpenRocket bugs 95 and 96). currentTheme() is the choice in force.
 ///
 /// The choice is stored by the caller (settings/UiPreferences, under the core's
 /// PreferenceKeys::kUiTheme "UITheme"), as AUTO, LIGHT or DARK (any other value reads as AUTO;

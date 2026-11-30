@@ -45,8 +45,8 @@ class UserPrompts;
 ///   detail, the anti-aliasing, shadows, ambient occlusion, surface roughness and the drag
 ///   sensitivity) comes with Milestone 6's 3D view.
 /// - Java's group is hidden in a confined snap; QtRocket is no snap.
-/// The preferences dialog shows the page as its last tab, "Graphics" (run 3 of Milestone 5, I1;
-/// util/PreferencesTab::GRAPHICS).
+/// The preferences dialog shows the page as its last tab, "Graphics" (util/PreferencesTab::
+/// GRAPHICS, PreferencesDialog::graphicsPage()).
 class GraphicsPreferencesPanel final : public QWidget
 {
     Q_OBJECT

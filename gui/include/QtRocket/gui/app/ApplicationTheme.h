@@ -56,9 +56,9 @@ namespace QtRocket::Gui
 /// platform's look first wherever the request is refused, the usual case on Linux.
 ///
 /// The start (ApplicationSession, before its first window) applies the stored theme and font
-/// size (applyStoredPreferences()); the UI page applies the theme it shows at once (run 2), and
-/// the preferences dialog's Cancel and "Reset all preferences" apply the theme the preferences
-/// hold again (run 3, OpenRocket bugs 95 and 96): currentTheme() is the choice in force,
+/// size (applyStoredPreferences()); the UI page applies the theme it shows at once, and the
+/// preferences dialog's Cancel and "Reset all preferences" apply the theme the preferences hold
+/// again (OpenRocket bugs 95 and 96): currentTheme() is the choice in force,
 /// applyTheme(UiPreferences::theme(preferences)) the restore. Destroying it gives back the start's
 /// look, font and colour scheme (AUTO), so that what comes after the application object's
 /// session (the next test) finds the process as it was.

@@ -8,6 +8,7 @@
 #include <QObject>
 
 #include "QtRocket/gui/app/Application.h"
+#include "QtRocket/gui/app/WindowPreferencesOpener.h"
 #include "QtRocket/gui/main/ConfigDialogRequests.h"
 #include "QtRocket/gui/main/DocumentFileOperations.h"
 #include "QtRocket/gui/main/RecentFiles.h"
@@ -42,7 +43,10 @@ class MainWindow;
 ///    (RecentFiles over the context's store, MRUDesignFile: every file opened and every file saved
 ///    as goes to its top) and, in the menus of every window and of no window, File > Open recent
 ///    (RecentFilesMenu) and File > Open example (ExampleDesignsMenu over the data directory's
-///    examples);
+///    examples); and the opener of the preferences dialog over the windows (a
+///    WindowPreferencesOpener, to which the context's opener, the services'
+///    preferencesOpener(), forwards from now on: ApplicationContext::setWindowPreferencesOpener();
+///    a material combo box's "Edit materials" opens its window's preferences dialog on Materials);
 /// 3. the platform's requests (OSXSetup): a quit (QEvent::Quit: the macOS Dock and application
 ///    menu) closes the windows as File > Quit does; a file to open (QFileOpenEvent) goes to
 ///    openFiles(); on macOS, where the application runs without a window, it opens one when it
@@ -96,7 +100,8 @@ public:
     ApplicationSession(Application& application, std::unique_ptr<ApplicationContext> context,
                        const Options& options, QObject* parent = nullptr);
     /// Puts the hooks it replaced back (the error hook, the application's quit and open-files
-    /// hooks), then destroys the windows and their documents, then the services.
+    /// hooks, the context's opener of the preferences dialog), then destroys the windows and their
+    /// documents, then the services.
     ~ApplicationSession() override;
     ApplicationSession(const ApplicationSession&)            = delete;
     ApplicationSession& operator=(const ApplicationSession&) = delete;
@@ -115,6 +120,12 @@ public:
     [[nodiscard]] ConfigDialogRequests& configDialogRequests() const noexcept
     {
         return *m_configDialogRequests;
+    }
+    /// The opener of the preferences dialog over the windows, which the context's opener forwards
+    /// to while the session runs.
+    [[nodiscard]] WindowPreferencesOpener& preferencesOpener() const noexcept
+    {
+        return *m_preferencesOpener;
     }
 
     /// SwingStartup.handleCommandLine() and OSXSetup's open-file handler: opens each of
@@ -162,7 +173,7 @@ private:
     /// Fills File > Open recent and File > Open example of @p menus, the menus of @p window
     /// (null for the menus of no window).
     void installFileMenus(MainMenus& menus, MainWindow* window);
-    /// Puts back each hook this session replaced.
+    /// Puts back each hook this session replaced (the context's opener forwards to none again).
     void restoreHooks();
 
     Application*                        m_application;
@@ -177,6 +188,9 @@ private:
     std::unique_ptr<WindowManager> m_windows;
     /// Declared after the windows: its connections go before them.
     std::unique_ptr<ConfigDialogRequests> m_configDialogRequests;
+    /// Declared after the windows, which it opens the dialog over; the context forwards to it
+    /// until restoreHooks().
+    std::unique_ptr<WindowPreferencesOpener> m_preferencesOpener;
     /// Declared last: the file operations go before the windows, whose save hook they are.
     std::unique_ptr<DocumentFileOperations> m_fileOperations;
     /// Whether reopen() runs (BasicFrame.reopenInProgress).

@@ -12,4 +12,5 @@ target_sources(QtRocket_gui_tests PRIVATE
     ScaleFactorEnvironmentTests.cpp
     simulation_window_integration_tests.cpp
     StartupGuardTests.cpp
+    WindowPreferencesOpenerTests.cpp
 )

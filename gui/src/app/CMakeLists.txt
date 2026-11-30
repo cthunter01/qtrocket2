@@ -10,4 +10,5 @@ target_sources(QtRocket_gui PRIVATE
     MotorDatabaseMetadataIO.cpp ${gui_include_dir}/app/MotorDatabaseMetadataIO.h
     ScaleFactorEnvironment.cpp ${gui_include_dir}/app/ScaleFactorEnvironment.h
     StartupGuard.cpp ${gui_include_dir}/app/StartupGuard.h
+    WindowPreferencesOpener.cpp ${gui_include_dir}/app/WindowPreferencesOpener.h
 )
