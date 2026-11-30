@@ -1,0 +1,2 @@
+DecalExportProbe makes OpenRocket's ExportDecalSelectionDialog (a JDialog, which headless Swing refuses; packed,
+never shown): run.sh runs it under xvfb-run with java.awt.headless=false.

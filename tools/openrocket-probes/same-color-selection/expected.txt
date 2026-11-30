@@ -1,0 +1,2319 @@
+# designs: 66
+== example_3d_printable_nose_cone_and_fins example
+C 0 Rocket '3D printable nose cone and fins' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Printable nose cone' massive=true own paint=0,204,51,255
+C 3 MassComponent 'Screw Eye' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Paper Body Tube -- DO NOT PRINT' massive=true own paint=255,255,255,255
+C 5 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 6 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 8 BodyTube 'Printable Fin Can and Motor Mount' massive=true own paint=0,204,51,255
+C 9 LaunchLug 'Launch lug' massive=true own paint=0,204,51,255
+C 10 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=0,204,51,255
+C 11 CenteringRing 'Centering ring' massive=true own paint=0,204,51,255
+C 12 CenteringRing 'Centering ring' massive=true own paint=0,204,51,255
+C 13 InnerTube 'Inner Tube' massive=true own paint=0,204,51,255
+C 14 EngineBlock 'Engine block' massive=true own paint=0,204,51,255
+C 15 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+S 2 enabled=true: 2 8 9 10 11 12 13 14
+S 3 enabled=true: 3 5 6 7
+S 4 enabled=true: 4
+S 5 enabled=true: 5 3 6 7
+S 6 enabled=true: 6 3 5 7
+S 7 enabled=true: 7 3 5 6
+S 8 enabled=true: 8 2 9 10 11 12 13 14
+S 9 enabled=true: 9 2 8 10 11 12 13 14
+S 10 enabled=true: 10 2 8 9 11 12 13 14
+S 11 enabled=true: 11 2 8 9 10 12 13 14
+S 12 enabled=true: 12 2 8 9 10 11 13 14
+S 13 enabled=true: 13 2 8 9 10 11 12 14
+S 14 enabled=true: 14 2 8 9 10 11 12 13
+S 15 enabled=true: 15
+G 2 8 9 10 11 12 13 14 | 3 5 6 7 | 4 | 15
+structure: as QtRocket's test rebuilds it
+== example_a_simple_model_rocket example
+C 0 Rocket 'A simple model rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 4 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 5 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 6 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 7 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 8 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,254,254,255
+C 9 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 10 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 11 InnerTube 'Inner Tube' massive=true own paint=0,0,0,255
+C 12 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 5 6 9 12
+S 5 enabled=true: 5 4 6 9 12
+S 6 enabled=true: 6 4 5 9 12
+S 7 enabled=true: 7
+S 8 enabled=true: 8
+S 9 enabled=true: 9 4 5 6 12
+S 10 enabled=true: 10
+S 11 enabled=true: 11
+S 12 enabled=true: 12 4 5 6 9
+G 2 | 3 | 4 5 6 9 12 | 7 | 8 | 10 | 11
+structure: as QtRocket's test rebuilds it
+== example_arc_payload_rocket example
+C 0 Rocket 'ARC payload rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Payload' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,85,0,255
+C 3 BodyTube 'Body tube' massive=true own paint=230,230,230,255
+C 4 MassComponent 'Mass component' massive=true default paint=1,1,1,255
+C 5 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 6 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 7 Parachute 'Elliptical 12-Gore 12" Parachute' massive=true default paint=1,1,1,255
+C 8 AxialStage 'Booster stage' massive=false default paint=0,0,0,255
+C 9 BodyTube 'Body tube' massive=true own paint=230,230,230,255
+C 10 Parachute 'Elliptical 12-Gore 15" Parachute' massive=true default paint=1,1,1,255
+C 11 InnerTube 'Inner Tube' massive=true own paint=255,255,255,255
+C 12 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 13 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 14 TrapezoidFinSet 'Trapezoidal fin set #1' massive=true own paint=255,85,0,255
+C 15 TrapezoidFinSet 'Trapezoidal fin set #2' massive=true own paint=0,255,1,255
+C 16 TrapezoidFinSet 'Trapezoidal fin set #3' massive=true own paint=255,85,0,255
+S 2 enabled=true: 2 14 16
+S 3 enabled=true: 3 9
+S 4 enabled=true: 4 6 7 10 12
+S 5 enabled=true: 5
+S 6 enabled=true: 6 4 7 10 12
+S 7 enabled=true: 7 4 6 10 12
+S 9 enabled=true: 9 3
+S 10 enabled=true: 10 4 6 7 12
+S 11 enabled=true: 11 13
+S 12 enabled=true: 12 4 6 7 10
+S 13 enabled=true: 13 11
+S 14 enabled=true: 14 2 16
+S 15 enabled=true: 15
+S 16 enabled=true: 16 2 14
+G 2 14 16 | 3 9 | 4 6 7 10 12 | 5 | 11 13 | 15
+structure: as QtRocket's test rebuilds it
+== example_airstart_timing example
+C 0 Rocket 'Airstart timing' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=204,204,204,255
+C 3 MassComponent 'Mass component' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 5 Parachute 'Elliptical 16-Gore 96" Parachute' massive=true default paint=1,1,1,255
+C 6 BodyTube 'AV Bay' massive=true own paint=255,255,255,255
+C 7 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 8 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 9 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 10 MassComponent 'electronics' massive=true default paint=1,1,1,255
+C 11 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 12 Parachute 'Elliptical 12-Gore 18" Parachute' massive=true default paint=1,1,1,255
+C 13 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,0,0,255
+C 14 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 15 CenteringRing 'Centering ring' massive=true own paint=255,51,0,255
+C 16 InnerTube '54mm center' massive=true own paint=255,51,0,255
+C 17 InnerTube '38mm airstart' massive=true own paint=255,51,0,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 5 8 9 10 12 14
+S 4 enabled=true: 4 11
+S 5 enabled=true: 5 3 8 9 10 12 14
+S 6 enabled=true: 6
+S 7 enabled=true: 7
+S 8 enabled=true: 8 3 5 9 10 12 14
+S 9 enabled=true: 9 3 5 8 10 12 14
+S 10 enabled=true: 10 3 5 8 9 12 14
+S 11 enabled=true: 11 4
+S 12 enabled=true: 12 3 5 8 9 10 14
+S 13 enabled=true: 13
+S 14 enabled=true: 14 3 5 8 9 10 12
+S 15 enabled=true: 15 16 17
+S 16 enabled=true: 16 15 17
+S 17 enabled=true: 17 15 16
+G 2 | 3 5 8 9 10 12 14 | 4 11 | 6 | 7 | 13 | 15 16 17
+structure: as QtRocket's test rebuilds it
+== example_chute_release example
+C 0 Rocket 'Chute release' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body tube' massive=true own paint=255,255,255,255
+C 4 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 5 Parachute 'Reefed Parachute' massive=true default paint=1,1,1,255
+C 6 Parachute 'Opened Elliptical Parachute [Cd 1.55 (3.1 oz) 15.9 in^3]' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 8 BodyTube 'Body tube' massive=true own paint=255,255,255,255
+C 9 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 10 RailButton 'Rail Button' massive=true default paint=255,255,220,255
+C 11 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,254,254,255
+C 12 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 13 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 14 InnerTube 'Inner Tube' massive=true own paint=0,0,0,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 8 13
+S 4 enabled=true: 4 5 6 7 12
+S 5 enabled=true: 5 4 6 7 12
+S 6 enabled=true: 6 4 5 7 12
+S 7 enabled=true: 7 4 5 6 12
+S 8 enabled=true: 8 3 13
+S 9 enabled=true: 9
+S 10 enabled=true: 10
+S 11 enabled=true: 11
+S 12 enabled=true: 12 4 5 6 7
+S 13 enabled=true: 13 3 8
+S 14 enabled=true: 14
+G 2 | 3 8 13 | 4 5 6 7 12 | 9 | 10 | 11 | 14
+structure: as QtRocket's test rebuilds it
+== example_clustered_motors example
+C 0 Rocket 'Clustered motors' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,0,0,255
+C 3 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 4 InnerTube 'Clustered Inner Tube' massive=true own paint=102,102,255,255
+C 5 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 6 CenteringRing 'Centering ring' massive=true own paint=102,102,255,255
+C 7 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 8 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 9 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 10 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 11 LaunchLug 'Launch lug' massive=true own paint=0,153,255,255
+C 12 LaunchLug 'Launch lug' massive=true own paint=0,153,255,255
+C 13 InnerTube 'Pressure distribution tube' massive=true default paint=168,146,116,255
+C 14 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 15 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 16 EllipticalFinSet 'Elliptical fin set' massive=true own paint=1,1,255,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 6
+S 5 enabled=true: 5 7 8 9 10 14 15
+S 6 enabled=true: 6 4
+S 7 enabled=true: 7 5 8 9 10 14 15
+S 8 enabled=true: 8 5 7 9 10 14 15
+S 9 enabled=true: 9 5 7 8 10 14 15
+S 10 enabled=true: 10 5 7 8 9 14 15
+S 11 enabled=true: 11 12
+S 12 enabled=true: 12 11
+S 13 enabled=true: 13
+S 14 enabled=true: 14 5 7 8 9 10 15
+S 15 enabled=true: 15 5 7 8 9 10 14
+S 16 enabled=true: 16
+G 2 | 3 | 4 6 | 5 7 8 9 10 14 15 | 11 12 | 13 | 16
+structure: as QtRocket's test rebuilds it
+== example_deployable_payload example
+C 0 Rocket 'Deployable Payload Example' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Deployable Payload' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body Tube' massive=true own paint=255,153,0,255
+C 4 MassComponent 'Payload' massive=true default paint=1,1,1,255
+C 5 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 6 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 7 Parachute 'Parachute, plastic, preassembled, 10 in., PN 2262' massive=true default paint=1,1,1,255
+C 8 AxialStage 'Booster' massive=false default paint=0,0,0,255
+C 9 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 10 Parachute 'Parachute kit, plastic, 8 in., PN 2260' massive=true default paint=1,1,1,255
+C 11 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 12 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 13 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 14 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,254,254,255
+C 15 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 16 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 17 InnerTube 'Inner Tube' massive=true own paint=0,0,0,255
+C 18 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 6 7 10 11 12 15 18
+S 5 enabled=true: 5
+S 6 enabled=true: 6 4 7 10 11 12 15 18
+S 7 enabled=true: 7 4 6 10 11 12 15 18
+S 9 enabled=true: 9
+S 10 enabled=true: 10 4 6 7 11 12 15 18
+S 11 enabled=true: 11 4 6 7 10 12 15 18
+S 12 enabled=true: 12 4 6 7 10 11 15 18
+S 13 enabled=true: 13
+S 14 enabled=true: 14
+S 15 enabled=true: 15 4 6 7 10 11 12 18
+S 16 enabled=true: 16
+S 17 enabled=true: 17
+S 18 enabled=true: 18 4 6 7 10 11 12 15
+G 2 | 3 | 4 6 7 10 11 12 15 18 | 5 | 9 | 13 | 14 | 16 | 17
+structure: as QtRocket's test rebuilds it
+== example_dual_parachute_deployment example
+C 0 Rocket 'Dual parachute deployment' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true default paint=255,255,255,255
+C 3 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 4 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 5 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 6 Parachute 'Elliptical 12-Gore 42" Parachute' massive=true default paint=1,1,1,255
+C 7 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 8 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 9 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 10 Parachute 'Apex 12" Drouge Parachute' massive=true default paint=1,1,1,255
+C 11 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 12 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 13 TrapezoidFinSet 'Trapezoidal fin set' massive=true default paint=1,1,1,255
+C 14 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 15 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 16 RailButton 'Rail Button' massive=true default paint=255,255,220,255
+C 17 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 18 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 19 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 8 12 14
+S 4 enabled=true: 4 6 10 13 15 17 18 19
+S 5 enabled=true: 5 7 9 11
+S 6 enabled=true: 6 4 10 13 15 17 18 19
+S 7 enabled=true: 7 5 9 11
+S 8 enabled=true: 8 3 12 14
+S 9 enabled=true: 9 5 7 11
+S 10 enabled=true: 10 4 6 13 15 17 18 19
+S 11 enabled=true: 11 5 7 9
+S 12 enabled=true: 12 3 8 14
+S 13 enabled=true: 13 4 6 10 15 17 18 19
+S 14 enabled=true: 14 3 8 12
+S 15 enabled=true: 15 4 6 10 13 17 18 19
+S 16 enabled=true: 16
+S 17 enabled=true: 17 4 6 10 13 15 18 19
+S 18 enabled=true: 18 4 6 10 13 15 17 19
+S 19 enabled=true: 19 4 6 10 13 15 17 18
+G 2 | 3 8 12 14 | 4 6 10 13 15 17 18 19 | 5 7 9 11 | 16
+structure: as QtRocket's test rebuilds it
+== example_parallel_booster_staging example
+C 0 Rocket 'Parallel booster staging' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true own paint=255,255,255,255
+C 3 MassComponent 'Mass Component' massive=true own paint=1,1,1,255
+C 4 BodyTube 'Body Tube' massive=true own paint=212,185,145,255
+C 5 ParallelStage 'Booster Set' massive=false default paint=0,0,0,255
+C 6 NoseCone 'Nose Cone' massive=true own paint=255,255,255,255
+C 7 BodyTube 'Booster Body Tube' massive=true own paint=212,185,145,255
+C 8 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=1,1,1,255
+C 9 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=1,1,1,255
+C 10 CenteringRing 'Centering Ring' massive=true own paint=1,1,1,255
+C 11 CenteringRing 'Centering Ring' massive=true own paint=1,1,1,255
+C 12 InnerTube 'Booster Motor Tube' massive=true own paint=168,146,116,255
+C 13 EngineBlock 'Engine Block' massive=true own paint=1,1,1,255
+C 14 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=1,1,1,255
+C 15 ShockCord 'Shock Cord' massive=true own paint=1,1,1,255
+C 16 Parachute 'Parachute, 36 in., nylon, 8 lines' massive=true own paint=1,1,1,255
+C 17 RailButton 'Rail Button' massive=true own paint=255,255,220,255
+S 2 enabled=true: 2 6
+S 3 enabled=true: 3 8 9 10 11 13 14 15 16
+S 4 enabled=true: 4 7
+S 6 enabled=true: 6 2
+S 7 enabled=true: 7 4
+S 8 enabled=true: 8 3 9 10 11 13 14 15 16
+S 9 enabled=true: 9 3 8 10 11 13 14 15 16
+S 10 enabled=true: 10 3 8 9 11 13 14 15 16
+S 11 enabled=true: 11 3 8 9 10 13 14 15 16
+S 12 enabled=true: 12
+S 13 enabled=true: 13 3 8 9 10 11 14 15 16
+S 14 enabled=true: 14 3 8 9 10 11 13 15 16
+S 15 enabled=true: 15 3 8 9 10 11 13 14 16
+S 16 enabled=true: 16 3 8 9 10 11 13 14 15
+S 17 enabled=true: 17
+G 2 6 | 3 8 9 10 11 13 14 15 16 | 4 7 | 12 | 17
+structure: as QtRocket's test rebuilds it
+== example_pods_airframes_and_winglets example
+C 0 Rocket 'Pods--airframes and winglets' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true own paint=187,187,187,255
+C 3 MassComponent 'Mass Component' massive=true default paint=1,1,1,255
+C 4 FreeformFinSet 'Cockpit' massive=true own paint=102,102,102,255
+C 5 BodyTube 'Airframe' massive=true own paint=187,187,187,255
+C 6 Parachute 'Parachute kit, plastic, 12 in., PN 2263' massive=true default paint=1,1,1,255
+C 7 ShockCord 'Shock Cord' massive=true default paint=1,1,1,255
+C 8 LaunchLug 'Launch Lug' massive=true default paint=240,240,240,255
+C 9 FreeformFinSet 'Wings' massive=true own paint=187,187,187,255
+C 10 PodSet 'Wing pods' massive=false default paint=0,0,0,255
+C 11 NoseCone 'Pod nose' massive=true own paint=204,0,0,255
+C 12 BodyTube 'Pod body' massive=true own paint=204,0,0,255
+C 13 NoseCone 'Pod tail' massive=true own paint=204,0,0,255
+C 14 TrapezoidFinSet 'Vertical stabilizer' massive=true own paint=187,187,187,255
+C 15 PodSet 'Horizontal stab pod' massive=false default paint=0,0,0,255
+C 16 BodyTube '(phantom body)' massive=true default paint=212,185,145,255
+C 17 TrapezoidFinSet 'Horizontal stabilizer' massive=true own paint=204,0,0,255
+C 18 TrapezoidFinSet 'Left ventral fin' massive=true own paint=187,187,187,255
+C 19 TrapezoidFinSet 'Right ventral fin' massive=true own paint=187,187,187,255
+C 20 InnerTube '18mm Motor mount' massive=true default paint=168,146,116,255
+C 21 CenteringRing 'Forward centering ring' massive=true default paint=1,1,1,255
+C 22 CenteringRing 'Aft centering ring' massive=true own paint=204,0,0,255
+C 23 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2 5 9 14 18 19
+S 3 enabled=true: 3 6 7 21 23
+S 4 enabled=true: 4
+S 5 enabled=true: 5 2 9 14 18 19
+S 6 enabled=true: 6 3 7 21 23
+S 7 enabled=true: 7 3 6 21 23
+S 8 enabled=true: 8
+S 9 enabled=true: 9 2 5 14 18 19
+S 11 enabled=true: 11 12 13 17 22
+S 12 enabled=true: 12 11 13 17 22
+S 13 enabled=true: 13 11 12 17 22
+S 14 enabled=true: 14 2 5 9 18 19
+S 16 enabled=true: 16
+S 17 enabled=true: 17 11 12 13 22
+S 18 enabled=true: 18 2 5 9 14 19
+S 19 enabled=true: 19 2 5 9 14 18
+S 20 enabled=true: 20
+S 21 enabled=true: 21 3 6 7 23
+S 22 enabled=true: 22 11 12 13 17
+S 23 enabled=true: 23 3 6 7 21
+G 2 5 9 14 18 19 | 3 6 7 21 23 | 4 | 8 | 11 12 13 17 22 | 16 | 20
+structure: as QtRocket's test rebuilds it
+== example_pods_powered_with_recovery_deployment example
+C 0 Rocket 'Pods With Recovery' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body Tube' massive=true own paint=51,51,51,255
+C 4 PodSet 'Pod Set' massive=false default paint=0,0,0,255
+C 5 NoseCone 'Nose Cone' massive=true own paint=51,51,51,255
+C 6 BodyTube 'Body Tube' massive=true own paint=51,51,51,255
+C 7 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=51,51,51,255
+C 8 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=51,51,51,255
+C 9 Streamer 'Streamer' massive=true default paint=1,1,1,255
+C 10 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 11 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 12 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 13 LaunchLug 'Launch Lug' massive=true own paint=51,51,51,255
+C 14 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+S 2 enabled=true: 2 3 5 6 7 8 13
+S 3 enabled=true: 3 2 5 6 7 8 13
+S 5 enabled=true: 5 2 3 6 7 8 13
+S 6 enabled=true: 6 2 3 5 7 8 13
+S 7 enabled=true: 7 2 3 5 6 8 13
+S 8 enabled=true: 8 2 3 5 6 7 13
+S 9 enabled=true: 9 11 12
+S 10 enabled=true: 10 14
+S 11 enabled=true: 11 9 12
+S 12 enabled=true: 12 9 11
+S 13 enabled=true: 13 2 3 5 6 7 8
+S 14 enabled=true: 14 10
+G 2 3 5 6 7 8 13 | 9 11 12 | 10 14
+structure: as QtRocket's test rebuilds it
+== example_simulation_extensions example
+C 0 Rocket 'Simulation extensions' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Primary stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,255,255,255
+C 3 MassComponent 'Nose cone payload' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Body tube' massive=true own paint=237,34,7,255
+C 5 Parachute 'Main parachute' massive=true default paint=1,1,1,255
+C 6 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Payload' massive=true default paint=1,1,1,255
+C 8 TrapezoidFinSet 'CONTROL' massive=true own paint=255,0,0,255
+C 9 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 10 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 11 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 12 Parachute 'Drogue parachute' massive=true default paint=1,1,1,255
+C 13 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 14 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 15 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 16 BodyTube 'Body tube' massive=true own paint=250,201,2,255
+C 17 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 18 CenteringRing 'Centering ring' massive=true own paint=204,175,0,255
+C 19 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 20 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 21 TrapezoidFinSet 'Main fin set #1' massive=true own paint=204,204,204,255
+C 22 TrapezoidFinSet 'Main fin set #2' massive=true own paint=204,204,204,255
+C 23 TrapezoidFinSet 'Main fin set #3' massive=true own paint=204,204,204,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 5 6 7 9 12 13 15 19 20
+S 4 enabled=true: 4
+S 5 enabled=true: 5 3 6 7 9 12 13 15 19 20
+S 6 enabled=true: 6 3 5 7 9 12 13 15 19 20
+S 7 enabled=true: 7 3 5 6 9 12 13 15 19 20
+S 8 enabled=true: 8
+S 9 enabled=true: 9 3 5 6 7 12 13 15 19 20
+S 10 enabled=true: 10 14 17
+S 11 enabled=true: 11
+S 12 enabled=true: 12 3 5 6 7 9 13 15 19 20
+S 13 enabled=true: 13 3 5 6 7 9 12 15 19 20
+S 14 enabled=true: 14 10 17
+S 15 enabled=true: 15 3 5 6 7 9 12 13 19 20
+S 16 enabled=true: 16
+S 17 enabled=true: 17 10 14
+S 18 enabled=true: 18
+S 19 enabled=true: 19 3 5 6 7 9 12 13 15 20
+S 20 enabled=true: 20 3 5 6 7 9 12 13 15 19
+S 21 enabled=true: 21 22 23
+S 22 enabled=true: 22 21 23
+S 23 enabled=true: 23 21 22
+G 2 | 3 5 6 7 9 12 13 15 19 20 | 4 | 8 | 10 14 17 | 11 | 16 | 18 | 21 22 23
+structure: as QtRocket's test rebuilds it
+== example_simulation_scripting example
+C 0 Rocket 'Simulation scripting' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Primary stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,255,255,255
+C 3 MassComponent 'Nose cone payload' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Body tube' massive=true own paint=237,34,7,255
+C 5 Parachute 'Main parachute' massive=true default paint=1,1,1,255
+C 6 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Payload' massive=true default paint=1,1,1,255
+C 8 TrapezoidFinSet 'CONTROL' massive=true own paint=255,0,0,255
+C 9 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 10 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 11 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 12 Parachute 'Drogue parachute' massive=true default paint=1,1,1,255
+C 13 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 14 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 15 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 16 BodyTube 'Body tube' massive=true own paint=250,201,2,255
+C 17 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 18 CenteringRing 'Centering ring' massive=true own paint=204,175,0,255
+C 19 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 20 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 21 TrapezoidFinSet 'Main fin set #1' massive=true own paint=204,204,204,255
+C 22 TrapezoidFinSet 'Main fin set #2' massive=true own paint=204,204,204,255
+C 23 TrapezoidFinSet 'Main fin set #3' massive=true own paint=204,204,204,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 5 6 7 9 12 13 15 19 20
+S 4 enabled=true: 4
+S 5 enabled=true: 5 3 6 7 9 12 13 15 19 20
+S 6 enabled=true: 6 3 5 7 9 12 13 15 19 20
+S 7 enabled=true: 7 3 5 6 9 12 13 15 19 20
+S 8 enabled=true: 8
+S 9 enabled=true: 9 3 5 6 7 12 13 15 19 20
+S 10 enabled=true: 10 14 17
+S 11 enabled=true: 11
+S 12 enabled=true: 12 3 5 6 7 9 13 15 19 20
+S 13 enabled=true: 13 3 5 6 7 9 12 15 19 20
+S 14 enabled=true: 14 10 17
+S 15 enabled=true: 15 3 5 6 7 9 12 13 19 20
+S 16 enabled=true: 16
+S 17 enabled=true: 17 10 14
+S 18 enabled=true: 18
+S 19 enabled=true: 19 3 5 6 7 9 12 13 15 20
+S 20 enabled=true: 20 3 5 6 7 9 12 13 15 19
+S 21 enabled=true: 21 22 23
+S 22 enabled=true: 22 21 23
+S 23 enabled=true: 23 21 22
+G 2 | 3 5 6 7 9 12 13 15 19 20 | 4 | 8 | 10 14 17 | 11 | 16 | 18 | 21 22 23
+structure: as QtRocket's test rebuilds it
+== example_three_stage_low_power_rocket example
+C 0 Rocket 'Three stage low power rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=204,204,204,255
+C 3 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 4 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 5 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 6 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 7 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 8 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 9 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 10 CenteringRing 'Centering ring' massive=true own paint=0,0,0,255
+C 11 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,153,0,255
+C 12 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 13 AxialStage 'Booster stage' massive=false default paint=0,0,0,255
+C 14 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 15 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 16 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 17 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 18 CenteringRing 'Centering ring' massive=true own paint=0,0,0,255
+C 19 FreeformFinSet 'Freeform fin set' massive=true own paint=255,153,0,255
+C 20 AxialStage 'Booster stage' massive=false default paint=0,0,0,255
+C 21 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 22 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 23 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 24 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 25 CenteringRing 'Centering ring' massive=true own paint=0,0,0,255
+C 26 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,153,0,255
+C 27 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 14 21
+S 4 enabled=true: 4 5 6 8 9 17 24
+S 5 enabled=true: 5 4 6 8 9 17 24
+S 6 enabled=true: 6 4 5 8 9 17 24
+S 7 enabled=true: 7 15 16 22 23
+S 8 enabled=true: 8 4 5 6 9 17 24
+S 9 enabled=true: 9 4 5 6 8 17 24
+S 10 enabled=true: 10 18 25
+S 11 enabled=true: 11 19 26
+S 12 enabled=true: 12 27
+S 14 enabled=true: 14 3 21
+S 15 enabled=true: 15 7 16 22 23
+S 16 enabled=true: 16 7 15 22 23
+S 17 enabled=true: 17 4 5 6 8 9 24
+S 18 enabled=true: 18 10 25
+S 19 enabled=true: 19 11 26
+S 21 enabled=true: 21 3 14
+S 22 enabled=true: 22 7 15 16 23
+S 23 enabled=true: 23 7 15 16 22
+S 24 enabled=true: 24 4 5 6 8 9 17
+S 25 enabled=true: 25 10 18
+S 26 enabled=true: 26 11 19
+S 27 enabled=true: 27 12
+G 2 | 3 14 21 | 4 5 6 8 9 17 24 | 7 15 16 22 23 | 10 18 25 | 11 19 26 | 12 27
+structure: as QtRocket's test rebuilds it
+== example_tube_fin_rocket example
+C 0 Rocket 'Tube fin rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body tube' massive=true own paint=255,204,0,255
+C 4 ShockCord 'Shock Cord' massive=true default paint=1,1,1,255
+C 5 Parachute 'Parachute kit, plastic, 12 in., PN 85564' massive=true default paint=1,1,1,255
+C 6 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+C 7 TubeFinSet 'Tube fin set' massive=true own paint=0,0,0,255
+C 8 LaunchLug 'Launch Lug' massive=true own paint=255,204,51,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 5 6
+S 5 enabled=true: 5 4 6
+S 6 enabled=true: 6 4 5
+S 7 enabled=true: 7
+S 8 enabled=true: 8
+G 2 | 3 | 4 5 6 | 7 | 8
+structure: as QtRocket's test rebuilds it
+== example_two_stage_high_power_rocket example
+C 0 Rocket 'Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true own paint=0,0,0,255
+C 3 BodyTube 'Payload Bay' massive=true own paint=255,127,0,255
+C 4 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 5 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 6 BodyTube 'Sustainer Forward Airframe' massive=true own paint=255,127,0,255
+C 7 Parachute 'Sustainer Main' massive=true default paint=1,1,1,255
+C 8 BodyTube 'Sustainer Switch Band' massive=true own paint=0,0,0,255
+C 9 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 10 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 11 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 12 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 13 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 14 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 15 RailButton 'Rail Button' massive=true default paint=255,255,220,255
+C 16 BodyTube 'Sustainer Aft Airframe' massive=true own paint=255,127,0,255
+C 17 Parachute 'Sustainer Drogue' massive=true default paint=1,1,1,255
+C 18 BodyTube 'Sustainer Fin Section' massive=true own paint=255,127,0,255
+C 19 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 20 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 21 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 22 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=0,0,0,255
+C 23 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 24 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 25 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 26 InnerTube 'Sustainer Motor Mount' massive=true default paint=168,146,116,255
+C 27 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 28 AxialStage 'Booster' massive=false default paint=0,0,0,255
+C 29 BodyTube 'Interstage' massive=true own paint=0,0,0,255
+C 30 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 31 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 32 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 33 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 34 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 35 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 36 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 37 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 38 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 39 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 40 RailButton 'Rail Button' massive=true default paint=255,255,220,255
+C 41 BodyTube 'Booster airframe' massive=true own paint=255,127,0,255
+C 42 Parachute 'Booster Chute' massive=true default paint=1,1,1,255
+C 43 BodyTube 'Booster fin section' massive=true own paint=255,127,0,255
+C 44 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 45 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 46 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 47 InnerTube 'Booster motor mount' massive=true default paint=168,146,116,255
+C 48 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 49 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=0,0,0,255
+S 2 enabled=true: 2 8 22 29 49
+S 3 enabled=true: 3 6 16 18 41 43
+S 4 enabled=true: 4 9 12 19 23 26 31 32 33 35 37 44 47
+S 5 enabled=true: 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 6 enabled=true: 6 3 16 18 41 43
+S 7 enabled=true: 7 5 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 8 enabled=true: 8 2 22 29 49
+S 9 enabled=true: 9 4 12 19 23 26 31 32 33 35 37 44 47
+S 10 enabled=true: 10 5 7 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 11 enabled=true: 11 5 7 10 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 12 enabled=true: 12 4 9 19 23 26 31 32 33 35 37 44 47
+S 13 enabled=true: 13 5 7 10 11 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 14 enabled=true: 14 5 7 10 11 13 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 15 enabled=true: 15 40
+S 16 enabled=true: 16 3 6 18 41 43
+S 17 enabled=true: 17 5 7 10 11 13 14 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 18 enabled=true: 18 3 6 16 41 43
+S 19 enabled=true: 19 4 9 12 23 26 31 32 33 35 37 44 47
+S 20 enabled=true: 20 5 7 10 11 13 14 17 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 21 enabled=true: 21 5 7 10 11 13 14 17 20 24 25 27 30 34 36 38 39 42 45 46 48
+S 22 enabled=true: 22 2 8 29 49
+S 23 enabled=true: 23 4 9 12 19 26 31 32 33 35 37 44 47
+S 24 enabled=true: 24 5 7 10 11 13 14 17 20 21 25 27 30 34 36 38 39 42 45 46 48
+S 25 enabled=true: 25 5 7 10 11 13 14 17 20 21 24 27 30 34 36 38 39 42 45 46 48
+S 26 enabled=true: 26 4 9 12 19 23 31 32 33 35 37 44 47
+S 27 enabled=true: 27 5 7 10 11 13 14 17 20 21 24 25 30 34 36 38 39 42 45 46 48
+S 29 enabled=true: 29 2 8 22 49
+S 30 enabled=true: 30 5 7 10 11 13 14 17 20 21 24 25 27 34 36 38 39 42 45 46 48
+S 31 enabled=true: 31 4 9 12 19 23 26 32 33 35 37 44 47
+S 32 enabled=true: 32 4 9 12 19 23 26 31 33 35 37 44 47
+S 33 enabled=true: 33 4 9 12 19 23 26 31 32 35 37 44 47
+S 34 enabled=true: 34 5 7 10 11 13 14 17 20 21 24 25 27 30 36 38 39 42 45 46 48
+S 35 enabled=true: 35 4 9 12 19 23 26 31 32 33 37 44 47
+S 36 enabled=true: 36 5 7 10 11 13 14 17 20 21 24 25 27 30 34 38 39 42 45 46 48
+S 37 enabled=true: 37 4 9 12 19 23 26 31 32 33 35 44 47
+S 38 enabled=true: 38 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 39 42 45 46 48
+S 39 enabled=true: 39 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 42 45 46 48
+S 40 enabled=true: 40 15
+S 41 enabled=true: 41 3 6 16 18 43
+S 42 enabled=true: 42 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 45 46 48
+S 43 enabled=true: 43 3 6 16 18 41
+S 44 enabled=true: 44 4 9 12 19 23 26 31 32 33 35 37 47
+S 45 enabled=true: 45 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 46 48
+S 46 enabled=true: 46 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 48
+S 47 enabled=true: 47 4 9 12 19 23 26 31 32 33 35 37 44
+S 48 enabled=true: 48 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46
+S 49 enabled=true: 49 2 8 22 29
+G 2 8 22 29 49 | 3 6 16 18 41 43 | 4 9 12 19 23 26 31 32 33 35 37 44 47 | 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48 | 15 40
+structure: as QtRocket's test rebuilds it
+== resave_example_3d_printable_nose_cone_and_fins example-resave
+C 0 Rocket '3D printable nose cone and fins' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Printable nose cone' massive=true own paint=0,204,51,255
+C 3 MassComponent 'Screw Eye' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Paper Body Tube -- DO NOT PRINT' massive=true own paint=255,255,255,255
+C 5 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 6 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 8 BodyTube 'Printable Fin Can and Motor Mount' massive=true own paint=0,204,51,255
+C 9 LaunchLug 'Launch lug' massive=true own paint=0,204,51,255
+C 10 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=0,204,51,255
+C 11 CenteringRing 'Centering ring' massive=true own paint=0,204,51,255
+C 12 CenteringRing 'Centering ring' massive=true own paint=0,204,51,255
+C 13 InnerTube 'Inner Tube' massive=true own paint=0,204,51,255
+C 14 EngineBlock 'Engine block' massive=true own paint=0,204,51,255
+C 15 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+S 2 enabled=true: 2 8 9 10 11 12 13 14
+S 3 enabled=true: 3 5 6 7
+S 4 enabled=true: 4
+S 5 enabled=true: 5 3 6 7
+S 6 enabled=true: 6 3 5 7
+S 7 enabled=true: 7 3 5 6
+S 8 enabled=true: 8 2 9 10 11 12 13 14
+S 9 enabled=true: 9 2 8 10 11 12 13 14
+S 10 enabled=true: 10 2 8 9 11 12 13 14
+S 11 enabled=true: 11 2 8 9 10 12 13 14
+S 12 enabled=true: 12 2 8 9 10 11 13 14
+S 13 enabled=true: 13 2 8 9 10 11 12 14
+S 14 enabled=true: 14 2 8 9 10 11 12 13
+S 15 enabled=true: 15
+G 2 8 9 10 11 12 13 14 | 3 5 6 7 | 4 | 15
+structure: as QtRocket's test rebuilds it
+== resave_example_a_simple_model_rocket example-resave
+C 0 Rocket 'A simple model rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 4 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 5 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 6 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 7 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 8 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,254,254,255
+C 9 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 10 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 11 InnerTube 'Inner Tube' massive=true own paint=0,0,0,255
+C 12 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 5 6 9 12
+S 5 enabled=true: 5 4 6 9 12
+S 6 enabled=true: 6 4 5 9 12
+S 7 enabled=true: 7
+S 8 enabled=true: 8
+S 9 enabled=true: 9 4 5 6 12
+S 10 enabled=true: 10
+S 11 enabled=true: 11
+S 12 enabled=true: 12 4 5 6 9
+G 2 | 3 | 4 5 6 9 12 | 7 | 8 | 10 | 11
+structure: as QtRocket's test rebuilds it
+== resave_example_arc_payload_rocket example-resave
+C 0 Rocket 'ARC payload rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Payload' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,85,0,255
+C 3 BodyTube 'Body tube' massive=true own paint=230,230,230,255
+C 4 MassComponent 'Mass component' massive=true default paint=1,1,1,255
+C 5 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 6 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 7 Parachute 'Elliptical 12-Gore 12" Parachute' massive=true default paint=1,1,1,255
+C 8 AxialStage 'Booster stage' massive=false default paint=0,0,0,255
+C 9 BodyTube 'Body tube' massive=true own paint=230,230,230,255
+C 10 Parachute 'Elliptical 12-Gore 15" Parachute' massive=true default paint=1,1,1,255
+C 11 InnerTube 'Inner Tube' massive=true own paint=255,255,255,255
+C 12 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 13 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 14 TrapezoidFinSet 'Trapezoidal fin set #1' massive=true own paint=255,85,0,255
+C 15 TrapezoidFinSet 'Trapezoidal fin set #2' massive=true own paint=0,255,1,255
+C 16 TrapezoidFinSet 'Trapezoidal fin set #3' massive=true own paint=255,85,0,255
+S 2 enabled=true: 2 14 16
+S 3 enabled=true: 3 9
+S 4 enabled=true: 4 6 7 10 12
+S 5 enabled=true: 5
+S 6 enabled=true: 6 4 7 10 12
+S 7 enabled=true: 7 4 6 10 12
+S 9 enabled=true: 9 3
+S 10 enabled=true: 10 4 6 7 12
+S 11 enabled=true: 11 13
+S 12 enabled=true: 12 4 6 7 10
+S 13 enabled=true: 13 11
+S 14 enabled=true: 14 2 16
+S 15 enabled=true: 15
+S 16 enabled=true: 16 2 14
+G 2 14 16 | 3 9 | 4 6 7 10 12 | 5 | 11 13 | 15
+structure: as QtRocket's test rebuilds it
+== resave_example_airstart_timing example-resave
+C 0 Rocket 'Airstart timing' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=204,204,204,255
+C 3 MassComponent 'Mass component' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 5 Parachute 'Elliptical 16-Gore 96" Parachute' massive=true default paint=1,1,1,255
+C 6 BodyTube 'AV Bay' massive=true own paint=255,255,255,255
+C 7 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 8 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 9 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 10 MassComponent 'electronics' massive=true default paint=1,1,1,255
+C 11 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 12 Parachute 'Elliptical 12-Gore 18" Parachute' massive=true default paint=1,1,1,255
+C 13 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,0,0,255
+C 14 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 15 CenteringRing 'Centering ring' massive=true own paint=255,51,0,255
+C 16 InnerTube '54mm center' massive=true own paint=255,51,0,255
+C 17 InnerTube '38mm airstart' massive=true own paint=255,51,0,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 5 8 9 10 12 14
+S 4 enabled=true: 4 11
+S 5 enabled=true: 5 3 8 9 10 12 14
+S 6 enabled=true: 6
+S 7 enabled=true: 7
+S 8 enabled=true: 8 3 5 9 10 12 14
+S 9 enabled=true: 9 3 5 8 10 12 14
+S 10 enabled=true: 10 3 5 8 9 12 14
+S 11 enabled=true: 11 4
+S 12 enabled=true: 12 3 5 8 9 10 14
+S 13 enabled=true: 13
+S 14 enabled=true: 14 3 5 8 9 10 12
+S 15 enabled=true: 15 16 17
+S 16 enabled=true: 16 15 17
+S 17 enabled=true: 17 15 16
+G 2 | 3 5 8 9 10 12 14 | 4 11 | 6 | 7 | 13 | 15 16 17
+structure: as QtRocket's test rebuilds it
+== resave_example_chute_release example-resave
+C 0 Rocket 'Chute release' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body tube' massive=true own paint=255,255,255,255
+C 4 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 5 Parachute 'Reefed Parachute' massive=true default paint=1,1,1,255
+C 6 Parachute 'Opened Elliptical Parachute [Cd 1.55 (3.1 oz) 15.9 in^3]' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 8 BodyTube 'Body tube' massive=true own paint=255,255,255,255
+C 9 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 10 RailButton 'Rail Button' massive=true default paint=255,255,220,255
+C 11 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,254,254,255
+C 12 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 13 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 14 InnerTube 'Inner Tube' massive=true own paint=0,0,0,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 8 13
+S 4 enabled=true: 4 5 6 7 12
+S 5 enabled=true: 5 4 6 7 12
+S 6 enabled=true: 6 4 5 7 12
+S 7 enabled=true: 7 4 5 6 12
+S 8 enabled=true: 8 3 13
+S 9 enabled=true: 9
+S 10 enabled=true: 10
+S 11 enabled=true: 11
+S 12 enabled=true: 12 4 5 6 7
+S 13 enabled=true: 13 3 8
+S 14 enabled=true: 14
+G 2 | 3 8 13 | 4 5 6 7 12 | 9 | 10 | 11 | 14
+structure: as QtRocket's test rebuilds it
+== resave_example_clustered_motors example-resave
+C 0 Rocket 'Clustered motors' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,0,0,255
+C 3 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 4 InnerTube 'Clustered Inner Tube' massive=true own paint=102,102,255,255
+C 5 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 6 CenteringRing 'Centering ring' massive=true own paint=102,102,255,255
+C 7 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 8 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 9 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 10 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 11 LaunchLug 'Launch lug' massive=true own paint=0,153,255,255
+C 12 LaunchLug 'Launch lug' massive=true own paint=0,153,255,255
+C 13 InnerTube 'Pressure distribution tube' massive=true default paint=168,146,116,255
+C 14 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 15 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 16 EllipticalFinSet 'Elliptical fin set' massive=true own paint=1,1,255,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 6
+S 5 enabled=true: 5 7 8 9 10 14 15
+S 6 enabled=true: 6 4
+S 7 enabled=true: 7 5 8 9 10 14 15
+S 8 enabled=true: 8 5 7 9 10 14 15
+S 9 enabled=true: 9 5 7 8 10 14 15
+S 10 enabled=true: 10 5 7 8 9 14 15
+S 11 enabled=true: 11 12
+S 12 enabled=true: 12 11
+S 13 enabled=true: 13
+S 14 enabled=true: 14 5 7 8 9 10 15
+S 15 enabled=true: 15 5 7 8 9 10 14
+S 16 enabled=true: 16
+G 2 | 3 | 4 6 | 5 7 8 9 10 14 15 | 11 12 | 13 | 16
+structure: as QtRocket's test rebuilds it
+== resave_example_deployable_payload example-resave
+C 0 Rocket 'Deployable Payload Example' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Deployable Payload' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body Tube' massive=true own paint=255,153,0,255
+C 4 MassComponent 'Payload' massive=true default paint=1,1,1,255
+C 5 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 6 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 7 Parachute 'Parachute, plastic, preassembled, 10 in., PN 2262' massive=true default paint=1,1,1,255
+C 8 AxialStage 'Booster' massive=false default paint=0,0,0,255
+C 9 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 10 Parachute 'Parachute kit, plastic, 8 in., PN 2260' massive=true default paint=1,1,1,255
+C 11 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 12 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 13 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 14 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,254,254,255
+C 15 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 16 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 17 InnerTube 'Inner Tube' massive=true own paint=0,0,0,255
+C 18 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 6 7 10 11 12 15 18
+S 5 enabled=true: 5
+S 6 enabled=true: 6 4 7 10 11 12 15 18
+S 7 enabled=true: 7 4 6 10 11 12 15 18
+S 9 enabled=true: 9
+S 10 enabled=true: 10 4 6 7 11 12 15 18
+S 11 enabled=true: 11 4 6 7 10 12 15 18
+S 12 enabled=true: 12 4 6 7 10 11 15 18
+S 13 enabled=true: 13
+S 14 enabled=true: 14
+S 15 enabled=true: 15 4 6 7 10 11 12 18
+S 16 enabled=true: 16
+S 17 enabled=true: 17
+S 18 enabled=true: 18 4 6 7 10 11 12 15
+G 2 | 3 | 4 6 7 10 11 12 15 18 | 5 | 9 | 13 | 14 | 16 | 17
+structure: as QtRocket's test rebuilds it
+== resave_example_dual_parachute_deployment example-resave
+C 0 Rocket 'Dual parachute deployment' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true default paint=255,255,255,255
+C 3 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 4 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 5 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 6 Parachute 'Elliptical 12-Gore 42" Parachute' massive=true default paint=1,1,1,255
+C 7 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 8 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 9 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 10 Parachute 'Apex 12" Drouge Parachute' massive=true default paint=1,1,1,255
+C 11 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 12 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 13 TrapezoidFinSet 'Trapezoidal fin set' massive=true default paint=1,1,1,255
+C 14 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 15 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 16 RailButton 'Rail Button' massive=true default paint=255,255,220,255
+C 17 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 18 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 19 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 8 12 14
+S 4 enabled=true: 4 6 10 13 15 17 18 19
+S 5 enabled=true: 5 7 9 11
+S 6 enabled=true: 6 4 10 13 15 17 18 19
+S 7 enabled=true: 7 5 9 11
+S 8 enabled=true: 8 3 12 14
+S 9 enabled=true: 9 5 7 11
+S 10 enabled=true: 10 4 6 13 15 17 18 19
+S 11 enabled=true: 11 5 7 9
+S 12 enabled=true: 12 3 8 14
+S 13 enabled=true: 13 4 6 10 15 17 18 19
+S 14 enabled=true: 14 3 8 12
+S 15 enabled=true: 15 4 6 10 13 17 18 19
+S 16 enabled=true: 16
+S 17 enabled=true: 17 4 6 10 13 15 18 19
+S 18 enabled=true: 18 4 6 10 13 15 17 19
+S 19 enabled=true: 19 4 6 10 13 15 17 18
+G 2 | 3 8 12 14 | 4 6 10 13 15 17 18 19 | 5 7 9 11 | 16
+structure: as QtRocket's test rebuilds it
+== resave_example_parallel_booster_staging example-resave
+C 0 Rocket 'Parallel booster staging' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true own paint=255,255,255,255
+C 3 MassComponent 'Mass Component' massive=true own paint=1,1,1,255
+C 4 BodyTube 'Body Tube' massive=true own paint=212,185,145,255
+C 5 ParallelStage 'Booster Set' massive=false default paint=0,0,0,255
+C 6 NoseCone 'Nose Cone' massive=true own paint=255,255,255,255
+C 7 BodyTube 'Booster Body Tube' massive=true own paint=212,185,145,255
+C 8 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=1,1,1,255
+C 9 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=1,1,1,255
+C 10 CenteringRing 'Centering Ring' massive=true own paint=1,1,1,255
+C 11 CenteringRing 'Centering Ring' massive=true own paint=1,1,1,255
+C 12 InnerTube 'Booster Motor Tube' massive=true own paint=168,146,116,255
+C 13 EngineBlock 'Engine Block' massive=true own paint=1,1,1,255
+C 14 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=1,1,1,255
+C 15 ShockCord 'Shock Cord' massive=true own paint=1,1,1,255
+C 16 Parachute 'Parachute, 36 in., nylon, 8 lines' massive=true own paint=1,1,1,255
+C 17 RailButton 'Rail Button' massive=true own paint=255,255,220,255
+S 2 enabled=true: 2 6
+S 3 enabled=true: 3 8 9 10 11 13 14 15 16
+S 4 enabled=true: 4 7
+S 6 enabled=true: 6 2
+S 7 enabled=true: 7 4
+S 8 enabled=true: 8 3 9 10 11 13 14 15 16
+S 9 enabled=true: 9 3 8 10 11 13 14 15 16
+S 10 enabled=true: 10 3 8 9 11 13 14 15 16
+S 11 enabled=true: 11 3 8 9 10 13 14 15 16
+S 12 enabled=true: 12
+S 13 enabled=true: 13 3 8 9 10 11 14 15 16
+S 14 enabled=true: 14 3 8 9 10 11 13 15 16
+S 15 enabled=true: 15 3 8 9 10 11 13 14 16
+S 16 enabled=true: 16 3 8 9 10 11 13 14 15
+S 17 enabled=true: 17
+G 2 6 | 3 8 9 10 11 13 14 15 16 | 4 7 | 12 | 17
+structure: as QtRocket's test rebuilds it
+== resave_example_pods_airframes_and_winglets example-resave
+C 0 Rocket 'Pods--airframes and winglets' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true own paint=187,187,187,255
+C 3 MassComponent 'Mass Component' massive=true default paint=1,1,1,255
+C 4 FreeformFinSet 'Cockpit' massive=true own paint=102,102,102,255
+C 5 BodyTube 'Airframe' massive=true own paint=187,187,187,255
+C 6 Parachute 'Parachute kit, plastic, 12 in., PN 2263' massive=true default paint=1,1,1,255
+C 7 ShockCord 'Shock Cord' massive=true default paint=1,1,1,255
+C 8 LaunchLug 'Launch Lug' massive=true default paint=240,240,240,255
+C 9 FreeformFinSet 'Wings' massive=true own paint=187,187,187,255
+C 10 PodSet 'Wing pods' massive=false default paint=0,0,0,255
+C 11 NoseCone 'Pod nose' massive=true own paint=204,0,0,255
+C 12 BodyTube 'Pod body' massive=true own paint=204,0,0,255
+C 13 NoseCone 'Pod tail' massive=true own paint=204,0,0,255
+C 14 TrapezoidFinSet 'Vertical stabilizer' massive=true own paint=187,187,187,255
+C 15 PodSet 'Horizontal stab pod' massive=false default paint=0,0,0,255
+C 16 BodyTube '(phantom body)' massive=true default paint=212,185,145,255
+C 17 TrapezoidFinSet 'Horizontal stabilizer' massive=true own paint=204,0,0,255
+C 18 TrapezoidFinSet 'Left ventral fin' massive=true own paint=187,187,187,255
+C 19 TrapezoidFinSet 'Right ventral fin' massive=true own paint=187,187,187,255
+C 20 InnerTube '18mm Motor mount' massive=true default paint=168,146,116,255
+C 21 CenteringRing 'Forward centering ring' massive=true default paint=1,1,1,255
+C 22 CenteringRing 'Aft centering ring' massive=true own paint=204,0,0,255
+C 23 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2 5 9 14 18 19
+S 3 enabled=true: 3 6 7 21 23
+S 4 enabled=true: 4
+S 5 enabled=true: 5 2 9 14 18 19
+S 6 enabled=true: 6 3 7 21 23
+S 7 enabled=true: 7 3 6 21 23
+S 8 enabled=true: 8
+S 9 enabled=true: 9 2 5 14 18 19
+S 11 enabled=true: 11 12 13 17 22
+S 12 enabled=true: 12 11 13 17 22
+S 13 enabled=true: 13 11 12 17 22
+S 14 enabled=true: 14 2 5 9 18 19
+S 16 enabled=true: 16
+S 17 enabled=true: 17 11 12 13 22
+S 18 enabled=true: 18 2 5 9 14 19
+S 19 enabled=true: 19 2 5 9 14 18
+S 20 enabled=true: 20
+S 21 enabled=true: 21 3 6 7 23
+S 22 enabled=true: 22 11 12 13 17
+S 23 enabled=true: 23 3 6 7 21
+G 2 5 9 14 18 19 | 3 6 7 21 23 | 4 | 8 | 11 12 13 17 22 | 16 | 20
+structure: as QtRocket's test rebuilds it
+== resave_example_pods_powered_with_recovery_deployment example-resave
+C 0 Rocket 'Pods With Recovery' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body Tube' massive=true own paint=51,51,51,255
+C 4 PodSet 'Pod Set' massive=false default paint=0,0,0,255
+C 5 NoseCone 'Nose Cone' massive=true own paint=51,51,51,255
+C 6 BodyTube 'Body Tube' massive=true own paint=51,51,51,255
+C 7 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=51,51,51,255
+C 8 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=51,51,51,255
+C 9 Streamer 'Streamer' massive=true default paint=1,1,1,255
+C 10 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 11 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 12 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 13 LaunchLug 'Launch Lug' massive=true own paint=51,51,51,255
+C 14 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+S 2 enabled=true: 2 3 5 6 7 8 13
+S 3 enabled=true: 3 2 5 6 7 8 13
+S 5 enabled=true: 5 2 3 6 7 8 13
+S 6 enabled=true: 6 2 3 5 7 8 13
+S 7 enabled=true: 7 2 3 5 6 8 13
+S 8 enabled=true: 8 2 3 5 6 7 13
+S 9 enabled=true: 9 11 12
+S 10 enabled=true: 10 14
+S 11 enabled=true: 11 9 12
+S 12 enabled=true: 12 9 11
+S 13 enabled=true: 13 2 3 5 6 7 8
+S 14 enabled=true: 14 10
+G 2 3 5 6 7 8 13 | 9 11 12 | 10 14
+structure: as QtRocket's test rebuilds it
+== resave_example_simulation_extensions example-resave
+C 0 Rocket 'Simulation extensions' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Primary stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,255,255,255
+C 3 MassComponent 'Nose cone payload' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Body tube' massive=true own paint=237,34,7,255
+C 5 Parachute 'Main parachute' massive=true default paint=1,1,1,255
+C 6 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Payload' massive=true default paint=1,1,1,255
+C 8 TrapezoidFinSet 'CONTROL' massive=true own paint=255,0,0,255
+C 9 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 10 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 11 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 12 Parachute 'Drogue parachute' massive=true default paint=1,1,1,255
+C 13 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 14 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 15 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 16 BodyTube 'Body tube' massive=true own paint=250,201,2,255
+C 17 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 18 CenteringRing 'Centering ring' massive=true own paint=204,175,0,255
+C 19 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 20 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 21 TrapezoidFinSet 'Main fin set #1' massive=true own paint=204,204,204,255
+C 22 TrapezoidFinSet 'Main fin set #2' massive=true own paint=204,204,204,255
+C 23 TrapezoidFinSet 'Main fin set #3' massive=true own paint=204,204,204,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 5 6 7 9 12 13 15 19 20
+S 4 enabled=true: 4
+S 5 enabled=true: 5 3 6 7 9 12 13 15 19 20
+S 6 enabled=true: 6 3 5 7 9 12 13 15 19 20
+S 7 enabled=true: 7 3 5 6 9 12 13 15 19 20
+S 8 enabled=true: 8
+S 9 enabled=true: 9 3 5 6 7 12 13 15 19 20
+S 10 enabled=true: 10 14 17
+S 11 enabled=true: 11
+S 12 enabled=true: 12 3 5 6 7 9 13 15 19 20
+S 13 enabled=true: 13 3 5 6 7 9 12 15 19 20
+S 14 enabled=true: 14 10 17
+S 15 enabled=true: 15 3 5 6 7 9 12 13 19 20
+S 16 enabled=true: 16
+S 17 enabled=true: 17 10 14
+S 18 enabled=true: 18
+S 19 enabled=true: 19 3 5 6 7 9 12 13 15 20
+S 20 enabled=true: 20 3 5 6 7 9 12 13 15 19
+S 21 enabled=true: 21 22 23
+S 22 enabled=true: 22 21 23
+S 23 enabled=true: 23 21 22
+G 2 | 3 5 6 7 9 12 13 15 19 20 | 4 | 8 | 10 14 17 | 11 | 16 | 18 | 21 22 23
+structure: as QtRocket's test rebuilds it
+== resave_example_simulation_scripting example-resave
+C 0 Rocket 'Simulation scripting' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Primary stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,255,255,255
+C 3 MassComponent 'Nose cone payload' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Body tube' massive=true own paint=237,34,7,255
+C 5 Parachute 'Main parachute' massive=true default paint=1,1,1,255
+C 6 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Payload' massive=true default paint=1,1,1,255
+C 8 TrapezoidFinSet 'CONTROL' massive=true own paint=255,0,0,255
+C 9 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 10 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 11 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 12 Parachute 'Drogue parachute' massive=true default paint=1,1,1,255
+C 13 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 14 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 15 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 16 BodyTube 'Body tube' massive=true own paint=250,201,2,255
+C 17 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 18 CenteringRing 'Centering ring' massive=true own paint=204,175,0,255
+C 19 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 20 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 21 TrapezoidFinSet 'Main fin set #1' massive=true own paint=204,204,204,255
+C 22 TrapezoidFinSet 'Main fin set #2' massive=true own paint=204,204,204,255
+C 23 TrapezoidFinSet 'Main fin set #3' massive=true own paint=204,204,204,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 5 6 7 9 12 13 15 19 20
+S 4 enabled=true: 4
+S 5 enabled=true: 5 3 6 7 9 12 13 15 19 20
+S 6 enabled=true: 6 3 5 7 9 12 13 15 19 20
+S 7 enabled=true: 7 3 5 6 9 12 13 15 19 20
+S 8 enabled=true: 8
+S 9 enabled=true: 9 3 5 6 7 12 13 15 19 20
+S 10 enabled=true: 10 14 17
+S 11 enabled=true: 11
+S 12 enabled=true: 12 3 5 6 7 9 13 15 19 20
+S 13 enabled=true: 13 3 5 6 7 9 12 15 19 20
+S 14 enabled=true: 14 10 17
+S 15 enabled=true: 15 3 5 6 7 9 12 13 19 20
+S 16 enabled=true: 16
+S 17 enabled=true: 17 10 14
+S 18 enabled=true: 18
+S 19 enabled=true: 19 3 5 6 7 9 12 13 15 20
+S 20 enabled=true: 20 3 5 6 7 9 12 13 15 19
+S 21 enabled=true: 21 22 23
+S 22 enabled=true: 22 21 23
+S 23 enabled=true: 23 21 22
+G 2 | 3 5 6 7 9 12 13 15 19 20 | 4 | 8 | 10 14 17 | 11 | 16 | 18 | 21 22 23
+structure: as QtRocket's test rebuilds it
+== resave_example_three_stage_low_power_rocket example-resave
+C 0 Rocket 'Three stage low power rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=204,204,204,255
+C 3 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 4 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 5 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 6 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 7 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 8 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 9 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 10 CenteringRing 'Centering ring' massive=true own paint=0,0,0,255
+C 11 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,153,0,255
+C 12 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 13 AxialStage 'Booster stage' massive=false default paint=0,0,0,255
+C 14 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 15 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 16 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 17 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 18 CenteringRing 'Centering ring' massive=true own paint=0,0,0,255
+C 19 FreeformFinSet 'Freeform fin set' massive=true own paint=255,153,0,255
+C 20 AxialStage 'Booster stage' massive=false default paint=0,0,0,255
+C 21 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 22 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 23 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 24 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 25 CenteringRing 'Centering ring' massive=true own paint=0,0,0,255
+C 26 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,153,0,255
+C 27 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 14 21
+S 4 enabled=true: 4 5 6 8 9 17 24
+S 5 enabled=true: 5 4 6 8 9 17 24
+S 6 enabled=true: 6 4 5 8 9 17 24
+S 7 enabled=true: 7 15 16 22 23
+S 8 enabled=true: 8 4 5 6 9 17 24
+S 9 enabled=true: 9 4 5 6 8 17 24
+S 10 enabled=true: 10 18 25
+S 11 enabled=true: 11 19 26
+S 12 enabled=true: 12 27
+S 14 enabled=true: 14 3 21
+S 15 enabled=true: 15 7 16 22 23
+S 16 enabled=true: 16 7 15 22 23
+S 17 enabled=true: 17 4 5 6 8 9 24
+S 18 enabled=true: 18 10 25
+S 19 enabled=true: 19 11 26
+S 21 enabled=true: 21 3 14
+S 22 enabled=true: 22 7 15 16 23
+S 23 enabled=true: 23 7 15 16 22
+S 24 enabled=true: 24 4 5 6 8 9 17
+S 25 enabled=true: 25 10 18
+S 26 enabled=true: 26 11 19
+S 27 enabled=true: 27 12
+G 2 | 3 14 21 | 4 5 6 8 9 17 24 | 7 15 16 22 23 | 10 18 25 | 11 19 26 | 12 27
+structure: as QtRocket's test rebuilds it
+== resave_example_tube_fin_rocket example-resave
+C 0 Rocket 'Tube fin rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body tube' massive=true own paint=255,204,0,255
+C 4 ShockCord 'Shock Cord' massive=true default paint=1,1,1,255
+C 5 Parachute 'Parachute kit, plastic, 12 in., PN 85564' massive=true default paint=1,1,1,255
+C 6 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+C 7 TubeFinSet 'Tube fin set' massive=true own paint=0,0,0,255
+C 8 LaunchLug 'Launch Lug' massive=true own paint=255,204,51,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 5 6
+S 5 enabled=true: 5 4 6
+S 6 enabled=true: 6 4 5
+S 7 enabled=true: 7
+S 8 enabled=true: 8
+G 2 | 3 | 4 5 6 | 7 | 8
+structure: as QtRocket's test rebuilds it
+== resave_example_two_stage_high_power_rocket example-resave
+C 0 Rocket 'Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true own paint=0,0,0,255
+C 3 BodyTube 'Payload Bay' massive=true own paint=255,127,0,255
+C 4 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 5 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 6 BodyTube 'Sustainer Forward Airframe' massive=true own paint=255,127,0,255
+C 7 Parachute 'Sustainer Main' massive=true default paint=1,1,1,255
+C 8 BodyTube 'Sustainer Switch Band' massive=true own paint=0,0,0,255
+C 9 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 10 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 11 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 12 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 13 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 14 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 15 RailButton 'Rail Button' massive=true default paint=255,255,220,255
+C 16 BodyTube 'Sustainer Aft Airframe' massive=true own paint=255,127,0,255
+C 17 Parachute 'Sustainer Drogue' massive=true default paint=1,1,1,255
+C 18 BodyTube 'Sustainer Fin Section' massive=true own paint=255,127,0,255
+C 19 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 20 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 21 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 22 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=0,0,0,255
+C 23 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 24 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 25 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 26 InnerTube 'Sustainer Motor Mount' massive=true default paint=168,146,116,255
+C 27 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 28 AxialStage 'Booster' massive=false default paint=0,0,0,255
+C 29 BodyTube 'Interstage' massive=true own paint=0,0,0,255
+C 30 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 31 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 32 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 33 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 34 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 35 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 36 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 37 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 38 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 39 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 40 RailButton 'Rail Button' massive=true default paint=255,255,220,255
+C 41 BodyTube 'Booster airframe' massive=true own paint=255,127,0,255
+C 42 Parachute 'Booster Chute' massive=true default paint=1,1,1,255
+C 43 BodyTube 'Booster fin section' massive=true own paint=255,127,0,255
+C 44 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 45 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 46 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 47 InnerTube 'Booster motor mount' massive=true default paint=168,146,116,255
+C 48 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 49 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true own paint=0,0,0,255
+S 2 enabled=true: 2 8 22 29 49
+S 3 enabled=true: 3 6 16 18 41 43
+S 4 enabled=true: 4 9 12 19 23 26 31 32 33 35 37 44 47
+S 5 enabled=true: 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 6 enabled=true: 6 3 16 18 41 43
+S 7 enabled=true: 7 5 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 8 enabled=true: 8 2 22 29 49
+S 9 enabled=true: 9 4 12 19 23 26 31 32 33 35 37 44 47
+S 10 enabled=true: 10 5 7 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 11 enabled=true: 11 5 7 10 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 12 enabled=true: 12 4 9 19 23 26 31 32 33 35 37 44 47
+S 13 enabled=true: 13 5 7 10 11 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 14 enabled=true: 14 5 7 10 11 13 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 15 enabled=true: 15 40
+S 16 enabled=true: 16 3 6 18 41 43
+S 17 enabled=true: 17 5 7 10 11 13 14 20 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 18 enabled=true: 18 3 6 16 41 43
+S 19 enabled=true: 19 4 9 12 23 26 31 32 33 35 37 44 47
+S 20 enabled=true: 20 5 7 10 11 13 14 17 21 24 25 27 30 34 36 38 39 42 45 46 48
+S 21 enabled=true: 21 5 7 10 11 13 14 17 20 24 25 27 30 34 36 38 39 42 45 46 48
+S 22 enabled=true: 22 2 8 29 49
+S 23 enabled=true: 23 4 9 12 19 26 31 32 33 35 37 44 47
+S 24 enabled=true: 24 5 7 10 11 13 14 17 20 21 25 27 30 34 36 38 39 42 45 46 48
+S 25 enabled=true: 25 5 7 10 11 13 14 17 20 21 24 27 30 34 36 38 39 42 45 46 48
+S 26 enabled=true: 26 4 9 12 19 23 31 32 33 35 37 44 47
+S 27 enabled=true: 27 5 7 10 11 13 14 17 20 21 24 25 30 34 36 38 39 42 45 46 48
+S 29 enabled=true: 29 2 8 22 49
+S 30 enabled=true: 30 5 7 10 11 13 14 17 20 21 24 25 27 34 36 38 39 42 45 46 48
+S 31 enabled=true: 31 4 9 12 19 23 26 32 33 35 37 44 47
+S 32 enabled=true: 32 4 9 12 19 23 26 31 33 35 37 44 47
+S 33 enabled=true: 33 4 9 12 19 23 26 31 32 35 37 44 47
+S 34 enabled=true: 34 5 7 10 11 13 14 17 20 21 24 25 27 30 36 38 39 42 45 46 48
+S 35 enabled=true: 35 4 9 12 19 23 26 31 32 33 37 44 47
+S 36 enabled=true: 36 5 7 10 11 13 14 17 20 21 24 25 27 30 34 38 39 42 45 46 48
+S 37 enabled=true: 37 4 9 12 19 23 26 31 32 33 35 44 47
+S 38 enabled=true: 38 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 39 42 45 46 48
+S 39 enabled=true: 39 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 42 45 46 48
+S 40 enabled=true: 40 15
+S 41 enabled=true: 41 3 6 16 18 43
+S 42 enabled=true: 42 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 45 46 48
+S 43 enabled=true: 43 3 6 16 18 41
+S 44 enabled=true: 44 4 9 12 19 23 26 31 32 33 35 37 47
+S 45 enabled=true: 45 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 46 48
+S 46 enabled=true: 46 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 48
+S 47 enabled=true: 47 4 9 12 19 23 26 31 32 33 35 37 44
+S 48 enabled=true: 48 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46
+S 49 enabled=true: 49 2 8 22 29
+G 2 8 22 29 49 | 3 6 16 18 41 43 | 4 9 12 19 23 26 31 32 33 35 37 44 47 | 5 7 10 11 13 14 17 20 21 24 25 27 30 34 36 38 39 42 45 46 48 | 15 40
+structure: as QtRocket's test rebuilds it
+== testrocket_estes_alpha_iii testrocket
+C 0 Rocket 'Estes Alpha III / Code Verification Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 4 TrapezoidFinSet '3 Fin Set' massive=true default paint=1,1,1,255
+C 5 LaunchLug 'Launch Lugs' massive=true default paint=240,240,240,255
+C 6 InnerTube 'Motor Mount Tube' massive=true default paint=168,146,116,255
+C 7 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+C 8 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 9 CenteringRing 'Centering Rings' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 7 8 9
+S 5 enabled=true: 5
+S 6 enabled=true: 6
+S 7 enabled=true: 7 4 8 9
+S 8 enabled=true: 8 4 7 9
+S 9 enabled=true: 9 4 7 8
+G 2 | 3 | 4 7 8 9 | 5 | 6
+structure: as QtRocket's test rebuilds it
+== testrocket_beta testrocket
+C 0 Rocket 'Kit-bash Beta' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer Stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Sustainer Body Tube' massive=true default paint=212,185,145,255
+C 4 TrapezoidFinSet '3 Fin Set' massive=true default paint=1,1,1,255
+C 5 LaunchLug 'Launch Lugs' massive=true default paint=240,240,240,255
+C 6 InnerTube 'Motor Mount Tube' massive=true default paint=168,146,116,255
+C 7 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+C 8 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 9 CenteringRing 'Centering Rings' massive=true default paint=1,1,1,255
+C 10 AxialStage 'Booster Stage' massive=false default paint=0,0,0,255
+C 11 BodyTube 'Booster Body' massive=true default paint=212,185,145,255
+C 12 TubeCoupler 'Coupler' massive=true default paint=168,146,116,255
+C 13 TrapezoidFinSet 'Booster Fins' massive=true default paint=1,1,1,255
+C 14 InnerTube 'Booster MMT' massive=true default paint=168,146,116,255
+C 15 LaunchLug 'Launch Lugs' massive=true default paint=240,240,240,255
+C 16 Transition 'Booster Tail Cone' massive=true default paint=255,255,255,255
+S 2 enabled=true: 2 16
+S 3 enabled=true: 3 11
+S 4 enabled=true: 4 7 8 9 13
+S 5 enabled=true: 5 15
+S 6 enabled=true: 6 12 14
+S 7 enabled=true: 7 4 8 9 13
+S 8 enabled=true: 8 4 7 9 13
+S 9 enabled=true: 9 4 7 8 13
+S 11 enabled=true: 11 3
+S 12 enabled=true: 12 6 14
+S 13 enabled=true: 13 4 7 8 9
+S 14 enabled=true: 14 6 12
+S 15 enabled=true: 15 5
+S 16 enabled=true: 16 2
+G 2 16 | 3 11 | 4 7 8 9 13 | 5 15 | 6 12 14
+structure: as QtRocket's test rebuilds it
+== testrocket_simple_2_stage testrocket
+C 0 Rocket 'Simple 2-Stage Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer Stage' massive=false default paint=0,0,0,255
+C 2 BodyTube 'Sustainer Body Tube' massive=true default paint=212,185,145,255
+C 3 AxialStage 'Booster Stage' massive=false default paint=0,0,0,255
+C 4 BodyTube 'Booster Body Tube' massive=true default paint=212,185,145,255
+S 2 enabled=true: 2 4
+S 4 enabled=true: 4 2
+G 2 4
+structure: as QtRocket's test rebuilds it
+== testrocket_big_blue testrocket
+C 0 Rocket 'Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Stage1' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 4 FreeformFinSet 'Freeform Fin Set' massive=true default paint=1,1,1,255
+C 5 MassComponent 'Mass Component' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 5
+S 5 enabled=true: 5 4
+G 2 | 3 | 4 5
+structure: as QtRocket's test rebuilds it
+== testrocket_iso_haisu testrocket
+C 0 Rocket 'Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Stage1' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 4 LaunchLug 'Launch Lug' massive=true default paint=240,240,240,255
+C 5 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 6 MassComponent 'Mass Component' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Mass Component' massive=true default paint=1,1,1,255
+C 8 MassComponent 'Mass Component' massive=true default paint=1,1,1,255
+C 9 TrapezoidFinSet 'CONTROL' massive=true default paint=1,1,1,255
+C 10 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 11 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 12 MassComponent 'Mass Component' massive=true default paint=1,1,1,255
+C 13 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 14 MassComponent 'Mass Component' massive=true default paint=1,1,1,255
+C 15 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 16 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 17 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 18 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 19 CenteringRing 'Centering Ring' massive=true default paint=1,1,1,255
+C 20 TrapezoidFinSet 'Trapezoidal Fin Set' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 10 15
+S 4 enabled=true: 4
+S 5 enabled=true: 5 11 16
+S 6 enabled=true: 6 7 8 9 12 13 14 17 18 19 20
+S 7 enabled=true: 7 6 8 9 12 13 14 17 18 19 20
+S 8 enabled=true: 8 6 7 9 12 13 14 17 18 19 20
+S 9 enabled=true: 9 6 7 8 12 13 14 17 18 19 20
+S 10 enabled=true: 10 3 15
+S 11 enabled=true: 11 5 16
+S 12 enabled=true: 12 6 7 8 9 13 14 17 18 19 20
+S 13 enabled=true: 13 6 7 8 9 12 14 17 18 19 20
+S 14 enabled=true: 14 6 7 8 9 12 13 17 18 19 20
+S 15 enabled=true: 15 3 10
+S 16 enabled=true: 16 5 11
+S 17 enabled=true: 17 6 7 8 9 12 13 14 18 19 20
+S 18 enabled=true: 18 6 7 8 9 12 13 14 17 19 20
+S 19 enabled=true: 19 6 7 8 9 12 13 14 17 18 20
+S 20 enabled=true: 20 6 7 8 9 12 13 14 17 18 19
+G 2 | 3 10 15 | 4 | 5 11 16 | 6 7 8 9 12 13 14 17 18 19 20
+structure: as QtRocket's test rebuilds it
+== testrocket_falcon_9_heavy testrocket
+C 0 Rocket 'Falcon9H Scale Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Payload Fairing Stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'PL Fairing Nose' massive=true default paint=255,255,255,255
+C 3 BodyTube 'PL Fairing Body' massive=true default paint=212,185,145,255
+C 4 Transition 'PL Fairing Transition' massive=true default paint=255,255,255,255
+C 5 BodyTube 'Upper Stage Body' massive=true default paint=212,185,145,255
+C 6 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 7 ShockCord 'Shock Cord' massive=true default paint=1,1,1,255
+C 8 BodyTube 'Interstage' massive=true default paint=212,185,145,255
+C 9 AxialStage 'Core Stage' massive=false default paint=0,0,0,255
+C 10 BodyTube 'Core Stage Body' massive=true default paint=212,185,145,255
+C 11 ParallelStage 'Booster Stage' massive=false default paint=0,0,0,255
+C 12 NoseCone 'Booster Nose' massive=true default paint=255,255,255,255
+C 13 BodyTube 'Booster Body' massive=true default paint=212,185,145,255
+C 14 InnerTube 'Booster Motor Tubes' massive=true default paint=168,146,116,255
+C 15 TrapezoidFinSet 'Booster Fins' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2 4 12
+S 3 enabled=true: 3 5 8 10 13
+S 4 enabled=true: 4 2 12
+S 5 enabled=true: 5 3 8 10 13
+S 6 enabled=true: 6 7 15
+S 7 enabled=true: 7 6 15
+S 8 enabled=true: 8 3 5 10 13
+S 10 enabled=true: 10 3 5 8 13
+S 12 enabled=true: 12 2 4
+S 13 enabled=true: 13 3 5 8 10
+S 14 enabled=true: 14
+S 15 enabled=true: 15 6 7
+G 2 4 12 | 3 5 8 10 13 | 6 7 15 | 14
+structure: as QtRocket's test rebuilds it
+== testrocket_multi_stage_event_test_rocket testrocket
+C 0 Rocket 'Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Sustainer Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Sustainer Body Tube' massive=true default paint=212,185,145,255
+C 4 Parachute 'Sustainer Parachute' massive=true default paint=1,1,1,255
+C 5 AxialStage 'Center Booster' massive=false default paint=0,0,0,255
+C 6 BodyTube 'Center Booster Body Tube' massive=true default paint=212,185,145,255
+C 7 TrapezoidFinSet 'Center Booster Fin Set' massive=true default paint=1,1,1,255
+C 8 ParallelStage 'Side boosters' massive=false default paint=0,0,0,255
+C 9 NoseCone 'Side Booster Nose Cones' massive=true default paint=255,255,255,255
+C 10 BodyTube 'Side Booster Body Tubes' massive=true default paint=212,185,145,255
+C 11 Parachute 'Side Chutes' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2 9
+S 3 enabled=true: 3 6 10
+S 4 enabled=true: 4 7 11
+S 6 enabled=true: 6 3 10
+S 7 enabled=true: 7 4 11
+S 9 enabled=true: 9 2
+S 10 enabled=true: 10 3 6
+S 11 enabled=true: 11 4 7
+G 2 9 | 3 6 10 | 4 7 11
+structure: as QtRocket's test rebuilds it
+== testrocket_end_plate_rocket testrocket
+C 0 Rocket 'End Plate Test' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 4 TrapezoidFinSet 'Body Tube FinSet' massive=true default paint=1,1,1,255
+C 5 PodSet 'Pod Set' massive=false default paint=0,0,0,255
+C 6 BodyTube 'Phantom' massive=true default paint=212,185,145,255
+C 7 TrapezoidFinSet 'End plates' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 6
+S 4 enabled=true: 4 7
+S 6 enabled=true: 6 3
+S 7 enabled=true: 7 4
+G 2 | 3 6 | 4 7
+structure: as QtRocket's test rebuilds it
+== testrocket_estes_alpha_iii_with_pods testrocket
+C 0 Rocket 'Estes Alpha III / Code Verification Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 4 LaunchLug 'Launch Lugs' massive=true default paint=240,240,240,255
+C 5 InnerTube 'Motor Mount Tube' massive=true default paint=168,146,116,255
+C 6 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+C 7 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 8 CenteringRing 'Centering Rings' massive=true default paint=1,1,1,255
+C 9 PodSet 'Pod Set' massive=false default paint=0,0,0,255
+C 10 BodyTube 'Pod Body' massive=true default paint=212,185,145,255
+C 11 TrapezoidFinSet '3 Fin Set' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 10
+S 4 enabled=true: 4
+S 5 enabled=true: 5
+S 6 enabled=true: 6 7 8 11
+S 7 enabled=true: 7 6 8 11
+S 8 enabled=true: 8 6 7 11
+S 10 enabled=true: 10 3
+S 11 enabled=true: 11 6 7 8
+G 2 | 3 10 | 4 | 5 | 6 7 8 11
+structure: as QtRocket's test rebuilds it
+== testrocket_estes_alpha_iii_with_motor_pods testrocket
+C 0 Rocket 'Alpha III with motor pods' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 4 TrapezoidFinSet '3 Fin Set' massive=true default paint=1,1,1,255
+C 5 LaunchLug 'Launch Lugs' massive=true default paint=240,240,240,255
+C 6 InnerTube 'Motor Mount Tube' massive=true default paint=168,146,116,255
+C 7 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+C 8 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 9 CenteringRing 'Centering Rings' massive=true default paint=1,1,1,255
+C 10 PodSet 'Motor Pods' massive=false default paint=0,0,0,255
+C 11 BodyTube 'Pod Body Tube' massive=true default paint=212,185,145,255
+C 12 InnerTube 'Pod Motor Mount' massive=true default paint=168,146,116,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 11
+S 4 enabled=true: 4 7 8 9
+S 5 enabled=true: 5
+S 6 enabled=true: 6 12
+S 7 enabled=true: 7 4 8 9
+S 8 enabled=true: 8 4 7 9
+S 9 enabled=true: 9 4 7 8
+S 11 enabled=true: 11 3
+S 12 enabled=true: 12 6
+G 2 | 3 11 | 4 7 8 9 | 5 | 6 12
+structure: as QtRocket's test rebuilds it
+== testrocket_estes_alpha_iii_with_second_motor testrocket
+C 0 Rocket 'Alpha III with a second motor' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 4 TrapezoidFinSet '3 Fin Set' massive=true default paint=1,1,1,255
+C 5 LaunchLug 'Launch Lugs' massive=true default paint=240,240,240,255
+C 6 InnerTube 'Motor Mount Tube' massive=true default paint=168,146,116,255
+C 7 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+C 8 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 9 CenteringRing 'Centering Rings' massive=true default paint=1,1,1,255
+C 10 InnerTube 'Second Motor Mount Tube' massive=true default paint=168,146,116,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 7 8 9
+S 5 enabled=true: 5
+S 6 enabled=true: 6 10
+S 7 enabled=true: 7 4 8 9
+S 8 enabled=true: 8 4 7 9
+S 9 enabled=true: 9 4 7 8
+S 10 enabled=true: 10 6
+G 2 | 3 | 4 7 8 9 | 5 | 6 10
+structure: as QtRocket's test rebuilds it
+== testrocket_estes_alpha_iii_with_inline_pod testrocket
+C 0 Rocket 'Estes Alpha III / Code Verification Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Front Body Tube' massive=true default paint=212,185,145,255
+C 4 PodSet 'Pod Set' massive=false default paint=0,0,0,255
+C 5 BodyTube 'Middle Body Tube' massive=true default paint=212,185,145,255
+C 6 BodyTube 'Aft body tube' massive=true default paint=212,185,145,255
+C 7 TrapezoidFinSet '3 Fin Set' massive=true default paint=1,1,1,255
+C 8 LaunchLug 'Launch Lugs' massive=true default paint=240,240,240,255
+C 9 InnerTube 'Motor Mount Tube' massive=true default paint=168,146,116,255
+C 10 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+C 11 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 12 CenteringRing 'Centering Rings' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 5 6
+S 5 enabled=true: 5 3 6
+S 6 enabled=true: 6 3 5
+S 7 enabled=true: 7 10 11 12
+S 8 enabled=true: 8
+S 9 enabled=true: 9
+S 10 enabled=true: 10 7 11 12
+S 11 enabled=true: 11 7 10 12
+S 12 enabled=true: 12 7 10 11
+G 2 | 3 5 6 | 7 10 11 12 | 8 | 9
+structure: as QtRocket's test rebuilds it
+== testrocket_cluster_pods testrocket
+C 0 Rocket 'Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 BodyTube 'Sustainer Body Tube' massive=true default paint=212,185,145,255
+C 3 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 4 ParallelStage 'Booster Set' massive=false default paint=0,0,0,255
+C 5 BodyTube 'Side Booster Body Tubes' massive=true default paint=212,185,145,255
+C 6 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+S 2 enabled=true: 2 5
+S 3 enabled=true: 3 6
+S 5 enabled=true: 5 2
+S 6 enabled=true: 6 3
+G 2 5 | 3 6
+structure: as QtRocket's test rebuilds it
+== legacy_simplerocket legacy
+C 0 Rocket 'A simple model rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 4 MassComponent 'Extra mass' massive=true default paint=1,1,1,255
+C 5 TrapezoidFinSet 'Trapezoidal fin set' massive=true default paint=1,1,1,255
+C 6 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 7 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 8 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 9 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 10 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 11 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 12 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 13 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 5 7 8 9 10 11 12
+S 5 enabled=true: 5 4 7 8 9 10 11 12
+S 6 enabled=true: 6
+S 7 enabled=true: 7 4 5 8 9 10 11 12
+S 8 enabled=true: 8 4 5 7 9 10 11 12
+S 9 enabled=true: 9 4 5 7 8 10 11 12
+S 10 enabled=true: 10 4 5 7 8 9 11 12
+S 11 enabled=true: 11 4 5 7 8 9 10 12
+S 12 enabled=true: 12 4 5 7 8 9 10 11
+S 13 enabled=true: 13
+G 2 | 3 | 4 5 7 8 9 10 11 12 | 6 | 13
+structure: as QtRocket's test rebuilds it
+== legacy_v1_0_roll_stabilized legacy
+C 0 Rocket 'Roll-stabilized rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 4 InnerTube 'Clustered Inner Tube' massive=true default paint=168,146,116,255
+C 5 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 6 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 7 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 8 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 9 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 10 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 11 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 12 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 13 EllipticalFinSet 'Elliptical fin set' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4
+S 5 enabled=true: 5 6 7 8 9 10 13
+S 6 enabled=true: 6 5 7 8 9 10 13
+S 7 enabled=true: 7 5 6 8 9 10 13
+S 8 enabled=true: 8 5 6 7 9 10 13
+S 9 enabled=true: 9 5 6 7 8 10 13
+S 10 enabled=true: 10 5 6 7 8 9 13
+S 11 enabled=true: 11 12
+S 12 enabled=true: 12 11
+S 13 enabled=true: 13 5 6 7 8 9 10
+G 2 | 3 | 4 | 5 6 7 8 9 10 13 | 11 12
+structure: as QtRocket's test rebuilds it
+== legacy_v1_4_roll_stabilized legacy
+C 0 Rocket 'Roll-stabilized rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 4 InnerTube 'Clustered Inner Tube' massive=true default paint=168,146,116,255
+C 5 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 6 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 7 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 8 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 9 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 10 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 11 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 12 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 13 EllipticalFinSet 'Elliptical fin set' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4
+S 5 enabled=true: 5 6 7 8 9 10 13
+S 6 enabled=true: 6 5 7 8 9 10 13
+S 7 enabled=true: 7 5 6 8 9 10 13
+S 8 enabled=true: 8 5 6 7 9 10 13
+S 9 enabled=true: 9 5 6 7 8 10 13
+S 10 enabled=true: 10 5 6 7 8 9 13
+S 11 enabled=true: 11 12
+S 12 enabled=true: 12 11
+S 13 enabled=true: 13 5 6 7 8 9 10
+G 2 | 3 | 4 | 5 6 7 8 9 10 13 | 11 12
+structure: as QtRocket's test rebuilds it
+== legacy_v1_5_preset_usage legacy
+C 0 Rocket '3FNC Using Presets' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 4 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 5 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 6 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 7 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 8 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 9 TrapezoidFinSet 'Trapezoidal fin set' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 5 8 9
+S 5 enabled=true: 5 4 8 9
+S 6 enabled=true: 6
+S 7 enabled=true: 7
+S 8 enabled=true: 8 4 5 9
+S 9 enabled=true: 9 4 5 8
+G 2 | 3 | 4 5 8 9 | 6 | 7
+structure: as QtRocket's test rebuilds it
+== legacy_v1_6_a_simple_model_rocket legacy
+C 0 Rocket 'A simple model rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 4 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,254,254,255
+C 5 InnerTube 'Inner Tube' massive=true own paint=0,0,0,255
+C 6 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 7 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 8 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 9 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 10 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 11 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 12 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4
+S 5 enabled=true: 5
+S 6 enabled=true: 6 8 9 10 11
+S 7 enabled=true: 7
+S 8 enabled=true: 8 6 9 10 11
+S 9 enabled=true: 9 6 8 10 11
+S 10 enabled=true: 10 6 8 9 11
+S 11 enabled=true: 11 6 8 9 10
+S 12 enabled=true: 12
+G 2 | 3 | 4 | 5 | 6 8 9 10 11 | 7 | 12
+structure: as QtRocket's test rebuilds it
+== legacy_v1_6_apocd legacy
+C 0 Rocket 'apocalypse' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=187,187,187,255
+C 3 BodyTube 'Body tube sup' massive=true own paint=187,187,187,255
+C 4 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 5 Parachute 'Main Parachute' massive=true default paint=1,1,1,255
+C 6 BodyTube 'Elec Bay' massive=true own paint=187,187,187,255
+C 7 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 8 BodyTube 'Body tube inf1' massive=true own paint=187,187,187,255
+C 9 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 10 Parachute 'drogue Parachute' massive=true default paint=1,1,1,255
+C 11 BodyTube 'Body tube inf2' massive=true own paint=187,187,187,255
+C 12 InnerTube 'Body tube' massive=true default paint=168,146,116,255
+C 13 FreeformFinSet 'Custom Fin-1' massive=true own paint=187,187,187,255
+C 14 FreeformFinSet 'Contre fins 1a' massive=true own paint=187,187,187,255
+C 15 FreeformFinSet 'Contre fins 1b' massive=true own paint=187,187,187,255
+C 16 FreeformFinSet 'Custom Fin-2' massive=true own paint=187,187,187,255
+C 17 FreeformFinSet 'Contre fins 2a' massive=true own paint=187,187,187,255
+C 18 FreeformFinSet 'Contre fins 2b' massive=true own paint=187,187,187,255
+C 19 FreeformFinSet 'Custom Fin-3' massive=true own paint=187,187,187,255
+C 20 FreeformFinSet 'Contre fins 3a' massive=true own paint=187,187,187,255
+C 21 FreeformFinSet 'Contre fins 3b' massive=true own paint=187,187,187,255
+C 22 FreeformFinSet 'Custom Fin-4' massive=true own paint=187,187,187,255
+C 23 FreeformFinSet 'Contre fins 4a' massive=true own paint=187,187,187,255
+C 24 FreeformFinSet 'Contre fins 4b' massive=true own paint=187,187,187,255
+C 25 CenteringRing 'Ring' massive=true default paint=1,1,1,255
+C 26 CenteringRing 'Ring' massive=true default paint=1,1,1,255
+C 27 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 28 LaunchLug 'Launch lug' massive=true own paint=187,187,187,255
+C 29 LaunchLug 'Launch lug' massive=true own paint=187,187,187,255
+C 30 Transition 'Transition' massive=true own paint=187,187,187,255
+S 2 enabled=true: 2 3 6 8 11 13 14 15 16 17 18 19 20 21 22 23 24 28 29 30
+S 3 enabled=true: 3 2 6 8 11 13 14 15 16 17 18 19 20 21 22 23 24 28 29 30
+S 4 enabled=true: 4 7 9 12
+S 5 enabled=true: 5 10 25 26 27
+S 6 enabled=true: 6 2 3 8 11 13 14 15 16 17 18 19 20 21 22 23 24 28 29 30
+S 7 enabled=true: 7 4 9 12
+S 8 enabled=true: 8 2 3 6 11 13 14 15 16 17 18 19 20 21 22 23 24 28 29 30
+S 9 enabled=true: 9 4 7 12
+S 10 enabled=true: 10 5 25 26 27
+S 11 enabled=true: 11 2 3 6 8 13 14 15 16 17 18 19 20 21 22 23 24 28 29 30
+S 12 enabled=true: 12 4 7 9
+S 13 enabled=true: 13 2 3 6 8 11 14 15 16 17 18 19 20 21 22 23 24 28 29 30
+S 14 enabled=true: 14 2 3 6 8 11 13 15 16 17 18 19 20 21 22 23 24 28 29 30
+S 15 enabled=true: 15 2 3 6 8 11 13 14 16 17 18 19 20 21 22 23 24 28 29 30
+S 16 enabled=true: 16 2 3 6 8 11 13 14 15 17 18 19 20 21 22 23 24 28 29 30
+S 17 enabled=true: 17 2 3 6 8 11 13 14 15 16 18 19 20 21 22 23 24 28 29 30
+S 18 enabled=true: 18 2 3 6 8 11 13 14 15 16 17 19 20 21 22 23 24 28 29 30
+S 19 enabled=true: 19 2 3 6 8 11 13 14 15 16 17 18 20 21 22 23 24 28 29 30
+S 20 enabled=true: 20 2 3 6 8 11 13 14 15 16 17 18 19 21 22 23 24 28 29 30
+S 21 enabled=true: 21 2 3 6 8 11 13 14 15 16 17 18 19 20 22 23 24 28 29 30
+S 22 enabled=true: 22 2 3 6 8 11 13 14 15 16 17 18 19 20 21 23 24 28 29 30
+S 23 enabled=true: 23 2 3 6 8 11 13 14 15 16 17 18 19 20 21 22 24 28 29 30
+S 24 enabled=true: 24 2 3 6 8 11 13 14 15 16 17 18 19 20 21 22 23 28 29 30
+S 25 enabled=true: 25 5 10 26 27
+S 26 enabled=true: 26 5 10 25 27
+S 27 enabled=true: 27 5 10 25 26
+S 28 enabled=true: 28 2 3 6 8 11 13 14 15 16 17 18 19 20 21 22 23 24 29 30
+S 29 enabled=true: 29 2 3 6 8 11 13 14 15 16 17 18 19 20 21 22 23 24 28 30
+S 30 enabled=true: 30 2 3 6 8 11 13 14 15 16 17 18 19 20 21 22 23 24 28 29
+G 2 3 6 8 11 13 14 15 16 17 18 19 20 21 22 23 24 28 29 30 | 4 7 9 12 | 5 10 25 26 27
+structure: as QtRocket's test rebuilds it
+== legacy_v1_6_boosted_dart legacy
+C 0 Rocket 'Nike Apache Boosted Dart' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Dart' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=204,204,204,255
+C 3 BodyTube 'Body tube' massive=true own paint=153,153,153,255
+C 4 BodyTube 'Body tube' massive=true own paint=204,204,204,255
+C 5 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=204,204,204,255
+C 6 Parachute 'Dart Parachute' massive=true default paint=1,1,1,255
+C 7 Transition 'Transition' massive=true own paint=153,153,153,255
+C 8 BodyTube 'Body tube' massive=true own paint=204,204,204,255
+C 9 Transition 'Transition' massive=true own paint=153,153,153,255
+C 10 BodyTube 'Body tube' massive=true own paint=204,204,204,255
+C 11 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=204,204,204,255
+C 12 AxialStage 'Booster' massive=false default paint=0,0,0,255
+C 13 Transition 'Transition' massive=true own paint=255,255,235,255
+C 14 Transition 'Transition' massive=true own paint=255,255,235,255
+C 15 BodyTube 'Body tube' massive=true own paint=255,255,235,255
+C 16 TrapezoidFinSet 'Trapezoidal fin set #1' massive=true own paint=255,0,0,255
+C 17 TrapezoidFinSet 'Trapezoidal fin set #2' massive=true own paint=255,0,0,255
+C 18 TrapezoidFinSet 'Trapezoidal fin set #3' massive=true own paint=255,0,0,255
+C 19 TrapezoidFinSet 'Trapezoidal fin set #4' massive=true own paint=254,255,0,255
+C 20 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 21 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 22 CenteringRing 'Centering ring' massive=true own paint=204,204,204,255
+C 23 Parachute 'Booster Parachute' massive=true default paint=1,1,1,255
+C 24 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 25 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+S 2 enabled=true: 2 4 5 8 10 11 22
+S 3 enabled=true: 3 7 9
+S 4 enabled=true: 4 2 5 8 10 11 22
+S 5 enabled=true: 5 2 4 8 10 11 22
+S 6 enabled=true: 6 21 23
+S 7 enabled=true: 7 3 9
+S 8 enabled=true: 8 2 4 5 10 11 22
+S 9 enabled=true: 9 3 7
+S 10 enabled=true: 10 2 4 5 8 11 22
+S 11 enabled=true: 11 2 4 5 8 10 22
+S 13 enabled=true: 13 14 15
+S 14 enabled=true: 14 13 15
+S 15 enabled=true: 15 13 14
+S 16 enabled=true: 16 17 18
+S 17 enabled=true: 17 16 18
+S 18 enabled=true: 18 16 17
+S 19 enabled=true: 19
+S 20 enabled=true: 20
+S 21 enabled=true: 21 6 23
+S 22 enabled=true: 22 2 4 5 8 10 11
+S 23 enabled=true: 23 6 21
+S 24 enabled=true: 24 25
+S 25 enabled=true: 25 24
+G 2 4 5 8 10 11 22 | 3 7 9 | 6 21 23 | 13 14 15 | 16 17 18 | 19 | 20 | 24 25
+structure: as QtRocket's test rebuilds it
+== legacy_v1_6_high_power_airstart legacy
+C 0 Rocket 'High Power Airstart' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=204,204,204,255
+C 3 MassComponent 'Mass component' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 5 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 6 BodyTube 'AV Bay' massive=true own paint=255,255,255,255
+C 7 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 8 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 9 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 10 MassComponent 'electronics' massive=true default paint=1,1,1,255
+C 11 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 12 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,0,0,255
+C 13 InnerTube '54mm center' massive=true own paint=255,51,0,255
+C 14 InnerTube '38mm airstart' massive=true own paint=255,51,0,255
+C 15 CenteringRing 'Centering ring' massive=true own paint=255,51,0,255
+C 16 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 17 Parachute 'Parachute' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 5 8 9 10 16 17
+S 4 enabled=true: 4 11
+S 5 enabled=true: 5 3 8 9 10 16 17
+S 6 enabled=true: 6
+S 7 enabled=true: 7
+S 8 enabled=true: 8 3 5 9 10 16 17
+S 9 enabled=true: 9 3 5 8 10 16 17
+S 10 enabled=true: 10 3 5 8 9 16 17
+S 11 enabled=true: 11 4
+S 12 enabled=true: 12
+S 13 enabled=true: 13 14 15
+S 14 enabled=true: 14 13 15
+S 15 enabled=true: 15 13 14
+S 16 enabled=true: 16 3 5 8 9 10 17
+S 17 enabled=true: 17 3 5 8 9 10 16
+G 2 | 3 5 8 9 10 16 17 | 4 11 | 6 | 7 | 12 | 13 14 15
+structure: as QtRocket's test rebuilds it
+== legacy_v1_6_preset_usage_decals_first legacy
+C 0 Rocket '3FNC Using Presets' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,102,0,255
+C 3 BodyTube 'Body tube' massive=true own paint=153,153,153,255
+C 4 CenteringRing 'Centering ring' massive=true own paint=255,102,0,255
+C 5 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 6 InnerTube 'Inner Tube' massive=true own paint=255,102,0,255
+C 7 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 8 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 9 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,102,0,255
+S 2 enabled=true: 2 4 6 9
+S 3 enabled=true: 3
+S 4 enabled=true: 4 2 6 9
+S 5 enabled=true: 5 8
+S 6 enabled=true: 6 2 4 9
+S 7 enabled=true: 7
+S 8 enabled=true: 8 5
+S 9 enabled=true: 9 2 4 6
+G 2 4 6 9 | 3 | 5 8 | 7
+structure: as QtRocket's test rebuilds it
+== legacy_v1_6_simulation_listeners legacy
+C 0 Rocket 'Simulation listener example' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Primary stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,255,255,255
+C 3 MassComponent 'Nose cone payload' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Body tube' massive=true own paint=237,34,7,255
+C 5 Parachute 'Main parachute' massive=true default paint=1,1,1,255
+C 6 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Payload' massive=true default paint=1,1,1,255
+C 8 TrapezoidFinSet 'CONTROL' massive=true own paint=255,0,0,255
+C 9 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 10 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 11 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 12 Parachute 'Drogue parachute' massive=true default paint=1,1,1,255
+C 13 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 14 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 15 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 16 BodyTube 'Body tube' massive=true own paint=250,201,2,255
+C 17 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 18 CenteringRing 'Centering ring' massive=true own paint=204,175,0,255
+C 19 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 20 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 21 TrapezoidFinSet 'Main fin set #1' massive=true own paint=204,204,204,255
+C 22 TrapezoidFinSet 'Main fin set #2' massive=true own paint=204,204,204,255
+C 23 TrapezoidFinSet 'Main fin set #3' massive=true own paint=204,204,204,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 5 6 7 9 12 13 15 19 20
+S 4 enabled=true: 4
+S 5 enabled=true: 5 3 6 7 9 12 13 15 19 20
+S 6 enabled=true: 6 3 5 7 9 12 13 15 19 20
+S 7 enabled=true: 7 3 5 6 9 12 13 15 19 20
+S 8 enabled=true: 8
+S 9 enabled=true: 9 3 5 6 7 12 13 15 19 20
+S 10 enabled=true: 10 14 17
+S 11 enabled=true: 11
+S 12 enabled=true: 12 3 5 6 7 9 13 15 19 20
+S 13 enabled=true: 13 3 5 6 7 9 12 15 19 20
+S 14 enabled=true: 14 10 17
+S 15 enabled=true: 15 3 5 6 7 9 12 13 19 20
+S 16 enabled=true: 16
+S 17 enabled=true: 17 10 14
+S 18 enabled=true: 18
+S 19 enabled=true: 19 3 5 6 7 9 12 13 15 20
+S 20 enabled=true: 20 3 5 6 7 9 12 13 15 19
+S 21 enabled=true: 21 22 23
+S 22 enabled=true: 22 21 23
+S 23 enabled=true: 23 21 22
+G 2 | 3 5 6 7 9 12 13 15 19 20 | 4 | 8 | 10 14 17 | 11 | 16 | 18 | 21 22 23
+structure: as QtRocket's test rebuilds it
+== legacy_v1_6_tarc_payloader legacy
+C 0 Rocket 'Example TARC Payloader' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Payload' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,85,0,255
+C 3 BodyTube 'Body tube' massive=true own paint=230,230,230,255
+C 4 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 5 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 6 MassComponent 'Mass component' massive=true default paint=1,1,1,255
+C 7 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 8 AxialStage 'Booster stage' massive=false default paint=0,0,0,255
+C 9 BodyTube 'Body tube' massive=true own paint=230,230,230,255
+C 10 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 11 InnerTube 'Inner Tube' massive=true own paint=255,255,255,255
+C 12 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 13 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 14 TrapezoidFinSet 'Trapezoidal fin set #1' massive=true own paint=255,85,0,255
+C 15 TrapezoidFinSet 'Trapezoidal fin set #2' massive=true own paint=0,255,1,255
+C 16 TrapezoidFinSet 'Trapezoidal fin set #3' massive=true own paint=255,85,0,255
+S 2 enabled=true: 2 14 16
+S 3 enabled=true: 3 9
+S 4 enabled=true: 4
+S 5 enabled=true: 5 6 7 10 12
+S 6 enabled=true: 6 5 7 10 12
+S 7 enabled=true: 7 5 6 10 12
+S 9 enabled=true: 9 3
+S 10 enabled=true: 10 5 6 7 12
+S 11 enabled=true: 11 13
+S 12 enabled=true: 12 5 6 7 10
+S 13 enabled=true: 13 11
+S 14 enabled=true: 14 2 16
+S 15 enabled=true: 15
+S 16 enabled=true: 16 2 14
+G 2 14 16 | 3 9 | 4 | 5 6 7 10 12 | 11 13 | 15
+structure: as QtRocket's test rebuilds it
+== legacy_v1_6_three_stage_rocket legacy
+C 0 Rocket 'Three-staged rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=204,204,204,255
+C 3 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 4 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,153,0,255
+C 5 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 6 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 7 CenteringRing 'Centering ring' massive=true own paint=0,0,0,255
+C 8 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 9 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 10 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 11 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 12 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+C 13 AxialStage 'Booster stage' massive=false default paint=0,0,0,255
+C 14 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 15 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 16 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 17 CenteringRing 'Centering ring' massive=true own paint=0,0,0,255
+C 18 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 19 FreeformFinSet 'Freeform fin set' massive=true own paint=255,153,0,255
+C 20 AxialStage 'Booster stage' massive=false default paint=0,0,0,255
+C 21 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 22 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 23 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 24 CenteringRing 'Centering ring' massive=true own paint=0,0,0,255
+C 25 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 26 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,153,0,255
+C 27 LaunchLug 'Launch lug' massive=true default paint=240,240,240,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 14 21
+S 4 enabled=true: 4 19 26
+S 5 enabled=true: 5 15 16 22 23
+S 6 enabled=true: 6 8 9 10 11 18 25
+S 7 enabled=true: 7 17 24
+S 8 enabled=true: 8 6 9 10 11 18 25
+S 9 enabled=true: 9 6 8 10 11 18 25
+S 10 enabled=true: 10 6 8 9 11 18 25
+S 11 enabled=true: 11 6 8 9 10 18 25
+S 12 enabled=true: 12 27
+S 14 enabled=true: 14 3 21
+S 15 enabled=true: 15 5 16 22 23
+S 16 enabled=true: 16 5 15 22 23
+S 17 enabled=true: 17 7 24
+S 18 enabled=true: 18 6 8 9 10 11 25
+S 19 enabled=true: 19 4 26
+S 21 enabled=true: 21 3 14
+S 22 enabled=true: 22 5 15 16 23
+S 23 enabled=true: 23 5 15 16 22
+S 24 enabled=true: 24 7 17
+S 25 enabled=true: 25 6 8 9 10 11 18
+S 26 enabled=true: 26 4 19
+S 27 enabled=true: 27 12
+G 2 | 3 14 21 | 4 19 26 | 5 15 16 22 23 | 6 8 9 10 11 18 25 | 7 17 24 | 12 27
+structure: as QtRocket's test rebuilds it
+== legacy_v1_7_simulation_extensions_and_scripting legacy
+C 0 Rocket 'Simulation extension example' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Primary stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=255,255,255,255
+C 3 MassComponent 'Nose cone payload' massive=true default paint=1,1,1,255
+C 4 BodyTube 'Body tube' massive=true own paint=237,34,7,255
+C 5 Parachute 'Main parachute' massive=true default paint=1,1,1,255
+C 6 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Payload' massive=true default paint=1,1,1,255
+C 8 TrapezoidFinSet 'CONTROL' massive=true own paint=255,0,0,255
+C 9 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 10 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 11 BodyTube 'Body tube' massive=true own paint=212,185,145,255
+C 12 Parachute 'Drogue parachute' massive=true default paint=1,1,1,255
+C 13 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 14 TubeCoupler 'Tube coupler' massive=true default paint=168,146,116,255
+C 15 Bulkhead 'Bulkhead' massive=true default paint=1,1,1,255
+C 16 BodyTube 'Body tube' massive=true own paint=250,201,2,255
+C 17 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 18 CenteringRing 'Centering ring' massive=true own paint=204,175,0,255
+C 19 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 20 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 21 TrapezoidFinSet 'Main fin set #1' massive=true own paint=204,204,204,255
+C 22 TrapezoidFinSet 'Main fin set #2' massive=true own paint=204,204,204,255
+C 23 TrapezoidFinSet 'Main fin set #3' massive=true own paint=204,204,204,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 5 6 7 9 12 13 15 19 20
+S 4 enabled=true: 4
+S 5 enabled=true: 5 3 6 7 9 12 13 15 19 20
+S 6 enabled=true: 6 3 5 7 9 12 13 15 19 20
+S 7 enabled=true: 7 3 5 6 9 12 13 15 19 20
+S 8 enabled=true: 8
+S 9 enabled=true: 9 3 5 6 7 12 13 15 19 20
+S 10 enabled=true: 10 14 17
+S 11 enabled=true: 11
+S 12 enabled=true: 12 3 5 6 7 9 13 15 19 20
+S 13 enabled=true: 13 3 5 6 7 9 12 15 19 20
+S 14 enabled=true: 14 10 17
+S 15 enabled=true: 15 3 5 6 7 9 12 13 19 20
+S 16 enabled=true: 16
+S 17 enabled=true: 17 10 14
+S 18 enabled=true: 18
+S 19 enabled=true: 19 3 5 6 7 9 12 13 15 20
+S 20 enabled=true: 20 3 5 6 7 9 12 13 15 19
+S 21 enabled=true: 21 22 23
+S 22 enabled=true: 22 21 23
+S 23 enabled=true: 23 21 22
+G 2 | 3 5 6 7 9 12 13 15 19 20 | 4 | 8 | 10 14 17 | 11 | 16 | 18 | 21 22 23
+structure: as QtRocket's test rebuilds it
+== legacy_v1_7_tube_fin legacy
+C 0 Rocket 'Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body tube' massive=true default paint=212,185,145,255
+C 4 TubeFinSet 'Tube fin set' massive=true default paint=168,146,116,255
+C 5 Streamer 'Streamer' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4
+S 5 enabled=true: 5
+G 2 | 3 | 4 | 5
+structure: as QtRocket's test rebuilds it
+== legacy_v1_8_logo_rocket legacy
+C 0 Rocket 'Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true own paint=255,242,243,255
+C 3 BodyTube 'Body Tube' massive=true own paint=210,0,0,255
+C 4 PodSet 'Pod Set' massive=false default paint=0,0,0,255
+C 5 NoseCone 'Nose Cone' massive=true own paint=255,242,243,255
+C 6 Transition 'Transition' massive=true own paint=210,0,0,255
+C 7 Transition 'Transition' massive=true own paint=210,0,0,255
+C 8 FreeformFinSet 'Freeform Fin Set.8' massive=true own paint=255,242,243,255
+S 2 enabled=true: 2 5 8
+S 3 enabled=true: 3 6 7
+S 5 enabled=true: 5 2 8
+S 6 enabled=true: 6 3 7
+S 7 enabled=true: 7 3 6
+S 8 enabled=true: 8 2 5
+G 2 5 8 | 3 6 7
+structure: as QtRocket's test rebuilds it
+== legacy_v1_8_parallel_staging_example legacy
+C 0 Rocket 'Booster Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Payload Fairing' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Payload Fairing Nose' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Payload Fairing Body' massive=true default paint=212,185,145,255
+C 4 Transition 'Payload Fairing Transition' massive=true default paint=255,255,255,255
+C 5 BodyTube 'Interstage' massive=true default paint=212,185,145,255
+C 6 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 7 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 8 AxialStage 'Core Stage' massive=false default paint=0,0,0,255
+C 9 BodyTube 'Core Stage Fuselage' massive=true default paint=212,185,145,255
+C 10 TrapezoidFinSet 'Trapezoidal fin set' massive=true default paint=1,1,1,255
+C 11 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 12 ParallelStage 'Booster Set (Booster Stage)' massive=false default paint=0,0,0,255
+C 13 NoseCone 'GEM Nose Cone' massive=true default paint=255,255,255,255
+C 14 BodyTube 'GEM Body Tube' massive=true default paint=212,185,145,255
+C 15 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2 4 13
+S 3 enabled=true: 3 5 9 14
+S 4 enabled=true: 4 2 13
+S 5 enabled=true: 5 3 9 14
+S 6 enabled=true: 6 7 10 11 15
+S 7 enabled=true: 7 6 10 11 15
+S 9 enabled=true: 9 3 5 14
+S 10 enabled=true: 10 6 7 11 15
+S 11 enabled=true: 11 6 7 10 15
+S 13 enabled=true: 13 2 4
+S 14 enabled=true: 14 3 5 9
+S 15 enabled=true: 15 6 7 10 11
+G 2 4 13 | 3 5 9 14 | 6 7 10 11 15
+structure: as QtRocket's test rebuilds it
+== legacy_v1_8_pods_example legacy
+C 0 Rocket 'Pod Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Payload Fairing' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Payload Fairing Nose' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Payload Fairing Body' massive=true default paint=212,185,145,255
+C 4 MassComponent 'Unspecified' massive=true default paint=1,1,1,255
+C 5 Transition 'Payload Fairing Transition' massive=true default paint=255,255,255,255
+C 6 BodyTube 'Interstage' massive=true default paint=212,185,145,255
+C 7 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 8 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 9 AxialStage 'Core Stage' massive=false default paint=0,0,0,255
+C 10 BodyTube 'Core Stage Fuselage' massive=true default paint=212,185,145,255
+C 11 PodSet 'Fin Tip Pod Set' massive=false default paint=0,0,0,255
+C 12 NoseCone 'GEM Nose Cone' massive=true default paint=255,255,255,255
+C 13 BodyTube 'Pod Body' massive=true default paint=212,185,145,255
+C 14 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+C 15 TrapezoidFinSet 'Trapezoidal fin set' massive=true default paint=1,1,1,255
+C 16 EngineBlock 'Engine block' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2 5 12
+S 3 enabled=true: 3 6 10 13
+S 4 enabled=true: 4 7 8 14 15 16
+S 5 enabled=true: 5 2 12
+S 6 enabled=true: 6 3 10 13
+S 7 enabled=true: 7 4 8 14 15 16
+S 8 enabled=true: 8 4 7 14 15 16
+S 10 enabled=true: 10 3 6 13
+S 12 enabled=true: 12 2 5
+S 13 enabled=true: 13 3 6 10
+S 14 enabled=true: 14 4 7 8 15 16
+S 15 enabled=true: 15 4 7 8 14 16
+S 16 enabled=true: 16 4 7 8 14 15
+G 2 5 12 | 3 6 10 13 | 4 7 8 14 15 16
+structure: as QtRocket's test rebuilds it
+== legacy_v1_9_chute_release legacy
+C 0 Rocket 'Chute release' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose cone' massive=true own paint=51,51,51,255
+C 3 BodyTube 'Body tube' massive=true own paint=255,255,255,255
+C 4 ShockCord 'Shock cord' massive=true default paint=1,1,1,255
+C 5 Parachute 'Reefed Parachute' massive=true default paint=1,1,1,255
+C 6 Parachute 'Opened Elliptical Parachute [Cd 1.55 (3.1 oz) 15.9 in^3]' massive=true default paint=1,1,1,255
+C 7 MassComponent 'Wadding' massive=true default paint=1,1,1,255
+C 8 BodyTube 'Body tube' massive=true own paint=255,255,255,255
+C 9 TubeCoupler 'Tube Coupler' massive=true default paint=168,146,116,255
+C 10 RailButton 'Rail Button' massive=true default paint=255,255,220,255
+C 11 TrapezoidFinSet 'Trapezoidal fin set' massive=true own paint=255,254,254,255
+C 12 CenteringRing 'Centering ring' massive=true default paint=1,1,1,255
+C 13 CenteringRing 'Centering ring' massive=true own paint=255,255,255,255
+C 14 InnerTube 'Inner Tube' massive=true own paint=0,0,0,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3 8 13
+S 4 enabled=true: 4 5 6 7 12
+S 5 enabled=true: 5 4 6 7 12
+S 6 enabled=true: 6 4 5 7 12
+S 7 enabled=true: 7 4 5 6 12
+S 8 enabled=true: 8 3 13
+S 9 enabled=true: 9
+S 10 enabled=true: 10
+S 11 enabled=true: 11
+S 12 enabled=true: 12 4 5 6 7
+S 13 enabled=true: 13 3 8
+S 14 enabled=true: 14
+G 2 | 3 8 13 | 4 5 6 7 12 | 9 | 10 | 11 | 14
+structure: as QtRocket's test rebuilds it
+== coverage_kitchen_sink coverage
+C 0 Rocket 'Estes Alpha III / Code Verification Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 4 TrapezoidFinSet '3 Fin Set' massive=true default paint=1,1,1,255
+C 5 LaunchLug 'Launch Lugs' massive=true default paint=240,240,240,255
+C 6 InnerTube 'Motor Mount Tube' massive=true default paint=168,146,116,255
+C 7 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+C 8 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 9 CenteringRing 'Centering Rings' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 7 8 9
+S 5 enabled=true: 5
+S 6 enabled=true: 6
+S 7 enabled=true: 7 4 8 9
+S 8 enabled=true: 8 4 7 9
+S 9 enabled=true: 9 4 7 8
+G 2 | 3 | 4 7 8 9 | 5 | 6
+structure: as QtRocket's test rebuilds it
+== coverage_stored_flight coverage
+C 0 Rocket 'Estes Alpha III / Code Verification Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Stage' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 4 TrapezoidFinSet '3 Fin Set' massive=true default paint=1,1,1,255
+C 5 LaunchLug 'Launch Lugs' massive=true default paint=240,240,240,255
+C 6 InnerTube 'Motor Mount Tube' massive=true default paint=168,146,116,255
+C 7 EngineBlock 'Engine Block' massive=true default paint=1,1,1,255
+C 8 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 9 CenteringRing 'Centering Rings' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 7 8 9
+S 5 enabled=true: 5
+S 6 enabled=true: 6
+S 7 enabled=true: 7 4 8 9
+S 8 enabled=true: 8 4 7 9
+S 9 enabled=true: 9 4 7 8
+G 2 | 3 | 4 7 8 9 | 5 | 6
+structure: as QtRocket's test rebuilds it
+== gui_from_scratch gui
+C 0 Rocket 'Rocket' massive=false default paint=0,0,0,255
+C 1 AxialStage 'Sustainer' massive=false default paint=0,0,0,255
+C 2 NoseCone 'Nose Cone' massive=true default paint=255,255,255,255
+C 3 BodyTube 'Body Tube' massive=true default paint=212,185,145,255
+C 4 FreeformFinSet 'Freeform Fin Set' massive=true default paint=1,1,1,255
+C 5 InnerTube 'Inner Tube' massive=true default paint=168,146,116,255
+C 6 CenteringRing 'Fore centering ring' massive=true default paint=1,1,1,255
+C 7 CenteringRing 'Aft centering ring' massive=true default paint=1,1,1,255
+C 8 Parachute 'Parachute' massive=true default paint=1,1,1,255
+C 9 ShockCord 'Shock Cord' massive=true default paint=1,1,1,255
+C 10 LaunchLug 'Launch Lug' massive=true default paint=240,240,240,255
+C 11 RailButton 'Rail Button' massive=true default paint=255,255,220,255
+C 12 MassComponent 'Altimeter' massive=true default paint=1,1,1,255
+C 13 Parachute 'Drogue' massive=true default paint=1,1,1,255
+S 2 enabled=true: 2
+S 3 enabled=true: 3
+S 4 enabled=true: 4 6 7 8 9 12 13
+S 5 enabled=true: 5
+S 6 enabled=true: 6 4 7 8 9 12 13
+S 7 enabled=true: 7 4 6 8 9 12 13
+S 8 enabled=true: 8 4 6 7 9 12 13
+S 9 enabled=true: 9 4 6 7 8 12 13
+S 10 enabled=true: 10
+S 11 enabled=true: 11
+S 12 enabled=true: 12 4 6 7 8 9 13
+S 13 enabled=true: 13 4 6 7 8 9 12
+G 2 | 3 | 4 6 7 8 9 12 13 | 5 | 10 | 11
+structure: as QtRocket's test rebuilds it

@@ -74,7 +74,32 @@
 //   their presets in view order) and its first five rows cell by cell, and its rows with the
 //   diameter boxes unticked; the dialog's preset combo box shows the component's preset, and
 //   opening the parts libraries changes nothing; the design loads with the bundled presets as
-//   with the six (the same questions, no warning).
+//   with the six (the same questions, no warning);
+// - the Appearance tab (Milestone 5, plan section 12.6's E2) of every configuration dialog
+//   OpenRocket's appearance-panel probe opened (goldens/AppearancePanelPins.h, the
+//   appearance-panel family of tools/openrocket-gui-pins: each massive component's, and the
+//   design's mixed multi-component edit), opened as the user opens it (its components selected in
+//   the tree, Edit, the previous dialog's tab forgotten as the probe's rememberPreviousTab false
+//   has it), shows OpenRocket's title, tabs, selected tab and Appearance tab widget by widget
+//   with QtRocket's differences by design (configdialog/AppearancePanelPinChecks.h), edits the
+//   components selected, and opening it changes the rocket only where OpenRocket's does (the
+//   cluster pods' body tubes, as kOpeningChanges); its Cancel closes it, and the design is left
+//   as it was (exit/OpenDesignAppearanceChecks.h);
+// - Edit > Select > Components of same color (Milestone 5, E2) is enabled for each massive
+//   component selected alone in the tree and for no other component, and selects what
+//   OpenRocket's SelectSameColorAction selects (OpenDesignsSameColorPins.h, pinned from the probe
+//   tools/openrocket-probes/same-color-selection: the component, then the others whose appearance
+//   has the same state and paint, in tree order), changing nothing;
+// - for the sixteen examples (OpenDesignsExitGoldenDecals, Milestone 5, E2 with the M5 critic's
+//   C10), File > Save decal images... is enabled for the twelve with decal images, whose decal
+//   list (the names, file names, bytes and images), selection dialog (its rows, ticks, current row
+//   and preview) and export of every decal (the questions accepted as they come in a fresh default
+//   directory: a save question proposing the file name for one decal, a directory question for
+//   several) are OpenRocket's (OpenDesignsDecalPins.h, pinned from the probe
+//   tools/openrocket-probes/decal-export; exit/OpenDesignDecalChecks.h), every decal and every
+//   file written holding the bytes of its archive entry, the images read back without pixels;
+//   for the four without, the item is disabled and choosing it asks nothing; the design is left
+//   as it was.
 //
 // The environment of the windows is that of the core's golden tests (DesignFileEnvironment with
 // the six component presets of the example designs, Presets::EXAMPLES: the bundled motor
@@ -95,22 +120,28 @@
 // test of the suite runs a fresh flight (the estimate of the opened designs is the flight block's
 // suite's, open_designs_flight_block_exit_tests.cpp).
 //
-// Each of the eight tests of a design (nine for an example) opens it anew, so that ctest runs
-// them as separate processes in parallel: 550 tests. Milestone 2's 331 took about 20 s on 8 jobs
-// in a debug build (145 s of processes, none above 1.2 s; the examples, whose archives hold
-// flight data, take the longest) and about 65 s under the asan preset (500 s of processes, none
-// above 6 s); the tab's test of a design costs about what each of the other five costs (most of
-// it is the opening), the test of the presets reads the bundled ones once (a few seconds), and the
-// parts library's test of an example reads them and opens one parts library per component (6 to
-// 45 of them; 1 to 5 s in a debug build). The simulations tab's test (Milestone 4) costs less:
-// 0.24 to 1.1 s a design in a debug build (34 s of processes for the 66) and 0.9 to 3.7 s in the
-// asan preset's run of every test (124 s); then the whole suite took 58 s on 8 jobs in a debug
-// build (311 s of processes) and 1129 s of processes in that asan run (none above 17 s). The
+// Each of the ten tests of a design (twelve for an example) opens it anew, so that ctest runs
+// them as separate processes in parallel: 701 tests (550 before Milestone 5). Milestone 2's 331
+// took about 20 s on 8 jobs in a debug build (145 s of processes, none above 1.2 s; the examples,
+// whose archives hold flight data, take the longest) and about 65 s under the asan preset (500 s of
+// processes, none above 6 s); the tab's test of a design costs about what each of the other five
+// costs (most of it is the opening), the test of the presets reads the bundled ones once (a few
+// seconds), and the parts library's test of an example reads them and opens one parts library per
+// component (6 to 45 of them; 1 to 5 s in a debug build). The simulations tab's test (Milestone 4)
+// costs less: 0.24 to 1.1 s a design in a debug build (34 s of processes for the 66) and 0.9 to 3.7
+// s in the asan preset's run of every test (124 s); then the whole suite took 58 s on 8 jobs in a
+// debug build (311 s of processes) and 1129 s of processes in that asan run (none above 17 s). The
 // settings dialog's test (Milestone 4) opens 0 to 9 dialogs a design: 0.33 to 1.3 s a design in
 // a debug build (43 s of processes for the 66; 11 s for all of them in one process) and 1.3 to
 // 4.2 s in the asan preset's run of every test (148 s); then the whole suite took 53 s on 8 jobs
 // in a debug build (376 s of processes) and 1300 s of processes in that asan run (none above 17 s,
-// none of the tests of a design above 4.5 s).
+// none of the tests of a design above 4.5 s). Milestone 5's tests: the Appearance tab's opens 2 to
+// 48 dialogs a design (1040 for the 66): 0.26 to 1.3 s a design in a debug build (43 s of
+// processes for the 66; 17 s for all of them in one process) and 1.0 to 4.3 s (149 s) in the asan
+// preset's run of every test; the same-colour selections' 0.17 to 1.1 s (31 s for the 66) and
+// 0.68 to 3.4 s (107 s); the decal images' of the sixteen examples 0.49 to 1.2 s (13 s) and
+// 1.6 to 3.6 s (44 s) (the opening is most of each); the 151 new tests, with the five older
+// checks of the pins, took 12 s on 8 jobs in a debug build.
 
 #include <algorithm>
 #include <array>
@@ -265,19 +296,25 @@
 #include "QtRocket/util/Strings.h"
 #include "QtRocket/util/Uuid.h"
 #include "ScriptedUserPrompts.h"
+#include "TestTempDir.h"
 #include "dialogs/PreferencesPageTranscript.h"
 #include "dialogs/preset/PresetTableTestSupport.h"
 #include "dialogs/simulation/SimulationDialogPinChecks.h"
 #include "dialogs/simulation/SimulationDialogPins.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
 #include "dialogs/simulation/WindEditorTranscript.h"
+#include "exit/OpenDesignAppearanceChecks.h"
+#include "exit/OpenDesignDecalChecks.h"
 #include "exit/OpenDesignWindows.h"
 #include "exit/OpenDesigns.h"
+#include "exit/OpenDesignsDecalPins.h"
+#include "exit/OpenDesignsSameColorPins.h"
 #include "figure/RecordingPaintDevice.h"
 #include "file/DesignFileEnvironment.h"
 #include "file/openrocket/ComponentHandlerTestSupport.h"
 #include "flightconfig/FlightConfigurationTabSupport.h"
 #include "flightconfig/FlightConfigurationTablePins.h"
+#include "goldens/AppearancePanelPins.h"
 #include "goldens/GoldenData.h"
 #include "goldens/GoldenDesign.h"
 #include "goldens/GoldenGuiReference.h"
@@ -3547,9 +3584,242 @@ TEST_P(OpenDesignsExitGoldenPartsLibrary, OpensOpenRocketsPartsLibraryForEachCom
     EXPECT_EQ(stateOf(*window, prompts()), before);
 }
 
+// ======================================================== the Appearance tab (Milestone 5)
+
+using QtRocket::Test::AppearancePanelDesignPin;
+using QtRocket::Test::AppearancePanelDialogPin;
+using QtRocket::Test::AppearancePanelPins;
+
+/// What the dialogs of the Appearance tab's test are to leave alone (@p before and @p after: the
+/// design's state around them), unless opening one of them changes the rocket as OpenRocket's
+/// does (@p openingChanges: the appearance-panel pins' "changed", the cluster pods' body tubes,
+/// kOpeningChanges): the design stays saved, no question is asked and its undo state stays;
+/// empty when it does.
+[[nodiscard]] std::string_view appearanceStateDifferences(const DesignState& before,
+                                                          const DesignState& after,
+                                                          bool               openingChanges)
+{
+    if (openingChanges)
+    {
+        return after.saved ? "the design is saved after a dialog changed it" : "";
+    }
+    return after == before ? "" : "the dialogs changed the design or asked a question";
+}
+
+/// Whether opening a dialog of @p design changes the rocket in OpenRocket.
+[[nodiscard]] bool openingChangesTheRocket(const AppearancePanelDesignPin& design)
+{
+    return std::ranges::any_of(design.dialogs, &AppearancePanelDialogPin::changed);
+}
+
+/// The designs of the appearance-panel pins @p pins, in their order.
+[[nodiscard]] std::vector<std::string_view> appearancePinDesigns(const AppearancePanelPins& pins)
+{
+    std::vector<std::string_view> names;
+    std::ranges::transform(
+        pins.designs, std::back_inserter(names),
+        [](const AppearancePanelDesignPin& design) { return std::string_view(design.name); });
+    return names;
+}
+
+/// How many dialogs @p pins hold, and how many of them are mixed multi-component edits.
+[[nodiscard]] std::pair<std::size_t, std::size_t> appearancePinDialogCounts(
+    const AppearancePanelPins& pins)
+{
+    std::pair<std::size_t, std::size_t> counts;
+    for (const AppearancePanelDesignPin& design : pins.designs)
+    {
+        counts.first += design.dialogs.size();
+        counts.second += design.multiEdit() != nullptr ? 1U : 0U;
+    }
+    return counts;
+}
+
+// The pins of OpenRocket's Appearance tab (goldens/AppearancePanelPins.h, the appearance-panel
+// family of tools/openrocket-gui-pins) are of the 66 designs of the suite in its order: 1040
+// dialogs, one for each of the 975 massive components and a mixed multi-component edit for each
+// design but one (65 designs have massive components of two classes).
+TEST(OpenDesignsExitGoldenDesigns, HaveOpenRocketsAppearanceTabsEach)
+{
+    const Result<AppearancePanelPins>& pins = QtRocket::Test::appearancePanelPins();
+    ASSERT_TRUE(pins.has_value()) << pins.error().message;
+    const std::vector<OpenDesign>& designs = openDesigns();
+    EXPECT_EQ(appearancePinDesigns(*pins), namesOf(designs));
+    const std::pair<std::size_t, std::size_t> counts(1040, 65);
+    EXPECT_EQ(appearancePinDialogCounts(*pins), counts);
+}
+
+TEST_P(OpenDesignsExitGolden, TheAppearanceTabShowsOpenRocketsFields)
+{
+    // Milestone 5 (plan 12.6's E2): every configuration dialog of OpenRocket's appearance-panel
+    // probe (each massive component's, the mixed multi-component edit), opened as the user opens
+    // it (its components selected in the tree, Edit), shows OpenRocket's title, tabs, selected tab
+    // and Appearance tab widget by widget, with QtRocket's differences by design
+    // (configdialog/AppearancePanelPinChecks.h: OpenRocket bug 57, the Rotation unit, the refused
+    // decal images of the plain re-save of "Parallel booster staging"); opening it changes the
+    // rocket only where OpenRocket's does, and its Cancel closes it.
+    const Result<AppearancePanelPins>& pins = QtRocket::Test::appearancePanelPins();
+    ASSERT_TRUE(pins.has_value()) << pins.error().message;
+    const AppearancePanelDesignPin* const design = pins->find(GetParam().name);
+    ASSERT_NE(design, nullptr) << "no pins of OpenRocket's Appearance tab";
+    const MainWindow* const window = open();
+    ASSERT_NE(window, nullptr);
+    const DesignState before = stateOf(*window, prompts());
+    EXPECT_EQ(Gui::Test::appearanceTabDifferences(*window, *pins, *design), "");
+    EXPECT_FALSE(design->dialogs.empty());
+    EXPECT_EQ(appearanceStateDifferences(before, stateOf(*window, prompts()),
+                                         openingChangesTheRocket(*design)),
+              "");
+}
+
+// ================================================= the same-colour selections (Milestone 5)
+
+/// OpenRocket's same-colour groups of the design @p name (OpenDesignsSameColorPins.h), or null.
+[[nodiscard]] const Gui::Test::SameColorGroupsPin* sameColorPinOf(std::string_view name)
+{
+    for (const Gui::Test::SameColorGroupsPin& pin : Gui::Test::kOpenDesignsSameColorGroups)
+    {
+        if (pin.design == name)
+        {
+            return &pin;
+        }
+    }
+    return nullptr;
+}
+
+/// The designs of the pinned same-colour groups, in their order.
+[[nodiscard]] std::vector<std::string_view> sameColorPinDesigns()
+{
+    std::vector<std::string_view> names;
+    std::ranges::transform(Gui::Test::kOpenDesignsSameColorGroups, std::back_inserter(names),
+                           &Gui::Test::SameColorGroupsPin::design);
+    return names;
+}
+
+// The same-colour groups (OpenDesignsSameColorPins.h, pinned from the probe
+// tools/openrocket-probes/same-color-selection) are of the 66 designs of the suite in its order.
+TEST(OpenDesignsExitGoldenDesigns, HaveOpenRocketsSameColorGroupsEach)
+{
+    const std::vector<OpenDesign>& designs = openDesigns();
+    EXPECT_EQ(sameColorPinDesigns(), namesOf(designs));
+}
+
+TEST_P(OpenDesignsExitGolden, SelectsTheComponentsOfTheSameColorAsOpenRocket)
+{
+    // Milestone 5 (plan 12.6's E2): each component selected alone in the tree, Edit > Select >
+    // Components of same color is enabled for a massive one only, and selects what OpenRocket's
+    // SelectSameColorAction selects (the probe's selections: the component, then every component
+    // whose appearance has the same state, its own or the default, and the same paint, in tree
+    // order); none of it changes the design or asks a question.
+    const Gui::Test::SameColorGroupsPin* const pin = sameColorPinOf(GetParam().name);
+    ASSERT_NE(pin, nullptr) << "no pinned same-colour groups";
+    const MainWindow* const window = open();
+    ASSERT_NE(window, nullptr);
+    const DesignState before = stateOf(*window, prompts());
+    EXPECT_EQ(
+        Gui::Test::sameColorSelectionLines(*window),
+        Gui::Test::expectedSameColorSelectionLines(window->document().getRocket(), pin->groups));
+    EXPECT_EQ(stateOf(*window, prompts()), before);
+}
+
+// ================================================= the decal images of the examples (Milestone 5)
+
+/// The fixture of the decal images' test: OpenDesignsExitGolden's, for the sixteen example designs.
+class OpenDesignsExitGoldenDecals : public OpenDesignsExitGolden
+{ };
+
+/// The examples with decal images in the pins (OpenDesignsDecalPins.h), in their order.
+[[nodiscard]] std::vector<std::string_view> decalPinDesigns()
+{
+    std::vector<std::string_view> names;
+    for (const Gui::Test::DecalImagePin& pin : Gui::Test::kOpenDesignsDecalImages)
+    {
+        if (names.empty() || names.back() != pin.design)
+        {
+            names.push_back(pin.design);
+        }
+    }
+    return names;
+}
+
+/// The examples of the suite that have decal images in the pins, in the suite's order.
+[[nodiscard]] std::vector<std::string_view> examplesWithDecalPins()
+{
+    const std::vector<std::string_view> pinned = decalPinDesigns();
+    std::vector<std::string_view>       examples;
+    for (const OpenDesign& design : openDesigns())
+    {
+        if (design.source == DesignSource::EXAMPLE &&
+            std::ranges::find(pinned, design.name) != pinned.end())
+        {
+            examples.emplace_back(design.name);
+        }
+    }
+    return examples;
+}
+
+/// The examples of the pinned selection dialogs, in their order.
+[[nodiscard]] std::vector<std::string_view> decalDialogPinDesigns()
+{
+    std::vector<std::string_view> names;
+    std::ranges::transform(Gui::Test::kOpenDesignsDecalDialogs, std::back_inserter(names),
+                           &Gui::Test::DecalDialogPin::design);
+    return names;
+}
+
+/// What the decal images' test is to leave alone: the design's saved state, the window's title and
+/// its undo state (its questions are the export's).
+[[nodiscard]] bool sameDesign(const DesignState& before, const DesignState& after)
+{
+    return after.saved == before.saved && after.windowModified == before.windowModified &&
+           after.undo == before.undo;
+}
+
+// The decal images of OpenRocket's export (OpenDesignsDecalPins.h, pinned from the probe
+// tools/openrocket-probes/decal-export) are of 12 of the 16 examples, in the suite's order (the
+// M5 critic's C10), each with its selection dialog.
+TEST(OpenDesignsExitGoldenDesigns, HaveOpenRocketsDecalImagesOfTheExamples)
+{
+    EXPECT_EQ(decalPinDesigns(), examplesWithDecalPins());
+    EXPECT_EQ(decalPinDesigns().size(), 12U);
+    EXPECT_EQ(Gui::Test::kOpenDesignsDecalImages.size(), 23U);
+    EXPECT_EQ(decalDialogPinDesigns(), decalPinDesigns());
+}
+
+TEST_P(OpenDesignsExitGoldenDecals, ListsAndSavesItsDecalImagesAsOpenRocket)
+{
+    // Milestone 5 (plan 12.6's E2, the M5 critic's C10): File > Save decal images... is enabled
+    // for the examples with decal images; the design's decal list, the selection dialog over it,
+    // and the files the item writes when every decal is exported (its questions accepted as they
+    // come: every decal ticked, the proposed file or directory in a fresh default directory) are
+    // OpenRocket's (DecalExportProbe), each file holding the bytes of its decal's archive entry;
+    // none of it changes the design.
+    const MainWindow* const window = open();
+    ASSERT_NE(window, nullptr);
+    const std::string&        name     = GetParam().name;
+    const OpenRocketDocument& document = window->document();
+    const DesignState         before   = stateOf(*window, prompts());
+    EXPECT_EQ(window->menus().exportDecalAction()->isEnabled(), !document.getDecalList().empty());
+    EXPECT_EQ(Gui::Test::decalImageLines(document), Gui::Test::expectedDecalImageLines(name));
+    EXPECT_EQ(Gui::Test::decalArchiveDifferences(document, GetParam().file), "");
+    EXPECT_EQ(Gui::Test::selectionDialogLines(document, prompts()),
+              Gui::Test::expectedSelectionDialogLines(name));
+    const QtRocket::Test::TempDir directory;
+    EXPECT_EQ(
+        Gui::Test::exportEveryDecal(*window, prompts(), services().preferences(), directory.path()),
+        "");
+    EXPECT_EQ(Gui::Test::exportedFileLines(directory.path()),
+              Gui::Test::expectedExportedFileLines(name));
+    EXPECT_EQ(Gui::Test::exportedArchiveDifferences(document, GetParam().file, directory.path()),
+              "");
+    EXPECT_TRUE(sameDesign(before, stateOf(*window, prompts())));
+}
+
 INSTANTIATE_TEST_SUITE_P(Designs, OpenDesignsExitGolden, ::testing::ValuesIn(openDesigns()),
                          openDesignTestName);
 INSTANTIATE_TEST_SUITE_P(Examples, OpenDesignsExitGoldenPartsLibrary,
+                         ::testing::ValuesIn(exampleDesigns()), openDesignTestName);
+INSTANTIATE_TEST_SUITE_P(Examples, OpenDesignsExitGoldenDecals,
                          ::testing::ValuesIn(exampleDesigns()), openDesignTestName);
 
 }  // namespace
