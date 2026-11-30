@@ -411,6 +411,191 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
   with the quantity's name and writes nothing, as it also does when the flight data of a run the Export made
   lacks one (data that only QtRocket writes: bug 49) (`dialogs/simulation/SimulationExportPanel.h`).
 
+### Appearance, decals, scale, materials and the design view
+
+These go on from the numbers of the list above, as the source's comments give them ("OpenRocket bug 56"). The
+user decided to fix them (U-M5-5, U-M5-6). Bugs 97 and 98 are in the font style and the character spacing of
+OpenRocket's UI page, which QtRocket leaves out (U-M5-4).
+
+The Appearance tab and its decals:
+
+56. **"Use default style".** Ticking it leaves OpenRocket's component with a colour of its own all the same: the
+    colour button writes back the default colour it shows, so the design saves that colour, and the component no
+    longer follows a later change of the default. QtRocket's component is left without a colour of its own: the
+    tab's colour buttons write only a colour chosen in their colour dialog (`configdialog/AppearancePanel.h`).
+57. **The line style's "Default style".** The first item of OpenRocket's "Component line style:" list is blank,
+    and choosing it does nothing. QtRocket's reads "Default style", and choosing it leaves the component without
+    a line style of its own, so that it takes the default (`configdialog/AppearancePanel.h`).
+58. **The hex colour fields.** OpenRocket writes a hex field's colour on every Enter and every loss of the focus,
+    and writes it opaque: a translucent paint becomes opaque when its field is only clicked into and left.
+    QtRocket's field writes only a text that was changed, and keeps the colour's opacity
+    (`configdialog/HexColorField.h`).
+59. **"Use default appearance" for several components.** OpenRocket gives the other selected components the
+    main component's default appearance as an appearance of their own, which the design then saves: a body
+    tube's spiral-wound paint and texture on a fin set, say. QtRocket leaves every selected component without an
+    appearance of its own, so that each takes its own default (`binding/AppearanceEditing.h`).
+60. **"Use default appearance" on the Inside tab** (Right Side for fin sets). OpenRocket's also removes the
+    outside appearance of every selected component, which unticking the box does not bring back, and gives the
+    inside an explicit copy of the default. QtRocket's leaves the inside without an appearance of its own and
+    the outside as it was (`binding/AppearanceEditing.h`).
+61. **The "Use default" boxes.** OpenRocket's "Use default style" and "Use default appearance" keep the state they
+    had when the tab opened, so after "Save as default style" the box stays unticked although the component has
+    no colour of its own any more. QtRocket's boxes always show the component's state
+    (`configdialog/AppearancePanel.h`).
+62. **Escape and the close button of "Edit decal".** OpenRocket's act as OK: the graphics editor starts.
+    QtRocket's cancel, as Cancel does (`dialogs/EditDecalDialog.h`).
+63. **A "Command Line" graphics editor.** OpenRocket waits two seconds for the program, with its window frozen,
+    reports an exit code other than 0, and then ends the program, so that the editor closes after two seconds.
+    QtRocket starts the program and leaves it running; it reports only a program that cannot be started
+    (`util/DecalEditor.h`).
+
+Scale:
+
+67. **A trapezoidal fin's tab.** For a tab placed from the middle of the root chord (the default) or from its
+    bottom, OpenRocket's scale moves the tab along the fin, by half the change of the root chord (from the
+    bottom, by all of it): scaled by 200 %, a tab as long as its fin's 5 cm root chord ends 2.5 cm behind the
+    fin. QtRocket scales the tab in place, and a tab position of 0 stays 0. The tab of an elliptical or freeform
+    fin is in place in both, but OpenRocket keeps the tab position meant for the fin's old length, so that the
+    next change of the tab's length moves it; QtRocket's is that of the scaled fin (`rocket/ComponentScaler.h` in
+    the core).
+68. **The undo step of a scale.** After a scale, OpenRocket's Undo item names no action ("Undo") or the action
+    before the scale ("Undo (Modify Body Tube)"). QtRocket's names the scale: "Undo (Scale rocket)", "Undo (Scale
+    components)" or "Undo (Scale component)" (`util/DesignScaling.h`).
+69. **A scale by 100 %.** OpenRocket's changes nothing, but adds an undo step and marks the design as changed.
+    QtRocket's does nothing at all (`util/DesignScaling.h`).
+70. **Override masses and CG overrides.** OpenRocket's scale changes an overridden CG, and with "Update explicit
+    mass values" an overridden mass, only while "Scale component offsets" is ticked too, which it is not at
+    first for "Only selected component(s)". QtRocket scales them whatever "Scale component offsets" says
+    (`rocket/ComponentScaler.h` in the core).
+71. **"Scale from" with no component or several selected.** OpenRocket's scale dialog starts "Scale from" and
+    "to" at the diameter of the last symmetric component in the tree, or at 10 cm when that one is below 1 mm:
+    "Parallel booster staging" opens at its booster's 3.37 cm, and "Pods--airframes and winglets" at 10 cm.
+    QtRocket starts at the largest diameter, as OpenRocket's own comment intends: 5.74 cm and 3.37 cm
+    (`util/DesignScaling.h`).
+72. **Tube fin sets.** OpenRocket's scale leaves tube fins at their length, outer radius and wall thickness.
+    QtRocket scales them, the outer radius unless it is automatic (`rocket/ComponentScaler.h` in the core).
+
+Materials:
+
+73. **Editing a design's own material in a design opened from a file.** OpenRocket's Materials page changes one
+    of the components that use it: the others keep the old values, which then show in no list. QtRocket changes
+    every component of the design that holds the material (as in OpenRocket, the edit cannot be undone)
+    (`dialogs/MaterialEditPanel.h`; `document/OpenRocketDocument.h` in the core).
+74. **Edit of a built-in material.** The page says "The built-in materials cannot be modified.", but after OK,
+    even with nothing changed, OpenRocket removes the built-in material for the rest of the session (from every
+    material box and the table), stores a user-defined copy of it, and makes it a material of every open design
+    that uses it. QtRocket keeps the built-in material and adds only the dialog's: a changed material becomes a
+    new user-defined one. An unchanged one changes nothing while "Add material to application database" is
+    ticked; unticked, it gives the window's design a copy of the built-in as its own material, and marks the
+    design as changed. That copy is not user-defined (OpenRocket's is), so that Delete and Revert all leave it, as
+    they leave every material that is not user-defined, and Edit changes it as any of the design's materials
+    (`dialogs/MaterialEditPanel.h`).
+75. **A new material equal to an application material.** When "Add custom material" or the page's New makes a
+    material with the name and values of an application material (Balsa, say), "Add material to application
+    database" unticked, OpenRocket marks the application's material itself as the design's: the page then shows
+    Balsa's scope as "Document" among the application's materials, and every design that takes Balsa afterwards
+    saves it as its own material. QtRocket gives the design a copy, and the application's material stays as it
+    was (`binding/MaterialBinding.h`, `dialogs/MaterialEditPanel.h`).
+76. **Delete of an application material that several designs use.** OpenRocket's warning "Material used by
+    component(s)" lists every design that uses it, but only the design whose window opened the Preferences gets
+    it as its own material, whether it uses it or not; in the other designs, components then hold a material that
+    no list shows. QtRocket makes it a material of every open design that uses it, as Edit does
+    (`dialogs/MaterialEditPanel.h`).
+77. **The grey rows of the Materials page.** OpenRocket greys a row when the material at its place in the
+    unsorted table is built-in, so once the table is sorted it greys rows of user-defined materials and draws
+    built-in ones normally. QtRocket greys the row of each built-in material (`dialogs/MaterialTableModel.h`).
+78. **A material without a name.** OpenRocket's custom material dialog takes an empty or blank name, and a design
+    saved with that material opens again with the component's default material and the warning "Illegal
+    material specification, ignoring.". QtRocket's OK stays disabled while the name is empty or blank
+    (`dialogs/CustomMaterialDialog.h`).
+79. **A shear modulus of 0.** OpenRocket's "In-Plane Shear Modulus (G):" goes no lower than 1 Pa, so 0 is stored
+    as 1 Pa: the material then differs from the same material without a shear modulus, and the Materials page
+    shows it as "0 GPa". QtRocket's field goes down to 0 (`dialogs/CustomMaterialDialog.h`).
+80. **A material that only fin fillets use.** OpenRocket's Materials page does not count a fin set's fillet
+    material as in use: Delete removes such an application material without its warning, and neither Delete nor
+    Edit keeps it as the design's material, so that the fillets hold a material that no list shows. QtRocket
+    counts the fillets (`rocket/MaterialUse.h` in the core).
+81. **Revert all.** OpenRocket removes every user-defined material, also those that components of open designs
+    use, which then hold materials that no list shows. QtRocket applies Delete's rules without their messages:
+    an application material in use becomes a material of every open design that uses it, a design's own
+    material in use stays, and the others go (`dialogs/MaterialEditPanel.h`).
+
+The Materials page's messages, and what it marks as changed:
+
+84. **`<` or `&` in the messages about materials in use.** "Cannot remove material" and "Material used by
+    component(s)" list the designs and their components. OpenRocket puts their names in as HTML, so that a name
+    with `<` or `&` garbles the message or hides part of it. QtRocket shows the names as they are
+    (`dialogs/MaterialEditPanel.h`).
+85. **What marks the design as changed.** OpenRocket marks the window's design as changed after every action of
+    the Materials page, also one that changes only the application's materials. QtRocket does so only when the
+    design's components or its own materials change: an action on the application's materials alone, an Edit
+    that changes nothing of the design and a refused Delete leave a saved design saved. An Edit of an
+    application material that the design uses, changed or not, gives the design a copy of it and marks it as
+    changed, as in OpenRocket (`dialogs/MaterialEditPanel.h`).
+
+The calipers:
+
+86. **Snapping to a nose cone or transition seen at an angle.** OpenRocket puts the snap targets at the ends and
+    shoulders of a nose cone or transition at the radius times the cosine of the component's turn from the axis,
+    where the outline is drawn at the radius itself: in a turned figure (at 30 degrees, at 87 % of the radius),
+    in a pod or booster set placed at an angle around the body (at 90 degrees on the pod's axis, at 180 degrees
+    top and bottom swapped), and in the top view, where they all lie on the axis, so that a horizontal caliper
+    snapped to a nose cone's aft corner measures 0. QtRocket's targets lie on the outline
+    (`figure/TransitionSnapProvider.h` in the core).
+87. **The tip of an elliptical fin.** OpenRocket's snap target for an elliptical fin's tip is the fin's highest
+    point as drawn, which is the tip only for a fin that points upward: for a fin that points downward in the
+    figure (the lower two of a set of three, say) it is a point of the root, and the tip is no target.
+    QtRocket's target is the tip (`figure/FinSetSnapProvider.h` in the core).
+88. **Turning the calipers off while snap mode waits for a click.** OpenRocket stays in snap mode: the design view
+    goes on showing "Select the edge or point to snap caliper 1 to" instead of the rocket's information, ignores
+    presses, and takes the next click for the snap. QtRocket leaves snap mode (`figure/CaliperManager.h`).
+89. **"Show CG/CP" and the calipers.** Unticking "Show CG/CP" hides OpenRocket's calipers, which can still be
+    dragged meanwhile. QtRocket goes on showing them (`figure/RocketFigure.h`).
+
+The design view's images and View settings:
+
+90. **The CG and CP in the design view's images.** The image of "Capture design view" and the preview image of a
+    saved design show the design unturned, but OpenRocket draws the CG and CP marks where the live view has them,
+    placed for its view and its turn: a design saved while the back view shows has no CG and CP in its preview,
+    and from the top view or a turned figure the CG mark is in the wrong place. QtRocket places the marks for
+    the image's own view (`figure/DesignViewImage.h`).
+91. **"Reset to factory default" in View settings, once a default is saved.** After "Save as Default" has saved
+    a colour for new designs, OpenRocket's reset button is enabled also for a design without a colour of its
+    own; it shows the theme's colour until the dialog closes and the saved default after that, and it is still
+    enabled when the dialog opens again. QtRocket's reset button is enabled only while the design has a colour of
+    its own; it removes that colour and shows at once the one the design then has, the saved default or else the
+    theme's (`dialogs/DisplaySettingsDialog.h`).
+92. **The theme's colour in View settings, once a default is saved.** With a colour saved for new designs,
+    OpenRocket stores no colour chosen that is the theme's own, so that the view goes on showing the saved
+    default. QtRocket stores every colour chosen but the one the design shows without a colour of its own (the
+    saved default, else the theme's), which removes the design's own (`dialogs/DisplaySettingsDialog.h`).
+93. **Cancel in View settings.** For a design that was saved when the dialog opened, OpenRocket's Cancel, Escape
+    and close button mark the design as saved again, but the window's title keeps its `*`. QtRocket's title
+    loses it (`dialogs/DisplaySettingsDialog.h`, `main/WindowManager.h`).
+
+Units:
+
+99. **kg/cm^3.** OpenRocket's kg/cm^3, a unit of bulk density (the Units page's "Bulk density:", a mass
+    component's density, a bulk material's), is 1,000,999 kg/m^3: a density typed in it is stored 0.1 % too high
+    and one shown in it is 0.1 % too low, and a component preset file whose material gives its density in kg/cm^3
+    loads it 0.1 % too dense. QtRocket's kg/cm^3 is 1,000,000 kg/m^3 (`unit/UnitGroup.h` in the core).
+
+More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
+
+- **A texture too large to make.** OpenRocket's "Create texture" makes an image of any size: at 2000 DPI a body
+  tube 0.5 m long and 10 cm across takes about 3.9 GB, so that OpenRocket runs out of memory or freezes its window
+  while it writes the file. QtRocket refuses a texture of more than 67,108,864 pixels (the most its image reader
+  reads back) and asks for a lower resolution; at the default 300 DPI that refuses only a component of more than
+  about 0.48 m^2 of surface (`util/TextureCreationService.h`).
+- **A stored resolution or outline width out of range.** A resolution below 10 or above 2000 DPI, or for a fin
+  set an outline width above 50, stored in the preferences (a file edited by hand) makes "Create texture" fail
+  with an internal error in OpenRocket, before its dialog opens. QtRocket's dialog shows the nearest value it
+  allows (`dialogs/TextureCreationDialog.h`).
+- **A texture whose image file has gone.** Pointing at such a texture in the Appearance tab's texture box makes
+  OpenRocket's preview fail with an internal error, again at every move of the pointer over it, so that the
+  window cannot be used while the pointer rests there. QtRocket's preview says "Preview not available"
+  (`widgets/DecalListModel.h`).
+
 ## Editing several components at once
 
 In OpenRocket, a dialog for several selected components forwards each edit to the other components. Values
