@@ -24,6 +24,7 @@
 #include <QtContainerFwd>
 
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/document/events/DocumentChangeEvent.h"
 #include "QtRocket/gui/dialogs/ModalDialog.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
@@ -97,6 +98,22 @@ void restoreStoredValue(DocumentPreferences& preferences, std::string_view key,
             }
         },
         *value);
+}
+
+/// The preferences of @p preferences but the colours the dialog sets and Cancel puts back
+/// (DesignViewColors::kAllItems' keys).
+[[nodiscard]] DocumentPreferences::Map otherPreferencesOf(const DocumentPreferences& preferences)
+{
+    DocumentPreferences::Map others = preferences.preferences();
+    for (const Item item : DesignViewColors::kAllItems)
+    {
+        const auto found = others.find(DesignViewColors::documentKey(item));
+        if (found != others.end())
+        {
+            others.erase(found);
+        }
+    }
+    return others;
 }
 
 /// The texts of @p item's row: its label and its tooltip.
@@ -186,6 +203,13 @@ DisplaySettingsDialog::DisplaySettingsDialog(RocketPanel& panel, const GuiServic
             m_originals.at(indexOf(item)) = stored->value();
         }
     }
+    // What Cancel does not put back (a lost change found while porting, below).
+    m_otherPreferences = otherPreferencesOf(documentPreferences());
+    // A change found while porting that OpenRocket loses: a change from outside the dialog while
+    // it is open (the decal file watcher polls on during its event loop: a decal image saved in
+    // its editor changes the components that show it) leaves the design unsaved after a Cancel.
+    m_documentChanges = m_document->documentChanged().connect(
+        [this](const DocumentChangeEvent& event) { documentChanged(event); });
 
     // MigLayout("fill, ins 15", "[grow]", "[grow][]"): the tabs take the room ("grow, wrap").
     auto* layout = makeChild<QVBoxLayout>(this);
@@ -399,7 +423,8 @@ void DisplaySettingsDialog::cancel()
                            m_originals.at(indexOf(item)));
     }
     updateView();
-    if (m_originallySaved)
+    // Only when nothing but the preview's writes changed the design (isOriginallySaved()).
+    if (isOriginallySaved())
     {
         // No document event tells of it: the window renews its title after the dialog
         // (OpenRocket bug 93, WindowManager).
@@ -502,6 +527,28 @@ void DisplaySettingsDialog::saveAsDefaults()
 DocumentPreferences& DisplaySettingsDialog::documentPreferences() const
 {
     return m_document->getDocumentPreferences();
+}
+
+bool DisplaySettingsDialog::isOriginallySaved() const
+{
+    // The preview's writes change the colours alone, which Cancel puts back (Java's test of the
+    // dialog writes a colour there itself); a change of any other preference stays after a Cancel
+    // and keeps the design unsaved.
+    return m_originallySaved && otherPreferencesOf(documentPreferences()) == m_otherPreferences;
+}
+
+void DisplaySettingsDialog::documentChanged(const DocumentChangeEvent& event)
+{
+    // A change of a component (a decal image's change is one of each component that shows it) or
+    // of a simulation stays after a Cancel: OpenRocket's originalDocumentWasSaved ignored it, a
+    // lost change (class comment). The document's preferences are compared when Cancel asks
+    // (isOriginallySaved()); an event of the document itself changes nothing of the design (an
+    // unused decal image removed) or comes with the components' events (undo, redo, a used decal
+    // image removed).
+    if (event.getComponent() != nullptr || event.getSimulation() != nullptr)
+    {
+        m_originallySaved = false;
+    }
 }
 
 }  // namespace QtRocket::Gui

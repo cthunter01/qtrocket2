@@ -16,6 +16,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     MainWindowTests.cpp
     motor_chooser_prompt_tests.cpp
     OpenRocketClipboardTests.cpp
+    preferences_dialog_golden_tests.cpp
     preferences_window_tests.cpp
     RecentFilesMenuTests.cpp
     RecentFilesTests.cpp

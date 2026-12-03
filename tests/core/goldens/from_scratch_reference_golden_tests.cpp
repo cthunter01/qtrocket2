@@ -303,7 +303,9 @@ TEST(FromScratchReferenceGolden, TheReferenceComesFromTheOpenRocketOfTheGoldens)
     EXPECT_EQ(reference->openRocketVersion, manifest->openrocketVersion);
     EXPECT_FALSE(reference->dirty);
     EXPECT_TRUE(reference->javaVersion.starts_with("17."));
-    // GeneralRocketSaver's archive held the document alone: no decal, no motor file, no preview.
+    // GeneralRocketSaver's archive held the document alone: no decal, no motor file, no preview
+    // (the reference saves none; QtRocket's GUI save holds one besides, which the exit suite
+    // FromScratchExitGolden checks).
     EXPECT_EQ(reference->referenceFile, "rocket.ork");
     EXPECT_EQ(reference->savedAs, "rocket.ork");
     EXPECT_EQ(reference->archiveEntries, std::vector<std::string>{"rocket.ork"});

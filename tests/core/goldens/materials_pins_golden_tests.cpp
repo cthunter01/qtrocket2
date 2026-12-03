@@ -777,5 +777,37 @@ TEST(MaterialsPinsGolden, Bug85IsPinnedForEveryPageAction)
     EXPECT_FALSE(no->qtRocket.has_value());
 }
 
+/// The saved state and the undo of the one design of @p state: "saved=<true|false>
+/// undo=<available|none>" (a failure and "" for another number of designs).
+[[nodiscard]] std::string savedAndUndo(const MaterialsStatePin& state)
+{
+    if (state.designs.size() != 1)
+    {
+        ADD_FAILURE() << state.designs.size() << " designs";
+        return {};
+    }
+    const MaterialDesignStatePin& design = state.designs.front();
+    return std::string("saved=") + (design.saved ? "true" : "false") +
+           " undo=" + (design.undoAvailable ? "available" : "none");
+}
+
+// OpenRocket bug 85 for the Delete the page refuses (a document material in use, bug 84's escaped
+// message): it changes nothing of the design, so QtRocket's design opened from its file stays as
+// it was (saved, nothing to undo), where OpenRocket's MASS_CHANGE leaves it modified with a step
+// to undo. Regenerated in Milestone 5's run 3 (before, the scenario held bug 84 alone and
+// OpenRocket's design state, and the GUI test corrected it).
+TEST(MaterialsPinsGolden, ARefusedDeleteLeavesTheDesignAsItWas)
+{
+    const MaterialsPins* pins = committedPins();
+    ASSERT_NE(pins, nullptr);
+    const MaterialScenarioPin* refused = pins->scenario("delete-document-material-in-use");
+    ASSERT_NE(refused, nullptr);
+    EXPECT_EQ(refused->bugs, (std::vector<int>{84, 85}));
+    EXPECT_EQ(savedAndUndo(refused->before), "saved=true undo=none");
+    EXPECT_EQ(savedAndUndo(refused->openRocket), "saved=false undo=available");
+    EXPECT_EQ(savedAndUndo(refused->expected()), "saved=true undo=none");
+    EXPECT_EQ(refused->qtRocketDialogs.size(), 1U);
+}
+
 }  // namespace
 }  // namespace QtRocket::Test

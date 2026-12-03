@@ -1,0 +1,149 @@
+== example_3d_printable_nose_cone_and_fins
+decals: 1
+D 0 name='decals/dont-print-sticker.png' file='dont-print-sticker.png' bytes=64698 sha256=8aaf639057328298012b405fcf276155d55d6f9bb38190048c3249bf362e4be3 image=png 780x1520 archive=same
+ROW 0 'dont-print-sticker.png' ticked=true
+selected row: 0, preview: icon=103x200 text=null
+selected decals: [decals/dont-print-sticker.png], approved=false
+CHOOSER mode=SINGLE_FILE dialogType=SAVE selected=<tmp>/example_3d_printable_nose_cone_and_fins/dont-print-sticker.png
+EXPORT result=true overwrite questions=[]
+F 'dont-print-sticker.png' bytes=64698 sha256=8aaf639057328298012b405fcf276155d55d6f9bb38190048c3249bf362e4be3 decal=0 same
+== example_a_simple_model_rocket
+decals: 2
+D 0 name='decals/BodyStripe.png' file='BodyStripe.png' bytes=257 sha256=b755502e959e675ce40e4c9ae4e9edb3b49e26cc9c3b67c73c3f9ea69e3d8454 image=png 64x64 archive=same
+D 1 name='decals/TailStripe.png' file='TailStripe.png' bytes=267 sha256=10214b018ce1847af91ebf0da073f9f5659586daf905bd1a68a7c5e59418b5eb image=png 64x64 archive=same
+ROW 0 'BodyStripe.png' ticked=true
+ROW 1 'TailStripe.png' ticked=true
+selected row: 0, preview: icon=64x64 text=null
+selected decals: [decals/BodyStripe.png, decals/TailStripe.png], approved=false
+CHOOSER mode=DIRECTORY dialogType=OPEN selected=<tmp>/example_a_simple_model_rocket
+EXPORT result=true overwrite questions=[]
+F 'BodyStripe.png' bytes=257 sha256=b755502e959e675ce40e4c9ae4e9edb3b49e26cc9c3b67c73c3f9ea69e3d8454 decal=0 same
+F 'TailStripe.png' bytes=267 sha256=10214b018ce1847af91ebf0da073f9f5659586daf905bd1a68a7c5e59418b5eb decal=1 same
+== example_arc_payload_rocket
+decals: 1
+D 0 name='decals/spiral-wound-alpha.png' file='spiral-wound-alpha.png' bytes=2044 sha256=47764d585bbb3f04bcf28d372dd9d8a1f8a64641bf206afe7a72b9bb7b5fa0e2 image=png 200x200 archive=same
+ROW 0 'spiral-wound-alpha.png' ticked=true
+selected row: 0, preview: icon=200x200 text=null
+selected decals: [decals/spiral-wound-alpha.png], approved=false
+CHOOSER mode=SINGLE_FILE dialogType=SAVE selected=<tmp>/example_arc_payload_rocket/spiral-wound-alpha.png
+EXPORT result=true overwrite questions=[]
+F 'spiral-wound-alpha.png' bytes=2044 sha256=47764d585bbb3f04bcf28d372dd9d8a1f8a64641bf206afe7a72b9bb7b5fa0e2 decal=0 same
+== example_airstart_timing
+decals: 1
+D 0 name='decals/patriot.png' file='patriot.png' bytes=2121 sha256=7248e5296514d95bd7097b596b0849cce9f0982394fff169881a841289702e60 image=png 256x256 archive=same
+ROW 0 'patriot.png' ticked=true
+selected row: 0, preview: icon=200x200 text=null
+selected decals: [decals/patriot.png], approved=false
+CHOOSER mode=SINGLE_FILE dialogType=SAVE selected=<tmp>/example_airstart_timing/patriot.png
+EXPORT result=true overwrite questions=[]
+F 'patriot.png' bytes=2121 sha256=7248e5296514d95bd7097b596b0849cce9f0982394fff169881a841289702e60 decal=0 same
+== example_chute_release
+decals: 2
+D 0 name='decals/BodyStripe.png' file='BodyStripe.png' bytes=257 sha256=b755502e959e675ce40e4c9ae4e9edb3b49e26cc9c3b67c73c3f9ea69e3d8454 image=png 64x64 archive=same
+D 1 name='decals/TailStripe.png' file='TailStripe.png' bytes=267 sha256=10214b018ce1847af91ebf0da073f9f5659586daf905bd1a68a7c5e59418b5eb image=png 64x64 archive=same
+ROW 0 'BodyStripe.png' ticked=true
+ROW 1 'TailStripe.png' ticked=true
+selected row: 0, preview: icon=64x64 text=null
+selected decals: [decals/BodyStripe.png, decals/TailStripe.png], approved=false
+CHOOSER mode=DIRECTORY dialogType=OPEN selected=<tmp>/example_chute_release
+EXPORT result=true overwrite questions=[]
+F 'BodyStripe.png' bytes=257 sha256=b755502e959e675ce40e4c9ae4e9edb3b49e26cc9c3b67c73c3f9ea69e3d8454 decal=0 same
+F 'TailStripe.png' bytes=267 sha256=10214b018ce1847af91ebf0da073f9f5659586daf905bd1a68a7c5e59418b5eb decal=1 same
+== example_clustered_motors
+decals: 1
+D 0 name='decals/grad.png' file='grad.png' bytes=317 sha256=2b8ef7c980d1673491bb141d81ace60596f116acb09439e814c39f9d5bd0badc image=png 32x32 archive=same
+ROW 0 'grad.png' ticked=true
+selected row: 0, preview: icon=32x32 text=null
+selected decals: [decals/grad.png], approved=false
+CHOOSER mode=SINGLE_FILE dialogType=SAVE selected=<tmp>/example_clustered_motors/grad.png
+EXPORT result=true overwrite questions=[]
+F 'grad.png' bytes=317 sha256=2b8ef7c980d1673491bb141d81ace60596f116acb09439e814c39f9d5bd0badc decal=0 same
+== example_deployable_payload
+decals: 2
+D 0 name='decals/BodyStripe.png' file='BodyStripe.png' bytes=257 sha256=b755502e959e675ce40e4c9ae4e9edb3b49e26cc9c3b67c73c3f9ea69e3d8454 image=png 64x64 archive=same
+D 1 name='decals/TailStripe.png' file='TailStripe.png' bytes=267 sha256=10214b018ce1847af91ebf0da073f9f5659586daf905bd1a68a7c5e59418b5eb image=png 64x64 archive=same
+ROW 0 'BodyStripe.png' ticked=true
+ROW 1 'TailStripe.png' ticked=true
+selected row: 0, preview: icon=64x64 text=null
+selected decals: [decals/BodyStripe.png, decals/TailStripe.png], approved=false
+CHOOSER mode=DIRECTORY dialogType=OPEN selected=<tmp>/example_deployable_payload
+EXPORT result=true overwrite questions=[]
+F 'BodyStripe.png' bytes=257 sha256=b755502e959e675ce40e4c9ae4e9edb3b49e26cc9c3b67c73c3f9ea69e3d8454 decal=0 same
+F 'TailStripe.png' bytes=267 sha256=10214b018ce1847af91ebf0da073f9f5659586daf905bd1a68a7c5e59418b5eb decal=1 same
+== example_dual_parachute_deployment
+decals: 0
+== example_parallel_booster_staging
+decals: 6
+D 0 name='/datafiles/textures/balsa.jpg' file='balsa.jpg' bytes=54032 sha256=22fcd02a0dd8cf8703f12f520f76ba2c73d615f3ac14a4066fa7a83390e2f90d image=jpeg 512x512 archive=same
+D 1 name='/datafiles/textures/chute.jpg' file='chute.jpg' bytes=6686 sha256=679e09ea0782660692eecad70770feadd00a0db68003c22b63c6caddb1d9db1b image=jpeg 128x128 archive=same
+D 2 name='/datafiles/textures/hardboard.jpg' file='hardboard.jpg' bytes=12599 sha256=a1222fc268d8b257fb34fa65caee0e7fd734a68e1a808c91a985a525c94cb33f image=jpeg 256x256 archive=same
+D 3 name='/datafiles/textures/spiral-wound-alpha.png' file='spiral-wound-alpha.png' bytes=2044 sha256=47764d585bbb3f04bcf28d372dd9d8a1f8a64641bf206afe7a72b9bb7b5fa0e2 image=png 200x200 archive=same
+D 4 name='/datafiles/textures/wadding.png' file='wadding.png' bytes=12495 sha256=60ea9baabe53113465c019a90ac98c1dc59942167bf8fb916359c98cf132a7de image=png 128x128 archive=same
+D 5 name='/datafiles/textures/wood.jpg' file='wood.jpg' bytes=43305 sha256=4c5fe863a4ce7a7d6b93604ac89bbfc6146cc47dc01c805d57d09fa7288f08d4 image=jpeg 512x512 archive=same
+ROW 0 'balsa.jpg' ticked=true
+ROW 1 'chute.jpg' ticked=true
+ROW 2 'hardboard.jpg' ticked=true
+ROW 3 'spiral-wound-alpha.png' ticked=true
+ROW 4 'wadding.png' ticked=true
+ROW 5 'wood.jpg' ticked=true
+selected row: 0, preview: icon=200x200 text=null
+selected decals: [/datafiles/textures/balsa.jpg, /datafiles/textures/chute.jpg, /datafiles/textures/hardboard.jpg, /datafiles/textures/spiral-wound-alpha.png, /datafiles/textures/wadding.png, /datafiles/textures/wood.jpg], approved=false
+CHOOSER mode=DIRECTORY dialogType=OPEN selected=<tmp>/example_parallel_booster_staging
+EXPORT result=true overwrite questions=[]
+F 'balsa.jpg' bytes=54032 sha256=22fcd02a0dd8cf8703f12f520f76ba2c73d615f3ac14a4066fa7a83390e2f90d decal=0 same
+F 'chute.jpg' bytes=6686 sha256=679e09ea0782660692eecad70770feadd00a0db68003c22b63c6caddb1d9db1b decal=1 same
+F 'hardboard.jpg' bytes=12599 sha256=a1222fc268d8b257fb34fa65caee0e7fd734a68e1a808c91a985a525c94cb33f decal=2 same
+F 'spiral-wound-alpha.png' bytes=2044 sha256=47764d585bbb3f04bcf28d372dd9d8a1f8a64641bf206afe7a72b9bb7b5fa0e2 decal=3 same
+F 'wadding.png' bytes=12495 sha256=60ea9baabe53113465c019a90ac98c1dc59942167bf8fb916359c98cf132a7de decal=4 same
+F 'wood.jpg' bytes=43305 sha256=4c5fe863a4ce7a7d6b93604ac89bbfc6146cc47dc01c805d57d09fa7288f08d4 decal=5 same
+== example_pods_airframes_and_winglets
+decals: 0
+== example_pods_powered_with_recovery_deployment
+decals: 0
+== example_simulation_extensions
+decals: 2
+D 0 name='decals/skunk.jpg' file='skunk.jpg' bytes=15601 sha256=8c674434aa78b423d2badfbbc8a99ea20c050320a04e62ed5062b79bbfe42b70 image=jpeg 128x450 archive=same
+D 1 name='decals/sticker.gif' file='sticker.gif' bytes=1109 sha256=548c45a82299dfdbb10a1d02bf319d25138b5d8187be752eb27bb3291b521e7f image=gif 32x32 archive=same
+ROW 0 'skunk.jpg' ticked=true
+ROW 1 'sticker.gif' ticked=true
+selected row: 0, preview: icon=57x200 text=null
+selected decals: [decals/skunk.jpg, decals/sticker.gif], approved=false
+CHOOSER mode=DIRECTORY dialogType=OPEN selected=<tmp>/example_simulation_extensions
+EXPORT result=true overwrite questions=[]
+F 'skunk.jpg' bytes=15601 sha256=8c674434aa78b423d2badfbbc8a99ea20c050320a04e62ed5062b79bbfe42b70 decal=0 same
+F 'sticker.gif' bytes=1109 sha256=548c45a82299dfdbb10a1d02bf319d25138b5d8187be752eb27bb3291b521e7f decal=1 same
+== example_simulation_scripting
+decals: 2
+D 0 name='decals/skunk.jpg' file='skunk.jpg' bytes=15601 sha256=8c674434aa78b423d2badfbbc8a99ea20c050320a04e62ed5062b79bbfe42b70 image=jpeg 128x450 archive=same
+D 1 name='decals/sticker.gif' file='sticker.gif' bytes=1109 sha256=548c45a82299dfdbb10a1d02bf319d25138b5d8187be752eb27bb3291b521e7f image=gif 32x32 archive=same
+ROW 0 'skunk.jpg' ticked=true
+ROW 1 'sticker.gif' ticked=true
+selected row: 0, preview: icon=57x200 text=null
+selected decals: [decals/skunk.jpg, decals/sticker.gif], approved=false
+CHOOSER mode=DIRECTORY dialogType=OPEN selected=<tmp>/example_simulation_scripting
+EXPORT result=true overwrite questions=[]
+F 'skunk.jpg' bytes=15601 sha256=8c674434aa78b423d2badfbbc8a99ea20c050320a04e62ed5062b79bbfe42b70 decal=0 same
+F 'sticker.gif' bytes=1109 sha256=548c45a82299dfdbb10a1d02bf319d25138b5d8187be752eb27bb3291b521e7f decal=1 same
+== example_three_stage_low_power_rocket
+decals: 1
+D 0 name='decals/gStripe.png' file='gStripe.png' bytes=225 sha256=c2f546e8f82474cb2c619b54d24177206177b4962ada8b61d6f1ca1e1730d903 image=png 32x32 archive=same
+ROW 0 'gStripe.png' ticked=true
+selected row: 0, preview: icon=32x32 text=null
+selected decals: [decals/gStripe.png], approved=false
+CHOOSER mode=SINGLE_FILE dialogType=SAVE selected=<tmp>/example_three_stage_low_power_rocket/gStripe.png
+EXPORT result=true overwrite questions=[]
+F 'gStripe.png' bytes=225 sha256=c2f546e8f82474cb2c619b54d24177206177b4962ada8b61d6f1ca1e1730d903 decal=0 same
+== example_tube_fin_rocket
+decals: 2
+D 0 name='decals/Background.00.01.png' file='Background.00.01.png' bytes=650 sha256=811479309b92f3a7e2a16eb32f4a4225ef8e36299025512bb632a1e0af80cd7a image=png 100x1000 archive=same
+D 1 name='decals/Background.00.02.png' file='Background.00.02.png' bytes=881 sha256=bd47d28ae7984060c36852592d077927f7aa8840757ce7a524dd90dc1a6f6f33 image=png 100x329 archive=same
+ROW 0 'Background.00.01.png' ticked=true
+ROW 1 'Background.00.02.png' ticked=true
+selected row: 0, preview: icon=20x200 text=null
+selected decals: [decals/Background.00.01.png, decals/Background.00.02.png], approved=false
+CHOOSER mode=DIRECTORY dialogType=OPEN selected=<tmp>/example_tube_fin_rocket
+EXPORT result=true overwrite questions=[]
+F 'Background.00.01.png' bytes=650 sha256=811479309b92f3a7e2a16eb32f4a4225ef8e36299025512bb632a1e0af80cd7a decal=0 same
+F 'Background.00.02.png' bytes=881 sha256=bd47d28ae7984060c36852592d077927f7aa8840757ce7a524dd90dc1a6f6f33 decal=1 same
+== example_two_stage_high_power_rocket
+decals: 0

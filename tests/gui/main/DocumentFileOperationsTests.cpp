@@ -1,5 +1,7 @@
 #include "QtRocket/gui/main/DocumentFileOperations.h"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <iterator>
@@ -12,14 +14,17 @@
 #include <vector>
 
 #include <QAction>
+#include <QByteArray>
 #include <QColor>
 #include <QCoreApplication>
 #include <QDir>
 #include <QEvent>
 #include <QGuiApplication>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QWidget>
 #include <QtContainerFwd>
 #include <QtCore/qtestsupport_core.h>
 
@@ -27,6 +32,7 @@
 
 #include "ExpectedQtMessage.h"
 #include "GuiTestSupport.h"
+#include "ImageReadback.h"
 #include "QtRocket/document/Attachment.h"
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
@@ -45,9 +51,14 @@
 #include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
+#include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/motor/Manufacturer.h"
+#include "QtRocket/motor/ThrustCurveMotor.h"
+#include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/preferences/PreferenceKeys.h"
 #include "QtRocket/rocket/Appearance.h"
 #include "QtRocket/rocket/Decal.h"
 #include "QtRocket/rocket/FlightConfigurationId.h"
@@ -60,11 +71,13 @@
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/Signal.h"
+#include "SavedPreviewChecks.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
 #include "TestPaths.h"
 #include "TestTempDir.h"
 #include "document/TestAttachments.h"
+#include "motor/TestMotorDatabase.h"
 
 // The file operations over a window manager of test services, with the questions answered by
 // ScriptedUserPrompts; the facts of OpenRocket that the Java probe FileOperationsProbe pinned
@@ -149,6 +162,7 @@ protected:
 
     [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() { return m_services.prompts(); }
     [[nodiscard]] InMemoryPreferences&            preferences() { return m_services.preferences(); }
+    [[nodiscard]] ThrustCurveMotorSetDatabase&    motors() { return m_services.motors(); }
     [[nodiscard]] const GuiServices&              services() const { return m_services.services(); }
     [[nodiscard]] const QtRocket::Test::TempDir&  directory() const { return m_directory; }
 
@@ -211,6 +225,11 @@ protected:
     {
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     }
+
+    /// Opens the copy of the example @p example, which holds OpenRocket's preview.png (G4), and
+    /// saves it as another file without its simulated data: the save holds a fresh preview of
+    /// QtRocket's in place of the one the file had, which the load did not read.
+    void expectAFreshPreviewOf(std::string_view example);
 
 private:
     QtRocket::Test::TempDir                 m_directory;
@@ -478,7 +497,9 @@ TEST_F(DocumentFileOperationsTest, SaveWritesTheDesignToItsFile)
     EXPECT_FALSE(window->isWindowModified());
     EXPECT_EQ(savedRocketName(file), "Venus");
     EXPECT_TRUE(asked().empty());
-    // No preview image (decision O26) and the type of the file.
+    // The preview of the design view right after the document (E6); the options hold it no
+    // more after the save (GeneralRocketSaver clears it, as Java's), and the type of the file.
+    EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(file), "");
     EXPECT_FALSE(window->document().getDefaultStorageOptions().getPreviewImage().has_value());
     EXPECT_EQ(window->document().getDefaultStorageOptions().getFileType(),
               StorageOptions::FileType::OPENROCKET);
@@ -809,12 +830,7 @@ struct MissingDecal
 [[nodiscard]] std::optional<std::string> entryText(const std::filesystem::path& file,
                                                    std::string_view             name)
 {
-    const Result<std::vector<std::byte>> bytes = readFile(file);
-    if (!bytes.has_value())
-    {
-        return std::nullopt;
-    }
-    const Result<ZipArchive> archive = ZipArchive::fromBytes(*bytes);
+    const Result<ZipArchive> archive = Gui::Test::savedArchiveOf(file);
     if (!archive.has_value())
     {
         return std::nullopt;
@@ -872,6 +888,243 @@ TEST_F(DocumentFileOperationsTest, AMissingDecalFileNotLookedForIsLeftOutOfTheSa
     EXPECT_TRUE(entryText(directory().resolve("decal.ork"), "rocket.ork").has_value());
     EXPECT_FALSE(design.image->isIgnored());
     EXPECT_EQ(preferences().getDefaultDirectory(), std::nullopt);
+}
+
+// ------------------------------------------------------------------ the preview
+
+/// The names of the entries of the archive @p file, in their order; none (and a failure) when it
+/// cannot be read as one.
+[[nodiscard]] std::vector<std::string> savedEntryNames(const std::filesystem::path& file)
+{
+    const Result<ZipArchive> archive = Gui::Test::savedArchiveOf(file);
+    if (!archive.has_value())
+    {
+        ADD_FAILURE() << archive.error().toString();
+        return {};
+    }
+    return Gui::Test::archiveEntryNames(*archive);
+}
+
+/// A new design whose nose cone shows a decal image named @p name, of the bytes "decal": a name
+/// only an archive another program wrote can give an image (QtRocket names its own decals
+/// "decals/...").
+struct NamedDecal
+{
+    std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
+
+    explicit NamedDecal(const std::string& name)
+    {
+        RocketComponent& stage = document->getRocket().getChild(0);
+        auto&            nose  = stage.addChild(std::make_unique<NoseCone>());
+        static_cast<void>(document->getDecalImage(
+            std::make_shared<QtRocket::Test::MemoryAttachment>(name, "decal")));
+        nose.setAppearance(Appearance(Color(10, 20, 30), 0.5,
+                                      Decal(Coordinate(0, 0), Coordinate(0, 0), Coordinate(1, 1),
+                                            0.0, name, Decal::EdgeMode::REPEAT)));
+    }
+};
+
+/// The size of the preview @p png, after checking that it is a PNG image.
+[[nodiscard]] QSize previewPngSize(const std::optional<std::vector<std::byte>>& png)
+{
+    if (!png.has_value())
+    {
+        ADD_FAILURE() << "no preview";
+        return {};
+    }
+    const Gui::Test::ImageReadback readback = Gui::Test::readImageBytes(*png);
+    EXPECT_TRUE(readback.valid) << readback.error.toStdString();
+    EXPECT_EQ(readback.format, QByteArray("png"));
+    return readback.size;
+}
+
+TEST_F(DocumentFileOperationsTest, EverySaveHoldsThePreviewOfTheDesignView)
+{
+    // BasicFrame.saveAsOpenRocket(): generatePreviewImage(), the 2D figure of the window's design
+    // view, the entry preview.png right after rocket.ork (plan 12.6 E6), a PNG of 1000 x 600..800,
+    // in the save of Save as and in that of Save. The options hold it no more after a save
+    // (GeneralRocketSaver clears it), and a load does not read it back.
+    MainWindow& window = manager().newDesign();
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{.file      = directory().resolve("new"),
+                                                         .directory = directory().path(),
+                                                         .saveSimulationData = std::nullopt});
+    ASSERT_TRUE(operations().saveAs(window));
+    const std::filesystem::path file = directory().resolve("new.ork");
+    EXPECT_EQ(savedEntryNames(file), (std::vector<std::string>{"rocket.ork", "preview.png"}));
+    EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(file), "");
+    EXPECT_FALSE(window.document().getDefaultStorageOptions().getPreviewImage().has_value());
+
+    window.document().getRocket().setName("Venus");
+    ASSERT_TRUE(operations().save(window));
+    EXPECT_EQ(savedRocketName(file), "Venus");
+    EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(file), "");
+    const std::unique_ptr<OpenRocketDocument> loaded = reload(file);
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_FALSE(loaded->getDefaultStorageOptions().getPreviewImage().has_value());
+}
+
+TEST_F(DocumentFileOperationsTest, ThePreviewIsOfTheViewThePreferenceNames)
+{
+    // generatePreviewImage(): FilePreviewViewType (no page of the preferences sets it), the side
+    // view when unset or unknown; a 3D view gives none until Milestone 6's 3D figure, and the save
+    // then holds the document alone, as BasicFrame's without a preview.
+    MainWindow& window = manager().newDesign();
+    EXPECT_EQ(previewPngSize(DocumentFileOperations::previewImage(window)).width(), 1000);
+    for (const char* const name : {"BackView", "TopView", "nonsense"})
+    {
+        preferences().putString(PreferenceKeys::kFilePreviewViewType, name);
+        EXPECT_EQ(previewPngSize(DocumentFileOperations::previewImage(window)).width(), 1000)
+            << name;
+    }
+    preferences().putString(PreferenceKeys::kFilePreviewViewType, "Figure3D");
+    EXPECT_FALSE(DocumentFileOperations::previewImage(window).has_value());
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{.file      = directory().resolve("flat"),
+                                                         .directory = directory().path(),
+                                                         .saveSimulationData = std::nullopt});
+    ASSERT_TRUE(operations().saveAs(window));
+    EXPECT_EQ(savedEntryNames(directory().resolve("flat.ork")),
+              std::vector<std::string>{"rocket.ork"});
+}
+
+TEST_F(DocumentFileOperationsTest, AWindowWithoutADesignViewSavesNoPreview)
+{
+    // generatePreviewImage(): "if (rocketpanel == null) return null".
+    MainWindow& window = manager().newDesign();
+    window.setRocketPanel(makeChild<QWidget>(&window));
+    deleteLaterNow();
+    ASSERT_EQ(window.componentRocketPanel(), nullptr);
+    EXPECT_FALSE(DocumentFileOperations::previewImage(window).has_value());
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{.file      = directory().resolve("bare"),
+                                                         .directory = directory().path(),
+                                                         .saveSimulationData = std::nullopt});
+    ASSERT_TRUE(operations().saveAs(window));
+    EXPECT_EQ(savedEntryNames(directory().resolve("bare.ork")),
+              std::vector<std::string>{"rocket.ork"});
+}
+
+TEST_F(DocumentFileOperationsTest, ADecalNamedLikeThePreviewGivesNoPreview)
+{
+    // OpenRocket bug 94: a decal image saved as preview.png made OpenRocket's archive hold two
+    // entries of that name, and its save failed ("duplicate entry: preview.png"). QtRocket saves
+    // such a design without a preview: the entry is the decal's.
+    NamedDecal design("preview.png");
+    design.document->setFile(directory().resolve("decal.ork"));
+    MainWindow& window = manager().addDocument(std::move(design.document));
+    EXPECT_TRUE(DocumentFileOperations::isPreviewNameTaken(window.document()));
+    EXPECT_FALSE(DocumentFileOperations::previewImage(window).has_value());
+
+    EXPECT_TRUE(operations().save(window));
+    EXPECT_TRUE(window.document().isSaved());
+    EXPECT_TRUE(asked().empty());
+    const std::filesystem::path file = directory().resolve("decal.ork");
+    EXPECT_EQ(savedEntryNames(file), (std::vector<std::string>{"rocket.ork", "preview.png"}));
+    EXPECT_EQ(entryText(file, "preview.png"), std::optional<std::string>("decal"));
+}
+
+TEST_F(DocumentFileOperationsTest, ADecalSavedUnderThePreviewsNameGivesNoPreview)
+{
+    // Bug 94 by the name the archive gives the image (OrkWriter::decalImageName()): a character a
+    // design file cannot hold is dropped, so this one is saved as preview.png too (with the save's
+    // warning of the new name).
+    NamedDecal  design(std::string("preview.png\x01"));
+    MainWindow& window = manager().addDocument(std::move(design.document));
+    EXPECT_TRUE(DocumentFileOperations::isPreviewNameTaken(window.document()));
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{.file      = directory().resolve("odd"),
+                                                         .directory = directory().path(),
+                                                         .saveSimulationData = std::nullopt});
+    EXPECT_TRUE(operations().saveAs(window));
+    EXPECT_TRUE(window.document().isSaved());
+    const std::filesystem::path file = directory().resolve("odd.ork");
+    EXPECT_EQ(savedEntryNames(file), (std::vector<std::string>{"rocket.ork", "preview.png"}));
+    EXPECT_EQ(entryText(file, "preview.png"), std::optional<std::string>("decal"));
+}
+
+TEST_F(DocumentFileOperationsTest, ADecalOfAnotherNameKeepsThePreview)
+{
+    // A decal whose name only ends like the preview's is no other entry's: the preview stays.
+    NamedDecal  design("decals/preview.png");
+    MainWindow& window = manager().addDocument(std::move(design.document));
+    EXPECT_FALSE(DocumentFileOperations::isPreviewNameTaken(window.document()));
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{.file      = directory().resolve("kept"),
+                                                         .directory = directory().path(),
+                                                         .saveSimulationData = std::nullopt});
+    EXPECT_TRUE(operations().saveAs(window));
+    const std::filesystem::path file = directory().resolve("kept.ork");
+    EXPECT_EQ(savedEntryNames(file),
+              (std::vector<std::string>{"rocket.ork", "preview.png", "decals/preview.png"}));
+    EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(file), "");
+    EXPECT_EQ(entryText(file, "decals/preview.png"), std::optional<std::string>("decal"));
+}
+
+void DocumentFileOperationsTest::expectAFreshPreviewOf(std::string_view example)
+{
+    const std::filesystem::path copy   = copyExample(example);
+    MainWindow* const           window = operations().open(copy, nullptr);
+    ASSERT_NE(window, nullptr) << example;
+    const std::optional<std::string> loadedPreview = entryText(copy, "preview.png");
+    EXPECT_TRUE(loadedPreview.has_value()) << example;
+    // The loader does not read it back (StorageOptions).
+    EXPECT_FALSE(window->document().getDefaultStorageOptions().getPreviewImage().has_value());
+    const std::filesystem::path saved = directory().resolve(std::string(example) + " saved.ork");
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{
+        .file = saved, .directory = directory().path(), .saveSimulationData = false});
+    ASSERT_TRUE(operations().saveAs(*window)) << example;
+    EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(saved), "") << example;
+    // QtRocket's own, not the file's (the two encoders write other bytes, whatever the pixels).
+    EXPECT_NE(entryText(saved, "preview.png"), loadedPreview) << example;
+}
+
+/// The motors of the example "A simple model rocket" (Estes A8, B4 and C6: every curve of their
+/// sets in the bundled database, in its order) added to @p database, so that its load finds them
+/// as the application's does and its save holds their thrust curves.
+void addSimpleModelRocketMotors(ThrustCurveMotorSetDatabase& database)
+{
+    constexpr std::array<std::string_view, 3> kDesignations{"A8", "B4", "C6"};
+    for (const std::shared_ptr<const ThrustCurveMotor>& motor : QtRocket::Test::bundledMotors())
+    {
+        if (motor->getManufacturer().getSimpleName() == "Estes" &&
+            std::ranges::find(kDesignations, motor->getDesignation()) != kDesignations.end())
+        {
+            database.addMotor(motor);
+        }
+    }
+}
+
+TEST_F(DocumentFileOperationsTest, ASavedDesignHoldsThePreviewBeforeItsDecalsAndThrustCurves)
+{
+    // The probe design-view-image's SAVE and RELOAD (tools/openrocket-probes/design-view-image,
+    // expected.txt): OpenRocket's save of the example "A simple model rocket" with a preview holds
+    // rocket.ork, preview.png, its two decal images and the thrust curves of its three motors, in
+    // that order (GeneralRocketSaver.saveAllPartsZipFile(); each entry deflated, as QtRocket's
+    // ZipWriter deflates every entry), the options hold no preview after the save, and a load
+    // reads no preview back but the two decal images.
+    addSimpleModelRocketMotors(motors());
+    MainWindow* const window = operations().open(copyExample("A simple model rocket.ork"), nullptr);
+    ASSERT_NE(window, nullptr);
+    const std::filesystem::path saved = directory().resolve("simple.ork");
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{
+        .file = saved, .directory = directory().path(), .saveSimulationData = false});
+    ASSERT_TRUE(operations().saveAs(*window));
+    EXPECT_EQ(savedEntryNames(saved),
+              (std::vector<std::string>{"rocket.ork", "preview.png", "decals/BodyStripe.png",
+                                        "decals/TailStripe.png",
+                                        "thrustcurves/c049499ca03fd69115352e5d4be72de7.rse",
+                                        "thrustcurves/be11a726b56813c4b1aea0574c8302b2.rse",
+                                        "thrustcurves/2967cd7a160b396ef96f09695429d8e9.rse"}));
+    EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(saved), "");
+    EXPECT_FALSE(window->document().getDefaultStorageOptions().getPreviewImage().has_value());
+    const std::unique_ptr<OpenRocketDocument> loaded = reload(saved);
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_FALSE(loaded->getDefaultStorageOptions().getPreviewImage().has_value());
+    EXPECT_EQ(loaded->getDecalList().size(), 2U);
+}
+
+TEST_F(DocumentFileOperationsTest, TheExamplesWithAPreviewAreSavedWithAFreshOne)
+{
+    // Gap G4 of the M5 scouting (decision O-M5-24): the two examples whose archives hold a
+    // preview.png of OpenRocket's.
+    expectAFreshPreviewOf("Pods--powered with recovery deployment.ork");
+    expectAFreshPreviewOf("Two stage high power rocket.ork");
 }
 
 // ------------------------------------------------------------------ closing and the menus

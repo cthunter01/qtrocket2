@@ -981,7 +981,8 @@ TEST_P(FlightConfigurationsReferenceGolden, TheArchiveHoldsTheDesignAndTheThrust
     EXPECT_EQ(reference->savedAs, "rocket.ork");
     ASSERT_FALSE(reference->archiveEntries.empty());
     // The document first (OpenRocket loads an archive by its first entry), then the thrust curves
-    // of the design's motors: no decal, no preview.
+    // of the design's motors: no decal, no preview (the reference saves none; QtRocket's GUI save
+    // holds one besides, which FlightConfigurationsExitGolden checks).
     EXPECT_EQ(reference->archiveEntries.front(), "rocket.ork");
     const std::set<std::string> entries(reference->archiveEntries.begin(),
                                         reference->archiveEntries.end());

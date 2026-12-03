@@ -77,6 +77,7 @@
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/ApplicationSession.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/main/DocumentFileOperations.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -87,6 +88,7 @@
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/Sha256.h"
+#include "SavedPreviewChecks.h"
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "exit/FlightConfigurationScenario.h"
@@ -477,26 +479,23 @@ TEST_P(FlightConfigurationsExitGolden, TheSaveIsTheTextOfOpenRocketsSave)
     ASSERT_FALSE(file.empty());
     const std::string input = inputText(*steps);
     ASSERT_FALSE(input.empty());
-    const Result<std::vector<std::byte>> bytes = readFile(file);
-    ASSERT_TRUE(bytes.has_value()) << bytes.error().toString();
-    const Result<ZipArchive> archive = ZipArchive::fromBytes(*bytes);
+    const Result<ZipArchive> archive = Gui::Test::savedArchiveOf(file);
     ASSERT_TRUE(archive.has_value()) << archive.error().toString();
 
     // The archive holds OpenRocket's entries in OpenRocket's order: the document, then the thrust
-    // curves of its motors (no decal, and no preview: decision O26), each curve with OpenRocket's
-    // bytes.
-    std::vector<std::string> entries;
-    for (const ZipArchive::Entry& entry : archive->entries())
-    {
-        entries.push_back(entry.name);
-    }
-    EXPECT_EQ(entries, reference->archiveEntries);
+    // curves of its motors (no decal), each curve with OpenRocket's bytes; and the preview of the
+    // design view right after the document, a PNG of 1000 x 600..800 (plan 12.6 E6), which
+    // OpenRocket's reference saves without.
+    const std::vector<std::string> entries = Gui::Test::archiveEntryNames(*archive);
+    EXPECT_EQ(entries, Gui::Test::withSavedPreviewEntry(reference->archiveEntries));
+    EXPECT_EQ(Gui::Test::savedPreviewDifference(*archive), "");
     std::map<std::string, std::string, std::less<>> curves;
     std::map<std::string, std::string, std::less<>> expectedCurves;
     for (const std::string& entry : entries)
     {
         if (const std::vector<std::byte>* const curve = archive->find(entry);
-            curve != nullptr && entry != "rocket.ork")
+            curve != nullptr && entry != "rocket.ork" &&
+            entry != DocumentFileOperations::kPreviewEntryName)
         {
             curves.emplace(entry, sha256Hex(*curve));
         }

@@ -22,7 +22,8 @@
 //   preferences, state.json's "loaded"), the component ids numbered on both sides, with the same
 //   masses, centres of mass and length; and its document is OpenRocket's text (rocket.ork), line
 //   for line, after the normalisations of the re-save goldens (GoldenResaves.h), each named where
-//   it is made (TheSaveIsTheTextOfOpenRocketsSave);
+//   it is made, and its archive holds OpenRocket's entries with QtRocket's preview right after the
+//   document (plan 12.6 E6: OpenRocket's reference saves none; TheSaveIsTheTextOfOpenRocketsSave);
 // - (c) a DISABLED_ test writes the save for the interop check (OpenRocket reads it): see
 //   DISABLED_WritesTheSaveForTheInteropCheck below.
 //
@@ -58,6 +59,7 @@
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
+#include "SavedPreviewChecks.h"
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "exit/FromScratchScenario.h"
@@ -320,19 +322,16 @@ TEST_F(FromScratchExitGolden, TheSaveIsTheTextOfOpenRocketsSave)
     ASSERT_EQ(runScenario(), "");
     const std::filesystem::path file = savedFile();
     ASSERT_FALSE(file.empty());
-    const Result<std::vector<std::byte>> bytes = readFile(file);
-    ASSERT_TRUE(bytes.has_value()) << bytes.error().toString();
-    const Result<ZipArchive> archive = ZipArchive::fromBytes(*bytes);
+    const Result<ZipArchive> archive = Gui::Test::savedArchiveOf(file);
     ASSERT_TRUE(archive.has_value()) << archive.error().toString();
 
-    // The archive holds the document alone, as OpenRocket's: no decal, no motor file, and no
-    // preview (decision O26: QtRocket's saves carry none before Milestone 5).
-    std::vector<std::string> entries;
-    for (const ZipArchive::Entry& entry : archive->entries())
-    {
-        entries.push_back(entry.name);
-    }
-    EXPECT_EQ(entries, reference->archiveEntries);
+    // The archive holds the document, as OpenRocket's (no decal, no motor file), and the preview
+    // of the design view right after it, a PNG of 1000 x 600..800 (plan 12.6 E6), which
+    // OpenRocket's reference saves without (tools/openrocket-gui-reference: its rocket panel would
+    // not be laid out as the window's).
+    EXPECT_EQ(Gui::Test::archiveEntryNames(*archive),
+              Gui::Test::withSavedPreviewEntry(reference->archiveEntries));
+    EXPECT_EQ(Gui::Test::savedPreviewDifference(*archive), "");
     const std::vector<std::byte>* const document = archive->find("rocket.ork");
     ASSERT_NE(document, nullptr);
 

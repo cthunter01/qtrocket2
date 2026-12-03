@@ -1,5 +1,6 @@
 #include "QtRocket/gui/main/DocumentFileOperations.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <expected>
@@ -8,6 +9,8 @@
 #include <ios>
 #include <memory>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -29,7 +32,10 @@
 #include "QtRocket/file/GeneralRocketLoader.h"
 #include "QtRocket/file/GeneralRocketSaver.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/file/openrocket/OpenRocketSaver.h"
+#include "QtRocket/file/openrocket/OrkWriter.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
@@ -203,6 +209,35 @@ bool DocumentFileOperations::hasSimulatedData(const OpenRocketDocument& document
         }
     }
     return false;
+}
+
+std::optional<std::vector<std::byte>> DocumentFileOperations::previewImage(MainWindow& window)
+{
+    // BasicFrame.generatePreviewImage(): none without a rocket panel; the view the preference
+    // names and the size are createFilePreviewPng()'s.
+    RocketPanel* const panel = window.componentRocketPanel();
+    if (panel == nullptr)
+    {
+        return std::nullopt;
+    }
+    // OpenRocket bug 94: a decal image saved under the preview's name made OpenRocket write two
+    // entries "preview.png", and its save failed ("duplicate entry: preview.png"; ZipWriter
+    // refuses the second too). Such a design is saved without a preview.
+    if (isPreviewNameTaken(window.document()))
+    {
+        return std::nullopt;
+    }
+    return panel->createFilePreviewPng();
+}
+
+bool DocumentFileOperations::isPreviewNameTaken(const OpenRocketDocument& document)
+{
+    // The names GeneralRocketSaver gives the decal images' entries.
+    return std::ranges::any_of(
+        OpenRocketSaver::decalImageNames(document.getRocket()), [](const std::string& name) {
+            std::size_t dropped = 0;
+            return OrkWriter::decalImageName(name, dropped) == kPreviewEntryName;
+        });
 }
 
 void DocumentFileOperations::connectMenus(MainMenus& menus, MainWindow* window)
@@ -449,9 +484,15 @@ bool DocumentFileOperations::saveAsOpenRocket(MainWindow&                  windo
     }
     OpenRocketDocument& document = window.document();
     StorageOptions&     options  = document.getDefaultStorageOptions();
-    // Decision O26: no preview image before the 3D figure of Milestone 5, which BasicFrame
-    // clears as when generatePreviewImage() gives none.
-    options.clearPreviewImage();
+    // Generate file preview image: the 2D figure of the window's design view, or none.
+    if (std::optional<std::vector<std::byte>> preview = previewImage(window); preview.has_value())
+    {
+        options.setPreviewImage(std::move(preview));
+    }
+    else
+    {
+        options.clearPreviewImage();
+    }
     options.setFileType(StorageOptions::FileType::OPENROCKET);
 
     UserPrompts&       prompts = m_services.prompts();

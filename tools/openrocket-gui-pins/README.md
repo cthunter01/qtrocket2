@@ -11,7 +11,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `rocket-info` | `tests/gui/figure/RocketInfoPins.h`; `tests/data/goldens/gui/rocket-info/flight-blocks.json` | `RocketInfoProbe`; `RocketInfoFlightProbe` | `gen_rocket_info_pins.py`; `gen_rocket_info_flight_pins.py` | `rocket_info_golden_tests.cpp`; `rocket_info_flight_golden_tests.cpp` and `open_designs_flight_block_exit_tests.cpp` (through `RocketInfoFlightPins.h` and `RocketInfoFlightPinChecks.h`) |
 | `ribbon` | `tests/gui/widgets/RibbonPins.h` | `RibbonProbe` | `gen_ribbon_pins.py` | `ribbon_golden_tests.cpp` |
 | `rocket-panel` | `tests/gui/figure/RocketPanelPins.h` | `RocketPanelProbe` | `gen_rocket_panel_pins.py` | `rocket_panel_golden_tests.cpp` |
-| `preferences` | `tests/gui/dialogs/PreferencesPagePins.h` | `PreferencesProbe` | `gen_preferences_pins.py` | `preferences_pages_golden_tests.cpp`, `PreferencesDialogTests.cpp`, `SimulationPreferencesPanelTests.cpp`, `WarningsPreferencesPanelTests.cpp`, `LaunchPreferencesPanelTests.cpp`; the UI, Materials and Graphics pages' tests (Milestone 5, run 3) |
+| `preferences` | `tests/gui/dialogs/PreferencesPagePins.h` | `PreferencesProbe` | `gen_preferences_pins.py` | `preferences_pages_golden_tests.cpp`, `PreferencesDialogTests.cpp`, `SimulationPreferencesPanelTests.cpp`, `WarningsPreferencesPanelTests.cpp`, `LaunchPreferencesPanelTests.cpp`; the pages of Milestone 5 (through `PreferencesPageWalks.h`): `ui_preferences_panel_golden_tests.cpp`, `material_edit_panel_golden_tests.cpp`, `GraphicsPreferencesPanelTests.cpp`, and the real dialog's pages reached through their tabs, `tests/gui/main/preferences_dialog_golden_tests.cpp` |
 | `scale-figure` | `kFigureRows` in `tests/gui/figure/ScaleFigureTests.cpp` | `ScaleProbe` | `figure_rows.py`, `splice_figure_rows.py` | that file |
 | `material-binding` | the six row and group tables of `tests/gui/binding/MaterialBindingTests.cpp` | `B2Probe` | `rows.py`, `splice_material_rows.py` | that file |
 | `material-combo` | the groups and searches of `tests/gui/widgets/MaterialComboBoxTests.cpp` (checked, not written) | `B4Probe` | `rows.py`, `check_combo_rows.py` | that file |
@@ -30,8 +30,8 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `scale-dialog` | `tests/data/goldens/gui/scale-dialog/scale-dialog.json` | `ScaleDialogProbe` | `gen_scale_dialog_pins.py` (the cases: `scale-dialog/cases.txt`) | `tests/core/goldens/GoldenScaleDialog.h` (in `QtRocket_test_support`): `component_scaler_golden_tests.cpp` (`ComponentScalerGolden`) and the GUI's tests of the scale dialog (Milestone 5, run 2) |
 | `calipers` | `tests/data/goldens/gui/calipers/snap-targets.json` | `CaliperSnapProbe` | `gen_caliper_snap_pins.py` | `tests/core/figure/CaliperSnapPins.h` (with `CaliperSnapPinChecks.h`): `caliper_snap_golden_tests.cpp` |
 | `design-tab` | `tests/data/goldens/gui/design-tab/inventory.json` | `DesignTabInventoryProbe` | `gen_design_tab_pins.py` | `tests/core/goldens/DesignTabPins.h` (with `SwingEntryPin.h`): `design_tab_pins_golden_tests.cpp`; the exit check `DesignTabChecklistGolden` (Milestone 5, run 4) |
-| `appearance-panel` | `tests/data/goldens/gui/appearance-panel/appearance-panel.json` | `AppearancePanelProbe` | `gen_appearance_panel_pins.py` (and `open-designs/designs.py`) | `tests/core/goldens/AppearancePanelPins.h` (with `SwingEntryPin.h`): `appearance_panel_pins_golden_tests.cpp`; the GUI's Appearance tab and `OpenDesignsExitGolden` (Milestone 5, runs 2 and 3) |
-| `materials` | `tests/data/goldens/gui/materials/materials.json` | `MaterialsProbe` | `gen_materials_pins.py` | `tests/core/goldens/MaterialsPins.h` (with `SwingEntryPin.h`): `materials_pins_golden_tests.cpp`; the GUI's custom material dialog, material combo boxes, Materials page and preferences dialog (Milestone 5, runs 2 and 3) |
+| `appearance-panel` | `tests/data/goldens/gui/appearance-panel/appearance-panel.json` | `AppearancePanelProbe` | `gen_appearance_panel_pins.py` (and `open-designs/designs.py`) | `tests/core/goldens/AppearancePanelPins.h` (with `SwingEntryPin.h`): `appearance_panel_pins_golden_tests.cpp`; the GUI's Appearance tab (`tests/gui/configdialog/appearance_panel_golden_tests.cpp` through `AppearancePanelPinChecks.h`, Milestone 5 run 2) and `OpenDesignsExitGolden.TheAppearanceTabShowsOpenRocketsFields` (all 66 designs, through `tests/gui/exit/OpenDesignAppearanceChecks.h`, run 3) |
+| `materials` | `tests/data/goldens/gui/materials/materials.json` | `MaterialsProbe` | `gen_materials_pins.py` | `tests/core/goldens/MaterialsPins.h` (with `SwingEntryPin.h`; `MaterialsPinChecks.h`): `materials_pins_golden_tests.cpp`; `tests/gui/binding/MaterialBindingTests.cpp`, `tests/gui/dialogs/custom_material_dialog_golden_tests.cpp`, `tests/gui/configdialog/material_combo_actions_golden_tests.cpp`, `tests/gui/dialogs/material_edit_panel_golden_tests.cpp` (the Materials page, and the scenarios `preferences-cancel` and `preferences-reset` through the real preferences dialog) |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -580,9 +580,10 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   change; Delete of unused materials, of an unused application material alone, of a document material in use
   (named with HTML characters, in a saved design), of an application material two designs use and of one only a
   fillet uses; Revert all, Yes and No, and Yes with an unused application material alone; a page action that
-  changes only the application, New, Edit of a built-in, Delete and Revert all, on a saved design, for bug 85; a
-  combo's Add custom material, also with a blank name and the design reopened; the page's refresh with the table
-  sorted; the preferences dialog's Cancel and Reset) with the state before and after (the application's user and
+  changes only the application, New, Edit of a built-in, Delete and Revert all, on a saved design, for bug 85, and
+  the refused Delete of the document material in use, which changes nothing; a combo's Add custom material, also
+  with a blank name and the design reopened; the page's refresh with the table sorted; the preferences dialog's
+  Cancel and Reset) with the state before and after (the application's user and
   flagged materials, the built-ins missing, the store's `userMaterials` node, each design's components with their
   materials, document materials, saved state and undo, the page's user rows and buttons) and the dialogs each step
   shows with the answers given. Where one of OpenRocket's bugs 73-85 changes a result (all but 77, which the tables
@@ -925,6 +926,11 @@ own computation kept as a check); `SwingFacts` gives no key to a text OpenRocket
 that show a value by their model's property; `materials` pins bug 85 for Edit, Delete and Revert all too (saved
 designs); `preferences`' UI page marks the font size `value` and its steps (`MARKS UI-STEPS`), and the Graphics
 page's last typing is a step of its own. The tables changed only through their generators.
+
+Milestone 5's run 3, part P3: `materials` pins bug 85 for the Delete the page refuses too (the scenario
+`delete-document-material-in-use`, a document material in use: bugs 84 and 85, QtRocket's design left as it was,
+saved with nothing to undo, where OpenRocket's MASS_CHANGE makes it modified and undoable); only that scenario's
+`bugs`, `rules` and `qtRocket` lines changed. Two runs gave the same table.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

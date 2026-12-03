@@ -13,7 +13,6 @@
 //   was made), before a theme is chosen. The look and feel OpenRocket's step shows is what the
 //   theme QtRocket applied (RecordingThemeController) gives in OpenRocket.
 
-#include <array>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -43,6 +42,7 @@
 #include "QtRocket/util/Strings.h"
 #include "dialogs/PreferencesPagePins.h"
 #include "dialogs/PreferencesPageTranscript.h"
+#include "dialogs/PreferencesPageWalks.h"
 #include "dialogs/UIPreferencesPanelTestSupport.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
 
@@ -55,21 +55,11 @@ namespace
 namespace Pins = Gui::Test::PreferencesPagePins;
 using Theme    = ThemeController::Theme;
 using Gui::Test::expectSameLines;
-using Gui::Test::TranscriptEdit;
 using Gui::Test::UiPreferencesPage;
 
 /// The font size OpenRocket's page showed (its look and feel's in the headless probe): the walk's
 /// line marked "value", which the steps marked "value" set, or one more.
 constexpr int kOpenRocketFontSize = 12;
-
-/// The walk's lines with the marks "items" and "value", as OpenRocket's page shows them.
-constexpr std::string_view kOpenRocketThemeBox =
-    "COMBO selected=Light (default) items=Auto (detect)|Dark|Dark, high-contrast|Light (default)";
-constexpr std::string_view kOpenRocketFontSizeSpinner =
-    "SPINNER 12 tip=The font size of the user interface (default = 13).";
-/// QtRocket's theme box (U-M5-2): its themes, Auto (detect) the default.
-constexpr std::string_view kQtRocketThemeBox =
-    "COMBO selected=Auto (detect) items=Auto (detect)|Dark|Light";
 
 /// OpenRocket's text of the theme QtRocket calls "Light" (U-M5-2), and QtRocket's.
 constexpr std::string_view kOpenRocketLight = "Light (default)";
@@ -110,27 +100,6 @@ constexpr std::string_view kThemeStep    = "theme ";
         }
     }
     return marked;
-}
-
-/// The walk QtRocket's page is to show, its font size @p fontSize (see the file comment).
-[[nodiscard]] std::vector<std::string> expectedWalk(int fontSize)
-{
-    std::vector<std::string> lines;
-    for (std::size_t index = 0; index < Pins::kUiPageWalk.size(); ++index)
-    {
-        if (Pins::kUiPageWalkMarks.at(index) != "out")
-        {
-            lines.emplace_back(Pins::kUiPageWalk.at(index));
-        }
-    }
-    const std::string spinner =
-        "SPINNER " + std::to_string(fontSize) +
-        std::string(kOpenRocketFontSizeSpinner.substr(std::string_view("SPINNER 12").size()));
-    const std::array<TranscriptEdit, 2> edits{{
-        {.openRocket = kOpenRocketThemeBox, .qtRocket = kQtRocketThemeBox},
-        {.openRocket = kOpenRocketFontSizeSpinner, .qtRocket = spinner},
-    }};
-    return Gui::Test::transcriptEdited(std::move(lines), edits);
 }
 
 /// @p text with every @p from replaced by @p to; how many there were in @p count.
@@ -327,7 +296,7 @@ void expectWalk(int fontSize)
     UiPreferencesPage page;
     PreferencesStore::clearPreferences(page.preferences());
     page.make(fontSize);
-    expectSameLines(Gui::Test::dialogWalk(page.page()), expectedWalk(fontSize));
+    expectSameLines(Gui::Test::dialogWalk(page.page()), Gui::Test::qtRocketUiPageWalk(fontSize));
 }
 
 /// Expects the probe's steps on the UI page over a store just cleared, its default font size
@@ -354,9 +323,9 @@ TEST_F(UIPreferencesPanelGolden, TheMarksAreTheOnesThisTestKnows)
     // The walk: Font Style and Character Spacing out, the theme box with QtRocket's items, the
     // font size QtRocket's own; the steps: Dark, high-contrast has no counterpart.
     EXPECT_EQ(linesMarked(Pins::kUiPageWalk, Pins::kUiPageWalkMarks, "items"),
-              std::vector<std::string>{std::string(kOpenRocketThemeBox)});
+              std::vector<std::string>{std::string(Gui::Test::kOpenRocketUiThemeBox)});
     EXPECT_EQ(linesMarked(Pins::kUiPageWalk, Pins::kUiPageWalkMarks, "value"),
-              std::vector<std::string>{std::string(kOpenRocketFontSizeSpinner)});
+              std::vector<std::string>{std::string(Gui::Test::kOpenRocketUiFontSizeSpinner)});
     EXPECT_EQ(linesMarked(Pins::kUiPageWalk, Pins::kUiPageWalkMarks, "out").size(), 4U);
     EXPECT_EQ(linesMarked(Pins::kUiPageWalk, Pins::kUiPageWalkMarks, "").size() + 6U,
               Pins::kUiPageWalk.size());

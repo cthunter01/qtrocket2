@@ -1175,7 +1175,12 @@ O its load of the input and OO its load of its own save of O in the same form, a
 - an archive has the entries of OpenRocket's own archive of O, in name and order, each with the same
   bytes (`rocket.ork` aside, which the re-saves compare), and every `thrustcurves/<digest>.rse` in it
   loads with a curve of its digest (`MotorDigest.isDigestCompatible()`, as OpenRocket's
-  `MotorHandler` takes an embedded curve), but for the allowed ones.
+  `MotorHandler` takes an embedded curve), but for the allowed ones; an archive of QtRocket's GUI
+  also holds the preview image of the design view (`preview.png`, `BasicFrame.generatePreviewImage()`,
+  plan section 12.6 E6), which OpenRocket's own archive of O lacks (OpenRocket's core saves none:
+  only its GUI makes one), allowed when it is the second entry, right after `rocket.ork`, and ImageIO
+  reads it as a PNG image 1000 pixels wide and 600 to 800 high (`checkPreview()`; its pixels hold
+  text and are never compared).
 
 The allow-list (`InteropCheck.ALLOWED_WARNINGS`, `ALLOWED_RESAVE_CHANGES`, and the thrust curves:
 a synthetic digest in a test rocket, `ALLOWED_CURVES` in any other input). Each allowance has to be
@@ -1189,6 +1194,7 @@ cannot hide a new case of its kind:
 | re-save lines `<entry key="enabled" type="boolean">false</entry>` where OpenRocket's own has `true` | `legacy-v1-7-simulation-extensions-and-scripting` (2) | decisions D1 and E4: QtRocket runs no script and disables every enabled script with code on load, the roll control script OpenRocket trusts by its hash included |
 | a thrust curve whose digest no curve of it gives | the 26 of the test rockets, each named by a synthetic digest (`digest <designation> test`) | the synthetic digests of TestRockets ("digest A8 test"); OpenRocket's own archive has the same bytes |
 | the same | `thrustcurves/e5b53def203dd437ebf0d67846f6cd3b.rse` of "Pods--powered with recovery deployment" (1; this input and this entry only) | the RockSim text of the bundled database's Estes A10 of that digest, which read back gives a curve of the digest 6c22c2c6a938ec433d9e0208c31f4476: OpenRocket's RockSim writer does not keep this digest, and its own archive has the same bytes (its loader takes the database motor of the digest first and never reads the entry) |
+| the entry `preview.png` that only QtRocket's archive has | the six GUI saves: `gui-from-scratch`, `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations` and the two `gui-run-<example>` (6) | QtRocket's GUI saves the preview of the design view, the PNG of its 2D figure, right after `rocket.ork`, as OpenRocket's GUI does (`BasicFrame.generatePreviewImage()`, plan section 12.6 E6); OpenRocket's own archive of the input is its core's save, which has none. Allowed when it is the second entry and ImageIO reads it as a PNG image of 1000 x 600..800 (`InteropCheck.checkPreview()`); the core's saves (`OrkInteropSaves`) hold no preview |
 
 The run of tier 10 (run 10b, QtRocket at the commit of the run, OpenRocket 5f164fd0e, JDK 17):
 65 files of 49 inputs, 0 failed; allowed: U8 13, D1 and E4 2, D11 and L10 1, the test rockets'
@@ -1219,6 +1225,12 @@ precision: 2.722939 stored, 2.722938 recomputed), and the rest of each re-save (
 OpenRocket's own save, the other four simulations' flights included; OpenRocket logs nothing for them. The
 saves of the debug, asan and tsan builds (whose flights ran on the application's threads, under the
 sanitizers in the last two) pass alike. About 25 s.
+The run of Milestone 5's run 3 (part P1, the preview in every GUI save: QtRocket at the commit of the
+part, OpenRocket 5f164fd0e, JDK 17): 71 files of 55 inputs, 0 failed; allowed: U8 13, D1 and E4 2, D11
+and L10 1, the test rockets' thrust curves 26, OpenRocket's RockSim writer 1, and QtRocket's preview
+image 6, one in each GUI save, each a PNG image of 1000 x 600 (the exit tests' windows show a design
+view lower than 600 pixels offscreen); not compared: the same dumps. Every other check of the six GUI
+saves is as in Milestone 4's run. About 25 s.
 
 ## Figure pin tables
 

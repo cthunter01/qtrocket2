@@ -5,6 +5,7 @@
 // the STEP and STATE lines, pinned by hand), less what QtRocket leaves to Milestone 6 (the 3D
 // colours), with QtRocket's results where it fixes OpenRocket bugs 91, 92 and 93.
 #include <cstddef>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -31,6 +32,7 @@
 
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
+#include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/dialogs/DisplaySettingsDialog.h"
@@ -535,6 +537,43 @@ TEST_F(DisplaySettingsWindowTest, CancelOfASavedDesignRenewsTheTitle)
                                                         .modified());
     expected.step("close button (WINDOW_CLOSING)", WindowState().markedTitle());
     expected.step(kAfterTheDialog, {});
+    Gui::Test::expectSameLines(transcript().lines(), expected.lines());
+}
+
+TEST_F(DisplaySettingsWindowTest, CancelKeepsADecalEditedMeanwhileUnsaved)
+{
+    // A lost change found while porting (the join review of M5 run 2, integration-0): the decal
+    // editor's save of a decal image fires TEXTURE_CHANGE through the decal file watcher while
+    // the dialog is open (the application's watcher polls on during the dialog's event loop).
+    // OpenRocket's Cancel marked the design saved all the same (DisplaySettingsDialog.java:96,
+    // 170-171), so that closing the window asked nothing and the edited decal was lost. QtRocket's
+    // Cancel puts the dialog's colours back and leaves the design unsaved, the title's "*" kept.
+    const std::vector<std::shared_ptr<DecalImage>> decals = window().document().getDecalList();
+    ASSERT_FALSE(decals.empty());
+    const std::shared_ptr<DecalImage>& edited = decals.front();
+    services().decalFileWatcher().watch(edited, std::filesystem::path("edited.png"));
+    inDialog("a decal edited meanwhile", [this, &edited](DisplaySettingsDialog& dialog) {
+        choose(dialog, Item::BACKGROUND_2D, QColor(1, 2, 3, 255));
+        EXPECT_TRUE(dialog.isOriginallySaved());
+        EXPECT_TRUE(services().decalFileWatcher().fire(*edited));
+        EXPECT_FALSE(dialog.isOriginallySaved());
+        step("the decal's file saved in its editor (the watcher fires)", &dialog);
+        clickCancel(dialog);
+    });
+
+    const WindowState chosen   = WindowState()
+                                     .withButtons("ff010203/reset ff000000/-")
+                                     .withDocument("1,2,3")
+                                     .withFigure("ff010203")
+                                     .modified();
+    DisplayTranscript expected = windowMadeTranscript();
+    expected.dialog("a decal edited meanwhile");
+    expected.step("opened", WindowState().withButtons("ffffffff/- ff000000/-"));
+    expected.step("choose color2DButton 1,2,3,255", chosen);
+    expected.step("the decal's file saved in its editor (the watcher fires)", chosen);
+    // The colours put back, the design left unsaved (OpenRocket: saved again).
+    expected.step("click Cancel", WindowState().modified());
+    expected.step(kAfterTheDialog, WindowState().modified());
     Gui::Test::expectSameLines(transcript().lines(), expected.lines());
 }
 
