@@ -152,6 +152,11 @@ final class FlightConfigurationTab {
 		}
 	}
 
+	/** The allocated BasicFrame of the window (version 4 gives it the design view, DesignTab). */
+	BasicFrame frame() {
+		return frame;
+	}
+
 	/** The questions the last step asked (Questions: each as it opened, with what it was answered with). */
 	List<JsonObject> askedQuestions() {
 		return questions.asked();
