@@ -29,20 +29,21 @@ class ExternalLauncher;
 /// an area without one only reports it. The users that have the services give it theirs (the
 /// configuration dialogs' descriptions and notes, the simulation dialog's extensions and the
 /// plot tab); the others show QtRocket's own texts, which have no links (the preferences'
-/// General page, the file dialogs' descriptions).
+/// General page, the file dialogs' descriptions, the About and License dialogs, whose addresses
+/// are text that can be selected: the user's decision U-M5-7).
 ///
 /// Its preferred height is OpenRocket's: the height of one line times the rows, plus what one
 /// line has beyond its line height, plus 2 (and the frame).
 ///
-/// The colours follow a palette change (the light and the dark palette, Milestone 5's theme): a
+/// The colours follow a palette change (between the light and the dark palette: the theme): a
 /// transparent area's background is its palette's window colour again, and a text colour given
 /// by its ThemeColors key is resolved again (OpenRocket's theme listeners). A colour given as a
 /// QColor stays as it is.
 ///
 /// Deviations from OpenRocket: a link into OpenRocket's jar (a "jar:" URL, which OpenRocket
-/// copies to a temporary file first) has no counterpart; QtRocket's own texts have no links
-/// before the About and License dialogs (Milestone 5). setTextFont(null) (honour the display
-/// properties) is what the area does anyway.
+/// copies to a temporary file first) has no counterpart; QtRocket's own texts have no links, the
+/// About and License dialogs' included (OpenRocket's link to web pages and to the licences inside
+/// its jar). setTextFont(null) (honour the display properties) is what the area does anyway.
 class DescriptionArea : public QTextBrowser
 {
     Q_OBJECT

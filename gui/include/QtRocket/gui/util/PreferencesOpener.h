@@ -13,10 +13,10 @@ namespace QtRocket::Gui
 /// Opens the preferences dialog for the areas below the main windows (O-M5-9): the material
 /// combo box's "Edit materials" (MaterialComboBox: PreferencesDialog.showPreferences(frame,
 /// TAB_MATERIALS) for the frame whose design view shows the combo box's document). The
-/// application's (run 3's app/WindowPreferencesOpener over WindowManager::showPreferences(window,
-/// tab)) opens it over the design window of the document, as Edit > Preferences does; until then
-/// ApplicationContext's opens nothing. The tests' (tests/gui/RecordingPreferencesOpener.h, in
-/// TestGuiServices) records the requests.
+/// application's (ApplicationContext's, which forwards to app/WindowPreferencesOpener over
+/// WindowManager::showPreferences(window, tab) while the application runs) opens it over the
+/// design window of the document, as Edit > Preferences does. The tests'
+/// (tests/gui/RecordingPreferencesOpener.h, in TestGuiServices) records the requests.
 class PreferencesOpener
 {
 public:

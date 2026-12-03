@@ -111,8 +111,9 @@ class GuiServices;
 /// (OpenFileSelection::DIRECTORY) shows the platform's folder dialog. The questions of
 /// Milestone 5's dialogs show them: the scale dialog (ScaleDialog), the custom material
 /// (CustomMaterialDialog), the decal editor's dialog (EditDecalDialog), the texture creation
-/// (TextureCreationDialog) and the capture's destination (CaptureDesignViewDialog); the decals to
-/// export answer cancel until run 3's ExportDecalSelectionDialog (plan 12.7, I3).
+/// (TextureCreationDialog), the decals to export (ExportDecalSelectionDialog, whose OK with no
+/// decal ticked says so through these prompts) and the capture's destination
+/// (CaptureDesignViewDialog).
 ///
 /// Each dialog is made for its question (ModalDialog), and so is the menu of a file or a
 /// directory, so that it survives its parent being destroyed while it is open: the question then
@@ -223,7 +224,8 @@ public:
     /// TextureCreationDialog::ask() (dialogs/TextureCreationDialog).
     [[nodiscard]] std::optional<TextureCreationSettings> askTextureCreation(
         QWidget* parent, const TextureCreationRequest& request) override;
-    /// Cancelled until run 3's ExportDecalSelectionDialog (dialogs/ExportDecalSelectionDialog).
+    /// ExportDecalSelectionDialog::ask() (dialogs/ExportDecalSelectionDialog), its message through
+    /// these prompts.
     [[nodiscard]] std::optional<std::vector<std::shared_ptr<DecalImage>>> askExportDecals(
         QWidget* parent, const ExportDecalsRequest& request) override;
     [[nodiscard]] OverwriteChoice askOverwriteAll(QWidget*       parent,

@@ -2,6 +2,7 @@
 # Each source with its header (${gui_include_dir}/dialogs/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
     ${gui_include_dir}/dialogs/ModalDialog.h
+    AboutDialog.cpp ${gui_include_dir}/dialogs/AboutDialog.h
     CaptureDesignViewDialog.cpp ${gui_include_dir}/dialogs/CaptureDesignViewDialog.h
     CustomMaterialDialog.cpp ${gui_include_dir}/dialogs/CustomMaterialDialog.h
     DecalNotFoundDialog.cpp ${gui_include_dir}/dialogs/DecalNotFoundDialog.h
@@ -12,12 +13,14 @@ target_sources(QtRocket_gui PRIVATE
     DisplaySettingsDialog.cpp ${gui_include_dir}/dialogs/DisplaySettingsDialog.h
     EditDecalDialog.cpp ${gui_include_dir}/dialogs/EditDecalDialog.h
     ErrorWarningDialog.cpp ${gui_include_dir}/dialogs/ErrorWarningDialog.h
+    ExportDecalSelectionDialog.cpp ${gui_include_dir}/dialogs/ExportDecalSelectionDialog.h
     FlightConfigurationValueDialog.cpp ${gui_include_dir}/dialogs/FlightConfigurationValueDialog.h
     GeneralPreferencesPanel.cpp ${gui_include_dir}/dialogs/GeneralPreferencesPanel.h
     GraphicsPreferencesPanel.cpp ${gui_include_dir}/dialogs/GraphicsPreferencesPanel.h
     IgnitionSelectionDialog.cpp ${gui_include_dir}/dialogs/IgnitionSelectionDialog.h
     InternalErrorDialog.cpp ${gui_include_dir}/dialogs/InternalErrorDialog.h
     LaunchPreferencesPanel.cpp ${gui_include_dir}/dialogs/LaunchPreferencesPanel.h
+    LicenseDialog.cpp ${gui_include_dir}/dialogs/LicenseDialog.h
     MaterialEditPanel.cpp ${gui_include_dir}/dialogs/MaterialEditPanel.h
     MaterialTableModel.cpp ${gui_include_dir}/dialogs/MaterialTableModel.h
     MessageList.cpp ${gui_include_dir}/dialogs/MessageList.h

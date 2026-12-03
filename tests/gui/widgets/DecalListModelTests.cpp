@@ -344,8 +344,9 @@ TEST_F(DecalListModelTest, PreviewOfNoneIsThePlaceholder)
 
 TEST_F(DecalListModelTest, PreviewOfAnImageHasItsNameItsPictureAndItsUses)
 {
-    // Probe "== example items": previews 1 and 2 (64 x 64 pictures), each use the component's name
-    // alone (Java's Translator.get(base, text), kept).
+    // Probe "== example items": previews 1 and 2 (64 x 64 pictures). Java gives each use as the
+    // component's name alone (its Translator.get(base, text)); OpenRocket bug 100: "<name>
+    // (outside)", DecalModel.preview.componentOutside.
     const ExampleDesign     example(ExampleDesign::kSimpleModelRocket);
     const AppearanceSection section(componentNamed(example.document(), "Body tube"));
     const DecalListModel    model(example.document(), section.selection(), Side::OUTSIDE, nullptr);
@@ -353,14 +354,16 @@ TEST_F(DecalListModelTest, PreviewOfAnImageHasItsNameItsPictureAndItsUses)
     EXPECT_EQ(body.title, QStringLiteral("decals/BodyStripe.png"));
     EXPECT_FALSE(body.placeholder);
     EXPECT_EQ(body.image.size(), QSize(64, 64));
-    EXPECT_EQ(body.usage, QStringList{QStringLiteral("Body tube")});
+    EXPECT_EQ(body.usage, QStringList{QStringLiteral("Body tube (outside)")});
     const DecalListModel::PreviewData tail = model.previewData(2);
-    EXPECT_EQ(tail.usage, QStringList{QStringLiteral("Trapezoidal fin set")});
+    EXPECT_EQ(tail.usage, QStringList{QStringLiteral("Trapezoidal fin set (outside)")});
 }
 
 TEST_F(DecalListModelTest, PreviewListsTheInsideUseAfterTheOutsideOne)
 {
-    // Probe "== inside usage": Java's [Body tube, Body tube, Trapezoidal fin set].
+    // Probe "== inside usage": Java's [Body tube, Body tube, Trapezoidal fin set], the names alone;
+    // OpenRocket bug 100: each with "(outside)" or "(inside)", as DecalModel.preview.
+    // componentOutside and componentInside say.
     const ExampleDesign             example(ExampleDesign::kSimpleModelRocket);
     OpenRocketDocument&             document = example.document();
     RocketComponent&                tube     = componentNamed(document, "Body tube");
@@ -372,9 +375,10 @@ TEST_F(DecalListModelTest, PreviewListsTheInsideUseAfterTheOutsideOne)
         stripe);
     const AppearanceSection section(tube);
     const DecalListModel    model(document, section.selection(), Side::OUTSIDE, nullptr);
-    EXPECT_EQ(model.previewData(1).usage,
-              (QStringList{QStringLiteral("Body tube"), QStringLiteral("Body tube"),
-                           QStringLiteral("Trapezoidal fin set")}));
+    EXPECT_EQ(
+        model.previewData(1).usage,
+        (QStringList{QStringLiteral("Body tube (outside)"), QStringLiteral("Body tube (inside)"),
+                     QStringLiteral("Trapezoidal fin set (inside)")}));
     EXPECT_EQ(document.countDecalUsage(*model.imageAt(1)), 3);
 }
 
@@ -457,8 +461,8 @@ TEST_F(DecalListModelTest, PreviewIsReadAgainAfterAChangeOfTheDocument)
     const DecalListModel    model(document, section.selection(), Side::OUTSIDE, nullptr);
     EXPECT_EQ(model.previewData(1).usage.size(), 1);
     nose.setAppearance(componentNamed(document, "Body tube").getAppearance());
-    EXPECT_EQ(model.previewData(1).usage,
-              (QStringList{QStringLiteral("Nose cone"), QStringLiteral("Body tube")}));
+    EXPECT_EQ(model.previewData(1).usage, (QStringList{QStringLiteral("Nose cone (outside)"),
+                                                       QStringLiteral("Body tube (outside)")}));
 }
 
 }  // namespace

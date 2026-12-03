@@ -25,10 +25,15 @@ namespace QtRocket::Gui
 /// argument (build()). On macOS the program is started through "open -a" unless the command
 /// begins with "open -a" itself (Java: SystemInfo.Platform.MAC_OS).
 ///
+/// OpenRocket bug 103 (the user's decision of 2026-11-29): the chooser quotes a program's path
+/// that holds a backslash (quoted()), so that a Windows path without a blank ("C:\GIMP\gimp.exe")
+/// keeps its backslashes when split() reads the command back. Java's GraphicsEditorChooser writes
+/// such a path unquoted, and as a backslash outside quotes escapes the next character, the command
+/// gives the program "C:GIMPgimp.exe", which cannot be started.
+///
 /// Kept as Java (OpenRocket bugs found while porting, which CLAUDE.md lets stand, as they neither
 /// crash nor lose a change): a backslash outside quotes escapes the next character, so that a
-/// Windows path that the chooser writes unquoted because it has no blank ("C:\GIMP\gimp.exe")
-/// loses its backslashes ("C:GIMPgimp.exe") and the editor cannot be started; an empty command
+/// Windows path typed into the command without quotes loses its backslashes; an empty command
 /// gives the file alone, which the editor then tries to start as the program; on macOS a command
 /// of the file alone becomes "open -a <file>".
 ///
@@ -62,9 +67,10 @@ public:
     [[nodiscard]] static QStringList build(const QString& command, const QString& file,
                                            Platform platform = currentPlatform());
 
-    /// GraphicsEditorChooser.quoteIfNeeded(): @p path as it is when it has no space and no tab,
-    /// else in double quotes with each backslash and double quote escaped by a backslash, so that
-    /// split() gives the path back.
+    /// GraphicsEditorChooser.quoteIfNeeded(): @p path as it is when it has no space, no tab and
+    /// no backslash, else in double quotes with each backslash and double quote escaped by a
+    /// backslash, so that split() gives the path back. A backslash alone quotes the path too
+    /// (OpenRocket bug 103: Java quotes a path for a space or a tab only).
     [[nodiscard]] static QString quoted(const QString& path);
 
     /// GraphicsEditorChooser.determineInitialDirectory(): where "Select Graphics Editor Program"

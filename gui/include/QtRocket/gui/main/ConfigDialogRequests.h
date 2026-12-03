@@ -30,7 +30,14 @@ class WindowManager;
 ///   (DesignPanel::setConfigDialogVisible() with ComponentConfigDialog::isDialogVisible()): while
 ///   it is, a double-click in the tree does not edit, and the dialog follows the tree's selection
 ///   (closed and shown again for the first selected component with the others, the remembered tab
-///   kept, one turn of the event loop later, or at once for Save as: DesignPanel).
+///   kept, one turn of the event loop later, or at once for Save as: DesignPanel);
+/// - the dialog's header menu (the kebab menu, RocketComponentConfig) of the dialogs shown for the
+///   window gets the window's Scale action (MainMenus::scaleAction(), which the window's
+///   RocketActions drives: RocketComponentConfig.createHeaderActionMenu()'s Scale), through
+///   ConfigDialogHeaderActions::install(): the scale dialog of the window's selection, asked once
+///   the menu has closed; a Cancel of the configuration dialog afterwards undoes the scale alone
+///   (one undo, as OpenRocket's Cancel: O-M5-23). The menu holds Scale alone until Milestone 8's
+///   Export as SVG (O-M5-18).
 /// The dialog is the application's, so that a request of one window closes the dialog another
 /// window showed, as in OpenRocket.
 ///

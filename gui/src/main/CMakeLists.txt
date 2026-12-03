@@ -5,6 +5,7 @@ target_sources(QtRocket_gui PRIVATE
     ComponentButton.cpp ${gui_include_dir}/main/ComponentButton.h
     ComponentEditing.cpp ${gui_include_dir}/main/ComponentEditing.h
     ConfigDialogRequests.cpp ${gui_include_dir}/main/ConfigDialogRequests.h
+    DecalExport.cpp ${gui_include_dir}/main/DecalExport.h
     DesignPanel.cpp ${gui_include_dir}/main/DesignPanel.h
     DocumentFileOperations.cpp ${gui_include_dir}/main/DocumentFileOperations.h
     ExampleDesigns.cpp ${gui_include_dir}/main/ExampleDesigns.h

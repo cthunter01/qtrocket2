@@ -1,27 +1,39 @@
 #include "QtRocket/gui/main/WindowManager.h"
 
+#include <chrono>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include <QAction>
+#include <QApplication>
 #include <QCoreApplication>
+#include <QDialog>
 #include <QEvent>
 #include <QMenuBar>
+#include <QObject>
 #include <QPoint>
 #include <QPointer>
 #include <QSignalSpy>
 #include <QString>
 #include <QStringList>
+#include <QTimer>
+#include <QWidget>
 
 #include <gtest/gtest.h>
 
 #include "ExpectedQtMessage.h"
+#include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
+#include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/gui/dialogs/AboutDialog.h"
+#include "QtRocket/gui/dialogs/LicenseDialog.h"
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
@@ -31,10 +43,12 @@
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
+#include "document/TestAttachments.h"
 
 namespace QtRocket::Gui
 {
@@ -447,6 +461,197 @@ TEST_F(WindowManagerTest, KeepsRunningWithTheMenusOfNoWindow)
     // Its Quit quits.
     menus->quitAction()->trigger();
     EXPECT_EQ(exits.count(), 1);
+}
+
+/// A NextModalDialog's action: records the Help dialog shown (its object name, whether it is a
+/// License or About dialog modal over @p parent, and whether it came after the item's action had
+/// returned, as @p queued tells) and closes it.
+struct RecordHelpDialog
+{
+    QWidget*                  parent;
+    const bool*               queued;
+    std::vector<std::string>* shown;
+
+    void operator()(QWidget& dialog) const
+    {
+        const bool licenseOrAbout = qobject_cast<LicenseDialog*>(&dialog) != nullptr ||
+                                    qobject_cast<AboutDialog*>(&dialog) != nullptr;
+        shown->push_back(QtStrings::toUtf8(dialog.objectName()) +
+                         (licenseOrAbout && dialog.parentWidget() == parent && dialog.isModal()
+                              ? " over its window"
+                              : " elsewhere") +
+                         (*queued ? " after the item" : " inside the item"));
+        dialog.close();
+    }
+};
+
+/// Triggers @p item and lets the event loop turn once (the dialog's queued start); what
+/// RecordHelpDialog recorded of the dialog it showed over @p parent.
+[[nodiscard]] Texts helpDialogOf(QAction& item, QWidget* parent)
+{
+    Texts                            shown;
+    bool                             queued = false;
+    const Gui::Test::NextModalDialog close(
+        RecordHelpDialog{.parent = parent, .queued = &queued, .shown = &shown});
+    item.trigger();
+    queued = true;
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(close.acted());
+    return shown;
+}
+
+/// Records every dialog shown while it lives (an event filter of the application: also one
+/// destroyed at once, with a parent deleted in its event loop) by its object name, and closes
+/// every modal dialog that stays open (it looks every millisecond from the event loop): for the
+/// tests in which no dialog may open, so that one that does fails the test instead of blocking it.
+class DialogWatch final : public QObject
+{
+public:
+    DialogWatch()
+    {
+        QApplication::instance()->installEventFilter(this);
+        m_timer.setInterval(std::chrono::milliseconds(1));
+        QObject::connect(&m_timer, &QTimer::timeout, &m_timer, [] {
+            if (QWidget* const dialog = QApplication::activeModalWidget(); dialog != nullptr)
+            {
+                dialog->close();
+            }
+        });
+        m_timer.start();
+    }
+    ~DialogWatch() override { QApplication::instance()->removeEventFilter(this); }
+    DialogWatch(const DialogWatch&)            = delete;
+    DialogWatch& operator=(const DialogWatch&) = delete;
+    DialogWatch(DialogWatch&&)                 = delete;
+    DialogWatch& operator=(DialogWatch&&)      = delete;
+
+    /// The dialogs shown so far.
+    [[nodiscard]] const Texts& shown() const noexcept { return m_shown; }
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (event->type() == QEvent::Show && qobject_cast<QDialog*>(watched) != nullptr)
+        {
+            m_shown.push_back(QtStrings::toUtf8(watched->objectName()));
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    QTimer m_timer;
+    Texts  m_shown;
+};
+
+TEST_F(WindowManagerTest, HelpItemsShowTheLicenseAndAboutDialogsOverTheirWindow)
+{
+    // BasicFrame.generateHelpMenu(): new LicenseDialog(parent), new AboutDialog(parent).
+    MainWindow&      window = manager().newDesign();
+    const MainMenus& menus  = window.menus();
+    EXPECT_TRUE(menus.licenseAction()->isEnabled());
+    EXPECT_TRUE(menus.aboutAction()->isEnabled());
+    EXPECT_EQ(helpDialogOf(*menus.licenseAction(), &window),
+              Texts{"licenseDialog over its window after the item"});
+    EXPECT_EQ(helpDialogOf(*menus.aboutAction(), &window),
+              Texts{"aboutDialog over its window after the item"});
+}
+
+TEST_F(WindowManagerTest, TheMenusOfNoWindowShowTheHelpDialogsWithoutAParent)
+{
+    // DummyFrameMenuOSX's Help (BasicFrame.generateHelpMenu(menubar, dummy frame)).
+    WindowManager& keeping = manager(LastWindowBehaviour::KEEP_RUNNING);
+    EXPECT_TRUE(keeping.close(keeping.newDesign()));
+    const MainMenus* const menus = keeping.noWindowMenus();
+    ASSERT_NE(menus, nullptr);
+    EXPECT_EQ(helpDialogOf(*menus->licenseAction(), nullptr),
+              Texts{"licenseDialog over its window after the item"});
+    EXPECT_EQ(helpDialogOf(*menus->aboutAction(), nullptr),
+              Texts{"aboutDialog over its window after the item"});
+}
+
+TEST_F(WindowManagerTest, AWindowClosedBeforeItsHelpDialogShowsNone)
+{
+    // The item's window closed (hidden, not yet deleted) before the queued dialog starts.
+    const DialogWatch watch;
+    MainWindow&       closed = manager().newDesign();
+    static_cast<void>(manager().newDesign());
+    closed.menus().aboutAction()->trigger();
+    EXPECT_TRUE(manager().close(closed));
+    QCoreApplication::processEvents();
+
+    // Deleted before it: the queued start goes with it.
+    MainWindow& deleted = *manager().windows().front();
+    deleted.menus().licenseAction()->trigger();
+    EXPECT_TRUE(manager().close(deleted));
+    deleteLaterNow();
+    QCoreApplication::processEvents();
+    EXPECT_EQ(watch.shown(), Texts{});
+}
+
+TEST_F(WindowManagerTest, AWindowClosedBeforeItsQueuedQuestionsAsksNone)
+{
+    // Save decal images and Scale ask one turn of the event loop after their item too; a window
+    // closed meanwhile (hidden, not yet deleted: MainWindow::isClosed()) asks nothing, as its Help
+    // items (a review's finding: they asked over the closed window).
+    std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
+    static_cast<void>(document->getDecalImage(
+        std::make_shared<QtRocket::Test::MemoryAttachment>("decals/small.png", "png")));
+    document->setSaved(true);
+    MainWindow& closed = manager().addDocument(std::move(document));
+    static_cast<void>(manager().newDesign());
+    ASSERT_TRUE(closed.menus().exportDecalAction()->isEnabled());
+    EXPECT_FALSE(closed.isClosed());
+    closed.menus().exportDecalAction()->trigger();
+    closed.menus().scaleAction()->trigger();
+    EXPECT_TRUE(manager().close(closed));
+    EXPECT_TRUE(closed.isClosed());
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(prompts().prompts().empty());
+}
+
+/// Prompts that run a hook in the next scale question, then answer it as the script says.
+class HookedScalePrompts final : public Gui::Test::ForwardingUserPrompts
+{
+public:
+    explicit HookedScalePrompts(UserPrompts& delegate) : ForwardingUserPrompts(delegate) { }
+
+    /// Runs @p hook in the next scale question, before its answer.
+    void setHook(std::function<void()> hook) { m_hook = std::move(hook); }
+
+    [[nodiscard]] std::optional<ScaleChoice> askScale(QWidget* /*parent*/,
+                                                      const ScaleRequest& request) override
+    {
+        if (m_hook)
+        {
+            std::exchange(m_hook, {})();
+        }
+        return delegate().askScale(nullptr, request);
+    }
+
+private:
+    std::function<void()> m_hook;
+};
+
+TEST_F(WindowManagerTest, AWindowClosedDuringItsScaleQuestionScalesNothing)
+{
+    // The window marked closed while the scale dialog is open, as close() marks it (which then
+    // deletes it later, perhaps within this turn of the event loop): the choice is not applied.
+    HookedScalePrompts prompts(this->prompts());
+    WindowManager      closing(services().withPrompts(prompts), LastWindowBehaviour::EXIT);
+    MainWindow&        window = closing.newDesign();
+    const BodyTube&    tube =
+        window.document().getRocket().getChild(0).addChild(std::make_unique<BodyTube>());
+    const double length = tube.getLength();
+    window.componentDesignPanel()->selection().setSelectedComponent(tube);
+    prompts.setHook([&window] { window.markClosed(); });
+    this->prompts().answerScale(
+        UserPrompts::ScaleChoice{.scope        = UserPrompts::ScaleScope::SELECTION,
+                                 .multiplier   = 2.0,
+                                 .scaleMass    = true,
+                                 .scaleOffsets = true});
+    window.menus().scaleAction()->trigger();
+    QCoreApplication::processEvents();
+    EXPECT_EQ(this->prompts().scaleRequests().size(), 1U);
+    EXPECT_EQ(tube.getLength(), length);
 }
 
 TEST_F(WindowManagerTest, QuitEndsTheApplicationAlsoWhenItWouldKeepRunning)

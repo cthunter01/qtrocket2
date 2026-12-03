@@ -11,8 +11,12 @@
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/util/GuiServices.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 
+class QAction;
 class QMenuBar;
+class QString;
+class QWidget;
 
 namespace QtRocket
 {
@@ -30,8 +34,8 @@ class RocketPanel;
 /// The open design windows (BasicFrame's static part: its list of frames, newAction(),
 /// closeAction(), quitAction(), closeIfReplaceable(), findFrame()). It owns each window and its
 /// document, the document outside its window: a closed window is destroyed (later, from the
-/// event loop) before its document. It connects every window's New, Close design and Quit, and
-/// the close button.
+/// event loop) before its document. It connects every window's New, Close design, Quit,
+/// Preferences, License and About, and the close button.
 ///
 /// - newDesign() opens a window on a new design (OpenRocketDocumentFactory::createNewRocket():
 ///   "Rocket" with the stage "Sustainer", saved, no file); addDocument() opens one on a document
@@ -56,7 +60,8 @@ class RocketPanel;
 ///   refreshTitle(): a Cancel that marked the saved design saved again tells no document event
 ///   of it, OpenRocket bug 93), its "Capture" is DesignViewCapture::capture() over the services,
 ///   and its estimate of the flight (BackgroundSimulation) runs on the services' executor as jobs
-///   of the window: RocketPanel::setSimulationExecutor()), its size
+///   of the window: RocketPanel::setSimulationExecutor()), its File menu's "Save decal images..."
+///   (DecalExport::install(): enabled as the design has decals, OpenRocket bug 64), its size
 ///   and the remembered geometry (MainWindow), then 30 pixels right of and below the window
 ///   opened before it (WindowGeometry::cascade()), then shown. Every window's design panel and
 ///   simulations tab share the clipboard of components and simulations (the application's,
@@ -80,14 +85,21 @@ class RocketPanel;
 ///   question cancelled, its save failed) stops the quit, and the windows closed so far stay
 ///   closed. When all are closed, the application exits.
 ///
-/// - showPreferences() opens the preferences dialog (PreferencesDialog), which every window's
-///   Edit > Preferences does (on macOS that item is the application menu's Preferences): over
-///   the window, modal for the application, refreshing the design view and the simulations table
-///   of every window when it applies or discards (rocketPanels(); MainWindow::
-///   refreshSimulationTable(), so that the table shows a change of the units: critic G6). As Java's
-///   PreferencesDialog.showPreferences(), a dialog still open is closed first (as by its OK); it is
-///   closed so too when its window closes (close(), past the question) or the manager is destroyed
-///   (Java's dialog is owned by its frame, which disposes it).
+/// - showPreferences() opens the preferences dialog (PreferencesDialog) on a tab, which every
+///   window's Edit > Preferences does on General (on macOS that item is the application menu's
+///   Preferences), and the application's PreferencesOpener (app/WindowPreferencesOpener: a
+///   material combo box's "Edit materials") on Materials: over the window, modal for the
+///   application, its Materials page over the window's design and the open designs (documents()),
+///   refreshing the design view and the simulations table of every window when it applies or
+///   discards (rocketPanels(); MainWindow::refreshSimulationTable(), so that the table shows a
+///   change of the units: critic G6). As Java's PreferencesDialog.showPreferences(), a dialog
+///   still open is closed first (as by its OK); it is closed so too when its window closes
+///   (close(), past the question) or the manager is destroyed (Java's dialog is owned by its
+///   frame, which disposes it).
+/// - Help > License and Help > About, of every window's menus and of those of no window, show the
+///   License dialog (LicenseDialog::showDialog()) and the About dialog (AboutDialog::
+///   showDialog()), modal over the item's window (none for the menus of no window; on macOS the
+///   application menu's About is the active menus' item), as BasicFrame.generateHelpMenu() does.
 ///
 /// The application connects exitRequested() to the end of its event loop. menusCreated() and
 /// windowOpened() let the code that owns the other items connect them (MainMenus).
@@ -101,7 +113,10 @@ class RocketPanel;
 /// the application's exit is a signal, where BasicFrame calls System.exit(0); the
 /// menu bar of no window is made once and kept (Java makes a new dummy frame every time the last
 /// window closes) and lives as long as this object; quit() returns whether it succeeded, where
-/// OpenRocket's macOS quit handler learns it from the exit not happening.
+/// OpenRocket's macOS quit handler learns it from the exit not happening; the License and About
+/// dialogs open one turn of the event loop after the item, once the menu has closed, and not at
+/// all when the item's window was closed meanwhile (Java opens them inside the item's action);
+/// those of the menus of no window have no parent (Java's DummyFrameMenuOSX, an invisible frame).
 class WindowManager final : public QObject
 {
     Q_OBJECT
@@ -158,9 +173,11 @@ public:
     /// already under way.
     bool quit();
 
-    /// Opens the preferences dialog over @p window (see the class comment); the dialog, which is
-    /// deleted once it is closed.
-    PreferencesDialog& showPreferences(MainWindow& window);
+    /// Opens the preferences dialog over @p window (one of this manager's) on @p tab (see the
+    /// class comment); the dialog, which is deleted once it is closed. Java's
+    /// PreferencesDialog.showPreferences(frame, tab).
+    PreferencesDialog& showPreferences(MainWindow&    window,
+                                       PreferencesTab tab = PreferencesTab::GENERAL);
     /// The preferences dialog open now, or null.
     [[nodiscard]] PreferencesDialog* preferencesDialog() const noexcept;
     /// The design view (RocketPanel) of every open window, in the order of windows().
@@ -213,9 +230,19 @@ private:
 
     /// Makes the window of @p document, places, connects and shows it.
     MainWindow& open(std::unique_ptr<OpenRocketDocument> document, bool replaceable);
-    /// Connects New, Close design, Quit and Preferences of @p menus; @p window is theirs, or
-    /// null.
+    /// Connects New, Close design, Quit, Preferences, License and About of @p menus; @p window is
+    /// theirs, or null.
     void connectMenus(MainMenus& menus, MainWindow* window);
+    /// A Help item's dialog: LicenseDialog::showDialog() or AboutDialog::showDialog().
+    using HelpDialog = void (*)(QWidget* parent);
+    /// Connects Help's License and About of @p menus (see the class comment); @p window is theirs,
+    /// or null.
+    void connectHelpMenu(MainMenus& menus, MainWindow* window);
+    /// Connects @p item to @p show over @p window (or none), queued after the menu has closed;
+    /// @p what names it in an error report.
+    void connectHelpItem(QAction& item, MainWindow* window, HelpDialog show, const QString& what);
+    /// Shows @p show over @p window, unless that window was closed meanwhile; null: no window.
+    void showHelpDialog(MainWindow* window, HelpDialog show) const;
     /// BasicFrame.closeIfReplaceable(): @p origin is closed and @p replacement takes its place
     /// when @p origin is replaceable and saved.
     void closeIfReplaceable(MainWindow* origin, MainWindow& replacement);
@@ -223,7 +250,8 @@ private:
     [[nodiscard]] bool confirmClose(MainWindow& window);
     /// The entry of @p window, or null.
     [[nodiscard]] Entry* find(const MainWindow& window) const noexcept;
-    /// Takes @p window out of the list, hides it and destroys it with its document later.
+    /// Takes @p window out of the list, marks it closed (MainWindow::markClosed()), hides it and
+    /// destroys it with its document later.
     void destroyLater(const MainWindow& window);
     /// After the last window was closed: exits, or shows the menu bar of no window.
     void lastWindowClosed();

@@ -102,17 +102,6 @@ private:
     const GuiServices* m_services;
 };
 
-/// The application's preferences opener until run 3 of Milestone 5 (plan 12.7) makes the one over
-/// the windows (app/WindowPreferencesOpener over WindowManager::showPreferences(window, tab)):
-/// it opens nothing, as the context has no windows (the material combo box's "Edit materials"
-/// does nothing until then).
-class NoPreferencesOpener final : public PreferencesOpener
-{
-public:
-    void showPreferences(const OpenRocketDocument& /*document*/, PreferencesTab /*tab*/) override {
-    }
-};
-
 /// The problem of the database @p database with the file @p file and the message of @p error.
 [[nodiscard]] UserPrompts::DatabaseProblem databaseProblem(UserPrompts::DatabaseKind    database,
                                                            const std::filesystem::path& file,
@@ -122,6 +111,28 @@ public:
 }
 
 }  // namespace
+
+/// The context's preferences opener (step 11): the services and all their copies refer to it, and
+/// it hands every request to the opener over the windows the running application sets
+/// (app/WindowPreferencesOpener over WindowManager::showPreferences(window, tab)); it opens
+/// nothing without one (the context has no windows).
+class ApplicationContext::ForwardingPreferencesOpener final : public PreferencesOpener
+{
+public:
+    void showPreferences(const OpenRocketDocument& document, PreferencesTab tab) override
+    {
+        if (m_target != nullptr)
+        {
+            m_target->showPreferences(document, tab);
+        }
+    }
+
+    /// Forwards to @p target from now on (null: none).
+    void setTarget(PreferencesOpener* target) noexcept { m_target = target; }
+
+private:
+    PreferencesOpener* m_target{nullptr};
+};
 
 ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> preferences,
                                        DataPaths dataPaths, std::unique_ptr<UserPrompts> prompts)
@@ -164,7 +175,7 @@ ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> pref
     m_simulationDialogs = std::make_unique<ApplicationSimulationDialogs>(m_services);
     m_services.setSimulationDialogs(m_simulationDialogs.get());
     // Step 11.
-    m_preferencesOpener = std::make_unique<NoPreferencesOpener>();
+    m_preferencesOpener = std::make_unique<ForwardingPreferencesOpener>();
     m_services.setExternalLauncher(&m_externalLauncher);
     m_services.setPreferencesOpener(m_preferencesOpener.get());
     m_services.setThemeController(&m_theme);
@@ -173,6 +184,16 @@ ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> pref
 }
 
 ApplicationContext::~ApplicationContext() = default;
+
+PreferencesOpener& ApplicationContext::preferencesOpener() const noexcept
+{
+    return *m_preferencesOpener;
+}
+
+void ApplicationContext::setWindowPreferencesOpener(PreferencesOpener* opener) noexcept
+{
+    m_preferencesOpener->setTarget(opener);
+}
 
 void ApplicationContext::loadMaterials()
 {

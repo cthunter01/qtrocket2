@@ -25,10 +25,10 @@ namespace QtRocket::Gui
 /// initial option at 382-394 and the mass box at 458-469; the Scale button's action at 479-494 and
 /// doScale() at 514-568), without the dialog: the request it opens with, before
 /// UserPrompts::askScale() (dialogs/ScaleDialog), and the scale of the choice made with its Scale
-/// button, after the dialog has closed. Its callers are Edit > Scale..., the tree's and the
-/// figure's popup and the configuration dialog's kebab menu (RocketActions.ScaleAction,
-/// RocketComponentConfig: the main area, Milestone 5's run 3), and the fin point editor's
-/// Scale Fin (FreeformFinSetConfig, configdialog): this is util, which both reach.
+/// button, after the dialog has closed. Its callers are Edit > Scale, the tree's and the figure's
+/// popup and the configuration dialog's kebab menu, which all trigger the window's Scale action
+/// (main/RocketActions' ScaleAction; main/ConfigDialogRequests hands it to the kebab), and the fin
+/// point editor's Scale Fin (configdialog/FreeformFinSetConfig): this is util, which both reach.
 ///
 /// The selection is a list of component ids (DocumentSelectionModel::selectedComponentIds(),
 /// FinPointSelection's ids), looked up in the rocket at each use: the scale's question is modal,

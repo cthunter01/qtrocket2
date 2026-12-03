@@ -51,9 +51,9 @@ class ScrollAreaZoomModel;
 ///   the right button selects the row it is on (when it is one) and shows the menu
 ///   "Insert point" (a point halfway to the next one, for every row but the last) and "Delete
 ///   point" (not the first nor the last); the middle button does nothing) and below it "Point
-///   Actions..." (DropdownButton; its menu: "Import from image", "Export CSV"); on the right the
-///   FinPointFigure in a FinPointScrollArea, fitted when first shown, whose mouse rules are the
-///   area's and whose right click on a point shows the menu "Delete point";
+///   Actions..." (DropdownButton; its menu: "Scale Fin", "Import from image", "Export CSV"); on
+///   the right the FinPointFigure in a FinPointScrollArea, fitted when first shown, whose mouse
+///   rules are the area's and whose right click on a point shows the menu "Delete point";
 /// - below it the hints "Ctrl+click: Delete point", "Click+drag: Add and move points",
 ///   "Shift+click+drag: Lock angle to previous point" and "Ctrl+shift+click+drag: Lock angle to
 ///   following point" (2 points smaller), in two rows;
@@ -67,17 +67,15 @@ class ScrollAreaZoomModel;
 ///
 /// The table selects the figure's point (and the figure's press on a point the table's row);
 /// every edit path (a cell, Insert point, Delete point, a drag, a press on a segment, Ctrl+click,
-/// Import from image) is one edit of the history (beginFinPointEdit(), commitFinPointEdit()), and
-/// the points of several selected fin sets are edited as FinPointSelection edits them (the user's
-/// decision U3, OpenRocket's config listeners). The history's undo and redo set the snapshot on
-/// every selected fin set (Java's setPoints() forwards it).
+/// Scale Fin, Import from image) is one edit of the history (beginFinPointEdit(),
+/// commitFinPointEdit()), and the points of several selected fin sets are edited as
+/// FinPointSelection edits them (the user's decision U3, OpenRocket's config listeners). The
+/// history's undo and redo set the snapshot on every selected fin set (Java's setPoints()
+/// forwards it).
 ///
 /// updateFields() (the dialog's, after every change of the rocket; the area's after a drag step)
 /// refreshes the table, selects the dragged point's row (or none) and the figure's point, brings
 /// the figure up to date and the undo and redo buttons.
-///
-/// The Point Actions menu has no "Scale Fin" (Milestone 5, the scale dialog), which Java shows
-/// before "Import from image".
 ///
 /// As OpenRocket: Insert point and Delete point are enabled until the table's selection first
 /// changes; the tab order leaves out the Point Actions button, the zoom and the check box (Java's
@@ -107,6 +105,13 @@ class ScrollAreaZoomModel;
 ///   a write failure ("Error writing file"); Java prints its stack trace only.
 /// - "Import from image" reads the image with CustomFinImporter, whose deviations are its own (a
 ///   walk that never ends, palette images, TIFF files with alpha, files that are no image).
+/// - "Scale Fin" asks its dialog one turn of the event loop after the menu item (once the menu has
+///   closed), and scales every freeform fin set the editor edits, each by its own values (O-M5-7,
+///   U-M5-7: util/DesignScaling::applyScaleFin()), after the dialog has closed; Java scales the
+///   main fin set in the dialog's Scale button, and its configuration listeners would copy the
+///   main fin set's scaled values to the others. As Java (SC 62, kept): the editor's undo of a
+///   Scale Fin restores the points alone (its history holds points only); the document's undo
+///   (Edit > Undo, the dialog's Cancel) undoes the whole scale.
 class FreeformFinSetConfig final : public FinSetConfig
 {
     Q_OBJECT
@@ -127,10 +132,12 @@ public:
     [[nodiscard]] FinPointScrollArea& figureArea() const noexcept { return *m_area; }
     [[nodiscard]] ScaleSelector&      scaleSelector() const noexcept { return *m_selector; }
     [[nodiscard]] DropdownButton& pointActionsButton() const noexcept { return *m_pointActions; }
-    [[nodiscard]] QAction&        importImageAction() const noexcept { return *m_importImage; }
-    [[nodiscard]] QAction&        exportCsvAction() const noexcept { return *m_exportCsv; }
-    [[nodiscard]] QAction&        insertPointAction() const noexcept { return *m_insertPoint; }
-    [[nodiscard]] QAction&        deletePointAction() const noexcept { return *m_deletePoint; }
+    /// Point Actions' "Scale Fin" ("scaleFinAction").
+    [[nodiscard]] QAction& scaleFinAction() const noexcept { return *m_scaleFin; }
+    [[nodiscard]] QAction& importImageAction() const noexcept { return *m_importImage; }
+    [[nodiscard]] QAction& exportCsvAction() const noexcept { return *m_exportCsv; }
+    [[nodiscard]] QAction& insertPointAction() const noexcept { return *m_insertPoint; }
+    [[nodiscard]] QAction& deletePointAction() const noexcept { return *m_deletePoint; }
     /// The table's menu (Insert point, Delete point) and the figure's (Delete point).
     [[nodiscard]] QMenu&       tablePointMenu() const noexcept { return *m_tableMenu; }
     [[nodiscard]] QMenu&       figurePointMenu() const noexcept { return *m_figureMenu; }
@@ -179,6 +186,15 @@ public:
     /// A cell's edit (FinPointTableModel::pointEntered(), Java's setValueAt()): the point @p row
     /// to (@p x, @p y) as one edit, then updateFields().
     void setPointFromTable(int row, double x, double y);
+    /// Scale Fin's dialog and scale (the menu item's action; FreeformFinSetConfig.java:316-329),
+    /// as one edit of the history: beginFinPointEdit(); the scale dialog of the main fin set
+    /// (UserPrompts::askScale() over the configuration dialog with
+    /// DesignScaling::scaleFinRequest(): "Only selected component(s)", "Scale from" its root
+    /// chord); unless it is cancelled, or the panel was released or went meanwhile,
+    /// DesignScaling::applyScaleFin() of the main fin set and the others the editor edits
+    /// (FinPointSelection's ids), in one undo step of the document; then commitFinPointEdit()
+    /// (Java's finally), unless the panel went. Nothing once the panel is released.
+    void scaleFin();
     /// Import from image (importImage()): asks for the image (UserPrompts::askOpenFiles(), the
     /// filters FileNames::imageFilter() and "All Files (*)", the text
     /// "CustomFinImport.description", in the default directory) and, unless cancelled, as one
@@ -238,6 +254,7 @@ private:
     ScrollAreaZoomModel* m_zoomModel{nullptr};
     ScaleSelector*       m_selector{nullptr};
     DropdownButton*      m_pointActions{nullptr};
+    QAction*             m_scaleFin{nullptr};
     QAction*             m_importImage{nullptr};
     QAction*             m_exportCsv{nullptr};
     QAction*             m_insertPoint{nullptr};

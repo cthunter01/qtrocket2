@@ -1,5 +1,6 @@
 #include "QtRocket/gui/main/MainMenus.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <map>
@@ -10,6 +11,7 @@
 #include <vector>
 
 #include <QAction>
+#include <QChar>
 #include <QIcon>
 #include <QImage>
 #include <QKeySequence>
@@ -19,6 +21,7 @@
 #include <QSize>
 #include <QString>
 #include <Qt>
+#include <QtTypes>
 
 #include <gtest/gtest.h>
 
@@ -29,7 +32,10 @@
 #include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/util/Error.h"
 #include "TestGuiServices.h"
+#include "goldens/DesignTabPins.h"
+#include "goldens/SwingEntryPin.h"
 
 namespace QtRocket::Gui
 {
@@ -220,7 +226,7 @@ constexpr Item item(std::string_view name, std::string_view text, std::string_vi
 
 using Id = Icons::Id;
 
-// Every item of a design window's File and Edit menus, in their order.
+// Every item of a design window's File, Edit and Help menus, in their order.
 constexpr std::array kDesignWindowItems{
     item("newAction", "&New", "Create a new rocket design", "", Id::FILE_NEW),
     item("openAction", "&Open\u2026", "Open a rocket design", "", Id::FILE_OPEN),
@@ -230,6 +236,8 @@ constexpr std::array kDesignWindowItems{
     item("saveAction", "&Save", "Save the current rocket design", "", Id::FILE_SAVE),
     item("saveAsAction", "S&ave as\u2026", "Save the current rocket design to a new file", "",
          Id::FILE_SAVE_AS),
+    item("exportDecalAction", "Save decal images\u2026",
+         "Save a decal from the current rocket design to a file for editing.", "", Id::SAVE_DECAL),
     item("exportSimulationTableAction", "Export simulation table as CSV file", "", "",
          Id::SIM_TABLE_EXPORT),
     item("propertiesAction", "Propert&ies", "View the file properties", "", Id::CONFIGURE),
@@ -250,14 +258,19 @@ constexpr std::array kDesignWindowItems{
     item("deleteAction", "Delete", "", "Delete the selected components or simulations.",
          Id::EDIT_DELETE),
     item("selectMenu", "Select", "", "", std::nullopt),
+    item("selectSameColorAction", "Components of same color", "",
+         "Select all components of the same color as this component.", std::nullopt),
     item("deselectAllAction", "Deselect all", "", "Deselect all currently selected components.",
          std::nullopt),
+    item("scaleAction", "Scale", "", "Scale parts of the rocket design", Id::EDIT_SCALE),
     item("visibilityMenu", "Visibility", "", "", std::nullopt),
     item("toggleVisibilityAction", "Hide selected", "", "Hide selected component(s).",
          Id::COMPONENT_HIDDEN),
     item("showAllComponentsAction", "Show all", "", "Show all components.", Id::COMPONENT_SHOWING),
     item("preferencesAction", "Preferences", "Setup the application preferences", "",
          Id::PREFERENCES),
+    item("licenseAction", "&License", "QtRocket license information", "", Id::HELP_LICENSE),
+    item("aboutAction", "&About", "Copyright details about QtRocket", "", Id::HELP_ABOUT),
 };
 
 /// @p icon drawn at 16 pixels (two icons are the same when they draw the same).
@@ -349,6 +362,7 @@ protected:
         std::vector<const QAction*> actions;
         collectActions(*menus().fileMenu(), actions);
         collectActions(*menus().editMenu(), actions);
+        collectActions(*menus().helpMenu(), actions);
         return actions;
     }
 
@@ -365,13 +379,12 @@ struct NoWindowMenuBar
     MainMenus* menus = makeChild<MainMenus>(&menuBar);
 };
 
-TEST_F(DesignWindowMenusTest, HasFileEditAndAnEmptyHiddenHelpMenu)
+TEST_F(DesignWindowMenusTest, HasFileEditAndHelpMenus)
 {
     EXPECT_TRUE(menus().isDesignWindowMenus());
-    EXPECT_EQ(shownMenus(*menus().menuBar()), (Texts{"fileMenu", "editMenu"}));
+    EXPECT_EQ(shownMenus(*menus().menuBar()), (Texts{"fileMenu", "editMenu", "helpMenu"}));
     ASSERT_NE(menus().helpMenu(), nullptr);
-    EXPECT_TRUE(menus().helpMenu()->isEmpty());
-    EXPECT_FALSE(menus().helpMenu()->menuAction()->isVisible());
+    EXPECT_TRUE(menus().helpMenu()->menuAction()->isVisible());
     EXPECT_EQ(QtStrings::toUtf8(menus().fileMenu()->title()), "&File");
     EXPECT_EQ(QtStrings::toUtf8(menus().editMenu()->title()), "&Edit");
     EXPECT_EQ(QtStrings::toUtf8(menus().helpMenu()->title()), "&Help");
@@ -384,31 +397,44 @@ TEST_F(DesignWindowMenusTest, HasFileEditAndAnEmptyHiddenHelpMenu)
 
 TEST_F(DesignWindowMenusTest, FileMenuHasOpenRocketsItemsInItsOrder)
 {
-    EXPECT_EQ(itemNames(*menus().fileMenu()),
-              (Texts{"newAction", "openAction", "openRecentMenu", "openExampleMenu", "---",
-                     "saveAction", "saveAsAction", "---", "exportSimulationTableAction", "---",
-                     "propertiesAction", "closeAction", "---", "quitAction"}));
+    EXPECT_EQ(
+        itemNames(*menus().fileMenu()),
+        (Texts{"newAction", "openAction", "openRecentMenu", "openExampleMenu", "---", "saveAction",
+               "saveAsAction", "---", "exportDecalAction", "exportSimulationTableAction", "---",
+               "propertiesAction", "closeAction", "---", "quitAction"}));
     EXPECT_EQ(itemTexts(*menus().fileMenu()),
               (Texts{"&New", "&Open\u2026", "Open recent", "Open example", "---", "&Save",
-                     "S&ave as\u2026", "---", "Export simulation table as CSV file", "---",
-                     "Propert&ies", "&Close design", "---", "&Quit"}));
+                     "S&ave as\u2026", "---", "Save decal images\u2026",
+                     "Export simulation table as CSV file", "---", "Propert&ies", "&Close design",
+                     "---", "&Quit"}));
 }
 
 TEST_F(DesignWindowMenusTest, EditMenuHasOpenRocketsItemsInItsOrder)
 {
+    // BasicFrame: Scale shares the Visibility submenu's section.
     EXPECT_EQ(itemNames(*menus().editMenu()),
               (Texts{"undoAction", "redoAction", "---", "editAction", "cutAction", "copyAction",
                      "pasteAction", "duplicateAction", "deleteAction", "---", "selectMenu", "---",
-                     "visibilityMenu", "---", "preferencesAction"}));
-    EXPECT_EQ(itemTexts(*menus().editMenu()),
-              (Texts{"&Undo", "&Redo", "---", "&Edit", "Cu&t", "&Copy", "Paste", "&Duplicate",
-                     "Delete", "---", "Select", "---", "Visibility", "---", "Preferences"}));
-    // Components of same color comes with Milestone 5.
-    EXPECT_EQ(itemNames(*menus().selectMenu()), (Texts{"deselectAllAction"}));
-    EXPECT_EQ(itemTexts(*menus().selectMenu()), (Texts{"Deselect all"}));
+                     "scaleAction", "visibilityMenu", "---", "preferencesAction"}));
+    EXPECT_EQ(
+        itemTexts(*menus().editMenu()),
+        (Texts{"&Undo", "&Redo", "---", "&Edit", "Cu&t", "&Copy", "Paste", "&Duplicate", "Delete",
+               "---", "Select", "---", "Scale", "Visibility", "---", "Preferences"}));
+    EXPECT_EQ(itemNames(*menus().selectMenu()),
+              (Texts{"selectSameColorAction", "deselectAllAction"}));
+    EXPECT_EQ(itemTexts(*menus().selectMenu()),
+              (Texts{"Components of same color", "Deselect all"}));
     EXPECT_EQ(itemNames(*menus().visibilityMenu()),
               (Texts{"toggleVisibilityAction", "showAllComponentsAction"}));
     EXPECT_EQ(itemTexts(*menus().visibilityMenu()), (Texts{"Hide selected", "Show all"}));
+}
+
+TEST_F(DesignWindowMenusTest, HelpMenuHasLicenseAndAbout)
+{
+    // BasicFrame.generateHelpMenu() less the items QtRocket does not have (and Bug report, M9)
+    // and the separators that would stand between them.
+    EXPECT_EQ(itemNames(*menus().helpMenu()), (Texts{"licenseAction", "aboutAction"}));
+    EXPECT_EQ(itemTexts(*menus().helpMenu()), (Texts{"&License", "&About"}));
 }
 
 TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
@@ -420,6 +446,7 @@ TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
     EXPECT_EQ(m.openExampleMenu()->objectName(), QStringLiteral("openExampleMenu"));
     EXPECT_EQ(m.saveAction()->objectName(), QStringLiteral("saveAction"));
     EXPECT_EQ(m.saveAsAction()->objectName(), QStringLiteral("saveAsAction"));
+    EXPECT_EQ(m.exportDecalAction()->objectName(), QStringLiteral("exportDecalAction"));
     EXPECT_EQ(m.exportSimulationTableAction()->objectName(),
               QStringLiteral("exportSimulationTableAction"));
     EXPECT_EQ(m.propertiesAction()->objectName(), QStringLiteral("propertiesAction"));
@@ -434,12 +461,16 @@ TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
     EXPECT_EQ(m.duplicateAction()->objectName(), QStringLiteral("duplicateAction"));
     EXPECT_EQ(m.deleteAction()->objectName(), QStringLiteral("deleteAction"));
     EXPECT_EQ(m.selectMenu()->objectName(), QStringLiteral("selectMenu"));
+    EXPECT_EQ(m.selectSameColorAction()->objectName(), QStringLiteral("selectSameColorAction"));
     EXPECT_EQ(m.deselectAllAction()->objectName(), QStringLiteral("deselectAllAction"));
+    EXPECT_EQ(m.scaleAction()->objectName(), QStringLiteral("scaleAction"));
     EXPECT_EQ(m.visibilityMenu()->objectName(), QStringLiteral("visibilityMenu"));
     EXPECT_EQ(m.toggleVisibilityAction()->objectName(), QStringLiteral("toggleVisibilityAction"));
     EXPECT_EQ(m.showAllComponentsAction()->objectName(), QStringLiteral("showAllComponentsAction"));
     EXPECT_EQ(m.preferencesAction()->objectName(), QStringLiteral("preferencesAction"));
     EXPECT_EQ(m.helpMenu()->objectName(), QStringLiteral("helpMenu"));
+    EXPECT_EQ(m.licenseAction()->objectName(), QStringLiteral("licenseAction"));
+    EXPECT_EQ(m.aboutAction()->objectName(), QStringLiteral("aboutAction"));
     EXPECT_EQ(m.menuBar(), window().menuBar());
 }
 
@@ -450,6 +481,8 @@ TEST_F(DesignWindowMenusTest, ItemsHaveTheStandardKeysOrMenuKeys)
     EXPECT_EQ(keys(*m.openAction()), standardKeys(QKeySequence::Open));
     EXPECT_EQ(keys(*m.saveAction()), standardKeys(QKeySequence::Save));
     EXPECT_EQ(keys(*m.saveAsAction()), standardKeys(QKeySequence::SaveAs));
+    // BasicFrame's Save decal images... has no accelerator.
+    EXPECT_EQ(keys(*m.exportDecalAction()), "");
     // Java's ExportSimulationTableAsCSVAction has no accelerator.
     EXPECT_EQ(keys(*m.exportSimulationTableAction()), "");
     EXPECT_EQ(keys(*m.propertiesAction()), menuKey(Qt::Key_I));
@@ -464,10 +497,15 @@ TEST_F(DesignWindowMenusTest, ItemsHaveTheStandardKeysOrMenuKeys)
     EXPECT_EQ(keys(*m.duplicateAction()), menuKey(Qt::Key_D));
     // RocketActions' Delete key alone, whatever the platform's key scheme.
     EXPECT_EQ(m.deleteAction()->shortcuts(), QList<QKeySequence>{QKeySequence(Qt::Key_Delete)});
+    EXPECT_EQ(keys(*m.selectSameColorAction()), "");
     EXPECT_EQ(keys(*m.deselectAllAction()), "");
+    EXPECT_EQ(keys(*m.scaleAction()), "");
     EXPECT_EQ(keys(*m.toggleVisibilityAction()), "");
     EXPECT_EQ(keys(*m.showAllComponentsAction()), "");
     EXPECT_EQ(keys(*m.preferencesAction()), "");
+    // BasicFrame's License and About have no accelerator.
+    EXPECT_EQ(keys(*m.licenseAction()), "");
+    EXPECT_EQ(keys(*m.aboutAction()), "");
     EXPECT_FALSE(m.newAction()->shortcuts().isEmpty());
     EXPECT_FALSE(m.closeAction()->shortcuts().isEmpty());
 }
@@ -484,16 +522,19 @@ TEST_F(DesignWindowMenusTest, EveryItemHasOpenRocketsTextDescriptionTooltipAndIc
     EXPECT_EQ(itemDifferences(allActions(), items), Texts{});
 }
 
-TEST_F(DesignWindowMenusTest, EveryItemIsAWindowShortcutWithoutAMenuRoleButPreferencesAndQuit)
+TEST_F(DesignWindowMenusTest, EveryItemIsAWindowShortcutWithoutAMenuRoleButPreferencesQuitAndAbout)
 {
+    // macOS moves these to the application menu (OSXSetup's handlers).
     EXPECT_EQ(notWindowShortcuts(allActions()), Texts{});
     EXPECT_EQ(menuRoles(allActions()),
               (Texts{"quitAction " + std::to_string(QAction::QuitRole),
-                     "preferencesAction " + std::to_string(QAction::PreferencesRole)}));
+                     "preferencesAction " + std::to_string(QAction::PreferencesRole),
+                     "aboutAction " + std::to_string(QAction::AboutRole)}));
 }
 
 TEST_F(DesignWindowMenusTest, OnlyNewCloseAndQuitAreEnabledInANewDesign)
 {
+    // The others are enabled by what connects them (License and About by the WindowManager).
     EXPECT_EQ(enabledItems(allActions()),
               (Texts{"newAction", "closeAction", "quitAction", "selectMenu", "visibilityMenu"}));
     EXPECT_TRUE(menus().openRecentMenu()->isEmpty());
@@ -504,12 +545,14 @@ TEST_F(DesignWindowMenusTest, ItemsHaveOpenRocketsIconsDescriptionsAndTooltips)
 {
     const MainMenus& m = menus();
     // OpenRocket's items without an icon: the submenus Select and Visibility, and Select's items.
-    EXPECT_EQ(withoutIcon(allActions()),
-              (Texts{"selectMenu", "deselectAllAction", "visibilityMenu"}));
+    EXPECT_EQ(withoutIcon(allActions()), (Texts{"selectMenu", "selectSameColorAction",
+                                                "deselectAllAction", "visibilityMenu"}));
     EXPECT_EQ(m.newAction()->statusTip(), QStringLiteral("Create a new rocket design"));
     EXPECT_EQ(m.openRecentMenu()->menuAction()->statusTip(),
               QStringLiteral("Open a recent rocket design"));
     EXPECT_EQ(m.propertiesAction()->statusTip(), QStringLiteral("View the file properties"));
+    EXPECT_EQ(m.exportDecalAction()->statusTip(),
+              QStringLiteral("Save a decal from the current rocket design to a file for editing."));
     EXPECT_EQ(m.quitAction()->statusTip(), QStringLiteral("Quit the program"));
     EXPECT_EQ(m.preferencesAction()->statusTip(),
               QStringLiteral("Setup the application preferences"));
@@ -520,6 +563,11 @@ TEST_F(DesignWindowMenusTest, ItemsHaveOpenRocketsIconsDescriptionsAndTooltips)
     EXPECT_EQ(m.deleteAction()->toolTip(),
               QStringLiteral("Delete the selected components or simulations."));
     EXPECT_EQ(m.toggleVisibilityAction()->toolTip(), QStringLiteral("Hide selected component(s)."));
+    EXPECT_EQ(m.selectSameColorAction()->toolTip(),
+              QStringLiteral("Select all components of the same color as this component."));
+    EXPECT_EQ(m.scaleAction()->toolTip(), QStringLiteral("Scale parts of the rocket design"));
+    EXPECT_EQ(m.licenseAction()->statusTip(), QStringLiteral("QtRocket license information"));
+    EXPECT_EQ(m.aboutAction()->statusTip(), QStringLiteral("Copyright details about QtRocket"));
     EXPECT_TRUE(m.editMenu()->toolTipsVisible());
     EXPECT_TRUE(m.selectMenu()->toolTipsVisible());
     EXPECT_TRUE(m.visibilityMenu()->toolTipsVisible());
@@ -531,8 +579,11 @@ TEST_F(MainMenusTest, MenusOfNoWindowHaveFileAndHelp)
     const MainMenus&      m = *bar.menus;
     EXPECT_FALSE(m.isDesignWindowMenus());
     EXPECT_EQ(m.menuBar(), &bar.menuBar);
-    EXPECT_EQ(shownMenus(bar.menuBar), (Texts{"fileMenu"}));
-    EXPECT_FALSE(m.helpMenu()->menuAction()->isVisible());
+    EXPECT_EQ(shownMenus(bar.menuBar), (Texts{"fileMenu", "helpMenu"}));
+    // BasicFrame.generateHelpMenu(menubar, dummy frame).
+    EXPECT_EQ(itemNames(*m.helpMenu()), (Texts{"licenseAction", "aboutAction"}));
+    EXPECT_EQ(m.aboutAction()->menuRole(), QAction::AboutRole);
+    EXPECT_EQ(m.licenseAction()->menuRole(), QAction::NoRole);
     EXPECT_EQ(itemNames(*m.fileMenu()), (Texts{"newAction", "openAction", "openRecentMenu",
                                                "openExampleMenu", "---", "quitAction"}));
     EXPECT_TRUE(m.newAction()->isEnabled());
@@ -540,10 +591,97 @@ TEST_F(MainMenusTest, MenusOfNoWindowHaveFileAndHelp)
     EXPECT_FALSE(m.openAction()->isEnabled());
     EXPECT_EQ(m.quitAction()->menuRole(), QAction::QuitRole);
     EXPECT_EQ(m.saveAction(), nullptr);
+    EXPECT_EQ(m.exportDecalAction(), nullptr);
     EXPECT_EQ(m.closeAction(), nullptr);
     EXPECT_EQ(m.editMenu(), nullptr);
     EXPECT_EQ(m.undoAction(), nullptr);
     EXPECT_EQ(m.preferencesAction(), nullptr);
+}
+
+// ------------------------------------------------------------------------- the design-tab pins
+
+using DesignWindowMenusGolden = DesignWindowMenusTest;
+
+/// The keys of BasicFrame's Help items that QtRocket leaves out: Guided tours, Documentation
+/// (Online), Debug log and Check for updates (not in QtRocket), Bug report (Milestone 9).
+constexpr std::array<std::string_view, 5> kLeftOutHelpKeys{
+    "main.menu.help.tours", "main.menu.help.documentation", "main.menu.help.bugReport",
+    "main.menu.help.debugLog", "main.menu.help.checkForUpdates"};
+
+/// The pins' menu entry @p entry as a line: its kind, text and mnemonic, " key" when it has an
+/// accelerator, " [icon]" when it has an icon.
+[[nodiscard]] std::string pinnedMenuLine(const QtRocket::Test::SwingEntryPin& entry)
+{
+    return std::string(QtRocket::Test::swingEntryKindName(entry.kind)) + " " +
+           entry.text.value_or("") + " mnemonic=" + entry.mnemonic.value_or("") +
+           (entry.accelerator.has_value() ? " key" : "") + (entry.icon ? " [icon]" : "");
+}
+
+/// @p action as pinnedMenuLine() prints a menu's entry ("MENU" for a menu's action): its text
+/// without the mnemonic's mark, the marked letter.
+[[nodiscard]] std::string menuActionLine(const QAction& action)
+{
+    QString         text = action.text();
+    const qsizetype mark = text.indexOf(QLatin1Char('&'));
+    const QString   mnemonic =
+        mark >= 0 && mark + 1 < text.size() ? QString(text.at(mark + 1)).toUpper() : QString();
+    text.remove(QLatin1Char('&'));
+    return std::string(action.menu() != nullptr ? "MENU" : "ITEM") + " " + QtStrings::toUtf8(text) +
+           " mnemonic=" + QtStrings::toUtf8(mnemonic) +
+           (action.shortcuts().isEmpty() ? "" : " key") + (action.icon().isNull() ? "" : " [icon]");
+}
+
+/// The pins' Help menu of the new design's window ("new/stage/menubar"): the menu, then the items
+/// QtRocket has (not those of kLeftOutHelpKeys, no separator). Pins without the menu, or without
+/// one of the left-out items, fail the test.
+[[nodiscard]] Texts pinnedHelpMenuLines()
+{
+    const Result<QtRocket::Test::DesignTabPins>&     pins = QtRocket::Test::designTabPins();
+    const QtRocket::Test::DesignTabSurfacePin* const surface =
+        pins.has_value() ? pins->find("new/stage/menubar") : nullptr;
+    const std::optional<std::size_t> help =
+        surface != nullptr ? surface->indexOf("new/stage/menubar/menu:main.menu.help")
+                           : std::nullopt;
+    if (!help.has_value())
+    {
+        ADD_FAILURE() << "the pins have no Help menu";
+        return {};
+    }
+    const std::vector<QtRocket::Test::SwingEntryPin>& walk = surface->entries;
+    Texts                                             lines{pinnedMenuLine(walk.at(*help))};
+    std::size_t                                       leftOut = 0;
+    for (const std::size_t child : QtRocket::Test::swingEntryChildren(walk, help))
+    {
+        const QtRocket::Test::SwingEntryPin& entry = walk.at(child);
+        if (std::ranges::find(kLeftOutHelpKeys, entry.key()) != kLeftOutHelpKeys.end())
+        {
+            ++leftOut;
+        }
+        else if (entry.kind != QtRocket::Test::SwingEntryKind::SEPARATOR)
+        {
+            lines.push_back(pinnedMenuLine(entry));
+        }
+    }
+    EXPECT_EQ(leftOut, kLeftOutHelpKeys.size());
+    return lines;
+}
+
+/// @p menu's lines as pinnedHelpMenuLines() prints the pins': the menu, then its items.
+[[nodiscard]] Texts helpMenuLines(const QMenu& menu)
+{
+    Texts lines{menuActionLine(*menu.menuAction())};
+    for (const QAction* action : menu.actions())
+    {
+        lines.push_back(action->isSeparator() ? std::string("---") : menuActionLine(*action));
+    }
+    return lines;
+}
+
+TEST_F(DesignWindowMenusGolden, HelpHasOpenRocketsLicenseAndAbout)
+{
+    // DesignTabInventoryProbe's "new/stage/menubar": BasicFrame's Help menu, of which QtRocket
+    // has License and About (texts, mnemonics, no keys, icons).
+    EXPECT_EQ(helpMenuLines(*menus().helpMenu()), pinnedHelpMenuLines());
 }
 
 }  // namespace

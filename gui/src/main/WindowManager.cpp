@@ -16,15 +16,20 @@
 #include <QPointer>
 #include <QString>
 #include <QTabWidget>
+#include <QTimer>
+#include <QWidget>
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/gui/dialogs/AboutDialog.h"
 #include "QtRocket/gui/dialogs/DisplaySettingsDialog.h"
+#include "QtRocket/gui/dialogs/LicenseDialog.h"
 #include "QtRocket/gui/dialogs/PreferencesDialog.h"
 #include "QtRocket/gui/figure/DesignViewCapture.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/flightconfig/FlightConfigurationEditing.h"
 #include "QtRocket/gui/flightconfig/FlightConfigurationPanel.h"
+#include "QtRocket/gui/main/DecalExport.h"
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
@@ -37,6 +42,7 @@
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -362,7 +368,7 @@ bool WindowManager::quit()
     return true;
 }
 
-PreferencesDialog& WindowManager::showPreferences(MainWindow& window)
+PreferencesDialog& WindowManager::showPreferences(MainWindow& window, PreferencesTab tab)
 {
     // PreferencesDialog.showPreferences(): "if (dialog != null) dialog.dispose()".
     if (PreferencesDialog* const open = m_preferencesDialog.data(); open != nullptr)
@@ -370,14 +376,15 @@ PreferencesDialog& WindowManager::showPreferences(MainWindow& window)
         open->accept();
     }
     // The General page's default directories of the user's files are the start's; its "Reset
-    // all preferences" pins the configuration names of every window's design first.
+    // all preferences" pins the configuration names of every window's design first, and the
+    // Materials page's open designs are every window's (Java: BasicFrame.getAllFrames()).
     const GuiServices::StartupData& startup = m_services.startupData();
     PreferencesDialog&              dialog  = PreferencesDialog::showPreferences(
-        m_services.preferences(), m_services.prompts(), [this] { return viewsToRefresh(); },
+        m_services, window.document(), [this] { return viewsToRefresh(); },
         {.defaultUserThrustCurveDirectory = startup.defaultUserThrustCurveDirectory,
          .defaultUserComponentDirectory   = startup.defaultUserComponentDirectory,
          .openDocuments                   = [this] { return documents(); }},
-        window);
+        window, tab);
     m_preferencesDialog = &dialog;
     return dialog;
 }
@@ -480,6 +487,9 @@ MainWindow& WindowManager::open(std::unique_ptr<OpenRocketDocument> document, bo
                                     [this] { return documents(); });
     // BasicFrame's RocketPanel, sharing the tree's selection.
     installRocketPanel(window, *designPanel, m_services);
+    // File > Save decal images... (BasicFrame.exportDecalAction()), enabled as the design has
+    // decals.
+    static_cast<void>(DecalExport::install(window, m_services));
     // BasicFrame.positionRelativeToExistingFrames(), after the remembered geometry.
     if (!m_entries.empty())
     {
@@ -522,6 +532,41 @@ void WindowManager::connectMenus(MainMenus& menus, MainWindow* window)
                 guarded([this, window] { static_cast<void>(showPreferences(*window)); },
                         QStringLiteral("Preferences")));
         preferences->setEnabled(true);
+    }
+    connectHelpMenu(menus, window);
+}
+
+void WindowManager::connectHelpMenu(MainMenus& menus, MainWindow* window)
+{
+    // BasicFrame.generateHelpMenu(): new LicenseDialog(parent).setVisible(true) and new
+    // AboutDialog(parent).setVisible(true), parent the window (DummyFrameMenuOSX's invisible frame
+    // for the menus of no window: here none).
+    connectHelpItem(*menus.licenseAction(), window, &LicenseDialog::showDialog,
+                    QStringLiteral("License"));
+    connectHelpItem(*menus.aboutAction(), window, &AboutDialog::showDialog,
+                    QStringLiteral("About"));
+}
+
+void WindowManager::connectHelpItem(QAction& item, MainWindow* window, HelpDialog show,
+                                    const QString& what)
+{
+    // The dialog runs once the menu has closed, in the next turn of the event loop: a timer with
+    // the window (or this manager) as its context, which a window destroyed before it takes along.
+    const QObject* const context = window != nullptr ? static_cast<const QObject*>(window) : this;
+    const auto           queued  = [this, window, show] { showHelpDialog(window, show); };
+    connect(
+        &item, &QAction::triggered, context,
+        guarded([context, queued, what] { QTimer::singleShot(0, context, guarded(queued, what)); },
+                what));
+    item.setEnabled(true);
+}
+
+void WindowManager::showHelpDialog(MainWindow* window, HelpDialog show) const
+{
+    // A window closed meanwhile (hidden, still to be deleted) shows nothing.
+    if (window == nullptr || find(*window) != nullptr)
+    {
+        show(window);
     }
 }
 
@@ -598,6 +643,8 @@ void WindowManager::destroyLater(const MainWindow& window)
     QTROCKET_ASSERT(found != m_entries.end());
     const std::unique_ptr<Entry> entry = std::move(*found);
     m_entries.erase(found);
+    // Its queued questions (Save decal images, Scale) ask nothing from now on.
+    entry->window->markClosed();
     entry->window->hide();
     makeChild<ClosedWindow>(this, std::move(entry->document), std::move(entry->window))
         ->deleteLater();

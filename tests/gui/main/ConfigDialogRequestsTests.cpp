@@ -2,26 +2,35 @@
 // (ConfigDialogRequests over a WindowManager): in real windows, the dialog of what a double-click
 // in the tree or the figure, Edit or an add button asks for; the dialog following the selection
 // with the remembered tab; closed before a change of the design and when its window closes; its
-// edits still being typed committed before an undo or a redo; the dialog of another window; and
-// nothing answered without it.
+// edits still being typed committed before an undo or a redo; the dialog of another window; its
+// header menu (ConfigDialogRequestsGolden: against the design-tab pins, goldens/DesignTabPins.h);
+// and nothing answered without it.
 
 #include "QtRocket/gui/main/ConfigDialogRequests.h"
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
 #include <initializer_list>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <QAction>
 #include <QApplication>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QIcon>
+#include <QList>
+#include <QMenu>
 #include <QObject>
 #include <QPoint>
 #include <QPointer>
 #include <QString>
+#include <QTest>
 #include <Qt>
 #include <QtCore/qtestsupport_core.h>
 
@@ -30,6 +39,7 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/binding/ComponentSelection.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/configdialog/ConfigDialogHeaderActions.h"
 #include "QtRocket/gui/configdialog/RocketComponentConfig.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
@@ -47,6 +57,7 @@
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/gui/widgets/KebabMenu.h"
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/preferences/PreferenceKeys.h"
@@ -57,10 +68,13 @@
 #include "QtRocket/rocket/preset/ComponentPresetDatabase.h"
 #include "QtRocket/rocket/preset/ComponentPresetType.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Error.h"
 #include "QtRocket/util/Uuid.h"
 #include "ScriptedUserPrompts.h"
 #include "configdialog/ConfigDialogTestSupport.h"
 #include "figure/FigureMouse.h"
+#include "goldens/DesignTabPins.h"
+#include "goldens/SwingEntryPin.h"
 #include "rocket/preset/TestPresetDatabase.h"
 #include "tree/ProbeDesign.h"
 #include "tree/TreeViewMouse.h"
@@ -194,6 +208,9 @@ private:
     std::unique_ptr<WindowManager>        m_manager;
     std::unique_ptr<ConfigDialogRequests> m_requests;
 };
+
+/// The comparisons with OpenRocket's walk of its dialogs (the design-tab pins).
+using ConfigDialogRequestsGolden = ConfigDialogRequestsTest;
 
 /// The undo description the document's next change would get (the dialog's undo position).
 [[nodiscard]] std::optional<std::string> nextUndo(const MainWindow& window)
@@ -551,6 +568,247 @@ TEST_F(ConfigDialogRequestsTest, ASavedDesignWithoutAnEditClosesWithoutAQuestion
     EXPECT_TRUE(manager().close(window));
     EXPECT_TRUE(prompts().prompts().empty());
     EXPECT_EQ(manager().windowCount(), 0U);
+    EXPECT_EQ(openDialog(), "none");
+}
+
+// =========================================================================== the header menu
+
+TEST_F(ConfigDialogRequestsTest, TheDialogsHeaderMenuHoldsTheWindowsScale)
+{
+    // RocketComponentConfig.createHeaderActionMenu(): the owner BasicFrame's RocketActions'
+    // Scale, alone until Milestone 8 (Java's separator, Export as OBJ and Export as SVG).
+    const MainWindow& window = open();
+    doubleClickRow(window, "BT1");
+    const ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    ASSERT_NE(dialog, nullptr);
+    const KebabMenu* const menu = dialog->configurator().headerMenu();
+    ASSERT_NE(menu, nullptr);
+    QAction* const scale = window.menus().scaleAction();
+    EXPECT_EQ(menu->popupMenu().actions(), QList<QAction*>{scale});
+    EXPECT_EQ(scale->text(), QStringLiteral("Scale"));
+    EXPECT_EQ(scale->toolTip(), QStringLiteral("Scale parts of the rocket design"));
+    EXPECT_FALSE(scale->icon().isNull());
+    EXPECT_TRUE(scale->isEnabled());
+    // Each window hands its own in, those opened later too.
+    const MainWindow& second = open();
+    EXPECT_EQ(ConfigDialogHeaderActions::of(second), QList<QAction*>{second.menus().scaleAction()});
+    EXPECT_EQ(ConfigDialogHeaderActions::of(window), QList<QAction*>{scale});
+}
+
+/// A line of a header menu: @p indent, @p kind, then " <text>" and " (<tooltip>)" unless empty,
+/// and " [icon]" when the entry has an icon.
+[[nodiscard]] std::string headerMenuLine(std::string_view indent, std::string_view kind,
+                                         const std::string& text, const std::string& tooltip,
+                                         bool icon)
+{
+    std::string line = std::string(indent) + std::string(kind);
+    if (!text.empty())
+    {
+        line += " " + text;
+    }
+    if (!tooltip.empty())
+    {
+        line += " (" + tooltip + ")";
+    }
+    return line + (icon ? " [icon]" : "");
+}
+
+/// The entries of OpenRocket's header menu that QtRocket leaves for Milestone 8 (O-M5-18): the
+/// separator, Export as OBJ and Export as SVG, by the ends of their ids.
+constexpr std::array<std::string_view, 3> kMilestoneEightHeaderEntries{
+    "/separator:", "/item:RocketActions.ExportOBJAct.ExportOBJ",
+    "/item:RocketActions.ExportSVGAct.ExportSVG"};
+
+/// The header menu of the design-tab pins' configuration dialog @p surface ("new/config/BodyTube":
+/// OpenRocket's dialog of a design window): the kebab ("KEBAB [icon]") and each of its items
+/// ("  ITEM <text> (<tooltip>) [icon]"), without Milestone 8's entries, of which it counts the
+/// ones it left out into @p leftOut; no lines when the dialog has no header menu (the Rocket's).
+[[nodiscard]] std::vector<std::string> pinnedHeaderMenuLines(std::string_view surface,
+                                                             std::size_t&     leftOut)
+{
+    const Result<QtRocket::Test::DesignTabPins>& pins = QtRocket::Test::designTabPins();
+    if (!pins.has_value())
+    {
+        ADD_FAILURE() << pins.error().message;
+        return {};
+    }
+    const QtRocket::Test::DesignTabSurfacePin* const pinned = pins->find(surface);
+    if (pinned == nullptr)
+    {
+        ADD_FAILURE() << "no surface " << surface;
+        return {};
+    }
+    const std::string        kebab = std::string(surface) + "/kebab:";
+    std::vector<std::string> lines;
+    for (const QtRocket::Test::SwingEntryPin& entry : pinned->entries)
+    {
+        if (entry.id == kebab)
+        {
+            lines.push_back(headerMenuLine("", "KEBAB", "", "", entry.icon));
+        }
+        else if (entry.id.starts_with(kebab + "/"))
+        {
+            const std::string_view item = std::string_view(entry.id).substr(kebab.size());
+            if (std::ranges::find(kMilestoneEightHeaderEntries, item) !=
+                kMilestoneEightHeaderEntries.end())
+            {
+                ++leftOut;
+                continue;
+            }
+            lines.push_back(headerMenuLine("  ", QtRocket::Test::swingEntryKindName(entry.kind),
+                                           entry.text.value_or(""), entry.tip.value_or(""),
+                                           entry.icon));
+        }
+    }
+    return lines;
+}
+
+/// The header menu of the open configuration dialog in the form of pinnedHeaderMenuLines() (an
+/// item's text as it is: OpenRocket's Scale has no mnemonic, nor has QtRocket's): none when it has
+/// no visible one; "none open" when no dialog is open.
+[[nodiscard]] std::vector<std::string> headerMenuLines()
+{
+    const ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    if (dialog == nullptr)
+    {
+        return {"none open"};
+    }
+    const KebabMenu* const menu = dialog->configurator().headerMenu();
+    if (menu == nullptr || !menu->isVisibleTo(dialog))
+    {
+        return {};
+    }
+    std::vector<std::string> lines{headerMenuLine("", "KEBAB", "", "", !menu->icon().isNull())};
+    for (const QAction* const action : menu->popupMenu().actions())
+    {
+        lines.push_back(action->isSeparator()
+                            ? headerMenuLine("  ", "SEPARATOR", "", "", false)
+                            : headerMenuLine("  ", "ITEM", QtStrings::toUtf8(action->text()),
+                                             QtStrings::toUtf8(action->toolTip()),
+                                             !action->icon().isNull()));
+    }
+    return lines;
+}
+
+/// Appends @p lines to @p all, each as "<surface>: <line>", or "<surface>: none" when there is
+/// none.
+void appendSurfaceLines(std::vector<std::string>& all, std::string_view surface,
+                        const std::vector<std::string>& lines)
+{
+    if (lines.empty())
+    {
+        all.push_back(std::string(surface) + ": none");
+    }
+    for (const std::string& line : lines)
+    {
+        all.push_back(std::string(surface) + ": " + line);
+    }
+}
+
+/// The components of the probes' design and the design-tab pins' dialogs of their classes.
+constexpr std::array<std::pair<std::string_view, std::string_view>, 9> kHeaderMenuDialogs{{
+    {"Rocket", "new/config/Rocket"},
+    {"Sustainer", "new/config/AxialStage"},
+    {"NC", "new/config/NoseCone"},
+    {"BT1", "new/config/BodyTube"},
+    {"IT", "new/config/InnerTube"},
+    {"EB", "new/config/EngineBlock"},
+    {"CR1", "new/config/CenteringRing"},
+    {"Fins", "new/config/TrapezoidFinSet"},
+    {"Chute", "new/config/Parachute"},
+}};
+
+TEST_F(ConfigDialogRequestsGolden, TheHeaderMenuIsOpenRocketsButForMilestoneEightsExports)
+{
+    // RocketComponentConfig.createHeaderActionMenu() as the design-tab pins walked it in the
+    // dialog of each kind: the kebab with Scale (the Rocket's dialog has none), then the
+    // separator, Export as OBJ and Export as SVG, which Milestone 8 brings (O-M5-18).
+    const MainWindow&        window  = open();
+    std::size_t              leftOut = 0;
+    std::vector<std::string> shown;
+    std::vector<std::string> pinned;
+    for (const auto& [name, surface] : kHeaderMenuDialogs)
+    {
+        ComponentConfigDialog::disposeDialog();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        doubleClickRow(window, name);
+        QCoreApplication::processEvents();
+        appendSurfaceLines(shown, surface, headerMenuLines());
+        appendSurfaceLines(pinned, surface, pinnedHeaderMenuLines(surface, leftOut));
+    }
+    EXPECT_EQ(shown, pinned);
+    // The three entries left out of each of the eight dialogs that have the menu.
+    EXPECT_EQ(leftOut, 3U * (kHeaderMenuDialogs.size() - 1));
+}
+
+/// The scale of the selected components alone by @p multiplier, their masses and not their
+/// offsets.
+[[nodiscard]] UserPrompts::ScaleChoice componentScale(double multiplier)
+{
+    return {.scope        = UserPrompts::ScaleScope::SELECTION,
+            .multiplier   = multiplier,
+            .scaleMass    = true,
+            .scaleOffsets = false};
+}
+
+/// Chooses Scale in the header menu of the open dialog as a user does: the menu shown, the item
+/// clicked (which closes the menu); whether it was there to choose.
+[[nodiscard]] bool chooseScaleInTheHeaderMenu(const MainWindow& window)
+{
+    const ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    KebabMenu* const menu = dialog != nullptr ? dialog->configurator().headerMenu() : nullptr;
+    if (menu == nullptr)
+    {
+        return false;
+    }
+    QMenu&                                  popup = menu->popupMenu();
+    const Gui::Test::OffscreenPopupWarnings warnings;
+    menu->showPopup();
+    if (!popup.isVisible())
+    {
+        return false;
+    }
+    QTest::mouseClick(&popup, Qt::LeftButton, Qt::NoModifier,
+                      popup.actionGeometry(window.menus().scaleAction()).center());
+    return !popup.isVisible();
+}
+
+TEST_F(ConfigDialogRequestsTest, CancelAfterAScaleFromTheHeaderMenuUndoesTheScaleAlone)
+{
+    // O-M5-23 (G5): the dialog's Cancel does OpenRocket's one document.undo()
+    // (RocketComponentConfig.java:350-380), which takes back the scale chosen in the dialog's
+    // header menu and keeps the dialog's earlier edits; the scale (DesignScaling::apply()) is one
+    // undo step.
+    const MainWindow& window = open();
+    doubleClickRow(window, "BT1");
+    ASSERT_TRUE(activateDialog());
+    typeIntoDialog(QStringLiteral("Length"), QStringLiteral("5"));
+    ASSERT_TRUE(ComponentConfigDialog::commitPendingEdits());
+    EXPECT_DOUBLE_EQ(find(window, "BT1").getLength(), 0.05);
+    ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    ASSERT_NE(dialog, nullptr);
+
+    prompts().answerScale(componentScale(2));
+    ASSERT_TRUE(chooseScaleInTheHeaderMenu(window));
+    // Asked once the menu has closed, for the window's selection.
+    EXPECT_TRUE(prompts().scaleRequests().empty());
+    QCoreApplication::processEvents();
+    ASSERT_EQ(prompts().scaleRequests().size(), 1U);
+    EXPECT_DOUBLE_EQ(find(window, "BT1").getLength(), 0.1);
+    EXPECT_EQ(window.document().getUndoDescription(),
+              std::optional<std::string>("Scale component"));
+    // The dialog stays open, its title marked.
+    EXPECT_EQ(openDialog(), "*Body Tube configuration: BT1 [] General");
+
+    prompts().answerDiscardChanges({.discard = true, .doNotAskAgain = false});
+    dialog->cancel();
+    EXPECT_EQ(ComponentConfigDialog::dialog(), nullptr);
+    EXPECT_DOUBLE_EQ(find(window, "BT1").getLength(), 0.05);
+    EXPECT_EQ(window.document().getUndoDescription(),
+              std::optional<std::string>("Modify Body Tube"));
+    EXPECT_EQ(window.document().getRedoDescription(),
+              std::optional<std::string>("Scale component"));
+    QCoreApplication::processEvents();
     EXPECT_EQ(openDialog(), "none");
 }
 

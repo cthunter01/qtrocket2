@@ -69,9 +69,9 @@ class UserPrompts;
 /// doubles but for the temporary files, which are a test's own. The application's
 /// (app/ApplicationContext) have the simulations' three, the launcher
 /// (app/DesktopExternalLauncher), the decal file watcher (util/PollingDecalFileWatcher), the theme
-/// controller (app/ApplicationTheme), a preferences opener that opens nothing until run 3 of
-/// Milestone 5 (plan 12.7: app/WindowPreferencesOpener over WindowManager) and its temporary
-/// files.
+/// controller (app/ApplicationTheme), a preferences opener that forwards to the running
+/// application's over its windows (app/WindowPreferencesOpener over WindowManager) and its
+/// temporary files.
 ///
 /// Trivially copyable: a copy refers to the same objects (withPrompts() makes one with other
 /// questions).

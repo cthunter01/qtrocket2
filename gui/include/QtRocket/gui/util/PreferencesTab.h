@@ -6,8 +6,7 @@ namespace QtRocket::Gui
 /// The tabs of the preferences dialog (dialogs/PreferencesDialog), in Java's order and with its
 /// values (PreferencesDialog.TAB_GENERAL ... TAB_GRAPHICS, 0 to 8), so that the areas below the
 /// dialogs can name one (O-M5-9, C23: the material combo box's "Edit materials" opens MATERIALS
-/// through util/PreferencesOpener). The dialog has no page for UI, MATERIALS and GRAPHICS yet
-/// (plan 12.7, run 3): asked for one of them, it opens on GENERAL.
+/// through util/PreferencesOpener). The dialog has a page for each.
 enum class PreferencesTab
 {
     GENERAL,

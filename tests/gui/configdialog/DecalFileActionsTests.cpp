@@ -354,9 +354,11 @@ TEST_F(DecalFileActionsTest, DeleteAsksAndCancelKeepsTheTexture)
     EXPECT_EQ(question.kind, Kind::OK_CANCEL);
     EXPECT_EQ(question.title, QStringLiteral("Delete texture"));
     // Probe "== texts": Java's Translator.get(base, text) gives the image's name alone, not the
-    // text of DecalModel.msg.deleteConfirm (kept as Java).
+    // text of DecalModel.msg.deleteConfirm; OpenRocket bug 101: that text.
     EXPECT_EQ(question.texts,
-              (QStringList{QStringLiteral("WARNING"), QStringLiteral("decals/BodyStripe.png")}));
+              (QStringList{QStringLiteral("WARNING"),
+                           QStringLiteral("Delete texture 'decals/BodyStripe.png'?\nThis removes "
+                                          "it from all components.")}));
     EXPECT_EQ(section.document().getDecalImageCount(), 2U);
     EXPECT_EQ(outsideImageOf(section.tube), std::optional<std::string>("decals/BodyStripe.png"));
 }
@@ -407,14 +409,16 @@ TEST_F(DecalFileActionsTest, DeleteDoesNothingWhenTheTabWentDuringTheQuestion)
     EXPECT_EQ(outsideImageOf(section.tube), std::optional<std::string>("decals/BodyStripe.png"));
 }
 
-TEST_F(DecalFileActionsTest, DeleteQuestionTextIsTheNameAlone)
+TEST_F(DecalFileActionsTest, DeleteQuestionTextIsDeleteConfirmWithTheName)
 {
-    // Probe "== texts": "deleteConfirm: 'decals/a b.png'" (Translator.get(base, text)).
+    // Probe "== texts": "deleteConfirm: 'decals/a b.png'", the name alone (Translator.get(base,
+    // text)); OpenRocket bug 101: DecalModel.msg.deleteConfirm with the name, as Java means it.
     EXPECT_EQ(DecalFileActions::deleteQuestionText(QStringLiteral("decals/a b.png")),
-              QStringLiteral("decals/a b.png"));
+              QStringLiteral("Delete texture 'decals/a b.png'?\nThis removes it from all "
+                             "components."));
     // The name is not read as a placeholder.
     EXPECT_EQ(DecalFileActions::deleteQuestionText(QStringLiteral("%1.png")),
-              QStringLiteral("%1.png"));
+              QStringLiteral("Delete texture '%1.png'?\nThis removes it from all components."));
 }
 
 // --------------------------------------------------------------------------- Create texture
@@ -663,9 +667,10 @@ TEST_F(DecalFileActionsTest, CreateTextureRefusesAFileNameWithoutLettersOrDigits
 
 TEST_F(DecalFileActionsTest, CreateTextureShowsWhyTheTextureCouldNotBeMade)
 {
-    // A filled body tube has no inside radius; the answer is stored first (Java's order). The
-    // message is the reason alone, as Java's Translator.get(base, text) gives it (probe
-    // texture-creation, "== texts").
+    // A filled body tube has no inside radius; the answer is stored first (Java's order). Java's
+    // message is the reason alone, as its Translator.get(base, text) gives it (probe
+    // texture-creation, "== texts"); OpenRocket bug 102: AppearanceCfg.createTexture.msg.
+    // generateFailed with the reason.
     ExampleDesign    example{ExampleDesign::kSimpleModelRocket};
     RocketComponent& tube = componentNamed(example.document(), "Body tube");
     dynamic_cast<BodyTube&>(tube).setFilled(true);
@@ -678,14 +683,16 @@ TEST_F(DecalFileActionsTest, CreateTextureShowsWhyTheTextureCouldNotBeMade)
               std::nullopt);
     EXPECT_EQ(lastMessageOf(services.prompts()),
               (QStringList{QStringLiteral("Create texture"), QStringLiteral("ERROR"),
-                           QStringLiteral("Component radius must be greater than zero to create "
-                                          "a texture.")}));
+                           QStringLiteral("Unable to create texture: Component radius must be "
+                                          "greater than zero to create a texture.")}));
     EXPECT_EQ(services.preferences().getTextureGenerationDpi(), 10.0);
     EXPECT_EQ(example.document().getDecalImageCount(), 2U);
 }
 
 TEST_F(DecalFileActionsTest, CreateTextureWithoutATemporaryDirectoryCannotWriteIt)
 {
+    // OpenRocket bug 102: AppearanceCfg.createTexture.msg.writeFailed with the reason (Java's
+    // IOException's message alone).
     DecalSection section;
     GuiServices  services = section.services.services();
     services.setTemporaryFiles(nullptr);
@@ -695,7 +702,8 @@ TEST_F(DecalFileActionsTest, CreateTextureWithoutATemporaryDirectoryCannotWriteI
               std::nullopt);
     EXPECT_EQ(lastMessageOf(section.prompts()),
               (QStringList{QStringLiteral("Create texture"), QStringLiteral("ERROR"),
-                           QStringLiteral("The temporary directory could not be made.")}));
+                           QStringLiteral("Failed to write texture data: The temporary directory "
+                                          "could not be made.")}));
     EXPECT_EQ(section.document().getDecalImageCount(), 2U);
 }
 

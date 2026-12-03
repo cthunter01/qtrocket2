@@ -1,6 +1,7 @@
 # The tests of the GUI area dialogs (gui/src/dialogs): XTests.cpp for the class X, lower_snake_case_tests.cpp
 # for tests about no one class, in alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
+    AboutDialogTests.cpp
     CaptureDesignViewDialogTests.cpp
     custom_material_dialog_golden_tests.cpp
     CustomMaterialDialogTests.cpp
@@ -8,17 +9,21 @@ target_sources(QtRocket_gui_tests PRIVATE
     DefaultUnitSelectorTests.cpp
     DeploymentSelectionDialogTests.cpp
     DesignPreferencesPanelTests.cpp
+    DesignTabSurfaceLines.cpp
     DetailDialogTests.cpp
     DisplaySettingsDialogTests.cpp
     DisplaySettingsTestSupport.cpp
     EditDecalDialogTests.cpp
     ErrorWarningDialogTests.cpp
+    ExportDecalSelectionDialogTests.cpp
     FlightConfigurationValueDialogTests.cpp
     GeneralPreferencesPanelTests.cpp
     GraphicsPreferencesPanelTests.cpp
+    HelpDialogTestSupport.cpp
     IgnitionSelectionDialogTests.cpp
     InternalErrorDialogTests.cpp
     LaunchPreferencesPanelTests.cpp
+    LicenseDialogTests.cpp
     material_edit_panel_golden_tests.cpp
     MaterialEditPanelTests.cpp
     MaterialTableModelTests.cpp
