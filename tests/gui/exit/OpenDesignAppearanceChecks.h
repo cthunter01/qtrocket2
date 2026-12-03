@@ -15,11 +15,6 @@
 #include <string_view>
 #include <vector>
 
-namespace QtRocket
-{
-class Rocket;
-}  // namespace QtRocket
-
 namespace QtRocket::Test
 {
 struct AppearancePanelDesignPin;
@@ -55,13 +50,14 @@ namespace QtRocket::Gui::Test
 /// indices of the components the action selects, in the order of the selection.
 [[nodiscard]] std::vector<std::string> sameColorSelectionLines(const MainWindow& window);
 
-/// The lines of sameColorSelectionLines() OpenRocket gives for @p rocket, whose same-colour groups
-/// are @p groups (a SameColorGroupsPin's: tree indices separated by spaces, groups by " | "): a
-/// component that is not massive disables the action (RocketActions.SelectSameColorAction:
-/// enabled for one massive component); a massive one selects itself, then the rest of its group in
-/// tree order. A massive component in no group, or an index of no component, gives a line saying
-/// so.
-[[nodiscard]] std::vector<std::string> expectedSameColorSelectionLines(const Rocket&    rocket,
-                                                                       std::string_view groups);
+/// The lines of sameColorSelectionLines() OpenRocket gives for @p design, a design of the
+/// appearance-panel pins (its components in tree order with OpenRocket's massive flags), whose
+/// same-colour groups are @p groups (a SameColorGroupsPin's: tree indices separated by spaces,
+/// groups by " | "): a component OpenRocket does not count as massive disables the action
+/// (RocketActions.SelectSameColorAction: enabled for one massive component); a massive one selects
+/// itself, then the rest of its group in tree order. A massive component in no group, or an index
+/// of no component, gives a line saying so.
+[[nodiscard]] std::vector<std::string> expectedSameColorSelectionLines(
+    const QtRocket::Test::AppearancePanelDesignPin& design, std::string_view groups);
 
 }  // namespace QtRocket::Gui::Test

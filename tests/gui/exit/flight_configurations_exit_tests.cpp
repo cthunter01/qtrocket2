@@ -479,9 +479,7 @@ TEST_P(FlightConfigurationsExitGolden, TheSaveIsTheTextOfOpenRocketsSave)
     ASSERT_FALSE(file.empty());
     const std::string input = inputText(*steps);
     ASSERT_FALSE(input.empty());
-    const Result<std::vector<std::byte>> bytes = readFile(file);
-    ASSERT_TRUE(bytes.has_value()) << bytes.error().toString();
-    const Result<ZipArchive> archive = ZipArchive::fromBytes(*bytes);
+    const Result<ZipArchive> archive = Gui::Test::savedArchiveOf(file);
     ASSERT_TRUE(archive.has_value()) << archive.error().toString();
 
     // The archive holds OpenRocket's entries in OpenRocket's order: the document, then the thrust

@@ -39,7 +39,7 @@
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/preferences/PreferenceKeys.h"
 #include "QtRocket/util/Error.h"
-#include "QtRocket/util/FileIo.h"
+#include "SavedPreviewChecks.h"
 #include "TestTempDir.h"
 #include "figure/DesignPinSupport.h"
 
@@ -253,9 +253,7 @@ TEST_F(RocketPanelPreviewTest, PreviewGeneratedThroughRocketPanelIsPersisted)
     const Result<void>            saved = saver.save(tempFile, *document);
     ASSERT_TRUE(saved.has_value()) << saved.error().toString();
 
-    const Result<std::vector<std::byte>> bytes = readFile(tempFile);
-    ASSERT_TRUE(bytes.has_value()) << bytes.error().toString();
-    const Result<ZipArchive> zip = ZipArchive::fromBytes(*bytes);
+    const Result<ZipArchive> zip = Gui::Test::savedArchiveOf(tempFile);
     ASSERT_TRUE(zip.has_value()) << zip.error().toString();
     const std::vector<std::byte>* const previewEntry = zip->find("preview.png");
     ASSERT_NE(previewEntry, nullptr) << "Saved ORK must contain preview.png generated via panel";

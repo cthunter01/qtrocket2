@@ -1,5 +1,7 @@
 #include "QtRocket/gui/main/DocumentFileOperations.h"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <iterator>
@@ -52,6 +54,9 @@
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/motor/Manufacturer.h"
+#include "QtRocket/motor/ThrustCurveMotor.h"
+#include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/preferences/PreferenceKeys.h"
 #include "QtRocket/rocket/Appearance.h"
@@ -72,6 +77,7 @@
 #include "TestPaths.h"
 #include "TestTempDir.h"
 #include "document/TestAttachments.h"
+#include "motor/TestMotorDatabase.h"
 
 // The file operations over a window manager of test services, with the questions answered by
 // ScriptedUserPrompts; the facts of OpenRocket that the Java probe FileOperationsProbe pinned
@@ -156,6 +162,7 @@ protected:
 
     [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() { return m_services.prompts(); }
     [[nodiscard]] InMemoryPreferences&            preferences() { return m_services.preferences(); }
+    [[nodiscard]] ThrustCurveMotorSetDatabase&    motors() { return m_services.motors(); }
     [[nodiscard]] const GuiServices&              services() const { return m_services.services(); }
     [[nodiscard]] const QtRocket::Test::TempDir&  directory() const { return m_directory; }
 
@@ -823,12 +830,7 @@ struct MissingDecal
 [[nodiscard]] std::optional<std::string> entryText(const std::filesystem::path& file,
                                                    std::string_view             name)
 {
-    const Result<std::vector<std::byte>> bytes = readFile(file);
-    if (!bytes.has_value())
-    {
-        return std::nullopt;
-    }
-    const Result<ZipArchive> archive = ZipArchive::fromBytes(*bytes);
+    const Result<ZipArchive> archive = Gui::Test::savedArchiveOf(file);
     if (!archive.has_value())
     {
         return std::nullopt;
@@ -894,13 +896,7 @@ TEST_F(DocumentFileOperationsTest, AMissingDecalFileNotLookedForIsLeftOutOfTheSa
 /// cannot be read as one.
 [[nodiscard]] std::vector<std::string> savedEntryNames(const std::filesystem::path& file)
 {
-    const Result<std::vector<std::byte>> bytes = readFile(file);
-    if (!bytes.has_value())
-    {
-        ADD_FAILURE() << bytes.error().toString();
-        return {};
-    }
-    const Result<ZipArchive> archive = ZipArchive::fromBytes(*bytes);
+    const Result<ZipArchive> archive = Gui::Test::savedArchiveOf(file);
     if (!archive.has_value())
     {
         ADD_FAILURE() << archive.error().toString();
@@ -1076,6 +1072,51 @@ void DocumentFileOperationsTest::expectAFreshPreviewOf(std::string_view example)
     EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(saved), "") << example;
     // QtRocket's own, not the file's (the two encoders write other bytes, whatever the pixels).
     EXPECT_NE(entryText(saved, "preview.png"), loadedPreview) << example;
+}
+
+/// The motors of the example "A simple model rocket" (Estes A8, B4 and C6: every curve of their
+/// sets in the bundled database, in its order) added to @p database, so that its load finds them
+/// as the application's does and its save holds their thrust curves.
+void addSimpleModelRocketMotors(ThrustCurveMotorSetDatabase& database)
+{
+    constexpr std::array<std::string_view, 3> kDesignations{"A8", "B4", "C6"};
+    for (const std::shared_ptr<const ThrustCurveMotor>& motor : QtRocket::Test::bundledMotors())
+    {
+        if (motor->getManufacturer().getSimpleName() == "Estes" &&
+            std::ranges::find(kDesignations, motor->getDesignation()) != kDesignations.end())
+        {
+            database.addMotor(motor);
+        }
+    }
+}
+
+TEST_F(DocumentFileOperationsTest, ASavedDesignHoldsThePreviewBeforeItsDecalsAndThrustCurves)
+{
+    // The probe design-view-image's SAVE and RELOAD (tools/openrocket-probes/design-view-image,
+    // expected.txt): OpenRocket's save of the example "A simple model rocket" with a preview holds
+    // rocket.ork, preview.png, its two decal images and the thrust curves of its three motors, in
+    // that order (GeneralRocketSaver.saveAllPartsZipFile(); each entry deflated, as QtRocket's
+    // ZipWriter deflates every entry), the options hold no preview after the save, and a load
+    // reads no preview back but the two decal images.
+    addSimpleModelRocketMotors(motors());
+    MainWindow* const window = operations().open(copyExample("A simple model rocket.ork"), nullptr);
+    ASSERT_NE(window, nullptr);
+    const std::filesystem::path saved = directory().resolve("simple.ork");
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{
+        .file = saved, .directory = directory().path(), .saveSimulationData = false});
+    ASSERT_TRUE(operations().saveAs(*window));
+    EXPECT_EQ(savedEntryNames(saved),
+              (std::vector<std::string>{"rocket.ork", "preview.png", "decals/BodyStripe.png",
+                                        "decals/TailStripe.png",
+                                        "thrustcurves/c049499ca03fd69115352e5d4be72de7.rse",
+                                        "thrustcurves/be11a726b56813c4b1aea0574c8302b2.rse",
+                                        "thrustcurves/2967cd7a160b396ef96f09695429d8e9.rse"}));
+    EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(saved), "");
+    EXPECT_FALSE(window->document().getDefaultStorageOptions().getPreviewImage().has_value());
+    const std::unique_ptr<OpenRocketDocument> loaded = reload(saved);
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_FALSE(loaded->getDefaultStorageOptions().getPreviewImage().has_value());
+    EXPECT_EQ(loaded->getDecalList().size(), 2U);
 }
 
 TEST_F(DocumentFileOperationsTest, TheExamplesWithAPreviewAreSavedWithAFreshOne)

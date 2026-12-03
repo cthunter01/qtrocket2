@@ -311,19 +311,19 @@ std::vector<std::string> sameColorSelectionLines(const MainWindow& window)
     return lines;
 }
 
-std::vector<std::string> expectedSameColorSelectionLines(const Rocket&    rocket,
-                                                         std::string_view groups)
+std::vector<std::string> expectedSameColorSelectionLines(const AppearancePanelDesignPin& design,
+                                                         std::string_view                groups)
 {
     const std::optional<std::vector<std::vector<std::size_t>>> parsed = parseGroups(groups);
     if (!parsed.has_value())
     {
         return {std::format("not groups: '{}'", groups)};
     }
-    const std::vector<const RocketComponent*> components = componentsInOrder(rocket);
-    std::vector<std::string>                  lines;
+    const std::vector<QtRocket::Test::AppearancePanelComponentPin>& components = design.components;
+    std::vector<std::string>                                        lines;
     for (std::size_t i = 0; i < components.size(); ++i)
     {
-        if (!components[i]->isMassive())
+        if (!components[i].massive)
         {
             lines.push_back(std::format("{}: disabled", i));
             continue;

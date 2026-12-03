@@ -667,18 +667,51 @@ TEST_F(DisplaySettingsDialogTest, CancelLeavesADesignChangedFromOutsideUnsaved)
     expectCancelKeepsTheChangeUnsaved(OutsideChange::SIMULATION);
 }
 
-TEST_F(DisplaySettingsDialogTest, ChangesOfThePreferencesOrOfTheDocumentAloneAreThePreviews)
+TEST_F(DisplaySettingsDialogTest, ChangesOfTheColoursOrOfTheDocumentAloneAreThePreviews)
 {
-    // A change of the document's preferences counts as the preview's (Java's own test writes the
-    // colour there itself: the port above), and an event of the document itself that changes no
-    // component (an unused decal image removed) changes nothing: Cancel marks the design saved.
+    // A colour the dialog sets, written into the document's preferences from outside it, counts as
+    // the preview's (Java's own test writes the colour there itself: the port above), which Cancel
+    // puts back, and an event of the document itself that changes no component (an unused decal
+    // image removed) changes nothing: Cancel marks the design saved.
     DisplayDesign                     design;
     const std::shared_ptr<DecalImage> unused = design.document->getDecalImage(
         std::make_shared<QtRocket::Test::MemoryAttachment>("decals/unused.png", "unused"));
     design.document->setSaved(true);
     const DisplaySettingsDialog dialog(design.panel, design.services.services());
-    design.documentPreferences().putBoolean(DocumentPreferences::kPrefShowWarnings, false);
+    design.documentPreferences().putColor(DocumentPreferences::kPref2DTextColor, Color(1, 2, 3));
     EXPECT_TRUE(design.document->removeDecal(unused.get()));
+    EXPECT_TRUE(dialog.isOriginallySaved());
+    dialog.cancelButton().click();
+    EXPECT_EQ(design.stored(Item::TEXT_2D), "none");
+    EXPECT_TRUE(design.document->isSaved());
+}
+
+TEST_F(DisplaySettingsDialogTest, CancelLeavesADesignWithAnotherPreferenceChangedUnsaved)
+{
+    // The lost change (above) of a document preference the dialog does not put back: a change of
+    // it while the dialog is open stays after Cancel, and so does the design's unsaved state.
+    DisplayDesign design;
+    ASSERT_TRUE(design.document->isSaved());
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    design.documentPreferences().putBoolean(DocumentPreferences::kPrefShowWarnings, false);
+    EXPECT_FALSE(dialog.isOriginallySaved());
+    dialog.cancelButton().click();
+    EXPECT_FALSE(
+        design.documentPreferences().getBoolean(DocumentPreferences::kPrefShowWarnings, true));
+    EXPECT_FALSE(design.document->isSaved());
+}
+
+TEST_F(DisplaySettingsDialogTest, AnotherPreferenceChangedBackIsAsSaved)
+{
+    // What Cancel compares is the preferences' content: a preference changed and changed back
+    // while the dialog is open leaves the design as saved, which Cancel marks saved again.
+    DisplayDesign design;
+    ASSERT_TRUE(design.document->isSaved());
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    DocumentPreferences&        preferences = design.documentPreferences();
+    ASSERT_EQ(preferences.find(DocumentPreferences::kPrefShowWarnings), nullptr);
+    preferences.putBoolean(DocumentPreferences::kPrefShowWarnings, false);
+    preferences.removePreference(DocumentPreferences::kPrefShowWarnings);
     EXPECT_TRUE(dialog.isOriginallySaved());
     dialog.cancelButton().click();
     EXPECT_TRUE(design.document->isSaved());

@@ -322,9 +322,7 @@ TEST_F(FromScratchExitGolden, TheSaveIsTheTextOfOpenRocketsSave)
     ASSERT_EQ(runScenario(), "");
     const std::filesystem::path file = savedFile();
     ASSERT_FALSE(file.empty());
-    const Result<std::vector<std::byte>> bytes = readFile(file);
-    ASSERT_TRUE(bytes.has_value()) << bytes.error().toString();
-    const Result<ZipArchive> archive = ZipArchive::fromBytes(*bytes);
+    const Result<ZipArchive> archive = Gui::Test::savedArchiveOf(file);
     ASSERT_TRUE(archive.has_value()) << archive.error().toString();
 
     // The archive holds the document, as OpenRocket's (no decal, no motor file), and the preview

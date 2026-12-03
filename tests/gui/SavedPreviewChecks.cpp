@@ -1,6 +1,7 @@
 #include "SavedPreviewChecks.h"
 
 #include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <iterator>
@@ -20,6 +21,16 @@
 
 namespace QtRocket::Gui::Test
 {
+
+Result<ZipArchive> savedArchiveOf(const std::filesystem::path& file)
+{
+    const Result<std::vector<std::byte>> bytes = readFile(file);
+    if (!bytes.has_value())
+    {
+        return std::unexpected(bytes.error());
+    }
+    return ZipArchive::fromBytes(*bytes);
+}
 
 std::vector<std::string> archiveEntryNames(const ZipArchive& archive)
 {
@@ -90,12 +101,12 @@ std::string savedPreviewDifferenceOfBytes(std::span<const std::byte> archiveByte
 
 std::string savedPreviewDifferenceOfFile(const std::filesystem::path& file)
 {
-    const Result<std::vector<std::byte>> bytes = readFile(file);
-    if (!bytes.has_value())
+    const Result<ZipArchive> archive = savedArchiveOf(file);
+    if (!archive.has_value())
     {
-        return "no file: " + bytes.error().toString();
+        return "no archive: " + archive.error().toString();
     }
-    return savedPreviewDifferenceOfBytes(*bytes);
+    return savedPreviewDifference(*archive);
 }
 
 }  // namespace QtRocket::Gui::Test

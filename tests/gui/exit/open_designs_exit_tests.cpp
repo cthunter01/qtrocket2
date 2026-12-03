@@ -3591,19 +3591,37 @@ using QtRocket::Test::AppearancePanelDialogPin;
 using QtRocket::Test::AppearancePanelPins;
 
 /// What the dialogs of the Appearance tab's test are to leave alone (@p before and @p after: the
-/// design's state around them), unless opening one of them changes the rocket as OpenRocket's
-/// does (@p openingChanges: the appearance-panel pins' "changed", the cluster pods' body tubes,
-/// kOpeningChanges): the design stays saved, no question is asked and its undo state stays;
-/// empty when it does.
+/// design's state around them): the design stays saved, no question is asked and its undo state
+/// stays; empty when it does. Where opening one of them changes the rocket as OpenRocket's does
+/// (@p openingChanges: the appearance-panel pins' "changed", the cluster pods' body tubes,
+/// kOpeningChanges), the design is no longer saved, and the window's title says so, but still no
+/// question is asked, the change can be undone and nothing can be redone (the change itself is
+/// ShowsEveryComponentInItsDialogAndCancels' check).
 [[nodiscard]] std::string_view appearanceStateDifferences(const DesignState& before,
                                                           const DesignState& after,
                                                           bool               openingChanges)
 {
-    if (openingChanges)
+    if (after.questions != before.questions)
     {
-        return after.saved ? "the design is saved after a dialog changed it" : "";
+        return "the dialogs asked a question";
     }
-    return after == before ? "" : "the dialogs changed the design or asked a question";
+    if (!openingChanges)
+    {
+        return after == before ? "" : "the dialogs changed the design";
+    }
+    if (after.saved)
+    {
+        return "the design is saved after a dialog changed it";
+    }
+    if (!after.windowModified)
+    {
+        return "the window's title does not say that a dialog changed the design";
+    }
+    if (!after.undo.undoEnabled || after.undo.redoEnabled)
+    {
+        return "the change of a dialog cannot be undone, or a redo is offered";
+    }
+    return "";
 }
 
 /// Whether opening a dialog of @p design changes the rocket in OpenRocket.
@@ -3707,18 +3725,22 @@ TEST(OpenDesignsExitGoldenDesigns, HaveOpenRocketsSameColorGroupsEach)
 TEST_P(OpenDesignsExitGolden, SelectsTheComponentsOfTheSameColorAsOpenRocket)
 {
     // Milestone 5 (plan 12.6's E2): each component selected alone in the tree, Edit > Select >
-    // Components of same color is enabled for a massive one only, and selects what OpenRocket's
-    // SelectSameColorAction selects (the probe's selections: the component, then every component
-    // whose appearance has the same state, its own or the default, and the same paint, in tree
-    // order); none of it changes the design or asks a question.
+    // Components of same color is enabled for a component OpenRocket counts as massive only (the
+    // appearance-panel pins' massive flags), and selects what OpenRocket's SelectSameColorAction
+    // selects (the probe's selections: the component, then every component whose appearance has
+    // the same state, its own or the default, and the same paint, in tree order); none of it
+    // changes the design or asks a question.
     const Gui::Test::SameColorGroupsPin* const pin = sameColorPinOf(GetParam().name);
     ASSERT_NE(pin, nullptr) << "no pinned same-colour groups";
+    const Result<AppearancePanelPins>& pins = QtRocket::Test::appearancePanelPins();
+    ASSERT_TRUE(pins.has_value()) << pins.error().message;
+    const AppearancePanelDesignPin* const design = pins->find(GetParam().name);
+    ASSERT_NE(design, nullptr) << "no pins of OpenRocket's components";
     const MainWindow* const window = open();
     ASSERT_NE(window, nullptr);
     const DesignState before = stateOf(*window, prompts());
-    EXPECT_EQ(
-        Gui::Test::sameColorSelectionLines(*window),
-        Gui::Test::expectedSameColorSelectionLines(window->document().getRocket(), pin->groups));
+    EXPECT_EQ(Gui::Test::sameColorSelectionLines(*window),
+              Gui::Test::expectedSameColorSelectionLines(*design, pin->groups));
     EXPECT_EQ(stateOf(*window, prompts()), before);
 }
 

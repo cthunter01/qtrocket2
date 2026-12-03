@@ -6,10 +6,8 @@
 #include <string>
 #include <vector>
 
-namespace QtRocket
-{
-class ZipArchive;
-}  // namespace QtRocket
+#include "QtRocket/file/ZipArchive.h"
+#include "QtRocket/util/Error.h"
 
 namespace QtRocket::Gui::Test
 {
@@ -21,6 +19,10 @@ namespace QtRocket::Gui::Test
 // image holds text, so its size, its validity and its entry are what a test checks, never its
 // pixels. OpenRocket's own saves in the goldens (the GUI reference's archives) hold no preview:
 // withSavedPreviewEntry() gives what QtRocket's GUI save of the same design holds.
+
+/// The archive file @p file (a design QtRocket saved, or any .ork archive), read; the error of
+/// reading the file or of reading its bytes as an archive when it cannot be.
+[[nodiscard]] Result<ZipArchive> savedArchiveOf(const std::filesystem::path& file);
 
 /// The names of the entries of @p archive, in their order.
 [[nodiscard]] std::vector<std::string> archiveEntryNames(const ZipArchive& archive);

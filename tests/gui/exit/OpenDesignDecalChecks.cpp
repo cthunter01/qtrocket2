@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <expected>
 #include <filesystem>
 #include <format>
 #include <memory>
@@ -38,6 +37,7 @@
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/Sha256.h"
+#include "SavedPreviewChecks.h"
 #include "ScriptedUserPrompts.h"
 #include "exit/OpenDesignWindows.h"
 #include "exit/OpenDesignsDecalPins.h"
@@ -81,17 +81,6 @@ namespace
 {
     return std::format("{} bytes | {} | {} {}x{}", pin.bytes, pin.sha256, pin.format, pin.width,
                        pin.height);
-}
-
-/// The design's archive @p file, read; an error when it cannot be.
-[[nodiscard]] Result<ZipArchive> archiveOf(const std::filesystem::path& file)
-{
-    const Result<std::vector<std::byte>> bytes = readFile(file);
-    if (!bytes.has_value())
-    {
-        return std::unexpected(bytes.error());
-    }
-    return ZipArchive::fromBytes(*bytes);
 }
 
 /// The questions of an export of every decal of @p document from the window's script in @p prompts:
@@ -228,7 +217,7 @@ std::vector<std::string> expectedDecalImageLines(std::string_view design)
 std::string decalArchiveDifferences(const OpenRocketDocument&    document,
                                     const std::filesystem::path& file)
 {
-    const Result<ZipArchive> archive = archiveOf(file);
+    const Result<ZipArchive> archive = savedArchiveOf(file);
     if (!archive.has_value())
     {
         return std::format("no archive: {}\n", archive.error().message);
@@ -375,7 +364,7 @@ std::string exportedArchiveDifferences(const OpenRocketDocument&    document,
                                        const std::filesystem::path& file,
                                        const std::filesystem::path& directory)
 {
-    const Result<ZipArchive> archive = archiveOf(file);
+    const Result<ZipArchive> archive = savedArchiveOf(file);
     if (!archive.has_value())
     {
         return std::format("no archive: {}\n", archive.error().message);

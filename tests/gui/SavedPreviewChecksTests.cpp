@@ -4,6 +4,7 @@
 #include "SavedPreviewChecks.h"
 
 #include <cstddef>
+#include <filesystem>
 #include <span>
 #include <string>
 #include <string_view>
@@ -18,6 +19,8 @@
 #include "QtRocket/file/ZipArchive.h"
 #include "QtRocket/gui/figure/DesignViewImage.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/FileIo.h"
+#include "TestTempDir.h"
 
 namespace QtRocket::Gui
 {
@@ -144,6 +147,31 @@ TEST_F(SavedPreviewChecks, OpenRocketsEntriesGetThePreviewAfterTheDocument)
     ASSERT_TRUE(archive.has_value()) << archive.error().toString();
     EXPECT_EQ(Gui::Test::archiveEntryNames(*archive),
               (std::vector<std::string>{"rocket.ork", "decals/a.png"}));
+}
+
+TEST_F(SavedPreviewChecks, AnArchiveFileIsReadOrSaysWhyNot)
+{
+    // savedArchiveOf(): the archive a file holds; the file's error or the archive's when it cannot
+    // be read as one, which savedPreviewDifferenceOfFile() gives as its difference.
+    const QtRocket::Test::TempDir directory;
+    const std::filesystem::path   saved = directory.resolve("saved.ork");
+    const std::vector<std::byte>  png =
+        previewCheckPng(DesignViewImage::kPreviewWidth, DesignViewImage::kUnlaidHeight);
+    const std::vector<std::byte> bytes =
+        previewCheckArchive({previewCheckDocument(), {.name = "preview.png", .bytes = png}});
+    ASSERT_TRUE(writeFile(saved, bytes).has_value());
+    const Result<ZipArchive> archive = Gui::Test::savedArchiveOf(saved);
+    ASSERT_TRUE(archive.has_value()) << archive.error().toString();
+    EXPECT_EQ(Gui::Test::archiveEntryNames(*archive),
+              (std::vector<std::string>{"rocket.ork", "preview.png"}));
+    EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(saved), "");
+
+    const std::filesystem::path missing = directory.resolve("missing.ork");
+    EXPECT_FALSE(Gui::Test::savedArchiveOf(missing).has_value());
+    EXPECT_TRUE(Gui::Test::savedPreviewDifferenceOfFile(missing).starts_with("no archive: "));
+    const std::filesystem::path text = directory.write("text.ork", "no archive");
+    EXPECT_FALSE(Gui::Test::savedArchiveOf(text).has_value());
+    EXPECT_TRUE(Gui::Test::savedPreviewDifferenceOfFile(text).starts_with("no archive: "));
 }
 
 }  // namespace
