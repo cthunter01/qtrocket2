@@ -70,7 +70,7 @@ cmake --workflow --preset dev-msvc     # configure + build + test, MSVC Debug
 | `clang-debug`, `clang-release` | Linux, macOS | Everyday builds (Apple Clang on macOS) |
 | `gcc-debug`, `gcc-release` | Linux | Everyday builds |
 | `msvc-debug`, `msvc-release` | Windows | Everyday builds |
-| `asan` | Linux, macOS | Clang Debug with AddressSanitizer + UndefinedBehaviorSanitizer |
+| `asan` | Linux, macOS | Clang Debug with AddressSanitizer + UndefinedBehaviorSanitizer. Its workflows `asan-core` and `asan-gui` build and test the core's and the GUI's halves, as CI does |
 | `tsan` | Linux, macOS | Clang RelWithDebInfo with ThreadSanitizer |
 | `tidy` | Linux, macOS | Clang Debug running clang-tidy on every file; findings are errors. Its workflows `tidy-core` and `tidy-gui` build and test the core's and the GUI's halves, as CI does |
 | `coverage` | Linux, macOS | `cmake --workflow --preset coverage` writes `build/coverage/coverage/html/index.html` |
@@ -78,14 +78,15 @@ cmake --workflow --preset dev-msvc     # configure + build + test, MSVC Debug
 | `dist-linux`, `dist-macos`, `dist-windows` | Linux, macOS, Windows | The release archives (see [Releases](#releases)); no GUI yet |
 
 A preset exists only on the platforms it supports; `cmake --list-presets` shows the ones for this machine.
-Each workflow preset (`dev`, `dev-msvc`, `ci-gcc`, `ci-clang`, `ci-msvc`, `asan`, `tsan`, `tidy`, `tidy-core`,
-`tidy-gui`, `coverage`) configures, builds and tests in one command, and the `dist-*` ones also package.
+Each workflow preset (`dev`, `dev-msvc`, `ci-gcc`, `ci-clang`, `ci-msvc`, `asan`, `asan-core`, `asan-gui`, `tsan`,
+`tidy`, `tidy-core`, `tidy-gui`, `coverage`) configures, builds and tests in one command, and the `dist-*` ones also package.
 Separate steps: `cmake --preset <p>`, `cmake --build --preset <p>`, `ctest --preset <p>`.
 
-CI (GitHub Actions) builds and tests on all three in seven jobs: Linux (`ci-gcc`, `ci-clang`, `asan`, and `tidy`
-in two jobs, the workflows `tidy-core` and `tidy-gui`, which build and test the core's and the GUI's halves),
-macOS (`ci-clang`) and Windows (`ci-msvc`), with the GUI: against the newest Qt on Linux (Arch Linux's packages)
-and Qt 6.8.3, the oldest Qt supported, on macOS and Windows. An eighth job checks the formatting (clang-format).
+CI (GitHub Actions) builds and tests on all three in eight jobs: Linux (`ci-gcc`, `ci-clang`, and `asan` and
+`tidy` in two jobs each, the workflows `asan-core` and `asan-gui`, `tidy-core` and `tidy-gui`, which build and test
+the core's and the GUI's halves), macOS (`ci-clang`) and Windows (`ci-msvc`), with the GUI: against the newest Qt
+on Linux (Arch Linux's packages) and Qt 6.8.3, the oldest Qt supported, on macOS and Windows. A ninth job checks
+the formatting (clang-format).
 The `tsan` preset runs in no CI job: it is run locally after a change to the simulations or their threads.
 
 API docs: `cmake --build --preset clang-debug --target docs`, then open `build/clang-debug/docs/html/index.html`.

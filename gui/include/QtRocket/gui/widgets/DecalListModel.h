@@ -65,11 +65,11 @@ class ObjectSelection;
 /// - "<none>": the placeholder DecalModel.preview.noneSelected, "No texture applied (solid color
 ///   only)", without image or uses;
 /// - an image: its name; its picture scaled to fit kPreviewMaxSize x kPreviewMaxSize, never
-/// enlarged
-///   (previewSize()), or none when its bytes cannot be read or are no image Qt reads; and its uses:
-///   for every component of the rocket in tree order (the Rocket first), "<the component's name>
-///   (outside)" (DecalModel.preview.componentOutside) when its appearance has a decal of the
-///   image, then "<its name> (inside)" (.componentInside) when its inside appearance has one.
+///   enlarged (previewSize()), or none when its bytes cannot be read or are no image Qt reads;
+///   and its uses: for every component of the rocket in tree order (the Rocket first), "<the
+///   component's name> (outside)" (DecalModel.preview.componentOutside) when its appearance has
+///   a decal of the image, then "<its name> (inside)" (.componentInside) when its inside
+///   appearance has one.
 ///   OpenRocket bug 100: DecalModel.formatComponentLabel() calls Translator.get(base, text) with
 ///   the name, which looks up the key "DecalModel.preview.componentOutside.<name>" (or
 ///   ".componentInside."), finds none and gives the name back (probe: "== inside usage", "==
@@ -87,9 +87,8 @@ class ObjectSelection;
 ///   it does so again on every move of the pointer over the item (probe: "== registered files",
 ///   "errors reported"). An OpenRocket bug found while porting: the window cannot be used while the
 ///   pointer rests there. A picture that cannot be read is cached like any other.
-/// - Java's placeholder for no item at all (DecalModel.preview.placeholder, "Hover over a texture
-/// to
-///   preview it", getPreviewData(null)) has no caller that gives null: not ported.
+/// - Java's placeholder for no item at all (DecalModel.preview.placeholder, "Hover over a
+///   texture to preview it", getPreviewData(null)) has no caller that gives null: not ported.
 /// - The list follows the document's changes itself (see above).
 ///
 /// GUI thread only. The document must outlive the model.

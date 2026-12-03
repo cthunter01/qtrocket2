@@ -5,8 +5,8 @@
 // massive component of the 66 designs of OpenDesignsExitGolden and one mixed multi-component edit
 // per design): each widget of the tab as one line, in the order of Java's walk, from the pin and
 // from QtRocket's widgets, with QtRocket's differences by design applied to the pin's lines. For
-// appearance_panel_golden_tests.cpp (a representative set) and run 3's sweep of the 66 designs in
-// OpenDesignsExitGolden (E2).
+// appearance_panel_golden_tests.cpp (a representative set) and the sweep of the 66 designs in
+// OpenDesignsExitGolden's TheAppearanceTabShowsOpenRocketsFields (E2).
 //
 // A line holds what a user sees of the widget: the text, the tooltip, the enabled state, a check
 // box's state, a combo box's items and selected item, a spin box's text, a unit selector's unit, a

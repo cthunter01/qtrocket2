@@ -35,8 +35,9 @@ namespace QtRocket::Gui
 /// - OK ("okButton", the default button) and Cancel ("cancelButton").
 /// "Select Graphics Editor Program" asks for the program (UserPrompts::askOpenFiles() of the
 /// prompts given: no filter, starting in the request's editorDirectory; GraphicsEditorChooser)
-/// and puts its absolute path in the text area, quoted when it has a blank
-/// (EditorCommandLine::quoted()); its directory is not stored (as Java's chooser stores none).
+/// and puts its absolute path in the text area, quoted when it has a blank, a tab or a backslash
+/// (EditorCommandLine::quoted(), OpenRocket bug 103); its directory is not stored (as Java's
+/// chooser stores none).
 ///
 /// OK answers what is chosen (UserPrompts::EditDecalAnswer: "just this one", or true without the
 /// choice; for a dialog that asks for the editor, "Use Default Editor", the text area's text for

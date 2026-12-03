@@ -6,8 +6,8 @@
 // selected tab and Appearance tab, widget by widget, with QtRocket's differences by design; and
 // opening it writes nothing. The set holds every massive kind, sections that use the default and
 // that do not, a separate inside and outside, a mixed edit in every design, designs with decal
-// images and the design whose decal images QtRocket refuses. Run 3's OpenDesignsExitGolden runs
-// the same check over all 66 designs (E2).
+// images and the design whose decal images QtRocket refuses. OpenDesignsExitGolden's
+// TheAppearanceTabShowsOpenRocketsFields runs the same check over all 66 designs (E2).
 
 #include <algorithm>
 #include <array>

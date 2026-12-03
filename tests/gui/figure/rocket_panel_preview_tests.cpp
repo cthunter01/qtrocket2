@@ -231,7 +231,8 @@ TEST_F(RocketPanelPreviewTest, PreviewGeneratedThroughRocketPanelIsPersisted)
     // Port of PreviewPersistenceTest.previewGeneratedThroughRocketPanelIsPersisted (swing). The
     // panel of a new design, never shown, attaches its side view at (640, 480, 720) (640 x 700
     // in the probe's PREVIEW line); the core's saver writes those bytes as preview.png, byte for
-    // byte. Run 3's part P1 adds the preview to the GUI's saves (DocumentFileOperations).
+    // byte. The GUI's saves add it through DocumentFileOperations::previewImage(), whose archive
+    // DocumentFileOperationsTests checks.
     const std::unique_ptr<OpenRocketDocument> document =
         OpenRocketDocumentFactory::createNewRocket();
     InMemoryPreferences preferences;
