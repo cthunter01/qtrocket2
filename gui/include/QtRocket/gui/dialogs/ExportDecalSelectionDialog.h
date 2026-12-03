@@ -59,9 +59,9 @@ namespace QtRocket::Gui
 /// is instructionsLabel and the preview's panel previewPanel.
 ///
 /// Deviations from OpenRocket:
-/// - A click ticks or unticks a row where Qt's list draws its check box (the style's indicator);
-///   Java toggles on a press within 24 pixels of the row's left edge, and selects the row on a
-///   press elsewhere.
+/// - A click ticks or unticks a row where Qt's list draws its check box (the style's indicator),
+///   leaving the selected row and the preview as they are, as Java's press does; Java toggles on
+///   a press within 24 pixels of the row's left edge, and selects the row on a press elsewhere.
 /// - Escape closes the dialog as Cancel does (Java's dialog binds no key). No button is a default
 ///   button, so Return presses none, as in Java.
 class ExportDecalSelectionDialog final : public QDialog

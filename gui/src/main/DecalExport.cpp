@@ -46,6 +46,14 @@ namespace
     return *window;
 }
 
+/// Whether @p window went, or was closed (MainWindow::isClosed(): hidden, to be deleted), while a
+/// question was open: then nothing more is asked or written.
+[[nodiscard]] bool windowGone(const QPointer<MainWindow>& window)
+{
+    const MainWindow* const open = window.data();
+    return open == nullptr || open->isClosed();
+}
+
 /// The preferences' default directory, or an empty path for the dialog's own choice.
 [[nodiscard]] std::filesystem::path defaultDirectory(const Preferences& preferences)
 {
@@ -103,7 +111,7 @@ namespace
         const std::optional<UserPrompts::OpenFileAnswer> found =
             prompts.askDecalFile(window.data(), QtStrings::fromUtf8(exported.error().message),
                                  defaultDirectory(preferences));
-        if (window.isNull() || !found.has_value() || found->files.empty())
+        if (windowGone(window) || !found.has_value() || found->files.empty())
         {
             return false;
         }
@@ -130,7 +138,7 @@ void exportOne(const QPointer<MainWindow>& window, const GuiServices& services,
     request.refuseIllegalNames = true;
     const std::optional<UserPrompts::SaveFileAnswer> answer =
         prompts.askSaveFile(window.data(), request);
-    if (window.isNull() || !answer.has_value())
+    if (windowGone(window) || !answer.has_value())
     {
         return;
     }
@@ -140,7 +148,7 @@ void exportOne(const QPointer<MainWindow>& window, const GuiServices& services,
     {
         const bool overwrite =
             prompts.askOverwrite(window.data(), QtStrings::fromPath(answer->file.filename()));
-        if (window.isNull() || !overwrite)
+        if (windowGone(window) || !overwrite)
         {
             return;
         }
@@ -183,14 +191,14 @@ void exportSeveral(const QPointer<MainWindow>& window, const GuiServices& servic
     request.selection = UserPrompts::OpenFileSelection::DIRECTORY;
     const std::optional<UserPrompts::OpenFileAnswer> answer =
         prompts.askOpenFiles(window.data(), request);
-    if (window.isNull() || !answer.has_value())
+    if (windowGone(window) || !answer.has_value())
     {
         return;
     }
     // The directory chosen, else the one the chooser was in.
     const std::filesystem::path directory =
         answer->files.empty() ? answer->directory : answer->files.front();
-    if (!ensureDirectory(window, prompts, directory) || window.isNull())
+    if (!ensureDirectory(window, prompts, directory) || windowGone(window))
     {
         return;
     }
@@ -212,7 +220,7 @@ void exportSeveral(const QPointer<MainWindow>& window, const GuiServices& servic
         {
             const UserPrompts::OverwriteChoice choice =
                 prompts.askOverwriteAll(window.data(), QtStrings::fromPath(file.filename()));
-            if (window.isNull() || choice == UserPrompts::OverwriteChoice::CANCEL)
+            if (windowGone(window) || choice == UserPrompts::OverwriteChoice::CANCEL)
             {
                 return;
             }
@@ -254,6 +262,12 @@ DecalExport& DecalExport::install(MainWindow& window, const GuiServices& service
 
 void DecalExport::exportDecals(MainWindow& window, const GuiServices& services)
 {
+    // A window the WindowManager closed (hidden, still to be deleted) asks nothing, as its Help
+    // items (WindowManager::showHelpDialog()).
+    if (window.isClosed())
+    {
+        return;
+    }
     UserPrompts&                                   prompts = services.prompts();
     const QPointer<MainWindow>                     alive(&window);
     const std::vector<std::shared_ptr<DecalImage>> exportable = window.document().getDecalList();
@@ -264,7 +278,7 @@ void DecalExport::exportDecals(MainWindow& window, const GuiServices& services)
     }
     const std::optional<std::vector<std::shared_ptr<DecalImage>>> selected =
         prompts.askExportDecals(&window, {.decals = exportable});
-    if (alive.isNull() || !selected.has_value() || selected->empty())
+    if (windowGone(alive) || !selected.has_value() || selected->empty())
     {
         return;
     }
@@ -319,8 +333,9 @@ QStringList DecalExport::targetFileNames(const QStringList& fileNames)
 void DecalExport::exportLater()
 {
     // The modal questions run after the menu that triggered the item has closed; this object is
-    // the timer's context, so that nothing runs once the window went. The call is given copies:
-    // the window may close, and this object go, while its questions are open.
+    // the timer's context, so that nothing runs once the window went (and exportDecals() asks
+    // nothing over a window closed meanwhile, hidden and still to be deleted). The call is given
+    // copies: the window may close, and this object go, while its questions are open.
     QTimer::singleShot(
         0, this,
         guarded([window = m_window, services = m_services] { exportDecals(*window, services); },

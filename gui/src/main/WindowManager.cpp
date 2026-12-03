@@ -643,6 +643,8 @@ void WindowManager::destroyLater(const MainWindow& window)
     QTROCKET_ASSERT(found != m_entries.end());
     const std::unique_ptr<Entry> entry = std::move(*found);
     m_entries.erase(found);
+    // Its queued questions (Save decal images, Scale) ask nothing from now on.
+    entry->window->markClosed();
     entry->window->hide();
     makeChild<ClosedWindow>(this, std::move(entry->document), std::move(entry->window))
         ->deleteLater();

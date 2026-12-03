@@ -24,6 +24,7 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/main/ComponentEditing.h"
 #include "QtRocket/gui/main/MainMenus.h"
+#include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 #include "QtRocket/gui/simulation/SimulationPanel.h"
 #include "QtRocket/gui/simulation/SimulationTableView.h"
@@ -756,17 +757,29 @@ void RocketActions::scale()
                                QStringLiteral("Scale")));
 }
 
+bool RocketActions::isWindowClosed() const
+{
+    // The design window (a MainWindow) closed through the WindowManager: hidden, to be deleted.
+    const auto* const window = qobject_cast<const MainWindow*>(m_selection->view().window());
+    return window != nullptr && window->isClosed();
+}
+
 void RocketActions::askScale(const std::vector<Uuid>& selection)
 {
+    // A window closed before this turn asks nothing (as its Help items, WindowManager).
+    if (isWindowClosed())
+    {
+        return;
+    }
     OpenRocketDocument&             document = m_selection->document();
     const UserPrompts::ScaleRequest request =
         DesignScaling::request(document.getRocket(), selection);
     // The dialog's event loop may close the window: this object, its selection and the window's
-    // design go with it, and then nothing is scaled.
+    // design go with it, or the window is closed and goes later, and then nothing is scaled.
     const QPointer<RocketActions>                 alive(this);
     const std::optional<UserPrompts::ScaleChoice> choice =
         m_prompts->askScale(m_selection->view().window(), request);
-    if (alive.isNull() || !choice.has_value())
+    if (alive.isNull() || !choice.has_value() || isWindowClosed())
     {
         return;
     }

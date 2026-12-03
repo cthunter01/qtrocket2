@@ -250,7 +250,8 @@ private:
     [[nodiscard]] bool confirmClose(MainWindow& window);
     /// The entry of @p window, or null.
     [[nodiscard]] Entry* find(const MainWindow& window) const noexcept;
-    /// Takes @p window out of the list, hides it and destroys it with its document later.
+    /// Takes @p window out of the list, marks it closed (MainWindow::markClosed()), hides it and
+    /// destroys it with its document later.
     void destroyLater(const MainWindow& window);
     /// After the last window was closed: exits, or shows the menu bar of no window.
     void lastWindowClosed();

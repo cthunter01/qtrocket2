@@ -608,6 +608,28 @@ TEST_F(PreferencesDialogTest, CancelRemovesWhatWasStoredAfterTheSnapshot)
     EXPECT_EQ(preferences().get("AddedKey"), std::nullopt);
 }
 
+TEST_F(PreferencesDialogTest, CancelPutsBackTheGraphicsPagesEditorChoice)
+{
+    // The Graphics page stores each choice at once; Cancel restores the snapshot: the choice of
+    // the dialog's opening comes back (Java's import of its snapshot puts back a key it holds),
+    // and one stored where the snapshot held none goes (PreferencesStore's deviation).
+    preferences().put(GuiPreferenceKeys::kDecalEditorPreference, "<SYSTEM>");
+    preferences().setShowDiscardPreferencesConfirmation(false);
+    PreferencesDialog& dialog = makeDialog(Tab::GRAPHICS);
+    dialog.graphicsPage()->commandRadio().click();
+    dialog.graphicsPage()->commandText().setText(QStringLiteral("editor %%"));
+    EXPECT_EQ(preferences().get(GuiPreferenceKeys::kDecalEditorPreference), "editor %%");
+    EXPECT_TRUE(dialog.cancel());
+    EXPECT_EQ(preferences().get(GuiPreferenceKeys::kDecalEditorPreference), "<SYSTEM>");
+
+    preferences().remove(GuiPreferenceKeys::kDecalEditorPreference);
+    PreferencesDialog& next = makeDialog(Tab::GRAPHICS);
+    next.graphicsPage()->systemRadio().click();
+    EXPECT_EQ(preferences().get(GuiPreferenceKeys::kDecalEditorPreference), "<SYSTEM>");
+    EXPECT_TRUE(next.cancel());
+    EXPECT_EQ(preferences().get(GuiPreferenceKeys::kDecalEditorPreference), std::nullopt);
+}
+
 TEST_F(PreferencesDialogTest, ResetAllPreferencesShowsThePreferencesAnew)
 {
     preferences().setAutoOpenLastDesignOnStartup(true);
@@ -774,6 +796,23 @@ TEST_F(PreferencesDialogTest, ResetAllPreferencesTakesTheUserMaterialsOutOfTheAp
     EXPECT_FALSE(dialog.materialsPage()->revertButton().isEnabled());
     EXPECT_TRUE(tube.getMaterial() == user);
     EXPECT_EQ(m_document->getDocumentMaterials().totalMaterialCount(), 0U);
+}
+
+TEST_F(PreferencesDialogTest, ResetAllPreferencesLeavesTheDesignsOwnMaterials)
+{
+    // OpenRocket bug 83 takes the user materials out of the application only: a user-defined
+    // material of the design stays, as Java's reset leaves it, so the new Materials page lists it
+    // and Revert all stays enabled.
+    storeUserMaterials();
+    m_document->getDocumentMaterials().addMaterial(Material::newMaterial(
+        Material::Type::BULK, "DesignUser", 120.0, 0.0, MaterialGroup::CUSTOM, true, true));
+    const PreferencesDialog& dialog = makeDialog(Tab::MATERIALS);
+    ASSERT_GE(materialRow(*dialog.materialsPage(), "DesignUser"), 0);
+    prompts().answerYesNo(true);
+    EXPECT_TRUE(dialog.generalPage()->resetAllPreferences());
+    EXPECT_EQ(m_document->getDocumentMaterials().totalMaterialCount(), 1U);
+    EXPECT_GE(materialRow(*dialog.materialsPage(), "DesignUser"), 0);
+    EXPECT_TRUE(dialog.materialsPage()->revertButton().isEnabled());
 }
 
 TEST_F(PreferencesDialogTest, CancelAppliesTheRestoredThemeAgain)

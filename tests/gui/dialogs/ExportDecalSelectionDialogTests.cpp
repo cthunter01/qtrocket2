@@ -1,7 +1,8 @@
 // The question of File > Save decal images... (dialogs/ExportDecalSelectionDialog): the ports of
-// OpenRocket's ExportDecalSelectionDialogTest, the dialog's texts, layout, ticks and preview, and
-// (ExportDecalSelectionDialogGolden) the dialog against the design-tab pins' walk of OpenRocket's
-// for the example "A simple model rocket" (goldens/DesignTabPins.h, "decals/dialog/export-decals").
+// OpenRocket's ExportDecalSelectionDialogTest, the dialog's texts, layout, ticks (by the keys and
+// the mouse) and preview, and (ExportDecalSelectionDialogGolden) the dialog against the
+// design-tab pins' walk of OpenRocket's for the example "A simple model rocket"
+// (goldens/DesignTabPins.h, "decals/dialog/export-decals").
 
 #include "QtRocket/gui/dialogs/ExportDecalSelectionDialog.h"
 
@@ -27,14 +28,18 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMargins>
+#include <QPoint>
 #include <QPushButton>
 #include <QSize>
 #include <QString>
 #include <QStringList>
+#include <QStyle>
+#include <QStyleOptionViewItem>
 #include <QTest>
 #include <QWidget>
 #include <Qt>
 #include <QtContainerFwd>
+#include <QtWidgets/qtestsupport_widgets.h>
 
 #include <gtest/gtest.h>
 
@@ -323,6 +328,58 @@ TEST_F(ExportDecalSelectionDialogTest, ThePreviewFollowsTheSelectedRow)
     dialog.decalList().clearSelection();
     EXPECT_TRUE(dialog.previewLabel().pixmap().isNull());
     EXPECT_EQ(dialog.previewLabel().text(), QStringLiteral("Select a decal to see its preview."));
+}
+
+/// The centre of the check box of @p row of @p list, where the list's style draws it (the
+/// delegate's SE_ItemViewItemCheckIndicator).
+[[nodiscard]] QPoint checkBoxCenter(const QListWidget& list, int row)
+{
+    const QListWidgetItem* const item = list.item(row);
+    QStyleOptionViewItem         option;
+    option.initFrom(list.viewport());
+    option.rect       = list.visualItemRect(item);
+    option.features   = QStyleOptionViewItem::HasCheckIndicator | QStyleOptionViewItem::HasDisplay;
+    option.checkState = item->checkState();
+    option.text       = item->text();
+    option.displayAlignment = Qt::AlignLeft | Qt::AlignVCenter;
+    option.widget           = &list;
+    return list.style()
+        ->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &option, &list)
+        .center();
+}
+
+TEST_F(ExportDecalSelectionDialogTest, AClickOnACheckBoxTicksItWithoutSelectingItsRow)
+{
+    // As Java's press within 24 pixels of the row's left edge (toggleSelection() without
+    // setSelectedIndex()): a click on a row's check box ticks or unticks it, and the selected row
+    // and the preview stay (the list's delegate takes the press on the check box); a click
+    // elsewhere on a row selects it, whose decal the preview then shows, and keeps its tick.
+    const QtRocket::Test::TempDir directory;
+    ScriptedUserPrompts           prompts;
+    ExportDecalSelectionDialog    dialog(
+        {fixtureDecal("wide.png", directory), fixtureDecal("small.png", directory)}, prompts);
+    ASSERT_NE(dialog.layout(), nullptr);
+    dialog.layout()->activate();
+    dialog.show();
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(&dialog));
+    const QListWidget& list = dialog.decalList();
+    ASSERT_EQ(list.currentRow(), 0);
+    QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier, checkBoxCenter(list, 1));
+    EXPECT_EQ(tickedRows(dialog), std::vector<int>{0});
+    EXPECT_EQ(list.currentRow(), 0);
+    // wide.png, 300 x 200: 200 x 133.
+    EXPECT_EQ(dialog.previewLabel().pixmap().size(), QSize(200, 133));
+    QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier, checkBoxCenter(list, 1));
+    EXPECT_EQ(tickedRows(dialog), (std::vector<int>{0, 1}));
+    EXPECT_EQ(list.currentRow(), 0);
+
+    QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier,
+                      list.visualItemRect(list.item(1)).center());
+    EXPECT_EQ(tickedRows(dialog), (std::vector<int>{0, 1}));
+    EXPECT_EQ(list.currentRow(), 1);
+    // small.png, 48 x 32, shown as it is.
+    EXPECT_EQ(dialog.previewLabel().pixmap().size(), QSize(48, 32));
+    dialog.close();
 }
 
 TEST_F(ExportDecalSelectionDialogTest, OkWithNoDecalTickedSaysSoAndStaysOpen)

@@ -35,8 +35,12 @@ class UserPrompts;
 /// it as the command line (the empty text too). "Select Graphics Editor Program" asks for the
 /// program (UserPrompts::askOpenFiles(): no filter, starting where
 /// EditorCommandLine::chooserDirectory() says; GraphicsEditorChooser) and puts its absolute path
-/// into the field, quoted when it has a blank (EditorCommandLine::quoted()), which stores it.
-/// Every choice is stored at once, as the other pages' (the dialog's Cancel keeps it, as Java's).
+/// into the field, quoted when it has a blank, a tab or a backslash (EditorCommandLine::quoted(),
+/// OpenRocket bug 103), which stores it.
+/// Every choice is stored at once, as the other pages' are; the preferences dialog's Cancel puts
+/// back the choice stored when the dialog opened (or at its last Apply), as for every other
+/// preference (PreferencesDialog: Java's import of its snapshot does the same when the snapshot
+/// holds the key; QtRocket also removes a choice stored when the snapshot held none).
 ///
 /// Deviations from OpenRocket:
 /// - "Use Default Editor" is offered on every platform (the user's decision U-M5-1); Java offers

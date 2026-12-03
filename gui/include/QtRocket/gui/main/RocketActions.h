@@ -83,12 +83,13 @@ class UserPrompts;
 ///   too, in pre-order) whose appearance is the same (isAppearanceEqual()):
 ///   componentsOfSameColor().
 /// - Deselect all (DeselectAllAction): enabled when a component is selected; selects nothing.
-/// - Scale (ScaleAction): always enabled; the scale dialog of the selection
-/// (UserPrompts::askScale()
-///   over the window), asked one turn of the event loop later (after the menu that triggered it,
-///   the Edit menu, the popup or the configuration dialog's kebab, has closed), for the components
-///   selected when it was triggered, kept as ids; the choice is applied by util/DesignScaling in
-///   one undo step, unless this object (and so its window and design) went while the dialog was
+/// - Scale (ScaleAction): always enabled; the scale dialog of the selection over the window
+///   (UserPrompts::askScale()), asked one turn of the event loop later (after the menu that
+///   triggered it, the Edit menu, the popup or the configuration dialog's kebab, has closed), for
+///   the components selected when it was triggered, kept as ids; the choice is applied by
+///   util/DesignScaling in one undo step. Nothing is asked when the design window was closed
+///   meanwhile (MainWindow::isClosed(): hidden, to be deleted), and nothing is applied when this
+///   object (and so its window and design) went, or the window was closed, while the dialog was
 ///   open. It asks for no dialog to close and for no tab.
 /// - Hide/Show selected (ToggleVisibilityAction), enabled when a component is selected: "Hide
 ///   all" / "Show all" by the Rocket's visibility when the Rocket or every other component is
@@ -340,6 +341,9 @@ private:
     /// The scale dialog over the components @p selection names (Scale's second half), then the
     /// scale of the choice (see the class comment).
     void askScale(const std::vector<Uuid>& selection);
+    /// Whether the window of the actions' view is a design window that was closed
+    /// (MainWindow::isClosed()).
+    [[nodiscard]] bool isWindowClosed() const;
     /// Runs @p operation of the editing (one of Cut, Paste, Duplicate, Delete, Move up, Move
     /// down) when @p allowed, after asking for the configuration dialog to close; whether it did
     /// its work (false when not allowed).

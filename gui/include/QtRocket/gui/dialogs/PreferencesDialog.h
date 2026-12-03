@@ -112,8 +112,12 @@ class WarningsPreferencesPanel;
 ///   and one added there can be lost then (it reused a deleted one's key).
 /// - OpenRocket bug 83: "Reset all preferences" also takes the user-defined materials out of the
 ///   application's materials (the components that use one keep their copy; nothing is converted
-///   to a document material), so that the application lists what the reset store holds. Java
-///   empties the store only: the application, and the new Materials page, list the user
+///   to a document material), so that the application lists what the reset store holds. The
+///   design's own (document) materials stay as they are, as Java's reset leaves them: the new
+///   Materials page still lists a user-defined one the design holds (one added to the design
+///   alone, or one in use that the page's Delete or Revert all moved into it), and Revert all
+///   stays enabled while it does.
+///   Java empties the store only: the application, and the new Materials page, list the user
 ///   materials until the next start.
 /// - OpenRocket bug 95: Cancel applies the restored theme again (UiPreferences::theme() of the
 ///   restored store), as the UI page applied the one it chose at once. Java leaves the chosen

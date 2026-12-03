@@ -264,6 +264,23 @@ TEST_F(AboutDialogTest, CloseIsTheDefaultButton)
     EXPECT_TRUE(dialog.closeButton().isDefault());
 }
 
+TEST_F(AboutDialogTest, OpensWithTheCreditsAtJavasPreferredHeight)
+{
+    // "height 250lp" is the credits' preferred height, which pack() opens them with (their five
+    // rows are lower).
+    int                              opened = 0;
+    const Gui::Test::NextModalDialog close([&opened](QWidget& shown) {
+        if (const AboutDialog* const dialog = shownAboutDialog(shown); dialog != nullptr)
+        {
+            opened = dialog->creditsArea().height();
+            dialog->closeButton().click();
+        }
+    });
+    AboutDialog::showDialog(nullptr);
+    EXPECT_TRUE(close.acted());
+    EXPECT_EQ(opened, AboutDialog::kCreditsHeight);
+}
+
 TEST_F(AboutDialogTest, ShowDialogShowsItModalOverItsParentUntilItIsClosed)
 {
     // new AboutDialog(parent).setVisible(true); GUIUtil.setDisposableDialogOptions(this, close):

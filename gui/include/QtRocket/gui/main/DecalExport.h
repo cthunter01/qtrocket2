@@ -35,7 +35,8 @@ class MainWindow;
 /// opened again, and one that lost its last keeps the item enabled.
 ///
 /// Chosen, the item runs exportDecals() one turn of the event loop later (once the menu has
-/// closed), unless the window went meanwhile. exportDecals() is ExportDecalAction.export():
+/// closed), unless the window went or was closed (MainWindow::isClosed(): hidden by the
+/// WindowManager, still to be deleted) meanwhile. exportDecals() is ExportDecalAction.export():
 /// - a design without decals: selectionRequiredMessage() (INFORMATION "Message", "Select at least
 ///   one decal to export."), nothing more;
 /// - the decals to save (UserPrompts::askExportDecals(): ExportDecalSelectionDialog, every decal
@@ -66,8 +67,8 @@ class MainWindow;
 /// ERROR with an empty title, "Unable to write decal to file '<the file's absolute path>'"
 /// (ExportDecalDialog.exception), and ends it.
 ///
-/// The questions run the event loop, in which the window may close: nothing more is asked or
-/// written then (the decals themselves are shared and outlive their design).
+/// The questions run the event loop, in which the window may close (or go): nothing more is asked
+/// or written then (the decals themselves are shared and outlive their design).
 ///
 /// Deviations from OpenRocket:
 /// - The dialogs are Qt's (UserPrompts), with the platform's titles of a save and of a folder
@@ -99,7 +100,8 @@ public:
 
     /// ExportDecalAction.export() for @p window's design, its questions through @p services'
     /// prompts with @p window as their parent and the default directory of @p services'
-    /// preferences (see the class comment).
+    /// preferences (see the class comment). Nothing is asked over a window that was closed
+    /// (MainWindow::isClosed()).
     static void exportDecals(MainWindow& window, const GuiServices& services);
 
     /// The file names the decals of a multi-decal export are written under, for the decals' own

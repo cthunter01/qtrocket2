@@ -635,6 +635,24 @@ TEST_F(DecalExportTest, AWindowClosedDuringTheSelectionAsksNoMore)
     EXPECT_EQ(promptKinds(exporting.prompts()), std::vector<std::string_view>{"EXPORT_DECALS"});
 }
 
+TEST_F(DecalExportTest, AWindowClosedByTheWindowManagerDuringTheSelectionAsksNoMore)
+{
+    // Closed while the decals are asked for, but not yet deleted (hidden: MainWindow::isClosed()):
+    // nothing more is asked or written either (a review's finding).
+    Gui::Test::TestGuiServices services;
+    WindowManager manager(services.services(), WindowManager::LastWindowBehaviour::EXIT);
+    MainWindow&   window = manager.newDesign();
+    showDecalOn(window.document().getRocket().getChild(0),
+                *addDecal(window.document(), "decals/small.png", "small.png"));
+    window.document().setSaved(true);
+    ClosingDuringSelection prompts(services.prompts(),
+                                   [&manager, &window] { EXPECT_TRUE(manager.close(window)); });
+    services.prompts().answerExportDecals(QStringList{QStringLiteral("decals/small.png")});
+    DecalExport::exportDecals(window, services.services().withPrompts(prompts));
+    EXPECT_TRUE(window.isClosed());
+    EXPECT_EQ(promptKinds(services.prompts()), std::vector<std::string_view>{"EXPORT_DECALS"});
+}
+
 // --------------------------------------------------------------------------- the WindowManager
 
 TEST_F(DecalExportTest, TheWindowManagersWindowsHaveIt)

@@ -1,5 +1,7 @@
 #include "QtRocket/gui/dialogs/LicenseDialog.h"
 
+#include <algorithm>
+
 #include <QApplication>
 #include <QBoxLayout>
 #include <QDialog>
@@ -7,6 +9,7 @@
 #include <QLabel>
 #include <QLayout>
 #include <QPushButton>
+#include <QSize>
 #include <QString>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -74,9 +77,12 @@ LicenseDialog::LicenseDialog(QWidget* parent)
     m_close->setDefault(true);
     connect(m_close, &QPushButton::clicked, this, &QDialog::reject);
 
-    // pack(): the layout's sizes first (an offscreen window shown with them unset warns).
+    // pack(): the layout's sizes first (an offscreen window shown with them unset warns), then
+    // the size of the content with the texts at their preferred height: MigLayout's "height
+    // 250lp" overrides the height of DescriptionArea(20)'s rows, which the layout's hint holds.
     content->activate();
-    resize(sizeHint());
+    const int rowsHeight = m_licenses->sizeHint().height();
+    resize(sizeHint() - QSize(0, std::max(0, rowsHeight - kLicensesHeight)));
 }
 
 void LicenseDialog::showDialog(QWidget* parent)

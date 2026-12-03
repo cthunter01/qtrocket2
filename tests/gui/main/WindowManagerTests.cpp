@@ -1,7 +1,9 @@
 #include "QtRocket/gui/main/WindowManager.h"
 
 #include <chrono>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -25,6 +27,7 @@
 #include <gtest/gtest.h>
 
 #include "ExpectedQtMessage.h"
+#include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
@@ -40,10 +43,12 @@
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
+#include "document/TestAttachments.h"
 
 namespace QtRocket::Gui
 {
@@ -580,6 +585,73 @@ TEST_F(WindowManagerTest, AWindowClosedBeforeItsHelpDialogShowsNone)
     deleteLaterNow();
     QCoreApplication::processEvents();
     EXPECT_EQ(watch.shown(), Texts{});
+}
+
+TEST_F(WindowManagerTest, AWindowClosedBeforeItsQueuedQuestionsAsksNone)
+{
+    // Save decal images and Scale ask one turn of the event loop after their item too; a window
+    // closed meanwhile (hidden, not yet deleted: MainWindow::isClosed()) asks nothing, as its Help
+    // items (a review's finding: they asked over the closed window).
+    std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
+    static_cast<void>(document->getDecalImage(
+        std::make_shared<QtRocket::Test::MemoryAttachment>("decals/small.png", "png")));
+    document->setSaved(true);
+    MainWindow& closed = manager().addDocument(std::move(document));
+    static_cast<void>(manager().newDesign());
+    ASSERT_TRUE(closed.menus().exportDecalAction()->isEnabled());
+    EXPECT_FALSE(closed.isClosed());
+    closed.menus().exportDecalAction()->trigger();
+    closed.menus().scaleAction()->trigger();
+    EXPECT_TRUE(manager().close(closed));
+    EXPECT_TRUE(closed.isClosed());
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(prompts().prompts().empty());
+}
+
+/// Prompts that run a hook in the next scale question, then answer it as the script says.
+class HookedScalePrompts final : public Gui::Test::ForwardingUserPrompts
+{
+public:
+    explicit HookedScalePrompts(UserPrompts& delegate) : ForwardingUserPrompts(delegate) { }
+
+    /// Runs @p hook in the next scale question, before its answer.
+    void setHook(std::function<void()> hook) { m_hook = std::move(hook); }
+
+    [[nodiscard]] std::optional<ScaleChoice> askScale(QWidget* /*parent*/,
+                                                      const ScaleRequest& request) override
+    {
+        if (m_hook)
+        {
+            std::exchange(m_hook, {})();
+        }
+        return delegate().askScale(nullptr, request);
+    }
+
+private:
+    std::function<void()> m_hook;
+};
+
+TEST_F(WindowManagerTest, AWindowClosedDuringItsScaleQuestionScalesNothing)
+{
+    // The window marked closed while the scale dialog is open, as close() marks it (which then
+    // deletes it later, perhaps within this turn of the event loop): the choice is not applied.
+    HookedScalePrompts prompts(this->prompts());
+    WindowManager      closing(services().withPrompts(prompts), LastWindowBehaviour::EXIT);
+    MainWindow&        window = closing.newDesign();
+    const BodyTube&    tube =
+        window.document().getRocket().getChild(0).addChild(std::make_unique<BodyTube>());
+    const double length = tube.getLength();
+    window.componentDesignPanel()->selection().setSelectedComponent(tube);
+    prompts.setHook([&window] { window.markClosed(); });
+    this->prompts().answerScale(
+        UserPrompts::ScaleChoice{.scope        = UserPrompts::ScaleScope::SELECTION,
+                                 .multiplier   = 2.0,
+                                 .scaleMass    = true,
+                                 .scaleOffsets = true});
+    window.menus().scaleAction()->trigger();
+    QCoreApplication::processEvents();
+    EXPECT_EQ(this->prompts().scaleRequests().size(), 1U);
+    EXPECT_EQ(tube.getLength(), length);
 }
 
 TEST_F(WindowManagerTest, QuitEndsTheApplicationAlsoWhenItWouldKeepRunning)

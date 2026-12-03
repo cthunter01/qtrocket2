@@ -24,9 +24,9 @@ class StyledLabel;
 ///   icon-128.png), aligned to the top; to its right, centred in the rest of the width, "Software
 ///   Licenses" 10 points larger (titleLabel);
 /// - below them across the dialog the texts (licensesArea, Java's local "info"; licensesText()) in
-///   a DescriptionArea of kLicensesRows rows in the label font, at least kLicensesWidth x
-///   kLicensesHeight (Java: "width 700lp, height 250lp", the size it opens with), taking the
-///   dialog's growth;
+///   a DescriptionArea of kLicensesRows rows in the label font, kLicensesWidth x kLicensesHeight
+///   when the dialog opens and at least that (Java: "width 700lp, height 250lp", its preferred
+///   size, whose height overrides the rows' height), taking the dialog's growth;
 /// - a paragraph gap below, "Close" at the right (closeButton, Java's local "close",
 ///   dlg.but.close).
 /// The dialog opens at the size of its content (Java's pack()). Close, Escape and the window's

@@ -238,6 +238,13 @@ public:
     /// emits closeConfigDialogRequested().
     void requestConfigDialogClose();
 
+    /// Whether the window was closed (markClosed()): hidden, it lives until the event loop
+    /// deletes it. A question its items queued for a later turn of the event loop (Save decal
+    /// images, Scale) asks nothing then, and one that is open applies nothing once it returns.
+    [[nodiscard]] bool isClosed() const noexcept { return m_closed; }
+    /// Marks the window closed: the WindowManager, as it hides the window to delete it later.
+    void markClosed() noexcept { m_closed = true; }
+
 Q_SIGNALS:
     /// The window was asked to close (its close button, the platform); the WindowManager closes
     /// it, asking first to save the design.
@@ -291,6 +298,8 @@ private:
     int m_previousTab{kDesignTab};
     /// The pauses of the design view's estimate that last (pauseBackgroundRuns()).
     int m_backgroundRunPauses{0};
+    /// Whether the window was closed (isClosed()).
+    bool m_closed{false};
 };
 
 }  // namespace QtRocket::Gui

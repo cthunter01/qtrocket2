@@ -217,12 +217,32 @@ TEST_F(LicenseDialogTest, LaysOutTheLogoAndTheTitleAboveTheTextsAndClose)
     EXPECT_LE(std::abs(title.center().y() - logo.center().y()), 1);
     EXPECT_EQ(licenses.top() - top.bottom() - 1, LicenseDialog::kParagraphGap);
     EXPECT_EQ(licenses.left(), logo.left());
+    // At least Java's preferred size: an unshown dialog keeps the layout of its default size (the
+    // size it opens with, exactly that, is OpensWithTheTextsAtJavasPreferredSize's).
     EXPECT_GE(licenses.width(), LicenseDialog::kLicensesWidth);
     EXPECT_GE(licenses.height(), LicenseDialog::kLicensesHeight);
     EXPECT_EQ(dialog.licensesArea().minimumSize(),
               QSize(LicenseDialog::kLicensesWidth, LicenseDialog::kLicensesHeight));
     EXPECT_EQ(close.top() - licenses.bottom() - 1, LicenseDialog::kParagraphGap);
     EXPECT_EQ(close.right(), licenses.right());
+}
+
+TEST_F(LicenseDialogTest, OpensWithTheTextsAtJavasPreferredSize)
+{
+    // "width 700lp, height 250lp" is the area's preferred size, which pack() opens it with: the
+    // height overrides that of DescriptionArea(20)'s rows (a review's finding: the dialog opened
+    // with the 20 rows' height).
+    QSize                            opened;
+    const Gui::Test::NextModalDialog close([&opened](QWidget& shown) {
+        if (const LicenseDialog* const dialog = shownLicenseDialog(shown); dialog != nullptr)
+        {
+            opened = dialog->licensesArea().size();
+            dialog->closeButton().click();
+        }
+    });
+    LicenseDialog::showDialog(nullptr);
+    EXPECT_TRUE(close.acted());
+    EXPECT_EQ(opened, QSize(LicenseDialog::kLicensesWidth, LicenseDialog::kLicensesHeight));
 }
 
 TEST_F(LicenseDialogTest, ShowDialogShowsItModalOverItsParentUntilItIsClosed)
