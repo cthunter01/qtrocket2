@@ -118,7 +118,8 @@ public:
     /// (an invalid colour).
     [[nodiscard]] QColor backgroundColor() const;
     /// Sets a background colour instead of the theme's; an invalid colour returns to the theme's
-    /// (setCustomBackgroundColor(); the design view's setting, Milestone 5).
+    /// (setCustomBackgroundColor(); View settings' "2D View Background", the design's or the saved
+    /// default, which RocketPanel::updateBackgroundColors() and figure/DesignViewImage give).
     void setCustomBackgroundColor(const QColor& color);
 
     [[nodiscard]] QSize sizeHint() const override { return m_canvasSize; }

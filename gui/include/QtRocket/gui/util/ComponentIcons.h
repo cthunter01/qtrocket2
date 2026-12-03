@@ -29,9 +29,10 @@ namespace QtRocket::Gui
 /// QCoreApplication goes, so no pixmap outlives it.
 ///
 /// Deviations from OpenRocket: the light or dark file is chosen by the palette when the icon is
-/// asked for, where OpenRocket reloads all of them on a theme change; the icons are not scaled by
-/// a UI scale preference (Milestone 5) but by Qt's high-DPI scaling; the icons' descriptions
-/// (accessible names) are not kept.
+/// asked for, where OpenRocket reloads all of them on a theme change; the icons are scaled by Qt's
+/// high-DPI scaling, which the stored UI scale (the UI page's "UI Scale") sets at the start
+/// (QT_SCALE_FACTOR: settings/UiPreferences), where OpenRocket scales each icon by its UI scale
+/// (Icons.getScaledIcon()); the icons' descriptions (accessible names) are not kept.
 class ComponentIcons
 {
 public:

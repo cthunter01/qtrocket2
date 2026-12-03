@@ -16,8 +16,10 @@ OpenRocket's unit tests. Milestone 2 adds the graphical program `QtRocket` (Qt 6
 as OpenRocket's Design tab does, Milestone 3 its "Motors & Configuration" tab, the motor chooser with its thrust
 curve plots, and the component presets with the parts library, and Milestone 4 its "Flight simulations" tab: the
 simulations' settings, running them with progress and cancel, the design view's flight estimate, the plots of
-their flight data and its CSV export; appearance, the 3D views and the analysis tools come later
-([The GUI](#the-gui)).
+their flight data and its CSV export. Milestone 5, under way, completes the Design tab: so far the components'
+appearance with their decal images, custom materials, and the design view's calipers, view settings and
+capture; the rest of Milestone 5 (among it the scale dialog and the choice of theme), the 3D views and the
+analysis tools come later ([The GUI](#the-gui)).
 
 <a id="requirements"></a>
 
@@ -92,18 +94,27 @@ API docs: `cmake --build --preset clang-debug --target docs`, then open `build/c
 
 ## The GUI
 `QtRocket` is the graphical program. It follows OpenRocket's GUI: its windows, dialogs, texts and rules.
-Milestones 2 to 4 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations"
-tabs offer but appearance, the 3D views, the analysis tools (Monte Carlo, component analysis, optimization),
+Milestones 2 to 4, and Milestone 5 so far, give it what OpenRocket's "Rocket design", "Motors & Configuration"
+and "Flight simulations" tabs offer but the rest of Milestone 5 (the scale dialog, the UI, Materials and
+Graphics pages of the preferences, "Components of same color", "Save decal images", the preview image in saved
+files, About and License), the 3D views, the analysis tools (Monte Carlo, component analysis, optimization),
 custom expressions and the configuration of simulation extensions
 ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
 
 - A window per design: the component tree beside the buttons that add components, and below them the design view,
   the rocket from the side, the top or the back, with zoom, rotation, rulers, the CG and CP, the stage and flight
-  configuration selectors, and the length, diameter, masses, stability, CG and CP over the figure.
+  configuration selectors, and the length, diameter, masses, stability, CG and CP over the figure; the calipers,
+  two lines that measure distances along or across the rocket and snap to the components' edges and points; the
+  view's background and text colours (View settings), and its image saved as a PNG file or put on the clipboard
+  (Capture).
 - The configuration dialog of every kind of component, also for several components at once: the shape, the
-  placement, materials, the motor mount tab, the stage's separation and recovery tabs, the Override (mass, CG,
-  CD) and Comment tabs, and the freeform fin editor (point table, dragging points, its own undo, CSV export,
-  import from an image).
+  placement, materials (also custom ones, made in the material box), the motor mount tab, the stage's separation
+  and recovery tabs, the Override (mass, CG, CD), Appearance and Comment tabs, and the freeform fin editor (point
+  table, dragging points, its own undo, CSV export, import from an image). The Appearance tab sets the colour and
+  line style the design view draws a component in, and the paint, shine, opacity and decal image of its 3D
+  appearance, which the design file keeps (the 3D views come later): an image chosen from a file, edited in the
+  user's graphics editor, which QtRocket starts and watches, or a blank one sized to the surface it covers, with
+  a fin set's outline drawn on it if asked ("Create texture").
 - Component presets: the preset box and "Parts Library" of every component that takes one, with OpenRocket's
   5228 bundled parts and the user's own `.orc` files: a table to filter by text and by the neighbours'
   diameters, to sort, and to mark favourites, which the preset box lists.
@@ -315,13 +326,27 @@ with the menu items' states (`SimulationsWindowGolden`), the plot tab and the pl
 nine presets through the plot dialog (the exit suite `SimulationPlotPresetsGolden`, `tests/gui/dialogs/plot/`, run
 as one ctest test in one process), the files of the Export data tab (`SimulationExportGolden`: OpenRocket's own
 exports, byte for byte, and the core's CSV export), the design view's flight block (`RocketInfoFlightGolden`) and
-what its flight estimate runs and shows (`BackgroundSimulationGolden`). The suites that run simulations on threads
-of their own (the core's `SimulationRunner`, `SimulationThreading` and `RunSampleListener`, the GUI's
-`BackgroundSimulationThreadsTest`, `PollingSimulationExecutorTest`, `SimulationRunDialogThreadsTest`,
-`SimulationWindowIntegrationThreadsTest` and `OpenDesignsFlightBlockThreadsTest`) have a time limit, so that a
-broken cancel fails a test instead of hanging the run; the `tsan` preset checks them for data races. The lint tests
-(`tests/lint/`) check rules of the source tree that the compiler cannot, such as the include order of the layers.
-Test data lives in `tests/data/`. ctest labels select parts of the suite:
+what its flight estimate runs and shows (`BackgroundSimulationGolden`).
+
+Milestone 5's parts are compared with OpenRocket's own panels and dialogs the same way: the scale of a design's
+parts with OpenRocket's scale dialog in 98 cases (`ComponentScalerGolden` in `QtRocket_core_tests`, the saves
+line by line, and `ScaleDialogGolden`, the dialog itself), the Appearance tab with OpenRocket's
+(`AppearancePanelPinsGolden` in the core, `AppearanceEditingGolden` over every massive component of the 66
+designs of `OpenDesignsExitGolden`, and `AppearancePanelGolden`), the calipers' snap targets in the side, top and
+back views of the examples and two test rockets (`CaliperSnapGolden` in the core, `CaliperManagerGolden` through
+the mouse), the custom material dialog, the material boxes' buttons and the Materials page
+(`CustomMaterialDialogGolden`, `MaterialBindingScenarioGolden`, `MaterialComboActionsGolden` and
+`MaterialEditPanelGolden`, with `MaterialsPinsGolden` in the core), the UI and Graphics pages
+(`UIPreferencesPanelGolden`, `GraphicsPreferencesPanelTest`), View settings and the design view's images
+(`DisplaySettingsDialogTest`, `DesignViewImageTest`, `DesignViewCaptureTest`), and the inventory of OpenRocket's
+Design tab with what QtRocket's core says of its components and designs (`DesignTabPinsGolden`).
+
+The suites that run simulations on threads of their own (the core's `SimulationRunner`, `SimulationThreading` and
+`RunSampleListener`, the GUI's `BackgroundSimulationThreadsTest`, `PollingSimulationExecutorTest`,
+`SimulationRunDialogThreadsTest`, `SimulationWindowIntegrationThreadsTest` and `OpenDesignsFlightBlockThreadsTest`)
+have a time limit, so that a broken cancel fails a test instead of hanging the run; the `tsan` preset checks them
+for data races. The lint tests (`tests/lint/`) check rules of the source tree that the compiler cannot, such as the
+include order of the layers. Test data lives in `tests/data/`. ctest labels select parts of the suite:
 
 ```sh
 ctest --preset clang-debug                 # everything
@@ -363,13 +388,14 @@ OpenRocket's GUI code on scenarios of GUI steps, in three versions of their sche
 virtual display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/` and
 `simulations/` (each a scenario, the steps' states and OpenRocket's save). The tables the GUI's tests compare with
 (the `*Pins.h` headers, which name their generator, the JSON tables of `tests/data/goldens/gui/simulation-table/`,
-`simulation-dialog/` and `rocket-info/`, and a few tables in test files) are written by Java probes in
-`tools/openrocket-gui-pins/` and `tools/openrocket-panel-pins/`, and `tools/openrocket-probes/` keeps other probes
-whose output tests pin by hand (those of the simulation settings' panels among them). The core's tables of the
-motor chooser come from `tools/openrocket-motor-chooser/`, the core's plot goldens (`tests/data/goldens/plots/`,
-OpenRocket's plots of the examples' stored simulations) from `tools/openrocket-plots/`, and the tables of JDK 17's
-text collation, which OpenRocket's tables sort with, from `tools/openrocket-collation/`. Each tool's README says
-how to run it.
+`simulation-dialog/`, `rocket-info/`, `scale-dialog/`, `appearance-panel/`, `calipers/`, `design-tab/` and
+`materials/`, and a few tables in test files) are written by Java probes in `tools/openrocket-gui-pins/` and
+`tools/openrocket-panel-pins/`, and `tools/openrocket-probes/` keeps other probes whose output tests pin by hand
+(those of the simulation settings' panels, of the Appearance tab and its decals, and of the design view's images
+and View settings among them). The core's tables of the motor chooser come from `tools/openrocket-motor-chooser/`,
+the core's plot goldens (`tests/data/goldens/plots/`, OpenRocket's plots of the examples' stored simulations) from
+`tools/openrocket-plots/`, and the tables of JDK 17's text collation, which OpenRocket's tables sort with, from
+`tools/openrocket-collation/`. Each tool's README says how to run it.
 
 <a id="releases"></a>
 
@@ -400,7 +426,7 @@ before it runs, and Windows SmartScreen warns the first time.
 
 ## Licence
 QtRocket is free software under the GNU General Public License, version 3 or (at your option) any later version:
-see [LICENSE](LICENSE). It is a re-implementation of OpenRocket, Copyright (C) 2007-2025 Sampo Niskanen and
+see [LICENSE](LICENSE). It is a re-implementation of OpenRocket, Copyright (C) 2007-2026 Sampo Niskanen and
 others, also licensed under the GPL version 3 or later; the motor database, the example designs and the test
 designs are OpenRocket's, and so are the GUI's icons (some of them Lucide's). [NOTICE](NOTICE) gives the details
 and the notices of the third-party libraries and icons that the programs contain.

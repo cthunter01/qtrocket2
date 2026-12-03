@@ -73,11 +73,13 @@ namespace QtRocket::Gui
 /// Fonts (fonts()): the UI font (the painter's, which the figure gives its own font) at the size
 /// S = max(8, floor(UI size) - 2 + 3 * RocketInfoFontSize), the small one at S - 1.5 and the bold
 /// one at S + 1.5 (the flight block's status line), as SwingPreferences
-/// .getRocketInfoFontSize() computes it with the UI scale 1 (UIScale is the UI page's,
-/// Milestone 5). Colours: ThemeColors' TEXT, TEXT_DIM, ERROR, FLIGHTDATA_TEXT_ACTIVE and
-/// FLIGHTDATA_TEXT_INACTIVE, read at paint time; a custom text colour (setCustomTextColor(), the
-/// view settings of Milestone 5) replaces all but the error colour of the warnings and of the
-/// status line.
+/// .getRocketInfoFontSize() computes it with the UI scale 1 (QtRocket's UI scale, the UI page's
+/// "UI Scale", is Qt's QT_SCALE_FACTOR, which scales the fonts with everything else:
+/// settings/UiPreferences). Colours: ThemeColors' TEXT, TEXT_DIM, ERROR, FLIGHTDATA_TEXT_ACTIVE and
+/// FLIGHTDATA_TEXT_INACTIVE, read at paint time; a custom text colour (setCustomTextColor(): View
+/// settings' "2D View Text Color", the design's or the saved default, which
+/// RocketPanel::updateTextColors() gives) replaces all but the error colour of the warnings and of
+/// the status line.
 ///
 /// What the flight block shows is the design view's to say (figure/BackgroundSimulation, Java's
 /// RocketPanel.updateExtras()): the overlay holds the numbers and the status text it was given,
