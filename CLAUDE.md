@@ -5,7 +5,9 @@ aerodynamics, mass, flight simulation, `.ork` files, motor database, component p
 figure's geometry), the command-line tool `QtRocket_cli` (Milestone 1, the headless core) and the Qt 6 Widgets GUI
 `QtRocket` (`gui/`: Milestone 2, OpenRocket's Design tab; Milestone 3, the "Motors & Configuration" tab, the motor
 chooser and the parts library; Milestone 4, the "Flight simulations" tab, the simulation settings dialog, runs,
-the design view's flight estimate, the plots and the CSV export; no appearance, 3D views or analysis tools yet:
+the design view's flight estimate, the plots and the CSV export; Milestone 5, the Design tab complete: the
+Appearance tab with decals, Scale, custom materials, the calipers, View settings and Capture, the preview in
+saves, the themes, About and License; no 3D views (Milestone 6) or analysis tools (Milestone 7) yet:
 `docs/gui-differences.md` lists what comes later). Built with CMake presets + Ninja, tested with GoogleTest.
 Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 
@@ -54,7 +56,8 @@ the workflow or create a tag only when the user asks.
   `QtRocket_cli` executable (`main.cpp`). It finds its data in `<directory of the program>/../share/QtRocket`, in
   the build tree (where the target `QtRocket_data` copies `data/`) as in an installed archive; so does the GUI
 - `gui/`: the GUI (section GUI): `QtRocket_gui` (alias `QtRocket::gui`), headers in
-  `gui/include/QtRocket/gui/<area>/`, sources in `gui/src/<area>/` (a `CMakeLists.txt` per area), `gui/resources/`
+  `gui/include/QtRocket/gui/<area>/`, sources in `gui/src/<area>/` (a `CMakeLists.txt` per area; a private header
+  sits beside its sources and is listed there too, as `figure/CaliperPaintSupport.h`), `gui/resources/`
   (OpenRocket's icons, `icons/README.md` lists them; the licence texts `LICENSE`, `NOTICE` and the component
   database's are embedded from where they are), and the program `QtRocket` (`gui/main.cpp`)
 - `docs/gui-differences.md`: every difference from OpenRocket's GUI that a user can notice (README links it)
@@ -79,24 +82,35 @@ the workflow or create a tag only when the user asks.
     `GoldenGuiReference.h`, the GUI reference's scenarios and records, and `guiSimulationStates()`, a document's
     simulations as the records hold them), `GuiReferenceEnvironment.h` and `GuiInteropInputs.h` (the inputs of
     the GUI's interop saves), the Milestone 5 gui-pins tables' readers `GoldenScaleDialog.h` (the scale dialog's
-    cases), `DesignTabPins.h` (the Design tab's inventory), `AppearancePanelPins.h` and `MaterialsPins.h`, with
-    `SwingEntryPin.h` and `SwingPinJson.h` (a walked Swing widget, the tables' JSON),
-    `tests/core/figure/FigureTestSupport.h`, `ShapePinSupport.h`, `DesignPinSupport.h`, `CaliperSnapTestSupport.h`,
-    `CaliperSnapPins.h` and `CaliperSnapPinChecks.h` (the calipers' snap targets, the GUI's caliper tests too),
+    cases), `DesignTabPins.h` (the Design tab's inventory), `AppearancePanelPins.h` and `MaterialsPins.h` (with
+    `MaterialsPinChecks.h`: a material or a pin as a state line), with `SwingEntryPin.h` and `SwingPinJson.h` (a
+    walked Swing widget, the tables' JSON), `tests/core/figure/FigureTestSupport.h`, `ShapePinSupport.h`,
+    `DesignPinSupport.h`, `CaliperSnapTestSupport.h`, `CaliperSnapPins.h` and `CaliperSnapPinChecks.h` (the
+    calipers' snap targets, `compareCaliperSnapAnswers()`; the GUI's caliper tests too),
     `tests/core/cli/CliRunSupport.h`
-  - GUI (`tests/gui/`, namespace `QtRocket::Gui::Test`): `GuiTestSupport.h` (the fixture `GuiTest`),
-    `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`, `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a base for a
-    double that overrides one question), `NextModalDialog.h` (for the widget prompts and the dialogs themselves),
+  - GUI (`tests/gui/`, namespace `QtRocket::Gui::Test`): `GuiTestSupport.h` (the fixture `GuiTest`;
+    `componentNamed()`, a component found by name in tree order), `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`,
+    `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a base for a double that overrides one question),
+    `NextModalDialog.h` (for the widget prompts and the dialogs themselves),
     `TestGuiServices.h`, `ManualSimulationExecutor.h` (the tests' `SimulationExecutor`: a job runs on the GUI
     thread in the next turn of the event loop, when the test says, or never), `RecordingSimulationDialogs.h`,
     `RecordingGuardHook.h`, `ScopedApplicationPalette.h`, the doubles of Milestone 5's services in
     `TestGuiServices` (`RecordingExternalLauncher.h`, `ManualDecalFileWatcher.h`: it fires a watch when the test
     says, `fire()`, `fireAll()`, and reads no file, `RecordingThemeController.h`, `RecordingPreferencesOpener.h`),
     `UrlHandlerBackstop.h` (`GuiTestMain.cpp`'s), `ImageReadback.h` (`readImageFile()`, `readImageBytes()`,
-    `readClipboardImage()`: an image's format, size and validity, a generated texture's pixels); in the areas
-    `configdialog/ConfigDialogTestSupport.h` (the fixture `ConfigDialogTest`), `dialogs/PreferencesPageTranscript.h`
-    (`chooseItem()`), `main/FileMenusTestSupport.h`, `widgets/WidgetTestSupport.h` (focus, typing, the wheel),
-    `figure/RecordingPaintDevice.h` (what is painted, without pixels), `FigureMouse.h`, `tree/TreeViewMouse.h`,
+    `readClipboardImage()`: an image's format, size and validity, a generated texture's pixels),
+    `SavedPreviewChecks.h` (`savedArchiveOf()`, `withSavedPreviewEntry()`, `savedPreviewDifference()`: a GUI save's
+    archive, with its preview, against a reference's entries); in the areas
+    `configdialog/ConfigDialogTestSupport.h` (the fixture `ConfigDialogTest`, `spacingBefore()`),
+    `AppearancePanelPinChecks.h` (a configuration dialog's Appearance tab against the `appearance-panel` pins),
+    `widgets/DecalTestSupport.h` (`AppearanceSection`, `copyDecalFixture()`), `dialogs/PreferencesPageTranscript.h`
+    (`chooseItem()`), `PreferencesPageWalks.h` (the UI, Materials and Graphics pages' walks against the
+    `preferences` pins), `UIPreferencesPanelTestSupport.h`, `DisplaySettingsTestSupport.h` (View settings' walk),
+    `HelpDialogTestSupport.h` (closing About and License, their links), `DesignTabSurfaceLines.h` (a `design-tab`
+    surface line by line, with QtRocket's changes), `main/FileMenusTestSupport.h`, `widgets/WidgetTestSupport.h`
+    (focus, typing, the wheel), `figure/RecordingPaintDevice.h` (what is painted, without pixels),
+    `FigureMouse.h`, `FigureElementTestSupport.h` (a figure element painted, the caliper probes' projection),
+    `CaliperManagerTestSupport.h` (`CaliperTestFigure`, `CaliperMouseRouter`), `tree/TreeViewMouse.h`,
     `exit/FromScratchScenario.h`, `plot/PlotReadback.h` (a plot's series, axes and drawn texts, without
     pixels), `flightconfig/FlightConfigurationTabSupport.h` (the tab in a window of its own),
     `binding/PresetTestSupport.h`, `dialogs/motor/MotorChooserTestSupport.h`,
@@ -113,9 +127,13 @@ the workflow or create a tag only when the user asks.
     `exit/OpenDesigns.h` (the 66 designs of the open-design exits, loaded as they load them),
     `OpenDesignWindows.h` (windows opened through File > Open), `SimulationsScenario.h` (the simulations
     scenario's driver; `simulationsTabState()`, the tab as the records hold it), `SimulationsPrompts.h` (answers
-    queued for the tab's questions, each given in QtRocket's own dialog) and `InteropSaves.h` (where the interop
-    writers save)
-  - and the `*Support.h`, `*Pins.h` and `*Transcript.h` headers beside each subsystem's or area's tests
+    queued for the tab's questions, each given in QtRocket's own dialog), `InteropSaves.h` (where the interop
+    writers save), `OpenDesignAppearanceChecks.h` (a design's Appearance tabs and same-colour selections against
+    the pins), `OpenDesignDecalChecks.h` (its decal images; `exportEveryDecal()` through Save decal images),
+    `DesignTabChecklist.h` (`designTabNewDesign()`, QtRocket's walk of a surface, `checkSurface()` against the
+    `design-tab` inventory) and `DesignTabChecklistTables.h` (what is absent or changed, and why)
+  - and the `*Support.h`, `*Pins.h`, `*PinChecks.h` and `*Transcript.h` headers beside each subsystem's or area's
+    tests
   - the bundled motor and preset databases are read once per test process (the presets take a second and a
     half, several under ASan), never per test; only the tests that start the application as `main()` does
     (`app/`, `exit/`) read them for each `ApplicationContext` (the presets only when a test asks for them);
@@ -139,7 +157,7 @@ the workflow or create a tag only when the user asks.
   `openrocket-motor-chooser/` (the core's pins of `motor/chooser/` and MotorCorrelation),
   `openrocket-collation/` (`src/util/JavaCollationTables.h`, JDK 17's en_US collator, and its pins),
   `openrocket-plots/` (`tests/data/goldens/plots/`, the core's plot goldens; `generate.sh --check` compares),
-  `openrocket-probes/` (probes whose output tests pin by hand, with what they printed)
+  `openrocket-probes/` (probes whose output tests pin by hand, with what they printed; `run.sh <probe>` compares)
 - `cmake/ProjectOptions.cmake`: `QtRocket_configure_target()` (warnings, sanitizers, coverage, tidy),
   `QtRocket_configure_qt_target()` and `QtRocket_automoc_follows_sources()`;
   `cmake/Dependencies.cmake`: third-party libraries via FetchContent (pugixml, minizip-ng with zlib, SQLite,
@@ -248,8 +266,16 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   `EnumBinding`'s null item ("Default style"), `ColorChooserButton::colorChosen()` (the user's choice: a refresh
   never writes), `util/ColorConversion::compositeColor()`, the colour by `ThemeColors` key of `StyledLabel`,
   `MessageList` and `DescriptionArea` (a colour fixed at construction would miss a palette change),
-  `util/ThemePalettes` (QtRocket's light and dark palettes), `util/PreferencesTab` (the preferences dialog's tabs)
-  and `util/LicenseTexts` (the licence texts, embedded)
+  `util/ThemePalettes` (QtRocket's light and dark palettes), `util/PreferencesTab` (the preferences dialog's tabs),
+  `util/LicenseTexts` (the licence texts, embedded), the Appearance tab's `binding/AppearanceEditing` (its fields'
+  model over a selection), `widgets/DecalListModel` and `TextureComboBox` (a design's decal images),
+  `configdialog/DecalFileActions` (Select file, Delete, Create texture), `HexColorField`, `util/DecalEditor` with
+  `EditorCommandLine`, `util/TextureCreationService`, `util/TemporaryFiles` (QtRocket's own temporary folder),
+  `configdialog/ConfigDialogHeaderActions` (the configuration dialog's menu, filled by
+  `main/ConfigDialogRequests`), `configdialog/MaterialComboActions`, `util/DesignScaling` (a scale applied after
+  `UserPrompts::askScale()`, to the selection kept as ids), `figure/DesignViewColors` (the design view's colours:
+  the design's, the saved default, the theme's), `util/CaliperColors`, `figure/DesignViewImage` (the view
+  rendered for an image; `pngBytes()`) and `main/DocumentFileOperations::previewImage()` (the preview of a save)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -278,8 +304,10 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   may be destroyed during its event loop; `dialogs/OptionDialog` for JOptionPane's)
 - Services: `util/GuiServices` (preferences, materials, motors, presets, loading context, `UserPrompts`, the
   start's data, by reference, and the one `SimulationExecutor`, `PlotDefaults`, `SimulationDialogs`,
-  `ExternalLauncher`, `DecalFileWatcher`, `ThemeController` and `PreferencesOpener` as pointers; keep it trivially
-  copyable), built for the program only by `app/ApplicationContext`. Every modal question goes through
+  `ExternalLauncher`, `DecalFileWatcher`, `ThemeController`, `PreferencesOpener` and `TemporaryFiles` as
+  pointers; keep it trivially copyable; `TestGuiServices` holds a real `TemporaryFiles`), built for the program
+  only by `app/ApplicationContext`, whose `PreferencesOpener` forwards to the `app/WindowPreferencesOpener` that
+  `app/ApplicationSession` installs (the Preferences of the design's window). Every modal question goes through
   `UserPrompts` (widgets: `main/WidgetUserPrompts`). The only process-wide state:
   `main/OpenRocketClipboard::instance()`, the configuration dialog (`ComponentConfigDialog`'s statics), `Guard`'s
   error hook, `UndoRedoActions`' undo-error flag (`resetUndoErrorReported()`) and the application's theme (style,
@@ -302,8 +330,8 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   the platform's scheme, asked through `util/ColorSchemeRequest`, never `QStyleHints` directly, as `GuiTest`'s
   guard reads `ColorSchemeRequest::requested()`; else Fusion with a `util/ThemePalettes` palette; Auto gives back
   the start's style object and palette); tests use a `RecordingThemeController`, and only `ApplicationThemeTests`
-  apply the real theme, under a scoped restore. A `util/DecalFileWatcher` polls with a `QTimer` on the GUI thread
-  (no `QFileSystemWatcher`)
+  apply the real theme, under a scoped restore. The decal watch (`util/DecalFileWatcher`; the application's
+  `util/PollingDecalFileWatcher`) polls with a `QTimer` on the GUI thread (no `QFileSystemWatcher`)
 - Text: every user-visible string is `tr("<the English text of OpenRocket's messages.properties>")` with a
   `//: <key>` translator comment above it (OpenRocket's typos verbatim; "OpenRocket" becomes "QtRocket" in
   QtRocket's own texts); core enums through `util/EnumText`, menu texts through `util/MenuText` (mnemonics, `&`);
@@ -321,7 +349,10 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   `std::size_t` trips GCC's `-Wuseless-cast`/`-Wsign-conversion` and MSVC's C4267/C4244: convert explicitly, only
   where needed. A `makeChild()` result goes into `auto*` (modernize-use-auto); kept only in a local or a `QPointer`,
   it is a leak to clang-analyzer, which cannot see Qt's parent: hand it to Qt (a layout, `connect()`) or a member.
-  misc-const-correctness wants test locals `const` when only const accessors are used (`const MainWindow&`)
+  misc-const-correctness wants test locals `const` when only const accessors are used (`const MainWindow&`), and
+  a `connect()` or `QTimer::singleShot()` context `const QObject* const`. Clang's
+  `-Wmissing-designated-field-initializers`: a designated initializer names every field without a default
+  member initializer
 - Tests: GoogleTest with QtTest's helpers only (`QTest::mouseClick`, `QTest::keyClicks`, `QSignalSpy`,
   `QTest::qWaitFor`, `QAbstractItemModelTester` in its Warning mode). QtTest's assertion macros (`QVERIFY`,
   `QCOMPARE`, `QTRY_*`, `QFAIL`, `QSKIP`, `QEXPECT_FAIL`, `QFETCH`, `QTEST`) pass silently outside QtTest:
@@ -368,10 +399,17 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   `OpenDesignsFlightBlockRunExitGolden` open them with the flight estimate on (the only exits that turn
   `backgroundFlight` on) and compare the flight block and what the estimate runs; `SimulationPlotPresetsGolden`
   (`tests/gui/dialogs/plot/`) plots every stored simulation of the examples in the nine presets through the plot
-  dialog. A scenario change is followed by `tools/openrocket-gui-reference/generate.sh`, and a step must be one a
-  user can do in OpenRocket's own GUI (the tool refuses a disabled button or Automatic box, but no other disabled
-  field, and in the simulations tab the steps that meet OpenRocket bugs 29-31, 35, 37 and 38; it fixes bugs 6, 32, 33
-  and 34 in OpenRocket's run and records the fix: `toolFixes`, `kGuiSimulationToolFixes`). The DISABLED_ writers
+  dialog. Milestone 5's: `OpenDesignsExitGolden` also compares every Appearance tab and the same-colour
+  selections, `OpenDesignsExitGoldenDecals` the examples' decal images and their export; `PreferencesDialogGolden`
+  (`tests/gui/main/`) the real dialog's pages; `DesignTabChecklistGolden` finds every entry of the `design-tab`
+  inventory in QtRocket's windows, unless a row of `exit/DesignTabChecklistTables.cpp` labels it absent (a later
+  milestone or "out") or changed (a decision, a fixed bug), and fails a stale row (its rules: the unit suite
+  `DesignTabChecklist`). A GUI save holds `preview.png` second: compare it with a reference's entries through
+  `SavedPreviewChecks.h` (the references hold no preview). A scenario change is followed by
+  `tools/openrocket-gui-reference/generate.sh`, and a step must be one a user can do in OpenRocket's own GUI (the
+  tool refuses a disabled button or Automatic box, but no other disabled field, and in the simulations tab the
+  steps that meet OpenRocket bugs 29-31, 35, 37 and 38; it fixes bugs 6, 32, 33 and 34 in OpenRocket's run and
+  records the fix: `toolFixes`, `kGuiSimulationToolFixes`). The DISABLED_ writers
   `FromScratchInteropSave`, `FlightConfigurationsInteropSave`, `SimulationsInteropSave` and `FlightDataInteropSave`
   (the first simulation of two examples run with the Run button on the application's own executor, saved with its
   flight data) write their saves into `build/<preset>/interop-saves/` (`exit/InteropSaves.h`; after the core's
@@ -396,8 +434,14 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   `event()` before its later members are initialized (UBSan: declare the state first);
   `QAbstractItemModel::checkIndex()` warns about an invalid index, which fails a test (check it yourself); a
   tooltip or popup the code shows (a plot's readout through `QToolTip`) is a top-level widget a test must not
-  leave (`DataPlot::setReadoutHook()`); Qt's traps on other platforms are in section Portability. On Windows,
-  Qt's `bin` must be on PATH to run the GUI and its tests (also ctest's listing)
+  leave (`DataPlot::setReadoutHook()`); a menu item's dialog opens one turn of the event loop later (arm
+  `NextModalDialog`, `trigger()`, then process events); a dialog opened over a closed window (`MainWindow::
+  isClosed()`, its `deleteLater()` pending) is destroyed at once by its own `exec()`, and a test that no dialog
+  opened watches `QEvent::Show` (`activeModalWidget()` misses it); a configuration dialog opened by
+  `showDialog()` right after the core added a component can be replaced by the design panel's one turn later
+  (select the component, then Edit, as a user does); `TestGuiServices`' materials and motors are empty
+  (`addBuiltinMaterials()`, the example's motors); Qt's traps on other platforms are in section Portability. On
+  Windows, Qt's `bin` must be on PATH to run the GUI and its tests (also ctest's listing)
 - After a change to `gui/`, the `tidy` and `asan` presets as for the core
 
 ## clang-tidy

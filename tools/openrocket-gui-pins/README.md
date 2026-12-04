@@ -29,7 +29,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `plot-dialog` | values pinned by hand | `PlotDialogProbe`, `PlotTabProbe` | none | `PlotDialogTests.cpp`, `SimulationPlotDialogTests.cpp`, `PlotTypeSelectorTests.cpp`, `SimulationPlotTypeSelectorTests.cpp`, `SimulationPlotPanelTests.cpp` (`tests/gui/dialogs/plot/`), `tests/gui/plot/DataPlotTests.cpp` |
 | `scale-dialog` | `tests/data/goldens/gui/scale-dialog/scale-dialog.json` | `ScaleDialogProbe` | `gen_scale_dialog_pins.py` (the cases: `scale-dialog/cases.txt`) | `tests/core/goldens/GoldenScaleDialog.h` (in `QtRocket_test_support`): `component_scaler_golden_tests.cpp` (`ComponentScalerGolden`) and the GUI's tests of the scale dialog (Milestone 5, run 2) |
 | `calipers` | `tests/data/goldens/gui/calipers/snap-targets.json` | `CaliperSnapProbe` | `gen_caliper_snap_pins.py` | `tests/core/figure/CaliperSnapPins.h` (with `CaliperSnapPinChecks.h`): `caliper_snap_golden_tests.cpp` |
-| `design-tab` | `tests/data/goldens/gui/design-tab/inventory.json` | `DesignTabInventoryProbe` | `gen_design_tab_pins.py` | `tests/core/goldens/DesignTabPins.h` (with `SwingEntryPin.h`): `design_tab_pins_golden_tests.cpp`; the exit check `DesignTabChecklistGolden` (Milestone 5, run 4) |
+| `design-tab` | `tests/data/goldens/gui/design-tab/inventory.json` | `DesignTabInventoryProbe` | `gen_design_tab_pins.py` | `tests/core/goldens/DesignTabPins.h` (with `SwingEntryPin.h`): `design_tab_pins_golden_tests.cpp`; the GUI's `material_combo_actions_golden_tests.cpp`, `RocketActionsTests.cpp`, `MainMenusTests.cpp`, `DecalExportTests.cpp`, `ConfigDialogRequestsTests.cpp`, `preferences_dialog_golden_tests.cpp`, `AboutDialogTests.cpp`, `LicenseDialogTests.cpp` and `ExportDecalSelectionDialogTests.cpp` (the last three through `tests/gui/dialogs/DesignTabSurfaceLines.h`); the exit check `DesignTabChecklistGolden` (`tests/gui/exit/design_tab_checklist_exit_tests.cpp`, through `DesignTabChecklist.h`, Milestone 5, run 4) |
 | `appearance-panel` | `tests/data/goldens/gui/appearance-panel/appearance-panel.json` | `AppearancePanelProbe` | `gen_appearance_panel_pins.py` (and `open-designs/designs.py`) | `tests/core/goldens/AppearancePanelPins.h` (with `SwingEntryPin.h`): `appearance_panel_pins_golden_tests.cpp`; the GUI's Appearance tab (`tests/gui/configdialog/appearance_panel_golden_tests.cpp` through `AppearancePanelPinChecks.h`, Milestone 5 run 2) and `OpenDesignsExitGolden.TheAppearanceTabShowsOpenRocketsFields` (all 66 designs, through `tests/gui/exit/OpenDesignAppearanceChecks.h`, run 3) |
 | `materials` | `tests/data/goldens/gui/materials/materials.json` | `MaterialsProbe` | `gen_materials_pins.py` | `tests/core/goldens/MaterialsPins.h` (with `SwingEntryPin.h`; `MaterialsPinChecks.h`): `materials_pins_golden_tests.cpp`; `tests/gui/binding/MaterialBindingTests.cpp`, `tests/gui/dialogs/custom_material_dialog_golden_tests.cpp`, `tests/gui/configdialog/material_combo_actions_golden_tests.cpp`, `tests/gui/dialogs/material_edit_panel_golden_tests.cpp` (the Materials page, and the scenarios `preferences-cancel` and `preferences-reset` through the real preferences dialog) |
 
@@ -803,7 +803,11 @@ one of 12. `simulation-table`'s view widths (the Warnings column's 47) and `plot
 KDE (Milestone 4). So `generate.sh` runs each probe in the session of its family's tables, whatever the session
 it is started from: `kde_families` (`simulation-table`, `plot-dialog`) with `XDG_CURRENT_DESKTOP=KDE`, the others
 without the session's variables (`XDG_CURRENT_DESKTOP`, `KDE_FULL_SESSION`, `GNOME_DESKTOP_SESSION_ID`). Every
-other family gives the same tables in both sessions (2026-11-25).
+other family gives the same tables in both sessions (2026-11-25). The drift of `RocketInfoPins.h` that Milestone
+4's runs 2 and 3 saw from a KDE session (every row above the bottom one, `rowFromBottom` in lines, 7.9476 smaller
+and one text's right alignment flipped; see History) came from the session alone: `--check` of all 25 families,
+started from a KDE session on 2026-12-03 (Milestone 5's run 4), found every table the same, `RocketInfoPins.h`
+included.
 
 The tables are also compared on every platform CI builds, so what they pin must not depend on the platform's
 libm. The view hashes of `preset-chooser` did: they hashed the bundled presets' digests, and a digest covers the

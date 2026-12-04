@@ -13,7 +13,7 @@ namespace QtRocket::Gui
 /// A menu that is a button of three vertical dots (OpenRocket's KebabMenu, swing
 /// gui/widgets/KebabMenu.java: a JMenu painted as a JButton with Icons.MORE_OPTIONS): the
 /// configuration dialog's header menu, after the preset row (RocketComponentConfig.java:183-260,
-/// Milestone 5: Scale..., which the design window hands in; Java's "Export as OBJ" is not in
+/// Milestone 5: Scale, which the design window hands in; Java's "Export as OBJ" is not in
 /// QtRocket and "Export as SVG" comes with Milestone 8).
 ///
 /// A QToolButton showing the icon Icons::Id::MORE_OPTIONS alone (no text, no menu arrow) that

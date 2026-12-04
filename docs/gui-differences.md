@@ -48,8 +48,10 @@ source where it is made; the header named in parentheses says more (under `gui/i
 13. **An infinite number in a field.** OpenRocket stores the field's bound or Infinity for "1/0" or "2^2000".
     QtRocket refuses it, like invalid text (`binding/DoubleBinding.h`).
 14. **Cancel in the Preferences.** OpenRocket can leave a unit changed on the Units page in force. QtRocket
-    restores the units, and every other preference, as they were when the dialog opened
-    (`dialogs/PreferencesDialog.h`).
+    restores the units, and every other preference, as they were when the dialog opened: a preference stored
+    for the first time while it was open, such as the Graphics page's choice of a graphics editor, is removed
+    again. The user-defined materials, which the Materials page changes at once, stay as the page left them
+    (bug 82) (`dialogs/PreferencesDialog.h`).
 15. **"Design name" in Save Design Info** (the user's decision R3-1). OpenRocket's field starts empty, and
     leaving it renames the rocket to its default name. QtRocket's field shows the rocket's name
     (`dialogs/SaveDesignInfoDialog.h`).
@@ -411,17 +413,15 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
   with the quantity's name and writes nothing, as it also does when the flight data of a run the Export made
   lacks one (data that only QtRocket writes: bug 49) (`dialogs/simulation/SimulationExportPanel.h`).
 
-### Appearance, decals, scale, materials and the design view
+### Appearance, decals, scale, materials, the design view and the theme
 
 These go on from the numbers of the list above, as the source's comments give them ("OpenRocket bug 56"). The
-user decided to fix them (U-M5-5, U-M5-6). Bugs 64-66, 82, 83 and 94-96 come with the parts of Milestone 5 still
-to come (see the last section), and so do the scale dialog, the Materials page and the preview image of saved
-designs, which some of the entries below describe. Bugs 97 and 98 do not apply (the user's decision U-M5-4): 98
-is in OpenRocket's "Character Spacing:", which QtRocket leaves out with "Font Style:", and 97 in the UI page's
-tooltips that name wrong defaults, of which QtRocket keeps only that of "Font Size:", as OpenRocket's text (see
-Preferences).
+user decided to fix them (U-M5-5, U-M5-6, and for 100-103 the decisions of 2026-11-29). Bugs 97 and 98 do not
+apply (the user's decision U-M5-4): 98 is in OpenRocket's "Character Spacing:", which QtRocket leaves out with
+"Font Style:", and 97 in the UI page's tooltips that name wrong defaults, of which QtRocket keeps only that of
+"Font Size:", as OpenRocket's text (see Preferences).
 
-The Appearance tab and its decals:
+The Appearance tab, its decals and "Save decal images":
 
 56. **"Use default style".** Ticking it leaves OpenRocket's component with a colour of its own all the same: the
     colour button writes back the default colour it shows, so the design saves that colour, and the component no
@@ -452,8 +452,20 @@ The Appearance tab and its decals:
     reports an exit code other than 0, and then ends the program, so that the editor closes after two seconds.
     QtRocket starts the program and leaves it running; it reports only a program that cannot be started
     (`util/DecalEditor.h`).
+64. **When "Save decal images..." is enabled.** OpenRocket sets the File menu item's state when the window
+    opens, so a design that gets its first decal image cannot save it until it is opened again, and one whose
+    last image was deleted keeps the item enabled. QtRocket's item follows every change of the design: it is
+    enabled whenever the design has decal images (`main/DecalExport.h`).
+65. **A decal image whose file is missing, during "Save decal images...".** OpenRocket asks for the file, as
+    QtRocket does, but then saves nothing: the export has to be chosen again. QtRocket saves the decal from the
+    file chosen; answering No to looking for it still ends the export (`main/DecalExport.h`).
+66. **Two decal images of the same file name saved to one folder,** such as a design's `decals/balsa.jpg` and the
+    built-in `/datafiles/textures/balsa.jpg`. OpenRocket writes both to one file, the second over the first,
+    silently after "Overwrite all" or after asking whether to overwrite the file it has just written. QtRocket
+    numbers the later one, `balsa (1).jpg` (or the next free number), comparing the names without regard to
+    case, so that an export gives the same files on every platform (`main/DecalExport.h`).
 
-Scale (the scale dialog is still to come):
+Scale:
 
 67. **A trapezoidal fin's tab.** For a tab placed from the middle of the root chord (the default) or from its
     bottom, OpenRocket's scale moves the tab along the fin, by half the change of the root chord (from the
@@ -479,7 +491,8 @@ Scale (the scale dialog is still to come):
 72. **Tube fin sets.** OpenRocket's scale leaves tube fins at their length, outer radius and wall thickness.
     QtRocket scales them, the outer radius unless it is automatic (`rocket/ComponentScaler.h` in the core).
 
-Materials (but for 75, 78 and 79, on the Materials page, which is still to come):
+Materials (the Materials page of the Preferences; 75, 78 and 79 also through a material box's "Add custom
+material"):
 
 73. **Editing a design's own material in a design opened from a file.** OpenRocket's Materials page changes one
     of the components that use it: the others keep the old values, which then show in no list. QtRocket changes
@@ -523,9 +536,15 @@ Materials (but for 75, 78 and 79, on the Materials page, which is still to come)
     use, which then hold materials that no list shows. QtRocket applies Delete's rules without their messages:
     an application material in use becomes a material of every open design that uses it, a design's own
     material in use stays, and the others go (`dialogs/MaterialEditPanel.h`).
-
-The Materials page's messages, and what it marks as changed:
-
+82. **Cancel in the Preferences after the Materials page.** The page changes the materials at once, and no
+    Cancel takes that back in OpenRocket either, but OpenRocket's Cancel puts the user-defined materials of the
+    dialog's opening back into the stored preferences: a material deleted on the page comes back at the next
+    start, and one added there can be lost then. QtRocket's Cancel keeps the user-defined materials as the page
+    left them (`dialogs/PreferencesDialog.h`).
+83. **"Reset all preferences" and the user-defined materials.** OpenRocket removes them from the stored
+    preferences only, so its material boxes and its new Materials page list them until the next start. QtRocket
+    removes them from its lists at once; components that use one keep it, and a design's own materials stay, so
+    the page still lists a user-defined material that the design holds (`dialogs/PreferencesDialog.h`).
 84. **`<` or `&` in the messages about materials in use.** "Cannot remove material" and "Material used by
     component(s)" list the designs and their components. OpenRocket puts their names in as HTML, so that a name
     with `<` or `&` garbles the message or hides part of it. QtRocket shows the names as they are
@@ -561,9 +580,8 @@ The design view's images and View settings:
 90. **The CG and CP in the design view's images.** The image of "Capture design view" and the preview image of a
     saved design show the design unturned, but OpenRocket draws the CG and CP marks where the live view has them,
     placed for its view and its turn: a design saved while the back view shows has no CG and CP in its preview,
-    and from the top view or a turned figure the CG mark is in the wrong place. QtRocket's capture places the
-    marks for the image's own view, and so will the preview image, which QtRocket's saves do not hold yet
-    (`figure/DesignViewImage.h`; see Files).
+    and from the top view or a turned figure the CG mark is in the wrong place. QtRocket places the marks for
+    the image's own view in both (`figure/DesignViewImage.h`; see Files).
 91. **"Reset to factory default" in View settings, once a default is saved.** After "Save as Default" has saved
     a colour for new designs, OpenRocket's reset button is enabled also for a design without a colour of its
     own; it shows the theme's colour until the dialog closes and the saved default after that, and it is still
@@ -577,6 +595,19 @@ The design view's images and View settings:
 93. **Cancel in View settings.** For a design that was saved when the dialog opened, OpenRocket's Cancel, Escape
     and close button mark the design as saved again, but the window's title keeps its `*`. QtRocket's title
     loses it (`dialogs/DisplaySettingsDialog.h`, `main/WindowManager.h`).
+94. **A decal image named `preview.png`.** Only a design file written by another program can name a decal image
+    so (QtRocket and OpenRocket store theirs under `decals/`). OpenRocket cannot save such a design: its save
+    fails with "duplicate entry: preview.png", as it also writes its preview image under that name. QtRocket
+    saves the design without a preview image (`main/DocumentFileOperations.h`).
+
+The theme:
+
+95. **Cancel in the Preferences after a theme was chosen.** OpenRocket's UI page applies the theme chosen at once,
+    and its Cancel puts the old theme back into the preferences but leaves the chosen one on screen. QtRocket's
+    Cancel applies the restored theme again (`dialogs/PreferencesDialog.h`).
+96. **"Reset all preferences" and the theme.** OpenRocket keeps the old theme on screen until it is started
+    again. QtRocket applies the default theme, "Auto (detect)", at once, and the reopened UI page shows it
+    (`dialogs/PreferencesDialog.h`).
 
 Units:
 
@@ -585,8 +616,35 @@ Units:
     and one shown in it is 0.1 % too low, and a component preset file whose material gives its density in kg/cm^3
     loads it 0.1 % too dense. QtRocket's kg/cm^3 is 1,000,000 kg/m^3 (`unit/UnitGroup.h` in the core).
 
+Texts OpenRocket means to show, and the graphics editor's path (the user's decisions of 2026-11-29). OpenRocket
+looks the first three texts up with the name or message where its key belongs, finds nothing and shows the name
+or message alone:
+
+100. **The texture preview's "Used by" lines.** OpenRocket lists each component by its name alone. QtRocket's
+     lines read `- <component> (outside)` and `- <component> (inside)`, as OpenRocket's texts say
+     (`widgets/DecalListModel.h`).
+101. **The question of the Appearance tab's Delete.** OpenRocket asks with the image's name alone. QtRocket asks
+     `Delete texture '<name>'?`, with "This removes it from all components." on a second line
+     (`configdialog/DecalFileActions.h`).
+102. **The errors of "Create texture".** OpenRocket shows the reason alone. QtRocket shows
+     `Unable to create texture: <reason>` when the texture cannot be made, and
+     `Failed to write texture data: <reason>` when its file (or the temporary folder for it) cannot be written
+     (`configdialog/DecalFileActions.h`).
+103. **A graphics editor whose path holds a backslash.** "Select Graphics Editor Program" (in "Edit decal" and on
+     the Graphics page) puts the program into the command line in double quotes only when its path holds a
+     space or a tab, and in the command line a backslash outside quotes escapes the next character: on Windows,
+     an editor in `C:\GIMP\gimp.exe` becomes `C:GIMPgimp.exe` and does not start. QtRocket also quotes a path
+     that holds a backslash. A path typed into the command line by hand without quotes still loses its
+     backslashes, as in OpenRocket (`util/EditorCommandLine.h`).
+
 More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
 
+- **Cancel in View settings while something else changed.** OpenRocket's Cancel, Escape and close button mark a
+  design that was saved when the dialog opened as saved again, whatever else changed while it was open: a decal
+  image saved in the graphics editor, a flight estimate that finished, another of the design's settings.
+  Closing the window then asks nothing, and that change is lost. QtRocket puts the dialog's colours back and
+  marks the design as saved only when they were the only change; otherwise it stays unsaved, with the `*` in
+  its title (`dialogs/DisplaySettingsDialog.h`).
 - **A texture too large to make.** OpenRocket's "Create texture" makes an image of any size: at 2000 DPI a body
   tube 0.5 m long and 10 cm across takes about 3.9 GB, so that OpenRocket runs out of memory or freezes its window
   while it writes the file. QtRocket refuses a texture of more than 67,108,864 pixels (the most its image reader
@@ -656,13 +714,20 @@ component's wall, mass or sweep. Also:
   nothing more (`main/UndoRedoActions.h`, `main/DocumentFileOperations.h`, `main/WindowManager.h`).
 - The component tree has the keyboard focus when a window opens.
 - On macOS, Preferences is in the application menu only while a design window is open.
-- Left out until later milestones: the menu items listed in the last section. The Help menu is hidden while it is
-  empty.
+- The Help menu holds License and About; on macOS, About is in the application menu alone, where OpenRocket
+  shows it in both menus (the user's decision U-M5-7).
+- Left out until later milestones, or for good: the menu items listed in the last section, with the separators
+  that would then stand between nothing (Help's two, and the one before the exports in the components' popup
+  menu and in the configuration dialog's menu).
+- Scale and "Save decal images..." begin once their menu has closed. If the window is closed before that, or
+  while one of their dialogs is open, nothing more is asked, written or scaled. OpenRocket runs them inside the
+  menu item.
 
 ## Files
 
-- Saved designs hold no preview image. OpenRocket's saves hold one (`preview.png`, the design seen from the
-  side), which OpenRocket itself shows nowhere.
+- Saved designs hold a preview image as OpenRocket's do: `preview.png`, right after `rocket.ork`, the design
+  view's 2D figure from the side, 1000 pixels wide (OpenRocket bugs 90 and 94). Neither program shows it
+  anywhere, OpenRocket's file chooser included.
 - The storage options ("Save options") are asked only for a design that holds simulated data, as a question
   after the file dialog. OpenRocket's Save as dialog always shows them beside the files.
 - File > Open's filter is "OpenRocket designs (*.ork *.ork.gz)". The RockSim filter comes with Milestone 8.
@@ -776,10 +841,30 @@ component's wall, mass or sweep. Also:
   only takes a changed text that is valid, and keeps one that is not. OK and Cancel are in the platform's order
   (`dialogs/TextureCreationDialog.h`).
 
+## Save decal images
+
+- "Select decals" ticks or unticks a row by a click on its check box, where the platform's list draws it, or by
+  Space for the selected row, and leaves the selected row and its preview as they are. OpenRocket toggles a row
+  on a press within 24 pixels of its left edge, and selects it on a press elsewhere
+  (`dialogs/ExportDecalSelectionDialog.h`).
+- Escape closes "Select decals" as Cancel does; OpenRocket's dialog has no key for it. Return presses no button,
+  as in OpenRocket.
+- The file and folder dialogs are the platform's, with its titles; OpenRocket's are titled "Save" or "Open". The
+  folder dialog for several images opens in the default directory, OpenRocket's in its parent with the default
+  directory selected; accepted as it opens, both save into the default directory (`main/DecalExport.h`).
+
 ## The scale dialog
 
-- The dialog, which nothing opens yet (see the last section), opens over its design window (the user's
-  decision U-M5-7). OpenRocket's Scale opens it in the middle of the screen (`dialogs/ScaleDialog.h`).
+- Edit > Scale, the Scale of the component tree's and the design view's popup menus and that of the
+  configuration dialog's menu open the dialog over its design window (the user's decision U-M5-7). OpenRocket's
+  opens in the middle of the screen. Scale Fin's opens over the configuration dialog, as in OpenRocket
+  (`dialogs/ScaleDialog.h`).
+- The configuration dialog's menu (the three dots beside the preset) holds Scale alone: OpenRocket's separator,
+  "Export as OBJ (.obj)", which QtRocket does not have, and "Export as SVG (.svg)", which comes with Milestone 8,
+  are left out. As in OpenRocket, the Rocket's dialog has no such menu
+  (`configdialog/ConfigDialogHeaderActions.h`).
+- Scale Fin with several freeform fin sets selected scales each by its own values (the user's decision U-M5-7).
+  OpenRocket scales the main fin set and gives the others its scaled values (`util/DesignScaling.h`).
 
 ## Design view
 
@@ -1097,12 +1182,11 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 - The preferences are kept in an INI file of QtRocket's own (`~/.config/QtRocket/QtRocket.ini` on Linux and
   macOS, `%APPDATA%\QtRocket\QtRocket.ini` on Windows), with window positions and maximized states in its own
   form. OpenRocket's preferences are not read or imported.
-- The dialog has the General, Design, Simulation, Warnings, Launch and Units pages; its UI, Materials and
-  Graphics pages, whose differences follow, are not in it yet (see the last section). General has the user's
-  thrust curves and component presets, "Open last design file on startup", the confirmation for
-  discarding preferences, "Automatically open the Parts Library dialog" and "Reset all preferences". Left out:
-  the language selector, the update checks, the import and export of preferences, and the RASAero and RockSim
-  warnings (RockSim with Milestone 8).
+- The dialog has OpenRocket's nine pages in its order, General, UI, Design, Simulation, Warnings, Launch, Units,
+  Materials and Graphics. General has the user's thrust curves and component presets, "Open last design file on
+  startup", the confirmation for discarding preferences, "Automatically open the Parts Library dialog" and "Reset
+  all preferences". Left out: the language selector, the update checks, the import and export of preferences,
+  and the RASAero and RockSim warnings (RockSim with Milestone 8).
 - "Add" beside the user's thrust curves or component presets first asks in a menu, "File..." or "Directory...",
   then shows the platform's dialog for a file or for a directory (the user's decision U-M3-6c). OpenRocket's
   dialog shows files and directories at once. The filters are OpenRocket's, followed by their patterns where
@@ -1145,6 +1229,25 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
   (Milestone 6). Its "Use Default Editor" is offered on every platform (see The Appearance tab and decals)
   (`dialogs/GraphicsPreferencesPanel.h`).
 
+## About and License
+
+- About, titled "QtRocket" and its version, shows QtRocket's name, version and copyright, then credits that
+  begin "QtRocket is a C++ re-implementation of OpenRocket, Copyright 2007-2026 Sampo Niskanen and others" and
+  list OpenRocket's developers, the libraries QtRocket uses, its icons and its databases (the user's decision
+  U-M5-8). OpenRocket's translators, its contributors' and sponsors' lines and its own libraries are not shown,
+  nor is OpenRocket's web address below the copyright line: QtRocket publishes no address of its own
+  (`dialogs/AboutDialog.h`).
+- License, titled "QtRocket license", shows word for word the files QtRocket ships: `NOTICE` (QtRocket's
+  copyright and licence, OpenRocket's, and the notices of the libraries, icons and data QtRocket contains),
+  `LICENSE` (the GNU GPL version 3) and the component database's `LICENSE` (the Apache License 2.0). OpenRocket's
+  states its licences in its own words, with links to the texts, and has sections for the DejaVu font,
+  commonmark-java, LWJGL and lwjgl3-awt, which QtRocket does not use (the user's decision U-M5-7;
+  `dialogs/LicenseDialog.h`).
+- In both, a web address is text to select and copy (with the mouse, or Ctrl+A and Ctrl+C): a click opens
+  nothing. OpenRocket opens its links in a browser (U-M5-7).
+- The credits open 250 pixels high, and the licence texts 700 by 250 pixels, OpenRocket's sizes, but neither
+  gets smaller when the dialog does; OpenRocket's do.
+
 ## Start-up and errors
 
 - There is no splash screen, welcome dialog or update check.
@@ -1182,21 +1285,19 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 
 These come with later milestones of QtRocket:
 
-- Milestone 5, still to come: the scale dialog, with "Scale" in the Edit menu, in the popup menus and in the
-  configuration dialog's menu, and the freeform fin editor's "Scale Fin"; the UI (with the theme), Materials
-  and Graphics pages of the Preferences; "Components of same color"; "Save decal images"; the preview image in
-  saved files; Help > License and About.
-- Milestone 6: the 3D views, with the 3D rows and the Advanced tab of View settings and the Graphics page's
-  "3D Graphics".
+- Milestone 6: the 3D views, with the 3D rows and the Advanced tab of View settings, the Graphics page's "3D
+  Graphics" and the design view's pan button (which OpenRocket disables in its 2D views).
 - Milestone 7: component analysis, optimization, custom expressions and the Tools menu; Monte Carlo analysis
   (the Monte Carlo button and the "Monte Carlo analysis..." item of the "Flight simulations" tab); adding,
   copying and configuring a simulation's extensions, which the Simulation options tab lists with their Help and
   Delete only.
-- Milestone 8: RockSim import and export, SVG export, printing.
+- Milestone 8: RockSim import and export (File > Import and Export as), SVG export (also in the components'
+  popup menu and the configuration dialog's menu), printing (File > Print design info).
 - Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.
 
-Not planned for QtRocket: RASAero export, Wavefront OBJ export, Photo Studio, guided tours, translations
-(the language selector), the debug log, update checks, the motor search, download and database update of
+Not planned for QtRocket: RASAero import and export, Wavefront OBJ export, Photo Studio, guided tours, the
+online documentation (Help > Documentation), translations (the language selector), the UI page's "Font Style:"
+and "Character Spacing:", the debug log, update checks, the motor search, download and database update of
 thrustcurve.org, the component preset editor, the "banana for scale", and the scripting and Java code
 extensions: a design's scripts are kept and saved but never run, and one that is enabled and holds code is
 disabled, with a warning, when the design is opened (`simulation/extension/impl/ScriptingExtension.h` in the
