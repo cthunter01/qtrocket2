@@ -50,7 +50,10 @@ namespace QtRocket::Gui::Test
 /// (tests/gui/dialogs/simulation/SimulationRunDialogTests.cpp) and by
 /// CsvImportSettingsDialogTest.WidgetUserPromptsAsksWithTheDialog (CsvImportSettingsDialogTests.cpp
 /// beside it). A change of either body in WidgetUserPrompts is made here too.
-class SimulationsPrompts final : public FlightConfigurationPrompts
+///
+/// The base of DesignTabPrompts, the questions of the scenario of version 4, which keeps these as
+/// they are.
+class SimulationsPrompts : public FlightConfigurationPrompts
 {
 public:
     /// What is told a file chooser's request.
