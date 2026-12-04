@@ -221,19 +221,6 @@ void expectHorizontalDragSteps(const CaliperTestFigure& test)
     }
 }
 
-/// The component of @p rocket named @p name, or null.
-[[nodiscard]] RocketComponent* componentNamed(Rocket& rocket, std::string_view name)
-{
-    for (RocketComponent& component : rocket.subtree(true))
-    {
-        if (component.getName() == name)
-        {
-            return &component;
-        }
-    }
-    return nullptr;
-}
-
 // ---------------------------------------------------------------------------------------------
 // The probe's transcript (behaviour.txt)
 
@@ -572,8 +559,8 @@ TEST_F(CaliperManagerTest, SnapModeEndsAtAChangeOfTheRocketAndADragGoesOnThrough
     calipers.enterSnapMode(1);
     hoverAt(test, QPoint(970, 256));
     ASSERT_TRUE(calipers.hoveredSnapTarget().has_value());
-    RocketComponent* shockCord = componentNamed(test.rocket(), "Shock cord");
-    ASSERT_NE(shockCord, nullptr);
+    RocketComponent* const shockCord = &Gui::Test::componentNamed(test.rocket(), "Shock cord");
+    ASSERT_EQ(shockCord->getName(), "Shock cord");
     shockCord->setName("Cord");
     EXPECT_FALSE(calipers.isSnapModeActive());
     EXPECT_FALSE(calipers.hoveredSnapTarget().has_value());

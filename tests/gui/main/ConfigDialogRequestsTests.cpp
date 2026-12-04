@@ -613,15 +613,16 @@ TEST_F(ConfigDialogRequestsTest, TheDialogsHeaderMenuHoldsTheWindowsScale)
     return line + (icon ? " [icon]" : "");
 }
 
-/// The entries of OpenRocket's header menu that QtRocket leaves for Milestone 8 (O-M5-18): the
-/// separator, Export as OBJ and Export as SVG, by the ends of their ids.
-constexpr std::array<std::string_view, 3> kMilestoneEightHeaderEntries{
+/// The entries of OpenRocket's header menu that QtRocket leaves out (O-M5-18): the separator and
+/// Export as SVG until Milestone 8, Export as OBJ for good (QtRocket exports no OBJ), by the ends
+/// of their ids.
+constexpr std::array<std::string_view, 3> kLeftOutHeaderEntries{
     "/separator:", "/item:RocketActions.ExportOBJAct.ExportOBJ",
     "/item:RocketActions.ExportSVGAct.ExportSVG"};
 
 /// The header menu of the design-tab pins' configuration dialog @p surface ("new/config/BodyTube":
 /// OpenRocket's dialog of a design window): the kebab ("KEBAB [icon]") and each of its items
-/// ("  ITEM <text> (<tooltip>) [icon]"), without Milestone 8's entries, of which it counts the
+/// ("  ITEM <text> (<tooltip>) [icon]"), without the left-out entries, of which it counts the
 /// ones it left out into @p leftOut; no lines when the dialog has no header menu (the Rocket's).
 [[nodiscard]] std::vector<std::string> pinnedHeaderMenuLines(std::string_view surface,
                                                              std::size_t&     leftOut)
@@ -649,8 +650,7 @@ constexpr std::array<std::string_view, 3> kMilestoneEightHeaderEntries{
         else if (entry.id.starts_with(kebab + "/"))
         {
             const std::string_view item = std::string_view(entry.id).substr(kebab.size());
-            if (std::ranges::find(kMilestoneEightHeaderEntries, item) !=
-                kMilestoneEightHeaderEntries.end())
+            if (std::ranges::find(kLeftOutHeaderEntries, item) != kLeftOutHeaderEntries.end())
             {
                 ++leftOut;
                 continue;

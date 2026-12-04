@@ -32,6 +32,7 @@
 
 #include <array>
 #include <filesystem>
+#include <string_view>
 
 #include <QFont>
 #include <QPalette>
@@ -45,8 +46,22 @@
 #include "QtRocket/unit/UnitGroup.h"
 #include "unit/DefaultUnitsGuard.h"
 
+namespace QtRocket
+{
+class OpenRocketDocument;
+class Rocket;
+class RocketComponent;
+}  // namespace QtRocket
+
 namespace QtRocket::Gui::Test
 {
+
+/// The first component of @p rocket in tree order (the rocket first) named @p name; a test failure
+/// and the rocket itself when there is none.
+[[nodiscard]] RocketComponent& componentNamed(Rocket& rocket, std::string_view name);
+
+/// componentNamed() of @p document's rocket.
+[[nodiscard]] RocketComponent& componentNamed(OpenRocketDocument& document, std::string_view name);
 
 /// The fixture of every GUI test (TEST_F, through an alias named after the class under test:
 /// using MainWindow = GuiTest;). A test starts from the default units, and its TearDown() checks
