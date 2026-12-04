@@ -84,7 +84,11 @@ import info.openrocket.swing.gui.util.SwingPreferences;
  * registered (orderListeners). A session of a version 3 scenario (Milestone 4) has OpenRocket's real Flight
  * simulations tab too (SimulationsTab, made first as BasicFrame makes its SimulationPanel), whose table's selection
  * the window's DocumentSelectionModel holds, and the fix of bug 6 also after the undo of the settings dialog's
- * Cancel.
+ * Cancel. A session of a version 4 scenario (Milestone 5) has the tabs of version 3 and OpenRocket's real design view
+ * (DesignTab: a RocketPanel), whose frame is the parent of OpenRocket's real configuration dialog, which Edit opens
+ * (the headless dialog of versions 1 to 3 is Save as's design information dialog only), and the Design tab's steps
+ * (the Appearance tab, a custom material, Scale Fin, Select same colour, Scale, the Materials page, View settings,
+ * Save decal images).
  */
 final class Session {
 
@@ -99,6 +103,8 @@ final class Session {
 		final RocketComponent component;
 		final DialogFields.AutomaticBoxes automaticBoxes;
 		final Map<String, DialogFields.Control> controls = new LinkedHashMap<>();
+		/** Version 4: OpenRocket's real configuration dialog (null for the headless ones and Save as's). */
+		ComponentConfigDialog real;
 
 		Dialog(String panel, RocketComponent component) {
 			this.panel = panel;
@@ -130,6 +136,8 @@ final class Session {
 	private final SimulationsTab simulationsTab;
 	/** QtRocket's fix of bug 6 in the undo history of a version 2 or 3 session (null in version 1). */
 	private final DefaultIgnitions defaultIgnitions;
+	/** The design view and the Design tab's steps of a version 4 session (null in versions 1 to 3). */
+	private final DesignTab designTab;
 	/** The window's tab in a version 2 or 3 session: "design", "flightConfiguration" or "simulations" (version 3). */
 	private String windowTab = "design";
 	/** Whether the rocket fired an undo change (an undo or a redo loaded a state) since the flag was last cleared. */
@@ -155,8 +163,9 @@ final class Session {
 	}
 
 	/**
-	 * File &gt; Open of @p file for a scenario of version @p version (2 or 3): as {@link #open(File, File)}, and in
-	 * version 3 the window has the Flight simulations tab too, whose answers name files relative to @p repository.
+	 * File &gt; Open of @p file for a scenario of version @p version (2, 3 or 4): as {@link #open(File, File)}, and
+	 * from version 3 on the window has the Flight simulations tab too, whose answers name files relative to
+	 * @p repository; in version 4 the design view too (DesignTab), whose exports go below @p saveDirectory/exports.
 	 */
 	static Session open(File saveDirectory, File file, int version, Path repository) throws Exception {
 		GeneralRocketLoader loader = new GeneralRocketLoader(file);
@@ -192,10 +201,10 @@ final class Session {
 		}
 		defaultIgnitions = withTab ? new DefaultIgnitions(document) : null;
 		// BasicFrame.java:231: the simulations panel first; OpenRocket's clipboard holds no simulation of a run before.
-		if (version == 3) {
+		if (version >= 3) {
 			SimulationsTab.clearClipboard();
 		}
-		simulationsTab = version == 3 ? new SimulationsTab(document, repository) : null;
+		simulationsTab = version >= 3 ? new SimulationsTab(document, repository) : null;
 
 		componentSelectionModel = new DefaultTreeSelectionModel();
 		componentSelectionModel.setSelectionMode(TreeSelectionModel.DISCONTIGUOUS_TREE_SELECTION);
@@ -227,6 +236,10 @@ final class Session {
 		// BasicFrame.java:251: the Motors & Configuration tab, after the design panel.
 		tab = withTab ? new FlightConfigurationTab(document, selectionModel) : null;
 
+		// Version 4, BasicFrame.java:258-260: the design view (a RocketPanel) after the tabs, over the tree's selection.
+		designTab = version >= 4 ? new DesignTab(document, selectionModel, componentSelectionModel, tab.frame(),
+				repository, saveDirectory.toPath().resolve("exports")) : null;
+
 		// BasicFrame.java:363-372: the sustainer is selected when the window opens.
 		componentSelectionModel.setSelectionPath(new TreePath(rocket.getChild(0)));
 		tree.setSelectionRow(1);
@@ -234,6 +247,11 @@ final class Session {
 		// BasicFrame.java:717 and :727: Edit > Undo and Edit > Redo.
 		undoAction = UndoRedoAction.newUndoAction(document);
 		redoAction = UndoRedoAction.newRedoAction(document);
+		if (designTab != null) {
+			designTab.connect(undoAction, redoAction, () -> undoAction.getValue(Action.NAME) + "|"
+					+ undoAction.isEnabled() + "|" + redoAction.getValue(Action.NAME) + "|" + redoAction.isEnabled()
+					+ "|saved=" + document.isSaved());
+		}
 
 		rocket.addComponentChangeListener(e -> {
 			if (e.isTreeChange() || e.isUndoChange()) {
@@ -268,12 +286,20 @@ final class Session {
 
 	/** Closes the window of a version 2 or 3 session (its tabs' frames and dialogs). */
 	void dispose() {
+		if (designTab != null) {
+			designTab.dispose();
+		}
 		if (tab != null) {
 			tab.dispose();
 		}
 		if (simulationsTab != null) {
 			simulationsTab.dispose();
 		}
+	}
+
+	/** The design view and the Design tab's steps of a version 4 session, null in versions 1 to 3. */
+	DesignTab designTab() {
+		return designTab;
 	}
 
 	/** The Motors &amp; Configuration tab of a version 2 or 3 session, null in version 1. */
@@ -344,6 +370,9 @@ final class Session {
 		// Version 3: also after the undo of the settings dialog's Cancel (SimulationConfigDialog.discardChanges()),
 		// which loads a state of the undo history as Undo does; the record lists the fix where it shows.
 		simulationsTab.beginStep();
+		if (designTab != null) {
+			designTab.beginStep();
+		}
 		undoChange = false;
 		runStep(step);
 		boolean undoOrRedo = step.kind() == Scenario.Kind.UNDO || step.kind() == Scenario.Kind.REDO;
@@ -358,7 +387,8 @@ final class Session {
 	private void runStep(Scenario.Step step) throws Exception {
 		Scenario.Kind kind = step.kind();
 		boolean inDialog = switch (kind) {
-			case TYPE, CHOOSE, CHECK, EDIT_POINT, INSERT_POINT, BUTTON, OK -> true;
+			case TYPE, CHOOSE, CHECK, EDIT_POINT, INSERT_POINT, BUTTON, OK, APPEARANCE, ADD_CUSTOM_MATERIAL, SCALE_FIN ->
+					true;
 			default -> false;
 		};
 		if (inDialog && dialog == null) {
@@ -366,6 +396,20 @@ final class Session {
 		}
 		if (!inDialog && dialog != null) {
 			throw new IllegalStateException("the dialog " + dialog.panel + " is still open");
+		}
+		if (designTab != null && dialog != null) {
+			// Version 4: the steps of the real configuration dialog, and the headless fields of Save as's design
+			// information dialog only.
+			boolean real = dialog.real != null;
+			if (real && (kind == Scenario.Kind.TYPE || kind == Scenario.Kind.CHOOSE || kind == Scenario.Kind.CHECK)) {
+				throw new IllegalStateException("the step " + kind.name + " drives the headless models of versions 1 to"
+						+ " 3: version 4's configuration dialog is OpenRocket's real one (its steps: "
+						+ Scenario.CONFIG_DIALOG_KINDS + ")");
+			}
+			if (!real && Scenario.CONFIG_DIALOG_KINDS.contains(kind)) {
+				throw new IllegalStateException("the step " + kind.name + " needs a configuration dialog, not "
+						+ dialog.panel);
+			}
 		}
 		if (fileChooserOpen != (kind == Scenario.Kind.CHOOSE_FILE)) {
 			throw new IllegalStateException(fileChooserOpen ? "the file chooser is open" : "no file chooser is open");
@@ -412,7 +456,18 @@ final class Session {
 			}
 			case SAVE_AS -> saveAs();
 			case CHOOSE_FILE -> chooseFile(step.file());
+			case APPEARANCE -> designTab.appearance(dialog.real, step.edit());
+			case ADD_CUSTOM_MATERIAL -> designTab.addCustomMaterial(dialog.real, step.field(), step.answer());
+			case SCALE_FIN -> designTab.scaleFin(dialog.real, step.answer());
+			case SELECT_SAME_COLOR -> designTab.selectSameColor();
+			case SCALE -> designTab.scale(step.answer());
+			case MATERIALS -> designTab.materials(step.answer());
+			case VIEW_SETTINGS -> designTab.viewSettings(step.answer());
+			case EXPORT_DECALS -> designTab.exportDecals(step.answer());
 			default -> throw new IllegalStateException("no step of the design: " + kind.name);
+		}
+		if (inDialog && dialog != null && dialog.real != null && !dialog.real.isVisible()) {
+			throw new IllegalStateException("the step closed the configuration dialog");
 		}
 		// ComponentConfigDialog.componentChanged closes the dialog on a tree or undo change: a step in a
 		// dialog that makes one would leave no dialog in the GUI.
@@ -434,6 +489,10 @@ final class Session {
 		}
 		if (kind == Scenario.Kind.SELECT && !windowTab.equals("design")) {
 			throw new IllegalStateException("the component tree is on the design tab");
+		}
+		// Version 4: Select same colour and Scale act on the component selection, the design tab's.
+		if ((kind == Scenario.Kind.SELECT_SAME_COLOR || kind == Scenario.Kind.SCALE) && !windowTab.equals("design")) {
+			throw new IllegalStateException("the step " + kind.name + " acts on the design tab's selection");
 		}
 	}
 
@@ -556,7 +615,16 @@ final class Session {
 			throw new IllegalStateException("Edit is disabled");
 		}
 		// ComponentConfigDialog.showDialog(parentFrame, document, component).
-		open(actions.edit(), false);
+		RocketComponent component = actions.edit();
+		if (designTab != null) {
+			// Version 4: OpenRocket's real, modeless dialog over the design view's frame (it adds the undo position).
+			ComponentConfigDialog real = designTab.openConfigDialog(component);
+			// The panel the dialog made (RocketComponentConfig itself for components of several classes).
+			dialog = new Dialog(DesignTab.panelOf(real), component);
+			dialog.real = real;
+			return;
+		}
+		open(component, false);
 	}
 
 	/**
@@ -617,6 +685,12 @@ final class Session {
 	 * file chooser.
 	 */
 	private void ok() {
+		if (dialog.real != null) {
+			// Version 4: the real dialog's OK (disposeDialog(); its windowClosed handler clears the listeners).
+			designTab.okConfigDialog(dialog.real);
+			dialog = null;
+			return;
+		}
 		close();
 		if (fileChooserPending) {
 			fileChooserPending = false;

@@ -9,7 +9,6 @@
 #include <format>
 #include <memory>
 #include <optional>
-#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
@@ -45,11 +44,7 @@
 #include <QRadioButton>
 #include <QRect>
 #include <QSpinBox>
-#include <QStackedWidget>
 #include <QString>
-#include <QStyle>
-#include <QStyleOptionButton>
-#include <QTabBar>
 #include <QTabWidget>
 #include <QTest>
 #include <QTimer>
@@ -94,7 +89,6 @@
 #include "QtRocket/gui/util/SimulationBatch.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
 #include "QtRocket/gui/util/UserPrompts.h"
-#include "QtRocket/gui/widgets/CollapsiblePanel.h"
 #include "QtRocket/gui/widgets/ConfigurationComboBox.h"
 #include "QtRocket/gui/widgets/EnumComboBox.h"
 #include "QtRocket/gui/widgets/FieldSeparatorComboBox.h"
@@ -164,10 +158,16 @@ using QtRocket::Test::GuiWindEditorState;
 using QtRocket::Test::GuiWindImportAnswer;
 using QtRocket::Test::kGuiSettingsTabs;
 using ScenarioInput::activateWindowOf;
+using ScenarioInput::bringIntoView;
+using ScenarioInput::click;
 using ScenarioInput::focusOn;
 using ScenarioInput::settle;
 using ScenarioInput::settleAndDelete;
 using ScenarioInput::shortClassName;
+using ScenarioInput::showTab;
+using ScenarioInput::typeText;
+using ScenarioInput::typeValue;
+using ScenarioInput::unclickable;
 using Column      = SimulationColumns::Column;
 using LookupTable = AerodynamicLookupDialog::Table;
 using CsvRow      = CsvImportSettingsDialog::Row;
@@ -328,9 +328,8 @@ void addMessageParts(const QLayout& layout, GuiQuestion& question)
     }
 }
 
-/// The question of a confirmation @p dialog as it opened (the tool's confirm()): its title, the
-/// texts of its message, its check boxes and its buttons.
-[[nodiscard]] GuiQuestion confirmQuestion(const OptionDialog& dialog)
+/// The question of a confirmation @p dialog as it opened (SimulationsScenario::confirmQuestion()).
+[[nodiscard]] GuiQuestion optionDialogQuestion(const OptionDialog& dialog)
 {
     GuiQuestion question;
     question.kind  = GuiQuestionKind::CONFIRM;
@@ -411,106 +410,6 @@ void addMessageParts(const QLayout& layout, GuiQuestion& question)
 }
 
 // ============================================================================ the widgets
-
-/// Why a user cannot click @p button, named @p name: it is not shown, or disabled; "" when a user
-/// can.
-[[nodiscard]] std::string unclickable(const QAbstractButton& button, std::string_view name)
-{
-    if (!button.isVisible())
-    {
-        return std::format("the button {} is not shown", name);
-    }
-    return button.isEnabled() ? std::string() : std::format("the button {} is disabled", name);
-}
-
-/// Where a user clicks @p button: a check box or a radio button on its indicator and text (its
-/// style's click rectangle: its own rectangle can be wider, a click beside the text does nothing),
-/// another button in its middle.
-[[nodiscard]] QPoint clickPoint(const QAbstractButton& button)
-{
-    const bool checkBox = qobject_cast<const QCheckBox*>(&button) != nullptr;
-    if (!checkBox && qobject_cast<const QRadioButton*>(&button) == nullptr)
-    {
-        return button.rect().center();
-    }
-    QStyleOptionButton option;
-    option.initFrom(&button);
-    option.text     = button.text();
-    option.icon     = button.icon();
-    option.iconSize = button.iconSize();
-    return button.style()
-        ->subElementRect(checkBox ? QStyle::SE_CheckBoxClickRect : QStyle::SE_RadioButtonClickRect,
-                         &option, &button)
-        .center();
-}
-
-/// A click on @p button, which must be shown and enabled; what went wrong, or "".
-[[nodiscard]] std::string click(QAbstractButton& button, std::string_view name)
-{
-    if (std::string refused = unclickable(button, name); !refused.empty())
-    {
-        return refused;
-    }
-    QTest::mouseClick(&button, Qt::LeftButton, Qt::NoModifier, clickPoint(button));
-    return {};
-}
-
-/// A click on the tab @p index of @p tabs, which must be enabled; nothing when it is the current
-/// one.
-[[nodiscard]] std::string showTab(const QTabWidget& tabs, int index)
-{
-    if (tabs.currentIndex() == index)
-    {
-        return {};
-    }
-    if (!tabs.isTabEnabled(index))
-    {
-        return std::format("the tab {} is disabled", shownText(tabs.tabText(index)));
-    }
-    QTabBar* const bar = tabs.tabBar();
-    QTest::mouseClick(bar, Qt::LeftButton, Qt::NoModifier, bar->tabRect(index).center());
-    settle();
-    return tabs.currentIndex() == index ? std::string()
-                                        : std::format("a click on the tab {} shows another one",
-                                                      shownText(tabs.tabText(index)));
-}
-
-/// Brings @p widget into view as a user does (the tool's bringIntoView()): from the outermost in,
-/// each tab page that holds it chosen by a click on its tab, and each collapsed section around it
-/// expanded by a click on its header. What went wrong, or "".
-[[nodiscard]] std::string bringIntoView(QWidget& widget)
-{
-    std::vector<QWidget*> chain{&widget};
-    while (!chain.back()->isWindow() && chain.back()->parentWidget() != nullptr)
-    {
-        chain.push_back(chain.back()->parentWidget());
-    }
-    for (QWidget* const at : std::views::reverse(chain))
-    {
-        QWidget* const    parent = at->parentWidget();
-        const auto* const stack  = qobject_cast<const QStackedWidget*>(parent);
-        const auto* const tabs =
-            stack != nullptr ? qobject_cast<const QTabWidget*>(stack->parentWidget()) : nullptr;
-        if (tabs != nullptr && tabs->indexOf(at) >= 0)
-        {
-            if (std::string problem = showTab(*tabs, tabs->indexOf(at)); !problem.empty())
-            {
-                return problem;
-            }
-        }
-        if (const auto* const section = qobject_cast<const CollapsiblePanel*>(at);
-            section != nullptr && !section->isExpanded())
-        {
-            QTest::mouseClick(section->headerButton(), Qt::LeftButton);
-            settle();
-            if (!section->isExpanded())
-            {
-                return "a click on a collapsed section's header leaves it collapsed";
-            }
-        }
-    }
-    return {};
-}
 
 /// The one widget of class W named @p name below @p root; null when there is none or more.
 template <class W>
@@ -597,66 +496,6 @@ template <class E>
         }
     }
     return std::nullopt;
-}
-
-/// @p text typed over the number field @p spinBox named @p field, its unit chosen first in
-/// @p selector (for a field without one, @p unit must be the unit it shows), committed with Enter;
-/// a value the field shows already is refused (the tool's fieldEdit()). What went wrong, or "".
-[[nodiscard]] std::string typeValue(UnitSpinBox& spinBox, UnitSelector* selector,
-                                    const std::optional<std::string>& unit, const std::string& text,
-                                    std::string_view field)
-{
-    const std::shared_ptr<DoubleBinding>& binding = spinBox.binding();
-    if (selector != nullptr)
-    {
-        if (!unit.has_value())
-        {
-            return std::format("the field {} has a unit selector: the edit needs a unit", field);
-        }
-        if (std::string problem = ScenarioInput::chooseUnit(*selector, field, *unit);
-            !problem.empty())
-        {
-            return problem;
-        }
-    }
-    else if (unit.has_value() && binding->getCurrentUnit().getUnit() != *unit)
-    {
-        return std::format("the field {} shows {}, not {} (it has no unit selector)", field,
-                           binding->getCurrentUnit().getUnit(), *unit);
-    }
-    const std::optional<double> typed = Strings::javaParseDouble(text);
-    if (!typed.has_value())
-    {
-        return std::format("the field {} does not take '{}'", field, text);
-    }
-    if (binding->getCurrentUnit().fromUnit(*typed) == binding->value())
-    {
-        return std::format("the field {} shows that value already", field);
-    }
-    return ScenarioInput::typeNumber(spinBox, field, text);
-}
-
-/// @p text typed over the text field @p line (no Enter); what went wrong, or "".
-[[nodiscard]] std::string typeText(QLineEdit& line, std::string_view field, const std::string& text)
-{
-    if (std::string problem = focusOn(line, field); !problem.empty())
-    {
-        return problem;
-    }
-    line.selectAll();
-    if (text.empty())
-    {
-        QTest::keyClick(&line, Qt::Key_Delete);
-    }
-    else
-    {
-        QTest::keyClicks(&line, QtStrings::fromUtf8(text));
-    }
-    settle();
-    return line.text() == QtStrings::fromUtf8(text)
-               ? std::string()
-               : std::format("the field {} shows '{}' after '{}' was typed", field,
-                             utf8(line.text()), text);
 }
 
 /// The separator @p separator chosen in @p box (the tool's chooseSeparator()): the item SPACE
@@ -1248,9 +1087,16 @@ void rejectDialog(QWidget& dialog)
 // ================================================================================ the scenario
 
 SimulationsScenario::SimulationsScenario(std::filesystem::path directory)
+  : SimulationsScenario(std::move(directory), [](UserPrompts& scripted) {
+        return std::make_unique<SimulationsPrompts>(scripted);
+    })
+{
+}
+
+SimulationsScenario::SimulationsScenario(std::filesystem::path directory,
+                                         const PromptsFactory& makePrompts)
   : FlightConfigurationScenario(
-        std::move(directory),
-        [](UserPrompts& scripted) { return std::make_unique<SimulationsPrompts>(scripted); },
+        std::move(directory), makePrompts,
         std::make_unique<ManualSimulationExecutor>(ManualSimulationExecutor::Mode::NEVER)),
     m_simulationPrompts(dynamic_cast<SimulationsPrompts*>(&scenarioPrompts())),
     m_executor(dynamic_cast<ManualSimulationExecutor*>(
@@ -1301,6 +1147,20 @@ GuiStepRecord SimulationsScenario::record(const GuiScenarioStep& step) const
     return record;
 }
 
+GuiQuestion SimulationsScenario::confirmQuestion(const OptionDialog& dialog)
+{
+    return optionDialogQuestion(dialog);
+}
+
+void SimulationsScenario::beginStep(const GuiScenarioStep& step)
+{
+    m_questions.clear();
+    m_clipboardText.reset();
+    m_fileAnswers.clear();
+    m_problem.clear();
+    m_simulationStep = QtRocket::Test::isGuiSimulationStep(step.kind);
+}
+
 GuiSimulationsTabState SimulationsScenario::simulationsTabState(const SimulationPanel& panel)
 {
     GuiSimulationsTabState      state;
@@ -1347,11 +1207,7 @@ GuiSimulationsTabState SimulationsScenario::simulationsTabState(const Simulation
 
 std::string SimulationsScenario::perform(const GuiScenarioStep& step)
 {
-    m_questions.clear();
-    m_clipboardText.reset();
-    m_fileAnswers.clear();
-    m_problem.clear();
-    m_simulationStep = QtRocket::Test::isGuiSimulationStep(step.kind);
+    beginStep(step);
     if (step.kind == GuiStepKind::TAB && step.tab == kSimulationsTabName)
     {
         return showSimulationsTab(step);

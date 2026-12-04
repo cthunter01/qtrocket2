@@ -5,8 +5,9 @@
 #
 # The saves are written first by DISABLED_ tests of the C++ tests (tests/core/goldens/ork_interop_saves_tests.cpp,
 # then the GUI's saves of its from-scratch design, of the two scenarios of the Motors & Configuration tab, of the
-# scenario of the Flight simulations tab and of the flights QtRocket's GUI ran, tests/gui/exit/from_scratch_exit_tests.cpp,
-# flight_configurations_exit_tests.cpp, simulations_exit_tests.cpp and flight_data_interop_tests.cpp):
+# scenario of the Flight simulations tab, of the scenario of the Design tab and of the flights QtRocket's GUI ran,
+# tests/gui/exit/from_scratch_exit_tests.cpp, flight_configurations_exit_tests.cpp, simulations_exit_tests.cpp,
+# design_tab_exit_tests.cpp and flight_data_interop_tests.cpp):
 #
 #   build/clang-debug/bin/QtRocket_core_tests --gtest_also_run_disabled_tests --gtest_filter='OrkInteropSaves.*'
 #   build/clang-debug/bin/QtRocket_gui_tests --gtest_also_run_disabled_tests --gtest_filter='*InteropSave*'

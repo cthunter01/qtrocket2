@@ -14,9 +14,13 @@
 # write: InteropSaves) carry no "Golden": ctest lists them disabled.
 target_sources(QtRocket_gui_tests PRIVATE
     design_tab_checklist_exit_tests.cpp
+    design_tab_exit_tests.cpp
     DesignTabChecklist.cpp
     DesignTabChecklistTables.cpp
     DesignTabChecklistTests.cpp
+    DesignTabPrompts.cpp
+    DesignTabScenario.cpp
+    DesignTabScenarioTests.cpp
     flight_configurations_exit_tests.cpp
     flight_data_interop_tests.cpp
     FlightConfigurationPrompts.cpp

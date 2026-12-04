@@ -1067,16 +1067,23 @@ saved with Save as. `SimulationsInteropSave.DISABLED_WritesTheSaveForTheInteropC
 `gui-simulations` (also in `GUI_TAB_SCENARIOS`): the design file the scenario of the Flight simulations
 tab opens, changed in QtRocket's tab and its dialogs by the steps of
 `tests/data/goldens/gui/simulations/scenario.json` in the exit test `SimulationsExitGolden` (no simulation
-runs), and saved with Save as. Last, the mode for flight data QtRocket ran (plan section 11.6 E7):
+runs), and saved with Save as. `DesignTabInteropSave.DISABLED_WritesTheSaveForTheInteropCheck`
+(`tests/gui/exit/design_tab_exit_tests.cpp`) adds the 70th, `gui-design-tab-edits.zip-nodata.ork`, the
+input `gui-design-tab-edits` (also in `GUI_TAB_SCENARIOS`, plan section 12.6 E8): the design file the
+scenario of the Design tab opens (the simulations scenario's save), changed in QtRocket's Design tab and its
+dialogs by the steps of `tests/data/goldens/gui/design-tab-edits/scenario.json` in the exit test
+`DesignTabExitGolden` (appearances with two decal images, a custom material of the document and one of the
+database, Scale and Scale Fin, the design view's display settings), and saved with Save as. Last, the mode
+for flight data QtRocket ran (plan section 11.6 E7):
 `Flights/FlightDataInteropSave.DISABLED_WritesTheSaveForTheInteropCheck/<example>`
-(`tests/gui/exit/flight_data_interop_tests.cpp`) adds the 70th and 71st,
+(`tests/gui/exit/flight_data_interop_tests.cpp`) adds the 71st and 72nd,
 `gui-run-example-a-simple-model-rocket.zip-data.ork` and `gui-run-example-clustered-motors.zip-data.ork`,
 the inputs `gui-run-<example>` (`InteropCheck.GUI_RUNS`, the C++ tests' `kGuiFlightRuns` of
 `tests/core/goldens/GuiInteropInputs.h`): the example opened with File > Open in QtRocket's running
 application, its first simulation run with the Run button of the Flight simulations tab on the
 application's own executor (its threads; the run dialog closes when the run is over), and the design saved
 with Save as, with the simulation data the file chooser offers (the examples' default). The filter
-`*InteropSave*` runs the four GUI writers (six tests; where they write: `tests/gui/exit/InteropSaves.h`),
+`*InteropSave*` runs the five GUI writers (seven tests; where they write: `tests/gui/exit/InteropSaves.h`),
 and the core's writer removes their saves of an earlier run with its own (`guiInteropInputs()`).
 
 | Inputs | Loaded by QtRocket | Saved as |
@@ -1086,7 +1093,7 @@ and the core's writer removes their saves of an earlier run with its own (`guiIn
 | the 18 legacy files | from `tests/data/ork`, as `RecordedOrkFiles.h` records them | an archive with the simulation data; plain XML with it for `v1.6-apocd.ork`, whose archive OpenRocket cannot save either (`archiveError`) |
 | the 2 coverage documents | from their re-saves | an archive with the document's default storage options |
 | the GUI's from-scratch design | made in QtRocket's GUI (`FromScratchScenario`), not loaded; its input is OpenRocket's own save of the same scenario, `tests/data/goldens/gui/from-scratch/rocket.ork` (`tools/openrocket-gui-reference`) | Save as: an archive with the document's default storage options (no data: the design has no simulation) |
-| the 3 designs of the tabs' scenarios | opened (File > Open) from the file the scenario names (the from-scratch save, the two-stage example's re-save; the flight-configurations scenario's save for the simulations scenario) and changed in QtRocket's tab (`FlightConfigurationScenario`, `SimulationsScenario`); the input is OpenRocket's own save of the same scenario, `tests/data/goldens/gui/<scenario>/rocket.ork` (`tools/openrocket-gui-reference`, versions 2 and 3) | Save as: an archive with the document's default storage options (no data: the scenarios' simulations were never run) |
+| the 4 designs of the tabs' scenarios | opened (File > Open) from the file the scenario names (the from-scratch save, the two-stage example's re-save; the flight-configurations scenario's save for the simulations scenario; the simulations scenario's save for the Design tab's) and changed in QtRocket's tab and its dialogs (`FlightConfigurationScenario`, `SimulationsScenario`, `DesignTabScenario`); the input is OpenRocket's own save of the same scenario, `tests/data/goldens/gui/<scenario>/rocket.ork` (`tools/openrocket-gui-reference`, versions 2 to 4), a plain file whose decal images (`decals/<file>`, the Design tab's two) OpenRocket's loader reads from beside it | Save as: an archive with the document's default storage options (no data: the scenarios' simulations were never run) |
 | the 2 flights QtRocket ran | opened (File > Open) from `data/examples` in QtRocket's running application, the first simulation run in its Flight simulations tab on the application's executor (`FlightDataInteropSave`); the input is the example, loaded by OpenRocket as for its own saves | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 
 `interop.sh` needs what `generate.sh` needs (Java 17; the OpenRocket checkout at the commit of the
@@ -1107,7 +1114,7 @@ after its start-up, in which `tools/openrocket-gui-reference` loads the saved de
 `GuiReferenceEnvironment.h` of the C++ tests has it): no preset, no motor, and the default component
 materials the start-up stores (Balsa for fin sets, Polystyrene for nose cones), the test preferences
 otherwise (`InteropCheck.guiInjector()`); the designs of the tabs' scenarios in that of the start-up of
-versions 2 and 3 (`GuiReferenceEnvironment(Databases::BUNDLED)`): the bundled motors and component presets
+versions 2 to 4 (`GuiReferenceEnvironment(Databases::BUNDLED)`): the bundled motors and component presets
 (the harness's: 1458 motor sets of 1588 motors, 5228 presets) with the same default component materials
 (`InteropCheck.guiTabInjector()`); the flights QtRocket ran in the harness's, as their examples. The design file a scenario opens is the one its `state.json` names
 (`input.file`), with the SHA-256 recorded there; another one stops the check (exit status 1) before
@@ -1170,6 +1177,11 @@ O its load of the input and OO its load of its own save of O in the same form, a
   "A simple model rocket" and of "Clustered motors" 40 times each, seeds 0 to 39, and saved and loaded each
   in OpenRocket: the deployment velocity changed in its last digit in 3 and 6 of the runs, nothing else
   changed);
+- the document preferences (`<docprefs>`: the design view's 2D colours, the simulation table's hidden
+  columns, ...; sorted, as the re-saves write them in the order of OpenRocket's `HashMap`) and the
+  document materials (`<docmaterials>`, as `Material.toStorableString()` writes them, with whether each
+  is user-defined and a document material) are those of O, or of OO (`checkDocumentPreferences()`;
+  the report names them for a document that has any);
 - the decal images (by name, with the SHA-256 of their bytes, or unreadable as in OpenRocket's own
   plain save) are those of O, or of OO;
 - an archive has the entries of OpenRocket's own archive of O, in name and order, each with the same
@@ -1184,7 +1196,7 @@ O its load of the input and OO its load of its own save of O in the same form, a
 
 The allow-list (`InteropCheck.ALLOWED_WARNINGS`, `ALLOWED_RESAVE_CHANGES`, and the thrust curves:
 a synthetic digest in a test rocket, `ALLOWED_CURVES` in any other input). Each allowance has to be
-used exactly as often as `EXPECTED_ALLOWANCES` says over all 71 files (the counts below), so that it
+used exactly as often as `EXPECTED_ALLOWANCES` says over all 72 files (the counts below), so that it
 cannot hide a new case of its kind:
 
 | What | Where | Why |
@@ -1194,7 +1206,7 @@ cannot hide a new case of its kind:
 | re-save lines `<entry key="enabled" type="boolean">false</entry>` where OpenRocket's own has `true` | `legacy-v1-7-simulation-extensions-and-scripting` (2) | decisions D1 and E4: QtRocket runs no script and disables every enabled script with code on load, the roll control script OpenRocket trusts by its hash included |
 | a thrust curve whose digest no curve of it gives | the 26 of the test rockets, each named by a synthetic digest (`digest <designation> test`) | the synthetic digests of TestRockets ("digest A8 test"); OpenRocket's own archive has the same bytes |
 | the same | `thrustcurves/e5b53def203dd437ebf0d67846f6cd3b.rse` of "Pods--powered with recovery deployment" (1; this input and this entry only) | the RockSim text of the bundled database's Estes A10 of that digest, which read back gives a curve of the digest 6c22c2c6a938ec433d9e0208c31f4476: OpenRocket's RockSim writer does not keep this digest, and its own archive has the same bytes (its loader takes the database motor of the digest first and never reads the entry) |
-| the entry `preview.png` that only QtRocket's archive has | the six GUI saves: `gui-from-scratch`, `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations` and the two `gui-run-<example>` (6) | QtRocket's GUI saves the preview of the design view, the PNG of its 2D figure, right after `rocket.ork`, as OpenRocket's GUI does (`BasicFrame.generatePreviewImage()`, plan section 12.6 E6); OpenRocket's own archive of the input is its core's save, which has none. Allowed when it is the second entry and ImageIO reads it as a PNG image of 1000 x 600..800 (`InteropCheck.checkPreview()`); the core's saves (`OrkInteropSaves`) hold no preview |
+| the entry `preview.png` that only QtRocket's archive has | the seven GUI saves: `gui-from-scratch`, `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations`, `gui-design-tab-edits` and the two `gui-run-<example>` (7) | QtRocket's GUI saves the preview of the design view, the PNG of its 2D figure, right after `rocket.ork`, as OpenRocket's GUI does (`BasicFrame.generatePreviewImage()`, plan section 12.6 E6); OpenRocket's own archive of the input is its core's save, which has none. Allowed when it is the second entry and ImageIO reads it as a PNG image of 1000 x 600..800 (`InteropCheck.checkPreview()`); the core's saves (`OrkInteropSaves`) hold no preview |
 
 The run of tier 10 (run 10b, QtRocket at the commit of the run, OpenRocket 5f164fd0e, JDK 17):
 65 files of 49 inputs, 0 failed; allowed: U8 13, D1 and E4 2, D11 and L10 1, the test rockets'
@@ -1231,6 +1243,22 @@ and L10 1, the test rockets' thrust curves 26, OpenRocket's RockSim writer 1, an
 image 6, one in each GUI save, each a PNG image of 1000 x 600 (the exit tests' windows show a design
 view lower than 600 pixels offscreen); not compared: the same dumps. Every other check of the six GUI
 saves is as in Milestone 4's run. About 25 s.
+The run of Milestone 5's run 4 (part X4, the save of the Design tab's scenario, plan section 12.6 E8:
+QtRocket at the commit of the part, OpenRocket 5f164fd0e, JDK 17): 72 files of 56 inputs, 0 failed;
+allowed: U8 13, D1 and E4 2, D11 and L10 1, the test rockets' thrust curves 26, OpenRocket's RockSim
+writer 1, and QtRocket's preview image 7, each a PNG image of 1000 x 600; not compared: the same dumps.
+`gui-design-tab-edits` (14 components, 5 simulations; an archive of `rocket.ork`, the preview, the two
+decal images `decals/pattern.gif` and `decals/small.png` and 2 thrust curves; a re-save of 526 lines)
+passes every check, the dumps included (its components keep the ids of the file the scenario opens, and
+the scenario draws no id): no load warning; the decal images by name and bytes; its 2 document
+preferences (the design view's background colour of View settings, the hidden column of the simulations
+scenario) and 2 document materials (the nose cone's "Nose cone resin", which the save lists in
+`<docmaterials>`, and the launch lug's "Lug plastic", added to the database in the scenario, which
+OpenRocket's load of either file makes a document material, as its environment has no user material);
+the appearances, the scaled parts, the custom materials and the display preferences in the re-save, line
+for line. OpenRocket logs nothing for it. The check of the document preferences and materials, new in
+this run, passes for every file (3 have document preferences, 51 document materials). The saves of the
+debug, asan and ci-gcc builds pass alike. About 25 s.
 
 ## Figure pin tables
 

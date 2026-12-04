@@ -4,7 +4,7 @@
 actions and writes the references QtRocket's GUI is compared with: `tests/data/goldens/gui/<scenario>/`.
 The data is committed; neither CMake nor CI ever needs Java.
 
-Three schemas of scenarios:
+Four schemas of scenarios:
 
 - **Version 1** (Milestone 2, plan section 9.5, the exit test `FromScratchExitGolden`):
   `tests/data/goldens/gui/from-scratch/`, a rocket designed from scratch. OpenRocket's GUI code runs
@@ -21,6 +21,16 @@ Three schemas of scenarios:
   levels and the aerodynamic lookup dialog, the run dialog, the confirmations), on the virtual display of
   version 2, every dialog answered from inside its modal loop; no simulation is run (see
   [Version 3: the Flight simulations tab](#version-3-the-flight-simulations-tab)).
+- **Version 4** (Milestone 5, plan section 12.6 E3, the exit test `DesignTabExitGolden`): the steps of
+  version 3 with OpenRocket's real configuration dialog (`ComponentConfigDialog`) and its Appearance tab
+  (`AppearancePanel`: the 2D figure style, the 3D appearance of the outside and the inside, textures chosen
+  through Select file's chooser), a material combo's "Add custom material" (`CustomMaterialDialog`) and the
+  freeform fin editor's Scale Fin, and the Design tab's Edit > Select > Components of same color, Edit > Scale
+  (`ScaleDialog`), the Materials preference page (`MaterialEditPanel`), View settings
+  (`DisplaySettingsDialog`) and File > Save decal images... (`ExportDecalSelectionDialog`, its file chooser
+  and `OverwritePrompter`), with a real design view (`RocketPanel`), on the virtual display of version 2,
+  every dialog answered from inside its modal loop (see
+  [Version 4: the Design tab](#version-4-the-design-tab)).
 
 Each scenario directory holds:
 
@@ -29,6 +39,7 @@ Each scenario directory holds:
 | `scenario.json` | The scenario, written by hand: what a user does in the GUI, step by step (see [The scenarios](#the-scenarios)). The tool reads it; QtRocket's GUI exit test drives the same steps. |
 | `rocket.ork` | The design as OpenRocket's Save as saved it at the end of the scenario: the document of the archive `GeneralRocketSaver` wrote (see [Determinism](#determinism)). Generated. |
 | `state.json` | What OpenRocket's GUI had after every step, and the saved file as OpenRocket loads it (see [state.json](#statejson)). Generated. |
+| `decals/<name>` | Version 4: the decal images the scenario's textures use, copies of the files the scenario's Select file chooses (`tests/data/decals/`): the save names an image chosen from a file `decals/<file name>`, and the reference keeps only the archive's `rocket.ork`, whose loaders read the images next to it. Placed by hand; the tool checks that each is byte for byte the archive's entry (see [Version 4](#version-4-the-design-tab)). |
 
 Files of the tool:
 
@@ -47,11 +58,14 @@ Files of the tool:
   file's simulations), `DeterministicUuids` (a copy of the class of `tools/openrocket-goldens`), for
   version 2 `FlightConfigurationTab` (the tab and its steps), `Questions` (its modal questions,
   answered inside their modal loops), `DefaultIgnitions` (QtRocket's fix of bug 6 in the undo history)
-  and `Reflection`, and for version 3 `SimulationsTab` (the Flight simulations tab, its steps and its
-  record) and `SimulationQuestions` (the dialogs of the tab, answered inside their modal loops).
+  and `Reflection`, for version 3 `SimulationsTab` (the Flight simulations tab, its steps and its
+  record) and `SimulationQuestions` (the dialogs of the tab, answered inside their modal loops), and for
+  version 4 `DesignTab` (the design view, the Design tab's steps and their record), `AppearanceSteps` (the
+  edits of the configuration dialog's Appearance tab) and `DesignQuestions` (the Design tab's dialogs,
+  answered inside their modal loops).
 - `src/main/resources/logback.xml`: keeps OpenRocket's log to its warnings and errors.
 
-QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1, 2 and 3).
+QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 4).
 `tests/core/goldens/from_scratch_reference_golden_tests.cpp` (suite `FromScratchReferenceGolden`,
 label `golden`) checks that the from-scratch state.json is the record of the committed scenario, that
 the reference comes from the OpenRocket of the other goldens, and that QtRocket loads `rocket.ork`
@@ -76,17 +90,35 @@ records of the tool's fixes are those `kGuiSimulationToolFixes` lists, and that 
 rule in every record, so that `guiExpectedRecord()` makes QtRocket's (bug 27) where it differs (steps 29 to
 33). The suites `GuiScenarioReaderV3` and `GuiRecordComparisonV3` there check the reader of version 3 and the
 comparison of its records.
+The scenario of version 4, `design-tab-edits` (`tests/data/goldens/gui/design-tab-edits/`; `design-tab/` is the
+design-tab gui-pins family's inventory), is read through the same header and checked by
+`tests/core/goldens/design_tab_reference_golden_tests.cpp` (suite `DesignTabReferenceGolden`, label `golden`),
+which checks what `SimulationsReferenceGolden` checks for version 3 (its input is the simulations reference's
+save), and moreover that the scenario covers the Design tab (plan section 12.6 E3), that every step of the Design
+tab changes what it is for (the tool's checks, below) and none changes the simulations, that the Materials page
+leaves the design's undo, redo and saved state as they were (bug 85), that the questions of each step are those its
+answer asks in the order they open (`guiDesignStepQuestions()`), that the decal images of the save are the copies
+in the scenario's directory and the fixtures the textures chose, that the exports wrote the images' bytes, that
+QtRocket loads the save with the appearances, decals, materials and display preferences OpenRocket's load gives,
+that the records' materials, default styles and display colours are values QtRocket stores in the same text, and
+that the records of the tool's fixes of version 4 (bugs 64 and 68, and bug 6's after Undo and Redo; bug 71 shows in
+none: the design's symmetric components have one diameter) are those `kGuiDesignTabToolFixes` lists (see
+[Version 4](#qtrockets-fixes-of-openrockets-bugs-version-4)). The suites `GuiScenarioReaderV4` and
+`GuiRecordComparisonV4` there check the reader of version 4 (and the steps and answers it refuses, as the tool
+does) and the comparison of its records.
 
 The exit tests drive QtRocket's GUI through the same steps: `tests/gui/exit/from_scratch_exit_tests.cpp`
 (`FromScratchExitGolden`, the driver `FromScratchScenario`) and
 `tests/gui/exit/flight_configurations_exit_tests.cpp` (`FlightConfigurationsExitGolden`, the driver
 `FlightConfigurationScenario`, which answers each question of the tab in QtRocket's own dialog, inside
-its modal loop, as `Questions` answers OpenRocket's) and `tests/gui/exit/simulations_exit_tests.cpp`
+its modal loop, as `Questions` answers OpenRocket's), `tests/gui/exit/simulations_exit_tests.cpp`
 (`SimulationsExitGolden`, the driver `SimulationsScenario` with the questions of `SimulationsPrompts`,
 which answers the settings dialog, the wind editor, the CSV import settings, the lookup dialog, the run
 dialog and the confirmations as `SimulationQuestions` answers OpenRocket's, and refuses the steps and answers
 the tool refuses, which `SimulationsScenarioTests.cpp` checks; its application's executor runs no
-simulation, and the file choosers are the test script's). After every step they compare what
+simulation, and the file choosers are the test script's) and, for version 4, `DesignTabExitGolden` in
+`tests/gui/exit/`, which drives QtRocket's configuration dialog, Appearance tab and the Design tab's dialogs as
+`AppearanceSteps`, `DesignTab` and `DesignQuestions` drive OpenRocket's. After every step they compare what
 QtRocket's GUI shows with the step's record (`guiRecordDifferences()` of `GoldenGuiReference.h`; a record
 of versions 2 and 3 after `guiExpectedRecord()`, which makes the expected differences, and in version 3
 the Undo item after the cancelled New simulation, which the exit test lists), and then compare the save
@@ -101,7 +133,7 @@ to the QtRocket repository; the reference records its commit, which should be th
 `tests/data/goldens/manifest.json`), and either network access (Maven Central and JitPack, as
 OpenRocket's own build) or a Gradle cache that already holds the dependencies of OpenRocket's core
 and Swing modules (building OpenRocket once fills it). OpenRocket's Gradle wrapper is used. The
-scenarios of versions 2 and 3 also need `xvfb-run` and the checkout's preset submodule initialized at the
+scenarios of versions 2 to 4 also need `xvfb-run` and the checkout's preset submodule initialized at the
 commit the checkout records (`git -C <OpenRocket checkout> submodule update --init`).
 
 ```sh
@@ -112,31 +144,32 @@ The scenarios are the directories of `tests/data/goldens/gui` that hold a `scena
 when none is named. The script checks the checkout as `tools/openrocket-goldens/generate.sh` does (no
 modified tracked file, no untracked or ignored file among `core/src/main/java`, `core/src/main/resources`,
 `core/build.gradle`, `core/libs`, `swing/src/main/java`, `swing/src/main/resources` and
-`swing/build.gradle`, and for a scenario of version 2 or 3 the preset submodule at its recorded commit and
+`swing/build.gradle`, and for a scenario of version 2, 3 or 4 the preset submodule at its recorded commit and
 without local changes; `ALLOW_DIRTY=1` overrides and state.json then records `"dirty": true`), builds
 with Gradle, and runs the tool twice per scenario with a fixed locale, time zone and encoding and a
 fresh `java.util.prefs` store each time (OpenRocket's preferences at their defaults; see
 [Determinism](#determinism)): into the scenario's directory and into a temporary one. A scenario of
-version 1 runs headless, without a display; one of version 2 or 3 on a virtual display of its own
+version 1 runs headless, without a display; one of version 2, 3 or 4 on a virtual display of its own
 (`xvfb-run -a`; the session's `DISPLAY` and `WAYLAND_DISPLAY` are unset, so nothing is shown on the
 desktop), with a fresh home and temporary directory (OpenRocket's motor library, thrust curve and
 preset directories are there). The script fails unless the two runs wrote the same `rocket.ork` and
 `state.json`. A run of the from-scratch scenario takes about ten seconds once Gradle has compiled
-OpenRocket (the first build takes a minute or two), one of a scenario of version 2 or 3 about twenty
-(`generate.sh --check` of all four committed scenarios: about a minute).
+OpenRocket (the first build takes a minute or two), one of a scenario of version 2, 3 or 4 about ten to
+twenty (`generate.sh --check` of the four scenarios of versions 1 to 3: about two minutes).
 
 `--check` writes nothing into the scenario directories: it runs each scenario as usual into the work
 directory and compares the files with the committed ones (`<scenario>/<file>: same` or `DIFFERS`); the
 exit status is 1 when one differs or is missing.
 
-The order of the runs: a scenario of version 2 or 3 whose `open` step names a file of another scenario's
+The order of the runs: a scenario of version 2, 3 or 4 whose `open` step names a file of another scenario's
 directory runs after that scenario when both run in one call, and opens the file that run has just
 written (the tool's `--input`: the output directory of the other scenario, which is its own
 directory, the one of `GUI_REFERENCE_OUT`, or with `--check` the work directory's). So
 `flight-configurations`, which opens the from-scratch reference's `rocket.ork`, runs after
-`from-scratch`, and `simulations`, which opens the flight-configurations reference's, after that one;
-one call regenerates them consistently (state.json records the SHA-256 of the file it opened, see
-below). A scenario named alone opens the committed file.
+`from-scratch`, `simulations`, which opens the flight-configurations reference's, after that one, and
+`design-tab-edits`, which opens the simulations reference's, after that one; one call regenerates them
+consistently (state.json records the SHA-256 of the file it opened, see below). A scenario named alone opens
+the committed file.
 
 Every run of the tool has a time limit (`GUI_REFERENCE_TIMEOUT`, in seconds, default 600; coreutils'
 `timeout`): a run that takes longer is stopped and the script fails, so that a modal dialog nobody
@@ -148,18 +181,20 @@ of `tests/data/goldens/gui` (to try a scenario before it is committed; its `open
 file of the repository, or of a scenario directory of the same call, see the order above);
 `GUI_REFERENCE_OUT=<directory>` writes `<directory>/<scenario>/` instead of the scenario's
 directory; `GUI_REFERENCE_WORK=<directory>` keeps the work files there (per scenario: the archives
-every run saved, the second run's output, and for versions 2 and 3 the runs' preferences, home
-directories and logs; a recorded run of version 2 or 3 that fails one of [the checks](#the-checks) leaves
+every run saved, the second run's output, and for versions 2 to 4 the runs' preferences, home
+directories and logs, and for version 4 the exports of Save decal images in `saves/<run>/exports/`; a recorded
+run of version 2, 3 or 4 that fails one of [the checks](#the-checks) leaves
 the records up to the failed step's in `<scenario>/first-run/saves/recorded/records-of-the-failed-run.json`,
 to see what the step left); `GUI_REFERENCE_TIMEOUT=<seconds>` is the time limit of a run.
 
 Edit a `scenario.json` by hand and regenerate: `FromScratchReferenceGolden` fails while the
-from-scratch state.json records another scenario (the SHA-256 of its bytes); a state.json of version 2
-or 3 records its scenario and its input file the same way, which `FlightConfigurationsReferenceGolden`
-(and `SimulationsReferenceGolden`) checks (`flight-configurations` opens the from-scratch reference's
-`rocket.ork`, `multi-stage` a re-save of `tools/openrocket-goldens`, `simulations` the flight-configurations
-reference's `rocket.ork`: regenerate them after a change of those; a call without scenario names
-regenerates `from-scratch` before `flight-configurations` and that before `simulations`).
+from-scratch state.json records another scenario (the SHA-256 of its bytes); a state.json of version 2,
+3 or 4 records its scenario and its input file the same way, which `FlightConfigurationsReferenceGolden`
+(and `SimulationsReferenceGolden`, `DesignTabReferenceGolden`) checks (`flight-configurations` opens the
+from-scratch reference's `rocket.ork`, `multi-stage` a re-save of `tools/openrocket-goldens`, `simulations` the
+flight-configurations reference's `rocket.ork`, `design-tab-edits` the simulations reference's: regenerate them
+after a change of those; a call without scenario names regenerates `from-scratch` before
+`flight-configurations`, that before `simulations` and that before `design-tab-edits`).
 
 ## How OpenRocket is run
 
@@ -434,6 +469,114 @@ Besides those of version 2, the recorded run checks every step of version 3:
 - an answer has exactly the members its dialog takes; a dialog that opens without an answer, and an answer whose
   dialog does not open, fail the step.
 
+### Version 4: the Design tab
+
+Everything runs as in version 3 (the start-up, File > Open, the window with the design tree, the Motors &
+Configuration and Flight simulations tabs, the three runs, the load), and the window has OpenRocket's real design
+view and configuration dialog:
+
+- **The design view** (`DesignTab`): a real `RocketPanel(document, frame)` made after the tabs, as `BasicFrame`
+  makes it (`BasicFrame.java:258-260`), its selection model the component tree's, in a frame of its own on the
+  virtual display (1100 x 700): the parent of the configuration dialog and of the dialogs of the steps. Nothing
+  builds a 3D figure (the tool sets the property `openrocket.3d.disable`) or runs a simulation (the preference
+  `ComputeFlightInBackground` off from the start-up on: QtRocket's exit has its background estimate off). The
+  allocated `BasicFrame` of version 2 gets this panel (its field `rocketpanel`), which `BasicFrame.getAllFrames()`'s
+  users read (`MaterialEditPanel` finds the designs that use a material through it).
+- **The configuration dialog**: Edit > Edit (`edit`) opens OpenRocket's real, modeless `ComponentConfigDialog`
+  (`ComponentConfigDialog.showDialog(frame, document, component)`, which adds the undo position "Modify ..."),
+  over the design view's frame. Its steps are `appearance`, `addCustomMaterial`, `scaleFin` and `ok` (its OK
+  button); the headless field steps of versions 1 to 3 (`type`, `choose`, `check`, `editPoint`, `insertPoint`,
+  `button`) are no steps of version 4's configuration dialog (they drive `DialogFields`' models), but `type`,
+  `choose` and `check` still set the fields of Save as's design information dialog. As OpenRocket's own dialog
+  is made over a frame that is no `BasicFrame`, it has no header (kebab) menu (`RocketComponentConfig`'s
+  `createHeaderActionMenu()`); its Scale is Edit > Scale's.
+- **What runs and what is replaced**: OpenRocket's own code runs every step but these, copied or rebuilt as listed:
+
+| GUI action | What the tool runs |
+|---|---|
+| Edit > Select > Components of same color | `RocketActions.SelectSameColorAction` (`:1009-1084`), copied (`RocketActions` cannot be made, see version 3): enabled for one massive selected component; the components whose appearance's paint has its RGB selected, the default appearance standing in for a missing one |
+| Edit > Scale... | `RocketActions.ScaleAction` (`:1116-1139`), copied: `new ScaleDialog(document, selected components, null)`, shown and disposed |
+| Edit > Preferences, Materials tab | OpenRocket's real `MaterialEditPanel(document)` in an application-modal dialog of the Preferences dialog's title over the design view's frame, with an OK button; after it closes, what `PreferencesDialog`'s OK does (`storeAndApplyPreferences`: the default units stored, the design view's extras, figures and rulers refreshed). `PreferencesDialog` itself needs a `BasicFrame` made by its constructor as its owner, which the tool does not make; its other tabs are not made. Cancel is no answer (bug 82) |
+| View settings | The design view's own footer button (`RocketPanel.showDisplaySettingsDialog()`) |
+| File > Save decal images... | `ExportDecalAction.export(frame, document)`, the menu item's action (`BasicFrame.exportDecalAction()`), when QtRocket enables the item (bug 64) |
+| Point Actions > Scale Fin | The fin editor's own menu item (`FreeformFinSetConfig.java:316-328`), clicked |
+| A material combo's Add custom material | The combo's own popup button (`MaterialComboBox.createComboBox`: `MaterialModel.addCustomMaterial()` later), clicked without opening the popup |
+
+- **The dialogs** (`DesignQuestions`, `AppearanceSteps`, `DesignTab`) are answered from inside their modal loops, as in
+  version 3 (the answers queued before the click, a dialog that shows takes the next one, a dialog without an
+  answer fails the step and is closed): JColorChooser's colour chooser of a colour button (live updates, as the
+  button gives them), the texture's file chooser, `ScaleDialog`, `CustomMaterialDialog`, the Materials page's
+  questions and messages, `DisplaySettingsDialog` with its colour choosers and Save as Default's question and
+  message, `ExportDecalSelectionDialog`, the export's save chooser (`SaveFileChooser`) and its overwrite
+  questions (`FileHelper.confirmWrite` for one image, `OverwritePrompter` for several).
+- **Files**: a texture's file chooser chooses a file of the repository (a relative path, as version 3's file
+  choosers). OpenRocket names the decal image of a chosen file `decals/<file name>` (`DecalRegistry`), saves it as
+  an archive entry of that name, and the plain `rocket.ork` of the reference reads it next to itself: the
+  scenario's directory holds a copy of each image its textures use as `decals/<file name>` (placed by hand), which
+  the tool checks byte for byte against the archive's entry before the reference is written (and writes next to
+  the reference where that is another directory: `GUI_REFERENCE_OUT`, `--check`). The export's save chooser saves
+  below an empty export directory of the run (`saves/<run>/exports/`), which the records list.
+
+#### QtRocket's fixes of OpenRocket's bugs (version 4)
+
+The bugs of plan section 12.4 that the steps of version 4 can meet. As in version 3, the tool either makes
+QtRocket's fix in OpenRocket's run, and the step's record names it in `toolFixes`, or fails on the step:
+
+| Bug | What the tool does |
+|---|---|
+| 56: "Use default style" leaves an explicit copy of the default colour (the colour button writes it back) | Refused: the box ticked while the colour button shows another colour than the class's default (the tool fails when the component keeps a colour or line style after the click); tick it while the explicit colour is the default one, right after unticking the box for instance |
+| 57: the line style's "Default style" row is blank and inert | No item names it: an item is a `LineStyle` constant |
+| 58: a hex field drops the alpha on Enter or focus loss | No step types into the hex fields |
+| 59: multi-component "Use default appearance" gives the others the main component's default | Refused: `materialDefault` ticked in a dialog of several components |
+| 60: "Use default appearance" of the Inside (Right Side) clears the outside appearance | Refused: `materialDefault` of the inside ticked |
+| 61: the "Use default" boxes keep a stale state (after Save as default style the style box stays unticked while the colour is null) | Not recorded (the records hold the components, not the boxes); a step on such a box checks nothing and fails |
+| 62, 63, 101, 102: Edit decal, Create texture, the Delete texture question | No steps (the decal editor is an external program) |
+| 64: File > Save decal images... keeps the enabled state of the window's creation (`BasicFrame.java:626-635`) | Fixed: the item is enabled while the document lists a decal image, as QtRocket's; every record whose state (`exportDecals.enabled`) differs from OpenRocket's lists `{"bug": 64, ...}` |
+| 65: a missing decal source found during the export exports nothing | The scenario's images exist |
+| 66: a multi-decal export writes two images of one base name to one file | Refused: several images of one base name |
+| 67: a trapezoidal fin set's tab moves off the fin | Refused: a Scale whose components include a trapezoidal fin set |
+| 68: the scale's undo item names no action or the one before (OpenRocket's scale button turns the events off before `startUndo()`) | Fixed: after a Scale the current undo state is described as the scale ("Scale rocket", "Scale components", "Scale component") and an undo position of the description before it is added (`OpenRocketDocument.addUndoPosition`), the state QtRocket's `DesignScaling` (`startUndo()` first, `stopUndo()` after both events) leaves; `{"bug": 68, ...}` where the Undo text differs from OpenRocket's |
+| 69: a scale by 100 % marks the design modified | Refused: Scale with a multiplier of 100 % |
+| 70: override masses and CG overrides scaled only with "Scale component offsets" | Refused: Scale with "Update explicit mass values" on, the offsets off and an override among the scaled components |
+| 71: the initial "Scale from" of none or several components is the last symmetric component's diameter | Fixed: "Scale from" and "to" set to the largest diameter (QtRocket's `DesignScaling::initialSize()`) when the dialog opens, before it is recorded; `{"bug": 71, ...}` where it differs |
+| 72: a tube fin set is never scaled | Refused: a Scale whose components include a tube fin set |
+| 73: Edit of a document material of a design opened from a file changes one of its components | Refused: Edit of a document material (the design was opened from a file) |
+| 74: Edit of a built-in removes it for the session | Refused: Edit of a material that is not user-defined |
+| 75: a new custom material equal to an application material flags the shared instance | Refused: OK of a custom material equal (name, density, shear modulus) to one of the application's |
+| 76, 77, 83: the Delete of an application material in several designs, the rows greyed by view index, Reset all preferences | One design, the table never sorted, no Reset |
+| 78: an empty name is accepted | Refused: OK with an empty name |
+| 79: the shear modulus field's minimum is 1 Pa | Refused: a shear modulus below the field's minimum |
+| 80: the fin fillet's material is not "in use" | Refused: Edit or Delete of a material a fin set uses only as its fillet's |
+| 81: Revert all removes the user materials in use | Refused: Revert all (Yes) while a component uses a user material |
+| 82: Preferences Cancel re-imports the snapshot and loses a user material | The Materials page is closed with OK only |
+| 84: names unescaped in the HTML messages | Refused: an in-use message over names with `<`, `>` or `&` |
+| 85: every Materials page action marks the design modified (a mass change of the rocket) | Refused: an action that leaves the components as they were but changes what the Undo and Redo items or the saved state show (act on the page while the design is modified and nothing can be redone, as OpenRocket's mass change then shows nothing) |
+| 91: with an application default colour, "Reset to factory default" shows the theme colour until OK | Refused: a reset while the application has a default of that colour |
+| 92: the theme's own colour chosen while an application default exists stores nothing | Refused |
+| 93: Cancel leaves the title's "*" | The window's title is not recorded |
+| 99: kg/cm³ is 1,000,999 kg/m³ | Refused: a value typed in kg/cm³ |
+
+Save as Default of View settings with every setting at its default shows OpenRocket's "already" message, which weighs
+the 3D settings (Milestone 6's): refused. A Scale Fin in the dialog of several fin sets is refused too (QtRocket
+scales each by its own values, O-M5-7; OpenRocket's config listeners copy the main fin set's).
+
+#### The checks (version 4)
+
+Besides those of version 3, the recorded run checks every step of the Design tab:
+
+- every edit of the Appearance tab changes the component tree or the stored default styles ("Save as default
+  style"); every edit of a dialog changes what it edits (a field given the value it shows, a box given its state, an
+  item shown already are refused);
+- a custom material's OK changes the component's material and the materials, its Cancel neither;
+- Edit > Scale and Scale Fin with Scale change the component tree, with Cancel nothing;
+- every action of the Materials page but a row's selection changes the materials (a cancelled dialog or question
+  nothing), and none changes what the Undo and Redo items and the saved state show while it leaves the components
+  as they were (bug 85);
+- View settings' OK changes the display settings, its Cancel leaves the document's as they were;
+- no step of the Design tab changes the simulations;
+- a step of the configuration dialog leaves it open (a tree or undo change closes it), `ok` closes it;
+- Select same colour and Scale need the window's tab `design` (they act on the component selection).
+
 ### Determinism
 
 - The component and flight configuration ids come from `DeterministicUuids`, reseeded before each
@@ -466,6 +609,16 @@ Besides those of version 2, the recorded run checks every step of version 3:
   and in the save only while it is fixed, and the answer that ticks the box types its seed in the same edit. A
   stability lookup table lists its columns in the order of a `Set.copyOf()` (`MachAoALookup.getValueColumns()`),
   which changes from one JVM to the next: the record sorts the column list of the lookup dialog's summary.
+- Version 4: the application's material databases (`Databases`' bulk, surface and line materials, static) are
+  set back to the start-up's contents before every run and before the load, as the preferences are (a run adds
+  user materials, the Materials page removes some), and the statics of OpenRocket's Swing classes a run leaves set
+  are cleared before a run (the configuration dialog's singleton and the tab it remembers,
+  `ComponentConfigDialog.previousSelectedTab`, the texture chooser's directory). The injector makes
+  `SwingPreferences` itself one instance, the application's: `GuiModule` binds only `ApplicationPreferences` as a
+  singleton, so that `EditDecalHelper` (which every Appearance tab injects) would get a new `SwingPreferences`,
+  whose constructor clears the preferences node under `openrocket.debug.prefs` (`CLEARPREFS`); without the debug
+  property a second instance reads the same node, so one instance changes nothing else. The export directory of
+  Save decal images is the run's own (`saves/<run>/exports/`); the records name its files relative to it.
 - Nothing else depends on the time, the machine or the user: `generate.sh` compares two runs of the
   tool byte for byte.
 
@@ -741,6 +894,113 @@ Where QtRocket's fixes of OpenRocket's bugs show in it, the record is OpenRocket
 scenario avoids the step, or the golden test's expected record makes the difference QtRocket's GUI shows
 (`guiExpectedRecord()`: bug 27's Paste, and no Monte Carlo action, which is Milestone 7's).
 
+### Version 4
+
+`scenario.json` is `{"schema": "gui-scenario", "schemaVersion": 4, "title": ..., "steps": [...]}`. The first
+step is `open`, and only that one; the steps of version 3 follow but the fin point table's and the dialog
+buttons' (`editPoint`, `insertPoint`, `button`), `type`, `choose` and `check` set only the fields of Save as's
+design information dialog, `edit` opens OpenRocket's real configuration dialog (see
+[Version 4: the Design tab](#version-4-the-design-tab)), and the steps of the Design tab:
+
+| step | members | the GUI action |
+|---|---|---|
+| `appearance` | `edit` | one edit of the open configuration dialog's Appearance tab (the tab selected first) |
+| `addCustomMaterial` | `field`, `answer` | in the open configuration dialog, the material combo of the property `field` (`Material`, `LineMaterial`, `FilletMaterial`; its tab selected first): "Add custom material" of its popup, the custom material dialog answered |
+| `scaleFin` | `answer` | in the open dialog of a freeform fin set: Point Actions > Scale Fin, the scale dialog answered |
+| `selectSameColor` | | Edit > Select > Components of same color (one massive component selected) |
+| `scale` | `answer` | Edit > Scale..., the scale dialog answered |
+| `materials` | `answer` | Edit > Preferences on its Materials tab: `{"actions": [<materials action>, ...], "button": "ok"}`, the page's actions in order, then OK |
+| `viewSettings` | `answer` | the design view's View settings: `{"edits": [<display edit>, ...], "button": "ok" \| "cancel"}` |
+| `exportDecals` | `answer` | File > Save decal images... (enabled while the document lists a decal image: bug 64) |
+
+`selectSameColor` and `scale` need the window's tab `design`; the other steps of the Design tab work on every tab,
+the configuration dialog's in an open configuration dialog only.
+
+An edit of the Appearance tab names its widget by `field` (the name of OpenRocket's field or local variable, which
+QtRocket's widget has as its object name), for the 3D section's widgets its `side` (`outside` or `inside`: the
+Left Side and Right Side of a fin set; the inside shows only while `customInside` is ticked), and has exactly one
+value member:
+
+| field | side | value | the GUI action |
+|---|---|---|---|
+| `colorDefault` | | `checked` | "Use default style" set (bug 56: see above) |
+| `figureColorButton` | | `color` | the 2D component colour's button clicked, its colour chooser answered |
+| `LineStyle` | | `item` | a `LineStyle` constant chosen (`SOLID`, `DASHED`, `DOTTED`, `DASHDOT`) |
+| `saveAsDefault` | | `click` (`true`) | "Save as default style" |
+| `customInside` | | `checked` | "Use separate appearance for outside and inside" (fin sets: left and right side) |
+| `edgesComboBox` | | `item` | "Appearance for edges": `outside` or `inside` |
+| `materialDefault` | yes | `checked` | "Use default appearance" (bugs 59, 60: see above) |
+| `textureDropDown` | yes | `item` | the texture box: a decal image's name (`decals/small.png`) or `null` ("&lt;none&gt;") |
+| `chooseTextureBtn` | yes | `file` | Select file, its file chooser answered |
+| `colorButton` | yes | `color` | the 3D colour's button clicked, its colour chooser answered |
+| `Shine`, `Opacity`, `Rotation` | yes | `text`, `unit` | the spinner typed after the unit chosen in its unit selector (`%`, `°`) |
+| `ScaleX`, `ScaleY`, `OffsetU`, `OffsetV` | yes | `text` | the spinner typed (no unit selector; `unit` left out or `""`) |
+| `OpacityAffectsTexture` | yes | `checked` | "Opacity affects texture" |
+| `EdgeMode` | yes | `item` | "Repeat": an `EdgeMode` constant (`REPEAT`, `MIRROR`, `CLAMP`, `STICKER`) |
+
+A widget must be shown and enabled (a 3D section's widgets but "Use default appearance" are disabled while it is
+ticked, the 2D colour and line style while "Use default style" is). A colour chosen in the chooser is opaque
+(JColorChooser has no alpha): a paint's opacity is set after its colour.
+
+The answers (each member but `button` optional, applied in the order listed; a member that gives what the dialog
+shows already is refused):
+
+| dialog | answer |
+|---|---|
+| the colour chooser (`JColorChooser`, "Select color") | `{"rgb": [r, g, b], "button": "ok" \| "cancel"}` |
+| a texture's file chooser | `{"file": <a path relative to the repository>, "button": "open"}` or `{"button": "cancel"}` |
+| the scale dialog (`ScaleDialog`) | `{"scope": "rocket" \| "subselection" \| "selection", "multiplier": <typed>, "from": <typed>, "to": <typed>, "scaleMass": <the box "Update explicit mass values">, "scaleOffsets": <the box "Scale component offsets">, "button": "scale" \| "cancel"}` |
+| the custom material dialog (`CustomMaterialDialog`) | `{"name": <the name field's text>, "type": "BULK" \| "SURFACE" \| "LINE" (only where the dialog has the type box: New), "density": <typed>, "shearModulus": <typed>, "group": <the group's database name: "Custom", "Plastics", "PaperProducts", ...>, "addToDatabase": <the box "Add material to database">, "button": "ok" \| "cancel"}` |
+| a question or message (`JOptionPane`) | `{"button": <its button>}`: `ok`; `yes`, `no`; OverwritePrompter's `overwrite`, `overwriteAll`, `cancel` |
+
+A typed number is `{"text": ..., "unit": ...}` as in version 2. The Materials page's actions, each with exactly one
+member:
+
+| action | the GUI action |
+|---|---|
+| `{"select": {"material": <name>, "type": <type>}}` | a click on the row of that material (the table is never sorted) |
+| `{"new": <the custom material dialog's answer>}` | New |
+| `{"edit": <the custom material dialog's answer>}` | Edit of the selected row |
+| `{"delete": {}}` or `{"delete": {"message": <its answer>}}` | Delete of the selected row; `message` answers the in-use message when it shows |
+| `{"revertAll": <the question's answer: yes or no>}` | Revert all |
+
+An edit of View settings has `field` and exactly one value member: `{"field": "color2DButton" \|
+"textColor2DButton", "color": <the colour chooser's answer>}` (the 2D background and text colours),
+`{"field": "reset2DBgButton" \| "reset2DTextButton", "click": true}` (their resets to the factory default) or
+`{"field": "saveAsDefault", "confirm": <its question's answer: yes or no>, "message": <its confirmation's answer:
+ok, after yes only>}`. The 3D rows, "3D Rendering" and the Advanced tab are Milestone 6's.
+
+Save decal images' answer: `{"decals": [<the names of the images ticked in the selection dialog>] (left out: as it
+opens, every image ticked), "button": "ok" \| "cancel", "chooser": <the save chooser's answer, after ok>,
+"overwrite": [<the overwrite questions' answers, in order>]}`. The save chooser opens the run's empty export
+directory: one image is saved as a file, `{"file": <a file name>, "button": "save"}`; several go into a directory,
+`{"directory": "." (the export directory) \| <the name of a directory in it>, "button": "open"}`; or
+`{"button": "cancel"}`. A file that exists asks first: for one image FileHelper's question (`yes`, `no`), for several
+OverwritePrompter's (`overwrite`, `overwriteAll`, `cancel`).
+
+Traps of OpenRocket's Design tab that the tool reports, and how to write around them:
+
+- The texture of a component without an appearance needs "Use default appearance" unticked first; unticking it
+  gives the component OpenRocket's empty appearance (paint 187,187,187, shine 0.3), not the default's.
+- Revert all removes every user material: do it before a component uses one (bug 81).
+- The Materials page's actions fire a mass change of the rocket in OpenRocket: act on it while the design is
+  modified and nothing can be redone (bug 85).
+- "Use default style" ticked after "Save as default style" checks nothing (the box is stale: bug 61), and ticked
+  after a colour other than the default fails (bug 56).
+- The images the textures choose need their copies in the scenario's directory as `decals/<file name>`; choose
+  images of different file names (a second file of a name already used gets OpenRocket's unique name,
+  `decals/small (1).png`, whose copy would have to be that file).
+- The open design must hold no decal images of its own (the simulations reference has none), so that OpenRocket's
+  Save decal images... starts disabled (bug 64's record) and its images are the scenario's.
+
+The committed scenario of version 4 (its directory's README.md tells it step by step): `design-tab-edits`, on the
+simulations reference (written by Milestone 5's run 4): the body tube's and the nose cone's appearances (the 2D
+style saved as the default style, the outside and the inside, the textures `tests/data/decals/small.png` and
+`pattern.gif`), the Materials page's New, Edit, Delete and Revert all, two custom materials (of the document, and
+added to the database), Select same colour, Scale (a selection by 150 %, a Cancel, the rocket from 4.1 cm to 5 cm),
+Scale Fin, View settings with Save as Default and a Cancel, Save decal images of one image and then both with
+Overwrite all, Undo and Redo, Save as.
+
 ## state.json
 
 ### Version 1
@@ -927,3 +1187,52 @@ them, before its button, for the dialogs with fields:
 What the save and the reload of the scenario's design change is listed by `guiReloadChanges()` of
 `GoldenGuiReference.h`, as for version 2: nothing in `simulations` (its input is the flight-configurations
 reference's save, whose reload named its configurations already).
+
+### Version 4
+
+The file of version 3 with `"schemaVersion": 4`; `reference.archiveEntries` and `archiveSha256` also list the decal
+images of the save (`decals/<file name>`, each byte for byte the file of that name next to `rocket.ork`; the
+reference holds no preview image: the tool's Save as writes none, as in versions 1 to 3, and QtRocket's GUI save
+holds one right after `rocket.ork`, which the exit suite inserts with `withSavedPreviewEntry()`). A record has the
+members of version 3 (`open` also for OpenRocket's real configuration dialog, as `{"window": <its panel class>,
+"component": <path>}`; `questions` also the questions of the Design tab; `toolFixes` also the fixes of bugs 64, 68
+and 71; `tree` in every record, the steps changing appearances and materials), and:
+
+- `materials`: `{"document": [<the document's materials, Material.toStorableString(): "BULK|Nose cone
+  resin|1150.0|2.0E9|Plastics">], "user": [<the application's user-defined materials, the bulk, surface and line
+  databases in that order>]}`;
+- `defaultStyles`: `{"componentColors": {<class name>: "r,g,b", ...}, "componentStyle": {<class name>: <LineStyle
+  name>, ...}}`, the stored default styles ("Save as default style"), by class name;
+- `display`: `{"document": {"background", "text"}, "application": {"background", "text"}}`, the document's 2D display
+  preferences (`DocumentPreferences.PREF_2D_BACKGROUND_COLOR` and `PREF_2D_TEXT_COLOR`) and the application's 2D
+  defaults that View settings' Save as Default stores (`SwingPreferences.DEFAULT_2D_BACKGROUND_COLOR` and
+  `DEFAULT_2D_TEXT_COLOR`), each "r,g,b" as stored, left out when not set (the 3D ones, which Save as Default stores
+  too, are Milestone 6's);
+- `exportDecals`: `{"enabled": <File > Save decal images... as QtRocket enables it, bug 64>, "files": [{"file": <its
+  path below the export directory>, "size", "sha256"}, ...]}`, the files of the run's export directory, sorted.
+
+The questions of the Design tab, each as it opened, with `answered`: the same members as the answer left them,
+before its button, for the dialogs with fields (every number a text as Java 17's `Double.toString` writes it, SI;
+a colour `[r, g, b, a]`):
+
+- `color` (a colour chooser): `title`, `color`;
+- `scale` (the scale dialog): `title`, `scopes` (the "Scale:" items by their ids), `scope`, `multiplier` (a
+  fraction: 1.5 for 150 %), `from` and `to` (in m), `massEnabled`, `scaleMass`, `scaleOffsets`;
+- `customMaterial`: `title`, `headings` (the dialog's bold title: "Define custom material:", "Add a custom
+  material:", "Edit material:"), `name`, `type` (the type box's item, or the material's type where it has none),
+  `types` (the type box's items, where it has one), `density` (SI) and `densityUnit` (the field's unit),
+  `shearModulus` and `shearModulusUnit`, `group` (the group's database name), `addToDatabase` (left out without the
+  box);
+- `materials` (the Materials page): `title`, `page`: `{"userRows": [<the table's texts of every user-defined
+  material's row>], "selected": <the selected row's material, left out for none>, "buttons": {"new", "edit",
+  "delete", "revertAll"}}`, and `answered` (the page after its actions);
+- `displaySettings`: `title`, `background` and `text` (the 2D rows' colour buttons), `resetBackground` and
+  `resetText` (their reset buttons enabled);
+- `exportDecals` (the selection dialog): `title`, `decals` (its rows' image names), `selected` (the ticked ones);
+- `openFile` (a texture's file chooser): `title`, `file` (relative to the repository) when approved;
+- `saveFile` (the export's save chooser): `title`, `mode` (`file` or `directory`), `proposed` (the file name it
+  proposes, for a file), and the answer's `file` or `directory`;
+- `confirm` (a question or message of JOptionPane): as in version 3.
+
+What the save and the reload of the scenario's design change is listed by `guiReloadChanges()` as for versions 2
+and 3.
