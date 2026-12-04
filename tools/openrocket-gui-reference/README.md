@@ -65,7 +65,7 @@ Files of the tool:
   answered inside their modal loops).
 - `src/main/resources/logback.xml`: keeps OpenRocket's log to its warnings and errors.
 
-QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1, 2 and 3).
+QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 4).
 `tests/core/goldens/from_scratch_reference_golden_tests.cpp` (suite `FromScratchReferenceGolden`,
 label `golden`) checks that the from-scratch state.json is the record of the committed scenario, that
 the reference comes from the OpenRocket of the other goldens, and that QtRocket loads `rocket.ork`
@@ -93,8 +93,19 @@ comparison of its records.
 The scenario of version 4, `design-tab-edits` (`tests/data/goldens/gui/design-tab-edits/`; `design-tab/` is the
 design-tab gui-pins family's inventory), is read through the same header and checked by
 `tests/core/goldens/design_tab_reference_golden_tests.cpp` (suite `DesignTabReferenceGolden`, label `golden`),
-which also lists the records of the tool's fixes of version 4 (bugs 64, 68 and 71, see
-[Version 4](#qtrockets-fixes-of-openrockets-bugs-version-4)).
+which checks what `SimulationsReferenceGolden` checks for version 3 (its input is the simulations reference's
+save), and moreover that the scenario covers the Design tab (plan section 12.6 E3), that every step of the Design
+tab changes what it is for (the tool's checks, below) and none changes the simulations, that the Materials page
+leaves the design's undo, redo and saved state as they were (bug 85), that the questions of each step are those its
+answer asks in the order they open (`guiDesignStepQuestions()`), that the decal images of the save are the copies
+in the scenario's directory and the fixtures the textures chose, that the exports wrote the images' bytes, that
+QtRocket loads the save with the appearances, decals, materials and display preferences OpenRocket's load gives,
+that the records' materials, default styles and display colours are values QtRocket stores in the same text, and
+that the records of the tool's fixes of version 4 (bugs 64 and 68, and bug 6's after Undo and Redo; bug 71 shows in
+none: the design's symmetric components have one diameter) are those `kGuiDesignTabToolFixes` lists (see
+[Version 4](#qtrockets-fixes-of-openrockets-bugs-version-4)). The suites `GuiScenarioReaderV4` and
+`GuiRecordComparisonV4` there check the reader of version 4 (and the steps and answers it refuses, as the tool
+does) and the comparison of its records.
 
 The exit tests drive QtRocket's GUI through the same steps: `tests/gui/exit/from_scratch_exit_tests.cpp`
 (`FromScratchExitGolden`, the driver `FromScratchScenario`) and
@@ -983,7 +994,12 @@ Traps of OpenRocket's Design tab that the tool reports, and how to write around 
   Save decal images... starts disabled (bug 64's record) and its images are the scenario's.
 
 The committed scenario of version 4 (its directory's README.md tells it step by step): `design-tab-edits`, on the
-simulations reference (written by Milestone 5's run 4).
+simulations reference (written by Milestone 5's run 4): the body tube's and the nose cone's appearances (the 2D
+style saved as the default style, the outside and the inside, the textures `tests/data/decals/small.png` and
+`pattern.gif`), the Materials page's New, Edit, Delete and Revert all, two custom materials (of the document, and
+added to the database), Select same colour, Scale (a selection by 150 %, a Cancel, the rocket from 4.1 cm to 5 cm),
+Scale Fin, View settings with Save as Default and a Cancel, Save decal images of one image and then both with
+Overwrite all, Undo and Redo, Save as.
 
 ## state.json
 
