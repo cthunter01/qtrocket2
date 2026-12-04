@@ -749,6 +749,12 @@ component's wall, mass or sweep. Also:
   are gone from the components, the Appearance tab's texture box, Save decal images and the design's next save.
   OpenRocket reads any path. The images inside an `.ork` archive are not affected
   (`file/openrocket/AppearanceHandler.h` and `file/openrocket/DesignFiles.h` in the core).
+- The aerodynamic lookup tables of a simulation's options follow the same rule (the user's decision of
+  2026-10-08). A table stored with its rows is taken from them, as in OpenRocket. Without rows, QtRocket reads the
+  table's CSV file only by a relative path, against the design's own folder, and only inside it. A file named by
+  an absolute path, by a path that leaves the folder or, on Windows, by a device's name is not read: the design
+  opens with a warning and without the table. OpenRocket reads any path, a relative one against its current
+  directory (`file/openrocket/CsvLookupHandler.h` in the core).
 - Each file of a macOS open-files request opens. OpenRocket opens only the first.
 
 ## Component tree and editing
@@ -853,9 +859,8 @@ component's wall, mass or sweep. Also:
 ## Save decal images
 
 - "Select decals" ticks or unticks a row by a click on its check box, where the platform's list draws it, or by
-  Space for the selected row; a click on the check box leaves the selected row and its preview as they are. In
-  OpenRocket every press on a row selects it and shows its preview, and a press within 24 pixels of the row's
-  left edge also ticks or unticks it (`dialogs/ExportDecalSelectionDialog.h`).
+  Space for the selected row; OpenRocket's by a press within 24 pixels of the row's left edge. As in OpenRocket,
+  every press on a row selects it and shows its preview (`dialogs/ExportDecalSelectionDialog.h`).
 - Escape closes "Select decals" as Cancel does; OpenRocket's dialog has no key for it. Return presses no button,
   as in OpenRocket.
 - The file and folder dialogs are the platform's, with its titles; OpenRocket's are titled "Save" or "Open". The

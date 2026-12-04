@@ -22,6 +22,7 @@
 #include <QFrame>
 #include <QGroupBox>
 #include <QLabel>
+#include <QLatin1Char>
 #include <QLayout>
 #include <QLayoutItem>
 #include <QLineEdit>

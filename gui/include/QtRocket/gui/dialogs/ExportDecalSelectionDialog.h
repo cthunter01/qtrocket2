@@ -48,8 +48,10 @@ namespace QtRocket::Gui
 /// The ticked decals are kept in the order they were ticked (Java's LinkedHashSet): the list's
 /// order when the dialog opens and after "Select all", a decal ticked again goes last.
 /// selectedDecals() gives them. A row's check box is ticked or unticked by a click on it, or by
-/// Space for the selected row; "Select all" ticks every row, "Select none" none. OK closes the
-/// dialog with the ticked decals (isApproved()), unless none is ticked: then it shows
+/// Space for the selected row; a plain left press on a row selects it, also on its check box (Java:
+/// the JList's own BasicListUI handler selects the pressed row, the dialog's MouseAdapter toggles
+/// it), so the preview shows that row's decal. "Select all" ticks every row, "Select none" none. OK
+/// closes the dialog with the ticked decals (isApproved()), unless none is ticked: then it shows
 /// selectionRequiredMessage() through the prompts it is given (Java: JOptionPane.
 /// showMessageDialog(dialog, ...)) and stays open. Cancel, Escape and the close button close it
 /// without an answer.
@@ -59,10 +61,8 @@ namespace QtRocket::Gui
 /// is instructionsLabel and the preview's panel previewPanel.
 ///
 /// Deviations from OpenRocket:
-/// - A click ticks or unticks a row where Qt's list draws its check box (the style's indicator),
-///   leaving the selected row and the preview as they are. In Java every press selects its row
-///   (the JList's own BasicListUI handler runs before the dialog's MouseAdapter), so the preview
-///   shows that row's decal, and a press within 24 pixels of the row's left edge also toggles it.
+/// - A click ticks or unticks a row where Qt's list draws its check box (the style's indicator);
+///   in Java a press within 24 pixels of the row's left edge toggles it.
 /// - Escape closes the dialog as Cancel does (Java's dialog binds no key). No button is a default
 ///   button, so Return presses none, as in Java.
 class ExportDecalSelectionDialog final : public QDialog
@@ -131,6 +131,11 @@ public:
     /// own title "Message", "Select at least one decal to export.". OK shows it with none ticked,
     /// and main/DecalExport for a design without decals.
     [[nodiscard]] static UserPrompts::Message selectionRequiredMessage();
+
+protected:
+    /// Selects the row a plain left press on the list lands on, also on its check box, before the
+    /// list takes the press (see the class comment).
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     /// Keeps the order of the ticked decals when the check box of @p item changed (Java:

@@ -13,6 +13,7 @@
 #include <QByteArrayView>
 #include <QChar>
 #include <QDialog>
+#include <QEvent>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QImage>
@@ -21,6 +22,8 @@
 #include <QList>
 #include <QListWidget>
 #include <QListWidgetItem>
+#include <QModelIndex>
+#include <QMouseEvent>
 #include <QPixmap>
 #include <QPushButton>
 #include <QSize>
@@ -187,10 +190,34 @@ ExportDecalSelectionDialog::ExportDecalSelectionDialog(
     connect(m_selectNone, &QPushButton::clicked, this, [this] { selectNone(); });
     connect(m_ok, &QPushButton::clicked, this, [this] { approve(); });
     connect(m_cancel, &QPushButton::clicked, this, &QDialog::reject);
+    m_list->viewport()->installEventFilter(this);
     updatePreview();
 }
 
 ExportDecalSelectionDialog::~ExportDecalSelectionDialog() = default;
+
+bool ExportDecalSelectionDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    // Java: every left press on a row selects it (the JList's BasicListUI handler), also the press
+    // within 24 pixels of the row's left edge that the dialog's MouseAdapter takes as a toggle.
+    // Qt's delegate takes a press on the check box before the list could select its row, so the row
+    // is selected here and the press goes on to the list, which ticks or unticks it. A press with a
+    // modifier is left to the list (Ctrl toggles the selection, in Java too).
+    if (event->type() == QEvent::MouseButtonPress && watched == m_list->viewport())
+    {
+        if (const auto* press = dynamic_cast<const QMouseEvent*>(event);
+            press != nullptr && press->button() == Qt::LeftButton &&
+            press->modifiers() == Qt::NoModifier)
+        {
+            if (const QModelIndex index = m_list->indexAt(press->position().toPoint());
+                index.isValid())
+            {
+                m_list->setCurrentIndex(index);
+            }
+        }
+    }
+    return QDialog::eventFilter(watched, event);
+}
 
 std::optional<std::vector<std::shared_ptr<DecalImage>>> ExportDecalSelectionDialog::ask(
     QWidget* parent, const UserPrompts::ExportDecalsRequest& request, UserPrompts& prompts)

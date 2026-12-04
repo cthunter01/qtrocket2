@@ -348,14 +348,12 @@ TEST_F(ExportDecalSelectionDialogTest, ThePreviewFollowsTheSelectedRow)
         .center();
 }
 
-TEST_F(ExportDecalSelectionDialogTest, AClickOnACheckBoxTicksItWithoutSelectingItsRow)
+TEST_F(ExportDecalSelectionDialogTest, AClickOnACheckBoxTicksItAndSelectsItsRow)
 {
-    // A click on a row's check box ticks or unticks it, and the selected row and the preview stay
-    // (the list's delegate takes the press on the check box); a click elsewhere on a row selects
-    // it, whose decal the preview then shows, and keeps its tick. Java's press within 24 pixels of
-    // the row's left edge toggles the row and also selects it, as its every press does (the
-    // JList's BasicListUI handler runs before the dialog's MouseAdapter): a documented difference
-    // (docs/gui-differences.md, "Save decal images").
+    // A click on a row's check box ticks or unticks it and selects the row, whose decal the
+    // preview then shows, as Java's press within 24 pixels of the row's left edge does (the JList's
+    // BasicListUI handler selects the pressed row, the dialog's MouseAdapter toggles it); a click
+    // elsewhere on a row selects it and keeps its tick.
     const QtRocket::Test::TempDir directory;
     ScriptedUserPrompts           prompts;
     ExportDecalSelectionDialog    dialog(
@@ -368,19 +366,19 @@ TEST_F(ExportDecalSelectionDialogTest, AClickOnACheckBoxTicksItWithoutSelectingI
     ASSERT_EQ(list.currentRow(), 0);
     QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier, checkBoxCenter(list, 1));
     EXPECT_EQ(tickedRows(dialog), std::vector<int>{0});
-    EXPECT_EQ(list.currentRow(), 0);
-    // wide.png, 300 x 200: 200 x 133.
-    EXPECT_EQ(dialog.previewLabel().pixmap().size(), QSize(200, 133));
-    QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier, checkBoxCenter(list, 1));
-    EXPECT_EQ(tickedRows(dialog), (std::vector<int>{0, 1}));
-    EXPECT_EQ(list.currentRow(), 0);
-
-    QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier,
-                      list.visualItemRect(list.item(1)).center());
-    EXPECT_EQ(tickedRows(dialog), (std::vector<int>{0, 1}));
     EXPECT_EQ(list.currentRow(), 1);
     // small.png, 48 x 32, shown as it is.
     EXPECT_EQ(dialog.previewLabel().pixmap().size(), QSize(48, 32));
+    QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier, checkBoxCenter(list, 1));
+    EXPECT_EQ(tickedRows(dialog), (std::vector<int>{0, 1}));
+    EXPECT_EQ(list.currentRow(), 1);
+
+    QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier,
+                      list.visualItemRect(list.item(0)).center());
+    EXPECT_EQ(tickedRows(dialog), (std::vector<int>{0, 1}));
+    EXPECT_EQ(list.currentRow(), 0);
+    // wide.png, 300 x 200: 200 x 133.
+    EXPECT_EQ(dialog.previewLabel().pixmap().size(), QSize(200, 133));
     dialog.close();
 }
 

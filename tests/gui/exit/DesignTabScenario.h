@@ -63,8 +63,7 @@ class DesignTabPrompts;
 /// - selectSameColor: Edit > Select > Components of same color; scale: Edit > Scale..., the scale
 ///   dialog answered; both on the window's Design tab;
 /// - materials: Edit > Preferences (a dialog that does not block), a click on its Materials tab,
-/// the
-///   page's actions (a click on a material's row in its first column; New, Edit, Delete and
+///   the page's actions (a click on a material's row in its first column; New, Edit, Delete and
 ///   Revert all with their questions answered), then OK;
 /// - viewSettings: the design view's "View settings" button, the display settings dialog answered
 ///   (a colour button clicked with the script's colour, a reset button clicked, Save as Default

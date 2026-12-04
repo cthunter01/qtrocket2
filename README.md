@@ -329,10 +329,10 @@ line style with "Save as default style", the outside's paint, shine and opacity 
 decal images chosen with "Select file" or in the texture box, a decal's scale, offset, rotation and edges), the
 material box's "Add custom material", the freeform fin editor's Scale Fin, Edit > Select > Components of same
 color, Edit > Scale (also cancelled), the Materials page of the Preferences (New, Edit, Delete, Revert all), View
-settings (Save as Default, Cancel), "Save decal images" of one image and of both with the question whether to
-overwrite, undo and redo, Save as. After every step it also compares the questions as their dialogs showed
-them, the design's and the user's materials, the saved default styles, the design view's colours of the design
-and for new designs, and the exported images with what OpenRocket showed; `DesignTabReferenceGolden` (in
+settings (Save as Default, Cancel), "Save decal images" of each image alone, under the other's name, and of both with
+the question whether to overwrite, undo and redo, Save as. After every step it also compares the questions as their
+dialogs showed them, the design's and the user's materials, the saved default styles, the design view's colours of the
+design and for new designs, and the exported images with what OpenRocket showed; `DesignTabReferenceGolden` (in
 `QtRocket_core_tests`) checks its reference as the other reference suites check theirs.
 
 The interop check, run by hand at a milestone's end (`tools/openrocket-goldens/interop.sh`, after the `DISABLED_`
