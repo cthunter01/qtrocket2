@@ -15,15 +15,12 @@
 #include <Qt>
 #include <QtContainerFwd>
 
-#include <gtest/gtest.h>
-
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/binding/AppearanceEditing.h"
 #include "QtRocket/gui/binding/ComponentSelection.h"
 #include "QtRocket/gui/binding/ObjectSelection.h"
 #include "QtRocket/rocket/Appearance.h"
 #include "QtRocket/rocket/Decal.h"
-#include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/BugError.h"
 #include "TestPaths.h"
@@ -50,20 +47,6 @@ AppearanceEditing& AppearanceSection::editing() const
 void AppearanceSection::destroyModel() noexcept
 {
     m_editing.reset();
-}
-
-RocketComponent& componentNamed(OpenRocketDocument& document, std::string_view name)
-{
-    Rocket& rocket = document.getRocket();
-    for (RocketComponent& component : rocket.subtree())
-    {
-        if (component.getName() == name)
-        {
-            return component;
-        }
-    }
-    ADD_FAILURE() << "no component named " << name;
-    return rocket;
 }
 
 std::filesystem::path copyDecalFixture(std::string_view             file,

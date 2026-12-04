@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <system_error>
 
 #include <QApplication>
@@ -22,8 +23,11 @@
 
 #include <gtest/gtest.h>
 
+#include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 #include "QtRocket/gui/util/ColorSchemeRequest.h"
+#include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/FileIo.h"
 
@@ -64,6 +68,24 @@ std::string describeWidget(const QWidget& widget)
 }
 
 }  // namespace
+
+RocketComponent& componentNamed(Rocket& rocket, std::string_view name)
+{
+    for (RocketComponent& component : rocket.subtree())
+    {
+        if (component.getName() == name)
+        {
+            return component;
+        }
+    }
+    ADD_FAILURE() << "no component named " << name;
+    return rocket;
+}
+
+RocketComponent& componentNamed(OpenRocketDocument& document, std::string_view name)
+{
+    return componentNamed(document.getRocket(), name);
+}
 
 void GuiTest::SetUp()
 {

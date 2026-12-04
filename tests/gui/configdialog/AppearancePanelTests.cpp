@@ -39,6 +39,7 @@
 
 #include "ConfigDialogTestSupport.h"
 #include "ForwardingUserPrompts.h"
+#include "GuiTestSupport.h"
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/binding/AppearanceEditing.h"

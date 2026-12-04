@@ -60,8 +60,9 @@ namespace QtRocket::Gui
 ///
 /// Deviations from OpenRocket:
 /// - A click ticks or unticks a row where Qt's list draws its check box (the style's indicator),
-///   leaving the selected row and the preview as they are, as Java's press does; Java toggles on
-///   a press within 24 pixels of the row's left edge, and selects the row on a press elsewhere.
+///   leaving the selected row and the preview as they are. In Java every press selects its row
+///   (the JList's own BasicListUI handler runs before the dialog's MouseAdapter), so the preview
+///   shows that row's decal, and a press within 24 pixels of the row's left edge also toggles it.
 /// - Escape closes the dialog as Cancel does (Java's dialog binds no key). No button is a default
 ///   button, so Return presses none, as in Java.
 class ExportDecalSelectionDialog final : public QDialog

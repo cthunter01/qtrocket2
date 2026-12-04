@@ -162,9 +162,15 @@ class ViewRotationControl;
 /// - The figure holder whose height a preview counts is the scroll area while it is visible; a
 ///   panel that was never shown counts as one never laid out (700 pixels), where Java reads the
 ///   holder's height, 0 until it is laid out (an unshown Qt widget has its minimum size).
-/// - The colours follow a change of the document's preferences and of the palette at once (Java
-///   applies them when the panel is made, after its display settings dialog and at a switch from
-///   3D to 2D).
+/// - The colours follow every change of the document's preferences and of the palette. Java
+///   re-reads them when the panel is made, at every colour change of its display settings dialog,
+///   at its Cancel and when it closes (DisplaySettingsDialog.java:153-218, 886-901;
+///   RocketPanel.java:2017-2018), and at a switch from 3D to 2D; a theme switch changes only the
+///   theme's fallback colours (AbstractScaleFigure, RocketInfo), which a colour of the design's or
+///   a saved default hides. So a default saved in another design's display settings reaches a view
+///   without a colour of its own here at its design's next change of preferences or of the
+///   palette, where Java's view keeps its colours until its own dialog closes or it comes back
+///   from 3D.
 /// - Escape is a shortcut of the window only in snap mode, so that it takes Escape from no other
 ///   widget of the window otherwise (Java's binding is always there and does nothing outside snap
 ///   mode).

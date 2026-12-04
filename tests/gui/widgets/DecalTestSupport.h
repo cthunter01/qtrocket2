@@ -62,10 +62,6 @@ private:
     std::shared_ptr<ObjectSelection>   m_selection;
 };
 
-/// The first component of @p document's rocket in tree order named @p name; a test failure and the
-/// rocket itself when there is none.
-[[nodiscard]] RocketComponent& componentNamed(OpenRocketDocument& document, std::string_view name);
-
 /// The decal fixture @p file (tests/data/decals/<file>) copied into @p directory, which is made
 /// when it does not exist: the copy's path.
 std::filesystem::path copyDecalFixture(std::string_view             file,

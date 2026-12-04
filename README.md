@@ -16,9 +16,9 @@ OpenRocket's unit tests. Milestone 2 adds the graphical program `QtRocket` (Qt 6
 as OpenRocket's Design tab does, Milestone 3 its "Motors & Configuration" tab, the motor chooser with its thrust
 curve plots, and the component presets with the parts library, and Milestone 4 its "Flight simulations" tab: the
 simulations' settings, running them with progress and cancel, the design view's flight estimate, the plots of
-their flight data and its CSV export. Milestone 5, under way, completes the Design tab: so far the components'
-appearance with their decal images, custom materials, and the design view's calipers, view settings and
-capture; the rest of Milestone 5 (among it the scale dialog and the choice of theme), the 3D views and the
+their flight data and its CSV export. Milestone 5 completes the Design tab: the components' appearance with
+their decal images, the scale of a design's parts, custom materials, the design view's calipers, view settings
+and capture, the preview image in saved designs, the choice of theme, About and License; the 3D views and the
 analysis tools come later ([The GUI](#the-gui)).
 
 <a id="requirements"></a>
@@ -95,11 +95,9 @@ API docs: `cmake --build --preset clang-debug --target docs`, then open `build/c
 
 ## The GUI
 `QtRocket` is the graphical program. It follows OpenRocket's GUI: its windows, dialogs, texts and rules.
-Milestones 2 to 4, and Milestone 5 so far, give it what OpenRocket's "Rocket design", "Motors & Configuration"
-and "Flight simulations" tabs offer but the rest of Milestone 5 (the scale dialog, the UI, Materials and
-Graphics pages of the preferences, "Components of same color", "Save decal images", the preview image in saved
-files, About and License), the 3D views, the analysis tools (Monte Carlo, component analysis, optimization),
-custom expressions and the configuration of simulation extensions
+Milestones 2 to 5 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations"
+tabs offer but the 3D views, the analysis tools (Monte Carlo, component analysis, optimization), custom
+expressions and the configuration of simulation extensions
 ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
 
 - A window per design: the component tree beside the buttons that add components, and below them the design view,
@@ -111,11 +109,15 @@ custom expressions and the configuration of simulation extensions
 - The configuration dialog of every kind of component, also for several components at once: the shape, the
   placement, materials (also custom ones, made in the material box), the motor mount tab, the stage's separation
   and recovery tabs, the Override (mass, CG, CD), Appearance and Comment tabs, and the freeform fin editor (point
-  table, dragging points, its own undo, CSV export, import from an image). The Appearance tab sets the colour and
-  line style the design view draws a component in, and the paint, shine, opacity and decal image of its 3D
-  appearance, which the design file keeps (the 3D views come later): an image chosen from a file, edited in the
-  user's graphics editor, which QtRocket starts and watches, or a blank one sized to the surface it covers, with
-  a fin set's outline drawn on it if asked ("Create texture").
+  table, dragging points, its own undo, CSV export, import from an image, Scale Fin). The Appearance tab sets the
+  colour and line style the design view draws a component in, and the paint, shine, opacity and decal image of
+  its 3D appearance, which the design file keeps (the 3D views come later): an image chosen from a file, edited
+  in the user's graphics editor, which QtRocket starts and watches, or a blank one sized to the surface it
+  covers, with a fin set's outline drawn on it if asked ("Create texture").
+- Scale: the entire rocket, the selected components, or the selection with all its subcomponents, by a
+  percentage or from one length to another, with the explicit masses and the offsets between components if
+  asked; from the Edit menu, the components' popup menus, the configuration dialog's menu and the freeform fin
+  editor.
 - Component presets: the preset box and "Parts Library" of every component that takes one, with OpenRocket's
   5228 bundled parts and the user's own `.orc` files: a table to filter by text and by the neighbours'
   diameters, to sort, and to mark favourites, which the preset box lists.
@@ -142,13 +144,17 @@ custom expressions and the configuration of simulation extensions
   with the flight events and the stages (zoom, pan, image export); the export of the flight data to a CSV
   file, the quantities, units, stage and format chosen.
 - Edit: undo and redo, cut, copy, paste, duplicate, delete, move up and down, dragging components in the tree
-  (also from one window to another), hiding and showing components, and disabling and enabling stages.
+  (also from one window to another), hiding and showing components, disabling and enabling stages, and
+  selecting the components of the same colour.
 - File: New, Open (the `.ork` files `QtRocket_cli` reads), Open recent, Open example (OpenRocket's 16 example
-  designs), Save, Save as (with the design information), Properties, Export simulation table as CSV file,
-  Close design and Quit.
-- Preferences: the units, the design options, the defaults of new simulations (their options, launch
-  conditions and warning thresholds), the user's thrust curve and component preset files, "Open last design
-  file on startup" and the automatic Parts Library.
+  designs), Save, Save as (with the design information; a saved design holds a preview image, as OpenRocket's
+  do), Properties, Save decal images, Export simulation table as CSV file, Close design and Quit.
+- Preferences: the theme ("Auto (detect)", the platform's look, Light or Dark), the UI scale and font size, the
+  units, the design options, the defaults of new simulations (their options, launch conditions and warning
+  thresholds), the user's thrust curve and component preset files, "Open last design file on startup", the
+  automatic Parts Library, the user's own materials (the Materials page) and the graphics editor of decal
+  images.
+- Help: License (the licence texts QtRocket ships) and About.
 
 `QtRocket [file...]` opens the design files it is given, each in a window of its own; without one it opens the most
 recent design when the preference "Open last design file on startup" is set, and a New design otherwise. On macOS,
@@ -166,11 +172,11 @@ window opens; other problems (a listed file that is missing or cannot be opened)
 writes them to its log, and special files such as named pipes are skipped.
 
 It needs a desktop and, at run time, the Qt it was built with (Qt 6.8 or newer, the modules of
-[Requirements](#requirements); on Windows, Qt's `bin` on `PATH`). It uses the platform's widget style and follows
-its light or dark scheme. Its preferences are kept in an INI file: `~/.config/QtRocket/QtRocket.ini` on Linux
-(under `$XDG_CONFIG_HOME` when that is set) and macOS, `%APPDATA%\QtRocket\QtRocket.ini` on Windows; OpenRocket's
-preferences are not read. The release archives hold the command-line tool alone until the GUI is released
-(Milestone 9).
+[Requirements](#requirements); on Windows, Qt's `bin` on `PATH`). By default it uses the platform's widget style
+and follows its light or dark scheme. Its preferences are kept in an INI file: `~/.config/QtRocket/QtRocket.ini`
+on Linux (under `$XDG_CONFIG_HOME` when that is set) and macOS, `%APPDATA%\QtRocket\QtRocket.ini` on Windows;
+OpenRocket's preferences are not read. The release archives hold the command-line tool alone until the GUI is
+released (Milestone 9).
 
 [docs/gui-differences.md](docs/gui-differences.md) lists every difference from OpenRocket's GUI that a user can
 notice: the OpenRocket bugs QtRocket fixes, editing several components at once, and the smaller differences of
@@ -307,16 +313,42 @@ begins. `FromScratchReferenceGolden`, `FlightConfigurationsReferenceGolden` and 
 `QtRocket_core_tests`) check the references these suites compare with: each the record of its scenario, made by
 the OpenRocket of the other goldens, and OpenRocket's save loaded by QtRocket into OpenRocket's state.
 
+Milestone 5's exits: `OpenDesignsExitGolden` also compares the Appearance tab of every massive component of its
+designs, and what "Components of same color" selects in them, with OpenRocket's; `OpenDesignsExitGoldenDecals`
+the decal images of each example, its "Select decals" dialog and the files "Save decal images" writes;
+`PreferencesDialogGolden` the preferences dialog's pages, reached through its tabs; and
+`DesignTabChecklistGolden` looks for every entry of OpenRocket's Design tab (its menus and popup menus, the
+design view, the configuration dialog of every kind of component, the preferences and the dialogs the tab
+opens: 2326 entries, from `tools/openrocket-gui-pins`' `design-tab` family) in QtRocket's windows, where one may
+be missing only with the milestone that brings it or as not planned (the tables of
+`tests/gui/exit/DesignTabChecklistTables.cpp`). The exits that save a design check that the file holds the
+preview image second, a PNG 1000 pixels wide and 600 to 800 high. `DesignTabExitGolden` does in the Design tab
+what `SimulationsExitGolden` does in its tab, on the design OpenRocket saved at the end of that tab's scenario
+(the reference scenario `design-tab-edits`): the Appearance tab of the configuration dialog (the 2D colour and
+line style with "Save as default style", the outside's paint, shine and opacity and the inside's paint, two
+decal images chosen with "Select file" or in the texture box, a decal's scale, offset, rotation and edges), the
+material box's "Add custom material", the freeform fin editor's Scale Fin, Edit > Select > Components of same
+color, Edit > Scale (also cancelled), the Materials page of the Preferences (New, Edit, Delete, Revert all), View
+settings (Save as Default, Cancel), "Save decal images" of one image and of both with the question whether to
+overwrite, undo and redo, Save as. After every step it also compares the questions as their dialogs showed
+them, the design's and the user's materials, the saved default styles, the design view's colours of the design
+and for new designs, and the exported images with what OpenRocket showed; `DesignTabReferenceGolden` (in
+`QtRocket_core_tests`) checks its reference as the other reference suites check theirs.
+
 The interop check, run by hand at a milestone's end (`tools/openrocket-goldens/interop.sh`, after the `DISABLED_`
 writers `OrkInteropSaves` and the GUI's `*InteropSave*` tests; CI has no Java), has OpenRocket open QtRocket's
 saves and checks that it gets from each the design it gets from its own save of the same input, but for a short
 list of allowed differences: the examples, the test rockets, 18 older design files and two coverage documents,
 saved by the core; the designs the GUI's exit scenarios made (the inputs `gui-from-scratch`,
-`gui-flight-configurations`, `gui-multi-stage` and `gui-simulations`); and flight data QtRocket ran
+`gui-flight-configurations`, `gui-multi-stage`, `gui-simulations` and `gui-design-tab-edits`, the last with its
+decal images, its own materials and its View settings colour); and flight data QtRocket ran
 (`gui-run-example-a-simple-model-rocket` and `gui-run-example-clustered-motors`: the first simulation of each
 example, run with the Run button of the "Flight simulations" tab and saved with its data), which OpenRocket saves
 again line for line and reads back from that save bit for bit, the summary values equal to those it computes or
-within the precision they are stored with (`tools/openrocket-goldens/README.md`, "Interop check").
+within the precision they are stored with. The check also compares each design's preferences and own materials
+and its decal images with OpenRocket's, and reads the preview image each GUI save holds, a PNG of 1000 by 600 to
+800 pixels, an entry OpenRocket's own save of the input (its core's) does not have
+(`tools/openrocket-goldens/README.md`, "Interop check").
 
 The simulations are compared with what OpenRocket's own classes make of the examples' stored simulations: the
 core's plot model with OpenRocket's plots of each of them in the nine presets (`SimulationPlotGolden`), and in the
@@ -339,8 +371,13 @@ the mouse), the custom material dialog, the material boxes' buttons and the Mate
 (`CustomMaterialDialogGolden`, `MaterialBindingScenarioGolden`, `MaterialComboActionsGolden` and
 `MaterialEditPanelGolden`, with `MaterialsPinsGolden` in the core), the UI and Graphics pages
 (`UIPreferencesPanelGolden`, `GraphicsPreferencesPanelTest`), View settings and the design view's images
-(`DisplaySettingsDialogTest`, `DesignViewImageTest`, `DesignViewCaptureTest`), and the inventory of OpenRocket's
-Design tab with what QtRocket's core says of its components and designs (`DesignTabPinsGolden`).
+(`DisplaySettingsDialogTest`, `DesignViewImageTest`, `DesignViewCaptureTest`, `RocketPanelPreviewTest`), and the
+inventory of OpenRocket's Design tab with what QtRocket's core says of its components and designs
+(`DesignTabPinsGolden`) and with QtRocket's File and Help menus (`DecalExportGolden`, `DesignWindowMenusGolden`),
+the configuration dialog's menu (`ConfigDialogRequestsGolden`), "Select decals"
+(`ExportDecalSelectionDialogGolden`) and About and License (`AboutDialogGolden`, `LicenseDialogGolden`). The
+themes are applied for real in `ApplicationThemeTest` and `ApplicationThemeSessionTest` alone, which put the
+application's look back afterwards.
 
 The suites that run simulations on threads of their own (the core's `SimulationRunner`, `SimulationThreading` and
 `RunSampleListener`, the GUI's `BackgroundSimulationThreadsTest`, `PollingSimulationExecutorTest`,
@@ -384,10 +421,12 @@ The preset golden `presets/presets.json` holds every component preset OpenRocket
 files, with every property, and the order of its preset database (`generate.sh --presets` writes it alone).
 
 The GUI's references come from OpenRocket's Swing classes the same way. `tools/openrocket-gui-reference/` runs
-OpenRocket's GUI code on scenarios of GUI steps, in three versions of their schema (the design, headless; the
-"Motors & Configuration" tab; the "Flight simulations" tab and its dialogs: both with OpenRocket's own panels on a
-virtual display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/` and
-`simulations/` (each a scenario, the steps' states and OpenRocket's save). The tables the GUI's tests compare with
+OpenRocket's GUI code on scenarios of GUI steps, in four versions of their schema (the design, headless; the
+"Motors & Configuration" tab; the "Flight simulations" tab and its dialogs; the Design tab's configuration dialog
+with its Appearance tab, its menus and its dialogs: the last three with OpenRocket's own panels on a virtual
+display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/`,
+`simulations/` and `design-tab-edits/` (each a scenario, the steps' states and OpenRocket's save;
+`design-tab-edits/` also the save's decal images). The tables the GUI's tests compare with
 (the `*Pins.h` headers, which name their generator, the JSON tables of `tests/data/goldens/gui/simulation-table/`,
 `simulation-dialog/`, `rocket-info/`, `scale-dialog/`, `appearance-panel/`, `calipers/`, `design-tab/` and
 `materials/`, and a few tables in test files) are written by Java probes in `tools/openrocket-gui-pins/` and

@@ -69,8 +69,6 @@
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
-#include "QtRocket/rocket/ComponentFactory.h"
-#include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -82,6 +80,7 @@
 #include "RecordingGuardHook.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
+#include "exit/DesignTabChecklist.h"
 #include "goldens/DesignTabPins.h"
 #include "goldens/SwingEntryPin.h"
 #include "rocket/TestRockets.h"
@@ -2203,30 +2202,6 @@ TEST_F(RocketActionsTest, ComponentsOfSameColorLooksAtTheRocketAndItsStagesToo)
     EXPECT_EQ(namesOf(same), "[CR1, Rocket, Booster]");
 }
 
-/// The probe's design "new" of the design-tab pins (DesignTabInventoryProbe.newDesign()): a new
-/// rocket whose stage holds a nose cone, a body tube and a transition, and the body tube a
-/// component of every other kind, in the probe's order.
-[[nodiscard]] std::unique_ptr<OpenRocketDocument> designTabNewDesign()
-{
-    std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
-    RocketComponent&                    stage    = document->getRocket().getChild(0);
-    stage.addChild(ComponentFactory::createWithBuiltinMaterials(ComponentKind::NOSE_CONE));
-    RocketComponent& body =
-        stage.addChild(ComponentFactory::createWithBuiltinMaterials(ComponentKind::BODY_TUBE));
-    stage.addChild(ComponentFactory::createWithBuiltinMaterials(ComponentKind::TRANSITION));
-    for (const ComponentKind kind :
-         {ComponentKind::TRAPEZOID_FIN_SET, ComponentKind::ELLIPTICAL_FIN_SET,
-          ComponentKind::FREEFORM_FIN_SET, ComponentKind::TUBE_FIN_SET, ComponentKind::LAUNCH_LUG,
-          ComponentKind::RAIL_BUTTON, ComponentKind::INNER_TUBE, ComponentKind::TUBE_COUPLER,
-          ComponentKind::CENTERING_RING, ComponentKind::BULKHEAD, ComponentKind::ENGINE_BLOCK,
-          ComponentKind::PARACHUTE, ComponentKind::STREAMER, ComponentKind::SHOCK_CORD,
-          ComponentKind::MASS_COMPONENT, ComponentKind::PARALLEL_STAGE, ComponentKind::POD_SET})
-    {
-        body.addChild(ComponentFactory::createWithBuiltinMaterials(kind));
-    }
-    return document;
-}
-
 /// @p text without the mnemonic marks.
 [[nodiscard]] std::string withoutMnemonic(const QString& text)
 {
@@ -2350,7 +2325,7 @@ TEST_F(RocketActionsTest, ThePopupIsOpenRocketsButForTheExportsForTheDesignTabPi
     // BasicFrame) with its four selections: every item with its text, tooltip, state and icon,
     // Components of same color and Scale among them; Export as OBJ and Export as SVG (and the
     // separator before them) are left out (not in QtRocket, Milestone 8).
-    const std::unique_ptr<OpenRocketDocument> document = designTabNewDesign();
+    const std::unique_ptr<OpenRocketDocument> document = Gui::Test::designTabNewDesign();
     const Window                              window(*document);
     Rocket&                                   rocket = document->getRocket();
     RocketComponent&                          stage  = rocket.getChild(0);
@@ -2413,7 +2388,7 @@ TEST_F(RocketActionsTest, TheEditMenusSameColorAndScaleAreOpenRocketsForTheDesig
     // The Edit menu's Components of same color (for one massive component) and Scale (always), as
     // design_tab_pins_golden_tests.cpp's EnablesTheMenuItemsOfMilestoneFiveAsOpenRocketDoes reads
     // them from the pins.
-    const std::unique_ptr<OpenRocketDocument> document = designTabNewDesign();
+    const std::unique_ptr<OpenRocketDocument> document = Gui::Test::designTabNewDesign();
     const Window                              window(*document);
     Rocket&                                   rocket = document->getRocket();
     RocketComponent&                          stage  = rocket.getChild(0);
