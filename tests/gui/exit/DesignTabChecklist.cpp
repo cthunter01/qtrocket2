@@ -229,6 +229,8 @@ std::string_view checklistFieldName(ChecklistField field) noexcept
             return "name";
         case ChecklistField::SELECTED_TAB:
             return "selected tab";
+        case ChecklistField::SELECTED:
+            return "selected";
     }
     return "?";
 }
@@ -390,6 +392,7 @@ public:
             node.parent  = parent;
             node.visible = action->isVisible();
             node.enabled = action->isEnabled();
+            node.checked = action->isChecked();
             node.icon    = !action->icon().isNull();
             if (action->isSeparator())
             {
@@ -439,6 +442,7 @@ private:
                 .tip         = shownText(widget.toolTip()),
                 .enabled     = widget.isEnabled(),
                 .visible     = !widget.isHidden(),
+                .checked     = false,
                 .icon        = false,
                 .parent      = parent,
                 .selectedTab = std::nullopt};
@@ -471,6 +475,7 @@ private:
                                    .tip  = shownText(tabWidget->tabToolTip(tab)),
                                    .enabled     = tabWidget->isTabEnabled(tab),
                                    .visible     = tabWidget->isTabVisible(tab),
+                                   .checked     = false,
                                    .icon        = !tabWidget->tabIcon(tab).isNull(),
                                    .parent      = index,
                                    .selectedTab = std::nullopt};
@@ -597,6 +602,7 @@ private:
             kind = SwingEntryKind::RADIO;
         }
         ChecklistNode node      = nodeOf(widget, kind, text, parent);
+        node.checked            = button->isChecked();
         node.icon               = !button->icon().isNull();
         const std::size_t index = add(std::move(node));
         children(widget, index);
@@ -693,6 +699,7 @@ ChecklistWalk checklistMenuBarWalk(const QMenuBar& menuBar)
                         .tip         = {},
                         .enabled     = action->isEnabled(),
                         .visible     = action->isVisible(),
+                        .checked     = false,
                         .icon        = !action->icon().isNull(),
                         .parent      = std::nullopt,
                         .selectedTab = std::nullopt});
@@ -731,6 +738,23 @@ namespace
         case SwingEntryKind::TABLE:
         case SwingEntryKind::TREE:
         case SwingEntryKind::DESCRIPTION:
+            return true;
+        default:
+            return false;
+    }
+}
+
+/// The kinds whose selected state the inventory records (SwingEntryPin::selected): a check box,
+/// toggle, radio button, check item or radio item.
+[[nodiscard]] bool hasSelection(SwingEntryKind kind) noexcept
+{
+    switch (kind)
+    {
+        case SwingEntryKind::CHECK:
+        case SwingEntryKind::TOGGLE:
+        case SwingEntryKind::RADIO:
+        case SwingEntryKind::CHECKITEM:
+        case SwingEntryKind::RADIOITEM:
             return true;
         default:
             return false;
@@ -1117,6 +1141,11 @@ private:
             compare(entry, ChecklistField::SELECTED_TAB, std::to_string(*entry.selectedTab),
                     node.selectedTab.has_value() ? std::to_string(*node.selectedTab) : "none",
                     changedEntry, failed);
+        }
+        if (hasSelection(entry.kind))
+        {
+            compare(entry, ChecklistField::SELECTED, std::string(boolText(entry.selected)),
+                    std::string(boolText(node.checked)), changedEntry, failed);
         }
         if (!failed)
         {

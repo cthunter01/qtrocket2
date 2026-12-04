@@ -282,8 +282,11 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   `configdialog/ConfigDialogHeaderActions` (the configuration dialog's menu, filled by
   `main/ConfigDialogRequests`), `configdialog/MaterialComboActions`, `util/DesignScaling` (a scale applied after
   `UserPrompts::askScale()`, to the selection kept as ids), `figure/DesignViewColors` (the design view's colours:
-  the design's, the saved default, the theme's), `util/CaliperColors`, `figure/DesignViewImage` (the view
-  rendered for an image; `pngBytes()`) and `main/DocumentFileOperations::previewImage()` (the preview of a save)
+  the design's, the saved default, the theme's), `util/CaliperColors`, `figure/CaliperManager` (the calipers),
+  `ScaleFigure::figureDotsPerInch()` (the figure's DPI), `figure/DesignViewImage` (the view rendered for an
+  image; `pngBytes()`), `figure/DesignViewCapture` (Capture), `main/DocumentFileOperations::previewImage()` (the
+  preview of a save), `settings/DecalEditorPreferences` (the graphics editor's preference) and
+  `GroupedSearchPopup::addButton()` (a button below the groups)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text

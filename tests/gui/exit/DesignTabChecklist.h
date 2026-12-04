@@ -5,7 +5,7 @@
 // design-tab inventory (goldens/DesignTabPins.h: OpenRocket's Design tab walked from a real
 // BasicFrame, its menus, popups, design panels, ribbon, calipers, configuration dialogs,
 // preferences and dialogs) is found in QtRocket's widgets, with OpenRocket's text, tooltip, enabled
-// state and visibility, or it is labelled: absent until a later milestone or for good
+// state, visibility and selection, or it is labelled: absent until a later milestone or for good
 // (DesignTabChecklistTables.h, kAbsent), shown otherwise by a decision or a fixed bug (kChanged),
 // or a gap of Milestone 5 the orchestrator decides on (kMilestoneFiveGaps).
 //
@@ -27,7 +27,8 @@
 // A counterpart found is compared field by field (ChecklistField): its text (not a slider's,
 // separator's or tabbed pane's, nor that of an entry of kTextNotCompared), its tooltip (a menu
 // item's own, not Qt's of its text), its enabled state and visibility (not a tab's), its object
-// name when the entry binds a property, and a tabbed pane's selected tab. A difference must be a
+// name when the entry binds a property, a tabbed pane's selected tab, and whether a check box,
+// toggle, radio button or check item is selected (ticked, chosen, down). A difference must be a
 // row of kChanged, which also gives the text or tooltip to look for; a row whose change does not
 // show fails, and so does a label (kAbsent, kMilestoneFiveGaps) of an entry QtRocket has.
 //
@@ -95,6 +96,9 @@ struct ChecklistNode
     bool enabled = true;
     /// Not hidden itself (!QWidget::isHidden(), QAction::isVisible(), a tab's isTabVisible()).
     bool visible = true;
+    /// Checked (QAbstractButton::isChecked(), QAction::isChecked()): a ticked check box or check
+    /// item, a chosen radio button, a toggle that is down.
+    bool checked = false;
     /// It shows an icon (a button's or item's icon, a label's picture).
     bool icon = false;
     /// The node it lives in (a menu, a tab, a box, a combo box's popup, a button's menu).
@@ -138,9 +142,12 @@ enum class ChecklistField
     NAME,
     /// A tabbed pane's selected tab (its index, as the walk records it).
     SELECTED_TAB,
+    /// A check box's, toggle's, radio button's or check item's selected state (ChecklistNode::
+    /// checked against SwingEntryPin::selected).
+    SELECTED,
 };
 
-/// The field's name in the report ("text", "tip", "enabled", "visible").
+/// The field's name in the report ("text", "tip", "enabled", "visible", "selected").
 [[nodiscard]] std::string_view checklistFieldName(ChecklistField field) noexcept;
 
 /// Whether @p id matches @p pattern, where '*' stands for any run of characters (none too).

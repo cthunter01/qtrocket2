@@ -75,9 +75,14 @@ constexpr std::array kAbsent{
     ChecklistAbsence{.pattern = "*/menubar/menu:main.menu.help/item:main.menu.help.checkForUpdates",
                      .milestone = "out",
                      .reason    = "update checks are not planned"},
-    ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.help/separator:*",
+    ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.help/separator:",
                      .milestone = "out",
-                     .reason    = "the separators around the Help items QtRocket leaves out"},
+                     .reason    = "the separator between the online documentation and Bug report, "
+                                  "which QtRocket leaves out"},
+    ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.help/separator:#2",
+                     .milestone = "M9",
+                     .reason    = "the separator before License comes back with Bug report "
+                                  "(Milestone 9), which it then follows"},
     // The tree's popup and the configuration dialog's header menu (O-M5-18).
     ChecklistAbsence{
         .pattern   = "*/popup/separator:#3",

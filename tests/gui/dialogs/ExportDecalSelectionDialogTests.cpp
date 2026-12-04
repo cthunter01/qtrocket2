@@ -350,10 +350,12 @@ TEST_F(ExportDecalSelectionDialogTest, ThePreviewFollowsTheSelectedRow)
 
 TEST_F(ExportDecalSelectionDialogTest, AClickOnACheckBoxTicksItWithoutSelectingItsRow)
 {
-    // As Java's press within 24 pixels of the row's left edge (toggleSelection() without
-    // setSelectedIndex()): a click on a row's check box ticks or unticks it, and the selected row
-    // and the preview stay (the list's delegate takes the press on the check box); a click
-    // elsewhere on a row selects it, whose decal the preview then shows, and keeps its tick.
+    // A click on a row's check box ticks or unticks it, and the selected row and the preview stay
+    // (the list's delegate takes the press on the check box); a click elsewhere on a row selects
+    // it, whose decal the preview then shows, and keeps its tick. Java's press within 24 pixels of
+    // the row's left edge toggles the row and also selects it, as its every press does (the
+    // JList's BasicListUI handler runs before the dialog's MouseAdapter): a documented difference
+    // (docs/gui-differences.md, "Save decal images").
     const QtRocket::Test::TempDir directory;
     ScriptedUserPrompts           prompts;
     ExportDecalSelectionDialog    dialog(

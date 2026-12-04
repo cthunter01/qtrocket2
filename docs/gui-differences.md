@@ -742,6 +742,13 @@ component's wall, mass or sweep. Also:
 - Components pasted or dropped into another design take their decal images along. A name that design already
   uses gets a number (`a (1).png`), and both images are saved. OpenRocket's paste leaves the images out of the
   target's decal list, and its save writes only one image of each name (`document/DecalRegistry.h` in the core).
+- A plain or gzipped design file reads a decal image only from a relative path inside its own folder. An image
+  named by an absolute path (as OpenRocket's plain saves name its built-in textures,
+  "/datafiles/textures/balsa.jpg"), by a path that leaves the folder ("../x.png") or, on Windows, by a path
+  that holds a device's name is not read: the design opens with a warning for each such image, and its decals
+  are gone from the components, the Appearance tab's texture box, Save decal images and the design's next save.
+  OpenRocket reads any path. The images inside an `.ork` archive are not affected
+  (`file/openrocket/AppearanceHandler.h` and `file/openrocket/DesignFiles.h` in the core).
 - Each file of a macOS open-files request opens. OpenRocket opens only the first.
 
 ## Component tree and editing
@@ -846,9 +853,9 @@ component's wall, mass or sweep. Also:
 ## Save decal images
 
 - "Select decals" ticks or unticks a row by a click on its check box, where the platform's list draws it, or by
-  Space for the selected row, and leaves the selected row and its preview as they are. OpenRocket toggles a row
-  on a press within 24 pixels of its left edge, and selects it on a press elsewhere
-  (`dialogs/ExportDecalSelectionDialog.h`).
+  Space for the selected row; a click on the check box leaves the selected row and its preview as they are. In
+  OpenRocket every press on a row selects it and shows its preview, and a press within 24 pixels of the row's
+  left edge also ticks or unticks it (`dialogs/ExportDecalSelectionDialog.h`).
 - Escape closes "Select decals" as Cancel does; OpenRocket's dialog has no key for it. Return presses no button,
   as in OpenRocket.
 - The file and folder dialogs are the platform's, with its titles; OpenRocket's are titled "Save" or "Open". The
@@ -1237,7 +1244,9 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
   begin "QtRocket is a C++ re-implementation of OpenRocket, Copyright 2007-2026 Sampo Niskanen and others" and
   list OpenRocket's developers, the libraries QtRocket uses, its icons and its databases (the user's decision
   U-M5-8). OpenRocket's translators, its contributors' and sponsors' lines and its own libraries are not shown,
-  nor is OpenRocket's web address below the copyright line: QtRocket publishes no address of its own
+  nor is OpenRocket's web address below the copyright line: QtRocket publishes no address of its own. The
+  component database is credited with the address `NOTICE` gives it,
+  https://github.com/openrocket/openrocket-database, where OpenRocket's About links dbcook's
   (`dialogs/AboutDialog.h`).
 - License, titled "QtRocket license", shows word for word the files QtRocket ships: `NOTICE` (QtRocket's
   copyright and licence, OpenRocket's, and the notices of the libraries, icons and data QtRocket contains),

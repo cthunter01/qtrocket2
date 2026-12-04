@@ -89,6 +89,7 @@ struct DialogOptions
     bool withLabel    = true;
     bool withBox      = true;
     bool tickEnabled  = false;
+    bool tickChecked  = false;
     bool withLater    = false;
     bool withHidden   = false;
     bool spinBoxNamed = true;
@@ -106,6 +107,11 @@ struct DialogOptions
     DialogOptions& enabledTick()
     {
         tickEnabled = true;
+        return *this;
+    }
+    DialogOptions& checkedTick()
+    {
+        tickChecked = true;
         return *this;
     }
     DialogOptions& later()
@@ -146,6 +152,7 @@ public:
             auto* const inner = makeChild<QVBoxLayout>(box);
             auto* const tick  = makeChild<QCheckBox>(box, QStringLiteral("&Tick"));
             tick->setEnabled(options.tickEnabled);
+            tick->setChecked(options.tickChecked);
             inner->addWidget(tick);
             layout->addWidget(box);
         }
@@ -210,6 +217,7 @@ TEST_F(DesignTabChecklist, WalksWidgetsInTheirLayoutsOrderAsSwingKinds)
     auto* const inner  = makeChild<QVBoxLayout>(page);
     auto* const button = makeChild<QPushButton>(page, QStringLiteral("&Go"));
     button->setCheckable(true);
+    button->setChecked(true);
     button->setToolTip(QStringLiteral("<b>Go</b> there"));
     inner->addWidget(button);
     tabs->addTab(page, QStringLiteral("Page"));
@@ -227,6 +235,7 @@ TEST_F(DesignTabChecklist, WalksWidgetsInTheirLayoutsOrderAsSwingKinds)
     EXPECT_EQ(walk[2].kind, SwingEntryKind::TOGGLE);
     EXPECT_EQ(walk[2].text, "Go");
     EXPECT_EQ(walk[2].tip, "Go there");
+    EXPECT_TRUE(walk[2].checked);
     EXPECT_EQ(walk[2].parent, 1U);
     EXPECT_EQ(walk[3].kind, SwingEntryKind::LABEL);
     EXPECT_EQ(walk[3].text, "Last");
@@ -243,9 +252,12 @@ TEST_F(DesignTabChecklist, WalksAMenuBarsMenusAndTheirItems)
     file->addSeparator();
     QAction* const tipped = file->addAction(QStringLiteral("Tipped"));
     tipped->setToolTip(QStringLiteral("Its own tip"));
+    QAction* const ticked = file->addAction(QStringLiteral("Ticked"));
+    ticked->setCheckable(true);
+    ticked->setChecked(true);
 
     const Gui::Test::ChecklistWalk walk = Gui::Test::checklistMenuBarWalk(bar);
-    ASSERT_EQ(walk.size(), 4U);
+    ASSERT_EQ(walk.size(), 5U);
     EXPECT_EQ(walk[0].kind, SwingEntryKind::MENU);
     EXPECT_EQ(walk[0].name, "fileMenu");
     EXPECT_EQ(walk[0].text, "File");
@@ -254,9 +266,12 @@ TEST_F(DesignTabChecklist, WalksAMenuBarsMenusAndTheirItems)
     // Qt's tooltip of the text is no tooltip of the item's own.
     EXPECT_EQ(walk[1].tip, "");
     EXPECT_FALSE(walk[1].enabled);
+    EXPECT_FALSE(walk[1].checked);
     EXPECT_EQ(walk[1].parent, 0U);
     EXPECT_EQ(walk[2].kind, SwingEntryKind::SEPARATOR);
     EXPECT_EQ(walk[3].tip, "Its own tip");
+    EXPECT_EQ(walk[4].kind, SwingEntryKind::CHECKITEM);
+    EXPECT_TRUE(walk[4].checked);
 }
 
 TEST_F(DesignTabChecklist, FindsEntriesByTheirPropertyTextOrTooltip)
@@ -366,6 +381,28 @@ TEST_F(DesignTabChecklist, AcceptsAListedChangeThatShowsAndFailsOneThatDoesNot)
     EXPECT_EQ(checkDialog(DialogOptions(), tables).failures,
               std::vector<std::string>{"t/dialog/d/border:Box/check:Tick: enabled 'false', listed "
                                        "as 'true' (OpenRocket's 'false')"});
+}
+
+TEST_F(DesignTabChecklist, ComparesWhetherACheckBoxIsTicked)
+{
+    // OpenRocket's "Tick" is not selected: a ticked one differs, unless the change is listed.
+    const ChecklistTables laterOnly{
+        .absent = kLaterAbsent, .changed = {}, .gaps = {}, .locators = {}, .textNotCompared = {}};
+    EXPECT_EQ(checkDialog(DialogOptions().checkedTick(), laterOnly).failures,
+              std::vector<std::string>{
+                  "t/dialog/d/border:Box/check:Tick: selected 'true', OpenRocket's 'false'"});
+    constexpr std::array  kTickTicked{ChecklistChange{.pattern = "*/check:Tick",
+                                                      .field   = ChecklistField::SELECTED,
+                                                      .shown   = "true",
+                                                      .reason  = "a decision"}};
+    const ChecklistTables listed{.absent          = kLaterAbsent,
+                                 .changed         = kTickTicked,
+                                 .gaps            = {},
+                                 .locators        = {},
+                                 .textNotCompared = {}};
+    const ChecklistReport report = checkDialog(DialogOptions().checkedTick(), listed);
+    EXPECT_EQ(report.failures, std::vector<std::string>{});
+    EXPECT_EQ(report.changed, 1U);
 }
 
 TEST_F(DesignTabChecklist, FindsAChangedTextByWhatQtRocketShows)
