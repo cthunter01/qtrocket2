@@ -81,6 +81,14 @@ decal images are the fixtures the scenario chose, and that QtRocket loads the in
 without warnings into OpenRocket's state, the appearances, decals, materials and display preferences
 included; `tests/core/goldens/GoldenGuiReference.h` reads the files.
 
+The interop check of the milestone's exit (plan section 12.6 E8; `tools/openrocket-goldens/interop.sh`,
+its README's "Interop check") has OpenRocket read QtRocket's save of the scenario (the input
+`gui-design-tab-edits`, written as `gui-design-tab-edits.zip-nodata.ork` by the DISABLED_ test
+`DesignTabInteropSave` of `tests/gui/exit/design_tab_exit_tests.cpp`, run by hand) and compares it
+with this `rocket.ork`, which OpenRocket loads
+with the decal images beside it: no load warning, the same re-save, the same decal bytes, document
+materials and document preferences, the same archive entries but for QtRocket's preview image.
+
 What the save and the reload change (`kGuiDesignTabReloadChanges` of `GoldenGuiReference.h`): the
 freeform fin set's root chord, which the scale computed and the reload takes from the last fin point,
 and its tab of no height, which the save leaves out, so that the reload has the default tab length,

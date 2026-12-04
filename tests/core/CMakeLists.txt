@@ -551,6 +551,7 @@ add_executable(QtRocket_core_tests
     goldens/from_scratch_reference_golden_tests.cpp
     goldens/GoldenExamplesTests.cpp
     goldens/goldens_schema_tests.cpp
+    goldens/gui_interop_inputs_tests.cpp
     goldens/materials_pins_golden_tests.cpp
     goldens/motors_golden_tests.cpp
     goldens/ork_interop_saves_tests.cpp

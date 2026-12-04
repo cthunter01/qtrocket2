@@ -60,9 +60,10 @@ inline constexpr std::array<GuiFlightRun, 2> kGuiFlightRuns{
 
 /// Every input of the GUI's saves, in InteropCheck's order: kGuiFromScratchInput; "gui-<scenario>"
 /// of the scenarios of the tabs (kGuiTabScenarios, the Motors & Configuration tab's, then
-/// kGuiSimulationsScenario, the Flight simulations tab's: FlightConfigurationsInteropSave of
-/// flight_configurations_exit_tests.cpp and SimulationsInteropSave of simulations_exit_tests.cpp,
-/// InteropCheck.GUI_TAB_SCENARIOS); then the inputs of kGuiFlightRuns.
+/// kGuiSimulationsScenario, the Flight simulations tab's, then kGuiDesignTabScenario, the Design
+/// tab's: FlightConfigurationsInteropSave of flight_configurations_exit_tests.cpp,
+/// SimulationsInteropSave of simulations_exit_tests.cpp and DesignTabInteropSave of
+/// design_tab_exit_tests.cpp, InteropCheck.GUI_TAB_SCENARIOS); then the inputs of kGuiFlightRuns.
 [[nodiscard]] inline std::vector<std::string> guiInteropInputs()
 {
     std::vector<std::string> inputs{std::string(kGuiFromScratchInput)};
@@ -71,6 +72,7 @@ inline constexpr std::array<GuiFlightRun, 2> kGuiFlightRuns{
         inputs.push_back(std::format("gui-{}", scenario));
     }
     inputs.push_back(std::format("gui-{}", kGuiSimulationsScenario));
+    inputs.push_back(std::format("gui-{}", kGuiDesignTabScenario));
     for (const GuiFlightRun& run : kGuiFlightRuns)
     {
         inputs.emplace_back(run.input);

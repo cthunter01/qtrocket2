@@ -19,7 +19,8 @@
 // gui-flight-configurations.<form>.ork and gui-multi-stage.<form>.ork of
 // FlightConfigurationsInteropSave, tests/gui/exit/flight_configurations_exit_tests.cpp;
 // gui-simulations.<form>.ork of SimulationsInteropSave, tests/gui/exit/simulations_exit_tests.cpp;
-// gui-run-<example>.<form>.ork of FlightDataInteropSave,
+// gui-design-tab-edits.<form>.ork of DesignTabInteropSave,
+// tests/gui/exit/design_tab_exit_tests.cpp; gui-run-<example>.<form>.ork of FlightDataInteropSave,
 // tests/gui/exit/flight_data_interop_tests.cpp), so that the writers can run in turn. It
 // removes no other file: a directory that holds another
 // *.ork file (a design of the user's, say) is refused, and nothing is written into it (the check
