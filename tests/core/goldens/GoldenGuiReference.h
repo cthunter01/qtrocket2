@@ -1,7 +1,7 @@
 #pragma once
 
 // Reading the references of the GUI's scenarios, tests/data/goldens/gui/<scenario>/
-// (tools/openrocket-gui-reference, whose README.md describes the files), of three schemas:
+// (tools/openrocket-gui-reference, whose README.md describes the files), of four schemas:
 // - version 1, the from-scratch scenario of Milestone 2 (gui/from-scratch/): a rocket designed
 //   from scratch, OpenRocket's GUI code run headless;
 // - version 2, the scenarios of the Motors & Configuration tab of Milestone 3
@@ -12,7 +12,15 @@
 //   kGuiSimulationsScenario): the steps of version 2 and the tab's operations (New, Edit,
 //   Duplicate, Delete, Copy, Cut, Paste, the column chooser), the settings dialog with the wind
 //   editor, the CSV import of wind levels, the aerodynamic lookup dialog and their questions, as
-//   OpenRocket's real SimulationPanel and its dialogs run them; no simulation is run.
+//   OpenRocket's real SimulationPanel and its dialogs run them; no simulation is run;
+// - version 4, the scenario of the Design tab of Milestone 5 (gui/design-tab-edits/,
+//   kGuiDesignTabScenario): the steps of version 3 with OpenRocket's real configuration dialog and
+//   its Appearance tab (the 2D figure style, the 3D appearance of the outside and the inside, the
+//   textures chosen through Select file), a material combo's "Add custom material", Scale Fin, and
+//   Edit > Select > Components of same color, Edit > Scale, the Materials preference page, View
+//   settings and File > Save decal images..., with their dialogs and questions; every record also
+//   holds the materials, the stored default styles, the 2D display settings and the exported decal
+//   images.
 // Each directory holds:
 // - scenario.json, the scenario: what a user does in the GUI, step by step, at the level of its
 //   actions (File > New or File > Open, a click on rows of the component tree, an add button, a
@@ -23,12 +31,15 @@
 // - state.json, what OpenRocket's GUI had after each step (the undo and redo actions, the
 //   selection, the open dialog, the component tree in the lines of describeRocket(); in version 2
 //   also the window's tab, the questions asked and what the tab showed; in version 3 also what
-//   the simulations tab showed and every simulation's options) and the saved file as OpenRocket
-//   loads it (the lines of designFileState(), the masses and the length of massAndLength()).
+//   the simulations tab showed and every simulation's options; in version 4 also the Design tab's
+//   questions and state) and the saved file as OpenRocket loads it (the lines of
+//   designFileState(), the masses and the length of massAndLength());
+// - in version 4, decals/<name>: the decal images the save holds, copies of the files the
+//   scenario's textures choose, which the loaders of the plain rocket.ork read next to it.
 // Test-only and Qt-free: from_scratch_reference_golden_tests.cpp,
-// flight_configurations_reference_golden_tests.cpp and simulations_reference_golden_tests.cpp
-// check the files against each other and against QtRocket's loader; the GUI's exit tests drive
-// the scenarios and compare with the records.
+// flight_configurations_reference_golden_tests.cpp, simulations_reference_golden_tests.cpp and
+// design_tab_reference_golden_tests.cpp check the files against each other and against
+// QtRocket's loader; the GUI's exit tests drive the scenarios and compare with the records.
 
 #include <array>
 #include <cstddef>
@@ -66,6 +77,10 @@ inline constexpr std::array<std::string_view, 2> kGuiTabScenarios{"flight-config
 /// The scenario of version 3, the Flight simulations tab's (SimulationsExitGolden).
 inline constexpr std::string_view kGuiSimulationsScenario = "simulations";
 
+/// The scenario of version 4, the Design tab's (DesignTabExitGolden): "design-tab-edits", as
+/// tests/data/goldens/gui/design-tab/ is the design-tab gui-pins family's inventory.
+inline constexpr std::string_view kGuiDesignTabScenario = "design-tab-edits";
+
 /// The file @p path names in the source tree, a path relative to the repository's root with '/'
 /// between its names (the "file" of an open step:
 /// "tests/data/goldens/gui/from-scratch/rocket.ork"), composed name by name with operator/ (Windows
@@ -99,9 +114,13 @@ using GuiComponentPath = std::vector<GuiPathElement>;
 [[nodiscard]] GuiComponentPath guiComponentPathOf(const RocketComponent& component);
 
 /// What a step of the scenario does (its "step" member). The steps of version 1 come first; a
-/// scenario of version 2 has every kind but NEW, ADD, COPY, PASTE and those of the simulations
-/// tab (SELECT_SIMULATIONS to COLUMN_VISIBILITY), one of version 3 every kind of version 2 and
-/// those of the simulations tab.
+/// scenario of version 2 has every kind but NEW, ADD, COPY, PASTE, those of the simulations tab
+/// (SELECT_SIMULATIONS to COLUMN_VISIBILITY) and those of the Design tab (APPEARANCE to
+/// EXPORT_DECALS), one of version 3 every kind of version 2 and those of the simulations tab, one
+/// of version 4 every kind of version 3 but EDIT_POINT, INSERT_POINT and BUTTON (they drive the
+/// headless dialogs of versions 1 to 3: version 4's configuration dialog is OpenRocket's real one,
+/// and its TYPE, CHOOSE and CHECK set the fields of Save as's design information dialog only),
+/// and those of the Design tab.
 enum class GuiStepKind
 {
     NEW,                ///< "new": File > New, a new design window; its sustainer is selected (v1)
@@ -147,6 +166,14 @@ enum class GuiStepKind
     CUT_SIMULATIONS,          ///< "cutSimulations": Cut, its confirmation answered (v3)
     PASTE_SIMULATIONS,        ///< "pasteSimulations": Paste (v3)
     COLUMN_VISIBILITY,        ///< "columnVisibility": a column shown or hidden (v3)
+    APPEARANCE,               ///< "appearance": an edit of the dialog's Appearance tab (v4)
+    ADD_CUSTOM_MATERIAL,      ///< "addCustomMaterial": a material combo's custom material (v4)
+    SCALE_FIN,                ///< "scaleFin": the fin editor's Scale Fin, answered (v4)
+    SELECT_SAME_COLOR,        ///< "selectSameColor": Edit > Select > Components of same color (v4)
+    SCALE,                    ///< "scale": Edit > Scale..., the scale dialog answered (v4)
+    MATERIALS,                ///< "materials": Edit > Preferences, the Materials page (v4)
+    VIEW_SETTINGS,            ///< "viewSettings": the design view's View settings, answered (v4)
+    EXPORT_DECALS,            ///< "exportDecals": File > Save decal images..., answered (v4)
 };
 
 /// The "step" name of @p kind ("new", "editPoint", "selectCells", ...).
@@ -162,6 +189,13 @@ enum class GuiStepKind
 /// Whether @p kind is a step of the Flight simulations tab (SELECT_SIMULATIONS to
 /// COLUMN_VISIBILITY, version 3).
 [[nodiscard]] bool isGuiSimulationStep(GuiStepKind kind) noexcept;
+
+/// Whether @p kind is a step of the Design tab that version 4 adds (APPEARANCE to EXPORT_DECALS).
+[[nodiscard]] bool isGuiDesignStep(GuiStepKind kind) noexcept;
+
+/// Whether @p kind is a step of version 4 done in the open configuration dialog (APPEARANCE,
+/// ADD_CUSTOM_MATERIAL, SCALE_FIN: the tool's Scenario.CONFIG_DIALOG_KINDS).
+[[nodiscard]] bool isGuiConfigDialogStep(GuiStepKind kind) noexcept;
 
 /// A number typed into a field of a question: the text and the unit chosen in the field's unit
 /// selector (for a field without one, the unit it shows: "s" for the delays).
@@ -186,7 +220,8 @@ struct GuiMotor
 };
 
 /// The question an operation of a tab asks: the first six the Motors & Configuration tab's
-/// (version 2), the others the Flight simulations tab's (version 3).
+/// (version 2), SIMULATION to LOOKUP the Flight simulations tab's (version 3; CONFIRM and
+/// OPEN_FILE also the Design tab's, version 4), COLOR to SAVE_FILE the Design tab's (version 4).
 enum class GuiQuestionKind
 {
     MOTOR,                ///< "motor": the motor chooser
@@ -202,6 +237,13 @@ enum class GuiQuestionKind
     CSV_IMPORT_SETTINGS,  ///< "csvImportSettings": CSVImportSettingsDialog (v3)
     OPEN_FILE,            ///< "openFile": a file chooser (the wind import's, the lookup's; v3)
     LOOKUP,               ///< "lookup": the aerodynamic lookup dialog (v3)
+    COLOR,                ///< "color": a colour button's colour chooser (v4)
+    SCALE,                ///< "scale": the scale dialog, ScaleDialog (v4)
+    CUSTOM_MATERIAL,      ///< "customMaterial": CustomMaterialDialog (v4)
+    MATERIALS,            ///< "materials": the Materials page of the Preferences (v4)
+    DISPLAY_SETTINGS,     ///< "displaySettings": DisplaySettingsDialog (v4)
+    EXPORT_DECALS,        ///< "exportDecals": ExportDecalSelectionDialog (v4)
+    SAVE_FILE,            ///< "saveFile": the decal export's save chooser (v4)
 };
 
 /// The "question" name of @p kind ("motor", "ignition", ...).
@@ -555,6 +597,272 @@ inline constexpr std::array<std::string_view, 14> kGuiSimulationColumns{
     "maxVelocity",   "maxAcceleration",    "timeToApogee",
     "flightTime",    "groundHitVelocity"};
 
+// ------------------------------------------------------- the answers of version 4's dialogs
+//
+// The answers of the Design tab's steps and dialogs (README.md of the tool, "Version 4"), as the
+// tool's AppearanceSteps, DesignTab and DesignQuestions take them: each with exactly the members
+// its dialog takes (every member but the button optional, applied in the order of the members
+// here; a member that gives what the dialog shows already is refused by the tool).
+
+/// The answer to a colour chooser (JColorChooser "Select color" of a colour button): the colour
+/// chosen, [r, g, b] (opaque: the chooser has no alpha; nullopt: none chosen), and the button,
+/// "ok" or "cancel".
+struct GuiColorAnswer
+{
+    std::optional<std::array<int, 3>> rgb;
+    std::string                       button;
+
+    friend bool operator==(const GuiColorAnswer&, const GuiColorAnswer&) = default;
+};
+
+/// The value member an edit of the Appearance tab sets its widget with.
+enum class GuiAppearanceValue
+{
+    CHECKED,  ///< "checked": a check box set to it
+    ITEM,     ///< "item": a combo box's item
+    COLOR,    ///< "color": a colour button clicked, its colour chooser answered
+    FILE,     ///< "file": Select file clicked, its file chooser answered
+    TEXT,     ///< "text" (and "unit"): a spinner typed after the unit chosen in its selector
+    CLICK,    ///< "click": a button clicked ("click": true)
+};
+
+/// A widget of the Appearance tab that an edit sets: the name of OpenRocket's field or local
+/// variable (QtRocket's widget has it as its object name), whether it is a widget of a side (the
+/// 3D section of the outside or the inside appearance: the edit names its "side"), its value
+/// member, and for a combo box its items (separated by blanks; "" for the texture box, whose
+/// items are the document's decal images and null for "<none>").
+struct GuiAppearanceField
+{
+    std::string_view   name;
+    bool               sided{false};
+    GuiAppearanceValue value{GuiAppearanceValue::CHECKED};
+    std::string_view   items;
+};
+
+/// The widgets of the Appearance tab an edit sets (AppearanceSteps' TAB_FIELDS and SIDE_FIELDS):
+/// the 2D figure style's, the 3D appearance's own and those of each side.
+inline constexpr std::array kGuiAppearanceFields{
+    GuiAppearanceField{
+        .name = "colorDefault", .sided = false, .value = GuiAppearanceValue::CHECKED, .items = ""},
+    GuiAppearanceField{
+        .name = "saveAsDefault", .sided = false, .value = GuiAppearanceValue::CLICK, .items = ""},
+    GuiAppearanceField{.name  = "figureColorButton",
+                       .sided = false,
+                       .value = GuiAppearanceValue::COLOR,
+                       .items = ""},
+    GuiAppearanceField{.name  = "LineStyle",
+                       .sided = false,
+                       .value = GuiAppearanceValue::ITEM,
+                       .items = "SOLID DASHED DOTTED DASHDOT"},
+    GuiAppearanceField{
+        .name = "customInside", .sided = false, .value = GuiAppearanceValue::CHECKED, .items = ""},
+    GuiAppearanceField{.name  = "edgesComboBox",
+                       .sided = false,
+                       .value = GuiAppearanceValue::ITEM,
+                       .items = "outside inside"},
+    GuiAppearanceField{.name  = "materialDefault",
+                       .sided = true,
+                       .value = GuiAppearanceValue::CHECKED,
+                       .items = ""},
+    GuiAppearanceField{
+        .name = "textureDropDown", .sided = true, .value = GuiAppearanceValue::ITEM, .items = ""},
+    GuiAppearanceField{
+        .name = "chooseTextureBtn", .sided = true, .value = GuiAppearanceValue::FILE, .items = ""},
+    GuiAppearanceField{
+        .name = "colorButton", .sided = true, .value = GuiAppearanceValue::COLOR, .items = ""},
+    GuiAppearanceField{
+        .name = "ScaleX", .sided = true, .value = GuiAppearanceValue::TEXT, .items = ""},
+    GuiAppearanceField{
+        .name = "ScaleY", .sided = true, .value = GuiAppearanceValue::TEXT, .items = ""},
+    GuiAppearanceField{
+        .name = "Shine", .sided = true, .value = GuiAppearanceValue::TEXT, .items = ""},
+    GuiAppearanceField{
+        .name = "OffsetU", .sided = true, .value = GuiAppearanceValue::TEXT, .items = ""},
+    GuiAppearanceField{
+        .name = "OffsetV", .sided = true, .value = GuiAppearanceValue::TEXT, .items = ""},
+    GuiAppearanceField{
+        .name = "Opacity", .sided = true, .value = GuiAppearanceValue::TEXT, .items = ""},
+    GuiAppearanceField{
+        .name = "Rotation", .sided = true, .value = GuiAppearanceValue::TEXT, .items = ""},
+    GuiAppearanceField{.name  = "OpacityAffectsTexture",
+                       .sided = true,
+                       .value = GuiAppearanceValue::CHECKED,
+                       .items = ""},
+    GuiAppearanceField{.name  = "EdgeMode",
+                       .sided = true,
+                       .value = GuiAppearanceValue::ITEM,
+                       .items = "REPEAT MIRROR CLAMP STICKER"},
+};
+
+/// The field of kGuiAppearanceFields named @p name; nullptr for none.
+[[nodiscard]] const GuiAppearanceField* guiAppearanceField(std::string_view name) noexcept;
+
+/// One edit of the Appearance tab (an appearance step's "edit"): the widget, its side
+/// ("outside" or "inside" for a widget of a side, "" otherwise) and the member of its value
+/// (the others keep their defaults).
+struct GuiAppearanceEdit
+{
+    std::string field;
+    std::string side;
+    /// checked: the check box's state.
+    bool checked{false};
+    /// item: a Java enum constant's name, "outside" or "inside" (edgesComboBox), a decal image's
+    /// name (textureDropDown: "decals/small.png"; nullopt for "<none>").
+    std::optional<std::string> item;
+    /// color: the colour chooser's answer.
+    GuiColorAnswer color;
+    /// file: Select file's file chooser's answer (a path relative to the repository's root).
+    GuiFileAnswer file;
+    /// text: the text typed, after the unit chosen in the spinner's unit selector (nullopt for a
+    /// spinner without one: ScaleX, ScaleY, OffsetU, OffsetV).
+    std::string                text;
+    std::optional<std::string> unit;
+
+    friend bool operator==(const GuiAppearanceEdit&, const GuiAppearanceEdit&) = default;
+};
+
+/// The scopes of the scale dialog by their ids, in the order of its "Scale:" box
+/// (ScaleDialog.init(): the rocket, the selection and its subcomponents, the selection only).
+inline constexpr std::array<std::string_view, 3> kGuiScaleScopes{"rocket", "subselection",
+                                                                 "selection"};
+
+/// The answer to the scale dialog (Edit > Scale..., Scale Fin): the scope (one of
+/// kGuiScaleScopes), the multiplier ("Scaling to apply", in its unit: "150" "%"), "Scale from" and
+/// "to", the boxes "Update explicit mass values" and "Scale component offsets", and the button,
+/// "scale" or "cancel".
+struct GuiScaleAnswer
+{
+    std::optional<std::string>   scope;
+    std::optional<GuiTypedValue> multiplier;
+    std::optional<GuiTypedValue> from;
+    std::optional<GuiTypedValue> to;
+    std::optional<bool>          scaleMass;
+    std::optional<bool>          scaleOffsets;
+    std::string                  button;
+
+    friend bool operator==(const GuiScaleAnswer&, const GuiScaleAnswer&) = default;
+};
+
+/// The answer to the custom material dialog (a material combo's "Add custom material", the
+/// Materials page's New and Edit): the name field's text, the type box's item ("BULK", "SURFACE",
+/// "LINE": only where the dialog has the box, New of the Materials page), the density and the
+/// shear modulus typed, the group's database name ("Custom", "Plastics", "Foams", ...), the box
+/// "Add material to database", and the button, "ok" or "cancel".
+struct GuiCustomMaterialAnswer
+{
+    std::optional<std::string>   name;
+    std::optional<std::string>   type;
+    std::optional<GuiTypedValue> density;
+    std::optional<GuiTypedValue> shearModulus;
+    std::optional<std::string>   group;
+    std::optional<bool>          addToDatabase;
+    std::string                  button;
+
+    friend bool operator==(const GuiCustomMaterialAnswer&,
+                           const GuiCustomMaterialAnswer&) = default;
+};
+
+/// What an action of the Materials page does.
+enum class GuiMaterialsActionKind
+{
+    SELECT_ROW,       ///< "select": a click on the row of a material (the table never sorted)
+    NEW_MATERIAL,     ///< "new": New, the custom material dialog answered
+    EDIT_MATERIAL,    ///< "edit": Edit of the selected row, the custom material dialog answered
+    DELETE_MATERIAL,  ///< "delete": Delete of the selected row, its in-use message answered
+    REVERT_ALL,       ///< "revertAll": Revert all, its question answered
+};
+
+/// One action of the Materials page, with the members of its kind (the others keep their
+/// defaults).
+struct GuiMaterialsAction
+{
+    GuiMaterialsActionKind kind{GuiMaterialsActionKind::SELECT_ROW};
+    /// select: the material's name and type ("BULK", "SURFACE", "LINE").
+    std::string material;
+    std::string type;
+    /// new, edit: the custom material dialog's answer.
+    GuiCustomMaterialAnswer custom;
+    /// delete: the answer to the message that the material is in use ("ok"), exactly when it
+    /// shows.
+    std::optional<GuiConfirmAnswer> message;
+    /// revertAll: the answer to its question ("yes" or "no").
+    GuiConfirmAnswer revertAll;
+
+    friend bool operator==(const GuiMaterialsAction&, const GuiMaterialsAction&) = default;
+};
+
+/// The answer to Edit > Preferences on its Materials tab: the page's actions in order, then the
+/// button, "ok" (bug 82: OpenRocket's Cancel re-imports the preferences' snapshot).
+struct GuiMaterialsAnswer
+{
+    std::vector<GuiMaterialsAction> actions;
+    std::string                     button;
+
+    friend bool operator==(const GuiMaterialsAnswer&, const GuiMaterialsAnswer&) = default;
+};
+
+/// What an edit of the display settings dialog (View settings) does.
+enum class GuiDisplayEditKind
+{
+    COLOR,  ///< a colour button ("color2DButton", "textColor2DButton"), its chooser answered
+    RESET,  ///< a reset button ("reset2DBgButton", "reset2DTextButton")
+    SAVE_AS_DEFAULT,  ///< "saveAsDefault": Save as Default, its question and message answered
+};
+
+/// One edit of the display settings dialog: its kind, the widget's Java field name ("field"), and
+/// the members of its kind (the others keep their defaults).
+struct GuiDisplayEdit
+{
+    GuiDisplayEditKind kind{GuiDisplayEditKind::COLOR};
+    std::string        field;
+    /// color: the colour chooser's answer.
+    GuiColorAnswer color;
+    /// saveAsDefault: the question's answer ("yes" or "no") and the confirmation's ("ok"),
+    /// exactly after yes.
+    GuiConfirmAnswer                confirm;
+    std::optional<GuiConfirmAnswer> message;
+
+    friend bool operator==(const GuiDisplayEdit&, const GuiDisplayEdit&) = default;
+};
+
+/// The answer to the display settings dialog: its edits in order and its button, "ok" or
+/// "cancel".
+struct GuiDisplaySettingsAnswer
+{
+    std::vector<GuiDisplayEdit> edits;
+    std::string                 button;
+
+    friend bool operator==(const GuiDisplaySettingsAnswer&,
+                           const GuiDisplaySettingsAnswer&) = default;
+};
+
+/// The answer to the save chooser of Save decal images..., which opens the run's empty export
+/// directory: "save" with the file name typed (one image), "open" with the directory chosen ("."
+/// for the export directory itself, or the name of a directory in it; several images), or
+/// "cancel".
+struct GuiSaveChooserAnswer
+{
+    std::string button;
+    std::string file;
+    std::string directory;
+
+    friend bool operator==(const GuiSaveChooserAnswer&, const GuiSaveChooserAnswer&) = default;
+};
+
+/// The answer to File > Save decal images...: the images ticked in the selection dialog (nullopt:
+/// as it opens, every image ticked), its button ("ok" or "cancel"), the save chooser's answer
+/// (exactly after ok) and the answers to the overwrite questions in order (FileHelper's "yes" or
+/// "no" for one image, OverwritePrompter's "overwrite", "overwriteAll" or "cancel" for several).
+struct GuiExportDecalsAnswer
+{
+    std::optional<std::vector<std::string>> decals;
+    std::string                             button;
+    std::optional<GuiSaveChooserAnswer>     chooser;
+    std::vector<GuiConfirmAnswer>           overwrite;
+
+    friend bool operator==(const GuiExportDecalsAnswer&, const GuiExportDecalsAnswer&) = default;
+};
+
 /// A click on a cell of the current sub-tab's table (selectCells).
 struct GuiCell
 {
@@ -578,7 +886,8 @@ struct GuiScenarioStep
     /// add: the Java class of the button ("NoseCone").
     std::string component;
     /// type, choose, check: the Java property name of the dialog field ("Length"; the Automatic
-    /// check box beside a spinner is "<property>Automatic").
+    /// check box beside a spinner is "<property>Automatic"); addCustomMaterial: the property of
+    /// the material combo ("Material", "LineMaterial", "FilletMaterial").
     std::string field;
     /// type, editPoint: the text typed.
     std::string text;
@@ -619,12 +928,24 @@ struct GuiScenarioStep
     /// deleteSimulations, cutSimulations: the answer to the delete confirmation (its "answer"),
     /// left out once its "Do not ask me again" was ticked.
     std::optional<GuiConfirmAnswer> confirm;
+    /// Version 4. appearance: the edit of the Appearance tab (its "edit").
+    std::optional<GuiAppearanceEdit> appearance;
+    /// scale, scaleFin: the answer to the scale dialog.
+    std::optional<GuiScaleAnswer> scale;
+    /// addCustomMaterial: the answer to the custom material dialog.
+    std::optional<GuiCustomMaterialAnswer> customMaterial;
+    /// materials: the Materials page's actions and button.
+    std::optional<GuiMaterialsAnswer> materials;
+    /// viewSettings: the answer to the display settings dialog.
+    std::optional<GuiDisplaySettingsAnswer> viewSettings;
+    /// exportDecals: the answers of Save decal images...
+    std::optional<GuiExportDecalsAnswer> exportDecals;
 };
 
 /// The scenario of scenario.json.
 struct GuiScenario
 {
-    /// 1, 2 or 3.
+    /// 1, 2, 3 or 4.
     int                          schemaVersion{1};
     std::string                  title;
     std::vector<GuiScenarioStep> steps;
@@ -634,12 +955,24 @@ struct GuiScenario
 /// exactly the members its kind takes (a "note" is allowed everywhere), each of the right type
 /// (an answer with the members of its question; in version 3 the answers of the settings
 /// dialog, its wind editor, CSV import and lookup dialog, and the confirmations, as the tool's
-/// SimulationQuestions takes them), the first step File > New (version 1) or File > Open
-/// (versions 2 and 3, and only there) (ErrorCode::PARSE otherwise).
+/// SimulationQuestions takes them; in version 4 the edits of the Appearance tab and the answers
+/// of the Design tab's dialogs, as AppearanceSteps, DesignTab and DesignQuestions take them), the
+/// first step File > New (version 1) or File > Open (versions 2 to 4, and only there)
+/// (ErrorCode::PARSE otherwise). In version 4 also the rules of the tool's session that a
+/// scenario shows without OpenRocket: the steps of the configuration dialog
+/// (isGuiConfigDialogStep()) only while Edit's dialog is open, type, choose and check only in
+/// Save as's design information dialog, Select same colour and Scale on the window's design tab,
+/// and the answers that meet the OpenRocket bugs the tool refuses whatever the design (README.md
+/// of the tool, "QtRocket's fixes of OpenRocket's bugs (version 4)": "Use default appearance" of
+/// the inside, bug 60; a material without a name, 78; Cancel of the Materials page, 82; a value
+/// typed in kg/cm3, 99; an export of two images of one base name, 66), and an edit of the
+/// Appearance tab in the dialog Edit opened for a select step of several paths (QtRocket's
+/// multi-component edit keeps each component's own values, U3; bug 59 among them).
 [[nodiscard]] Result<GuiScenario> parseGuiScenario(std::string_view text);
 
 /// The files the answers of @p scenario name (the wind imports' and the lookup dialog's file
-/// choosers'), in the order of the steps, paths relative to the repository's root.
+/// choosers'; in version 4 the textures' Select file), in the order of the steps, paths relative
+/// to the repository's root.
 [[nodiscard]] std::vector<std::string> guiScenarioAnswerFiles(const GuiScenario& scenario);
 
 /// The kinds of the questions the answer of @p step asks, in the order they open (the settings
@@ -647,6 +980,14 @@ struct GuiScenario
 /// confirmation): what the record of the step lists, for a step of the simulations tab; none for
 /// another step.
 [[nodiscard]] std::vector<GuiQuestionKind> guiSimulationStepQuestions(const GuiScenarioStep& step);
+
+/// The kinds of the questions the answer of @p step asks, in the order they open, for a step of
+/// the Design tab (version 4; none for another step): an appearance edit's colour chooser or file
+/// chooser; the custom material dialog; the scale dialog; the Materials page, then per action the
+/// custom material dialog of New and Edit, the in-use message of Delete, Revert all's question;
+/// the display settings, then per edit the colour chooser, Save as Default's question and its
+/// message; the decal selection, the save chooser after its OK, the overwrite questions.
+[[nodiscard]] std::vector<GuiQuestionKind> guiDesignStepQuestions(const GuiScenarioStep& step);
 
 /// The state of the Undo or Redo action: its text ("Undo (Add Nose Cone)") and whether it is
 /// enabled.
@@ -767,6 +1108,67 @@ struct GuiLookupState
     friend bool operator==(const GuiLookupState&, const GuiLookupState&) = default;
 };
 
+/// What the scale dialog showed (version 4): the "Scale:" items by their ids (kGuiScaleScopes),
+/// the selected one, the multiplier (a fraction: "1.5" for 150 %), "Scale from" and "to" (in m),
+/// whether "Update explicit mass values" is enabled and ticked, and "Scale component offsets".
+struct GuiScaleDialogState
+{
+    std::vector<std::string> scopes;
+    std::string              scope;
+    std::string              multiplier;
+    std::string              from;
+    std::string              to;
+    bool                     massEnabled{false};
+    bool                     scaleMass{false};
+    bool                     scaleOffsets{false};
+
+    friend bool operator==(const GuiScaleDialogState&, const GuiScaleDialogState&) = default;
+};
+
+/// What the custom material dialog showed (version 4): the name field, the type (the type box's
+/// item, or the material's type where the dialog has no box) and the box's items (empty without
+/// the box), the density and the shear modulus (SI) with the units their fields show, the group's
+/// database name, and the box "Add material to database" (nullopt without the box).
+struct GuiCustomMaterialState
+{
+    std::string              name;
+    std::string              type;
+    std::vector<std::string> types;
+    std::string              density;
+    std::string              densityUnit;
+    std::string              shearModulus;
+    std::string              shearModulusUnit;
+    std::string              group;
+    std::optional<bool>      addToDatabase;
+
+    friend bool operator==(const GuiCustomMaterialState&, const GuiCustomMaterialState&) = default;
+};
+
+/// What the Materials page showed (version 4): the texts of the table's rows of the user-defined
+/// materials (each row's cells), the selected row's material (nullopt for none), and the enabled
+/// state of its buttons by the answers' names ("new", "edit", "delete", "revertAll").
+struct GuiMaterialsPageState
+{
+    std::vector<std::vector<std::string>>    userRows;
+    std::optional<std::string>               selected;
+    std::map<std::string, bool, std::less<>> buttons;
+
+    friend bool operator==(const GuiMaterialsPageState&, const GuiMaterialsPageState&) = default;
+};
+
+/// What the display settings dialog showed (version 4): the colours of its 2D rows' buttons
+/// ([r, g, b, a]) and whether their reset buttons are enabled.
+struct GuiDisplaySettingsState
+{
+    std::vector<int> background;
+    std::vector<int> text;
+    bool             resetBackground{false};
+    bool             resetText{false};
+
+    friend bool operator==(const GuiDisplaySettingsState&,
+                           const GuiDisplaySettingsState&) = default;
+};
+
 /// A question as it opened, with the members of its kind (the others keep their defaults). Every
 /// number is a text, as Java 17's Double.toString writes it.
 struct GuiQuestion
@@ -810,11 +1212,41 @@ struct GuiQuestion
     /// The CSV import settings as they opened and as the answer left them.
     GuiCsvImportState csvShown;
     GuiCsvImportState csvAnswered;
-    /// A file chooser: the file chosen (relative to the repository's root) when it was approved.
+    /// A file chooser: the file chosen (relative to the repository's root) when it was approved;
+    /// the decal export's save chooser (version 4): the file name its answer typed.
     std::optional<std::string> file;
     /// The lookup dialog as it opened and as its answer left it.
     GuiLookupState lookupShown;
     GuiLookupState lookupAnswered;
+    /// Version 4. A colour chooser: its colour as it opened and as the answer left it ([r, g, b,
+    /// a]).
+    std::vector<int> colorShown;
+    std::vector<int> colorAnswered;
+    /// The scale dialog as it opened and as its answer left it.
+    GuiScaleDialogState scaleShown;
+    GuiScaleDialogState scaleAnswered;
+    /// The custom material dialog: its bold headings ("<html><b>Add a custom material:"), its
+    /// fields as it opened and as the answer left them.
+    std::vector<std::string> headings;
+    GuiCustomMaterialState   materialShown;
+    GuiCustomMaterialState   materialAnswered;
+    /// The Materials page as it opened and as its actions left it.
+    GuiMaterialsPageState pageShown;
+    GuiMaterialsPageState pageAnswered;
+    /// The display settings dialog as it opened and as its answer left it.
+    GuiDisplaySettingsState displayShown;
+    GuiDisplaySettingsState displayAnswered;
+    /// The decal selection dialog: its rows' image names, the ticked ones as it opened and as the
+    /// answer left them.
+    std::vector<std::string> decals;
+    std::vector<std::string> decalsSelected;
+    std::vector<std::string> decalsAnswered;
+    /// The save chooser: its mode ("file" or "directory"), the file name it proposed (a file's;
+    /// nullopt for none) and the answer's directory (nullopt for none); the answer's file is
+    /// @c file.
+    std::string                saveMode;
+    std::optional<std::string> proposed;
+    std::optional<std::string> directory;
 };
 
 /// A motor cell as the table's renderer draws it: the motor's text ("4× H148R-0", "None"), the
@@ -976,6 +1408,44 @@ struct GuiRecordedToolFix
     friend bool operator==(const GuiRecordedToolFix&, const GuiRecordedToolFix&) = default;
 };
 
+/// A file of the decal export's directory (version 4): its path below the directory ('/'
+/// between the names), its size and the SHA-256 of its bytes.
+struct GuiExportedFile
+{
+    std::string file;
+    std::size_t size{0};
+    std::string sha256;
+
+    friend bool operator==(const GuiExportedFile&, const GuiExportedFile&) = default;
+};
+
+/// What the Design tab's steps of version 4 change besides the components, after a step:
+/// - the document's materials and the application's user-defined materials (the bulk, surface
+///   and line databases in that order), each as Material.toStorableString() writes it;
+/// - the stored default styles of "Save as default style": the preference nodes componentColors
+///   ("r,g,b") and componentStyle (a LineStyle constant's name), by component class name;
+/// - the 2D display settings: the document's preferences RocketPanel.2DBackgroundColor and
+///   RocketPanel.2DTextColor, and the application's defaults that View settings' Save as Default
+///   stores (SwingPreferences.DEFAULT_2D_BACKGROUND_COLOR and DEFAULT_2D_TEXT_COLOR), each "r,g,b"
+///   as stored, nullopt when not set;
+/// - File > Save decal images...: whether QtRocket enables it (while the document lists a decal
+///   image: bug 64) and the files of the run's export directory, sorted by path.
+struct GuiDesignTabState
+{
+    std::vector<std::string>                        documentMaterials;
+    std::vector<std::string>                        userMaterials;
+    std::map<std::string, std::string, std::less<>> componentColors;
+    std::map<std::string, std::string, std::less<>> componentStyle;
+    std::optional<std::string>                      documentBackground;
+    std::optional<std::string>                      documentText;
+    std::optional<std::string>                      applicationBackground;
+    std::optional<std::string>                      applicationText;
+    bool                                            exportDecalsEnabled{false};
+    std::vector<GuiExportedFile>                    exportedFiles;
+
+    friend bool operator==(const GuiDesignTabState&, const GuiDesignTabState&) = default;
+};
+
 /// What a step left in OpenRocket's GUI.
 struct GuiStepRecord
 {
@@ -995,8 +1465,8 @@ struct GuiStepRecord
     /// guiTreeSha256() of the component tree's lines.
     std::string treeSha256;
     /// The lines themselves, after the steps that end an action (new, open, ok, button, undo,
-    /// redo, paste, chooseFile, and every operation of the tab): describeRocket() of
-    /// ComponentHandlerTestSupport.h with no known id.
+    /// redo, paste, chooseFile, and every operation of the tab; in version 4 after every step):
+    /// describeRocket() of ComponentHandlerTestSupport.h with no known id.
     std::optional<std::vector<std::string>> tree;
     /// Version 2: the window's tab ("design" or "flightConfiguration", in version 3 also
     /// "simulations"), the questions the step asked in order (each as it opened, a dialog opened
@@ -1011,6 +1481,8 @@ struct GuiStepRecord
     std::vector<GuiSimulationState>       simulations;
     std::vector<GuiRecordedToolFix>       toolFixes;
     std::optional<std::string>            clipboardText;
+    /// Version 4: the materials, default styles, display settings and decal export after the step.
+    std::optional<GuiDesignTabState> designTab;
 };
 
 /// What OpenRocket's start-up loaded (version 2): motor sets, motors and component presets.
@@ -1024,13 +1496,13 @@ struct GuiStartup
 /// The reference of state.json.
 struct GuiReference
 {
-    /// 1, 2 or 3.
+    /// 1, 2, 3 or 4.
     int         schemaVersion{1};
     std::string openRocketCommit;
     std::string openRocketVersion;
     std::string javaVersion;
     bool        dirty{false};
-    /// Versions 2 and 3: the commit of OpenRocket's preset submodule, and what the start-up
+    /// Versions 2 to 4: the commit of OpenRocket's preset submodule, and what the start-up
     /// loaded.
     std::string presetDatabaseCommit;
     GuiStartup  startup;
@@ -1040,12 +1512,12 @@ struct GuiReference
     std::string scenarioSha256;
     std::string scenarioTitle;
     std::size_t scenarioSteps{0};
-    /// Versions 2 and 3: the design file the open step names and the SHA-256 of its bytes.
+    /// Versions 2 to 4: the design file the open step names and the SHA-256 of its bytes.
     std::string inputFile;
     std::string inputSha256;
     /// The design: the reference file ("rocket.ork", the document of the archive OpenRocket
-    /// saved), the name the scenario saved it as, and the entries of that archive; versions 2 and
-    /// 3 also the SHA-256 of each entry.
+    /// saved), the name the scenario saved it as, and the entries of that archive; versions 2 to
+    /// 4 also the SHA-256 of each entry (version 4: the decal images "decals/<name>" too).
     std::string                                     referenceFile;
     std::string                                     savedAs;
     std::vector<std::string>                        archiveEntries;
@@ -1113,8 +1585,26 @@ inline constexpr std::array<GuiReloadChange, 0> kGuiMultiStageReloadChanges{};
 /// no step of the simulations tab changes the rocket).
 inline constexpr std::array<GuiReloadChange, 0> kGuiSimulationsReloadChanges{};
 
+/// What the save and the reload of the design-tab-edits scenario's design change, in OpenRocket
+/// as in QtRocket (the appearances, decals, materials and display preferences its steps set are
+/// saved and loaded as they are): its freeform fin set, scaled with the rocket and by Scale Fin,
+/// - keeps the root chord the scale computed (0.0853658536585366 times 0.8) where the reload
+///   takes the last fin point's x (FreeformFinSet.setPoints());
+/// - has a tab of no height, which the saver leaves out (FinSetSaver.java:27-35, QtRocket's
+///   ExternalComponentSaver.cpp), so the reload gives it the default tab length and offset, and
+///   with them another front edge.
+inline constexpr std::array kGuiDesignTabReloadChanges{
+    GuiReloadChange{.line     = "      FreeformFinSet 'Freeform Fin Set' ",
+                    .saved    = " len=0.06829268292682929 ",
+                    .reloaded = " len=0.06829268292682927 "},
+    GuiReloadChange{
+        .line  = "      FreeformFinSet 'Freeform Fin Set' ",
+        .saved = " tab=0.0:0.048780487804878064:MIDDLE:1.734723475976807E-18:0.009756097560975613 ",
+        .reloaded = " tab=0.0:0.05:MIDDLE:0.0:0.009146341463414635 "},
+};
+
 /// The changes of the scenario @p scenario ("from-scratch", "flight-configurations",
-/// "multi-stage", "simulations"); none for another name.
+/// "multi-stage", "simulations", "design-tab-edits"); none for another name.
 [[nodiscard]] std::span<const GuiReloadChange> guiReloadChanges(std::string_view scenario) noexcept;
 
 /// @p tree, the tree of the design as it was saved, as its reload gives it: with each of
@@ -1379,6 +1869,42 @@ inline constexpr std::array kGuiSimulationToolFixes{
     GuiSimulationToolFix{.scenario = "simulations", .step = 29, .bug = 6},
 };
 
+/// The records of the scenario of version 4 from @p first to @p last whose member "toolFixes"
+/// lists the fix of the OpenRocket bug @p bug: the tool's fixes of QtRocket in OpenRocket's run
+/// (tools/openrocket-gui-reference/README.md, "QtRocket's fixes of OpenRocket's bugs (version
+/// 4)"), where the record is OpenRocket's with the fix:
+/// - bug 64: File > Save decal images... is enabled while the document lists a decal image, as
+///   QtRocket's is (OpenRocket keeps the state of the window's creation, disabled: the input has
+///   no image), from the first texture chosen on;
+/// - bug 68: after a Scale (Edit > Scale, Scale Fin) the undo item is named after the scale
+///   ("Undo (Scale component)", "Undo (Scale rocket)"), as QtRocket's DesignScaling names it,
+///   listed in the record of the scale that the fix makes (the later records keep the fixed undo
+///   history without listing it again);
+/// - bug 71: the scale dialog of none or several components starts at the largest diameter
+///   (none in design-tab-edits: its symmetric components all have one diameter, 0.041 m);
+/// - bug 6: Undo and Redo keep the motor mounts' default ignitions, as in version 3.
+/// design_tab_reference_golden_tests.cpp checks that the records list exactly these.
+struct GuiDesignToolFix
+{
+    std::string_view scenario;
+    std::size_t      first{0};
+    std::size_t      last{0};
+    int              bug{0};
+};
+
+/// The fixes of the tool in the records of the scenario of version 4 (GuiDesignToolFix).
+inline constexpr std::array kGuiDesignTabToolFixes{
+    // From the body tube's texture (decals/small.png) to the save.
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 11, .last = 58, .bug = 64},
+    // The Scale of the altimeter and the launch lug, of the rocket, and Scale Fin.
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 35, .last = 35, .bug = 68},
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 38, .last = 38, .bug = 68},
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 41, .last = 41, .bug = 68},
+    // The Undo and the Redo of the launch lug's edits.
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 54, .last = 54, .bug = 6},
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 55, .last = 55, .bug = 6},
+};
+
 /// @p lines, options lines of describeConditions() (GuiSimulationState::options), with the
 /// repository's root (the parent of data/, '/' between its names, then '/') removed where it
 /// follows "path:": a lookup table's file inside the repository as the records write it
@@ -1421,14 +1947,16 @@ inline constexpr std::array kGuiSimulationToolFixes{
 [[nodiscard]] GuiStepRecord guiExpectedRecord(std::string_view scenario, GuiStepRecord record,
                                               std::string& problems);
 
-/// The members of versions 2 and 3 of @p record as lines, one per member and per table row ("tab:
+/// The members of versions 2 to 4 of @p record as lines, one per member and per table row ("tab:
 /// ...", "question 0: motor 'Select a rocket motor'", "motors row 0: [D12-5] | D12-5 / Automatic",
-/// ...): the window's tab, the questions, what the Motors & Configuration tab showed, and in
-/// version 3 what the simulations tab showed ("simulationsTab row 0: ..."), every simulation
-/// ("simulation 0: ...", a line per option) and the clipboard's text; in the texts of version 3
-/// a backslash, a line feed and a tab are written as \\, \n and \t. The tool's fixes
-/// (toolFixes) are not a line: they say where the record came from, not what a GUI shows. None
-/// for a record of version 1.
+/// ...): the window's tab, the questions, what the Motors & Configuration tab showed, in version
+/// 3 what the simulations tab showed ("simulationsTab row 0: ..."), every simulation
+/// ("simulation 0: ...", a line per option) and the clipboard's text, and in version 4 the
+/// questions of the Design tab and its state ("materials document: ...", "defaultStyles
+/// componentColors: ...", "display document: ...", "exportDecals file: ..."); in the texts of
+/// versions 3 and 4 a backslash, a line feed and a tab are written as \\, \n and \t. The tool's
+/// fixes (toolFixes) are not a line: they say where the record came from, not what a GUI shows.
+/// None for a record of version 1.
 [[nodiscard]] std::vector<std::string> guiRecordLines(const GuiStepRecord& record);
 
 /// What differs between @p expected, OpenRocket's record of a step, and @p found, what another

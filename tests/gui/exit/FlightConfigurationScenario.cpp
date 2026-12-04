@@ -118,10 +118,10 @@ using QtRocket::Test::GuiStepRecord;
 using QtRocket::Test::GuiTableRow;
 using QtRocket::Test::GuiTypedValue;
 using ScenarioInput::activateWindowOf;
-using ScenarioInput::focusOn;
 using ScenarioInput::settle;
 using ScenarioInput::settleAndDelete;
 using ScenarioInput::shortClassName;
+using ScenarioInput::typeText;
 using DeployEvent     = DeploymentConfiguration::DeployEvent;
 using SeparationEvent = StageSeparationConfiguration::SeparationEvent;
 
@@ -475,30 +475,6 @@ template <class E>
         return nullptr;
     }
     return &dialog.okButton();
-}
-
-/// Types @p text over the text field @p line (no Enter: the dialog's default button would take
-/// it), as a user replacing its text; what went wrong, or "".
-[[nodiscard]] std::string typeText(QLineEdit& line, std::string_view field, const std::string& text)
-{
-    if (std::string problem = focusOn(line, field); !problem.empty())
-    {
-        return problem;
-    }
-    line.selectAll();
-    if (text.empty())
-    {
-        QTest::keyClick(&line, Qt::Key_Delete);
-    }
-    else
-    {
-        QTest::keyClicks(&line, QtStrings::fromUtf8(text));
-    }
-    settle();
-    return line.text() == QtStrings::fromUtf8(text)
-               ? std::string()
-               : std::format("the field {} shows '{}' after '{}' was typed", field,
-                             QtStrings::toUtf8(line.text()), text);
 }
 
 /// The one child of @p root of class W named @p name; null when there is none or more.

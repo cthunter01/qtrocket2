@@ -31,11 +31,14 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
+import com.google.inject.Scopes;
 
 import info.openrocket.core.database.ComponentPresetDao;
 import info.openrocket.core.database.ComponentPresetDatabaseLoader;
+import info.openrocket.core.database.Database;
 import info.openrocket.core.database.Databases;
 import info.openrocket.core.database.MotorDatabaseLoader;
 import info.openrocket.core.database.motor.ThrustCurveMotorSet;
@@ -43,11 +46,14 @@ import info.openrocket.core.database.motor.ThrustCurveMotorSetDatabase;
 import info.openrocket.core.document.OpenRocketDocument;
 import info.openrocket.core.file.GeneralRocketLoader;
 import info.openrocket.core.logging.Warning;
+import info.openrocket.core.material.Material;
 import info.openrocket.core.plugin.PluginModule;
 import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.startup.Application;
 import info.openrocket.core.startup.ExceptionHandler;
 import info.openrocket.core.util.BuildProperties;
+import info.openrocket.swing.gui.adaptors.DecalModel;
+import info.openrocket.swing.gui.configdialog.ComponentConfigDialog;
 import info.openrocket.swing.gui.util.GUIUtil;
 import info.openrocket.swing.gui.util.SwingPreferences;
 import info.openrocket.swing.startup.GuiModule;
@@ -57,8 +63,9 @@ import info.openrocket.swing.startup.GuiModule;
  * code, saves the design with OpenRocket's saver and writes QtRocket's reference of it into that directory:
  * {@code rocket.ork} (the document OpenRocket saved) and {@code state.json} (what each step left, and the saved
  * file as OpenRocket loads it). A scenario of version 1 (the from-scratch scenario of Milestone 2) runs
- * headless; one of version 2 (Milestone 3, the Motors &amp; Configuration tab) or 3 (Milestone 4, the Flight
- * simulations tab too) runs OpenRocket's real panels and dialogs on a virtual display (generate.sh runs it under
+ * headless; one of version 2 (Milestone 3, the Motors &amp; Configuration tab), 3 (Milestone 4, the Flight
+ * simulations tab too) or 4 (Milestone 5, the Design tab's configuration dialog, Appearance tab and dialogs too, with
+ * a real design view) runs OpenRocket's real panels and dialogs on a virtual display (generate.sh runs it under
  * xvfb-run). See README.md.
  *
  * <pre>
@@ -480,6 +487,10 @@ public final class GuiReference {
 		Path repo = Paths.get(options.get("--repo"));
 		Path input = options.containsKey("--input") ? Paths.get(options.get("--input"))
 				: repo.resolve(scenario.steps().get(0).file());
+		if (scenario.version() >= 4) {
+			// Version 4's design view (a RocketPanel, DesignTab) never builds a 3D figure (RocketFigure3d.is3dEnabled()).
+			System.setProperty("openrocket.3d.disable", "true");
+		}
 		// An exception of the event dispatch thread outside the tool's own tasks (a listener, a renderer)
 		// fails the run: OpenRocket's GUI would show its error dialog.
 		Thread.setDefaultUncaughtExceptionHandler((thread, exception) -> {
@@ -488,7 +499,16 @@ public final class GuiReference {
 			}
 			exception.printStackTrace();
 		});
-		JsonObject startup = onEdt(GuiReference::bootstrapV2);
+		JsonObject startup = onEdt(() -> bootstrapV2(scenario.version()));
+		if (scenario.version() >= 4) {
+			// Version 4's design view runs no simulation in the background (RocketPanel.updateExtras()): a run would
+			// change the document's simulations; QtRocket's exit has its background estimate off.
+			onEdt(() -> {
+				((SwingPreferences) Application.getPreferences()).setComputeFlightInBackground(false);
+				return null;
+			});
+			materials = onEdt(GuiReference::materialDatabases);
+		}
 		byte[] preferences = exportPreferences();
 
 		run2(scenario, input, repo, work.resolve("warm-up"), false, seed, preferences);
@@ -502,10 +522,16 @@ public final class GuiReference {
 		Files.createDirectories(out);
 		Path reference = out.resolve("rocket.ork");
 		Files.write(reference, recorded.document);
+		if (scenario.version() >= 4) {
+			decalFiles(recorded.file.toPath(), scenarioFile.toAbsolutePath().getParent(), out);
+		}
 		// The load in the environment of the start-up: the preferences as it left them (a run's "Save as
 		// default" names the default configuration of every load after it).
 		onEdt(() -> {
 			restorePreferences(preferences);
+			if (materials != null) {
+				restoreMaterialDatabases(materials);
+			}
 			return null;
 		});
 		List<String> loaded = onEdt(() -> loadedState(reference));
@@ -562,11 +588,25 @@ public final class GuiReference {
 	 * database/; the user's thrust curve and preset directories are empty, in that home directory too), waited
 	 * for here so that no "Loading motors" dialog shows, then the default units and the default component
 	 * materials. The exception handler fails the run instead of showing a dialog. Returns what was loaded.
+	 * <p>
+	 * Version 4 (@p version): the injector also makes SwingPreferences itself one instance, the one of
+	 * ApplicationPreferences. GuiModule binds only ApplicationPreferences as a singleton, so that a class that injects
+	 * SwingPreferences (EditDecalHelper, which every Appearance tab gets) gets a new instance, whose constructor clears
+	 * the preferences node in OpenRocket's debug mode (SwingPreferences.CLEARPREFS with openrocket.debug.prefs, which
+	 * the tool runs with to keep the user's preferences out): the application's own instance would then hold a removed
+	 * node. Without the debug mode the second instance reads the same node, so that one instance changes nothing else.
 	 */
-	private static JsonObject bootstrapV2() {
+	private static JsonObject bootstrapV2(int version) {
 		failingExceptionHandler();
 		GuiModule guiModule = new GuiModule();
-		Injector injector = Guice.createInjector(guiModule, new PluginModule());
+		Injector injector = version >= 4
+				? Guice.createInjector(guiModule, new PluginModule(), new AbstractModule() {
+					@Override
+					protected void configure() {
+						bind(SwingPreferences.class).in(Scopes.SINGLETON);
+					}
+				})
+				: Guice.createInjector(guiModule, new PluginModule());
 		Application.setInjector(injector);
 		GUIUtil.applyLAF();
 		Application.getPreferences().setUpdateCheckPermission(false);
@@ -587,6 +627,78 @@ public final class GuiReference {
 		startup.addProperty("motors", motors);
 		startup.addProperty("presets", injector.getInstance(ComponentPresetDao.class).listAll().size());
 		return startup;
+	}
+
+	/**
+	 * Version 4: the application's material databases (Databases' bulk, surface and line materials) as the start-up
+	 * left them, which a run changes (a custom material added to the database, the Materials page) and the next run and
+	 * the load must not see; null in versions 1 to 3.
+	 */
+	private static Map<Database<Material>, List<Material>> materials = null;
+
+	/** The application's material databases' contents, in their order. */
+	@SuppressWarnings("unchecked")
+	private static Map<Database<Material>, List<Material>> materialDatabases() {
+		Map<Database<Material>, List<Material>> snapshot = new LinkedHashMap<>();
+		for (Database<Material> database : List.of(Databases.BULK_MATERIAL, Databases.SURFACE_MATERIAL,
+				Databases.LINE_MATERIAL)) {
+			snapshot.put(database, new ArrayList<>((List<Material>) Reflection.get(Database.class, database, "list")));
+		}
+		return snapshot;
+	}
+
+	/**
+	 * The material databases back as @p snapshot holds them, without their listeners' events (Databases' storage
+	 * listener writes the user materials into the preferences, which restorePreferences() sets back too).
+	 */
+	@SuppressWarnings("unchecked")
+	private static void restoreMaterialDatabases(Map<Database<Material>, List<Material>> snapshot) {
+		for (Map.Entry<Database<Material>, List<Material>> entry : snapshot.entrySet()) {
+			List<Material> list = (List<Material>) Reflection.get(Database.class, entry.getKey(), "list");
+			list.clear();
+			list.addAll(entry.getValue());
+			for (Material m : entry.getValue()) {
+				if (m.isUserDefined() || m.isDocumentMaterial()) {
+					throw new IllegalStateException("the start-up's material " + m + " was made a user or document"
+							+ " material by a run (OpenRocket bug 75 or 76?)");
+				}
+			}
+		}
+	}
+
+	/**
+	 * Version 4, the decal images of the save: OpenRocket's saver writes each decal image the design uses as an entry
+	 * of the archive named after the image (a file a texture's chooser chose is named after the file,
+	 * DecalRegistry.getDecalImage), and the reference keeps only the archive's rocket.ork, as a plain file, whose
+	 * loaders read the images next to it (GeneralRocketLoader's FileSystemAttachmentFactory over the file's directory).
+	 * Every decal entry of @p archive (but rocket.ork, the preview and the thrust curves) must therefore be byte for
+	 * byte the file of its name in the scenario's directory @p scenarioDirectory (the scenario chooses its images from
+	 * there, or copies of them are placed there); when the reference goes elsewhere (@p out, GUI_REFERENCE_OUT or
+	 * --check), the entries are written next to it there, so that its load reads them.
+	 */
+	private static void decalFiles(Path archive, Path scenarioDirectory, Path out) throws IOException {
+		boolean elsewhere = !Files.isSameFile(scenarioDirectory, out);
+		for (Map.Entry<String, byte[]> entry : entries(archive).entrySet()) {
+			String name = entry.getKey();
+			if (name.equals("rocket.ork") || name.equals("preview.png") || name.startsWith("thrustcurves/")) {
+				continue;
+			}
+			Path relative = Paths.get(name).normalize();
+			if (relative.isAbsolute() || relative.startsWith("..")) {
+				throw new IllegalStateException("the archive's decal entry " + name + " is no relative path");
+			}
+			Path committed = scenarioDirectory.resolve(relative);
+			if (!Files.isRegularFile(committed) || !Arrays.equals(Files.readAllBytes(committed), entry.getValue())) {
+				throw new IllegalStateException("the archive's decal entry " + name + " is not the file " + committed
+						+ ": place a copy of the image the scenario chooses there (the reference's loaders read the"
+						+ " images next to rocket.ork)");
+			}
+			if (elsewhere) {
+				Path target = out.resolve(relative);
+				Files.createDirectories(target.getParent());
+				Files.write(target, entry.getValue());
+			}
+		}
 	}
 
 	/** OpenRocket's preferences node (SwingPreferences' "OpenRocket-debug") as the start-up left it. */
@@ -626,6 +738,15 @@ public final class GuiReference {
 		Files.createDirectories(directory);
 		onEdt(() -> {
 			restorePreferences(preferences);
+			if (scenario.version() >= 4) {
+				// Version 4: the databases of the start-up, and the statics of OpenRocket's Swing classes a run leaves
+				// set (the configuration dialog's singleton and the tab it remembers, the texture chooser's directory).
+				restoreMaterialDatabases(materials);
+				Reflection.set(ComponentConfigDialog.class, null, "dialog", null);
+				Reflection.set(ComponentConfigDialog.class, null, "previousSelectedTab", null);
+				ComponentConfigDialog.clearConfigListeners = true;
+				Reflection.set(DecalModel.class, null, "lastImageDir", null);
+			}
 			return null;
 		});
 		DeterministicUuids.reseed(seed);
@@ -704,6 +825,10 @@ public final class GuiReference {
 			checkSimulationStep(step, previous, current, name);
 			return;
 		}
+		if (Scenario.DESIGN_KINDS.contains(step.kind())) {
+			checkDesignStep(step, previous, current, name);
+			return;
+		}
 		if (!TAB_OPERATIONS.contains(step.kind())) {
 			return;
 		}
@@ -777,6 +902,58 @@ public final class GuiReference {
 		}
 	}
 
+	/**
+	 * The checks of a step of the Design tab (version 4, README.md, "The checks (version 4)"): an edit of the Appearance
+	 * tab changes the component tree or the stored default styles ("Save as default style"); a custom material's OK
+	 * changes the tree (the component's material) and the materials, its Cancel neither; a scale (Edit &gt; Scale, Scale
+	 * Fin) with Scale changes the tree, with Cancel nothing; View settings' OK changes the display settings, its Cancel
+	 * leaves the document's as they were; no step of the Design tab changes the simulations.
+	 */
+	private static void checkDesignStep(Scenario.Step step, JsonObject previous, JsonObject current, String name) {
+		boolean treeChanged = !current.get("treeSha256").equals(previous.get("treeSha256"));
+		boolean cancelled = step.answer() != null && "cancel".equals(Questions.string(step.answer(), "button"));
+		switch (step.kind()) {
+			case APPEARANCE -> {
+				if (!treeChanged && current.get("defaultStyles").equals(previous.get("defaultStyles"))) {
+					throw new IllegalStateException(name + " left the component tree and the default styles as they"
+							+ " were: it checks nothing");
+				}
+			}
+			case ADD_CUSTOM_MATERIAL -> {
+				boolean materialsChanged = !current.get("materials").equals(previous.get("materials"));
+				if (cancelled && (treeChanged || materialsChanged)) {
+					throw new IllegalStateException(name + ": the cancelled custom material changed the design");
+				}
+				if (!cancelled && (!treeChanged || !materialsChanged)) {
+					throw new IllegalStateException(name + " left the component's material or the materials as they"
+							+ " were: it checks nothing");
+				}
+			}
+			case SCALE, SCALE_FIN -> {
+				if (cancelled == treeChanged) {
+					throw new IllegalStateException(name + (cancelled ? ": the cancelled scale changed the design"
+							: " left the component tree as it was: it checks nothing"));
+				}
+			}
+			case VIEW_SETTINGS -> {
+				JsonObject before = previous.getAsJsonObject("display");
+				JsonObject after = current.getAsJsonObject("display");
+				if (cancelled && !before.get("document").equals(after.get("document"))) {
+					throw new IllegalStateException(name + ": View settings' Cancel left the document's display"
+							+ " settings changed");
+				}
+				if (!cancelled && before.equals(after)) {
+					throw new IllegalStateException(name + " left the display settings as they were: it checks nothing");
+				}
+			}
+			default -> {
+			}
+		}
+		if (!current.get("simulations").equals(previous.get("simulations"))) {
+			throw new IllegalStateException(name + " changed the simulations");
+		}
+	}
+
 	/** What a step of version 2 or 3 left (README.md, "state.json"). */
 	private static JsonObject record2(Scenario.Step step, Session session) throws Exception {
 		JsonObject object = new JsonObject();
@@ -797,10 +974,14 @@ public final class GuiReference {
 			object.add("open", open);
 		}
 		SimulationsTab simulations = session.simulationsTab();
+		DesignTab design = session.designTab();
 		List<JsonObject> asked = session.tab().askedQuestions();
 		if (simulations != null) {
 			asked = new ArrayList<>(asked);
 			asked.addAll(simulations.askedQuestions());
+		}
+		if (design != null) {
+			asked.addAll(design.askedQuestions());
 		}
 		if (!asked.isEmpty()) {
 			JsonArray questions = new JsonArray();
@@ -813,18 +994,35 @@ public final class GuiReference {
 			// and the system clipboard's text after a Copy or a Cut.
 			object.add("simulationsTab", simulations.record());
 			object.add("simulations", simulations.simulations());
-			if (!simulations.toolFixes().isEmpty()) {
-				JsonArray fixes = new JsonArray();
-				simulations.toolFixes().forEach(fixes::add);
+			JsonArray fixes = new JsonArray();
+			simulations.toolFixes().forEach(fixes::add);
+			if (design != null) {
+				// Version 4: the Design tab's fixes (bugs 68, 71), and bug 64's wherever OpenRocket's File > Save decal
+				// images... would show another state than QtRocket's.
+				design.toolFixes().forEach(fixes::add);
+				if (design.exportDecalsEnabled() != design.exportDecalsEnabledInOpenRocket()) {
+					JsonObject fix = new JsonObject();
+					fix.addProperty("bug", 64);
+					fix.addProperty("fix", "File > Save decal images... " + (design.exportDecalsEnabled()
+							? "enabled: the document lists a decal image" : "disabled: the document lists no decal image")
+							+ " (OpenRocket keeps the state of the window's creation)");
+					fixes.add(fix);
+				}
+			}
+			if (!fixes.isEmpty()) {
 				object.add("toolFixes", fixes);
 			}
 			if (simulations.clipboardText() != null) {
 				object.addProperty("clipboardText", simulations.clipboardText());
 			}
 		}
+		if (design != null) {
+			design.record(object);
+		}
 		List<String> tree = RocketState.dump(session.document(), Collections.emptySet());
 		object.addProperty("treeSha256", sha256(String.join("\n", tree).concat("\n").getBytes(StandardCharsets.UTF_8)));
-		if (CHECKPOINTS_V2.contains(step.kind())) {
+		// Version 4: the whole tree in every record (its steps change the components' appearances and materials).
+		if (CHECKPOINTS_V2.contains(step.kind()) || design != null) {
 			object.add("tree", strings(tree));
 		}
 		return object;

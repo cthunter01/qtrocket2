@@ -1,22 +1,30 @@
 #pragma once
 
-// What the drivers of the GUI's scenarios (FromScratchScenario, FlightConfigurationScenario) do
-// with the widgets as a user does: deliver the events a click or a key leaves, make a window the
-// active one, give a field the focus, choose a unit in a unit selector, type a number, trigger an
-// action. Each function that can fail says what went wrong in a text ("" when nothing did), which
+// What the drivers of the GUI's scenarios (FromScratchScenario, FlightConfigurationScenario,
+// SimulationsScenario, DesignTabScenario) do with the widgets as a user does: deliver the events a
+// click or a key leaves, make a window the active one, give a field the focus, choose a unit in a
+// unit selector, type a number, trigger an action, click a button or a tab, bring a field into
+// view. Each function that can fail says what went wrong in a text ("" when nothing did), which
 // the scenario puts into the failure of its step.
 
+#include <optional>
 #include <string>
 #include <string_view>
 
+#include <QPoint>
+
+class QAbstractButton;
 class QAbstractSpinBox;
 class QAction;
+class QLineEdit;
 class QObject;
+class QTabWidget;
 class QWidget;
 
 namespace QtRocket::Gui
 {
 class UnitSelector;
+class UnitSpinBox;
 }  // namespace QtRocket::Gui
 
 namespace QtRocket::Gui::Test::ScenarioInput
@@ -53,5 +61,40 @@ void settleAndDelete();
 /// Triggers @p action, the item named @p name, as its menu item or its keys do; what went wrong
 /// (there is none, or it is disabled), or "".
 [[nodiscard]] std::string triggerAction(QAction* action, std::string_view name);
+
+/// Why a user cannot click @p button, named @p name: it is not shown, or disabled; "" when a user
+/// can.
+[[nodiscard]] std::string unclickable(const QAbstractButton& button, std::string_view name);
+
+/// Where a user clicks @p button: a check box or a radio button on its indicator and text (its
+/// style's click rectangle: its own rectangle can be wider, a click beside the text does nothing),
+/// another button in its middle.
+[[nodiscard]] QPoint clickPoint(const QAbstractButton& button);
+
+/// A click on @p button (at clickPoint()), which must be shown and enabled; what went wrong, or
+/// "".
+[[nodiscard]] std::string click(QAbstractButton& button, std::string_view name);
+
+/// A click on the tab @p index of @p tabs, which must be enabled; nothing when it is the current
+/// one. What went wrong, or "".
+[[nodiscard]] std::string showTab(const QTabWidget& tabs, int index);
+
+/// Brings @p widget into view as a user does (the reference tool's bringIntoView()): from the
+/// outermost in, each tab page that holds it chosen by a click on its tab, and each collapsed
+/// section (CollapsiblePanel) around it expanded by a click on its header. What went wrong, or "".
+[[nodiscard]] std::string bringIntoView(QWidget& widget);
+
+/// @p text typed over the text of the field @p line named @p field (its text selected, then the
+/// keys; no Enter), which must then show it; what went wrong, or "".
+[[nodiscard]] std::string typeText(QLineEdit& line, std::string_view field,
+                                   const std::string& text);
+
+/// @p text typed over the number field @p spinBox named @p field, its unit chosen first in
+/// @p selector (for a field without one, @p unit must be the unit it shows), committed with Enter;
+/// a value the field shows already is refused (the reference tool's fieldEdit()). What went wrong,
+/// or "".
+[[nodiscard]] std::string typeValue(UnitSpinBox& spinBox, UnitSelector* selector,
+                                    const std::optional<std::string>& unit, const std::string& text,
+                                    std::string_view field);
 
 }  // namespace QtRocket::Gui::Test::ScenarioInput

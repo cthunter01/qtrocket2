@@ -20,11 +20,14 @@ import com.google.gson.JsonParser;
  * by step, at the level of its actions (see README.md, "The scenarios"). The same file drives QtRocket's
  * GUI in its exit tests; this class only reads it and checks its form.
  * <p>
- * Three schemas: version 1 ({@value #SCHEMA_V1}, the from-scratch scenario of Milestone 2: File &gt; New
+ * Four schemas: version 1 ({@value #SCHEMA_V1}, the from-scratch scenario of Milestone 2: File &gt; New
  * and the design, headless), version 2 ({@value #SCHEMA_V2}, Milestone 3: File &gt; Open of a design
  * file, the design steps of version 1 but for the add buttons, Copy and Paste, and the Motors &amp;
- * Configuration tab, whose panels run under a virtual display) and version 3 ({@value #SCHEMA_V2} too,
- * Milestone 4: the steps of version 2 and the Flight simulations tab with its dialogs).
+ * Configuration tab, whose panels run under a virtual display), version 3 ({@value #SCHEMA_V2} too,
+ * Milestone 4: the steps of version 2 and the Flight simulations tab with its dialogs) and version 4
+ * ({@value #SCHEMA_V2} too, Milestone 5: the steps of version 3 with OpenRocket's real configuration dialog, its
+ * Appearance tab, the material combo's custom material and Scale Fin, and the Design tab's Edit &gt; Scale,
+ * Select &gt; Components of same color, the Materials preference page, View settings and Save decal images).
  */
 final class Scenario {
 
@@ -120,7 +123,26 @@ final class Scenario {
 		/** Paste (the simulations of the clipboard, after the selected row; version 3). */
 		PASTE_SIMULATIONS("pasteSimulations"),
 		/** The column {@code column} of the simulations table shown or hidden ({@code visible}; version 3). */
-		COLUMN_VISIBILITY("columnVisibility");
+		COLUMN_VISIBILITY("columnVisibility"),
+		/** One edit of the open configuration dialog's Appearance tab: {@code edit} (version 4). */
+		APPEARANCE("appearance"),
+		/**
+		 * The material combo of {@code field} in the open configuration dialog: "Add custom material", its dialog
+		 * answered with {@code answer} (version 4).
+		 */
+		ADD_CUSTOM_MATERIAL("addCustomMaterial"),
+		/** Point Actions &gt; Scale Fin of the open freeform fin set dialog, the scale dialog answered (version 4). */
+		SCALE_FIN("scaleFin"),
+		/** Edit &gt; Select &gt; Components of same color (version 4). */
+		SELECT_SAME_COLOR("selectSameColor"),
+		/** Edit &gt; Scale..., the scale dialog answered with {@code answer} (version 4). */
+		SCALE("scale"),
+		/** Edit &gt; Preferences on its Materials tab, the page's actions and OK in {@code answer} (version 4). */
+		MATERIALS("materials"),
+		/** The design view's View settings, the display settings dialog answered with {@code answer} (version 4). */
+		VIEW_SETTINGS("viewSettings"),
+		/** File &gt; Save decal images..., its dialogs answered with {@code answer} (version 4). */
+		EXPORT_DECALS("exportDecals");
 
 		final String name;
 
@@ -165,14 +187,35 @@ final class Scenario {
 	/** The steps of version 3: those of version 2 and the steps of the Flight simulations tab. */
 	static final Set<Kind> V3_KINDS;
 
+	/** The steps of the Design tab that version 4 adds (Milestone 5). */
+	static final Set<Kind> DESIGN_KINDS = Collections.unmodifiableSet(EnumSet.range(Kind.APPEARANCE,
+			Kind.EXPORT_DECALS));
+
+	/** The steps of version 4 done in the open configuration dialog (OpenRocket's real ComponentConfigDialog). */
+	static final Set<Kind> CONFIG_DIALOG_KINDS = Collections.unmodifiableSet(EnumSet.of(Kind.APPEARANCE,
+			Kind.ADD_CUSTOM_MATERIAL, Kind.SCALE_FIN));
+
+	/**
+	 * The steps of version 4: those of version 3 and the Design tab's of Milestone 5, but for the fin point table's
+	 * and the dialog buttons' steps (editPoint, insertPoint, button), which drive the headless models of versions 1 to
+	 * 3: version 4 opens OpenRocket's real configuration dialog. Its type, choose and check steps are the design
+	 * information dialog's of Save as only (the session refuses them in a configuration dialog).
+	 */
+	static final Set<Kind> V4_KINDS;
+
 	static {
 		EnumSet<Kind> kinds = EnumSet.allOf(Kind.class);
 		kinds.removeAll(EnumSet.of(Kind.NEW, Kind.ADD, Kind.COPY, Kind.PASTE));
 		kinds.removeAll(SIMULATION_KINDS);
+		kinds.removeAll(DESIGN_KINDS);
 		V2_KINDS = Collections.unmodifiableSet(kinds);
 		EnumSet<Kind> v3 = EnumSet.copyOf(kinds);
 		v3.addAll(SIMULATION_KINDS);
 		V3_KINDS = Collections.unmodifiableSet(v3);
+		EnumSet<Kind> v4 = EnumSet.copyOf(v3);
+		v4.addAll(DESIGN_KINDS);
+		v4.removeAll(EnumSet.of(Kind.EDIT_POINT, Kind.INSERT_POINT, Kind.BUTTON));
+		V4_KINDS = Collections.unmodifiableSet(v4);
 	}
 
 	/** One element of a component path: the name of a child, and which of the children of that name. */
@@ -199,7 +242,7 @@ final class Scenario {
 	record Step(int index, Kind kind, String note, List<List<PathElement>> paths, String component,
 			String field, String text, String unit, String item, Boolean checked, Integer row, String column,
 			String button, String file, String tab, List<Cell> cells, List<PathElement> mount, JsonObject answer,
-			List<SimulationRow> rows, Boolean visible) {
+			List<SimulationRow> rows, Boolean visible, JsonObject edit) {
 	}
 
 	private final int version;
@@ -212,7 +255,7 @@ final class Scenario {
 		this.steps = steps;
 	}
 
-	/** The schema version: 1, 2 or 3. */
+	/** The schema version: 1, 2, 3 or 4. */
 	int version() {
 		return version;
 	}
@@ -231,16 +274,16 @@ final class Scenario {
 		String schema = string(root, "schema");
 		int version = root.has("schemaVersion") ? root.get("schemaVersion").getAsInt() : 0;
 		if (!(SCHEMA_V1.equals(schema) && version == 1)
-				&& !(SCHEMA_V2.equals(schema) && (version == 2 || version == 3))) {
+				&& !(SCHEMA_V2.equals(schema) && version >= 2 && version <= 4)) {
 			throw new IllegalArgumentException(file + " is neither a " + SCHEMA_V1 + " of version 1 nor a "
-					+ SCHEMA_V2 + " of version 2 or 3");
+					+ SCHEMA_V2 + " of version 2, 3 or 4");
 		}
 		for (String key : root.keySet()) {
 			if (!Set.of("schema", "schemaVersion", "title", "steps").contains(key)) {
 				throw new IllegalArgumentException(file + " has an unknown member '" + key + "'");
 			}
 		}
-		Set<Kind> allowed = version == 1 ? V1_KINDS : version == 2 ? V2_KINDS : V3_KINDS;
+		Set<Kind> allowed = version == 1 ? V1_KINDS : version == 2 ? V2_KINDS : version == 3 ? V3_KINDS : V4_KINDS;
 		Kind first = version == 1 ? Kind.NEW : Kind.OPEN;
 		List<Step> steps = new ArrayList<>();
 		JsonArray array = root.getAsJsonArray("steps");
@@ -267,7 +310,7 @@ final class Scenario {
 		return switch (kind) {
 			case NEW, EDIT, OK, UNDO, REDO, COPY, PASTE, SAVE_AS, DELETE_CONFIGURATION, DUPLICATE_CONFIGURATION,
 					DELETE_MOTOR, RESET_IGNITION, RESET_DEPLOYMENT, RESET_SEPARATION, DUPLICATE_SIMULATIONS,
-					COPY_SIMULATIONS, PASTE_SIMULATIONS -> Set.of();
+					COPY_SIMULATIONS, PASTE_SIMULATIONS, SELECT_SAME_COLOR -> Set.of();
 			case OPEN -> Set.of("file");
 			case SELECT -> Set.of("paths");
 			case ADD -> Set.of("component");
@@ -282,10 +325,12 @@ final class Scenario {
 			case SELECT_CELLS -> Set.of("cells");
 			case MOUNT_CHECK -> Set.of("mount", "checked");
 			case NEW_CONFIGURATION, RENAME_CONFIGURATION, SELECT_MOTOR, SELECT_IGNITION, SELECT_DEPLOYMENT,
-					SELECT_SEPARATION, NEW_SIMULATION, EDIT_SIMULATION, DELETE_SIMULATIONS, CUT_SIMULATIONS ->
-					Set.of("answer");
+					SELECT_SEPARATION, NEW_SIMULATION, EDIT_SIMULATION, DELETE_SIMULATIONS, CUT_SIMULATIONS, SCALE_FIN,
+					SCALE, MATERIALS, VIEW_SETTINGS, EXPORT_DECALS -> Set.of("answer");
 			case SELECT_SIMULATIONS -> Set.of("rows");
 			case COLUMN_VISIBILITY -> Set.of("column", "visible");
+			case APPEARANCE -> Set.of("edit");
+			case ADD_CUSTOM_MATERIAL -> Set.of("field", "answer");
 		};
 	}
 
@@ -347,7 +392,7 @@ final class Scenario {
 		String tab = string(object, "tab");
 		if (tab != null) {
 			Set<String> tabs = kind != Kind.TAB ? Set.of("motors", "recovery", "stages")
-					: version == 3 ? Set.of("design", "flightConfiguration", "simulations")
+					: version >= 3 ? Set.of("design", "flightConfiguration", "simulations")
 					: Set.of("design", "flightConfiguration");
 			if (!tabs.contains(tab)) {
 				throw new IllegalArgumentException("step " + index + " (" + kind.name + "): no tab '" + tab + "'");
@@ -359,7 +404,8 @@ final class Scenario {
 				object.has("row") ? object.get("row").getAsInt() : null, string(object, "column"),
 				string(object, "button"), string(object, "file"), tab, cells,
 				object.has("mount") ? path(object.getAsJsonArray("mount")) : null, answer, rows,
-				object.has("visible") ? object.get("visible").getAsBoolean() : null);
+				object.has("visible") ? object.get("visible").getAsBoolean() : null,
+				object.has("edit") ? object.getAsJsonObject("edit") : null);
 	}
 
 	/**

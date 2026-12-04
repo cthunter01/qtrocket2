@@ -19,6 +19,7 @@ namespace QtRocket::Gui
 {
 class AerodynamicLookupDialog;
 class MultiLevelWindEditDialog;
+class OptionDialog;
 class SimulationConfigDialog;
 class SimulationPanel;
 }  // namespace QtRocket::Gui
@@ -109,7 +110,12 @@ class SimulationsPrompts;
 /// The application is FlightConfigurationScenario's, with the questions of SimulationsPrompts and
 /// a ManualSimulationExecutor that runs nothing (its NEVER mode): no simulation runs before Save
 /// as, as in OpenRocket's tool.
-class SimulationsScenario final : public FlightConfigurationScenario
+///
+/// The base of DesignTabScenario, the driver of the scenario of version 4 (the Design tab,
+/// Milestone 5), which does the steps of its own (perform(), after beginStep()), adds to the
+/// records what version 4 records (record()) and gives the application prompts of its own (a
+/// SimulationsPrompts).
+class SimulationsScenario : public FlightConfigurationScenario
 {
 public:
     /// The application (see the class comment), started, with its preferences and the saves in
@@ -140,8 +146,32 @@ public:
         const SimulationPanel& panel);
 
 protected:
-    /// The steps of version 3 (see the class comment); the others FlightConfigurationScenario's.
+    /// The application as the public constructor makes it, with the questions @p makePrompts makes
+    /// (a SimulationsPrompts of a subclass).
+    SimulationsScenario(std::filesystem::path directory, const PromptsFactory& makePrompts);
+
+    /// The steps of version 3 (see the class comment), after beginStep(); the others
+    /// FlightConfigurationScenario's.
     [[nodiscard]] std::string perform(const QtRocket::Test::GuiScenarioStep& step) override;
+
+    /// Forgets what the step before @p step asked and left (its questions, the clipboard's text,
+    /// the file answers it did not use, its problem) and notes whether @p step is one of the
+    /// simulations tab (its file choosers are its questions); perform() calls it first, a
+    /// subclass before a step of its own.
+    void beginStep(const QtRocket::Test::GuiScenarioStep& step);
+    /// The questions of the step being done, in the order they opened: those of a step of the
+    /// simulations tab, and those a subclass adds for a step of its own.
+    [[nodiscard]] std::vector<QtRocket::Test::GuiQuestion>& stepQuestions() noexcept
+    {
+        return m_questions;
+    }
+    [[nodiscard]] const std::vector<QtRocket::Test::GuiQuestion>& stepQuestions() const noexcept
+    {
+        return m_questions;
+    }
+    /// The question of a confirmation @p dialog as it opened (the tool's confirm()): its title,
+    /// the texts of its message, its check boxes and its buttons.
+    [[nodiscard]] static QtRocket::Test::GuiQuestion confirmQuestion(const OptionDialog& dialog);
 
 private:
     [[nodiscard]] std::string showSimulationsTab(const QtRocket::Test::GuiScenarioStep& step);

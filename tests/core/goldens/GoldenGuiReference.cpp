@@ -43,33 +43,42 @@ namespace
 using nlohmann::json;
 
 /// The schemas the tool writes, by version (Scenario.SCHEMA_V1 and SCHEMA_V2, GuiReference): the
-/// schema names of version 2 are those of version 3 too.
+/// schema names of version 2 are those of versions 3 and 4 too.
 constexpr std::string_view kScenarioSchemaV1  = "gui-from-scratch-scenario";
 constexpr std::string_view kScenarioSchemaV2  = "gui-scenario";
 constexpr std::string_view kReferenceSchemaV1 = "gui-from-scratch-reference";
 constexpr std::string_view kReferenceSchemaV2 = "gui-reference";
 
 /// The versions a step kind belongs to (bits).
-constexpr unsigned kV1   = 1U;
-constexpr unsigned kV2   = 2U;
-constexpr unsigned kV3   = 4U;
-constexpr unsigned kV2V3 = kV2 | kV3;
-constexpr unsigned kAll  = kV1 | kV2 | kV3;
+constexpr unsigned kV1     = 1U;
+constexpr unsigned kV2     = 2U;
+constexpr unsigned kV3     = 4U;
+constexpr unsigned kV4     = 8U;
+constexpr unsigned kV2On   = kV2 | kV3 | kV4;
+constexpr unsigned kV3On   = kV3 | kV4;
+constexpr unsigned kV1ToV3 = kV1 | kV2 | kV3;
+constexpr unsigned kAll    = kV1 | kV2 | kV3 | kV4;
 
 /// The bit of version @p version.
 [[nodiscard]] constexpr unsigned versionBit(int version) noexcept
 {
-    if (version == 1)
+    switch (version)
     {
-        return kV1;
+        case 1:
+            return kV1;
+        case 2:
+            return kV2;
+        case 3:
+            return kV3;
+        default:
+            return kV4;
     }
-    return version == 2 ? kV2 : kV3;
 }
 
 /// A step kind, its name, the members it takes besides "step" and "note" (separated by blanks;
 /// every one is required but "unit", New Configuration's "answer" and the answer of Delete and
 /// Cut of simulations), as Scenario.membersOf() of the tool has them, and the versions it
-/// belongs to (Scenario.V1_KINDS, V2_KINDS, V3_KINDS).
+/// belongs to (Scenario.V1_KINDS, V2_KINDS, V3_KINDS, V4_KINDS).
 struct StepSpec
 {
     GuiStepKind      kind{GuiStepKind::NEW};
@@ -86,10 +95,16 @@ constexpr std::array kStepSpecs{
     StepSpec{.kind = GuiStepKind::TYPE, .name = "type", .members = "field text unit"},
     StepSpec{.kind = GuiStepKind::CHOOSE, .name = "choose", .members = "field item"},
     StepSpec{.kind = GuiStepKind::CHECK, .name = "check", .members = "field checked"},
+    StepSpec{.kind     = GuiStepKind::EDIT_POINT,
+             .name     = "editPoint",
+             .members  = "row column text unit",
+             .versions = kV1ToV3},
+    StepSpec{.kind     = GuiStepKind::INSERT_POINT,
+             .name     = "insertPoint",
+             .members  = "row",
+             .versions = kV1ToV3},
     StepSpec{
-        .kind = GuiStepKind::EDIT_POINT, .name = "editPoint", .members = "row column text unit"},
-    StepSpec{.kind = GuiStepKind::INSERT_POINT, .name = "insertPoint", .members = "row"},
-    StepSpec{.kind = GuiStepKind::BUTTON, .name = "button", .members = "button"},
+        .kind = GuiStepKind::BUTTON, .name = "button", .members = "button", .versions = kV1ToV3},
     StepSpec{.kind = GuiStepKind::OK, .name = "ok", .members = ""},
     StepSpec{.kind = GuiStepKind::UNDO, .name = "undo", .members = ""},
     StepSpec{.kind = GuiStepKind::REDO, .name = "redo", .members = ""},
@@ -97,100 +112,123 @@ constexpr std::array kStepSpecs{
     StepSpec{.kind = GuiStepKind::PASTE, .name = "paste", .members = "", .versions = kV1},
     StepSpec{.kind = GuiStepKind::SAVE_AS, .name = "saveAs", .members = ""},
     StepSpec{.kind = GuiStepKind::CHOOSE_FILE, .name = "chooseFile", .members = "file"},
-    StepSpec{.kind = GuiStepKind::OPEN, .name = "open", .members = "file", .versions = kV2V3},
-    StepSpec{.kind = GuiStepKind::TAB, .name = "tab", .members = "tab", .versions = kV2V3},
+    StepSpec{.kind = GuiStepKind::OPEN, .name = "open", .members = "file", .versions = kV2On},
+    StepSpec{.kind = GuiStepKind::TAB, .name = "tab", .members = "tab", .versions = kV2On},
     StepSpec{
-        .kind = GuiStepKind::CONFIG_TAB, .name = "configTab", .members = "tab", .versions = kV2V3},
+        .kind = GuiStepKind::CONFIG_TAB, .name = "configTab", .members = "tab", .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::SELECT_CELLS,
              .name     = "selectCells",
              .members  = "cells",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::MOUNT_CHECK,
              .name     = "mountCheck",
              .members  = "mount checked",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::NEW_CONFIGURATION,
              .name     = "newConfiguration",
              .members  = "answer",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::RENAME_CONFIGURATION,
              .name     = "renameConfiguration",
              .members  = "answer",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::DELETE_CONFIGURATION,
              .name     = "deleteConfiguration",
              .members  = "",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::DUPLICATE_CONFIGURATION,
              .name     = "duplicateConfiguration",
              .members  = "",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::SELECT_MOTOR,
              .name     = "selectMotor",
              .members  = "answer",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{
-        .kind = GuiStepKind::DELETE_MOTOR, .name = "deleteMotor", .members = "", .versions = kV2V3},
+        .kind = GuiStepKind::DELETE_MOTOR, .name = "deleteMotor", .members = "", .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::SELECT_IGNITION,
              .name     = "selectIgnition",
              .members  = "answer",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::RESET_IGNITION,
              .name     = "resetIgnition",
              .members  = "",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::SELECT_DEPLOYMENT,
              .name     = "selectDeployment",
              .members  = "answer",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::RESET_DEPLOYMENT,
              .name     = "resetDeployment",
              .members  = "",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::SELECT_SEPARATION,
              .name     = "selectSeparation",
              .members  = "answer",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::RESET_SEPARATION,
              .name     = "resetSeparation",
              .members  = "",
-             .versions = kV2V3},
+             .versions = kV2On},
     StepSpec{.kind     = GuiStepKind::SELECT_SIMULATIONS,
              .name     = "selectSimulations",
              .members  = "rows",
-             .versions = kV3},
+             .versions = kV3On},
     StepSpec{.kind     = GuiStepKind::NEW_SIMULATION,
              .name     = "newSimulation",
              .members  = "answer",
-             .versions = kV3},
+             .versions = kV3On},
     StepSpec{.kind     = GuiStepKind::EDIT_SIMULATION,
              .name     = "editSimulation",
              .members  = "answer",
-             .versions = kV3},
+             .versions = kV3On},
     StepSpec{.kind     = GuiStepKind::DUPLICATE_SIMULATIONS,
              .name     = "duplicateSimulations",
              .members  = "",
-             .versions = kV3},
+             .versions = kV3On},
     StepSpec{.kind     = GuiStepKind::DELETE_SIMULATIONS,
              .name     = "deleteSimulations",
              .members  = "answer",
-             .versions = kV3},
+             .versions = kV3On},
     StepSpec{.kind     = GuiStepKind::COPY_SIMULATIONS,
              .name     = "copySimulations",
              .members  = "",
-             .versions = kV3},
+             .versions = kV3On},
     StepSpec{.kind     = GuiStepKind::CUT_SIMULATIONS,
              .name     = "cutSimulations",
              .members  = "answer",
-             .versions = kV3},
+             .versions = kV3On},
     StepSpec{.kind     = GuiStepKind::PASTE_SIMULATIONS,
              .name     = "pasteSimulations",
              .members  = "",
-             .versions = kV3},
+             .versions = kV3On},
     StepSpec{.kind     = GuiStepKind::COLUMN_VISIBILITY,
              .name     = "columnVisibility",
              .members  = "column visible",
-             .versions = kV3},
+             .versions = kV3On},
+    StepSpec{
+        .kind = GuiStepKind::APPEARANCE, .name = "appearance", .members = "edit", .versions = kV4},
+    StepSpec{.kind     = GuiStepKind::ADD_CUSTOM_MATERIAL,
+             .name     = "addCustomMaterial",
+             .members  = "field answer",
+             .versions = kV4},
+    StepSpec{
+        .kind = GuiStepKind::SCALE_FIN, .name = "scaleFin", .members = "answer", .versions = kV4},
+    StepSpec{.kind     = GuiStepKind::SELECT_SAME_COLOR,
+             .name     = "selectSameColor",
+             .members  = "",
+             .versions = kV4},
+    StepSpec{.kind = GuiStepKind::SCALE, .name = "scale", .members = "answer", .versions = kV4},
+    StepSpec{
+        .kind = GuiStepKind::MATERIALS, .name = "materials", .members = "answer", .versions = kV4},
+    StepSpec{.kind     = GuiStepKind::VIEW_SETTINGS,
+             .name     = "viewSettings",
+             .members  = "answer",
+             .versions = kV4},
+    StepSpec{.kind     = GuiStepKind::EXPORT_DECALS,
+             .name     = "exportDecals",
+             .members  = "answer",
+             .versions = kV4},
 };
 
 /// The question kinds by name.
@@ -214,6 +252,13 @@ constexpr std::array kQuestionSpecs{
     QuestionSpec{.kind = GuiQuestionKind::CSV_IMPORT_SETTINGS, .name = "csvImportSettings"},
     QuestionSpec{.kind = GuiQuestionKind::OPEN_FILE, .name = "openFile"},
     QuestionSpec{.kind = GuiQuestionKind::LOOKUP, .name = "lookup"},
+    QuestionSpec{.kind = GuiQuestionKind::COLOR, .name = "color"},
+    QuestionSpec{.kind = GuiQuestionKind::SCALE, .name = "scale"},
+    QuestionSpec{.kind = GuiQuestionKind::CUSTOM_MATERIAL, .name = "customMaterial"},
+    QuestionSpec{.kind = GuiQuestionKind::MATERIALS, .name = "materials"},
+    QuestionSpec{.kind = GuiQuestionKind::DISPLAY_SETTINGS, .name = "displaySettings"},
+    QuestionSpec{.kind = GuiQuestionKind::EXPORT_DECALS, .name = "exportDecals"},
+    QuestionSpec{.kind = GuiQuestionKind::SAVE_FILE, .name = "saveFile"},
 };
 
 /// The members an answer may have (README.md of the tool, "Version 2").
@@ -463,18 +508,18 @@ public:
                                 : std::optional<GuiTypedValue>{typed(*value, key, context)};
     }
 
-    /// Fails unless @p object has the "schema" @p v1 of version 1 or @p v2 of version 2 or 3;
-    /// the version (0 after a failure).
+    /// Fails unless @p object has the "schema" @p v1 of version 1 or @p v2 of version 2, 3 or
+    /// 4; the version (0 after a failure).
     int schemaVersion(const json& object, std::string_view v1, std::string_view v2)
     {
         const std::string schema  = string(object, "schema", "the document");
         const int         version = integer(object, "schemaVersion", "the document");
-        if ((schema == v1 && version == 1) || (schema == v2 && (version == 2 || version == 3)))
+        if ((schema == v1 && version == 1) || (schema == v2 && version >= 2 && version <= 4))
         {
             return version;
         }
         failure("the document",
-                std::format("neither a {} of version 1 nor a {} of version 2 or 3", v1, v2));
+                std::format("neither a {} of version 1 nor a {} of version 2, 3 or 4", v1, v2));
         return 0;
     }
 
@@ -635,7 +680,15 @@ void checkAnswer(JsonReader& reader, const GuiAnswer& answer,
         case GuiQuestionKind::CSV_IMPORT_SETTINGS:
         case GuiQuestionKind::OPEN_FILE:
         case GuiQuestionKind::LOOKUP:
-            reader.failure(context, "a question of the simulations tab has no answer of version 2");
+        case GuiQuestionKind::COLOR:
+        case GuiQuestionKind::SCALE:
+        case GuiQuestionKind::CUSTOM_MATERIAL:
+        case GuiQuestionKind::MATERIALS:
+        case GuiQuestionKind::DISPLAY_SETTINGS:
+        case GuiQuestionKind::EXPORT_DECALS:
+        case GuiQuestionKind::SAVE_FILE:
+            reader.failure(
+                context, "a question of the simulations or Design tab has no answer of version 2");
             break;
     }
 }
@@ -1406,6 +1459,642 @@ void readSimulationAnswer(JsonReader& reader, const json& object, std::string_vi
     return rows;
 }
 
+// --------------------------------------------------------------- the answers of version 4
+//
+// The answers of the Design tab's steps and dialogs, as the tool's AppearanceSteps, DesignTab and
+// DesignQuestions take them (README.md of the tool, "Version 4"), with the refusals of OpenRocket
+// bugs that need no design to decide (bugs 60, 66, 78, 82 and 99).
+
+/// The unit of the bulk density that OpenRocket gets wrong (bug 99: 1,000,999 kg/m3).
+constexpr std::string_view kKilogramsPerCubicCentimetre = "kg/cm\u00b3";
+
+/// A typed value of a dialog of version 4 ({"text", "unit"}), left out or one; refused in
+/// kg/cm3 (bug 99: OpenRocket's kg/cm3 is 1,000,999 kg/m3, QtRocket's 1,000,000).
+[[nodiscard]] std::optional<GuiTypedValue> designTyped(JsonReader& reader, const json& object,
+                                                       std::string_view key,
+                                                       std::string_view context)
+{
+    std::optional<GuiTypedValue> value = reader.optionalTyped(object, key, context);
+    if (value && value->unit == kKilogramsPerCubicCentimetre)
+    {
+        reader.failure(context,
+                       "bug 99: OpenRocket's kg/cm3 is 1,000,999 kg/m3 (QtRocket's "
+                       "1,000,000): type the value in another unit");
+    }
+    return value;
+}
+
+/// A colour chooser's answer: {"rgb": [r, g, b] (each 0 to 255), "button": "ok" | "cancel"}
+/// (DesignQuestions.colorChooser()).
+[[nodiscard]] GuiColorAnswer colorAnswer(JsonReader& reader, const json& object,
+                                         std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kMembers{"rgb", "button"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    constexpr std::array<std::string_view, 2> kButtons{"ok", "cancel"};
+    GuiColorAnswer                            answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "colour chooser's answer",
+                            context))
+    {
+        return answer;
+    }
+    if (JsonReader::optionalMember(object, "rgb") != nullptr)
+    {
+        const std::vector<int> rgb = reader.integers(object, "rgb", context);
+        if (rgb.size() != 3 ||
+            std::ranges::any_of(rgb, [](int value) { return value < 0 || value > 255; }))
+        {
+            reader.failure(context, R"(a colour is "rgb": [r, g, b], each from 0 to 255)");
+        }
+        else
+        {
+            answer.rgb = std::array<int, 3>{rgb[0], rgb[1], rgb[2]};
+        }
+    }
+    answer.button = reader.string(object, "button", context);
+    checkOneOf(reader, answer.button, kButtons, "button", "colour chooser's answer", context);
+    return answer;
+}
+
+/// The name of the value member @p value of an appearance edit.
+[[nodiscard]] std::string_view appearanceValueName(GuiAppearanceValue value) noexcept
+{
+    switch (value)
+    {
+        case GuiAppearanceValue::CHECKED:
+            return "checked";
+        case GuiAppearanceValue::ITEM:
+            return "item";
+        case GuiAppearanceValue::COLOR:
+            return "color";
+        case GuiAppearanceValue::FILE:
+            return "file";
+        case GuiAppearanceValue::TEXT:
+            return "text";
+        case GuiAppearanceValue::CLICK:
+            return "click";
+    }
+    return {};
+}
+
+/// The item of an appearance edit of the combo box @p field: a name of its items, for the
+/// texture box a decal image's name or null ("<none>"); a null item of another box is refused
+/// (bug 57: OpenRocket's "Default style" row of the line style is blank and inert).
+void readAppearanceItem(JsonReader& reader, const json& object, const GuiAppearanceField& field,
+                        GuiAppearanceEdit& edit, std::string_view context)
+{
+    const bool texture = field.name == "textureDropDown";
+    if (JsonReader::optionalMember(object, "item") == nullptr)
+    {
+        if (!texture)
+        {
+            reader.failure(context, std::format("the combo box {} has no item null{}", field.name,
+                                                field.name == "LineStyle"
+                                                    ? " (bug 57: OpenRocket's \"Default style\" "
+                                                      "row is blank and does nothing)"
+                                                    : ""));
+        }
+        return;
+    }
+    edit.item = reader.string(object, "item", context);
+    if (texture)
+    {
+        if (edit.item->empty())
+        {
+            reader.failure(context, "the texture box's item is a decal image's name or null");
+        }
+        return;
+    }
+    const std::vector<std::string> items = Strings::split(field.items, ' ');
+    if (std::ranges::find(items, *edit.item) == items.end())
+    {
+        reader.failure(context,
+                       std::format("the combo box {} has no item {}", field.name, *edit.item));
+    }
+}
+
+/// An edit of the Appearance tab (an appearance step's "edit"): {"field", "side" (exactly for a
+/// widget of a side: "outside" or "inside"), and its value member} (AppearanceSteps.edit()); the
+/// inside's "Use default appearance" ticked is refused (bug 60: OpenRocket's clears the outside
+/// appearance).
+[[nodiscard]] GuiAppearanceEdit appearanceEdit(JsonReader& reader, const json& object,
+                                               std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kSides{"outside", "inside"};
+    GuiAppearanceEdit                         edit;
+    if (!object.is_object())
+    {
+        reader.failure(context, "an appearance edit is not an object");
+        return edit;
+    }
+    edit.field                           = reader.string(object, "field", context);
+    const GuiAppearanceField* const spec = guiAppearanceField(edit.field);
+    if (spec == nullptr)
+    {
+        reader.failure(context, std::format("the Appearance tab has no field {}", edit.field));
+        return edit;
+    }
+    const std::string_view        value = appearanceValueName(spec->value);
+    std::vector<std::string_view> members{"field", value};
+    if (spec->sided)
+    {
+        members.emplace_back("side");
+    }
+    std::vector<std::string_view> allowed = members;
+    if (spec->value == GuiAppearanceValue::TEXT)
+    {
+        allowed.emplace_back("unit");
+    }
+    checkObjectMembers(reader, object, allowed, members, "appearance edit", context);
+    if (spec->sided)
+    {
+        edit.side = reader.string(object, "side", context);
+        checkOneOf(reader, edit.side, kSides, "side", "appearance edit", context);
+    }
+    switch (spec->value)
+    {
+        case GuiAppearanceValue::CHECKED:
+            edit.checked = reader.boolean(object, "checked", context);
+            if (edit.field == "materialDefault" && edit.checked && edit.side == "inside")
+            {
+                reader.failure(context,
+                               "bug 60: OpenRocket's \"Use default appearance\" of the "
+                               "inside clears the outside appearance");
+            }
+            break;
+        case GuiAppearanceValue::ITEM:
+            readAppearanceItem(reader, object, *spec, edit, context);
+            break;
+        case GuiAppearanceValue::COLOR:
+            edit.color = colorAnswer(reader, reader.object(object, "color", context), context);
+            break;
+        case GuiAppearanceValue::FILE:
+            edit.file = fileAnswer(reader, reader.object(object, "file", context), context);
+            break;
+        case GuiAppearanceValue::TEXT:
+            edit.text = reader.string(object, "text", context);
+            edit.unit = reader.optionalString(object, "unit", context);
+            if (edit.unit == kKilogramsPerCubicCentimetre)
+            {
+                reader.failure(context, "bug 99: OpenRocket's kg/cm3 is 1,000,999 kg/m3");
+            }
+            break;
+        case GuiAppearanceValue::CLICK:
+            static_cast<void>(trueMember(reader, object, "click", context));
+            break;
+    }
+    return edit;
+}
+
+/// The scale dialog's answer: {"scope", "multiplier", "from", "to", "scaleMass",
+/// "scaleOffsets", "button": "scale" | "cancel"} (DesignQuestions.scaleDialog()).
+[[nodiscard]] GuiScaleAnswer scaleAnswer(JsonReader& reader, const json& object,
+                                         std::string_view context)
+{
+    constexpr std::array<std::string_view, 7> kMembers{"scope",     "multiplier",   "from",  "to",
+                                                       "scaleMass", "scaleOffsets", "button"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    constexpr std::array<std::string_view, 2> kButtons{"scale", "cancel"};
+    GuiScaleAnswer                            answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "scale dialog's answer", context))
+    {
+        return answer;
+    }
+    answer.scope = reader.optionalString(object, "scope", context);
+    if (answer.scope)
+    {
+        checkOneOf(reader, *answer.scope, kGuiScaleScopes, "scope", "scale dialog's answer",
+                   context);
+    }
+    answer.multiplier = designTyped(reader, object, "multiplier", context);
+    answer.from       = designTyped(reader, object, "from", context);
+    answer.to         = designTyped(reader, object, "to", context);
+    if (JsonReader::optionalMember(object, "scaleMass") != nullptr)
+    {
+        answer.scaleMass = reader.boolean(object, "scaleMass", context);
+    }
+    if (JsonReader::optionalMember(object, "scaleOffsets") != nullptr)
+    {
+        answer.scaleOffsets = reader.boolean(object, "scaleOffsets", context);
+    }
+    answer.button = reader.string(object, "button", context);
+    checkOneOf(reader, answer.button, kButtons, "button", "scale dialog's answer", context);
+    return answer;
+}
+
+/// The material types of the custom material dialog's type box and of the Materials page's rows.
+constexpr std::array<std::string_view, 3> kMaterialTypes{"BULK", "SURFACE", "LINE"};
+
+/// The custom material dialog's answer: {"name", "type", "density", "shearModulus", "group",
+/// "addToDatabase", "button": "ok" | "cancel"} (DesignQuestions.customMaterial()). OK without a
+/// name is refused (bug 78: OpenRocket takes a material without a name): a name that is blank,
+/// and for a dialog that opens with an empty name (@p opensEmpty: a combo's "Add custom
+/// material", the Materials page's New) none at all.
+[[nodiscard]] GuiCustomMaterialAnswer customMaterialAnswer(JsonReader& reader, const json& object,
+                                                           bool             opensEmpty,
+                                                           std::string_view context)
+{
+    constexpr std::array<std::string_view, 7> kMembers{
+        "name", "type", "density", "shearModulus", "group", "addToDatabase", "button"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    constexpr std::array<std::string_view, 2> kButtons{"ok", "cancel"};
+    GuiCustomMaterialAnswer                   answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "custom material's answer",
+                            context))
+    {
+        return answer;
+    }
+    answer.name = reader.optionalString(object, "name", context);
+    answer.type = reader.optionalString(object, "type", context);
+    if (answer.type)
+    {
+        checkOneOf(reader, *answer.type, kMaterialTypes, "type", "custom material's answer",
+                   context);
+    }
+    answer.density      = designTyped(reader, object, "density", context);
+    answer.shearModulus = designTyped(reader, object, "shearModulus", context);
+    answer.group        = reader.optionalString(object, "group", context);
+    if (JsonReader::optionalMember(object, "addToDatabase") != nullptr)
+    {
+        answer.addToDatabase = reader.boolean(object, "addToDatabase", context);
+    }
+    answer.button = reader.string(object, "button", context);
+    checkOneOf(reader, answer.button, kButtons, "button", "custom material's answer", context);
+    const bool blank = answer.name ? Strings::trim(*answer.name).empty() : opensEmpty;
+    if (answer.button == "ok" && blank)
+    {
+        reader.failure(context,
+                       "bug 78: OpenRocket takes a material without a name (QtRocket's "
+                       "OK is disabled)");
+    }
+    return answer;
+}
+
+/// The names of the Materials page's actions by kind (DesignTab.materialsAction()).
+struct MaterialsActionSpec
+{
+    GuiMaterialsActionKind kind{GuiMaterialsActionKind::SELECT_ROW};
+    std::string_view       name;
+};
+
+constexpr std::array kMaterialsActionSpecs{
+    MaterialsActionSpec{.kind = GuiMaterialsActionKind::SELECT_ROW, .name = "select"},
+    MaterialsActionSpec{.kind = GuiMaterialsActionKind::NEW_MATERIAL, .name = "new"},
+    MaterialsActionSpec{.kind = GuiMaterialsActionKind::EDIT_MATERIAL, .name = "edit"},
+    MaterialsActionSpec{.kind = GuiMaterialsActionKind::DELETE_MATERIAL, .name = "delete"},
+    MaterialsActionSpec{.kind = GuiMaterialsActionKind::REVERT_ALL, .name = "revertAll"},
+};
+
+/// The members of a Materials page action of kind @p action.kind, the value @p value of its one
+/// member.
+void readMaterialsActionValue(JsonReader& reader, const json& value, GuiMaterialsAction& action,
+                              std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kRow{"material", "type"};
+    constexpr std::array<std::string_view, 1> kDelete{"message"};
+    constexpr std::array<std::string_view, 1> kOk{"ok"};
+    constexpr std::array<std::string_view, 2> kYesNo{"yes", "no"};
+    switch (action.kind)
+    {
+        case GuiMaterialsActionKind::SELECT_ROW:
+            if (checkObjectMembers(reader, value, kRow, kRow, "Materials page's row", context))
+            {
+                action.material = reader.string(value, "material", context);
+                action.type     = reader.string(value, "type", context);
+                checkOneOf(reader, action.type, kMaterialTypes, "type", "Materials page's row",
+                           context);
+            }
+            return;
+        case GuiMaterialsActionKind::NEW_MATERIAL:
+            action.custom = customMaterialAnswer(reader, value, true, context);
+            return;
+        case GuiMaterialsActionKind::EDIT_MATERIAL:
+            action.custom = customMaterialAnswer(reader, value, false, context);
+            return;
+        case GuiMaterialsActionKind::DELETE_MATERIAL:
+            if (checkObjectMembers(reader, value, kDelete, {}, "Materials page's Delete",
+                                   context) &&
+                value.contains("message"))
+            {
+                action.message = confirmAnswer(reader, value.at("message"), kOk, context);
+            }
+            return;
+        case GuiMaterialsActionKind::REVERT_ALL:
+            action.revertAll = confirmAnswer(reader, value, kYesNo, context);
+            return;
+    }
+}
+
+/// An action of the Materials page: an object with exactly one member, of
+/// kMaterialsActionSpecs.
+[[nodiscard]] GuiMaterialsAction materialsAction(JsonReader& reader, const json& object,
+                                                 std::string_view context)
+{
+    GuiMaterialsAction action;
+    if (!object.is_object() || object.size() != 1)
+    {
+        reader.failure(context, "a Materials page action has exactly one member");
+        return action;
+    }
+    const std::string                          key = object.begin().key();
+    const std::span<const MaterialsActionSpec> specs(kMaterialsActionSpecs);
+    const auto found = std::ranges::find(specs, std::string_view(key), &MaterialsActionSpec::name);
+    if (found == specs.end())
+    {
+        reader.failure(context, std::format(R"(the Materials page has no action "{}")", key));
+        return action;
+    }
+    action.kind = found->kind;
+    readMaterialsActionValue(reader, object.at(key), action, context);
+    return action;
+}
+
+/// The Materials page's answer: {"actions": [...], "button": "ok"} (DesignTab.materials());
+/// Cancel is refused (bug 82: OpenRocket's re-imports the preferences' snapshot and loses a user
+/// material).
+[[nodiscard]] GuiMaterialsAnswer materialsAnswer(JsonReader& reader, const json& object,
+                                                 std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kMembers{"actions", "button"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    GuiMaterialsAnswer                        answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "Materials page's answer",
+                            context))
+    {
+        return answer;
+    }
+    if (JsonReader::optionalMember(object, "actions") != nullptr)
+    {
+        for (const json& action : reader.array(object, "actions", context))
+        {
+            answer.actions.push_back(materialsAction(reader, action, context));
+        }
+    }
+    answer.button = reader.string(object, "button", context);
+    if (answer.button != "ok")
+    {
+        reader.failure(context,
+                       "the Preferences dialog is closed with ok (bug 82: OpenRocket's "
+                       "Cancel re-imports the preferences' snapshot)");
+    }
+    return answer;
+}
+
+/// An edit of the display settings dialog (DesignTab.displayEdit()): {"field": "color2DButton" |
+/// "textColor2DButton", "color"}, {"field": "reset2DBgButton" | "reset2DTextButton", "click":
+/// true} or {"field": "saveAsDefault", "confirm": yes or no, "message": ok (exactly after yes)}.
+[[nodiscard]] GuiDisplayEdit displayEdit(JsonReader& reader, const json& object,
+                                         std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kColor{"field", "color"};
+    constexpr std::array<std::string_view, 2> kReset{"field", "click"};
+    constexpr std::array<std::string_view, 3> kSave{"field", "confirm", "message"};
+    constexpr std::array<std::string_view, 2> kSaveRequired{"field", "confirm"};
+    constexpr std::array<std::string_view, 2> kYesNo{"yes", "no"};
+    constexpr std::array<std::string_view, 1> kOk{"ok"};
+    GuiDisplayEdit                            edit;
+    if (!object.is_object())
+    {
+        reader.failure(context, "an edit of the display settings is not an object");
+        return edit;
+    }
+    edit.field = reader.string(object, "field", context);
+    if (edit.field == "color2DButton" || edit.field == "textColor2DButton")
+    {
+        edit.kind = GuiDisplayEditKind::COLOR;
+        checkObjectMembers(reader, object, kColor, kColor, "display settings' edit", context);
+        edit.color = colorAnswer(reader, reader.object(object, "color", context), context);
+    }
+    else if (edit.field == "reset2DBgButton" || edit.field == "reset2DTextButton")
+    {
+        edit.kind = GuiDisplayEditKind::RESET;
+        checkObjectMembers(reader, object, kReset, kReset, "display settings' edit", context);
+        static_cast<void>(trueMember(reader, object, "click", context));
+    }
+    else if (edit.field == "saveAsDefault")
+    {
+        edit.kind = GuiDisplayEditKind::SAVE_AS_DEFAULT;
+        checkObjectMembers(reader, object, kSave, kSaveRequired, "display settings' edit", context);
+        edit.confirm =
+            confirmAnswer(reader, reader.object(object, "confirm", context), kYesNo, context);
+        if (const json* const message = JsonReader::optionalMember(object, "message"))
+        {
+            edit.message = confirmAnswer(reader, *message, kOk, context);
+        }
+        if (edit.message.has_value() != (edit.confirm.button == "yes"))
+        {
+            reader.failure(context, "Save as Default's message is answered exactly after yes");
+        }
+    }
+    else
+    {
+        reader.failure(context, std::format("the display settings have no edit {}", edit.field));
+    }
+    return edit;
+}
+
+/// The display settings dialog's answer: {"edits": [...], "button": "ok" | "cancel"}
+/// (DesignTab.viewSettings()).
+[[nodiscard]] GuiDisplaySettingsAnswer displaySettingsAnswer(JsonReader& reader, const json& object,
+                                                             std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kMembers{"edits", "button"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    constexpr std::array<std::string_view, 2> kButtons{"ok", "cancel"};
+    GuiDisplaySettingsAnswer                  answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "display settings' answer",
+                            context))
+    {
+        return answer;
+    }
+    if (JsonReader::optionalMember(object, "edits") != nullptr)
+    {
+        for (const json& edit : reader.array(object, "edits", context))
+        {
+            answer.edits.push_back(displayEdit(reader, edit, context));
+        }
+    }
+    answer.button = reader.string(object, "button", context);
+    checkOneOf(reader, answer.button, kButtons, "button", "display settings' answer", context);
+    return answer;
+}
+
+/// Whether @p name is a name in a directory: not empty, no separator, not "." or "..".
+[[nodiscard]] bool isPlainName(std::string_view name) noexcept
+{
+    return !name.empty() && !name.contains('/') && !name.contains('\\') && name != "." &&
+           name != "..";
+}
+
+/// The save chooser's answer of Save decal images...: {"file": a name, "button": "save"},
+/// {"directory": "." or a name, "button": "open"} or {"button": "cancel"}
+/// (DesignQuestions.saveChooser()).
+[[nodiscard]] GuiSaveChooserAnswer saveChooserAnswer(JsonReader& reader, const json& object,
+                                                     std::string_view context)
+{
+    constexpr std::array<std::string_view, 3> kMembers{"button", "file", "directory"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    constexpr std::array<std::string_view, 3> kButtons{"save", "open", "cancel"};
+    GuiSaveChooserAnswer                      answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "save chooser's answer", context))
+    {
+        return answer;
+    }
+    answer.button = reader.string(object, "button", context);
+    checkOneOf(reader, answer.button, kButtons, "button", "save chooser's answer", context);
+    const bool file      = object.contains("file");
+    const bool directory = object.contains("directory");
+    if (file != (answer.button == "save") || directory != (answer.button == "open"))
+    {
+        reader.failure(context, R"(the save chooser's "save" has a "file", its "open" a )"
+                                R"("directory", its "cancel" neither)");
+        return answer;
+    }
+    if (file)
+    {
+        answer.file = reader.string(object, "file", context);
+        if (!isPlainName(answer.file))
+        {
+            reader.failure(context, std::format("the save chooser's file is a name in the "
+                                                "export directory, not '{}'",
+                                                answer.file));
+        }
+    }
+    if (directory)
+    {
+        answer.directory = reader.string(object, "directory", context);
+        if (answer.directory != "." && !isPlainName(answer.directory))
+        {
+            reader.failure(context, std::format("the save chooser's directory is \".\" or a "
+                                                "name in the export directory, not '{}'",
+                                                answer.directory));
+        }
+    }
+    return answer;
+}
+
+/// The file name of @p name, a decal image's name ("decals/small.png" gives "small.png").
+[[nodiscard]] std::string_view baseNameOf(std::string_view name) noexcept
+{
+    const std::size_t slash = name.find_last_of("/\\");
+    return slash == std::string_view::npos ? name : name.substr(slash + 1);
+}
+
+/// The images of an export answer: refused when two share a base name (bug 66: OpenRocket writes
+/// them to one file).
+void checkExportedNames(JsonReader& reader, std::span<const std::string> decals,
+                        std::string_view context)
+{
+    std::vector<std::string_view> bases;
+    for (const std::string& name : decals)
+    {
+        const std::string_view base = baseNameOf(name);
+        if (decals.size() > 1 && std::ranges::find(bases, base) != bases.end())
+        {
+            reader.failure(context, std::format("bug 66: OpenRocket writes the images of the base "
+                                                "name {} to one file",
+                                                base));
+        }
+        bases.push_back(base);
+    }
+}
+
+/// The answers of File > Save decal images...: {"decals": [...], "button": "ok" | "cancel",
+/// "chooser" (exactly after ok), "overwrite": [...] (not after cancel)}
+/// (DesignTab.exportDecals()); the overwrite questions' buttons are FileHelper's ("yes", "no")
+/// for one image, OverwritePrompter's ("overwrite", "overwriteAll", "cancel") for several, and
+/// either when "decals" is left out (every image of the document, whose number the scenario does
+/// not tell).
+[[nodiscard]] GuiExportDecalsAnswer exportDecalsAnswer(JsonReader& reader, const json& object,
+                                                       std::string_view context)
+{
+    constexpr std::array<std::string_view, 4> kMembers{"decals", "button", "chooser", "overwrite"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    constexpr std::array<std::string_view, 2> kButtons{"ok", "cancel"};
+    constexpr std::array<std::string_view, 2> kOneImage{"yes", "no"};
+    constexpr std::array<std::string_view, 3> kSeveral{"overwrite", "overwriteAll", "cancel"};
+    constexpr std::array<std::string_view, 5> kEither{"yes", "no", "overwrite", "overwriteAll",
+                                                      "cancel"};
+    GuiExportDecalsAnswer                     answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "decal export's answer", context))
+    {
+        return answer;
+    }
+    if (JsonReader::optionalMember(object, "decals") != nullptr)
+    {
+        answer.decals = reader.strings(object, "decals", context);
+        checkExportedNames(reader, *answer.decals, context);
+    }
+    answer.button = reader.string(object, "button", context);
+    checkOneOf(reader, answer.button, kButtons, "button", "decal export's answer", context);
+    const json* const chooser = JsonReader::optionalMember(object, "chooser");
+    if ((chooser != nullptr) != (answer.button == "ok"))
+    {
+        reader.failure(context, "the save chooser is answered exactly after ok");
+    }
+    if (chooser != nullptr)
+    {
+        answer.chooser = saveChooserAnswer(reader, *chooser, context);
+    }
+    if (JsonReader::optionalMember(object, "overwrite") == nullptr)
+    {
+        return answer;
+    }
+    if (answer.button != "ok")
+    {
+        reader.failure(context, "a cancelled selection asks no overwrite question");
+    }
+    std::span<const std::string_view> buttons(kEither);
+    if (answer.decals)
+    {
+        buttons = answer.decals->size() == 1 ? std::span<const std::string_view>(kOneImage)
+                                             : std::span<const std::string_view>(kSeveral);
+    }
+    for (const json& overwrite : reader.array(object, "overwrite", context))
+    {
+        answer.overwrite.push_back(confirmAnswer(reader, overwrite, buttons, context));
+    }
+    return answer;
+}
+
+/// The answer of the step @p object of kind @p step.kind of the Design tab into @p step.
+void readDesignAnswer(JsonReader& reader, const json& object, std::string_view context,
+                      GuiScenarioStep& step)
+{
+    const json* const answer = reader.member(object, "answer", context);
+    if (answer == nullptr)
+    {
+        return;
+    }
+    switch (step.kind)
+    {
+        case GuiStepKind::SCALE:
+        case GuiStepKind::SCALE_FIN:
+            step.scale = scaleAnswer(reader, *answer, context);
+            break;
+        case GuiStepKind::ADD_CUSTOM_MATERIAL:
+            step.customMaterial = customMaterialAnswer(reader, *answer, true, context);
+            break;
+        case GuiStepKind::MATERIALS:
+            step.materials = materialsAnswer(reader, *answer, context);
+            break;
+        case GuiStepKind::VIEW_SETTINGS:
+            step.viewSettings = displaySettingsAnswer(reader, *answer, context);
+            break;
+        case GuiStepKind::EXPORT_DECALS:
+            step.exportDecals = exportDecalsAnswer(reader, *answer, context);
+            break;
+        default:
+            reader.failure(context, "the step takes no answer of the Design tab");
+            break;
+    }
+}
+
+/// The material combos whose "Add custom material" a step names by property
+/// (DesignTab.addCustomMaterial()).
+constexpr std::array<std::string_view, 3> kMaterialComboFields{"Material", "LineMaterial",
+                                                               "FilletMaterial"};
+
 // --------------------------------------------------------------------------------- the steps
 
 /// The members of the step @p object that its kind does not take.
@@ -1487,12 +2176,12 @@ constexpr std::array kStringMembers{
     return cells;
 }
 
-/// The window's tabs of a scenario of version @p version (2 or 3).
+/// The window's tabs of a scenario of version @p version (2, 3 or 4).
 [[nodiscard]] std::span<const std::string_view> windowTabs(int version) noexcept
 {
     static constexpr std::array<std::string_view, 3> kWindowTabs{"design", "flightConfiguration",
                                                                  "simulations"};
-    return std::span<const std::string_view>(kWindowTabs).first(version == 3 ? 3 : 2);
+    return std::span<const std::string_view>(kWindowTabs).first(version >= 3 ? 3 : 2);
 }
 
 /// The tab of a tab or configTab step of version @p version, one of its tabs.
@@ -1509,6 +2198,40 @@ constexpr std::array kStringMembers{
         reader.failure(context, std::format(R"(no tab "{}")", tab));
     }
     return tab;
+}
+
+/// Reads the member @p member, "answer" or "edit" (an appearance step's), of the step @p object
+/// into @p step: the answer of a step of the simulations tab, of the Design tab or of the Motors
+/// & Configuration tab.
+void readAnswerMember(JsonReader& reader, const json& object, std::string_view member,
+                      std::string_view context, GuiScenarioStep& step)
+{
+    if (member == "edit")
+    {
+        if (const json* const edit = reader.member(object, member, context))
+        {
+            step.appearance = appearanceEdit(reader, *edit, context);
+        }
+        return;
+    }
+    if (isGuiSimulationStep(step.kind))
+    {
+        readSimulationAnswer(reader, object, context, step);
+        return;
+    }
+    if (isGuiDesignStep(step.kind))
+    {
+        readDesignAnswer(reader, object, context, step);
+        return;
+    }
+    // New asks nothing on a design without the sub-tab's columns: its answer may be left out.
+    const json* const answer = step.kind == GuiStepKind::NEW_CONFIGURATION
+                                   ? JsonReader::optionalMember(object, member)
+                                   : reader.member(object, member, context);
+    if (answer != nullptr)
+    {
+        step.answer = answerOf(reader, *answer, step.kind, context);
+    }
 }
 
 /// Reads the member @p member of the step @p object of a scenario of version @p version into
@@ -1544,9 +2267,9 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
     {
         step.visible = reader.boolean(object, member, context);
     }
-    else if (member == "answer" && isGuiSimulationStep(step.kind))
+    else if (member == "answer" || member == "edit")
     {
-        readSimulationAnswer(reader, object, context, step);
+        readAnswerMember(reader, object, member, context, step);
     }
     else if (member == "cells")
     {
@@ -1557,17 +2280,6 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
         if (const json* const mount = reader.member(object, member, context))
         {
             step.mount = reader.path(*mount, context);
-        }
-    }
-    else if (member == "answer")
-    {
-        // New asks nothing on a design without the sub-tab's columns: its answer may be left out.
-        const json* const answer = step.kind == GuiStepKind::NEW_CONFIGURATION
-                                       ? JsonReader::optionalMember(object, member)
-                                       : reader.member(object, member, context);
-        if (answer != nullptr)
-        {
-            step.answer = answerOf(reader, *answer, step.kind, context);
         }
     }
     else
@@ -1583,6 +2295,11 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
         if (step.kind == GuiStepKind::COLUMN_VISIBILITY && member == "column")
         {
             checkOneOf(reader, step.column, kGuiSimulationColumns, member, "column visibility",
+                       context);
+        }
+        if (step.kind == GuiStepKind::ADD_CUSTOM_MATERIAL && member == "field")
+        {
+            checkOneOf(reader, step.field, kMaterialComboFields, member, "custom material step",
                        context);
         }
     }
@@ -1624,7 +2341,7 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
     return step;
 }
 
-/// Fails unless the scenario starts with File > New (version 1) or File > Open (versions 2 and 3,
+/// Fails unless the scenario starts with File > New (version 1) or File > Open (versions 2 to 4,
 /// and only there).
 void checkFirstStep(JsonReader& reader, const GuiScenario& scenario)
 {
@@ -1642,6 +2359,130 @@ void checkFirstStep(JsonReader& reader, const GuiScenario& scenario)
             reader.failure(std::format("step {}", step.index),
                            std::format(R"(only the first step is "{}")", guiStepName(first)));
         }
+    }
+}
+
+/// What is open in the window of a scenario of version 4 (the tool's Session): nothing, Edit's
+/// configuration dialog, Save as's design information dialog, or Save as's file chooser.
+enum class OpenWindow
+{
+    NONE,
+    CONFIG_DIALOG,
+    DESIGN_INFORMATION,
+    FILE_CHOOSER,
+};
+
+/// What step @p step of a scenario of version 4 leaves open after @p open, and on which tab of
+/// the window (@p tab); a step its window does not take is a failure of @p reader (the tool's
+/// Session.runStep()): the steps of the configuration dialog (isGuiConfigDialogStep()) only in
+/// Edit's dialog, type, choose and check only in Save as's design information dialog, OK in
+/// either, chooseFile only in Save as's file chooser, every other step with nothing open; Select
+/// same colour and Scale on the design tab.
+[[nodiscard]] OpenWindow afterVersion4Step(JsonReader& reader, const GuiScenarioStep& step,
+                                           OpenWindow open, std::string& tab)
+{
+    const std::string context = std::format("step {}", step.index);
+    const auto        require = [&](bool right, std::string_view what) {
+        if (!right)
+        {
+            reader.failure(context, std::format(R"("{}" {})", guiStepName(step.kind), what));
+        }
+    };
+    switch (step.kind)
+    {
+        case GuiStepKind::TYPE:
+        case GuiStepKind::CHOOSE:
+        case GuiStepKind::CHECK:
+            require(open == OpenWindow::DESIGN_INFORMATION,
+                    "sets a field of Save as's design information dialog only (version 4's "
+                    "configuration dialog is OpenRocket's real one)");
+            return open;
+        case GuiStepKind::OK:
+            require(open == OpenWindow::CONFIG_DIALOG || open == OpenWindow::DESIGN_INFORMATION,
+                    "needs an open dialog");
+            return open == OpenWindow::DESIGN_INFORMATION ? OpenWindow::FILE_CHOOSER
+                                                          : OpenWindow::NONE;
+        case GuiStepKind::CHOOSE_FILE:
+            require(open == OpenWindow::FILE_CHOOSER, "needs Save as's file chooser");
+            return OpenWindow::NONE;
+        default:
+            break;
+    }
+    if (isGuiConfigDialogStep(step.kind))
+    {
+        require(open == OpenWindow::CONFIG_DIALOG, "needs Edit's configuration dialog");
+        return open;
+    }
+    require(open == OpenWindow::NONE, "comes while a dialog is open");
+    if (step.kind == GuiStepKind::TAB)
+    {
+        tab = step.tab;
+    }
+    if (step.kind == GuiStepKind::SELECT_SAME_COLOR || step.kind == GuiStepKind::SCALE)
+    {
+        require(tab == "design", "acts on the design tab's selection");
+    }
+    if (step.kind == GuiStepKind::EDIT)
+    {
+        return OpenWindow::CONFIG_DIALOG;
+    }
+    return step.kind == GuiStepKind::SAVE_AS ? OpenWindow::DESIGN_INFORMATION : OpenWindow::NONE;
+}
+
+/// The number of components selected after @p step, where @p selected were selected before it:
+/// a select step's paths; 0 (unknown) after a step that may select others (Select same colour, an
+/// undo, an added or pasted component, ...); unchanged by the steps that keep the selection.
+[[nodiscard]] std::size_t selectedAfterVersion4Step(const GuiScenarioStep& step,
+                                                    std::size_t            selected) noexcept
+{
+    switch (step.kind)
+    {
+        case GuiStepKind::SELECT:
+            return step.paths.size();
+        case GuiStepKind::EDIT:
+        case GuiStepKind::OK:
+        case GuiStepKind::SCALE:
+        case GuiStepKind::MATERIALS:
+        case GuiStepKind::VIEW_SETTINGS:
+        case GuiStepKind::EXPORT_DECALS:
+        case GuiStepKind::TAB:
+            return selected;
+        default:
+            return isGuiConfigDialogStep(step.kind) ? selected : 0;
+    }
+}
+
+/// The rules of the tool's session for a scenario of version 4 (afterVersion4Step()); it ends
+/// with nothing open. An edit of the Appearance tab in the dialog that Edit opened for a
+/// selection of several paths is refused, as the tool refuses it (AppearanceSteps: QtRocket's
+/// multi-component edit keeps each component's own values, the user's decision U3, where
+/// OpenRocket's gives the others the main component's, bug 59 among them).
+void checkVersion4Session(JsonReader& reader, const GuiScenario& scenario)
+{
+    OpenWindow  open = OpenWindow::NONE;
+    std::string tab  = "design";
+    std::size_t selected{0};
+    std::size_t edited{0};
+    for (const GuiScenarioStep& step : scenario.steps)
+    {
+        if (step.kind == GuiStepKind::EDIT)
+        {
+            edited = selected;
+        }
+        if (step.kind == GuiStepKind::APPEARANCE && open == OpenWindow::CONFIG_DIALOG && edited > 1)
+        {
+            reader.failure(std::format("step {}", step.index),
+                           "an edit of the Appearance tab in a dialog of several components: "
+                           "QtRocket's multi-component edit keeps each component's own values "
+                           "(the user's decision U3, bug 59 among them), OpenRocket's gives the "
+                           "others the main component's");
+        }
+        open     = afterVersion4Step(reader, step, open, tab);
+        selected = selectedAfterVersion4Step(step, selected);
+    }
+    if (open != OpenWindow::NONE)
+    {
+        reader.failure("the document", "the scenario ends with a dialog open");
     }
 }
 
@@ -1828,10 +2669,17 @@ void readSimulationQuestion(JsonReader& reader, const json& object, std::string_
     }
 }
 
-/// Whether @p kind is a question of the simulations tab (version 3).
+/// Whether @p kind is a question of the simulations tab (version 3; CONFIRM and OPEN_FILE are the
+/// Design tab's too).
 [[nodiscard]] bool isSimulationQuestion(GuiQuestionKind kind) noexcept
 {
-    return kind >= GuiQuestionKind::SIMULATION;
+    return kind >= GuiQuestionKind::SIMULATION && kind <= GuiQuestionKind::LOOKUP;
+}
+
+/// Whether @p kind is a question of the Design tab only (version 4).
+[[nodiscard]] bool isDesignQuestion(GuiQuestionKind kind) noexcept
+{
+    return kind >= GuiQuestionKind::COLOR;
 }
 
 /// A row of the simulations table (SimulationsTab.row()): its cells' nulls are no value.
@@ -1894,7 +2742,7 @@ void readSimulationQuestion(JsonReader& reader, const json& object, std::string_
     return state;
 }
 
-/// The members of a record of version 3 only: the simulations tab, the simulations, the tool's
+/// The members of a record of version 3 (and 4): the simulations tab, the simulations, the tool's
 /// fixes and the clipboard's text (the last two left out when there are none).
 void readSimulationsRecord(JsonReader& reader, const json& object, std::string_view context,
                            GuiStepRecord& record)
@@ -1926,6 +2774,183 @@ void readSimulationsRecord(JsonReader& reader, const json& object, std::string_v
     record.clipboardText = reader.optionalString(object, "clipboardText", context);
 }
 
+/// What the scale dialog showed (DesignQuestions.scaleState()).
+[[nodiscard]] GuiScaleDialogState scaleDialogState(JsonReader& reader, const json& object,
+                                                   std::string_view context)
+{
+    return {.scopes       = reader.strings(object, "scopes", context),
+            .scope        = reader.string(object, "scope", context),
+            .multiplier   = reader.string(object, "multiplier", context),
+            .from         = reader.string(object, "from", context),
+            .to           = reader.string(object, "to", context),
+            .massEnabled  = reader.boolean(object, "massEnabled", context),
+            .scaleMass    = reader.boolean(object, "scaleMass", context),
+            .scaleOffsets = reader.boolean(object, "scaleOffsets", context)};
+}
+
+/// What the custom material dialog showed (DesignQuestions.customMaterialState()): "types" only
+/// with the type box, "addToDatabase" left out (null) without its box.
+[[nodiscard]] GuiCustomMaterialState customMaterialState(JsonReader& reader, const json& object,
+                                                         std::string_view context)
+{
+    GuiCustomMaterialState state;
+    state.name = reader.string(object, "name", context);
+    state.type = reader.string(object, "type", context);
+    if (JsonReader::optionalMember(object, "types") != nullptr)
+    {
+        state.types = reader.strings(object, "types", context);
+    }
+    state.density          = reader.string(object, "density", context);
+    state.densityUnit      = reader.string(object, "densityUnit", context);
+    state.shearModulus     = reader.string(object, "shearModulus", context);
+    state.shearModulusUnit = reader.string(object, "shearModulusUnit", context);
+    state.group            = reader.string(object, "group", context);
+    if (JsonReader::optionalMember(object, "addToDatabase") != nullptr)
+    {
+        state.addToDatabase = reader.boolean(object, "addToDatabase", context);
+    }
+    return state;
+}
+
+/// What the Materials page showed (DesignTab.pageState()): "selected" left out (null) without a
+/// selected row.
+[[nodiscard]] GuiMaterialsPageState materialsPageState(JsonReader& reader, const json& object,
+                                                       std::string_view context)
+{
+    GuiMaterialsPageState state;
+    for (const json& row : reader.array(object, "userRows", context))
+    {
+        std::vector<std::string> cells;
+        if (!row.is_array())
+        {
+            reader.failure(context, "a row of the Materials page is not an array");
+            break;
+        }
+        for (const json& cell : row)
+        {
+            if (!cell.is_string())
+            {
+                reader.failure(context, "a cell of the Materials page is not a string");
+                break;
+            }
+            cells.push_back(cell.get<std::string>());
+        }
+        state.userRows.push_back(std::move(cells));
+    }
+    state.selected = reader.optionalString(object, "selected", context);
+    state.buttons  = reader.booleans(object, "buttons", context);
+    return state;
+}
+
+/// What the display settings dialog showed (DesignTab.displayState()).
+[[nodiscard]] GuiDisplaySettingsState displaySettingsState(JsonReader& reader, const json& object,
+                                                           std::string_view context)
+{
+    return {.background      = reader.integers(object, "background", context),
+            .text            = reader.integers(object, "text", context),
+            .resetBackground = reader.boolean(object, "resetBackground", context),
+            .resetText       = reader.boolean(object, "resetText", context)};
+}
+
+/// The members of a question of the Design tab (version 4), of kind @p question.kind.
+void readDesignQuestion(JsonReader& reader, const json& object, std::string_view context,
+                        GuiQuestion& question)
+{
+    switch (question.kind)
+    {
+        case GuiQuestionKind::COLOR:
+            question.colorShown = reader.integers(object, "color", context);
+            question.colorAnswered =
+                reader.integers(reader.object(object, "answered", context), "color", context);
+            break;
+        case GuiQuestionKind::SCALE:
+            question.scaleShown = scaleDialogState(reader, object, context);
+            question.scaleAnswered =
+                scaleDialogState(reader, reader.object(object, "answered", context), context);
+            break;
+        case GuiQuestionKind::CUSTOM_MATERIAL:
+            question.headings      = reader.strings(object, "headings", context);
+            question.materialShown = customMaterialState(reader, object, context);
+            question.materialAnswered =
+                customMaterialState(reader, reader.object(object, "answered", context), context);
+            break;
+        case GuiQuestionKind::MATERIALS:
+            question.pageShown =
+                materialsPageState(reader, reader.object(object, "page", context), context);
+            question.pageAnswered =
+                materialsPageState(reader, reader.object(object, "answered", context), context);
+            break;
+        case GuiQuestionKind::DISPLAY_SETTINGS:
+            question.displayShown = displaySettingsState(reader, object, context);
+            question.displayAnswered =
+                displaySettingsState(reader, reader.object(object, "answered", context), context);
+            break;
+        case GuiQuestionKind::EXPORT_DECALS:
+            question.decals         = reader.strings(object, "decals", context);
+            question.decalsSelected = reader.strings(object, "selected", context);
+            question.decalsAnswered =
+                reader.strings(reader.object(object, "answered", context), "selected", context);
+            break;
+        case GuiQuestionKind::SAVE_FILE:
+            question.saveMode  = reader.string(object, "mode", context);
+            question.proposed  = reader.optionalString(object, "proposed", context);
+            question.file      = reader.optionalString(object, "file", context);
+            question.directory = reader.optionalString(object, "directory", context);
+            break;
+        default:
+            break;
+    }
+}
+
+/// An object of strings (a preference node's values), by name.
+[[nodiscard]] std::map<std::string, std::string, std::less<>> stringMembers(
+    JsonReader& reader, const json& parent, std::string_view key, std::string_view context)
+{
+    std::map<std::string, std::string, std::less<>> values;
+    for (const auto& [name, value] : reader.object(parent, key, context).items())
+    {
+        if (!value.is_string())
+        {
+            reader.failure(context, std::format(R"(a member of "{}" is not a string)", key));
+            break;
+        }
+        values.emplace(name, value.get<std::string>());
+    }
+    return values;
+}
+
+/// The members of a record of version 4 only (DesignTab.record()): the materials, the default
+/// styles, the display settings ("r,g,b" each, left out when not set) and the decal export.
+void readDesignRecord(JsonReader& reader, const json& object, std::string_view context,
+                      GuiStepRecord& record)
+{
+    GuiDesignTabState state;
+    const json&       materials = reader.object(object, "materials", context);
+    state.documentMaterials     = reader.strings(materials, "document", context);
+    state.userMaterials         = reader.strings(materials, "user", context);
+    const json& styles          = reader.object(object, "defaultStyles", context);
+    state.componentColors       = stringMembers(reader, styles, "componentColors", context);
+    state.componentStyle        = stringMembers(reader, styles, "componentStyle", context);
+    const json& display         = reader.object(object, "display", context);
+    const json& document        = reader.object(display, "document", context);
+    state.documentBackground    = reader.optionalString(document, "background", context);
+    state.documentText          = reader.optionalString(document, "text", context);
+    const json& application     = reader.object(display, "application", context);
+    state.applicationBackground = reader.optionalString(application, "background", context);
+    state.applicationText       = reader.optionalString(application, "text", context);
+    const json& exportDecals    = reader.object(object, "exportDecals", context);
+    state.exportDecalsEnabled   = reader.boolean(exportDecals, "enabled", context);
+    for (const json& file : reader.array(exportDecals, "files", context))
+    {
+        const int size = reader.integer(file, "size", context);
+        state.exportedFiles.push_back(
+            {.file   = reader.string(file, "file", context),
+             .size   = size < 0 ? std::size_t{0} : static_cast<std::size_t>(size),
+             .sha256 = reader.string(file, "sha256", context)});
+    }
+    record.designTab = std::move(state);
+}
+
 /// A question of a record of version @p version.
 [[nodiscard]] GuiQuestion questionOf(JsonReader& reader, const json& object, int version,
                                      std::string_view context)
@@ -1940,9 +2965,18 @@ void readSimulationsRecord(JsonReader& reader, const json& object, std::string_v
     }
     question.kind  = *kind;
     question.title = reader.string(object, "title", context);
+    if (isDesignQuestion(question.kind))
+    {
+        if (version < 4)
+        {
+            reader.failure(context, "a question of the Design tab before version 4");
+        }
+        readDesignQuestion(reader, object, context, question);
+        return question;
+    }
     if (isSimulationQuestion(question.kind))
     {
-        if (version != 3)
+        if (version < 3)
         {
             reader.failure(context, "a question of the simulations tab before version 3");
         }
@@ -2058,7 +3092,7 @@ void readSimulationsRecord(JsonReader& reader, const json& object, std::string_v
     return state;
 }
 
-/// The members of a record of version 2 or 3 (@p version): the tab, the questions, what the
+/// The members of a record of version 2, 3 or 4 (@p version): the tab, the questions, what the
 /// Motors & Configuration tab showed.
 void readTabRecord(JsonReader& reader, const json& object, int version, std::string_view context,
                    GuiStepRecord& record)
@@ -2115,14 +3149,18 @@ void readTabRecord(JsonReader& reader, const json& object, int version, std::str
     {
         readTabRecord(reader, object, version, context, record);
     }
-    if (version == 3)
+    if (version >= 3)
     {
         readSimulationsRecord(reader, object, context, record);
+    }
+    if (version >= 4)
+    {
+        readDesignRecord(reader, object, context, record);
     }
     return record;
 }
 
-/// The members of the references of versions 2 and 3 only: the preset commit, the start-up, the
+/// The members of the references of versions 2 to 4 only: the preset commit, the start-up, the
 /// input and the archive's digests.
 void readTabReference(JsonReader& reader, const json& document, GuiReference& reference)
 {
@@ -2282,6 +3320,24 @@ bool isGuiSimulationStep(GuiStepKind kind) noexcept
     return kind >= GuiStepKind::SELECT_SIMULATIONS && kind <= GuiStepKind::COLUMN_VISIBILITY;
 }
 
+bool isGuiDesignStep(GuiStepKind kind) noexcept
+{
+    return kind >= GuiStepKind::APPEARANCE && kind <= GuiStepKind::EXPORT_DECALS;
+}
+
+bool isGuiConfigDialogStep(GuiStepKind kind) noexcept
+{
+    return kind == GuiStepKind::APPEARANCE || kind == GuiStepKind::ADD_CUSTOM_MATERIAL ||
+           kind == GuiStepKind::SCALE_FIN;
+}
+
+const GuiAppearanceField* guiAppearanceField(std::string_view name) noexcept
+{
+    const std::span<const GuiAppearanceField> fields(kGuiAppearanceFields);
+    const auto found = std::ranges::find(fields, name, &GuiAppearanceField::name);
+    return found == fields.end() ? nullptr : &*found;
+}
+
 const GuiSettingsField* guiSettingsField(std::string_view property) noexcept
 {
     const std::span<const GuiSettingsField> fields(kGuiSettingsFields);
@@ -2368,6 +3424,58 @@ void addLookupQuestions(const GuiLookupAnswer& answer, std::vector<GuiQuestionKi
     }
 }
 
+/// The questions the Materials page's answer @p answer asks: the page, then per action the custom
+/// material dialog of New and Edit, the in-use message of Delete, Revert all's question.
+void addMaterialsQuestions(const GuiMaterialsAnswer&     answer,
+                           std::vector<GuiQuestionKind>& questions)
+{
+    questions.push_back(GuiQuestionKind::MATERIALS);
+    for (const GuiMaterialsAction& action : answer.actions)
+    {
+        switch (action.kind)
+        {
+            case GuiMaterialsActionKind::NEW_MATERIAL:
+            case GuiMaterialsActionKind::EDIT_MATERIAL:
+                questions.push_back(GuiQuestionKind::CUSTOM_MATERIAL);
+                break;
+            case GuiMaterialsActionKind::DELETE_MATERIAL:
+                if (action.message)
+                {
+                    questions.push_back(GuiQuestionKind::CONFIRM);
+                }
+                break;
+            case GuiMaterialsActionKind::REVERT_ALL:
+                questions.push_back(GuiQuestionKind::CONFIRM);
+                break;
+            case GuiMaterialsActionKind::SELECT_ROW:
+                break;
+        }
+    }
+}
+
+/// The questions the display settings' answer @p answer asks: the dialog, then per edit the
+/// colour chooser, Save as Default's question and its message.
+void addDisplaySettingsQuestions(const GuiDisplaySettingsAnswer& answer,
+                                 std::vector<GuiQuestionKind>&   questions)
+{
+    questions.push_back(GuiQuestionKind::DISPLAY_SETTINGS);
+    for (const GuiDisplayEdit& edit : answer.edits)
+    {
+        if (edit.kind == GuiDisplayEditKind::COLOR)
+        {
+            questions.push_back(GuiQuestionKind::COLOR);
+        }
+        else if (edit.kind == GuiDisplayEditKind::SAVE_AS_DEFAULT)
+        {
+            questions.push_back(GuiQuestionKind::CONFIRM);
+            if (edit.message)
+            {
+                questions.push_back(GuiQuestionKind::CONFIRM);
+            }
+        }
+    }
+}
+
 /// Java's @p text.split(", "): the parts between the separators ", ", without the empty parts at
 /// the end ("" gives one empty part).
 [[nodiscard]] std::vector<std::string> javaSplitAtCommaSpace(std::string_view text)
@@ -2403,6 +3511,10 @@ std::vector<std::string> guiScenarioAnswerFiles(const GuiScenario& scenario)
         if (step.settings)
         {
             addSettingsFiles(*step.settings, files);
+        }
+        if (step.appearance && step.appearance->field == "chooseTextureBtn")
+        {
+            addAnsweredFile(step.appearance->file, files);
         }
     }
     return files;
@@ -2440,6 +3552,50 @@ std::vector<GuiQuestionKind> guiSimulationStepQuestions(const GuiScenarioStep& s
     if (step.settings->discard)
     {
         questions.push_back(GuiQuestionKind::CONFIRM);
+    }
+    return questions;
+}
+
+std::vector<GuiQuestionKind> guiDesignStepQuestions(const GuiScenarioStep& step)
+{
+    std::vector<GuiQuestionKind> questions;
+    if (step.appearance)
+    {
+        const GuiAppearanceField* const field = guiAppearanceField(step.appearance->field);
+        if (field != nullptr && field->value == GuiAppearanceValue::COLOR)
+        {
+            questions.push_back(GuiQuestionKind::COLOR);
+        }
+        if (field != nullptr && field->value == GuiAppearanceValue::FILE)
+        {
+            questions.push_back(GuiQuestionKind::OPEN_FILE);
+        }
+    }
+    if (step.customMaterial)
+    {
+        questions.push_back(GuiQuestionKind::CUSTOM_MATERIAL);
+    }
+    if (step.scale)
+    {
+        questions.push_back(GuiQuestionKind::SCALE);
+    }
+    if (step.materials)
+    {
+        addMaterialsQuestions(*step.materials, questions);
+    }
+    if (step.viewSettings)
+    {
+        addDisplaySettingsQuestions(*step.viewSettings, questions);
+    }
+    if (step.exportDecals)
+    {
+        questions.push_back(GuiQuestionKind::EXPORT_DECALS);
+        if (step.exportDecals->chooser)
+        {
+            questions.push_back(GuiQuestionKind::SAVE_FILE);
+        }
+        questions.insert(questions.end(), step.exportDecals->overwrite.size(),
+                         GuiQuestionKind::CONFIRM);
     }
     return questions;
 }
@@ -2544,6 +3700,10 @@ Result<GuiScenario> parseGuiScenario(std::string_view text)
             scenarioStep(reader, steps.at(index), index, scenario.schemaVersion));
     }
     checkFirstStep(reader, scenario);
+    if (scenario.schemaVersion == 4)
+    {
+        checkVersion4Session(reader, scenario);
+    }
     if (!reader.ok())
     {
         return fail(ErrorCode::PARSE, reader.error());
@@ -2628,6 +3788,10 @@ std::span<const GuiReloadChange> guiReloadChanges(std::string_view scenario) noe
     if (scenario == kGuiSimulationsScenario)
     {
         return kGuiSimulationsReloadChanges;
+    }
+    if (scenario == kGuiDesignTabScenario)
+    {
+        return kGuiDesignTabReloadChanges;
     }
     return kGuiMultiStageReloadChanges;
 }
@@ -2933,6 +4097,146 @@ void addSimulationLines(std::span<const GuiSimulationState> simulations,
     }
 }
 
+/// What the scale dialog showed, in one line.
+[[nodiscard]] std::string scaleDialogText(const GuiScaleDialogState& state)
+{
+    return std::format(
+        "scopes=[{}] scope={} multiplier={} from={} to={} massEnabled={} "
+        "scaleMass={} scaleOffsets={}",
+        joinedTexts(state.scopes, ", "), state.scope, state.multiplier, state.from, state.to,
+        state.massEnabled, state.scaleMass, state.scaleOffsets);
+}
+
+/// What the custom material dialog showed, in one line.
+[[nodiscard]] std::string customMaterialText(const GuiCustomMaterialState& state)
+{
+    std::string addToDatabase = "(none)";
+    if (state.addToDatabase.has_value())
+    {
+        addToDatabase = *state.addToDatabase ? "true" : "false";
+    }
+    return std::format(
+        "name='{}' type={} types=[{}] density={} {} shearModulus={} {} group={} "
+        "addToDatabase={}",
+        escapedText(state.name), state.type, joinedTexts(state.types, ", "), state.density,
+        state.densityUnit, state.shearModulus, state.shearModulusUnit, state.group, addToDatabase);
+}
+
+/// The lines of what the Materials page showed: its selection and buttons, then a line per row.
+void addMaterialsPageLines(std::string_view prefix, const GuiMaterialsPageState& state,
+                           std::vector<std::string>& lines)
+{
+    lines.push_back(std::format("{}: selected={} buttons: {}", prefix, optionalText(state.selected),
+                                buttonsText(state.buttons)));
+    for (std::size_t at = 0; at < state.userRows.size(); ++at)
+    {
+        std::vector<std::string> cells;
+        cells.reserve(state.userRows[at].size());
+        for (const std::string& cell : state.userRows[at])
+        {
+            cells.push_back(escapedText(cell));
+        }
+        lines.push_back(std::format("{} row {}: {}", prefix, at, joinedTexts(cells, " | ")));
+    }
+}
+
+/// What the display settings dialog showed, in one line.
+[[nodiscard]] std::string displaySettingsText(const GuiDisplaySettingsState& state)
+{
+    return std::format("background={} text={} resetBackground={} resetText={}",
+                       integersText(state.background), integersText(state.text),
+                       state.resetBackground, state.resetText);
+}
+
+/// The lines of a question of the Design tab (version 4), after its first line.
+void addDesignQuestionLines(const std::string& prefix, const GuiQuestion& question,
+                            std::vector<std::string>& lines)
+{
+    switch (question.kind)
+    {
+        case GuiQuestionKind::COLOR:
+            lines.push_back(prefix + " shown: " + integersText(question.colorShown));
+            lines.push_back(prefix + " answered: " + integersText(question.colorAnswered));
+            return;
+        case GuiQuestionKind::SCALE:
+            lines.push_back(prefix + " shown: " + scaleDialogText(question.scaleShown));
+            lines.push_back(prefix + " answered: " + scaleDialogText(question.scaleAnswered));
+            return;
+        case GuiQuestionKind::CUSTOM_MATERIAL:
+            lines.push_back(
+                std::format("{} headings: {}", prefix, joinedTexts(question.headings, " | ")));
+            lines.push_back(prefix + " shown: " + customMaterialText(question.materialShown));
+            lines.push_back(prefix + " answered: " + customMaterialText(question.materialAnswered));
+            return;
+        case GuiQuestionKind::MATERIALS:
+            addMaterialsPageLines(prefix + " shown", question.pageShown, lines);
+            addMaterialsPageLines(prefix + " answered", question.pageAnswered, lines);
+            return;
+        case GuiQuestionKind::DISPLAY_SETTINGS:
+            lines.push_back(prefix + " shown: " + displaySettingsText(question.displayShown));
+            lines.push_back(prefix + " answered: " + displaySettingsText(question.displayAnswered));
+            return;
+        case GuiQuestionKind::EXPORT_DECALS:
+            lines.push_back(
+                std::format("{} decals: {}", prefix, joinedTexts(question.decals, " | ")));
+            lines.push_back(std::format("{} selected: {}", prefix,
+                                        joinedTexts(question.decalsSelected, " | ")));
+            lines.push_back(std::format("{} answered: {}", prefix,
+                                        joinedTexts(question.decalsAnswered, " | ")));
+            return;
+        case GuiQuestionKind::SAVE_FILE:
+            lines.push_back(std::format("{} mode={} proposed={} file={} directory={}", prefix,
+                                        question.saveMode, optionalText(question.proposed),
+                                        optionalText(question.file),
+                                        optionalText(question.directory)));
+            return;
+        default:
+            return;
+    }
+}
+
+/// @p values as "a=x b=y" (in the map's order).
+[[nodiscard]] std::string valuesText(const std::map<std::string, std::string, std::less<>>& values)
+{
+    std::string text;
+    for (const auto& [name, value] : values)
+    {
+        text += std::format("{}{}={}", text.empty() ? "" : " ", name, value);
+    }
+    return text;
+}
+
+/// The lines of the Design tab's state after a step (version 4): a line per material, the default
+/// styles, the display settings, and the decal export with a line per exported file.
+void addDesignTabLines(const GuiDesignTabState& state, std::vector<std::string>& lines)
+{
+    for (std::size_t at = 0; at < state.documentMaterials.size(); ++at)
+    {
+        lines.push_back(
+            std::format("materials document {}: {}", at, escapedText(state.documentMaterials[at])));
+    }
+    for (std::size_t at = 0; at < state.userMaterials.size(); ++at)
+    {
+        lines.push_back(
+            std::format("materials user {}: {}", at, escapedText(state.userMaterials[at])));
+    }
+    lines.push_back("defaultStyles componentColors: " + valuesText(state.componentColors));
+    lines.push_back("defaultStyles componentStyle: " + valuesText(state.componentStyle));
+    lines.push_back(std::format("display document: background={} text={}",
+                                optionalText(state.documentBackground),
+                                optionalText(state.documentText)));
+    lines.push_back(std::format("display application: background={} text={}",
+                                optionalText(state.applicationBackground),
+                                optionalText(state.applicationText)));
+    lines.push_back(
+        std::format("exportDecals: {}", state.exportDecalsEnabled ? "enabled" : "disabled"));
+    for (const GuiExportedFile& file : state.exportedFiles)
+    {
+        lines.push_back(std::format("exportDecals file: {} size={} sha256={}", file.file, file.size,
+                                    file.sha256));
+    }
+}
+
 /// The lines of the question @p question, the step's question @p at.
 void addQuestionLines(std::size_t at, const GuiQuestion& question, std::vector<std::string>& lines)
 {
@@ -2975,6 +4279,15 @@ void addQuestionLines(std::size_t at, const GuiQuestion& question, std::vector<s
         case GuiQuestionKind::OPEN_FILE:
         case GuiQuestionKind::LOOKUP:
             addSimulationQuestionLines(prefix, question, lines);
+            return;
+        case GuiQuestionKind::COLOR:
+        case GuiQuestionKind::SCALE:
+        case GuiQuestionKind::CUSTOM_MATERIAL:
+        case GuiQuestionKind::MATERIALS:
+        case GuiQuestionKind::DISPLAY_SETTINGS:
+        case GuiQuestionKind::EXPORT_DECALS:
+        case GuiQuestionKind::SAVE_FILE:
+            addDesignQuestionLines(prefix, question, lines);
             return;
     }
 }
@@ -3217,6 +4530,10 @@ std::vector<std::string> guiRecordLines(const GuiStepRecord& record)
     if (record.clipboardText.has_value())
     {
         lines.push_back("clipboard text: " + escapedText(*record.clipboardText));
+    }
+    if (record.designTab.has_value())
+    {
+        addDesignTabLines(*record.designTab, lines);
     }
     return lines;
 }

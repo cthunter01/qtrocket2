@@ -58,6 +58,7 @@ import info.openrocket.core.motor.MotorDigest;
 import info.openrocket.core.motor.ThrustCurveMotor;
 import info.openrocket.core.plugin.PluginModule;
 import info.openrocket.core.preferences.ApplicationPreferences;
+import info.openrocket.core.preferences.DocumentPreferences;
 import info.openrocket.core.rocketcomponent.FinSet;
 import info.openrocket.core.rocketcomponent.NoseCone;
 import info.openrocket.core.rocketcomponent.Rocket;
@@ -78,7 +79,8 @@ import info.openrocket.core.util.TextUtil;
  * saved (the DISABLED_ test of tests/core/goldens/ork_interop_saves_tests.cpp writes them, and the
  * GUI's saves the DISABLED_ FromScratchInteropSave of tests/gui/exit/from_scratch_exit_tests.cpp,
  * FlightConfigurationsInteropSave of tests/gui/exit/flight_configurations_exit_tests.cpp,
- * SimulationsInteropSave of tests/gui/exit/simulations_exit_tests.cpp and FlightDataInteropSave of
+ * SimulationsInteropSave of tests/gui/exit/simulations_exit_tests.cpp, DesignTabInteropSave of
+ * tests/gui/exit/design_tab_exit_tests.cpp and FlightDataInteropSave of
  * tests/gui/exit/flight_data_interop_tests.cpp, named {@code <input>.<form>.ork}, the form being
  * {@code zip-data}, {@code zip-nodata}, {@code plain-data} or {@code plain-nodata}) and gets from each the
  * design it gets from its own save of the same input.
@@ -91,11 +93,12 @@ import info.openrocket.core.util.TextUtil;
  * design ({@value #GUI_INPUT}: the design QtRocket's GUI made from the scenario of
  * tests/data/goldens/gui/from-scratch and saved with Save as, an archive with the document's default
  * storage options; the input is OpenRocket's own save of the same scenario, rocket.ork there); the
- * designs of the three scenarios of the tabs ({@link #GUI_TAB_SCENARIOS}, the inputs {@code gui-<scenario>}:
- * the two of the Motors &amp; Configuration tab and the one of the Flight simulations tab; the design file
- * the scenario of tests/data/goldens/gui/&lt;scenario&gt; opens, changed in QtRocket's tab as the scenario
- * says and saved with Save as, an archive with the document's default storage options; the input is
- * OpenRocket's own save of the same scenario, rocket.ork there); and the flights QtRocket's GUI ran
+ * designs of the four scenarios of the tabs ({@link #GUI_TAB_SCENARIOS}, the inputs {@code gui-<scenario>}:
+ * the two of the Motors &amp; Configuration tab, the one of the Flight simulations tab and the one of the
+ * Design tab; the design file the scenario of tests/data/goldens/gui/&lt;scenario&gt; opens, changed in
+ * QtRocket's tab and its dialogs as the scenario says and saved with Save as, an archive with the document's
+ * default storage options; the input is OpenRocket's own save of the same scenario, rocket.ork there, with
+ * the decal images it names beside it); and the flights QtRocket's GUI ran
  * ({@link #GUI_RUNS}, the inputs {@code gui-run-<example>}: an example opened in QtRocket's GUI, one of its
  * simulations run there on the application's executor, saved with Save as with the simulation data; the
  * input is the example, loaded as for its own saves). Each input is loaded in the environment of its
@@ -104,7 +107,7 @@ import info.openrocket.core.util.TextUtil;
  * (the test rockets, whose motors are synthetic) or that of OpenRocket's GUI after its start-up, in which
  * tools/openrocket-gui-reference loads the saved design: without a motor and a preset for the from-scratch
  * design (the reference's version 1 bypasses both, {@link #guiInjector}), with the bundled ones for the
- * tabs' scenarios (the start-up of versions 2 and 3, {@link #guiTabInjector}).
+ * tabs' scenarios (the start-up of versions 2 to 4, {@link #guiTabInjector}).
  * <p>
  * Per file, with Q OpenRocket's load of QtRocket's save, O its load of the input and OO its load of its
  * own save of O in the same form (the first save of a fresh load, as QtRocket's is):
@@ -145,6 +148,8 @@ import info.openrocket.core.util.TextUtil;
  * QtRocket's file holds it, line for line but for the summary values of its start tag, and OpenRocket's
  * reload of that re-save has the flight of Q bit for bit; the re-saves of Q and OO are compared without the
  * elements of those flights;</li>
+ * <li>the document preferences of Q (its {@code <docprefs>}: the design view's 2D colours, the simulation table's
+ * hidden columns, ...) and its document materials are those of O (or of OO);</li>
  * <li>the decal images of Q are those of O (or of OO) by name and bytes; for an archive, its entries
  * are those of OpenRocket's own archive of O in name and order, each with the same bytes (rocket.ork
  * aside, which the re-saves compare), and every thrust curve in it, {@code thrustcurves/<digest>.rse},
@@ -172,8 +177,8 @@ public final class InteropCheck {
 
 	/**
 	 * The kinds of the inputs, by the prefixes of their names: GUI is the GUI's from-scratch design, GUI_TAB a
-	 * design of a scenario of a tab (the Motors &amp; Configuration tab's, the Flight simulations tab's), GUI_RUN
-	 * an example with a flight QtRocket's GUI ran.
+	 * design of a scenario of a tab (the Motors &amp; Configuration tab's, the Flight simulations tab's, the Design
+	 * tab's), GUI_RUN an example with a flight QtRocket's GUI ran.
 	 */
 	private enum Kind {
 		EXAMPLE, TEST_ROCKET, LEGACY, COVERAGE, GUI, GUI_TAB, GUI_RUN
@@ -191,15 +196,18 @@ public final class InteropCheck {
 	/**
 	 * The scenarios of the tabs, whose designs no manifest lists either: those of the Motors &amp; Configuration
 	 * tab (tools/openrocket-gui-reference's version 2, the C++ tests' kGuiTabScenarios;
-	 * FlightConfigurationsInteropSave of tests/gui/exit/flight_configurations_exit_tests.cpp) and that of the
+	 * FlightConfigurationsInteropSave of tests/gui/exit/flight_configurations_exit_tests.cpp), that of the
 	 * Flight simulations tab (version 3, kGuiSimulationsScenario; SimulationsInteropSave of
-	 * tests/gui/exit/simulations_exit_tests.cpp). The input {@code gui-<scenario>} is QtRocket's save of the
-	 * scenario against OpenRocket's, {@code gui/<scenario>/rocket.ork} in the goldens. The design file the
-	 * scenario opens is the one its reference names ({@code input.file} of {@code gui/<scenario>/state.json},
-	 * with its SHA-256).
+	 * tests/gui/exit/simulations_exit_tests.cpp) and that of the Design tab (version 4, kGuiDesignTabScenario:
+	 * appearances with decals, a custom material, Scale and Scale Fin, the design view's display settings;
+	 * DesignTabInteropSave of tests/gui/exit/design_tab_exit_tests.cpp). The input {@code gui-<scenario>} is
+	 * QtRocket's save of the scenario against OpenRocket's, {@code gui/<scenario>/rocket.ork} in the goldens (a
+	 * plain file: OpenRocket's loader reads the decal images it names, {@code decals/<file>}, from beside it,
+	 * GeneralRocketLoader's decal resolution). The design file the scenario opens is the one its reference names
+	 * ({@code input.file} of {@code gui/<scenario>/state.json}, with its SHA-256).
 	 */
 	private static final List<String> GUI_TAB_SCENARIOS = List.of("flight-configurations", "multi-stage",
-			"simulations");
+			"simulations", "design-tab-edits");
 
 	/**
 	 * A flight QtRocket's GUI ran (plan section 11.6 E7, the mode for flight data QtRocket ran): the example
@@ -323,7 +331,7 @@ public final class InteropCheck {
 	 * that differs fails the check, so that an allowance cannot hide a new case of its kind.
 	 */
 	private static final Map<String, Integer> EXPECTED_ALLOWANCES = Map.of("U8", 13, "D1 and E4", 2,
-			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 6);
+			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 7);
 
 	/** A synthetic digest of TestRockets, as the name of an entry gives it: "digest A8 test". */
 	private static final Pattern SYNTHETIC_DIGEST = Pattern.compile("digest [A-Z][0-9]+ test");
@@ -516,12 +524,12 @@ public final class InteropCheck {
 	}
 
 	/**
-	 * The injector of the designs of the tab's scenarios: OpenRocket's GUI after the start-up of
-	 * tools/openrocket-gui-reference's version 2 (its README, "Version 2"), in which it loads the design its
-	 * scenario saved (the reload behind "loaded") and the C++ tests load a save of that scenario
-	 * (GuiReferenceEnvironment(Databases::BUNDLED) of tests/core/goldens/GuiReferenceEnvironment.h): the
-	 * bundled motors and component presets (the harness's databases: initial_motors.db, 1458 motor sets of 1588
-	 * motors, and the 5228 presets of the .orc files, as the start-up's state.json records them) and the
+	 * The injector of the designs of the tabs' scenarios: OpenRocket's GUI after the start-up of
+	 * tools/openrocket-gui-reference's version 2, which versions 3 and 4 keep (its README, "Version 2"), in which
+	 * it loads the design its scenario saved (the reload behind "loaded") and the C++ tests load a save of that
+	 * scenario (GuiReferenceEnvironment(Databases::BUNDLED) of tests/core/goldens/GuiReferenceEnvironment.h):
+	 * the bundled motors and component presets (the harness's databases: initial_motors.db, 1458 motor sets of
+	 * 1588 motors, and the 5228 presets of the .orc files, as the start-up's state.json records them) and the
 	 * default component materials of {@link #guiInjector}, the test preferences otherwise.
 	 */
 	private static Injector guiTabInjector(GoldenDumper.Environment environment) {
@@ -724,9 +732,14 @@ public final class InteropCheck {
 	// ---------------------------------------------------------------------------------------------
 	// The check of one file
 
-	/** What is compared of a loaded document. */
+	/**
+	 * What is compared of a loaded document: the numbers of its components and simulations, the component ids,
+	 * the simulations' options and flight data, the decal images ({@link #decals}), the document preferences
+	 * ({@link #documentPreferences}) and the document materials ({@link #documentMaterials}).
+	 */
 	private record Described(int components, List<String> componentIds, int simulations, List<String> options,
-			List<List<String>> flightData, List<String> decals) {
+			List<List<String>> flightData, List<String> decals, List<String> documentPreferences,
+			List<String> documentMaterials) {
 	}
 
 	/** One load: the document and the texts of its warnings. */
@@ -770,6 +783,7 @@ public final class InteropCheck {
 				checkRunFlights(input, saved, qtRocket.document(), q, o, work, report);
 			}
 			checkDecals(q, o, oo, report);
+			checkDocumentPreferences(q, o, oo, report);
 			if (form.archive()) {
 				checkArchive(input, saved, own, report);
 			}
@@ -897,7 +911,7 @@ public final class InteropCheck {
 			flightData.add(flightData(simulation.getSimulatedData(), index));
 		}
 		return new Described(index.components().size(), ids, document.getSimulations().size(), options, flightData,
-				decals(document));
+				decals(document), documentPreferences(document), documentMaterials(document));
 	}
 
 	/**
@@ -996,6 +1010,39 @@ public final class InteropCheck {
 		}
 		decals.sort(null);
 		return decals;
+	}
+
+	/**
+	 * The document preferences ({@code <docprefs>} of a design file, DocumentPreferences.getPreferencesMap(): the
+	 * design view's 2D colours, the simulation table's hidden columns, ...), sorted, each as "key = value (type)".
+	 * The map is a HashMap, whose order the re-saves write; this list compares them whatever the order.
+	 */
+	private static List<String> documentPreferences(OpenRocketDocument document) {
+		List<String> preferences = new ArrayList<>();
+		for (Map.Entry<String, DocumentPreferences.DocumentPreference> entry : document.getDocumentPreferences()
+				.getPreferencesMap().entrySet()) {
+			Object value = entry.getValue().getValue();
+			preferences.add(entry.getKey() + " = " + value + " (" + value.getClass().getSimpleName() + ")");
+		}
+		preferences.sort(null);
+		return preferences;
+	}
+
+	/**
+	 * The document materials of the loaded document (DocumentPreferences.getAllMaterials(): the bulk, surface and
+	 * line materials, each in the order of its database), each as Material.toStorableString() writes it, with
+	 * whether it is user-defined and a document material. Those of the load, not the file's {@code <docmaterials>}
+	 * element: the loader adds every user-defined material a component uses
+	 * (OpenRocketDocument.reloadDocumentMaterials()), so a file that left such a material out of the element loads
+	 * into the same list.
+	 */
+	private static List<String> documentMaterials(OpenRocketDocument document) {
+		List<String> materials = new ArrayList<>();
+		for (Material material : document.getDocumentPreferences().getAllMaterials()) {
+			materials.add(material.toStorableString() + (material.isUserDefined() ? " user-defined" : "")
+					+ (material.isDocumentMaterial() ? " document" : ""));
+		}
+		return materials;
 	}
 
 	private static void checkDefaultOptions(Input input, Form form, OpenRocketDocument original, Report report) {
@@ -1532,6 +1579,29 @@ public final class InteropCheck {
 		} else if (!q.decals().isEmpty()) {
 			report.checked.add(q.decals().size() + " decal images as OpenRocket's "
 					+ (verdict.equals("original") ? "load of the input" : "own save"));
+		}
+	}
+
+	/**
+	 * The document preferences and the document materials of Q against those of O and OO (the re-saves compare
+	 * them too, the preferences in the order of their HashMap); reported when the document has any.
+	 */
+	private static void checkDocumentPreferences(Described q, Described o, Described oo, Report report) {
+		String preferences = verdict(q.documentPreferences(), o.documentPreferences(), oo.documentPreferences());
+		if (preferences == null) {
+			report.failures.add("the document preferences differ from OpenRocket's: "
+					+ firstDifference(q.documentPreferences(), oo.documentPreferences()));
+		} else if (!q.documentPreferences().isEmpty()) {
+			report.checked.add(q.documentPreferences().size() + " document preferences as OpenRocket's "
+					+ (preferences.equals("original") ? "load of the input" : "own save"));
+		}
+		String materials = verdict(q.documentMaterials(), o.documentMaterials(), oo.documentMaterials());
+		if (materials == null) {
+			report.failures.add("the document materials differ from OpenRocket's: "
+					+ firstDifference(q.documentMaterials(), oo.documentMaterials()));
+		} else if (!q.documentMaterials().isEmpty()) {
+			report.checked.add(q.documentMaterials().size() + " document materials as OpenRocket's "
+					+ (materials.equals("original") ? "load of the input" : "own save"));
 		}
 	}
 

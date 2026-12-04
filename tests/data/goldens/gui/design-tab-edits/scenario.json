@@ -1,0 +1,91 @@
+{
+  "schema": "gui-scenario",
+  "schemaVersion": 4,
+  "title": "The Design tab's appearance, scale, materials, view settings and decal export on the simulations design",
+  "steps": [
+    {"step": "open", "file": "tests/data/goldens/gui/simulations/rocket.ork", "note": "OpenRocket's save of the simulations scenario: five simulations, no decal image, no custom material"},
+
+    {"step": "select", "paths": [["Sustainer", "Body Tube"]]},
+    {"step": "edit"},
+    {"step": "appearance", "edit": {"field": "colorDefault", "checked": false}, "note": "the 2D figure style: Use default style off gives the body tube the default colour as its own"},
+    {"step": "appearance", "edit": {"field": "figureColorButton", "color": {"rgb": [200, 30, 30], "button": "ok"}}},
+    {"step": "appearance", "edit": {"field": "LineStyle", "item": "DASHED"}},
+    {"step": "appearance", "edit": {"field": "saveAsDefault", "click": true}, "note": "the colour and the line style become the body tube class's stored default style, the component's own go"},
+    {"step": "appearance", "edit": {"field": "materialDefault", "side": "outside", "checked": false}, "note": "the 3D appearance of the outside: OpenRocket's empty appearance (paint 187,187,187, shine 0.3)"},
+    {"step": "appearance", "edit": {"field": "colorButton", "side": "outside", "color": {"rgb": [40, 90, 200], "button": "ok"}}},
+    {"step": "appearance", "edit": {"field": "Shine", "side": "outside", "text": "60", "unit": "%"}},
+    {"step": "appearance", "edit": {"field": "Opacity", "side": "outside", "text": "80", "unit": "%"}, "note": "after the paint: the colour chooser's colour is opaque"},
+    {"step": "appearance", "edit": {"field": "chooseTextureBtn", "side": "outside", "file": {"file": "tests/data/decals/small.png", "button": "open"}}, "note": "the first decal image, decals/small.png; Save decal images... is enabled from here on (bug 64)"},
+    {"step": "appearance", "edit": {"field": "ScaleX", "side": "outside", "text": "2"}},
+    {"step": "appearance", "edit": {"field": "OffsetU", "side": "outside", "text": "0.25"}},
+    {"step": "appearance", "edit": {"field": "Rotation", "side": "outside", "text": "30", "unit": "°"}},
+    {"step": "appearance", "edit": {"field": "EdgeMode", "side": "outside", "item": "MIRROR"}},
+    {"step": "appearance", "edit": {"field": "OpacityAffectsTexture", "side": "outside", "checked": true}},
+    {"step": "appearance", "edit": {"field": "customInside", "checked": true}, "note": "a separate appearance for the inside"},
+    {"step": "appearance", "edit": {"field": "materialDefault", "side": "inside", "checked": false}},
+    {"step": "appearance", "edit": {"field": "colorButton", "side": "inside", "color": {"rgb": [250, 220, 0], "button": "ok"}}},
+    {"step": "appearance", "edit": {"field": "edgesComboBox", "item": "inside"}},
+    {"step": "ok"},
+
+    {"step": "materials", "answer": {"actions": [
+      {"new": {"name": "Test foam", "density": {"text": "0.05", "unit": "g/cm³"}, "shearModulus": {"text": "0.01", "unit": "GPa"}, "group": "Foams", "button": "ok"}},
+      {"select": {"material": "Test foam", "type": "BULK"}},
+      {"edit": {"density": {"text": "0.06", "unit": "g/cm³"}, "button": "ok"}},
+      {"new": {"name": "Temporary cloth", "type": "SURFACE", "density": {"text": "20", "unit": "g/m²"}, "button": "ok"}},
+      {"select": {"material": "Temporary cloth", "type": "SURFACE"}},
+      {"delete": {}}
+    ], "button": "ok"}, "note": "Edit > Preferences, Materials: New, Edit, New, Delete, while the design is modified and nothing can be redone (bug 85); the page closes with Test foam edited and Temporary cloth deleted"},
+    {"step": "materials", "answer": {"actions": [
+      {"revertAll": {"button": "yes"}}
+    ], "button": "ok"}, "note": "Edit > Preferences, Materials again: Revert all, before a component uses a user material (bug 81)"},
+
+    {"step": "select", "paths": [["Sustainer", "Nose Cone"]]},
+    {"step": "edit"},
+    {"step": "appearance", "edit": {"field": "colorDefault", "checked": false}, "note": "the default-style toggle: off and on again, the colour still the default one (bug 56)"},
+    {"step": "appearance", "edit": {"field": "colorDefault", "checked": true}},
+    {"step": "appearance", "edit": {"field": "materialDefault", "side": "outside", "checked": false}},
+    {"step": "appearance", "edit": {"field": "chooseTextureBtn", "side": "outside", "file": {"file": "tests/data/decals/pattern.gif", "button": "open"}}, "note": "the second decal image, of another base name (bug 66), decals/pattern.gif"},
+    {"step": "addCustomMaterial", "field": "Material", "answer": {"name": "Nose cone resin", "density": {"text": "1.15", "unit": "g/cm³"}, "shearModulus": {"text": "2", "unit": "GPa"}, "group": "Plastics", "button": "ok"}, "note": "a custom material of the document"},
+    {"step": "ok"},
+
+    {"step": "select", "paths": [["Sustainer", "Body Tube", "Fore centering ring"]]},
+    {"step": "selectSameColor", "note": "the components with the default paint of the ring's colour"},
+
+    {"step": "select", "paths": [["Sustainer", "Body Tube", "Altimeter"], ["Sustainer", "Body Tube", "Launch Lug"]]},
+    {"step": "scale", "answer": {"multiplier": {"text": "150", "unit": "%"}, "scaleOffsets": true, "button": "scale"}, "note": "the selection by 150 %, with the explicit mass values (on) and the offsets"},
+    {"step": "select", "paths": [["Sustainer"]]},
+    {"step": "scale", "answer": {"multiplier": {"text": "200", "unit": "%"}, "button": "cancel"}, "note": "a cancelled scale changes nothing"},
+    {"step": "scale", "answer": {"from": {"text": "4.1", "unit": "cm"}, "to": {"text": "5", "unit": "cm"}, "button": "scale"}, "note": "the rocket from 4.1 cm to 5 cm"},
+
+    {"step": "select", "paths": [["Sustainer", "Body Tube", "Freeform Fin Set"]]},
+    {"step": "edit"},
+    {"step": "scaleFin", "answer": {"multiplier": {"text": "80", "unit": "%"}, "button": "scale"}, "note": "Point Actions > Scale Fin"},
+    {"step": "ok"},
+
+    {"step": "select", "paths": [["Sustainer", "Body Tube", "Launch Lug"]]},
+    {"step": "edit"},
+    {"step": "appearance", "edit": {"field": "materialDefault", "side": "outside", "checked": false}},
+    {"step": "appearance", "edit": {"field": "textureDropDown", "side": "outside", "item": "decals/small.png"}, "note": "the body tube's image chosen in the texture box"},
+    {"step": "addCustomMaterial", "field": "Material", "answer": {"name": "Lug plastic", "density": {"text": "0.9", "unit": "g/cm³"}, "shearModulus": {"text": "1", "unit": "GPa"}, "addToDatabase": true, "button": "ok"}, "note": "a custom material added to the database too"},
+    {"step": "ok"},
+
+    {"step": "viewSettings", "answer": {"edits": [
+      {"field": "color2DButton", "color": {"rgb": [230, 240, 255], "button": "ok"}},
+      {"field": "saveAsDefault", "confirm": {"button": "yes"}, "message": {"button": "ok"}}
+    ], "button": "ok"}, "note": "the 2D background of the design and, through Save as Default, of new designs"},
+    {"step": "viewSettings", "answer": {"edits": [
+      {"field": "textColor2DButton", "color": {"rgb": [20, 20, 120], "button": "ok"}}
+    ], "button": "cancel"}, "note": "Cancel leaves the text colour as it was"},
+
+    {"step": "exportDecals", "answer": {"decals": ["decals/small.png"], "button": "ok", "chooser": {"file": "pattern.gif", "button": "save"}}, "note": "File > Save decal images...: one image, saved under the other image's name, pattern.gif, in the export directory"},
+    {"step": "exportDecals", "answer": {"decals": ["decals/pattern.gif"], "button": "ok", "chooser": {"file": "small.png", "button": "save"}}, "note": "the other image, saved as small.png: each file holds the other image"},
+    {"step": "exportDecals", "answer": {"button": "ok", "chooser": {"directory": ".", "button": "open"}, "overwrite": [{"button": "overwriteAll"}]}, "note": "both images into the export directory, where both files exist: Overwrite all for pattern.gif, the first, and small.png overwritten without a question"},
+
+    {"step": "undo", "note": "the launch lug's edits"},
+    {"step": "redo"},
+
+    {"step": "saveAs"},
+    {"step": "ok"},
+    {"step": "chooseFile", "file": "rocket"}
+  ]
+}
