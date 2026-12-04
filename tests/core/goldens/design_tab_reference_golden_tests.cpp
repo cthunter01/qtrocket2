@@ -677,26 +677,75 @@ void addExportKinds(const QtRocket::Test::GuiExportDecalsAnswer& answer,
     return wrong;
 }
 
-/// The files of the exports' records that are not byte for byte the decal image of their name
-/// in the archive, as their names.
-[[nodiscard]] std::vector<std::string> exportedFilesNotTheImages(const GuiReference& reference)
+/// The decal image of @p reference's archive whose bytes the exported @p file holds (the entry's
+/// SHA-256, and the size of its copy in the scenario's directory), as its entry ("decals/
+/// small.png"), or "none".
+[[nodiscard]] std::string exportedImageOf(const GuiReference&                    reference,
+                                          const QtRocket::Test::GuiExportedFile& file)
+{
+    for (const std::string& entry : archiveEntriesIn(reference, "decals/"))
+    {
+        const auto                  digest = reference.archiveSha256.find(entry);
+        const std::filesystem::path copy =
+            designScenarioDir() / QtRocket::pathFromUtf8(entry).relative_path();
+        if (digest != reference.archiveSha256.end() && digest->second == file.sha256 &&
+            designFileBytes(copy).size() == file.size)
+        {
+            return entry;
+        }
+    }
+    return "none";
+}
+
+/// The files of the exports' records that hold no decal image of the archive, as "<file> of step
+/// <n>".
+[[nodiscard]] std::vector<std::string> exportedFilesOfNoImage(const GuiReference& reference)
 {
     std::vector<std::string> wrong;
     for (const GuiStepRecord& record : reference.steps)
     {
         for (const QtRocket::Test::GuiExportedFile& file : designStateOf(record).exportedFiles)
         {
-            const auto                  image = reference.archiveSha256.find("decals/" + file.file);
-            const std::filesystem::path copy =
-                designScenarioDir() / "decals" / QtRocket::pathFromUtf8(file.file);
-            if (image == reference.archiveSha256.end() || image->second != file.sha256 ||
-                designFileBytes(copy).size() != file.size)
+            if (exportedImageOf(reference, file) == "none")
             {
                 wrong.push_back(std::format("{} of step {}", file.file, record.index));
             }
         }
     }
     return wrong;
+}
+
+/// The user-defined materials after step @p step of @p reference; a test failure and none when
+/// the reference has no such step.
+[[nodiscard]] std::vector<std::string> userMaterialsAfter(const GuiReference& reference,
+                                                          std::size_t         step)
+{
+    if (step >= reference.steps.size())
+    {
+        ADD_FAILURE() << "the reference has no step " << step;
+        return {};
+    }
+    return designStateOf(reference.steps[step]).userMaterials;
+}
+
+/// The files of the export directory after step @p step of @p reference with the decal images
+/// they hold, as "<file> <image>" (exportedImageOf()); a test failure and none when the reference
+/// has no such step.
+[[nodiscard]] std::vector<std::string> exportedImagesAfter(const GuiReference& reference,
+                                                           std::size_t         step)
+{
+    if (step >= reference.steps.size())
+    {
+        ADD_FAILURE() << "the reference has no step " << step;
+        return {};
+    }
+    std::vector<std::string> images;
+    for (const QtRocket::Test::GuiExportedFile& file :
+         designStateOf(reference.steps[step]).exportedFiles)
+    {
+        images.push_back(file.file + " " + exportedImageOf(reference, file));
+    }
+    return images;
 }
 
 /// The fixes the records list, as "<step> bug <n>".
@@ -938,7 +987,8 @@ TEST(DesignTabReferenceGolden, TheScenarioCoversTheDesignTab)
     // mass and offsets, the rocket from-to, a Cancel) and Scale Fin, a custom material in the
     // document and in the database, the Materials page's New, Edit, Delete and Revert all, View
     // settings with Save as Default and a Cancel, Save decal images (one image, then both into
-    // the same directory with Overwrite all), Undo, Redo, Save as.
+    // the same directory with Overwrite all: here each image under the other's file name first),
+    // Undo, Redo, Save as.
     const std::set<std::string> kinds = coveredDesignKinds(designTabScenario());
     for (const std::string_view kind : {"edit",
                                         "ok",
@@ -1115,6 +1165,18 @@ TEST(DesignTabReferenceGolden, TheMaterialsPageLeavesTheDesignAsItWas)
               std::vector<std::size_t>{});
 }
 
+TEST(DesignTabReferenceGolden, TheMaterialsPagesActionsShowInTheirRecords)
+{
+    // The page's first visit (step 22) closes after New, Edit and Delete, so that its record holds
+    // what Edit and Delete did: "Test foam" with the edited density, 0.06 g/cm3, and no "Temporary
+    // cloth"; the second visit's Revert all (step 23) removes it.
+    const GuiReference reference = designTabReference();
+    EXPECT_EQ(userMaterialsAfter(reference, 21), std::vector<std::string>{});
+    EXPECT_EQ(userMaterialsAfter(reference, 22),
+              std::vector<std::string>{"BULK|Test foam|60.0|1.0E7|Foams"});
+    EXPECT_EQ(userMaterialsAfter(reference, 23), std::vector<std::string>{});
+}
+
 TEST(DesignTabReferenceGolden, EveryQuestionBelongsToItsStep)
 {
     const GuiScenario  scenario  = designTabScenario();
@@ -1131,16 +1193,24 @@ TEST(DesignTabReferenceGolden, EveryRecordShowsTheTabs)
 
 TEST(DesignTabReferenceGolden, TheExportsWroteTheDesignsImages)
 {
-    // Every exported file is byte for byte the image of its name; the last export wrote both.
+    // Every exported file is byte for byte one of the design's images. The two exports of one
+    // image (steps 51 and 52) saved each under the other image's file name, so that the export of
+    // both into that directory (step 53: OverwritePrompter asks for pattern.gif, the first, is
+    // answered Overwrite all, and small.png is overwritten without a question) shows in both files:
+    // after it each holds the image of its own name again.
     const GuiReference reference = designTabReference();
-    EXPECT_EQ(exportedFilesNotTheImages(reference), std::vector<std::string>{});
+    EXPECT_EQ(exportedFilesOfNoImage(reference), std::vector<std::string>{});
+    EXPECT_EQ(exportedImagesAfter(reference, 51),
+              std::vector<std::string>{"pattern.gif decals/small.png"});
+    EXPECT_EQ(
+        exportedImagesAfter(reference, 52),
+        (std::vector<std::string>{"pattern.gif decals/small.png", "small.png decals/pattern.gif"}));
+    EXPECT_EQ(
+        exportedImagesAfter(reference, 53),
+        (std::vector<std::string>{"pattern.gif decals/pattern.gif", "small.png decals/small.png"}));
     ASSERT_FALSE(reference.steps.empty());
-    const std::vector<QtRocket::Test::GuiExportedFile> files =
-        designStateOf(reference.steps.back()).exportedFiles;
-    std::vector<std::string> names;
-    std::ranges::transform(files, std::back_inserter(names),
-                           [](const QtRocket::Test::GuiExportedFile& file) { return file.file; });
-    EXPECT_EQ(names, (std::vector<std::string>{"pattern.gif", "small.png"}));
+    EXPECT_EQ(exportedImagesAfter(reference, reference.steps.size() - 1),
+              exportedImagesAfter(reference, 53));
 }
 
 // =========================================================================== the input design
@@ -1458,7 +1528,7 @@ TEST(GuiScenarioReaderV4, ReadsTheDialogsOfTheDesignTab)
 
 /// Steps of version 4 that the tool refuses: bugs 60, 66, 78, 82 and 99, a member its widget or
 /// dialog does not take, a step in the wrong window, a step of the headless dialogs.
-constexpr std::array<std::string_view, 23> kRefusedDesignSteps{
+constexpr std::array<std::string_view, 25> kRefusedDesignSteps{
     // The configuration dialog's steps only in Edit's dialog, type only in Save as's.
     R"({"step": "appearance", "edit": {"field": "colorDefault", "checked": true}})",
     R"({"step": "edit"}, {"step": "type", "field": "Length", "text": "1"}, {"step": "ok"})",
@@ -1475,6 +1545,9 @@ constexpr std::array<std::string_view, 23> kRefusedDesignSteps{
     R"({"step": "edit"}, {"step": "appearance", "edit": {"field": "colorButton", "side": "outside", "color": {"rgb": [1, 2, 300], "button": "ok"}}}, {"step": "ok"})",
     R"({"step": "edit"}, {"step": "appearance", "edit": {"field": "materialDefault", "side": "inside", "checked": true}}, {"step": "ok"})",
     R"({"step": "edit"}, {"step": "appearance", "edit": {"field": "saveAsDefault", "click": false}}, {"step": "ok"})",
+    // An appearance edit in the dialog of several components (U3, bug 59), also after its OK.
+    R"({"step": "select", "paths": [["Sustainer", "Nose Cone"], ["Sustainer", "Body Tube"]]}, {"step": "edit"}, {"step": "appearance", "edit": {"field": "Shine", "side": "outside", "text": "1", "unit": "%"}}, {"step": "ok"})",
+    R"({"step": "select", "paths": [["Sustainer", "Nose Cone"], ["Sustainer", "Body Tube"]]}, {"step": "edit"}, {"step": "ok"}, {"step": "edit"}, {"step": "appearance", "edit": {"field": "colorDefault", "checked": false}}, {"step": "ok"})",
     // The dialogs' answers.
     R"({"step": "scale", "answer": {"scope": "all", "button": "scale"}})",
     R"({"step": "scale", "answer": {"button": "ok"}})",
@@ -1519,6 +1592,15 @@ TEST(GuiScenarioReaderV4, RefusesWhatTheToolRefuses)
             R"("density": {"text": "1", "unit": "kg/cm)" + "\u00b3" +
             R"("}, "button": "ok"}}], "button": "ok"}})")),
         "");
+    // An appearance edit in the dialog of one component, also after a selection of several.
+    EXPECT_EQ(scenarioErrorV4(scenarioV4(
+                  R"({"step": "select", "paths": [["Sustainer", "Nose Cone"], ["Sustainer"]]},
+                     {"step": "select", "paths": [["Sustainer", "Body Tube"]]}, {"step": "edit"},
+                     {"step": "appearance", "edit": {"field": "Shine", "side": "outside",
+                      "text": "1", "unit": "%"}}, {"step": "ok"}, {"step": "edit"},
+                     {"step": "appearance", "edit": {"field": "colorDefault", "checked": false}},
+                     {"step": "ok"})")),
+              "");
     // And what it takes: Save as's design information dialog with a typed field.
     EXPECT_EQ(scenarioErrorV4(scenarioV4(
                   R"({"step": "saveAs"}, {"step": "type", "field": "Designer", "text": "d"},
@@ -1644,9 +1726,9 @@ using DesignRecordChange = GuiStepRecord (*)(GuiStepRecord);
 
 TEST(GuiRecordComparisonV4, EveryMemberOfTheDesignTabIsCompared)
 {
-    // Step 51: the export of both images into the directory of the first, with the selection
-    // dialog, the save chooser and OverwritePrompter's question.
-    const GuiStepRecord record = designRecordAt(designTabReference(), 51);
+    // Step 53: the export of both images into the directory of the two before, with the
+    // selection dialog, the save chooser and OverwritePrompter's question.
+    const GuiStepRecord record = designRecordAt(designTabReference(), 53);
     EXPECT_EQ(designQuestionNamesOf(record.questions),
               (std::vector<std::string_view>{"exportDecals", "saveFile", "confirm"}));
     EXPECT_FALSE(designStateOf(record).exportedFiles.empty());

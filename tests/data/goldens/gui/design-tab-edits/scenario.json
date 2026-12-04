@@ -33,9 +33,11 @@
       {"edit": {"density": {"text": "0.06", "unit": "g/cm³"}, "button": "ok"}},
       {"new": {"name": "Temporary cloth", "type": "SURFACE", "density": {"text": "20", "unit": "g/m²"}, "button": "ok"}},
       {"select": {"material": "Temporary cloth", "type": "SURFACE"}},
-      {"delete": {}},
+      {"delete": {}}
+    ], "button": "ok"}, "note": "Edit > Preferences, Materials: New, Edit, New, Delete, while the design is modified and nothing can be redone (bug 85); the page closes with Test foam edited and Temporary cloth deleted"},
+    {"step": "materials", "answer": {"actions": [
       {"revertAll": {"button": "yes"}}
-    ], "button": "ok"}, "note": "Edit > Preferences, Materials: New, Edit, New, Delete, Revert all, while the design is modified and nothing can be redone (bug 85) and before a component uses a user material (bug 81)"},
+    ], "button": "ok"}, "note": "Edit > Preferences, Materials again: Revert all, before a component uses a user material (bug 81)"},
 
     {"step": "select", "paths": [["Sustainer", "Nose Cone"]]},
     {"step": "edit"},
@@ -75,8 +77,9 @@
       {"field": "textColor2DButton", "color": {"rgb": [20, 20, 120], "button": "ok"}}
     ], "button": "cancel"}, "note": "Cancel leaves the text colour as it was"},
 
-    {"step": "exportDecals", "answer": {"decals": ["decals/small.png"], "button": "ok", "chooser": {"file": "small.png", "button": "save"}}, "note": "File > Save decal images...: one image, saved as small.png in the export directory"},
-    {"step": "exportDecals", "answer": {"button": "ok", "chooser": {"directory": ".", "button": "open"}, "overwrite": [{"button": "overwriteAll"}]}, "note": "both images into the export directory, where small.png exists: Overwrite all"},
+    {"step": "exportDecals", "answer": {"decals": ["decals/small.png"], "button": "ok", "chooser": {"file": "pattern.gif", "button": "save"}}, "note": "File > Save decal images...: one image, saved under the other image's name, pattern.gif, in the export directory"},
+    {"step": "exportDecals", "answer": {"decals": ["decals/pattern.gif"], "button": "ok", "chooser": {"file": "small.png", "button": "save"}}, "note": "the other image, saved as small.png: each file holds the other image"},
+    {"step": "exportDecals", "answer": {"button": "ok", "chooser": {"directory": ".", "button": "open"}, "overwrite": [{"button": "overwriteAll"}]}, "note": "both images into the export directory, where both files exist: Overwrite all for pattern.gif, the first, and small.png overwritten without a question"},
 
     {"step": "undo", "note": "the launch lug's edits"},
     {"step": "redo"},

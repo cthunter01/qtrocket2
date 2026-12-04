@@ -2429,15 +2429,56 @@ enum class OpenWindow
     return step.kind == GuiStepKind::SAVE_AS ? OpenWindow::DESIGN_INFORMATION : OpenWindow::NONE;
 }
 
+/// The number of components selected after @p step, where @p selected were selected before it:
+/// a select step's paths; 0 (unknown) after a step that may select others (Select same colour, an
+/// undo, an added or pasted component, ...); unchanged by the steps that keep the selection.
+[[nodiscard]] std::size_t selectedAfterVersion4Step(const GuiScenarioStep& step,
+                                                    std::size_t            selected) noexcept
+{
+    switch (step.kind)
+    {
+        case GuiStepKind::SELECT:
+            return step.paths.size();
+        case GuiStepKind::EDIT:
+        case GuiStepKind::OK:
+        case GuiStepKind::SCALE:
+        case GuiStepKind::MATERIALS:
+        case GuiStepKind::VIEW_SETTINGS:
+        case GuiStepKind::EXPORT_DECALS:
+        case GuiStepKind::TAB:
+            return selected;
+        default:
+            return isGuiConfigDialogStep(step.kind) ? selected : 0;
+    }
+}
+
 /// The rules of the tool's session for a scenario of version 4 (afterVersion4Step()); it ends
-/// with nothing open.
+/// with nothing open. An edit of the Appearance tab in the dialog that Edit opened for a
+/// selection of several paths is refused, as the tool refuses it (AppearanceSteps: QtRocket's
+/// multi-component edit keeps each component's own values, the user's decision U3, where
+/// OpenRocket's gives the others the main component's, bug 59 among them).
 void checkVersion4Session(JsonReader& reader, const GuiScenario& scenario)
 {
     OpenWindow  open = OpenWindow::NONE;
     std::string tab  = "design";
+    std::size_t selected{0};
+    std::size_t edited{0};
     for (const GuiScenarioStep& step : scenario.steps)
     {
-        open = afterVersion4Step(reader, step, open, tab);
+        if (step.kind == GuiStepKind::EDIT)
+        {
+            edited = selected;
+        }
+        if (step.kind == GuiStepKind::APPEARANCE && open == OpenWindow::CONFIG_DIALOG && edited > 1)
+        {
+            reader.failure(std::format("step {}", step.index),
+                           "an edit of the Appearance tab in a dialog of several components: "
+                           "QtRocket's multi-component edit keeps each component's own values "
+                           "(the user's decision U3, bug 59 among them), OpenRocket's gives the "
+                           "others the main component's");
+        }
+        open     = afterVersion4Step(reader, step, open, tab);
+        selected = selectedAfterVersion4Step(step, selected);
     }
     if (open != OpenWindow::NONE)
     {

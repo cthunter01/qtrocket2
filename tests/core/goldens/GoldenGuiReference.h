@@ -965,7 +965,9 @@ struct GuiScenario
 /// and the answers that meet the OpenRocket bugs the tool refuses whatever the design (README.md
 /// of the tool, "QtRocket's fixes of OpenRocket's bugs (version 4)": "Use default appearance" of
 /// the inside, bug 60; a material without a name, 78; Cancel of the Materials page, 82; a value
-/// typed in kg/cm3, 99; an export of two images of one base name, 66).
+/// typed in kg/cm3, 99; an export of two images of one base name, 66), and an edit of the
+/// Appearance tab in the dialog Edit opened for a select step of several paths (QtRocket's
+/// multi-component edit keeps each component's own values, U3; bug 59 among them).
 [[nodiscard]] Result<GuiScenario> parseGuiScenario(std::string_view text);
 
 /// The files the answers of @p scenario name (the wind imports' and the lookup dialog's file
@@ -1875,7 +1877,9 @@ inline constexpr std::array kGuiSimulationToolFixes{
 ///   QtRocket's is (OpenRocket keeps the state of the window's creation, disabled: the input has
 ///   no image), from the first texture chosen on;
 /// - bug 68: after a Scale (Edit > Scale, Scale Fin) the undo item is named after the scale
-///   ("Undo (Scale component)", "Undo (Scale rocket)"), as QtRocket's DesignScaling names it;
+///   ("Undo (Scale component)", "Undo (Scale rocket)"), as QtRocket's DesignScaling names it,
+///   listed in the record of the scale that the fix makes (the later records keep the fixed undo
+///   history without listing it again);
 /// - bug 71: the scale dialog of none or several components starts at the largest diameter
 ///   (none in design-tab-edits: its symmetric components all have one diameter, 0.041 m);
 /// - bug 6: Undo and Redo keep the motor mounts' default ignitions, as in version 3.
@@ -1891,14 +1895,14 @@ struct GuiDesignToolFix
 /// The fixes of the tool in the records of the scenario of version 4 (GuiDesignToolFix).
 inline constexpr std::array kGuiDesignTabToolFixes{
     // From the body tube's texture (decals/small.png) to the save.
-    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 11, .last = 56, .bug = 64},
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 11, .last = 58, .bug = 64},
     // The Scale of the altimeter and the launch lug, of the rocket, and Scale Fin.
-    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 34, .last = 34, .bug = 68},
-    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 37, .last = 37, .bug = 68},
-    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 40, .last = 40, .bug = 68},
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 35, .last = 35, .bug = 68},
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 38, .last = 38, .bug = 68},
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 41, .last = 41, .bug = 68},
     // The Undo and the Redo of the launch lug's edits.
-    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 52, .last = 52, .bug = 6},
-    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 53, .last = 53, .bug = 6},
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 54, .last = 54, .bug = 6},
+    GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 55, .last = 55, .bug = 6},
 };
 
 /// @p lines, options lines of describeConditions() (GuiSimulationState::options), with the

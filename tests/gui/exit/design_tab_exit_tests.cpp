@@ -126,17 +126,18 @@ struct TitleDifference
     std::string_view qtRocket;
 };
 
-/// The file choosers of the textures' Select file (steps 11 and 28) and of Save decal images (step
-/// 50: one image, saved as a file; step 51: several, into a directory). OpenRocket's JFileChooser
-/// titles them with Swing's texts, "Open" and "Save"; QtRocket's file choosers have no title of
-/// their own there (the empty title of DecalFileActions::selectFile()'s and DecalExport's
+/// The file choosers of the textures' Select file (steps 11 and 29) and of Save decal images
+/// (steps 51 and 52: one image, saved as a file; step 53: several, into a directory). OpenRocket's
+/// JFileChooser titles them with Swing's texts, "Open" and "Save"; QtRocket's file choosers have no
+/// title of their own there (the empty title of DecalFileActions::selectFile()'s and DecalExport's
 /// requests: WidgetUserPrompts' file dialog then shows the platform's own title, Qt's "Open",
 /// "Save As" and "Find Directory"), which the record of QtRocket's question holds as "".
 constexpr std::array kTitleDifferences{
     TitleDifference{.step = 11, .question = 0, .openRocket = "Open", .qtRocket = ""},
-    TitleDifference{.step = 28, .question = 0, .openRocket = "Open", .qtRocket = ""},
-    TitleDifference{.step = 50, .question = 1, .openRocket = "Save", .qtRocket = ""},
-    TitleDifference{.step = 51, .question = 1, .openRocket = "Open", .qtRocket = ""},
+    TitleDifference{.step = 29, .question = 0, .openRocket = "Open", .qtRocket = ""},
+    TitleDifference{.step = 51, .question = 1, .openRocket = "Save", .qtRocket = ""},
+    TitleDifference{.step = 52, .question = 1, .openRocket = "Save", .qtRocket = ""},
+    TitleDifference{.step = 53, .question = 1, .openRocket = "Open", .qtRocket = ""},
 };
 
 /// A step whose record lists the tool's fix of an OpenRocket bug: the step and the bug.

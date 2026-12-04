@@ -16,9 +16,9 @@
   },
   "scenario": {
     "file": "scenario.json",
-    "sha256": "0078e2bcf398649ac9e5e64ae4eab56331fb1d15ffe1aa4a7cd7e0075e16d9e2",
+    "sha256": "8b481a2f5a15b213daf3a47a030dde74ffc6deefed4596f45e6b61b3808adec8",
     "title": "The Design tab's appearance, scale, materials, view settings and decal export on the simulations design",
-    "steps": 57
+    "steps": 59
   },
   "input": {
     "file": "tests/data/goldens/gui/simulations/rocket.ork",
@@ -12648,12 +12648,21 @@
             }
           },
           "answered": {
-            "userRows": [],
+            "userRows": [
+              [
+                "Test foam",
+                "Bulk",
+                "0.06 g/cm³",
+                "0.01 GPa",
+                "Foams",
+                "Application"
+              ]
+            ],
             "buttons": {
               "new": true,
               "edit": false,
               "delete": false,
-              "revertAll": false
+              "revertAll": true
             }
           }
         },
@@ -12750,6 +12759,608 @@
             "shearModulusUnit": "GPa",
             "group": "Custom",
             "addToDatabase": true
+          }
+        }
+      ],
+      "flightConfiguration": {
+        "configTab": "motors",
+        "configTabs": [
+          {
+            "tab": "motors",
+            "title": "Motors",
+            "enabled": true
+          },
+          {
+            "tab": "recovery",
+            "title": "Recovery",
+            "enabled": true
+          },
+          {
+            "tab": "stages",
+            "title": "Stages",
+            "enabled": false
+          }
+        ],
+        "buttons": {
+          "duplicateConfButton": false,
+          "newConfButton": true,
+          "removeConfButton": false,
+          "renameConfButton": false
+        },
+        "selectedConfiguration": -1,
+        "simulations": [
+          {
+            "name": "Simulation 1 - wind levels",
+            "configuration": 0
+          },
+          {
+            "name": "Simulation 4 - new",
+            "configuration": 0
+          },
+          {
+            "name": "Simulation 4 - new",
+            "configuration": 0
+          },
+          {
+            "name": "Simulation 2",
+            "configuration": 1
+          },
+          {
+            "name": "Simulation 3",
+            "configuration": 2
+          }
+        ],
+        "motors": {
+          "buttons": {
+            "deleteMotorButton": false,
+            "resetIgnitionButton": false,
+            "selectIgnitionButton": false,
+            "selectMotorButton": false
+          },
+          "showsHelp": false,
+          "mounts": [
+            {
+              "component": [
+                "Sustainer",
+                "Body Tube"
+              ],
+              "text": "Body Tube",
+              "motorMount": false
+            },
+            {
+              "component": [
+                "Sustainer",
+                "Body Tube",
+                "Inner Tube"
+              ],
+              "text": "Inner Tube",
+              "motorMount": true
+            }
+          ],
+          "header": [
+            "Configuration",
+            "Inner Tube"
+          ],
+          "rows": [
+            {
+              "configuration": "D12-5 flight",
+              "cells": [
+                {
+                  "motor": "D12-5",
+                  "ignition": "Automatic",
+                  "ignitionDefault": false
+                }
+              ]
+            },
+            {
+              "configuration": "[C11-P]",
+              "cells": [
+                {
+                  "motor": "C11-P",
+                  "ignition": "Automatic",
+                  "ignitionDefault": false
+                }
+              ]
+            },
+            {
+              "configuration": "[No motors]",
+              "cells": [
+                {
+                  "motor": "None",
+                  "ignition": "Launch + 1 s",
+                  "ignitionDefault": false
+                }
+              ]
+            }
+          ],
+          "selectedRows": [],
+          "selectedColumns": []
+        },
+        "recovery": {
+          "buttons": {
+            "resetDeploymentButton": false,
+            "selectDeploymentButton": false
+          },
+          "header": [
+            "Configuration",
+            "Parachute",
+            "Drogue"
+          ],
+          "rows": [
+            {
+              "configuration": "D12-5 flight",
+              "cells": [
+                {
+                  "text": "Altitude 150 m",
+                  "shaded": false,
+                  "override": false
+                },
+                {
+                  "text": "Altitude 150 m",
+                  "shaded": false,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "configuration": "[C11-P]",
+              "cells": [
+                {
+                  "text": "Altitude 150 m",
+                  "shaded": false,
+                  "override": false
+                },
+                {
+                  "text": "Altitude 150 m",
+                  "shaded": false,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "configuration": "[No motors]",
+              "cells": [
+                {
+                  "text": "Altitude 150 m",
+                  "shaded": false,
+                  "override": false
+                },
+                {
+                  "text": "Apogee + 1 s",
+                  "shaded": false,
+                  "override": true
+                }
+              ]
+            }
+          ],
+          "selectedRows": [],
+          "selectedColumns": []
+        },
+        "stages": {
+          "buttons": {
+            "resetDeploymentButton": false,
+            "selectSeparationButton": false
+          },
+          "header": [
+            "Configuration"
+          ],
+          "rows": [
+            {
+              "configuration": "D12-5 flight",
+              "cells": []
+            },
+            {
+              "configuration": "[C11-P]",
+              "cells": []
+            },
+            {
+              "configuration": "[No motors]",
+              "cells": []
+            }
+          ],
+          "selectedRows": [],
+          "selectedColumns": []
+        }
+      },
+      "simulationsTab": {
+        "showsHelp": false,
+        "columns": [
+          {
+            "id": "status",
+            "header": ""
+          },
+          {
+            "id": "warnings",
+            "header": "Warnings"
+          },
+          {
+            "id": "name",
+            "header": "Name"
+          },
+          {
+            "id": "configuration",
+            "header": "Configuration"
+          },
+          {
+            "id": "simulationStepper",
+            "header": "Sim. Stepper"
+          },
+          {
+            "id": "launchRodVelocity",
+            "header": "Velocity off rod"
+          },
+          {
+            "id": "deploymentVelocity",
+            "header": "Velocity at deployment"
+          },
+          {
+            "id": "optimumCoastTime",
+            "header": "Optimum delay"
+          },
+          {
+            "id": "maxVelocity",
+            "header": "Max. velocity"
+          },
+          {
+            "id": "maxAcceleration",
+            "header": "Max. acceleration"
+          },
+          {
+            "id": "timeToApogee",
+            "header": "Time to apogee"
+          },
+          {
+            "id": "flightTime",
+            "header": "Flight time"
+          },
+          {
+            "id": "groundHitVelocity",
+            "header": "Ground hit velocity"
+          }
+        ],
+        "rows": [
+          {
+            "status": "NOT_SIMULATED",
+            "statusSortText": "No simulation data available.",
+            "description": "<i>Not simulated yet</i> <br>Click <i><b>Run simulations</b></i> to simulate.",
+            "warnings": "",
+            "warningCounts": [
+              -1,
+              -1,
+              -1
+            ],
+            "warningsToolTip": "<html><b>Simulation 1 - wind levels</b><br>No simulation data available.",
+            "cells": [
+              "Simulation 1 - wind levels",
+              "D12-5 flight",
+              "RK4",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "status": "NOT_SIMULATED",
+            "statusSortText": "No simulation data available.",
+            "description": "<i>Not simulated yet</i> <br>Click <i><b>Run simulations</b></i> to simulate.",
+            "warnings": "",
+            "warningCounts": [
+              -1,
+              -1,
+              -1
+            ],
+            "warningsToolTip": "<html><b>Simulation 4 - new</b><br>No simulation data available.",
+            "cells": [
+              "Simulation 4 - new",
+              "D12-5 flight",
+              "RK4",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "status": "NOT_SIMULATED",
+            "statusSortText": "No simulation data available.",
+            "description": "<i>Not simulated yet</i> <br>Click <i><b>Run simulations</b></i> to simulate.",
+            "warnings": "",
+            "warningCounts": [
+              -1,
+              -1,
+              -1
+            ],
+            "warningsToolTip": "<html><b>Simulation 4 - new</b><br>No simulation data available.",
+            "cells": [
+              "Simulation 4 - new",
+              "D12-5 flight",
+              "RK4",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "status": "NOT_SIMULATED",
+            "statusSortText": "No simulation data available.",
+            "description": "<i>Not simulated yet</i> <br>Click <i><b>Run simulations</b></i> to simulate.",
+            "warnings": "",
+            "warningCounts": [
+              -1,
+              -1,
+              -1
+            ],
+            "warningsToolTip": "<html><b>Simulation 2</b><br>No simulation data available.",
+            "cells": [
+              "Simulation 2",
+              "[C11-P]",
+              "RK6",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "status": "CANT_RUN",
+            "statusSortText": "No simulation data available.",
+            "description": "<i>Errors in simulation prevent running</i>",
+            "warnings": "",
+            "warningCounts": [
+              -1,
+              -1,
+              -1
+            ],
+            "warningsToolTip": "<html><b>Simulation 3</b><br>No simulation data available.",
+            "cells": [
+              "Simulation 3",
+              "[No motors]",
+              "RK4",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        ],
+        "selectedRows": [],
+        "actions": {
+          "newSimulation": true,
+          "editSimulation": false,
+          "cutSimulation": false,
+          "copySimulation": false,
+          "pasteSimulation": false,
+          "runSimulation": false,
+          "landingDispersion": false,
+          "plotSimulation": false,
+          "duplicateSimulation": false,
+          "deleteSimulation": false,
+          "simTableExport": true,
+          "selectedSimsExport": false
+        },
+        "clipboardSimulations": [],
+        "hiddenColumnsPreference": "apogee"
+      },
+      "simulations": [
+        {
+          "name": "Simulation 1 - wind levels",
+          "configuration": 0,
+          "status": "NOT_SIMULATED",
+          "options": [
+            "rod=1.5 intoWind=false angle=0.0 dir=1.5707963267948966",
+            "wind=MULTI_LEVEL avg=(2.0,1.5707963267948966,0.2) multi=AGL(0.0,3.0,3.141592653589793,0.3)(152.4,8.0,3.490658503988659,1.0)(457.20000000000005,12.0,3.839724354387525,1.5)",
+            "site=0.0,28.61,-80.6 geo=SPHERICAL",
+            "stepper=RK4 dt=0.05 tmax=1200.0 maxAngle=0.05235987755982988",
+            "seedFixed=false",
+            "atmosphere=isa:true T=288.15 p=101325.0 hum=0.0",
+            "gravity=WGS/9.807",
+            "thresholds=20.0/3.048/30.48/15.24",
+            "drag=path:null table:null rows:null",
+            "stability=path:null table:null rows:null"
+          ],
+          "extensions": []
+        },
+        {
+          "name": "Simulation 4 - new",
+          "configuration": 0,
+          "status": "NOT_SIMULATED",
+          "options": [
+            "rod=2.0 intoWind=false angle=0.08726646259971647 dir=0.5235987755982988",
+            "wind=AVERAGE avg=(4.0,0.7853981633974483,0.8) multi=MSL(0.0,2.0,1.5707963267948966,0.2)",
+            "site=150.0,35.0,-100.0 geo=SPHERICAL",
+            "stepper=RK4 dt=0.05 tmax=1200.0 maxAngle=0.05235987755982988",
+            "seedFixed=false",
+            "atmosphere=isa:false T=291.15 p=100000.0 hum=0.4",
+            "gravity=WGS/9.807",
+            "thresholds=20.0/3.048/30.48/15.24",
+            "drag=path:null table:null rows:null",
+            "stability=path:null table:null rows:null"
+          ],
+          "extensions": []
+        },
+        {
+          "name": "Simulation 4 - new",
+          "configuration": 0,
+          "status": "NOT_SIMULATED",
+          "options": [
+            "rod=2.0 intoWind=false angle=0.08726646259971647 dir=0.5235987755982988",
+            "wind=AVERAGE avg=(4.0,0.7853981633974483,0.8) multi=MSL(0.0,2.0,1.5707963267948966,0.2)",
+            "site=150.0,35.0,-100.0 geo=SPHERICAL",
+            "stepper=RK4 dt=0.05 tmax=1200.0 maxAngle=0.05235987755982988",
+            "seedFixed=false",
+            "atmosphere=isa:false T=291.15 p=100000.0 hum=0.4",
+            "gravity=WGS/9.807",
+            "thresholds=20.0/3.048/30.48/15.24",
+            "drag=path:null table:null rows:null",
+            "stability=path:null table:null rows:null"
+          ],
+          "extensions": []
+        },
+        {
+          "name": "Simulation 2",
+          "configuration": 1,
+          "status": "NOT_SIMULATED",
+          "options": [
+            "rod=1.0 intoWind=true angle=0.0 dir=1.5707963267948966",
+            "wind=AVERAGE avg=(2.0,1.5707963267948966,0.2) multi=MSL(0.0,2.0,1.5707963267948966,0.2)",
+            "site=0.0,28.61,-80.6 geo=WGS84",
+            "stepper=RK6 dt=0.02 tmax=600.0 maxAngle=0.05235987755982988",
+            "seedFixed=true seed=12345",
+            "atmosphere=isa:false T=293.15 p=101325.0 hum=0.0",
+            "gravity=CONSTANT/9.8",
+            "thresholds=25.0/3.048/35.0/15.24",
+            "drag=path:null table:null rows:null",
+            "stability=path:null table:null rows:null"
+          ],
+          "extensions": []
+        },
+        {
+          "name": "Simulation 3",
+          "configuration": 2,
+          "status": "CANT_RUN",
+          "options": [
+            "rod=1.0 intoWind=true angle=0.0 dir=1.5707963267948966",
+            "wind=AVERAGE avg=(2.0,1.5707963267948966,0.2) multi=MSL(0.0,2.0,1.5707963267948966,0.2)",
+            "site=0.0,28.61,-80.6 geo=SPHERICAL",
+            "stepper=RK4 dt=0.05 tmax=1200.0 maxAngle=0.05235987755982988",
+            "seedFixed=false",
+            "atmosphere=isa:true T=288.15 p=101325.0 hum=0.0",
+            "gravity=WGS/9.807",
+            "thresholds=20.0/3.048/30.48/15.24",
+            "drag=path:null table:null rows:null",
+            "stability=path:null table:null rows:null"
+          ],
+          "extensions": []
+        }
+      ],
+      "toolFixes": [
+        {
+          "bug": 64,
+          "fix": "File > Save decal images... enabled: the document lists a decal image (OpenRocket keeps the state of the window's creation)"
+        }
+      ],
+      "materials": {
+        "document": [],
+        "user": [
+          "BULK|Test foam|60.0|1.0E7|Foams"
+        ]
+      },
+      "defaultStyles": {
+        "componentColors": {
+          "BodyTube": "200,30,30"
+        },
+        "componentStyle": {
+          "BodyTube": "DASHED"
+        }
+      },
+      "display": {
+        "document": {},
+        "application": {}
+      },
+      "exportDecals": {
+        "enabled": true,
+        "files": []
+      },
+      "treeSha256": "06ccfc7acee056c6c2d70b19a0864e72ebb687c59db4f43831ba6d5bb7f2ac15",
+      "tree": [
+        "Rocket 'Rocket' axial=ABSOLUTE:0.0 x=0.0 designer='QtRocket simulations' ref=MAXIMUM customref=0.01 design=ORIGINAL",
+        "  AxialStage 'Sustainer' axial=AFTER:0.0 x=0.0 len=0.4 stage=0 sep=EJECTION:0.0:200.0",
+        "    NoseCone 'Nose Cone' axial=AFTER:0.0 x=0.0 len=0.1 finish=SMOOTH mat=[BULK|Polycarbonate (Lexan)|1200.0|7.86E8|Plastics] shape=ELLIPSOID:0.0:false fore=0.0:false aft=0.020499999999999997:true thick=0.0015:false foresh=0.0:0.0:0.0:false aftsh=0.0:0.0:0.0:false flipped=false",
+        "    BodyTube 'Body Tube' axial=AFTER:0.0 x=0.1 len=0.3 finish=NORMAL mat=[BULK|Cardboard|680.0|4.0E8|PaperProducts] r=0.020499999999999997:false thick=5.0E-4:false mount=false overhang=0.0 ign=AUTOMATIC:0.0:false app=[paint=40,90,200,204 shine=0.6 opacity=true decal='decals/small.png':0.5235987755982988:MIRROR:center=0.0,0.0:offset=0.25,0.0:scale=0.5,1.0] inside=[paint=250,220,0,255 shine=0.3 opacity=false] insideflags=true,true",
+        "      FreeformFinSet 'Freeform Fin Set' axial=BOTTOM:0.0 x=0.22999999999999998 len=0.07 inst=4 radius=SURFACE:0.0 angle=RELATIVE:0.0 finish=NORMAL mat=[BULK|Balsa|170.0|2.3E8|Woods] fins=4 cant=0.0 thick=0.0025 cross=ROUNDED tab=0.0:0.05:MIDDLE:0.0:0.010000000000000002 fillet=0.0:[BULK|Balsa|170.0|2.3E8|Woods] points=0.0,0.0;0.03,0.055;0.07500000000000001,0.055;0.07250000000000001,0.03;0.07,0.0",
+        "      InnerTube 'Inner Tube' axial=BOTTOM:0.0 x=0.22499999999999998 len=0.075 mat=[BULK|Cardboard|680.0|4.0E8|PaperProducts] outer=0.013000000000000001:false inner=0.012:false radial=0.0:0.0 cluster=single:1.0:0.0 mount=true overhang=0.005 ign=LAUNCH:1.0:true motor[random]=D12:5.0:0.005:AUTOMATIC:0.0:true motor[random]=C11:Infinity:0.0:AUTOMATIC:0.0:true",
+        "      CenteringRing 'Fore centering ring' axial=TOP:0.237 x=0.237 len=0.003 inst=1 mat=[BULK|Cardboard|680.0|4.0E8|PaperProducts] outer=0.019999999999999997:true inner=0.013000000000000001:true radial=0.0:0.0 spacing=0.0",
+        "      CenteringRing 'Aft centering ring' axial=MIDDLE:0.1435 x=0.292 len=0.003 inst=1 mat=[BULK|Cardboard|680.0|4.0E8|PaperProducts] outer=0.019999999999999997:true inner=0.013000000000000001:true radial=0.0:0.0 spacing=0.0",
+        "      Parachute 'Parachute' axial=TOP:0.02 x=0.02 len=0.025 packed=0.025:0.0125:false radial=0.0:0.0 cd=0.8:true drogue=false mat=[SURFACE|Ripstop nylon|0.067|0.0|Fabrics] deploy=ALTITUDE:0.0:150.0 diameter=0.35000000000000003 lines=8:0.525:true linemat=[LINE|Elastic cord (round 2 mm, 1/16 in)|0.0018|0.0|Elastics]",
+        "      ShockCord 'Shock Cord' axial=TOP:0.0 x=0.0 len=0.025 packed=0.025:0.0125:false radial=0.0:0.0 cord=0.6:false mat=[LINE|Elastic cord (round 2 mm, 1/16 in)|0.0018|0.0|Elastics]",
+        "      LaunchLug 'Launch Lug' axial=MIDDLE:0.0 x=0.125 len=0.05 inst=1 angle=RELATIVE:2.356194490192345 finish=NORMAL mat=[BULK|Cardboard|680.0|4.0E8|PaperProducts] r=0.005 thick=0.001 spacing=0.06",
+        "      RailButton 'Rail Button' axial=MIDDLE:0.0 x=0.15 len=0.0 inst=2 angle=RELATIVE:1.5707963267948966 finish=NORMAL mat=[BULK|Delrin|1420.0|9.46E8|Plastics] diameter=0.0097:0.008 height=0.0097:0.002:0.002:0.0 spacing=0.15",
+        "      MassComponent 'Altimeter' axial=TOP:0.08 x=0.08 len=0.025 packed=0.025:0.0125:false radial=0.0:0.0 mass=0.015 type=ALTIMETER",
+        "      Parachute 'Drogue' axial=TOP:0.02 x=0.02 len=0.025 packed=0.025:0.0125:false radial=0.0:0.0 cd=0.8:true drogue=false mat=[SURFACE|Ripstop nylon|0.067|0.0|Fabrics] deploy=ALTITUDE:0.0:150.0 deploy[random]=APOGEE:1.0:150.0 diameter=0.15 lines=8:0.22499999999999998:true linemat=[LINE|Elastic cord (round 2 mm, 1/16 in)|0.0018|0.0|Elastics]",
+        "decals='decals/small.png'",
+        "selected=default",
+        "config default name='[{motors}]' preload=null active=[true] motors=0",
+        "config random name='{motors} flight' preload=null active=[true] motors=1 all=[#5:D12:AUTOMATIC:0.0:true] flying=[#5:D12:AUTOMATIC:0.0:true]",
+        "config random name='[{motors}]' preload=null active=[true] motors=1 all=[#5:C11:AUTOMATIC:0.0:true] flying=[#5:C11:AUTOMATIC:0.0:true]",
+        "config random name='[{motors}]' preload=null active=[true] motors=0"
+      ]
+    },
+    {
+      "index": 23,
+      "step": "materials",
+      "undo": {
+        "text": "Undo (Modify Body Tube)",
+        "enabled": true
+      },
+      "redo": {
+        "text": "Redo",
+        "enabled": false
+      },
+      "saved": false,
+      "selection": [
+        [
+          "Sustainer",
+          "Body Tube"
+        ]
+      ],
+      "tab": "design",
+      "questions": [
+        {
+          "question": "materials",
+          "title": "Preferences",
+          "page": {
+            "userRows": [
+              [
+                "Test foam",
+                "Bulk",
+                "0.06 g/cm³",
+                "0.01 GPa",
+                "Foams",
+                "Application"
+              ]
+            ],
+            "buttons": {
+              "new": true,
+              "edit": false,
+              "delete": false,
+              "revertAll": true
+            }
+          },
+          "answered": {
+            "userRows": [],
+            "buttons": {
+              "new": true,
+              "edit": false,
+              "delete": false,
+              "revertAll": false
+            }
           }
         },
         {
@@ -13314,7 +13925,7 @@
       ]
     },
     {
-      "index": 23,
+      "index": 24,
       "step": "select",
       "undo": {
         "text": "Undo (Modify Body Tube)",
@@ -13881,7 +14492,7 @@
       ]
     },
     {
-      "index": 24,
+      "index": 25,
       "step": "edit",
       "undo": {
         "text": "Undo (Modify Body Tube)",
@@ -14455,7 +15066,7 @@
       ]
     },
     {
-      "index": 25,
+      "index": 26,
       "step": "appearance",
       "undo": {
         "text": "Undo (Modify Nose Cone)",
@@ -15029,7 +15640,7 @@
       ]
     },
     {
-      "index": 26,
+      "index": 27,
       "step": "appearance",
       "undo": {
         "text": "Undo (Modify Nose Cone)",
@@ -15603,7 +16214,7 @@
       ]
     },
     {
-      "index": 27,
+      "index": 28,
       "step": "appearance",
       "undo": {
         "text": "Undo (Modify Nose Cone)",
@@ -16177,7 +16788,7 @@
       ]
     },
     {
-      "index": 28,
+      "index": 29,
       "step": "appearance",
       "undo": {
         "text": "Undo (Modify Nose Cone)",
@@ -16758,7 +17369,7 @@
       ]
     },
     {
-      "index": 29,
+      "index": 30,
       "step": "addCustomMaterial",
       "undo": {
         "text": "Undo (Modify Nose Cone)",
@@ -17361,7 +17972,7 @@
       ]
     },
     {
-      "index": 30,
+      "index": 31,
       "step": "ok",
       "undo": {
         "text": "Undo (Modify Nose Cone)",
@@ -17930,7 +18541,7 @@
       ]
     },
     {
-      "index": 31,
+      "index": 32,
       "step": "select",
       "undo": {
         "text": "Undo (Modify Nose Cone)",
@@ -18500,7 +19111,7 @@
       ]
     },
     {
-      "index": 32,
+      "index": 33,
       "step": "selectSameColor",
       "undo": {
         "text": "Undo (Modify Nose Cone)",
@@ -19100,7 +19711,7 @@
       ]
     },
     {
-      "index": 33,
+      "index": 34,
       "step": "select",
       "undo": {
         "text": "Undo (Modify Nose Cone)",
@@ -19675,7 +20286,7 @@
       ]
     },
     {
-      "index": 34,
+      "index": 35,
       "step": "scale",
       "undo": {
         "text": "Undo (Scale component)",
@@ -20284,7 +20895,7 @@
       ]
     },
     {
-      "index": 35,
+      "index": 36,
       "step": "select",
       "undo": {
         "text": "Undo (Scale component)",
@@ -20852,7 +21463,7 @@
       ]
     },
     {
-      "index": 36,
+      "index": 37,
       "step": "scale",
       "undo": {
         "text": "Undo (Scale component)",
@@ -21452,7 +22063,7 @@
       ]
     },
     {
-      "index": 37,
+      "index": 38,
       "step": "scale",
       "undo": {
         "text": "Undo (Scale rocket)",
@@ -22056,7 +22667,7 @@
       ]
     },
     {
-      "index": 38,
+      "index": 39,
       "step": "select",
       "undo": {
         "text": "Undo (Scale rocket)",
@@ -22626,7 +23237,7 @@
       ]
     },
     {
-      "index": 39,
+      "index": 40,
       "step": "edit",
       "undo": {
         "text": "Undo (Scale rocket)",
@@ -23204,7 +23815,7 @@
       ]
     },
     {
-      "index": 40,
+      "index": 41,
       "step": "scaleFin",
       "undo": {
         "text": "Undo (Scale component)",
@@ -23814,7 +24425,7 @@
       ]
     },
     {
-      "index": 41,
+      "index": 42,
       "step": "ok",
       "undo": {
         "text": "Undo (Scale component)",
@@ -24384,7 +24995,7 @@
       ]
     },
     {
-      "index": 42,
+      "index": 43,
       "step": "select",
       "undo": {
         "text": "Undo (Scale component)",
@@ -24954,7 +25565,7 @@
       ]
     },
     {
-      "index": 43,
+      "index": 44,
       "step": "edit",
       "undo": {
         "text": "Undo (Scale component)",
@@ -25532,7 +26143,7 @@
       ]
     },
     {
-      "index": 44,
+      "index": 45,
       "step": "appearance",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -26110,7 +26721,7 @@
       ]
     },
     {
-      "index": 45,
+      "index": 46,
       "step": "appearance",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -26688,7 +27299,7 @@
       ]
     },
     {
-      "index": 46,
+      "index": 47,
       "step": "addCustomMaterial",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -27295,7 +27906,7 @@
       ]
     },
     {
-      "index": 47,
+      "index": 48,
       "step": "ok",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -27867,7 +28478,7 @@
       ]
     },
     {
-      "index": 48,
+      "index": 49,
       "step": "viewSettings",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -28520,7 +29131,7 @@
       ]
     },
     {
-      "index": 49,
+      "index": 50,
       "step": "viewSettings",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -29150,7 +29761,7 @@
       ]
     },
     {
-      "index": 50,
+      "index": 51,
       "step": "exportDecals",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -29192,6 +29803,614 @@
           "title": "Save",
           "mode": "file",
           "proposed": "small.png",
+          "file": "pattern.gif"
+        }
+      ],
+      "flightConfiguration": {
+        "configTab": "motors",
+        "configTabs": [
+          {
+            "tab": "motors",
+            "title": "Motors",
+            "enabled": true
+          },
+          {
+            "tab": "recovery",
+            "title": "Recovery",
+            "enabled": true
+          },
+          {
+            "tab": "stages",
+            "title": "Stages",
+            "enabled": false
+          }
+        ],
+        "buttons": {
+          "duplicateConfButton": false,
+          "newConfButton": true,
+          "removeConfButton": false,
+          "renameConfButton": false
+        },
+        "selectedConfiguration": -1,
+        "simulations": [
+          {
+            "name": "Simulation 1 - wind levels",
+            "configuration": 0
+          },
+          {
+            "name": "Simulation 4 - new",
+            "configuration": 0
+          },
+          {
+            "name": "Simulation 4 - new",
+            "configuration": 0
+          },
+          {
+            "name": "Simulation 2",
+            "configuration": 1
+          },
+          {
+            "name": "Simulation 3",
+            "configuration": 2
+          }
+        ],
+        "motors": {
+          "buttons": {
+            "deleteMotorButton": false,
+            "resetIgnitionButton": false,
+            "selectIgnitionButton": false,
+            "selectMotorButton": false
+          },
+          "showsHelp": false,
+          "mounts": [
+            {
+              "component": [
+                "Sustainer",
+                "Body Tube"
+              ],
+              "text": "Body Tube",
+              "motorMount": false
+            },
+            {
+              "component": [
+                "Sustainer",
+                "Body Tube",
+                "Inner Tube"
+              ],
+              "text": "Inner Tube",
+              "motorMount": true
+            }
+          ],
+          "header": [
+            "Configuration",
+            "Inner Tube"
+          ],
+          "rows": [
+            {
+              "configuration": "D12-5 flight",
+              "cells": [
+                {
+                  "motor": "D12-5",
+                  "ignition": "Automatic",
+                  "ignitionDefault": false
+                }
+              ]
+            },
+            {
+              "configuration": "[C11-P]",
+              "cells": [
+                {
+                  "motor": "C11-P",
+                  "ignition": "Automatic",
+                  "ignitionDefault": false
+                }
+              ]
+            },
+            {
+              "configuration": "[No motors]",
+              "cells": [
+                {
+                  "motor": "None",
+                  "ignition": "Launch + 1 s",
+                  "ignitionDefault": false
+                }
+              ]
+            }
+          ],
+          "selectedRows": [],
+          "selectedColumns": []
+        },
+        "recovery": {
+          "buttons": {
+            "resetDeploymentButton": false,
+            "selectDeploymentButton": false
+          },
+          "header": [
+            "Configuration",
+            "Parachute",
+            "Drogue"
+          ],
+          "rows": [
+            {
+              "configuration": "D12-5 flight",
+              "cells": [
+                {
+                  "text": "Altitude 150 m",
+                  "shaded": false,
+                  "override": false
+                },
+                {
+                  "text": "Altitude 150 m",
+                  "shaded": false,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "configuration": "[C11-P]",
+              "cells": [
+                {
+                  "text": "Altitude 150 m",
+                  "shaded": false,
+                  "override": false
+                },
+                {
+                  "text": "Altitude 150 m",
+                  "shaded": false,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "configuration": "[No motors]",
+              "cells": [
+                {
+                  "text": "Altitude 150 m",
+                  "shaded": false,
+                  "override": false
+                },
+                {
+                  "text": "Apogee + 1 s",
+                  "shaded": false,
+                  "override": true
+                }
+              ]
+            }
+          ],
+          "selectedRows": [],
+          "selectedColumns": []
+        },
+        "stages": {
+          "buttons": {
+            "resetDeploymentButton": false,
+            "selectSeparationButton": false
+          },
+          "header": [
+            "Configuration"
+          ],
+          "rows": [
+            {
+              "configuration": "D12-5 flight",
+              "cells": []
+            },
+            {
+              "configuration": "[C11-P]",
+              "cells": []
+            },
+            {
+              "configuration": "[No motors]",
+              "cells": []
+            }
+          ],
+          "selectedRows": [],
+          "selectedColumns": []
+        }
+      },
+      "simulationsTab": {
+        "showsHelp": false,
+        "columns": [
+          {
+            "id": "status",
+            "header": ""
+          },
+          {
+            "id": "warnings",
+            "header": "Warnings"
+          },
+          {
+            "id": "name",
+            "header": "Name"
+          },
+          {
+            "id": "configuration",
+            "header": "Configuration"
+          },
+          {
+            "id": "simulationStepper",
+            "header": "Sim. Stepper"
+          },
+          {
+            "id": "launchRodVelocity",
+            "header": "Velocity off rod"
+          },
+          {
+            "id": "deploymentVelocity",
+            "header": "Velocity at deployment"
+          },
+          {
+            "id": "optimumCoastTime",
+            "header": "Optimum delay"
+          },
+          {
+            "id": "maxVelocity",
+            "header": "Max. velocity"
+          },
+          {
+            "id": "maxAcceleration",
+            "header": "Max. acceleration"
+          },
+          {
+            "id": "timeToApogee",
+            "header": "Time to apogee"
+          },
+          {
+            "id": "flightTime",
+            "header": "Flight time"
+          },
+          {
+            "id": "groundHitVelocity",
+            "header": "Ground hit velocity"
+          }
+        ],
+        "rows": [
+          {
+            "status": "NOT_SIMULATED",
+            "statusSortText": "No simulation data available.",
+            "description": "<i>Not simulated yet</i> <br>Click <i><b>Run simulations</b></i> to simulate.",
+            "warnings": "",
+            "warningCounts": [
+              -1,
+              -1,
+              -1
+            ],
+            "warningsToolTip": "<html><b>Simulation 1 - wind levels</b><br>No simulation data available.",
+            "cells": [
+              "Simulation 1 - wind levels",
+              "D12-5 flight",
+              "RK4",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "status": "NOT_SIMULATED",
+            "statusSortText": "No simulation data available.",
+            "description": "<i>Not simulated yet</i> <br>Click <i><b>Run simulations</b></i> to simulate.",
+            "warnings": "",
+            "warningCounts": [
+              -1,
+              -1,
+              -1
+            ],
+            "warningsToolTip": "<html><b>Simulation 4 - new</b><br>No simulation data available.",
+            "cells": [
+              "Simulation 4 - new",
+              "D12-5 flight",
+              "RK4",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "status": "NOT_SIMULATED",
+            "statusSortText": "No simulation data available.",
+            "description": "<i>Not simulated yet</i> <br>Click <i><b>Run simulations</b></i> to simulate.",
+            "warnings": "",
+            "warningCounts": [
+              -1,
+              -1,
+              -1
+            ],
+            "warningsToolTip": "<html><b>Simulation 4 - new</b><br>No simulation data available.",
+            "cells": [
+              "Simulation 4 - new",
+              "D12-5 flight",
+              "RK4",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "status": "NOT_SIMULATED",
+            "statusSortText": "No simulation data available.",
+            "description": "<i>Not simulated yet</i> <br>Click <i><b>Run simulations</b></i> to simulate.",
+            "warnings": "",
+            "warningCounts": [
+              -1,
+              -1,
+              -1
+            ],
+            "warningsToolTip": "<html><b>Simulation 2</b><br>No simulation data available.",
+            "cells": [
+              "Simulation 2",
+              "[C11-P]",
+              "RK6",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "status": "CANT_RUN",
+            "statusSortText": "No simulation data available.",
+            "description": "<i>Errors in simulation prevent running</i>",
+            "warnings": "",
+            "warningCounts": [
+              -1,
+              -1,
+              -1
+            ],
+            "warningsToolTip": "<html><b>Simulation 3</b><br>No simulation data available.",
+            "cells": [
+              "Simulation 3",
+              "[No motors]",
+              "RK4",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        ],
+        "selectedRows": [],
+        "actions": {
+          "newSimulation": true,
+          "editSimulation": false,
+          "cutSimulation": false,
+          "copySimulation": false,
+          "pasteSimulation": false,
+          "runSimulation": false,
+          "landingDispersion": false,
+          "plotSimulation": false,
+          "duplicateSimulation": false,
+          "deleteSimulation": false,
+          "simTableExport": true,
+          "selectedSimsExport": false
+        },
+        "clipboardSimulations": [],
+        "hiddenColumnsPreference": "apogee"
+      },
+      "simulations": [
+        {
+          "name": "Simulation 1 - wind levels",
+          "configuration": 0,
+          "status": "NOT_SIMULATED",
+          "options": [
+            "rod=1.5 intoWind=false angle=0.0 dir=1.5707963267948966",
+            "wind=MULTI_LEVEL avg=(2.0,1.5707963267948966,0.2) multi=AGL(0.0,3.0,3.141592653589793,0.3)(152.4,8.0,3.490658503988659,1.0)(457.20000000000005,12.0,3.839724354387525,1.5)",
+            "site=0.0,28.61,-80.6 geo=SPHERICAL",
+            "stepper=RK4 dt=0.05 tmax=1200.0 maxAngle=0.05235987755982988",
+            "seedFixed=false",
+            "atmosphere=isa:true T=288.15 p=101325.0 hum=0.0",
+            "gravity=WGS/9.807",
+            "thresholds=20.0/3.048/30.48/15.24",
+            "drag=path:null table:null rows:null",
+            "stability=path:null table:null rows:null"
+          ],
+          "extensions": []
+        },
+        {
+          "name": "Simulation 4 - new",
+          "configuration": 0,
+          "status": "NOT_SIMULATED",
+          "options": [
+            "rod=2.0 intoWind=false angle=0.08726646259971647 dir=0.5235987755982988",
+            "wind=AVERAGE avg=(4.0,0.7853981633974483,0.8) multi=MSL(0.0,2.0,1.5707963267948966,0.2)",
+            "site=150.0,35.0,-100.0 geo=SPHERICAL",
+            "stepper=RK4 dt=0.05 tmax=1200.0 maxAngle=0.05235987755982988",
+            "seedFixed=false",
+            "atmosphere=isa:false T=291.15 p=100000.0 hum=0.4",
+            "gravity=WGS/9.807",
+            "thresholds=20.0/3.048/30.48/15.24",
+            "drag=path:null table:null rows:null",
+            "stability=path:null table:null rows:null"
+          ],
+          "extensions": []
+        },
+        {
+          "name": "Simulation 4 - new",
+          "configuration": 0,
+          "status": "NOT_SIMULATED",
+          "options": [
+            "rod=2.0 intoWind=false angle=0.08726646259971647 dir=0.5235987755982988",
+            "wind=AVERAGE avg=(4.0,0.7853981633974483,0.8) multi=MSL(0.0,2.0,1.5707963267948966,0.2)",
+            "site=150.0,35.0,-100.0 geo=SPHERICAL",
+            "stepper=RK4 dt=0.05 tmax=1200.0 maxAngle=0.05235987755982988",
+            "seedFixed=false",
+            "atmosphere=isa:false T=291.15 p=100000.0 hum=0.4",
+            "gravity=WGS/9.807",
+            "thresholds=20.0/3.048/30.48/15.24",
+            "drag=path:null table:null rows:null",
+            "stability=path:null table:null rows:null"
+          ],
+          "extensions": []
+        },
+        {
+          "name": "Simulation 2",
+          "configuration": 1,
+          "status": "NOT_SIMULATED",
+          "options": [
+            "rod=1.0 intoWind=true angle=0.0 dir=1.5707963267948966",
+            "wind=AVERAGE avg=(2.0,1.5707963267948966,0.2) multi=MSL(0.0,2.0,1.5707963267948966,0.2)",
+            "site=0.0,28.61,-80.6 geo=WGS84",
+            "stepper=RK6 dt=0.02 tmax=600.0 maxAngle=0.05235987755982988",
+            "seedFixed=true seed=12345",
+            "atmosphere=isa:false T=293.15 p=101325.0 hum=0.0",
+            "gravity=CONSTANT/9.8",
+            "thresholds=25.0/3.048/35.0/15.24",
+            "drag=path:null table:null rows:null",
+            "stability=path:null table:null rows:null"
+          ],
+          "extensions": []
+        },
+        {
+          "name": "Simulation 3",
+          "configuration": 2,
+          "status": "CANT_RUN",
+          "options": [
+            "rod=1.0 intoWind=true angle=0.0 dir=1.5707963267948966",
+            "wind=AVERAGE avg=(2.0,1.5707963267948966,0.2) multi=MSL(0.0,2.0,1.5707963267948966,0.2)",
+            "site=0.0,28.61,-80.6 geo=SPHERICAL",
+            "stepper=RK4 dt=0.05 tmax=1200.0 maxAngle=0.05235987755982988",
+            "seedFixed=false",
+            "atmosphere=isa:true T=288.15 p=101325.0 hum=0.0",
+            "gravity=WGS/9.807",
+            "thresholds=20.0/3.048/30.48/15.24",
+            "drag=path:null table:null rows:null",
+            "stability=path:null table:null rows:null"
+          ],
+          "extensions": []
+        }
+      ],
+      "toolFixes": [
+        {
+          "bug": 64,
+          "fix": "File > Save decal images... enabled: the document lists a decal image (OpenRocket keeps the state of the window's creation)"
+        }
+      ],
+      "materials": {
+        "document": [
+          "BULK|Nose cone resin|1150.0|2.0E9|Plastics"
+        ],
+        "user": [
+          "BULK|Lug plastic|900.0|1.0E9|Custom"
+        ]
+      },
+      "defaultStyles": {
+        "componentColors": {
+          "BodyTube": "200,30,30"
+        },
+        "componentStyle": {
+          "BodyTube": "DASHED"
+        }
+      },
+      "display": {
+        "document": {
+          "background": "230,240,255"
+        },
+        "application": {
+          "background": "230,240,255"
+        }
+      },
+      "exportDecals": {
+        "enabled": true,
+        "files": [
+          {
+            "file": "pattern.gif",
+            "size": 130,
+            "sha256": "5cb1caffe19ca0eba78dbb9b063e89f6b1a34fe754bb62878530720c400306e3"
+          }
+        ]
+      },
+      "treeSha256": "99e00f0bc5d79fbf9bbc781d53f9e60a00b3133fe61a97bdfd13be5b9478bf8c",
+      "tree": [
+        "Rocket 'Rocket' axial=ABSOLUTE:0.0 x=0.0 designer='QtRocket simulations' ref=MAXIMUM customref=0.01 design=ORIGINAL",
+        "  AxialStage 'Sustainer' axial=AFTER:0.0 x=0.0 len=0.4878048780487806 stage=0 sep=EJECTION:0.0:200.0",
+        "    NoseCone 'Nose Cone' axial=AFTER:0.0 x=0.0 len=0.12195121951219515 finish=SMOOTH mat=[BULK|Nose cone resin|1150.0|2.0E9|Plastics] shape=ELLIPSOID:0.0:false fore=0.0:false aft=0.025:true thick=0.0018292682926829272:false foresh=0.0:0.0:0.0:false aftsh=0.0:0.0:0.0:false flipped=false app=[paint=187,187,187,255 shine=0.3 opacity=false decal='decals/pattern.gif':0.0:REPEAT:center=0.0,0.0:offset=0.0,0.0:scale=1.0,1.0]",
+        "    BodyTube 'Body Tube' axial=AFTER:0.0 x=0.12195121951219515 len=0.3658536585365854 finish=NORMAL mat=[BULK|Cardboard|680.0|4.0E8|PaperProducts] r=0.025:false thick=6.097560975609757E-4:false mount=false overhang=0.0 ign=AUTOMATIC:0.0:false app=[paint=40,90,200,204 shine=0.6 opacity=true decal='decals/small.png':0.5235987755982988:MIRROR:center=0.0,0.0:offset=0.25,0.0:scale=0.5,1.0] inside=[paint=250,220,0,255 shine=0.3 opacity=false] insideflags=true,true",
+        "      FreeformFinSet 'Freeform Fin Set' axial=BOTTOM:0.0 x=0.29756097560975614 len=0.06829268292682929 inst=4 radius=SURFACE:0.0 angle=RELATIVE:0.0 finish=NORMAL mat=[BULK|Balsa|170.0|2.3E8|Woods] fins=4 cant=0.0 thick=0.002439024390243903 cross=ROUNDED tab=0.0:0.048780487804878064:MIDDLE:1.734723475976807E-18:0.009756097560975613 fillet=0.0:[BULK|Balsa|170.0|2.3E8|Woods] points=0.0,0.0;0.029268292682926834,0.053658536585365874;0.0731707317073171,0.053658536585365874;0.07073170731707319,0.029268292682926834;0.06829268292682927,0.0",
+        "      InnerTube 'Inner Tube' axial=BOTTOM:0.0 x=0.27439024390243905 len=0.09146341463414635 mat=[BULK|Cardboard|680.0|4.0E8|PaperProducts] outer=0.01585365853658537:false inner=0.014634146341463417:false radial=0.0:0.0 cluster=single:1.0:0.0 mount=true overhang=0.006097560975609757 ign=LAUNCH:1.0:true motor[random]=D12:5.0:0.005:AUTOMATIC:0.0:true motor[random]=C11:Infinity:0.0:AUTOMATIC:0.0:true",
+        "      CenteringRing 'Fore centering ring' axial=TOP:0.2890243902439025 x=0.2890243902439025 len=0.0036585365853658543 inst=1 mat=[BULK|Cardboard|680.0|4.0E8|PaperProducts] outer=0.024390243902439025:true inner=0.01585365853658537:true radial=0.0:0.0 spacing=0.0",
+        "      CenteringRing 'Aft centering ring' axial=MIDDLE:0.17500000000000002 x=0.3560975609756098 len=0.0036585365853658543 inst=1 mat=[BULK|Cardboard|680.0|4.0E8|PaperProducts] outer=0.024390243902439025:true inner=0.01585365853658537:true radial=0.0:0.0 spacing=0.0",
+        "      Parachute 'Parachute' axial=TOP:0.02439024390243903 x=0.02439024390243903 len=0.030487804878048787 packed=0.030487804878048787:0.015243902439024393:false radial=0.0:0.0 cd=0.8:true drogue=false mat=[SURFACE|Ripstop nylon|0.067|0.0|Fabrics] deploy=ALTITUDE:0.0:150.0 diameter=0.42682926829268303 lines=8:0.7807852468768592:false linemat=[LINE|Elastic cord (round 2 mm, 1/16 in)|0.0018|0.0|Elastics]",
+        "      ShockCord 'Shock Cord' axial=TOP:0.0 x=0.0 len=0.030487804878048787 packed=0.030487804878048787:0.015243902439024393:false radial=0.0:0.0 cord=0.7317073170731708:false mat=[LINE|Elastic cord (round 2 mm, 1/16 in)|0.0018|0.0|Elastics]",
+        "      LaunchLug 'Launch Lug' axial=MIDDLE:0.0 x=0.13719512195121952 len=0.09146341463414637 inst=1 angle=RELATIVE:2.356194490192345 finish=NORMAL mat=[BULK|Lug plastic|900.0|1.0E9|Custom] r=0.009146341463414635 thick=0.0018292682926829272 spacing=0.06 app=[paint=187,187,187,255 shine=0.3 opacity=false decal='decals/small.png':0.0:REPEAT:center=0.0,0.0:offset=0.0,0.0:scale=1.0,1.0]",
+        "      RailButton 'Rail Button' axial=MIDDLE:0.0 x=0.1829268292682927 len=0.0 inst=2 angle=RELATIVE:1.5707963267948966 finish=NORMAL mat=[BULK|Delrin|1420.0|9.46E8|Plastics] diameter=0.011829268292682929:0.009756097560975611 height=0.011829268292682929:0.002439024390243903:0.002439024390243903:0.0 spacing=0.1829268292682927",
+        "      MassComponent 'Altimeter' axial=TOP:0.14634146341463417 x=0.14634146341463417 len=0.045731707317073184 packed=0.045731707317073184:0.022865853658536592:false radial=0.0:0.0 mass=0.09181708042541464 type=ALTIMETER",
+        "      Parachute 'Drogue' axial=TOP:0.02439024390243903 x=0.02439024390243903 len=0.030487804878048787 packed=0.030487804878048787:0.015243902439024393:false radial=0.0:0.0 cd=0.8:true drogue=false mat=[SURFACE|Ripstop nylon|0.067|0.0|Fabrics] deploy=ALTITUDE:0.0:150.0 deploy[random]=APOGEE:1.0:150.0 diameter=0.1829268292682927 lines=8:0.3346222486615111:false linemat=[LINE|Elastic cord (round 2 mm, 1/16 in)|0.0018|0.0|Elastics]",
+        "decals='decals/pattern.gif','decals/small.png'",
+        "selected=default",
+        "config default name='[{motors}]' preload=null active=[true] motors=0",
+        "config random name='{motors} flight' preload=null active=[true] motors=1 all=[#5:D12:AUTOMATIC:0.0:true] flying=[#5:D12:AUTOMATIC:0.0:true]",
+        "config random name='[{motors}]' preload=null active=[true] motors=1 all=[#5:C11:AUTOMATIC:0.0:true] flying=[#5:C11:AUTOMATIC:0.0:true]",
+        "config random name='[{motors}]' preload=null active=[true] motors=0"
+      ]
+    },
+    {
+      "index": 52,
+      "step": "exportDecals",
+      "undo": {
+        "text": "Undo (Modify Launch Lug)",
+        "enabled": true
+      },
+      "redo": {
+        "text": "Redo",
+        "enabled": false
+      },
+      "saved": false,
+      "selection": [
+        [
+          "Sustainer",
+          "Body Tube",
+          "Launch Lug"
+        ]
+      ],
+      "tab": "design",
+      "questions": [
+        {
+          "question": "exportDecals",
+          "title": "Select decals",
+          "decals": [
+            "decals/pattern.gif",
+            "decals/small.png"
+          ],
+          "selected": [
+            "decals/pattern.gif",
+            "decals/small.png"
+          ],
+          "answered": {
+            "selected": [
+              "decals/pattern.gif"
+            ]
+          }
+        },
+        {
+          "question": "saveFile",
+          "title": "Save",
+          "mode": "file",
+          "proposed": "pattern.gif",
           "file": "small.png"
         }
       ],
@@ -29727,9 +30946,14 @@
         "enabled": true,
         "files": [
           {
-            "file": "small.png",
+            "file": "pattern.gif",
             "size": 130,
             "sha256": "5cb1caffe19ca0eba78dbb9b063e89f6b1a34fe754bb62878530720c400306e3"
+          },
+          {
+            "file": "small.png",
+            "size": 195,
+            "sha256": "330bd0efaa641ec8e48395f0d287ccd8cde737d0381c1f1d3780ed830084367f"
           }
         ]
       },
@@ -29758,7 +30982,7 @@
       ]
     },
     {
-      "index": 51,
+      "index": 53,
       "step": "exportDecals",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -29806,7 +31030,7 @@
           "question": "confirm",
           "title": "File exists",
           "message": [
-            "File 'small.png' exists.  Do you want to overwrite it?"
+            "File 'pattern.gif' exists.  Do you want to overwrite it?"
           ],
           "checkBoxes": [],
           "buttons": [
@@ -30384,7 +31608,7 @@
       ]
     },
     {
-      "index": 52,
+      "index": 54,
       "step": "undo",
       "undo": {
         "text": "Undo (Scale component)",
@@ -30975,7 +32199,7 @@
       ]
     },
     {
-      "index": 53,
+      "index": 55,
       "step": "redo",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -31566,7 +32790,7 @@
       ]
     },
     {
-      "index": 54,
+      "index": 56,
       "step": "saveAs",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -32153,7 +33377,7 @@
       ]
     },
     {
-      "index": 55,
+      "index": 57,
       "step": "ok",
       "undo": {
         "text": "Undo (Modify Launch Lug)",
@@ -32739,7 +33963,7 @@
       ]
     },
     {
-      "index": 56,
+      "index": 58,
       "step": "chooseFile",
       "undo": {
         "text": "Undo (Modify Launch Lug)",

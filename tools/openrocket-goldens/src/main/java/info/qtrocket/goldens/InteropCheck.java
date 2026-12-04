@@ -1029,9 +1029,12 @@ public final class InteropCheck {
 	}
 
 	/**
-	 * The document materials ({@code <docmaterials>} of a design file, DocumentPreferences.getAllMaterials(): the
-	 * bulk, surface and line materials, each in the order of its database), each as Material.toStorableString()
-	 * writes it, with whether it is user-defined and a document material.
+	 * The document materials of the loaded document (DocumentPreferences.getAllMaterials(): the bulk, surface and
+	 * line materials, each in the order of its database), each as Material.toStorableString() writes it, with
+	 * whether it is user-defined and a document material. Those of the load, not the file's {@code <docmaterials>}
+	 * element: the loader adds every user-defined material a component uses
+	 * (OpenRocketDocument.reloadDocumentMaterials()), so a file that left such a material out of the element loads
+	 * into the same list.
 	 */
 	private static List<String> documentMaterials(OpenRocketDocument document) {
 		List<String> materials = new ArrayList<>();

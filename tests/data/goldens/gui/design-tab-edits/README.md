@@ -9,7 +9,7 @@ family's (the checklist's inventory).
 - `scenario.json`: the scenario (schema version 4), written by hand; both GUIs are driven by it.
   It opens `tests/data/goldens/gui/simulations/rocket.ork` (OpenRocket's save of the simulations
   scenario: three configurations, five simulations without flight data, no decal image and no
-  custom material) and then, in its 57 steps:
+  custom material) and then, in its 59 steps:
   - the body tube's configuration dialog, on its Appearance tab: "Use default style" off, the 2D
     colour 200,30,30 through the colour chooser, the line style Dashed, "Save as default style"
     (the body tube class's stored default style; the component's own colour and style go); "Use
@@ -21,9 +21,10 @@ family's (the checklist's inventory).
     250,220,0; the edges with the inside's appearance; OK;
   - Edit > Preferences on its Materials tab: New "Test foam" (bulk, 0.05 g/cm³, 0.01 GPa, Foams),
     its row selected and edited (0.06 g/cm³), New "Temporary cloth" (surface, 20 g/m²), its row
-    selected and deleted, Revert all answered Yes (every user material removed), OK. The page acts
-    while the design is modified and nothing can be redone (bug 85) and before a component uses a
-    user material (bug 81);
+    selected and deleted, OK (the record shows the edited "Test foam" and no "Temporary cloth");
+    Edit > Preferences again: Revert all answered Yes (every user material removed), OK. The page
+    acts while the design is modified and nothing can be redone (bug 85) and before a component
+    uses a user material (bug 81);
   - the nose cone's dialog: "Use default style" off and on again while the colour is the default
     one (bug 56), "Use default appearance" off, the texture `tests/data/decals/pattern.gif`
     (`decals/pattern.gif`, another base name: bug 66), the material combo's "Add custom material"
@@ -40,9 +41,11 @@ family's (the checklist's inventory).
     database too; OK;
   - View settings: the 2D background 230,240,255 and Save as Default (its question Yes, its message
     OK), OK; View settings again: the text colour 20,20,120, Cancel;
-  - File > Save decal images...: `decals/small.png` alone, saved as `small.png` in the export
-    directory; then both images into that directory, where `small.png` exists: OverwritePrompter's
-    question answered Overwrite all;
+  - File > Save decal images...: `decals/small.png` alone, saved as `pattern.gif` in the export
+    directory, and `decals/pattern.gif` alone, saved as `small.png` (each file holds the other
+    image); then both images into that directory, where both files exist: OverwritePrompter's
+    question for `pattern.gif`, the first, answered Overwrite all, and `small.png` overwritten
+    without a question (each file holds its own image again);
   - Undo (the launch lug's edits) and Redo;
   - Save as, file `rocket`.
 - `decals/small.png`, `decals/pattern.gif`: the decal images of the save, copies of
@@ -101,14 +104,19 @@ tool's README lists:
 
 - Bug 64: File > Save decal images... is enabled from the first texture on (step 11), as QtRocket's;
   OpenRocket keeps the state of the window's creation, disabled for the input without images.
-- Bug 68: after each Scale (steps 34 and 37) and Scale Fin (step 40) the Undo item names the scale
-  ("Undo (Scale component)", "Undo (Scale rocket)"), as QtRocket's.
+- Bug 68: after each Scale (steps 35 and 38) and Scale Fin (step 41) the Undo item names the scale
+  ("Undo (Scale component)", "Undo (Scale rocket)"), as QtRocket's; the fix is listed in the record
+  of the scale that makes it, and the later records keep the fixed undo history without listing it
+  again (the Undo item of steps 36, 37, 39, 40 and 42-44, and of the Undo of step 54, names a scale
+  because of it).
 - Bug 71: the scale dialog of the altimeter and the launch lug starts at the largest diameter, 4.1 cm,
   in OpenRocket as in QtRocket (every symmetric component has that diameter), so no record lists it.
-- Bug 6: the Undo and the Redo (steps 52 and 53) keep the inner tube's default ignition.
+- Bug 6: the Undo and the Redo (steps 54 and 55) keep the inner tube's default ignition.
 - Bugs 56, 57, 59, 60, 66, 67, 69, 70, 72-75, 78-82, 84, 85, 91, 92 and 99 are avoided: "Use default
-  style" is ticked while the colour is the default one, the line style names a style, "Use default
-  appearance" is ticked in no dialog, the images have two base names, no trapezoidal or tube fin set
+  style" is ticked while the colour is the default one, the line style names a style, every
+  configuration dialog edits one component (QtRocket's multi-component edit keeps each component's
+  own values, the user's decision U3, which the tool refuses to record), "Use default appearance"
+  is ticked in no dialog, the images have two base names, no trapezoidal or tube fin set
   is scaled, no scale is by 100 %, the explicit mass values are scaled with the offsets, the Materials
   page edits a user material of its own, its materials differ from the application's, have names and
   a shear modulus, no fin set uses one as its fillet's, Revert all comes before a user material is in

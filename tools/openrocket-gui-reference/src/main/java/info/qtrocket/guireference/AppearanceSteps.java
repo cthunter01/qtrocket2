@@ -60,9 +60,16 @@ import info.openrocket.swing.gui.components.TextureComboBox;
  * Refused where QtRocket fixes one of OpenRocket's bugs (plan 12.4) that the edit shows: "Use default style" ticked
  * while the colour button shows another colour than the default (bug 56: the button writes it back as an explicit
  * colour), the line style's "Default style" row (bug 57: blank and inert; no item names it), "Use default appearance"
- * ticked in a multi-component dialog (bug 59) or on the Inside side (bug 60: it clears the outside appearance). No
- * edit types into the hex fields (bug 58: a focus loss drops the alpha), and Edit, Create texture and Delete of a
- * texture are no edits (the decal editor, an external program; bugs 62, 63, 101, 102).
+ * ticked on the Inside side (bug 60: it clears the outside appearance). No edit types into the hex fields (bug 58: a
+ * focus loss drops the alpha), and Edit, Create texture and Delete of a texture are no edits (the decal editor, an
+ * external program; bugs 62, 63, 101, 102).
+ * <p>
+ * Every edit in a dialog of several components (the main component with config listeners, Edit of a selection of
+ * several) is refused: QtRocket's multi-component edit of the Appearance tab keeps each component's own values (the
+ * user's decision U3; the deviations of QtRocket's gui/binding/AppearanceEditing.h), where OpenRocket's panel gives
+ * the other components the main component's (bug 59's "Use default appearance", the untick's previous appearance,
+ * the opacity's paint, the inside appearance: AppearancePanel.java:250-281, 614-628 and 871-884), so that its record
+ * could not be QtRocket's reference.
  */
 final class AppearanceSteps {
 
@@ -106,6 +113,12 @@ final class AppearanceSteps {
 					+ " massive)");
 		}
 		RocketComponent component = dialog.getComponent();
+		if (!component.getConfigListeners().isEmpty()) {
+			throw new IllegalStateException("an edit of the Appearance tab in a dialog of several components: QtRocket's"
+					+ " multi-component edit keeps each component's own values (the user's decision U3, the deviations"
+					+ " of gui/binding/AppearanceEditing.h, bug 59 among them), OpenRocket's gives the others the main"
+					+ " component's: edit each component in a dialog of its own");
+		}
 		boolean sided = SIDE_FIELDS.contains(field);
 		if (!sided && !TAB_FIELDS.contains(field)) {
 			throw new IllegalArgumentException("the Appearance tab has no field " + field + " (" + TAB_FIELDS + ", per"
@@ -172,21 +185,15 @@ final class AppearanceSteps {
 		};
 	}
 
-	/** A check box clicked, with the checks of bugs 56, 59 and 60. */
+	/** A check box clicked, with the checks of bugs 56 and 60 (bug 59's dialog of several components is refused in edit()). */
 	private static void checked(ComponentConfigDialog dialog, RocketComponent component, String field, String side,
 			JCheckBox box, boolean checked) {
 		if (box.isSelected() == checked) {
 			throw new IllegalStateException("the check box " + field + " is " + checked + " already");
 		}
-		if (field.equals("materialDefault") && checked) {
-			if (!component.getConfigListeners().isEmpty()) {
-				throw new IllegalStateException("bug 59: OpenRocket's multi-component \"Use default appearance\" gives"
-						+ " the other components the main component's default appearance");
-			}
-			if (side.equals("inside")) {
-				throw new IllegalStateException("bug 60: OpenRocket's \"Use default appearance\" of the inside clears the"
-						+ " outside appearance");
-			}
+		if (field.equals("materialDefault") && checked && side.equals("inside")) {
+			throw new IllegalStateException("bug 60: OpenRocket's \"Use default appearance\" of the inside clears the"
+					+ " outside appearance");
 		}
 		box.doClick(0);
 		// What the click queued runs before the check (the colour button's listener of bug 56 runs at once).

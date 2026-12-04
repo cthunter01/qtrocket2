@@ -128,7 +128,10 @@ std::optional<std::vector<std::shared_ptr<DecalImage>>> DesignTabPrompts::askExp
         return SimulationsPrompts::askExportDecals(parent, request);
     }
     const NextModalDialog next(std::move(*answer));
-    // WidgetUserPrompts::askExportDecals(), with the dialog's message asked of these prompts.
+    // The body of WidgetUserPrompts::askExportDecals() (gui/src/main/WidgetUserPrompts.cpp), not a
+    // call of widgets().askExportDecals() as the other questions make: that body hands the dialog
+    // the WidgetUserPrompts itself, whose message for none ticked would show a real modal box,
+    // where the scenario answers it through these prompts. Keep the two bodies alike.
     return ExportDecalSelectionDialog::ask(parent, request, *this);
 }
 

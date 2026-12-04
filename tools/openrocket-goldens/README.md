@@ -1179,9 +1179,15 @@ O its load of the input and OO its load of its own save of O in the same form, a
   changed);
 - the document preferences (`<docprefs>`: the design view's 2D colours, the simulation table's hidden
   columns, ...; sorted, as the re-saves write them in the order of OpenRocket's `HashMap`) and the
-  document materials (`<docmaterials>`, as `Material.toStorableString()` writes them, with whether each
-  is user-defined and a document material) are those of O, or of OO (`checkDocumentPreferences()`;
-  the report names them for a document that has any);
+  document materials of the loaded document (`DocumentPreferences.getAllMaterials()` after OpenRocket's
+  load, as `Material.toStorableString()` writes them, with whether each is user-defined and a document
+  material) are those of O, or of OO (`checkDocumentPreferences()`; the report names them for a document
+  that has any). These are the materials of the load, not the file's `<docmaterials>` element: OpenRocket's
+  loader adds every user-defined material a component uses to them (`GeneralRocketLoader` calls
+  `OpenRocketDocument.reloadDocumentMaterials()`), so a file whose `<docmaterials>` left out a material a
+  component uses loads into the same list (and OpenRocket's re-save writes it back); the element's own
+  lines are compared by the GUI's exit tests (`DesignTabExitGolden`'s text of the save against
+  OpenRocket's), not here;
 - the decal images (by name, with the SHA-256 of their bytes, or unreadable as in OpenRocket's own
   plain save) are those of O, or of OO;
 - an archive has the entries of OpenRocket's own archive of O, in name and order, each with the same

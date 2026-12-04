@@ -32,6 +32,7 @@
 #include <QPoint>
 #include <QPointer>
 #include <QPushButton>
+#include <QString>
 #include <QStyle>
 #include <QStyleOptionViewItem>
 #include <QTabWidget>
@@ -468,13 +469,37 @@ template <class W>
             .resetText       = dialog.resetButton(Item::TEXT_2D).isEnabled()};
 }
 
-/// The names of the decals of @p document in their order, the rows of the decal selection.
-[[nodiscard]] std::vector<std::string> decalNames(const OpenRocketDocument& document)
+/// The decal images the rows of the decal selection's @p list stand for, as their names, in the
+/// rows' order: for each row the decal of @p document whose file name the row shows
+/// (ExportDecalSelectionDialog::fileNameOf(), the row's text; the scenario's images have distinct
+/// file names, bug 66), as the tool records the rows of OpenRocket's dialog (its list model's
+/// images). A row that shows the file name of no decal image, or of several, sets @p problem and
+/// is named by its text.
+[[nodiscard]] std::vector<std::string> listedDecalNames(const QListWidget&        list,
+                                                        const OpenRocketDocument& document,
+                                                        std::string&              problem)
 {
     std::vector<std::string> names;
-    for (const std::shared_ptr<DecalImage>& decal : document.getDecalList())
+    for (int row = 0; row < list.count(); ++row)
     {
-        names.push_back(decal->getName());
+        const QString            text = list.item(row)->text();
+        std::vector<std::string> shown;
+        for (const std::shared_ptr<DecalImage>& decal : document.getDecalList())
+        {
+            if (ExportDecalSelectionDialog::fileNameOf(*decal) == text)
+            {
+                shown.push_back(decal->getName());
+            }
+        }
+        if (shown.size() != 1)
+        {
+            problem = std::format(
+                "the decal selection's row {} shows '{}', the file name of {} decal images", row,
+                utf8(text), shown.size());
+            names.push_back(utf8(text));
+            continue;
+        }
+        names.push_back(shown.front());
     }
     return names;
 }
@@ -1551,8 +1576,10 @@ void DesignTabScenario::answerDecalSelection(QWidget& shown, const GuiExportDeca
         rejectDialog(shown);
         return;
     }
-    const std::vector<std::string> names = decalNames(scenarioWindow().document());
-    const QListWidget&             list  = dialog->decalList();
+    const QListWidget&             list     = dialog->decalList();
+    const OpenRocketDocument&      document = scenarioWindow().document();
+    std::string                    problem;
+    const std::vector<std::string> names = listedDecalNames(list, document, problem);
     GuiQuestion                    question;
     question.kind           = GuiQuestionKind::EXPORT_DECALS;
     question.title          = utf8(dialog->windowTitle());
@@ -1560,8 +1587,7 @@ void DesignTabScenario::answerDecalSelection(QWidget& shown, const GuiExportDeca
     question.decalsSelected = tickedDecals(list, names);
     const std::size_t at    = stepQuestions().size();
     stepQuestions().push_back(std::move(question));
-    std::string problem;
-    if (std::cmp_not_equal(list.count(), names.size()))
+    if (problem.empty() && names.size() != document.getDecalList().size())
     {
         problem = "the decal selection does not list the design's decal images";
     }

@@ -527,7 +527,7 @@ QtRocket's fix in OpenRocket's run, and the step's record names it in `toolFixes
 | 56: "Use default style" leaves an explicit copy of the default colour (the colour button writes it back) | Refused: the box ticked while the colour button shows another colour than the class's default (the tool fails when the component keeps a colour or line style after the click); tick it while the explicit colour is the default one, right after unticking the box for instance |
 | 57: the line style's "Default style" row is blank and inert | No item names it: an item is a `LineStyle` constant |
 | 58: a hex field drops the alpha on Enter or focus loss | No step types into the hex fields |
-| 59: multi-component "Use default appearance" gives the others the main component's default | Refused: `materialDefault` ticked in a dialog of several components |
+| 59: multi-component "Use default appearance" gives the others the main component's default | Refused, with every other edit of the Appearance tab in a dialog of several components (see below the table) |
 | 60: "Use default appearance" of the Inside (Right Side) clears the outside appearance | Refused: `materialDefault` of the inside ticked |
 | 61: the "Use default" boxes keep a stale state (after Save as default style the style box stays unticked while the colour is null) | Not recorded (the records hold the components, not the boxes); a step on such a box checks nothing and fails |
 | 62, 63, 101, 102: Edit decal, Create texture, the Delete texture question | No steps (the decal editor is an external program) |
@@ -535,7 +535,7 @@ QtRocket's fix in OpenRocket's run, and the step's record names it in `toolFixes
 | 65: a missing decal source found during the export exports nothing | The scenario's images exist |
 | 66: a multi-decal export writes two images of one base name to one file | Refused: several images of one base name |
 | 67: a trapezoidal fin set's tab moves off the fin | Refused: a Scale whose components include a trapezoidal fin set |
-| 68: the scale's undo item names no action or the one before (OpenRocket's scale button turns the events off before `startUndo()`) | Fixed: after a Scale the current undo state is described as the scale ("Scale rocket", "Scale components", "Scale component") and an undo position of the description before it is added (`OpenRocketDocument.addUndoPosition`), the state QtRocket's `DesignScaling` (`startUndo()` first, `stopUndo()` after both events) leaves; `{"bug": 68, ...}` where the Undo text differs from OpenRocket's |
+| 68: the scale's undo item names no action or the one before (OpenRocket's scale button turns the events off before `startUndo()`) | Fixed: after a Scale the current undo state is described as the scale ("Scale rocket", "Scale components", "Scale component") and an undo position of the description before it is added (`OpenRocketDocument.addUndoPosition`), the state QtRocket's `DesignScaling` (`startUndo()` first, `stopUndo()` after both events) leaves; `{"bug": 68, ...}` in the record of the Scale or Scale Fin that the fix makes (the later records keep the fixed undo history, as QtRocket's does, without listing the fix again: an Undo or Redo item that names a scale further on comes from it) |
 | 69: a scale by 100 % marks the design modified | Refused: Scale with a multiplier of 100 % |
 | 70: override masses and CG overrides scaled only with "Scale component offsets" | Refused: Scale with "Update explicit mass values" on, the offsets off and an override among the scaled components |
 | 71: the initial "Scale from" of none or several components is the last symmetric component's diameter | Fixed: "Scale from" and "to" set to the largest diameter (QtRocket's `DesignScaling::initialSize()`) when the dialog opens, before it is recorded; `{"bug": 71, ...}` where it differs |
@@ -558,7 +558,13 @@ QtRocket's fix in OpenRocket's run, and the step's record names it in `toolFixes
 
 Save as Default of View settings with every setting at its default shows OpenRocket's "already" message, which weighs
 the 3D settings (Milestone 6's): refused. A Scale Fin in the dialog of several fin sets is refused too (QtRocket
-scales each by its own values, O-M5-7; OpenRocket's config listeners copy the main fin set's).
+scales each by its own values, O-M5-7; OpenRocket's config listeners copy the main fin set's), and so is every edit of
+the Appearance tab in a dialog of several components (Edit of a selection of several): QtRocket's multi-component
+edit keeps each component's own values (the user's decision U3, the deviations listed in QtRocket's
+`gui/include/QtRocket/gui/binding/AppearanceEditing.h`), where OpenRocket's panel gives the other components the main
+component's (bug 59's "Use default appearance", the previous appearance an untick restores, the paint the opacity
+sets, the inside appearance), so that OpenRocket's record could not be QtRocket's reference. `GuiScenarioReaderV4`
+refuses such an edit after a `select` of several paths too.
 
 #### The checks (version 4)
 
@@ -996,10 +1002,12 @@ Traps of OpenRocket's Design tab that the tool reports, and how to write around 
 The committed scenario of version 4 (its directory's README.md tells it step by step): `design-tab-edits`, on the
 simulations reference (written by Milestone 5's run 4): the body tube's and the nose cone's appearances (the 2D
 style saved as the default style, the outside and the inside, the textures `tests/data/decals/small.png` and
-`pattern.gif`), the Materials page's New, Edit, Delete and Revert all, two custom materials (of the document, and
-added to the database), Select same colour, Scale (a selection by 150 %, a Cancel, the rocket from 4.1 cm to 5 cm),
-Scale Fin, View settings with Save as Default and a Cancel, Save decal images of one image and then both with
-Overwrite all, Undo and Redo, Save as.
+`pattern.gif`), the Materials page's New, Edit and Delete (its records show the edited and the deleted material) and,
+in a second visit, Revert all, two custom materials (of the document, and added to the database), Select same colour,
+Scale (a selection by 150 %, a Cancel, the rocket from 4.1 cm to 5 cm), Scale Fin, View settings with Save as Default
+and a Cancel, Save decal images of each image under the other's file name and then of both with Overwrite all (asked
+for the first file, the second overwritten without a question: each file holds its own image again), Undo and Redo,
+Save as.
 
 ## state.json
 
