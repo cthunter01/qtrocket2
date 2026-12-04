@@ -475,8 +475,9 @@ Scale:
     next change of the tab's length moves the tab; QtRocket's offset is that of the scaled fin
     (`rocket/ComponentScaler.h` in the core).
 68. **The undo step of a scale.** After a scale, OpenRocket's Undo item names no action ("Undo") or the action
-    before the scale ("Undo (Modify Body Tube)"). QtRocket's names the scale: "Undo (Scale rocket)", "Undo (Scale
-    components)" or "Undo (Scale component)" (`util/DesignScaling.h`).
+    before the scale ("Undo (Modify Body Tube)"). QtRocket's names the scale: "Undo (Scale rocket)" for the
+    entire rocket, "Undo (Scale components)" for the selection with its subcomponents, and "Undo (Scale
+    component)" for the selected components alone, however many, and for Scale Fin (`util/DesignScaling.h`).
 69. **A scale by 100 %.** OpenRocket's changes nothing, but adds an undo step and marks the design as changed.
     QtRocket's does nothing at all (`util/DesignScaling.h`).
 70. **Override masses and CG overrides.** OpenRocket's scale changes an overridden CG, and with "Update explicit
@@ -810,7 +811,8 @@ component's wall, mass or sweep. Also:
   such a change only after the next edit in its own section (`widgets/DecalListModel.h`).
 - The file dialog of "Select file" lists its image filter first, chosen, then All Files. OpenRocket's lists All
   Files first and chooses the image filter. The filter has OpenRocket's formats that Qt reads too, so it lacks
-  TIFF and WBMP where Qt has no plugin for them (`util/FileNames.h`).
+  TIFF and WBMP where Qt has no plugin for them (`util/FileNames.h`). The dialog has the platform's title for
+  opening a file; OpenRocket's is titled "Open" (`configdialog/DecalFileActions.h`).
 - "Select file" and "Create texture" refuse, with a warning, an image file of more than 32 MiB, which QtRocket
   could neither show nor save, and an image that would be a design's 1001st, beyond what QtRocket opens, which
   Edit also refuses for the copy "just this one" makes. OpenRocket refuses neither

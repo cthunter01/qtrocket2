@@ -322,22 +322,33 @@ design view, the configuration dialog of every kind of component, the preference
 opens: 2326 entries, from `tools/openrocket-gui-pins`' `design-tab` family) in QtRocket's windows, where one may
 be missing only with the milestone that brings it or as not planned (the tables of
 `tests/gui/exit/DesignTabChecklistTables.cpp`). The exits that save a design check that the file holds the
-preview image second, a PNG 1000 pixels wide and 600 to 800 high.
-<!-- RUN 4 X: A3 names DesignTabExitGolden here (the gui-reference scenario design-tab-edits). -->
+preview image second, a PNG 1000 pixels wide and 600 to 800 high. `DesignTabExitGolden` does in the Design tab
+what `SimulationsExitGolden` does in its tab, on the design OpenRocket saved at the end of that tab's scenario
+(the reference scenario `design-tab-edits`): the Appearance tab of the configuration dialog (the 2D colour and
+line style with "Save as default style", the outside's paint, shine and opacity and the inside's paint, two
+decal images chosen with "Select file" or in the texture box, a decal's scale, offset, rotation and edges), the
+material box's "Add custom material", the freeform fin editor's Scale Fin, Edit > Select > Components of same
+color, Edit > Scale (also cancelled), the Materials page of the Preferences (New, Edit, Delete, Revert all), View
+settings (Save as Default, Cancel), "Save decal images" of one image and of both with the question whether to
+overwrite, undo and redo, Save as. After every step it also compares the questions as their dialogs showed
+them, the design's and the user's materials, the saved default styles, the design view's colours of the design
+and for new designs, and the exported images with what OpenRocket showed; `DesignTabReferenceGolden` (in
+`QtRocket_core_tests`) checks its reference as the other reference suites check theirs.
 
 The interop check, run by hand at a milestone's end (`tools/openrocket-goldens/interop.sh`, after the `DISABLED_`
 writers `OrkInteropSaves` and the GUI's `*InteropSave*` tests; CI has no Java), has OpenRocket open QtRocket's
 saves and checks that it gets from each the design it gets from its own save of the same input, but for a short
 list of allowed differences: the examples, the test rockets, 18 older design files and two coverage documents,
 saved by the core; the designs the GUI's exit scenarios made (the inputs `gui-from-scratch`,
-`gui-flight-configurations`, `gui-multi-stage` and `gui-simulations`); and flight data QtRocket ran
+`gui-flight-configurations`, `gui-multi-stage`, `gui-simulations` and `gui-design-tab-edits`, the last with its
+decal images, its own materials and its View settings colour); and flight data QtRocket ran
 (`gui-run-example-a-simple-model-rocket` and `gui-run-example-clustered-motors`: the first simulation of each
 example, run with the Run button of the "Flight simulations" tab and saved with its data), which OpenRocket saves
 again line for line and reads back from that save bit for bit, the summary values equal to those it computes or
-within the precision they are stored with. The check also reads the preview image each GUI save holds, a PNG of
-1000 by 600 to 800 pixels, an entry OpenRocket's own save of the input (its core's) does not have
+within the precision they are stored with. The check also compares each design's preferences and own materials
+and its decal images with OpenRocket's, and reads the preview image each GUI save holds, a PNG of 1000 by 600 to
+800 pixels, an entry OpenRocket's own save of the input (its core's) does not have
 (`tools/openrocket-goldens/README.md`, "Interop check").
-<!-- RUN 4 X: A3 adds the input gui-design-tab-edits to the GUI's inputs of this paragraph. -->
 
 The simulations are compared with what OpenRocket's own classes make of the examples' stored simulations: the
 core's plot model with OpenRocket's plots of each of them in the nine presets (`SimulationPlotGolden`), and in the
@@ -410,10 +421,12 @@ The preset golden `presets/presets.json` holds every component preset OpenRocket
 files, with every property, and the order of its preset database (`generate.sh --presets` writes it alone).
 
 The GUI's references come from OpenRocket's Swing classes the same way. `tools/openrocket-gui-reference/` runs
-OpenRocket's GUI code on scenarios of GUI steps, in three versions of their schema (the design, headless; the
-"Motors & Configuration" tab; the "Flight simulations" tab and its dialogs: both with OpenRocket's own panels on a
-virtual display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/` and
-`simulations/` (each a scenario, the steps' states and OpenRocket's save). The tables the GUI's tests compare with
+OpenRocket's GUI code on scenarios of GUI steps, in four versions of their schema (the design, headless; the
+"Motors & Configuration" tab; the "Flight simulations" tab and its dialogs; the Design tab's configuration dialog
+with its Appearance tab, its menus and its dialogs: the last three with OpenRocket's own panels on a virtual
+display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/`,
+`simulations/` and `design-tab-edits/` (each a scenario, the steps' states and OpenRocket's save;
+`design-tab-edits/` also the save's decal images). The tables the GUI's tests compare with
 (the `*Pins.h` headers, which name their generator, the JSON tables of `tests/data/goldens/gui/simulation-table/`,
 `simulation-dialog/`, `rocket-info/`, `scale-dialog/`, `appearance-panel/`, `calipers/`, `design-tab/` and
 `materials/`, and a few tables in test files) are written by Java probes in `tools/openrocket-gui-pins/` and
