@@ -6,10 +6,17 @@
 # icons/ (icons/README.md): actions/ the SVG icons of the actions, the tree and the figure (util/Icons), components/
 # the component icons (util/ComponentIcons), app/ the window icons and the About and License dialogs' logo. Each file
 # is at :/<its path here>.
+# shaders/ (shaders/README.md): OpenRocket's GLSL programs of the 3D view (Milestone 6), verbatim but for one
+# attribution comment before '#version', at :/shaders/<its path here> (:/shaders/vertex.glsl,
+# :/shaders/post/fxaa_fragment.glsl, ...).
+# textures/ (textures/README.md): OpenRocket's built-in textures, which the 3D view draws for the default appearances
+# (rocket/DefaultAppearance), byte for byte. Each is at ':/textures' followed by its ResourceDecalImage name (Java's
+# resource path, DefaultAppearance's Texture::resourceName): "/datafiles/textures/balsa.jpg" is
+# :/textures/datafiles/textures/balsa.jpg.
 # licenses/: the licence texts the License dialog shows (util/LicenseTexts), each embedded from where it is in the
 # repository (it stays there) under the alias set here: Qt refuses a file outside this directory without a
 # QT_RESOURCE_ALIAS. QtRocket's LICENSE (GPL-3.0), its NOTICE (OpenRocket's and the third-party notices) and the
-# LICENSE of the bundled component database (Apache-2.0); listed after the icons, in the order of their aliases.
+# LICENSE of the bundled component database (Apache-2.0); listed last, in the order of their aliases.
 set_source_files_properties("${PROJECT_SOURCE_DIR}/LICENSE" PROPERTIES QT_RESOURCE_ALIAS licenses/license.txt)
 set_source_files_properties("${PROJECT_SOURCE_DIR}/NOTICE" PROPERTIES QT_RESOURCE_ALIAS licenses/notice.txt)
 set_source_files_properties("${PROJECT_SOURCE_DIR}/data/components/database/LICENSE"
@@ -167,6 +174,30 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/status/warning_high.png
     icons/status/warning_low.png
     icons/status/warning_normal.png
+    shaders/billboard_fragment.glsl
+    shaders/billboard_vertex.glsl
+    shaders/fragment.glsl
+    shaders/post/ambient_occlusion_fragment.glsl
+    shaders/post/fxaa_fragment.glsl
+    shaders/post/fxaa_vertex.glsl
+    shaders/post/outline_fragment.glsl
+    shaders/post/outline_vertex.glsl
+    shaders/post/screen_quad_fragment.glsl
+    shaders/post/screen_quad_vertex.glsl
+    shaders/post/transparency_composite_fragment.glsl
+    shaders/shadow_fragment.glsl
+    shaders/shadow_vertex.glsl
+    shaders/vertex.glsl
+    textures/datafiles/textures/balsa.jpg
+    textures/datafiles/textures/chute.jpg
+    textures/datafiles/textures/hardboard.jpg
+    textures/datafiles/textures/motors/aerotech.png
+    textures/datafiles/textures/motors/estes.jpg
+    textures/datafiles/textures/motors/klima.jpg
+    textures/datafiles/textures/motors/reusable.png
+    textures/datafiles/textures/spiral-wound-alpha.png
+    textures/datafiles/textures/wadding.png
+    textures/datafiles/textures/wood.jpg
     "${PROJECT_SOURCE_DIR}/LICENSE"
     "${PROJECT_SOURCE_DIR}/NOTICE"
     "${PROJECT_SOURCE_DIR}/data/components/database/LICENSE"

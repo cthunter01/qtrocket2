@@ -2,13 +2,14 @@
 
 C++23 re-implementation of OpenRocket (Java, GPLv3): the Qt-free library `QtRocket_core` (component model,
 aerodynamics, mass, flight simulation, `.ork` files, motor database, component presets, CSV export, the 2D
-figure's geometry), the command-line tool `QtRocket_cli` (Milestone 1, the headless core) and the Qt 6 Widgets GUI
-`QtRocket` (`gui/`: Milestone 2, OpenRocket's Design tab; Milestone 3, the "Motors & Configuration" tab, the motor
-chooser and the parts library; Milestone 4, the "Flight simulations" tab, the simulation settings dialog, runs,
-the design view's flight estimate, the plots and the CSV export; Milestone 5, the Design tab complete: the
-Appearance tab with decals, Scale, custom materials, the calipers, View settings and Capture, the preview in
-saves, the themes, About and License; no 3D views (Milestone 6) or analysis tools (Milestone 7) yet:
-`docs/gui-differences.md` lists what comes later). Built with CMake presets + Ninja, tested with GoogleTest.
+figure's geometry, the 3D view's meshes, scene and materials), the command-line tool `QtRocket_cli` (Milestone 1,
+the headless core) and the Qt 6 Widgets GUI `QtRocket` (`gui/`: Milestone 2, OpenRocket's Design tab; Milestone 3,
+the "Motors & Configuration" tab, the motor chooser and the parts library; Milestone 4, the "Flight simulations"
+tab, the simulation settings dialog, runs, the design view's flight estimate, the plots and the CSV export;
+Milestone 5, the Design tab complete: the Appearance tab with decals, Scale, custom materials, the calipers, View
+settings and Capture, the preview in saves, the themes, About and License; Milestone 6, the 3D view on OpenGL,
+in progress and not yet shown; no analysis tools (Milestone 7) yet: `docs/gui-differences.md` lists what comes
+later). Built with CMake presets + Ninja, tested with GoogleTest.
 Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 
 ## Commands
@@ -19,7 +20,13 @@ Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
   `build/clang-debug/bin/QtRocket_core_tests --gtest_filter='BodyTube.*'` (the GUI's: `QtRocket_gui_tests`)
 - By label: `ctest --preset clang-debug -L golden` (comparisons with OpenRocket's golden data, the GUI's too),
   `-L cli` (the command-line tool run as a program), `-L gui` (the GUI's tests, offscreen), `-L lint` (checks of
-  the source tree: the layers, QtTest's macros), `-LE golden` (everything else)
+  the source tree: the layers and the OpenGL boundary, QtTest's macros), `-L gl` (the gl suites), `-LE golden`
+  (everything else)
+- The gl suites (the 3D view's tests that make an OpenGL context): one ctest test, `gui.opengl` (labels `gui` and
+  `gl`), runs every suite named `<Class>OpenGl` (`using ShaderProgramOpenGl = OpenGlTest;`, in a file whose name
+  contains `OpenGl`) in one process; no other suite or file name contains `OpenGl`. On Linux it runs under
+  `xvfb-run` with `QT_QPA_PLATFORM` set (a bare `xvfb-run` lets Qt pick the desktop's wayland and GPU); without a
+  context it skips, and fails where `QTROCKET_REQUIRE_OPENGL` is set (Linux CI)
 - The tool: `build/clang-debug/bin/QtRocket_cli info "data/examples/A simple model rocket.ork"` (and `--help`); the
   GUI: `build/clang-debug/bin/QtRocket [file...]`
 - Before finishing a change, also run `cmake --workflow --preset tidy` (clang-tidy, warnings are errors; CI runs it
@@ -58,8 +65,9 @@ the workflow or create a tag only when the user asks.
 - `gui/`: the GUI (section GUI): `QtRocket_gui` (alias `QtRocket::gui`), headers in
   `gui/include/QtRocket/gui/<area>/`, sources in `gui/src/<area>/` (a `CMakeLists.txt` per area; a private header
   sits beside its sources and is listed there too, as `figure/CaliperPaintSupport.h`), `gui/resources/`
-  (OpenRocket's icons, `icons/README.md` lists them; the licence texts `LICENSE`, `NOTICE` and the component
-  database's are embedded from where they are), and the program `QtRocket` (`gui/main.cpp`)
+  (OpenRocket's icons, `icons/README.md` lists them; the 3D view's shaders and textures, section GUI; the licence
+  texts `LICENSE`, `NOTICE` and the component database's are embedded from where they are), and the program
+  `QtRocket` (`gui/main.cpp`)
 - `docs/gui-differences.md`: every difference from OpenRocket's GUI that a user can notice (README links it)
 - `tests/core/<subsystem>/`: GoogleTest files, all in `QtRocket_core_tests` (`tests/core/CMakeLists.txt`);
   `tests/core/goldens/` compares with OpenRocket's golden data; `tests/core/cli/` also runs the executable through
@@ -93,6 +101,7 @@ the workflow or create a tag only when the user asks.
     `componentNamed()`, a component found by name in tree order), `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`,
     `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a base for a double that overrides one question),
     `NextModalDialog.h` (for the widget prompts and the dialogs themselves),
+    `OpenGlTestSupport.h` (the gl suites' fixture `OpenGlTest`: an OpenGL 3.2 core context, or a skip),
     `TestGuiServices.h`, `ManualSimulationExecutor.h` (the tests' `SimulationExecutor`: a job runs on the GUI
     thread in the next turn of the event loop, when the test says, or never), `RecordingSimulationDialogs.h`,
     `RecordingGuardHook.h`, `ScopedApplicationPalette.h`, the doubles of Milestone 5's services in
@@ -174,13 +183,14 @@ the workflow or create a tag only when the user asks.
 ## Layers
 The subsystems of `QtRocket_core`, in the order of `src/CMakeLists.txt`; each includes only those before it:
 `util` → `unit` → `logging` → `preferences` → `material` → `motor` → `rocket` → `models` → `mass` → `aero` →
-`simulation` → `document` → `file` → `figure` (the Qt-free 2D figure geometry) → `plot` (the Qt-free model of the
-simulation plots: axes, presets, series, events). `cli/` sits on top of the core, and
-so does the GUI (its own order: section GUI). So `rocket/` never includes `aero/`, `mass/` or `simulation/`,
-`simulation/` never includes `document/`, and `document/` never includes `file/`. The comment in
-`src/CMakeLists.txt` explains where this order differs from OpenRocket's packages. The test `lint.layers`
-(`cmake/CheckLayers.cmake`) checks both orders and that an include names its subsystem (never `../`); a new
-subsystem or area is added there too.
+`simulation` → `document` → `file` → `figure` (the Qt-free 2D figure geometry) → `figure3d` (the Qt-free part of
+the 3D view: its math, meshes, scene, camera, picking, materials and settings; the GUI area `figure3d` draws them
+with OpenGL) → `plot` (the Qt-free model of the simulation plots: axes, presets, series, events). `cli/` sits on
+top of the core, and so does the GUI (its own order: section GUI). So `rocket/` never includes `aero/`, `mass/` or
+`simulation/`, `simulation/` never includes `document/`, `document/` never includes `file/`, and `figure/` never
+includes `figure3d/`. The comment in `src/CMakeLists.txt` explains where this order differs from OpenRocket's
+packages. The test `lint.layers` (`cmake/CheckLayers.cmake`) checks both orders, that an include names its
+subsystem (never `../`) and the OpenGL boundary (section GUI); a new subsystem or area is added there too.
 
 ## Conventions
 - Headers are `.h` (never `.hpp`) and use `#pragma once`
@@ -229,10 +239,11 @@ subsystem or area is added there too.
   `FETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER` (an installed rocketplot has no sanitizer instrumentation)
 
 ## GUI
-Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg; Test for the tests). The option `QTROCKET_BUILD_GUI` (ON,
-with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the CLI alone.
+Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; Test for the tests). The option
+`QTROCKET_BUILD_GUI` (ON, with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the CLI alone.
 - Areas of `gui/`, in include order (each includes only those before it, and any subsystem of the core):
-  `util` → `settings` → `binding` → `widgets` → `plot` → `tree` → `figure` → `configdialog` → `dialogs` →
+  `util` → `settings` → `binding` → `widgets` → `plot` → `tree` → `figure3d` (the 3D view: OpenGL, its renderer
+  and the widget, Milestone 6) → `figure` (whose `RocketPanel` hosts the 3D view) → `configdialog` → `dialogs` →
   `flightconfig` → `simulation` (the Simulations tab) → `main` → `app`, with `gui/main.cpp` on top. `binding/` is
   Qt-free (no Qt header, no other area); a lower area reaches a higher one only through signals or injected
   interfaces; the GUI never includes `QtRocket/cli/`. A subdirectory belongs to its area: `dialogs/motor/`,
@@ -296,6 +307,26 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   also picks the curve colours) for every plot. rocketplot's own dialogs (Export..., Color...) are replaced plot by
   plot through `plot/PlotExport` (by their object names, `rocketplot.export`, ...); the GUI tests' `main` makes
   rocketplot's process-wide dialogs (`rocketplot::setDialogs()`) fail a test that reaches one
+- OpenGL (the 3D view, Milestone 6; plan section 13): `QOpenGLWidget` (no QRhi), OpenGL 3.2 core profile at least
+  on every platform. The boundary (`lint.layers`, `cmake/CheckLayers.cmake` rule 6): OpenGL is called only through
+  `QOpenGLFunctions_3_2_Core` from `QOpenGLVersionFunctionsFactory` (`functions->glClear(...)`), never a free
+  `glXxx(...)` or `::glXxx(...)` (QtRocket's own `gl`-prefixed names, as `Transformation::glMatrix()`, go into its
+  `gl_allowed_names`); no `<GL/...>` or `<OpenGL/...>` include; `QOpenGLWidget`, `QOpenGLContext` and
+  `QOffscreenSurface` only in the area `figure3d` and in the gl suites (`tests/gui/` files named `*OpenGl*`). The
+  default `QSurfaceFormat` (3.2, `CoreProfile`, depth 24, stencil 8, samples 0; `util/OpenGlFormat`) is
+  process-wide state, set before the `QApplication` in `gui/main.cpp` and `tests/gui/GuiTestMain.cpp` and never
+  changed after; MSAA lives in the renderer's own framebuffers; no `Qt::AA_ShareOpenGLContexts`. Whether 3D can be
+  shown is `GuiServices`' `util/View3DBackend`: the program's never probes at start, says unavailable on the
+  offscreen or minimal platform, and otherwise probes once, at the first use (its context code lives in the area
+  `figure3d`); the tests' needs no OpenGL. No `GuiTest` constructs a `QOpenGLWidget`, `QOpenGLContext` or
+  `QOffscreenSurface` (offscreen, a `QOpenGLWidget` warns at construction; on macOS and Windows that platform has
+  no OpenGL): only the gl suites in `gui.opengl` make a context. The 3D scene holds component ids and captured
+  values, never a `RocketComponent*`, and is built on the GUI thread. Resources (`gui/resources/`): `shaders/`,
+  OpenRocket's GLSL verbatim (`#version 140`) with one attribution comment before `#version` (never edit one: a
+  change of a shader is documented as a deviation), the attribute and `FragColor` locations bound before linking;
+  `textures/`, OpenRocket's built-in textures byte for byte, each at `:/textures` followed by its
+  `ResourceDecalImage` name (`/datafiles/textures/balsa.jpg` is `:/textures/datafiles/textures/balsa.jpg`; a
+  design's image of the same name wins); each directory's `README.md` lists the files and `NOTICE` credits them
 - Every Qt target calls `QtRocket_configure_qt_target()`: per-target AUTOMOC and `QT_NO_KEYWORDS` (also PUBLIC on
   `QtRocket_gui`: the core's `Signal::emit()`), `QT_ENABLE_STRICT_MODE_UP_TO=0x060800`,
   `QT_WARN_DEPRECATED_UP_TO=0x060800`, `QT_NO_CAST_FROM_ASCII`. So `Q_SIGNALS`/`Q_EMIT`, no `Q_SLOTS` (connect
@@ -315,14 +346,15 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   may be destroyed during its event loop; `dialogs/OptionDialog` for JOptionPane's)
 - Services: `util/GuiServices` (preferences, materials, motors, presets, loading context, `UserPrompts`, the
   start's data, by reference, and the one `SimulationExecutor`, `PlotDefaults`, `SimulationDialogs`,
-  `ExternalLauncher`, `DecalFileWatcher`, `ThemeController`, `PreferencesOpener` and `TemporaryFiles` as
-  pointers; keep it trivially copyable; `TestGuiServices` holds a real `TemporaryFiles`), built for the program
-  only by `app/ApplicationContext`, whose `PreferencesOpener` forwards to the `app/WindowPreferencesOpener` that
-  `app/ApplicationSession` installs (the Preferences of the design's window). Every modal question goes through
-  `UserPrompts` (widgets: `main/WidgetUserPrompts`). The only process-wide state:
-  `main/OpenRocketClipboard::instance()`, the configuration dialog (`ComponentConfigDialog`'s statics), `Guard`'s
-  error hook, `UndoRedoActions`' undo-error flag (`resetUndoErrorReported()`) and the application's theme (style,
-  palette, font, colour-scheme request: set only by `app/ApplicationTheme`); `ComponentIcons`' icon cache is
+  `ExternalLauncher`, `DecalFileWatcher`, `ThemeController`, `PreferencesOpener`, `TemporaryFiles` and
+  `View3DBackend` as pointers; keep it trivially copyable; `TestGuiServices` holds a real `TemporaryFiles` and a
+  `View3DBackend` that needs no OpenGL), built for the program only by `app/ApplicationContext`, whose
+  `PreferencesOpener` forwards to the `app/WindowPreferencesOpener` that `app/ApplicationSession` installs (the
+  Preferences of the design's window). Every modal question goes through `UserPrompts` (widgets:
+  `main/WidgetUserPrompts`). The only process-wide state: `main/OpenRocketClipboard::instance()`, the configuration
+  dialog (`ComponentConfigDialog`'s statics), `Guard`'s error hook, `UndoRedoActions`' undo-error flag
+  (`resetUndoErrorReported()`), the application's theme (style, palette, font, colour-scheme request: set only by
+  `app/ApplicationTheme`) and the default `QSurfaceFormat` (the OpenGL bullet); `ComponentIcons`' icon cache is
   a cache, and rocketplot's light/dark rule (set by `Application`) reads only the palette it is given. A window's
   parts ask for the configuration dialog by signal (`MainWindow::configDialogRequested`), which
   `main/ConfigDialogRequests` answers; `app/ApplicationSession` makes it, with the error hook, the windows, the
@@ -369,13 +401,14 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   `QCOMPARE`, `QTRY_*`, `QFAIL`, `QSKIP`, `QEXPECT_FAIL`, `QFETCH`, `QTEST`) pass silently outside QtTest:
   `lint.no-qttest-macros` rejects them. `GuiTestMain.cpp` runs every test under `QtRocket::Gui::Application`,
   offscreen (unless `QT_QPA_PLATFORM` says otherwise; Qt's default keys, the Windows scheme), in en_US, painting on
-  the GUI thread only (`QT_NO_GUI_THREADPOOL`, for TSan), QSettings in a temporary directory, and fails a test on a
-  Qt warning no `ExpectedQtMessage` expects or an error report (`Guard`) no `RecordingGuardHook` records. A test is
-  a `TEST_F` of the fixture `GuiTest`, through an alias named after the class (`using MainWindow = GuiTest;`),
-  which fails it for a top-level widget, clipboard content (`OpenRocketClipboard::instance()` too: give a
-  `WindowManager` its own), a default unit, a current directory, a palette, a widget style, an application font or
-  a colour-scheme request left behind; one that opens the configuration dialog calls
-  `ComponentConfigDialog::forgetPreviousDialogs()` (or derives from `ConfigDialogTest`).
+  the GUI thread only (`QT_NO_GUI_THREADPOOL`, for TSan), QSettings in a temporary directory, with the default
+  surface format and, outside the gl suites, without `DISPLAY` and `WAYLAND_DISPLAY` (no test reaches the
+  desktop's GPU), and fails a test on a Qt warning no `ExpectedQtMessage` expects or an error report (`Guard`) no
+  `RecordingGuardHook` records. A test is a `TEST_F` of the fixture `GuiTest`, through an alias named after the
+  class (`using MainWindow = GuiTest;`), which fails it for a top-level widget, clipboard content
+  (`OpenRocketClipboard::instance()` too: give a `WindowManager` its own), a default unit, a current directory, a
+  palette, a widget style, an application font or a colour-scheme request left behind; one that opens the
+  configuration dialog calls `ComponentConfigDialog::forgetPreviousDialogs()` (or derives from `ConfigDialogTest`).
   The whole application: an `ApplicationSession` over `SettingsPreferences` of a temporary INI file and the test's
   prompts (`app/design_window_integration_tests.cpp`); there `DataPaths::forApplication()` has no bundled presets
   and no user data directory (QStandardPaths' test mode): a test opts in with `withComponentDirectory()` or
@@ -387,17 +420,21 @@ with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the 
   of their values). Never show a window on the desktop; every modal question is answered by a scripted double; no
   pixel or font assertions (compare geometry and texts), except on the images QtRocket generates itself without
   text (the textures of `util/TextureCreationService`: exact sizes and Java's relational checks; a preview or a
-  capture holds text: its size, validity, zip entry and `RecordingPaintDevice` records only); `objectName` = the
-  Java property. A test that shows Qt's own `QFileDialog` is a `WidgetFileDialogTest`
-  (`main/WidgetUserPromptsTests.cpp`): only that suite runs under the `RESOURCE_LOCK` `qt_file_dialog_settings` of
-  `tests/gui/CMakeLists.txt`, as QFileDialog's history lives in the registry or CFPreferences on Windows and macOS,
-  where parallel dialogs watch each other's temporary directories
+  capture holds text: its size, validity, zip entry and `RecordingPaintDevice` records only), and on a frame the gl
+  suites render (`gui.opengl` only): the frame is not uniformly the background colour, and the drawn bounding box
+  within +-2 px of the CPU projection of the meshes; never colours, pixel counts or image comparisons (llvmpipe,
+  Apple's software renderer and opengl32sw draw differently); `objectName` = the Java property. A test that shows
+  Qt's own `QFileDialog` is a `WidgetFileDialogTest` (`main/WidgetUserPromptsTests.cpp`): only that suite runs
+  under the `RESOURCE_LOCK` `qt_file_dialog_settings` of `tests/gui/CMakeLists.txt`, as QFileDialog's history
+  lives in the registry or CFPreferences on Windows and macOS, where parallel dialogs watch each other's temporary
+  directories
 - Labels: `tests/gui/` gives its tests the label `gui` as a directory property and its `*Golden*` suites `golden`
   through a second `gtest_discover_tests()` (a list in its `PROPERTIES` loses its `;`, and a `TEST_FILTER` made
   by `set()` of several strings is such a list: `string(CONCAT ...)`). The suites that run simulations on threads
   (`QTROCKET_GUI_THREADED_SUITES`, the core's `QTROCKET_THREADED_SUITES`) get a `TIMEOUT`; a suite too costly to
-  start a process per test runs as one ctest test (`QTROCKET_GUI_ONE_PROCESS_SUITE`). A `TEST_P`'s printed
-  parameter becomes part of the ctest name: print a short name, never a path
+  start a process per test runs as one ctest test (`QTROCKET_GUI_ONE_PROCESS_SUITE`), and so do the gl suites
+  (`*OpenGl*`, left out of the discovered tests: `gui.opengl`, labels `gui` and `gl`, section Commands). A
+  `TEST_P`'s printed parameter becomes part of the ctest name: print a short name, never a path
 - Exit suites (`tests/gui/exit/`): `FromScratchExitGolden` builds the rocket of
   `tests/data/goldens/gui/from-scratch/scenario.json` through the GUI alone (no core setter), saves it and compares
   every step and the save with OpenRocket's (`FlightConfigurationsExitGolden` the same in the "Motors &
@@ -474,6 +511,11 @@ The `tidy` preset and CI run clang-tidy (`.clang-tidy`) with warnings as errors:
   `std::shared_ptr<const T>`: bind a `const T&`); `std::format`/`std::print`, never printf or iostream formatting;
   no `std::getenv` in a test (concurrency-mt-unsafe). GCC's `-Wdangling-reference` (ci-gcc) flags a reference to
   the result of a function given a temporary `const std::string&` or `const QString&`: take `std::string_view`
+- OpenGL: the types and constants (`GLuint`, `GL_TRIANGLES`, ...) come with `<QOpenGLFunctions_3_2_Core>`, and
+  `.clang-tidy`'s misc-include-cleaner ignores the system headers that hold them. A vertex attribute's offset is
+  `std::bit_cast<const void*>(std::uintptr_t{offsetof(Vertex, normal)})` (or
+  `QOpenGLShaderProgram::setAttributeBuffer()`); `glGetString()`'s result goes into a `const void* const` and is
+  `static_cast` to `const char*` (`reinterpret_cast` and a pointer-to-pointer `std::bit_cast` are both flagged)
 - A suppression is `// NOLINTNEXTLINE(check-name): reason` on a line of its own, short enough not to be wrapped,
   or for a whole table a `// NOLINTBEGIN(check-name): reason` ... `// NOLINTEND(check-name)` block; never a
   trailing `NOLINT`
@@ -528,6 +570,21 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   `QSettings::fileName()` forward slashes; on macOS an exception thrown in an event handler terminates before
   `notify()`; Apple arm64 fuses `a * b + c` (in Qt's `QTransform` and `QPainterPath` too), so a hit test exactly
   on an edge may flip, and text positions pass through `QFixed` (1/64 px); CI's Qt has no TIFF image plugin
+- OpenGL: the offscreen platform has OpenGL only through X11 (GLX): without a display `QOpenGLContext::create()`
+  fails silently, and on macOS and Windows it has none (`create()` warns "This plugin does not support
+  createPlatformOpenGLContext!", as it does under `QT_QPA_OFFSCREEN_NO_GLX`). Offscreen under Xvfb gives a
+  compatibility profile while `format()` reports the 3.2 core asked for (check `GL_CONTEXT_PROFILE_MASK`): a
+  core-profile mistake shows on Linux only under `xcb`, which gives a real core context. A free `glXxx()` is
+  deprecated on Apple (an error under `-Werror`) and on Windows binds `opengl32.dll`'s OpenGL 1.1, never Qt's
+  `opengl32sw` (Mesa, OpenGL 3.3 core at most, maybe without MSAA or anisotropy: clamp to `GL_MAX_SAMPLES` and
+  `GL_MAX_TEXTURE_SIZE`, check the extensions). `GLsizeiptr` is `long long` on 64-bit Windows and `long` elsewhere,
+  `GLsizei` an `int`: convert from `std::size_t` and `qsizetype` explicitly. Qt's `<qopengl.h>` does not include
+  `<windows.h>`. llvmpipe runs one thread per CPU for each context (keep OpenGL in one process). The first
+  `QOpenGLWidget` in a shown window recreates the window's native handle, and a `QOpenGLWidget`'s context goes when
+  it changes top-level window (release its objects on `QOpenGLContext::aboutToBeDestroyed`, with the context
+  current). Apple's GLSL compiler meets `fragment.glsl`'s `mediump` and `flat int` under `#version 140`: only the
+  gl suite on macOS compiles it there
+- Java's `Math.round(x)` is `floor(x + 0.5)`, not `std::round` (which rounds halves away from zero)
 - Files are opened in binary mode and lines end with `'\n'` on every platform; paths go through
   `pathFromUtf8`/`pathToUtf8` (`util/FileIo.h`); `/x` is not `is_absolute()` on Windows
 - GoogleTest removes its flags from `main`'s `argv` in place (on Windows the C runtime's `__argv` too): read

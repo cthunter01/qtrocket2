@@ -47,12 +47,16 @@ The tests also use GoogleTest (BSD 3-Clause License) and nlohmann/json (MIT Lice
 program.
 
 The GUI (the program QtRocket, gui/; not yet part of the release archives) uses Qt 6 (https://www.qt.io), the
-modules Core, Gui, Widgets and Svg of the Qt installation it is built with (the tests also Test): Copyright (C)
-The Qt Company Ltd. and other contributors, GNU Lesser General Public License version 3 (also available under the
-GNU General Public License version 2 or 3). Its plots are drawn by rocketplot 0.8.0
+modules Core, Gui, Widgets, Svg, OpenGL and OpenGLWidgets of the Qt installation it is built with (the tests also
+Test): Copyright (C) The Qt Company Ltd. and other contributors, GNU Lesser General Public License version 3 (also
+available under the GNU General Public License version 2 or 3). Its plots are drawn by rocketplot 0.8.0
 (https://github.com/cthunter01/rocketplot), which it contains (built from source with it,
 cmake/Dependencies.cmake; without the library's optional math font): Copyright (c) 2026 Travis Hunter. MIT License
-(below). It contains icons copied from OpenRocket (gui/resources/icons/, whose README.md lists the files):
+(below). It contains the GLSL shaders and the built-in texture images of OpenRocket's 3D view, copied from
+OpenRocket (gui/resources/shaders/, verbatim but for an attribution line before each file's first line, and
+gui/resources/textures/, byte for byte; the README.md of each lists the files, the shaders' also the origin of the
+FXAA shader): part of OpenRocket, GNU General Public License version 3 or later, as above. It contains icons copied
+from OpenRocket (gui/resources/icons/, whose README.md lists the files):
 
 - OpenRocket's component icons, window icons (also the About and License dialogs' logo), its own icons in
   Lucide's style and the simulations' status and flight event icons: part of OpenRocket, GNU General Public
@@ -65,7 +69,12 @@ cmake/Dependencies.cmake; without the library's optional math font): Copyright (
   Copyright (c) Mark James. Licensed under the Creative Commons Attribution 2.5 License
   (https://creativecommons.org/licenses/by/2.5/).
 
-MIT License (pugixml, fast_float, rocketplot, Feather; the copyright lines are above):
+The 3D view's mathematics in the core (include/QtRocket/figure3d/, src/figure3d/) contain formulas ported from JOML
+1.10.9 (https://github.com/JOML-CI/JOML), the Java OpenGL math library that OpenRocket's 3D view uses (its matrix
+and vector operations: lookAt, perspective, invert, normal, rotateAxis, ...): Copyright (c) 2015-2026 JOML. MIT
+License (below).
+
+MIT License (pugixml, fast_float, rocketplot, Feather, JOML; the copyright lines are above):
 
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
   documentation files (the "Software"), to deal in the Software without restriction, including without

@@ -1,4 +1,4 @@
-# GUI area 8, configdialog: the component configuration dialog and its panels.
+# GUI area 9, configdialog: the component configuration dialog and its panels.
 # Each source with its header (${gui_include_dir}/configdialog/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
     AppearancePanel.cpp ${gui_include_dir}/configdialog/AppearancePanel.h

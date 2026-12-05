@@ -118,8 +118,10 @@ endif()
 # presets until Milestone 9).
 if(QTROCKET_BUILD_GUI)
     # Qt is required when the GUI is on, never just used when found, so that a build without Qt cannot silently lose
-    # the GUI. Qt 6.8 is the oldest Qt supported (CI builds it on macOS and Windows, the newest on Linux).
-    set(qtrocket_qt_components Core Gui Widgets Svg)
+    # the GUI. Qt 6.8 is the oldest Qt supported (CI builds it on macOS and Windows, the newest on Linux). OpenGL and
+    # OpenGLWidgets (both in qtbase) are the 3D view's (Milestone 6): QOpenGLWidget, QOpenGLContext and the versioned
+    # QOpenGLFunctions_3_2_Core, the only way QtRocket reaches OpenGL (CLAUDE.md, lint.layers).
+    set(qtrocket_qt_components Core Gui Widgets Svg OpenGL OpenGLWidgets)
     if(QTROCKET_BUILD_TESTS)
         list(APPEND qtrocket_qt_components Test)
     endif()
@@ -130,8 +132,9 @@ if(QTROCKET_BUILD_GUI)
     # which Qt links anyway. On every Apple build: a search for AGL itself can find the run-time framework under
     # /System/Library/Frameworks although the SDK lacks it (CI's first macOS run). CI's macOS job builds against Qt
     # 6.8.3 on macOS 26. Remove this once the oldest Qt supported is 6.9.2 or newer. It comes before every
-    # find_package(Qt6), rocketplot's own below included. (rocketplot 0.8.0 carries the same work-around, but only
-    # while Qt's OpenGL target does not exist yet: after our find_package(Qt6), this one has settled the link.)
+    # find_package(Qt6), rocketplot's own below included, and also settles the WrapOpenGL lookup of Qt's OpenGL and
+    # OpenGLWidgets modules. (rocketplot 0.8.0 carries the same work-around, but only while Qt's OpenGL target does not
+    # exist yet: after our find_package(Qt6), this one has settled the link.)
     if(APPLE)
         find_library(WrapOpenGL_AGL NAMES OpenGL)
     endif()

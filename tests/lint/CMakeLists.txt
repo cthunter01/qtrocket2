@@ -1,7 +1,9 @@
 # The lint tests (label lint): cmake -P scripts that check rules of the source tree the compiler cannot, with no build.
 # lint.layers (cmake/CheckLayers.cmake): the include order of the core's subsystems and of the GUI's areas, the
-#     Qt-free core and binding/, rocketplot's headers only in plot/, and the rules of gui/ (makeChild() as the only
-#     `new`, no Q_SLOTS, no <windows.h>, no .ui or .qrc file).
+#     Qt-free core and binding/, rocketplot's headers only in plot/, the rules of gui/ (makeChild() as the only
+#     `new`, no Q_SLOTS, no <windows.h>, no .ui or .qrc file) and the OpenGL boundary (no system OpenGL header, no
+#     free OpenGL call, QOpenGLWidget, QOpenGLContext and QOffscreenSurface only in the area figure3d and the gl
+#     suites).
 # lint.no-qttest-macros (cmake/CheckNoQtTestMacros.cmake): none of QtTest's assertion macros in tests/gui.
 # The GUI's smoke test (gui.version, tests/gui/CMakeLists.txt) carries the label too.
 foreach(lint IN ITEMS layers no-qttest-macros)
@@ -89,6 +91,26 @@ lint_plant(clean-tree gui/include/QtRocket/gui/dialogs/simulation/SimulationConf
     "#include \"QtRocket/gui/dialogs/plot/PlotDialog.h\"\n#include \"QtRocket/gui/plot/ThrustCurvePlot.h\"")
 lint_plant(clean-tree gui/src/dialogs/plot/PlotDialog.cpp "#include \"QtRocket/gui/dialogs/ModalDialog.h\"")
 lint_plant(clean-tree gui/src/flightconfig/FlightConfigurationEditing.cpp "#include \"QtRocket/simulation/Simulation.h\"")
+# The 3D view (Milestone 6): the core's figure3d/ (after figure/, before plot/) and the GUI's area figure3d (after
+# tree/, before figure/), which alone holds QOpenGLWidget, QOpenGLContext and QOffscreenSurface, as do the gl suites
+# (tests/gui/ files named *OpenGl*); OpenGL called through the functions' members, also across a line, QtRocket's own
+# glMatrix(), QSurfaceFormat and the QOpenGLFunctions classes elsewhere, and words that only look like OpenGL calls.
+lint_plant(clean-tree src/figure3d/RocketMeshBuilder.cpp
+    "#include \"QtRocket/figure/Shapes.h\"\n#include \"QtRocket/document/OpenRocketDocument.h\"")
+lint_plant(clean-tree src/plot/PlotScene.cpp "#include \"QtRocket/figure3d/RocketMeshBuilder.h\"")
+lint_plant(clean-tree gui/include/QtRocket/gui/figure3d/GlSceneWidget.h
+    "#include <QOpenGLWidget>\n#include <QtGui/qopenglcontext.h>\n#include \"QtRocket/gui/tree/ComponentTreeModel.h\"\nclass GlSceneWidget : public QOpenGLWidget")
+lint_plant(clean-tree gui/src/figure3d/GlSceneWidget.cpp
+    "#include <QOffscreenSurface>\n#include <QOpenGLFunctions_3_2_Core>\n#include \"QtRocket/figure3d/RocketMeshBuilder.h\"\nQOpenGLContext* const current = context()\nfunctions->glClear(GL_COLOR_BUFFER_BIT)\nm_functions.glDrawArrays(GL_TRIANGLES, 0, count)\nm_functions\n    ->glBindBuffer(GL_ARRAY_BUFFER, m_buffer)\nm_functions.\n    glUseProgram(m_program)")
+lint_plant(clean-tree gui/src/figure/RocketPanel.cpp
+    "#include \"QtRocket/gui/figure3d/GlSceneWidget.h\"\n#include <QOpenGLFunctions_3_2_Core>\nQOpenGLFunctions_3_2_Core* functions = nullptr")
+lint_plant(clean-tree gui/src/util/OpenGlFormat.cpp
+    "#include <QSurfaceFormat>\nQSurfaceFormat::setDefaultFormat(format)\n// glClear() and QOpenGLWidget in a comment\n/* QOffscreenSurface\nglFinish() */\nauto text = QStringLiteral(\"glFlush() QOpenGLContext\")\nglyph(x)\ndialog.aglButton().click()")
+lint_plant(clean-tree include/QtRocket/util/Transformation.h "#include <array>\nconstexpr Matrix glMatrix() const noexcept")
+lint_plant(clean-tree tests/core/util/TransformationTests.cpp "EXPECT_EQ(t.glMatrix(), expected)\nconst auto m = glMatrix()")
+lint_plant(clean-tree tests/gui/OpenGlTestSupport.h "#include <QOffscreenSurface>\n#include <QOpenGLContext>")
+lint_plant(clean-tree tests/gui/figure3d/ShaderProgramOpenGlTests.cpp
+    "QOpenGLContext context\nQOffscreenSurface surface\nEXPECT_EQ(functions->glGetError(), GL_NO_ERROR)")
 lint_plant_test(clean-tree layers)
 lint_plant_test(clean-tree no-qttest-macros)
 
@@ -100,6 +122,10 @@ lint_plant_test(file-before-figure layers "include/QtRocket/file/Saver\\.h:2: fi
 lint_plant(figure-before-plot src/figure/RocketFigureGeometry.cpp
     "#include \"QtRocket/plot/PlotConfiguration.h\"")
 lint_plant_test(figure-before-plot layers "src/figure/RocketFigureGeometry\\.cpp:1: figure includes plot")
+lint_plant(figure-before-figure3d src/figure/RocketFigureGeometry.cpp "#include \"QtRocket/figure3d/RocketMeshBuilder.h\"")
+lint_plant_test(figure-before-figure3d layers "src/figure/RocketFigureGeometry\\.cpp:1: figure includes figure3d")
+lint_plant(figure3d-before-plot include/QtRocket/figure3d/RocketMeshBuilder.h "#include \"QtRocket/plot/PlotModel.h\"")
+lint_plant_test(figure3d-before-plot layers "include/QtRocket/figure3d/RocketMeshBuilder\\.h:1: figure3d includes plot")
 lint_plant(plot-before-cli include/QtRocket/plot/PlotModel.h "#include \"QtRocket/cli/Cli.h\"")
 lint_plant_test(plot-before-cli layers "include/QtRocket/plot/PlotModel\\.h:1: plot includes cli")
 lint_plant(core-before-cli src/document/Document.cpp "#include \"QtRocket/cli/Cli.h\"")
@@ -118,6 +144,11 @@ lint_plant(widgets-before-plot gui/src/widgets/Panel.cpp "#include \"QtRocket/gu
 lint_plant_test(widgets-before-plot layers "gui/src/widgets/Panel\\.cpp:1: widgets includes plot")
 lint_plant(plot-before-tree gui/include/QtRocket/gui/plot/Plot.h "#include \"QtRocket/gui/tree/ComponentTreeModel.h\"")
 lint_plant_test(plot-before-tree layers "gui/include/QtRocket/gui/plot/Plot\\.h:1: plot includes tree")
+lint_plant(tree-before-figure3d gui/src/tree/ComponentTreeView.cpp "#include \"QtRocket/gui/figure3d/GlSceneWidget.h\"")
+lint_plant_test(tree-before-figure3d layers "gui/src/tree/ComponentTreeView\\.cpp:1: tree includes figure3d")
+lint_plant(figure3d-before-figure gui/include/QtRocket/gui/figure3d/View3D.h
+    "#include <QWidget>\n#include \"QtRocket/gui/figure/RocketPanel.h\"")
+lint_plant_test(figure3d-before-figure layers "gui/include/QtRocket/gui/figure3d/View3D\\.h:2: figure3d includes figure")
 lint_plant(dialogs-before-flightconfig gui/src/dialogs/IgnitionSelectionDialog.cpp
     "#include \"QtRocket/gui/flightconfig/FlightConfigurationPanel.h\"")
 lint_plant_test(dialogs-before-flightconfig layers
@@ -185,6 +216,39 @@ lint_plant(objective-c-import src/util/Bundle.mm "#import <Foundation/Foundation
 lint_plant_test(objective-c-import layers "src/util/Bundle\\.mm:2: the core includes the Qt header <QString>")
 lint_plant(cli-in-gui gui/main.cpp "#include \"QtRocket/cli/DataDirectory.h\"")
 lint_plant_test(cli-in-gui layers "gui/main\\.cpp:1: the GUI includes \"QtRocket/cli/DataDirectory\\.h\"")
+# The OpenGL boundary (rule 6): a system OpenGL header (in the core, the GUI and the tests, in any case), a free
+# OpenGL call (also with '::', in a test, and QtRocket's own allowed name's neighbour), and QOpenGLWidget,
+# QOpenGLContext or QOffscreenSurface outside the area figure3d and the gl suites (a test file named *OpenGL*, with
+# a capital L, is no gl suite).
+lint_plant(gl-header-in-core src/figure3d/RocketMeshBuilder.cpp "#include <vector>\n#include <GL/gl.h>")
+lint_plant_test(gl-header-in-core layers
+    "src/figure3d/RocketMeshBuilder\\.cpp:2: <GL/gl\\.h>: a system OpenGL header: QtRocket reaches OpenGL only through")
+lint_plant(gl-header-in-figure3d gui/src/figure3d/GlFunctions.cpp
+    "#include <QOpenGLFunctions_3_2_Core>\n#include <OpenGL/gl3.h>")
+lint_plant_test(gl-header-in-figure3d layers "gui/src/figure3d/GlFunctions\\.cpp:2: <OpenGL/gl3\\.h>: a system OpenGL header")
+lint_plant(gl-header-in-a-test tests/gui/figure3d/ShaderProgramOpenGlTests.cpp "#include <gl/GLU.h>")
+lint_plant_test(gl-header-in-a-test layers
+    "tests/gui/figure3d/ShaderProgramOpenGlTests\\.cpp:1: <gl/GLU\\.h>: a system OpenGL header")
+lint_plant(free-gl-call gui/src/figure3d/GlFunctions.cpp
+    "#include <QOpenGLFunctions_3_2_Core>\n\nfunctions->glClear(GL_COLOR_BUFFER_BIT)\nglClear(GL_COLOR_BUFFER_BIT)")
+lint_plant_test(free-gl-call layers
+    "gui/src/figure3d/GlFunctions\\.cpp:4: glClear\\(\\): a free OpenGL call: QtRocket calls OpenGL only through")
+lint_plant(qualified-gl-call-in-a-test tests/gui/figure3d/RenderTargetOpenGlTests.cpp
+    "EXPECT_EQ(::glGetError(), GL_NO_ERROR)")
+lint_plant_test(qualified-gl-call-in-a-test layers
+    "tests/gui/figure3d/RenderTargetOpenGlTests\\.cpp:1: glGetError\\(\\): a free OpenGL call")
+lint_plant(gl-call-beside-an-allowed-name src/util/Transformation.cpp
+    "#include <array>\nconst auto m = glMatrix() glLoadMatrixd(m.data())")
+lint_plant_test(gl-call-beside-an-allowed-name layers "src/util/Transformation\\.cpp:2: glLoadMatrixd\\(\\): a free OpenGL call")
+lint_plant(gl-widget-outside-figure3d gui/src/figure/RocketPanel.cpp "#include <QWidget>\nQOpenGLWidget* view = nullptr")
+lint_plant_test(gl-widget-outside-figure3d layers
+    "gui/src/figure/RocketPanel\\.cpp:2: QOpenGLWidget: only the GUI area figure3d and the gl suites")
+lint_plant(gl-context-header-in-a-test tests/gui/figure/RocketPanelTests.cpp "#include <QtGui/QOpenGLContext>")
+lint_plant_test(gl-context-header-in-a-test layers
+    "tests/gui/figure/RocketPanelTests\\.cpp:1: <QtGui/QOpenGLContext>: only the GUI area figure3d and the gl suites")
+lint_plant(gl-surface-in-no-gl-suite tests/gui/OpenGLTestSupport.cpp "\nQOffscreenSurface surface")
+lint_plant_test(gl-surface-in-no-gl-suite layers
+    "tests/gui/OpenGLTestSupport\\.cpp:2: QOffscreenSurface: only the GUI area figure3d and the gl suites")
 lint_plant(qverify tests/gui/util/MakeChildTests.cpp "TEST(MakeChild, Owns)\n{\n    QVERIFY(child != nullptr)")
 lint_plant_test(qverify no-qttest-macros "tests/gui/util/MakeChildTests\\.cpp:3: QVERIFY in:")
 lint_plant(qtry-compare tests/gui/GuiTestSupport.h "// QTRY_COMPARE_WITH_TIMEOUT(a, b, 50)")

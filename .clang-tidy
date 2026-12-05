@@ -145,4 +145,7 @@ CheckOptions:
   # Qt: include the forwarding headers (<QWidget>, <Qt> for the Qt:: enums), which carry IWYU export pragmas. Two
   # kinds of Qt symbols have none: the macros of qtmetamacros.h (Q_OBJECT, Q_SIGNALS, Q_EMIT, ...) and QtTest's helpers
   # in QtTest/qtest*.h (QTest::keyClicks in qtestkeyboard.h, ...), which come with <QObject> and <QTest>.
-  misc-include-cleaner.IgnoreHeaders: 'qtmetamacros\.h;QtTest/qtest[a-z_]*\.h'
+  # OpenGL's types and constants (GLuint, GL_TRIANGLES, ...) come with Qt's <QOpenGLFunctions_3_2_Core>, which takes
+  # them from the platform's headers (GL/gl.h on Linux and Windows, OpenGL/gl3.h on macOS) and Qt's own qopenglext.h;
+  # the OpenGL boundary forbids including those (lint.layers), so misc-include-cleaner ignores them.
+  misc-include-cleaner.IgnoreHeaders: 'qtmetamacros\.h;QtTest/qtest[a-z_]*\.h;GL/glx?\.h;QtGui/qopenglext\.h;OpenGL/gl3?(ext)?\.h'

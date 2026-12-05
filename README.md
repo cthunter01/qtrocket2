@@ -29,10 +29,12 @@ analysis tools come later ([The GUI](#the-gui)).
   - Linux: GCC 14+ or Clang 18+
   - macOS: Xcode 16.3+ or its Command Line Tools (Apple Clang 17+)
   - Windows: Visual Studio 2022 17.7+ (MSVC) with the "Desktop development with C++" workload
-- Qt 6.8 or newer, for the GUI: the modules Core, Gui, Widgets and Svg, and Test for the tests. Without Qt,
-  configure with `-DQTROCKET_BUILD_GUI=OFF` (for example `cmake --preset clang-debug -DQTROCKET_BUILD_GUI=OFF`):
-  that builds the core and the command-line tool alone. CMake finds Qt where the system installs it, or through
-  `CMAKE_PREFIX_PATH` (the directory that holds Qt's `lib/cmake/Qt6`):
+- Qt 6.8 or newer, for the GUI: the modules Core, Gui, Widgets, Svg, OpenGL and OpenGLWidgets (the last two are part
+  of qtbase, as the first three are), and Test for the tests. The 3D view (Milestone 6, in progress) needs OpenGL 3.2
+  (the core profile) at run time. Without Qt, configure with `-DQTROCKET_BUILD_GUI=OFF` (for example
+  `cmake --preset clang-debug -DQTROCKET_BUILD_GUI=OFF`): that builds the core and the command-line tool alone.
+  CMake finds Qt where the system installs it, or through `CMAKE_PREFIX_PATH` (the directory that holds Qt's
+  `lib/cmake/Qt6`):
   - Fedora: `sudo dnf install qt6-qtbase-devel qt6-qtsvg-devel`
   - Arch Linux: `sudo pacman -S qt6-base qt6-svg`
   - Debian 13+ and Ubuntu 25.04+: `sudo apt install qt6-base-dev qt6-svg-dev` (Ubuntu 24.04's Qt 6.4 is too old:
