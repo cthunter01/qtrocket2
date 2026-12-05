@@ -520,6 +520,17 @@ add_executable(QtRocket_core_tests
     figure/TubeFinSetShapesTests.cpp
     figure/TubeFinSetSnapProviderTests.cpp
     figure/TubeShapesTests.cpp
+    figure3d/joml_probe_tests.cpp
+    figure3d/JomlMathTests.cpp
+    figure3d/Matrix3fTests.cpp
+    figure3d/Matrix4fTests.cpp
+    figure3d/MeshTests.cpp
+    figure3d/MeshVertexTests.cpp
+    figure3d/RenderingConstantsTests.cpp
+    figure3d/Vector2fTests.cpp
+    figure3d/Vector3fTests.cpp
+    figure3d/Vector4fTests.cpp
+    figure3d/VectorUtilsTests.cpp
     plot/PlotAxisBoundsTests.cpp
     plot/PlotConfigurationTests.cpp
     plot/PlotPreferencesTests.cpp

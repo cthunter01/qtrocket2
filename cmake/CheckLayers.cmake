@@ -34,8 +34,8 @@ endif()
 include(${CMAKE_CURRENT_LIST_DIR}/LintSupport.cmake)
 
 set(core_order util unit logging preferences material motor rocket models mass aero simulation document file figure
-    plot cli)
-set(gui_order util settings binding widgets plot tree figure configdialog dialogs flightconfig simulation main app)
+    figure3d plot cli)
+set(gui_order util settings binding widgets plot tree figure3d figure configdialog dialogs flightconfig simulation main app)
 list(LENGTH gui_order gui_top)   # gui/main.cpp, above every area
 
 set(violations "")

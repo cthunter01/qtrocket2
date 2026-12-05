@@ -24,6 +24,14 @@ QtRocket_configure_target(QtRocket_core)
 # reads the rocket model and the motors, so it includes only util/, motor/, rocket/ and the
 # subsystems they build on, never aero/, mass/, simulation/, document/ or file/; the GUI's figure
 # widgets and the figure goldens build on it.
+# figure3d/ (the 3D view's CPU side: JOML's float math, the meshes of the components and their
+# generators, the scene snapshot and objects keyed by component ids, the camera, picking, the
+# material and light models and the 3D settings, which OpenRocket keeps in its swing package under
+# gui/figure3d) comes after figure/: like the 2D figure it reads the rocket model and the motors (and
+# the document's 3D preferences), and nothing of the core uses it. It sits after figure/ so that it
+# may reuse the 2D figure's geometry and before plot/, which needs nothing from it (nor it from
+# plot/). The GUI's 3D view (its area figure3d, which only uploads and draws what this builds) and the
+# 3D goldens build on it.
 # plot/ (the model of the simulation plots: what a plot shows, its automatic axes and ranges and
 # its presets, which OpenRocket keeps in its swing package) comes last: it reads simulations and
 # their flight data (simulation/) and nothing of the core uses it. It needs nothing from figure/
@@ -42,6 +50,7 @@ add_subdirectory(simulation)
 add_subdirectory(document)
 add_subdirectory(file)
 add_subdirectory(figure)
+add_subdirectory(figure3d)
 add_subdirectory(plot)
 
 add_subdirectory(cli)
