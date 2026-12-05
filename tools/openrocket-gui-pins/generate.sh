@@ -69,6 +69,10 @@
 #                      of each entry point, and the page's, a material combo box's and the preferences dialog's
 #                      actions with QtRocket's results where its fixes of OpenRocket's bugs 73-85 change them; the
 #                      probe runs under xvfb-run)
+#   figure3d-meshes    tests/data/goldens/gui/figure3d-meshes/ (OpenRocket's 3D meshes of each design of
+#                      OpenDesignsExitGolden, digested, and of the small cases of figure3d-meshes/cases.txt, dumped, with
+#                      QtRocket's fixes of OpenRocket's bugs 104-114 made by copies of OpenRocket's geometry sources that
+#                      figure3d-meshes/fixes.py edits; a directory of JSON documents; the probe runs headless)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -110,7 +114,7 @@ set -euo pipefail
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
-    design-tab appearance-panel materials)
+    design-tab appearance-panel materials figure3d-meshes)
 
 check=false
 families=()
@@ -288,6 +292,10 @@ fi
 # (2026-11-25); they run outside KDE. README.md, "Reproducibility".
 kde_families=(simulation-table plot-dialog)
 
+# Java sources a family compiles with its probe besides shared/ and its own probe/ (figure3d-meshes: the copies of
+# OpenRocket's sources that its fixes.py edits); empty but while that family runs.
+probe_sources=()
+
 # Runs a probe of a family, its transcript (standard output) into ${work}/<class>.txt, its log into
 # ${work}/<class>.log.
 #   run_probe <family> <class> headless|xvfb [<argument>...]
@@ -300,7 +308,8 @@ run_probe() {
     mkdir -p "${work}/classes/${family}"
     "${javac}" --release 17 -encoding UTF-8 -nowarn -proc:none -cp "${classpath}" \
         -d "${work}/classes/${family}" "${services}" "${swing_services}" "${here}"/shared/probe/*.java \
-        "${here}/${family}"/probe/*.java 2> "${work}/${class}.javac.log" || {
+        "${here}/${family}"/probe/*.java ${probe_sources[@]+"${probe_sources[@]}"} \
+        2> "${work}/${class}.javac.log" || {
         cat "${work}/${class}.javac.log" >&2
         exit 1
     }
@@ -366,6 +375,26 @@ finish() {
         mkdir -p "$(dirname "${repo}/${file}")"
         cp "${path}" "${repo}/${file}"
         echo "wrote: ${file}" >&2
+    fi
+}
+
+# Compares a generated directory of tables with the committed one, file by file (also the files only one of them has);
+# installs it (unless --check) when they differ, the committed files the generator no longer writes removed.
+#   finish_directory <repository path> <generated directory>
+finish_directory() {
+    local directory="$1" generated="$2"
+    local committed="${repo}/${directory}"
+    if [[ -d "${committed}" ]] && diff -rq "${committed}" "${generated}" > /dev/null; then
+        echo "same: ${directory}" >&2
+    elif [[ "${check}" == true ]]; then
+        echo "DIFFERENT: ${directory} (the generated one: ${generated})" >&2
+        diff -rq "${committed}" "${generated}" 2>&1 | head -n 40 >&2 || true
+        status=1
+    else
+        rm -rf "${committed:?}"
+        mkdir -p "$(dirname "${committed}")"
+        cp -r "${generated}" "${committed}"
+        echo "wrote: ${directory}" >&2
     fi
 }
 
@@ -652,6 +681,25 @@ for family in "${families[@]}"; do
         file=tests/data/goldens/gui/materials/materials.json
         python3 -I "${here}/${family}/gen_materials_pins.py" "${work}/MaterialsProbe.txt" \
             "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    figure3d-meshes)
+        # OpenRocket's RocketMeshBuilder.buildSnapshot() and its generators (pure CPU work: no GL, no window, so the
+        # probe runs headless) over the designs of OpenDesignsExitGolden (the open-designs family's list) and the cases
+        # of figure3d-meshes/cases.txt, also built by copies of those sources that fixes.py edits with QtRocket's fixes
+        # of OpenRocket's bugs 104-114 (and decision O-M6-13), each fix behind a switch. A directory of JSON documents,
+        # written whole.
+        python3 -I "${here}/open-designs/designs.py" "${repo}" > "${work}/figure3d-meshes-designs.txt"
+        rm -rf "${work}/figure3d-meshes-sources"
+        python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/figure3d-meshes-sources"
+        probe_sources=("${work}"/figure3d-meshes-sources/*.java)
+        run_probe "${family}" MeshPinsProbe headless "${work}/figure3d-meshes-designs.txt" "${repo}/data/components" \
+            "${here}/${family}/cases.txt" "${work}/figure3d-meshes-sources/fixes.txt"
+        probe_sources=()
+        rm -rf "${out:?}/figure3d-meshes"
+        python3 -I "${here}/${family}/gen_figure3d_mesh_pins.py" "${work}/MeshPinsProbe.txt" "${repo}" \
+            "${out}/figure3d-meshes" "${commit}"
+        finish_directory tests/data/goldens/gui/figure3d-meshes "${out}/figure3d-meshes"
+        continue
         ;;
     esac
     finish "${file}"

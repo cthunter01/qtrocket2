@@ -23,6 +23,8 @@ add_library(QtRocket_test_support STATIC
     file/preset/OrcProbeTranscript.cpp
     figure/CaliperSnapPinChecks.cpp
     figure/CaliperSnapPins.cpp
+    figure3d/Figure3DMeshPinChecks.cpp
+    figure3d/Figure3DMeshPins.cpp
     plot/SimulationPlotGoldens.cpp
     cli/CliRunSupport.cpp
     goldens/AppearancePanelPins.cpp
@@ -520,6 +522,7 @@ add_executable(QtRocket_core_tests
     figure/TubeFinSetShapesTests.cpp
     figure/TubeFinSetSnapProviderTests.cpp
     figure/TubeShapesTests.cpp
+    figure3d/figure3d_mesh_pins_golden_tests.cpp
     plot/PlotAxisBoundsTests.cpp
     plot/PlotConfigurationTests.cpp
     plot/PlotPreferencesTests.cpp

@@ -31,6 +31,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `calipers` | `tests/data/goldens/gui/calipers/snap-targets.json` | `CaliperSnapProbe` | `gen_caliper_snap_pins.py` | `tests/core/figure/CaliperSnapPins.h` (with `CaliperSnapPinChecks.h`): `caliper_snap_golden_tests.cpp` |
 | `design-tab` | `tests/data/goldens/gui/design-tab/inventory.json` | `DesignTabInventoryProbe` | `gen_design_tab_pins.py` | `tests/core/goldens/DesignTabPins.h` (with `SwingEntryPin.h`): `design_tab_pins_golden_tests.cpp`; the GUI's `material_combo_actions_golden_tests.cpp`, `RocketActionsTests.cpp`, `MainMenusTests.cpp`, `DecalExportTests.cpp`, `ConfigDialogRequestsTests.cpp`, `preferences_dialog_golden_tests.cpp`, `AboutDialogTests.cpp`, `LicenseDialogTests.cpp` and `ExportDecalSelectionDialogTests.cpp` (the last three through `tests/gui/dialogs/DesignTabSurfaceLines.h`); the exit check `DesignTabChecklistGolden` (`tests/gui/exit/design_tab_checklist_exit_tests.cpp`, through `DesignTabChecklist.h`, Milestone 5, run 4) |
 | `appearance-panel` | `tests/data/goldens/gui/appearance-panel/appearance-panel.json` | `AppearancePanelProbe` | `gen_appearance_panel_pins.py` (and `open-designs/designs.py`) | `tests/core/goldens/AppearancePanelPins.h` (with `SwingEntryPin.h`): `appearance_panel_pins_golden_tests.cpp`; the GUI's Appearance tab (`tests/gui/configdialog/appearance_panel_golden_tests.cpp` through `AppearancePanelPinChecks.h`, Milestone 5 run 2) and `OpenDesignsExitGolden.TheAppearanceTabShowsOpenRocketsFields` (all 66 designs, through `tests/gui/exit/OpenDesignAppearanceChecks.h`, run 3) |
+| `figure3d-meshes` | `tests/data/goldens/gui/figure3d-meshes/` (`index.json`, a `<design>.json` per design, `cases.json`) | `MeshPinsProbe` | `fixes.py` (QtRocket's fixes, as edits of OpenRocket's sources), `gen_figure3d_mesh_pins.py` (and `open-designs/designs.py`) | `tests/core/figure3d/Figure3DMeshPins.h` (with `Figure3DMeshPinChecks.h`; `QtRocket_test_support`): `figure3d_mesh_pins_golden_tests.cpp` (`Figure3DMeshPinsGolden`, the family's own consistency); Milestone 6's run 2: `Figure3DMeshGolden` (QtRocket's generators, builder and partition against every design and case) and the ports of `TubeGeneratorTest`, `FinSetGeneratorTest`, `MassObjectGeneratorTest` and `RocketMeshBuilderTest` |
 | `materials` | `tests/data/goldens/gui/materials/materials.json` | `MaterialsProbe` | `gen_materials_pins.py` | `tests/core/goldens/MaterialsPins.h` (with `SwingEntryPin.h`; `MaterialsPinChecks.h`): `materials_pins_golden_tests.cpp`; `tests/gui/binding/MaterialBindingTests.cpp`, `tests/gui/dialogs/custom_material_dialog_golden_tests.cpp`, `tests/gui/configdialog/material_combo_actions_golden_tests.cpp`, `tests/gui/dialogs/material_edit_panel_golden_tests.cpp` (the Materials page, and the scenarios `preferences-cancel` and `preferences-reset` through the real preferences dialog) |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
@@ -599,6 +600,21 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   `JavaCollator` and `Value::compareTo`, the sort keys from the clicks, bug 77's rows, the buttons' rules, the
   store's strings).
 
+- `figure3d-meshes`: OpenRocket's 3D geometry (Milestone 6, run 1, part N1, from the M6 meshes scout's `MeshProbe`):
+  `RocketMeshBuilder.buildSnapshot()` and its generators (`swing/.../gui/figure3d/geometry/`), which are pure CPU work (no
+  GL, no window: the probe runs headless), for each design of `OpenDesignsExitGolden` (`open-designs/designs.py`'s
+  list, each loaded in `shared/probe/DesignInjectors.java`'s environment, its UUIDs seeded from its name, and settled as
+  the golden harness settles a design: the meshes read automatic dimensions, which OpenRocket refreshes lazily; run
+  2's comparison settles QtRocket's design with `settleAutomaticDimensions()` first), the sixteen examples at the
+  qualities LOW, MEDIUM and HIGH and every other design at HIGH (the default), and for the small cases of
+  `figure3d-meshes/cases.txt`. It builds every snapshot three ways: with OpenRocket's classes ("java"), and with copies of
+  `RocketMeshBuilder` and every generator that `figure3d-meshes/fixes.py` edits with QtRocket's fixes of OpenRocket's
+  bugs 104-114 (plan 13.4) and decision O-M6-13, each fix behind a switch (`MeshFixes.on(<id>)`), with every fix on
+  ("qtrocket": what QtRocket draws) and with each fix alone (which values it changes); with every switch off the copies
+  must build Java's snapshot to the last bit (the probe checks it), so they differ from OpenRocket's code by the fixes
+  alone. The tables hold QtRocket's values with Java's beside every value a fix changes; "figure3d-meshes" below says
+  what they hold, how, and each fix's rule.
+
 The two component generators hold QtRocket's deliberate differences from OpenRocket's transcripts in their
 `EDITS` tables (30 rows: the selection after a Cut or a Delete, which the probe's tree-less selection model
 cannot show; the user's decision U4 for the Cut of every stage and for drops; the disabled moves, which the
@@ -612,6 +628,242 @@ commit 5f164fd0e05d6e188857b0185601293b7a6e9eaf; no test reads `kRocketPanelPins
 (`RocketPanelPins.h`) or `kOpenRocketCommit` (`PreferencesPagePins.h`), and the tables in test files record
 none. The script refuses another commit than the manifest's (below), so a table cannot silently come from
 another one.
+
+## figure3d-meshes
+
+The family pins the meshes of OpenRocket's 3D view (Milestone 6, plan 13.1 and 13.3 "Meshes"; decisions O-M6-11 to
+O-M6-13 and O-M6-15) as QtRocket draws them: OpenRocket's, but where QtRocket fixes one of OpenRocket's bugs 104-114,
+whose values the tables hold beside QtRocket's. Run 2's generators (`QtRocket/figure3d/`) are compared with it.
+
+### The files
+
+`tests/data/goldens/gui/figure3d-meshes/` holds three kinds of JSON document, each with "schema", "schemaVersion" (1),
+"generator" and "openrocket" ("commit"):
+
+- `index.json` ("figure3d-meshes-index"): "designs", the 66 designs of `OpenDesignsExitGolden` in `designs.py`'s order,
+  each with its "design" name, "kind", "file" (relative to the repository), the "qualities" it is built at and "pins",
+  the file that holds it; an example's re-save whose snapshot is the example's, to the last character (all sixteen:
+  a re-save stores the example's geometry, and the generator checks it on every run), names the example's file and
+  has "sameAs", the example, and its snapshot is that file's HIGH; "cases", `cases.json`; "toolFixes", every fix (below)
+  with "bug" (a number) or "decision" ("O-M6-13"), "source" (OpenRocket's file and line), "java" (what OpenRocket
+  does), "qtrocket" (what QtRocket does), "rule" (what run 2's generators do) and "files" (those whose values it
+  changes); and "margins" (below).
+- `<design>.json` ("figure3d-meshes"), one per design but the re-saves: "design", "kind", "file", "qualities" (an object
+  of LOW, MEDIUM and HIGH, or HIGH alone, each a snapshot) and "toolFixes" (below).
+- `cases.json` ("figure3d-meshes-cases"): "cases", in `cases.txt`'s order, each with its "name", "inputs" (below) and
+  "result", and "toolFixes".
+
+### A snapshot
+
+What `RocketMeshBuilder.buildSnapshot()` gives for the design's selected flight configuration:
+
+- "configuration": the configuration's id.
+- "totals": "objects" (the scene objects: a component's parts times its instances, plus the motors' instances),
+  "drawnVertices" and "drawnTriangles" (the sums of their meshes' counts).
+- "components": each component the snapshot draws, in tree order (the rocket's iteration order: the rocket is 0, a
+  component comes before its children; a hidden component and those of an inactive stage are not drawn), with "tree"
+  (that index), "class" (Java's class name), "name", "parts", "instances", "face" (a fin set's) and "motor" (a motor
+  mount's drawn motor).
+- "parts": `partitionComponentMesh()`'s: one PRIMARY part, the whole mesh, or, when the component's inside appearance
+  is separate (`InsideColorComponentHandler.isSeparateInsideOutside()`), a PRIMARY part and a SECONDARY one (the
+  triangles of the surfaces INSIDE and RIGHT, and with `isEdgesSameAsInside()` also FORE, AFT and EDGE); a part without
+  triangles is dropped. Both parts have the component mesh's vertices, but a fin set's SECONDARY part has a copy with
+  u replaced by 1.0f - u on the RIGHT vertices. Each part is a digest (below) with its "role".
+- "instances": one per instance context, in Java's order: "model", the model matrix's 16 floats in column-major order
+  (JOML's `get(float[])`, OpenGL's order: m00 m01 m02 m03 m10 ...), and "worldAabb", the world bounds (min x, y, z,
+  max x, y, z) JOML's `transformAab()` gives for the mesh's bounds under it. Every part of an instance has its matrix.
+- "motor": "manufacturer", "designation", "digest" (the `ThrustCurveMotor`'s, by which QtRocket's motor database finds
+  it), "length" and "diameter" (the floats `MotorGenerator` reads), "mesh" (its digest: one mesh per mount) and
+  "instances" (one per instance of the mount).
+- "face": a fin set's faces, by their invariants (below).
+
+A digest (`MeshDigest.java`; the C++ reader's `computeMeshDigest()` computes the same):
+
+- "vertices" and "triangles": the counts (every vertex, referenced or not; every triangle, the faces' too).
+- "bounds": the mesh's (min x, y, z, max x, y, z over every vertex; 0 for an empty mesh).
+- "indexHash": FNV-1a of 64 bits (offset basis 0xcbf29ce484222325, prime 0x100000001b3) over the four bytes of each
+  index, least significant first, of every triangle in order but a fin set's face triangles (below), as 16 lowercase
+  hexadecimal digits: the index list but the faces, exactly.
+- "surfaces": for each surface id with a vertex or a triangle, by name (OUTSIDE 0, INSIDE 1, FORE 2, AFT 3, RIGHT 4,
+  EDGE 5): "vertices" (how many vertices have it), "sumPosition", "sumNormal" and "sumUv" (their sums in double, the
+  floats added in vertex order), and over the triangles of that surface but a fin set's face triangles (a triangle's
+  surface is its vertices', which every triangle's three share: checked) "triangles", "area" (the sum of |c| / 2),
+  "orientedArea" (the sum of c / 2), "degenerate" (|c| < 1e-14 m^2) and "flipped" (the others whose c . (na + nb + nc)
+  is negative), c = (b - a) x (c - a) of a triangle (a, b, c), every difference and product in double from the floats,
+  c = (aby acz - abz acy, abz acx - abx acz, abx acy - aby acx), the normals' sum (na + nb) + nc in double.
+- "samples": eight vertices, those at the indices floor(i (n - 1) / 7) for i = 0 to 7 (every vertex of a mesh of at most
+  eight), each [index, x, y, z, nx, ny, nz, u, v, surface].
+
+A fin set's faces (`FinSetGenerator.createShapeMesh()`: the outline's n points, `generateContinuousFinAndTabShape()`,
+are the front face's vertices 0 to n - 1 at z = +t/2 and the back face's n to 2n - 1 at z = -t/2; a face triangle has
+three indices below 2n, the front face's below n) are triangulated by JTS in OpenRocket and by QtRocket's own ear
+clipper (O-M6-13), whose triangles differ: "face" holds what any triangulation of the outline shares, "points" (n),
+"triangles" (the front face's: JTS gave n - 2 for the welded outline of every fin set, the M6 meshes scout found), "area" (the sum of the front triangles' signed
+areas, the z of c / 2), "clockwise" and "degenerate" (front triangles of negative z, and of |z| < 1e-14), and
+"perimeter" (the closed outline through the front face's vertices 0 to n - 1, in x and y, in double); the back face's
+k-th triangle is (a + n, c + n, b + n) of the front's (a, b, c) (checked).
+
+The numbers: a float is written as the shortest decimal that reads back as the same float both directly and through a
+double (what nlohmann::json and a cast to float do: nine significant digits at most, more where the double would cross
+the middle between two floats, which no value needs today), 0 for both zeros; a double (the sums, areas and the
+perimeter) with eight significant digits; a NaN as the string "NaN" (some normals of the fins on a body tube of radius
+0: "Pods--airframes and winglets"' horizontal stabilizer, the end-plate test rocket's end plates and the Alpha III with
+pods' fins, on vertices that only degenerate triangles use; QtRocket's normalization of a zero vector gives a NaN
+too); plain decimals for exponents -4 to 6, else one digit, a point and "e" (`1.5e-7`). Every object's keys
+are sorted.
+
+### Java's values beside QtRocket's
+
+Every value is QtRocket's. The key "java" is reserved: an object holding a key K whose value a fix changes also holds
+"java": {K: Java's value}, null where Java has no K (a key QtRocket has and Java has not: a surface a fix creates, the
+snapshot of the case whose building fails in Java), Java's value where QtRocket has no K (bug 107's motor, bug 105's
+"error"). The lists of lists ("samples", a dump's "vertices") and a dump's "indices" are compared element by element:
+"java": {K: {"<i>": Java's element i}}, a row (a sample, a dumped vertex) with null where Java's value is QtRocket's.
+Each file's "toolFixes" lists, per fix ("bug" or "decision"), the JSON pointers (RFC 6901) of the values it changes:
+"/qualities/HIGH/components/2/parts/0/surfaces/OUTSIDE/sumNormal", ".../samples/3". The generator attributes them with
+the single-fix snapshots: a fix changes a value where its own snapshot differs from Java's there (where no single fix
+does, to every fix whose snapshot changes that component; no value needs it today). The C++ reader checks that every
+entry has its "java" and every "java" its entry.
+
+### QtRocket's fixes
+
+`fixes.py` holds each fix as exact edits of OpenRocket's sources at the goldens' commit (the text an edit replaces must
+occur exactly once), behind a switch: the edit is the rule, and run 2's generators make its "on" branch. Each fix
+documented where QtRocket makes it names "OpenRocket bug <n>".
+
+- 104, tube fins (`RocketMeshBuilder.java:462`). OpenRocket draws a tube fin set's tube with its axis at the body
+  radius (`TubeFinSet.getInstanceOffsets()`), half inside the body; the 2D figure puts the axis at the body radius plus
+  the tube's outer radius (`TubeFinSetShapes.java:40`). QtRocket draws it where the 2D figure does: the model matrix of
+  each instance of a `TubeFinSet` is post-multiplied by a translation of (0, (float) `getOuterRadius()`, 0) in mesh
+  space (JOML's `translate(x, y, z)`, after the scale to world units): T(position) Rx(-ax) Ry(-ay) Rz(-az) S(20)
+  T(0, r, 0). Its values: the instances' "model" and "worldAabb" ("Tube fin rocket", legacy v1.7's tube fins, the case
+  `tube-fins`).
+- 105, a fin set of height 0 (`FinSetGenerator.java:1036`). The Height spinner allows 0
+  (`TrapezoidFinSetConfig.java:110`); the outline then has no area, JTS throws `IllegalStateException` "Unable to find a
+  convex corner", `RocketMeshBuilder.java:263-266` makes it a `BugException`, and the whole 3D view fails with a bug
+  report. QtRocket's ear clipper gives such an outline (no strictly convex corner: every point on one line) no face
+  triangles instead of failing, and everything else of the fin set is built as for any outline (its edge bands, its
+  root and their connections: a thin strip along the body, where the 2D figure draws the degenerate outline as a line),
+  every other component as ever. Decided from the Java (only the triangulation fails; the rest of
+  `createShapeMesh()` does not depend on it) and the 2D figure (which draws the fin set). Its values: the case
+  `trapezoid-fins-height-zero`, whose Java snapshot is {"error": ...}.
+- 106, off-axis mass objects (`MassObjectGenerator.java:57`). OpenRocket bakes a mass object's radial offset into its
+  mesh as (r cos d, r sin d) in mesh space, which is OpenRocket's frame with z negated: the object is drawn mirrored to
+  (r cos d, -r sin d), where `MassObject.java:192-193` and the 2D figure put it at (r cos d, r sin d). QtRocket:
+  zOffset = -(float) (getRadialPosition() * Math.sin(getRadialDirection())), yOffset unchanged. No design has one; the
+  case `mass-component-off-axis`.
+- 107, a motor in a mount that is no motor mount (`RocketMeshBuilder.java:285`). OpenRocket draws the motor of every
+  `MotorMount` that has one in the configuration, also when its "This component is a motor mount" box is unticked
+  (`setMotorMount(false)` keeps the configurations); the 2D figure draws `getActiveMotors()`, which asks
+  `isMotorMount()`, and the simulation flies none. QtRocket makes the motor mesh, and with it the mount's motor
+  instances, only when `isMotorMount()`. Its values: the component's "motor" (absent in QtRocket's) and the totals;
+  the case `inner-tube-motor-unticked`.
+- 108, canted fins (`RocketMeshBuilder.java:462`). OpenRocket draws canted fins uncanted: the model matrix has the
+  instance's rotation alone, while `FinSet.getInstanceOffsets()` moves the fin's origin as the cant about the mid-chord
+  moves it and the 2D figure composes the instance's transformation with `getCantRotation()`
+  (`FinSetShapes.java:38-40`). QtRocket post-multiplies the model matrix of each instance of a `FinSet` by JOML's
+  `rotateY(-(float) getCantAngle())` (a rotation about OpenRocket's y by the cant is one about mesh y by minus the cant,
+  mesh space negating z). Its values: the instances' "model" and "worldAabb" (the simulation extension and scripting
+  examples and their legacy twins, v1.0 and v1.4's roll-stabilized designs, the case `trapezoid-fins-canted`).
+- 109, the walls' normals (`TubeGenerator.java:390, 397`). OpenRocket's wall normals carry the profile's slope with the
+  wrong sign, normalize(+slope, cos, sin) outside and normalize(-slope, -cos, -sin) inside, where the outward normal of
+  r(x) is (-dr/dx, cos, sin): nose cones and transitions are lit as if mirrored front to back. QtRocket: outside
+  normalize(-avgOuterSlope, cos, sin), inside normalize(avgInnerSlope, -cos, -sin) (exactly Java's normalized normal
+  with its x negated; the straight tubes have no slope). Its values: the OUTSIDE and INSIDE "sumNormal", "flipped" and
+  the samples of every nose cone and transition.
+- 110, the aft cap of a filled profile (`TubeGenerator.java:448`). OpenRocket makes it as a fore cap (normal -x, the
+  fore winding, surface FORE, at x = +L/2): from behind, the aft end of a filled body tube, nose cone or transition
+  without an aft shoulder looks open. QtRocket passes isFore = false: normal (+1, 0, 0), surface AFT, the triangles
+  (centre, ring i, ring i + 1); positions and UVs as Java's. Its values: the FORE and AFT surfaces, the index hash and
+  the samples (legacy v1.6's boosted dart; the cases `body-tube-filled`, `transition-ogive-zero-filled-shoulder` and
+  `transition-boattail-filled`).
+- 111, a fin's root patch (`FinSetGenerator.java:692`). The patch is the fin's bottom face, following the body's surface;
+  OpenRocket gives it the body's outward normal normalize(0, y_drop + r, z), into the fin, against its winding. QtRocket:
+  normalize(0, -(y_drop + r), -z); every normal derived from it follows (the root-to-root zipper quads whose cross product
+  vanishes take the normalized sum of two of them, `FinSetGenerator.java:903-907`). Its values: the EDGE surface of every
+  fin set with a root segment (a fin set with a tab has none: its root runs through the tab's points).
+- 112, a shoulder's inner step (`TubeGenerator.java:242`). The plate joining a hollow profile's inside to its shoulder's
+  (surface INSIDE) has the normal (+1, 0, 0) at the fore end and (-1, 0, 0) at the aft end whatever its winding, which
+  faces the other way whenever the shoulder's inner radius exceeds the profile's (most nose cones). QtRocket:
+  ((isFore == (tubeInnerR >= shoulderInnerR)) ? 1 : -1, 0, 0), Java's normal where the shoulder's inner radius is at most
+  the profile's.
+- 113, the motor's nozzle cone (`MotorGenerator.java:207`). OpenRocket's normal (r x a) x r keeps the axial part of the
+  direction a to the apex alone: (-1, 0, 0) on every ring of the recessed cone, against its winding. QtRocket:
+  normalize(ringRadius, toApex.x cos, toApex.x sin), toApex = apex - p as Java computes it (its x is negative): the
+  cone's own normal, aft and towards the axis.
+- 114, the annulus under a rail button's flange (`RailButtonGenerator.java:131`): wound to face down, with the normal
+  (0, 1, 0) of the annulus above the base. QtRocket: (0, reversedWinding ? -1 : 1, 0).
+- O-M6-13, the order of the fin's root segments (`FinSetGenerator.java:562`), a decision, not a bug: OpenRocket connects
+  them in the order of a `HashMap<Integer, CurvedRootInfo>`, ascending for 88 of the 90 fin sets of the designs, while
+  the elliptical fins of legacy v1.0 and v1.4's roll-stabilized designs (keys 31 to 54 in a table of 32 buckets) take
+  32 to 54, then 31: only the order of the appended vertices and triangles differs. QtRocket connects them in
+  ascending order (a `TreeMap` in the copy).
+
+In the tables, 251,890 triangles of OpenRocket's meshes face against their normals (bugs 109-114); with QtRocket's
+fixes 22 do, which OpenRocket draws so too and no fix is decided for (below).
+
+### The cases
+
+`cases.txt` (its head says the format) lists designs of one component of interest, built with OpenRocket's classes from
+lines of setters (run 2 builds them with QtRocket's setters of the same names, `cases.json`'s "inputs" holding the
+lines: "kind", "quality", and "components", each with "depth", "class", "properties" (the name and value texts in
+order), "recorded" and "dumped"; a primitive's "generator" and "arguments"), so that every generator and every branch
+of it is dumped once, and each fix shows on a component of its own. A component marked `*` is recorded (its snapshot's
+record, as a design's) and dumped: "result" is {"components", "dumps"}, a dump {"tree", "role", "vertices": [[x, y, z,
+nx, ny, nz, u, v, surface]...], "indices"} for each part (no dumped case has two) and "MOTOR" for its motor; one
+marked `+` is recorded alone (a placement, a partition, a fix that moves a whole mesh, of a generator another case
+dumps). A primitive (the CG and CP carets at LOW, the camera's point of interest, the origin axes' arrow
+`createArrowMesh(0.8, 0.01, 0.2, 0.04)`, a whole sphere `SphereGenerator.create(0.5, 16, 8)`) has "result" {"mesh",
+"dump"}. The cases are at LOW but the freeform fin set's, at MEDIUM (`FinSetGenerator` makes no fillet at LOW). The
+whole family is 3.7 MB: 2.5 MB of designs (the sixteen examples' files, of three qualities, are 1.7 MB of them), 1.2 MB of cases (the
+two curved 31-point profiles, a hollow nose cone and a filled boattail, are 0.44 MB of them: a curved profile has 31
+rings whatever the quality).
+
+### Tolerances (O-M6-12) and the fin faces
+
+Counts, indices (the index hash), surface ids and the samples' indices are exact. A position is compared within 1e-6 m
+in mesh space (metres; world space is WORLD_SCALE = 20 times it: the world bounds within 2e-5), a normal and texture
+coordinates within 1e-5, a model matrix's entries within 1e-5, a sum (and an area) within 1e-5 max(1, |s|); a NaN only
+with a NaN. Bit-exact pins are impossible: Java's `Math.sin`, `cos`, `pow` and `acos` and the C libraries differ in the
+last bits, which the floats mostly but not always absorb.
+
+The fin faces are compared by their invariants (O-M6-12, O-M6-13), as OpenRocket's own
+`FinSetGeneratorTest.concaveFinFaceMatchesPlanformArea` checks them: the front triangles' number exactly (n - 2 of the
+welded outline), each counter-clockwise (positive z of c) and inside the outline, the back face mirroring the front, and
+their area within a tolerance derived from the position tolerance: moving each vertex of a simple polygon by at most e
+moves its area by at most P e + n e^2 (the derivative of the shoelace sum by a vertex is half the vector between its
+neighbours, whose lengths sum to the perimeter P), so |A - A_pin| <= P 1e-6 + n 1e-12, plus the pin's rounding
+(5e-9 relative) and the sums' (1e-12 relative). OpenRocket's test's 1e-8, the scout's "1e-8 or relative 1e-9", holds
+only where the face's vertices are bit-identical to Java's: they are the outline's doubles cast to float, which
+QtRocket's core computes with Java's arithmetic, but the outline of an elliptical fin set (cos, sin) and the root on a
+curved parent (the shapes' radii through pow, sqrt, cos) go through libm, whose last bit can move a float by an ulp.
+Where they are bit-identical (straight outlines on body tubes), two triangulations' areas agree to about 1e-16
+relatively, far inside the tolerance.
+
+### Margins
+
+The digests' classifications must not depend on the last bits of a position, so the generator checks that no triangle
+comes near their thresholds (and fails otherwise): no degenerate triangle's |c| reaches 1e-15 and no other's falls to
+1e-13 (the threshold is 1e-14; today 7.8e-16 and 3.0e-13, the latter a sliver of the fillet's caps), no nonzero cosine
+between a triangle's winding normal and its normals' sum falls to 1e-4 (today 1.1e-3), and no triangle's normals sum
+to zero or NaN. "margins" in `index.json` records the values, and how often the digests of every snapshot the probe
+built (Java's, QtRocket's and each fix's) met a triangle lying exactly in its normals' plane (7,980: the root patches of
+fins on a body tube of radius 0, the "phantom" tube of a pod set by which OpenRocket places end plates and stabilizers,
+whose normals are (0, 0, +-1) on a flat patch: c . n is exactly 0 in both languages, and they are not flipped) and a
+vertex with a NaN normal (4,320).
+
+### What QtRocket draws as OpenRocket does
+
+Left as OpenRocket draws them (no bug number; candidates for the user's decision): the NaN normals above (a fin on a
+parent of radius 0 at its root); a rail button without a screw has no top (its flange is a filled cylinder without
+caps, `RailButtonGenerator.java:117`; the screw's underside disk closes it, wound to face +y with the normal -y,
+`RailButtonGenerator.java:184-201`, under the head: the case `rail-button-screw`'s 18 flipped triangles); two
+triangles each of the surfaces OUTSIDE and RIGHT of "Freeform Fin Set.8" of legacy v1.8's logo rocket face against
+their normals;
+the filled caps' texture coordinates in metres (`TubeGenerator.java:543-545`); `FinSetGenerator.java:101-102` starts the
+outline's maximum x and y at `Float.MIN_VALUE` (the smallest positive subnormal, 1.4e-45, not C++'s
+`std::numeric_limits<float>::min()`); the unreferenced vertices (an uncapped shoulder's ring cap) and the degenerate
+triangles (nose tips, clamped insides, the zippers), which the counts include.
 
 ## Regenerating
 
@@ -782,6 +1034,10 @@ cannot on xvfb (the tables hold Show Prompt and Command Line alone).
 same table, and so did a run in a KDE session (it prints no size). Its answers come from a timer, but what it
 prints does not depend on when the timer fires: each answer runs inside the dialog's modal loop, and the
 transcript holds no time. The in-use messages' design order, a `HashMap`'s of documents, is sorted away.
+`figure3d-meshes` (Milestone 6) reseeds from the design's name before each design and from "case <name>" before each
+case (a case builds its design, which draws UUIDs; nothing it prints depends on them: the components are printed in
+tree order); it runs headless, outside any desktop session as the other families, and prints nothing that depends on
+a font. Two runs gave the same transcript and the same tables (and a run of the probe by hand, without generate.sh).
 `preferences`' pages of Milestone 5 gave the same tables in two runs and from a KDE session (the probe runs
 headless: the UI page's font size is 12 in either, where `design-tab`, under a display, shows 13 or 14: the
 table marks that line `value`).
@@ -935,6 +1191,12 @@ Milestone 5's run 3, part P3: `materials` pins bug 85 for the Delete the page re
 `delete-document-material-in-use`, a document material in use: bugs 84 and 85, QtRocket's design left as it was,
 saved with nothing to undo, where OpenRocket's MASS_CHANGE makes it modified and undoable); only that scenario's
 `bugs`, `rules` and `qtRocket` lines changed. Two runs gave the same table.
+
+Milestone 6's run 1, part N1, added `figure3d-meshes` (the M6 meshes scout's `MeshProbe`: its text made JSON of fixed
+form, the 66 designs of the exit suite in their environments, seeded and settled, eight samples by a rule, the fin
+faces recorded by their invariants, the small cases of `cases.txt` dumped in full, and QtRocket's fixes of bugs 104-114
+built by edited copies of OpenRocket's sources), the first family whose probe compiles sources it does not hold
+(`probe_sources` in `generate.sh`) and whose table is a directory (`finish_directory`).
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

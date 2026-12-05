@@ -1,0 +1,20 @@
+{
+ "design": "testrocket_simple_2_stage",
+ "file": "tests/data/goldens/testrocket-simple-2-stage/resave/rocket.ork",
+ "generator": "tools/openrocket-gui-pins/generate.sh figure3d-meshes (MeshPinsProbe)",
+ "kind": "testrocket",
+ "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf"},
+ "qualities": {
+  "HIGH": {
+   "components": [
+    {"class":"BodyTube","instances":[{"model":[20,0,0,0,0,20,0,0,0,0,20,0,1,0,0,1],"worldAabb":[0,-0.19999999,-0.19999999,2,0.19999999,0.19999999]}],"name":"Sustainer Body Tube","parts":[{"bounds":[-0.05,-0.01,-0.01,0.05,0.01,0.01],"indexHash":"fc622524b1647f75","role":"PRIMARY","samples":[[0,-0.05,0.01,0,0,1,0,1,1,0],[82,-0.05,0.006087615,-0.007933533,0,0.60876155,-0.79335326,0.14583331,1,0],[165,0.05,-0.003444152,-0.008314915,0,0.38268358,0.9238795,0.3125,0,1],[248,-0.05,-0.0011747358,0.008923003,-1,0,0,0.7291666,0,2],[330,-0.05,-0.0025881897,-0.009659259,-1,0,0,0.2916667,1,2],[413,0.05,0.0070710676,0.0070710676,1,0,0,0.875,0,3],[496,0.05,-0.008314915,-0.0034441508,1,0,0,0.4375,1,3],[579,0.05,0.009,1.5736099e-9,1,0,0,0,1,3]],"surfaces":{"AFT":{"area":5.9519951e-5,"degenerate":0,"flipped":0,"orientedArea":[5.9519951e-5,0,0],"sumNormal":[192,0,0],"sumPosition":[9.6000001,1.8909663e-10,4.4237821e-9],"sumUv":[96.000002,96],"triangles":96,"vertices":192},"FORE":{"area":5.9519951e-5,"degenerate":0,"flipped":0,"orientedArea":[-5.9519951e-5,0,0],"sumNormal":[-192,0,0],"sumPosition":[-9.6000001,1.8909663e-10,4.4237821e-9],"sumUv":[96.000002,96],"triangles":96,"vertices":192},"INSIDE":{"area":0.0056508304,"degenerate":0,"flipped":0,"orientedArea":[0,-1.5736099e-10,0],"sumNormal":[0,-1.9999999,-1.1583222e-6],"sumPosition":[0,0.017999999,4.134747e-9],"sumUv":[49,49],"triangles":96,"vertices":98},"OUTSIDE":{"area":0.0062787005,"degenerate":0,"flipped":0,"orientedArea":[0,1.7484555e-10,0],"sumNormal":[0,1.9999999,1.1583222e-6],"sumPosition":[0,0.02,3.6111006e-9],"sumUv":[49,49],"triangles":96,"vertices":98}},"triangles":384,"vertices":580}],"tree":2},
+    {"class":"BodyTube","instances":[{"model":[20,0,0,0,0,20,0,0,0,0,20,0,3,0,0,1],"worldAabb":[2,-0.19999999,-0.19999999,4,0.19999999,0.19999999]}],"name":"Booster Body Tube","parts":[{"bounds":[-0.05,-0.01,-0.01,0.05,0.01,0.01],"indexHash":"fc622524b1647f75","role":"PRIMARY","samples":[[0,-0.05,0.01,0,0,1,0,1,1,0],[82,-0.05,0.006087615,-0.007933533,0,0.60876155,-0.79335326,0.14583331,1,0],[165,0.05,-0.003444152,-0.008314915,0,0.38268358,0.9238795,0.3125,0,1],[248,-0.05,-0.0011747358,0.008923003,-1,0,0,0.7291666,0,2],[330,-0.05,-0.0025881897,-0.009659259,-1,0,0,0.2916667,1,2],[413,0.05,0.0070710676,0.0070710676,1,0,0,0.875,0,3],[496,0.05,-0.008314915,-0.0034441508,1,0,0,0.4375,1,3],[579,0.05,0.009,1.5736099e-9,1,0,0,0,1,3]],"surfaces":{"AFT":{"area":5.9519951e-5,"degenerate":0,"flipped":0,"orientedArea":[5.9519951e-5,0,0],"sumNormal":[192,0,0],"sumPosition":[9.6000001,1.8909663e-10,4.4237821e-9],"sumUv":[96.000002,96],"triangles":96,"vertices":192},"FORE":{"area":5.9519951e-5,"degenerate":0,"flipped":0,"orientedArea":[-5.9519951e-5,0,0],"sumNormal":[-192,0,0],"sumPosition":[-9.6000001,1.8909663e-10,4.4237821e-9],"sumUv":[96.000002,96],"triangles":96,"vertices":192},"INSIDE":{"area":0.0056508304,"degenerate":0,"flipped":0,"orientedArea":[0,-1.5736099e-10,0],"sumNormal":[0,-1.9999999,-1.1583222e-6],"sumPosition":[0,0.017999999,4.134747e-9],"sumUv":[49,49],"triangles":96,"vertices":98},"OUTSIDE":{"area":0.0062787005,"degenerate":0,"flipped":0,"orientedArea":[0,1.7484555e-10,0],"sumNormal":[0,1.9999999,1.1583222e-6],"sumPosition":[0,0.02,3.6111006e-9],"sumUv":[49,49],"triangles":96,"vertices":98}},"triangles":384,"vertices":580}],"tree":4}
+   ],
+   "configuration": "d010716e-ce0e-469d-ae46-190f3653ebbf",
+   "totals": {"drawnTriangles":768,"drawnVertices":1160,"objects":2}
+  }
+ },
+ "schema": "figure3d-meshes",
+ "schemaVersion": 1,
+ "toolFixes": []
+}
