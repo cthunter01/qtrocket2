@@ -14,9 +14,12 @@
 // the QApplication makes the screens: multiplied by the factor the environment asks for already,
 // and left alone at the scale 1. Right after the QApplication the variable is put back as the
 // environment had it (ScaleFactorEnvironment::restore()), so that no program QtRocket starts (a
-// decal editor, xdg-open and what it opens) inherits the scale. On Windows the program has no
-// console (WIN32_EXECUTABLE): what --help and --version print shows only where the output goes
-// to a file or a pipe (QtRocket.exe --version | more).
+// decal editor, xdg-open and what it opens) inherits the scale. Before the QApplication too, the
+// default format of OpenGL's surfaces and contexts becomes OpenGL 3.2 with the core profile
+// (DefaultSurfaceFormat::apply(), the 3D view's, Milestone 6), which macOS needs then; it makes no
+// context (whether 3D can be shown is decided when a window asks, util/View3DBackend). On Windows
+// the program has no console (WIN32_EXECUTABLE): what --help and --version print shows only where
+// the output goes to a file or a pipe (QtRocket.exe --version | more).
 //
 // Three environment variables are test hooks of the program (the tests gui.start and
 // gui.start-scaled, tests/gui/CMakeLists.txt); nothing else sets them:
@@ -57,6 +60,7 @@
 #include "QtRocket/gui/settings/SettingsPreferences.h"
 #include "QtRocket/gui/settings/UiPreferences.h"
 #include "QtRocket/gui/util/BuildInfo.h"
+#include "QtRocket/gui/util/DefaultSurfaceFormat.h"
 #include "QtRocket/gui/util/QtStrings.h"
 
 namespace
@@ -198,7 +202,10 @@ int run(int argc, char** argv)
     // environment's own value again: Qt has read the factor, and the programs QtRocket starts
     // inherit the environment QtRocket was started with.
     QtRocket::Gui::ScaleFactorEnvironment scaleFactor(before.uiScale);
-    QtRocket::Gui::Application            application(argc, argv);
+    // The default format of the OpenGL surfaces and contexts, before the QApplication (process-wide
+    // state, util/DefaultSurfaceFormat).
+    QtRocket::Gui::DefaultSurfaceFormat::apply();
+    QtRocket::Gui::Application application(argc, argv);
     scaleFactor.restore();
     const CommandLine commandLine = readCommandLine(true);
     if (commandLine.exitCode >= 0)

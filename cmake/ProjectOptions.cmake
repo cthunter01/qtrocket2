@@ -107,6 +107,10 @@ endfunction()
 #   breaks the build on a newer Qt for APIs whose replacement Qt 6.8 (the oldest Qt supported, CI's on macOS and
 #   Windows) does not have yet.
 # - QT_NO_CAST_FROM_ASCII: every string literal is tr() (user-visible text) or QStringLiteral.
+# - GL_SILENCE_DEPRECATION on Apple: Qt's <qopengl.h> includes the SDK's <OpenGL/gl.h> and <OpenGL/gl3.h>, whose
+#   functions Apple deprecates (since macOS 10.14), so that a use of one warns (-Wdeprecated-declarations, an error
+#   under -Werror). QtRocket never calls them (the GL boundary of lint.layers: OpenGL only through
+#   QOpenGLFunctions_3_2_Core, whose function pointers Qt resolves); the macro quiets what the SDK's headers say.
 function(QtRocket_configure_qt_target target)
     QtRocket_configure_target(${target})
     set_target_properties(${target} PROPERTIES AUTOMOC ON)
@@ -114,7 +118,8 @@ function(QtRocket_configure_qt_target target)
         QT_NO_KEYWORDS
         QT_ENABLE_STRICT_MODE_UP_TO=0x060800
         QT_WARN_DEPRECATED_UP_TO=0x060800
-        QT_NO_CAST_FROM_ASCII)
+        QT_NO_CAST_FROM_ASCII
+        $<$<PLATFORM_ID:Darwin>:GL_SILENCE_DEPRECATION>)
     # MSVC reports C4702 (unreachable code) inside Qt's headers once a Release build inlines them: Qt 6.8's
     # QtPrivate::lengthHelperContainerLoop() ends in a 'return' that a u"..." literal turned into a QStringView makes
     # unreachable. /external:W0 does not silence a warning of the code generator, so it is off for Qt targets.

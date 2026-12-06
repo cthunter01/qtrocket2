@@ -115,12 +115,16 @@
     {
       "name": "ci-gcc",
       "displayName": "GCC Release, warnings as errors",
-      "inherits": ["gcc-release", "werror"]
+      "description": "gui.opengl runs on xcb under Xvfb: a real core profile (the sanitizer presets keep offscreen)",
+      "inherits": ["gcc-release", "werror"],
+      "cacheVariables": { "QTROCKET_OPENGL_TEST_PLATFORM": "xcb" }
     },
     {
       "name": "ci-clang",
       "displayName": "Clang Release, warnings as errors",
-      "inherits": ["clang-release", "werror"]
+      "description": "gui.opengl runs on xcb under Xvfb on Linux: a real core profile (macOS ignores the platform)",
+      "inherits": ["clang-release", "werror"],
+      "cacheVariables": { "QTROCKET_OPENGL_TEST_PLATFORM": "xcb" }
     },
     {
       "name": "ci-msvc",

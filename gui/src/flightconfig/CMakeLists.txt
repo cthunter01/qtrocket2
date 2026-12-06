@@ -1,4 +1,4 @@
-# GUI area 10, flightconfig: the "Motors & Configuration" tab (OpenRocket's FlightConfigurationPanel and
+# GUI area 11, flightconfig: the "Motors & Configuration" tab (OpenRocket's FlightConfigurationPanel and
 # gui/main/flightconfigpanel/): its tables' models, cell texts and delegate, its operations and its panels.
 # Each source with its header (${gui_include_dir}/flightconfig/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE

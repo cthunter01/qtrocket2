@@ -5,11 +5,14 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "HeadlessView3DBackend.h"
 #include "ManualDecalFileWatcher.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/gui/util/MemoryPlotDefaults.h"
 #include "QtRocket/gui/util/TemporaryFiles.h"
+#include "QtRocket/gui/util/View3DAvailability.h"
+#include "QtRocket/gui/util/View3DBackend.h"
 #include "QtRocket/material/MaterialStorage.h"
 #include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
@@ -105,6 +108,7 @@ TEST_F(GuiServicesTest, WithOtherPromptsKeepsEverythingElse)
     EXPECT_EQ(services.themeController(), &test.themeController());
     EXPECT_EQ(services.preferencesOpener(), &test.preferencesOpener());
     EXPECT_EQ(services.temporaryFiles(), &test.temporaryFiles());
+    EXPECT_EQ(services.view3DBackend(), &test.view3DBackend());
 }
 
 TEST_F(GuiServicesTest, HasNoMilestoneFiveServicesUntilTheyAreSet)
@@ -141,6 +145,31 @@ TEST_F(GuiServicesTest, HasNoMilestoneFiveServicesUntilTheyAreSet)
     EXPECT_EQ(services.preferencesOpener(), &opener);
     EXPECT_EQ(before.externalLauncher(), nullptr);
     EXPECT_EQ(before.preferencesOpener(), nullptr);
+}
+
+TEST_F(GuiServicesTest, HasNo3DBackendUntilOneIsSetAndThenNo3DView)
+{
+    InMemoryPreferences               preferences;
+    MaterialStorage                   materials;
+    const ThrustCurveMotorSetDatabase motors;
+    const ComponentPresetDatabase     presets;
+    const DocumentLoadingContext      context;
+    Gui::Test::ScriptedUserPrompts    prompts;
+    GuiServices services(preferences, materials, motors, presets, context, prompts);
+    // Without a backend no window offers a 3D view (the services a test makes of its own objects,
+    // and the application's until it has its backend).
+    EXPECT_EQ(services.view3DBackend(), nullptr);
+    EXPECT_FALSE(View3DBackend::viewsOfferedBy(services.view3DBackend()));
+    EXPECT_EQ(View3DBackend::availabilityOf(services.view3DBackend()), View3DAvailability{});
+    EXPECT_FALSE(View3DBackend::availabilityOf(services.view3DBackend()).available);
+
+    Gui::Test::HeadlessView3DBackend backend(preferences);
+    const GuiServices                before = services;
+    services.setView3DBackend(&backend);
+    EXPECT_EQ(services.view3DBackend(), &backend);
+    EXPECT_EQ(before.view3DBackend(), nullptr);
+    EXPECT_TRUE(View3DBackend::viewsOfferedBy(services.view3DBackend()));
+    EXPECT_TRUE(View3DBackend::availabilityOf(services.view3DBackend()).available);
 }
 
 }  // namespace

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "HeadlessView3DBackend.h"
 #include "ManualDecalFileWatcher.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/file/DatabaseMotorFinder.h"
@@ -49,6 +50,11 @@ namespace QtRocket::Gui::Test
 /// (RecordingPreferencesOpener). The temporary files (the decal editor's) are the application's
 /// kind (TemporaryFiles), in a temporary directory made at the first file and removed with these
 /// services.
+///
+/// Milestone 6's 3D backend touches no OpenGL (HeadlessView3DBackend: the 3D views offered while
+/// the store's "Enable 3D Graphics" is on, as it is from the start, and available, with the
+/// renderer "headless", until the test says otherwise), so that no GUI test makes an OpenGL
+/// context: the offscreen platform has none on macOS and Windows.
 class TestGuiServices
 {
 public:
@@ -106,7 +112,12 @@ public:
     {
         return m_preferencesOpener;
     }
-    [[nodiscard]] TemporaryFiles& temporaryFiles() noexcept { return m_temporaryFiles; }
+    [[nodiscard]] TemporaryFiles&        temporaryFiles() noexcept { return m_temporaryFiles; }
+    [[nodiscard]] HeadlessView3DBackend& view3DBackend() noexcept { return m_view3DBackend; }
+    [[nodiscard]] const HeadlessView3DBackend& view3DBackend() const noexcept
+    {
+        return m_view3DBackend;
+    }
 
 private:
     InMemoryPreferences         m_preferences;
@@ -124,6 +135,7 @@ private:
     RecordingThemeController    m_themeController;
     RecordingPreferencesOpener  m_preferencesOpener;
     TemporaryFiles              m_temporaryFiles;
+    HeadlessView3DBackend       m_view3DBackend;
     GuiServices::StartupData    m_startupData;
     GuiServices                 m_services;
 };

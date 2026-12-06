@@ -7,6 +7,7 @@ namespace QtRocket::Gui::Test
 
 TestGuiServices::TestGuiServices()
   : m_motorFinder(m_motors),
+    m_view3DBackend(m_preferences),
     m_services(m_preferences, m_materials, m_motors, m_presets, m_context, m_prompts)
 {
     m_context.setMotorFinder(&m_motorFinder);
@@ -22,6 +23,7 @@ TestGuiServices::TestGuiServices()
     m_services.setThemeController(&m_themeController);
     m_services.setPreferencesOpener(&m_preferencesOpener);
     m_services.setTemporaryFiles(&m_temporaryFiles);
+    m_services.setView3DBackend(&m_view3DBackend);
     // A new component's dialog does not open the parts library, and no window runs a simulation
     // on its own (GuiTestSupport.h).
     m_preferences.putBoolean(GuiPreferenceKeys::kAutoOpenPartsLibrary, false);

@@ -1,6 +1,8 @@
-// What GuiTestMain.cpp sets up for every GUI test: the platform, the environment, the locale,
-// where QSettings writes and the backstop of the links.
+// What GuiTestMain.cpp sets up for every GUI test: the platform, the environment, the display,
+// OpenGL's default format, the locale, where QSettings writes and the backstop of the links. (What
+// it sets up for the gl suites alone: figure3d/OpenGlEnvironmentTests.cpp, in gui.opengl.)
 
+#include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFontDatabase>
@@ -9,11 +11,15 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
+#include <QSurfaceFormat>
 #include <QUrl>
+#include <Qt>
 #include <QtEnvironmentVariables>
 
 #include <gtest/gtest-spi.h>
 #include <gtest/gtest.h>
+
+#include "QtRocket/gui/util/DefaultSurfaceFormat.h"
 
 namespace
 {
@@ -33,6 +39,32 @@ TEST(GuiTestEnvironment, LeavesNoScaleThemeOrStyleVariable)
     {
         EXPECT_FALSE(qEnvironmentVariableIsSet(name)) << name;
     }
+}
+
+TEST(GuiTestEnvironment, NoTestReachesTheDesktopsDisplay)
+{
+    // Only the gl suites, alone in the process of gui.opengl (QTROCKET_TEST_OPENGL), keep a display
+    // (Xvfb's): no other test reaches the desktop or its GPU.
+    if (qEnvironmentVariableIsSet("QTROCKET_TEST_OPENGL"))
+    {
+        GTEST_SKIP() << "the process of the gl suites keeps its display";
+    }
+    EXPECT_FALSE(qEnvironmentVariableIsSet("DISPLAY"));
+    EXPECT_FALSE(qEnvironmentVariableIsSet("WAYLAND_DISPLAY"));
+}
+
+TEST(GuiTestEnvironment, TheDefaultSurfaceFormatIsQtRockets)
+{
+    // Set before the QApplication, as gui/main.cpp sets it (util/DefaultSurfaceFormat).
+    EXPECT_TRUE(QSurfaceFormat::defaultFormat() == QtRocket::Gui::DefaultSurfaceFormat::format());
+    EXPECT_EQ(QSurfaceFormat::defaultFormat().profile(), QSurfaceFormat::CoreProfile);
+}
+
+TEST(GuiTestEnvironment, SoftwareGlOnlyWhenTheVariableAsksForIt)
+{
+    // QTROCKET_TEST_SOFTWARE_OPENGL: the gl suites on macOS (Apple's software renderer).
+    EXPECT_EQ(QCoreApplication::testAttribute(Qt::AA_UseSoftwareOpenGL),
+              qEnvironmentVariableIsSet("QTROCKET_TEST_SOFTWARE_OPENGL"));
 }
 
 TEST(GuiTestEnvironment, ALinkOpenedThroughTheDesktopFailsTheTestAndOpensNothing)

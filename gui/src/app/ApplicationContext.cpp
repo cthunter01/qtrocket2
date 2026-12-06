@@ -150,6 +150,7 @@ ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> pref
     m_motorFinder(m_motors),
     m_extensions(SimulationExtensionRegistry::bundled()),
     m_simulationExecutor(nonNull(std::move(simulationExecutor))),
+    m_view3DBackend(*m_preferences),
     m_services(*m_preferences, m_materials, m_motors, m_presets, m_loadingContext, *m_prompts)
 {
     // SwingStartup.runInEDT(): the default units before any window.
@@ -181,6 +182,8 @@ ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> pref
     m_services.setThemeController(&m_theme);
     m_services.setDecalFileWatcher(&m_decalFileWatcher);
     m_services.setTemporaryFiles(&m_temporaryFiles);
+    // Step 12: no probe here.
+    m_services.setView3DBackend(&m_view3DBackend);
 }
 
 ApplicationContext::~ApplicationContext() = default;

@@ -10,6 +10,7 @@ target_sources(QtRocket_gui PRIVATE
     CustomFinImporter.cpp ${gui_include_dir}/util/CustomFinImporter.h
     DecalEditor.cpp ${gui_include_dir}/util/DecalEditor.h
     ${gui_include_dir}/util/DecalFileWatcher.h
+    DefaultSurfaceFormat.cpp ${gui_include_dir}/util/DefaultSurfaceFormat.h
     DesignScaling.cpp ${gui_include_dir}/util/DesignScaling.h
     EditorCommandLine.cpp ${gui_include_dir}/util/EditorCommandLine.h
     EnumText.cpp ${gui_include_dir}/util/EnumText.h
@@ -42,5 +43,7 @@ target_sources(QtRocket_gui PRIVATE
     ${gui_include_dir}/util/ThemeController.h
     ThemePalettes.cpp ${gui_include_dir}/util/ThemePalettes.h
     ${gui_include_dir}/util/UserPrompts.h
+    ${gui_include_dir}/util/View3DAvailability.h
+    View3DBackend.cpp ${gui_include_dir}/util/View3DBackend.h
     WaitCursor.cpp ${gui_include_dir}/util/WaitCursor.h
 )
