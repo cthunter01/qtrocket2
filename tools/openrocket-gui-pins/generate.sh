@@ -78,6 +78,11 @@
 #                      and of the cases of figure3d-materials/cases.txt, with QtRocket's fixes of OpenRocket's bugs
 #                      115-117 made by copies of OpenRocket's binder sources that figure3d-materials/fixes.py edits;
 #                      the class defaults; a directory of JSON documents; the probe runs headless)
+#   figure3d-scene     tests/data/goldens/gui/figure3d-scene/ (OpenRocket's 3D camera after each step of a scripted
+#                      sequence and the components its raycaster picks on a grid, for each design of
+#                      OpenDesignsExitGolden and the cases of figure3d-scene/cases.txt, the picks on the meshes of
+#                      figure3d-meshes' copies with QtRocket's fixes; a directory of JSON documents; the probe runs
+#                      headless)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -119,7 +124,7 @@ set -euo pipefail
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
-    design-tab appearance-panel materials figure3d-meshes figure3d-materials)
+    design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene)
 
 check=false
 families=()
@@ -298,7 +303,8 @@ fi
 kde_families=(simulation-table plot-dialog)
 
 # Java sources a family compiles with its probe besides shared/ and its own probe/ (figure3d-meshes and
-# figure3d-materials: the copies of OpenRocket's sources that their fixes.py edit); empty but while that family runs.
+# figure3d-materials: the copies of OpenRocket's sources that their fixes.py edit; figure3d-scene: figure3d-meshes'
+# copies and probe classes); empty but while that family runs.
 probe_sources=()
 
 # Runs a probe of a family, its transcript (standard output) into ${work}/<class>.txt, its log into
@@ -724,6 +730,26 @@ for family in "${families[@]}"; do
         python3 -I "${here}/${family}/gen_figure3d_material_pins.py" "${work}/MaterialPinsProbe.txt" "${repo}" \
             "${out}/figure3d-materials" "${commit}"
         finish_directory tests/data/goldens/gui/figure3d-materials "${out}/figure3d-materials"
+        continue
+        ;;
+    figure3d-scene)
+        # OpenRocket's 3D scene without GL (Camera, CameraController, Scene, DefaultSceneInputProcessor,
+        # DefaultRaycaster: pure CPU work, so the probe runs headless): the camera after each step of a scripted
+        # sequence and the components picked on a grid, for the designs of OpenDesignsExitGolden and the cases of
+        # figure3d-scene/cases.txt. The picks read the meshes, also built by figure3d-meshes' copies of OpenRocket's
+        # sources that its fixes.py edits with QtRocket's fixes (each behind a switch); the probe uses figure3d-meshes'
+        # probe classes too (MeshFixes, MeshCases, MeshPinsProbe.settle()). A directory of JSON documents, written whole.
+        python3 -I "${here}/open-designs/designs.py" "${repo}" > "${work}/figure3d-scene-designs.txt"
+        rm -rf "${work}/figure3d-scene-sources"
+        python3 -I "${here}/figure3d-meshes/fixes.py" "${openrocket}" "${work}/figure3d-scene-sources"
+        probe_sources=("${work}"/figure3d-scene-sources/*.java "${here}"/figure3d-meshes/probe/*.java)
+        run_probe "${family}" ScenePinsProbe headless "${work}/figure3d-scene-designs.txt" "${repo}/data/components" \
+            "${here}/${family}/cases.txt" "${work}/figure3d-scene-sources/fixes.txt"
+        probe_sources=()
+        rm -rf "${out:?}/figure3d-scene"
+        python3 -I "${here}/${family}/gen_figure3d_scene_pins.py" "${work}/ScenePinsProbe.txt" "${repo}" \
+            "${out}/figure3d-scene" "${commit}"
+        finish_directory tests/data/goldens/gui/figure3d-scene "${out}/figure3d-scene"
         continue
         ;;
     esac
