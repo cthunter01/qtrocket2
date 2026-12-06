@@ -3,6 +3,8 @@ target_sources(QtRocket_core PRIVATE
     ColorSpace.cpp
     GraphicsQualitySettings.cpp
     JomlMath.cpp
+    Light.cpp
+    LightModel.cpp
     Material3D.cpp
     Material3DFactory.cpp
     MaterialBinding.cpp
@@ -11,6 +13,9 @@ target_sources(QtRocket_core PRIVATE
     Matrix4f.cpp
     Mesh.cpp
     RenderingConfiguration.cpp
+    SceneLightingUniforms.cpp
+    SceneObject.cpp
+    SceneSelection.cpp
     TextureTransform.cpp
     TextureWrap.cpp
     TransparencyPolicy.cpp

@@ -524,11 +524,14 @@ add_executable(QtRocket_core_tests
     figure3d/ColorSpaceTests.cpp
     figure3d/ComponentAppearanceRoleTests.cpp
     figure3d/DisplaySettingsTests.cpp
+    figure3d/figure3d_light_probe_tests.cpp
     figure3d/figure3d_material_model_probe_tests.cpp
     figure3d/figure3d_preferences_probe_tests.cpp
     figure3d/GraphicsQualitySettingsTests.cpp
     figure3d/joml_probe_tests.cpp
     figure3d/JomlMathTests.cpp
+    figure3d/LightModelTests.cpp
+    figure3d/LightTests.cpp
     figure3d/Material3DFactoryTests.cpp
     figure3d/Material3DTests.cpp
     figure3d/MaterialBindingTests.cpp
@@ -539,6 +542,9 @@ add_executable(QtRocket_core_tests
     figure3d/MeshVertexTests.cpp
     figure3d/RenderingConfigurationTests.cpp
     figure3d/RenderingConstantsTests.cpp
+    figure3d/SceneLightingUniformsTests.cpp
+    figure3d/SceneObjectTests.cpp
+    figure3d/SceneSelectionTests.cpp
     figure3d/TextureTransformTests.cpp
     figure3d/TextureWrapTests.cpp
     figure3d/TransparencyPolicyTests.cpp
