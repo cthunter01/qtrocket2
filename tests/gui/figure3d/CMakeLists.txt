@@ -3,6 +3,23 @@
 # a gl suite, named <Class>OpenGl in a file whose name contains OpenGl (CLAUDE.md, lint.layers; the fixture's own:
 # OpenGlEnvironmentTest); no other does. The ctest gui.opengl runs them (tests/gui/CMakeLists.txt).
 target_sources(QtRocket_gui_tests PRIVATE
+    DesktopView3DBackendTests.cpp
     figure3d_resources_tests.cpp
+    FullscreenQuadOpenGlTests.cpp
+    GlErrorsOpenGlTests.cpp
+    GlErrorsTests.cpp
+    GlFunctionsOpenGlTests.cpp
+    GlMeshOpenGlTests.cpp
+    GlSupportOpenGlTests.cpp
+    GlSupportTests.cpp
+    GpuMemoryProfileOpenGlTests.cpp
+    GpuMemoryProfileTests.cpp
+    MainShaderUniformsTests.cpp
     OpenGlEnvironmentTests.cpp
+    PostProcessTargetOpenGlTests.cpp
+    RenderTargetOpenGlTests.cpp
+    shader_contract_tests.cpp
+    ShaderProgramOpenGlTests.cpp
+    ShaderProgramTests.cpp
+    TextureStateManagerOpenGlTests.cpp
 )

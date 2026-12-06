@@ -1,9 +1,13 @@
 #pragma once
 
+#include <span>
+
 #include <QImage>
+#include <QMatrix4x4>
 #include <QRect>
 #include <QRgb>
 #include <QSize>
+#include <QVector3D>
 
 #include <gtest/gtest.h>
 
@@ -41,5 +45,17 @@ struct FrameCoverage
 /// rectangles. For EXPECT_TRUE(boundsWithin(...)).
 [[nodiscard]] ::testing::AssertionResult boundsWithin(const QRect& actual, const QRect& expected,
                                                       int tolerance);
+
+/// Where the CPU puts @p points in a frame of @p frameSize: the pixels the bounding box of their
+/// projections covers. Each point is taken through @p transform (the projection, view and model
+/// matrices a gl suite gives its program, multiplied in that order) into clip space, divided by w,
+/// and mapped onto the frame (x from -1 at the left edge to 1 at the right, y from -1 at the bottom
+/// to 1 at the top), with the origin top left as readFramebuffer() and FrameCoverage give it; the
+/// result is the pixels whose centres lie inside that box (x from floor(left) to ceil(right) - 1,
+/// likewise y), for boundsWithin() against FrameCoverage::drawnBounds with a tolerance of 2 (the
+/// rasteriser's coverage rule, multisampling and Qt's or OpenGL's arithmetic differ by a pixel or
+/// so). Every point must lie in front of the camera (w > 0); null for no point.
+[[nodiscard]] QRect projectedPixelBounds(const QMatrix4x4&          transform,
+                                         std::span<const QVector3D> points, QSize frameSize);
 
 }  // namespace QtRocket::Gui::Test

@@ -13,6 +13,7 @@
 #include "QtRocket/gui/app/ApplicationTheme.h"
 #include "QtRocket/gui/app/DataPaths.h"
 #include "QtRocket/gui/app/DesktopExternalLauncher.h"
+#include "QtRocket/gui/figure3d/DesktopView3DBackend.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MemoryPlotDefaults.h"
 #include "QtRocket/gui/util/PollingDecalFileWatcher.h"
@@ -93,10 +94,11 @@ class SettingsPreferences;
 ///    the GUI thread) and the temporary files (GuiServices::temporaryFiles(): QtRocket's own
 ///    temporary directory, made at the decal editor's first file and removed with the context,
 ///    when QtRocket ends);
-/// 12. Milestone 6's 3D backend (GuiServices::view3DBackend()): none yet, so that the application
-///    offers no 3D view (View3DBackend::availabilityOf() of none) until the GUI area figure3d's
-///    DesktopView3DBackend is made here (Milestone 6 run 1, part K3); no backend makes an OpenGL
-///    context at the start (util/View3DBackend).
+/// 12. Milestone 6's 3D backend (GuiServices::view3DBackend()): the GUI area figure3d's
+///    DesktopView3DBackend over the preference store, which makes no OpenGL context at the start:
+///    it answers unavailable on the offscreen and the minimal platform (the GUI tests' and the
+///    program's ctests'), reads "Enable 3D Graphics" at every question and probes OpenGL once, at
+///    the first question that gets that far (util/View3DBackend).
 /// The user's files that could not be loaded and that OpenRocket shows a warning for are kept for
 /// the user (databaseProblems(): the start shows them after its first window).
 ///
@@ -227,6 +229,8 @@ public:
     /// The UI theme, as the services hand it out (their ThemeController), for the start's
     /// ApplicationTheme::applyStoredPreferences().
     [[nodiscard]] ApplicationTheme& applicationTheme() noexcept { return m_theme; }
+    /// Milestone 6's 3D backend of step 12, as the services hand it out.
+    [[nodiscard]] DesktopView3DBackend& view3DBackend() noexcept { return m_view3DBackend; }
 
 private:
     /// The context's opener of step 11 (preferencesOpener()), defined in the source.
@@ -271,6 +275,8 @@ private:
     ApplicationTheme                             m_theme;
     PollingDecalFileWatcher                      m_decalFileWatcher;
     TemporaryFiles                               m_temporaryFiles;
+    /// Step 12, over the preference store (declared before it, so that it outlives the backend).
+    DesktopView3DBackend m_view3DBackend;
     /// Declared before the services, which refer to it.
     GuiServices::StartupData m_startupData;
     GuiServices              m_services;

@@ -26,7 +26,9 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Error.h"
 
 namespace QtRocket::Gui::Test
 {
@@ -196,6 +198,14 @@ QOpenGLFunctions_3_2_Core& OpenGlTest::functions() const
     return *m_functions;
 }
 
+GlFunctions OpenGlTest::currentGlFunctions() const
+{
+    QTROCKET_ASSERT(QOpenGLContext::currentContext() == m_context.get());
+    const Result<GlFunctions> found = GlFunctions::current();
+    QTROCKET_ASSERT(found.has_value());
+    return *found;
+}
+
 std::vector<GLenum> OpenGlTest::takeErrors() const
 {
     std::vector<GLenum> errors;
@@ -215,6 +225,24 @@ void OpenGlTest::expectNoError(std::string_view where) const
 {
     const std::vector<GLenum> errors = takeErrors();
     EXPECT_TRUE(errors.empty()) << "OpenGL errors " << where << ": " << describeErrors(errors);
+}
+
+GLint OpenGlTest::integerState(GLenum name) const
+{
+    GLint value = 0;
+    functions().glGetIntegerv(name, &value);
+    return value;
+}
+
+GLint OpenGlTest::textureInternalFormat(GLuint texture) const
+{
+    QOpenGLFunctions_3_2_Core& gl       = functions();
+    const GLint                previous = integerState(GL_TEXTURE_BINDING_2D);
+    GLint                      format   = 0;
+    gl.glBindTexture(GL_TEXTURE_2D, texture);
+    gl.glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_INTERNAL_FORMAT, &format);
+    gl.glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previous));
+    return format;
 }
 
 QImage OpenGlTest::readFramebuffer(GLuint framebuffer, QSize size) const

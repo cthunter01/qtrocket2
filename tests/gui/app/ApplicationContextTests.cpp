@@ -47,6 +47,7 @@
 #include "QtRocket/gui/dialogs/plot/SimulationPlotDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConditionsPanel.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
+#include "QtRocket/gui/figure3d/DesktopView3DBackend.h"
 #include "QtRocket/gui/main/WidgetUserPrompts.h"
 #include "QtRocket/gui/plot/SimulationPlot.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
@@ -62,6 +63,8 @@
 #include "QtRocket/gui/util/TemporaryFiles.h"
 #include "QtRocket/gui/util/ThemeController.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/gui/util/View3DAvailability.h"
+#include "QtRocket/gui/util/View3DBackend.h"
 #include "QtRocket/material/Material.h"
 #include "QtRocket/material/MaterialPreferences.h"
 #include "QtRocket/motor/Manufacturer.h"
@@ -255,6 +258,21 @@ TEST_F(ApplicationContextTest, TheServicesHaveMilestoneFivesServices)
         OpenRocketDocumentFactory::createNewRocket();
     context.preferencesOpener().showPreferences(*document, PreferencesTab::MATERIALS);
     EXPECT_TRUE(QApplication::topLevelWidgets().isEmpty());
+}
+
+TEST_F(ApplicationContextTest, TheServicesHaveTheDesktop3DBackend)
+{
+    // Step 12: the backend of the GUI area figure3d, made without a probe; on the tests' offscreen
+    // platform it answers unavailable without one (an OpenGL context would warn here), whatever the
+    // preference says.
+    ApplicationContext& context  = makeContext();
+    const GuiServices&  services = context.services();
+    EXPECT_EQ(services.view3DBackend(), &context.view3DBackend());
+    const View3DAvailability availability = View3DBackend::availabilityOf(services.view3DBackend());
+    EXPECT_FALSE(availability.available);
+    EXPECT_TRUE(availability.renderer.isEmpty());
+    EXPECT_EQ(availability.reason,
+              DesktopView3DBackend::platformReason(QStringLiteral("offscreen")));
 }
 
 TEST_F(ApplicationContextTest, ThePreferencesOpenerForwardsToTheWindowsOpener)

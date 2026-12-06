@@ -75,9 +75,9 @@ class View3DBackend;
 /// application's (app/ApplicationContext) have the simulations' three, the launcher
 /// (app/DesktopExternalLauncher), the decal file watcher (util/PollingDecalFileWatcher), the theme
 /// controller (app/ApplicationTheme), a preferences opener that forwards to the running
-/// application's over its windows (app/WindowPreferencesOpener over WindowManager) and its
-/// temporary files; no 3D backend yet (Milestone 6 run 1's part K3 gives it the GUI area
-/// figure3d's DesktopView3DBackend), so that until then the application offers no 3D view.
+/// application's over its windows (app/WindowPreferencesOpener over WindowManager), its
+/// temporary files and the GUI area figure3d's DesktopView3DBackend (which probes OpenGL once, at
+/// the first question, never at the start and never on the offscreen platform).
 ///
 /// Trivially copyable: a copy refers to the same objects (withPrompts() makes one with other
 /// questions).

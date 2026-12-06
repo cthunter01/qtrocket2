@@ -3,5 +3,22 @@
 # shows them and the 3D view's host; the meshes, the scene, the camera and the materials are the core's figure3d/.
 # The only area that may hold QOpenGLWidget, QOpenGLContext and QOffscreenSurface, and every OpenGL call goes through
 # QOpenGLFunctions_3_2_Core (lint.layers, CLAUDE.md). It comes before figure/, whose RocketPanel hosts the 3D view.
-# Each source with its header (${gui_include_dir}/figure3d/X.h): AUTOMOC reads only the headers listed here. No source
-# yet: the GL foundation adds the first (Milestone 6, run 1).
+# Each source with its header (${gui_include_dir}/figure3d/X.h): AUTOMOC reads only the headers listed here.
+target_sources(QtRocket_gui PRIVATE
+    DesktopView3DBackend.cpp ${gui_include_dir}/figure3d/DesktopView3DBackend.h
+    FullscreenQuad.cpp ${gui_include_dir}/figure3d/FullscreenQuad.h
+    GlError.cpp ${gui_include_dir}/figure3d/GlError.h
+    GlErrors.cpp ${gui_include_dir}/figure3d/GlErrors.h
+    GlFunctions.cpp ${gui_include_dir}/figure3d/GlFunctions.h
+    GlMesh.cpp ${gui_include_dir}/figure3d/GlMesh.h
+    ${gui_include_dir}/figure3d/GlProbeReport.h
+    GlSupport.cpp ${gui_include_dir}/figure3d/GlSupport.h
+    GpuMemoryProfile.cpp ${gui_include_dir}/figure3d/GpuMemoryProfile.h
+    MainShaderUniforms.cpp ${gui_include_dir}/figure3d/MainShaderUniforms.h
+    PostProcessTarget.cpp ${gui_include_dir}/figure3d/PostProcessTarget.h
+    RenderTarget.cpp ${gui_include_dir}/figure3d/RenderTarget.h
+    ShaderProgram.cpp ${gui_include_dir}/figure3d/ShaderProgram.h
+    ${gui_include_dir}/figure3d/TextureBinder.h
+    TextureStateManager.cpp ${gui_include_dir}/figure3d/TextureStateManager.h
+    ${gui_include_dir}/figure3d/TransparencyOutputMode.h
+)

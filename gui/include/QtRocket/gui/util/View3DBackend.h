@@ -15,8 +15,8 @@ namespace QtRocket::Gui
 ///
 /// availability() is decided when it is asked, never when the backend is made or the application
 /// starts (the start makes no OpenGL context). The application's backend (DesktopView3DBackend
-/// of the GUI area figure3d, which app/ApplicationContext makes; Milestone 6 run 1, part K3)
-/// answers by these rules, in this order:
+/// of the GUI area figure3d, which app/ApplicationContext makes) answers by these rules, in this
+/// order:
 /// 1. the platform: unavailable on the offscreen and the minimal platform (the GUI tests and the
 ///    program's ctests run offscreen, where a QOpenGLWidget warns when it is made, and on macOS and
 ///    Windows that platform has no OpenGL at all);
@@ -32,8 +32,8 @@ namespace QtRocket::Gui
 /// it answers what the test set (available at first) and counts the questions.
 ///
 /// Services without a backend have no 3D view: GuiServices::view3DBackend() is null in the
-/// services a test makes of its own objects, and in the application's until part K3 gives it its
-/// backend. Ask through availabilityOf(), which answers unavailable for none.
+/// services a test makes of its own objects. Ask through availabilityOf(), which answers
+/// unavailable for none.
 ///
 /// Milestone 6 run 3 (part H1) adds the surface factory here: what makes the widget that shows a
 /// window's 3D scene, an OpenGL one in the application and a headless one (a plain QWidget with a

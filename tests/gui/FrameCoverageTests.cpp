@@ -1,12 +1,16 @@
 #include "FrameCoverage.h"
 
+#include <array>
+
 #include <QColor>
 #include <QImage>
+#include <QMatrix4x4>
 #include <QPainter>
 #include <QPoint>
 #include <QRect>
 #include <QRgb>
 #include <QSize>
+#include <QVector3D>
 #include <Qt>
 
 #include <gtest/gtest.h>
@@ -112,6 +116,34 @@ TEST_F(FrameCoverageTest, AFailureNamesBothRectangles)
                  "2 pixels");
     EXPECT_STREQ(boundsWithin(QRect(), QRect(0, 0, 4, 4), 2).message(),
                  "drawn none, expected (0, 0)-(3, 3) within 2 pixels");
+}
+
+TEST_F(FrameCoverageTest, ProjectsPointsInClipSpaceOntoThePixelsTheyCover)
+{
+    // OpenGlEnvironmentTest's quad: x from -0.5 to 0.25, y from -0.25 to 0.5 in a frame of 256 x
+    // 128, the pixels from (64, 32) to (159, 79).
+    const std::array<QVector3D, 2> corners{QVector3D(-0.5F, -0.25F, 0.0F),
+                                           QVector3D(0.25F, 0.5F, 0.0F)};
+    EXPECT_EQ(projectedPixelBounds(QMatrix4x4(), corners, QSize(256, 128)),
+              QRect(QPoint(64, 32), QPoint(159, 79)));
+    EXPECT_TRUE(projectedPixelBounds(QMatrix4x4(), {}, QSize(256, 128)).isNull());
+}
+
+TEST_F(FrameCoverageTest, ProjectsThroughAPerspectiveDividingByW)
+{
+    // A camera 4 units in front of the origin with a field of view of 90 degrees: a point 4 units
+    // off the axis in the plane of the origin lies on the frame's edge.
+    QMatrix4x4 projection;
+    projection.perspective(90.0F, 1.0F, 0.1F, 100.0F);
+    QMatrix4x4 view;
+    view.lookAt(QVector3D(0.0F, 0.0F, 4.0F), QVector3D(0.0F, 0.0F, 0.0F),
+                QVector3D(0.0F, 1.0F, 0.0F));
+    const std::array<QVector3D, 2> corners{QVector3D(-2.0F, 0.0F, 0.0F),
+                                           QVector3D(0.0F, 4.0F, 0.0F)};
+    // x from (-0.5 + 1) / 2 * 200 = 50 to 100, y from (1 - 1) / 2 * 100 = 0 to 50 (within a
+    // pixel: tan() and Qt's matrices round).
+    EXPECT_TRUE(boundsWithin(projectedPixelBounds(projection * view, corners, QSize(200, 100)),
+                             QRect(QPoint(50, 0), QPoint(99, 49)), 1));
 }
 
 }  // namespace

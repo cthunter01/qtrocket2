@@ -23,6 +23,7 @@
 #include <QSize>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/gui/figure3d/GlFunctions.h"
 
 namespace QtRocket::Gui::Test
 {
@@ -71,6 +72,9 @@ protected:
     [[nodiscard]] QOpenGLContext& context() const;
     /// The context's OpenGL 3.2 core functions (QOpenGLVersionFunctionsFactory).
     [[nodiscard]] QOpenGLFunctions_3_2_Core& functions() const;
+    /// The context's functions as the GUI area figure3d takes them (GlFunctions::current(): the
+    /// context is current during the test).
+    [[nodiscard]] GlFunctions currentGlFunctions() const;
     /// What SetUp() found out about the context.
     [[nodiscard]] const OpenGlContextInfo& contextInfo() const noexcept { return m_info; }
 
@@ -80,6 +84,12 @@ protected:
     /// A test failure naming @p where and the errors, when glGetError() reports any now (the
     /// queue is empty afterwards).
     void expectNoError(std::string_view where) const;
+
+    /// One integer of OpenGL's state (glGetIntegerv(@p name): GL_DRAW_FRAMEBUFFER_BINDING, ...).
+    [[nodiscard]] GLint integerState(GLenum name) const;
+    /// The internal format of the level 0 of the 2D texture @p texture (GL_SRGB8_ALPHA8, ...); the
+    /// active unit's binding is restored.
+    [[nodiscard]] GLint textureInternalFormat(GLuint texture) const;
 
     /// The pixels of the colour attachment 0 of the framebuffer object @p framebuffer, which is
     /// @p size large, as an image of the format RGBA8888 with OpenGL's bottom row last (origin top

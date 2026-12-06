@@ -125,11 +125,15 @@ gtest_discover_tests(QtRocket_gui_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOU
 # gui.opengl: every gl suite, in one process with QTROCKET_TEST_OPENGL set (GuiTestMain.cpp then keeps the display and
 # unsets the desktop session's variables), when QTROCKET_OPENGL_TESTS is on (CMakeLists.txt). Per platform:
 # - Linux: under xvfb-run (Xvfb's OpenGL is Mesa's llvmpipe), on the Qt platform QTROCKET_OPENGL_TEST_PLATFORM names:
-#   offscreen by default (its GLX gives a compatibility profile whatever is asked for, and is clean under ASan and
-#   TSan), xcb in the presets ci-gcc and ci-clang (a real core profile, so that a mistake of the core profile shows on
-#   Linux too; under ASan libxkbcommon-x11 trips strict_string_checks, under TSan Qt's own threads race). Without
-#   xvfb-run the test is not added, unless QTROCKET_REQUIRE_OPENGL is set in the configure's environment (Linux CI):
-#   then the configure fails, so that CI never passes without OpenGL.
+#   offscreen by default (its GLX gives a compatibility profile whatever is asked for, and is clean under ASan and,
+#   with llvmpipe on one thread, TSan), xcb in the presets ci-gcc and ci-clang (a real core profile, so that a mistake
+#   of the core profile shows on Linux too; under ASan libxkbcommon-x11 trips strict_string_checks, under TSan Qt's own
+#   threads race). Without xvfb-run the test is not added, unless QTROCKET_REQUIRE_OPENGL is set in the configure's
+#   environment (Linux CI): then the configure fails, so that CI never passes without OpenGL. Under TSan
+#   (QTROCKET_SANITIZERS thread) llvmpipe rasterises on the calling thread (LP_NUM_THREADS=0): its worker threads race
+#   inside Mesa (26.2.4: the main thread destroys a fence's mutex that a worker has just unlocked, ordered by a futex
+#   in the uninstrumented libgallium that TSan cannot see; the smoke suite's resolves and mipmaps meet it), and
+#   QtRocket's OpenGL runs on the GUI thread alone, so that nothing of QtRocket's is left unchecked.
 # - macOS: on cocoa, with Apple's software renderer (QTROCKET_TEST_SOFTWARE_OPENGL: Qt::AA_UseSoftwareOpenGL).
 # - Windows: on the windows platform, with Qt's software OpenGL (QT_OPENGL=software: Mesa's opengl32sw.dll from Qt's
 #   bin; CI installs it with the archive opengl32sw).
@@ -149,6 +153,9 @@ if(QTROCKET_OPENGL_TESTS)
         if(QTROCKET_XVFB_RUN)
             set(gui_opengl_runner ${QTROCKET_XVFB_RUN} -a -s "-screen 0 1280x1024x24")
             list(APPEND gui_opengl_environment QT_QPA_PLATFORM=${QTROCKET_OPENGL_TEST_PLATFORM})
+            if("thread" IN_LIST QTROCKET_SANITIZERS)
+                list(APPEND gui_opengl_environment LP_NUM_THREADS=0)
+            endif()
         elseif(DEFINED ENV{QTROCKET_REQUIRE_OPENGL})
             message(FATAL_ERROR "QTROCKET_REQUIRE_OPENGL is set, but there is no xvfb-run to run gui.opengl under "
                 "(the gl suites need an X server: Xvfb)")

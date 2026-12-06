@@ -1,17 +1,23 @@
 #include "FrameCoverage.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <format>
+#include <span>
 #include <string>
 #include <vector>
 
 #include <QImage>
+#include <QMatrix4x4>
 #include <QPoint>
 #include <QRect>
 #include <QRgb>
+#include <QSize>
+#include <QVector3D>
+#include <QVector4D>
 
 #include <gtest/gtest.h>
 
@@ -90,6 +96,37 @@ FrameCoverage frameCoverage(const QImage& image, QRgb background)
     return ::testing::AssertionFailure()
            << "drawn " << describeBounds(actual) << ", expected " << describeBounds(expected)
            << " within " << tolerance << " pixels";
+}
+
+QRect projectedPixelBounds(const QMatrix4x4& transform, std::span<const QVector3D> points,
+                           QSize frameSize)
+{
+    if (points.empty())
+    {
+        return {};
+    }
+    float left   = 0.0F;
+    float right  = 0.0F;
+    float top    = 0.0F;
+    float bottom = 0.0F;
+    bool  first  = true;
+    for (const QVector3D& point : points)
+    {
+        const QVector4D clip = transform.map(QVector4D(point, 1.0F));
+        EXPECT_GT(clip.w(), 0.0F) << "a point behind the camera";
+        const float x =
+            ((clip.x() / clip.w()) + 1.0F) / 2.0F * static_cast<float>(frameSize.width());
+        const float y =
+            (1.0F - (clip.y() / clip.w())) / 2.0F * static_cast<float>(frameSize.height());
+        left   = first ? x : std::min(left, x);
+        right  = first ? x : std::max(right, x);
+        top    = first ? y : std::min(top, y);
+        bottom = first ? y : std::max(bottom, y);
+        first  = false;
+    }
+    return {
+        QPoint(static_cast<int>(std::floor(left)), static_cast<int>(std::floor(top))),
+        QPoint(static_cast<int>(std::ceil(right)) - 1, static_cast<int>(std::ceil(bottom)) - 1)};
 }
 
 }  // namespace QtRocket::Gui::Test
