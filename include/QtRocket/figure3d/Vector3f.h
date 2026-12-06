@@ -234,34 +234,18 @@ public:
 
     /// min(Vector3fc): per component, this one when it is smaller, otherwise v's (so v's for a NaN
     /// or two equal zeros).
-    constexpr Vector3f& min(const Vector3f& v) noexcept { return min(v, *this); }
+    Vector3f& min(const Vector3f& v) noexcept { return min(v, *this); }
 
-    /// min(Vector3fc, Vector3f).
-    constexpr Vector3f& min(const Vector3f& v, Vector3f& dest) const noexcept
-    {
-        const float xValue = x;
-        const float yValue = y;
-        const float zValue = z;
-        dest.x             = xValue < v.x ? xValue : v.x;
-        dest.y             = yValue < v.y ? yValue : v.y;
-        dest.z             = zValue < v.z ? zValue : v.z;
-        return dest;
-    }
+    /// min(Vector3fc, Vector3f): JOML's x < v.x ? x : v.x, with the NaN and equal cases decided
+    /// before the comparison (out of line: MSVC's optimiser makes the bare ternary a minss, which
+    /// gave 0.0 for 0.0 and -0.0).
+    Vector3f& min(const Vector3f& v, Vector3f& dest) const noexcept;
 
     /// max(Vector3fc): per component, this one when it is larger, otherwise v's.
-    constexpr Vector3f& max(const Vector3f& v) noexcept { return max(v, *this); }
+    Vector3f& max(const Vector3f& v) noexcept { return max(v, *this); }
 
-    /// max(Vector3fc, Vector3f).
-    constexpr Vector3f& max(const Vector3f& v, Vector3f& dest) const noexcept
-    {
-        const float xValue = x;
-        const float yValue = y;
-        const float zValue = z;
-        dest.x             = xValue > v.x ? xValue : v.x;
-        dest.y             = yValue > v.y ? yValue : v.y;
-        dest.z             = zValue > v.z ? zValue : v.z;
-        return dest;
-    }
+    /// max(Vector3fc, Vector3f): JOML's x > v.x ? x : v.x, as min().
+    Vector3f& max(const Vector3f& v, Vector3f& dest) const noexcept;
 
     /// rotateX(float): rotation about the x axis by @p angle radians (sin, cosFromSin).
     Vector3f& rotateX(float angle) noexcept;

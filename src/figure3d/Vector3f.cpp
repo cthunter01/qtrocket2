@@ -1,10 +1,47 @@
 #include "QtRocket/figure3d/Vector3f.h"
 
+#include <cmath>
+
 #include "QtRocket/figure3d/JomlMath.h"
 #include "QtRocket/figure3d/Matrix4f.h"
 
 namespace QtRocket
 {
+
+namespace
+{
+
+/// JOML's a < b ? a : b, with the cases in which it gives b whatever the comparison decided first:
+/// a NaN on either side (b), and two zeros (b's sign). MSVC's optimiser makes the bare ternary a
+/// minss and gave 0.0 for 0.0 and -0.0 (CLAUDE.md's Portability; MathUtil::javaMin()).
+[[nodiscard]] float lessOrSecond(float a, float b) noexcept
+{
+    if (std::isnan(a) || std::isnan(b))
+    {
+        return b;
+    }
+    if (a == 0.0F && b == 0.0F)
+    {
+        return std::copysign(0.0F, b);
+    }
+    return a < b ? a : b;
+}
+
+/// JOML's a > b ? a : b, as lessOrSecond().
+[[nodiscard]] float greaterOrSecond(float a, float b) noexcept
+{
+    if (std::isnan(a) || std::isnan(b))
+    {
+        return b;
+    }
+    if (a == 0.0F && b == 0.0F)
+    {
+        return std::copysign(0.0F, b);
+    }
+    return a > b ? a : b;
+}
+
+}  // namespace
 
 float Vector3f::length(float xValue, float yValue, float zValue) noexcept
 {
@@ -27,6 +64,28 @@ Vector3f& Vector3f::normalize(Vector3f& dest) const noexcept
     dest.x             = x * scalar;
     dest.y             = y * scalar;
     dest.z             = z * scalar;
+    return dest;
+}
+
+Vector3f& Vector3f::min(const Vector3f& v, Vector3f& dest) const noexcept
+{
+    const float xValue = x;
+    const float yValue = y;
+    const float zValue = z;
+    dest.x             = lessOrSecond(xValue, v.x);
+    dest.y             = lessOrSecond(yValue, v.y);
+    dest.z             = lessOrSecond(zValue, v.z);
+    return dest;
+}
+
+Vector3f& Vector3f::max(const Vector3f& v, Vector3f& dest) const noexcept
+{
+    const float xValue = x;
+    const float yValue = y;
+    const float zValue = z;
+    dest.x             = greaterOrSecond(xValue, v.x);
+    dest.y             = greaterOrSecond(yValue, v.y);
+    dest.z             = greaterOrSecond(zValue, v.z);
     return dest;
 }
 

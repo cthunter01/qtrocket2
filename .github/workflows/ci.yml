@@ -72,6 +72,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Configure, build and test
         run: cmake --workflow --preset ${{ matrix.preset }}
+      # The experiment's result: gui.opengl passes when its suites skip without a context, and ctest shows the output
+      # of a failed test only. Its output names the context the suites ran on, or why they skipped.
+      - name: Show the gl suites' output
+        run: ctest --preset ${{ matrix.preset }} -R '^gui\.opengl$' -V
 
   # MSVC from the runner's Visual Studio; msvc-dev-cmd sets up the Developer PowerShell environment.
   windows:
@@ -93,6 +97,9 @@ jobs:
           cache: true
       - name: Configure, build and test
         run: cmake --workflow --preset ci-msvc
+      # As on macOS: the context the gl suites ran on, or why they skipped.
+      - name: Show the gl suites' output
+        run: ctest --preset ci-msvc -R '^gui\.opengl$' -V
 
   format:
     name: clang-format
