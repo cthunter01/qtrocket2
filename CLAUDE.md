@@ -591,14 +591,16 @@ built. Use the standard library (`<filesystem>`, `<thread>`, `<chrono>`) over PO
 is unavoidable, keep it in one source file behind an `#ifdef _WIN32` / `__APPLE__` / `__linux__` split, with a
 branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has caught:
 - MSVC: the iterators of `std::array`, `std::vector` and `std::string_view` are classes, so never `auto*` for
-  `begin()`/`end()` or an algorithm's result; no implicit narrowing (C4244/C4267); a constant condition is C4127;
-  no local named `near`, `far` or `free`; a non-ASCII character in a string literal is written as an escape; node
-  containers (`std::map`, ...) are not nothrow-movable, so a `std::vector` copies an element holding one when it
-  grows (hold such an element by `std::unique_ptr` when it also holds a move-only member); an `std::optional` of
-  a type that cannot move is `emplace()`d, never initialized from a conditional (C2280); a pointer to a member of
-  a class that is incomplete in a header can get another representation in each translation unit (`/vmb`): use a
-  `std::function`; in Release `a >= b ? a : b` on doubles can become `maxsd`, so decide signed zeros and NaN
-  explicitly (`MathUtil::javaMax`/`javaMin`)
+  `begin()`/`end()` or an algorithm's result; no implicit narrowing (C4244/C4267), also none through a standard
+  template's forwarding, which GCC and Clang do not report inside a system header (`std::pair<float, float>{0, 1}`,
+  `emplace_back(1)` into floats: `1.0F`); a constant condition is C4127; no local named `near`, `far` or `free`; a
+  non-ASCII character in a string literal is written as an escape; node containers (`std::map`, ...) are not
+  nothrow-movable, so a `std::vector` copies an element holding one when it grows (hold such an element by
+  `std::unique_ptr` when it also holds a move-only member); an `std::optional` of a type that cannot move is
+  `emplace()`d, never initialized from a conditional (C2280); a pointer to a member of a class that is incomplete in
+  a header can get another representation in each translation unit (`/vmb`): use a `std::function`; in Release
+  `a >= b ? a : b` on doubles can become `maxsd`, so decide signed zeros and NaN explicitly
+  (`MathUtil::javaMax`/`javaMin`)
 - `std::stop_source::request_stop()` is `const` in libstdc++ only (clang-tidy here then asks for a `const`
   pointee, which breaks macOS and Windows): call it through a non-const reference
 - Apple libc++ lacks `std::ranges::contains`/`shift_*`/`fold_*`, `std::views::zip`/`enumerate`/`chunk`/`slide`/
@@ -629,7 +631,8 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   `QOpenGLWidget` in a shown window recreates the window's native handle, and a `QOpenGLWidget`'s context goes when
   it changes top-level window (release its objects on `QOpenGLContext::aboutToBeDestroyed`, with the context
   current). Apple's GLSL compiler meets `fragment.glsl`'s `mediump` and `flat int` under `#version 140`: only the
-  gl suite on macOS compiles it there
+  gl suite on macOS compiles it there; its software renderer (OpenGL 4.1 core) reports a depth texture asked for as
+  `GL_DEPTH_COMPONENT24` as `GL_DEPTH_COMPONENT32`, the precision it stores (a test accepts both)
 - Java's `Math.round(double)` is `MathUtil::javaRound()` (`floor(x + 0.5)` computed exactly: ties toward positive
   infinity): neither `std::round` (halves away from zero) nor `std::floor(x + 0.5)` in double (0.49999999999999994
   gives 1 there); `Math.round(float)` is the same on the float widened to double, narrowed to `int`

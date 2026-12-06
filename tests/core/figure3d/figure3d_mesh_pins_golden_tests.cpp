@@ -179,7 +179,8 @@ TEST(Figure3DMeshPins, HashesTheIndicesWithFnv1a)
 [[nodiscard]] MeshValues triangleMesh(float nz)
 {
     MeshValues mesh;
-    for (const auto& [x, y] : std::array<std::pair<float, float>, 3>{{{0, 0}, {1, 0}, {0, 1}}})
+    for (const auto& [x, y] :
+         std::array<std::pair<float, float>, 3>{{{0.0F, 0.0F}, {1.0F, 0.0F}, {0.0F, 1.0F}}})
     {
         mesh.vertices.push_back(MeshVertexValues{
             .position = {x, y, 0}, .normal = {0, 0, nz}, .uv = {x, y}, .surface = 0});

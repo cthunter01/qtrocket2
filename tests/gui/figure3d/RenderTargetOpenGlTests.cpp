@@ -82,7 +82,10 @@ TEST_F(RenderTargetOpenGl, WithoutMultisamplingTheSceneIsDrawnIntoTheResolveFram
     EXPECT_EQ(target->width(), 64);
     EXPECT_EQ(target->height(), 48);
     EXPECT_EQ(textureInternalFormat(target->colorTexture()), GL_SRGB8_ALPHA8);
-    EXPECT_EQ(textureInternalFormat(target->depthTexture()), GL_DEPTH_COMPONENT24);
+    // At least the 24 bits asked for: Apple's software renderer reports the 32 bits it stores.
+    const GLint depthFormat = textureInternalFormat(target->depthTexture());
+    EXPECT_TRUE(depthFormat == GL_DEPTH_COMPONENT24 || depthFormat == GL_DEPTH_COMPONENT32)
+        << depthFormat;
 
     target->bind();
     EXPECT_EQ(integerState(GL_DRAW_FRAMEBUFFER_BINDING), static_cast<GLint>(target->framebuffer()));
