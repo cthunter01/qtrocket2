@@ -1,3 +1,4 @@
 DisplaySettingsProbe shows OpenRocket's DisplaySettingsDialog (a JDialog, which headless Swing refuses) modally,
 its Save as Default messages and the capture's JFileChooser, and makes a BasicFrame (never shown): run.sh runs it
-under xvfb-run with java.awt.headless=false.
+under xvfb-run with java.awt.headless=false. Live3DProbe shows BasicFrames on xvfb's display with OpenRocket's
+live 3D view, which needs OpenGL 3.3 from xvfb's GLX (Mesa's llvmpipe gives it).

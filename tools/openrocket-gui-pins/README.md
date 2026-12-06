@@ -151,6 +151,23 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   the page made over a stored command line and over the system editor). The Graphics page has no "Use Default Editor":
   OpenRocket offers it only where `java.awt.Desktop` supports `EDIT`, which a headless AWT never does (QtRocket
   offers it on every platform, plan 12.3). The tables of the earlier pages stayed byte for byte the same.
+  Milestone 6 (run 1, part N4) added the steps of the Graphics page's 3D group (`STEPS GRAPHICS-3D`,
+  `kGraphicsPage3DSteps`, each over the page made on a store just cleared: the controls as a user sees them, the level
+  of detail by the text its renderer shows, "Low quality" where the walk prints the enum's `LOW`, and the key each
+  step stores: "Enable 3D Graphics" clicked twice, which disables every control but the labels and the note; the
+  level of detail chosen, `OpenGLRenderQuality` 0 to 2; every other box clicked twice; the drag sensitivity's
+  `SpinnerNumberModel` (0.05 to 5.0, step 0.1), its arrows, `null` past a bound printed "none", and numbers typed
+  into its field, those outside 0.05..5 refused by the field's formatter and reverted, the value stored as
+  `(double) (float)`, `1.100000023841858`; then the page made over stored values: 3D disabled, levels of detail out
+  of range, `HIGH`, drag sensitivities below the spinner's minimum, shown at 0.05, unreadable, `NaN`, shown 1, and
+  above its maximum). The lines are QtRocket's: a stored drag sensitivity above 5 makes OpenRocket's page throw
+  (`SpinnerNumberModel`'s `IllegalArgumentException`), so its preferences dialog does not open (OpenRocket bug
+  124); QtRocket shows the nearest bound, 5, and stores nothing until the user changes it, the probe making that
+  line from a page over 5.0 with 9.0 put back. `kGraphicsPage3DStepMarks` marks that line `bug 124` (`""` for
+  OpenRocket's own) and `kGraphicsPage3DJavaSteps` holds Java's line of each marked step. The walk's 13 lines of the
+  3D group and their `M6` marks stayed byte for byte the same (run 3's S2 changes the marks when QtRocket shows the
+  group; the combo's walk line shows the enum's names, where QtRocket shows the renderer's texts: a transcript edit
+  as the UI page's theme combo has).
 - `scale-figure`: `RocketFigure`'s fit scale, user scale, preferred size, size, subject origin and auto-zoom
   point for "A simple model rocket", "Two stage high power rocket" and a new `Rocket`, in each view, for seven
   visible areas. The probe also prints the scale selector's items and texts and the ruler's ticks, which
@@ -547,7 +564,24 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   `#3` for a sibling's repeat (`new/stage/menubar/menu:main.menu.file/item:main.menu.file.exportDecal`,
   `.../border:AppearanceCfg.TitledBorder.3DAppearance/spinner:ScaleY`). The table is JSON, one entry per line,
   compact: about 2,300 entries, 570 KB; read once per test process by `tests/core/goldens/DesignTabPins.h`
-  (`QtRocket_test_support`, Qt-free).
+  (`QtRocket_test_support`, Qt-free). Milestone 6 (run 1, part N4) added, last, the surfaces OpenRocket's 3D views
+  change (never with `openrocket.3d.disable`): the design view of a window made while the Graphics page's "Enable 3D
+  Graphics" is off (`OpenGLIsEnabled` false, as a user leaves it: `new/rocket-panel-3d-disabled`, whose view combo
+  offers the three 2D views alone, for the test of the combo's items, O-M6-24), and, in a window of the design "new"
+  shown on xvfb's display whose view combo is switched to "3D Figure" (OpenRocket's own 3D view, LWJGL 3 on xvfb's
+  GLX with Mesa's llvmpipe; the probe waits until the view is made and has run its queued tasks), the design view in
+  3D (`new/rocket-panel-3d`: the pan mode toggle enabled with its 3D tooltip, the calipers' toggle and the rotation
+  control disabled), with the pan mode on (`new/rocket-panel-3d-pan`: the toggle down with its active tooltip, the
+  footer's pan mode message) and View settings with the live view (`new/dialog/display-settings-3d`: the "3D
+  Rendering" box's and the Advanced tab's controls enabled, without the hint "Open a 3D view to adjust live
+  rendering settings."). A surface's "opened" says which (`"view": "3D Figure"`, `"panMode": true`, `"enable3D":
+  false`). While the 3D view exists, the keys its overlay asks the translator for (`RocketInfo.*`,
+  `RocketFigure3d.*`: the view's own `RocketInfo` and the HUD's hints, painted on the event thread whenever the view's
+  render thread posts a repaint) are left out of the surfaces' records, so that a text's keys do not depend on when
+  that thread ran (the footer's "Flight configuration:" would
+  also get `RocketInfo.FlightConfig`). The 54 earlier surfaces stayed byte for byte the same; the inventory holds 58
+  surfaces and 2,427 entries. `design_tab_pins_golden_tests.cpp` pins what each 3D surface changes against its 2D
+  counterpart.
 - `appearance-panel`: OpenRocket's Appearance tab (`AppearancePanel`) of every massive component of each design of
   `OpenDesignsExitGolden` (Milestone 5, run 1, part N3, from the M5 tests-exit scout's `AppearancePanelProbe`,
   generalised to the 66 designs, seeded), for the GUI's Appearance tab (run 2's A3) and the exit check E2. Each
@@ -1257,7 +1291,9 @@ Requirements:
   and refuses classes of another commit (`ALLOW_OTHER_COMMIT=1` overrides).
 - `python3`, `clang-format` and, for `rocket-panel`, `thrust-curves`, `flight-config`, `preset-chooser`,
   `open-designs`, `simulation-table`, `simulation-dialog`, `plot-dialog`, `scale-dialog`, `design-tab`,
-  `appearance-panel` and `materials`, `xvfb-run`.
+  `appearance-panel` and `materials`, `xvfb-run`; for `design-tab`, an Xvfb whose GLX gives OpenGL 3.3 (Mesa's
+  llvmpipe does: OpenRocket's 3D view is made for its Milestone 6 surfaces; LWJGL's natives come from the jars of the
+  class path).
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-gui-pins/generate.sh        # every family
@@ -1415,6 +1451,10 @@ tables.
 case (its UUIDs, which nothing it prints holds); it runs headless, outside any desktop session, and prints nothing that
 depends on a font, an address or a time (the scene's objects keep the snapshot's order, and the picks' codes follow
 the tree). Two runs gave the same tables.
+`design-tab`'s surfaces of Milestone 6 are made with OpenRocket's live 3D view (Mesa's llvmpipe on xvfb's GLX): the
+probe waits until the view is made and has run every task queued for its render thread before it walks, and leaves
+the keys the view's overlay asks for (whenever that thread posts a repaint) out of the surfaces' records (they print nothing that depends on
+when it ran); three runs gave the same table.
 `preferences`' pages of Milestone 5 gave the same tables in two runs and from a KDE session (the probe runs
 headless: the UI page's font size is 12 in either, where `design-tab`, under a display, shows 13 or 14: the
 table marks that line `value`).
@@ -1584,6 +1624,11 @@ Milestone 6's run 1, part N3, added `figure3d-scene` (the M6 scene scout's `Scen
 grids made JSON of fixed form over the 66 designs and four cases, the steps extended to every operation of the design
 view's camera, rays and samples added to the picks, the two scenes of CameraPointOfInterestPassTest, and the picks made
 on `figure3d-meshes`' meshes with QtRocket's fixes, whose probe classes and copies it compiles).
+
+Milestone 6's run 1, part N4, added the steps of the Graphics page's 3D group to `preferences` (with QtRocket's fix
+of bug 124 and Java's line beside it) and the surfaces of the 3D views to `design-tab` (the design view with 3D
+disabled, in 3D, with the pan mode on, and View settings with a live 3D view: OpenRocket's own 3D view under xvfb, as
+the M6 settings scout's `Live3DProbe` showed); the earlier tables and surfaces stayed byte for byte the same.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

@@ -54,6 +54,7 @@ import info.openrocket.swing.gui.dialogs.EditDecalDialog;
 import info.openrocket.swing.gui.dialogs.LicenseDialog;
 import info.openrocket.swing.gui.dialogs.ScaleDialog;
 import info.openrocket.swing.gui.dialogs.preferences.PreferencesDialog;
+import info.openrocket.swing.gui.figure3d.scene.orchestration.Scene3DOrchestrator;
 import info.openrocket.swing.gui.main.BasicFrame;
 import info.openrocket.swing.gui.main.ExportDecalSelectionDialog;
 import info.openrocket.swing.gui.main.componenttree.ComponentTreeModel;
@@ -83,7 +84,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import javax.swing.AbstractButton;
+import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JMenuBar;
 import javax.swing.JPanel;
@@ -129,6 +133,16 @@ import javax.swing.tree.TreeSelectionModel;
  * <li>E json: an entry of the surface (SwingFacts' format; "parent" indexes the surface's entries)</li>
  * <li>END</li>
  * </ul>
+ * Milestone 6 (run 1, part N4) added, last, the surfaces OpenRocket's 3D views change, never with
+ * openrocket.3d.disable: the design view of a window made while the Graphics page's "Enable 3D Graphics" is off
+ * ("new/rocket-panel-3d-disabled", disabled3DSurface()), and, in a window of the design "new" shown on xvfb's display
+ * whose view combo is switched to "3D Figure" (OpenRocket's own 3D view: LWJGL on xvfb's GLX, Mesa's llvmpipe; the
+ * probe waits until it is made, live3DSurfaces()), the design view in 3D ("new/rocket-panel-3d"), with the pan mode on
+ * ("new/rocket-panel-3d-pan") and View settings with the live view ("new/dialog/display-settings-3d"). While the 3D
+ * view exists the keys its overlay asks for whenever the view's render thread has it repainted are left out of the
+ * surfaces' records (withoutOverlayKeys()). The other surfaces show nothing a live 3D view changes (as RocketPanel.go3D() and
+ * DisplaySettingsDialog read: the calipers' panel and popup exist in 2D alone).
+ * <p>
  * usage: DesignTabInventoryProbe EXAMPLES COMPONENTS
  */
 public class DesignTabInventoryProbe {
@@ -151,6 +165,10 @@ public class DesignTabInventoryProbe {
 				newDesign();
 				decalDesign(new File(examples, DECAL_EXAMPLE));
 			});
+			// Milestone 6 (last, so that what the translator is asked for meanwhile reaches no earlier surface): the
+			// design view with 3D disabled, then the surfaces a live 3D view changes.
+			onEdt(DesignTabInventoryProbe::disabled3DSurface);
+			live3DSurfaces();
 		} catch (Throwable e) {
 			e.printStackTrace();
 			status = 1;
@@ -197,8 +215,24 @@ public class DesignTabInventoryProbe {
 	static void surface(SwingFacts.Json surface) {
 		System.out.println("SURFACE\t" + surface);
 		entryCount = 0;
-		SwingFacts.window = RecordingTranslator.INSTANCE.since(mark);
-		SwingFacts.asked = RecordingTranslator.INSTANCE.since(0);
+		SwingFacts.window = withoutOverlayKeys(RecordingTranslator.INSTANCE.since(mark));
+		SwingFacts.asked = withoutOverlayKeys(RecordingTranslator.INSTANCE.since(0));
+	}
+
+	/**
+	 * Whether the keys the 3D view's overlay asks the translator for are left out of the surfaces' records (while a
+	 * live 3D view exists: live3DSurfaces()). The overlay (the 3D view's own RocketInfo, RocketFigure3d.java:131-133,
+	 * and the HUD's hints) asks for them while it paints, on the event thread, whenever the view's render thread posts
+	 * a repaint (HudOverlay.requestRepaint()): no walked widget shows such a text, and keeping them would make a text's
+	 * keys (the footer's "Flight configuration:", also RocketInfo.FlightConfig) depend on when the render thread ran.
+	 */
+	static boolean withoutOverlay;
+
+	static Set<String> withoutOverlayKeys(Set<String> keys) {
+		if (withoutOverlay) {
+			keys.removeIf(key -> key.startsWith("RocketInfo.") || key.startsWith("RocketFigure3d."));
+		}
+		return keys;
 	}
 
 	/** Starts the translator's record of the surfaces of what is made next. */
@@ -262,17 +296,22 @@ public class DesignTabInventoryProbe {
 		end();
 	}
 
-	/** The design view: its ribbon (with the cells), rotation control and footer, the calipers' panel and popup. */
-	static void rocketPanelSurfaces(BasicFrame frame, String design) throws Exception {
-		RocketPanel panel = frame.getRocketPanel();
+	/** The design view's ribbon (with the cells), rotation control and footer as the surface @p surface. */
+	static void rocketPanelSurface(RocketPanel panel, SwingFacts.Json surface) {
 		JPanel ribbon = (JPanel) SwingFacts.field(panel, "ribbon");
 		SwingFacts.Options options = new SwingFacts.Options();
 		options.cellContainers.add(ribbon);
 		// The figure, its rulers and the 3D view hold no widget of their own.
 		options.skip = c -> c == SwingFacts.field(panel, "figureHolder");
-		surface(surfaceOf(design + "/rocket-panel", "rocket-panel", design, null));
+		surface(surface);
 		new SwingFacts.Walk(SINK, options).children(panel, -1);
 		end();
+	}
+
+	/** The design view: its ribbon (with the cells), rotation control and footer, the calipers' panel and popup. */
+	static void rocketPanelSurfaces(BasicFrame frame, String design) throws Exception {
+		RocketPanel panel = frame.getRocketPanel();
+		rocketPanelSurface(panel, surfaceOf(design + "/rocket-panel", "rocket-panel", design, null));
 
 		// The calipers on: the ribbon's caliper panel shows.
 		AbstractButton calipers = (AbstractButton) SwingFacts.field(panel, "showCalipersButton");
@@ -402,8 +441,16 @@ public class DesignTabInventoryProbe {
 
 	// ------------------------------------------------------------------------------------ the designs
 
-	static void newDesign() throws Exception {
-		DeterministicUuids.reseed("design-tab new");
+	/**
+	 * The design "new": OpenRocket's new design whose sustainer holds a nose cone, a body tube and a transition, and the
+	 * body tube the other 17 kinds, the UUIDs seeded from @p seed.
+	 */
+	record NewDesign(OpenRocketDocument doc, Rocket rocket, AxialStage stage, NoseCone nose, BodyTube body,
+			Transition transition, List<RocketComponent> inner) {
+	}
+
+	static NewDesign makeNewDesign(String seed) {
+		DeterministicUuids.reseed(seed);
 		OpenRocketDocument doc = OpenRocketDocumentFactory.createNewRocket();
 		Rocket rocket = doc.getRocket();
 		AxialStage stage = (AxialStage) rocket.getChild(0);
@@ -420,6 +467,18 @@ public class DesignTabInventoryProbe {
 		for (RocketComponent c : inner) {
 			body.addChild(c);
 		}
+		return new NewDesign(doc, rocket, stage, nose, body, transition, inner);
+	}
+
+	static void newDesign() throws Exception {
+		NewDesign made = makeNewDesign("design-tab new");
+		OpenRocketDocument doc = made.doc();
+		Rocket rocket = made.rocket();
+		AxialStage stage = made.stage();
+		NoseCone nose = made.nose();
+		BodyTube body = made.body();
+		Transition transition = made.transition();
+		List<RocketComponent> inner = made.inner();
 		int frameMark = mark();
 		BasicFrame frame = new BasicFrame(doc);
 		String design = "new";
@@ -531,6 +590,99 @@ public class DesignTabInventoryProbe {
 		dialogSurface(design + "/dialog/export-decals", design, new ExportDecalSelectionDialog(frame, doc.getDecalList()),
 				new SwingFacts.Json().put("from", "File > Save decal images..."));
 		frame.dispose();
+	}
+
+	// ------------------------------------------------------------------------------------ the 3D view (Milestone 6)
+
+	static final long WAIT_SECONDS = 120;
+
+	/**
+	 * Waits (off the event thread) until @p panel's 3D view is made (its scene controller exists) and has rendered a
+	 * frame, then until it has run every task queued for its render thread and the event thread has handled what the
+	 * view posted while it was made (its zoom state, which the ribbon's zoom combo shows).
+	 */
+	static void waitForLiveView(RocketPanel panel) throws Exception {
+		long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
+		while (true) {
+			boolean[] ready = { false };
+			onEdt(() -> ready[0] = panel.getFigure3d().getSceneController() != null
+					&& panel.getFigure3d().getCanvasRenderCallCount() > 0);
+			if (ready[0]) {
+				break;
+			}
+			if (System.nanoTime() > end) {
+				throw new IllegalStateException("the 3D view was not made in " + WAIT_SECONDS
+						+ " s (no OpenGL 3.3 on xvfb's display?)");
+			}
+			Thread.sleep(100);
+		}
+		Scene3DOrchestrator[] orchestrator = new Scene3DOrchestrator[1];
+		onEdt(() -> orchestrator[0] = panel.getFigure3d().getSceneController());
+		CountDownLatch done = new CountDownLatch(1);
+		orchestrator[0].enqueueGlTask(done::countDown);
+		if (!done.await(WAIT_SECONDS, TimeUnit.SECONDS)) {
+			throw new IllegalStateException("the 3D view ran no frame in " + WAIT_SECONDS + " s");
+		}
+		onEdt(() -> {
+		});
+		onEdt(() -> {
+		});
+	}
+
+	/**
+	 * What a live 3D view changes (Milestone 6, run 1, part N4), never with openrocket.3d.disable: a window of the
+	 * design "new" (made again, seeded) shown on xvfb's display, its view switched to "3D Figure" through the view combo
+	 * and its 3D view made (OpenRocket's own: LWJGL on xvfb's GLX, Mesa's llvmpipe). The surfaces: the design view in 3D
+	 * (the pan toggle enabled with its tooltip, the rotation control disabled, the calipers' toggle disabled), with the
+	 * pan mode on (the toggle's and the footer's texts), and View settings with the live view (the "3D Rendering" box's
+	 * and the Advanced tab's controls enabled, without the hint "Open a 3D view to adjust live rendering settings.").
+	 */
+	static void live3DSurfaces() throws Exception {
+		BasicFrame[] frame = new BasicFrame[1];
+		withoutOverlay = true;
+		onEdt(() -> {
+			NewDesign made = makeNewDesign("design-tab live 3D");
+			mark();
+			frame[0] = new BasicFrame(made.doc());
+			frame[0].setVisible(true);
+			JComboBox<?> views = (JComboBox<?>) SwingFacts.field(frame[0].getRocketPanel(), "viewSelector");
+			views.setSelectedItem(RocketPanel.VIEW_TYPE.Figure3D);
+		});
+		RocketPanel panel = frame[0].getRocketPanel();
+		waitForLiveView(panel);
+		onEdt(() -> {
+			String view = RocketPanel.VIEW_TYPE.Figure3D.toString();
+			rocketPanelSurface(panel, surfaceOf("new/rocket-panel-3d", "rocket-panel", "new", null).put("opened",
+					new SwingFacts.Json().put("view", view)));
+			AbstractButton pan = (AbstractButton) SwingFacts.field(panel, "panViewButton");
+			pan.doClick();
+			rocketPanelSurface(panel, surfaceOf("new/rocket-panel-3d-pan", "rocket-panel", "new", null).put("opened",
+					new SwingFacts.Json().put("view", view).put("panMode", true)));
+			pan.doClick();
+			mark();
+			dialogSurface("new/dialog/display-settings-3d", "new", new DisplaySettingsDialog(frame[0], panel),
+					new SwingFacts.Json().put("from", "View settings").put("view", view));
+			panel.getFigure3d().cleanup();
+			frame[0].dispose();
+		});
+	}
+
+	/**
+	 * The design view of a window made while the Graphics page's "Enable 3D Graphics" is off (the application's
+	 * OpenGLIsEnabled false, as a user leaves it; not openrocket.3d.disable): its view combo offers the three 2D views
+	 * alone (RocketPanel.VIEW_TYPE.getAvailableViewTypes(false)), for the test of the combo's items (O-M6-24). The window
+	 * is made, never shown; the preference is put back.
+	 */
+	static void disabled3DSurface() throws Exception {
+		ApplicationPreferences preferences = Application.getPreferences();
+		preferences.putBoolean(ApplicationPreferences.OPENGL_ENABLED, false);
+		NewDesign made = makeNewDesign("design-tab 3D disabled");
+		mark();
+		BasicFrame frame = new BasicFrame(made.doc());
+		rocketPanelSurface(frame.getRocketPanel(), surfaceOf("new/rocket-panel-3d-disabled", "rocket-panel", "new",
+				null).put("opened", new SwingFacts.Json().put("enable3D", false)));
+		frame.dispose();
+		preferences.putBoolean(ApplicationPreferences.OPENGL_ENABLED, true);
 	}
 
 	static void preferencesSurface(BasicFrame frame, String design) throws Exception {

@@ -1,5 +1,6 @@
 // DesignTabChecklistGolden (plan 12.6, E1, the exit criterion of Milestone 5: OpenRocket's Design
-// tab complete in QtRocket except 3D): every entry of the design-tab inventory
+// tab complete in QtRocket except 3D; with Milestone 6's surfaces of the 3D views, plan 13.6, E4):
+// every entry of the design-tab inventory
 // (tests/data/goldens/gui/design-tab/inventory.json, goldens/DesignTabPins.h: OpenRocket's Design
 // tab walked from a real BasicFrame of the designs "new" and "decals") is in QtRocket's windows,
 // dialogs and menus, opened as a user opens them, with OpenRocket's text, tooltip, enabled state
@@ -72,6 +73,8 @@
 #include "QtRocket/gui/widgets/BoolCheckBox.h"
 #include "QtRocket/gui/widgets/MaterialComboBox.h"
 #include "QtRocket/gui/widgets/ThemedToggleButton.h"
+#include "QtRocket/preferences/PreferenceKeys.h"
+#include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
@@ -121,6 +124,12 @@ constexpr std::array<std::string_view, 12> kDialogSurfaces{"new/dialog/scale",
                                                            "new/dialog/about",
                                                            "new/dialog/license",
                                                            "decals/dialog/export-decals"};
+/// Milestone 6's: the design view of a window made while "Enable 3D Graphics" is off; the design
+/// view in 3D and with the pan mode on, and View settings with a live 3D view (OpenRocket's 3D
+/// view, which QtRocket has from Milestone 6's run 4).
+constexpr std::array<std::string_view, 4> kDesignView3DSurfaces{
+    "new/rocket-panel-3d-disabled", "new/rocket-panel-3d", "new/rocket-panel-3d-pan",
+    "new/dialog/display-settings-3d"};
 
 /// The inventory (a failure and null when it cannot be read).
 [[nodiscard]] const DesignTabPins* inventory()
@@ -623,6 +632,7 @@ private:
           std::span<const std::string_view>(kPopupSurfaces),
           std::span<const std::string_view>(kDesignPanelSurfaces),
           std::span<const std::string_view>(kDesignViewSurfaces),
+          std::span<const std::string_view>(kDesignView3DSurfaces),
           std::span<const std::string_view>(kPreferencesSurfaces),
           std::span<const std::string_view>(kDialogSurfaces)})
     {
@@ -703,6 +713,25 @@ TEST_F(DesignTabChecklistGolden, TheDesignViewsRibbonFooterAndCalipersAreOpenRoc
     check(kDesignViewSurfaces[2], Gui::Test::checklistMenuWalk(*popup));
     popup->hide();
     settle();
+    expectChecklistDone();
+}
+
+TEST_F(DesignTabChecklistGolden, TheDesignViewsOfTheThreeDViewsAreOpenRockets)
+{
+    // Milestone 6 (run 1, part N4). The design view of a window made while the Graphics page's
+    // "Enable 3D Graphics" is off: OpenRocket's view combo offers the 2D views alone, which the
+    // checklist does not compare (run 4's E3 adds the test of the combo's items, O-M6-24); the
+    // rest is the design view's.
+    services().preferences().putBoolean(PreferenceKeys::kOpenglEnabled, false);
+    const MainWindow& window = manager().addDocument(Gui::Test::designTabNewDesign());
+    settle();
+    check(kDesignView3DSurfaces[0], Gui::Test::checklistWalk(rocketPanelOf(window)));
+    // The design view in 3D, with the pan mode on, and View settings with a live 3D view: QtRocket
+    // has no 3D view before run 4 (its V1 switches the view, its E3 walks these surfaces here), so
+    // their walks are empty and DesignTabChecklistTables.cpp labels every entry M6.
+    check(kDesignView3DSurfaces[1], Gui::Test::ChecklistWalk{});
+    check(kDesignView3DSurfaces[2], Gui::Test::ChecklistWalk{});
+    check(kDesignView3DSurfaces[3], Gui::Test::ChecklistWalk{});
     expectChecklistDone();
 }
 

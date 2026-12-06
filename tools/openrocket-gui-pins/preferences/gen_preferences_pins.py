@@ -11,7 +11,10 @@ written as <home>. So do the walks of the pages of Milestone 4 (WALKPAGE name ..
 WALK line without "WALK ") and their steps (STEPS name ... END STEPS, each STEP line without
 "STEP "), and those of the pages of Milestone 5 (UI, MATERIALS, GRAPHICS) with the marks of
 their walks (MARKS name ... END MARKS, each MARK line's code without "MARK ": one per WALK line)
-and of the UI page's steps (MARKS UI-STEPS: one per STEP line).
+and of the UI page's steps (MARKS UI-STEPS: one per STEP line), and the steps of the Graphics
+page's 3D group (Milestone 6: STEPS GRAPHICS-3D, QtRocket's lines, with MARKS GRAPHICS-3D-STEPS,
+"bug 124" for a line of QtRocket's fix, and STEPS GRAPHICS-3D-JAVA, Java's line of each marked
+step).
 clang-format is run on the header.
 """
 import gzip
@@ -247,6 +250,33 @@ def main():
                      'step of its own, the field\'s whole text replaced), with the stored '
                      'decalEditorPreference, then the page made over a stored command line and over the '
                      'system editor.'))
+    # Milestone 6 (run 1, part N4): the Graphics page's 3D group, QtRocket's lines with the marks of those where
+    # it fixes OpenRocket and Java's lines of those.
+    steps3d, marks3d, java3d = stepLists['GRAPHICS-3D'], marks['GRAPHICS-3D-STEPS'], stepLists['GRAPHICS-3D-JAVA']
+    if len(marks3d) != len(steps3d):
+        raise SystemExit('%d marks for the %d steps of GRAPHICS-3D' % (len(marks3d), len(steps3d)))
+    unknown = set(marks3d) - {'', 'bug 124'}
+    if unknown:
+        raise SystemExit('unknown marks %r in the steps of GRAPHICS-3D' % sorted(unknown))
+    if len(java3d) != sum(1 for mark in marks3d if mark):
+        raise SystemExit('%d Java lines for the %d marked steps of GRAPHICS-3D'
+                         % (len(java3d), sum(1 for mark in marks3d if mark)))
+    out.append(table('kGraphicsPage3DSteps', steps3d,
+                     'The Graphics page\'s 3D group (Milestone 6), each step over the page made on a store just '
+                     'cleared: the controls as a user sees them ("[x] <text>" for a ticked box, "Level of detail: '
+                     '[<shown>]", "3D drag sensitivity: [<text>]", each with " disabled" when it is) and the key '
+                     'the step stores, as stored: "Enable 3D Graphics" clicked twice, the level of detail chosen, '
+                     'every other box clicked twice, the drag sensitivity\'s model, arrows (the model\'s next or '
+                     'previous value, "none" past a bound) and typed numbers (committed, or rejected by the '
+                     'field\'s formatter outside 0.05..5 and reverted), then the page made over stored values '
+                     '(the key as stored after). QtRocket\'s lines: those marked in kGraphicsPage3DStepMarks are '
+                     'QtRocket\'s fix of an OpenRocket bug, Java\'s line beside it in kGraphicsPage3DJavaSteps.'))
+    out.append(table('kGraphicsPage3DStepMarks', marks3d,
+                     'What each step of kGraphicsPage3DSteps is: "" OpenRocket\'s, "bug 124" QtRocket\'s fix of '
+                     'OpenRocket bug 124 (a stored drag sensitivity above 5 makes OpenRocket\'s page throw, so the '
+                     'preferences dialog does not open; QtRocket shows the nearest bound and stores nothing).'))
+    out.append(table('kGraphicsPage3DJavaSteps', java3d,
+                     'OpenRocket\'s line of each step kGraphicsPage3DStepMarks marks, in order.'))
     out.append('}  // namespace QtRocket::Gui::Test::PreferencesPagePins')
     open(header, 'w', encoding='ascii').write('\n'.join(out) + '\n')
     # The repository's style (its .clang-format, wherever the header is written: generate.sh

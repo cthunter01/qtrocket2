@@ -29,6 +29,7 @@ import info.openrocket.swing.gui.dialogs.preferences.SimulationPreferencesPanel;
 import info.openrocket.swing.gui.dialogs.preferences.UIPreferencesPanel;
 import info.openrocket.swing.gui.dialogs.preferences.UnitsPreferencesPanel;
 import info.openrocket.swing.gui.dialogs.preferences.WarningsPreferencesPanel;
+import info.openrocket.swing.gui.figure3d.scene.properties.Figure3DPreferences;
 import info.openrocket.swing.gui.theme.UITheme;
 import info.openrocket.swing.gui.util.FlatLafOutlines;
 import info.openrocket.swing.gui.util.SwingPreferences;
@@ -106,6 +107,12 @@ import java.util.prefs.Preferences;
  * editor choices with the stored decalEditorPreference, the Materials page's buttons per
  * selection. The Graphics page has no "Use Default Editor" radio: OpenRocket offers it only where
  * java.awt.Desktop supports EDIT, which a headless AWT never does.</li>
+ * <li>Milestone 6 (run 1, part N4): the steps of the Graphics page's 3D group (STEPS GRAPHICS-3D, the
+ * walk's 13 lines unchanged; graphics3DSteps()): each control set with the key it stores, "Enable 3D
+ * Graphics" and its enable rule, the drag sensitivity's range, step, arrows and typed numbers, and
+ * the page made over stored values; QtRocket's lines, with MARKS GRAPHICS-3D-STEPS ("bug 124" for
+ * QtRocket's fix of OpenRocket bug 124) and STEPS GRAPHICS-3D-JAVA (Java's line of each marked
+ * step). openrocket.3d.disable does not reach the page: it reads only the preferences.</li>
  * </ul>
  */
 public class PreferencesProbe {
@@ -810,6 +817,7 @@ public class PreferencesProbe {
 		uiPage();
 		materialsPage();
 		graphicsPage();
+		graphics3DSteps();
 		prefs.clearPreferences();
 	}
 
@@ -950,6 +958,242 @@ public class PreferencesProbe {
 				+ decalEditorState(new GraphicsPreferencesPanel(null)));
 		System.out.println("END STEPS");
 		prefs.clearPreferences();
+	}
+
+	// ------------------------------------------------------- the Graphics page's 3D group (Milestone 6)
+
+	/** The 3D group's check boxes, in the page's order. */
+	static final String[] GL_CHECK_KEYS = { "pref.dlg.opengl.but.enableGL", "pref.dlg.opengl.but.enableMSAA", null,
+			"pref.dlg.opengl.but.enableShadows", "pref.dlg.opengl.but.enableAO",
+			"pref.dlg.opengl.but.reduceEffectsDuringInteraction", "pref.dlg.opengl.but.enableRoughness" };
+
+	/** The keys the 3D group's controls store, in the order of GL_CHECK_KEYS (the FXAA box third). */
+	static final String[] GL_STORED_KEYS = { ApplicationPreferences.OPENGL_ENABLED,
+			ApplicationPreferences.OPENGL_ENABLE_MSAA, ApplicationPreferences.OPENGL_ENABLE_AA,
+			ApplicationPreferences.OPENGL_ENABLE_SHADOWS, ApplicationPreferences.OPENGL_ENABLE_AMBIENT_OCCLUSION,
+			ApplicationPreferences.OPENGL_REDUCE_EFFECTS_DURING_INTERACTION,
+			ApplicationPreferences.OPENGL_ENABLE_ROUGHNESS_BUMP };
+
+	/** The text of the 3D group's check box @p index (the FXAA box: its key's text and " (FXAA)", as the page). */
+	static String glCheckText(int index) {
+		String key = GL_CHECK_KEYS[index];
+		return key != null ? Application.getTranslator().get(key)
+				: Application.getTranslator().get("pref.dlg.opengl.but.enableAA") + " (FXAA)";
+	}
+
+	/** The 3D group of a Graphics page: its titled panel. */
+	static JPanel glGroup(Container page) {
+		String title = Application.getTranslator().get("pref.dlg.opengl.lbl.title");
+		for (JPanel panel : find(page, JPanel.class)) {
+			if (panel.getBorder() instanceof TitledBorder tb && title.equals(tb.getTitle())) {
+				return panel;
+			}
+		}
+		throw new IllegalStateException("no 3D Graphics group");
+	}
+
+	@SuppressWarnings({ "unchecked", "rawtypes" })
+	static String comboShown(JComboBox<?> combo, Object item) {
+		javax.swing.ListCellRenderer renderer = combo.getRenderer();
+		Component c = renderer.getListCellRendererComponent(new javax.swing.JList<>(), item, -1, false, false);
+		return c instanceof JLabel l ? l.getText() : String.valueOf(item);
+	}
+
+	/**
+	 * The 3D group's controls as a user sees them, in the page's order: a check box "[x] text" or "[ ] text", the level
+	 * of detail "Level of detail: [shown]" (the text its renderer shows, not the enum's name the walk prints) and the
+	 * drag sensitivity "3D drag sensitivity: [text]" (its field's text), each followed by " disabled" when it is
+	 * disabled.
+	 */
+	static String glState(Container page) {
+		JPanel group = glGroup(page);
+		List<String> parts = new ArrayList<>();
+		List<JCheckBox> boxes = find(group, JCheckBox.class);
+		JComboBox<?> combo = find(group, JComboBox.class).get(0);
+		JSpinner spinner = find(group, JSpinner.class).get(0);
+		for (int i = 0; i < boxes.size(); i++) {
+			JCheckBox box = boxes.get(i);
+			if (!glCheckText(i).equals(box.getText())) {
+				throw new IllegalStateException("the 3D group's check box " + i + " is " + box.getText());
+			}
+			parts.add((box.isSelected() ? "[x] " : "[ ] ") + box.getText() + (box.isEnabled() ? "" : " disabled"));
+			if (i == 0) {
+				parts.add(Application.getTranslator().get("pref.dlg.opengl.lbl.renderQuality") + " ["
+						+ comboShown(combo, combo.getSelectedItem()) + "]" + (combo.isEnabled() ? "" : " disabled"));
+			}
+		}
+		parts.add(Application.getTranslator().get("pref.dlg.opengl.lbl.dragSensitivity") + " ["
+				+ ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().getText() + "]"
+				+ (spinner.isEnabled() ? "" : " disabled"));
+		return String.join("; ", parts);
+	}
+
+	static JCheckBox glCheck(Container page, int index) {
+		return find(glGroup(page), JCheckBox.class).get(index);
+	}
+
+	static JSpinner glSpinner(Container page) {
+		return find(glGroup(page), JSpinner.class).get(0);
+	}
+
+	/** One step of the 3D group: its line (a STEP), the mark of QtRocket's line for it, and Java's when they differ. */
+	static final List<String> glSteps = new ArrayList<>();
+	static final List<String> glMarks = new ArrayList<>();
+	static final List<String> glJavaSteps = new ArrayList<>();
+
+	static void glStep(String line) {
+		glSteps.add(line);
+		glMarks.add("");
+	}
+
+	/** Types @p typed into the drag spinner's field and commits it, as a user's Enter does, then a focus loss. */
+	static String typeDrag(JSpinner spinner, String typed) {
+		javax.swing.JFormattedTextField field = ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
+		field.setText(typed);
+		String result;
+		try {
+			field.commitEdit();
+			result = "committed";
+		} catch (java.text.ParseException e) {
+			// The focus loss's COMMIT_OR_REVERT puts the last valid value back.
+			field.setValue(field.getValue());
+			result = "rejected";
+		}
+		return result;
+	}
+
+	/**
+	 * The page made over the store holding @p value under @p key: its 3D group's state and the key as stored after,
+	 * or the exception making it throws.
+	 */
+	static String madeOver(String key, String value) {
+		String made = "page made with " + key + "=" + value + " stored | ";
+		try {
+			return made + glState(new GraphicsPreferencesPanel(null)) + " | " + stored(key);
+		} catch (Exception e) {
+			return made + "EXCEPTION " + e.getClass().getName() + ": " + clean(e.getMessage());
+		}
+	}
+
+	/**
+	 * Milestone 6 (run 1, part N4): the Graphics page's 3D group (GraphicsPreferencesPanel.java:161-312), each step over
+	 * the page made on a store just cleared, with the keys the step stores (SwingPreferences' getters store the defaults
+	 * they read, QtRocket's do not: a step prints only the key it writes). STEPS GRAPHICS-3D: "Enable 3D Graphics"
+	 * clicked twice (it enables every control but the labels and the note), the level of detail chosen, each other check
+	 * box clicked twice, the drag sensitivity's spinner (its model's range and step; its arrows, next and previous,
+	 * including past either bound; numbers typed into its field, those outside 0.05..5 refused by its formatter), and the
+	 * page made over stored values (3D disabled, levels of detail out of range, drag sensitivities outside the spinner's
+	 * range, an unreadable one). The steps are QtRocket's: where QtRocket fixes OpenRocket (bug 124: a stored drag
+	 * sensitivity above 5 makes the page throw, so the preferences dialog does not open; QtRocket shows the nearest
+	 * bound, 5, and stores nothing until the user changes it) the line is QtRocket's, MARKS GRAPHICS-3D-STEPS marks it
+	 * "bug 124" ("" for the others) and STEPS GRAPHICS-3D-JAVA holds Java's line of each marked step, in order.
+	 */
+	static void graphics3DSteps() throws Exception {
+		prefs.clearPreferences();
+		GraphicsPreferencesPanel page = new GraphicsPreferencesPanel(null);
+		glStep("made | " + glState(page));
+
+		JCheckBox enable = glCheck(page, 0);
+		for (int round = 0; round < 2; round++) {
+			enable.doClick();
+			glStep("click '" + enable.getText() + "' | " + glState(page) + " | " + stored(GL_STORED_KEYS[0]));
+		}
+
+		@SuppressWarnings("unchecked")
+		JComboBox<Object> quality = (JComboBox<Object>) find(glGroup(page), JComboBox.class).get(0);
+		for (int index : new int[] { 0, 1, 2 }) {
+			quality.setSelectedIndex(index);
+			glStep("choose the level of detail " + comboShown(quality, quality.getItemAt(index)) + " | "
+					+ glState(page) + " | " + stored(ApplicationPreferences.OPENGL_RENDER_QUALITY));
+		}
+
+		for (int i = 1; i < GL_STORED_KEYS.length; i++) {
+			JCheckBox box = glCheck(page, i);
+			for (int round = 0; round < 2; round++) {
+				box.doClick();
+				glStep("click '" + box.getText() + "' | " + glState(page) + " | " + stored(GL_STORED_KEYS[i]));
+			}
+		}
+
+		JSpinner spinner = glSpinner(page);
+		javax.swing.SpinnerNumberModel model = (javax.swing.SpinnerNumberModel) spinner.getModel();
+		String drag = ApplicationPreferences.OPENGL_DRAG_ROTATION_SENSITIVITY;
+		glStep("the drag sensitivity's model | minimum=" + model.getMinimum() + " maximum=" + model.getMaximum()
+				+ " step=" + model.getStepSize());
+		for (String arrow : new String[] { "next", "next", "previous", "previous", "previous" }) {
+			Object value = arrow.equals("next") ? model.getNextValue() : model.getPreviousValue();
+			if (value != null) {
+				model.setValue(value);
+			}
+			glStep("the drag sensitivity's " + arrow + " value " + (value == null ? "none" : value) + " | "
+					+ glState(page) + " | " + stored(drag));
+		}
+		for (String typed : new String[] { "2.5", "5", "5.1", "0.05", "0.01", "abc", "4.95" }) {
+			String result = typeDrag(spinner, typed);
+			glStep("the drag sensitivity typed=[" + typed + "] " + result + " | " + glState(page) + " | "
+					+ stored(drag));
+		}
+		Object next = model.getNextValue();
+		glStep("the drag sensitivity's next value at " + model.getValue() + " " + (next == null ? "none" : next));
+		typeDrag(spinner, "0.05");
+		Object previous = model.getPreviousValue();
+		glStep("the drag sensitivity's previous value at " + model.getValue() + " "
+				+ (previous == null ? "none" : previous));
+		typeDrag(spinner, "1");
+		glStep("the drag sensitivity typed=[1] | " + glState(page) + " | " + stored(drag));
+
+		madeOverSteps();
+		System.out.println("STEPS GRAPHICS-3D");
+		for (String line : glSteps) {
+			System.out.println("STEP " + line);
+		}
+		System.out.println("END STEPS");
+		System.out.println("MARKS GRAPHICS-3D-STEPS");
+		for (String mark : glMarks) {
+			System.out.println("MARK " + mark);
+		}
+		System.out.println("END MARKS");
+		System.out.println("STEPS GRAPHICS-3D-JAVA");
+		for (String line : glJavaSteps) {
+			System.out.println("STEP " + line);
+		}
+		System.out.println("END STEPS");
+		prefs.clearPreferences();
+	}
+
+	/** The page made over stored values, each on a store just cleared. */
+	static void madeOverSteps() throws Exception {
+		String[][] stored = { { ApplicationPreferences.OPENGL_ENABLED, "false" },
+				{ ApplicationPreferences.OPENGL_RENDER_QUALITY, "0" }, { ApplicationPreferences.OPENGL_RENDER_QUALITY, "7" },
+				{ ApplicationPreferences.OPENGL_RENDER_QUALITY, "-1" },
+				{ ApplicationPreferences.OPENGL_ENABLE_MSAA, "false" },
+				{ ApplicationPreferences.OPENGL_ENABLE_SHADOWS, "true" },
+				{ ApplicationPreferences.OPENGL_DRAG_ROTATION_SENSITIVITY, "2.5" },
+				{ ApplicationPreferences.OPENGL_DRAG_ROTATION_SENSITIVITY, "5.0" },
+				{ ApplicationPreferences.OPENGL_DRAG_ROTATION_SENSITIVITY, "0.01" },
+				{ ApplicationPreferences.OPENGL_DRAG_ROTATION_SENSITIVITY, "NaN" },
+				{ ApplicationPreferences.OPENGL_DRAG_ROTATION_SENSITIVITY, "9.0" } };
+		for (String[] entry : stored) {
+			prefs.clearPreferences();
+			prefs.getPreferences().put(entry[0], entry[1]);
+			String line = madeOver(entry[0], entry[1]);
+			if (entry[0].equals(ApplicationPreferences.OPENGL_DRAG_ROTATION_SENSITIVITY)
+					&& Figure3DPreferences.getDragRotationSensitivity(prefs) > 5.0f) {
+				// OpenRocket bug 124: the spinner's model refuses a value above its maximum, and the page throws.
+				// QtRocket shows the nearest bound and stores nothing: the page made over the bound, the value put
+				// back.
+				prefs.clearPreferences();
+				prefs.getPreferences().put(entry[0], "5.0");
+				GraphicsPreferencesPanel fixed = new GraphicsPreferencesPanel(null);
+				prefs.getPreferences().put(entry[0], entry[1]);
+				glSteps.add("page made with " + entry[0] + "=" + entry[1] + " stored | " + glState(fixed) + " | "
+						+ stored(entry[0]));
+				glMarks.add("bug 124");
+				glJavaSteps.add(line);
+			} else {
+				glStep(line);
+			}
+		}
 	}
 
 	// --------------------------------------------------------------------------- set-up

@@ -253,8 +253,10 @@ TEST(DesignTabPinsGolden, ReadsTheCommittedInventory)
     EXPECT_EQ(pins->schemaVersion, kDesignTabPinsSchemaVersion);
     EXPECT_EQ(pins->openrocketCommit, kOpenRocketCommit);
     // The size of the inventory when it was made (2026-11-28): a probe that walks less fails here.
-    EXPECT_EQ(pins->surfaces.size(), 54U);
-    EXPECT_EQ(entryCount(*pins), 2326U);
+    // Milestone 6 (run 1, part N4) added the design view with 3D disabled (24 entries), in 3D (24)
+    // and with the pan mode on (24), and View settings with a live 3D view (29): 58 and 2427.
+    EXPECT_EQ(pins->surfaces.size(), 58U);
+    EXPECT_EQ(entryCount(*pins), 2427U);
 }
 
 /// The kinds of the new design, in the order the probe walks their dialogs.
@@ -309,6 +311,13 @@ constexpr std::array<ComponentKind, 22> kWalkedKinds{ComponentKind::ROCKET,
     for (const std::string_view id :
          {"new/caliper-popup", "decals/stage/menubar", "decals/body-tube/popup",
           "decals/config/BodyTube", "decals/dialog/export-decals"})
+    {
+        ids.emplace_back(id);
+    }
+    // Milestone 6: the design view with "Enable 3D Graphics" off, in 3D, with the pan mode on, and
+    // View settings with a live 3D view.
+    for (const std::string_view id : {"new/rocket-panel-3d-disabled", "new/rocket-panel-3d",
+                                      "new/rocket-panel-3d-pan", "new/dialog/display-settings-3d"})
     {
         ids.emplace_back(id);
     }
@@ -689,6 +698,160 @@ TEST(DesignTabPinsGolden, GivesTheExampleDesignsTitlesNoKey)
         "item:Simulation extensions");
     ASSERT_NE(extensions, nullptr);
     EXPECT_EQ(extensions->textOrEmpty(), "Simulation extensions");
+}
+
+// ------------------------------------------------------------------------------ the 3D view
+// (Milestone 6)
+
+/// Appends to @p changes, as "<suffix>: <field>", the fields of @p entry (the id @p suffix below
+/// its surface) that differ from @p before's: its text, tooltip, enabled state, selection, items.
+void addEntryChanges(const SwingEntryPin& before, const SwingEntryPin& entry,
+                     std::string_view suffix, Mismatches& changes)
+{
+    const auto add = [&changes, suffix](bool differs, std::string_view field) {
+        if (differs)
+        {
+            changes.push_back(std::format("{}: {}", suffix, field));
+        }
+    };
+    add(before.text != entry.text, "text");
+    add(before.tip != entry.tip, "tip");
+    add(before.enabled != entry.enabled, "enabled");
+    add(before.selected != entry.selected, "selected");
+    add(before.items != entry.items, "items");
+}
+
+/// What differs between the committed surfaces @p from and @p to, each entry by its id below its
+/// surface ("/toggle:RocketPanel.btn.panView.ttip"): one only in @p from as "- <suffix>", one only
+/// in @p to as "+ <suffix>", and one in both whose text, tooltip, enabled state, selection or items
+/// differ as "<suffix>: <field>" (addEntryChanges()); @p from's removals first, then @p to's
+/// entries in its order.
+[[nodiscard]] Mismatches surfaceChanges(std::string_view from, std::string_view to)
+{
+    const DesignTabSurfacePin* const before = committedSurface(from);
+    const DesignTabSurfacePin* const after  = committedSurface(to);
+    if (before == nullptr || after == nullptr)
+    {
+        return {"no surface"};
+    }
+    Mismatches changes;
+    for (const SwingEntryPin& entry : before->entries)
+    {
+        const std::string suffix = entry.id.substr(before->id.size());
+        if (after->find(after->id + suffix) == nullptr)
+        {
+            changes.push_back("- " + suffix);
+        }
+    }
+    for (const SwingEntryPin& entry : after->entries)
+    {
+        const std::string          suffix = entry.id.substr(after->id.size());
+        const SwingEntryPin* const old    = before->find(before->id + suffix);
+        if (old == nullptr)
+        {
+            changes.push_back("+ " + suffix);
+        }
+        else
+        {
+            addEntryChanges(*old, entry, suffix, changes);
+        }
+    }
+    return changes;
+}
+
+/// The view combo's items of the committed design view surface @p id (its first combo box).
+[[nodiscard]] std::vector<std::string> viewTypeItems(std::string_view id)
+{
+    const DesignTabSurfacePin* const surface = committedSurface(id);
+    if (surface == nullptr)
+    {
+        return {};
+    }
+    const std::optional<std::size_t> combo = firstOfKind(*surface, SwingEntryKind::COMBO);
+    return combo.has_value() ? surface->entries.at(*combo).items : std::vector<std::string>{};
+}
+
+// What a live 3D view changes in the design view (OpenRocket's own 3D view under xvfb: the
+// inventory's probe switches the view combo to "3D Figure", RocketPanel.go3D()): the combo shows
+// the 3D view, the pan mode toggle is enabled with its 3D tooltip (updatePanViewButtonTooltip()),
+// the calipers' toggle and the rotation control are disabled (updateCaliperUiState(),
+// rotationControl.setEnabled(false)). Run 4's V1 makes QtRocket's design view do it.
+TEST(DesignTabPinsGolden, HoldsWhatALiveThreeDViewChangesInTheDesignView)
+{
+    EXPECT_EQ(
+        surfaceChanges("new/rocket-panel", "new/rocket-panel-3d"),
+        (Mismatches{"- /combo:RocketPanel.FigTypeAct.SideView",
+                    "- /toggle:RocketPanel.btn.panView.disabled2D.ttip",
+                    "+ /combo:RocketPanel.FigTypeAct.Figure3D",
+                    "+ /toggle:RocketPanel.btn.panView.ttip",
+                    "/toggle:RocketPanel.checkbox.Calipers: enabled", "/spinner:Rotation: enabled",
+                    "/unit:Rotation: enabled", "/slider:Rotation: enabled",
+                    "/toggle:RocketPanel.ttip.lockDragRotation: enabled"}));
+    // The pan mode on: the toggle down with its active tooltip, the footer's pan mode message.
+    EXPECT_EQ(surfaceChanges("new/rocket-panel-3d", "new/rocket-panel-3d-pan"),
+              (Mismatches{"- /toggle:RocketPanel.btn.panView.ttip",
+                          "- /label:RocketPanel.lbl.infoMessage",
+                          "+ /toggle:RocketPanel.btn.panView.active.ttip",
+                          "+ /label:RocketPanel.lbl.infoMessage.panMode"}));
+    const DesignTabSurfacePin* const pan = committedSurface("new/rocket-panel-3d-pan");
+    ASSERT_NE(pan, nullptr);
+    const SwingEntryPin* const toggle =
+        pan->find("new/rocket-panel-3d-pan/toggle:RocketPanel.btn.panView.active.ttip");
+    ASSERT_NE(toggle, nullptr);
+    EXPECT_TRUE(toggle->selected);
+    EXPECT_TRUE(toggle->enabled);
+}
+
+// O-M6-24: the view combo offers the three 2D views, a separator and the three 3D views, or the 2D
+// views alone in a window made while the Graphics page's "Enable 3D Graphics" is off
+// (RocketPanel.VIEW_TYPE.getAvailableViewTypes(false)); nothing else of the design view changes.
+TEST(DesignTabPinsGolden, OffersTheThreeDViewsOnlyWhileThreeDGraphicsAreEnabled)
+{
+    const std::vector<std::string> twoD{"Top view", "Side view", "Back view"};
+    std::vector<std::string>       all = twoD;
+    all.insert(all.end(), {"__SEPARATOR__", "3D Figure", "3D Unfinished", "3D Finished"});
+    EXPECT_EQ(viewTypeItems("new/rocket-panel"), all);
+    EXPECT_EQ(viewTypeItems("new/rocket-panel-3d"), all);
+    EXPECT_EQ(viewTypeItems("new/rocket-panel-3d-disabled"), twoD);
+    EXPECT_EQ(surfaceChanges("new/rocket-panel", "new/rocket-panel-3d-disabled"),
+              Mismatches{"/combo:RocketPanel.FigTypeAct.SideView: items"});
+}
+
+// View settings with a live 3D view (DisplaySettingsDialog.java:373-378, 474-479: the window's 3D
+// view exists): the "3D Rendering" box's and the Advanced tab's controls enabled, without the hint
+// "Open a 3D view to adjust live rendering settings."; the rest as without one. Run 3's S3 makes
+// QtRocket's dialog do it.
+TEST(DesignTabPinsGolden, HoldsViewSettingsWithALiveThreeDView)
+{
+    constexpr std::string_view kGeneral  = "/tabs:/tab:RocketPanel.dlg.displaySettings.generalTab";
+    constexpr std::string_view kAdvanced = "/tabs:/tab:RocketPanel.dlg.displaySettings.advancedTab";
+    constexpr std::string_view kBox  = "/border:RocketPanel.dlg.displaySettings.rendering.title";
+    constexpr std::string_view kHint = "/label:RocketPanel.dlg.displaySettings.rendering.liveHint";
+    const Mismatches           expected{
+        std::format("- {}{}{}", kGeneral, kBox, kHint),
+        std::format("- {}{}", kAdvanced, kHint),
+        std::format("{}{}/combo:RocketPanel.dlg.displaySettings.rendering.quality.ttip: enabled",
+                    kGeneral, kBox),
+        std::format("{}{}/check:RocketPanel.dlg.displaySettings.rendering.shadows: enabled",
+                    kGeneral, kBox),
+        std::format(
+            "{}{}/check:RocketPanel.dlg.displaySettings.rendering.ambientOcclusion: enabled",
+            kGeneral, kBox),
+        std::format("{}{}/check:RocketPanel.dlg.displaySettings.rendering.roughness: enabled",
+                    kGeneral, kBox),
+        std::format("{}/check:RocketPanel.dlg.displaySettings.advanced.originAxes: enabled",
+                    kAdvanced),
+        std::format("{}/check:RocketPanel.dlg.displaySettings.advanced.lightVisualizers: enabled",
+                    kAdvanced),
+        std::format(
+            "{}/check:RocketPanel.dlg.displaySettings.advanced.cameraPointOfInterest: enabled",
+            kAdvanced),
+        std::format("{}/check:RocketPanel.dlg.displaySettings.advanced.rotateRocketOnDrag: enabled",
+                    kAdvanced),
+        std::format("{}/check:RocketPanel.dlg.displaySettings.advanced.scaleCarets: enabled",
+                    kAdvanced)};
+    EXPECT_EQ(surfaceChanges("new/dialog/display-settings", "new/dialog/display-settings-3d"),
+              expected);
 }
 
 }  // namespace
