@@ -91,8 +91,9 @@ CI (GitHub Actions) builds and tests on all three in eight jobs: Linux (`ci-gcc`
 the core's and the GUI's halves), macOS (`ci-clang`) and Windows (`ci-msvc`), with the GUI: against the newest Qt
 on Linux (Arch Linux's packages) and Qt 6.8.3, the oldest Qt supported, on macOS and Windows. A ninth job checks
 the formatting (clang-format). The tests that draw with OpenGL (`gui.opengl`) run on Linux under Xvfb (Mesa's
-llvmpipe) and must pass there; macOS (Apple's software renderer) and Windows (Qt's opengl32sw) run them too, and
-skip them where no OpenGL context can be made.
+llvmpipe) and must pass there; macOS runs them too (Apple's software renderer), and skips them where no OpenGL
+context can be made. Windows CI leaves them out: Qt's software OpenGL there (opengl32sw) is OpenGL 3.0, without the
+3.2 core profile the 3D view needs.
 The `tsan` preset runs in no CI job: it is run locally after a change to the simulations or their threads.
 
 API docs: `cmake --build --preset clang-debug --target docs`, then open `build/clang-debug/docs/html/index.html`.

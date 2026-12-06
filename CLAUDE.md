@@ -32,9 +32,10 @@ Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
   `QTROCKET_TEST_OPENGL=1 QT_QPA_PLATFORM=offscreen xvfb-run -a build/clang-debug/bin/QtRocket_gui_tests
   --gtest_filter='*OpenGl*.*'` (without `QT_QPA_PLATFORM` the test program takes offscreen; it keeps Xvfb's
   `DISPLAY` only with `QTROCKET_TEST_OPENGL`); macOS: cocoa with Apple's software renderer; Windows:
-  `QT_OPENGL=software` (`opengl32sw.dll`). Without a context it skips, and fails where `QTROCKET_REQUIRE_OPENGL` is
-  set (Linux CI); `-DQTROCKET_OPENGL_TESTS=OFF` (or that environment variable, OFF, at a build directory's first
-  configure) leaves it out
+  `QT_OPENGL=software` (`opengl32sw.dll`, whose Mesa in Qt 6.8.3 gives OpenGL 3.0 without the core profile: the
+  suites skip, and CI's Windows job leaves them out). Without a context it skips, and fails where
+  `QTROCKET_REQUIRE_OPENGL` is set (Linux CI); `-DQTROCKET_OPENGL_TESTS=OFF` (or that environment variable, OFF, at
+  a build directory's first configure) leaves it out
 - The tool: `build/clang-debug/bin/QtRocket_cli info "data/examples/A simple model rocket.ork"` (and `--help`); the
   GUI: `build/clang-debug/bin/QtRocket [file...]`
 - Before finishing a change, also run `cmake --workflow --preset tidy` (clang-tidy, warnings are errors; CI runs it
@@ -621,18 +622,19 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
 - OpenGL: the offscreen platform has OpenGL only through X11 (GLX): without a display `QOpenGLContext::create()`
   fails silently, and on macOS and Windows it has none (`create()` warns "This plugin does not support
   createPlatformOpenGLContext!", as it does under `QT_QPA_OFFSCREEN_NO_GLX`). Offscreen under Xvfb gives a
-  compatibility profile, which `format()` reports as the 3.2 core asked for up to Qt 6.11 (check `GL_CONTEXT_PROFILE_MASK`): a
-  core-profile mistake shows on Linux only under `xcb`, which gives a real core context. A free `glXxx()` is
-  deprecated on Apple (an error under `-Werror`) and on Windows binds `opengl32.dll`'s OpenGL 1.1, never Qt's
-  `opengl32sw` (Mesa, OpenGL 3.3 core at most, maybe without MSAA or anisotropy: clamp to `GL_MAX_SAMPLES` and
-  `GL_MAX_TEXTURE_SIZE`, check the extensions). `GLsizeiptr` is `long long` on 64-bit Windows and `long` elsewhere,
-  `GLsizei` an `int`: convert from `std::size_t` and `qsizetype` explicitly. Qt's `<qopengl.h>` does not include
-  `<windows.h>`. llvmpipe runs one thread per CPU for each context (keep OpenGL in one process). The first
-  `QOpenGLWidget` in a shown window recreates the window's native handle, and a `QOpenGLWidget`'s context goes when
-  it changes top-level window (release its objects on `QOpenGLContext::aboutToBeDestroyed`, with the context
-  current). Apple's GLSL compiler meets `fragment.glsl`'s `mediump` and `flat int` under `#version 140`: only the
-  gl suite on macOS compiles it there; its software renderer (OpenGL 4.1 core) reports a depth texture asked for as
-  `GL_DEPTH_COMPONENT24` as `GL_DEPTH_COMPONENT32`, the precision it stores (a test accepts both)
+  compatibility profile, which `format()` reports as the 3.2 core asked for up to Qt 6.11 (check
+  `GL_CONTEXT_PROFILE_MASK`): a core-profile mistake shows on Linux only under `xcb`, which gives a real core
+  context. A free `glXxx()` is deprecated on Apple (an error under `-Werror`) and on Windows binds `opengl32.dll`'s
+  OpenGL 1.1, never Qt's `opengl32sw` (Qt 6.8.3's Mesa: OpenGL 3.0 without the core profile, too old for the 3D
+  view). A driver may lack MSAA or anisotropy: clamp to `GL_MAX_SAMPLES` and `GL_MAX_TEXTURE_SIZE`, check the
+  extensions. `GLsizeiptr` is `long long` on 64-bit Windows and `long` elsewhere, `GLsizei` an `int`: convert from
+  `std::size_t` and `qsizetype` explicitly. Qt's `<qopengl.h>` does not include `<windows.h>`. llvmpipe runs one
+  thread per CPU for each context (keep OpenGL in one process). The first `QOpenGLWidget` in a shown window recreates
+  the window's native handle, and a `QOpenGLWidget`'s context goes when it changes top-level window (release its
+  objects on `QOpenGLContext::aboutToBeDestroyed`, with the context current). Apple's GLSL compiler meets
+  `fragment.glsl`'s `mediump` and `flat int` under `#version 140`: only the gl suite on macOS compiles it there; its
+  software renderer (OpenGL 4.1 core) reports a depth texture asked for as `GL_DEPTH_COMPONENT24` as
+  `GL_DEPTH_COMPONENT32`, the precision it stores (a test accepts both)
 - Java's `Math.round(double)` is `MathUtil::javaRound()` (`floor(x + 0.5)` computed exactly: ties toward positive
   infinity): neither `std::round` (halves away from zero) nor `std::floor(x + 0.5)` in double (0.49999999999999994
   gives 1 there); `Math.round(float)` is the same on the float widened to double, narrowed to `int`

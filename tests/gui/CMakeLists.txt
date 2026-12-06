@@ -136,7 +136,8 @@ gtest_discover_tests(QtRocket_gui_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOU
 #   QtRocket's OpenGL runs on the GUI thread alone, so that nothing of QtRocket's is left unchecked.
 # - macOS: on cocoa, with Apple's software renderer (QTROCKET_TEST_SOFTWARE_OPENGL: Qt::AA_UseSoftwareOpenGL).
 # - Windows: on the windows platform, with Qt's software OpenGL (QT_OPENGL=software: Mesa's opengl32sw.dll from Qt's
-#   bin; CI installs it with the archive opengl32sw).
+#   bin, Qt's archive opengl32sw), whose Mesa in Qt 6.8.3 gives OpenGL 3.0 without the core profile: the suites skip,
+#   and CI's Windows job turns QTROCKET_OPENGL_TESTS off.
 # Without a context of OpenGL 3.2 with the core profile the suites skip, and fail where QTROCKET_REQUIRE_OPENGL is set
 # in the test's environment (OpenGlTest). The test fails too when its filter selects no test ("Running 0 tests", as
 # the one-process suite above). Labels gui and gl: -L gl selects it, -LE gl leaves it out.
