@@ -251,5 +251,59 @@ TEST(SceneSelection, ClearAndEquality)
     EXPECT_TRUE(selection.getObjectIds().empty());
 }
 
+// The component a click hit (the click path of the view, O-M6-20): the hit object's component, a
+// motor's mount; nothing for no hit or an object of no component.
+TEST(SceneSelection, ClickedComponentIsTheHitObjectsComponent)
+{
+    const SelectionScene scene;
+    EXPECT_EQ(kTubeA, SceneSelection::clickedComponentId(scene.objects(), SelectionScene::kA2));
+    EXPECT_EQ(kTubeB, SceneSelection::clickedComponentId(scene.objects(), SelectionScene::kB));
+    EXPECT_EQ(kMount, SceneSelection::clickedComponentId(scene.objects(), SelectionScene::kMotor));
+    EXPECT_EQ(std::nullopt, SceneSelection::clickedComponentId(scene.objects(), std::nullopt));
+    EXPECT_EQ(std::nullopt,
+              SceneSelection::clickedComponentId(scene.objects(), SelectionScene::kVisualizer));
+    EXPECT_EQ(std::nullopt,
+              SceneSelection::clickedComponentId(scene.objects(), SelectionScene::kAxis));
+    EXPECT_THROW(static_cast<void>(SceneSelection::clickedComponentId(scene.objects(), 7)),
+                 BugError);
+}
+
+// OpenRocket bug 119: a Shift+click on a selected component of a multi-selection (the tree's A, B
+// and M) clicks that component, B. Java's bridge hands RocketPanel the scene's selection after
+// updateSelection() as "clicked", A and M, and RocketPanel removes clicked[0], A, instead of B.
+TEST(SceneSelection, ShiftClickInAMultiSelectionClicksTheHitComponent)
+{
+    const SelectionScene scene;
+    SceneSelection       selection;
+    selection.setComponents(scene.objects(), Ids{kTubeA, kTubeB, kMount});
+
+    EXPECT_EQ(kTubeB, SceneSelection::clickedComponentId(scene.objects(), SelectionScene::kB));
+
+    // Java's path, which the view must not take: the scene's own selection after the click.
+    EXPECT_TRUE(scene.shiftClick(selection, SelectionScene::kB));
+    EXPECT_EQ((Ids{kTubeA, kMount}), selection.getComponentIds());
+}
+
+// OpenRocket bug 120: a plain click on one component of a multi-selection leaves the tree's
+// selection as it is (RocketPanel's rules), and the view, which follows the tree, keeps all three;
+// Java's scene keeps only the clicked one.
+TEST(SceneSelection, PlainClickInAMultiSelectionKeepsTheTreesSelection)
+{
+    const SelectionScene scene;
+    const Ids            tree{kTubeA, kTubeB, kMount};
+    SceneSelection       view;
+    view.setComponents(scene.objects(), tree);
+
+    EXPECT_EQ(kTubeA, SceneSelection::clickedComponentId(scene.objects(), SelectionScene::kA1));
+    view.setComponents(scene.objects(), tree);
+    EXPECT_EQ(tree, view.getComponentIds());
+
+    // Java's path, which the view must not take.
+    SceneSelection java;
+    java.setComponents(scene.objects(), tree);
+    EXPECT_TRUE(scene.click(java, SelectionScene::kA1));
+    EXPECT_EQ(Ids{kTubeA}, java.getComponentIds());
+}
+
 }  // namespace
 }  // namespace QtRocket

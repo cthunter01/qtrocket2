@@ -542,12 +542,14 @@ add_executable(QtRocket_core_tests
     figure3d/MeshVertexTests.cpp
     figure3d/RenderingConfigurationTests.cpp
     figure3d/RenderingConstantsTests.cpp
+    figure3d/SceneAppearanceUpdateTests.cpp
     figure3d/SceneLightingUniformsTests.cpp
     figure3d/SceneObjectTests.cpp
     figure3d/SceneSelectionTests.cpp
     figure3d/TextureTransformTests.cpp
     figure3d/TextureWrapTests.cpp
     figure3d/TransparencyPolicyTests.cpp
+    figure3d/UnfinishedMaterialCacheTests.cpp
     figure3d/Vector2fTests.cpp
     figure3d/Vector3fTests.cpp
     figure3d/Vector4fTests.cpp

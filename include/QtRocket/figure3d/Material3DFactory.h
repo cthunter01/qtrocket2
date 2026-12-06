@@ -37,6 +37,13 @@ class RocketComponent;
 /// one, every texture loads (as OpenRocket's own tests and probes stub it). Java loads the GL
 /// texture here, on its GL thread; QtRocket's GL upload is the renderer's, later.
 ///
+/// The check is asked once for every texture of every material made or updated here: for each
+/// component role when the scene is built, for each role on every appearance-only change (each
+/// tick of an appearance slider: SceneAppearanceUpdate) and, through UnfinishedMaterialCache, once
+/// per class default of "3D Unfinished". So it must be a lookup in the GUI's texture cache, which
+/// decodes each image once per source and image version (Java's DecalTextureCache,
+/// AppearanceFactory.java:247-300), never a decode of its own on each call.
+///
 /// Java's ComponentAppearanceSnapshot, ComponentAppearancesSnapshot and ComponentAppearanceRole are
 /// the standalone figure3d types of the same names; the snapshot holds a CapturedAppearance.
 namespace Material3DFactory

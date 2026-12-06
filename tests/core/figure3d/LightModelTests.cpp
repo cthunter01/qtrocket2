@@ -31,6 +31,8 @@ public:
         m_model.lightChanged().connect(
             [this](std::size_t index) { m_changedLights.push_back(index); });
         m_model.visualizersChanged().connect([this] { ++m_visualizerEvents; });
+        m_model.visualizerMoved().connect(
+            [this](std::size_t index) { m_movedVisualizers.push_back(index); });
     }
 
     [[nodiscard]] LightModel& model() noexcept { return m_model; }
@@ -51,8 +53,17 @@ public:
         return taken;
     }
 
+    /// The visualizerMoved() events since the last call, by index.
+    [[nodiscard]] std::vector<std::size_t> takeMovedVisualizers()
+    {
+        std::vector<std::size_t> taken;
+        taken.swap(m_movedVisualizers);
+        return taken;
+    }
+
 private:
     std::vector<std::size_t> m_changedLights;
+    std::vector<std::size_t> m_movedVisualizers;
     int                      m_visualizerEvents{0};
     LightModel               m_model;
 };
@@ -178,8 +189,9 @@ TEST(LightModel, RemoveLight)
     EXPECT_EQ(1, recorded.takeVisualizerEvents());
 }
 
-// refreshVisualizer(): an event only when the visualizers show and the light has one (Java places
-// the visuals only then).
+// refreshVisualizer(): a move of the light's visualizer only when the visualizers show and the
+// light has one (Java places the visuals only then); never a visualizersChanged(), after which
+// the scene would make the objects again and lose a selected sun's id.
 TEST(LightModel, RefreshVisualizer)
 {
     RecordedLightModel recorded;
@@ -190,10 +202,31 @@ TEST(LightModel, RefreshVisualizer)
     lights.refreshVisualizer(0);
     lights.refreshVisualizer(5);
     EXPECT_EQ(0, recorded.takeVisualizerEvents());
+    EXPECT_TRUE(recorded.takeMovedVisualizers().empty());
     lights.setVisualizersVisible(true);
     static_cast<void>(recorded.takeVisualizerEvents());
+    static_cast<void>(recorded.takeMovedVisualizers());
     lights.refreshVisualizer(0);
+    lights.refreshVisualizer(1);
+    EXPECT_EQ(0, recorded.takeVisualizerEvents());
+    EXPECT_EQ((std::vector<std::size_t>{0, 1}), recorded.takeMovedVisualizers());
+}
+
+// Showing the visualizers makes those of the lights without one (one visualizersChanged()) and
+// moves the one a light already had (Java's updateVisualsForLight() on its existing visuals,
+// LightManager.java:172-177), which keeps its objects.
+TEST(LightModel, ShowingVisualizersMovesAnExistingOne)
+{
+    RecordedLightModel recorded;
+    LightModel&        lights = recorded.model();
+    static_cast<void>(lights.addLight(Light::directional(1.0F, 0.0F, 0.0F), true));
+    static_cast<void>(lights.addLight(Light::directional(0.0F, 0.0F, 1.0F), false));
+    static_cast<void>(recorded.takeVisualizerEvents());
+    lights.setVisualizersVisible(true);
+    EXPECT_TRUE(lights.hasVisualizer(1));
+    EXPECT_TRUE(lights.hasVisualizer(2));
     EXPECT_EQ(1, recorded.takeVisualizerEvents());
+    EXPECT_EQ((std::vector<std::size_t>{1}), recorded.takeMovedVisualizers());
 }
 
 // fireLightChanged() calls the listeners with the index.
@@ -220,7 +253,8 @@ TEST(LightModel, RotateMainLightTurnsLightZero)
     EXPECT_NEAR(1.0, after.length(), 1.0e-6);
     EXPECT_GT(after.z, 0.0F);
     EXPECT_EQ((std::vector<std::size_t>{0}), recorded.takeChangedLights());
-    EXPECT_EQ(1, recorded.takeVisualizerEvents());
+    EXPECT_EQ(0, recorded.takeVisualizerEvents());
+    EXPECT_EQ((std::vector<std::size_t>{0}), recorded.takeMovedVisualizers());
 }
 
 // A vertical drag turns the light towards or away from the vertical, about the horizontal axis

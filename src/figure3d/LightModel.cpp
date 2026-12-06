@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <iterator>
+#include <vector>
 
 #include "QtRocket/figure3d/Light.h"
 #include "QtRocket/figure3d/LightType.h"
@@ -43,7 +44,8 @@ bool LightModel::addLight(const Light& light, bool addVisualizer)
     }
     m_lights.push_back(light);
     m_hasVisualizer.push_back(false);
-    if (updateLightVisualizer(m_lights.size() - 1, addVisualizer || m_visualizersVisible))
+    if (updateLightVisualizer(m_lights.size() - 1, addVisualizer || m_visualizersVisible) !=
+        VisualizerUpdate::NONE)
     {
         m_visualizersChanged.emit();
     }
@@ -68,8 +70,8 @@ void LightModel::setLight(const Light& light, std::size_t index)
     const bool hadVisualizer = m_hasVisualizer[index];
     m_hasVisualizer[index]   = false;
     m_lights[index]          = light;
-    const bool changed       = updateLightVisualizer(index, m_visualizersVisible);
-    if (changed || hadVisualizer)
+    const bool made = updateLightVisualizer(index, m_visualizersVisible) != VisualizerUpdate::NONE;
+    if (made || hadVisualizer)
     {
         m_visualizersChanged.emit();
     }
@@ -98,15 +100,30 @@ void LightModel::setVisualizersVisible(bool visible)
     {
         return;
     }
-    m_visualizersVisible = visible;
-    bool changed         = false;
+    m_visualizersVisible                   = visible;
+    bool                     madeOrRemoved = false;
+    std::vector<std::size_t> moved;
     for (std::size_t i = 0; i < m_lights.size(); ++i)
     {
-        changed = updateLightVisualizer(i, visible) || changed;
+        switch (updateLightVisualizer(i, visible))
+        {
+            case VisualizerUpdate::NONE:
+                break;
+            case VisualizerUpdate::MADE_OR_REMOVED:
+                madeOrRemoved = true;
+                break;
+            case VisualizerUpdate::MOVED:
+                moved.push_back(i);
+                break;
+        }
     }
-    if (changed)
+    if (madeOrRemoved)
     {
         m_visualizersChanged.emit();
+    }
+    for (const std::size_t index : moved)
+    {
+        m_visualizerMoved.emit(index);
     }
 }
 
@@ -121,7 +138,7 @@ void LightModel::refreshVisualizer(std::size_t index)
     {
         return;
     }
-    m_visualizersChanged.emit();
+    m_visualizerMoved.emit(index);
 }
 
 void LightModel::fireLightChanged(std::size_t index) const
@@ -158,12 +175,16 @@ void LightModel::rotateMainLight(float dx, float dy)
     fireLightChanged(0);
 }
 
-bool LightModel::updateLightVisualizer(std::size_t index, bool shouldShow)
+LightModel::VisualizerUpdate LightModel::updateLightVisualizer(std::size_t index, bool shouldShow)
 {
     const bool hadVisualizer = m_hasVisualizer[index];
     m_hasVisualizer[index]   = shouldShow;
-    // Shown: made, or placed again when it was there; hidden: removed when it was there.
-    return shouldShow || hadVisualizer;
+    // Shown: placed again when it was there, else made; hidden: removed when it was there.
+    if (shouldShow)
+    {
+        return hadVisualizer ? VisualizerUpdate::MOVED : VisualizerUpdate::MADE_OR_REMOVED;
+    }
+    return hadVisualizer ? VisualizerUpdate::MADE_OR_REMOVED : VisualizerUpdate::NONE;
 }
 
 }  // namespace QtRocket

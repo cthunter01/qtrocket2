@@ -24,8 +24,23 @@ namespace QtRocket
 ///
 /// The scene's objects are passed to each operation that reads them, as a span (the scene's list,
 /// Milestone 6 run 2's S4); the outline pass (Milestone 6 run 3) draws the objects isSelected()
-/// gives; the GUI (Milestone 6 run 4) passes getComponentIds() to RocketPanel's click rules, as
-/// Java's selection bridge passes the selected objects' components (RocketFigure3d.java:297-328).
+/// gives.
+///
+/// A click (Milestone 6 runs 2 and 4; O-M6-20, with OpenRocket bugs 119 and 120 fixed): the
+/// picker's nearest selectable hit resolves to one component, clickedComponentId() (a motor gives
+/// its mount), and that component alone, with the mouse event, goes to RocketPanel's 2D click
+/// rules, which change the tree's selection; the view's selection then follows the tree through
+/// setComponents(objects, the tree's selection), also when the rules changed nothing. Never hand
+/// getComponentIds() to the click rules as the clicked components: Java's selection bridge does
+/// (RocketFigure3d.java:302-315), after applyPick() changed the scene's selection, and that is
+/// both bugs. Bug 119: a Shift+click on a selected component of a multi-selection leaves the others
+/// in the scene's selection, they arrive as "clicked", and RocketPanel.java:1413-1420 removes
+/// clicked[0], another component, from the tree (the one clicked stays). Bug 120: a plain click on
+/// one component of a multi-selection reduces the scene's selection to it, RocketPanel.java:
+/// 1432-1437 leaves the tree's selection as it is, and the outline stays on the one component
+/// while the tree keeps them all. applyPick() is Java's Scene.updateSelection(), kept as the
+/// reference of Java's behaviour (the tests pin it); the click path uses it at most for an object
+/// of no component (a light visualizer's sun, which no tree holds).
 ///
 /// Deviation: after an undo or redo, which replaces every component (Rocket::loadFrom()) and so
 /// rebuilds the scene, the selection stays on the components with the same ids; Java's restoration
@@ -60,9 +75,19 @@ public:
     /// the object itself.
     [[nodiscard]] bool isSelected(const SceneObject& object) const noexcept;
 
+    /// The component a click on the object @p hitIndex of @p objects (the picker's nearest
+    /// selectable hit, or nullopt when it hit nothing) clicked: the object's getComponentId() (a
+    /// motor's: its mount's), or nullopt for no hit or an object of no component. This, not the
+    /// selection applyPick() leaves, is what RocketPanel's click rules take (the class comment:
+    /// OpenRocket bugs 119 and 120).
+    /// @throws BugError when @p hitIndex is no index of @p objects.
+    [[nodiscard]] static std::optional<Uuid> clickedComponentId(
+        std::span<const SceneObject> objects, std::optional<std::size_t> hitIndex);
+
     /// updateSelection(raycaster, isMultiSelect) (Scene.java:277-359) for the object @p hitIndex of
     /// @p objects that a click hit (the picker's nearest hit), or nullopt when it hit nothing; true
-    /// when the selection changed (Java then notifies its listeners).
+    /// when the selection changed (Java then notifies its listeners). Java's behaviour, not the
+    /// click path of the view (the class comment: OpenRocket bugs 119 and 120).
     /// - A hit on a component's object: with @p multiSelect and the component selected, the
     ///   component is deselected; otherwise, without @p multiSelect, everything is deselected first
     ///   (a change even when it was the one selected), and the component is selected.

@@ -14,8 +14,11 @@
 /// "Complex components (transitions, nose cones)", but CoaxialGenerator (body tubes, inner tubes,
 /// couplers, rings, bulkheads, launch lugs, tube fins; CoaxialGenerator.java:24-28) and
 /// MotorGenerator take the COMPLEX counts, as TransitionGenerator does; MassObjectGenerator takes
-/// COMPLEX around (its slices) and SEGMENT along (its stacks). Only the rail buttons, the CG and CP
-/// carets and the origin axes (always MEDIUM) take the SEGMENT counts.
+/// COMPLEX around (its slices) and SEGMENT along (its stacks). Of the rest, the rail buttons and
+/// the CG and CP carets take the SEGMENT count of the quality; the origin axes always take MEDIUM
+/// (AxesGenerator.java:27, 30); the light visualizers always take HIGH for their point and sun
+/// spheres and outlines and LOW for the glyph core, the rays and the spokes, whatever the quality
+/// (LightVisualizer.java:58-127).
 namespace QtRocket::RenderingConstants
 {
 

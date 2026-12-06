@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -25,8 +26,14 @@ namespace QtRocket
 ///
 /// The visualizers (a "sun" with a ray for a directional light, a sphere for a point light;
 /// LightVisualizer.java) are scene objects the scene makes from this model (Milestone 6 run 4):
-/// Java's light manager creates and places them itself, here hasVisualizer() says which lights
-/// have them and visualizersChanged() tells the scene to make or place them again.
+/// Java's light manager creates, moves and removes them itself; here hasVisualizer() says which
+/// lights have them, visualizersChanged() tells the scene that lights gained or lost theirs (it
+/// then makes the objects of a light that gained one and removes those of a light that lost one;
+/// with the design view's one light, it may simply make them all again) and visualizerMoved()
+/// that a light's existing visualizer must be placed again (the scene moves its objects,
+/// SceneObject::setPosition() and getModelMatrix(), and keeps them: a selected sun is named by its
+/// SceneObject::getId(), which a new object would not have; Java's updateVisualsForLight() moves
+/// the same objects, LightManager.java:146-156, 172-185).
 ///
 /// Java's LightController interface has this one implementation, so it is not ported as an
 /// interface; Java names a light by its object (the manager's map keys its visuals by identity),
@@ -96,7 +103,7 @@ public:
     [[nodiscard]] bool hasVisualizer(std::size_t index) const noexcept;
 
     /// refreshVisualizer(light): asks the scene to place light @p index's visualizer again (after
-    /// the light or the camera moved; Java places it here): visualizersChanged() when the
+    /// the light or the camera moved; Java places it here): visualizerMoved(@p index) when the
     /// visualizers show and the light has one, nothing otherwise.
     void refreshVisualizer(std::size_t index);
 
@@ -107,10 +114,16 @@ public:
     /// fireLightChanged(light): calls the light change listeners with @p index.
     void fireLightChanged(std::size_t index) const;
 
-    /// Emitted when the visualizers must be made or placed again: a light gained or lost one, the
-    /// visualizers were shown or hidden, or refreshVisualizer() asked (QtRocket's: Java's manager
-    /// adds, removes and moves the visualizer objects of its scene itself).
+    /// Emitted when lights gained or lost their visualizers (addLight(), setLight(), which drops
+    /// the replaced light's and makes the new one's, removeLight(), which also moves the later
+    /// lights' indices, and setVisualizersVisible()): the scene makes or removes their objects
+    /// (QtRocket's: Java's manager adds and removes the visualizer objects of its scene itself).
     [[nodiscard]] Signal<>& visualizersChanged() noexcept { return m_visualizersChanged; }
+
+    /// Emitted with a light's index when its existing visualizer must be placed again
+    /// (refreshVisualizer(), and setVisualizersVisible(true) for a light that already had one): the
+    /// scene moves its objects and keeps them (QtRocket's: Java's manager moves them itself).
+    [[nodiscard]] Signal<std::size_t>& visualizerMoved() noexcept { return m_visualizerMoved; }
 
     /// The right or Alt drag of the view by (@p dx, @p dy) pixels, which turns the main light
     /// (DefaultSceneInputProcessor.updateMainLightRadialAngle(), line by line): nothing when light
@@ -123,9 +136,19 @@ public:
     void rotateMainLight(float dx, float dy);
 
 private:
-    /// updateLightVisualizer(light, shouldShow) of light @p index; true when its visualizer state
-    /// changed or it has one to place again.
-    bool updateLightVisualizer(std::size_t index, bool shouldShow);
+    /// What updateLightVisualizer() did to a light's visualizer.
+    enum class VisualizerUpdate : std::uint8_t
+    {
+        /// It had none and gets none.
+        NONE,
+        /// It was made or removed (visualizersChanged()).
+        MADE_OR_REMOVED,
+        /// It had one, to be placed again (visualizerMoved()).
+        MOVED,
+    };
+
+    /// updateLightVisualizer(light, shouldShow) of light @p index.
+    VisualizerUpdate updateLightVisualizer(std::size_t index, bool shouldShow);
 
     std::vector<Light> m_lights;
     /// Parallel to m_lights: whether the light has a visualizer (Java's lightVisualsMap).
@@ -133,6 +156,7 @@ private:
     bool                m_visualizersVisible{false};
     Signal<std::size_t> m_lightChanged;
     Signal<>            m_visualizersChanged;
+    Signal<std::size_t> m_visualizerMoved;
 };
 
 }  // namespace QtRocket

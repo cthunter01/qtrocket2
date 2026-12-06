@@ -69,6 +69,17 @@ bool SceneSelection::isSelected(const SceneObject& object) const noexcept
                                    : containsId(m_objectIds, object.getId());
 }
 
+std::optional<Uuid> SceneSelection::clickedComponentId(std::span<const SceneObject> objects,
+                                                       std::optional<std::size_t>   hitIndex)
+{
+    if (!hitIndex.has_value())
+    {
+        return std::nullopt;
+    }
+    QTROCKET_ASSERT(*hitIndex < objects.size());
+    return objects[*hitIndex].getComponentId();
+}
+
 bool SceneSelection::applyPick(std::span<const SceneObject> objects,
                                std::optional<std::size_t> hitIndex, bool multiSelect)
 {

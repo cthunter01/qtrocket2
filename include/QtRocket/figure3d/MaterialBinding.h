@@ -17,6 +17,7 @@ namespace QtRocket
 {
 
 class Preferences;
+class UnfinishedMaterialCache;
 
 /// The material values OpenRocket's DefaultMaterialBinder binds for one scene object in the
 /// configuration's mode (DefaultMaterialBinder.bind(), DefaultMaterialBinder.java:47-130), as a
@@ -30,7 +31,8 @@ class Preferences;
 /// - "3D Finished" (FINISHED): the object's own material: its colour, specular (1, 1, 1), style,
 ///   shine, opacityAffectsTexture, texture transform and texture.
 /// - "3D Unfinished" (UNFINISHED): the default material of the object's component class
-///   (Material3DFactory::createDefaultFrom()) for the colour, the specular (shine, shine, shine),
+///   (Material3DFactory::createDefaultFrom(), made once per class: UnfinishedMaterialCache) for
+///   the colour, the specular (shine, shine, shine),
 ///   the style, shine, opacityAffectsTexture, texture transform and texture; the roughness and
 ///   the opacity stay the object's own material's (as Java).
 /// - "3D Figure" (XRAY): the colour of the component's figure colour, else its class's default
@@ -111,8 +113,18 @@ struct MaterialBinding
 
     /// bind(): the values for @p material, the object's own material, of an object of @p subject
     /// in @p config's mode (the struct comment). @p preferences gives the class default colours of
-    /// "3D Figure" when it is called; @p loads is the texture check of the class default materials
-    /// of "3D Unfinished" (Material3DFactory; empty: every texture loads).
+    /// "3D Figure" when it is called; @p unfinishedMaterials gives the class default materials of
+    /// "3D Unfinished", each made once (Java's per-binder unfinishedAppearanceCache). The renderer
+    /// binds through this overload with the one cache it keeps for its GL context.
+    [[nodiscard]] static MaterialBinding compute(const MaterialSubject&        subject,
+                                                 const Material3D&             material,
+                                                 const RenderingConfiguration& config,
+                                                 const Preferences&            preferences,
+                                                 UnfinishedMaterialCache&      unfinishedMaterials);
+
+    /// compute() with a cache of its own, made for this call: in "3D Unfinished" the class default
+    /// is made again and @p loads asked again on every call (Material3DFactory; empty: every
+    /// texture loads), so it is for one-off values (the tests, the pins), never a frame's binds.
     [[nodiscard]] static MaterialBinding compute(
         const MaterialSubject& subject, const Material3D& material,
         const RenderingConfiguration& config, const Preferences& preferences,

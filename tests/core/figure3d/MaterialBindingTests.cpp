@@ -1,7 +1,5 @@
 #include "QtRocket/figure3d/MaterialBinding.h"
 
-#include <bit>
-#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -18,6 +16,7 @@
 #include "QtRocket/figure3d/TextureSource.h"
 #include "QtRocket/figure3d/TextureTransform.h"
 #include "QtRocket/figure3d/TextureWrap.h"
+#include "QtRocket/figure3d/UnfinishedMaterialCache.h"
 #include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/motor/Manufacturer.h"
 #include "QtRocket/motor/Motor.h"
@@ -45,11 +44,6 @@ namespace QtRocket
 {
 namespace
 {
-
-[[nodiscard]] std::uint32_t bitsOf(float value)
-{
-    return std::bit_cast<std::uint32_t>(value);
-}
 
 [[nodiscard]] Decal decalOf(Decal::EdgeMode mode)
 {
@@ -82,6 +76,16 @@ void decorate(BodyTube& tube, Decal::EdgeMode mode)
     const std::optional<MaterialBinding::Texture> texture =
         bindingOf(tube, RenderMode::FINISHED).texture;
     return texture.has_value() ? std::optional{texture->wrap} : std::nullopt;
+}
+
+/// A cache of the class defaults whose texture check counts its calls in @p checks and loads
+/// every image.
+[[nodiscard]] UnfinishedMaterialCache countingCache(int& checks)
+{
+    return UnfinishedMaterialCache{[&checks](const TextureSource&) {
+        ++checks;
+        return true;
+    }};
 }
 
 /// Estes' motor (its default: estes.jpg, paint (1, 1, 1), shine forced to 0).
@@ -151,10 +155,13 @@ TEST(MaterialBinding, UnfinishedBindsTheClassDefault)
 
     const MaterialBinding binding = bindingOf(tube, RenderMode::UNFINISHED);
 
-    // The probe's "default BodyTube": linear (212, 185, 145), shine 0.3f.
-    EXPECT_EQ(0x3f288b41U, bitsOf(binding.objectColor.x));
-    EXPECT_EQ(0x3ef86594U, bitsOf(binding.objectColor.y));
-    EXPECT_EQ(0x3e90f8e1U, bitsOf(binding.objectColor.z));
+    // The probe's "default BodyTube": linear (212, 185, 145), shine 0.3f. The channels go through
+    // pow, whose last bit is the math library's: compared with this platform's conversion (the
+    // probe's bits 3f288b41, 3ef86594 and 3e90f8e1 are pinned within 1 ulp by
+    // figure3d_material_model_probe_tests.cpp).
+    EXPECT_EQ(ColorSpace::srgbChannelToLinear(212.0F / 255.0F), binding.objectColor.x);
+    EXPECT_EQ(ColorSpace::srgbChannelToLinear(185.0F / 255.0F), binding.objectColor.y);
+    EXPECT_EQ(ColorSpace::srgbChannelToLinear(145.0F / 255.0F), binding.objectColor.z);
     EXPECT_EQ(Vector3f(0.3F), binding.materialSpecular);
     EXPECT_EQ(0.3F, binding.shine);
     EXPECT_EQ(Material3D::RenderStyle::TEXTURED, binding.renderStyle);
@@ -187,6 +194,35 @@ TEST(MaterialBinding, AnUnfinishedDefaultWhoseImageDoesNotLoadIsSolid)
     EXPECT_FALSE(binding.texture.has_value());
 }
 
+// The renderer's binds take the class defaults of "3D Unfinished" from its UnfinishedMaterialCache
+// (Java's per-binder cache): the same values as a one-off compute(), the default made and its
+// image checked once for all the objects of the class, however often they are bound.
+TEST(MaterialBinding, UnfinishedBindsThroughTheCacheMakeEachDefaultOnce)
+{
+    const BodyTube first;
+    BodyTube       second;
+    decorate(second, Decal::EdgeMode::MIRROR);
+    RenderingConfiguration config;
+    config.getDisplay().setMode(RenderMode::UNFINISHED);
+    const InMemoryPreferences preferences;
+
+    int                     checks        = 0;
+    UnfinishedMaterialCache cache         = countingCache(checks);
+    const MaterialSubject   subject       = MaterialSubject::ofComponent(first);
+    const Material3D        firstMaterial = Material3DFactory::createFrom(first);
+    const MaterialBinding   firstBinding =
+        MaterialBinding::compute(subject, firstMaterial, config, preferences, cache);
+    EXPECT_EQ(MaterialBinding::compute(subject, firstMaterial, config, preferences), firstBinding);
+    const Material3D secondMaterial = Material3DFactory::createFrom(second);
+    EXPECT_EQ(MaterialBinding::compute(MaterialSubject::ofComponent(second), secondMaterial, config,
+                                       preferences),
+              MaterialBinding::compute(MaterialSubject::ofComponent(second), secondMaterial, config,
+                                       preferences, cache));
+    static_cast<void>(MaterialBinding::compute(subject, firstMaterial, config, preferences, cache));
+    EXPECT_EQ(1, checks);
+    EXPECT_EQ(1U, cache.size());
+}
+
 // "3D Figure": the class's default colour (the light theme's blue for a body tube) in linear
 // space, the x-ray specular, SOLID without a texture, the x-ray flag and opacity for a body tube.
 TEST(MaterialBinding, FigureBindsTheFigureColour)
@@ -197,9 +233,10 @@ TEST(MaterialBinding, FigureBindsTheFigureColour)
 
     const MaterialBinding binding = bindingOf(tube, RenderMode::XRAY);
 
+    // Through pow: the probe's bits 3f5f11ec for the blue, within 1 ulp
+    // (figure3d_material_model_probe_tests.cpp).
     EXPECT_EQ(Vector3f(0.0F, 0.0F, ColorSpace::srgbChannelToLinear(240.0F / 255.0F)),
               binding.objectColor);
-    EXPECT_EQ(0x3f5f11ecU, bitsOf(binding.objectColor.z));
     EXPECT_EQ(MaterialBinding::figureXraySpecular(binding.objectColor, material.getShine()),
               binding.materialSpecular);
     EXPECT_EQ(Material3D::RenderStyle::SOLID, binding.renderStyle);

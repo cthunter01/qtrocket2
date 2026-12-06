@@ -13,12 +13,14 @@ target_sources(QtRocket_core PRIVATE
     Matrix4f.cpp
     Mesh.cpp
     RenderingConfiguration.cpp
+    SceneAppearanceUpdate.cpp
     SceneLightingUniforms.cpp
     SceneObject.cpp
     SceneSelection.cpp
     TextureTransform.cpp
     TextureWrap.cpp
     TransparencyPolicy.cpp
+    UnfinishedMaterialCache.cpp
     Vector3f.cpp
     Vector4f.cpp
     VectorUtils.cpp

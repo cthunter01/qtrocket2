@@ -36,31 +36,37 @@ class RocketComponent;
 ///
 /// A pick resolves through the id: the scene's picker (Milestone 6 run 2, ScenePicker) finds the
 /// nearest hit object among the selectable ones (isSelectable(): its mesh through its model matrix,
-/// on the CPU), SceneSelection::applyPick() selects by its component id (a motor selects its mount,
-/// whose id it holds), and the GUI finds the component with findComponentIn(rocket) (that is,
-/// RocketComponent::findComponent()): nullptr when the component is gone (a TREE or UNDO event came
-/// before the rebuild: the click finds nothing), the current component after an undo or redo that
-/// brought it back (Rocket::loadFrom() keeps the ids).
+/// on the CPU), SceneSelection::clickedComponentId() gives its component id (a motor gives its
+/// mount, whose id it holds), and the GUI finds the component with findComponentIn(rocket) (that
+/// is, RocketComponent::findComponent()): nullptr when the component is gone (a TREE or UNDO event
+/// came before the rebuild: the click finds nothing), the current component after an undo or redo
+/// that brought it back (Rocket::loadFrom() keeps the ids). That one component goes to
+/// RocketPanel's click rules and the view's selection follows the tree (SceneSelection's class
+/// comment: OpenRocket bugs 119 and 120).
 ///
 /// Who makes and changes them:
 /// - Milestone 6 run 2: the scene snapshot (G4, RocketMeshBuilder.buildSnapshot(): per component
 ///   instance and material role its mesh and model matrix, per motor instance the motor, its mesh
 ///   and model matrix) and the object list made from it (S4, RocketMeshBuilder.prepareSnapshot(),
-///   RocketMeshBuilder.java:141-176): componentPart() with
-///   Material3DFactory::createFrom(snapshot.forRole(role)), motorInstance() with
-///   Material3DFactory::createFrom(*motor), all on the GUI thread. The rocket's drag rotation (S2,
-///   Scene.java:174-183, 404-421) premultiplies the model matrix of every object that
-///   isRocketObject(), in place.
+///   RocketMeshBuilder.java:141-176): componentPart() with the material
+///   Material3DFactory::createFrom(snapshot.forRole(role)) made once per component and role and
+///   copied into each of its instances (Java shares that one Appearance3D among them),
+///   motorInstance() with Material3DFactory::createFrom(*motor) made for each instance (as Java),
+///   all on the GUI thread. The rocket's drag rotation (S2, Scene.java:174-183, 404-421)
+///   premultiplies the model matrix of every object that isRocketObject(), in place.
 /// - Milestone 6 run 3: the synchronizer (H2, RocketSceneSynchronizer) rebuilds the list after a
-///   structural change and, after an appearance-only change, updates the material and the subject
-///   of every object of the component and role in place (getMaterial() with
-///   Material3DFactory::updateFrom(), setMaterialSubject() with the subject captured again: Java
-///   shares one Appearance3D among a component role's instances, here each object holds a copy).
-///   The renderer reads the objects (FramePlan: TransparencyPolicy over the subject and the
-///   material, isRenderOnTop(), isOriginAxis(); MaterialBinding::compute(); its GPU buffers keyed
-///   by getMeshKey()).
+///   structural change and applies an appearance-only change of a component through
+///   SceneAppearanceUpdate (captured when the component reports it, applied to the scene's list):
+///   the material of the component's objects of each role, and the subject of every object of the
+///   component, its motors included (a mount's figure colour, which Java reads live, colours its
+///   motors in "3D Figure"). The renderer reads the objects (FramePlan: TransparencyPolicy over the
+///   subject and the material, isRenderOnTop(), isOriginAxis(); MaterialBinding::compute() with
+///   its UnfinishedMaterialCache; its GPU buffers keyed by getMeshKey()).
 /// - Milestone 6 run 4: the origin axes (originAxis()) and the light visualizers
 ///   (lightVisualizer(), from LightModel), whose positions setPosition() and getModelMatrix() move.
+///   A light's visualizer objects are made once, when it gains a visualizer, and kept with their
+///   ids (the selection names a selected sun by getId()); LightModel::visualizerMoved() only moves
+///   them (LightModel's class comment).
 ///
 /// The model matrix: Java's constructor translates a new (identity) matrix by a position, so an
 /// object made at a position holds JOML's translation properties, not the identity's; an object of
@@ -130,7 +136,10 @@ public:
 
     /// One part of a light's visualizer (LightVisualizer.java: new SceneObject(mesh, position,
     /// appearance) and configureVisualizerObject(object, selectable)): no component, the role
-    /// PRIMARY, at @p position, @p selectable, always on top, the subject of no component.
+    /// PRIMARY, at @p position, @p selectable, always on top, the subject of no component. Made
+    /// once per part when the light gains its visualizer and kept (with its id) until it loses it:
+    /// a move places it again (setPosition(), getModelMatrix()), as Java's updateVisualsForLight()
+    /// moves the existing objects.
     /// @throws BugError when @p mesh is null.
     [[nodiscard]] static SceneObject lightVisualizer(std::shared_ptr<const Mesh> mesh,
                                                      const Vector3f& position, Material3D material,
@@ -220,7 +229,7 @@ public:
     [[nodiscard]] const MaterialSubject& getMaterialSubject() const noexcept { return m_subject; }
 
     /// Captures the subject again (after a change of the component's figure colour, which Java
-    /// reads live).
+    /// reads live: SceneAppearanceUpdate does it for a component's objects and its motors).
     void setMaterialSubject(const MaterialSubject& subject) { m_subject = subject; }
 
     /// isSelectable(): whether a click can pick the object (true but for the origin axes and the

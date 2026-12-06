@@ -18,8 +18,13 @@ class RocketComponent;
 /// class by instanceof, getColor()); QtRocket's scene holds values and Uuids, never a
 /// RocketComponent pointer, which a TREE or UNDO event may free before the next paint (O-M6-7).
 /// So a change of the component's figure colour (RocketComponent::setColor(), a NONFUNCTIONAL
-/// change) needs the scene object's subject captured again, which OpenRocket's appearance update
-/// (RocketSceneSynchronizer.java:100-128) does not do for the colour, as it reads it live.
+/// change) needs the scene objects' subjects captured again, which OpenRocket's appearance update
+/// (RocketSceneSynchronizer.java:100-128, 300-330) does not do for the colour, as it reads it live:
+/// SceneAppearanceUpdate captures it again for every object of the component, ofComponent() for
+/// its own objects and ofMotor() for the motors grouped with it (Java's appearance update matches
+/// only the objects whose appearance source the component is, which a motor's never is; a motor
+/// still follows its mount's colour in "3D Figure" there, as it reads the mount's colour at every
+/// bind).
 ///
 /// A motor's object belongs to its mount (Java: SceneObject.withIndependentAppearance(mount, ...),
 /// for selection) but draws its own appearance: its subject has the mount's class and colour and

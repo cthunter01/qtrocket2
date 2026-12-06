@@ -11,6 +11,7 @@
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/TextureWrap.h"
 #include "QtRocket/figure3d/TransparencyPolicy.h"
+#include "QtRocket/figure3d/UnfinishedMaterialCache.h"
 #include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/ComponentKind.h"
@@ -40,6 +41,15 @@ MaterialBinding MaterialBinding::compute(const MaterialSubject& subject, const M
                                          const Preferences&                         preferences,
                                          const Material3DFactory::TextureLoadCheck& loads)
 {
+    UnfinishedMaterialCache unfinishedMaterials{loads};
+    return compute(subject, material, config, preferences, unfinishedMaterials);
+}
+
+MaterialBinding MaterialBinding::compute(const MaterialSubject& subject, const Material3D& material,
+                                         const RenderingConfiguration& config,
+                                         const Preferences&            preferences,
+                                         UnfinishedMaterialCache&      unfinishedMaterials)
+{
     const RenderMode mode           = config.getDisplay().getMode();
     const bool       unfinishedMode = mode == RenderMode::UNFINISHED;
     const bool       isFigureMode   = mode == RenderMode::XRAY;
@@ -48,23 +58,14 @@ MaterialBinding MaterialBinding::compute(const MaterialSubject& subject, const M
     const std::optional<Color> figureColor =
         isFigureMode ? figureSourceColor(subject, preferences) : std::nullopt;
 
-    // Java's unfinishedAppearance: the class default of the object's component, or none for an
-    // object of no component. OpenRocket bug 116: a motor's is its own material. Java's binder
-    // caches the class defaults per renderer (their GL textures); a material is a few values here.
-    std::optional<Material3D> classDefault;
-    const Material3D*         unfinishedMaterial = nullptr;
+    // Java's unfinishedAppearance: the class default of the object's component (made once per
+    // class and kept, as Java's binder keeps it per renderer), or none for an object of no
+    // component. OpenRocket bug 116: a motor's is its own material.
+    const Material3D* unfinishedMaterial = nullptr;
     if (unfinishedMode && subject.componentKind.has_value())
     {
-        if (subject.motor)
-        {
-            unfinishedMaterial = &material;
-        }
-        else
-        {
-            classDefault.emplace(
-                Material3DFactory::createDefaultFrom(*subject.componentKind, loads));
-            unfinishedMaterial = &*classDefault;
-        }
+        unfinishedMaterial =
+            subject.motor ? &material : &unfinishedMaterials.materialFor(*subject.componentKind);
     }
     // Where Java reads the null default of an object of no component (and fails), its own material
     // (found while porting; MaterialBinding.h).
