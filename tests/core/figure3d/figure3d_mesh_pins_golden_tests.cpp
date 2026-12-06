@@ -326,7 +326,7 @@ TEST(Figure3DMeshPins, ComparesAnInstance)
 
 /// An L of six points: the square 2 x 2 without its upper right quarter.
 constexpr std::array<std::pair<float, float>, 6> kLOutline{
-    {{0, 0}, {2, 0}, {2, 1}, {1, 1}, {1, 2}, {0, 2}}};
+    {{0.0F, 0.0F}, {2.0F, 0.0F}, {2.0F, 1.0F}, {1.0F, 1.0F}, {1.0F, 2.0F}, {0.0F, 2.0F}}};
 
 [[nodiscard]] Mismatches faceDifferences(const MeshValues& mesh, const FinFacePin& pinned)
 {
@@ -350,15 +350,15 @@ TEST(Figure3DMeshPins, ChecksAFinFaceByItsInvariants)
 
 /// A fin's outline as generateContinuousFinAndTabShape() gives one of "Two stage high power
 /// rocket" (the points 3 and 4, and 0, 7 and 8, the same once welded): a hexagon.
-constexpr std::array<std::pair<float, float>, 9> kRepeatingOutline{{{0, 0},
+constexpr std::array<std::pair<float, float>, 9> kRepeatingOutline{{{0.0F, 0.0F},
                                                                     {0.0381F, 0.1524F},
                                                                     {0.1143F, 0.1524F},
-                                                                    {0.14605F, 0},
-                                                                    {0.14605F, 0},
+                                                                    {0.14605F, 0.0F},
+                                                                    {0.14605F, 0.0F},
                                                                     {0.14605F, -0.01143F},
-                                                                    {0, -0.01143F},
-                                                                    {0, 0},
-                                                                    {0, 0}}};
+                                                                    {0.0F, -0.01143F},
+                                                                    {0.0F, 0.0F},
+                                                                    {0.0F, 0.0F}}};
 
 TEST(Figure3DMeshPins, ComparesTheFaceOfARepeatedPointByItsSolidTriangles)
 {
