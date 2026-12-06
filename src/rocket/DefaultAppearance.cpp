@@ -1,6 +1,8 @@
 #include "QtRocket/rocket/DefaultAppearance.h"
 
+#include <array>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -9,6 +11,7 @@
 #include "QtRocket/motor/ThrustCurveMotor.h"
 #include "QtRocket/rocket/Appearance.h"
 #include "QtRocket/rocket/BodyTube.h"
+#include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/Decal.h"
 #include "QtRocket/rocket/EngineBlock.h"
 #include "QtRocket/rocket/FinSet.h"
@@ -34,8 +37,21 @@ namespace QtRocket
 namespace
 {
 
+// The built-in images, in the order of Java's constants (builtInTextureNames()).
+constexpr std::string_view kBalsa     = "/datafiles/textures/balsa.jpg";
+constexpr std::string_view kWood      = "/datafiles/textures/wood.jpg";
+constexpr std::string_view kHardboard = "/datafiles/textures/hardboard.jpg";
+constexpr std::string_view kWadding   = "/datafiles/textures/wadding.png";
+constexpr std::string_view kChute     = "/datafiles/textures/chute.jpg";
 /// The image of Java's ESTES_BT, ESTES_IT and WHITE_BT.
-constexpr std::string_view kSpiralWound = "/datafiles/textures/spiral-wound-alpha.png";
+constexpr std::string_view kSpiralWound   = "/datafiles/textures/spiral-wound-alpha.png";
+constexpr std::string_view kEstesMotor    = "/datafiles/textures/motors/estes.jpg";
+constexpr std::string_view kAerotechMotor = "/datafiles/textures/motors/aerotech.png";
+constexpr std::string_view kKlimaMotor    = "/datafiles/textures/motors/klima.jpg";
+constexpr std::string_view kReusableMotor = "/datafiles/textures/motors/reusable.png";
+constexpr std::array<std::string_view, 10> kBuiltInTextureNames{
+    kBalsa,       kWood,       kHardboard,     kWadding,    kChute,
+    kSpiralWound, kEstesMotor, kAerotechMotor, kKlimaMotor, kReusableMotor};
 
 /// Java's `c instanceof T`.
 template <typename T>
@@ -85,91 +101,149 @@ DefaultAppearance DefaultAppearance::plastic(const Color& paint)
     return {paint, kPlasticShine, std::nullopt};
 }
 
+/// Java's static constants of the component classes.
+struct DefaultAppearance::ComponentDefaults
+{
+    DefaultAppearance balsa{simple(kBalsa)};
+    DefaultAppearance wood{simple(kWood)};
+    DefaultAppearance hardboard{simple(kHardboard)};
+    DefaultAppearance wadding{simple(kWadding)};
+    DefaultAppearance chute{simple(kChute)};
+    DefaultAppearance estesBt{simpleAlpha(Color{212, 185, 145}, 0.3F, kSpiralWound)};
+    DefaultAppearance estesIt{simpleAlpha(Color{168, 146, 116}, 0.1F, kSpiralWound)};
+    DefaultAppearance whiteBt{simpleAlpha(Color{240, 240, 240}, 0.3F, kSpiralWound)};
+    DefaultAppearance whitePlastic{plastic(Color{255, 255, 255})};
+    DefaultAppearance buttonPlastic{plastic(Color{255, 255, 220})};
+    // Java returns Appearance.MISSING.
+    DefaultAppearance missing{Appearance::missing().getPaint(), Appearance::missing().getShine(),
+                              std::nullopt};
+};
+
+const DefaultAppearance::ComponentDefaults& DefaultAppearance::componentDefaults()
+{
+    static const ComponentDefaults kDefaults;
+    return kDefaults;
+}
+
 const DefaultAppearance& DefaultAppearance::of(const RocketComponent& component)
 {
-    static const DefaultAppearance kBalsa     = simple("/datafiles/textures/balsa.jpg");
-    static const DefaultAppearance kWood      = simple("/datafiles/textures/wood.jpg");
-    static const DefaultAppearance kHardboard = simple("/datafiles/textures/hardboard.jpg");
-    static const DefaultAppearance kWadding   = simple("/datafiles/textures/wadding.png");
-    static const DefaultAppearance kChute     = simple("/datafiles/textures/chute.jpg");
-    static const DefaultAppearance kEstesBt = simpleAlpha(Color{212, 185, 145}, 0.3F, kSpiralWound);
-    static const DefaultAppearance kEstesIt = simpleAlpha(Color{168, 146, 116}, 0.1F, kSpiralWound);
-    static const DefaultAppearance kWhiteBt = simpleAlpha(Color{240, 240, 240}, 0.3F, kSpiralWound);
-    static const DefaultAppearance kWhitePlastic  = plastic(Color{255, 255, 255});
-    static const DefaultAppearance kButtonPlastic = plastic(Color{255, 255, 220});
-    // Java returns Appearance.MISSING.
-    static const DefaultAppearance kMissing{Appearance::missing().getPaint(),
-                                            Appearance::missing().getShine(), std::nullopt};
-
+    const ComponentDefaults& defaults = componentDefaults();
     if (isA<BodyTube>(component))
     {
-        return kEstesBt;
+        return defaults.estesBt;
     }
     if (isA<InnerTube>(component) || isA<TubeCoupler>(component) || isA<TubeFinSet>(component))
     {
-        return kEstesIt;
+        return defaults.estesIt;
     }
     if (isA<FinSet>(component))
     {
-        return kBalsa;
+        return defaults.balsa;
     }
     if (isA<LaunchLug>(component))
     {
-        return kWhiteBt;
+        return defaults.whiteBt;
     }
     if (isA<Transition>(component))
     {
-        return kWhitePlastic;
+        return defaults.whitePlastic;
     }
     if (isA<RadiusRingComponent>(component))
     {
-        return kWood;
+        return defaults.wood;
     }
     if (isA<Parachute>(component))
     {
-        return kChute;
+        return defaults.chute;
     }
     if (isA<EngineBlock>(component))
     {
-        return kHardboard;
+        return defaults.hardboard;
     }
     if (isA<MassObject>(component))
     {
-        return kWadding;
+        return defaults.wadding;
     }
     if (isA<RailButton>(component))
     {
-        return kButtonPlastic;
+        return defaults.buttonPlastic;
     }
-    return kMissing;
+    return defaults.missing;
+}
+
+const DefaultAppearance& DefaultAppearance::of(ComponentKind kind)
+{
+    // Java's instanceof chain of of(component) over the class of each kind.
+    const ComponentDefaults& defaults = componentDefaults();
+    switch (kind)
+    {
+        case ComponentKind::BODY_TUBE:
+            return defaults.estesBt;
+        case ComponentKind::INNER_TUBE:
+        case ComponentKind::TUBE_COUPLER:
+        case ComponentKind::TUBE_FIN_SET:
+            return defaults.estesIt;
+        case ComponentKind::TRAPEZOID_FIN_SET:
+        case ComponentKind::ELLIPTICAL_FIN_SET:
+        case ComponentKind::FREEFORM_FIN_SET:
+            return defaults.balsa;
+        case ComponentKind::LAUNCH_LUG:
+            return defaults.whiteBt;
+        case ComponentKind::TRANSITION:
+        case ComponentKind::NOSE_CONE:
+            return defaults.whitePlastic;
+        case ComponentKind::CENTERING_RING:
+        case ComponentKind::BULKHEAD:
+            return defaults.wood;
+        case ComponentKind::PARACHUTE:
+            return defaults.chute;
+        case ComponentKind::ENGINE_BLOCK:
+            return defaults.hardboard;
+        case ComponentKind::MASS_COMPONENT:
+        case ComponentKind::SHOCK_CORD:
+        case ComponentKind::STREAMER:
+            return defaults.wadding;
+        case ComponentKind::RAIL_BUTTON:
+            return defaults.buttonPlastic;
+        case ComponentKind::ROCKET:
+        case ComponentKind::AXIAL_STAGE:
+        case ComponentKind::PARALLEL_STAGE:
+        case ComponentKind::POD_SET:
+            return defaults.missing;
+    }
+    return defaults.missing;
 }
 
 const DefaultAppearance& DefaultAppearance::of(const Motor& motor)
 {
-    static const DefaultAppearance kEstesMotor = simple("/datafiles/textures/motors/estes.jpg");
-    static const DefaultAppearance kAerotechMotor =
-        simple("/datafiles/textures/motors/aerotech.png");
-    static const DefaultAppearance kKlimaMotor = simple("/datafiles/textures/motors/klima.jpg");
-    static const DefaultAppearance kReusableMotor =
-        simpleAlpha(Color{195, 60, 50}, 0.6F, "/datafiles/textures/motors/reusable.png");
+    static const DefaultAppearance kEstes    = simple(kEstesMotor);
+    static const DefaultAppearance kAerotech = simple(kAerotechMotor);
+    static const DefaultAppearance kKlima    = simple(kKlimaMotor);
+    static const DefaultAppearance kReusable =
+        simpleAlpha(Color{195, 60, 50}, 0.6F, kReusableMotor);
 
     if (const auto* thrustCurveMotor = dynamic_cast<const ThrustCurveMotor*>(&motor))
     {
         const std::string& manufacturer = thrustCurveMotor->getManufacturer().getSimpleName();
         if (manufacturer == "Estes")
         {
-            return kEstesMotor;
+            return kEstes;
         }
         if (manufacturer == "AeroTech")
         {
-            return kAerotechMotor;
+            return kAerotech;
         }
         if (manufacturer == "Klima")
         {
-            return kKlimaMotor;
+            return kKlima;
         }
     }
-    return kReusableMotor;
+    return kReusable;
+}
+
+std::span<const std::string_view> DefaultAppearance::builtInTextureNames() noexcept
+{
+    return kBuiltInTextureNames;
 }
 
 }  // namespace QtRocket

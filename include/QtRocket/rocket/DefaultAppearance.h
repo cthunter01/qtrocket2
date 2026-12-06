@@ -1,9 +1,11 @@
 #pragma once
 
 #include <optional>
+#include <span>
 #include <string_view>
 
 #include "QtRocket/rocket/Appearance.h"
+#include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/Decal.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Coordinate.h"
@@ -99,12 +101,32 @@ public:
     /// Every paint is opaque. Java's float shines are widened to double as Java widens them.
     [[nodiscard]] static const DefaultAppearance& of(const RocketComponent& component);
 
+    /// The default of the class @p kind, the same object of() gives a component of that kind:
+    /// Java's instanceof tests over QtRocket's concrete classes (BODY_TUBE the body tube's;
+    /// INNER_TUBE, TUBE_COUPLER and TUBE_FIN_SET the inner tube's; the three fin sets balsa;
+    /// LAUNCH_LUG its own; TRANSITION and NOSE_CONE white plastic; CENTERING_RING and BULKHEAD
+    /// wood; PARACHUTE the chute; ENGINE_BLOCK hardboard; MASS_COMPONENT, SHOCK_CORD and STREAMER
+    /// wadding; RAIL_BUTTON its plastic; the assemblies Appearance::missing()). For what holds a
+    /// component's kind and no longer the component: the 3D view's scene draws "3D Unfinished"
+    /// from it (Milestone 6).
+    [[nodiscard]] static const DefaultAppearance& of(ComponentKind kind);
+
     /// The default of @p motor (Java: getDefaultAppearance(Motor)): for a ThrustCurveMotor whose
     /// manufacturer's simple name (Manufacturer::getSimpleName(), compared exactly) is "Estes",
     /// "AeroTech" or "Klima", paint (1, 1, 1), shine 0 and "/datafiles/textures/motors/estes.jpg",
     /// "aerotech.png" or "klima.jpg"; for any other motor (195, 60, 50), shine 0.6f
     /// (0.6000000238418579) and "/datafiles/textures/motors/reusable.png".
     [[nodiscard]] static const DefaultAppearance& of(const Motor& motor);
+
+    /// Every built-in texture image the defaults use, each once, in the order of Java's constants
+    /// (BALSA, WOOD, HARDBOARD, WADDING, CHUTE, ESTES_BT's spiral-wound tube, which ESTES_IT and
+    /// WHITE_BT share, then the motors' ESTES_MOTOR, AEROTECH_MOTOR, KLIMA_MOTOR and
+    /// REUSABLE_MOTOR): "/datafiles/textures/balsa.jpg", "wood.jpg", "hardboard.jpg",
+    /// "wadding.png", "chute.jpg", "spiral-wound-alpha.png", "motors/estes.jpg",
+    /// "motors/aerotech.png", "motors/klima.jpg" and "motors/reusable.png" (Java's unused
+    /// CARDBOARD is not among them). The GUI ships these images' bytes as resources (Milestone 6)
+    /// and checks that each one decodes.
+    [[nodiscard]] static std::span<const std::string_view> builtInTextureNames() noexcept;
 
     /// The paint, opaque.
     [[nodiscard]] const Color& getPaint() const noexcept { return m_withoutTexture.getPaint(); }
@@ -124,7 +146,14 @@ public:
     [[nodiscard]] const Appearance& withoutTexture() const noexcept { return m_withoutTexture; }
 
 private:
+    /// Java's static constants of the component classes (BALSA, ..., getPlastic()'s two colours,
+    /// Appearance.MISSING), made once.
+    struct ComponentDefaults;
+
     DefaultAppearance(const Color& paint, double shine, std::optional<Texture> texture);
+
+    /// The component classes' constants.
+    [[nodiscard]] static const ComponentDefaults& componentDefaults();
 
     /// Java's simple(resource): paint (1, 1, 1), shine 0 and the texture @p resource.
     [[nodiscard]] static DefaultAppearance simple(std::string_view resource);
