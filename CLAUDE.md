@@ -104,6 +104,12 @@ the workflow or create a tag only when the user asks.
     walked Swing widget, the tables' JSON), `tests/core/figure/FigureTestSupport.h`, `ShapePinSupport.h`,
     `DesignPinSupport.h`, `CaliperSnapTestSupport.h`, `CaliperSnapPins.h` and `CaliperSnapPinChecks.h` (the
     calipers' snap targets, `compareCaliperSnapAnswers()`; the GUI's caliper tests too),
+    `tests/core/figure3d/Figure3DMeshPins.h`, `Figure3DMaterialPins.h` and `Figure3DScenePins.h` with their
+    `*PinChecks.h` (the gui-pins families `figure3d-meshes`, `figure3d-materials` and `figure3d-scene`: OpenRocket's
+    3D meshes, materials, camera and picks with QtRocket's fixes of bugs 104-117; the core's generators and the GUI's
+    3D tests compare with them), `JomlProbeTranscript.h`, `Figure3DPreferencesProbeTranscript.h`,
+    `Figure3DMaterialModelProbeTranscript.h` and `Figure3DLightProbeTranscript.h` (the transcripts of the probes
+    `joml-math`, `figure3d-preferences`, `figure3d-material-model` and `figure3d-light`),
     `tests/core/cli/CliRunSupport.h`
   - GUI (`tests/gui/`, namespace `QtRocket::Gui::Test`): `GuiTestSupport.h` (the fixture `GuiTest`;
     `componentNamed()`, a component found by name in tree order), `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`,
@@ -613,7 +619,7 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
 - OpenGL: the offscreen platform has OpenGL only through X11 (GLX): without a display `QOpenGLContext::create()`
   fails silently, and on macOS and Windows it has none (`create()` warns "This plugin does not support
   createPlatformOpenGLContext!", as it does under `QT_QPA_OFFSCREEN_NO_GLX`). Offscreen under Xvfb gives a
-  compatibility profile while `format()` reports the 3.2 core asked for (check `GL_CONTEXT_PROFILE_MASK`): a
+  compatibility profile, which `format()` reports as the 3.2 core asked for up to Qt 6.11 (check `GL_CONTEXT_PROFILE_MASK`): a
   core-profile mistake shows on Linux only under `xcb`, which gives a real core context. A free `glXxx()` is
   deprecated on Apple (an error under `-Werror`) and on Windows binds `opengl32.dll`'s OpenGL 1.1, never Qt's
   `opengl32sw` (Mesa, OpenGL 3.3 core at most, maybe without MSAA or anisotropy: clamp to `GL_MAX_SAMPLES` and

@@ -12,6 +12,7 @@
 
 #include <QOpenGLFunctions_3_2_Core>
 
+#include "QtRocket/figure3d/MeshVertex.h"
 #include "QtRocket/gui/figure3d/GlErrors.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/util/BugError.h"
@@ -29,6 +30,13 @@ constexpr GLint kPositionFloats  = 3;
 constexpr GLint kNormalFloats    = 3;
 constexpr GLint kTexCoordFloats  = 2;
 constexpr GLint kSurfaceIdValues = 1;
+
+// The layout is the core's MeshVertex (figure3d), whose vertices the buffers take as bytes.
+static_assert(GlMesh::kVertexStride == MeshVertex::kStride);
+static_assert(GlMesh::kPositionOffset == MeshVertex::kPositionOffset);
+static_assert(GlMesh::kNormalOffset == MeshVertex::kNormalOffset);
+static_assert(GlMesh::kTexCoordOffset == MeshVertex::kUvOffset);
+static_assert(GlMesh::kSurfaceIdOffset == MeshVertex::kSurfaceIdOffset);
 
 /// The stride as OpenGL takes it.
 constexpr auto kStride = static_cast<GLsizei>(GlMesh::kVertexStride);

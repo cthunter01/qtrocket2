@@ -6,6 +6,7 @@
 
 #include <QOpenGLFunctions_3_2_Core>
 
+#include "QtRocket/figure3d/RenderingConstants.h"
 #include "QtRocket/gui/figure3d/ShaderProgram.h"
 #include "QtRocket/util/Error.h"
 
@@ -22,8 +23,8 @@ namespace QtRocket::Gui
 struct MainShaderUniforms
 {
     /// The lights the shader takes (OpenRocket's RenderingConstants.MAX_LIGHTS, fragment.glsl's
-    /// MAX_LIGHTS; the core's figure3d holds the constant too).
-    static constexpr int kLightCount = 10;
+    /// MAX_LIGHTS): the core's constant.
+    static constexpr int kLightCount = RenderingConstants::kMaxLights;
 
     /// The names of the uniforms, in the order OpenRocket resolves them (MainShaderUniforms.java:
     /// 45-76), each of a member below of the same name.

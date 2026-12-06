@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/figure3d/LightType.h"
 #include "QtRocket/gui/figure3d/GlMesh.h"
 #include "QtRocket/gui/figure3d/MainShaderUniforms.h"
 #include "QtRocket/gui/figure3d/ShaderProgram.h"
@@ -138,10 +139,10 @@ TEST_F(ShaderContract, MainShaderConstantsMatchJavaContracts)
     const std::string shader = shaderText(ShaderProgram::kMainFragmentShader);
 
     expectDefines(shader, "MAX_LIGHTS", MainShaderUniforms::kLightCount);
-    // Light.LightType.DIRECTIONAL.getShaderValue() and POINT's (Light.java:13-15): the core's
-    // light model (figure3d, Milestone 6 run 1, part C4) holds them.
-    expectDefines(shader, "LIGHT_DIRECTIONAL", 0);
-    expectDefines(shader, "LIGHT_POINT", 1);
+    // Light.LightType.DIRECTIONAL.getShaderValue() and POINT's (Light.java:13-15), as the core's
+    // light model gives them.
+    expectDefines(shader, "LIGHT_DIRECTIONAL", lightTypeShaderValue(LightType::DIRECTIONAL));
+    expectDefines(shader, "LIGHT_POINT", lightTypeShaderValue(LightType::POINT));
     expectOutputModes(shader);
 }
 
