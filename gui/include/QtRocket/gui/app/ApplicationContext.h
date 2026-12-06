@@ -92,7 +92,11 @@ class SettingsPreferences;
 ///    files (GuiServices::decalFileWatcher(): a PollingDecalFileWatcher, polling every second on
 ///    the GUI thread) and the temporary files (GuiServices::temporaryFiles(): QtRocket's own
 ///    temporary directory, made at the decal editor's first file and removed with the context,
-///    when QtRocket ends).
+///    when QtRocket ends);
+/// 12. Milestone 6's 3D backend (GuiServices::view3DBackend()): none yet, so that the application
+///    offers no 3D view (View3DBackend::availabilityOf() of none) until the GUI area figure3d's
+///    DesktopView3DBackend is made here (Milestone 6 run 1, part K3); no backend makes an OpenGL
+///    context at the start (util/View3DBackend).
 /// The user's files that could not be loaded and that OpenRocket shows a warning for are kept for
 /// the user (databaseProblems(): the start shows them after its first window).
 ///

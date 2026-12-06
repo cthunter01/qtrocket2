@@ -16,8 +16,12 @@ jobs:
     container: archlinux:base-devel
     # The container sets no locale, and Qt warns on the standard error that "C" is not UTF-8, which the tests of the
     # GUI program (gui.version, gui.help, gui.start: nothing on the standard error) would fail on.
+    # QTROCKET_REQUIRE_OPENGL (Milestone 6): the gl suites (the ctest gui.opengl, under xvfb-run) are required on
+    # Linux: the configure fails without xvfb-run, and a gl suite without an OpenGL 3.2 core context fails instead of
+    # skipping (tests/gui/CMakeLists.txt, tests/gui/OpenGlTestSupport.h). macOS and Windows run them as an experiment.
     env:
       LANG: C.UTF-8
+      QTROCKET_REQUIRE_OPENGL: '1'
     strategy:
       fail-fast: false
       matrix:
@@ -33,7 +37,11 @@ jobs:
       - name: Install toolchain
         # llvm brings llvm-symbolizer, so sanitizer reports show functions and lines. qt6-base and qt6-svg: the GUI
         # (its tests run on the offscreen platform); ttf-dejavu: the container has no font for Qt to draw text with.
-        run: pacman -Syu --noconfirm --needed cmake ninja clang llvm git qt6-base qt6-svg ttf-dejavu
+        # xorg-server-xvfb: Xvfb and xvfb-run (with xorg-xauth), the X server of the gl suites (gui.opengl), whose
+        # OpenGL is Mesa's llvmpipe, which qt6-base brings with mesa.
+        run: >-
+          pacman -Syu --noconfirm --needed cmake ninja clang llvm git qt6-base qt6-svg ttf-dejavu
+          xorg-server-xvfb
       - uses: actions/checkout@v7
       - name: Configure, build and test
         run: cmake --workflow --preset ${{ matrix.preset }}
@@ -53,7 +61,8 @@ jobs:
         run: brew install ninja
       # Puts Qt's bin on PATH, where CMake finds Qt and the tests its libraries and plugins. Qt 6.8.3 predates the
       # macOS 26 SDK, which has no AGL framework: cmake/Dependencies.cmake works around Qt's link to it (before
-      # rocketplot, which the configure step clones, finds Qt again).
+      # rocketplot, which the configure step clones, finds Qt again). OpenGL and OpenGLWidgets are in qtbase; the gl
+      # suites (gui.opengl, an experiment here: they skip without a context) use Apple's software renderer on cocoa.
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
@@ -72,13 +81,15 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ilammy/msvc-dev-cmd@v1
       # After the MSVC environment. Puts Qt's bin on PATH: CMake finds Qt there, and the tests (also
-      # gtest_discover_tests' listing run) load Qt's DLLs and its plugins from there.
+      # gtest_discover_tests' listing run) load Qt's DLLs and its plugins from there. opengl32sw: Qt's software
+      # OpenGL (Mesa's llvmpipe, opengl32sw.dll in Qt's bin), which the gl suites take (gui.opengl, QT_OPENGL=software;
+      # an experiment here: they skip without a context), as the runner has no GPU.
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
           arch: 'win64_msvc2022_64'
-          archives: 'qtbase qtsvg'
+          archives: 'qtbase qtsvg opengl32sw'
           cache: true
       - name: Configure, build and test
         run: cmake --workflow --preset ci-msvc

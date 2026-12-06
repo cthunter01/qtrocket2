@@ -9,10 +9,14 @@ add_executable(QtRocket_gui_tests
     ExpectedQtMessage.cpp
     ExpectedQtMessageTests.cpp
     ForwardingUserPromptsTests.cpp
+    FrameCoverage.cpp
+    FrameCoverageTests.cpp
     gui_test_environment_tests.cpp
     GuiTestMain.cpp
     GuiTestSupport.cpp
     GuiTestSupportTests.cpp
+    HeadlessView3DBackend.cpp
+    HeadlessView3DBackendTests.cpp
     HookedUserPrompts.cpp
     HookedUserPromptsTests.cpp
     ImageReadback.cpp
@@ -22,6 +26,7 @@ add_executable(QtRocket_gui_tests
     ManualSimulationExecutor.cpp
     ManualSimulationExecutorTests.cpp
     NextModalDialog.cpp
+    OpenGlTestSupport.cpp
     RecordingExternalLauncher.cpp
     RecordingExternalLauncherTests.cpp
     RecordingGuardHook.cpp
@@ -82,8 +87,13 @@ string(CONCAT QTROCKET_GUI_THREADED_SUITES
     "BackgroundSimulationThreadsTest.*:PollingSimulationExecutorTest.*:SimulationRunDialogThreadsTest.*"
     ":SimulationWindowIntegrationThreadsTest.*"
     ":OpenDesignsFlightBlockThreadsTest.*")
+# The gl suites (Milestone 6, plan section 13.6, O-M6-14): the suites whose name contains OpenGl (<Class>OpenGl, an
+# alias of the fixture OpenGlTest of OpenGlTestSupport.h, in a file whose name contains OpenGl; no other suite's name
+# does), the only GUI tests that make an OpenGL context. The discovered tests leave them out: they run in the one test
+# gui.opengl below, in one process (each context starts llvmpipe's threads, one per CPU, and xvfb-run takes seconds).
+set(QTROCKET_GUI_OPENGL_SUITES "*OpenGl*.*")
 gtest_discover_tests(QtRocket_gui_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
-    TEST_FILTER "-*Golden*.*:WidgetFileDialogTest.*:${QTROCKET_GUI_THREADED_SUITES}"
+    TEST_FILTER "-*Golden*.*:WidgetFileDialogTest.*:${QTROCKET_GUI_THREADED_SUITES}:${QTROCKET_GUI_OPENGL_SUITES}"
     PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 gtest_discover_tests(QtRocket_gui_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
     TEST_FILTER "${QTROCKET_GUI_THREADED_SUITES}"
@@ -98,7 +108,7 @@ gtest_discover_tests(QtRocket_gui_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOU
 # unknown --gtest_ flag for --help and passes without running a test.
 set(QTROCKET_GUI_ONE_PROCESS_SUITE "StoredSimulations/SimulationPlotPresetsGolden")
 gtest_discover_tests(QtRocket_gui_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
-    TEST_FILTER "*Golden*.*-${QTROCKET_GUI_ONE_PROCESS_SUITE}.*"
+    TEST_FILTER "*Golden*.*-${QTROCKET_GUI_ONE_PROCESS_SUITE}.*:${QTROCKET_GUI_OPENGL_SUITES}"
     PROPERTIES LABELS golden ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 add_test(NAME ${QTROCKET_GUI_ONE_PROCESS_SUITE}
     COMMAND QtRocket_gui_tests "--gtest_filter=${QTROCKET_GUI_ONE_PROCESS_SUITE}.*")
@@ -112,6 +122,49 @@ set_tests_properties(${QTROCKET_GUI_ONE_PROCESS_SUITE} PROPERTIES LABELS "gui;go
 gtest_discover_tests(QtRocket_gui_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
     TEST_FILTER "WidgetFileDialogTest.*"
     PROPERTIES RESOURCE_LOCK qt_file_dialog_settings ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# gui.opengl: every gl suite, in one process with QTROCKET_TEST_OPENGL set (GuiTestMain.cpp then keeps the display and
+# unsets the desktop session's variables), when QTROCKET_OPENGL_TESTS is on (CMakeLists.txt). Per platform:
+# - Linux: under xvfb-run (Xvfb's OpenGL is Mesa's llvmpipe), on the Qt platform QTROCKET_OPENGL_TEST_PLATFORM names:
+#   offscreen by default (its GLX gives a compatibility profile whatever is asked for, and is clean under ASan and
+#   TSan), xcb in the presets ci-gcc and ci-clang (a real core profile, so that a mistake of the core profile shows on
+#   Linux too; under ASan libxkbcommon-x11 trips strict_string_checks, under TSan Qt's own threads race). Without
+#   xvfb-run the test is not added, unless QTROCKET_REQUIRE_OPENGL is set in the configure's environment (Linux CI):
+#   then the configure fails, so that CI never passes without OpenGL.
+# - macOS: on cocoa, with Apple's software renderer (QTROCKET_TEST_SOFTWARE_OPENGL: Qt::AA_UseSoftwareOpenGL).
+# - Windows: on the windows platform, with Qt's software OpenGL (QT_OPENGL=software: Mesa's opengl32sw.dll from Qt's
+#   bin; CI installs it with the archive opengl32sw).
+# Without a context of OpenGL 3.2 with the core profile the suites skip, and fail where QTROCKET_REQUIRE_OPENGL is set
+# in the test's environment (OpenGlTest). The test fails too when its filter selects no test ("Running 0 tests", as
+# the one-process suite above). Labels gui and gl: -L gl selects it, -LE gl leaves it out.
+if(QTROCKET_OPENGL_TESTS)
+    set(gui_opengl_runner "")
+    set(gui_opengl_environment QTROCKET_TEST_OPENGL=1)
+    set(gui_opengl_added ON)
+    if(APPLE)
+        list(APPEND gui_opengl_environment QT_QPA_PLATFORM=cocoa QTROCKET_TEST_SOFTWARE_OPENGL=1)
+    elseif(WIN32)
+        list(APPEND gui_opengl_environment QT_QPA_PLATFORM=windows QT_OPENGL=software)
+    else()
+        find_program(QTROCKET_XVFB_RUN xvfb-run)
+        if(QTROCKET_XVFB_RUN)
+            set(gui_opengl_runner ${QTROCKET_XVFB_RUN} -a -s "-screen 0 1280x1024x24")
+            list(APPEND gui_opengl_environment QT_QPA_PLATFORM=${QTROCKET_OPENGL_TEST_PLATFORM})
+        elseif(DEFINED ENV{QTROCKET_REQUIRE_OPENGL})
+            message(FATAL_ERROR "QTROCKET_REQUIRE_OPENGL is set, but there is no xvfb-run to run gui.opengl under "
+                "(the gl suites need an X server: Xvfb)")
+        else()
+            set(gui_opengl_added OFF)
+            message(STATUS "No xvfb-run: no ctest gui.opengl (the gl suites need an X server: install Xvfb)")
+        endif()
+    endif()
+    if(gui_opengl_added)
+        add_test(NAME gui.opengl
+            COMMAND ${gui_opengl_runner} $<TARGET_FILE:QtRocket_gui_tests>
+                "--gtest_filter=${QTROCKET_GUI_OPENGL_SUITES}")
+        set_tests_properties(gui.opengl PROPERTIES LABELS "gui;gl" TIMEOUT 1500
+            FAIL_REGULAR_EXPRESSION "Running 0 tests" ENVIRONMENT "${gui_opengl_environment}")
+    endif()
+endif()
 
 # The application run as a program (smoke tests, labels gui and lint), through the runner of the command-line tool's
 # tests (tests/core/cli/RunCli.cmake). Nothing may reach the standard error: QT_FORCE_STDERR_LOGGING sends Qt's

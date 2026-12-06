@@ -25,6 +25,7 @@ class SimulationExecutor;
 class TemporaryFiles;
 class ThemeController;
 class UserPrompts;
+class View3DBackend;
 
 /// The application's services that the areas below the application need, handed down by
 /// reference (OpenRocket takes them from its global objects: Application.getPreferences(),
@@ -60,18 +61,23 @@ class UserPrompts;
 /// - preferencesOpener(): what opens the preferences dialog on a tab (PreferencesOpener: the
 ///   material combo box's "Edit materials");
 /// - temporaryFiles(): where QtRocket makes the files it needs while it runs (TemporaryFiles: the
-///   decal editor's copies of the images, Create texture's textures), removed when it ends.
-/// The last eight are none until they are set (setSimulationExecutor(), ...): the services a
+///   decal editor's copies of the images, Create texture's textures), removed when it ends;
+/// - view3DBackend() (Milestone 6): whether a window may show a 3D view (View3DBackend: asked
+///   once by each window when it is made).
+/// The last nine are none until they are set (setSimulationExecutor(), ...): the services a
 /// test makes of its own objects have none, and whoever would use one does nothing without it
 /// (no simulation runs without an executor: neither the tab's Run nor the background estimate;
 /// no link opens without a launcher; without temporary files the decal editor cannot make its
-/// file and says so, util/DecalEditor). The tests' services (TestGuiServices) have all eight, as
-/// doubles but for the temporary files, which are a test's own. The application's
-/// (app/ApplicationContext) have the simulations' three, the launcher
+/// file and says so, util/DecalEditor; without a 3D backend no window offers a 3D view:
+/// View3DBackend::availabilityOf() answers unavailable for none). The tests' services
+/// (TestGuiServices) have all nine, as doubles but for the temporary files, which are a test's
+/// own (the 3D backend: tests/gui/HeadlessView3DBackend.h, which touches no OpenGL). The
+/// application's (app/ApplicationContext) have the simulations' three, the launcher
 /// (app/DesktopExternalLauncher), the decal file watcher (util/PollingDecalFileWatcher), the theme
 /// controller (app/ApplicationTheme), a preferences opener that forwards to the running
 /// application's over its windows (app/WindowPreferencesOpener over WindowManager) and its
-/// temporary files.
+/// temporary files; no 3D backend yet (Milestone 6 run 1's part K3 gives it the GUI area
+/// figure3d's DesktopView3DBackend), so that until then the application offers no 3D view.
 ///
 /// Trivially copyable: a copy refers to the same objects (withPrompts() makes one with other
 /// questions).
@@ -182,6 +188,13 @@ public:
     /// Refers to @p files from now on (null: none), borrowed as setStartupData()'s data.
     void setTemporaryFiles(TemporaryFiles* files) noexcept { m_temporaryFiles = files; }
 
+    /// What says whether a window may show a 3D view, or null when the services have none, which
+    /// means no 3D view: every user asks through View3DBackend::availabilityOf(), which answers
+    /// unavailable for null.
+    [[nodiscard]] View3DBackend* view3DBackend() const noexcept { return m_view3DBackend; }
+    /// Refers to @p backend from now on (null: none), borrowed as setStartupData()'s data.
+    void setView3DBackend(View3DBackend* backend) noexcept { m_view3DBackend = backend; }
+
     /// A copy of these services that asks its questions through @p prompts (borrowed as the
     /// other objects are), with everything else of these: a test's prompts that act on one
     /// question of their own.
@@ -208,6 +221,7 @@ private:
     ThemeController*                   m_themeController{nullptr};
     PreferencesOpener*                 m_preferencesOpener{nullptr};
     TemporaryFiles*                    m_temporaryFiles{nullptr};
+    View3DBackend*                     m_view3DBackend{nullptr};
 
     /// The StartupData of nothing.
     [[nodiscard]] static const StartupData& noStartupData() noexcept

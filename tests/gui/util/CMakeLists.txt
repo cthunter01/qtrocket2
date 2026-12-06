@@ -8,6 +8,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     ComponentIconsTests.cpp
     CustomFinImporterTests.cpp
     DecalEditorTests.cpp
+    DefaultSurfaceFormatTests.cpp
     DesignScalingTests.cpp
     EditorCommandLineTests.cpp
     EnumTextTests.cpp
@@ -34,5 +35,6 @@ target_sources(QtRocket_gui_tests PRIVATE
     TextureCreationServiceTests.cpp
     ThemeColorsTests.cpp
     ThemePalettesTests.cpp
+    View3DBackendTests.cpp
     WaitCursorTests.cpp
 )

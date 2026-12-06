@@ -19,14 +19,20 @@ Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 - One test: `ctest --preset clang-debug -R 'BodyTube\.'` or
   `build/clang-debug/bin/QtRocket_core_tests --gtest_filter='BodyTube.*'` (the GUI's: `QtRocket_gui_tests`)
 - By label: `ctest --preset clang-debug -L golden` (comparisons with OpenRocket's golden data, the GUI's too),
-  `-L cli` (the command-line tool run as a program), `-L gui` (the GUI's tests, offscreen), `-L lint` (checks of
-  the source tree: the layers and the OpenGL boundary, QtTest's macros), `-L gl` (the gl suites), `-LE golden`
-  (everything else)
+  `-L cli` (the command-line tool run as a program), `-L gui` (the GUI's tests, offscreen, and `gui.opengl`),
+  `-L lint` (checks of the source tree: the layers and the OpenGL boundary, QtTest's macros), `-L gl` (the gl
+  suites; `-LE gl` everything but them), `-LE golden` (everything else)
 - The gl suites (the 3D view's tests that make an OpenGL context): one ctest test, `gui.opengl` (labels `gui` and
-  `gl`), runs every suite named `<Class>OpenGl` (`using ShaderProgramOpenGl = OpenGlTest;`, in a file whose name
-  contains `OpenGl`) in one process; no other suite or file name contains `OpenGl`. On Linux it runs under
-  `xvfb-run` with `QT_QPA_PLATFORM` set (a bare `xvfb-run` lets Qt pick the desktop's wayland and GPU); without a
-  context it skips, and fails where `QTROCKET_REQUIRE_OPENGL` is set (Linux CI)
+  `gl`), runs every suite whose name contains `OpenGl` (`<Class>OpenGl` for a class: `using ShaderProgramOpenGl =
+  OpenGlTest;`; the fixture's own `OpenGlEnvironmentTest`), each in a file whose name contains `OpenGl`, in one
+  process; no other suite or file name of the GUI's tests contains `OpenGl`, nor does a GUI class's name (its
+  suite's would: `DesktopView3DBackend`, `DefaultSurfaceFormat`). On Linux it runs under `xvfb-run` on the platform
+  `QTROCKET_OPENGL_TEST_PLATFORM` (offscreen, its GLX; xcb in `ci-gcc` and `ci-clang`, a real core profile); by hand:
+  `QTROCKET_TEST_OPENGL=1 QT_QPA_PLATFORM=offscreen xvfb-run -a build/clang-debug/bin/QtRocket_gui_tests
+  --gtest_filter='*OpenGl*.*'` (a bare `xvfb-run` lets Qt pick the desktop's wayland and GPU; without
+  `QTROCKET_TEST_OPENGL` the test program drops the display); macOS: cocoa with Apple's software renderer; Windows:
+  `QT_OPENGL=software` (`opengl32sw.dll`). Without a context it skips, and fails where `QTROCKET_REQUIRE_OPENGL` is
+  set (Linux CI); `-DQTROCKET_OPENGL_TESTS=OFF` (or that environment variable, OFF, at the configure) leaves it out
 - The tool: `build/clang-debug/bin/QtRocket_cli info "data/examples/A simple model rocket.ork"` (and `--help`); the
   GUI: `build/clang-debug/bin/QtRocket [file...]`
 - Before finishing a change, also run `cmake --workflow --preset tidy` (clang-tidy, warnings are errors; CI runs it
@@ -101,7 +107,9 @@ the workflow or create a tag only when the user asks.
     `componentNamed()`, a component found by name in tree order), `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`,
     `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a base for a double that overrides one question),
     `NextModalDialog.h` (for the widget prompts and the dialogs themselves),
-    `OpenGlTestSupport.h` (the gl suites' fixture `OpenGlTest`: an OpenGL 3.2 core context, or a skip),
+    `OpenGlTestSupport.h` (the gl suites' fixture `OpenGlTest`: an OpenGL 3.2 core context, or a skip; its
+    `functions()`, `expectNoError()`, `readFramebuffer()`), `FrameCoverage.h` (what a gl suite may check of a frame:
+    uniform or not, the drawn bounding box, `boundsWithin()`), `HeadlessView3DBackend.h` (the tests' 3D backend),
     `TestGuiServices.h`, `ManualSimulationExecutor.h` (the tests' `SimulationExecutor`: a job runs on the GUI
     thread in the next turn of the event loop, when the test says, or never), `RecordingSimulationDialogs.h`,
     `RecordingGuardHook.h`, `ScopedApplicationPalette.h`, the doubles of Milestone 5's services in
@@ -313,7 +321,7 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `glXxx(...)` or `::glXxx(...)` (QtRocket's own `gl`-prefixed names, as `Transformation::glMatrix()`, go into its
   `gl_allowed_names`); no `<GL/...>` or `<OpenGL/...>` include; `QOpenGLWidget`, `QOpenGLContext` and
   `QOffscreenSurface` only in the area `figure3d` and in the gl suites (`tests/gui/` files named `*OpenGl*`). The
-  default `QSurfaceFormat` (3.2, `CoreProfile`, depth 24, stencil 8, samples 0; `util/OpenGlFormat`) is
+  default `QSurfaceFormat` (3.2, `CoreProfile`, depth 24, stencil 8, samples 0; `util/DefaultSurfaceFormat`) is
   process-wide state, set before the `QApplication` in `gui/main.cpp` and `tests/gui/GuiTestMain.cpp` and never
   changed after; MSAA lives in the renderer's own framebuffers; no `Qt::AA_ShareOpenGLContexts`. Whether 3D can be
   shown is `GuiServices`' `util/View3DBackend`: the program's never probes at start, says unavailable on the
@@ -403,9 +411,10 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   offscreen (unless `QT_QPA_PLATFORM` says otherwise; Qt's default keys, the Windows scheme), in en_US, painting on
   the GUI thread only (`QT_NO_GUI_THREADPOOL`, for TSan), QSettings in a temporary directory, with the default
   surface format and, outside the gl suites, without `DISPLAY` and `WAYLAND_DISPLAY` (no test reaches the
-  desktop's GPU), and fails a test on a Qt warning no `ExpectedQtMessage` expects or an error report (`Guard`) no
-  `RecordingGuardHook` records. A test is a `TEST_F` of the fixture `GuiTest`, through an alias named after the
-  class (`using MainWindow = GuiTest;`), which fails it for a top-level widget, clipboard content
+  desktop's GPU; the gl suites' process, `QTROCKET_TEST_OPENGL`, keeps Xvfb's `DISPLAY` and drops the desktop
+  session's variables), and fails a test on a Qt warning no `ExpectedQtMessage` expects or an error report
+  (`Guard`) no `RecordingGuardHook` records. A test is a `TEST_F` of the fixture `GuiTest`, through an alias named
+  after the class (`using MainWindow = GuiTest;`), which fails it for a top-level widget, clipboard content
   (`OpenRocketClipboard::instance()` too: give a `WindowManager` its own), a default unit, a current directory, a
   palette, a widget style, an application font or a colour-scheme request left behind; one that opens the
   configuration dialog calls `ComponentConfigDialog::forgetPreviousDialogs()` (or derives from `ConfigDialogTest`).
@@ -414,10 +423,11 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   and no user data directory (QStandardPaths' test mode): a test opts in with `withComponentDirectory()` or
   `withUserDataDirectory()`. `TestGuiServices` turns "Automatically open the Parts Library dialog" off (a new
   component would ask for a preset; `GuiTestSupport.h`) and the design view's flight estimate off
-  (`backgroundFlight`), and runs through a `ManualSimulationExecutor`: a test that wants a run or the estimate
-  opts in; a fresh run flies only "A simple model rocket" #1, "Clustered motors" #1 or "3D printable nose cone and
-  fins" #1 (except the flight-block exit's estimates of four test rockets' re-saves, plan 11.6 E5, which pin none
-  of their values). Never show a window on the desktop; every modal question is answered by a scripted double; no
+  (`backgroundFlight`), runs through a `ManualSimulationExecutor` (a test that wants a run or the estimate opts
+  in) and answers 3D through a `HeadlessView3DBackend` (available, no OpenGL; `setUnavailable()`); a fresh run
+  flies only "A simple model rocket" #1, "Clustered motors" #1 or "3D printable nose cone and fins" #1 (except
+  the flight-block exit's estimates of four test rockets' re-saves, plan 11.6 E5, which pin none of their
+  values). Never show a window on the desktop; every modal question is answered by a scripted double; no
   pixel or font assertions (compare geometry and texts), except on the images QtRocket generates itself without
   text (the textures of `util/TextureCreationService`: exact sizes and Java's relational checks; a preview or a
   capture holds text: its size, validity, zip entry and `RecordingPaintDevice` records only), and on a frame the gl

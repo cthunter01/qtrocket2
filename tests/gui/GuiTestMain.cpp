@@ -5,6 +5,24 @@
 // - The platform is offscreen unless QT_QPA_PLATFORM names another: no window ever appears. ctest
 //   sets the variable for the tests, but not for gtest_discover_tests' listing run
 //   (--gtest_list_tests), which builds the QApplication too and has no display in CI.
+// - No test reaches the desktop's display or its GPU (Milestone 6): DISPLAY and WAYLAND_DISPLAY
+//   are unset, so that the offscreen platform has no X11 connection and so no OpenGL, as in CI,
+//   whose containers and runners have no display. Only the gl suites (the suites named *OpenGl*,
+//   which the ctest gui.opengl runs alone in a process of their own, with QTROCKET_TEST_OPENGL set)
+//   make an OpenGL context: on Linux under xvfb-run, whose DISPLAY stays, while the variables of a
+//   desktop session go (WAYLAND_DISPLAY, XDG_CURRENT_DESKTOP, DESKTOP_SESSION, KDE_FULL_SESSION,
+//   GNOME_DESKTOP_SESSION_ID, XDG_SESSION_TYPE, DBUS_SESSION_BUS_ADDRESS), so that on the xcb
+//   platform Qt loads no desktop's platform theme (its palette, fonts and keys) and no session bus,
+//   as in CI's container; and Mesa keeps no shader cache on disk (MESA_SHADER_CACHE_DISABLE: its
+//   cache would go into the user's ~/.cache, and a run would depend on what an earlier one left
+//   there). QTROCKET_TEST_SOFTWARE_OPENGL (the gl suites on macOS) asks Qt for its
+//   software OpenGL (Qt::AA_UseSoftwareOpenGL): on macOS the cocoa platform then asks for Apple's
+//   software renderer (kCGLRendererGenericFloatID), on Windows Qt loads opengl32sw.dll as
+//   QT_OPENGL=software does (the ctest sets that there), and Qt's documentation gives it no other
+//   effect.
+// - The default format of OpenGL's surfaces and contexts is QtRocket's
+//   (util/DefaultSurfaceFormat: OpenGL 3.2, core profile), set before the QApplication as
+//   gui/main.cpp sets it; no test changes it.
 // - The variables that scale the screen or the fonts, pick a platform theme or a style are unset,
 //   and the default locale is en_US (a German one would read "12,5" in a spin box). So the tests
 //   see Qt's default key bindings only (offscreen: the Windows scheme), never those of the GNOME
@@ -44,6 +62,7 @@
 #include <string>
 
 #include <QColor>
+#include <QCoreApplication>
 #include <QFontMetrics>
 #include <QGuiApplication>
 #include <QLocale>
@@ -51,6 +70,7 @@
 #include <QStandardPaths>
 #include <QString>
 #include <QTemporaryDir>
+#include <Qt>
 #include <QtEnvironmentVariables>
 
 #include <gtest/gtest.h>
@@ -58,6 +78,7 @@
 
 #include "ExpectedQtMessage.h"
 #include "QtRocket/gui/app/Application.h"
+#include "QtRocket/gui/util/DefaultSurfaceFormat.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "UrlHandlerBackstop.h"
@@ -65,10 +86,30 @@
 namespace
 {
 
+/// Before the QApplication: the display and the desktop session the platform plugin connects to
+/// (see the top of the file).
+void prepareDisplay()
+{
+    if (!qEnvironmentVariableIsSet("QTROCKET_TEST_OPENGL"))
+    {
+        qunsetenv("DISPLAY");
+        qunsetenv("WAYLAND_DISPLAY");
+        return;
+    }
+    for (const char* name :
+         {"WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP", "DESKTOP_SESSION", "KDE_FULL_SESSION",
+          "GNOME_DESKTOP_SESSION_ID", "XDG_SESSION_TYPE", "DBUS_SESSION_BUS_ADDRESS"})
+    {
+        qunsetenv(name);
+    }
+    qputenv("MESA_SHADER_CACHE_DISABLE", "true");
+}
+
 /// Before the QApplication: the platform plugin, the scale and the theme are read by its
 /// constructor.
 void prepareEnvironment()
 {
+    prepareDisplay();
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
     {
         qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -147,6 +188,12 @@ int runTests(int argc, char** argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
     QtRocket::Gui::Test::ExpectedQtMessage::installHandler();
+    // OpenGL's default format and the gl suites' software OpenGL, before the QApplication.
+    QtRocket::Gui::DefaultSurfaceFormat::apply();
+    if (qEnvironmentVariableIsSet("QTROCKET_TEST_SOFTWARE_OPENGL"))
+    {
+        QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
+    }
     const QtRocket::Gui::Application application(argc, argv);
     static_cast<void>(QtRocket::Gui::Guard::setHook(&failOnReport));
     failOnRocketplotDialogs();

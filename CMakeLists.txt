@@ -28,6 +28,21 @@ option(QTROCKET_ENABLE_COVERAGE "Clang source-based coverage and a 'coverage' ta
 option(QTROCKET_ENABLE_CLANG_TIDY "Run clang-tidy on our sources while compiling" OFF)
 option(QTROCKET_ENABLE_IPO "Link-time optimisation for our targets" OFF)
 set(QTROCKET_SANITIZERS "" CACHE STRING "Sanitizers for our targets, e.g. address;undefined or thread")
+# The ctest gui.opengl (tests/gui/CMakeLists.txt): the GUI's gl suites, the only tests that make an OpenGL context. Its
+# default comes from the environment variable of the same name when that is set (a CI job turns it off with an env
+# line, as a workflow preset passes no -D), else ON. On Linux it runs under xvfb-run on the Qt platform
+# QTROCKET_OPENGL_TEST_PLATFORM: offscreen (GLX, clean under the sanitizers) or xcb (a real core profile: the presets
+# ci-gcc and ci-clang); macOS and Windows ignore that variable, which is declared here, where every configure reads
+# it, so that no preset that sets it warns of a variable it did not use.
+if(DEFINED ENV{QTROCKET_OPENGL_TESTS})
+    set(qtrocket_opengl_tests_default "$ENV{QTROCKET_OPENGL_TESTS}")
+else()
+    set(qtrocket_opengl_tests_default ON)
+endif()
+option(QTROCKET_OPENGL_TESTS "Add the ctest gui.opengl (the GUI's tests that make an OpenGL context)"
+       ${qtrocket_opengl_tests_default})
+set(QTROCKET_OPENGL_TEST_PLATFORM "offscreen" CACHE STRING
+    "The Qt platform of gui.opengl under xvfb-run on Linux: offscreen or xcb")
 
 find_program(CCACHE_PROGRAM ccache)
 if(CCACHE_PROGRAM AND NOT CMAKE_CXX_COMPILER_LAUNCHER)   # a launcher the user chose wins

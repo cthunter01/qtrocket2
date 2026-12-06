@@ -43,7 +43,9 @@ analysis tools come later ([The GUI](#the-gui)).
   - Windows: Qt's online installer or aqtinstall, the "MSVC 2022 64-bit" build of Qt 6.8 or newer; put its `bin`
     directory on `PATH` (the program and the tests load Qt's DLLs from there) and pass its directory as
     `CMAKE_PREFIX_PATH` unless `bin` is already on `PATH` when CMake configures
-- Optional: clang-tidy, clang-format, llvm-cov/llvm-profdata (coverage), Doxygen (docs), ccache.
+- Optional: clang-tidy, clang-format, llvm-cov/llvm-profdata (coverage), Doxygen (docs), ccache. On Linux, Xvfb's
+  `xvfb-run` for the tests that draw with OpenGL (the ctest `gui.opengl`, which is left out without it; Fedora
+  `xorg-x11-server-Xvfb`, Arch Linux `xorg-server-xvfb`, Debian and Ubuntu `xvfb`).
   On macOS, clang-tidy comes from Homebrew (`brew install llvm`). Coverage uses Xcode's llvm-cov.
 
 The libraries are taken from the system when installed, otherwise downloaded at configure time and built with the
@@ -88,7 +90,9 @@ CI (GitHub Actions) builds and tests on all three in eight jobs: Linux (`ci-gcc`
 `tidy` in two jobs each, the workflows `asan-core` and `asan-gui`, `tidy-core` and `tidy-gui`, which build and test
 the core's and the GUI's halves), macOS (`ci-clang`) and Windows (`ci-msvc`), with the GUI: against the newest Qt
 on Linux (Arch Linux's packages) and Qt 6.8.3, the oldest Qt supported, on macOS and Windows. A ninth job checks
-the formatting (clang-format).
+the formatting (clang-format). The tests that draw with OpenGL (`gui.opengl`) run on Linux under Xvfb (Mesa's
+llvmpipe) and must pass there; macOS (Apple's software renderer) and Windows (Qt's opengl32sw) run them too, and
+skip them where no OpenGL context can be made.
 The `tsan` preset runs in no CI job: it is run locally after a change to the simulations or their threads.
 
 API docs: `cmake --build --preset clang-debug --target docs`, then open `build/clang-debug/docs/html/index.html`.
@@ -393,6 +397,7 @@ ctest --preset clang-debug                 # everything
 ctest --preset clang-debug -L golden       # the comparisons with OpenRocket's golden data
 ctest --preset clang-debug -L cli          # QtRocket_cli run as a program
 ctest --preset clang-debug -L gui          # the GUI's tests
+ctest --preset clang-debug -L gl           # the GUI's tests that draw with OpenGL (gui.opengl, under xvfb-run)
 ctest --preset clang-debug -L lint         # the checks of the source tree
 ctest --preset clang-debug -LE golden      # everything but the golden comparisons
 build/clang-debug/bin/QtRocket_core_tests --gtest_filter='BodyTube.*'

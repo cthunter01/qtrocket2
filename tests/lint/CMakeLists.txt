@@ -104,7 +104,7 @@ lint_plant(clean-tree gui/src/figure3d/GlSceneWidget.cpp
     "#include <QOffscreenSurface>\n#include <QOpenGLFunctions_3_2_Core>\n#include \"QtRocket/figure3d/RocketMeshBuilder.h\"\nQOpenGLContext* const current = context()\nfunctions->glClear(GL_COLOR_BUFFER_BIT)\nm_functions.glDrawArrays(GL_TRIANGLES, 0, count)\nm_functions\n    ->glBindBuffer(GL_ARRAY_BUFFER, m_buffer)\nm_functions.\n    glUseProgram(m_program)")
 lint_plant(clean-tree gui/src/figure/RocketPanel.cpp
     "#include \"QtRocket/gui/figure3d/GlSceneWidget.h\"\n#include <QOpenGLFunctions_3_2_Core>\nQOpenGLFunctions_3_2_Core* functions = nullptr")
-lint_plant(clean-tree gui/src/util/OpenGlFormat.cpp
+lint_plant(clean-tree gui/src/util/DefaultSurfaceFormat.cpp
     "#include <QSurfaceFormat>\nQSurfaceFormat::setDefaultFormat(format)\n// glClear() and QOpenGLWidget in a comment\n/* QOffscreenSurface\nglFinish() */\nauto text = QStringLiteral(\"glFlush() QOpenGLContext\")\nglyph(x)\ndialog.aglButton().click()")
 lint_plant(clean-tree include/QtRocket/util/Transformation.h "#include <array>\nconstexpr Matrix glMatrix() const noexcept")
 lint_plant(clean-tree tests/core/util/TransformationTests.cpp "EXPECT_EQ(t.glMatrix(), expected)\nconst auto m = glMatrix()")

@@ -22,6 +22,7 @@ TestGuiServices::TestGuiServices()
     m_services.setThemeController(&m_themeController);
     m_services.setPreferencesOpener(&m_preferencesOpener);
     m_services.setTemporaryFiles(&m_temporaryFiles);
+    m_services.setView3DBackend(&m_view3DBackend);
     // A new component's dialog does not open the parts library, and no window runs a simulation
     // on its own (GuiTestSupport.h).
     m_preferences.putBoolean(GuiPreferenceKeys::kAutoOpenPartsLibrary, false);
