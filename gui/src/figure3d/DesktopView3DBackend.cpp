@@ -7,8 +7,7 @@
 
 #include "QtRocket/gui/figure3d/GlSupport.h"
 #include "QtRocket/gui/util/View3DAvailability.h"
-#include "QtRocket/preferences/PreferenceKeys.h"
-#include "QtRocket/preferences/Preferences.h"
+#include "QtRocket/gui/util/View3DBackend.h"
 #include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui
@@ -26,6 +25,11 @@ DesktopView3DBackend::DesktopView3DBackend(const Preferences& preferences, QStri
     QTROCKET_ASSERT(m_probe != nullptr);
 }
 
+bool DesktopView3DBackend::viewsOffered()
+{
+    return enabledInPreferences(*m_preferences);
+}
+
 View3DAvailability DesktopView3DBackend::availability()
 {
     const QString platform = m_platformName.value_or(QGuiApplication::platformName());
@@ -33,11 +37,6 @@ View3DAvailability DesktopView3DBackend::availability()
     {
         return {
             .available = false, .renderer = {}, .version = {}, .reason = platformReason(platform)};
-    }
-    // RocketFigure3d.is3dEnabled(): the preference, true when unset.
-    if (!m_preferences->getBoolean(PreferenceKeys::kOpenglEnabled, true))
-    {
-        return {.available = false, .renderer = {}, .version = {}, .reason = preferenceReason()};
     }
     if (!m_probed.has_value())
     {
@@ -50,11 +49,6 @@ QString DesktopView3DBackend::platformReason(const QString& platformName)
 {
     return QStringLiteral("no 3D view on the Qt platform \"%1\", which shows no OpenGL widget")
         .arg(platformName);
-}
-
-QString DesktopView3DBackend::preferenceReason()
-{
-    return QStringLiteral("3D graphics are turned off in the preferences (\"Enable 3D Graphics\")");
 }
 
 }  // namespace QtRocket::Gui

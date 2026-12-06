@@ -30,15 +30,18 @@ Part of OpenRocket, Copyright (C) 2007-2026 Sampo Niskanen and others, GNU Gener
 | `shadow_fragment.glsl` | 6 | 121 | `6bf371f83ec2af441b001ff270c01f1be91acff1d3b37d4ce690a796585d3ace` | with `shadow_vertex.glsl` |
 | `post/screen_quad_vertex.glsl` | 11 | 163 | `81e3381478a5c7a25011662a79469cee9eb631a1cb0fad922458e8c041dbf385` | the full-screen quad of the present (FullscreenQuad.java:51), ambient occlusion (AmbientOcclusionPass.java:50) and the transparency composite (WeightedBlendedTransparency.java:74) |
 | `post/screen_quad_fragment.glsl` | 28 | 886 | `abf1af14dc4d3108dbf5a79d8c4745879276e2bd570b7725fe7370304500808f` | the present into the window, with its gamma (FullscreenQuad.java:52) |
-| `post/outline_vertex.glsl` | 11 | 163 | `87bd8a9f58a80b16f0830bc091c8962d4be9e86ed0533163cd9feb6608b271a2` | the selection's outline (OutlinePass.java:117) |
-| `post/outline_fragment.glsl` | 45 | 1072 | `2ab5dbd0988616dfbbaf5c062366cacea852f7092282b3776e5bff53cf66eb27` | with `post/outline_vertex.glsl` |
+| `post/outline_vertex.glsl` | 12 | 163 | `87bd8a9f58a80b16f0830bc091c8962d4be9e86ed0533163cd9feb6608b271a2` | the selection's outline (OutlinePass.java:117) |
+| `post/outline_fragment.glsl` | 46 | 1072 | `2ab5dbd0988616dfbbaf5c062366cacea852f7092282b3776e5bff53cf66eb27` | with `post/outline_vertex.glsl` |
 | `post/transparency_composite_fragment.glsl` | 26 | 675 | `a9bf1336013f090c173d5fa8d4bcd004f3e687caf67485ec9b8c7893190fcacc` | the weighted blended transparency's composite (WeightedBlendedTransparency.java:75) |
 | `post/fxaa_vertex.glsl` | 11 | 163 | `81e3381478a5c7a25011662a79469cee9eb631a1cb0fad922458e8c041dbf385` | FXAA (FXAAPass.java:44); the same bytes as `post/screen_quad_vertex.glsl` |
 | `post/fxaa_fragment.glsl` | 75 | 2291 | `1363b75a17a01e6fd9708d3c7307178ac561a8d790631b116a79669d91520856` | with `post/fxaa_vertex.glsl` |
 | `post/ambient_occlusion_fragment.glsl` | 202 | 6867 | `e796119ff7c9255e0102a69be980e5c2b8480cdd5fcac61dd735e43f4f1d1b76` | ambient occlusion (AmbientOcclusionPass.java:50) |
 
 Each file here is the attribution line followed by OpenRocket's bytes: the lines, bytes and SHA-256 above are those
-of OpenRocket's file, which is the file here without its first line.
+of OpenRocket's file, which is the file here without its first line (the lines counted as a text editor shows them,
+the last one with or without its newline). The test `Figure3DResources` (`tests/gui/figure3d/
+figure3d_resources_tests.cpp`) compares each file without its first line with the SHA-256 above, and each texture
+with the SHA-256 of `textures/README.md`: a shader or texture that is no longer OpenRocket's bytes fails it.
 
 `post/fxaa_fragment.glsl` carries no header of its own. OpenRocket's history adds it (as `#version 330 core`) in
 commit 20182d602 "Import LWJGL 3d rendering code" (Sibo Van Gool, 2025-12-10, the commit that brought OpenRocket's

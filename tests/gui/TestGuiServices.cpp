@@ -7,6 +7,7 @@ namespace QtRocket::Gui::Test
 
 TestGuiServices::TestGuiServices()
   : m_motorFinder(m_motors),
+    m_view3DBackend(m_preferences),
     m_services(m_preferences, m_materials, m_motors, m_presets, m_context, m_prompts)
 {
     m_context.setMotorFinder(&m_motorFinder);

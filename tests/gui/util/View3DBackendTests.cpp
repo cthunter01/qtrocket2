@@ -7,8 +7,11 @@
 #include "GuiTestSupport.h"
 #include "HeadlessView3DBackend.h"
 #include "QtRocket/gui/util/View3DAvailability.h"
+#include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/preferences/PreferenceKeys.h"
 
-// The 3D backend's rule for the services, whose backend may be none.
+// The 3D backend's rules for the services, whose backend may be none, and the preference that
+// offers the views.
 
 namespace QtRocket::Gui
 {
@@ -20,6 +23,7 @@ using View3DBackendTest = Test::GuiTest;
 
 TEST_F(View3DBackendTest, NoBackendMeansNo3DView)
 {
+    EXPECT_FALSE(View3DBackend::viewsOfferedBy(nullptr));
     const View3DAvailability availability = View3DBackend::availabilityOf(nullptr);
     EXPECT_FALSE(availability.available);
     EXPECT_TRUE(availability.renderer.isEmpty());
@@ -29,13 +33,29 @@ TEST_F(View3DBackendTest, NoBackendMeansNo3DView)
 
 TEST_F(View3DBackendTest, ABackendIsAskedEveryTime)
 {
-    // Never kept: the application's backend reads the preference at every question.
-    Gui::Test::HeadlessView3DBackend backend;
+    // Never kept here: the application's backend reads the preference at every question.
+    InMemoryPreferences              preferences;
+    Gui::Test::HeadlessView3DBackend backend(preferences);
+    EXPECT_TRUE(View3DBackend::viewsOfferedBy(&backend));
+    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, false);
+    EXPECT_FALSE(View3DBackend::viewsOfferedBy(&backend));
+    EXPECT_EQ(backend.viewsOfferedCalls(), 2);
     EXPECT_TRUE(View3DBackend::availabilityOf(&backend).available);
-    backend.setUnavailable(QStringLiteral("3D graphics are turned off"));
-    EXPECT_EQ(View3DBackend::availabilityOf(&backend).reason,
-              QStringLiteral("3D graphics are turned off"));
+    backend.setUnavailable(QStringLiteral("no OpenGL 3.2"));
+    EXPECT_EQ(View3DBackend::availabilityOf(&backend).reason, QStringLiteral("no OpenGL 3.2"));
     EXPECT_EQ(backend.availabilityCalls(), 2);
+}
+
+TEST_F(View3DBackendTest, ThePreferenceEnablesTheViewsUnlessItIsOff)
+{
+    // RocketFigure3d.is3dEnabled(): "OpenGLIsEnabled", true when it is not set.
+    InMemoryPreferences preferences;
+    EXPECT_TRUE(View3DBackend::enabledInPreferences(preferences));
+    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, false);
+    EXPECT_FALSE(View3DBackend::enabledInPreferences(preferences));
+    preferences.put(PreferenceKeys::kOpenglEnabled, "true");
+    EXPECT_TRUE(View3DBackend::enabledInPreferences(preferences));
+    EXPECT_EQ(PreferenceKeys::kOpenglEnabled, "OpenGLIsEnabled");
 }
 
 TEST_F(View3DBackendTest, AvailabilitiesCompareFieldByField)

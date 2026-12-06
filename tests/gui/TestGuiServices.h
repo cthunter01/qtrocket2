@@ -51,9 +51,10 @@ namespace QtRocket::Gui::Test
 /// kind (TemporaryFiles), in a temporary directory made at the first file and removed with these
 /// services.
 ///
-/// Milestone 6's 3D backend touches no OpenGL (HeadlessView3DBackend: available, with the renderer
-/// "headless", until the test says otherwise), so that no GUI test makes an OpenGL context: the
-/// offscreen platform has none on macOS and Windows.
+/// Milestone 6's 3D backend touches no OpenGL (HeadlessView3DBackend: the 3D views offered while
+/// the store's "Enable 3D Graphics" is on, as it is from the start, and available, with the
+/// renderer "headless", until the test says otherwise), so that no GUI test makes an OpenGL
+/// context: the offscreen platform has none on macOS and Windows.
 class TestGuiServices
 {
 public:

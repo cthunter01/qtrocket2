@@ -2,8 +2,8 @@
 # lint.layers (cmake/CheckLayers.cmake): the include order of the core's subsystems and of the GUI's areas, the
 #     Qt-free core and binding/, rocketplot's headers only in plot/, the rules of gui/ (makeChild() as the only
 #     `new`, no Q_SLOTS, no <windows.h>, no .ui or .qrc file) and the OpenGL boundary (no system OpenGL header, no
-#     free OpenGL call, QOpenGLWidget, QOpenGLContext and QOffscreenSurface only in the area figure3d and the gl
-#     suites).
+#     free OpenGL call or address of one, QOpenGLWidget, QOpenGLWindow, QOpenGLContext and QOffscreenSurface only in
+#     the area figure3d and the gl suites, whose suites are named with OpenGl).
 # lint.no-qttest-macros (cmake/CheckNoQtTestMacros.cmake): none of QtTest's assertion macros in tests/gui.
 # The GUI's smoke test (gui.version, tests/gui/CMakeLists.txt) carries the label too.
 foreach(lint IN ITEMS layers no-qttest-macros)
@@ -101,7 +101,7 @@ lint_plant(clean-tree src/plot/PlotScene.cpp "#include \"QtRocket/figure3d/Rocke
 lint_plant(clean-tree gui/include/QtRocket/gui/figure3d/GlSceneWidget.h
     "#include <QOpenGLWidget>\n#include <QtGui/qopenglcontext.h>\n#include \"QtRocket/gui/tree/ComponentTreeModel.h\"\nclass GlSceneWidget : public QOpenGLWidget")
 lint_plant(clean-tree gui/src/figure3d/GlSceneWidget.cpp
-    "#include <QOffscreenSurface>\n#include <QOpenGLFunctions_3_2_Core>\n#include \"QtRocket/figure3d/RocketMeshBuilder.h\"\nQOpenGLContext* const current = context()\nfunctions->glClear(GL_COLOR_BUFFER_BIT)\nm_functions.glDrawArrays(GL_TRIANGLES, 0, count)\nm_functions\n    ->glBindBuffer(GL_ARRAY_BUFFER, m_buffer)\nm_functions.\n    glUseProgram(m_program)")
+    "#include <QOffscreenSurface>\n#include <QOpenGLFunctions_3_2_Core>\n#include \"QtRocket/figure3d/RocketMeshBuilder.h\"\nQOpenGLContext* const current = context()\nfunctions->glClear(GL_COLOR_BUFFER_BIT)\nm_functions.glDrawArrays(GL_TRIANGLES, 0, count)\nm_functions\n    ->glBindBuffer(GL_ARRAY_BUFFER, m_buffer)\nm_functions.\n    glUseProgram(m_program)\nm_functions->glDeleteProgram\n    (m_program)\nconst auto pointer = &QOpenGLFunctions_3_2_Core::glGetError\nQOpenGLWindow* const window = nullptr")
 lint_plant(clean-tree gui/src/figure/RocketPanel.cpp
     "#include \"QtRocket/gui/figure3d/GlSceneWidget.h\"\n#include <QOpenGLFunctions_3_2_Core>\nQOpenGLFunctions_3_2_Core* functions = nullptr")
 lint_plant(clean-tree gui/src/util/DefaultSurfaceFormat.cpp
@@ -110,7 +110,7 @@ lint_plant(clean-tree include/QtRocket/util/Transformation.h "#include <array>\n
 lint_plant(clean-tree tests/core/util/TransformationTests.cpp "EXPECT_EQ(t.glMatrix(), expected)\nconst auto m = glMatrix()")
 lint_plant(clean-tree tests/gui/OpenGlTestSupport.h "#include <QOffscreenSurface>\n#include <QOpenGLContext>")
 lint_plant(clean-tree tests/gui/figure3d/ShaderProgramOpenGlTests.cpp
-    "QOpenGLContext context\nQOffscreenSurface surface\nEXPECT_EQ(functions->glGetError(), GL_NO_ERROR)")
+    "using ShaderProgramOpenGl = OpenGlTest\nTEST_F(ShaderProgramOpenGl, Builds)\n{\nQOpenGLContext context\nQOffscreenSurface surface\nEXPECT_EQ(functions->glGetError(), GL_NO_ERROR)\n}\nTEST_F(OpenGlEnvironmentTest, MakesAContext)\n// TEST_F(InAComment, X)")
 lint_plant_test(clean-tree layers)
 lint_plant_test(clean-tree no-qttest-macros)
 
@@ -249,6 +249,25 @@ lint_plant_test(gl-context-header-in-a-test layers
 lint_plant(gl-surface-in-no-gl-suite tests/gui/OpenGLTestSupport.cpp "\nQOffscreenSurface surface")
 lint_plant_test(gl-surface-in-no-gl-suite layers
     "tests/gui/OpenGLTestSupport\\.cpp:2: QOffscreenSurface: only the GUI area figure3d and the gl suites")
+# The gaps of the first version (a review of Milestone 6 run 1): a free call with its '(' on a later line, the address
+# of a free OpenGL function (with '::' and without, in a test), QOpenGLWindow outside the area figure3d, and a suite
+# without OpenGl in its name in a gl suites' file, which gui.opengl would not run.
+lint_plant(gl-call-across-lines gui/src/figure/Split.cpp "#include <QWidget>\nglClear\n\n        (GL_COLOR_BUFFER_BIT)")
+lint_plant_test(gl-call-across-lines layers "gui/src/figure/Split\\.cpp:2: glClear\\(\\): a free OpenGL call")
+lint_plant(gl-function-address gui/src/figure3d/GlErrors.cpp
+    "#include <QOpenGLFunctions_3_2_Core>\nconst auto pointer = &::glGetError")
+lint_plant_test(gl-function-address layers
+    "gui/src/figure3d/GlErrors\\.cpp:2: &glGetError: the address of a free OpenGL function")
+lint_plant(gl-function-address-in-a-test tests/gui/figure3d/GlErrorsTests.cpp "\nstd::function<GLenum()> error = &glGetError")
+lint_plant_test(gl-function-address-in-a-test layers
+    "tests/gui/figure3d/GlErrorsTests\\.cpp:2: &glGetError: the address of a free OpenGL function")
+lint_plant(gl-window-outside-figure3d gui/src/figure/RocketPanel.cpp "#include <QWidget>\nQOpenGLWindow* window = nullptr")
+lint_plant_test(gl-window-outside-figure3d layers
+    "gui/src/figure/RocketPanel\\.cpp:2: QOpenGLWindow: only the GUI area figure3d and the gl suites")
+lint_plant(regular-suite-in-a-gl-file tests/gui/figure3d/FooOpenGlTests.cpp
+    "using FooTest = GuiTest\nTEST_F(FooTest, MakesAContext)\n{\n    QOpenGLContext context\n}")
+lint_plant_test(regular-suite-in-a-gl-file layers
+    "tests/gui/figure3d/FooOpenGlTests\\.cpp:2: FooTest: a suite in a gl suites' file")
 lint_plant(qverify tests/gui/util/MakeChildTests.cpp "TEST(MakeChild, Owns)\n{\n    QVERIFY(child != nullptr)")
 lint_plant_test(qverify no-qttest-macros "tests/gui/util/MakeChildTests\\.cpp:3: QVERIFY in:")
 lint_plant(qtry-compare tests/gui/GuiTestSupport.h "// QTRY_COMPARE_WITH_TIMEOUT(a, b, 50)")

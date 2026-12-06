@@ -91,8 +91,9 @@ public:
     [[nodiscard]] static Result<std::unique_ptr<ShaderProgram>> createFromSources(
         const GlFunctions& gl, const Source& vertex, const Source& fragment);
 
-    /// The text of the Qt resource @p path ("GLShader resource not found: <path>" when there is
-    /// none; GLShader.loadResource()).
+    /// The text of the Qt resource @p path ("Shader resource not found: <path>" when there is
+    /// none; GLShader.loadResource(), whose message names its class: "GLShader resource not found:
+    /// <path>").
     [[nodiscard]] static Result<QByteArray> loadResource(std::string_view path);
 
     /// The location @p lookup gives the uniform @p name, which the program @p programDescription

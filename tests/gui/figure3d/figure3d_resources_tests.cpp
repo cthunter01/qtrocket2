@@ -9,12 +9,14 @@
 #include <format>
 #include <memory>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include <QByteArray>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -28,6 +30,7 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/motor/Manufacturer.h"
 #include "QtRocket/motor/Motor.h"
 #include "QtRocket/motor/ThrustCurveMotor.h"
@@ -165,6 +168,111 @@ constexpr std::array<std::string_view, 4> kMotorManufacturers{"Estes", "AeroTech
     return problems;
 }
 
+/// A shipped file and the SHA-256 of OpenRocket's bytes (the READMEs' tables).
+struct PinnedFile
+{
+    std::string_view name;
+    std::string_view sha256;
+};
+
+/// OpenRocket's shaders (gui/resources/shaders/README.md): the SHA-256 of each file of
+/// swing/src/main/resources/shaders/, which a shipped shader without its attribution line is.
+constexpr std::array<PinnedFile, 14> kShaderHashes{{
+    {.name   = "vertex.glsl",
+     .sha256 = "c150fb5212f9cb21fdc1b038f0738b6ec5d692a3e0a488c02850a00ae44617fb"},
+    {.name   = "fragment.glsl",
+     .sha256 = "516a1547c86dfe982d6746536df602801a4a7ab1768969c6372de4ebed7807d8"},
+    {.name   = "billboard_vertex.glsl",
+     .sha256 = "eb6715eb69de183db908f7dc5d8c6d920c3ffdf2013c3994a986f64648d21b80"},
+    {.name   = "billboard_fragment.glsl",
+     .sha256 = "5b42cfd581388751c617c5c1edbc650d418300e9612a8186d4eec9ce17ab4841"},
+    {.name   = "shadow_vertex.glsl",
+     .sha256 = "ae99dcd441cbed555ad561c450fa57c83f6e20eb9c86da54a6845c40f513ad7d"},
+    {.name   = "shadow_fragment.glsl",
+     .sha256 = "6bf371f83ec2af441b001ff270c01f1be91acff1d3b37d4ce690a796585d3ace"},
+    {.name   = "post/screen_quad_vertex.glsl",
+     .sha256 = "81e3381478a5c7a25011662a79469cee9eb631a1cb0fad922458e8c041dbf385"},
+    {.name   = "post/screen_quad_fragment.glsl",
+     .sha256 = "abf1af14dc4d3108dbf5a79d8c4745879276e2bd570b7725fe7370304500808f"},
+    {.name   = "post/outline_vertex.glsl",
+     .sha256 = "87bd8a9f58a80b16f0830bc091c8962d4be9e86ed0533163cd9feb6608b271a2"},
+    {.name   = "post/outline_fragment.glsl",
+     .sha256 = "2ab5dbd0988616dfbbaf5c062366cacea852f7092282b3776e5bff53cf66eb27"},
+    {.name   = "post/transparency_composite_fragment.glsl",
+     .sha256 = "a9bf1336013f090c173d5fa8d4bcd004f3e687caf67485ec9b8c7893190fcacc"},
+    {.name   = "post/fxaa_vertex.glsl",
+     .sha256 = "81e3381478a5c7a25011662a79469cee9eb631a1cb0fad922458e8c041dbf385"},
+    {.name   = "post/fxaa_fragment.glsl",
+     .sha256 = "1363b75a17a01e6fd9708d3c7307178ac561a8d790631b116a79669d91520856"},
+    {.name   = "post/ambient_occlusion_fragment.glsl",
+     .sha256 = "e796119ff7c9255e0102a69be980e5c2b8480cdd5fcac61dd735e43f4f1d1b76"},
+}};
+
+/// OpenRocket's built-in textures (gui/resources/textures/README.md), by their path below
+/// datafiles/textures/, each shipped byte for byte.
+constexpr std::array<PinnedFile, 10> kTextureHashes{{
+    {.name   = "balsa.jpg",
+     .sha256 = "22fcd02a0dd8cf8703f12f520f76ba2c73d615f3ac14a4066fa7a83390e2f90d"},
+    {.name   = "chute.jpg",
+     .sha256 = "679e09ea0782660692eecad70770feadd00a0db68003c22b63c6caddb1d9db1b"},
+    {.name   = "hardboard.jpg",
+     .sha256 = "a1222fc268d8b257fb34fa65caee0e7fd734a68e1a808c91a985a525c94cb33f"},
+    {.name   = "spiral-wound-alpha.png",
+     .sha256 = "47764d585bbb3f04bcf28d372dd9d8a1f8a64641bf206afe7a72b9bb7b5fa0e2"},
+    {.name   = "wadding.png",
+     .sha256 = "60ea9baabe53113465c019a90ac98c1dc59942167bf8fb916359c98cf132a7de"},
+    {.name   = "wood.jpg",
+     .sha256 = "4c5fe863a4ce7a7d6b93604ac89bbfc6146cc47dc01c805d57d09fa7288f08d4"},
+    {.name   = "motors/aerotech.png",
+     .sha256 = "2206008d849fcd2df02aea927a9e39ab2f76b9aa616695b6051a26950618a871"},
+    {.name   = "motors/estes.jpg",
+     .sha256 = "bcb6214e87f3e5269f0dca14f0590c3cf6cd964f498548b95d9dbfccd50b0f70"},
+    {.name   = "motors/klima.jpg",
+     .sha256 = "92658bf0e4ce85cc353a7a3fcc9dfb66ce94999e806f3a2a70d0e8a7ac526bf6"},
+    {.name   = "motors/reusable.png",
+     .sha256 = "299ed8a7ba1c3b4286be9feb00de5295906347f7294de21109c24ffc231b9f99"},
+}};
+
+/// The SHA-256 of @p bytes, in lower-case hexadecimal.
+[[nodiscard]] std::string sha256Of(const QByteArray& bytes)
+{
+    return QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex().toStdString();
+}
+
+/// @p text after its first line (empty when it has one line only).
+[[nodiscard]] QByteArray withoutFirstLine(const QByteArray& text)
+{
+    const auto end = text.indexOf('\n');
+    return end < 0 ? QByteArray() : text.mid(end + 1);
+}
+
+/// Each of @p files as "<name> <SHA-256>".
+[[nodiscard]] std::vector<std::string> pinnedLines(std::span<const PinnedFile> files)
+{
+    std::vector<std::string> lines;
+    for (const PinnedFile& file : files)
+    {
+        lines.push_back(std::format("{} {}", file.name, file.sha256));
+    }
+    return lines;
+}
+
+/// pinnedLines() of what is shipped under the resource directory @p directory for the names of
+/// @p files, the hash taken without the first line when @p withoutAttribution (the shaders).
+[[nodiscard]] std::vector<std::string> shippedLines(std::span<const PinnedFile> files,
+                                                    const QString&              directory,
+                                                    bool                        withoutAttribution)
+{
+    std::vector<std::string> lines;
+    for (const PinnedFile& file : files)
+    {
+        const QByteArray bytes = resourceBytes(directory + QtStrings::fromUtf8(file.name));
+        lines.push_back(std::format(
+            "{} {}", file.name, sha256Of(withoutAttribution ? withoutFirstLine(bytes) : bytes)));
+    }
+    return lines;
+}
+
 /// A thrust curve motor of @p manufacturer: the default of a motor depends on it alone.
 [[nodiscard]] ThrustCurveMotor motorOf(std::string_view manufacturer)
 {
@@ -270,6 +378,20 @@ TEST_F(Figure3DResources, HoldTheShadersOfTheDesignViewsPassesAndNoOthers)
 TEST_F(Figure3DResources, EveryShaderIsOpenRocketsWithItsAttributionBeforeVersion140)
 {
     EXPECT_EQ(shaderProblems(), std::vector<std::string>());
+}
+
+TEST_F(Figure3DResources, EveryShaderAfterItsAttributionIsOpenRocketsBytes)
+{
+    // The README's SHA-256 of OpenRocket's file: a shader edited (a deviation to document) or left
+    // stale after an update of OpenRocket fails here.
+    EXPECT_EQ(shippedLines(kShaderHashes, QStringLiteral(":/shaders/"), true),
+              pinnedLines(kShaderHashes));
+}
+
+TEST_F(Figure3DResources, EveryBuiltInTextureIsOpenRocketsBytes)
+{
+    EXPECT_EQ(shippedLines(kTextureHashes, QStringLiteral(":/textures/datafiles/textures/"), false),
+              pinnedLines(kTextureHashes));
 }
 
 TEST_F(Figure3DResources, TheDefaultAppearancesNameTenBuiltInTextures)

@@ -5,12 +5,13 @@
 namespace QtRocket::Gui
 {
 
-/// The answer of a View3DBackend (View3DBackend::availability()): whether a design window may offer
-/// and make a 3D view, and the OpenGL it would draw with. OpenRocket has no one object for it: the
-/// view selector offers the 3D views when RocketFigure3d.is3dEnabled() says so (the system property
-/// openrocket.3d.disable and the preference "OpenGLIsEnabled"), and a context that cannot be made
-/// shows the failure panel in their place ("3D view unavailable",
-/// RocketFigure3d.showGLInitFailureUI(), RocketFigure3d.java:206-262).
+/// The answer of a View3DBackend's availability(), asked when a design window first switches to a
+/// 3D view: whether OpenGL can show it, and the OpenGL it draws with. OpenRocket has no one object
+/// for it: the view selector offers the 3D views when RocketFigure3d.is3dEnabled() says so (the
+/// system property openrocket.3d.disable and the preference "OpenGLIsEnabled";
+/// View3DBackend::viewsOffered()), and a context that cannot be made shows the failure panel in the
+/// view's place at the switch ("3D view unavailable", RocketFigure3d.showGLInitFailureUI(),
+/// RocketFigure3d.java:206-262).
 ///
 /// A value: copied freely, compared field by field.
 struct View3DAvailability

@@ -7,6 +7,7 @@
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/ThemeController.h"
 #include "QtRocket/gui/util/View3DBackend.h"
+#include "QtRocket/preferences/PreferenceKeys.h"
 
 // The services of the GUI's tests: what they turn off and what they give the simulations.
 
@@ -55,12 +56,23 @@ TEST_F(TestGuiServicesTest, GiveMilestoneFivesServicesAsDoublesThatChangeNothing
 TEST_F(TestGuiServicesTest, GiveA3DBackendThatNeedsNoGlAndWasNotAskedYet)
 {
     // No GUI test makes an OpenGL context (the gl suites alone, in gui.opengl): the services' 3D
-    // backend answers without one, available until the test says otherwise.
+    // backend answers without one, the views offered (O-M6-22: "Enable 3D Graphics" stays on) and
+    // available until the test says otherwise.
     TestGuiServices services;
     EXPECT_EQ(services.services().view3DBackend(), &services.view3DBackend());
+    EXPECT_EQ(services.view3DBackend().viewsOfferedCalls(), 0);
     EXPECT_EQ(services.view3DBackend().availabilityCalls(), 0);
+    EXPECT_TRUE(View3DBackend::viewsOfferedBy(services.services().view3DBackend()));
     EXPECT_TRUE(View3DBackend::availabilityOf(services.services().view3DBackend()).available);
+    EXPECT_EQ(services.view3DBackend().viewsOfferedCalls(), 1);
     EXPECT_EQ(services.view3DBackend().availabilityCalls(), 1);
+}
+
+TEST_F(TestGuiServicesTest, TheirPreferenceDecidesWhetherTheViewsAreOffered)
+{
+    TestGuiServices services;
+    services.preferences().putBoolean(PreferenceKeys::kOpenglEnabled, false);
+    EXPECT_FALSE(View3DBackend::viewsOfferedBy(services.services().view3DBackend()));
 }
 
 }  // namespace

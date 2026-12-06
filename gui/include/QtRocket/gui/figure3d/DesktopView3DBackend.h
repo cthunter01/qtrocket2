@@ -17,19 +17,23 @@ namespace QtRocket::Gui
 {
 
 /// The application's 3D backend (util/View3DBackend, which app/ApplicationContext installs in the
-/// services). availability() answers, in this order (O-M6-6):
+/// services; O-M6-6, O-M6-22).
+///
+/// viewsOffered(): the preference "Enable 3D Graphics" (View3DBackend::enabledInPreferences(): the
+/// second half of OpenRocket's RocketFigure3d.is3dEnabled()), read at every call and never kept,
+/// as the Graphics page changes it while QtRocket runs; never a context, on any platform. A window
+/// asks it once, when it is made.
+///
+/// availability(), asked at a window's first switch to a 3D view, in this order:
 /// 1. the Qt platform: on the offscreen and the minimal platform (GlSupport::mayProbeOn())
 ///    unavailable, with the reason, and nothing is probed;
-/// 2. the preference "Enable 3D Graphics" (PreferenceKeys::kOpenglEnabled, true by default: the
-///    second half of OpenRocket's RocketFigure3d.is3dEnabled()), read at every call and never
-///    kept, as the Graphics page changes it while QtRocket runs: off is unavailable, with the
-///    reason;
-/// 3. OpenGL: the probe (GlSupport::probeAvailability(): a context of OpenGL 3.2 with the core
+/// 2. OpenGL: the probe (GlSupport::probeAvailability(): a context of OpenGL 3.2 with the core
 ///    profile that builds the main program), run at the first call that gets this far and only
 ///    then, never when the backend is made, and its answer kept for the rest of the run (a
 ///    version below 3.2, another profile or a main program that does not build is unavailable,
 ///    with the reason and the driver's log).
-/// Every window asks once, when it is made (util/View3DBackend).
+/// It does not read the preference: the window that asks decided that when it was made (see
+/// util/View3DBackend).
 ///
 /// Not ported (O-M6-18): the system property openrocket.3d.disable, the first half of
 /// is3dEnabled().
@@ -51,12 +55,11 @@ public:
     /// or a gl suite's, with the real probe and a platform that lets it run).
     DesktopView3DBackend(const Preferences& preferences, QString platformName, Probe probe);
 
+    [[nodiscard]] bool               viewsOffered() override;
     [[nodiscard]] View3DAvailability availability() override;
 
     /// The reason on the Qt platform @p platformName, where nothing probes.
     [[nodiscard]] static QString platformReason(const QString& platformName);
-    /// The reason while the preference "Enable 3D Graphics" is off.
-    [[nodiscard]] static QString preferenceReason();
 
 private:
     const Preferences* m_preferences;

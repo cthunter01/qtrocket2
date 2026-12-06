@@ -12,8 +12,9 @@
 #include "QtRocket/preferences/PreferenceKeys.h"
 
 // The application's 3D backend's decisions with an injected platform and probe, so that no
-// OpenGL context is made (O-M6-6): the platform first, then the preference at every question,
-// then the probe once. The real probe: DesktopView3DBackendOpenGlTests.cpp.
+// OpenGL context is made (O-M6-6, O-M6-22): the views offered by the preference, read at every
+// question and never probing; OpenGL's availability by the platform first, then the probe once.
+// The real probe: GlSupportOpenGlTests.cpp.
 
 namespace QtRocket::Gui
 {
@@ -75,12 +76,15 @@ TEST_F(DesktopView3DBackendTest, TheApplicationsBackendNeverProbesOnTheTestsPlat
               DesktopView3DBackend::platformReason(QStringLiteral("offscreen")));
 }
 
-TEST_F(DesktopView3DBackendTest, NothingIsProbedWhenTheBackendIsMade)
+TEST_F(DesktopView3DBackendTest, NothingIsProbedWhenTheBackendIsMadeOrAWindowAsksForTheViews)
 {
-    const InMemoryPreferences  preferences;
-    int                        calls = 0;
-    const DesktopView3DBackend backend(preferences, QStringLiteral("xcb"),
-                                       CountingProbe{.calls = &calls, .answer = capable()});
+    const InMemoryPreferences preferences;
+    int                       calls = 0;
+    DesktopView3DBackend      backend(preferences, QStringLiteral("xcb"),
+                                      CountingProbe{.calls = &calls, .answer = capable()});
+    EXPECT_EQ(calls, 0);
+    // What a window asks when it is made.
+    EXPECT_TRUE(backend.viewsOffered());
     EXPECT_EQ(calls, 0);
 }
 
@@ -110,56 +114,62 @@ TEST_F(DesktopView3DBackendTest, AFailedProbeIsKeptToo)
     EXPECT_EQ(calls, 1);
 }
 
-TEST_F(DesktopView3DBackendTest, ThePreferenceOffBeforeTheFirstQuestionDefersTheProbe)
+TEST_F(DesktopView3DBackendTest, TheViewsAreOfferedByThePreferenceReadAtEveryQuestion)
 {
-    InMemoryPreferences preferences;
-    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, false);
-    int                      calls = 0;
-    DesktopView3DBackend     backend(preferences, QStringLiteral("cocoa"),
-                                     CountingProbe{.calls = &calls, .answer = capable()});
-    const View3DAvailability off = backend.availability();
-    EXPECT_FALSE(off.available);
-    EXPECT_EQ(off.reason, QStringLiteral("3D graphics are turned off in the preferences "
-                                         "(\"Enable 3D Graphics\")"));
-    EXPECT_EQ(calls, 0);
-    // Turned on: the first probe; off again: no probe asked, the probe's answer not given; on:
-    // the kept answer.
-    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, true);
-    EXPECT_EQ(backend.availability(), capable());
-    EXPECT_EQ(calls, 1);
-    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, false);
-    EXPECT_EQ(backend.availability().reason, DesktopView3DBackend::preferenceReason());
-    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, true);
-    EXPECT_EQ(backend.availability(), capable());
-    EXPECT_EQ(calls, 1);
-}
-
-TEST_F(DesktopView3DBackendTest, ThePreferenceIsReadAtEveryQuestion)
-{
-    // On, then off, then on: never kept (OpenRocket reads it per window), the probe once.
+    // On, then off, then on: never kept (OpenRocket reads it per window), and never a probe, on
+    // any platform.
     InMemoryPreferences  preferences;
     int                  calls = 0;
     DesktopView3DBackend backend(preferences, QStringLiteral("windows"),
                                  CountingProbe{.calls = &calls, .answer = capable()});
-    EXPECT_TRUE(backend.availability().available);
+    EXPECT_TRUE(backend.viewsOffered());
     preferences.putBoolean(PreferenceKeys::kOpenglEnabled, false);
-    EXPECT_FALSE(backend.availability().available);
-    EXPECT_FALSE(backend.availability().available);
+    EXPECT_FALSE(backend.viewsOffered());
+    EXPECT_FALSE(View3DBackend::viewsOfferedBy(&backend));
     preferences.putBoolean(PreferenceKeys::kOpenglEnabled, true);
-    EXPECT_TRUE(backend.availability().available);
-    EXPECT_EQ(calls, 1);
+    EXPECT_TRUE(backend.viewsOffered());
+    EXPECT_EQ(calls, 0);
 }
 
-TEST_F(DesktopView3DBackendTest, ThePlatformComesBeforeThePreference)
+TEST_F(DesktopView3DBackendTest, TheOffscreenPlatformOffersTheViewsAndSaysWhyItCannotShowThem)
 {
-    InMemoryPreferences preferences;
-    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, false);
-    int                  calls = 0;
-    DesktopView3DBackend backend(preferences, QStringLiteral("offscreen"),
-                                 CountingProbe{.calls = &calls, .answer = capable()});
+    // The platform hides no view, as no OpenGL failure does in OpenRocket: the switch to 3D shows
+    // the failure panel with the reason.
+    const InMemoryPreferences preferences;
+    int                       calls = 0;
+    DesktopView3DBackend      backend(preferences, QStringLiteral("offscreen"),
+                                      CountingProbe{.calls = &calls, .answer = capable()});
+    EXPECT_TRUE(backend.viewsOffered());
     EXPECT_EQ(backend.availability().reason,
               DesktopView3DBackend::platformReason(QStringLiteral("offscreen")));
     EXPECT_EQ(calls, 0);
+}
+
+TEST_F(DesktopView3DBackendTest, ThePreferenceBetweenTheQuestionsNeverProbesAgain)
+{
+    // The preference turned off then on, and on then off, between the questions: the views follow
+    // it at once, the probe runs once, at the first switch to 3D, and its answer is kept (a window
+    // made while the preference was on still draws its 3D view after it was turned off, as
+    // OpenRocket's does).
+    InMemoryPreferences preferences;
+    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, false);
+    int                  calls = 0;
+    DesktopView3DBackend backend(preferences, QStringLiteral("cocoa"),
+                                 CountingProbe{.calls = &calls, .answer = capable()});
+    EXPECT_FALSE(backend.viewsOffered());
+    EXPECT_EQ(calls, 0);
+    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, true);
+    EXPECT_TRUE(backend.viewsOffered());
+    EXPECT_EQ(calls, 0);
+    EXPECT_EQ(backend.availability(), capable());
+    EXPECT_EQ(calls, 1);
+    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, false);
+    EXPECT_FALSE(backend.viewsOffered());
+    EXPECT_EQ(backend.availability(), capable());
+    preferences.putBoolean(PreferenceKeys::kOpenglEnabled, true);
+    EXPECT_TRUE(backend.viewsOffered());
+    EXPECT_EQ(backend.availability(), capable());
+    EXPECT_EQ(calls, 1);
 }
 
 }  // namespace

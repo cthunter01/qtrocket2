@@ -64,6 +64,8 @@ TEST_F(GlSupportOpenGl, ProbesTheContextAndBuildsTheMainProgram)
 {
     const GlProbeReport report = GlSupport::probe();
     EXPECT_TRUE(report.contextFailure.isEmpty()) << report.contextFailure.toStdString();
+    // Silent: Qt warned of nothing while the probe ran.
+    EXPECT_TRUE(report.qtMessages.isEmpty()) << report.qtMessages.toStdString();
     EXPECT_FALSE(report.openGlEs);
     EXPECT_TRUE(report.coreFunctions);
     EXPECT_EQ(report.renderer.toStdString(), contextInfo().renderer);
@@ -93,7 +95,10 @@ TEST_F(DesktopView3DBackendOpenGl, ProbesTheRealOpenGlOnce)
     int                       calls = 0;
     DesktopView3DBackend      backend(preferences, QStringLiteral("a gl suite's"),
                                       CountingRealProbe{.calls = &calls});
-    const View3DAvailability  first = backend.availability();
+    // What a window asks when it is made makes no context.
+    EXPECT_TRUE(backend.viewsOffered());
+    EXPECT_EQ(calls, 0);
+    const View3DAvailability first = backend.availability();
     expectVerdictOfTheProfile(first, contextInfo());
     EXPECT_EQ(backend.availability(), first);
     EXPECT_EQ(calls, 1);

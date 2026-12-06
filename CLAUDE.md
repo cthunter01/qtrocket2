@@ -30,10 +30,11 @@ Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
   `QTROCKET_OPENGL_TEST_PLATFORM` (offscreen, its GLX; xcb in `ci-gcc` and `ci-clang`, a real core profile; under
   `tsan` llvmpipe on one thread, `LP_NUM_THREADS=0`, as its own worker threads race where TSan cannot see); by hand:
   `QTROCKET_TEST_OPENGL=1 QT_QPA_PLATFORM=offscreen xvfb-run -a build/clang-debug/bin/QtRocket_gui_tests
-  --gtest_filter='*OpenGl*.*'` (a bare `xvfb-run` lets Qt pick the desktop's wayland and GPU; without
-  `QTROCKET_TEST_OPENGL` the test program drops the display); macOS: cocoa with Apple's software renderer; Windows:
+  --gtest_filter='*OpenGl*.*'` (without `QT_QPA_PLATFORM` the test program takes offscreen; it keeps Xvfb's
+  `DISPLAY` only with `QTROCKET_TEST_OPENGL`); macOS: cocoa with Apple's software renderer; Windows:
   `QT_OPENGL=software` (`opengl32sw.dll`). Without a context it skips, and fails where `QTROCKET_REQUIRE_OPENGL` is
-  set (Linux CI); `-DQTROCKET_OPENGL_TESTS=OFF` (or that environment variable, OFF, at the configure) leaves it out
+  set (Linux CI); `-DQTROCKET_OPENGL_TESTS=OFF` (or that environment variable, OFF, at a build directory's first
+  configure) leaves it out
 - The tool: `build/clang-debug/bin/QtRocket_cli info "data/examples/A simple model rocket.ork"` (and `--help`); the
   GUI: `build/clang-debug/bin/QtRocket [file...]`
 - Before finishing a change, also run `cmake --workflow --preset tidy` (clang-tidy, warnings are errors; CI runs it
@@ -316,8 +317,10 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `TransparencyOutputMode`, `GlMesh` (raw vertices of the 36-byte layout, 32-bit indices), `RenderTarget` (the
   scene's sRGB framebuffer, multisampled and resolved, clamped to `GL_MAX_SAMPLES`), `PostProcessTarget`,
   `FullscreenQuad` (the passes' quad and the gamma `present()`), `TextureBinder` and `TextureStateManager` (the
-  shadow map always on unit 2), `GpuMemoryProfile` (the constrained rule, injected in tests), `GlSupport` (the
-  silent probe and its verdict, `GlProbeReport`) and `DesktopView3DBackend` (the application's `View3DBackend`)
+  shadow map always on unit 2; a target's manager outlives it), `GpuMemoryProfile` (the constrained rule,
+  injected in tests), `GlSupport` (the silent probe and its verdict, `GlProbeReport`), `QtMessageHold` (Qt's
+  warnings held back while something may fail noisily) and `DesktopView3DBackend` (the application's
+  `View3DBackend`)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -332,8 +335,9 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `QOpenGLFunctions_3_2_Core` from `QOpenGLVersionFunctionsFactory` (`figure3d/GlFunctions`: `gl->glClear(...)`),
   never a free `glXxx(...)` or `::glXxx(...)` (a QtRocket name that starts with `gl` and a capital looks like one:
   `openGlVersion()`, not `glVersion()`; the few kept, as `Transformation::glMatrix()`, go into its
-  `gl_allowed_names`); no `<GL/...>` or `<OpenGL/...>` include; `QOpenGLWidget`, `QOpenGLContext` and
-  `QOffscreenSurface` only in the area `figure3d` and in the gl suites (`tests/gui/` files named `*OpenGl*`). The
+  `gl_allowed_names`), nor the address of one (`&glGetError`); no `<GL/...>` or `<OpenGL/...>` include;
+  `QOpenGLWidget`, `QOpenGLWindow`, `QOpenGLContext` and `QOffscreenSurface` only in the area `figure3d` and in the
+  gl suites (`tests/gui/` files named `*OpenGl*`, whose every suite is named with `OpenGl`). The
   default `QSurfaceFormat` (3.2, `CoreProfile`, depth 24, stencil 8, samples 0; `util/DefaultSurfaceFormat`) is
   process-wide state, set before the `QApplication` in `gui/main.cpp` and `tests/gui/GuiTestMain.cpp` and never
   changed after; MSAA lives in the renderer's own framebuffers; no `Qt::AA_ShareOpenGLContexts`. The area's OpenGL
@@ -342,20 +346,25 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   with their context current and released with it current (`release()`; a destructor deletes only while its
   context is current and else leaves the names to the context); every "unbind" binds
   `GlFunctions::defaultFramebuffer()` (a `QOpenGLWidget`'s own framebuffer while it paints) where OpenRocket binds
-  0, and OpenRocket's `glDrawBuffer(GL_BACK)` on a framebuffer object is `GL_COLOR_ATTACHMENT0`. Whether 3D can be
-  shown is `GuiServices`' `util/View3DBackend`: the program's (`figure3d/DesktopView3DBackend`, made by
-  `app/ApplicationContext`) never probes at start, says unavailable on the offscreen or minimal platform, reads
-  "Enable 3D Graphics" at every question, and otherwise probes once, at the first use (`figure3d/GlSupport`: a
-  context of the default format, OpenGL 3.2 with the core profile by `GL_CONTEXT_PROFILE_MASK`, the main program
-  built); the tests' needs no OpenGL. No `GuiTest` constructs a `QOpenGLWidget`, `QOpenGLContext` or
-  `QOffscreenSurface` (offscreen, a `QOpenGLWidget` warns at construction; on macOS and Windows that platform has
+  0, and OpenRocket's `glDrawBuffer(GL_BACK)` on a framebuffer object is `GL_COLOR_ATTACHMENT0`; the 3D host's
+  `initializeGL()` enables the depth test, culling and `GL_FRAMEBUFFER_SRGB` before anything is drawn
+  (`GLScenePanel.configureGlState()`: the sRGB targets encode from the first frame). `GuiServices`'
+  `util/View3DBackend` answers two questions: `viewsOffered()`, asked once by a window when it is made (its view
+  selector's 3D entries: "Enable 3D Graphics", read at every question, no OpenGL), and `availability()`, asked at a
+  window's first switch to 3D (unavailable: the failure panel with the reason). The program's
+  (`figure3d/DesktopView3DBackend`, made by `app/ApplicationContext`) never probes at start or when a window is made;
+  `availability()` says unavailable on the offscreen or minimal platform and otherwise probes once
+  (`figure3d/GlSupport`, silent: a context of the default format, OpenGL 3.2 with the core profile by
+  `GL_CONTEXT_PROFILE_MASK`, the main program built; Qt's warnings held back into the reason by
+  `figure3d/QtMessageHold`); the tests' needs no OpenGL. No `GuiTest` constructs a `QOpenGLWidget`, `QOpenGLContext`
+  or `QOffscreenSurface` (offscreen, a `QOpenGLWidget` warns at construction; on macOS and Windows that platform has
   no OpenGL): only the gl suites in `gui.opengl` make a context. The 3D scene holds component ids and captured
   values, never a `RocketComponent*`, and is built on the GUI thread. Resources (`gui/resources/`): `shaders/`,
   OpenRocket's GLSL verbatim (`#version 140`) with one attribution comment before `#version` (never edit one: a
   change of a shader is documented as a deviation), the attribute and `FragColor` locations bound before linking;
   `textures/`, OpenRocket's built-in textures byte for byte, each at `:/textures` followed by its
-  `ResourceDecalImage` name (`/datafiles/textures/balsa.jpg` is `:/textures/datafiles/textures/balsa.jpg`; a
-  design's image of the same name wins); each directory's `README.md` lists the files and `NOTICE` credits them
+  `ResourceDecalImage` name (`/datafiles/textures/balsa.jpg` is `:/textures/datafiles/textures/balsa.jpg`; a design's
+  image of the same name wins); each directory's `README.md` lists the files and `NOTICE` credits them
 - Every Qt target calls `QtRocket_configure_qt_target()`: per-target AUTOMOC and `QT_NO_KEYWORDS` (also PUBLIC on
   `QtRocket_gui`: the core's `Signal::emit()`), `QT_ENABLE_STRICT_MODE_UP_TO=0x060800`,
   `QT_WARN_DEPRECATED_UP_TO=0x060800`, `QT_NO_CAST_FROM_ASCII`. So `Q_SIGNALS`/`Q_EMIT`, no `Q_SLOTS` (connect
@@ -445,20 +454,20 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `withUserDataDirectory()`. `TestGuiServices` turns "Automatically open the Parts Library dialog" off (a new
   component would ask for a preset; `GuiTestSupport.h`) and the design view's flight estimate off
   (`backgroundFlight`), runs through a `ManualSimulationExecutor` (a test that wants a run or the estimate opts
-  in) and answers 3D through a `HeadlessView3DBackend` (available, no OpenGL; `setUnavailable()`); a fresh run
-  flies only "A simple model rocket" #1, "Clustered motors" #1 or "3D printable nose cone and fins" #1 (except
-  the flight-block exit's estimates of four test rockets' re-saves, plan 11.6 E5, which pin none of their
-  values). Never show a window on the desktop; every modal question is answered by a scripted double; no
-  pixel or font assertions (compare geometry and texts), except on the images QtRocket generates itself without
-  text (the textures of `util/TextureCreationService`: exact sizes and Java's relational checks; a preview or a
-  capture holds text: its size, validity, zip entry and `RecordingPaintDevice` records only), and on a frame the gl
-  suites render (`gui.opengl` only): the frame is not uniformly the background colour, and the drawn bounding box
-  within +-2 px of the CPU projection of the meshes; never colours, pixel counts or image comparisons (llvmpipe,
-  Apple's software renderer and opengl32sw draw differently); `objectName` = the Java property. A test that shows
-  Qt's own `QFileDialog` is a `WidgetFileDialogTest` (`main/WidgetUserPromptsTests.cpp`): only that suite runs
-  under the `RESOURCE_LOCK` `qt_file_dialog_settings` of `tests/gui/CMakeLists.txt`, as QFileDialog's history
-  lives in the registry or CFPreferences on Windows and macOS, where parallel dialogs watch each other's temporary
-  directories
+  in) and answers 3D through a `HeadlessView3DBackend` (the views offered by the store's "Enable 3D Graphics", on;
+  available, no OpenGL; `setUnavailable()`); a fresh run flies only "A simple model rocket" #1, "Clustered motors" #1
+  or "3D printable nose cone and fins" #1 (except the flight-block exit's estimates of four test rockets' re-saves,
+  plan 11.6 E5, which pin none of their values). Never show a window on the desktop; every modal question is answered
+  by a scripted double; no pixel or font assertions (compare geometry and texts), except on the images QtRocket
+  generates itself without text (the textures of `util/TextureCreationService`: exact sizes and Java's relational
+  checks; a preview or a capture holds text: its size, validity, zip entry and `RecordingPaintDevice` records only),
+  and on a frame the gl suites render (`gui.opengl` only): the frame is not uniformly the background colour, and the
+  drawn bounding box within +-2 px of the CPU projection of the meshes; never colours, pixel counts or image
+  comparisons (llvmpipe, Apple's software renderer and opengl32sw draw differently); `objectName` = the Java
+  property. A test that shows Qt's own `QFileDialog` is a `WidgetFileDialogTest` (`main/WidgetUserPromptsTests.cpp`):
+  only that suite runs under the `RESOURCE_LOCK` `qt_file_dialog_settings` of `tests/gui/CMakeLists.txt`, as
+  QFileDialog's history lives in the registry or CFPreferences on Windows and macOS, where parallel dialogs watch
+  each other's temporary directories
 - Labels: `tests/gui/` gives its tests the label `gui` as a directory property and its `*Golden*` suites `golden`
   through a second `gtest_discover_tests()` (a list in its `PROPERTIES` loses its `;`, and a `TEST_FILTER` made
   by `set()` of several strings is such a list: `string(CONCAT ...)`). The suites that run simulations on threads
@@ -615,7 +624,9 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   it changes top-level window (release its objects on `QOpenGLContext::aboutToBeDestroyed`, with the context
   current). Apple's GLSL compiler meets `fragment.glsl`'s `mediump` and `flat int` under `#version 140`: only the
   gl suite on macOS compiles it there
-- Java's `Math.round(x)` is `floor(x + 0.5)`, not `std::round` (which rounds halves away from zero)
+- Java's `Math.round(double)` is `MathUtil::javaRound()` (`floor(x + 0.5)` computed exactly: ties toward positive
+  infinity): neither `std::round` (halves away from zero) nor `std::floor(x + 0.5)` in double (0.49999999999999994
+  gives 1 there); `Math.round(float)` is the same on the float widened to double, narrowed to `int`
 - Files are opened in binary mode and lines end with `'\n'` on every platform; paths go through
   `pathFromUtf8`/`pathToUtf8` (`util/FileIo.h`); `/x` is not `is_absolute()` on Windows
 - GoogleTest removes its flags from `main`'s `argv` in place (on Windows the C runtime's `__argv` too): read

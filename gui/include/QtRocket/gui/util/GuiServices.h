@@ -62,14 +62,15 @@ class View3DBackend;
 ///   material combo box's "Edit materials");
 /// - temporaryFiles(): where QtRocket makes the files it needs while it runs (TemporaryFiles: the
 ///   decal editor's copies of the images, Create texture's textures), removed when it ends;
-/// - view3DBackend() (Milestone 6): whether a window may show a 3D view (View3DBackend: asked
-///   once by each window when it is made).
+/// - view3DBackend() (Milestone 6): whether a window offers the 3D views (View3DBackend::
+///   viewsOffered(), "Enable 3D Graphics": asked once by each window when it is made, no OpenGL)
+///   and whether OpenGL can show one (availability(): asked at a window's first switch to 3D).
 /// The last nine are none until they are set (setSimulationExecutor(), ...): the services a
 /// test makes of its own objects have none, and whoever would use one does nothing without it
 /// (no simulation runs without an executor: neither the tab's Run nor the background estimate;
 /// no link opens without a launcher; without temporary files the decal editor cannot make its
 /// file and says so, util/DecalEditor; without a 3D backend no window offers a 3D view:
-/// View3DBackend::availabilityOf() answers unavailable for none). The tests' services
+/// View3DBackend::viewsOfferedBy() answers no for none). The tests' services
 /// (TestGuiServices) have all nine, as doubles but for the temporary files, which are a test's
 /// own (the 3D backend: tests/gui/HeadlessView3DBackend.h, which touches no OpenGL). The
 /// application's (app/ApplicationContext) have the simulations' three, the launcher
@@ -77,7 +78,8 @@ class View3DBackend;
 /// controller (app/ApplicationTheme), a preferences opener that forwards to the running
 /// application's over its windows (app/WindowPreferencesOpener over WindowManager), its
 /// temporary files and the GUI area figure3d's DesktopView3DBackend (which probes OpenGL once, at
-/// the first question, never at the start and never on the offscreen platform).
+/// a window's first switch to 3D, never when a window is made or at the start, and never on the
+/// offscreen platform).
 ///
 /// Trivially copyable: a copy refers to the same objects (withPrompts() makes one with other
 /// questions).
@@ -188,9 +190,9 @@ public:
     /// Refers to @p files from now on (null: none), borrowed as setStartupData()'s data.
     void setTemporaryFiles(TemporaryFiles* files) noexcept { m_temporaryFiles = files; }
 
-    /// What says whether a window may show a 3D view, or null when the services have none, which
-    /// means no 3D view: every user asks through View3DBackend::availabilityOf(), which answers
-    /// unavailable for null.
+    /// What says whether a window offers and can show a 3D view, or null when the services have
+    /// none, which means no 3D view: every user asks through View3DBackend::viewsOfferedBy() and
+    /// availabilityOf(), which answer no and unavailable for null.
     [[nodiscard]] View3DBackend* view3DBackend() const noexcept { return m_view3DBackend; }
     /// Refers to @p backend from now on (null: none), borrowed as setStartupData()'s data.
     void setView3DBackend(View3DBackend* backend) noexcept { m_view3DBackend = backend; }

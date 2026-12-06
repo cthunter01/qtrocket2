@@ -159,14 +159,16 @@ TEST_F(GuiServicesTest, HasNo3DBackendUntilOneIsSetAndThenNo3DView)
     // Without a backend no window offers a 3D view (the services a test makes of its own objects,
     // and the application's until it has its backend).
     EXPECT_EQ(services.view3DBackend(), nullptr);
+    EXPECT_FALSE(View3DBackend::viewsOfferedBy(services.view3DBackend()));
     EXPECT_EQ(View3DBackend::availabilityOf(services.view3DBackend()), View3DAvailability{});
     EXPECT_FALSE(View3DBackend::availabilityOf(services.view3DBackend()).available);
 
-    Gui::Test::HeadlessView3DBackend backend;
+    Gui::Test::HeadlessView3DBackend backend(preferences);
     const GuiServices                before = services;
     services.setView3DBackend(&backend);
     EXPECT_EQ(services.view3DBackend(), &backend);
     EXPECT_EQ(before.view3DBackend(), nullptr);
+    EXPECT_TRUE(View3DBackend::viewsOfferedBy(services.view3DBackend()));
     EXPECT_TRUE(View3DBackend::availabilityOf(services.view3DBackend()).available);
 }
 

@@ -24,7 +24,13 @@ class TextureBinder;
 /// present() is the frame's last step: it draws the renderer's linear frame into the target
 /// framebuffer with the sRGB transfer function applied in the shader (applyGammaCorrection), with
 /// GL_FRAMEBUFFER_SRGB off, so that the result does not depend on whether the platform's
-/// framebuffer converts (a QOpenGLWidget's framebuffer object is linear).
+/// framebuffer converts (a QOpenGLWidget's framebuffer object is linear), and turns it on again.
+/// GL_FRAMEBUFFER_SRGB is on from the context's set-up: OpenRocket's
+/// GLScenePanel.configureGlState() (GLScenePanel.java:877-891) enables the depth test, back-face
+/// culling and GL_FRAMEBUFFER_SRGB once, before anything is made or drawn, so that every pass
+/// encodes the linear colours it writes into the sRGB targets (RenderTarget, PostProcessTarget),
+/// the first frame and copyTextureTo() too; the 3D host's initializeGL() does the same (the smoke
+/// test's configureGlState(), tests/gui/figure3d/FullscreenQuadOpenGlTests.cpp).
 ///
 /// Made with its context current and released with it current (GlFunctions). Neither copied nor
 /// moved. For the GUI thread only.

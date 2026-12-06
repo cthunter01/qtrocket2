@@ -17,6 +17,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     MainShaderUniformsTests.cpp
     OpenGlEnvironmentTests.cpp
     PostProcessTargetOpenGlTests.cpp
+    QtMessageHoldTests.cpp
     RenderTargetOpenGlTests.cpp
     shader_contract_tests.cpp
     ShaderProgramOpenGlTests.cpp

@@ -14,7 +14,7 @@ namespace QtRocket::Gui
 /// Whether this machine's OpenGL can show OpenRocket's 3D view, found out silently, before any
 /// 3D widget is made (Milestone 6, O-M6-6). OpenRocket learns that only when its canvas fails to
 /// initialize (and then shows its failure panel, RocketFigure3d.showGLInitFailureUI()); QtRocket's
-/// DesktopView3DBackend asks probe() once, at the first window that may show a 3D view, so that a
+/// DesktopView3DBackend asks probe() once, at a window's first switch to a 3D view, so that a
 /// machine without it gets the failure panel's reason instead of a broken view.
 ///
 /// probe() makes an offscreen surface and a context of the default format
@@ -25,7 +25,9 @@ namespace QtRocket::Gui
 /// shader program (vertex.glsl and fragment.glsl, with every uniform of MainShaderUniforms), as a
 /// driver may refuse it (G10: Apple's GLSL compiler meets fragment.glsl's `mediump` and `flat int`
 /// under `#version 140`). It releases everything and makes the context that was current before it
-/// current again. availability() decides from the report.
+/// current again. Silent on every platform: Qt's warnings while it runs (a platform without
+/// OpenGL may warn as its context fails) are held back (QtMessageHold) into the report, whose
+/// reason they join. availability() decides from the report.
 ///
 /// The platform first (mayProbeOn()): on the offscreen and the minimal platform nothing may probe,
 /// as there a QOpenGLWidget warns when it is made, without a display (or on macOS and Windows,
@@ -53,7 +55,8 @@ public:
     /// Whether @p report allows a 3D view: a context was made, it is desktop OpenGL with OpenGL
     /// 3.2 core functions, its version is 3.2 or newer, its profile is the core profile
     /// (GL_CONTEXT_PROFILE_MASK) and the main program was built; else the reason (in English,
-    /// with the driver's version and log where they say why). The renderer and version are the
+    /// with the driver's version and log where they say why, and for a context that could not be
+    /// made Qt's warnings, "<failure> (Qt: <warnings>)"). The renderer and version are the
     /// context's whenever one was made. A pure function.
     [[nodiscard]] static View3DAvailability availability(const GlProbeReport& report);
 

@@ -11,6 +11,7 @@
 #include "OpenGlTestSupport.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/gui/figure3d/PostProcessTarget.h"
+#include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 
 namespace QtRocket::Gui::Test
@@ -54,6 +55,26 @@ TEST_F(PostProcessTargetOpenGl, AnEmptyTargetIsNotComplete)
     EXPECT_TRUE(made.error().message.starts_with("fxaa framebuffer is not complete (status 0x"))
         << made.error().message;
     expectNoError("after the empty target failed");
+}
+
+TEST_F(PostProcessTargetOpenGl, ResizingWithoutItsContextCurrentDeletesNothing)
+{
+    const GlFunctions                                gl = currentGlFunctions();
+    const Result<std::unique_ptr<PostProcessTarget>> made =
+        PostProcessTarget::create(gl, "outline", 64, 48);
+    ASSERT_TRUE(made.has_value()) << made.error().message;
+    PostProcessTarget& target       = **made;
+    const GLuint       framebuffer  = target.framebuffer();
+    const GLuint       colorTexture = target.colorTexture();
+    context().doneCurrent();
+    EXPECT_THROW(static_cast<void>(target.resize(32, 24).has_value()), BugError);
+    ASSERT_TRUE(context().makeCurrent(&surface()));
+    EXPECT_EQ(target.framebuffer(), framebuffer);
+    EXPECT_EQ(target.colorTexture(), colorTexture);
+    EXPECT_EQ(target.width(), 64);
+    EXPECT_EQ(gl->glIsFramebuffer(framebuffer), GL_TRUE);
+    EXPECT_EQ(gl->glIsTexture(colorTexture), GL_TRUE);
+    expectNoError("after the target was asked to change without its context");
 }
 
 }  // namespace

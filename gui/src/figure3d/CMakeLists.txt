@@ -16,6 +16,7 @@ target_sources(QtRocket_gui PRIVATE
     GpuMemoryProfile.cpp ${gui_include_dir}/figure3d/GpuMemoryProfile.h
     MainShaderUniforms.cpp ${gui_include_dir}/figure3d/MainShaderUniforms.h
     PostProcessTarget.cpp ${gui_include_dir}/figure3d/PostProcessTarget.h
+    QtMessageHold.cpp ${gui_include_dir}/figure3d/QtMessageHold.h
     RenderTarget.cpp ${gui_include_dir}/figure3d/RenderTarget.h
     ShaderProgram.cpp ${gui_include_dir}/figure3d/ShaderProgram.h
     ${gui_include_dir}/figure3d/TextureBinder.h

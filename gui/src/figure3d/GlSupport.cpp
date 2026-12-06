@@ -5,6 +5,7 @@
 #include <memory>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <QGuiApplication>
 #include <QOffscreenSurface>
@@ -19,6 +20,7 @@
 #include "QtRocket/gui/figure3d/GlProbeReport.h"
 #include "QtRocket/gui/figure3d/GpuMemoryProfile.h"
 #include "QtRocket/gui/figure3d/MainShaderUniforms.h"
+#include "QtRocket/gui/figure3d/QtMessageHold.h"
 #include "QtRocket/gui/figure3d/ShaderProgram.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/View3DAvailability.h"
@@ -35,6 +37,21 @@ namespace
 {
     const void* const text = gl->glGetString(name);
     return text != nullptr ? QString::fromUtf8(static_cast<const char*>(text)) : QString();
+}
+
+/// @p messages joined by "; ".
+[[nodiscard]] QString joined(const std::vector<QString>& messages)
+{
+    QString text;
+    for (const QString& message : messages)
+    {
+        if (!text.isEmpty())
+        {
+            text += QStringLiteral("; ");
+        }
+        text += message;
+    }
+    return text;
 }
 
 /// What the 3D view needs, at the end of each reason.
@@ -126,6 +143,8 @@ GlProbeReport GlSupport::probe()
     QSurface* const       previousSurface =
         previousContext != nullptr ? previousContext->surface() : nullptr;
     {
+        // Silent on every platform: Qt's warnings of a platform without OpenGL go into the report.
+        QtMessageHold     hold;
         QOffscreenSurface surface;
         surface.create();
         QOpenGLContext context;
@@ -153,6 +172,7 @@ GlProbeReport GlSupport::probe()
             examineContext(context, report);
             context.doneCurrent();
         }
+        report.qtMessages = joined(hold.release());
     }
     if (previousContext != nullptr && previousSurface != nullptr)
     {
@@ -165,7 +185,14 @@ View3DAvailability GlSupport::availability(const GlProbeReport& report)
 {
     if (!report.contextFailure.isEmpty())
     {
-        return {.available = false, .renderer = {}, .version = {}, .reason = report.contextFailure};
+        return {
+            .available = false,
+            .renderer  = {},
+            .version   = {},
+            .reason =
+                report.qtMessages.isEmpty()
+                    ? report.contextFailure
+                    : QStringLiteral("%1 (Qt: %2)").arg(report.contextFailure, report.qtMessages)};
     }
     const auto unavailable = [&report](QString reason) {
         return View3DAvailability{.available = false,

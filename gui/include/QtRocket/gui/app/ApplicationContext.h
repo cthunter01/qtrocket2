@@ -95,10 +95,11 @@ class SettingsPreferences;
 ///    temporary directory, made at the decal editor's first file and removed with the context,
 ///    when QtRocket ends);
 /// 12. Milestone 6's 3D backend (GuiServices::view3DBackend()): the GUI area figure3d's
-///    DesktopView3DBackend over the preference store, which makes no OpenGL context at the start:
-///    it answers unavailable on the offscreen and the minimal platform (the GUI tests' and the
-///    program's ctests'), reads "Enable 3D Graphics" at every question and probes OpenGL once, at
-///    the first question that gets that far (util/View3DBackend).
+///    DesktopView3DBackend over the preference store, which makes no OpenGL context at the start or
+///    when a window is made: a window's 3D views are offered by "Enable 3D Graphics", read at every
+///    question, and at a window's first switch to 3D it answers unavailable on the offscreen and
+///    the minimal platform (the GUI tests' and the program's ctests') and otherwise probes OpenGL
+///    once (util/View3DBackend).
 /// The user's files that could not be loaded and that OpenRocket shows a warning for are kept for
 /// the user (databaseProblems(): the start shows them after its first window).
 ///

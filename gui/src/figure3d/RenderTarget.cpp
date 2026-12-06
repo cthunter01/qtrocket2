@@ -143,6 +143,8 @@ Result<void> RenderTarget::withIsolatedDepthBuffer(const std::function<void()>& 
 
 Result<void> RenderTarget::setSamples(int samples)
 {
+    // Before anything is deleted: names of another context are not this target's.
+    QTROCKET_ASSERT(m_gl.isCurrent());
     const int sanitizedSamples = std::max(0, samples);
     if (m_requestedSamples == sanitizedSamples && m_framebuffer != 0)
     {
@@ -155,6 +157,8 @@ Result<void> RenderTarget::setSamples(int samples)
 
 Result<void> RenderTarget::resize(int width, int height)
 {
+    // Before anything is deleted: names of another context are not this target's.
+    QTROCKET_ASSERT(m_gl.isCurrent());
     if (width == m_width && height == m_height && m_framebuffer != 0)
     {
         return {};

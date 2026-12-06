@@ -14,7 +14,6 @@
 
 #include <QGuiApplication>
 #include <QImage>
-#include <QMessageLogContext>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QOpenGLFunctions_3_2_Core>
@@ -27,6 +26,7 @@
 
 #include "GuiTestSupport.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
+#include "QtRocket/gui/figure3d/QtMessageHold.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 
@@ -38,79 +38,6 @@ namespace
 
 /// How many errors takeErrors() reads at most.
 constexpr int kMaximumErrors = 64;
-
-/// Qt's messages of warning level and above while a MessageHold lives, and the handler they are
-/// held back from (the tests' one, ExpectedQtMessage's). Qt may log from any thread.
-struct HeldMessages
-{
-    std::mutex               mutex;
-    std::vector<std::string> messages;
-    QtMessageHandler         previous = nullptr;
-};
-
-[[nodiscard]] HeldMessages& heldMessages()
-{
-    static HeldMessages s_held;
-    return s_held;
-}
-
-/// The message handler while a MessageHold lives: a warning, critical or fatal message is held,
-/// a debug or info message goes on to the handler before.
-void holdMessage(QtMsgType type, const QMessageLogContext& context, const QString& message)
-{
-    HeldMessages&    held     = heldMessages();
-    QtMessageHandler previous = nullptr;
-    {
-        const std::scoped_lock lock(held.mutex);
-        if (type != QtDebugMsg && type != QtInfoMsg)
-        {
-            held.messages.push_back(message.toStdString());
-            return;
-        }
-        previous = held.previous;
-    }
-    if (previous != nullptr)
-    {
-        previous(type, context, message);
-    }
-}
-
-/// Holds Qt's warnings back while it lives (one at a time), for the reason of a context that
-/// cannot be made: without OpenGL a platform may warn (Windows' "Unable to create a GL Context"),
-/// which would fail a test that is to be skipped.
-class MessageHold
-{
-public:
-    MessageHold()
-    {
-        HeldMessages&          held = heldMessages();
-        const std::scoped_lock lock(held.mutex);
-        held.messages.clear();
-        held.previous = qInstallMessageHandler(&holdMessage);
-    }
-    ~MessageHold() { static_cast<void>(release()); }
-    MessageHold(const MessageHold&)            = delete;
-    MessageHold& operator=(const MessageHold&) = delete;
-    MessageHold(MessageHold&&)                 = delete;
-    MessageHold& operator=(MessageHold&&)      = delete;
-
-    /// Gives the messages back to the handler before (once), and the messages held until now.
-    [[nodiscard]] std::vector<std::string> release()
-    {
-        HeldMessages&          held = heldMessages();
-        const std::scoped_lock lock(held.mutex);
-        if (m_holding)
-        {
-            static_cast<void>(qInstallMessageHandler(held.previous));
-            held.previous = nullptr;
-            m_holding     = false;
-        }
-        return std::exchange(held.messages, {});
-    }
-
-private:
-    bool m_holding = true;
-};
 
 /// The string OpenGL gives for @p name (GL_RENDERER, ...), empty for none.
 [[nodiscard]] std::string openGlString(QOpenGLFunctions_3_2_Core& functions, GLenum name)
@@ -145,12 +72,12 @@ private:
 }
 
 /// @p messages joined by "; ".
-[[nodiscard]] std::string joinMessages(const std::vector<std::string>& messages)
+[[nodiscard]] std::string joinMessages(const std::vector<QString>& messages)
 {
     std::string text;
-    for (const std::string& message : messages)
+    for (const QString& message : messages)
     {
-        text += (text.empty() ? "" : "; ") + message;
+        text += (text.empty() ? "" : "; ") + message.toStdString();
     }
     return text;
 }
@@ -190,6 +117,12 @@ QOpenGLContext& OpenGlTest::context() const
 {
     QTROCKET_ASSERT(m_context != nullptr);
     return *m_context;
+}
+
+QOffscreenSurface& OpenGlTest::surface() const
+{
+    QTROCKET_ASSERT(m_surface != nullptr);
+    return *m_surface;
 }
 
 QOpenGLFunctions_3_2_Core& OpenGlTest::functions() const
@@ -269,9 +202,11 @@ QImage OpenGlTest::readFramebuffer(GLuint framebuffer, QSize size) const
 std::optional<std::string> OpenGlTest::makeContextCurrent()
 {
     std::optional<std::string> problem;
-    std::vector<std::string>   warnings;
+    std::vector<QString>       warnings;
     {
-        MessageHold hold;
+        // Without OpenGL a platform may warn (Windows' "Unable to create a GL Context"), which
+        // would fail a test that is to be skipped: held back for the reason.
+        QtMessageHold hold;
         m_surface = std::make_unique<QOffscreenSurface>();
         m_surface->create();
         m_context = std::make_unique<QOpenGLContext>();
@@ -295,9 +230,9 @@ std::optional<std::string> OpenGlTest::makeContextCurrent()
         return warnings.empty() ? *problem
                                 : std::format("{} (Qt: {})", *problem, joinMessages(warnings));
     }
-    for (const std::string& warning : warnings)
+    for (const QString& warning : warnings)
     {
-        ADD_FAILURE() << "Qt warned while the OpenGL context was made: " << warning;
+        ADD_FAILURE() << "Qt warned while the OpenGL context was made: " << warning.toStdString();
     }
     return checkContext();
 }

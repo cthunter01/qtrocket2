@@ -199,6 +199,74 @@ TEST_F(ShaderProgramOpenGl, BindsTheAttributesAndTheOutputBeforeTheLink)
     expectNoError("after the locations were read");
 }
 
+/// A main vertex shader that declares its attributes in the reverse of GlMesh's order, each used,
+/// so that a linker left to itself would place them otherwise (Mesa gives aSurfaceID 0, aTexCoords
+/// 1, aNormal 2, aPos 3).
+constexpr const char* kReversedMainVertex =
+    "#version 140\n"
+    "in int aSurfaceID;\n"
+    "in vec2 aTexCoords;\n"
+    "in vec3 aNormal;\n"
+    "in vec3 aPos;\n"
+    "void main() { gl_Position = vec4(aPos + aNormal, 1.0) + vec4(aTexCoords, float(aSurfaceID), "
+    "0.0); }\n";
+/// A vertex shader of the full-screen quad's two attributes, declared in the reverse order (Mesa
+/// gives aTexCoords 0, aPos 1).
+constexpr const char* kReversedQuadVertex =
+    "#version 140\n"
+    "in vec2 aTexCoords;\n"
+    "in vec2 aPos;\n"
+    "void main() { gl_Position = vec4(aPos + aTexCoords, 0.0, 1.0); }\n";
+/// A fragment shader whose first output is not FragColor (Mesa gives FragColor 1).
+constexpr const char* kTwoOutputsFragment =
+    "#version 140\n"
+    "out vec4 Other;\n"
+    "out vec4 FragColor;\n"
+    "void main() { Other = vec4(0.5); FragColor = vec4(1.0); }\n";
+
+/// The program of @p vertex, named @p vertexName, and kTwoOutputsFragment (a test failure and null
+/// when it does not build).
+[[nodiscard]] std::unique_ptr<ShaderProgram> builtFromText(const GlFunctions& gl,
+                                                           std::string_view   vertexName,
+                                                           const char*        vertex)
+{
+    Result<std::unique_ptr<ShaderProgram>> program = ShaderProgram::createFromSources(
+        gl, ShaderProgram::Source{.name = std::string(vertexName), .text = QByteArray(vertex)},
+        ShaderProgram::Source{.name = "two_outputs_fragment.glsl",
+                              .text = QByteArray(kTwoOutputsFragment)});
+    if (!program.has_value())
+    {
+        ADD_FAILURE() << program.error().message;
+        return nullptr;
+    }
+    return std::move(*program);
+}
+
+TEST_F(ShaderProgramOpenGl, TheBoundLocationsDoNotDependOnTheOrderOfTheDeclarations)
+{
+    // GLShader.bindShaderLocations() (GLShader.java:131-138): the shipped shaders declare their
+    // attributes in the locations' order and have one output, where a linker gives the same
+    // locations unbound; these do not, so only the binding before the link places them so.
+    const GlFunctions                    gl = currentGlFunctions();
+    const std::unique_ptr<ShaderProgram> main =
+        builtFromText(gl, ShaderProgram::kMainVertexShader, kReversedMainVertex);
+    const std::unique_ptr<ShaderProgram> quad =
+        builtFromText(gl, "reversed_quad_vertex.glsl", kReversedQuadVertex);
+    ASSERT_NE(main, nullptr);
+    ASSERT_NE(quad, nullptr);
+    // The main vertex shader's name: aTexCoords at 2, after the normal.
+    EXPECT_EQ(gl->glGetAttribLocation(main->programId(), "aPos"), 0);
+    EXPECT_EQ(gl->glGetAttribLocation(main->programId(), "aNormal"), 1);
+    EXPECT_EQ(gl->glGetAttribLocation(main->programId(), "aTexCoords"), 2);
+    EXPECT_EQ(gl->glGetAttribLocation(main->programId(), "aSurfaceID"), 3);
+    EXPECT_EQ(gl->glGetFragDataLocation(main->programId(), "FragColor"), 0);
+    // Any other name: aTexCoords at 1.
+    EXPECT_EQ(gl->glGetAttribLocation(quad->programId(), "aPos"), 0);
+    EXPECT_EQ(gl->glGetAttribLocation(quad->programId(), "aTexCoords"), 1);
+    EXPECT_EQ(gl->glGetFragDataLocation(quad->programId(), "FragColor"), 0);
+    expectNoError("after the locations of the reversed declarations were read");
+}
+
 TEST_F(ShaderProgramOpenGl, AShaderThatDoesNotCompileNamesItsStageAndTheProgramWithTheLog)
 {
     const GlFunctions gl = currentGlFunctions();

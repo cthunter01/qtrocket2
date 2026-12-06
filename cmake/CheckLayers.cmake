@@ -29,17 +29,24 @@
 #    QOpenGLFunctions_3_2_Core (QOpenGLVersionFunctionsFactory), whose function pointers Qt resolves for the context.
 #    (a) No system OpenGL header (<GL/...>, <OpenGL/...>): Qt's headers bring what is needed, per platform.
 #    (b) No free OpenGL call: an identifier gl<Upper>... followed by '(' that is not a member reached with '->' or '.'
-#        (`functions->glClear(...)` is one, `glClear(...)` and `::glClear(...)` are not). A free call is deprecated on
-#        macOS (an error under -Werror) and on Windows binds opengl32.dll's OpenGL 1.1, never Qt's software OpenGL.
-#        QtRocket's own names that start so are no OpenGL call: gl_allowed_names below lists them (a declaration
-#        `glMatrix() const` looks like a call), and a new one is added there with what it is.
-#    (c) QOpenGLWidget, QOpenGLContext and QOffscreenSurface (the identifiers and their headers) only in the GUI area
-#        figure3d (gui/include/QtRocket/gui/figure3d/, gui/src/figure3d/) and in the tests/gui/ files whose name
-#        contains "OpenGl" (the gl suites, run by the ctest gui.opengl, and their support): on the offscreen platform
-#        of the other GUI tests a QOpenGLWidget warns at construction, and on macOS and Windows a context cannot be
-#        made there. QSurfaceFormat and the QOpenGLFunctions classes are allowed anywhere in gui/ and tests/gui/.
+#        (`functions->glClear(...)` is one, `glClear(...)` and `::glClear(...)` are not), also with the '(' on the
+#        next code line, and no address of one (`&glGetError`, `&::glGetError`; a member pointer
+#        `&QOpenGLFunctions_3_2_Core::glGetError` is none). A free call is deprecated on macOS (an error under
+#        -Werror) and on Windows binds opengl32.dll's OpenGL 1.1, never Qt's software OpenGL. QtRocket's own names
+#        that start so are no OpenGL call: gl_allowed_names below lists them (a declaration `glMatrix() const` looks
+#        like a call), and a new one is added there with what it is.
+#    (c) QOpenGLWidget, QOpenGLWindow, QOpenGLContext and QOffscreenSurface (the identifiers and their headers) only in
+#        the GUI area figure3d (gui/include/QtRocket/gui/figure3d/, gui/src/figure3d/) and in the tests/gui/ files
+#        whose name contains "OpenGl" (the gl suites, run by the ctest gui.opengl, and their support): on the
+#        offscreen platform of the other GUI tests a QOpenGLWidget warns at construction, and on macOS and Windows a
+#        context cannot be made there. QSurfaceFormat and the QOpenGLFunctions classes are allowed anywhere in gui/
+#        and tests/gui/.
+#    (d) In those tests/gui/ files every suite (TEST, TEST_F, TEST_P, TYPED_TEST, TYPED_TEST_P) is named with
+#        "OpenGl": gui.opengl selects the gl suites by their names (--gtest_filter=*OpenGl*.*), so a suite of another
+#        name in such a file would run with the other GUI tests, offscreen, without OpenGL.
 #    A file in which none of the words (gl<Upper>, QOpenGL, QOffscreenSurface, qopengl, qoffscreensurface, GL/,
-#    OpenGL/) occurs is skipped before its lines are read: the rule reads tests/ too, about 600,000 lines.
+#    OpenGL/) occurs is skipped before its lines are read, but for the files of (d): the rule reads tests/ too, about
+#    600,000 lines.
 # Comments and string literals do not count for the `new`, Q_SLOTS and OpenGL identifier checks. Every violation is
 # listed, then the script fails.
 
@@ -71,11 +78,24 @@ string(REPLACE ";" "|" gl_allowed_pattern "${gl_allowed_names}")
 # The words that make a file a candidate for the rule: gl<Upper> and these (the system headers' directories in any
 # case, as the file systems of Windows and macOS find <gl/gl.h> too; "GL/" is also in "OpenGL/").
 set(gl_candidate_words QOpenGL QOffscreenSurface qopengl qoffscreensurface GL/ gl/ Gl/ gL/)
-set(gl_widget_pattern "(^|[^A-Za-z0-9_])(QOpenGLWidget|QOpenGLContext|QOffscreenSurface)([^A-Za-z0-9_]|$)")
-set(gl_widget_header_pattern "(^|/)(qopenglwidget|qopenglcontext|qoffscreensurface)(\\.h)?$")
+set(gl_widget_pattern
+    "(^|[^A-Za-z0-9_])(QOpenGLWidget|QOpenGLWindow|QOpenGLContext|QOffscreenSurface)([^A-Za-z0-9_]|$)")
+set(gl_widget_header_pattern "(^|/)(qopenglwidget|qopenglwindow|qopenglcontext|qoffscreensurface)(\\.h)?$")
 string(CONCAT gl_widget_text "only the GUI area figure3d and the gl suites (tests/gui/ files named *OpenGl*) make "
-    "OpenGL widgets, contexts and surfaces: an offscreen QOpenGLWidget warns, which fails a GUI test")
+    "OpenGL widgets, windows, contexts and surfaces: an offscreen QOpenGLWidget warns, which fails a GUI test")
 set(gl_header_text "a system OpenGL header: QtRocket reaches OpenGL only through Qt's QOpenGLFunctions_3_2_Core")
+string(CONCAT gl_suite_text "a suite in a gl suites' file (tests/gui/, named *OpenGl*) needs OpenGl in its name: "
+    "the ctest gui.opengl runs only the suites so named, and any other runs offscreen without OpenGL")
+set(gl_suite_pattern
+    "(^|[^A-Za-z0-9_])(TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)[ \t]*\\([ \t]*([A-Za-z_][A-Za-z0-9_]*)")
+
+# gl_free_call_text(<out_var> <name>): the violation of a free call of the OpenGL function <name>.
+function(gl_free_call_text out_var name)
+    string(CONCAT text "${name}(): a free OpenGL call: QtRocket calls OpenGL only through "
+        "QOpenGLFunctions_3_2_Core (functions->${name}(...)); a name of its own that starts so goes into "
+        "gl_allowed_names (cmake/CheckLayers.cmake)")
+    set(${out_var} "${text}" PARENT_SCOPE)
+endfunction()
 
 # is_gl_candidate(<out_var> <text>): TRUE when the text holds a word of rule 6. Literal searches and one regular
 # expression that starts with a literal, which CMake's regular expressions find fast: the lint reads every file.
@@ -94,24 +114,36 @@ function(is_gl_candidate out_var text)
     endif()
 endfunction()
 
+# is_gl_suite_file(<out_var> <file>): TRUE for a file of the gl suites (rule 6 (c) and (d)): tests/gui/, named *OpenGl*.
+function(is_gl_suite_file out_var file)
+    file(RELATIVE_PATH relative "${SOURCE_DIR}" "${file}")
+    get_filename_component(name "${file}" NAME)
+    if(relative MATCHES "^tests/gui/" AND name MATCHES "OpenGl")
+        set(${out_var} TRUE PARENT_SCOPE)
+    else()
+        set(${out_var} FALSE PARENT_SCOPE)
+    endif()
+endfunction()
+
 # check_gl_boundary(<file> <lines>): rule 6 on the lines of one file (as qtrocket_lint_read_lines() gives them), its
 # violations added to the caller's.
 function(check_gl_boundary file lines)
-    is_gl_candidate(candidate "${lines}")
-    if(NOT candidate)
-        return()
+    is_gl_suite_file(gl_suite_file "${file}")
+    if(NOT gl_suite_file)
+        is_gl_candidate(candidate "${lines}")
+        if(NOT candidate)
+            return()
+        endif()
     endif()
     file(RELATIVE_PATH relative "${SOURCE_DIR}" "${file}")
-    get_filename_component(name "${file}" NAME)
-    set(widgets_allowed FALSE)
+    set(widgets_allowed ${gl_suite_file})
     if(relative MATCHES "^gui/(include/QtRocket/gui|src)/figure3d/")
-        set(widgets_allowed TRUE)
-    elseif(relative MATCHES "^tests/gui/" AND name MATCHES "OpenGl")
         set(widgets_allowed TRUE)
     endif()
     set(number 0)
     set(in_comment FALSE)
     set(member_pending FALSE)   # the code of the line before ends with '->' or '.'
+    set(split_name "")          # the code of the line before ends with the name of an OpenGL function
     foreach(line IN LISTS lines)
         math(EXPR number "${number} + 1")
         qtrocket_lint_include(path "${line}")
@@ -126,10 +158,30 @@ function(check_gl_boundary file lines)
                 add_violation("${file}" ${number} "<${shown}>: ${gl_widget_text}")
             endif()
             set(member_pending FALSE)
+            set(split_name "")
             continue()
         endif()
         if(NOT widgets_allowed AND line MATCHES "${gl_widget_pattern}")
             add_violation("${file}" ${number} "${CMAKE_MATCH_2}: ${gl_widget_text}")
+        endif()
+        if(gl_suite_file)
+            # Nested: a second MATCHES in the same if() would clear the suite's CMAKE_MATCH_3.
+            if(line MATCHES "${gl_suite_pattern}")
+                set(suite "${CMAKE_MATCH_3}")
+                if(NOT suite MATCHES "OpenGl")
+                    add_violation("${file}" ${number} "${suite}: ${gl_suite_text}")
+                endif()
+            endif()
+        endif()
+        # The '(' of a call whose name ended the code line before (empty lines between).
+        if(NOT split_name STREQUAL "")
+            if(line MATCHES "^[ \t]*\\(")
+                gl_free_call_text(text "${split_name}")
+                add_violation("${file}" ${split_number} "${text}")
+                set(split_name "")
+            elseif(NOT line MATCHES "^[ \t]*$")
+                set(split_name "")
+            endif()
         endif()
         if(line MATCHES "gl[A-Z]")
             # A member reached with '->' or '.' (also at the end of the line before) and QtRocket's own names are no
@@ -141,11 +193,16 @@ function(check_gl_boundary file lines)
             string(REGEX REPLACE "(^|[^A-Za-z0-9_])(${gl_allowed_pattern})([^A-Za-z0-9_]|$)" "\\1allowed_\\2\\3"
                    line "${line}")
             if(line MATCHES "(^|[^A-Za-z0-9_])(gl[A-Z][A-Za-z0-9_]*)[ \t]*\\(")
-                set(call "${CMAKE_MATCH_2}")
-                string(CONCAT text "${call}(): a free OpenGL call: QtRocket calls OpenGL only through "
-                    "QOpenGLFunctions_3_2_Core (functions->${call}(...)); a name of its own that starts so goes into "
-                    "gl_allowed_names (cmake/CheckLayers.cmake)")
+                gl_free_call_text(text "${CMAKE_MATCH_2}")
                 add_violation("${file}" ${number} "${text}")
+            elseif(line MATCHES "(^|[^&])&(::[ \t]*)?(gl[A-Z][A-Za-z0-9_]*)")
+                string(CONCAT text "&${CMAKE_MATCH_3}: the address of a free OpenGL function: QtRocket calls OpenGL "
+                    "only through QOpenGLFunctions_3_2_Core (its members)")
+                add_violation("${file}" ${number} "${text}")
+            endif()
+            if(line MATCHES "(^|[^A-Za-z0-9_])(gl[A-Z][A-Za-z0-9_]*)[ \t]*$")
+                set(split_name "${CMAKE_MATCH_2}")
+                set(split_number ${number})
             endif()
         endif()
         set(member_pending FALSE)
@@ -306,12 +363,15 @@ foreach(file IN LISTS gui_tree_files)
 endforeach()
 
 # Rule 6 in tests/ too (the other rules are the code's). A file without a word of the rule is read once, whole, and
-# skipped; only the others are read line by line.
+# skipped (but a gl suites' file, for (d)); only the others are read line by line.
 qtrocket_lint_sources(test_files "${SOURCE_DIR}/tests")
 list(LENGTH test_files tests_checked)
 foreach(file IN LISTS test_files)
-    file(READ "${file}" text)
-    is_gl_candidate(candidate "${text}")
+    is_gl_suite_file(candidate "${file}")
+    if(NOT candidate)
+        file(READ "${file}" text)
+        is_gl_candidate(candidate "${text}")
+    endif()
     if(candidate)
         qtrocket_lint_read_lines(lines "${file}")
         check_gl_boundary("${file}" "${lines}")

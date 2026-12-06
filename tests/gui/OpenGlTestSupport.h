@@ -68,8 +68,11 @@ protected:
     void SetUp() override;
     void TearDown() override;
 
-    /// The context, current during the test.
+    /// The context, current during the test (a test that makes it not current, as for a check
+    /// of what needs it current, makes it current again on surface() before it ends).
     [[nodiscard]] QOpenGLContext& context() const;
+    /// The offscreen surface the context is current on.
+    [[nodiscard]] QOffscreenSurface& surface() const;
     /// The context's OpenGL 3.2 core functions (QOpenGLVersionFunctionsFactory).
     [[nodiscard]] QOpenGLFunctions_3_2_Core& functions() const;
     /// The context's functions as the GUI area figure3d takes them (GlFunctions::current(): the

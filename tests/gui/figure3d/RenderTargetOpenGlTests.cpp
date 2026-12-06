@@ -15,6 +15,7 @@
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/gui/figure3d/RenderTarget.h"
 #include "QtRocket/gui/figure3d/TextureStateManager.h"
+#include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 
 namespace QtRocket::Gui::Test
@@ -188,6 +189,28 @@ TEST_F(RenderTargetOpenGl, AnEmptyTargetIsAnErrorThatLeavesNothing)
     EXPECT_EQ(integerState(GL_DRAW_FRAMEBUFFER_BINDING),
               static_cast<GLint>(context().defaultFramebufferObject()));
     expectNoError("after the empty target failed");
+}
+
+TEST_F(RenderTargetOpenGl, ResizingWithoutItsContextCurrentDeletesNothing)
+{
+    // The names of another context are not the target's: the check comes before anything is
+    // deleted (a BugError), and the target keeps its objects.
+    const GlFunctions                   gl     = currentGlFunctions();
+    const std::unique_ptr<RenderTarget> target = renderTarget(gl, 0);
+    ASSERT_NE(target, nullptr);
+    const GLuint framebuffer  = target->framebuffer();
+    const GLuint colorTexture = target->colorTexture();
+    context().doneCurrent();
+    EXPECT_THROW(static_cast<void>(target->resize(32, 24).has_value()), BugError);
+    EXPECT_THROW(static_cast<void>(target->setSamples(4).has_value()), BugError);
+    ASSERT_TRUE(context().makeCurrent(&surface()));
+    EXPECT_EQ(target->framebuffer(), framebuffer);
+    EXPECT_EQ(target->colorTexture(), colorTexture);
+    EXPECT_EQ(target->width(), 64);
+    EXPECT_EQ(target->requestedSamples(), 0);
+    EXPECT_EQ(gl->glIsFramebuffer(framebuffer), GL_TRUE);
+    EXPECT_EQ(gl->glIsTexture(colorTexture), GL_TRUE);
+    expectNoError("after the target was asked to change without its context");
 }
 
 }  // namespace

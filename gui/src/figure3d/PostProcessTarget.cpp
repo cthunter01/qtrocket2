@@ -56,6 +56,8 @@ void PostProcessTarget::unbind() const
 
 Result<void> PostProcessTarget::resize(int width, int height)
 {
+    // Before anything is deleted: names of another context are not this target's.
+    QTROCKET_ASSERT(m_gl.isCurrent());
     if (width == m_width && height == m_height && m_framebuffer != 0)
     {
         return {};

@@ -21,6 +21,10 @@ class TextureStateManager;
 /// colour and depth). The samples are the ones asked for, clamped to GL_MAX_SAMPLES; none when one
 /// or fewer is asked for or the driver has no multisampling (Mesa's opengl32sw may have none).
 ///
+/// The colour is sRGB: the renderer writes linear colours with GL_FRAMEBUFFER_SRGB on, which the
+/// context's set-up turns on before anything is drawn, as OpenRocket's
+/// GLScenePanel.configureGlState() does (FullscreenQuad's class comment).
+///
 /// Every "unbind" binds the context's default framebuffer (GlFunctions::defaultFramebuffer(): a
 /// QOpenGLWidget's own while it paints), where OpenRocket binds 0. While it makes its textures it
 /// binds them to the active texture unit: the renderer resets its TextureStateManager afterwards
@@ -40,7 +44,9 @@ class RenderTarget
 public:
     /// A target of @p width x @p height pixels with @p samples samples asked for (negative: none)
     /// in @p gl's context, which is current (OffscreenRenderTarget's constructor), whose deleted
-    /// textures are evicted from @p textures (none: null): an error when a framebuffer is not
+    /// textures are evicted from @p textures (none: null), which must outlive the target (it is
+    /// used by release(), resize(), setSamples() and the destructor; OpenRocket's targets find the
+    /// live managers through a weak set instead): an error when a framebuffer is not
     /// complete ("Failed to create off-screen framebuffer", "Failed to create multisampled
     /// off-screen framebuffer", with OpenGL's status) or OpenGL errors are left ("off-screen render
     /// target creation"); nothing is left in OpenGL then.
@@ -96,10 +102,12 @@ public:
     [[nodiscard]] int requestedSamples() const noexcept { return m_requestedSamples; }
 
     /// Makes the target again with @p samples samples asked for, unless that is what it has
-    /// (OffscreenRenderTarget.setSamples()); the errors of create().
+    /// (OffscreenRenderTarget.setSamples()); the errors of create(). Its context must be current
+    /// (a BugError before anything is deleted otherwise).
     [[nodiscard]] Result<void> setSamples(int samples);
     /// Makes the target again at @p width x @p height pixels, unless that is its size
-    /// (OffscreenRenderTarget.resize()); the errors of create().
+    /// (OffscreenRenderTarget.resize()); the errors of create(). Its context must be current (a
+    /// BugError before anything is deleted otherwise).
     [[nodiscard]] Result<void> resize(int width, int height);
 
     /// Deletes every object now (OffscreenRenderTarget.cleanup()); its context must be current

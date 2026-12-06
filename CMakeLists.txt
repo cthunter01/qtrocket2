@@ -30,7 +30,8 @@ option(QTROCKET_ENABLE_IPO "Link-time optimisation for our targets" OFF)
 set(QTROCKET_SANITIZERS "" CACHE STRING "Sanitizers for our targets, e.g. address;undefined or thread")
 # The ctest gui.opengl (tests/gui/CMakeLists.txt): the GUI's gl suites, the only tests that make an OpenGL context. Its
 # default comes from the environment variable of the same name when that is set (a CI job turns it off with an env
-# line, as a workflow preset passes no -D), else ON. On Linux it runs under xvfb-run on the Qt platform
+# line, as a workflow preset passes no -D), else ON; a default counts at a build directory's first configure only,
+# as the option is cached then (-D changes it afterwards). On Linux it runs under xvfb-run on the Qt platform
 # QTROCKET_OPENGL_TEST_PLATFORM: offscreen (GLX, clean under the sanitizers) or xcb (a real core profile: the presets
 # ci-gcc and ci-clang); macOS and Windows ignore that variable, which is declared here, where every configure reads
 # it, so that no preset that sets it warns of a variable it did not use.

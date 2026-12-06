@@ -33,7 +33,8 @@ class PostProcessTarget
 public:
     /// A target named @p label in its errors ("outline"), of @p width x @p height pixels, in
     /// @p gl's context, which is current, whose deleted textures are evicted from @p textures
-    /// (none: null): the error "<label> framebuffer is not complete" (with OpenGL's status) when it
+    /// (none: null), which must outlive the target (it is used by release(), resize() and the
+    /// destructor): the error "<label> framebuffer is not complete" (with OpenGL's status) when it
     /// cannot be made, after which nothing is left in OpenGL.
     [[nodiscard]] static Result<std::unique_ptr<PostProcessTarget>> create(
         const GlFunctions& gl, std::string label, int width, int height,
@@ -62,7 +63,8 @@ public:
     [[nodiscard]] const std::string& label() const noexcept { return m_label; }
 
     /// Makes the target again at @p width x @p height pixels, unless that is its size
-    /// (PostProcessRenderTarget.resize()); the errors of create().
+    /// (PostProcessRenderTarget.resize()); the errors of create(). Its context must be current (a
+    /// BugError before anything is deleted otherwise).
     [[nodiscard]] Result<void> resize(int width, int height);
 
     /// Deletes its objects now (PostProcessRenderTarget.cleanup()); its context must be current

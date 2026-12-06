@@ -262,12 +262,13 @@ TEST_F(ApplicationContextTest, TheServicesHaveMilestoneFivesServices)
 
 TEST_F(ApplicationContextTest, TheServicesHaveTheDesktop3DBackend)
 {
-    // Step 12: the backend of the GUI area figure3d, made without a probe; on the tests' offscreen
-    // platform it answers unavailable without one (an OpenGL context would warn here), whatever the
-    // preference says.
+    // Step 12: the backend of the GUI area figure3d, made without a probe. A window offers the 3D
+    // views by "Enable 3D Graphics" (on by default) without OpenGL; on the tests' offscreen
+    // platform the switch to 3D is unavailable without a probe (an OpenGL context would warn here).
     ApplicationContext& context  = makeContext();
     const GuiServices&  services = context.services();
     EXPECT_EQ(services.view3DBackend(), &context.view3DBackend());
+    EXPECT_TRUE(View3DBackend::viewsOfferedBy(services.view3DBackend()));
     const View3DAvailability availability = View3DBackend::availabilityOf(services.view3DBackend());
     EXPECT_FALSE(availability.available);
     EXPECT_TRUE(availability.renderer.isEmpty());

@@ -68,6 +68,23 @@ TEST_F(GlSupportTest, NoContextIsTheReasonWithoutARenderer)
     EXPECT_EQ(availability.reason, report.contextFailure);
 }
 
+TEST_F(GlSupportTest, QtsWarningsAboutAContextThatCouldNotBeMadeJoinTheReason)
+{
+    // What the probe held back while Windows' OpenGL failed.
+    GlProbeReport report;
+    report.platformName = QStringLiteral("windows");
+    report.contextFailure =
+        QStringLiteral("no OpenGL context could be made on the Qt platform \"windows\"");
+    report.qtMessages = QStringLiteral("qt.qpa.gl: Unable to create a GL Context.");
+    EXPECT_EQ(GlSupport::availability(report).reason,
+              QStringLiteral("no OpenGL context could be made on the Qt platform \"windows\" (Qt: "
+                             "qt.qpa.gl: Unable to create a GL Context.)"));
+    // A context that was made: they stay in the report.
+    GlProbeReport made = capableReport();
+    made.qtMessages    = QStringLiteral("a warning");
+    EXPECT_TRUE(GlSupport::availability(made).available);
+}
+
 TEST_F(GlSupportTest, AnOlderVersionIsUnavailableWithTheDriversVersion)
 {
     GlProbeReport report                  = capableReport();

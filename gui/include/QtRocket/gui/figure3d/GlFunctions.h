@@ -19,9 +19,12 @@ namespace QtRocket::Gui
 /// A value: it names its context weakly (the context owns the functions) and is copied into every
 /// OpenGL object of the area figure3d (ShaderProgram, GlMesh, RenderTarget, ...), which releases
 /// its names only while that context is current (isCurrent()): a context that is gone took its
-/// objects with it, and one that is not current keeps them until it goes (Milestone 6's rule:
-/// objects are made with their context current and released with it current, in initializeGL()
-/// and on QOpenGLContext::aboutToBeDestroyed()). For the GUI thread only.
+/// own objects with it (framebuffers and vertex arrays; buffers, textures and programs live on
+/// until the last context of its share group goes: a QOpenGLWidget's context shares them with its
+/// window's, normally until the window closes), and one that is not current keeps them until it
+/// goes (Milestone 6's rule: objects are made with their context current and released with it
+/// current, in initializeGL() and on QOpenGLContext::aboutToBeDestroyed(), so that nothing waits
+/// for the share group). For the GUI thread only.
 class GlFunctions
 {
 public:

@@ -19,6 +19,10 @@ struct GlProbeReport
     QString platformName;
     /// Why no context could be made current, empty when one was (then the fields below are set).
     QString contextFailure;
+    /// The warnings Qt logged while the probe ran, held back (QtMessageHold) and joined by "; ",
+    /// empty when there were none: on a platform whose OpenGL fails they say why (GlSupport::
+    /// availability() adds them to the reason of a context that could not be made).
+    QString qtMessages;
     /// Whether the context is OpenGL ES.
     bool openGlEs = false;
     /// Whether the context has OpenGL 3.2 core functions (GlFunctions::current()): only then are

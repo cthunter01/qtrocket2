@@ -155,17 +155,18 @@ void bindShaderLocations(const GlFunctions& gl, GLuint program, std::string_view
     gl->glBindFragDataLocation(program, 0, "FragColor");
 }
 
-/// Links @p vertexShader and @p fragmentShader into a program (GLShader.linkProgram()): the
-/// program, or an error naming it, with the driver's log.
+/// Links @p vertexShader and @p fragmentShader (of the sources named @p vertexName and
+/// @p fragmentName) into a program (GLShader.linkProgram()): the program, or an error naming it,
+/// with the driver's log.
 [[nodiscard]] Result<GLuint> linkProgram(const GlFunctions& gl, GLuint vertexShader,
                                          GLuint fragmentShader, std::string_view vertexName,
-                                         std::string_view program)
+                                         std::string_view fragmentName, std::string_view program)
 {
     const GLuint linked = gl->glCreateProgram();
     if (linked == 0)
     {
-        return fail(ErrorCode::UNKNOWN,
-                    std::format("Failed to create shader program for: {}", program));
+        return fail(ErrorCode::UNKNOWN, std::format("Failed to create shader program for: {}, {}",
+                                                    vertexName, fragmentName));
     }
     gl->glAttachShader(linked, vertexShader);
     gl->glAttachShader(linked, fragmentShader);
@@ -225,8 +226,8 @@ Result<std::unique_ptr<ShaderProgram>> ShaderProgram::createFromSources(const Gl
         return std::unexpected(compiledFragment.error());
     }
     fragmentShader.set(*compiledFragment);
-    const Result<GLuint> linked =
-        linkProgram(gl, vertexShader.get(), fragmentShader.get(), vertex.name, program);
+    const Result<GLuint> linked = linkProgram(gl, vertexShader.get(), fragmentShader.get(),
+                                              vertex.name, fragment.name, program);
     if (!linked.has_value())
     {
         return std::unexpected(linked.error());
@@ -246,6 +247,8 @@ Result<QByteArray> ShaderProgram::loadResource(std::string_view path)
     QFile file(QtStrings::fromUtf8(path));
     if (!file.open(QIODevice::ReadOnly))
     {
+        // OpenRocket's message names its class ("GLShader resource not found: "), QtRocket's
+        // none (a deviation of the message only).
         return fail(ErrorCode::NOT_FOUND, std::format("Shader resource not found: {}", path));
     }
     return file.readAll();
