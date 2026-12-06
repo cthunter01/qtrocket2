@@ -1,9 +1,17 @@
 # The small cases of the gui-pins family figure3d-meshes (tests/data/goldens/gui/figure3d-meshes/cases.json; README.md,
-# "figure3d-meshes"): designs of one component of interest, chosen so that every generator of OpenRocket's 3D view and
-# every branch of it is dumped in full (every vertex and index) once, and every fix of OpenRocket's bugs 104-114 shows
-# on a component of its own.
+# "figure3d-meshes"): designs of one component of interest, so that every generator of OpenRocket's 3D view is dumped
+# in full (every vertex and index), the branches of the generators that no design takes are dumped or recorded as far
+# as Milestone 6's reviews found them (a rail button without its base, flange, inner cylinder or step; the transition
+# shapes whose profile is a straight cone; a fore shoulder on a curved hollow profile; the partition of a tube's edges
+# with its inside; the carets at every quality), every fix of OpenRocket's bugs 104-114 shows on a component of its
+# own, and a hidden component and an inactive stage are left out. Not every branch is pinned: a branch no case or
+# design takes is no pin. The curved shapes (ELLIPSOID, OGIVE but of parameter 0, POWER but of parameter 1,
+# PARABOLIC but of parameter 0, HAACK) take one branch of TransitionGenerator, whatever the shape: only the core's
+# radius function differs, which the core's golden tests compare; a nose cone is a transition there.
 #
 #   case <name> <quality>
+#     <Class> [<property>=<value>]... [*|+]
+#   stage [inactive]
 #     <Class> [<property>=<value>]... [*|+]
 #
 # A case is a new Rocket with one AxialStage and a new flight configuration, selected; each component line adds a
@@ -11,10 +19,15 @@
 # above it with two spaces less, then calls its setters in order: set<Property>(<value>), the value a number (SI units,
 # angles in radians), true or false, or an enum constant's name; "a.b=v" calls getA().setB(v); "points=x:y,x:y,..."
 # sets a freeform fin set's points; "motor=<name>" gives the mount, for the case's configuration, the motor of
-# OpenRocket's TestRockets.generateMotor_<name>() (QtRocket's testRocketMotors()). The design is then settled (its
-# automatic dimensions) and its meshes built at <quality>. A component marked * is recorded (its parts' digests, its
-# instances, its motor) and its meshes (and its motor's) dumped; one marked + is recorded alone (a branch another
-# case dumps: its placement, its partition, a fix that moves it).
+# OpenRocket's TestRockets.generateMotor_<name>() (QtRocket's testRocketMotors()). A line "stage" (no indentation)
+# adds another AxialStage to the rocket, after the ones before it, and the component lines after it go into that
+# stage; "stage inactive" makes it inactive in the case's configuration (FlightConfiguration._setStageActive(its stage
+# number, false), after the components are added and the configuration updated; then the configuration is updated
+# again). The design is then settled (its automatic dimensions) and its meshes built at <quality>. A component marked
+# * is recorded (its parts' digests, its instances, its motor) and its meshes (and its motor's) dumped; one marked + is
+# recorded alone (a branch another case dumps: its placement, its partition, a fix that moves it, a profile's ring
+# count). A recorded component the snapshot does not draw (hidden, or of an inactive stage) is absent from the
+# case's components; the case's totals count every component drawn.
 #
 #   primitive <name> <quality or -> <generator> [<argument>]...
 #
@@ -32,11 +45,19 @@ case body-tube-filled LOW
 case body-tube-partition LOW
   BodyTube outerRadiusAutomatic=false outerRadius=0.02 length=0.1 thickness=0.002 insideColorComponentHandler.separateInsideOutside=true +
 
+case body-tube-partition-edges LOW
+  BodyTube outerRadiusAutomatic=false outerRadius=0.02 length=0.1 thickness=0.002 insideColorComponentHandler.separateInsideOutside=true insideColorComponentHandler.edgesSameAsInside=true +
+
 # TransitionGenerator and TubeGenerator's profiles: a conical profile (2 points) with a capped fore and an open aft
 # shoulder on a hollow wall thicker than the shoulders' (bugs 109, 112); OGIVE of parameter 0 (the conical branch)
 # filled with an open fore shoulder (the connector of a filled profile, no inner plate; the aft cap, bug 110); a curved
 # boattail (31 points biased to the aft end) filled; a curved hollow nose cone (31 points biased to the tip, its inside
-# clamped at the tip) with a capped aft shoulder.
+# clamped at the tip) with a capped aft shoulder; a curved hollow transition widening aft (31 points biased to the fore
+# end) with a fore shoulder thicker than its first profile steps (TubeGenerator puts the inner wall's fore-shoulder
+# offset on the first point whose next point lies past the shoulder's thickness: point 7 here, at 0.05 (8/30)^2 =
+# 0.0036 > 0.003). TransitionGenerator.isConical() takes four shapes to the 2-point profile: CONICAL, OGIVE of
+# parameter 0, POWER of parameter 1 and PARABOLIC of parameter 0 (each a straight cone); the last two are recorded
+# alone (their ring counts), as is HAACK (a curved profile of 31 points, as ELLIPSOID's).
 case transition-conical-shoulders LOW
   Transition foreRadiusAutomatic=false foreRadius=0.02 aftRadiusAutomatic=false aftRadius=0.03 length=0.05 shapeType=CONICAL thickness=0.004 foreShoulderRadius=0.018 foreShoulderThickness=0.001 foreShoulderLength=0.02 foreShoulderCapped=true aftShoulderRadius=0.028 aftShoulderThickness=0.0015 aftShoulderLength=0.03 aftShoulderCapped=false *
 
@@ -48,6 +69,18 @@ case transition-boattail-filled LOW
 
 case nose-cone-ogive-shoulder LOW
   NoseCone shapeType=OGIVE shapeParameter=1 baseRadiusAutomatic=false baseRadius=0.02 length=0.08 thickness=0.002 shoulderRadius=0.0195 shoulderThickness=0.001 shoulderLength=0.02 shoulderCapped=true *
+
+case transition-ogive-fore-shoulder-hollow LOW
+  Transition foreRadiusAutomatic=false foreRadius=0.015 aftRadiusAutomatic=false aftRadius=0.025 length=0.05 shapeType=OGIVE shapeParameter=1 thickness=0.002 foreShoulderRadius=0.013 foreShoulderThickness=0.003 foreShoulderLength=0.02 foreShoulderCapped=true *
+
+case transition-power-one LOW
+  Transition foreRadiusAutomatic=false foreRadius=0.02 aftRadiusAutomatic=false aftRadius=0.03 length=0.05 shapeType=POWER shapeParameter=1 thickness=0.002 +
+
+case transition-parabolic-zero LOW
+  Transition foreRadiusAutomatic=false foreRadius=0.02 aftRadiusAutomatic=false aftRadius=0.03 length=0.05 shapeType=PARABOLIC shapeParameter=0 thickness=0.002 +
+
+case transition-haack LOW
+  Transition foreRadiusAutomatic=false foreRadius=0.02 aftRadiusAutomatic=false aftRadius=0.03 length=0.05 shapeType=HAACK shapeParameter=0 thickness=0.002 +
 
 # MotorGenerator in a motor mount (bug 113), and a mount that is no motor mount any more (bug 107).
 case inner-tube-motor LOW
@@ -99,7 +132,10 @@ case launch-lug LOW
   BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001
     LaunchLug outerRadius=0.004 thickness=0.0005 length=0.03 angleOffset=0.5 +
 
-# RailButtonGenerator: with its screw (SphereGenerator's hemisphere; bug 114) and without, at an angle.
+# RailButtonGenerator: with its screw (SphereGenerator's hemisphere; bug 114) and without, at an angle; its branches
+# (RailButtonGenerator.java:48-82: hasBase, hasInner, hasFlange, stepped): no base (no bottom cap, no lower annulus),
+# no flange (no upper annulus, no flange), no inner cylinder (a total height of base and flange: the inner cylinder of
+# height 0 is built all the same, no annulus) and not stepped (equal diameters: no annulus).
 case rail-button LOW
   BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001
     RailButton outerDiameter=0.01 innerDiameter=0.006 totalHeight=0.008 baseHeight=0.002 flangeHeight=0.002 screwHeight=0 instanceCount=1 angleOffset=0.3 +
@@ -108,13 +144,49 @@ case rail-button-screw LOW
   BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001
     RailButton outerDiameter=0.01 innerDiameter=0.006 totalHeight=0.008 baseHeight=0.002 flangeHeight=0.002 screwHeight=0.002 instanceCount=1 *
 
+case rail-button-no-base LOW
+  BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001
+    RailButton outerDiameter=0.01 innerDiameter=0.006 totalHeight=0.008 baseHeight=0 flangeHeight=0.002 screwHeight=0 instanceCount=1 *
+
+case rail-button-no-flange LOW
+  BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001
+    RailButton outerDiameter=0.01 innerDiameter=0.006 totalHeight=0.008 baseHeight=0.002 flangeHeight=0 screwHeight=0 instanceCount=1 *
+
+case rail-button-no-inner LOW
+  BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001
+    RailButton outerDiameter=0.01 innerDiameter=0.006 totalHeight=0.004 baseHeight=0.002 flangeHeight=0.002 screwHeight=0 instanceCount=1 *
+
+case rail-button-unstepped LOW
+  BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001
+    RailButton outerDiameter=0.008 innerDiameter=0.008 totalHeight=0.008 baseHeight=0.002 flangeHeight=0.002 screwHeight=0 instanceCount=1 *
+
 # MassObjectGenerator, off the axis (bug 106).
 case mass-component-off-axis LOW
   BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001
     MassComponent length=0.02 radiusAutomatic=false radius=0.008 radialPosition=0.006 radialDirection=1 *
 
+# What RocketMeshBuilder leaves out (RocketMeshBuilder.java:254-258, FlightConfiguration.getActiveInstances()): a hidden
+# component (a mount hidden with its motor, a fin set), and the components of an inactive stage; the recorded
+# components the snapshot does not draw are absent from the case's components, and its totals count what it draws.
+case hidden-components LOW
+  BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001 +
+    InnerTube outerRadius=0.0095 thickness=0.0005 length=0.07 motorMount=true motorOverhang=0.005 motor=C6_18mm visible=false +
+    TrapezoidFinSet finCount=3 rootChord=0.05 tipChord=0.03 sweep=0.02 height=0.04 thickness=0.003 visible=false +
+
+case inactive-stage LOW
+  NoseCone shapeType=CONICAL baseRadiusAutomatic=false baseRadius=0.025 length=0.1 +
+  BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.2 thickness=0.001 +
+stage inactive
+  BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.15 thickness=0.001 +
+    TrapezoidFinSet finCount=3 rootChord=0.05 tipChord=0.03 sweep=0.02 height=0.04 thickness=0.003 +
+
+# The carets at every quality (CaretsPass builds them at the view's: 18, 24 and 32 segments).
 primitive cg-caret LOW CGCaretGenerator.create
 primitive cp-caret LOW CPCaretGenerator.create
+primitive cg-caret-medium MEDIUM CGCaretGenerator.create
+primitive cp-caret-medium MEDIUM CPCaretGenerator.create
+primitive cg-caret-high HIGH CGCaretGenerator.create
+primitive cp-caret-high HIGH CPCaretGenerator.create
 primitive point-of-interest - CameraPointOfInterestGenerator.create
 primitive axis-arrow - AxesGenerator.createArrowMesh 0.8 0.01 0.2 0.04
 primitive sphere - SphereGenerator.create 0.5 16 8

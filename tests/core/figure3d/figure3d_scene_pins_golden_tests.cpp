@@ -30,6 +30,7 @@
 #include "figure3d/Figure3DMeshPins.h"
 #include "figure3d/Figure3DScenePinChecks.h"
 #include "figure3d/Figure3DScenePins.h"
+#include "goldens/GoldenData.h"
 
 namespace QtRocket::Test
 {
@@ -246,6 +247,28 @@ TEST(Figure3DScenePins, APickMayDifferOnlyToANeighboursValue)
     EXPECT_EQ(scenePickDifferences(run, pick, smaller, "initial").size(), 1U);
 }
 
+TEST(Figure3DScenePins, APinnedComponentMayNotVanishBetweenItsNeighbours)
+{
+    const SceneRunPin run = smallRun();
+    ASSERT_EQ(run.picks.size(), 1U);
+    const ScenePickPin& pick = run.picks.front();
+    // The nose cone, two rows thin, picked nowhere: each of its cells holds a neighbour's value
+    // (nothing), which a cell may; the converse finds each of its ten cells.
+    ScenePickValues vanished = scenePickValuesOf(run, pick);
+    for (const std::size_t row : {9U, 10U})
+    {
+        for (std::size_t column = 5; column < 10; ++column)
+        {
+            vanished.cells.at(cellIndex(row, column)) = std::nullopt;
+        }
+    }
+    const Mismatches differences = scenePickDifferences(run, pick, vanished, "vanished");
+    EXPECT_EQ(differences.size(), 10U);
+    EXPECT_TRUE(std::ranges::all_of(differences, [](const std::string& text) {
+        return text.contains("component 2, pinned at");
+    })) << differences.front();
+}
+
 TEST(Figure3DScenePins, ComparesASampleByItsComponentAndItsDistance)
 {
     const SceneRunPin run = smallRun();
@@ -312,7 +335,7 @@ TEST(Figure3DScenePinsGolden, TheFamilyLoads)
     EXPECT_EQ(pins->constants.picked,
               (std::vector<std::string>{"initial", "rocket-drag", "camera-orbit"}));
     EXPECT_EQ(pins->constants.modes, (std::vector<std::string>{"FINISHED", "UNFINISHED", "XRAY"}));
-    EXPECT_EQ(pins->cases.size(), 7U);
+    EXPECT_EQ(pins->cases.size(), 11U);
 }
 
 /// The mismatches of the index's design @p listed with the exit suite's @p design.
@@ -530,9 +553,19 @@ TEST(Figure3DScenePinsGolden, EveryCameraFollowsTheRules)
 
 // The steps' own effects (the probe's script, ScenePinsProbe.steps(); README.md, "The steps"),
 // with the preferences' defaults every design has: "Rotate rocket when dragging" on, the drag
-// sensitivity 1, so 0.01 radians per pixel at a zoom of at most 100 %.
+// sensitivity 1, so 0.01 radians per pixel at a zoom of at most 100 % (the runs of the kind
+// "sensitivity": 0.01 times theirs).
 
 constexpr double kRadiansPerPixel = 0.01;
+
+/// The roll of a rocket drag of @p dy pixels at @p radiansPerPixel that ends at the yaw @p yaw:
+/// Scene.orbitRocket() turns it back while the yaw lies strictly between pi/2 and 3 pi/2.
+[[nodiscard]] double rollOf(double dy, double radiansPerPixel, double yaw) noexcept
+{
+    const double reduced = yaw - (2 * std::numbers::pi * std::floor(yaw / (2 * std::numbers::pi)));
+    const bool   behind  = reduced > std::numbers::pi / 2 && reduced < 3 * std::numbers::pi / 2;
+    return (behind ? -dy : dy) * radiansPerPixel;
+}
 
 /// The step @p name of @p run, or a mismatch.
 [[nodiscard]] const SceneCameraPin& stepOf(const SceneRunPin& run, std::string_view name,
@@ -557,10 +590,12 @@ constexpr double kRadiansPerPixel = 0.01;
 /// The rocket drags, the light drag and the camera's orbits.
 void dragEffects(const SceneRunPin& run, const std::string& name, Mismatches& out)
 {
-    const SceneCameraPin& initial = stepOf(run, "initial", out);
-    const SceneCameraPin& drag    = stepOf(run, "rocket-drag", out);
-    expectClose(120 * kRadiansPerPixel, drag.rocketYaw, name + ": the drag's yaw", out);
-    expectClose(40 * kRadiansPerPixel, drag.rocketRoll, name + ": the drag's roll", out);
+    const double          perPixel = kRadiansPerPixel * run.settings.dragSensitivity;
+    const SceneCameraPin& initial  = stepOf(run, "initial", out);
+    const SceneCameraPin& drag     = stepOf(run, "rocket-drag", out);
+    expectClose(120 * perPixel, drag.rocketYaw, name + ": the drag's yaw", out);
+    expectClose(rollOf(40, perPixel, 120 * perPixel), drag.rocketRoll, name + ": the drag's roll",
+                out);
     expectTrue(sameView(initial, drag) && initial.pivot == drag.pivot,
                name + ": a rocket drag moves the camera", out);
     const SceneCameraPin& light = stepOf(run, "light-drag", out);
@@ -568,16 +603,19 @@ void dragEffects(const SceneRunPin& run, const std::string& name, Mismatches& ou
                    drag.light != light.light,
                name + ": the light drag turns the light alone", out);
     const SceneCameraPin& zoomed = stepOf(run, "rocket-drag-zoomed", out);
-    expectTrue(zoomed.rocketYaw > std::numbers::pi / 2 && zoomed.rocketRoll < drag.rocketRoll,
-               name + ": past a yaw of pi/2 the roll does not turn back", out);
+    if (run.settings.dragSensitivity >= 1)
+    {
+        expectTrue(zoomed.rocketYaw > std::numbers::pi / 2 && zoomed.rocketRoll < drag.rocketRoll,
+                   name + ": past a yaw of pi/2 the roll does not turn back", out);
+    }
     const SceneCameraPin& orbit = stepOf(run, "camera-orbit", out);
     expectTrue(!orbit.rotateRocketOnDrag && orbit.rocketYaw == 0 && orbit.rocketRoll == 0,
                name + ": the camera's orbit turns the rocket", out);
-    expectClose(-100 * kRadiansPerPixel, orbit.angleX, name + ": the orbit's yaw", out);
-    expectClose(50 * kRadiansPerPixel, orbit.angleY, name + ": the orbit's pitch", out);
+    expectClose(-100 * perPixel, orbit.angleX, name + ": the orbit's yaw", out);
+    expectClose(50 * perPixel, orbit.angleY, name + ": the orbit's pitch", out);
     const SceneCameraPin& pole = stepOf(run, "camera-orbit-pole", out);
-    expectClose(-70 * kRadiansPerPixel, pole.angleX, name + ": the pole orbit's yaw", out);
-    expectClose(170 * kRadiansPerPixel, pole.angleY, name + ": past the pole", out);
+    expectClose(-70 * perPixel, pole.angleX, name + ": the pole orbit's yaw", out);
+    expectClose(170 * perPixel, pole.angleY, name + ": past the pole", out);
 }
 
 /// The wheel and the pan.
@@ -621,14 +659,19 @@ void zoomEffects(const SceneRunPin& run, const std::string& name, Mismatches& ou
                name + ": F does not keep the angles", out);
     const SceneCameraPin& zoomed  = stepOf(run, "zoom-1.5", out);
     const SceneCameraPin& resized = stepOf(run, "resize-600x400-unfitted", out);
+    // The framebuffer keeps the run's display scale.
+    const auto scaled = [&](int width, int height) {
+        return std::array<int, 4>{width, height, width * initial.viewport[2] / initial.viewport[0],
+                                  height * initial.viewport[3] / initial.viewport[1]};
+    };
     expectTrue(!resized.fitting && resized.distance == zoomed.distance &&
-                   resized.viewport == std::array<int, 4>{600, 400, 600, 400},
+                   resized.viewport == scaled(600, 400),
                name + ": a resize refits an unfitted camera", out);
     expectClose(1.5, resized.aspect, name + ": the aspect of 600 x 400", out);
     const SceneCameraPin& square = stepOf(run, "resize-400x400", out);
-    expectTrue(
-        stepOf(run, "zoom-1", out).fitting && square.fitting && square.distance != resized.distance,
-        name + ": a resize of a fitted camera does not refit", out);
+    expectTrue(stepOf(run, "zoom-1", out).fitting && square.fitting &&
+                   square.distance != resized.distance && square.viewport == scaled(400, 400),
+               name + ": a resize of a fitted camera does not refit", out);
 }
 
 TEST(Figure3DScenePinsGolden, EveryStepDoesWhatItSays)
@@ -638,11 +681,10 @@ TEST(Figure3DScenePinsGolden, EveryStepDoesWhatItSays)
     Mismatches mismatches;
     for (const auto& [name, run] : allRuns(*pins))
     {
-        if (run->steps.size() == 1)
-        {
-            continue;  // the scaled design's first step alone
-        }
-        expectTrue(run->settings.rotateRocketOnDrag && run->settings.dragSensitivity == 1.0 &&
+        // The runs of the kind "sensitivity" have another drag sensitivity alone.
+        const bool otherSensitivity = name.starts_with("case sensitivity-");
+        expectTrue(run->settings.rotateRocketOnDrag &&
+                       (otherSensitivity || run->settings.dragSensitivity == 1.0) &&
                        run->settings.quality == "HIGH",
                    name + ": not the preferences' defaults", mismatches);
         dragEffects(*run, name, mismatches);
@@ -862,6 +904,121 @@ TEST(Figure3DScenePinsGolden, EachCaseShowsItsFix)
                                         {"motor-in-unticked-mount", 107},
                                         {"fins-canted", 108}}),
               Mismatches{});
+    ASSERT_GE(pins->cases.size(), 6U);
+    EXPECT_EQ(pins->cases[4].name, "hidden-components");
+    EXPECT_EQ(pins->cases[5].name, "inactive-stage");
+    EXPECT_EQ(bugsOfCase(*pins, 4), std::set<int>{}) << "no fix moves a hidden component";
+    EXPECT_EQ(bugsOfCase(*pins, 5), std::set<int>{});
+}
+
+/// The classes of the components @p name's run selects, in tree order.
+[[nodiscard]] std::vector<std::string> selectableClasses(const Figure3DScenePins& pins,
+                                                         std::string_view         name)
+{
+    const SceneCasePin* const pin = pins.findCase(name);
+    std::vector<std::string>  classes;
+    if (pin != nullptr && pin->run.has_value())
+    {
+        for (const SceneComponentPin& component : pin->run->components)
+        {
+            classes.push_back(component.className);
+        }
+    }
+    return classes;
+}
+
+TEST(Figure3DScenePinsGolden, WhatIsNotDrawnIsNotPicked)
+{
+    // A hidden component (a mount with its motor, a fin set) and the components of an inactive
+    // stage are no scene objects: no pick reaches them.
+    const Figure3DScenePins* const pins = family();
+    ASSERT_NE(pins, nullptr);
+    EXPECT_EQ(selectableClasses(*pins, "hidden-components"), std::vector<std::string>{"BodyTube"});
+    EXPECT_EQ(selectableClasses(*pins, "inactive-stage"),
+              (std::vector<std::string>{"NoseCone", "BodyTube"}));
+    const SceneCasePin* const inactive = pins->findCase("inactive-stage");
+    ASSERT_NE(inactive, nullptr);
+    EXPECT_EQ(inactive->stagesActive, (std::vector<bool>{true, false}));
+    ASSERT_EQ(inactive->components.size(), 4U);
+    EXPECT_EQ(inactive->components.back().stage, 1U);
+}
+
+/// Java's run of the case @p name of the family's cases.json (withJavaValues()), or a failure.
+[[nodiscard]] SceneRunPin javaCaseRun(std::string_view name)
+{
+    const Result<Json> document = loadGoldenJson("gui/figure3d-scene/cases.json");
+    if (!document.has_value())
+    {
+        ADD_FAILURE() << document.error().message;
+        return {};
+    }
+    const Result<Json> java = withJavaValues(*document);
+    if (!java.has_value())
+    {
+        ADD_FAILURE() << java.error().message;
+        return {};
+    }
+    const auto cases = parseFigure3DSceneCases(*java);
+    if (!cases.has_value())
+    {
+        ADD_FAILURE() << cases.error().message;
+        return {};
+    }
+    const auto found = std::ranges::find(cases->first, name, &SceneCasePin::name);
+    if (found == cases->first.end() || !found->run.has_value())
+    {
+        ADD_FAILURE() << "no case " << name;
+        return {};
+    }
+    return found->run.value_or(SceneRunPin{});
+}
+
+/// What the checks find in Java's picks @p java against QtRocket's pinned @p pinned: the grids,
+/// and each pinned sample against Java's pick at its cell (with Java's distance where Java's
+/// sample of the component lies there, else the pinned one).
+[[nodiscard]] Mismatches javaPickMismatches(const SceneRunPin& pinned, const SceneRunPin& java)
+{
+    Mismatches out;
+    for (std::size_t p = 0; p < std::min(pinned.picks.size(), java.picks.size()); ++p)
+    {
+        const ScenePickPin& own    = pinned.picks[p];
+        const ScenePickPin& theirs = java.picks[p];
+        const Mismatches    grid =
+            scenePickDifferences(pinned, own, scenePickValuesOf(java, theirs), own.step);
+        out.insert(out.end(), grid.begin(), grid.end());
+        for (const ScenePickSamplePin& sample : own.samples)
+        {
+            const auto javaSample =
+                std::ranges::find_if(theirs.samples, [&](const ScenePickSamplePin& s) {
+                    return s.tree == sample.tree && s.row == sample.row &&
+                           s.column == sample.column;
+                });
+            const double distance =
+                javaSample == theirs.samples.end() ? sample.distance : javaSample->distance;
+            const Mismatches found =
+                scenePickSampleDifferences(sample, java.pickedAt(theirs, sample.row, sample.column),
+                                           static_cast<float>(distance), own.step);
+            out.insert(out.end(), found.begin(), found.end());
+        }
+    }
+    return out;
+}
+
+TEST(Figure3DScenePinsGolden, TheChecksRefuseJavasPicksWhereAFixMovesTheGeometry)
+{
+    // Each fix of a case moves OpenRocket's geometry enough that the checks refuse OpenRocket's own
+    // picks there: a picker that left the fix out would fail.
+    const Figure3DScenePins* const pins = family();
+    ASSERT_NE(pins, nullptr);
+    for (const std::string_view name :
+         {"tube-fins", "mass-component-off-axis", "motor-in-unticked-mount", "fins-canted"})
+    {
+        const SceneCasePin* const pin = pins->findCase(name);
+        ASSERT_NE(pin, nullptr);
+        ASSERT_TRUE(pin->run.has_value());
+        const SceneRunPin pinned = pin->run.value_or(SceneRunPin{});
+        EXPECT_FALSE(javaPickMismatches(pinned, javaCaseRun(name)).empty()) << name;
+    }
 }
 
 /// The marker scene of the case @p name, or a failure.
@@ -922,6 +1079,29 @@ TEST(Figure3DScenePinsGolden, TheMarkerIsThePivotOrTheLookAt)
     return pin == nullptr ? nullptr : pins.design(pin->design);
 }
 
+/// The differences of the scaled run @p scaled from the design's @p design: every step's camera
+/// but its viewport, and every pick within the neighbour rule.
+[[nodiscard]] Mismatches scaledMismatches(const SceneRunPin& design, const SceneRunPin& scaled)
+{
+    Mismatches out;
+    for (std::size_t i = 0; i < std::min(design.steps.size(), scaled.steps.size()); ++i)
+    {
+        SceneCameraValues camera = sceneCameraValuesOf(scaled.steps[i]);
+        camera.viewport          = design.steps[i].viewport;
+        const Mismatches found =
+            sceneCameraDifferences(design.steps[i], camera, "scaled " + design.steps[i].step);
+        out.insert(out.end(), found.begin(), found.end());
+    }
+    for (std::size_t i = 0; i < std::min(design.picks.size(), scaled.picks.size()); ++i)
+    {
+        const Mismatches found = scenePickDifferences(design, design.picks[i],
+                                                      scenePickValuesOf(scaled, scaled.picks[i]),
+                                                      "scaled " + design.picks[i].step);
+        out.insert(out.end(), found.begin(), found.end());
+    }
+    return out;
+}
+
 TEST(Figure3DScenePinsGolden, TheScaledDesignPicksAsAtScaleOne)
 {
     const Figure3DScenePins* const pins = family();
@@ -930,16 +1110,45 @@ TEST(Figure3DScenePinsGolden, TheScaledDesignPicksAsAtScaleOne)
     const SceneDesignPin* const design = scaledDesign(*pins, "scaled-1.25");
     ASSERT_NE(design, nullptr);
     EXPECT_EQ(scaled.viewport, (std::array<int, 4>{800, 400, 1000, 500}));
-    ASSERT_EQ(scaled.steps.size(), 1U);
-    ASSERT_EQ(scaled.picks.size(), 1U);
-    // The camera sees the aspect alone: the step is the design's but for the framebuffer.
-    SceneCameraValues camera = sceneCameraValuesOf(scaled.steps.front());
-    camera.viewport          = design->run.steps.front().viewport;
-    EXPECT_EQ(sceneCameraDifferences(design->run.steps.front(), camera, "scaled"), Mismatches{});
-    // The picks at the framebuffer's rounded pixels (Math.round(12.5) is 13) move edges alone.
-    EXPECT_EQ(scenePickDifferences(design->run, design->run.picks.front(),
-                                   scenePickValuesOf(scaled, scaled.picks.front()), "scaled"),
-              Mismatches{});
+    ASSERT_EQ(scaled.steps.size(), design->run.steps.size());
+    ASSERT_EQ(scaled.picks.size(), design->run.picks.size());
+    // OpenRocket gives the wheel and the pan the window's size and the raycaster alone the
+    // framebuffer's: every step's camera is the design's but for the framebuffer (a port that gave
+    // the wheel or the pan the framebuffer would zoom towards another point, pan at another
+    // speed), and the picks at the framebuffer's rounded pixels (Math.round(12.5) is 13) move
+    // edges alone.
+    EXPECT_EQ(scaledMismatches(design->run, scaled), Mismatches{});
+    const SceneCameraPin* const resized = scaled.step("resize-600x400-unfitted");
+    ASSERT_NE(resized, nullptr);
+    EXPECT_EQ(resized->viewport, (std::array<int, 4>{600, 400, 750, 500})) << "the scale kept";
+}
+
+TEST(Figure3DScenePinsGolden, TheDragSensitivityScalesEveryDrag)
+{
+    // The Graphics page's "3D drag sensitivity" (0.01f * sensitivity * the zoom's factor radians
+    // per pixel): "A simple model rocket" at 2.5 and 0.3.
+    const Figure3DScenePins* const pins = family();
+    ASSERT_NE(pins, nullptr);
+    const SceneCasePin* const fast = pins->findCase("sensitivity-2.5");
+    const SceneCasePin* const slow = pins->findCase("sensitivity-0.3");
+    ASSERT_NE(fast, nullptr);
+    ASSERT_NE(slow, nullptr);
+    EXPECT_EQ(fast->kind, "sensitivity");
+    EXPECT_EQ(fast->design, "example_a_simple_model_rocket");
+    const SceneRunPin fastRun = caseRun(*pins, "sensitivity-2.5");
+    const SceneRunPin slowRun = caseRun(*pins, "sensitivity-0.3");
+    EXPECT_EQ(fastRun.settings.dragSensitivity, 2.5);
+    EXPECT_NEAR(slowRun.settings.dragSensitivity, 0.3, 1e-7);
+    const SceneCameraPin* const fastDrag = fastRun.step("rocket-drag");
+    const SceneCameraPin* const slowDrag = slowRun.step("rocket-drag");
+    ASSERT_NE(fastDrag, nullptr);
+    ASSERT_NE(slowDrag, nullptr);
+    // 120 x 40 pixels: a yaw of 3 turns the roll back (Scene.orbitRocket()); a yaw of 0.36 does
+    // not.
+    EXPECT_NEAR(fastDrag->rocketYaw, 3.0, 1e-5);
+    EXPECT_NEAR(fastDrag->rocketRoll, -1.0, 1e-5);
+    EXPECT_NEAR(slowDrag->rocketYaw, 0.36, 1e-5);
+    EXPECT_NEAR(slowDrag->rocketRoll, 0.12, 1e-5);
 }
 
 }  // namespace

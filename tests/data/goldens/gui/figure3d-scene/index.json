@@ -83,7 +83,7 @@
  "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf"},
  "schema": "figure3d-scene-index",
  "schemaVersion": 1,
- "stats": {"largestComponentCount":47,"modesCompared":210},
+ "stats": {"largestComponentCount":47,"modesCompared":216},
  "toolFixes": [
   {
    "bug": 104,

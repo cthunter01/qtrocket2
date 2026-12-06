@@ -51,9 +51,15 @@ constexpr std::array<std::string_view, 4> kWraps{"REPEAT", "MIRRORED_REPEAT", "C
                                                  "CLAMP_TO_BORDER"};
 constexpr std::array<std::string_view, 3> kPasses{"OPAQUE", "OPAQUE_TEXELS", "TRANSPARENT"};
 constexpr std::array<std::string_view, 3> kQualities{"LOW", "MEDIUM", "HIGH"};
-constexpr std::array<std::string_view, 6> kStepOps{
-    "record",          "setColor", "setDefaultColor", "setPaint", "setOpacityAffectsTexture",
-    "setDecalEdgeMode"};
+constexpr std::array<std::string_view, 9> kStepOps{"record",
+                                                   "setColor",
+                                                   "setDefaultColor",
+                                                   "setPaint",
+                                                   "setOpacityAffectsTexture",
+                                                   "setDecalEdgeMode",
+                                                   "setSeparateInside",
+                                                   "setInsidePaint",
+                                                   "setVisible"};
 
 /// The member @p key of the object @p object.
 [[nodiscard]] const Json& member(const Json& object, std::string_view key)
@@ -432,7 +438,7 @@ void checkHead(const Json& document, std::string_view schema)
         return step;
     }
     step.tree = countOf(member(value, "tree"), "a step's component");
-    if (step.op == "setColor" || step.op == "setPaint")
+    if (step.op == "setColor" || step.op == "setPaint" || step.op == "setInsidePaint")
     {
         const Json& color = member(value, "color");
         if (!color.is_null() || step.op == "setPaint")
@@ -440,7 +446,8 @@ void checkHead(const Json& document, std::string_view schema)
             step.color = colorOf(color, "a colour");
         }
     }
-    else if (step.op == "setOpacityAffectsTexture")
+    else if (step.op == "setOpacityAffectsTexture" || step.op == "setSeparateInside" ||
+             step.op == "setVisible")
     {
         step.value = booleanOf(member(value, "value"), "a flag");
     }

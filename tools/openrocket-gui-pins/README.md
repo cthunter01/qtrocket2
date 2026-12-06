@@ -669,6 +669,19 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   (`MaterialFixes.on(<id>)`), and the probe binds every design and case with every fix on and with each alone.
   "figure3d-materials" below says what the tables hold and each fix's rule.
 
+- `figure3d-scene`: OpenRocket's 3D camera, input and picks (Milestone 6, run 1, part N3, from the M6 scene scout's
+  `ScenePickProbe`): `Camera`, `CameraController`, `Scene`, `DefaultSceneInputProcessor` and `DefaultRaycaster`, which
+  are pure CPU work (no GL, no window: the probe runs headless), on the design view's scene of each design of
+  `OpenDesignsExitGolden` (as `figure3d-meshes` loads and settles them) and of the cases of `figure3d-scene/cases.txt`
+  (read by `figure3d-meshes`' `MeshCases`), driven through a scripted sequence of 19 steps (drags, the wheel, a pan,
+  the zoom selector, zoom to fit, F, resizes) with the camera recorded after each and the component picked over a grid
+  of 40 x 20 cells after three; and "A simple model rocket" at a display scale of 1.25 and at the drag sensitivities 2.5
+  and 0.3, and the two scenes of `CameraPointOfInterestPassTest`. The picks read the meshes: the probe builds every
+  snapshot with OpenRocket's `RocketMeshBuilder` ("java"), and with `figure3d-meshes`' copies of OpenRocket's sources
+  that its `fixes.py` edits (compiled with this family's probe through `generate.sh`'s `probe_sources`, with
+  `figure3d-meshes`' probe classes) with every fix on ("qtrocket") and with each fix alone. "figure3d-scene" below says
+  what the tables hold.
+
 The two component generators hold QtRocket's deliberate differences from OpenRocket's transcripts in their
 `EDITS` tables (30 rows: the selection after a Cut or a Delete, which the probe's tree-less selection model
 cannot show; the user's decision U4 for the Cut of every stage and for drops; the disabled moves, which the
@@ -713,7 +726,8 @@ What `RocketMeshBuilder.buildSnapshot()` gives for the design's selected flight 
 
 - "configuration": the configuration's id.
 - "totals": "objects" (the scene objects: a component's parts times its instances, plus the motors' instances),
-  "drawnVertices" and "drawnTriangles" (the sums of their meshes' counts).
+  "drawnVertices" and "drawnTriangles" (the sums of their meshes' counts, the digests' "triangles": a fin set's face
+  triangles left out, below).
 - "components": each component the snapshot draws, in tree order (the rocket's iteration order: the rocket is 0, a
   component comes before its children; a hidden component and those of an inactive stage are not drawn), with "tree"
   (that index), "class" (Java's class name), "name", "parts", "instances", "face" (a fin set's) and "motor" (a motor
@@ -733,7 +747,9 @@ What `RocketMeshBuilder.buildSnapshot()` gives for the design's selected flight 
 
 A digest (`MeshDigest.java`; the C++ reader's `computeMeshDigest()` computes the same):
 
-- "vertices" and "triangles": the counts (every vertex, referenced or not; every triangle, the faces' too).
+- "vertices" and "triangles": the counts (every vertex, referenced or not; every triangle but a fin set's face
+  triangles, which "face" counts: JTS and QtRocket's ear clipper triangulate the faces differently, and differ in
+  number where an outline repeats a point, below).
 - "bounds": the mesh's (min x, y, z, max x, y, z over every vertex; 0 for an empty mesh).
 - "indexHash": FNV-1a of 64 bits (offset basis 0xcbf29ce484222325, prime 0x100000001b3) over the four bytes of each
   index, least significant first, of every triangle in order but a fin set's face triangles (below), as 16 lowercase
@@ -744,7 +760,9 @@ A digest (`MeshDigest.java`; the C++ reader's `computeMeshDigest()` computes the
   surface is its vertices', which every triangle's three share: checked) "triangles", "area" (the sum of |c| / 2),
   "orientedArea" (the sum of c / 2), "degenerate" (|c| < 1e-14 m^2) and "flipped" (the others whose c . (na + nb + nc)
   is negative), c = (b - a) x (c - a) of a triangle (a, b, c), every difference and product in double from the floats,
-  c = (aby acz - abz acy, abz acx - abx acz, abx acy - aby acx), the normals' sum (na + nb) + nc in double.
+  c = (aby acz - abz acy, abz acx - abx acz, abx acy - aby acx), the normals' sum (na + nb) + nc in double; and, only
+  where it is not 0, "fragile": how many of those triangles a move of their coordinates by one ulp could classify
+  otherwise ("Margins" below), by which "degenerate" and "flipped" may each differ in QtRocket's mesh.
 - "samples": eight vertices, those at the indices floor(i (n - 1) / 7) for i = 0 to 7 (every vertex of a mesh of at most
   eight), each [index, x, y, z, nx, ny, nz, u, v, surface].
 
@@ -752,10 +770,17 @@ A fin set's faces (`FinSetGenerator.createShapeMesh()`: the outline's n points, 
 are the front face's vertices 0 to n - 1 at z = +t/2 and the back face's n to 2n - 1 at z = -t/2; a face triangle has
 three indices below 2n, the front face's below n) are triangulated by JTS in OpenRocket and by QtRocket's own ear
 clipper (O-M6-13), whose triangles differ: "face" holds what any triangulation of the outline shares, "points" (n),
-"triangles" (the front face's: JTS gave n - 2 for the welded outline of every fin set, the M6 meshes scout found), "area" (the sum of the front triangles' signed
-areas, the z of c / 2), "clockwise" and "degenerate" (front triangles of negative z, and of |z| < 1e-14), and
-"perimeter" (the closed outline through the front face's vertices 0 to n - 1, in x and y, in double); the back face's
-k-th triangle is (a + n, c + n, b + n) of the front's (a, b, c) (checked).
+"welded" (the points FinSetGenerator welds for JTS: the distinct keys (Math.round(x / 1e-6), Math.round(y / 1e-6)) of
+the outline's doubles, Java's Math.round being floor(v + 0.5)), "triangles" (JTS's front triangles, its degenerate ones
+too), "area" (the sum of the front triangles' signed areas, the z of c / 2), "clockwise" and "degenerate" (front
+triangles of negative z, and of |z| < 1e-14), and "perimeter" (the closed outline through the front face's vertices 0
+to n - 1, in x and y, in double); the back face's k-th triangle is (a + n, c + n, b + n) of the front's (a, b, c)
+(checked). The front triangles that are not degenerate number "welded" - 2 (any triangulation of the welded outline),
+or none for an outline without area (bug 105's), which the probe checks on every face. JTS triangulates the distinct
+doubles, not the welded points: where an outline repeats a point within the weld but not exactly ("Two stage high
+power rocket"'s trapezoidal fin sets, trees 22 and 49: 9 points, 8 distinct doubles, 6 welded), JTS makes 6
+triangles, 2 of them degenerate once their corners are mapped to the welded indices; QtRocket's ear clipper of the
+welded outline makes 4, none degenerate.
 
 The numbers: a float is written as the shortest decimal that reads back as the same float both directly and through a
 double (what nlohmann::json and a cast to float do: nine significant digits at most, more where the double would cross
@@ -860,18 +885,29 @@ fixes 22 do, which OpenRocket draws so too and no fix is decided for (below).
 
 `cases.txt` (its head says the format) lists designs of one component of interest, built with OpenRocket's classes from
 lines of setters (run 2 builds them with QtRocket's setters of the same names, `cases.json`'s "inputs" holding the
-lines: "kind", "quality", and "components", each with "depth", "class", "properties" (the name and value texts in
-order), "recorded" and "dumped"; a primitive's "generator" and "arguments"), so that every generator and every branch
-of it is dumped once, and each fix shows on a component of its own. A component marked `*` is recorded (its snapshot's
-record, as a design's) and dumped: "result" is {"components", "dumps"}, a dump {"tree", "role", "vertices": [[x, y, z,
-nx, ny, nz, u, v, surface]...], "indices"} for each part (no dumped case has two) and "MOTOR" for its motor; one
-marked `+` is recorded alone (a placement, a partition, a fix that moves a whole mesh, of a generator another case
-dumps). A primitive (the CG and CP carets at LOW, the camera's point of interest, the origin axes' arrow
-`createArrowMesh(0.8, 0.01, 0.2, 0.04)`, a whole sphere `SphereGenerator.create(0.5, 16, 8)`) has "result" {"mesh",
-"dump"}. The cases are at LOW but the freeform fin set's, at MEDIUM (`FinSetGenerator` makes no fillet at LOW). The
-whole family is 3.7 MB: 2.5 MB of designs (the sixteen examples' files, of three qualities, are 1.7 MB of them), 1.2 MB of cases (the
-two curved 31-point profiles, a hollow nose cone and a filled boattail, are 0.44 MB of them: a curved profile has 31
-rings whatever the quality).
+lines: "kind", "quality", "stages" (each {"active"}: the case's first stage, then one per line "stage"), and
+"components", each with "stage" (its stage's index), "depth", "class", "properties" (the name and value texts in
+order), "recorded" and "dumped"; a primitive's "generator" and "arguments"), so that every generator is dumped, the
+branches of the generators that no design takes are dumped or recorded as far as Milestone 6's reviews found them (a
+rail button without its base, its flange, its inner cylinder or its step; the transitions POWER of parameter 1 and
+PARABOLIC of parameter 0, straight cones of two rings as CONICAL, and HAACK; a fore shoulder on a curved hollow
+transition, whose inner wall's offset falls on the profile's point 7; a tube partitioned with its edges as the inside;
+the carets at every quality), each fix shows on a component of its own, and a hidden component (a mount with its
+motor, a fin set) and an inactive stage are left out. Not every branch is pinned: one no case or design takes is no
+pin. A component marked `*` is recorded (its snapshot's record, as a design's) and dumped: "result" is {"components",
+"dumps", "totals"}, a dump {"tree", "role", "vertices": [[x, y, z, nx, ny, nz, u, v, surface]...], "indices"} for
+each part (no dumped case has two) and "MOTOR" for its motor; one marked `+` is recorded alone (a placement, a
+partition, a fix that moves a whole mesh, a profile's ring count, of a generator another case dumps). A recorded
+component the snapshot does not draw is absent from "components"; "totals" counts every component the case's
+snapshot draws, as a design's. A primitive (the CG and CP carets at LOW, MEDIUM and HIGH, the camera's point of
+interest, the origin axes' arrow `createArrowMesh(0.8, 0.01, 0.2, 0.04)`, a whole sphere `SphereGenerator.create(0.5,
+16, 8)`) has "result" {"mesh", "dump"}. The cases are at LOW but the freeform fin set's, at MEDIUM (`FinSetGenerator`
+makes no fillet at LOW). The whole family is 4.2 MB: 2.5 MB of designs (the sixteen examples' files, of three
+qualities, are 1.65 MB of them), 1.7 MB of cases (the three curved 31-point profiles, a hollow nose cone, a filled
+boattail and the hollow transition with its fore shoulder, are 0.75 MB of them: a curved profile has 31 rings whatever
+the quality). With `figure3d-materials` (1.5 MB) and `figure3d-scene` (1.3 MB) Milestone 6's pins are 7.1 MB, above
+the plan's 3-4 MB: the examples at three qualities and the dumped curved profiles, which run 2's generators are
+compared with vertex by vertex, are the most of it; trimming them would leave a branch to a digest alone.
 
 ### Tolerances (O-M6-12) and the fin faces
 
@@ -882,12 +918,14 @@ with a NaN. Bit-exact pins are impossible: Java's `Math.sin`, `cos`, `pow` and `
 last bits, which the floats mostly but not always absorb.
 
 The fin faces are compared by their invariants (O-M6-12, O-M6-13), as OpenRocket's own
-`FinSetGeneratorTest.concaveFinFaceMatchesPlanformArea` checks them: the front triangles' number exactly (n - 2 of the
-welded outline), each counter-clockwise (positive z of c) and inside the outline, the back face mirroring the front, and
-their area within a tolerance derived from the position tolerance: moving each vertex of a simple polygon by at most e
-moves its area by at most P e + n e^2 (the derivative of the shoelace sum by a vertex is half the vector between its
-neighbours, whose lengths sum to the perimeter P), so |A - A_pin| <= P 1e-6 + n 1e-12, plus the pin's rounding
-(5e-9 relative) and the sums' (1e-12 relative). OpenRocket's test's 1e-8, the scout's "1e-8 or relative 1e-9", holds
+`FinSetGeneratorTest.concaveFinFaceMatchesPlanformArea` checks them: the number of front triangles that are not
+degenerate exactly ("welded" - 2, the pin's "triangles" - "degenerate": JTS's degenerate triangles of a repeated point
+are left out, and QtRocket's ear clipper of the welded outline makes none, which the check refuses), each
+counter-clockwise (positive z of c) and inside the outline, the back face mirroring the front, and their area within a
+tolerance derived from the position tolerance: each coordinate within e moves a vertex by at most e sqrt(2) in x and
+y, and moving each vertex of a simple polygon by at most d moves its area by at most P d + n d^2 (the derivative of
+the shoelace sum by a vertex is half the vector between its neighbours, whose lengths sum to the perimeter P), so
+|A - A_pin| <= sqrt(2) P 1e-6 + 2 n 1e-12, plus the pin's rounding (1e-8 relative, which also covers the sums'). OpenRocket's test's 1e-8, the scout's "1e-8 or relative 1e-9", holds
 only where the face's vertices are bit-identical to Java's: they are the outline's doubles cast to float, which
 QtRocket's core computes with Java's arithmetic, but the outline of an elliptical fin set (cos, sin) and the root on a
 curved parent (the shapes' radii through pow, sqrt, cos) go through libm, whose last bit can move a float by an ulp.
@@ -896,15 +934,28 @@ relatively, far inside the tolerance.
 
 ### Margins
 
-The digests' classifications must not depend on the last bits of a position, so the generator checks that no triangle
-comes near their thresholds (and fails otherwise): no degenerate triangle's |c| reaches 1e-15 and no other's falls to
-1e-13 (the threshold is 1e-14; today 7.8e-16 and 3.0e-13, the latter a sliver of the fillet's caps), no nonzero cosine
-between a triangle's winding normal and its normals' sum falls to 1e-4 (today 1.1e-3), and no triangle's normals sum
-to zero or NaN. "margins" in `index.json` records the values, and how often the digests of every snapshot the probe
-built (Java's, QtRocket's and each fix's) met a triangle lying exactly in its normals' plane (7,980: the root patches of
-fins on a body tube of radius 0, the "phantom" tube of a pod set by which OpenRocket places end plates and stabilizers,
-whose normals are (0, 0, +-1) on a flat patch: c . n is exactly 0 in both languages, and they are not flipped) and a
-vertex with a NaN normal (4,320).
+The digests' classifications (degenerate, flipped) depend on the last bits of a position where a triangle lies near
+their thresholds. The generator checks that no triangle's |c| comes within ten times of the threshold 1e-14 (no
+degenerate one's reaches 1e-15, no other's falls to 1e-13; today 7.8e-16 and 3.0e-13, the latter a sliver of the
+fillet's caps), no nonzero cosine between a triangle's winding normal and its normals' sum falls to 1e-4 (today
+1.1e-3), and no triangle's normals sum to zero or NaN. These margins are absolute: they do not bound how far a move of
+a vertex by one ulp changes |c|, which grows with the triangle's edges and coordinates (an elliptical fin's degenerate
+triangle of legacy v1.0 and v1.4's roll-stabilized designs, |c| 7.8e-16 with an edge of 4.3e-4 m, can reach 1e-12 when
+a coordinate moves by an ulp, and the elliptical outline goes through libm). So each digest counts per surface the
+triangles whose classification such a move could change ("fragile", written where it is not 0): every coordinate that
+is not 0 moving by one ulp of itself (Java's `Math.ulp` of the float) and a coordinate of 0 staying 0, the edges e1 = b
+- a and e2 = c - a move by at most d1 = |da| + |db| and d2 = |da| + |dc| per axis, and each component of c, e.g. its x,
+by at most d1y |e2z| + d1z |e2y| + |e1y| d2z + |e1z| d2y + d1y d2z + d1z d2y; the bound u is the length of the three
+(0 for a triangle with two vertices at the same place, which stay together: computed alike, they move alike). A
+degenerate triangle is fragile when |c| + u reaches 1e-14, another when |c| - u falls below it or when |c . n| <= u
+|n| (n its normals' sum; a dot product of exactly 0, below, is not fragile). `MeshDigest.ulpBound()` and the checks'
+`computeMeshDigest()` compute it alike, every operation in double in that order. The checks let a surface's
+"degenerate" and "flipped" each differ from the pin's by its "fragile" (452 triangles over the committed tables: 376
+on the insides of nose cones and transitions, the others on fin sets' faces and edges). "margins" in `index.json` records the values, how many triangles were fragile ("fragileTriangles")
+and how often the digests of every snapshot the probe built (Java's, QtRocket's and each fix's) met a triangle lying
+exactly in its normals' plane (7,980: the root patches of fins on a body tube of radius 0, the "phantom" tube of a pod
+set by which OpenRocket places end plates and stabilizers, whose normals are (0, 0, +-1) on a flat patch: c . n is
+exactly 0 in both languages, and they are not flipped) and a vertex with a NaN normal (4,320).
 
 ### What QtRocket draws as OpenRocket does
 
@@ -932,7 +983,7 @@ the frame plan) is compared with it.
 ### The files
 
 `tests/data/goldens/gui/figure3d-materials/` holds three kinds of JSON document, each with "schema", "schemaVersion"
-(1), "generator" and "openrocket" ("commit"), one file per design as `figure3d-meshes` (a family of 1.6 MB: a file
+(1), "generator" and "openrocket" ("commit"), one file per design as `figure3d-meshes` (a family of 1.5 MB: a file
 per design keeps a design's change to its file, and run 2 compares design by design):
 
 - `index.json` ("figure3d-materials-index"): "designs", the 66 designs of `OpenDesignsExitGolden` in `designs.py`'s
@@ -1061,12 +1112,18 @@ the rule; run 2's material model makes its "on" branch, and each fix documented 
 `cases.txt` (its head says the format) changes a design by a few steps and records its scene between them: the
 "inputs" hold the steps as the probe ran them ("op" and its arguments: "record" "label", "quality", "modes";
 "setColor" "tree", "color" or null; "setDefaultColor" "class", "color"; "setPaint" "tree", "color";
-"setOpacityAffectsTexture" "tree", "value"; "setDecalEdgeMode" "tree", "edgeMode"; a colour r, g, b, a of 0 to 255),
-which run 2 replays with QtRocket's setters (an appearance changed keeps its other values; "setDefaultColor" is
+"setOpacityAffectsTexture" "tree", "value"; "setDecalEdgeMode" "tree", "edgeMode"; "setSeparateInside" "tree", "value";
+"setInsidePaint" "tree", "color" or null; "setVisible" "tree", "value"; a colour r, g, b, a of 0 to 255), which run 2
+replays with QtRocket's setters (an appearance changed keeps its other values; "setDefaultColor" is
 `Preferences::setDefaultColor()` under the class's simple name, and the preferences are back at their defaults after
-the case), one binder for the whole case. Each "records" entry has its step's "label" and the scene's "objects". The
-cases: `save-as-default-style` (bug 117), `decal-mirror` (bug 115 on a body tube and a fin set), `translucent-paints`
-(translucent paints in FINISHED: no design has one) and `qualities` (the roughness at LOW and MEDIUM).
+the case; "setSeparateInside" the component's `InsideColorComponentHandler::setSeparateInsideOutside()`;
+"setInsidePaint" its inside appearance `Appearance(paint, 0.0)` (shine 0, no decal), or none for null, whose part then
+takes DefaultAppearance's material; "setVisible" `RocketComponent::setVisible()`), one binder for the whole case.
+Each "records" entry has its step's "label" and the scene's "objects". The cases: `save-as-default-style` (bug 117),
+`decal-mirror` (bug 115 on a body tube and a fin set), `translucent-paints` (translucent paints in FINISHED: no design
+has one), `qualities` (the roughness at LOW and MEDIUM), `fin-set-inside` (a fin set's separate inside appearance, its
+SECONDARY object, the right side, whose texture is not scaled from the top: first DefaultAppearance's, then a blue
+paint; no design separates a fin set's inside) and `hidden-component` (a hidden nose cone is no object).
 
 ### Tolerances (O-M6-12)
 
@@ -1106,10 +1163,11 @@ Camera, CameraController, ViewportDimensions, RocketRotation, SceneInput, SceneP
   ("largestComponentCount", 47 of the 89 codes, and "modesCompared").
 - `<design>.json` ("figure3d-scene"): "design", "kind", "file", "configuration" (the selected flight configuration's
   id), the run ("settings", "bounds", "components", "viewport", "steps", "picks") and "toolFixes".
-- `cases.json` ("figure3d-scene-cases"): "cases", each with "name", "kind" and "result": the four of `cases.txt` (kind
+- `cases.json` ("figure3d-scene-cases"): "cases", each with "name", "kind" and "result": the six of `cases.txt` (kind
   "case", with "inputs" as `figure3d-meshes`' `cases.json` holds them, "result" a run), "scaled-1.25" (kind "scaled",
-  with "design", "result" the run of its first step) and the two scenes of CameraPointOfInterestPassTest (kind
-  "marker"); and "toolFixes".
+  with "design", "result" its run through every step), "sensitivity-2.5" and "sensitivity-0.3" (kind "sensitivity",
+  with "design", "result" its run) and the two scenes of CameraPointOfInterestPassTest (kind "marker"); and
+  "toolFixes".
 
 ### The scene
 
@@ -1154,6 +1212,8 @@ records the camera after each:
 15. "focus-F": `focusOnRocket()`, the F key: the angles stay.
 16. "zoom-1.5"; 17. "resize-600x400-unfitted": `Scene3DOrchestrator.resize()` to 600 x 400 while not fitting: the
    aspect alone changes; 18. "zoom-1": fitting again (`|scale - 1| < 0.01`); 19. "resize-400x400": a resize refits.
+   A resize keeps the run's display scale: the framebuffer is the window's size times the run's framebuffer over 800 x
+   400 (750 x 500 and 500 x 500 in the scaled run).
 
 A step's record: "step", "viewport", the camera's "angleX" (yaw) and "angleY" (pitch), "distance", "fov", "aspect",
 "near" and "far" (`getEffectiveNearPlane()`, `getEffectiveFarPlane()`), "minZoom" and "maxZoom" (the zoom limits of the
@@ -1193,6 +1253,12 @@ What the port must do as OpenRocket does to give these values:
   |y| cos(pitch) + horizontal sin(pitch), the larger distance of the two field-of-view fits times 1.2.
 - The wheel's notches of one frame are one `dolly()` and one move of the centre ("wheel-in-3"): QtRocket hands an event's
   `angleDelta() / 120` over as one call (U-M6-2: the step per notch kept, fractional notches accepted).
+- `DefaultSceneInputProcessor` hands the wheel (`handleScroll()`) and the pan (`handlePan()`) the window's size and
+  window coordinates, and the raycaster alone the framebuffer's: at a display scale other than 1 the camera moves as at
+  1 ("scaled-1.25": every step's camera is the design's but for the viewport), and only the picks see the framebuffer.
+- The drag sensitivity (the Graphics page's "3D drag sensitivity") enters every drag as 0.01f * sensitivity * factor
+  in float ("sensitivity-2.5" and "sensitivity-0.3": at 2.5 the first drag's yaw of 3 already passes pi/2, so its roll
+  turns back).
 
 ### The picks
 
@@ -1240,10 +1306,13 @@ multi-selection collapses the outline), are rules of the selection over these pi
 ### The cases
 
 `cases.txt` (`figure3d-meshes`' format, read by its `MeshCases`; its head says what each case shows) holds a design of
-one component of interest per fix that moves geometry, at HIGH; each runs the whole sequence. "scaled-1.25" is "A
-simple model rocket" in a framebuffer of 1000 x 500 (a display scale of 1.25), its first step alone: its camera is the
-design's (the aspect is the same) and its picks are made at the rounded framebuffer pixels (12.5 rounds to 13), which
-move edges alone. The two markers are CameraPointOfInterestPassTest's scenes (`rocketRotationModeUsesScenePivot`,
+one component of interest per fix that moves geometry, then one with a hidden mount (its motor with it) and a hidden
+fin set, and one whose booster stage is inactive, which are no scene objects (no pick reaches them), at HIGH; each runs
+the whole sequence. "scaled-1.25" is "A simple model rocket" in a framebuffer of 1000 x 500 (a display scale of 1.25)
+through every step: its camera is the design's at every step (the aspect is the same, and the wheel and the pan read
+the window), and its picks are made at the rounded framebuffer pixels (12.5 rounds to 13), which move edges alone.
+"sensitivity-2.5" and "sensitivity-0.3" are "A simple model rocket" with those drag sensitivities, through every step.
+No fix changes a value of these three runs (the probe checks it). The two markers are CameraPointOfInterestPassTest's scenes (`rocketRotationModeUsesScenePivot`,
 `cameraOrbitModeUsesEffectiveLookAtTarget`): `Camera.builder()`'s defaults (field of view 45 degrees, clipping 0.1 to
 100, distance 8, yaw 25 and pitch 30 degrees) with an aspect of 1.6 and a free centre of interest, a `Scene` of a new
 rocket, the centre (5, 0, 0), the pivot taken from the camera in the first, `pan(0, 100, 1000, 500)` (along the view
@@ -1258,8 +1327,12 @@ matrix entry, the light) is compared within 1e-5 max(1, |v|): world coordinates 
 units away, a far plane of 93,893), where one float's step far exceeds 1e-5; a ray's origin and direction alike. A pick may differ only to a
 neighbouring cell's Java value: QtRocket's pick of a cell must be the pinned pick of the cell or of one of its eight
 neighbours (an edge, between two components or a component and nothing, may move by a cell). A sample's component is
-exact (it lies 2 pixels from any edge), its distance within 1e-4 max(1, |d|). `Figure3DScenePinChecks.h` compares a
-record with QtRocket's values so.
+exact (it lies 2 pixels from any edge), its distance within 1e-4 max(1, |d|). The converse holds too: the pinned pick
+of every cell must be QtRocket's pick of the cell or of one of its eight neighbours, so that a component Java picks only
+in cells next to other values cannot vanish from QtRocket's picks (a picker that skips an object, or drops an
+instance's transform, of a launch lug or a fin set one cell thin). `Figure3DScenePinChecks.h` compares a record with
+QtRocket's values so; `Figure3DScenePinsGolden.TheChecksRefuseJavasPicksWhereAFixMovesTheGeometry` holds that the checks
+refuse OpenRocket's own picks of each fix's case (its "java" values, `withJavaValues()`).
 
 ### What QtRocket shows as OpenRocket does
 
@@ -1447,8 +1520,9 @@ case (a case loads its design again for each variant, and the preferences it cha
 headless, outside any desktop session, and prints nothing that depends on a font, an address or a time (the fake
 textures' ids are never printed, the static colour cache is emptied before each variant). Two runs gave the same
 tables.
-`figure3d-scene` (Milestone 6) reseeds from the design's name before each design and from "case <name>" before each
-case (its UUIDs, which nothing it prints holds); it runs headless, outside any desktop session, and prints nothing that
+`figure3d-scene` (Milestone 6) reseeds from the design's name before each design (and before the scaled and
+sensitivity runs of "A simple model rocket") and from "case <name>" before each case (its UUIDs, which nothing it
+prints holds); it runs headless, outside any desktop session, and prints nothing that
 depends on a font, an address or a time (the scene's objects keep the snapshot's order, and the picks' codes follow
 the tree). Two runs gave the same tables.
 `design-tab`'s surfaces of Milestone 6 are made with OpenRocket's live 3D view (Mesa's llvmpipe on xvfb's GLX): the
@@ -1629,6 +1703,18 @@ Milestone 6's run 1, part N4, added the steps of the Graphics page's 3D group to
 of bug 124 and Java's line beside it) and the surfaces of the 3D views to `design-tab` (the design view with 3D
 disabled, in 3D, with the pan mode on, and View settings with a live 3D view: OpenRocket's own 3D view under xvfb, as
 the M6 settings scout's `Live3DProbe` showed); the earlier tables and surfaces stayed byte for byte the same.
+
+Milestone 6's run 1, its fixer of group N (after the reviews): `figure3d-meshes` counts a fin set's face triangles
+apart from the digests' (JTS keeps a repeated point as degenerate triangles that QtRocket's ear clipper of the welded
+outline does not make: the faces record their welded points, and the probe checks that the triangles that are not
+degenerate number them less two), counts each surface's "fragile" triangles (those the last bits of a position could
+classify otherwise), records a case's totals, reads a second, inactive stage in `cases.txt`, and adds the cases of the
+branches no design took (rail buttons without base, flange, inner cylinder or step; the straight-cone transition
+shapes and HAACK; a fore shoulder on a curved hollow transition; a tube's edges partitioned with its inside; a hidden
+component and an inactive stage; the carets at MEDIUM and HIGH); `figure3d-scene` runs the scaled design through every
+step, adds the drag sensitivities 2.5 and 0.3 and the hidden and inactive-stage cases; `figure3d-materials` adds a fin
+set's separate inside appearance and a hidden component (the steps `setSeparateInside`, `setInsidePaint`,
+`setVisible`). Two runs of each gave the same tables.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

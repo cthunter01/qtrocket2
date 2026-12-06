@@ -276,7 +276,7 @@ TEST(Figure3DMaterialPinsGolden, TheFamilyLoads)
     EXPECT_EQ(pins->index.size(), 66U);
     EXPECT_EQ(pins->documents.size(), 62U)
         << "four re-saves have their examples' values (the others lack their decal images)";
-    EXPECT_EQ(pins->cases.size(), 4U);
+    EXPECT_EQ(pins->cases.size(), 6U);
     EXPECT_EQ(pins->classDefaults.size(), 18U);
     EXPECT_EQ(pins->motorDefaults.size(), 4U);
 }
@@ -814,6 +814,50 @@ TEST(Figure3DMaterialPinsGolden, TheRoughnessBelowHighIsCoarser)
     ASSERT_NE(high, nullptr);
     EXPECT_EQ(low->roughnessScale, medium->roughnessScale);
     EXPECT_LT(low->roughnessScale, high->roughnessScale);
+}
+
+TEST(Figure3DMaterialPinsGolden, AFinSetsInsideIsItsRightSide)
+{
+    // A fin set with a separate inside appearance has a SECONDARY object: DefaultAppearance's
+    // material when it has no inside appearance of its own (its decal not scaled from the top),
+    // then the paint it is given.
+    const Figure3DMaterialPins* const pins = family();
+    ASSERT_NE(pins, nullptr);
+    constexpr std::size_t        kFins = 8;
+    const MaterialCasePin* const pin   = pins->findCase("fin-set-inside");
+    ASSERT_NE(pin, nullptr);
+    const MaterialCaseRecordPin* const fallback = pin->record("default-inside");
+    const MaterialCaseRecordPin* const painted  = pin->record("painted-inside");
+    ASSERT_TRUE(fallback != nullptr && painted != nullptr);
+    const auto secondary = [](const MaterialCaseRecordPin& record) {
+        const auto found = std::ranges::find_if(record.objects, [](const MaterialObjectPin& o) {
+            return o.tree == kFins && o.role == "SECONDARY";
+        });
+        return found == record.objects.end() ? MaterialObjectPin{} : *found;
+    };
+    const MaterialObjectPin inside = secondary(*fallback);
+    ASSERT_EQ(inside.role, "SECONDARY");
+    ASSERT_TRUE(inside.material.texture.has_value());
+    EXPECT_FALSE(inside.material.texture.value_or(MaterialTexturePin{}).scaleFromTop);
+    EXPECT_EQ(inside.modes.size(), 3U);
+    const MaterialObjectPin blue = secondary(*painted);
+    ASSERT_EQ(blue.role, "SECONDARY");
+    EXPECT_EQ(blue.material.color, (std::array<double, 3>{0, 0, 1}));
+    EXPECT_FALSE(blue.material.textured);
+}
+
+TEST(Figure3DMaterialPinsGolden, AHiddenComponentIsNoObject)
+{
+    const Figure3DMaterialPins* const pins = family();
+    ASSERT_NE(pins, nullptr);
+    const MaterialCasePin* const pin = pins->findCase("hidden-component");
+    ASSERT_NE(pin, nullptr);
+    const MaterialCaseRecordPin* const record = pin->record("hidden");
+    ASSERT_NE(record, nullptr);
+    EXPECT_TRUE(std::ranges::none_of(record->objects, [](const MaterialObjectPin& o) {
+        return o.tree == 2;
+    })) << "the hidden nose cone";
+    EXPECT_FALSE(record->objects.empty());
 }
 
 }  // namespace

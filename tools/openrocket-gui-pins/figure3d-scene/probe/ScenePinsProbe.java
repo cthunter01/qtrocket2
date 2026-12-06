@@ -73,15 +73,18 @@ import java.util.Map;
  * The designs come from a list in designs.py's format (name, kind, file): the 66 designs of OpenDesignsExitGolden,
  * each loaded in the environment of its kind (shared/probe/DesignInjectors.java), its UUIDs seeded from its name, and
  * settled as figure3d-meshes settles it (MeshPinsProbe.settle()). Then the cases of cases.txt (figure3d-meshes'
- * format, MeshCases: a design of one component of interest, here each made to show one fix in the picks), "A simple
- * model rocket" in a framebuffer of 1000 x 500 (a display scale of 1.25: ViewportDimensions' rounding), and the two
- * scenes of CameraPointOfInterestPassTest. Output, one line each, its fields separated by tabs:
+ * format, MeshCases: a design of one component of interest, the first four each made to show one fix in the picks,
+ * then a hidden component and an inactive stage), "A simple model rocket" in a framebuffer of 1000 x 500 (a display
+ * scale of 1.25: ViewportDimensions' rounding; a resize keeps the scale) and with the drag sensitivities 2.5 and 0.3
+ * (the Graphics page's "3D drag sensitivity"), each through every step, and the two scenes of
+ * CameraPointOfInterestPassTest. Output, one line each, its fields separated by tabs:
  * <ul>
  * <li>D name kind file (a design)</li>
  * <li>R name variant json (a design's run: {"configuration", "settings", "bounds", "components", "steps", "picks"})</li>
  * <li>C name json (a case's inputs: MeshCases.inputs())</li>
  * <li>K name variant json (a case's run, the same without "configuration")</li>
- * <li>H name design json (the scaled run of a design, a case's run of its first step alone)</li>
+ * <li>H name kind design json (a design's run with other settings, a case's run: kind "scaled" in a framebuffer of
+ * 1000 x 500, kind "sensitivity" with another drag sensitivity)</li>
  * <li>M name json (a scene of CameraPointOfInterestPassTest: its camera and its marker positions)</li>
  * <li>S json (what every run shares, checked: the steps' names, the grid, the modes compared)</li>
  * </ul>
@@ -101,10 +104,12 @@ public class ScenePinsProbe {
 	/** The code of each component in a pick row, in tree order; '.' is no hit. */
 	static final String CODES = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 			+ "!#$%&()*+,-/:;<=>?@[]^_{|}~";
-	/** The design scaled to a framebuffer of 1000 x 500. */
+	/** The design scaled to a framebuffer of 1000 x 500, and run with other drag sensitivities. */
 	static final String SCALED_DESIGN = "example_a_simple_model_rocket";
 	static final int SCALED_WIDTH = 1000;
 	static final int SCALED_HEIGHT = 500;
+	/** The drag sensitivities of the runs of kind "sensitivity" (the Graphics page's range is 0.05 to 5). */
+	static final float[] SENSITIVITIES = {2.5f, 0.3f};
 
 	/** The steps in their order; those in PICKED also pick. */
 	static final List<String> STEPS = List.of("initial", "rocket-drag", "light-drag", "wheel-out", "wheel-in-3", "pan",
@@ -137,6 +142,9 @@ public class ScenePinsProbe {
 				sceneCase(c);
 			}
 			scaled(SCALED_DESIGN, kinds.get(SCALED_DESIGN), files.get(SCALED_DESIGN));
+			for (float sensitivity : SENSITIVITIES) {
+				sensitivity(SCALED_DESIGN, kinds.get(SCALED_DESIGN), files.get(SCALED_DESIGN), sensitivity);
+			}
 			markerCases();
 			Map<String, Object> stats = CanonicalJson.object();
 			stats.put("steps", new ArrayList<Object>(STEPS));
@@ -317,25 +325,49 @@ public class ScenePinsProbe {
 		}
 	}
 
+	/** The design @p name in a framebuffer of 1000 x 500 through every step: case "scaled-1.25". */
 	static void scaled(String name, String kind, File file) throws Exception {
+		OpenRocketDocument document = loadSettled(name, kind, file);
+		otherRun("scaled-1.25", "scaled", name, document, designConfiguration(document), SCALED_WIDTH,
+				SCALED_HEIGHT);
+	}
+
+	/** The design @p name with the drag sensitivity @p sensitivity through every step: case "sensitivity-<s>". */
+	static void sensitivity(String name, String kind, File file, float sensitivity) throws Exception {
+		OpenRocketDocument document = loadSettled(name, kind, file);
+		RenderingConfiguration settings = designConfiguration(document);
+		settings.getVisualEffects().setDragRotationSensitivity(sensitivity);
+		otherRun("sensitivity-" + sensitivity, "sensitivity", name, document, settings, WIDTH, HEIGHT);
+	}
+
+	static OpenRocketDocument loadSettled(String name, String kind, File file) throws Exception {
 		Application.setInjector(DesignInjectors.forKind(kind));
 		DeterministicUuids.reseed(name);
 		OpenRocketDocument document = new GeneralRocketLoader(file).load();
+		MeshPinsProbe.settle(document.getRocket());
+		return document;
+	}
+
+	/**
+	 * A run of a design with other settings, printed as an H line; no fix may change its picks (the design is one
+	 * whose meshes no fix moves).
+	 */
+	static void otherRun(String caseName, String kind, String name, OpenRocketDocument document,
+			RenderingConfiguration settings, int framebufferWidth, int framebufferHeight) throws Exception {
 		Rocket rocket = document.getRocket();
-		MeshPinsProbe.settle(rocket);
-		RenderingConfiguration settings = designConfiguration(document);
 		MeshFixes.set(List.of());
 		RocketSceneSnapshot java = RocketMeshBuilder.buildSnapshot(rocket, copy(settings));
 		Codes codes = codes(rocket, java);
-		Map<String, Object> runJson = run(rocket, settings, java, codes, false, SCALED_WIDTH, SCALED_HEIGHT, true);
+		Map<String, Object> runJson = run(rocket, settings, java, codes, false, framebufferWidth, framebufferHeight,
+				false);
 		MeshFixes.set(fixIds);
 		RocketSceneSnapshot fixed = probe.fixed.RocketMeshBuilder.buildSnapshot(rocket, copy(settings));
 		MeshFixes.set(List.of());
-		if (!CanonicalJson.write(run(rocket, settings, fixed, codes, false, SCALED_WIDTH, SCALED_HEIGHT, true))
-				.equals(CanonicalJson.write(runJson))) {
-			throw new IllegalStateException("a fix changes the scaled design's picks");
+		if (!CanonicalJson.write(run(rocket, settings, fixed, codes, false, framebufferWidth, framebufferHeight,
+				false)).equals(CanonicalJson.write(runJson))) {
+			throw new IllegalStateException("a fix changes the picks of " + caseName);
 		}
-		line("H", "scaled-1.25", name, CanonicalJson.write(runJson));
+		line("H", caseName, kind, name, CanonicalJson.write(runJson));
 	}
 
 	// ------------------------------------------------------------------------------------ the codes
@@ -458,6 +490,9 @@ public class ScenePinsProbe {
 		InputState input;
 		DefaultSceneInputProcessor processor;
 		Codes codes;
+		/** The run's framebuffer at the window of WIDTH x HEIGHT (its display scale). */
+		int framebufferWidth;
+		int framebufferHeight;
 		final List<Object> steps = new ArrayList<>();
 		final List<Object> picks = new ArrayList<>();
 	}
@@ -472,6 +507,8 @@ public class ScenePinsProbe {
 		View v = new View();
 		v.codes = codes;
 		v.config = copy(settings);
+		v.framebufferWidth = framebufferWidth;
+		v.framebufferHeight = framebufferHeight;
 		// Scene3DOrchestrator.create(): the viewport, the camera, the scene; the orchestrator's constructor initializes
 		// the controller and the input processor.
 		v.viewport = new ViewportDimensions(WIDTH, HEIGHT, framebufferWidth, framebufferHeight);
@@ -620,10 +657,16 @@ public class ScenePinsProbe {
 		}
 	}
 
-	/** Scene3DOrchestrator.resize() at a display scale of 1, then a frame. */
+	/**
+	 * Scene3DOrchestrator.resize() at the run's display scale (the framebuffer the window's size times the run's
+	 * framebuffer width over WIDTH: exact for the sizes here), then a frame.
+	 */
 	static void resize(View v, int width, int height) {
 		boolean wasZoomFitting = v.controller.isZoomFitting();
-		v.viewport.update(width, height, width, height);
+		if ((width * v.framebufferWidth) % WIDTH != 0 || (height * v.framebufferHeight) % HEIGHT != 0) {
+			throw new IllegalStateException("a framebuffer of no whole size");
+		}
+		v.viewport.update(width, height, width * v.framebufferWidth / WIDTH, height * v.framebufferHeight / HEIGHT);
 		v.controller.resize(v.viewport.getAspectRatio());
 		if (wasZoomFitting) {
 			v.controller.focusOnRocket();

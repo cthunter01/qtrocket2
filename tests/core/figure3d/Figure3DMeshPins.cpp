@@ -209,6 +209,10 @@ template <std::size_t N>
     surface.orientedArea = numbersOf<3>(member(value, "orientedArea"), "orientedArea");
     surface.degenerate   = countOf(member(value, "degenerate"), "degenerate");
     surface.flipped      = countOf(member(value, "flipped"), "flipped");
+    if (value.contains("fragile"))
+    {
+        surface.fragile = countOf(value.at("fragile"), "fragile");
+    }
     return surface;
 }
 
@@ -268,6 +272,7 @@ template <std::size_t N>
 {
     FinFacePin face;
     face.points     = countOf(member(value, "points"), "a face's points");
+    face.welded     = countOf(member(value, "welded"), "a face's welded points");
     face.triangles  = countOf(member(value, "triangles"), "a face's triangles");
     face.area       = numberOf(member(value, "area"), "a face's area");
     face.clockwise  = countOf(member(value, "clockwise"), "clockwise");
@@ -322,16 +327,20 @@ template <std::size_t N>
     return components;
 }
 
+[[nodiscard]] MeshTotalsPin totalsOf(const Json& totals)
+{
+    return MeshTotalsPin{
+        .objects        = countOf(member(totals, "objects"), "objects"),
+        .drawnVertices  = countOf(member(totals, "drawnVertices"), "drawnVertices"),
+        .drawnTriangles = countOf(member(totals, "drawnTriangles"), "drawnTriangles")};
+}
+
 [[nodiscard]] MeshSnapshotPin snapshotOf(const Json& value)
 {
     MeshSnapshotPin snapshot;
     snapshot.configuration = stringOf(member(value, "configuration"), "a configuration");
     snapshot.components    = componentsOf(value);
-    const Json& totals     = member(value, "totals");
-    snapshot.totals        = MeshTotalsPin{
-        .objects        = countOf(member(totals, "objects"), "objects"),
-        .drawnVertices  = countOf(member(totals, "drawnVertices"), "drawnVertices"),
-        .drawnTriangles = countOf(member(totals, "drawnTriangles"), "drawnTriangles")};
+    snapshot.totals        = totalsOf(member(value, "totals"));
     return snapshot;
 }
 
@@ -433,6 +442,83 @@ void collectJavaPointers(const Json& value, const std::string& pointer,
     }
 }
 
+/// Java's element @p element in place of QtRocket's @p target: a row (a sample, a dumped vertex)
+/// whose values are null where Java's equal QtRocket's, anything else whole.
+void applyJavaElement(Json& target, const Json& element)
+{
+    if (target.is_array() && element.is_array() && target.size() == element.size())
+    {
+        for (std::size_t i = 0; i < element.size(); ++i)
+        {
+            if (!element.at(i).is_null())
+            {
+                target.at(i) = element.at(i);
+            }
+        }
+        return;
+    }
+    target = element;
+}
+
+/// withJavaValues() of @p value, in place: the children first (Java's values hold no "java").
+void applyJavaValues(Json& value)
+{
+    if (value.is_array())
+    {
+        for (Json& element : value)
+        {
+            applyJavaValues(element);
+        }
+        return;
+    }
+    if (!value.is_object())
+    {
+        return;
+    }
+    Json java;
+    if (value.contains("java"))
+    {
+        java = value.at("java");
+        value.erase("java");
+    }
+    for (Json& child : value)
+    {
+        applyJavaValues(child);
+    }
+    if (!java.is_object())
+    {
+        return;
+    }
+    for (const auto& [key, javaValue] : java.items())
+    {
+        const auto own = value.find(key);
+        if (own != value.end() && own->is_array() && javaValue.is_object())
+        {
+            for (const auto& [index, element] : javaValue.items())
+            {
+                if (index.empty() || index.find_first_not_of("0123456789") != std::string::npos)
+                {
+                    throw MeshPinsFormatError(std::format("a Java element {} of {}", index, key));
+                }
+                const std::size_t i = std::stoull(index);
+                if (i >= own->size())
+                {
+                    throw MeshPinsFormatError(std::format("a Java element {} of {}", index, key));
+                }
+                applyJavaElement(own->at(i), element);
+            }
+        }
+        else if (javaValue.is_null())
+        {
+            value.erase(key);
+        }
+        else
+        {
+            value[key] = javaValue;
+        }
+    }
+}
+
 /// Refuses @p fixes unless their entries are exactly the pointers of @p document's Java values.
 void checkJavaPointers(const Json& document, const std::vector<MeshToolFixEntriesPin>& fixes)
 {
@@ -497,6 +583,7 @@ void checkHead(const Json& document, std::string_view schema)
 [[nodiscard]] MeshCaseComponentPin caseComponentOf(const Json& value)
 {
     MeshCaseComponentPin component;
+    component.stage     = countOf(member(value, "stage"), "a stage");
     component.depth     = countOf(member(value, "depth"), "a depth");
     component.className = stringOf(member(value, "class"), "a class");
     for (const Json& property : arrayMember(value, "properties"))
@@ -547,9 +634,22 @@ void readCaseInputs(const Json& inputs, MeshCasePin& pin)
     }
     if (pin.kind == "case")
     {
+        for (const Json& stage : arrayMember(inputs, "stages"))
+        {
+            pin.stagesActive.push_back(booleanOf(member(stage, "active"), "a stage's activity"));
+        }
+        if (pin.stagesActive.empty() || !pin.stagesActive.front())
+        {
+            throw MeshPinsFormatError(std::format("case {}: no active first stage", pin.name));
+        }
         for (const Json& component : arrayMember(inputs, "components"))
         {
             pin.components.push_back(caseComponentOf(component));
+            if (pin.components.back().stage >= pin.stagesActive.size())
+            {
+                throw MeshPinsFormatError(
+                    std::format("case {}: a component of no stage", pin.name));
+            }
         }
         return;
     }
@@ -577,6 +677,7 @@ void readCaseInputs(const Json& inputs, MeshCasePin& pin)
         return pin;
     }
     pin.recorded = componentsOf(result);
+    pin.totals   = totalsOf(member(result, "totals"));
     for (const Json& dump : arrayMember(result, "dumps"))
     {
         pin.dumps.push_back(dumpOf(dump));
@@ -881,6 +982,28 @@ std::vector<std::string> javaValuePointers(const nlohmann::json& document)
     collectJavaPointers(document, "", pointers);
     std::ranges::sort(pointers);
     return pointers;
+}
+
+Result<nlohmann::json> withJavaValues(const nlohmann::json& document)
+{
+    try
+    {
+        Json java = document;
+        applyJavaValues(java);
+        if (java.is_object() && java.contains("toolFixes"))
+        {
+            java["toolFixes"] = Json::array();
+        }
+        return java;
+    }
+    catch (const MeshPinsFormatError& error)
+    {
+        return fail(ErrorCode::PARSE, error.what());
+    }
+    catch (const Json::exception& error)
+    {
+        return fail(ErrorCode::PARSE, error.what());
+    }
 }
 
 Result<std::vector<std::pair<std::string, std::string>>> figure3DPinDesigns()

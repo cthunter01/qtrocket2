@@ -1,12 +1,13 @@
 # The small cases of the gui-pins family figure3d-scene (tests/data/goldens/gui/figure3d-scene/cases.json; README.md,
-# "figure3d-scene"): designs of one component of interest, each made so that one of QtRocket's fixes that move
-# OpenRocket's 3D geometry (bugs 104, 106, 107 and 108) changes what the design view picks; the whole sequence of steps
-# runs on each, as on a design.
+# "figure3d-scene"): designs of one component of interest, the first four each made so that one of QtRocket's fixes
+# that move OpenRocket's 3D geometry (bugs 104, 106, 107 and 108) changes what the design view picks, the last two so
+# that what the design view does not draw is not picked either (a hidden component, an inactive stage); the whole
+# sequence of steps runs on each, as on a design.
 #
 # The format is figure3d-meshes/cases.txt's (MeshCases.java; see its head): a case is a new Rocket with one AxialStage
-# and a new flight configuration, selected, its components added and set in order, the design settled; the component
-# of interest is marked + (MeshCases needs one; the scene records every component). The quality is the design view's
-# default, HIGH.
+# (and one more for each line "stage") and a new flight configuration, selected, its components added and set in
+# order, the design settled; the component of interest is marked + (MeshCases needs one; the scene records every
+# component). The quality is the design view's default, HIGH.
 
 # Bug 104: tube fins drawn half inside the body (QtRocket: touching it, as in the 2D figure).
 case tube-fins HIGH
@@ -29,3 +30,18 @@ case motor-in-unticked-mount HIGH
 case fins-canted HIGH
   BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001
     TrapezoidFinSet finCount=4 rootChord=0.08 tipChord=0.04 sweep=0.03 height=0.05 thickness=0.004 cantAngle=0.25 +
+
+# What the design view does not draw it does not pick: a hidden fin set and a hidden mount with its motor, which stick
+# out of the body tube (RocketMeshBuilder.java:254-258)...
+case hidden-components HIGH
+  BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.3 thickness=0.001 +
+    InnerTube outerRadius=0.0095 thickness=0.0005 length=0.07 axialMethod=BOTTOM motorMount=true motorOverhang=0.02 motor=C6_18mm visible=false +
+    TrapezoidFinSet finCount=3 rootChord=0.08 tipChord=0.04 sweep=0.03 height=0.05 thickness=0.004 visible=false +
+
+# ... and the booster of an inactive stage (FlightConfiguration.getActiveInstances()).
+case inactive-stage HIGH
+  NoseCone shapeType=OGIVE shapeParameter=1 baseRadiusAutomatic=false baseRadius=0.025 length=0.1 +
+  BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.2 thickness=0.001 +
+stage inactive
+  BodyTube outerRadiusAutomatic=false outerRadius=0.025 length=0.15 thickness=0.001 +
+    TrapezoidFinSet finCount=3 rootChord=0.08 tipChord=0.04 sweep=0.03 height=0.05 thickness=0.004 +

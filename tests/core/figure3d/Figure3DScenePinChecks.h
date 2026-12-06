@@ -86,7 +86,9 @@ struct SceneMarkerValues
 /// The differences of QtRocket's @p actual picks from @p expected of @p run: a cell may hold the
 /// pinned component of the cell or of one of its eight neighbours (an edge between two components,
 /// or a component and nothing, may move by up to a cell), or nothing where one of them is
-/// nothing.
+/// nothing; and conversely, the pinned value of every cell (a component or nothing) must be
+/// QtRocket's value of the cell or of one of its eight neighbours (no pinned component vanishes
+/// between its neighbours' values).
 [[nodiscard]] std::vector<std::string> scenePickDifferences(const SceneRunPin&     run,
                                                             const ScenePickPin&    expected,
                                                             const ScenePickValues& actual,

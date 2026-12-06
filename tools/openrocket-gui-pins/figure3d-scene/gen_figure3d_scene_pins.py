@@ -13,7 +13,8 @@ picks can change: the camera reads no mesh.
 The files, JSON with sorted keys whose numbers are the probe's texts verbatim:
 - <design>.json for each design (designs.py's names), but for an example's re-save whose run is the example's (index.json
   names the example's file for it, "sameAs");
-- cases.json: cases.txt's cases with their inputs and runs, the scaled design's first step, and the two scenes of
+- cases.json: cases.txt's cases with their inputs and runs, the runs of a design with other settings (kind "scaled":
+  a framebuffer of 1000 x 500; kind "sensitivity": another drag sensitivity), and the two scenes of
   CameraPointOfInterestPassTest;
 - index.json: the designs in designs.py's order with their files, the fixes that change a value of the family (their
   rules from figure3d-meshes/fixes.py, and the files each changes), and the constants every run shares.
@@ -98,7 +99,7 @@ class Transcript:
         self.runs = {}  # name -> {variant: tree}
         self.cases = []  # [name, inputs]
         self.case_runs = {}  # name -> {variant: tree}
-        self.scaled = []  # [name, design, tree]
+        self.others = []  # [name, kind, design, tree]
         self.markers = []  # [name, tree]
         self.stats = None
         with open(path, encoding="utf-8") as transcript:
@@ -130,8 +131,10 @@ class Transcript:
             name, variant, text = fields
             self.case_runs.setdefault(name, {})[variant] = parse(text)
         elif kind == "H":
-            name, design, text = fields
-            self.scaled.append([name, design, parse(text)])
+            name, run_kind, design, text = fields
+            if run_kind not in ("scaled", "sensitivity"):
+                fail("a run of the kind %r" % run_kind)
+            self.others.append([name, run_kind, design, parse(text)])
         elif kind == "M":
             name, text = fields
             self.markers.append([name, parse(text)])
@@ -152,12 +155,10 @@ def run_pair(variants, what):
     return variants["java"], variants["qtrocket"], others
 
 
-def check_run(run, stats, what, first_only=False):
+def check_run(run, stats, what):
     """Refuses a run whose steps, picks or rows are not the probe's constants'."""
     steps = [str(s) for s in stats["steps"]]
     picked = [str(s) for s in stats["picked"]]
-    if first_only:
-        steps, picked = steps[:1], picked[:1]
     if [step["step"] for step in run["steps"]] != steps:
         fail("%s: the steps are not %s" % (what, steps))
     if [pick["step"] for pick in run["picks"]] != picked:
@@ -244,16 +245,14 @@ def main():
         case_entries = []
         result = annotate(qt, java, base, case_entries)
         found = attribute(case_entries, java, others, base)
-        if not found:
-            fail("case %s: no fix changes its picks" % name)
         for fix_id, pointers in found.items():
             case_by_fix.setdefault(fix_id, []).extend(pointers)
         cases.append({"name": name, "kind": "case", "inputs": inputs, "result": result})
-    for name, design, run in transcript.scaled:
+    for name, run_kind, design, run in transcript.others:
         if design not in documents:
-            fail("the scaled design %s is no design" % design)
-        check_run(run, stats, name, first_only=True)
-        cases.append({"name": name, "kind": "scaled", "design": design, "result": run})
+            fail("the design %s of %s is no design" % (design, name))
+        check_run(run, stats, name)
+        cases.append({"name": name, "kind": run_kind, "design": design, "result": run})
     for name, values in transcript.markers:
         cases.append({"name": name, "kind": "marker", "result": values})
     cases_document = dict(head)

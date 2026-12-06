@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <format>
 #include <limits>
+#include <numbers>
 #include <span>
 #include <string>
 #include <string_view>
@@ -95,6 +96,60 @@ void addVertex(MeshSurfacePin& stats, const MeshVertexValues& vertex)
     stats.sumUv[1] += static_cast<double>(vertex.uv[1]);
 }
 
+/// Whether @p a and @p b lie at the same place (their floats equal: 0 equals -0).
+[[nodiscard]] bool samePlace(const MeshVertexValues& a, const MeshVertexValues& b) noexcept
+{
+    return a.position[0] == b.position[0] && a.position[1] == b.position[1] &&
+           a.position[2] == b.position[2];
+}
+
+/// How far a coordinate @p value can move: one ulp of it (Java's Math.ulp(float)), 0 for 0.
+[[nodiscard]] double moveOf(float value) noexcept
+{
+    if (value == 0.0F)
+    {
+        return 0.0;
+    }
+    const float magnitude = std::abs(value);
+    return static_cast<double>(std::nextafter(magnitude, std::numeric_limits<float>::infinity()) -
+                               magnitude);
+}
+
+/// MeshDigest.ulpBound(): how far the length of (b - a) x (c - a) can move when every coordinate
+/// that is not 0 moves by one ulp of itself (0 when two vertices lie at the same place), every
+/// operation in double in the probe's order.
+[[nodiscard]] double ulpBoundOf(const MeshVertexValues& a, const MeshVertexValues& b,
+                                const MeshVertexValues& c)
+{
+    if (samePlace(a, b) || samePlace(a, c) || samePlace(b, c))
+    {
+        return 0.0;
+    }
+    std::array<double, 3> e1{};
+    std::array<double, 3> e2{};
+    std::array<double, 3> d1{};
+    std::array<double, 3> d2{};
+    for (std::size_t k = 0; k < 3; ++k)
+    {
+        const auto ak   = static_cast<double>(a.position.at(k));
+        e1.at(k)        = static_cast<double>(b.position.at(k)) - ak;
+        e2.at(k)        = static_cast<double>(c.position.at(k)) - ak;
+        const double da = moveOf(a.position.at(k));
+        d1.at(k)        = da + moveOf(b.position.at(k));
+        d2.at(k)        = da + moveOf(c.position.at(k));
+    }
+    std::array<double, 3> bound{};
+    for (std::size_t k = 0; k < 3; ++k)
+    {
+        const std::size_t i = (k + 1) % 3;
+        const std::size_t j = (k + 2) % 3;
+        bound.at(k)         = (d1.at(i) * std::abs(e2.at(j))) + (d1.at(j) * std::abs(e2.at(i))) +
+                              (std::abs(e1.at(i)) * d2.at(j)) + (std::abs(e1.at(j)) * d2.at(i)) +
+                              (d1.at(i) * d2.at(j)) + (d1.at(j) * d2.at(i));
+    }
+    return std::sqrt((bound[0] * bound[0]) + (bound[1] * bound[1]) + (bound[2] * bound[2]));
+}
+
 void addTriangle(MeshSurfacePin& stats, const MeshVertexValues& a, const MeshVertexValues& b,
                  const MeshVertexValues& c)
 {
@@ -107,9 +162,14 @@ void addTriangle(MeshSurfacePin& stats, const MeshVertexValues& a, const MeshVer
     {
         stats.orientedArea.at(i) += cross.at(i) / 2;
     }
+    const double bound = ulpBoundOf(a, b, c);
     if (twiceArea < kMeshDegenerateTwiceArea)
     {
         ++stats.degenerate;
+        if (twiceArea + bound >= kMeshDegenerateTwiceArea)
+        {
+            ++stats.fragile;
+        }
         return;
     }
     std::array<double, 3> normals{};
@@ -122,6 +182,14 @@ void addTriangle(MeshSurfacePin& stats, const MeshVertexValues& a, const MeshVer
     if (dot < 0)
     {
         ++stats.flipped;
+    }
+    const double normalLength = std::sqrt((normals[0] * normals[0]) + (normals[1] * normals[1]) +
+                                          (normals[2] * normals[2]));
+    if (twiceArea - bound < kMeshDegenerateTwiceArea ||
+        (!std::isnan(dot) && normalLength != 0.0 && dot != 0.0 &&
+         std::abs(dot) <= bound * normalLength))
+    {
+        ++stats.fragile;
     }
 }
 
@@ -229,13 +297,29 @@ void compareVertex(const MeshVertexPin& expected, const MeshVertexPin& actual,
     }
 }
 
+/// Compares a classification's count, which may differ by the triangles the last bits of a
+/// position could reclassify (@p fragile).
+void compareClassified(std::size_t expected, std::size_t actual, std::size_t fragile,
+                       std::string_view what, std::vector<std::string>& out)
+{
+    const std::size_t difference = expected > actual ? expected - actual : actual - expected;
+    if (difference > fragile)
+    {
+        out.push_back(fragile == 0 ? std::format("{}: {}, not {}", what, actual, expected)
+                                   : std::format("{}: {}, not {} (within {})", what, actual,
+                                                 expected, fragile));
+    }
+}
+
 void compareSurface(const MeshSurfacePin& expected, const MeshSurfacePin& actual,
                     std::string_view what, std::vector<std::string>& out)
 {
     compareCount(expected.vertices, actual.vertices, std::format("{} vertices", what), out);
     compareCount(expected.triangles, actual.triangles, std::format("{} triangles", what), out);
-    compareCount(expected.degenerate, actual.degenerate, std::format("{} degenerate", what), out);
-    compareCount(expected.flipped, actual.flipped, std::format("{} flipped", what), out);
+    compareClassified(expected.degenerate, actual.degenerate, expected.fragile,
+                      std::format("{} degenerate", what), out);
+    compareClassified(expected.flipped, actual.flipped, expected.fragile,
+                      std::format("{} flipped", what), out);
     compareSums(expected.sumPosition, actual.sumPosition, std::format("{} sumPosition", what), out);
     compareSums(expected.sumNormal, actual.sumNormal, std::format("{} sumNormal", what), out);
     compareSums(expected.sumUv, actual.sumUv, std::format("{} sumUv", what), out);
@@ -416,7 +500,15 @@ void compareFace(const FinFacePin& expected, const FinFacePin& actual, std::stri
                  std::vector<std::string>& out)
 {
     compareCount(expected.points, actual.points, std::format("{} face points", what), out);
-    compareCount(expected.triangles, actual.triangles, std::format("{} face triangles", what), out);
+    // JTS keeps a point the outline repeats as a triangle of no area; QtRocket's ear clipper of
+    // the welded outline makes none: the triangles that are not degenerate.
+    compareCount(expected.triangles - expected.degenerate, actual.triangles - actual.degenerate,
+                 std::format("{} face triangles (not degenerate)", what), out);
+    if (actual.degenerate != 0)
+    {
+        out.push_back(std::format("{} face: {} degenerate triangles (the welded outline has none)",
+                                  what, actual.degenerate));
+    }
     if (differs(expected.area, actual.area, finFaceAreaTolerance(expected)))
     {
         out.push_back(std::format("{} face area: {}, not {} (within {})", what, actual.area,
@@ -536,20 +628,39 @@ void compareFaces(const MeshComponentPin& expected, const MeshComponentValues& a
     return other;
 }
 
+/// The face triangles of @p mesh (three indices below @p faceLimit) that are not degenerate.
+[[nodiscard]] std::size_t solidFaceTriangles(const MeshValues& mesh, std::size_t faceLimit)
+{
+    std::size_t solid = 0;
+    for (const Triangle& t : trianglesOf(mesh.indices))
+    {
+        if (!isFaceTriangle(t, faceLimit))
+        {
+            continue;
+        }
+        const std::array<double, 3> cross =
+            crossOf(vertexAt(mesh.vertices, t.a), vertexAt(mesh.vertices, t.b),
+                    vertexAt(mesh.vertices, t.c));
+        if (std::sqrt((cross[0] * cross[0]) + (cross[1] * cross[1]) + (cross[2] * cross[2])) >=
+            kMeshDegenerateTwiceArea)
+        {
+            ++solid;
+        }
+    }
+    return solid;
+}
+
 void compareDumpIndices(const MeshDumpPin& expected, const MeshValues& actual,
                         std::size_t faceLimit, std::string_view what, std::vector<std::string>& out)
 {
-    if (expected.indices.size() != actual.indices.size())
-    {
-        out.push_back(std::format("{}: {} indices, not {}", what, actual.indices.size(),
-                                  expected.indices.size()));
-        return;
-    }
     const std::vector<Triangle> expectedOther = otherTriangles(expected.indices, faceLimit);
     const std::vector<Triangle> actualOther   = otherTriangles(actual.indices, faceLimit);
-    compareCount((expected.indices.size() / 3) - expectedOther.size(),
-                 (actual.indices.size() / 3) - actualOther.size(),
-                 std::format("{} face triangles", what), out);
+    compareCount(expectedOther.size(), actualOther.size(),
+                 std::format("{} triangles (but the faces)", what), out);
+    // The faces' triangles are the triangulator's: their number but JTS's degenerate ones.
+    compareCount(solidFaceTriangles(meshValuesOf(expected), faceLimit),
+                 solidFaceTriangles(actual, faceLimit),
+                 std::format("{} face triangles (not degenerate)", what), out);
     for (std::size_t i = 0; i < std::min(expectedOther.size(), actualOther.size()); ++i)
     {
         const Triangle& e = expectedOther[i];
@@ -612,7 +723,7 @@ MeshDigestPin computeMeshDigest(const MeshValues& mesh, std::size_t faceLimit)
 {
     MeshDigestPin digest;
     digest.vertices  = mesh.vertices.size();
-    digest.triangles = mesh.indices.size() / 3;
+    digest.triangles = otherTriangles(mesh.indices, faceLimit).size();
     digest.bounds    = boundsOf(mesh.vertices);
     digest.indexHash = meshIndexHash(mesh.indices, faceLimit);
     std::array<MeshSurfacePin, kMeshSurfaceNames.size()> surfaces{};
@@ -710,8 +821,9 @@ FinFacePin computeFinFace(std::span<const MeshVertexValues>     vertices,
 
 double finFaceAreaTolerance(const FinFacePin& expected) noexcept
 {
-    return (expected.perimeter * kMeshPositionTolerance) +
-           (static_cast<double>(expected.points) * kMeshPositionTolerance *
+    // Each coordinate within e moves a vertex by up to e sqrt(2) in x and y.
+    return (std::numbers::sqrt2 * expected.perimeter * kMeshPositionTolerance) +
+           (2.0 * static_cast<double>(expected.points) * kMeshPositionTolerance *
             kMeshPositionTolerance) +
            (kPinnedDoubleRounding * std::abs(expected.area));
 }

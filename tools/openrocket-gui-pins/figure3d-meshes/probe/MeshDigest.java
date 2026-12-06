@@ -4,6 +4,7 @@ import static probe.CanonicalJson.f32;
 import static probe.CanonicalJson.f64;
 import static probe.CanonicalJson.integer;
 
+import info.openrocket.core.util.CoordinateIF;
 import info.openrocket.swing.gui.figure3d.geometry.IntList;
 import info.openrocket.swing.gui.figure3d.geometry.Mesh;
 import info.openrocket.swing.gui.figure3d.geometry.Vertex;
@@ -34,6 +35,8 @@ final class MeshDigest {
 	static final double DEGENERATE_TWICE_AREA = 1e-14;
 	/** How many vertices a digest samples at most. */
 	static final int SAMPLES = 8;
+	/** FinSetGenerator.TRIANGULATION_WELD_EPSILON: the grid of the fin outline's weld before JTS triangulates it. */
+	static final double WELD_EPSILON = 1e-6;
 
 	/** The margins of the classifications over every digest made, which the generator checks. */
 	static double smallestTwiceArea = Double.POSITIVE_INFINITY;
@@ -43,14 +46,16 @@ final class MeshDigest {
 	static long zeroNormalSums = 0;
 	static long nanNormalSums = 0;
 	static long nanNormals = 0;
+	static long fragileTriangles = 0;
 
 	private MeshDigest() {
 	}
 
 	/**
 	 * The digest of @p mesh. A triangle whose three indices are all below @p faceLimit (twice the outline's points of
-	 * a fin set, 0 otherwise) is a face triangle: counted in "triangles" but left out of the surfaces' triangle
-	 * statistics and the index hash (the faces are compared by {@link #face}'s invariants).
+	 * a fin set, 0 otherwise) is a face triangle: left out of "triangles", the surfaces' triangle statistics and the
+	 * index hash (JTS and QtRocket's ear clipper triangulate the faces differently, even in number where the outline
+	 * repeats a point: the faces are compared by {@link #face}'s invariants).
 	 */
 	static Map<String, Object> digest(Mesh mesh, int faceLimit) {
 		List<Vertex> vertices = mesh.getVertices();
@@ -87,6 +92,8 @@ final class MeshDigest {
 		double[][] orientedArea = new double[surfaces][3];
 		long[] flipped = new long[surfaces];
 		long[] degenerate = new long[surfaces];
+		long[] fragile = new long[surfaces];
+		long triangles = 0;
 		long hash = 0xcbf29ce484222325L;
 		for (int t = 0; t < indices.size(); t += 3) {
 			int i0 = indices.get(t);
@@ -103,6 +110,7 @@ final class MeshDigest {
 			if (surface(b) != s || surface(c) != s) {
 				throw new IllegalStateException("a triangle of several surfaces: " + i0 + ", " + i1 + ", " + i2);
 			}
+			triangles++;
 			triangleCount[s]++;
 			double[] cross = cross(a, b, c);
 			double twiceArea = Math.sqrt(cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2]);
@@ -110,9 +118,14 @@ final class MeshDigest {
 			orientedArea[s][0] += cross[0] / 2;
 			orientedArea[s][1] += cross[1] / 2;
 			orientedArea[s][2] += cross[2] / 2;
+			double bound = ulpBound(a, b, c);
 			if (twiceArea < DEGENERATE_TWICE_AREA) {
 				degenerate[s]++;
 				largestDegenerateTwiceArea = Math.max(largestDegenerateTwiceArea, twiceArea);
+				if (twiceArea + bound >= DEGENERATE_TWICE_AREA) {
+					fragile[s]++;
+					fragileTriangles++;
+				}
 				continue;
 			}
 			smallestTwiceArea = Math.min(smallestTwiceArea, twiceArea);
@@ -135,11 +148,19 @@ final class MeshDigest {
 			if (dot < 0) {
 				flipped[s]++;
 			}
+			// A move of a coordinate by one ulp (libm's last bit) could make the triangle degenerate, or turn its
+			// winding across its normals' plane (a dot product of exactly 0 is the same in both languages: the
+			// flat root patches of fins on a parent of radius 0).
+			if (twiceArea - bound < DEGENERATE_TWICE_AREA || (!Double.isNaN(dot) && normalLength != 0.0
+					&& dot != 0.0 && Math.abs(dot) <= bound * normalLength)) {
+				fragile[s]++;
+				fragileTriangles++;
+			}
 		}
 
 		Map<String, Object> digest = CanonicalJson.object();
 		digest.put("vertices", integer(vertices.size()));
-		digest.put("triangles", integer(indices.size() / 3));
+		digest.put("triangles", integer(triangles));
 		Vector3f min = mesh.getBoundsMin(null);
 		Vector3f max = mesh.getBoundsMax(null);
 		digest.put("bounds", List.of(f32(min.x), f32(min.y), f32(min.z), f32(max.x), f32(max.y), f32(max.z)));
@@ -159,6 +180,9 @@ final class MeshDigest {
 			stats.put("orientedArea", doubles(orientedArea[s]));
 			stats.put("flipped", integer(flipped[s]));
 			stats.put("degenerate", integer(degenerate[s]));
+			if (fragile[s] != 0) {
+				stats.put("fragile", integer(fragile[s]));
+			}
 			bySurface.put(SURFACES[s], stats);
 		}
 		digest.put("surfaces", bySurface);
@@ -171,6 +195,64 @@ final class MeshDigest {
 		}
 		digest.put("samples", samples);
 		return digest;
+	}
+
+	/**
+	 * How far the length of the cross product (b - a) x (c - a) of the triangle (@p a, @p b, @p c) can move when every
+	 * coordinate that is not 0 moves by one ulp of itself (Math.ulp of the float: libm's last bit, the most by which
+	 * QtRocket's floats differ from Java's) and a coordinate of 0 stays: e1 = b - a and e2 = c - a move by at most
+	 * d1 = |da| + |db| and d2 = |da| + |dc| in each axis, so each component of the cross product, e.g. its x, e1y e2z -
+	 * e1z e2y, by at most d1y |e2z| + d1z |e2y| + |e1y| d2z + |e1z| d2y + d1y d2z + d1z d2y; the bound is the length of
+	 * those three bounds, every operation in double in this order. 0 for a triangle with two identical vertices (a
+	 * repeated vertex stays repeated: computed alike, it moves alike). A triangle whose classification this can change
+	 * is "fragile".
+	 */
+	static double ulpBound(Vertex a, Vertex b, Vertex c) {
+		if (samePlace(a, b) || samePlace(a, c) || samePlace(b, c)) {
+			return 0.0;
+		}
+		double[] da = moves(a);
+		double[] db = moves(b);
+		double[] dc = moves(c);
+		double[] e1 = {(double) b.position.x - a.position.x, (double) b.position.y - a.position.y,
+				(double) b.position.z - a.position.z};
+		double[] e2 = {(double) c.position.x - a.position.x, (double) c.position.y - a.position.y,
+				(double) c.position.z - a.position.z};
+		double[] d1 = {da[0] + db[0], da[1] + db[1], da[2] + db[2]};
+		double[] d2 = {da[0] + dc[0], da[1] + dc[1], da[2] + dc[2]};
+		double[] bound = new double[3];
+		for (int k = 0; k < 3; k++) {
+			int i = (k + 1) % 3;
+			int j = (k + 2) % 3;
+			bound[k] = d1[i] * Math.abs(e2[j]) + d1[j] * Math.abs(e2[i]) + Math.abs(e1[i]) * d2[j]
+					+ Math.abs(e1[j]) * d2[i] + d1[i] * d2[j] + d1[j] * d2[i];
+		}
+		return Math.sqrt(bound[0] * bound[0] + bound[1] * bound[1] + bound[2] * bound[2]);
+	}
+
+	/** Whether @p a and @p b lie at the same place (their floats equal: 0 equals -0). */
+	static boolean samePlace(Vertex a, Vertex b) {
+		return a.position.x == b.position.x && a.position.y == b.position.y && a.position.z == b.position.z;
+	}
+
+	/** How far each coordinate of @p v can move: one ulp of it, 0 for a coordinate of 0. */
+	static double[] moves(Vertex v) {
+		return new double[] {move(v.position.x), move(v.position.y), move(v.position.z)};
+	}
+
+	static double move(float value) {
+		return value == 0.0f ? 0.0 : Math.ulp(value);
+	}
+
+	/** The triangles of @p indices but those whose three indices are below @p faceLimit (a fin set's faces). */
+	static long trianglesBut(IntList indices, int faceLimit) {
+		long count = 0;
+		for (int t = 0; t < indices.size(); t += 3) {
+			if (indices.get(t) >= faceLimit || indices.get(t + 1) >= faceLimit || indices.get(t + 2) >= faceLimit) {
+				count++;
+			}
+		}
+		return count;
 	}
 
 	/** The vertices a digest samples: floor(i (n - 1) / 7) for i = 0..7 when n > 8, every vertex otherwise. */
@@ -199,10 +281,13 @@ final class MeshDigest {
 	 * indices are below @p points (the front face; the back face, indices points .. 2 points - 1, must mirror it: its
 	 * k-th triangle (a + n, c + n, b + n) of the front's (a, b, c), which this checks): their number, the sum of their
 	 * signed areas (the z of the cross product, halved: positive when counter-clockwise seen from +z), how many are
-	 * clockwise or degenerate, the outline's point count and its perimeter (the closed polyline of the front face's
-	 * vertices 0 .. points - 1, in x and y).
+	 * clockwise or degenerate, the outline's point count, its welded points (the distinct keys of FinSetGenerator's
+	 * weld of @p outline, the points generateContinuousFinAndTabShape() gives: what JTS triangulates) and its
+	 * perimeter (the closed polyline of the front face's vertices 0 .. points - 1, in x and y). The front triangles
+	 * that are not degenerate number the welded points less two (any triangulation of the welded outline), or none
+	 * for an outline without area (bug 105's): checked.
 	 */
-	static Map<String, Object> face(List<Vertex> vertices, List<IntList> parts, int points) {
+	static Map<String, Object> face(List<Vertex> vertices, List<IntList> parts, int points, CoordinateIF[] outline) {
 		List<int[]> front = new ArrayList<>();
 		List<int[]> back = new ArrayList<>();
 		for (IntList indices : parts) {
@@ -249,8 +334,26 @@ final class MeshDigest {
 			double dy = (double) q.y - p.y;
 			perimeter += Math.sqrt(dx * dx + dy * dy);
 		}
+		if (outline.length != points) {
+			throw new IllegalStateException("an outline of " + outline.length + " points for a face of " + points);
+		}
+		java.util.Set<Long> keys = new java.util.HashSet<>();
+		double outlineArea = 0.0;
+		for (int i = 0; i < outline.length; i++) {
+			keys.add(weldKey(outline[i].getX(), outline[i].getY()));
+			CoordinateIF p = outline[i];
+			CoordinateIF q = outline[(i + 1) % outline.length];
+			outlineArea += p.getX() * q.getY() - q.getX() * p.getY();
+		}
+		int welded = keys.size();
+		long solid = front.size() - degenerate;
+		if (solid != welded - 2 && !(solid == 0 && outlineArea == 0.0)) {
+			throw new IllegalStateException("a face of " + solid + " triangles that are not degenerate for "
+					+ welded + " welded points");
+		}
 		Map<String, Object> face = CanonicalJson.object();
 		face.put("points", integer(points));
+		face.put("welded", integer(welded));
 		face.put("triangles", integer(front.size()));
 		face.put("area", f64(area));
 		face.put("clockwise", integer(clockwise));
@@ -275,6 +378,13 @@ final class MeshDigest {
 		instance.put("model", matrix);
 		instance.put("worldAabb", List.of(f32(min.x), f32(min.y), f32(min.z), f32(max.x), f32(max.y), f32(max.z)));
 		return instance;
+	}
+
+	/** FinSetGenerator.quantizedCoordinateKey(): the weld's key of the point (@p x, @p y). */
+	static long weldKey(double x, double y) {
+		long quantizedX = Math.round(x / WELD_EPSILON);
+		long quantizedY = Math.round(y / WELD_EPSILON);
+		return (quantizedX << 32) ^ (quantizedY & 0xffffffffL);
 	}
 
 	/** The cross product (b - a) x (c - a), in double from the floats. */

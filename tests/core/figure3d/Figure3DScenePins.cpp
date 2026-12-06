@@ -445,6 +445,7 @@ void checkHead(const Json& document, std::string_view schema)
 [[nodiscard]] MeshCaseComponentPin caseComponentOf(const Json& value)
 {
     MeshCaseComponentPin component;
+    component.stage     = countOf(member(value, "stage"), "a stage");
     component.depth     = countOf(member(value, "depth"), "a depth");
     component.className = stringOf(member(value, "class"), "a class");
     for (const Json& property : arrayMember(value, "properties"))
@@ -486,15 +487,23 @@ void checkHead(const Json& document, std::string_view schema)
             throw ScenePinsFormatError(std::format("{}: not a design of cases.txt", pin.name));
         }
         pin.quality = qualityOf(stringOf(member(inputs, "quality"), "a case's quality"));
+        for (const Json& stage : arrayMember(inputs, "stages"))
+        {
+            pin.stagesActive.push_back(booleanOf(member(stage, "active"), "a stage's activity"));
+        }
         for (const Json& component : arrayMember(inputs, "components"))
         {
             pin.components.push_back(caseComponentOf(component));
+            if (pin.components.back().stage >= pin.stagesActive.size())
+            {
+                throw ScenePinsFormatError(std::format("{}: a component of no stage", pin.name));
+            }
         }
         pin.run = runOf(result);
     }
-    else if (pin.kind == "scaled")
+    else if (pin.kind == "scaled" || pin.kind == "sensitivity")
     {
-        pin.design = stringOf(member(value, "design"), "the scaled design");
+        pin.design = stringOf(member(value, "design"), "a case's design");
         pin.run    = runOf(result);
     }
     else if (pin.kind == "marker")
@@ -622,10 +631,9 @@ void readIndex(const Json& document, Figure3DScenePins& pins)
     return std::move(*document);
 }
 
-/// Refuses @p run unless its steps and picks are the constants' (the first of each alone with
-/// @p firstOnly) and its rays are of the constants' cells.
-void checkRun(const SceneRunPin& run, const SceneConstantsPin& constants, bool firstOnly,
-              std::string_view what)
+/// Refuses @p run unless its steps and picks are the constants' and its rays are of the constants'
+/// cells.
+void checkRun(const SceneRunPin& run, const SceneConstantsPin& constants, std::string_view what)
 {
     std::vector<std::string> steps;
     steps.reserve(run.steps.size());
@@ -649,11 +657,8 @@ void checkRun(const SceneRunPin& run, const SceneConstantsPin& constants, bool f
             throw ScenePinsFormatError(std::format("{}: the rays are not the constants'", what));
         }
     }
-    const auto first = [&](const std::vector<std::string>& all) {
-        return firstOnly ? std::vector<std::string>(all.begin(), all.begin() + 1) : all;
-    };
-    if (constants.steps.empty() || constants.picked.empty() || steps != first(constants.steps) ||
-        picked != first(constants.picked))
+    if (constants.steps.empty() || constants.picked.empty() || steps != constants.steps ||
+        picked != constants.picked)
     {
         throw ScenePinsFormatError(std::format("{}: the steps are not the constants'", what));
     }
@@ -735,7 +740,7 @@ void readDesigns(const std::filesystem::path& directory, Figure3DScenePins& pins
             throw ScenePinsFormatError(std::format("{}: {}", listed.pins, design.error().message));
         }
         checkDocument(listed, *design);
-        checkRun(design->run, pins.constants, false, listed.pins);
+        checkRun(design->run, pins.constants, listed.pins);
         if (!pins.documents.emplace(listed.design, *design).second)
         {
             throw ScenePinsFormatError(std::format("{} is listed twice", listed.design));
@@ -766,9 +771,10 @@ void readCases(const std::filesystem::path& directory, Figure3DScenePins& pins)
     {
         if (pin.run.has_value())
         {
-            checkRun(*pin.run, pins.constants, pin.kind == "scaled", pin.name);
+            checkRun(*pin.run, pins.constants, pin.name);
         }
-        if (pin.kind == "scaled" && !pins.documents.contains(pin.design))
+        if ((pin.kind == "scaled" || pin.kind == "sensitivity") &&
+            !pins.documents.contains(pin.design))
         {
             throw ScenePinsFormatError(std::format("{}: {} is no design", pin.name, pin.design));
         }

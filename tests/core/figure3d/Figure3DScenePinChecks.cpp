@@ -88,6 +88,28 @@ void compareFlag(bool expected, bool actual, std::string_view what, Differences&
     return false;
 }
 
+/// Whether @p pinned, the pinned value of the cell (@p row, @p column), is QtRocket's value of the
+/// cell or of one of its eight neighbours in @p actual.
+[[nodiscard]] bool pinnedPickFound(const ScenePickValues& actual, std::size_t row,
+                                   std::size_t column, std::optional<std::size_t> pinned)
+{
+    const std::size_t firstRow    = row == 0 ? 0 : row - 1;
+    const std::size_t lastRow     = std::min(row + 1, kScenePickRows - 1);
+    const std::size_t firstColumn = column == 0 ? 0 : column - 1;
+    const std::size_t lastColumn  = std::min(column + 1, kScenePickColumns - 1);
+    for (std::size_t r = firstRow; r <= lastRow; ++r)
+    {
+        for (std::size_t c = firstColumn; c <= lastColumn; ++c)
+        {
+            if (actual.at(r, c) == pinned)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 }  // namespace
 
 std::optional<std::size_t> ScenePickValues::at(std::size_t row, std::size_t column) const
@@ -155,11 +177,20 @@ std::vector<std::string> scenePickDifferences(const SceneRunPin& run, const Scen
         for (std::size_t column = 0; column < kScenePickColumns; ++column)
         {
             const std::optional<std::size_t> picked = actual.at(row, column);
+            const std::optional<std::size_t> pinned = run.pickedAt(expected, row, column);
             if (!pickAccepted(run, expected, row, column, picked))
             {
                 out.push_back(std::format("{}: the cell ({}, {}) picks {} instead of {}", what, row,
-                                          column, pickedText(picked),
-                                          pickedText(run.pickedAt(expected, row, column))));
+                                          column, pickedText(picked), pickedText(pinned)));
+            }
+            // And the converse: what the pin picks there QtRocket picks within a cell of it (so a
+            // component cannot vanish between its neighbours' values).
+            if (!pinnedPickFound(actual, row, column, pinned))
+            {
+                out.push_back(
+                    std::format("{}: {}, pinned at the cell ({}, {}), is picked nowhere "
+                                "within a cell of it",
+                                what, pickedText(pinned), row, column));
             }
         }
     }

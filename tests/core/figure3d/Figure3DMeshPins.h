@@ -89,12 +89,17 @@ struct MeshSurfacePin
     /// the sum of their normals.
     std::size_t degenerate{};
     std::size_t flipped{};
+    /// The triangles whose classification (degenerate, flipped) a move of their coordinates by
+    /// one ulp could change (README.md, "figure3d-meshes", "Margins"): the degenerate and flipped
+    /// counts of a mesh whose floats differ from Java's in their last bits may differ by as many.
+    std::size_t fragile{};
 };
 
 /// The digest of a mesh (README.md, "figure3d-meshes", "A snapshot").
 struct MeshDigestPin
 {
     std::size_t vertices{};
+    /// Every triangle but a fin set's face triangles (FinFacePin has those).
     std::size_t triangles{};
     /// min x, y, z, max x, y, z over every vertex (0 for an empty mesh).
     std::array<double, 6> bounds{};
@@ -126,7 +131,15 @@ struct FinFacePin
 {
     /// The outline's points: the front face's vertices 0 .. points - 1.
     std::size_t points{};
-    /// The front face's triangles (the back face has as many, mirrored).
+    /// The outline's points welded as FinSetGenerator welds them for JTS (the distinct keys
+    /// (Math.round(x / 1e-6), Math.round(y / 1e-6)) of its doubles): the front triangles that are
+    /// not degenerate number welded - 2 in any triangulation, none for an outline without area.
+    /// Not computed by computeFinFace() (0 there).
+    std::size_t welded{};
+    /// The front face's triangles (the back face has as many, mirrored), JTS's degenerate ones
+    /// too: JTS keeps a point the outline repeats as a triangle of no area, which QtRocket's ear
+    /// clipper of the welded outline does not make (finFaceDifferences() compares the triangles
+    /// that are not degenerate).
     std::size_t triangles{};
     /// The sum of the front triangles' signed areas (m^2).
     double      area{};
@@ -207,6 +220,8 @@ struct MeshDesignPin
 /// A component line of a case's inputs (cases.txt).
 struct MeshCaseComponentPin
 {
+    /// The stage it is added to (0 the case's first; MeshCasePin::stages).
+    std::size_t stage{};
     /// 1 for a child of the stage.
     std::size_t depth{};
     std::string className;
@@ -234,13 +249,20 @@ struct MeshCasePin
     /// "case" (a design) or "primitive" (a generator's mesh).
     std::string                   kind;
     std::optional<MeshPinQuality> quality;
+    /// A case's stages, in the rocket's order (the first is the case's own): whether each is active
+    /// in the case's configuration (an inactive one is made so by _setStageActive(number, false)
+    /// after the components are added; cases.txt).
+    std::vector<bool> stagesActive;
     /// A case's component lines.
     std::vector<MeshCaseComponentPin> components;
     /// A primitive's generator ("CGCaretGenerator.create", ...) and float arguments.
     std::string         generator;
     std::vector<double> arguments;
-    /// A case's recorded components, in tree order.
+    /// A case's recorded components that the snapshot draws, in tree order (a hidden one, or one of
+    /// an inactive stage, is absent).
     std::vector<MeshComponentPin> recorded;
+    /// What a case's snapshot draws, every component (recorded or not); nullopt for a primitive.
+    std::optional<MeshTotalsPin> totals;
     /// A case's dumps (each dumped component's parts, then its motor's), or a primitive's one.
     std::vector<MeshDumpPin> dumps;
     /// A primitive's digest.
@@ -311,6 +333,14 @@ parseFigure3DMeshCases(const nlohmann::json& document);
 /// The JSON pointers the "java" values of @p document stand for (README.md, "Java's values beside
 /// QtRocket's"), sorted.
 [[nodiscard]] std::vector<std::string> javaValuePointers(const nlohmann::json& document);
+
+/// @p document with Java's values in place of QtRocket's (README.md, "Java's values beside
+/// QtRocket's"): every object's "java" applied and removed (a key whose Java value is null
+/// removed; a list's elements, or a row's values that are not null, replaced), so that a family's
+/// parser reads OpenRocket's own values, which the checks must refuse where a fix changes them. A
+/// "toolFixes" member is emptied (its entries are QtRocket's). ErrorCode::PARSE for a Java element
+/// of no element.
+[[nodiscard]] Result<nlohmann::json> withJavaValues(const nlohmann::json& document);
 
 /// tests/data/goldens/gui/figure3d-meshes/, read and interpreted once per test process.
 [[nodiscard]] const Result<Figure3DMeshPins>& figure3DMeshPins();

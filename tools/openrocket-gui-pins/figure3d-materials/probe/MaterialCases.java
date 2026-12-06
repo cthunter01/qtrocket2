@@ -2,6 +2,8 @@ package probe;
 
 import info.openrocket.core.appearance.Appearance;
 import info.openrocket.core.appearance.Decal;
+import info.openrocket.core.rocketcomponent.InsideColorComponent;
+import info.openrocket.core.rocketcomponent.InsideColorComponentHandler;
 import info.openrocket.core.rocketcomponent.Rocket;
 import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.startup.Application;
@@ -79,7 +81,8 @@ final class MaterialCases {
 	static void check(Step step) {
 		int arguments = switch (step.op()) {
 			case "record", "setColor", "setDefaultColor", "setPaint", "setOpacityAffectsTexture",
-				 "setDecalEdgeMode" -> step.op().equals("record") ? 3 : 2;
+				 "setDecalEdgeMode", "setSeparateInside", "setInsidePaint", "setVisible" ->
+					step.op().equals("record") ? 3 : 2;
 			default -> throw new IllegalArgumentException("an unknown step " + step.op());
 		};
 		if (step.arguments().size() != arguments) {
@@ -107,7 +110,7 @@ final class MaterialCases {
 					}
 					item.put("modes", modes);
 				}
-				case "setColor", "setPaint" -> {
+				case "setColor", "setPaint", "setInsidePaint" -> {
 					item.put("tree", CanonicalJson.integer(Integer.parseInt(a.get(0))));
 					item.put("color", a.get(1).equals("-") ? null : MaterialPinsProbe.colorJson(color(a.get(1))));
 				}
@@ -115,9 +118,9 @@ final class MaterialCases {
 					item.put("class", a.get(0));
 					item.put("color", MaterialPinsProbe.colorJson(color(a.get(1))));
 				}
-				case "setOpacityAffectsTexture" -> {
+				case "setOpacityAffectsTexture", "setSeparateInside", "setVisible" -> {
 					item.put("tree", CanonicalJson.integer(Integer.parseInt(a.get(0))));
-					item.put("value", Boolean.parseBoolean(a.get(1)));
+					item.put("value", flag(a.get(1)));
 				}
 				case "setDecalEdgeMode" -> {
 					item.put("tree", CanonicalJson.integer(Integer.parseInt(a.get(0))));
@@ -129,6 +132,20 @@ final class MaterialCases {
 		}
 		json.put("steps", steps);
 		return json;
+	}
+
+	static boolean flag(String text) {
+		if (!text.equals("true") && !text.equals("false")) {
+			throw new IllegalArgumentException("not a flag: " + text);
+		}
+		return Boolean.parseBoolean(text);
+	}
+
+	static InsideColorComponentHandler insideOf(RocketComponent component) {
+		if (!(component instanceof InsideColorComponent inside)) {
+			throw new IllegalArgumentException(component.getName() + " has no inside appearance");
+		}
+		return inside.getInsideColorComponentHandler();
 	}
 
 	static ORColor color(String text) {
@@ -196,8 +213,13 @@ final class MaterialCases {
 					RocketComponent component = component(rocket, a.get(0));
 					Appearance appearance = appearanceOf(component);
 					component.setAppearance(new Appearance(appearance.getPaint(), appearance.getShine(),
-							appearance.getTexture(), Boolean.parseBoolean(a.get(1))));
+							appearance.getTexture(), flag(a.get(1))));
 				}
+				case "setSeparateInside" -> insideOf(component(rocket, a.get(0)))
+						.setSeparateInsideOutside(flag(a.get(1)));
+				case "setInsidePaint" -> insideOf(component(rocket, a.get(0)))
+						.setInsideAppearance(a.get(1).equals("-") ? null : new Appearance(color(a.get(1)), 0.0));
+				case "setVisible" -> component(rocket, a.get(0)).setVisible(flag(a.get(1)));
 				case "setDecalEdgeMode" -> {
 					RocketComponent component = component(rocket, a.get(0));
 					Appearance appearance = appearanceOf(component);

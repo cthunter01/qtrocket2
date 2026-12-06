@@ -94,9 +94,12 @@ struct MeshComponentValues
                                           std::size_t                    faceLimit);
 
 /// The digest of @p mesh, as MeshPinsProbe computes it; a triangle whose three indices are below
-/// @p faceLimit (twice a fin set's outline points, 0 otherwise) is a face triangle, counted in the
-/// triangles but left out of the surfaces and the index hash. Throws BugError for an index out of
-/// range or a triangle of several surfaces.
+/// @p faceLimit (twice a fin set's outline points, 0 otherwise) is a face triangle, left out of
+/// the triangles, the surfaces and the index hash (the faces are finFaceDifferences()'). Each
+/// surface's "fragile" counts its triangles whose classification a move of every coordinate that
+/// is not 0 by one ulp of itself could change (MeshDigest.ulpBound(): 0 for a triangle with two
+/// vertices at the same place). Throws BugError for an index out of range or a triangle of several
+/// surfaces.
 [[nodiscard]] MeshDigestPin computeMeshDigest(const MeshValues& mesh, std::size_t faceLimit);
 
 /// The invariants of a fin set's faces over @p parts' triangles (the front face's: three indices
@@ -107,8 +110,9 @@ struct MeshComponentValues
                                         std::size_t points, std::vector<std::string>& problems);
 
 /// The differences between the pinned @p expected and @p actual: the counts, the index hash, the
-/// surfaces present and their counts and the samples' indices and surfaces exactly; the bounds and
-/// the samples' positions within kMeshPositionTolerance, their normals and texture coordinates
+/// surfaces present and their counts and the samples' indices and surfaces exactly (but a
+/// surface's degenerate and flipped counts, each within the pin's fragile triangles); the bounds
+/// and the samples' positions within kMeshPositionTolerance, their normals and texture coordinates
 /// within kMeshDirectionTolerance, the sums and areas within kMeshSumTolerance max(1, |s|); a NaN
 /// only against a NaN. Each prefixed with @p what.
 [[nodiscard]] std::vector<std::string> meshDigestDifferences(const MeshDigestPin& expected,
@@ -121,17 +125,21 @@ struct MeshComponentValues
                                                                const MeshInstanceValues& actual,
                                                                std::string_view          what);
 
-/// The differences between a fin set's pinned faces and QtRocket's (its own triangulation) in
-/// @p parts (O-M6-12, O-M6-13): the points and the front triangles' number exactly; each front
-/// triangle that is not degenerate counter-clockwise (positive z of its cross product) with its
-/// centroid inside the outline, no edge of a front triangle crossing the outline, the back face
-/// mirroring the front; and the area within the tolerance the position tolerance gives
-/// (perimeter * 1e-6 + points * 1e-12, plus the pin's and the sums' rounding).
+/// The differences between a fin set's pinned faces and QtRocket's (its own triangulation of the
+/// welded outline) in @p parts (O-M6-12, O-M6-13): the points and the number of front triangles
+/// that are not degenerate exactly (the pin's welded points less two; JTS's degenerate triangles
+/// of a repeated point left out), no degenerate front triangle of QtRocket's; each front triangle
+/// counter-clockwise (positive z of its cross product) with its centroid inside the outline, no
+/// edge of a front triangle crossing the outline, the back face mirroring the front; and the area
+/// within the tolerance the position tolerance gives (finFaceAreaTolerance()).
 [[nodiscard]] std::vector<std::string> finFaceDifferences(
     const FinFacePin& expected, std::span<const MeshVertexValues> vertices,
     const std::vector<const MeshValues*>& parts, std::string_view what);
 
-/// The area tolerance of a fin set's faces (finFaceDifferences()).
+/// The area tolerance of a fin set's faces (finFaceDifferences()): every coordinate within e =
+/// kMeshPositionTolerance moves a vertex by at most e sqrt(2) in x and y, and the shoelace area by
+/// at most sqrt(2) P e + 2 n e^2 (P the perimeter, n the points), plus the pin's rounding (1e-8 of
+/// the area).
 [[nodiscard]] double finFaceAreaTolerance(const FinFacePin& expected) noexcept;
 
 /// The differences between a pinned component and QtRocket's: the parts (their roles and
@@ -141,8 +149,9 @@ struct MeshComponentValues
 
 /// The differences between a pinned dump and a mesh: the vertices one by one (positions within
 /// kMeshPositionTolerance, normals and texture coordinates within kMeshDirectionTolerance,
-/// surfaces exactly), the face triangles' number (their order and their triangles are the
-/// triangulator's: finFaceDifferences()), and every other triangle exactly and in order.
+/// surfaces exactly), the number of face triangles that are not degenerate (their order and their
+/// triangles are the triangulator's: finFaceDifferences()), and every other triangle exactly and in
+/// order.
 [[nodiscard]] std::vector<std::string> meshDumpDifferences(const MeshDumpPin& expected,
                                                            const MeshValues&  actual,
                                                            std::size_t        faceLimit,

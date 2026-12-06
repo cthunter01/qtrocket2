@@ -2,8 +2,9 @@
 # "figure3d-materials"): what the 66 designs do not show, each on one of them changed by a few steps: a 'Save as
 # default style' colour in '3D Figure' (OpenRocket bug 117), a decal of edge mode "Repeat & Mirror" whose image loads
 # (bug 115: the designs' MIRROR decals all name images their documents lack), translucent paints (no design has one:
-# the transparency of '3D Finished', its opaque texels and its body shells), and the render qualities below HIGH (the
-# roughness the binder derives from them).
+# the transparency of '3D Finished', its opaque texels and its body shells), the render qualities below HIGH (the
+# roughness the binder derives from them), a fin set's separate inside appearance (no design separates a fin set's:
+# its SECONDARY part, the right side) and a hidden component (no design hides one).
 #
 #   case <name> <design>
 #     about <text>
@@ -23,6 +24,12 @@
 #                                        the component's appearance with this flag
 #   setDecalEdgeMode <tree> <mode>       the component's appearance with its decal's edge mode (REPEAT, MIRROR, CLAMP
 #                                        or STICKER)
+#   setSeparateInside <tree> true|false  the component's "separate inside and outside" (InsideColorComponentHandler
+#                                        .setSeparateInsideOutside(): its inside surfaces a part of their own)
+#   setInsidePaint <tree> <r,g,b,a>|-    the component's inside appearance: this paint, shine 0, no decal
+#                                        (new Appearance(paint, 0.0)), or none ("-": DefaultAppearance's)
+#   setVisible <tree> true|false         the component's visibility (RocketComponent.setVisible(): a hidden one is no
+#                                        object of the scene)
 #
 # <tree> is the component's index in the rocket's iteration order (the rocket 0), as figure3d-meshes counts it. In
 # "A simple model rocket": 2 the nose cone, 3 the body tube (its decal BodyStripe.png, "Clamp Edge Pixels"), 8 the fin
@@ -63,3 +70,17 @@ case qualities example_a_simple_model_rocket
   about GraphicsQualitySettings; the designs are bound at HIGH, the default).
   record low LOW FINISHED
   record medium MEDIUM FINISHED
+
+case fin-set-inside example_a_simple_model_rocket
+  about A fin set's separate inside appearance, its right side (the SECONDARY part, whose texture is not scaled from
+  about the top): without an inside appearance of its own (DefaultAppearance's for the fin set), then with a blue paint.
+  setInsidePaint 8 -
+  setSeparateInside 8 true
+  record default-inside HIGH FINISHED,UNFINISHED,XRAY
+  setInsidePaint 8 0,0,255,255
+  record painted-inside HIGH FINISHED,UNFINISHED,XRAY
+
+case hidden-component example_a_simple_model_rocket
+  about A hidden component is no object of the scene (RocketMeshBuilder.java:254-258): the nose cone hidden.
+  setVisible 2 false
+  record hidden HIGH FINISHED

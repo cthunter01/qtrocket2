@@ -217,15 +217,57 @@ TEST(Figure3DMeshPins, CountsADegenerateTriangleApart)
     const MeshSurfacePin outside = computeMeshDigest(mesh, 0).surfaces.at(0);
     EXPECT_EQ(outside.degenerate, 1U);
     EXPECT_EQ(outside.flipped, 0U) << "a degenerate triangle faces nowhere";
+    EXPECT_EQ(outside.fragile, 0U) << "on the axis (y and z of 0, which stay 0)";
+}
+
+TEST(Figure3DMeshPins, CountsTheTrianglesTheLastBitsCouldReclassify)
+{
+    // Three distinct points on a line (p, 2 p and 4 p, exactly in floats), off the axes: a move of
+    // their coordinates by an ulp could give the triangle an area above the threshold.
+    MeshValues sliver           = triangleMesh(1);
+    sliver.vertices[0].position = {0.1F, 0.2F, 0.3F};
+    sliver.vertices[1].position = {0.2F, 0.4F, 0.6F};
+    sliver.vertices[2].position = {0.4F, 0.8F, 1.2F};
+    const MeshSurfacePin thin   = computeMeshDigest(sliver, 0).surfaces.at(0);
+    EXPECT_EQ(thin.degenerate, 1U);
+    EXPECT_EQ(thin.fragile, 1U);
+    // Nearly on that line (0.9 for 1.2: a cross product of about 3e-9, at the floats' resolution
+    // here): not degenerate, but an ulp could make it so.
+    MeshValues almost           = sliver;
+    almost.vertices[2].position = {0.3F, 0.6F, 0.9F};
+    const MeshSurfacePin nearly = computeMeshDigest(almost, 0).surfaces.at(0);
+    EXPECT_EQ(nearly.degenerate, 0U);
+    EXPECT_EQ(nearly.fragile, 1U);
+    // Two vertices at the same place stay there: no reclassification.
+    MeshValues repeated           = sliver;
+    repeated.vertices[2].position = repeated.vertices[1].position;
+    EXPECT_EQ(computeMeshDigest(repeated, 0).surfaces.at(0).fragile, 0U);
+    // A triangle of legs 1 is far from both thresholds.
+    EXPECT_EQ(computeMeshDigest(triangleMesh(1), 0).surfaces.at(0).fragile, 0U);
+}
+
+TEST(Figure3DMeshPins, LetsAFragileTriangleBeClassifiedOtherwise)
+{
+    MeshDigestPin pinned                 = computeMeshDigest(triangleMesh(1), 0);
+    pinned.surfaces.at(0).degenerate     = 1;
+    pinned.surfaces.at(0).flipped        = 1;
+    const MeshDigestPin actual           = computeMeshDigest(triangleMesh(1), 0);
+    const Mismatches    withoutAllowance = meshDigestDifferences(pinned, actual, "exact");
+    EXPECT_EQ(withoutAllowance.size(), 2U);
+    pinned.surfaces.at(0).fragile = 1;
+    EXPECT_EQ(meshDigestDifferences(pinned, actual, "fragile"), Mismatches{});
+    pinned.surfaces.at(0).degenerate = 2;
+    EXPECT_EQ(meshDigestDifferences(pinned, actual, "beyond").size(), 1U);
 }
 
 TEST(Figure3DMeshPins, ComparesWithinTheTolerances)
 {
     const MeshDigestPin expected = computeMeshDigest(triangleMesh(1), 0);
     EXPECT_EQ(meshDigestDifferences(expected, expected, "same"), Mismatches{});
-    MeshValues near = triangleMesh(1);
-    near.vertices[1].position[0] += 5e-7F;
-    EXPECT_EQ(meshDigestDifferences(expected, computeMeshDigest(near, 0), "near"), Mismatches{});
+    MeshValues nudged = triangleMesh(1);
+    nudged.vertices[1].position[0] += 5e-7F;
+    EXPECT_EQ(meshDigestDifferences(expected, computeMeshDigest(nudged, 0), "nudged"),
+              Mismatches{});
     MeshValues moved = triangleMesh(1);
     moved.vertices[1].position[0] += 3e-6F;
     EXPECT_FALSE(meshDigestDifferences(expected, computeMeshDigest(moved, 0), "moved").empty());
@@ -305,6 +347,52 @@ TEST(Figure3DMeshPins, ChecksAFinFaceByItsInvariants)
     EXPECT_EQ(faceDifferences(other, pinned), Mismatches{});
 }
 
+/// A fin's outline as generateContinuousFinAndTabShape() gives one of "Two stage high power
+/// rocket" (the points 3 and 4, and 0, 7 and 8, the same once welded): a hexagon.
+constexpr std::array<std::pair<float, float>, 9> kRepeatingOutline{{{0, 0},
+                                                                    {0.0381F, 0.1524F},
+                                                                    {0.1143F, 0.1524F},
+                                                                    {0.14605F, 0},
+                                                                    {0.14605F, 0},
+                                                                    {0.14605F, -0.01143F},
+                                                                    {0, -0.01143F},
+                                                                    {0, 0},
+                                                                    {0, 0}}};
+
+TEST(Figure3DMeshPins, ComparesTheFaceOfARepeatedPointByItsSolidTriangles)
+{
+    // JTS's triangulation: six triangles, two of them of a repeated point (no area); the outline
+    // runs clockwise in x and y, the triangles counter-clockwise.
+    const MeshValues jts = finMesh(
+        kRepeatingOutline, {{0, 2, 1}, {0, 3, 2}, {3, 5, 3}, {0, 5, 3}, {0, 6, 5}, {1, 0, 0}});
+    std::vector<std::string> problems;
+    FinFacePin               pinned = computeFinFace(jts.vertices, {&jts}, 9, problems);
+    EXPECT_EQ(problems, Mismatches{});
+    pinned.welded = 6;
+    EXPECT_EQ(pinned.triangles, 6U);
+    EXPECT_EQ(pinned.degenerate, 2U);
+    // An ear clipper of the welded hexagon: four triangles, none degenerate.
+    const MeshValues clipped =
+        finMesh(kRepeatingOutline, {{0, 2, 1}, {0, 3, 2}, {0, 5, 3}, {0, 6, 5}});
+    EXPECT_EQ(faceDifferences(clipped, pinned), Mismatches{});
+    // The digests leave the faces out.
+    EXPECT_EQ(computeMeshDigest(jts, 18).triangles, 0U);
+    // A degenerate triangle of QtRocket's own is refused, and so is a triangle too few.
+    const Mismatches degenerate = faceDifferences(jts, pinned);
+    ASSERT_EQ(degenerate.size(), 1U);
+    EXPECT_NE(degenerate.front().find("degenerate"), std::string::npos) << degenerate.front();
+    const MeshValues missing = finMesh(kRepeatingOutline, {{0, 2, 1}, {0, 3, 2}, {0, 5, 3}});
+    EXPECT_FALSE(faceDifferences(missing, pinned).empty());
+}
+
+TEST(Figure3DMeshPins, DerivesTheFaceAreaToleranceFromThePositionTolerance)
+{
+    const FinFacePin face{.points = 6, .area = 3.0, .perimeter = 8.0};
+    const double     e = kMeshPositionTolerance;
+    EXPECT_DOUBLE_EQ(finFaceAreaTolerance(face),
+                     (std::sqrt(2.0) * 8.0 * e) + (2.0 * 6.0 * e * e) + (1e-8 * 3.0));
+}
+
 TEST(Figure3DMeshPins, RefusesAFinFaceOutsideItsOutline)
 {
     const MeshValues good = finMesh(kLOutline, {{0, 1, 2}, {0, 2, 3}, {0, 3, 4}, {0, 4, 5}});
@@ -354,7 +442,7 @@ TEST(Figure3DMeshPinsGolden, TheFamilyLoads)
     EXPECT_EQ(pins->openrocketCommit, kOpenRocketCommit);
     EXPECT_EQ(pins->index.size(), 66U);
     EXPECT_EQ(pins->documents.size(), 50U) << "the sixteen re-saves have their examples' snapshots";
-    EXPECT_EQ(pins->cases.size(), 26U);
+    EXPECT_EQ(pins->cases.size(), 41U);
 }
 
 /// The mismatches of the index's design @p listed with the exit suite's @p design.
@@ -470,8 +558,23 @@ void checkDigest(const MeshDigestPin& digest, std::string_view what, Mismatches&
     return totals;
 }
 
+/// The problems of a fin set's faces on their own: the front triangles that are not degenerate
+/// number the welded points less two (any triangulation of the welded outline), or none for an
+/// outline without area (bug 105's); none clockwise.
+void checkFace(const FinFacePin& face, std::string_view what, Mismatches& out)
+{
+    const std::size_t solid      = face.triangles - face.degenerate;
+    const bool        triangular = face.welded >= 3 && solid == face.welded - 2;
+    if (face.points < 3 || face.welded > face.points || face.clockwise != 0 ||
+        face.degenerate > face.triangles || (!triangular && (solid != 0 || face.area != 0)))
+    {
+        out.push_back(std::format("{}: its faces ({} triangles, {} degenerate, {} welded points)",
+                                  what, face.triangles, face.degenerate, face.welded));
+    }
+}
+
 /// The problems of a component on its own: its parts' roles and shared vertices, its triangles
-/// adding up (the surfaces' and the faces'), its faces' invariants, its instances.
+/// adding up (the surfaces'), its faces' invariants, its instances.
 void checkComponent(const MeshComponentPin& component, std::string_view what, Mismatches& out)
 {
     std::size_t surfaceTriangles = 0;
@@ -489,20 +592,20 @@ void checkComponent(const MeshComponentPin& component, std::string_view what, Mi
         for (const auto& [id, surface] : part.digest.surfaces)
         {
             surfaceTriangles += surface.triangles;
+            if (surface.fragile > surface.triangles)
+            {
+                out.push_back(std::format("{}: more fragile triangles than triangles", what));
+            }
         }
     }
-    const std::size_t faceTriangles =
-        component.face.has_value() ? 2 * component.face->triangles : 0;
-    if (surfaceTriangles + faceTriangles != partTriangles)
+    if (surfaceTriangles != partTriangles)
     {
-        out.push_back(std::format("{}: {} triangles in its surfaces and faces, {} in its parts",
-                                  what, surfaceTriangles + faceTriangles, partTriangles));
+        out.push_back(std::format("{}: {} triangles in its surfaces, {} in its parts", what,
+                                  surfaceTriangles, partTriangles));
     }
-    if (component.face.has_value() &&
-        (component.face->points < 3 || component.face->clockwise != 0 ||
-         component.face->triangles + 2 > component.face->points))
+    if (component.face.has_value())
     {
-        out.push_back(std::format("{}: its faces", what));
+        checkFace(*component.face, what, out);
     }
     if (component.parts.empty() == !component.instances.empty())
     {
@@ -642,7 +745,78 @@ TEST(Figure3DMeshPinsGolden, EveryDumpGivesItsRecord)
         dumped += pin.dumps.size();
     }
     EXPECT_EQ(mismatches, Mismatches{});
-    EXPECT_EQ(dumped, 20U);
+    EXPECT_EQ(dumped, 29U);
+}
+
+/// The surfaces of @p pinned whose fragile triangles @p computed does not have alike.
+void compareFragile(const MeshDigestPin& pinned, const MeshDigestPin& computed,
+                    std::string_view what, Mismatches& out)
+{
+    for (const auto& [id, surface] : pinned.surfaces)
+    {
+        const auto found = computed.surfaces.find(id);
+        if (found == computed.surfaces.end() || found->second.fragile != surface.fragile)
+        {
+            out.push_back(std::format("{} {}: other fragile triangles", what, id));
+        }
+    }
+}
+
+/// The surfaces whose fragile triangles the checks' own computation from @p pin's dumps does not
+/// give as the probe's digests have them.
+[[nodiscard]] Mismatches fragileMismatches(const MeshCasePin& pin)
+{
+    Mismatches mismatches;
+    if (pin.kind == "primitive")
+    {
+        compareFragile(pin.mesh.value_or(MeshDigestPin{}),
+                       computeMeshDigest(meshValuesOf(pin.dumps.at(0)), 0), pin.name, mismatches);
+        return mismatches;
+    }
+    for (const MeshComponentPin& component : pin.recorded)
+    {
+        const MeshComponentValues values = valuesOfDumped(pin, component);
+        for (std::size_t i = 0; i < std::min(values.parts.size(), component.parts.size()); ++i)
+        {
+            compareFragile(component.parts[i].digest,
+                           computeMeshDigest(values.parts[i].mesh, 2 * values.finOutlinePoints),
+                           std::format("{} component {}", pin.name, component.tree), mismatches);
+        }
+    }
+    return mismatches;
+}
+
+/// The fragile triangles of @p pin's recorded components.
+[[nodiscard]] std::size_t fragileOf(const MeshCasePin& pin)
+{
+    std::size_t fragile = 0;
+    for (const MeshComponentPin& component : pin.recorded)
+    {
+        for (const MeshPartPin& part : component.parts)
+        {
+            for (const auto& [id, surface] : part.digest.surfaces)
+            {
+                fragile += surface.fragile;
+            }
+        }
+    }
+    return fragile;
+}
+
+TEST(Figure3DMeshPinsGolden, EveryDumpHasItsRecordsFragileTriangles)
+{
+    const Figure3DMeshPins* const pins = family();
+    ASSERT_NE(pins, nullptr);
+    Mismatches  mismatches;
+    std::size_t fragile = 0;
+    for (const MeshCasePin& pin : pins->cases)
+    {
+        const Mismatches found = fragileMismatches(pin);
+        mismatches.insert(mismatches.end(), found.begin(), found.end());
+        fragile += fragileOf(pin);
+    }
+    EXPECT_EQ(mismatches, Mismatches{});
+    EXPECT_GT(fragile, 0U) << "the cases show fragile triangles";
 }
 
 TEST(Figure3DMeshPinsGolden, TheChecksSeeAChangedDump)
@@ -725,6 +899,80 @@ TEST(Figure3DMeshPinsGolden, AFinOfHeightZeroHasNoFace)
         fins->recorded.front().face.value_or(FinFacePin{.points = 1, .triangles = 1}).triangles,
         0U);
     EXPECT_FALSE(fins->recorded.front().parts.empty()) << "the rest of the fin set is drawn";
+}
+
+/// The face of the fin set @p tree of @p snapshot: 9 points, 6 welded, JTS's 6 front triangles of
+/// which 2 are degenerate.
+void expectRepeatedPointFace(const MeshSnapshotPin& snapshot, std::size_t tree)
+{
+    const MeshComponentPin* const fins = snapshot.find(tree);
+    ASSERT_NE(fins, nullptr) << tree;
+    const FinFacePin face = fins->face.value_or(FinFacePin{});
+    EXPECT_EQ(face.points, 9U) << tree;
+    EXPECT_EQ(face.welded, 6U) << tree;
+    EXPECT_EQ(face.triangles, 6U) << tree;
+    EXPECT_EQ(face.degenerate, 2U) << tree;
+}
+
+TEST(Figure3DMeshPinsGolden, TheFacesOfARepeatedPointAreComparedByTheirSolidTriangles)
+{
+    // Both trapezoidal fin sets of "Two stage high power rocket" repeat two of their outline's
+    // points: JTS makes six front triangles, two of them degenerate; any triangulation of the
+    // welded hexagon makes four.
+    const Figure3DMeshPins* const pins = family();
+    ASSERT_NE(pins, nullptr);
+    const MeshDesignPin* const design = pins->design("example_two_stage_high_power_rocket");
+    ASSERT_NE(design, nullptr);
+    const MeshSnapshotPin* const high = design->at(MeshPinQuality::HIGH);
+    ASSERT_NE(high, nullptr);
+    expectRepeatedPointFace(*high, 22);
+    expectRepeatedPointFace(*high, 49);
+}
+
+TEST(Figure3DMeshPinsGolden, LeavesOutHiddenComponentsAndInactiveStages)
+{
+    const Figure3DMeshPins* const pins = family();
+    ASSERT_NE(pins, nullptr);
+    const MeshCasePin* const hidden = pins->findCase("hidden-components");
+    ASSERT_NE(hidden, nullptr);
+    ASSERT_EQ(hidden->components.size(), 3U);
+    ASSERT_EQ(hidden->recorded.size(), 1U) << "the hidden mount, its motor and fins are not drawn";
+    EXPECT_EQ(hidden->recorded.front().className, "BodyTube");
+    EXPECT_EQ(hidden->totals.value_or(MeshTotalsPin{}).objects, 1U);
+    const MeshCasePin* const inactive = pins->findCase("inactive-stage");
+    ASSERT_NE(inactive, nullptr);
+    EXPECT_EQ(inactive->stagesActive, (std::vector<bool>{true, false}));
+    ASSERT_EQ(inactive->components.size(), 4U);
+    EXPECT_EQ(inactive->components.at(2).stage, 1U);
+    EXPECT_EQ(inactive->components.at(3).depth, 2U);
+    ASSERT_EQ(inactive->recorded.size(), 2U) << "the inactive stage's body tube and fins are not";
+    EXPECT_EQ(inactive->totals.value_or(MeshTotalsPin{}).objects, 2U);
+}
+
+/// The digest of the first part of the first recorded component of the case @p name (empty for
+/// none).
+[[nodiscard]] MeshDigestPin firstPartOfCase(const Figure3DMeshPins& pins, std::string_view name)
+{
+    const MeshCasePin* const pin = pins.findCase(name);
+    return pin == nullptr || pin->recorded.empty() || pin->recorded.front().parts.empty()
+               ? MeshDigestPin{}
+               : pin->recorded.front().parts.front().digest;
+}
+
+TEST(Figure3DMeshPinsGolden, TheStraightConesHaveTheConicalProfile)
+{
+    // TransitionGenerator.isConical(): POWER 1 and PARABOLIC 0 are straight cones of two rings, as
+    // CONICAL; HAACK is a curved profile of 31 rings.
+    const Figure3DMeshPins* const pins = family();
+    ASSERT_NE(pins, nullptr);
+    const MeshDigestPin power     = firstPartOfCase(*pins, "transition-power-one");
+    const MeshDigestPin parabolic = firstPartOfCase(*pins, "transition-parabolic-zero");
+    const MeshDigestPin haack     = firstPartOfCase(*pins, "transition-haack");
+    EXPECT_EQ(power.vertices, 292U);
+    EXPECT_EQ(power.triangles, 192U);
+    EXPECT_EQ(parabolic.vertices, power.vertices);
+    EXPECT_EQ(parabolic.triangles, power.triangles);
+    EXPECT_GT(haack.triangles, 10 * power.triangles);
 }
 
 TEST(Figure3DMeshPinsGolden, KeepsTheClassificationsMargins)

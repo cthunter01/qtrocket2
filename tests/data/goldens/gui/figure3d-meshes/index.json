@@ -69,7 +69,7 @@
   {"design":"gui_from_scratch","file":"tests/data/goldens/gui/from-scratch/rocket.ork","kind":"gui","pins":"gui_from_scratch.json","qualities":["HIGH"]}
  ],
  "generator": "tools/openrocket-gui-pins/generate.sh figure3d-meshes (MeshPinsProbe)",
- "margins": {"largestDegenerateTwiceArea":7.7956698e-16,"nanNormalSums":0,"nanNormals":4320,"smallestCosine":0.001084165,"smallestTwiceArea":2.9772707e-13,"zeroCosines":7980,"zeroNormalSums":0},
+ "margins": {"fragileTriangles":8475,"largestDegenerateTwiceArea":7.7956698e-16,"nanNormalSums":0,"nanNormals":4320,"smallestCosine":0.001084165,"smallestTwiceArea":2.9772707e-13,"zeroCosines":7980,"zeroNormalSums":0},
  "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf"},
  "schema": "figure3d-meshes-index",
  "schemaVersion": 1,

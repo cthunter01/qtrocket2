@@ -192,16 +192,18 @@ struct MaterialDesignPin
 /// A step of a case (cases.txt).
 struct MaterialCaseStepPin
 {
-    /// "record", "setColor", "setDefaultColor", "setPaint", "setOpacityAffectsTexture" or
-    /// "setDecalEdgeMode".
+    /// "record", "setColor", "setDefaultColor", "setPaint", "setOpacityAffectsTexture",
+    /// "setDecalEdgeMode", "setSeparateInside", "setInsidePaint" or "setVisible"
+    /// (figure3d-materials/cases.txt says what each does).
     std::string op;
     /// The component (all but record and setDefaultColor).
     std::size_t tree{};
     /// setDefaultColor's class (Java's simple name).
     std::string className;
-    /// The colour, r, g, b, a of 0 to 255 (setColor: nullopt clears it).
+    /// The colour, r, g, b, a of 0 to 255 (setColor: nullopt clears it; setInsidePaint: nullopt
+    /// leaves the component no inside appearance of its own, else new Appearance(paint, 0.0)).
     std::optional<std::array<int, 4>> color;
-    /// setOpacityAffectsTexture's flag.
+    /// The flag of setOpacityAffectsTexture, setSeparateInside and setVisible.
     bool value{};
     /// setDecalEdgeMode's mode.
     std::string edgeMode;

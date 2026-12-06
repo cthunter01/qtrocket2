@@ -38,20 +38,25 @@ final class MeshCases {
 	}
 
 	/**
-	 * A component line: its depth below the stage (1 for a child of the stage), class, setters, and whether it is
-	 * recorded (marked * or +) and dumped (marked *).
+	 * A component line: its stage (0 the case's first), its depth below the stage (1 for a child of the stage), class,
+	 * setters, and whether it is recorded (marked * or +) and dumped (marked *).
 	 */
-	record ComponentLine(int depth, String className, List<String[]> properties, boolean recorded, boolean dumped) {
+	record ComponentLine(int stage, int depth, String className, List<String[]> properties, boolean recorded,
+			boolean dumped) {
 	}
 
-	/** A case: a design ("case") or a primitive's mesh ("primitive"). */
-	record Case(String kind, String name, String quality, List<ComponentLine> components, String generator,
-			List<String> arguments) {
+	/**
+	 * A case: a design ("case": its stages' activity in the case's configuration, the first stage's first, and its
+	 * component lines) or a primitive's mesh ("primitive").
+	 */
+	record Case(String kind, String name, String quality, List<Boolean> stages, List<ComponentLine> components,
+			String generator, List<String> arguments) {
 	}
 
 	static List<Case> read(Path file) throws Exception {
 		List<Case> cases = new ArrayList<>();
 		List<ComponentLine> components = null;
+		List<Boolean> stages = null;
 		for (String raw : Files.readAllLines(file, StandardCharsets.UTF_8)) {
 			if (raw.isBlank() || raw.startsWith("#")) {
 				continue;
@@ -62,16 +67,25 @@ final class MeshCases {
 					throw new IllegalArgumentException("not a case: " + raw);
 				}
 				components = new ArrayList<>();
-				cases.add(new Case("case", fields[1], quality(fields[2]), components, null, List.of()));
+				stages = new ArrayList<>(List.of(true));
+				cases.add(new Case("case", fields[1], quality(fields[2]), stages, components, null, List.of()));
 			} else if (raw.startsWith("primitive ")) {
 				String[] fields = raw.trim().split(" +");
 				if (fields.length < 4) {
 					throw new IllegalArgumentException("not a primitive: " + raw);
 				}
 				components = null;
+				stages = null;
 				String quality = fields[2].equals("-") ? null : quality(fields[2]);
-				cases.add(new Case("primitive", fields[1], quality, List.of(), fields[3],
+				cases.add(new Case("primitive", fields[1], quality, List.of(), List.of(), fields[3],
 						List.of(fields).subList(4, fields.length)));
+			} else if (raw.startsWith("stage")) {
+				String[] fields = raw.trim().split(" +");
+				if (stages == null || !fields[0].equals("stage") || fields.length > 2
+						|| (fields.length == 2 && !fields[1].equals("inactive"))) {
+					throw new IllegalArgumentException("not a stage of a case: " + raw);
+				}
+				stages.add(fields.length == 1);
 			} else {
 				if (components == null) {
 					throw new IllegalArgumentException("a component line outside a case: " + raw);
@@ -100,11 +114,13 @@ final class MeshCases {
 					properties.add(new String[] {fields[i].substring(0, equals), fields[i].substring(equals + 1)});
 				}
 				int depth = indent / 2;
-				int previous = components.isEmpty() ? 0 : components.get(components.size() - 1).depth();
+				int stage = stages.size() - 1;
+				ComponentLine last = components.isEmpty() ? null : components.get(components.size() - 1);
+				int previous = last == null || last.stage() != stage ? 0 : last.depth();
 				if (depth > previous + 1) {
 					throw new IllegalArgumentException("a component below nothing: " + raw);
 				}
-				components.add(new ComponentLine(depth, fields[0], properties, recorded, dumped));
+				components.add(new ComponentLine(stage, depth, fields[0], properties, recorded, dumped));
 			}
 		}
 		return cases;
@@ -120,9 +136,17 @@ final class MeshCases {
 		inputs.put("kind", c.kind());
 		inputs.put("quality", c.quality());
 		if (c.kind().equals("case")) {
+			List<Object> stages = new ArrayList<>();
+			for (boolean active : c.stages()) {
+				Map<String, Object> stage = CanonicalJson.object();
+				stage.put("active", active);
+				stages.add(stage);
+			}
+			inputs.put("stages", stages);
 			List<Object> lines = new ArrayList<>();
 			for (ComponentLine line : c.components()) {
 				Map<String, Object> component = CanonicalJson.object();
+				component.put("stage", line.stage());
 				component.put("depth", line.depth());
 				component.put("class", line.className());
 				component.put("recorded", line.recorded());
@@ -152,18 +176,27 @@ final class MeshCases {
 
 	static Built build(Case c) throws Exception {
 		Rocket rocket = new Rocket();
-		AxialStage stage = new AxialStage();
-		rocket.addChild(stage);
+		List<AxialStage> stages = new ArrayList<>();
+		for (int i = 0; i < c.stages().size(); i++) {
+			AxialStage stage = new AxialStage();
+			rocket.addChild(stage);
+			stages.add(stage);
+		}
 		FlightConfigurationId fcid = rocket.createFlightConfiguration(new FlightConfigurationId())
 				.getFlightConfigurationID();
 		rocket.setSelectedConfiguration(fcid);
 		List<RocketComponent> parents = new ArrayList<>();
-		parents.add(stage);
 		List<RocketComponent> recorded = new ArrayList<>();
 		List<RocketComponent> dumped = new ArrayList<>();
+		int stageOfParents = -1;
 		for (ComponentLine line : c.components()) {
 			RocketComponent component = (RocketComponent) Class
 					.forName("info.openrocket.core.rocketcomponent." + line.className()).getConstructor().newInstance();
+			if (line.stage() != stageOfParents) {
+				parents.clear();
+				parents.add(stages.get(line.stage()));
+				stageOfParents = line.stage();
+			}
 			while (parents.size() > line.depth()) {
 				parents.remove(parents.size() - 1);
 			}
@@ -180,6 +213,14 @@ final class MeshCases {
 			}
 		}
 		rocket.enableEvents();
+		rocket.getSelectedConfiguration().update();
+		for (int i = 0; i < stages.size(); i++) {
+			if (!c.stages().get(i)) {
+				// The stage (and its sub-stages) inactive in the case's configuration, as the flight configuration
+				// table's stage toggles make it.
+				rocket.getSelectedConfiguration()._setStageActive(stages.get(i).getStageNumber(), false);
+			}
+		}
 		rocket.getSelectedConfiguration().update();
 		if (recorded.isEmpty()) {
 			throw new IllegalArgumentException("case " + c.name() + " records no component");

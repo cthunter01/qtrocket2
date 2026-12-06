@@ -17,9 +17,9 @@
 // value is QtRocket's, Java's own stands beside each value a fix changes (the key "java", which the
 // typed records leave out), and each document's "toolFixes" lists the JSON pointers of those
 // values per fix. The reader checks that every pointer has its Java value and every Java value its
-// pointer. cases.json also holds "A simple model rocket" in a framebuffer of 1000 x 500 (its first
-// step) and the two scenes of OpenRocket's CameraPointOfInterestPassTest (the rotation pivot
-// marker).
+// pointer. cases.json also holds "A simple model rocket" in a framebuffer of 1000 x 500 and with
+// the drag sensitivities 2.5 and 0.3 (each through every step) and the two scenes of OpenRocket's
+// CameraPointOfInterestPassTest (the rotation pivot marker).
 //
 // Figure3DScenePinChecks.h compares QtRocket's values with a record, with the tolerances of
 // decision O-M6-12 and the neighbour rule of the picks.
@@ -200,14 +200,18 @@ struct SceneMarkerPin
 struct SceneCasePin
 {
     std::string name;
-    /// "case" (a design of cases.txt), "scaled" (a design in a scaled framebuffer) or "marker".
+    /// "case" (a design of cases.txt), "scaled" (a design in a framebuffer of 1000 x 500, a
+    /// display scale of 1.25), "sensitivity" (a design with another drag sensitivity, its run's
+    /// settings) or "marker".
     std::string kind;
-    /// A case's quality and component lines (figure3d-meshes' format).
+    /// A case's quality, stages (whether each is active) and component lines (figure3d-meshes'
+    /// format: MeshCasePin).
     std::optional<MeshPinQuality>     quality;
+    std::vector<bool>                 stagesActive;
     std::vector<MeshCaseComponentPin> components;
-    /// The scaled case's design.
+    /// The design of a "scaled" or "sensitivity" case.
     std::string design;
-    /// The run of a case or the scaled design (its first step alone).
+    /// The run of a case, or of the design of a "scaled" or "sensitivity" case (every step).
     std::optional<SceneRunPin> run;
     /// A marker scene.
     std::optional<SceneMarkerPin> marker;

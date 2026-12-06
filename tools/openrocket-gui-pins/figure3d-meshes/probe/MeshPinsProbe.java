@@ -61,8 +61,8 @@ import java.util.Map;
  * <li>Q name quality variant json (a design's snapshot at a quality: {"components", "configuration", "totals"}, or
  * {"error"} where building fails)</li>
  * <li>C name json (a case's inputs: MeshCases.inputs())</li>
- * <li>K name variant json (a case's snapshot: {"components", "dumps"} or {"error"}; a primitive's {"mesh", "dump"},
- * of variant java alone)</li>
+ * <li>K name variant json (a case's snapshot: {"components", "dumps", "totals"} or {"error"}; a primitive's
+ * {"mesh", "dump"}, of variant java alone)</li>
  * <li>S json (the margins of MeshDigest's classifications over every digest)</li>
  * </ul>
  * usage: MeshPinsProbe DESIGNS COMPONENTS CASES FIXES (FIXES: fixes.txt of fixes.py, the fixes' ids)
@@ -95,6 +95,7 @@ public class MeshPinsProbe {
 			stats.put("zeroNormalSums", CanonicalJson.integer(MeshDigest.zeroNormalSums));
 			stats.put("nanNormalSums", CanonicalJson.integer(MeshDigest.nanNormalSums));
 			stats.put("nanNormals", CanonicalJson.integer(MeshDigest.nanNormals));
+			stats.put("fragileTriangles", CanonicalJson.integer(MeshDigest.fragileTriangles));
 			line("S", CanonicalJson.write(stats));
 		} catch (Throwable e) {
 			e.printStackTrace();
@@ -222,18 +223,20 @@ public class MeshPinsProbe {
 		json.put("components", components);
 		if (built != null) {
 			json.put("dumps", dumps);
-			return json;
+		} else {
+			json.put("configuration", rocket.getSelectedConfiguration().getId().toString());
 		}
-		json.put("configuration", rocket.getSelectedConfiguration().getId().toString());
+		// What the snapshot draws, every component (a case's too, recorded or not): its objects, and their meshes'
+		// vertices and triangles but a fin set's face triangles (the digests' "triangles").
 		long vertices = 0;
 		long triangles = 0;
 		for (ComponentInstance instance : snapshot.getComponentInstances()) {
 			vertices += instance.mesh().getVertices().size();
-			triangles += instance.mesh().getIndices().size() / 3;
+			triangles += MeshDigest.trianglesBut(instance.mesh().getIndices(), 2 * outlinePoints(instance.component()));
 		}
 		for (MotorInstance motor : snapshot.getMotorInstances()) {
 			vertices += motor.motorMesh().getVertices().size();
-			triangles += motor.motorMesh().getIndices().size() / 3;
+			triangles += MeshDigest.trianglesBut(motor.motorMesh().getIndices(), 0);
 		}
 		Map<String, Object> totals = CanonicalJson.object();
 		totals.put("objects", CanonicalJson.integer(
@@ -242,6 +245,15 @@ public class MeshPinsProbe {
 		totals.put("drawnTriangles", CanonicalJson.integer(triangles));
 		json.put("totals", totals);
 		return json;
+	}
+
+	/** A fin set's outline points (its faces' vertices 0 .. n - 1), 0 for any other component and a degenerate fin. */
+	static int outlinePoints(RocketComponent component) {
+		if (component instanceof FinSet fins) {
+			int outline = fins.generateContinuousFinAndTabShape().length;
+			return outline >= 3 ? outline : 0;
+		}
+		return 0;
 	}
 
 	static boolean containsIdentical(List<RocketComponent> list, RocketComponent component) {
@@ -285,11 +297,7 @@ public class MeshPinsProbe {
 					throw new IllegalStateException(component.getName() + ": the instances' parts differ");
 				}
 			}
-			int points = 0;
-			if (component instanceof FinSet fins) {
-				int outline = fins.generateContinuousFinAndTabShape().length;
-				points = outline >= 3 ? outline : 0;
-			}
+			int points = outlinePoints(component);
 			List<IntList> partIndices = new ArrayList<>();
 			for (ComponentInstance part : first) {
 				Map<String, Object> digest = MeshDigest.digest(part.mesh(), 2 * points);
@@ -301,7 +309,8 @@ public class MeshPinsProbe {
 				}
 			}
 			if (points > 0) {
-				record.put("face", MeshDigest.face(first.get(0).mesh().getVertices(), partIndices, points));
+				record.put("face", MeshDigest.face(first.get(0).mesh().getVertices(), partIndices, points,
+						((FinSet) component).generateContinuousFinAndTabShape()));
 			}
 			for (int k = 0; k < own.size(); k += count) {
 				instances.add(MeshDigest.instance(own.get(k).modelMatrix(), own.get(k).mesh()));
