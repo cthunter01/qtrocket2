@@ -1,5 +1,6 @@
 #include "QtRocket/rocket/DefaultAppearance.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <format>
@@ -277,6 +278,66 @@ TEST(DefaultAppearance, NoAppearanceOfADefaultHasADecal)
         EXPECT_FALSE(
             DefaultAppearance::of(motorOf(manufacturer)).withoutTexture().getTexture().has_value());
     }
+}
+
+// of(ComponentKind) gives the very default of() gives a component of that kind, for every kind
+// (the 3D view's scene keeps a component's kind, Milestone 6).
+TEST(DefaultAppearance, TheDefaultOfAKindIsItsComponents)
+{
+    for (const ComponentKind kind : QtRocket::kAllComponentKinds)
+    {
+        SCOPED_TRACE(std::string{QtRocket::className(kind)});
+        const std::unique_ptr<RocketComponent> component = newComponent(kind);
+        EXPECT_EQ(&DefaultAppearance::of(*component), &DefaultAppearance::of(kind));
+    }
+}
+
+/// The built-in images the defaults of every kind and of the probe's motors name, each once, in
+/// the order met.
+[[nodiscard]] std::vector<std::string> imagesTheDefaultsName()
+{
+    std::vector<std::string> images;
+    const auto               add = [&images](const DefaultAppearance& appearance) {
+        if (const std::optional<DefaultAppearance::Texture>& texture = appearance.getTexture();
+            texture.has_value() && std::ranges::find(images, texture->resourceName) == images.end())
+        {
+            images.emplace_back(texture->resourceName);
+        }
+    };
+    for (const ComponentKind kind : QtRocket::kAllComponentKinds)
+    {
+        add(DefaultAppearance::of(kind));
+    }
+    for (const std::string_view manufacturer : {"Estes", "AeroTech", "Klima", "Unknown"})
+    {
+        add(DefaultAppearance::of(motorOf(manufacturer)));
+    }
+    std::ranges::sort(images);
+    return images;
+}
+
+// builtInTextureNames(): the ten images in the order of Java's constants (BALSA, WOOD, HARDBOARD,
+// WADDING, CHUTE, the spiral-wound tube of ESTES_BT, ESTES_IT and WHITE_BT, then the four
+// motors'), without the unused CARDBOARD; exactly the images the defaults name.
+TEST(DefaultAppearance, TheBuiltInTextureNames)
+{
+    const std::vector<std::string> names(DefaultAppearance::builtInTextureNames().begin(),
+                                         DefaultAppearance::builtInTextureNames().end());
+    EXPECT_EQ(names, (std::vector<std::string>{
+                         "/datafiles/textures/balsa.jpg",
+                         "/datafiles/textures/wood.jpg",
+                         "/datafiles/textures/hardboard.jpg",
+                         "/datafiles/textures/wadding.png",
+                         "/datafiles/textures/chute.jpg",
+                         "/datafiles/textures/spiral-wound-alpha.png",
+                         "/datafiles/textures/motors/estes.jpg",
+                         "/datafiles/textures/motors/aerotech.png",
+                         "/datafiles/textures/motors/klima.jpg",
+                         "/datafiles/textures/motors/reusable.png",
+                     }));
+    std::vector<std::string> sorted = names;
+    std::ranges::sort(sorted);
+    EXPECT_EQ(sorted, imagesTheDefaultsName());
 }
 
 }  // namespace

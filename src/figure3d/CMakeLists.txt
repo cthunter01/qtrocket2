@@ -1,10 +1,19 @@
 target_sources(QtRocket_core PRIVATE
+    CapturedAppearance.cpp
+    ColorSpace.cpp
     GraphicsQualitySettings.cpp
     JomlMath.cpp
+    Material3D.cpp
+    Material3DFactory.cpp
+    MaterialBinding.cpp
+    MaterialSubject.cpp
     Matrix3f.cpp
     Matrix4f.cpp
     Mesh.cpp
     RenderingConfiguration.cpp
+    TextureTransform.cpp
+    TextureWrap.cpp
+    TransparencyPolicy.cpp
     Vector3f.cpp
     Vector4f.cpp
     VectorUtils.cpp
