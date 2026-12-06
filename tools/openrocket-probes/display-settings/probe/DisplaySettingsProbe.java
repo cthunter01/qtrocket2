@@ -67,7 +67,8 @@ import javax.swing.filechooser.FileFilter;
  * answered by a timer inside their event loops) with FlatLaf Light, SwingPreferences of a fresh store, the bundled
  * motor database, 3D off and the design estimate off, over the example "A simple model rocket" in a real BasicFrame
  * (made, never shown: its title shows the design's saved state). The 3D rows, "3D Rendering" and the Advanced tab are
- * Milestone 6's; the walk lists them.
+ * Milestone 6's; the walk lists them (disabled: no window has a live 3D view here). Live3DProbe, which run.sh runs
+ * after this probe, prints them with a live 3D view.
  * <p>
  * It prints:
  * <ul>

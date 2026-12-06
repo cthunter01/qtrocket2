@@ -15,7 +15,11 @@
 //   (the example "A simple model rocket", whose decals enable File > Save decal images...);
 // - "rocket-panel": the design view's ribbon (with each widget's MigLayout cell), rotation
 //   control and footer; "calipers": the ribbon's caliper panel with the calipers on;
-//   "caliper-popup": the position popup of caliper 1;
+//   "caliper-popup": the position popup of caliper 1; Milestone 6's design views, last: a window
+//   made while "Enable 3D Graphics" is off ("new/rocket-panel-3d-disabled": its view combo offers
+//   the 2D views alone), a window switched to "3D Figure" with OpenRocket's live 3D view
+//   ("new/rocket-panel-3d") and with its pan mode on ("new/rocket-panel-3d-pan"), "opened" saying
+//   which;
 // - "config-dialog": a component's configuration dialog as the tree's Edit opens it, for every
 //   kind of the new design (the Rocket's is RocketConfig, without tabs), a mixed selection
 //   (NoseCone with BodyTube: tab index 1 selected) and the decal example's body tube: the header
@@ -28,7 +32,8 @@
 //   Graphics) in full;
 // - "dialog": a dialog the tab reaches (the scale dialog from Edit > Scale and from Scale Fin,
 //   the custom material dialog, View settings, Capture, Edit decal, Create texture, About, License,
-//   the decal export's selection).
+//   the decal export's selection; and, last, View settings with a live 3D view:
+//   "new/dialog/display-settings-3d").
 // Each entry is a SwingEntryPin with its id: the surface's id, then per level "/<kind>:<label>"
 // (the label the entry's one key, else its text, else its tooltip's key or tooltip, else its
 // property; for an entry that shows a value, a SPINNER, SLIDER, UNIT, FIELD, TEXTAREA or COMBO, its
@@ -75,8 +80,9 @@ struct DesignTabSurfacePin
     /// A dialog's title and modality.
     std::string         title;
     std::optional<bool> modal;
-    /// How a dialog was opened ("from": "Edit > Scale...", "selection": "BodyTube", ...), each
-    /// value as text.
+    /// How a dialog was opened ("from": "Edit > Scale...", "selection": "BodyTube", ...), or the
+    /// state of a design view of Milestone 6 ("view": "3D Figure", "panMode": "true", "enable3D":
+    /// "false"), each value as text.
     std::map<std::string, std::string, std::less<>> opened;
     /// The walk.
     std::vector<SwingEntryPin> entries;

@@ -12,7 +12,7 @@
 #                      the four that run it)
 #   ribbon             tests/gui/widgets/RibbonPins.h
 #   rocket-panel       tests/gui/figure/RocketPanelPins.h (the probe runs under xvfb-run)
-#   preferences        tests/gui/dialogs/PreferencesPagePins.h
+#   preferences        tests/gui/dialogs/PreferencesPagePins.h (with the steps of the Graphics page's 3D group)
 #   scale-figure       the table kFigureRows of tests/gui/figure/ScaleFigureTests.cpp
 #   material-binding   the six row and group tables of tests/gui/binding/MaterialBindingTests.cpp
 #   material-combo     the groups and searches of tests/gui/widgets/MaterialComboBoxTests.cpp (checked only:
@@ -59,8 +59,9 @@
 #                      searches find at each target)
 #   design-tab         tests/data/goldens/gui/design-tab/inventory.json (the inventory of OpenRocket's Design tab: the
 #                      window's menus, popup and panels, every component kind's configuration dialog, the preferences'
-#                      tabs and the dialogs the tab reaches, each entry with its id, kind, keys, text and state; the
-#                      probe runs under xvfb-run)
+#                      tabs and the dialogs the tab reaches, each entry with its id, kind, keys, text and state, and
+#                      the surfaces OpenRocket's 3D views change; the probe runs under xvfb-run, whose GLX must give
+#                      OpenGL 3.3 to OpenRocket's 3D view: Mesa's llvmpipe)
 #   appearance-panel   tests/data/goldens/gui/appearance-panel/appearance-panel.json (the Appearance tab of every
 #                      massive component of each design of OpenDesignsExitGolden, with the dialog's tabs; the probe
 #                      runs under xvfb-run)
@@ -69,6 +70,20 @@
 #                      of each entry point, and the page's, a material combo box's and the preferences dialog's
 #                      actions with QtRocket's results where its fixes of OpenRocket's bugs 73-85 change them; the
 #                      probe runs under xvfb-run)
+#   figure3d-meshes    tests/data/goldens/gui/figure3d-meshes/ (OpenRocket's 3D meshes of each design of
+#                      OpenDesignsExitGolden, digested, and of the small cases of figure3d-meshes/cases.txt, dumped, with
+#                      QtRocket's fixes of OpenRocket's bugs 104-114 made by copies of OpenRocket's geometry sources that
+#                      figure3d-meshes/fixes.py edits; a directory of JSON documents; the probe runs headless)
+#   figure3d-materials tests/data/goldens/gui/figure3d-materials/ (the values OpenRocket's material binder binds for
+#                      each object of the 3D view of each design of OpenDesignsExitGolden in each of the three modes,
+#                      and of the cases of figure3d-materials/cases.txt, with QtRocket's fixes of OpenRocket's bugs
+#                      115-117 made by copies of OpenRocket's binder sources that figure3d-materials/fixes.py edits;
+#                      the class defaults; a directory of JSON documents; the probe runs headless)
+#   figure3d-scene     tests/data/goldens/gui/figure3d-scene/ (OpenRocket's 3D camera after each step of a scripted
+#                      sequence and the components its raycaster picks on a grid, for each design of
+#                      OpenDesignsExitGolden and the cases of figure3d-scene/cases.txt, the picks on the meshes of
+#                      figure3d-meshes' copies with QtRocket's fixes; a directory of JSON documents; the probe runs
+#                      headless)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -110,7 +125,7 @@ set -euo pipefail
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
-    design-tab appearance-panel materials)
+    design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene)
 
 check=false
 families=()
@@ -288,6 +303,11 @@ fi
 # (2026-11-25); they run outside KDE. README.md, "Reproducibility".
 kde_families=(simulation-table plot-dialog)
 
+# Java sources a family compiles with its probe besides shared/ and its own probe/ (figure3d-meshes and
+# figure3d-materials: the copies of OpenRocket's sources that their fixes.py edit; figure3d-scene: figure3d-meshes'
+# copies and probe classes); empty but while that family runs.
+probe_sources=()
+
 # Runs a probe of a family, its transcript (standard output) into ${work}/<class>.txt, its log into
 # ${work}/<class>.log.
 #   run_probe <family> <class> headless|xvfb [<argument>...]
@@ -300,7 +320,8 @@ run_probe() {
     mkdir -p "${work}/classes/${family}"
     "${javac}" --release 17 -encoding UTF-8 -nowarn -proc:none -cp "${classpath}" \
         -d "${work}/classes/${family}" "${services}" "${swing_services}" "${here}"/shared/probe/*.java \
-        "${here}/${family}"/probe/*.java 2> "${work}/${class}.javac.log" || {
+        "${here}/${family}"/probe/*.java ${probe_sources[@]+"${probe_sources[@]}"} \
+        2> "${work}/${class}.javac.log" || {
         cat "${work}/${class}.javac.log" >&2
         exit 1
     }
@@ -366,6 +387,26 @@ finish() {
         mkdir -p "$(dirname "${repo}/${file}")"
         cp "${path}" "${repo}/${file}"
         echo "wrote: ${file}" >&2
+    fi
+}
+
+# Compares a generated directory of tables with the committed one, file by file (also the files only one of them has);
+# installs it (unless --check) when they differ, the committed files the generator no longer writes removed.
+#   finish_directory <repository path> <generated directory>
+finish_directory() {
+    local directory="$1" generated="$2"
+    local committed="${repo}/${directory}"
+    if [[ -d "${committed}" ]] && diff -rq "${committed}" "${generated}" > /dev/null; then
+        echo "same: ${directory}" >&2
+    elif [[ "${check}" == true ]]; then
+        echo "DIFFERENT: ${directory} (the generated one: ${generated})" >&2
+        diff -rq "${committed}" "${generated}" 2>&1 | head -n 40 >&2 || true
+        status=1
+    else
+        rm -rf "${committed:?}"
+        mkdir -p "$(dirname "${committed}")"
+        cp -r "${generated}" "${committed}"
+        echo "wrote: ${directory}" >&2
     fi
 }
 
@@ -627,7 +668,9 @@ for family in "${families[@]}"; do
         # decals: its menus, popup and panels, the configuration dialog of every kind, the preferences' tabs and the
         # dialogs the tab reaches. A window and JDialogs, which a headless AWT refuses (the configuration dialogs,
         # the capture dialog and the caliper popup are shown on xvfb's display). The six presets of the example
-        # designs come from the bundled presets' directory. A JSON document, written whole (nothing to copy first).
+        # designs come from the bundled presets' directory. Then (Milestone 6) the design view with 3D disabled, and a
+        # window shown on xvfb's display with OpenRocket's live 3D view (LWJGL on xvfb's GLX). A JSON document,
+        # written whole (nothing to copy first).
         run_probe "${family}" DesignTabInventoryProbe xvfb "${examples}" "${repo}/data/components"
         file=tests/data/goldens/gui/design-tab/inventory.json
         python3 -I "${here}/${family}/gen_design_tab_pins.py" "${work}/DesignTabInventoryProbe.txt" \
@@ -652,6 +695,65 @@ for family in "${families[@]}"; do
         file=tests/data/goldens/gui/materials/materials.json
         python3 -I "${here}/${family}/gen_materials_pins.py" "${work}/MaterialsProbe.txt" \
             "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    figure3d-meshes)
+        # OpenRocket's RocketMeshBuilder.buildSnapshot() and its generators (pure CPU work: no GL, no window, so the
+        # probe runs headless) over the designs of OpenDesignsExitGolden (the open-designs family's list) and the cases
+        # of figure3d-meshes/cases.txt, also built by copies of those sources that fixes.py edits with QtRocket's fixes
+        # of OpenRocket's bugs 104-114 (and decision O-M6-13), each fix behind a switch. A directory of JSON documents,
+        # written whole.
+        python3 -I "${here}/open-designs/designs.py" "${repo}" > "${work}/figure3d-meshes-designs.txt"
+        rm -rf "${work}/figure3d-meshes-sources"
+        python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/figure3d-meshes-sources"
+        probe_sources=("${work}"/figure3d-meshes-sources/*.java)
+        run_probe "${family}" MeshPinsProbe headless "${work}/figure3d-meshes-designs.txt" "${repo}/data/components" \
+            "${here}/${family}/cases.txt" "${work}/figure3d-meshes-sources/fixes.txt"
+        probe_sources=()
+        rm -rf "${out:?}/figure3d-meshes"
+        python3 -I "${here}/${family}/gen_figure3d_mesh_pins.py" "${work}/MeshPinsProbe.txt" "${repo}" \
+            "${out}/figure3d-meshes" "${commit}"
+        finish_directory tests/data/goldens/gui/figure3d-meshes "${out}/figure3d-meshes"
+        continue
+        ;;
+    figure3d-materials)
+        # What OpenRocket's DefaultMaterialBinder binds for each object of the 3D view (AppearanceFactory's materials,
+        # TransparencyPolicy's classification, GeometryPass's draws) in each display mode, for the designs of
+        # OpenDesignsExitGolden and the cases of figure3d-materials/cases.txt: no GL (the binder is a copy whose GL
+        # calls record, the textures are read but never uploaded), so the probe runs headless. The copies of the
+        # binder and TransparencyPolicy that fixes.py edits carry QtRocket's fixes of OpenRocket's bugs 115-117, each
+        # behind a switch. A directory of JSON documents, written whole.
+        python3 -I "${here}/open-designs/designs.py" "${repo}" > "${work}/figure3d-materials-designs.txt"
+        rm -rf "${work}/figure3d-materials-sources"
+        python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/figure3d-materials-sources"
+        probe_sources=("${work}"/figure3d-materials-sources/*.java)
+        run_probe "${family}" MaterialPinsProbe headless "${work}/figure3d-materials-designs.txt" \
+            "${repo}/data/components" "${here}/${family}/cases.txt" "${work}/figure3d-materials-sources/fixes.txt"
+        probe_sources=()
+        rm -rf "${out:?}/figure3d-materials"
+        python3 -I "${here}/${family}/gen_figure3d_material_pins.py" "${work}/MaterialPinsProbe.txt" "${repo}" \
+            "${out}/figure3d-materials" "${commit}"
+        finish_directory tests/data/goldens/gui/figure3d-materials "${out}/figure3d-materials"
+        continue
+        ;;
+    figure3d-scene)
+        # OpenRocket's 3D scene without GL (Camera, CameraController, Scene, DefaultSceneInputProcessor,
+        # DefaultRaycaster: pure CPU work, so the probe runs headless): the camera after each step of a scripted
+        # sequence and the components picked on a grid, for the designs of OpenDesignsExitGolden and the cases of
+        # figure3d-scene/cases.txt. The picks read the meshes, also built by figure3d-meshes' copies of OpenRocket's
+        # sources that its fixes.py edits with QtRocket's fixes (each behind a switch); the probe uses figure3d-meshes'
+        # probe classes too (MeshFixes, MeshCases, MeshPinsProbe.settle()). A directory of JSON documents, written whole.
+        python3 -I "${here}/open-designs/designs.py" "${repo}" > "${work}/figure3d-scene-designs.txt"
+        rm -rf "${work}/figure3d-scene-sources"
+        python3 -I "${here}/figure3d-meshes/fixes.py" "${openrocket}" "${work}/figure3d-scene-sources"
+        probe_sources=("${work}"/figure3d-scene-sources/*.java "${here}"/figure3d-meshes/probe/*.java)
+        run_probe "${family}" ScenePinsProbe headless "${work}/figure3d-scene-designs.txt" "${repo}/data/components" \
+            "${here}/${family}/cases.txt" "${work}/figure3d-scene-sources/fixes.txt"
+        probe_sources=()
+        rm -rf "${out:?}/figure3d-scene"
+        python3 -I "${here}/${family}/gen_figure3d_scene_pins.py" "${work}/ScenePinsProbe.txt" "${repo}" \
+            "${out}/figure3d-scene" "${commit}"
+        finish_directory tests/data/goldens/gui/figure3d-scene "${out}/figure3d-scene"
+        continue
         ;;
     esac
     finish "${file}"

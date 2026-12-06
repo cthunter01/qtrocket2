@@ -820,4 +820,237 @@ inline constexpr std::array<std::string_view, 8> kGraphicsPageSteps{
     "page made with the system editor stored | [Show Prompt] [Command Line] field=[] disabled "
     "chooser disabled | decalEditorPreference=<SYSTEM>"};
 
+/// The Graphics page's 3D group (Milestone 6), each step over the page made on a store just
+/// cleared: the controls as a user sees them ("[x] <text>" for a ticked box, "Level of detail:
+/// [<shown>]", "3D drag sensitivity: [<text>]", each with " disabled" when it is) and the key the
+/// step stores, as stored: "Enable 3D Graphics" clicked twice, the level of detail chosen, every
+/// other box clicked twice, the drag sensitivity's model, arrows (the model's next or previous
+/// value, "none" past a bound) and typed numbers (committed, or rejected by the field's formatter
+/// outside 0.05..5 and reverted), then the page made over stored values (the key as stored after).
+/// QtRocket's lines: those marked in kGraphicsPage3DStepMarks are QtRocket's fix of an OpenRocket
+/// bug, Java's line beside it in kGraphicsPage3DJavaSteps.
+inline constexpr std::array<std::string_view, 45> kGraphicsPage3DSteps{
+    "made | [x] Enable 3D Graphics; Level of detail: [High quality]; [x] Enable multisample "
+    "anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] Enable shadows; [ ] Enable ambient "
+    "occlusion; [ ] Disable shadows and post-processing during 3D interaction; [x] Enable surface "
+    "roughness; 3D drag sensitivity: [1]",
+    "click 'Enable 3D Graphics' | [ ] Enable 3D Graphics; Level of detail: [High quality] "
+    "disabled; [x] Enable multisample anti-aliasing (MSAA) disabled; [x] Enable Anti-aliasing "
+    "(FXAA) disabled; [ ] Enable shadows disabled; [ ] Enable ambient occlusion disabled; [ ] "
+    "Disable shadows and post-processing during 3D interaction disabled; [x] Enable surface "
+    "roughness disabled; 3D drag sensitivity: [1] disabled | OpenGLIsEnabled=false",
+    "click 'Enable 3D Graphics' | [x] Enable 3D Graphics; Level of detail: [High quality]; [x] "
+    "Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] Enable shadows; "
+    "[ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during 3D interaction; "
+    "[x] Enable surface roughness; 3D drag sensitivity: [1] | OpenGLIsEnabled=true",
+    "choose the level of detail Low quality | [x] Enable 3D Graphics; Level of detail: [Low "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLRenderQuality=0",
+    "choose the level of detail Normal quality | [x] Enable 3D Graphics; Level of detail: [Normal "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLRenderQuality=1",
+    "choose the level of detail High quality | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLRenderQuality=2",
+    "click 'Enable multisample anti-aliasing (MSAA)' | [x] Enable 3D Graphics; Level of detail: "
+    "[High quality]; [ ] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); "
+    "[ ] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing "
+    "during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLMultisampleAntialiasingIsEnabled=false",
+    "click 'Enable multisample anti-aliasing (MSAA)' | [x] Enable 3D Graphics; Level of detail: "
+    "[High quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); "
+    "[ ] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing "
+    "during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLMultisampleAntialiasingIsEnabled=true",
+    "click 'Enable Anti-aliasing (FXAA)' | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [ ] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLAntialiasingIsEnabled=false",
+    "click 'Enable Anti-aliasing (FXAA)' | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLAntialiasingIsEnabled=true",
+    "click 'Enable shadows' | [x] Enable 3D Graphics; Level of detail: [High quality]; [x] Enable "
+    "multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [x] Enable shadows; [ ] "
+    "Enable ambient occlusion; [ ] Disable shadows and post-processing during 3D interaction; [x] "
+    "Enable surface roughness; 3D drag sensitivity: [1] | OpenGLShadowsEnabled=true",
+    "click 'Enable shadows' | [x] Enable 3D Graphics; Level of detail: [High quality]; [x] Enable "
+    "multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] Enable shadows; [ ] "
+    "Enable ambient occlusion; [ ] Disable shadows and post-processing during 3D interaction; [x] "
+    "Enable surface roughness; 3D drag sensitivity: [1] | OpenGLShadowsEnabled=false",
+    "click 'Enable ambient occlusion' | [x] Enable 3D Graphics; Level of detail: [High quality]; "
+    "[x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] Enable "
+    "shadows; [x] Enable ambient occlusion; [ ] Disable shadows and post-processing during 3D "
+    "interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLAmbientOcclusionEnabled=true",
+    "click 'Enable ambient occlusion' | [x] Enable 3D Graphics; Level of detail: [High quality]; "
+    "[x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] Enable "
+    "shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during 3D "
+    "interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLAmbientOcclusionEnabled=false",
+    "click 'Disable shadows and post-processing during 3D interaction' | [x] Enable 3D Graphics; "
+    "Level of detail: [High quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable "
+    "Anti-aliasing (FXAA); [ ] Enable shadows; [ ] Enable ambient occlusion; [x] Disable shadows "
+    "and post-processing during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: "
+    "[1] | OpenGLReduceEffectsDuringInteraction=true",
+    "click 'Disable shadows and post-processing during 3D interaction' | [x] Enable 3D Graphics; "
+    "Level of detail: [High quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable "
+    "Anti-aliasing (FXAA); [ ] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows "
+    "and post-processing during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: "
+    "[1] | OpenGLReduceEffectsDuringInteraction=false",
+    "click 'Enable surface roughness' | [x] Enable 3D Graphics; Level of detail: [High quality]; "
+    "[x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] Enable "
+    "shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during 3D "
+    "interaction; [ ] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLRoughnessBumpEnabled=false",
+    "click 'Enable surface roughness' | [x] Enable 3D Graphics; Level of detail: [High quality]; "
+    "[x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] Enable "
+    "shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during 3D "
+    "interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLRoughnessBumpEnabled=true",
+    "the drag sensitivity's model | minimum=0.05 maximum=5.0 step=0.1",
+    "the drag sensitivity's next value 1.1 | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1.1] | "
+    "OpenGLDragRotationSensitivityFactor=1.100000023841858",
+    "the drag sensitivity's next value 1.2000000000000002 | [x] Enable 3D Graphics; Level of "
+    "detail: [High quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing "
+    "(FXAA); [ ] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and "
+    "post-processing during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: "
+    "[1.2] | OpenGLDragRotationSensitivityFactor=1.2000000476837158",
+    "the drag sensitivity's previous value 1.1 | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1.1] | "
+    "OpenGLDragRotationSensitivityFactor=1.100000023841858",
+    "the drag sensitivity's previous value 1.0 | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLDragRotationSensitivityFactor=1.0",
+    "the drag sensitivity's previous value 0.9 | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [0.9] | "
+    "OpenGLDragRotationSensitivityFactor=0.8999999761581421",
+    "the drag sensitivity typed=[2.5] committed | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [2.5] | "
+    "OpenGLDragRotationSensitivityFactor=2.5",
+    "the drag sensitivity typed=[5] committed | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [5] | "
+    "OpenGLDragRotationSensitivityFactor=5.0",
+    "the drag sensitivity typed=[5.1] rejected | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [5] | "
+    "OpenGLDragRotationSensitivityFactor=5.0",
+    "the drag sensitivity typed=[0.05] committed | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [0.05] | "
+    "OpenGLDragRotationSensitivityFactor=0.05000000074505806",
+    "the drag sensitivity typed=[0.01] rejected | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [0.05] | "
+    "OpenGLDragRotationSensitivityFactor=0.05000000074505806",
+    "the drag sensitivity typed=[abc] rejected | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [0.05] | "
+    "OpenGLDragRotationSensitivityFactor=0.05000000074505806",
+    "the drag sensitivity typed=[4.95] committed | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [4.95] | "
+    "OpenGLDragRotationSensitivityFactor=4.949999809265137",
+    "the drag sensitivity's next value at 4.95 none",
+    "the drag sensitivity's previous value at 0.05 none",
+    "the drag sensitivity typed=[1] | [x] Enable 3D Graphics; Level of detail: [High quality]; [x] "
+    "Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] Enable shadows; "
+    "[ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during 3D interaction; "
+    "[x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLDragRotationSensitivityFactor=1.0",
+    "page made with OpenGLIsEnabled=false stored | [ ] Enable 3D Graphics; Level of detail: [High "
+    "quality] disabled; [x] Enable multisample anti-aliasing (MSAA) disabled; [x] Enable "
+    "Anti-aliasing (FXAA) disabled; [ ] Enable shadows disabled; [ ] Enable ambient occlusion "
+    "disabled; [ ] Disable shadows and post-processing during 3D interaction disabled; [x] Enable "
+    "surface roughness disabled; 3D drag sensitivity: [1] disabled | OpenGLIsEnabled=false",
+    "page made with OpenGLRenderQuality=0 stored | [x] Enable 3D Graphics; Level of detail: [Low "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLRenderQuality=0",
+    "page made with OpenGLRenderQuality=7 stored | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLRenderQuality=7",
+    "page made with OpenGLRenderQuality=-1 stored | [x] Enable 3D Graphics; Level of detail: [High "
+    "quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); [ ] "
+    "Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing during "
+    "3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLRenderQuality=-1",
+    "page made with OpenGLMultisampleAntialiasingIsEnabled=false stored | [x] Enable 3D Graphics; "
+    "Level of detail: [High quality]; [ ] Enable multisample anti-aliasing (MSAA); [x] Enable "
+    "Anti-aliasing (FXAA); [ ] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows "
+    "and post-processing during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: "
+    "[1] | OpenGLMultisampleAntialiasingIsEnabled=false",
+    "page made with OpenGLShadowsEnabled=true stored | [x] Enable 3D Graphics; Level of detail: "
+    "[High quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable Anti-aliasing (FXAA); "
+    "[x] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows and post-processing "
+    "during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: [1] | "
+    "OpenGLShadowsEnabled=true",
+    "page made with OpenGLDragRotationSensitivityFactor=2.5 stored | [x] Enable 3D Graphics; Level "
+    "of detail: [High quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable "
+    "Anti-aliasing (FXAA); [ ] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows "
+    "and post-processing during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: "
+    "[2.5] | OpenGLDragRotationSensitivityFactor=2.5",
+    "page made with OpenGLDragRotationSensitivityFactor=5.0 stored | [x] Enable 3D Graphics; Level "
+    "of detail: [High quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable "
+    "Anti-aliasing (FXAA); [ ] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows "
+    "and post-processing during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: "
+    "[5] | OpenGLDragRotationSensitivityFactor=5.0",
+    "page made with OpenGLDragRotationSensitivityFactor=0.01 stored | [x] Enable 3D Graphics; "
+    "Level of detail: [High quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable "
+    "Anti-aliasing (FXAA); [ ] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows "
+    "and post-processing during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: "
+    "[0.05] | OpenGLDragRotationSensitivityFactor=0.01",
+    "page made with OpenGLDragRotationSensitivityFactor=NaN stored | [x] Enable 3D Graphics; Level "
+    "of detail: [High quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable "
+    "Anti-aliasing (FXAA); [ ] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows "
+    "and post-processing during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: "
+    "[1] | OpenGLDragRotationSensitivityFactor=NaN",
+    "page made with OpenGLDragRotationSensitivityFactor=9.0 stored | [x] Enable 3D Graphics; Level "
+    "of detail: [High quality]; [x] Enable multisample anti-aliasing (MSAA); [x] Enable "
+    "Anti-aliasing (FXAA); [ ] Enable shadows; [ ] Enable ambient occlusion; [ ] Disable shadows "
+    "and post-processing during 3D interaction; [x] Enable surface roughness; 3D drag sensitivity: "
+    "[5] | OpenGLDragRotationSensitivityFactor=9.0"};
+
+/// What each step of kGraphicsPage3DSteps is: "" OpenRocket's, "bug 124" QtRocket's fix of
+/// OpenRocket bug 124 (a stored drag sensitivity above 5 makes OpenRocket's page throw, so the
+/// preferences dialog does not open; QtRocket shows the nearest bound and stores nothing).
+inline constexpr std::array<std::string_view, 45> kGraphicsPage3DStepMarks{
+    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "bug 124"};
+
+/// OpenRocket's line of each step kGraphicsPage3DStepMarks marks, in order.
+inline constexpr std::array<std::string_view, 1> kGraphicsPage3DJavaSteps{
+    "page made with OpenGLDragRotationSensitivityFactor=9.0 stored | EXCEPTION "
+    "java.lang.IllegalArgumentException: (minimum <= value <= maximum) is false"};
+
 }  // namespace QtRocket::Gui::Test::PreferencesPagePins

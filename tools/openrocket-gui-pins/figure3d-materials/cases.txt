@@ -1,0 +1,86 @@
+# The cases of the gui-pins family figure3d-materials (tests/data/goldens/gui/figure3d-materials/cases.json; README.md,
+# "figure3d-materials"): what the 66 designs do not show, each on one of them changed by a few steps: a 'Save as
+# default style' colour in '3D Figure' (OpenRocket bug 117), a decal of edge mode "Repeat & Mirror" whose image loads
+# (bug 115: the designs' MIRROR decals all name images their documents lack), translucent paints (no design has one:
+# the transparency of '3D Finished', its opaque texels and its body shells), the render qualities below HIGH (the
+# roughness the binder derives from them), a fin set's separate inside appearance (no design separates a fin set's:
+# its SECONDARY part, the right side) and a hidden component (no design hides one).
+#
+#   case <name> <design>
+#     about <text>
+#     <step> [<argument>]...
+#
+# <design> is a name of open-designs/designs.py's list, loaded as the designs are (its UUIDs seeded from that name) and
+# settled; the steps run in order, on it and on the preferences (at their defaults before the case, and again after
+# it), with one material binder for the whole case:
+#
+#   record <label> <quality> <modes>     the scene's objects as a design's, bound in the modes (comma-separated:
+#                                        FINISHED, UNFINISHED, XRAY) at the render quality (LOW, MEDIUM, HIGH)
+#   setColor <tree> <r,g,b,a>|-          the component's figure colour (RocketComponent.setColor()), or none
+#   setDefaultColor <Class> <r,g,b,a>    the class's default colour in the preferences (SwingPreferences
+#                                        .setDefaultColor(), stored under the class's simple name)
+#   setPaint <tree> <r,g,b,a>            the component's appearance (it has one of its own) with this paint
+#   setOpacityAffectsTexture <tree> true|false
+#                                        the component's appearance with this flag
+#   setDecalEdgeMode <tree> <mode>       the component's appearance with its decal's edge mode (REPEAT, MIRROR, CLAMP
+#                                        or STICKER)
+#   setSeparateInside <tree> true|false  the component's "separate inside and outside" (InsideColorComponentHandler
+#                                        .setSeparateInsideOutside(): its inside surfaces a part of their own)
+#   setInsidePaint <tree> <r,g,b,a>|-    the component's inside appearance: this paint, shine 0, no decal
+#                                        (new Appearance(paint, 0.0)), or none ("-": DefaultAppearance's)
+#   setVisible <tree> true|false         the component's visibility (RocketComponent.setVisible(): a hidden one is no
+#                                        object of the scene)
+#
+# <tree> is the component's index in the rocket's iteration order (the rocket 0), as figure3d-meshes counts it. In
+# "A simple model rocket": 2 the nose cone, 3 the body tube (its decal BodyStripe.png, "Clamp Edge Pixels"), 8 the fin
+# set (TailStripe.png, "Clamp Edge Pixels"); none has a figure colour of its own.
+
+case save-as-default-style example_a_simple_model_rocket
+  about 'Save as default style' in the nose cone's Appearance tab while '3D Figure' shows (OpenRocket bug 117): the
+  about nose cone, drawn in its class's default colour (which OpenRocket caches), gets a colour of its own, which the
+  about button then stores as the class's default (and clears the component's, AppearancePanel.java:370-383).
+  setColor 2 -
+  record before HIGH XRAY
+  setColor 2 255,128,0,255
+  record colored HIGH XRAY
+  setDefaultColor NoseCone 255,128,0,255
+  setColor 2 -
+  record saved HIGH XRAY
+
+case decal-mirror example_a_simple_model_rocket
+  about "Repeat & Mirror" (OpenRocket bug 115) on the body tube's decal and on the fin set's (whose texture is scaled
+  about from the bottom), whose images load.
+  setDecalEdgeMode 3 MIRROR
+  setDecalEdgeMode 8 MIRROR
+  record mirrored HIGH FINISHED,UNFINISHED
+
+case translucent-paints example_a_simple_model_rocket
+  about Translucent paints in '3D Finished': a body tube whose decal is not affected by the opacity (its opaque texels
+  about drawn with the opaque geometry, a body shell: both faces, no inside), a nose cone (a body shell whose opacity
+  about affects its texture) and a fin set whose opacity affects its decal (no body shell: culled as the frame).
+  setPaint 3 212,185,145,128
+  setPaint 2 255,255,255,100
+  setOpacityAffectsTexture 2 true
+  setPaint 8 255,255,255,64
+  setOpacityAffectsTexture 8 true
+  record translucent HIGH FINISHED,UNFINISHED,XRAY
+
+case qualities example_a_simple_model_rocket
+  about The roughness the binder binds at the render qualities LOW and MEDIUM (the frequency and strength of
+  about GraphicsQualitySettings; the designs are bound at HIGH, the default).
+  record low LOW FINISHED
+  record medium MEDIUM FINISHED
+
+case fin-set-inside example_a_simple_model_rocket
+  about A fin set's separate inside appearance, its right side (the SECONDARY part, whose texture is not scaled from
+  about the top): without an inside appearance of its own (DefaultAppearance's for the fin set), then with a blue paint.
+  setInsidePaint 8 -
+  setSeparateInside 8 true
+  record default-inside HIGH FINISHED,UNFINISHED,XRAY
+  setInsidePaint 8 0,0,255,255
+  record painted-inside HIGH FINISHED,UNFINISHED,XRAY
+
+case hidden-component example_a_simple_model_rocket
+  about A hidden component is no object of the scene (RocketMeshBuilder.java:254-258): the nose cone hidden.
+  setVisible 2 false
+  record hidden HIGH FINISHED
