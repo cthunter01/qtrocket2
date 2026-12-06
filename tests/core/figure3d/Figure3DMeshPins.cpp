@@ -883,6 +883,61 @@ std::vector<std::string> javaValuePointers(const nlohmann::json& document)
     return pointers;
 }
 
+Result<std::vector<std::pair<std::string, std::string>>> figure3DPinDesigns()
+{
+    const Result<Json> manifest = loadGoldenJson("manifest.json");
+    if (!manifest.has_value())
+    {
+        return std::unexpected(manifest.error());
+    }
+    const auto name = [](std::string text) {
+        std::ranges::replace(text, '-', '_');
+        return text;
+    };
+    const auto ofKind = [&](const Json& inputs, std::string_view kind) {
+        std::vector<std::string> names;
+        for (const Json& input : inputs)
+        {
+            if (input.at("kind").get<std::string>() == kind)
+            {
+                names.push_back(name(input.at("name").get<std::string>()));
+            }
+        }
+        return names;
+    };
+    try
+    {
+        std::vector<std::pair<std::string, std::string>> designs;
+        const std::vector<std::string> examples = ofKind(manifest->at("inputs"), "example");
+        designs.reserve(2 * examples.size());
+        for (const std::string& example : examples)
+        {
+            designs.emplace_back(example, "example");
+        }
+        for (const std::string& example : examples)
+        {
+            designs.emplace_back("resave_" + example, "example-resave");
+        }
+        for (const std::string& rocket : ofKind(manifest->at("inputs"), "testrocket"))
+        {
+            designs.emplace_back(rocket, "testrocket");
+        }
+        for (const std::string_view kind : {"legacy", "coverage"})
+        {
+            for (const std::string& resave : ofKind(manifest->at("resaves").at("inputs"), kind))
+            {
+                designs.emplace_back(resave, std::string(kind));
+            }
+        }
+        designs.emplace_back("gui_from_scratch", "gui");
+        return designs;
+    }
+    catch (const Json::exception& error)
+    {
+        return fail(ErrorCode::PARSE, std::format("manifest.json: {}", error.what()));
+    }
+}
+
 const Result<Figure3DMeshPins>& figure3DMeshPins()
 {
     static const Result<Figure3DMeshPins> kPins =

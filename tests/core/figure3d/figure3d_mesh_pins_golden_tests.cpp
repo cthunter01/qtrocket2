@@ -23,7 +23,8 @@
 #include <vector>
 
 #include <gtest/gtest.h>
-#include <nlohmann/json.hpp>
+// The complete type of Result<nlohmann::json>, which misc-include-cleaner does not see as a use.
+#include <nlohmann/json.hpp>  // IWYU pragma: keep
 #include <nlohmann/json_fwd.hpp>
 
 #include "QtRocket/util/Error.h"
@@ -333,54 +334,16 @@ TEST(Figure3DMeshPins, RefusesAFinFaceOutsideItsOutline)
     return &*pins;
 }
 
-/// The names of OpenDesignsExitGolden's designs, in its order (open-designs/designs.py's): the
-/// examples, their re-saves, the test rockets, the legacy and coverage re-saves, the GUI's design.
+/// The names and kinds of OpenDesignsExitGolden's designs, in its order (figure3DPinDesigns()).
 [[nodiscard]] std::vector<std::pair<std::string, std::string>> exitSuiteDesigns()
 {
-    std::vector<std::pair<std::string, std::string>> designs;
-    const Result<nlohmann::json>                     manifest = loadGoldenJson("manifest.json");
-    if (!manifest.has_value())
+    Result<std::vector<std::pair<std::string, std::string>>> designs = figure3DPinDesigns();
+    if (!designs.has_value())
     {
-        ADD_FAILURE() << manifest.error().message;
-        return designs;
+        ADD_FAILURE() << designs.error().message;
+        return {};
     }
-    const auto name = [](std::string text) {
-        std::ranges::replace(text, '-', '_');
-        return text;
-    };
-    const auto ofKind = [&](const nlohmann::json& inputs, std::string_view kind) {
-        std::vector<std::string> names;
-        for (const nlohmann::json& input : inputs)
-        {
-            if (input.at("kind").get<std::string>() == kind)
-            {
-                names.push_back(name(input.at("name").get<std::string>()));
-            }
-        }
-        return names;
-    };
-    const std::vector<std::string> examples = ofKind(manifest->at("inputs"), "example");
-    for (const std::string& example : examples)
-    {
-        designs.emplace_back(example, "example");
-    }
-    for (const std::string& example : examples)
-    {
-        designs.emplace_back("resave_" + example, "example-resave");
-    }
-    for (const std::string& rocket : ofKind(manifest->at("inputs"), "testrocket"))
-    {
-        designs.emplace_back(rocket, "testrocket");
-    }
-    for (const std::string_view kind : {"legacy", "coverage"})
-    {
-        for (const std::string& resave : ofKind(manifest->at("resaves").at("inputs"), kind))
-        {
-            designs.emplace_back(resave, std::string(kind));
-        }
-    }
-    designs.emplace_back("gui_from_scratch", "gui");
-    return designs;
+    return std::move(*designs);
 }
 
 TEST(Figure3DMeshPinsGolden, TheFamilyLoads)

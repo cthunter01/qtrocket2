@@ -315,4 +315,10 @@ parseFigure3DMeshCases(const nlohmann::json& document);
 /// tests/data/goldens/gui/figure3d-meshes/, read and interpreted once per test process.
 [[nodiscard]] const Result<Figure3DMeshPins>& figure3DMeshPins();
 
+/// The designs of OpenDesignsExitGolden, which every figure3d pin family pins (figure3d-meshes,
+/// figure3d-materials): their names and kinds in open-designs/designs.py's order, from the goldens'
+/// manifest (the examples, their re-saves, the test rockets, the legacy and coverage re-saves, the
+/// GUI's design; designs.py's name of an input is its name with '_' for '-').
+[[nodiscard]] Result<std::vector<std::pair<std::string, std::string>>> figure3DPinDesigns();
+
 }  // namespace QtRocket::Test

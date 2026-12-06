@@ -7,11 +7,12 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * The JSON of the gui-pins family figure3d-meshes, written in one fixed form so that two runs give the same bytes and
- * the generator (gen_figure3d_mesh_pins.py) passes every number through as the probe wrote it: objects with their
- * keys sorted (String.compareTo, the code point order Python's sorted() uses), no spaces, strings with every character
- * outside printable ASCII escaped, and numbers in the forms of {@link #f32(float)}, {@link #f64(double)} and the
- * integers' decimal digits.
+ * The JSON of the gui-pins families of Milestone 6 (figure3d-meshes, figure3d-materials), written in one fixed form so
+ * that two runs give the same bytes and the generators (gen_figure3d_mesh_pins.py, gen_figure3d_material_pins.py) pass
+ * every number through as the probe wrote it: objects with their keys sorted (String.compareTo, the code point order
+ * Python's sorted() uses), no spaces, strings with every character outside printable ASCII escaped, and numbers in the
+ * forms of {@link #f32(float)}, {@link #f64(double)} and the integers' decimal digits. (Written for figure3d-meshes,
+ * Milestone 6 run 1 part N1; moved here for figure3d-materials, part N2.)
  */
 final class CanonicalJson {
 

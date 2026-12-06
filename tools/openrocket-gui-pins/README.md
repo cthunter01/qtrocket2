@@ -32,6 +32,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `design-tab` | `tests/data/goldens/gui/design-tab/inventory.json` | `DesignTabInventoryProbe` | `gen_design_tab_pins.py` | `tests/core/goldens/DesignTabPins.h` (with `SwingEntryPin.h`): `design_tab_pins_golden_tests.cpp`; the GUI's `material_combo_actions_golden_tests.cpp`, `RocketActionsTests.cpp`, `MainMenusTests.cpp`, `DecalExportTests.cpp`, `ConfigDialogRequestsTests.cpp`, `preferences_dialog_golden_tests.cpp`, `AboutDialogTests.cpp`, `LicenseDialogTests.cpp` and `ExportDecalSelectionDialogTests.cpp` (the last three through `tests/gui/dialogs/DesignTabSurfaceLines.h`); the exit check `DesignTabChecklistGolden` (`tests/gui/exit/design_tab_checklist_exit_tests.cpp`, through `DesignTabChecklist.h`, Milestone 5, run 4) |
 | `appearance-panel` | `tests/data/goldens/gui/appearance-panel/appearance-panel.json` | `AppearancePanelProbe` | `gen_appearance_panel_pins.py` (and `open-designs/designs.py`) | `tests/core/goldens/AppearancePanelPins.h` (with `SwingEntryPin.h`): `appearance_panel_pins_golden_tests.cpp`; the GUI's Appearance tab (`tests/gui/configdialog/appearance_panel_golden_tests.cpp` through `AppearancePanelPinChecks.h`, Milestone 5 run 2) and `OpenDesignsExitGolden.TheAppearanceTabShowsOpenRocketsFields` (all 66 designs, through `tests/gui/exit/OpenDesignAppearanceChecks.h`, run 3) |
 | `figure3d-meshes` | `tests/data/goldens/gui/figure3d-meshes/` (`index.json`, a `<design>.json` per design, `cases.json`) | `MeshPinsProbe` | `fixes.py` (QtRocket's fixes, as edits of OpenRocket's sources), `gen_figure3d_mesh_pins.py` (and `open-designs/designs.py`) | `tests/core/figure3d/Figure3DMeshPins.h` (with `Figure3DMeshPinChecks.h`; `QtRocket_test_support`): `figure3d_mesh_pins_golden_tests.cpp` (`Figure3DMeshPinsGolden`, the family's own consistency); Milestone 6's run 2: `Figure3DMeshGolden` (QtRocket's generators, builder and partition against every design and case) and the ports of `TubeGeneratorTest`, `FinSetGeneratorTest`, `MassObjectGeneratorTest` and `RocketMeshBuilderTest` |
+| `figure3d-materials` | `tests/data/goldens/gui/figure3d-materials/` (`index.json`, a `<design>.json` per design, `cases.json`) | `MaterialPinsProbe` | `fixes.py` (QtRocket's fixes, as edits of OpenRocket's binder sources), `gen_figure3d_material_pins.py` (and `open-designs/designs.py`) | `tests/core/figure3d/Figure3DMaterialPins.h` (with `Figure3DMaterialPinChecks.h`; `QtRocket_test_support`): `figure3d_material_pins_golden_tests.cpp` (`Figure3DMaterialPinsGolden`, the family's own consistency and the binder's rules); Milestone 6's run 2: `Figure3DMaterialGolden` (QtRocket's material model, its bindings and the frame plan's draws against every design and case) |
 | `materials` | `tests/data/goldens/gui/materials/materials.json` | `MaterialsProbe` | `gen_materials_pins.py` | `tests/core/goldens/MaterialsPins.h` (with `SwingEntryPin.h`; `MaterialsPinChecks.h`): `materials_pins_golden_tests.cpp`; `tests/gui/binding/MaterialBindingTests.cpp`, `tests/gui/dialogs/custom_material_dialog_golden_tests.cpp`, `tests/gui/configdialog/material_combo_actions_golden_tests.cpp`, `tests/gui/dialogs/material_edit_panel_golden_tests.cpp` (the Materials page, and the scenarios `preferences-cancel` and `preferences-reset` through the real preferences dialog) |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
@@ -49,6 +50,12 @@ keys of the text, tooltip, bound property, value and state), and `shared/probe/R
 OpenRocket's translator recording the keys it is asked for, so that the walk can tell which of a text's keys a
 surface was made from, and gives a text no key OpenRocket was never asked for (Milestone 5, run 1); `design-tab`,
 `appearance-panel` and `materials` use both. Every probe is compiled with these two as well.
+
+`shared/probe/CanonicalJson.java` writes JSON in one fixed form (sorted keys, floats in their shortest decimal that
+reads back through a double, doubles to eight digits, NaN as "NaN"), and `shared/annotated_json.py` makes QtRocket's
+values with Java's beside the ones QtRocket's fixes change and attributes each to its fix ("Java's values beside
+QtRocket's" under "figure3d-meshes"); both were written for `figure3d-meshes` and moved here for
+`figure3d-materials` (Milestone 6, run 1).
 
 ## What the probes pin
 
@@ -615,6 +622,17 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   alone. The tables hold QtRocket's values with Java's beside every value a fix changes; "figure3d-meshes" below says
   what they hold, how, and each fix's rule.
 
+- `figure3d-materials`: OpenRocket's 3D materials (Milestone 6, run 1, part N2, from the M6 rendering scout's
+  `Material3DProbe`): for each object of the 3D view of each design of `OpenDesignsExitGolden` (as `figure3d-meshes`
+  loads and settles them) and of the cases of `figure3d-materials/cases.txt`, `AppearanceFactory`'s material and, in
+  each display mode, what `DefaultMaterialBinder` binds, `TransparencyPolicy` classifies and `GeometryPass` draws.
+  Nothing needs GL, and the probe runs headless: the decal images are read but never uploaded (a `Texture` made
+  without GL), and the binder is a copy whose GL calls record what they set (`figure3d-materials/fixes.py`'s
+  instruments). With every fix off the copies give Java's values (the copy of `TransparencyPolicy` is checked against
+  OpenRocket's own on every object); `fixes.py` adds QtRocket's fixes of OpenRocket's bugs 115-117 behind switches
+  (`MaterialFixes.on(<id>)`), and the probe binds every design and case with every fix on and with each alone.
+  "figure3d-materials" below says what the tables hold and each fix's rule.
+
 The two component generators hold QtRocket's deliberate differences from OpenRocket's transcripts in their
 `EDITS` tables (30 rows: the selection after a Cut or a Delete, which the probe's tree-less selection model
 cannot show; the user's decision U4 for the Cut of every stage and for drops; the disabled moves, which the
@@ -720,7 +738,7 @@ snapshot of the case whose building fails in Java), Java's value where QtRocket 
 "error"). The lists of lists ("samples", a dump's "vertices") and a dump's "indices" are compared element by element:
 "java": {K: {"<i>": Java's element i}}, a row (a sample, a dumped vertex) with null where Java's value is QtRocket's.
 Each file's "toolFixes" lists, per fix ("bug" or "decision"), the JSON pointers (RFC 6901) of the values it changes:
-"/qualities/HIGH/components/2/parts/0/surfaces/OUTSIDE/sumNormal", ".../samples/3". The generator attributes them with
+"/qualities/HIGH/components/2/parts/0/surfaces/OUTSIDE/sumNormal", ".../samples/3". The generator (`shared/annotated_json.py`) attributes them with
 the single-fix snapshots: a fix changes a value where its own snapshot differs from Java's there (where no single fix
 does, to every fix whose snapshot changes that component; no value needs it today). The C++ reader checks that every
 entry has its "java" and every "java" its entry.
@@ -864,6 +882,171 @@ the filled caps' texture coordinates in metres (`TubeGenerator.java:543-545`); `
 outline's maximum x and y at `Float.MIN_VALUE` (the smallest positive subnormal, 1.4e-45, not C++'s
 `std::numeric_limits<float>::min()`); the unreferenced vertices (an uncapped shoulder's ring cap) and the degenerate
 triangles (nose tips, clamped insides, the zippers), which the counts include.
+
+## figure3d-materials
+
+The family pins the materials of OpenRocket's 3D view (Milestone 6, plan 13.1 and 13.3 "Materials and textures";
+decisions O-M6-11, O-M6-12, O-M6-15 and O-M6-17): for each object of the scene, the material `AppearanceFactory`
+makes of its appearance and, in each of the three display modes ("3D Finished" FINISHED, "3D Unfinished"
+UNFINISHED, "3D Figure" XRAY), what `DefaultMaterialBinder.bind()` binds and how `GeometryPass` draws it, as QtRocket
+binds and draws it: OpenRocket's, but where QtRocket fixes one of OpenRocket's bugs 115-117, whose values the tables
+hold beside QtRocket's. Run 2's material model (`QtRocket/figure3d/`: Material3D, MaterialBinding, TransparencyPolicy,
+the frame plan) is compared with it.
+
+### The files
+
+`tests/data/goldens/gui/figure3d-materials/` holds three kinds of JSON document, each with "schema", "schemaVersion"
+(1), "generator" and "openrocket" ("commit"), one file per design as `figure3d-meshes` (a family of 1.6 MB: a file
+per design keeps a design's change to its file, and run 2 compares design by design):
+
+- `index.json` ("figure3d-materials-index"): "designs", the 66 designs of `OpenDesignsExitGolden` in `designs.py`'s
+  order, each with "design", "kind", "file" and "pins", its document; an example's re-save whose values are its
+  example's to the last character names the example's file and has "sameAs" (four do: the others name decal images
+  their documents lack, below); "classDefaults", "motorDefaults" and "constants" (below); "toolFixes", every fix with
+  "bug", "source", "java", "qtrocket", "rule" and "files"; "stats", the decals of the designs' own appearances by edge
+  mode ("edgeModes") and the images whose bytes could not be read ("missingImages", "<design>: <name> (<exception>)").
+- `<design>.json` ("figure3d-materials"): "design", "kind", "file", "configuration" (the selected flight
+  configuration's id), "objects" and "toolFixes".
+- `cases.json` ("figure3d-materials-cases"): "cases", in `cases.txt`'s order, each with "name", "inputs" ("design",
+  "about", "steps") and "records", and "toolFixes".
+
+### An object
+
+The scene's objects are those of `RocketMeshBuilder.buildSnapshot()` (at HIGH; the parts do not depend on the
+quality), one per material, in tree order (`figure3d-meshes`' index, the rocket 0): a component's parts, PRIMARY,
+then SECONDARY where its inside appearance is separate and its mesh has inside triangles (the partition of
+`figure3d-meshes`), then the mount's motor, MOTOR. Each has "tree", "class", "name" (the component's; a motor's its
+mount's), "role", "instances" (the scene objects sharing the material: the component's instances, or the motor's),
+"motor" (a MOTOR's "manufacturer", "designation" and "digest"), "material" and "modes" (FINISHED, UNFINISHED and XRAY;
+a case's record only the modes its step names). `RocketMeshBuilder.prepareSnapshotObjects()` makes one material per
+part and role (one per motor instance, all alike: one here). No design draws a motor in a mount that is no motor mount
+(QtRocket's fix of bug 107 removes such a motor; the probe refuses one).
+
+"material", `Appearance3D` (QtRocket's Material3D), of the role's appearance (`ComponentAppearancesSnapshot
+.forRole()`: the component's appearance or its class's default; the SECONDARY role's the inside appearance or the
+class's default) or the motor's (`DefaultAppearance.getDefaultAppearance(Motor)` with shine 0): "color" (the paint in
+linear light, `ColorUtils.srgbToLinear()` of the paint's channels / 255f: floats through `Math.pow`), "opacity" (the
+paint's alpha / 255f), "shine", "roughness" (the finish's `(size - 0.5e-6) / (500e-6 - 0.5e-6)` clamped to 0..1 for
+an external component, else 0), "opacityAffectsTexture", "style" (TEXTURED when the decal's image loaded, else
+SOLID), "texture" ("source": "document" or "builtin", "name": the image's, "edgeMode": the decal's REPEAT, MIRROR,
+CLAMP or STICKER, "scaleFromTop": false for a fin set, "transform": `TextureTransform.getTransformMatrix()`, 16
+floats in column-major order) and "missingImage" (the image of a decal whose bytes could not be read: no texture,
+SOLID, as OpenRocket's loader gives none, `AppearanceFactory.java:230-237`). The images load as OpenRocket's loader
+reads them (`DecalImage.getBytes()`, at least one byte), never decoded: every image the designs hold is a PNG, JPEG
+or GIF that OpenRocket's STB and Qt's image readers decode (the M6 rendering scout's `run-images.txt`). The 22
+re-saves and legacy designs that name images their file does not hold (12 example re-saves, plain XML from the golden
+harness, and 10 legacy re-saves) draw those decals SOLID, as OpenRocket does.
+
+### A binding
+
+A mode's binding, what the binder sets (`MainShaderUniforms`) for the object: "color" (objectColor), "specular"
+(materialSpecular), "style" (renderStyle), "shine", "roughnessScale" and "roughnessStrength"
+(`GraphicsQualitySettings.getRoughnessFrequency()` and `getRoughnessStrength()` of the material's roughness at the
+quality: HIGH for the designs), "opacityAffectsTexture" (textureOpacityAffectsAlpha), "opacity" (the effective
+opacity, `TransparencyPolicy.getEffectiveOpacity()`), "xray" (xrayMode), "texture" when hasTexture is set ("source",
+"name", "wrap" of S and T alike: REPEAT, MIRRORED_REPEAT, CLAMP_TO_EDGE or CLAMP_TO_BORDER, "border" with
+CLAMP_TO_BORDER, "transform", the bound textureTransformMatrix) and "draws". The rules (`DefaultMaterialBinder.java:
+47-130`, `TransparencyPolicy.java`), which `Figure3DMaterialPinsGolden.EveryBindingFollowsTheRules` checks on every
+binding:
+
+- FINISHED: the material's colour, shine, style, opacityAffectsTexture, texture and transform; specular (1, 1, 1);
+  the opacity the material's.
+- UNFINISHED: the class's default material ("classDefaults"' "unfinished", `AppearanceFactory.createDefaultFrom()`)
+  for colour, specular (shine, shine, shine), style, shine, opacityAffectsTexture, texture, transform and wrap; the
+  roughness and the opacity still the object's own material's (OpenRocket's quirk, kept), but a body tube's 0.2.
+- XRAY: the colour the figure colour (the component's own, else its class's default from the preferences:
+  "classDefaults"' "figureLinear" at the default preferences) in linear light; specular max(colour, 0.9) *
+  max(shine, 0.15) per channel; SOLID, no texture; the shine the material's; the x-ray flag and the opacity 0.1 for a
+  body tube and a transition that is no nose cone ("figureTransparent"), else 1.
+
+"draws", `GeometryPass`'s (`GeometryPass.java:66-143, 202-240`; no rocket object renders on top), each "pass",
+"cull" and "hideInnerSurfaces" (the uniform's final value): OPAQUE (the opaque pass) for an object of opacity 1;
+OPAQUE_TEXELS (the opaque texels' pass, `TransparencyOutputMode.OPAQUE_TEXTURE_FRAGMENTS`) for a transparent one
+that may hold opaque texels (`mayProduceOpaqueTextureFragments()`: UNFINISHED, or FINISHED textured with a texture
+the opacity does not affect; never XRAY); TRANSPARENT (both passes of the weighted blended transparency) for a
+transparent one. A draw culls back faces as the frame does (`RealisticRenderer.prepareFrameGLState()`: not in XRAY),
+but the transparent and texel draws of a body shell (`isTransparentBodyComponent()`: a body tube or a transition, a
+nose cone too) cull nothing and hide the inside surfaces unless the role is SECONDARY.
+
+"classDefaults", for each of the 18 classes the 3D view draws: "unfinished" (`createDefaultFrom()`), "finished" (the
+material of a new component of the class: its class's default with its default finish), "figureColor" (r, g, b, a of
+the light theme's default colour, QtRocket's `Preferences::getDefaultColor()` at its defaults), "figureLinear",
+"figureTransparent" and "bodyShell". "motorDefaults": the material of a motor of each manufacturer
+`DefaultAppearance` knows (Estes, AeroTech, Klima) and of another (Cesaroni Technology: the reusable texture).
+"constants": what every binding shares, checked by the probe: "quality" (HIGH), "backfaceCulling" (true),
+"renderInternalSurfaces" (true: the binder's hideInnerSurfaces is false), "xrayOpacity" (0.1),
+"unfinishedBodyTubeOpacity" (0.2), "minFilter" (LINEAR_MIPMAP_LINEAR) and "magFilter" (NEAREST) of every bound
+texture.
+
+The numbers are `figure3d-meshes`' (`shared/probe/CanonicalJson.java`): floats in their shortest decimal that reads
+back through a double, every object's keys sorted. Java's values stand beside QtRocket's as in `figure3d-meshes`
+("Java's values beside QtRocket's", `shared/annotated_json.py`): a draw list of another length is Java's whole, a
+draw of another pass by its keys.
+
+### QtRocket's fixes
+
+`fixes.py` copies `DefaultMaterialBinder.java` and `TransparencyPolicy.java` into the package
+`probe.fixedmaterials`, applies the probe's instruments (the binder's GL calls replaced by `BindRecorder`'s, its
+uniforms by `ProbeUniforms`, the unfinished mode's class defaults made by the probe, a hook that empties the static
+colour cache before each variant: no value changes) and then each fix as exact edits behind its switch. The edit is
+the rule; run 2's material model makes its "on" branch, and each fix documented where QtRocket makes it names
+"OpenRocket bug <n>".
+
+- 115, "Repeat & Mirror" and "Sticker" (`AppearanceFactory.java:231-235`, `DefaultMaterialBinder.java:117-121`).
+  OpenRocket's `Appearance3D` knows two texture modes, REPEAT for "Repeat" and STRETCH for any other edge mode, and
+  wraps STRETCH as GL_CLAMP_TO_EDGE: MIRROR and STICKER are drawn as "Clamp Edge Pixels" (OpenRocket's renderer
+  before 710b8c896 wrapped them as GL_MIRRORED_REPEAT and GL_CLAMP_TO_BORDER). QtRocket's material keeps the decal's
+  edge mode and the bound wrap follows it: REPEAT -> REPEAT, MIRROR -> MIRRORED_REPEAT, CLAMP -> CLAMP_TO_EDGE,
+  STICKER -> CLAMP_TO_BORDER with the border colour (0, 0, 0, 0), transparent, so that the paint shows outside the
+  image. The wrap is the bound material's (the class default's, always REPEAT, in UNFINISHED). Its values: the
+  stickers of the simulation extension and scripting examples and of "Tube fin rocket", the case `decal-mirror`
+  (every MIRROR decal of the designs names an image its document lacks).
+- 116, motors (`RocketMeshBuilder.java:163-167`, `DefaultMaterialBinder.java:55-62, 104-105`,
+  `TransparencyPolicy.java:27-29`, `GeometryPass.java:114-117, 203`). A motor's scene object belongs to its mount
+  (`getRocketComponent()`, for selection) and draws the motor's own material, but the mode rules read the mount: in
+  UNFINISHED the motor is drawn as the mount class's default (an Estes motor in an inner tube as spiral-wound tube)
+  and, in a body tube, at opacity 0.2; in XRAY a motor in a body tube or a transition at 0.1, with the x-ray flag.
+  QtRocket's rules read the component whose appearance the object draws (`getAppearanceSourceComponent()`), which a
+  motor has none of: a motor is never x-ray transparent or a body shell, its effective opacity is its material's (1)
+  in every mode, and in UNFINISHED its material is its own (the unfinished branch with the motor's material: colour,
+  specular (shine, shine, shine) = 0, style, shine, texture, transform, wrap). Its XRAY colour stays its mount's
+  figure colour, as in OpenRocket (decided here: "3D Figure" draws an object in the figure colour of the component it
+  belongs to, and a motor belongs to its mount; it has no figure colour of its own, and its paint, 1/255 grey under
+  its texture, would draw it black). Its values: every motor's UNFINISHED binding and, in a body tube or transition,
+  its XRAY one (the 50 designs with a motor; the cases `decal-mirror` and `translucent-paints`).
+- 117, the x-ray default colour (`DefaultMaterialBinder.java:39, 132-141`). OpenRocket keeps each class's default
+  colour in a static map for the process: after "Save as default style" (`AppearancePanel.java:370-383`: the
+  component's colour becomes its class's default and the component's is cleared) or "Reset all preferences", the 2D
+  figure shows the new default and "3D Figure" the old one until OpenRocket restarts. QtRocket reads the default
+  colour from the preferences each time it binds. Its values: the case `save-as-default-style`'s record "saved".
+
+### The cases
+
+`cases.txt` (its head says the format) changes a design by a few steps and records its scene between them: the
+"inputs" hold the steps as the probe ran them ("op" and its arguments: "record" "label", "quality", "modes";
+"setColor" "tree", "color" or null; "setDefaultColor" "class", "color"; "setPaint" "tree", "color";
+"setOpacityAffectsTexture" "tree", "value"; "setDecalEdgeMode" "tree", "edgeMode"; a colour r, g, b, a of 0 to 255),
+which run 2 replays with QtRocket's setters (an appearance changed keeps its other values; "setDefaultColor" is
+`Preferences::setDefaultColor()` under the class's simple name, and the preferences are back at their defaults after
+the case), one binder for the whole case. Each "records" entry has its step's "label" and the scene's "objects". The
+cases: `save-as-default-style` (bug 117), `decal-mirror` (bug 115 on a body tube and a fin set), `translucent-paints`
+(translucent paints in FINISHED: no design has one) and `qualities` (the roughness at LOW and MEDIUM).
+
+### Tolerances (O-M6-12)
+
+Names, flags, counts, the draws and their order are exact. A material's or a binding's float v (colours, shine,
+opacity, roughness and its scale and strength) is compared within 1e-5 max(1, |v|), a texture transform's entries
+within 1e-5 (a fin set's goes through the float sine of `(float) Math.PI`, 8.74e-8, which another sine may give
+otherwise; a colour goes through `Math.pow`). `Figure3DMaterialPinChecks.h` compares a record with QtRocket's values
+so.
+
+### What QtRocket binds as OpenRocket does
+
+Kept (no bug number): UNFINISHED uses the object's own material's roughness and opacity (a translucent paint stays
+translucent in UNFINISHED, and the opaque texels' pass draws it); the shadows (off by default, run 4) use the
+material's opacity, not the effective one; a nose cone stays opaque in XRAY; the textured defaults' paint is 1/255
+grey (`DefaultAppearance.java:42-52`), which the texture's own colour covers; a decal whose image cannot be read draws
+nothing of it (SOLID).
 
 ## Regenerating
 
@@ -1038,6 +1221,11 @@ transcript holds no time. The in-use messages' design order, a `HashMap`'s of do
 case (a case builds its design, which draws UUIDs; nothing it prints depends on them: the components are printed in
 tree order); it runs headless, outside any desktop session as the other families, and prints nothing that depends on
 a font. Two runs gave the same transcript and the same tables (and a run of the probe by hand, without generate.sh).
+`figure3d-materials` (Milestone 6) reseeds from the design's name before each design and before each variant of a
+case (a case loads its design again for each variant, and the preferences it changes are removed after it); it runs
+headless, outside any desktop session, and prints nothing that depends on a font, an address or a time (the fake
+textures' ids are never printed, the static colour cache is emptied before each variant). Two runs gave the same
+tables.
 `preferences`' pages of Milestone 5 gave the same tables in two runs and from a KDE session (the probe runs
 headless: the UI page's font size is 12 in either, where `design-tab`, under a display, shows 13 or 14: the
 table marks that line `value`).
@@ -1197,6 +1385,11 @@ form, the 66 designs of the exit suite in their environments, seeded and settled
 faces recorded by their invariants, the small cases of `cases.txt` dumped in full, and QtRocket's fixes of bugs 104-114
 built by edited copies of OpenRocket's sources), the first family whose probe compiles sources it does not hold
 (`probe_sources` in `generate.sh`) and whose table is a directory (`finish_directory`).
+
+Milestone 6's run 1, part N2, added `figure3d-materials` (the M6 rendering scout's `Material3DProbe`: the 66 designs
+and four cases bound in the three modes by an instrumented copy of OpenRocket's binder, with QtRocket's fixes of bugs
+115-117), and moved `CanonicalJson.java` and the generator's annotation of Java's values into `shared/`
+(`figure3d-meshes`' tables unchanged: `--check` gave "same").
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

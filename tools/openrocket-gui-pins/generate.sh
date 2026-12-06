@@ -73,6 +73,11 @@
 #                      OpenDesignsExitGolden, digested, and of the small cases of figure3d-meshes/cases.txt, dumped, with
 #                      QtRocket's fixes of OpenRocket's bugs 104-114 made by copies of OpenRocket's geometry sources that
 #                      figure3d-meshes/fixes.py edits; a directory of JSON documents; the probe runs headless)
+#   figure3d-materials tests/data/goldens/gui/figure3d-materials/ (the values OpenRocket's material binder binds for
+#                      each object of the 3D view of each design of OpenDesignsExitGolden in each of the three modes,
+#                      and of the cases of figure3d-materials/cases.txt, with QtRocket's fixes of OpenRocket's bugs
+#                      115-117 made by copies of OpenRocket's binder sources that figure3d-materials/fixes.py edits;
+#                      the class defaults; a directory of JSON documents; the probe runs headless)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -114,7 +119,7 @@ set -euo pipefail
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
-    design-tab appearance-panel materials figure3d-meshes)
+    design-tab appearance-panel materials figure3d-meshes figure3d-materials)
 
 check=false
 families=()
@@ -292,8 +297,8 @@ fi
 # (2026-11-25); they run outside KDE. README.md, "Reproducibility".
 kde_families=(simulation-table plot-dialog)
 
-# Java sources a family compiles with its probe besides shared/ and its own probe/ (figure3d-meshes: the copies of
-# OpenRocket's sources that its fixes.py edits); empty but while that family runs.
+# Java sources a family compiles with its probe besides shared/ and its own probe/ (figure3d-meshes and
+# figure3d-materials: the copies of OpenRocket's sources that their fixes.py edit); empty but while that family runs.
 probe_sources=()
 
 # Runs a probe of a family, its transcript (standard output) into ${work}/<class>.txt, its log into
@@ -699,6 +704,26 @@ for family in "${families[@]}"; do
         python3 -I "${here}/${family}/gen_figure3d_mesh_pins.py" "${work}/MeshPinsProbe.txt" "${repo}" \
             "${out}/figure3d-meshes" "${commit}"
         finish_directory tests/data/goldens/gui/figure3d-meshes "${out}/figure3d-meshes"
+        continue
+        ;;
+    figure3d-materials)
+        # What OpenRocket's DefaultMaterialBinder binds for each object of the 3D view (AppearanceFactory's materials,
+        # TransparencyPolicy's classification, GeometryPass's draws) in each display mode, for the designs of
+        # OpenDesignsExitGolden and the cases of figure3d-materials/cases.txt: no GL (the binder is a copy whose GL
+        # calls record, the textures are read but never uploaded), so the probe runs headless. The copies of the
+        # binder and TransparencyPolicy that fixes.py edits carry QtRocket's fixes of OpenRocket's bugs 115-117, each
+        # behind a switch. A directory of JSON documents, written whole.
+        python3 -I "${here}/open-designs/designs.py" "${repo}" > "${work}/figure3d-materials-designs.txt"
+        rm -rf "${work}/figure3d-materials-sources"
+        python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/figure3d-materials-sources"
+        probe_sources=("${work}"/figure3d-materials-sources/*.java)
+        run_probe "${family}" MaterialPinsProbe headless "${work}/figure3d-materials-designs.txt" \
+            "${repo}/data/components" "${here}/${family}/cases.txt" "${work}/figure3d-materials-sources/fixes.txt"
+        probe_sources=()
+        rm -rf "${out:?}/figure3d-materials"
+        python3 -I "${here}/${family}/gen_figure3d_material_pins.py" "${work}/MaterialPinsProbe.txt" "${repo}" \
+            "${out}/figure3d-materials" "${commit}"
+        finish_directory tests/data/goldens/gui/figure3d-materials "${out}/figure3d-materials"
         continue
         ;;
     esac

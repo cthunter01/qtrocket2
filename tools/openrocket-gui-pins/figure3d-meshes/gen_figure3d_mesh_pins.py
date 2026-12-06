@@ -20,13 +20,15 @@ The files, JSON with sorted keys whose numbers are the probe's texts verbatim:
 
 usage: gen_figure3d_mesh_pins.py TRANSCRIPT REPOSITORY OUTPUT_DIR COMMIT
 """
-import json
 import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(1, str(pathlib.Path(__file__).resolve().parent.parent / "shared"))
 sys.dont_write_bytecode = True  # no __pycache__ in the repository
+import annotated_json  # noqa: E402 - shared/annotated_json.py
 import fixes  # noqa: E402 - fixes.py beside this script
+from annotated_json import Num, compact, fix_key, parse, write_json  # noqa: E402
 
 SCHEMA_VERSION = 1
 GENERATOR = "tools/openrocket-gui-pins/generate.sh figure3d-meshes (MeshPinsProbe)"
@@ -45,175 +47,23 @@ def fail(message):
     raise SystemExit("gen_figure3d_mesh_pins.py: " + message)
 
 
-class Num(str):
-    """A JSON number, kept as the probe wrote it."""
-
-
-MISSING = object()
-
-
-def parse(text):
-    return json.loads(text, parse_float=Num, parse_int=Num)
-
-
-def is_list_of_lists(value):
-    return isinstance(value, list) and value != [] and all(isinstance(v, list) for v in value)
-
-
-def element_granular(key, qt, java):
-    """Whether the lists @p qt and @p java under @p key are compared element by element."""
-    if not (isinstance(qt, list) and isinstance(java, list) and len(qt) == len(java)):
-        return False
-    return key == "indices" or is_list_of_lists(qt) or is_list_of_lists(java)
-
-
-def sparse_row(qt, java):
-    """Java's element @p java of a list compared element by element: a row (a sample, a dumped vertex) as null where
-    it equals QtRocket's @p qt; anything else whole."""
-    if isinstance(qt, list) and isinstance(java, list) and len(qt) == len(java):
-        return [None if q == j else j for q, j in zip(qt, java)]
-    return java
-
-
-def pointer_token(key):
-    return str(key).replace("~", "~0").replace("/", "~1")
-
-
 def annotate(qt, java, pointer, entries):
-    """QtRocket's @p qt with Java's values of @p java beside the changed ones; @p entries gets their pointers."""
-    if not isinstance(qt, dict) or not isinstance(java, dict):
-        fail("annotate() of a non-object at %s" % pointer)
-    result = {}
-    changed = {}
-    for key in sorted(set(qt) | set(java)):
-        if key == "java":
-            fail("a key 'java' in a snapshot at %s" % pointer)
-        here = pointer + "/" + pointer_token(key)
-        if key not in java:
-            result[key] = qt[key]
-            changed[key] = None
-            entries.append(here)
-            continue
-        if key not in qt:
-            changed[key] = java[key]
-            entries.append(here)
-            continue
-        q, j = qt[key], java[key]
-        if isinstance(q, dict) and isinstance(j, dict):
-            result[key] = annotate(q, j, here, entries)
-        elif (isinstance(q, list) and isinstance(j, list) and len(q) == len(j) and q
-              and all(isinstance(v, dict) for v in q) and all(isinstance(v, dict) for v in j)):
-            result[key] = [annotate(qv, jv, "%s/%d" % (here, i), entries) for i, (qv, jv) in enumerate(zip(q, j))]
-        elif element_granular(key, q, j):
-            result[key] = q
-            elements = {}
-            for i, (qv, jv) in enumerate(zip(q, j)):
-                if qv != jv:
-                    elements[str(i)] = sparse_row(qv, jv)
-                    entries.append("%s/%d" % (here, i))
-            if elements:
-                changed[key] = elements
-        else:
-            result[key] = q
-            if q != j:
-                changed[key] = j
-                entries.append(here)
-    if changed:
-        result["java"] = changed
-    return result
-
-
-def resolve(tree, pointer):
-    """The value at @p pointer in @p tree, or MISSING."""
-    value = tree
-    for token in pointer.split("/")[1:]:
-        token = token.replace("~1", "/").replace("~0", "~")
-        if isinstance(value, dict):
-            if token not in value:
-                return MISSING
-            value = value[token]
-        elif isinstance(value, list):
-            index = int(token)
-            if index >= len(value):
-                return MISSING
-            value = value[index]
-        else:
-            return MISSING
-    return value
-
-
-def component_prefix(pointer):
-    """The pointer of the component (or case result) an entry belongs to: up to ".../components/<i>"."""
-    tokens = pointer.split("/")
-    for i in range(len(tokens) - 1, 0, -1):
-        if tokens[i - 1] == "components" and tokens[i].isdigit():
-            return "/".join(tokens[: i + 1])
-    return pointer
+    """QtRocket's @p qt with Java's values of @p java beside the changed ones (a dump's "indices" element by
+    element); @p entries gets their pointers."""
+    return annotated_json.annotate(qt, java, pointer, entries, ("indices",))
 
 
 def attribute(entries, java, variants, base):
-    """{fix id: [pointer]} for @p entries (pointers relative to @p base's trees): each entry to the fixes whose own
-    snapshot differs from Java's there, or, where none does, to the fixes whose snapshot changes its component."""
-    by_fix = {}
-    for entry in entries:
-        relative = entry[len(base):]
-        java_value = resolve(java, relative)
-        owners = [fix for fix, tree in variants.items() if resolve(tree, relative) != java_value]
-        if not owners:
-            prefix = component_prefix(relative)
-            owners = [fix for fix, tree in variants.items()
-                      if resolve(tree, prefix) != resolve(java, prefix)]
-        if not owners:
-            fail("no fix changes %s" % entry)
-        for fix in owners:
-            by_fix.setdefault(fix, []).append(entry)
-    return by_fix
-
-
-def fix_key(fix_id):
-    return {"decision": fix_id} if not fix_id.isdigit() else {"bug": Num(fix_id)}
+    """{fix id: [pointer]} for @p entries: each to the fixes whose own snapshot differs from Java's there, or, where
+    none does, to the fixes whose snapshot changes its component."""
+    return annotated_json.attribute(entries, java, variants, base, "components")
 
 
 def tool_fixes(by_fix):
-    order = fixes.fix_ids()
-    result = []
-    for fix_id in sorted(by_fix, key=order.index):
-        item = fix_key(fix_id)
-        item["entries"] = by_fix[fix_id]
-        result.append(item)
-    return result
+    return annotated_json.tool_fixes(by_fix, fixes.fix_ids())
 
 
 # ------------------------------------------------------------------------------------------------ writing
-
-def compact(value):
-    """@p value as JSON without spaces, the keys sorted, the numbers verbatim."""
-    if isinstance(value, Num):
-        return str(value)
-    if value is None or isinstance(value, bool):
-        return json.dumps(value)
-    if isinstance(value, str):
-        return json.dumps(value, ensure_ascii=True)
-    if isinstance(value, list):
-        return "[" + ",".join(compact(v) for v in value) + "]"
-    if isinstance(value, dict):
-        return "{" + ",".join(json.dumps(k, ensure_ascii=True) + ":" + compact(value[k]) for k in sorted(value)) + "}"
-    fail("cannot write %r" % (value,))
-    return None
-
-
-def expanded(value, indent, rule, path):
-    """@p value as JSON, objects and lists spread over lines while rule(path) says so, compact below."""
-    if not rule(path) or not isinstance(value, (dict, list)) or not value:
-        return compact(value)
-    pad = " " * (indent + 1)
-    if isinstance(value, dict):
-        lines = [pad + json.dumps(k, ensure_ascii=True) + ": " + expanded(value[k], indent + 1, rule, path + (k,))
-                 for k in sorted(value)]
-        return "{\n" + ",\n".join(lines) + "\n" + " " * indent + "}"
-    lines = [pad + expanded(v, indent + 1, rule, path + ("[]",)) for v in value]
-    return "[\n" + ",\n".join(lines) + "\n" + " " * indent + "]"
-
 
 def design_rule(path):
     """A design's file: the document, its qualities and fixes spread out, a component or a fix per line."""
@@ -239,12 +89,6 @@ def cases_rule(path):
 
 def index_rule(path):
     return path in ((), ("designs",), ("toolFixes",), ("toolFixes", "[]"))
-
-
-def write_json(path, document, rule):
-    text = expanded(document, 0, rule, ()) + "\n"
-    json.loads(text)  # well-formed
-    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 # ------------------------------------------------------------------------------------------------ reading
