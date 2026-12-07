@@ -41,6 +41,7 @@
 #include "QtRocket/util/MathUtil.h"
 #include "figure3d/Figure3DScenePinChecks.h"
 #include "figure3d/Figure3DScenePins.h"
+#include "figure3d/Figure3DSceneSupport.h"
 #include "goldens/GoldenData.h"
 
 namespace QtRocket::Test
@@ -50,15 +51,6 @@ namespace
 
 using Mismatches = std::vector<std::string>;
 
-/// The window every run starts in (ScenePinsProbe's WIDTH x HEIGHT).
-constexpr int kRunWindowWidth  = 800;
-constexpr int kRunWindowHeight = 400;
-
-[[nodiscard]] std::array<float, 3> arrayOf(const Vector3f& v) noexcept
-{
-    return {v.x, v.y, v.z};
-}
-
 /// The design view's 3D scene of a run without its objects: the viewport, the camera, the
 /// rendering configuration with the run's settings, the rocket rotation, the light and the
 /// controller, made and fitted as ScenePinsProbe.run() makes them, and the scene input over them.
@@ -66,7 +58,7 @@ class CameraScene
 {
 public:
     explicit CameraScene(const SceneRunPin& run)
-      : m_viewport{kRunWindowWidth, kRunWindowHeight, run.viewport[2], run.viewport[3]},
+      : m_viewport{kSceneRunWindowWidth, kSceneRunWindowHeight, run.viewport[2], run.viewport[3]},
         m_framebufferWidth{run.viewport[2]},
         m_framebufferHeight{run.viewport[3]},
         m_bounds{Coordinate(run.bounds[0], run.bounds[1], run.bounds[2]),
@@ -143,8 +135,8 @@ public:
     void resize(int width, int height)
     {
         const bool wasZoomFitting = m_controller.isZoomFitting();
-        m_viewport.update(width, height, width * m_framebufferWidth / kRunWindowWidth,
-                          height * m_framebufferHeight / kRunWindowHeight);
+        m_viewport.update(width, height, width * m_framebufferWidth / kSceneRunWindowWidth,
+                          height * m_framebufferHeight / kSceneRunWindowHeight);
         m_controller.resize(m_viewport.getAspectRatio());
         if (wasZoomFitting)
         {
@@ -156,37 +148,8 @@ public:
     /// The camera and the scene as ScenePinsProbe.record() writes them.
     [[nodiscard]] SceneCameraValues values() const
     {
-        SceneCameraValues values;
-        values.viewport  = {m_viewport.getWindowWidth(), m_viewport.getWindowHeight(),
-                            m_viewport.getFramebufferWidth(), m_viewport.getFramebufferHeight()};
-        values.angleX    = m_camera.getAngleX();
-        values.angleY    = m_camera.getAngleY();
-        values.distance  = m_camera.getDistance();
-        values.fov       = m_camera.getFieldOfView();
-        values.aspect    = m_camera.getAspectRatio();
-        values.nearPlane = m_camera.getEffectiveNearPlane();
-        values.farPlane  = m_camera.getEffectiveFarPlane();
-        values.minZoom   = m_camera.getMinZoom();
-        values.maxZoom   = m_camera.getMaxZoom();
-        values.centerOfInterest   = arrayOf(m_camera.getCenterOfInterest());
-        values.viewOffset         = arrayOf(m_camera.getViewOffset());
-        values.lookAt             = arrayOf(m_camera.getEffectiveLookAt());
-        values.position           = arrayOf(m_camera.getPosition());
-        values.view               = m_camera.getViewMatrix().data();
-        values.projection         = m_camera.getProjectionMatrix().data();
-        values.zoomScale          = static_cast<float>(m_controller.getZoomScale());
-        values.focusedDistance    = m_controller.getFocusedDistance();
-        values.fitting            = m_controller.isZoomFitting();
-        values.rotateRocketOnDrag = m_configuration.getVisualEffects().isRotateRocketOnDrag();
-        values.rocketYaw          = m_rotation.getYaw();
-        values.rocketRoll         = m_rotation.getRoll();
-        Matrix4f transform;
-        m_rotation.getRocketRotationTransform(transform);
-        values.rocketTransform = transform.data();
-        values.pivot           = arrayOf(m_rotation.getRocketRotationPivot());
-        values.marker          = arrayOf(m_input.getMarkerPosition());
-        values.light           = arrayOf(m_light.getLight(0).getDirection());
-        return values;
+        return sceneCameraValuesOf(m_viewport, m_camera, m_controller, m_configuration, m_rotation,
+                                   m_input, m_light);
     }
 
 private:
@@ -430,18 +393,20 @@ void appendValueDifferences(std::span<const double> expected, std::span<const fl
     }
 
     const SceneMarkerValues values{
-        .pivot              = arrayOf(rocketRotation.getRocketRotationPivot()),
-        .lookAt             = arrayOf(camera.getEffectiveLookAt()),
-        .markerRotateRocket = arrayOf(SceneInput::markerPosition(rocketRotation, camera, true)),
-        .markerOrbitCamera  = arrayOf(SceneInput::markerPosition(rocketRotation, camera, false)),
+        .pivot  = sceneArrayOf(rocketRotation.getRocketRotationPivot()),
+        .lookAt = sceneArrayOf(camera.getEffectiveLookAt()),
+        .markerRotateRocket =
+            sceneArrayOf(SceneInput::markerPosition(rocketRotation, camera, true)),
+        .markerOrbitCamera =
+            sceneArrayOf(SceneInput::markerPosition(rocketRotation, camera, false)),
     };
     Mismatches out = sceneMarkerDifferences(expected, values, pin.name);
-    appendValueDifferences(expected.centerOfInterest, arrayOf(camera.getCenterOfInterest()),
+    appendValueDifferences(expected.centerOfInterest, sceneArrayOf(camera.getCenterOfInterest()),
                            pin.name + " centerOfInterest", out);
-    appendValueDifferences(expected.viewOffset, arrayOf(camera.getViewOffset()),
+    appendValueDifferences(expected.viewOffset, sceneArrayOf(camera.getViewOffset()),
                            pin.name + " viewOffset", out);
-    appendValueDifferences(expected.position, arrayOf(camera.getPosition()), pin.name + " position",
-                           out);
+    appendValueDifferences(expected.position, sceneArrayOf(camera.getPosition()),
+                           pin.name + " position", out);
     appendValueDifferences(expected.view, camera.getViewMatrix().data(), pin.name + " view", out);
     return out;
 }

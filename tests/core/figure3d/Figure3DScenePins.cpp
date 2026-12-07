@@ -758,6 +758,18 @@ void readDesigns(const std::filesystem::path& directory, Figure3DScenePins& pins
     }
 }
 
+/// Whether @p pins can resolve the design @p name of a "scaled" or "sensitivity" case: its
+/// document is read, or (a load of the cases alone) the index lists it.
+[[nodiscard]] bool knowsDesign(const Figure3DScenePins& pins, std::string_view name)
+{
+    if (pins.documents.empty())
+    {
+        return std::ranges::find(pins.index, name, &SceneIndexDesignPin::design) !=
+               pins.index.end();
+    }
+    return pins.documents.contains(name);
+}
+
 void readCases(const std::filesystem::path& directory, Figure3DScenePins& pins)
 {
     auto cases = parseFigure3DSceneCases(documentAt(directory, "cases.json"));
@@ -773,12 +785,54 @@ void readCases(const std::filesystem::path& directory, Figure3DScenePins& pins)
         {
             checkRun(*pin.run, pins.constants, pin.name);
         }
-        if ((pin.kind == "scaled" || pin.kind == "sensitivity") &&
-            !pins.documents.contains(pin.design))
+        if ((pin.kind == "scaled" || pin.kind == "sensitivity") && !knowsDesign(pins, pin.design))
         {
             throw ScenePinsFormatError(std::format("{}: {} is no design", pin.name, pin.design));
         }
     }
+}
+
+/// loadFigure3DSceneDesignPins(): the index and the one document of @p design, or nullopt for a
+/// design the index does not list.
+[[nodiscard]] std::optional<Figure3DScenePins> designFamilyOf(
+    const std::filesystem::path& directory, std::string_view design)
+{
+    Figure3DScenePins pins;
+    readIndex(documentAt(directory, "index.json"), pins);
+    const auto listed = std::ranges::find(pins.index, design, &SceneIndexDesignPin::design);
+    if (listed == pins.index.end())
+    {
+        return std::nullopt;
+    }
+    const std::string_view owner = listed->sameAs.empty() ? listed->design : listed->sameAs;
+    const auto ownerListed = std::ranges::find(pins.index, owner, &SceneIndexDesignPin::design);
+    if (ownerListed == pins.index.end() || !ownerListed->sameAs.empty() ||
+        (!listed->sameAs.empty() &&
+         (listed->pins != listed->sameAs + ".json" || listed->kind != "example-resave")))
+    {
+        throw ScenePinsFormatError(
+            std::format("{}: not the run of {}", listed->design, listed->sameAs));
+    }
+    const Result<SceneDesignPin> document =
+        parseFigure3DSceneDesign(documentAt(directory, ownerListed->pins));
+    if (!document.has_value())
+    {
+        throw ScenePinsFormatError(
+            std::format("{}: {}", ownerListed->pins, document.error().message));
+    }
+    checkDocument(*ownerListed, *document);
+    checkRun(document->run, pins.constants, ownerListed->pins);
+    pins.documents.emplace(ownerListed->design, *document);
+    return pins;
+}
+
+/// loadFigure3DSceneCasePins(): the index and cases.json.
+[[nodiscard]] Figure3DScenePins caseFamilyOf(const std::filesystem::path& directory)
+{
+    Figure3DScenePins pins;
+    readIndex(documentAt(directory, "index.json"), pins);
+    readCases(directory, pins);
+    return pins;
 }
 
 [[nodiscard]] Figure3DScenePins familyOf(const std::filesystem::path& directory)
@@ -893,8 +947,55 @@ Result<Figure3DScenePins> loadFigure3DScenePins(const std::filesystem::path& dir
 const Result<Figure3DScenePins>& figure3DScenePins()
 {
     static const Result<Figure3DScenePins> kPins =
-        loadFigure3DScenePins(goldensDir() / "gui" / "figure3d-scene");
+        loadFigure3DScenePins(figure3DScenePinsDirectory());
     return kPins;
+}
+
+std::filesystem::path figure3DScenePinsDirectory()
+{
+    return goldensDir() / "gui" / "figure3d-scene";
+}
+
+Result<Figure3DScenePins> loadFigure3DSceneDesignPins(const std::filesystem::path& directory,
+                                                      std::string_view             design)
+{
+    try
+    {
+        std::optional<Figure3DScenePins> pins = designFamilyOf(directory, design);
+        if (!pins.has_value())
+        {
+            return fail(ErrorCode::NOT_FOUND, std::format("no design {} in the index", design));
+        }
+        return std::move(*pins);
+    }
+    catch (const ScenePinsFormatError& error)
+    {
+        return fail(ErrorCode::PARSE,
+                    std::format("{}: {}", directory.generic_string(), error.what()));
+    }
+    catch (const Json::exception& error)
+    {
+        return fail(ErrorCode::PARSE,
+                    std::format("{}: {}", directory.generic_string(), error.what()));
+    }
+}
+
+Result<Figure3DScenePins> loadFigure3DSceneCasePins(const std::filesystem::path& directory)
+{
+    try
+    {
+        return caseFamilyOf(directory);
+    }
+    catch (const ScenePinsFormatError& error)
+    {
+        return fail(ErrorCode::PARSE,
+                    std::format("{}: {}", directory.generic_string(), error.what()));
+    }
+    catch (const Json::exception& error)
+    {
+        return fail(ErrorCode::PARSE,
+                    std::format("{}: {}", directory.generic_string(), error.what()));
+    }
 }
 
 }  // namespace QtRocket::Test

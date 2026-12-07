@@ -286,4 +286,22 @@ parseFigure3DSceneCases(const nlohmann::json& document);
 /// tests/data/goldens/gui/figure3d-scene/, read and interpreted once per test process.
 [[nodiscard]] const Result<Figure3DScenePins>& figure3DScenePins();
 
+/// tests/data/goldens/gui/figure3d-scene/ (the directory figure3DScenePins() reads).
+[[nodiscard]] std::filesystem::path figure3DScenePinsDirectory();
+
+/// Reads @p directory's index.json and the one document of the design @p design (its example's
+/// for an example's re-save), checked as loadFigure3DScenePins() checks them, so that a test of one
+/// design (Figure3DSceneGolden: a ctest process per design) reads 25 kB instead of the family:
+/// "documents" holds that document alone (design() finds it under either name) and there are no
+/// cases. ErrorCode::NOT_FOUND for a design the index does not list, ErrorCode::PARSE as
+/// loadFigure3DScenePins() (the index's fixes are not checked against every document's).
+[[nodiscard]] Result<Figure3DScenePins> loadFigure3DSceneDesignPins(
+    const std::filesystem::path& directory, std::string_view design);
+
+/// Reads @p directory's index.json and cases.json alone, no design's document: the family's
+/// index, fixes, constants and cases, each run checked against the constants (a "scaled" or
+/// "sensitivity" case's design must be one the index lists).
+[[nodiscard]] Result<Figure3DScenePins> loadFigure3DSceneCasePins(
+    const std::filesystem::path& directory);
+
 }  // namespace QtRocket::Test

@@ -16,12 +16,15 @@ target_sources(QtRocket_core PRIVATE
     Matrix3f.cpp
     Matrix4f.cpp
     Mesh.cpp
+    Raycaster.cpp
     RenderingConfiguration.cpp
     RocketRotation.cpp
+    Scene3DOrchestrator.cpp
     SceneAppearanceUpdate.cpp
     SceneInput.cpp
     SceneLightingUniforms.cpp
     SceneObject.cpp
+    ScenePicker.cpp
     SceneSelection.cpp
     SphereGenerator.cpp
     TextureTransform.cpp
