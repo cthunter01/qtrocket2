@@ -540,6 +540,9 @@ add_executable(QtRocket_core_tests
     figure3d/figure3d_preferences_probe_tests.cpp
     figure3d/figure3d_scene_pins_golden_tests.cpp
     figure3d/Figure3DDesignSupportTests.cpp
+    figure3d/fin_set_generator_golden_tests.cpp
+    figure3d/FinFaceTriangulatorTests.cpp
+    figure3d/FinSetGeneratorTests.cpp
     figure3d/GraphicsQualitySettingsTests.cpp
     figure3d/joml_probe_tests.cpp
     figure3d/JomlMathTests.cpp

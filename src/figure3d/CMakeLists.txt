@@ -3,6 +3,8 @@ target_sources(QtRocket_core PRIVATE
     CapturedAppearance.cpp
     CoaxialGenerator.cpp
     ColorSpace.cpp
+    FinFaceTriangulator.cpp
+    FinSetGenerator.cpp
     GraphicsQualitySettings.cpp
     JomlMath.cpp
     Light.cpp
