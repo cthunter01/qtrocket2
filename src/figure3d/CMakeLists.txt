@@ -7,6 +7,8 @@ target_sources(QtRocket_core PRIVATE
     CoaxialGenerator.cpp
     ColorSpace.cpp
     CPCaretGenerator.cpp
+    FinFaceTriangulator.cpp
+    FinSetGenerator.cpp
     GraphicsQualitySettings.cpp
     JomlMath.cpp
     Light.cpp
@@ -20,9 +22,12 @@ target_sources(QtRocket_core PRIVATE
     Matrix3f.cpp
     Matrix4f.cpp
     Mesh.cpp
+    MeshPartition.cpp
     MotorGenerator.cpp
     RailButtonGenerator.cpp
     RenderingConfiguration.cpp
+    RocketMeshBuilder.cpp
+    RocketSceneSnapshot.cpp
     SceneAppearanceUpdate.cpp
     SceneLightingUniforms.cpp
     SceneObject.cpp
