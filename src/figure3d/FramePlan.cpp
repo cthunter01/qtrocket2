@@ -94,6 +94,7 @@ constexpr std::array kGeometryPasses{
     entry.figureTransparent = TransparencyPolicy::isFigureTransparentComponent(subject);
     entry.selected          = selection.isSelected(object);
     entry.shadowCaster      = castsShadow(object);
+    entry.sceneObjectId     = object.getId();
     return entry;
 }
 

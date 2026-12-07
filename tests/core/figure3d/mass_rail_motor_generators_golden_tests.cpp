@@ -15,6 +15,7 @@
 // The case inner-tube-motor-unticked holds no motor of QtRocket's (OpenRocket bug 107, the mesh
 // builder's: part G4); the motor generator's mesh of it is inner-tube-motor's.
 
+#include <algorithm>
 #include <cstddef>
 #include <format>
 #include <optional>
@@ -303,13 +304,50 @@ TEST(MassRailMotorGeneratorsGolden, MakeTheMeshesOfTheCases)
     EXPECT_EQ(compared.dumps, 7U);
 }
 
+/// How many meshes and dumps @p compared compared.
+[[nodiscard]] std::size_t comparisonsIn(const CaseComparisons& compared) noexcept
+{
+    return compared.records.massObjects + compared.records.railButtons + compared.records.motors +
+           compared.dumps;
+}
+
+/// Whether @p differences hold a case that was not replayed (caseDifferences()), which compares
+/// nothing.
+[[nodiscard]] bool holdsAnUnreplayedCase(const Differences& differences)
+{
+    return std::ranges::any_of(differences, [](const std::string& difference) {
+        return difference.ends_with(": not replayed");
+    });
+}
+
+/// Checks that the case @p fixed (QtRocket's values) gives no difference and the same case with
+/// Java's values of a fix, @p java, gives some, having compared at least one mesh or dump.
+void expectRefused(const MeshCasePin& fixed, const MeshCasePin& java)
+{
+    SCOPED_TRACE(fixed.name);
+    CaseComparisons   ownCompared;
+    const Differences own = caseDifferences(fixed, ownCompared);
+    EXPECT_EQ(own, Differences{}) << "QtRocket's values";
+    CaseComparisons   javaCompared;
+    const Differences javas = caseDifferences(java, javaCompared);
+    EXPECT_FALSE(javas.empty()) << "Java's values";
+    EXPECT_FALSE(holdsAnUnreplayedCase(javas));
+    EXPECT_GT(comparisonsIn(javaCompared), 0U) << "Java's values compared nothing";
+}
+
 TEST(MassRailMotorGeneratorsGolden, RefuseJavasValuesOfTheFixesOfBugs106And113And114)
 {
     const Result<nlohmann::json> raw = loadGoldenJson(figure3DMeshPinsDirectory() / "cases.json");
     ASSERT_TRUE(raw.has_value()) << raw.error().message;
     const auto fixes = parseFigure3DMeshCases(*raw);
     ASSERT_TRUE(fixes.has_value()) << fixes.error().message;
-    for (const std::string_view fix : {"106", "113", "114"})
+    // The cases each fix changes: mass-component-off-axis (106); the motors' nozzle cones of
+    // inner-tube-motor and inner-tube-motor-unticked (113; in the unticked mount only Java draws
+    // a motor, OpenRocket bug 107, so QtRocket's values there hold none); rail-button,
+    // rail-button-screw and rail-button-no-base (114).
+    const std::vector<std::pair<std::string_view, std::set<std::size_t>>> fixedCases{
+        {"106", {29}}, {"113", {12, 13}}, {"114", {23, 24, 25}}};
+    for (const auto& [fix, expectedCases] : fixedCases)
     {
         SCOPED_TRACE(std::format("OpenRocket bug {}", fix));
         const Result<nlohmann::json> java = withJavaValuesOf(*raw, fix);
@@ -317,12 +355,10 @@ TEST(MassRailMotorGeneratorsGolden, RefuseJavasValuesOfTheFixesOfBugs106And113An
         const auto javaCases = parseFigure3DMeshCases(*java);
         ASSERT_TRUE(javaCases.has_value()) << javaCases.error().message;
         const std::set<std::size_t> cases = casesOfFix(fixes->second, fix);
-        ASSERT_FALSE(cases.empty());
+        EXPECT_EQ(cases, expectedCases);
         for (const std::size_t index : cases)
         {
-            CaseComparisons compared;
-            EXPECT_FALSE(caseDifferences(javaCases->first.at(index), compared).empty())
-                << javaCases->first.at(index).name;
+            expectRefused(fixes->first.at(index), javaCases->first.at(index));
         }
     }
 }
@@ -336,10 +372,11 @@ TEST(MassRailMotorGeneratorsGolden,
     const Differences differences = designsDifferences(*pins, compared);
     EXPECT_EQ(differences, Differences{});
     // Every mass component, parachute, streamer, shock cord and rail button of the 66 designs at
-    // their qualities, and every motor they draw; none is drawn in two parts.
-    EXPECT_GT(compared.massObjects, 200U);
-    EXPECT_GT(compared.railButtons, 10U);
-    EXPECT_GT(compared.motors, 80U);
+    // their pinned qualities (the pins' components of those classes, each one PRIMARY part), and
+    // every motor they draw (the pins' motor meshes); none is drawn in two parts.
+    EXPECT_EQ(compared.massObjects, 293U);
+    EXPECT_EQ(compared.railButtons, 22U);
+    EXPECT_EQ(compared.motors, 112U);
     EXPECT_EQ(compared.partitioned, 0U);
     RecordProperty("massObjects", std::to_string(compared.massObjects));
     RecordProperty("railButtons", std::to_string(compared.railButtons));

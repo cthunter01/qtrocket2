@@ -85,10 +85,41 @@ struct Figure3DMaterialRecord
 
 /// @p objects (a scene's, prepareSnapshotObjects()' order) grouped as the pins group them, with
 /// their bindings and draws in each plan of @p plans (figure3DMaterialPlansOf() of the same
-/// objects); @p treeOrder is the rocket's components in tree order (the pins' tree indices).
+/// objects, or the plans a headless backend recorded of them); @p treeOrder is the rocket's
+/// components in tree order (the pins' tree indices). A plan reads its objects by index: a plan
+/// that is not of @p objects (another count, or an entry whose FramePlan::Object::sceneObjectId is
+/// not its object's SceneObject::getId(), as after the scene was built again) is a problem, and
+/// its mode is left out of the objects (which materialObjectsDifferences() then reports too).
+///
+/// Compare the record with a design's pins after figure3DMaterialPinsWithoutIgnoredDecals().
 [[nodiscard]] Figure3DMaterialRecord figure3DMaterialRecordOf(
     std::span<const SceneObject> objects, const std::map<MaterialPinMode, FramePlan>& plans,
     std::span<const RocketComponent* const> treeOrder);
+
+/// The design whose pinned objects figure3DMaterialPinsWithoutIgnoredDecals() changes: OpenRocket's
+/// plain re-save of the example "Parallel booster staging".
+inline constexpr std::string_view kFigure3DMaterialIgnoredDecalsDesign =
+    "resave_example_parallel_booster_staging";
+
+/// @p objects (the pinned objects of @p design, or Java's values of them) as QtRocket's loader
+/// leaves the design: without the missing images of the decals it ignores (decision D8 of
+/// 2026-10-14, LoaderWarnings::decalFileOutsideDesign()). OpenRocket's plain re-save of "Parallel
+/// booster staging" (kFigure3DMaterialIgnoredDecalsDesign) names its six built-in textures by the
+/// absolute paths "/datafiles/textures/*", files outside the design's directory, which QtRocket's
+/// loader does not read: it ignores those decals with a warning (pinned by GoldenExamples.h and
+/// OpenDesignsExitGolden's kTextureWarnings). OpenRocket keeps each such decal with an image it
+/// names "decals/<file name>" and cannot find (DecalNotFoundException), which the pins record as
+/// the material's missingImage. Both draw those components SOLID with nothing bound; QtRocket's
+/// material, of no decal, has no image to name. So in that design alone the missingImage of each
+/// object whose missing image is one of the six ("decals/wadding.png",
+/// "decals/spiral-wound-alpha.png", "decals/balsa.jpg", "decals/wood.jpg", "decals/hardboard.jpg",
+/// "decals/chute.jpg") is taken away, and a problem goes to @p problems unless every one of the six
+/// is met; nothing else changes, and every other design's objects come back as they are. Every
+/// comparison of that design's objects with the pins takes it (Figure3DMaterialGolden; run 4's E2,
+/// which opens the re-save through File > Open, whose loader drops the same decals).
+[[nodiscard]] std::vector<MaterialObjectPin> figure3DMaterialPinsWithoutIgnoredDecals(
+    std::vector<MaterialObjectPin> objects, std::string_view design,
+    std::vector<std::string>& problems);
 
 /// The differences between the pinned objects' motors and @p record's (manufacturer, designation
 /// and digest of every MOTOR object, in order); empty when they agree or the counts differ (which

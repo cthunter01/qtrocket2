@@ -5,6 +5,7 @@
 
 #include "QtRocket/figure3d/FramePlan.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <string_view>
@@ -446,13 +447,50 @@ TEST(FramePlan, TheClearColourIsTheBackgrounds)
 
 TEST(FramePlan, RefusesAnObjectItDoesNotHave)
 {
-    const BodyTube               tube;
-    const RenderingConfiguration config;
-    Planner                      planner;
-    const FramePlan              plan = planner.plan({partOf(tube)}, config);
+    const BodyTube                 tube;
+    const RenderingConfiguration   config;
+    Planner                        planner;
+    const std::vector<SceneObject> scene{partOf(tube)};
+    const FramePlan                plan = planner.plan(scene, config);
     EXPECT_THROW(static_cast<void>(plan.object(1)), BugError);
     EXPECT_THROW(static_cast<void>(plan.drawsOf(1)), BugError);
-    EXPECT_EQ(plan, planner.plan({partOf(tube)}, config)) << "the same scene, the same plan";
+    EXPECT_EQ(plan, planner.plan(scene, config)) << "the same scene, the same plan";
+}
+
+/// @p plan's entries without their objects' ids.
+[[nodiscard]] std::vector<FramePlan::Object> entriesWithoutIds(const FramePlan& plan)
+{
+    std::vector<FramePlan::Object> entries(plan.objects().begin(), plan.objects().end());
+    for (FramePlan::Object& entry : entries)
+    {
+        entry.sceneObjectId = Uuid{};
+    }
+    return entries;
+}
+
+// Each entry names its object by its id, so that a plan kept apart from its scene can be paired
+// with it again; the same values built again into other objects (new ids) give the same passes
+// and entries but for the ids, and so another plan.
+TEST(FramePlan, EachEntryNamesItsObject)
+{
+    const BodyTube                 tube;
+    const NoseCone                 nose;
+    const RenderingConfiguration   config;
+    Planner                        planner;
+    const std::vector<SceneObject> scene{partOf(nose), partOf(tube), originAxis()};
+    const FramePlan                plan = planner.plan(scene, config);
+    ASSERT_EQ(plan.objects().size(), 3U);
+    EXPECT_EQ(plan.object(0).sceneObjectId, scene[0].getId());
+    EXPECT_EQ(plan.object(1).sceneObjectId, scene[1].getId());
+    EXPECT_EQ(plan.object(2).sceneObjectId, scene[2].getId());
+
+    const std::vector<SceneObject> rebuilt{partOf(nose), partOf(tube), originAxis()};
+    const FramePlan                again = planner.plan(rebuilt, config);
+    EXPECT_NE(again.object(0).sceneObjectId, plan.object(0).sceneObjectId);
+    EXPECT_EQ(again.object(0).sceneObjectId, rebuilt[0].getId());
+    EXPECT_TRUE(std::ranges::equal(again.passes(), plan.passes()));
+    EXPECT_EQ(entriesWithoutIds(again), entriesWithoutIds(plan));
+    EXPECT_NE(again, plan) << "other objects";
 }
 
 }  // namespace

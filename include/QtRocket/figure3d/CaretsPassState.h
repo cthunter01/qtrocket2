@@ -32,6 +32,15 @@ class VisualEffectsSettings;
 ///   with DesignPhysics' CG and CP, the numbers the 2D figure and the overlay show
 ///   (RocketPanel.java:1535-1540; setPositionsOfDesign() is that call). Until a host gives them,
 ///   there are none and nothing is drawn (Java's CaretPositions(null, null, false)).
+/// - The host gives them twice: on every update (updateExtras()), and to every new state. It
+///   keeps the latest CG, CP and length it was given, and each time it makes a CaretsPassState
+///   (the renderer made, its GL context made again, a new quality) it calls setPositionsOfDesign()
+///   with them right after resize() and setDisplayScale(), before the first frame, as Java's
+///   RocketFigure3d does: setCaretPositions() caches latestCG and latestCP and pushes them only
+///   while a scene exists (pushCaretPositions(), RocketFigure3d.java:726-757), and the panel's
+///   initialization hook replays them into each new renderer (orchestrator.setCaretPositions(
+///   latestCG, latestCP), :184-187). A host that gives them only on updates shows no carets in a
+///   new state until the design or the settings change.
 /// - A position is in the rocket's frame, in world units: the coordinate's x, y and z each
 ///   narrowed to float (VectorUtils::coordinateToVector3f()) and multiplied by
 ///   RenderingConstants::kWorldScale in float (JOML's mul()). It is not flipped in z, as Java does
@@ -116,7 +125,9 @@ public:
 
     /// RocketPanel.updateExtras()'s call of setCaretPositions() (RocketPanel.java:1535-1540): for
     /// a design whose @p length is above 0, setPositions(@p cg, @p cp); otherwise (0, a NaN)
-    /// setPositions() of new Coordinate(NaN, NaN) for both, which removes both carets.
+    /// setPositions() of new Coordinate(NaN, NaN) for both, which removes both carets. The host
+    /// calls it on every update and again, with the latest values it kept, on every new state
+    /// (the class comment: RocketFigure3d's initialization hook).
     void setPositionsOfDesign(const Coordinate& cg, const Coordinate& cp, double length);
 
     /// The CG caret's position (the rocket's frame, world units), or none.

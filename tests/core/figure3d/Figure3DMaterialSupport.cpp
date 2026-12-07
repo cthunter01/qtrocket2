@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -167,6 +168,50 @@ struct Group
     return ordered;
 }
 
+/// The pinned images of the decals QtRocket's loader ignores in
+/// kFigure3DMaterialIgnoredDecalsDesign (figure3DMaterialPinsWithoutIgnoredDecals()).
+constexpr std::array<std::string_view, 6> kParallelBoosterTextures{
+    "decals/wadding.png", "decals/spiral-wound-alpha.png", "decals/balsa.jpg",
+    "decals/wood.jpg",    "decals/hardboard.jpg",          "decals/chute.jpg"};
+
+/// The entry of kParallelBoosterTextures named @p image, or nullopt.
+[[nodiscard]] std::optional<std::string_view> parallelBoosterTextureNamed(
+    std::string_view image) noexcept
+{
+    for (const std::string_view texture : kParallelBoosterTextures)
+    {
+        if (texture == image)
+        {
+            return texture;
+        }
+    }
+    return std::nullopt;
+}
+
+/// Whether @p plan is the plan of @p objects: as many entries, each with its object's id; a
+/// problem goes to @p problems otherwise.
+[[nodiscard]] bool isPlanOf(const FramePlan& plan, std::span<const SceneObject> objects,
+                            MaterialPinMode mode, std::vector<std::string>& problems)
+{
+    const std::span<const FramePlan::Object> entries = plan.objects();
+    if (entries.size() != objects.size())
+    {
+        problems.push_back(std::format("the plan in {} holds {} objects, the scene {}",
+                                       materialPinModeName(mode), entries.size(), objects.size()));
+        return false;
+    }
+    for (std::size_t i = 0; i < objects.size(); ++i)
+    {
+        if (entries[i].sceneObjectId != objects[i].getId())
+        {
+            problems.push_back(std::format("the plan in {}: its object {} is not the scene's",
+                                           materialPinModeName(mode), i));
+            return false;
+        }
+    }
+    return true;
+}
+
 /// The problems of @p group's members that are not bound and drawn as its first in @p plan.
 void checkGroupBinding(std::span<const SceneObject> objects, const Group& group,
                        MaterialPinMode mode, const FramePlan& plan, std::vector<std::string>& out)
@@ -314,7 +359,15 @@ Figure3DMaterialRecord figure3DMaterialRecordOf(std::span<const SceneObject>    
                                                 const std::map<MaterialPinMode, FramePlan>& plans,
                                                 std::span<const RocketComponent* const> treeOrder)
 {
-    Figure3DMaterialRecord record;
+    Figure3DMaterialRecord                                    record;
+    std::vector<std::pair<MaterialPinMode, const FramePlan*>> ofTheseObjects;
+    for (const auto& [mode, plan] : plans)
+    {
+        if (isPlanOf(plan, objects, mode, record.problems))
+        {
+            ofTheseObjects.emplace_back(mode, &plan);
+        }
+    }
     for (const Group& group : groupsOf(objects, treeOrder, record.problems))
     {
         const SceneObject&   first = objects[group.members.front()];
@@ -323,8 +376,9 @@ Figure3DMaterialRecord figure3DMaterialRecordOf(std::span<const SceneObject>    
                                     .instances = group.members.size(),
                                     .material  = material3DValuesOf(first.getMaterial()),
                                     .modes     = {}};
-        for (const auto& [mode, plan] : plans)
+        for (const auto& [mode, planOfMode] : ofTheseObjects)
         {
+            const FramePlan& plan = *planOfMode;
             checkGroupBinding(objects, group, mode, plan, record.problems);
             values.modes.emplace(mode,
                                  materialBindValuesOf(plan.object(group.members.front()).binding,
@@ -334,6 +388,37 @@ Figure3DMaterialRecord figure3DMaterialRecordOf(std::span<const SceneObject>    
         record.motors.push_back(motorOf(first));
     }
     return record;
+}
+
+std::vector<MaterialObjectPin> figure3DMaterialPinsWithoutIgnoredDecals(
+    std::vector<MaterialObjectPin> objects, std::string_view design,
+    std::vector<std::string>& problems)
+{
+    if (design != kFigure3DMaterialIgnoredDecalsDesign)
+    {
+        return objects;
+    }
+    std::set<std::string_view> met;
+    for (MaterialObjectPin& object : objects)
+    {
+        const std::optional<std::string>& image = object.material.missingImage;
+        if (!image.has_value())
+        {
+            continue;
+        }
+        if (const std::optional<std::string_view> texture = parallelBoosterTextureNamed(*image);
+            texture.has_value())
+        {
+            met.insert(*texture);
+            object.material.missingImage.reset();
+        }
+    }
+    if (met.size() != kParallelBoosterTextures.size())
+    {
+        problems.push_back(std::format("{}: {} of the {} ignored decals' images pinned", design,
+                                       met.size(), kParallelBoosterTextures.size()));
+    }
+    return objects;
 }
 
 std::vector<std::string> figure3DMaterialMotorDifferences(

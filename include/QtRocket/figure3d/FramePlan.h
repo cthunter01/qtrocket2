@@ -12,6 +12,7 @@
 #include "QtRocket/figure3d/RenderMode.h"
 #include "QtRocket/figure3d/RenderQuality.h"
 #include "QtRocket/figure3d/Vector4f.h"
+#include "QtRocket/util/Uuid.h"
 
 namespace QtRocket
 {
@@ -84,7 +85,14 @@ class UnfinishedMaterialCache;
 ///
 /// An object's entry (Object): its MaterialBinding (MaterialBinding::compute() with the renderer's
 /// UnfinishedMaterialCache: what DefaultMaterialBinder binds for it, the same for each of its
-/// draws) and TransparencyPolicy's values, whether it is selected and whether it casts a shadow.
+/// draws) and TransparencyPolicy's values, whether it is selected, whether it casts a shadow, and
+/// the object's own id (SceneObject::getId()). The entries and the draws name the scene's objects
+/// by their index in the span given to create(); the id says which object each entry is, so that a
+/// plan kept apart from its objects can be paired with them again: a reader that holds a plan
+/// (the GUI tests' headless backend keeps the last one) keeps the objects it was made from with
+/// it, and checks the ids before it reads an entry or a draw by index (Figure3DMaterialSupport's
+/// figure3DMaterialRecordOf() reports a plan of other objects). Two plans are equal only when they
+/// are of the same objects (their ids too): a scene built again has new ids.
 ///
 /// How Milestone 6 run 3's renderer executes a plan: it makes one per paint from the scene's
 /// objects, the view's selection and configuration, the window's preferences and its own
@@ -100,10 +108,13 @@ class UnfinishedMaterialCache;
 /// (OpenDesigns3DExitGolden) compares it with the pins as Figure3DMaterialGolden does
 /// (tests/core/figure3d/Figure3DMaterialSupport.h: the objects grouped as the pins group them).
 ///
-/// Not ported: the motion blur (MotionBlurPass), the particles, flames and smoke (O-M6-18), the
-/// non-solid backgrounds and the checkerboard BackgroundPass draws behind a background colour that
-/// is not opaque (QtRocket's 3D background colours are opaque; renderBackground clears to the
-/// colour's red, green and blue with an alpha of 1, as BackgroundPass does for an opaque colour).
+/// Not ported: the motion blur (MotionBlurPass), the particles, flames and smoke (the user's
+/// decision U-M6-1, plan section 13 "Out (decided)": J/particles/, FlameRenderer,
+/// VolumetricSmokeRenderer, MotionBlurPass), the non-solid backgrounds (the gradient, image, skybox
+/// and HDRI backgrounds only Photo Studio makes, out by the same decision) and the checkerboard
+/// BackgroundPass draws behind a background colour that is not opaque (QtRocket's 3D background
+/// colours are opaque; renderBackground clears to the colour's red, green and blue with an alpha of
+/// 1, as BackgroundPass does for an opaque colour).
 class FramePlan
 {
 public:
@@ -215,6 +226,8 @@ public:
         bool selected{false};
         /// Whether the shadow pass draws it (SHADOWS' rule, whether or not the pass runs).
         bool shadowCaster{false};
+        /// The object's own id (SceneObject::getId()): which object of the scene the entry is.
+        Uuid sceneObjectId;
 
         [[nodiscard]] friend bool operator==(const Object& a, const Object& b) = default;
     };

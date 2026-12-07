@@ -17,7 +17,6 @@
 //   fin-set-inside; hidden-component), each record compared, and Java's values of every fix of
 //   cases.json refused in every record object the fix changes.
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <expected>
@@ -176,19 +175,27 @@ struct SceneRecord
 }
 
 /// The objects the entries of the fix @p bug in @p fixes name (a design document's
-/// "/objects/<n>/..."), each once.
+/// "/objects/<n>/..."), each once; an entry of the fix that names no object goes to @p unparsed.
 [[nodiscard]] std::set<std::size_t> fixedObjects(std::span<const MaterialToolFixEntriesPin> fixes,
-                                                 int                                        bug)
+                                                 int bug, Differences& unparsed)
 {
     std::set<std::size_t> objects;
     for (const MaterialToolFixEntriesPin& fix : fixes)
     {
+        if (fix.bug != bug)
+        {
+            continue;
+        }
         for (const std::string& entry : fix.entries)
         {
             if (const std::optional<std::size_t> object = indexAfter(entry, "objects");
-                fix.bug == bug && object.has_value())
+                object.has_value())
             {
                 objects.insert(*object);
+            }
+            else
+            {
+                unparsed.push_back(std::format("fix {}: the entry {} names no object", bug, entry));
             }
         }
     }
@@ -215,60 +222,6 @@ struct SceneRecord
 }
 
 // ------------------------------------------------------------------------------------ the designs
-
-/// The decals of a design that QtRocket's loader ignores, by OpenRocket's names of their images.
-struct IgnoredDecals
-{
-    std::string_view                  design;
-    std::span<const std::string_view> images;
-};
-
-// OpenRocket's plain re-save of "Parallel booster staging" names its six built-in textures by the
-// absolute paths "/datafiles/textures/*", files outside the design's directory, which QtRocket's
-// loader does not read: it ignores those decals with a warning (decision D8 of 2026-10-14,
-// LoaderWarnings::decalFileOutsideDesign(); the warnings are pinned by GoldenExamples.h and
-// OpenDesignsExitGolden's kTextureWarnings). OpenRocket keeps each such decal with an image it
-// names "decals/<file name>" and cannot find (DecalNotFoundException), which the pins record as the
-// material's "missingImage". Both draw those components SOLID with nothing bound; QtRocket's
-// material, of no decal, has no image to name, so the comparison takes these pinned images away
-// (every one of them must be met, and nothing else changes).
-constexpr std::array<std::string_view, 6> kParallelBoosterTextures{
-    "decals/wadding.png", "decals/spiral-wound-alpha.png", "decals/balsa.jpg",
-    "decals/wood.jpg",    "decals/hardboard.jpg",          "decals/chute.jpg"};
-constexpr std::array kIgnoredDecals{IgnoredDecals{
-    .design = "resave_example_parallel_booster_staging", .images = kParallelBoosterTextures}};
-
-/// @p objects without the missing images of the decals QtRocket's loader ignores in @p design
-/// (kIgnoredDecals); @p out gets a problem when one of those images is met nowhere.
-[[nodiscard]] std::vector<MaterialObjectPin> withoutIgnoredDecals(
-    std::vector<MaterialObjectPin> objects, std::string_view design, Differences& out)
-{
-    for (const IgnoredDecals& ignored : kIgnoredDecals)
-    {
-        if (ignored.design != design)
-        {
-            continue;
-        }
-        std::set<std::string_view> met;
-        for (MaterialObjectPin& object : objects)
-        {
-            const std::optional<std::string>& image = object.material.missingImage;
-            const auto found = image.has_value() ? std::ranges::find(ignored.images, *image)
-                                                 : ignored.images.end();
-            if (found != ignored.images.end())
-            {
-                met.insert(*found);
-                object.material.missingImage.reset();
-            }
-        }
-        if (met.size() != ignored.images.size())
-        {
-            out.push_back(std::format("{}: {} of the {} ignored decals' images pinned", design,
-                                      met.size(), ignored.images.size()));
-        }
-    }
-    return objects;
-}
 
 /// What a design's test compared.
 struct DesignComparison
@@ -310,8 +263,16 @@ struct DesignComparison
         }
         Differences                          ignored;
         const std::vector<MaterialObjectPin> javaObjects =
-            withoutIgnoredDecals(javaPin->objects, listed.design, ignored);
-        for (const std::size_t object : fixedObjects(pin.toolFixes, bug))
+            figure3DMaterialPinsWithoutIgnoredDecals(javaPin->objects, listed.design, ignored);
+        Differences                 unparsed;
+        const std::set<std::size_t> objects = fixedObjects(pin.toolFixes, bug, unparsed);
+        appendAll(out, unparsed);
+        if (objects.empty())
+        {
+            // A fix the document records but whose entries name no object would refuse nothing.
+            out.push_back(std::format("{}: no object", what));
+        }
+        for (const std::size_t object : objects)
         {
             if (object < javaObjects.size() &&
                 refusesObject(javaObjects[object], record.objects, object))
@@ -366,7 +327,8 @@ struct DesignComparison
     }
     comparison.objects = scene.record.objects.size();
     appendAll(comparison.differences,
-              recordDifferences(withoutIgnoredDecals(pin->objects, design, comparison.differences),
+              recordDifferences(figure3DMaterialPinsWithoutIgnoredDecals(pin->objects, design,
+                                                                         comparison.differences),
                                 scene.record, design));
     comparison.unrefused = unrefusedFixes(*listed, *pin, scene.record, comparison.refused);
     return comparison;
@@ -626,21 +588,31 @@ using CaseRecords =
 using CaseObject = std::array<std::size_t, 3>;
 
 /// The record objects the entries of the fix @p bug in @p fixes name
-/// ("/cases/<c>/records/<r>/objects/<o>/..."), each once.
+/// ("/cases/<c>/records/<r>/objects/<o>/..."), each once; an entry of the fix that names no record
+/// object goes to @p unparsed.
 [[nodiscard]] std::set<CaseObject> fixedCaseObjects(
-    std::span<const MaterialToolFixEntriesPin> fixes, int bug)
+    std::span<const MaterialToolFixEntriesPin> fixes, int bug, Differences& unparsed)
 {
     std::set<CaseObject> objects;
     for (const MaterialToolFixEntriesPin& fix : fixes)
     {
+        if (fix.bug != bug)
+        {
+            continue;
+        }
         for (const std::string& entry : fix.entries)
         {
             const std::optional<std::size_t> c = indexAfter(entry, "cases");
             const std::optional<std::size_t> r = indexAfter(entry, "records");
             const std::optional<std::size_t> o = indexAfter(entry, "objects");
-            if (fix.bug == bug && c.has_value() && r.has_value() && o.has_value())
+            if (c.has_value() && r.has_value() && o.has_value())
             {
                 objects.insert(CaseObject{*c, *r, *o});
+            }
+            else
+            {
+                unparsed.push_back(
+                    std::format("fix {}: the entry {} names no record object", bug, entry));
             }
         }
     }
@@ -691,7 +663,15 @@ using CaseObject = std::array<std::size_t, 3>;
             out.push_back(std::format("fix {}: {}", bug, javaCases.error().message));
             continue;
         }
-        for (const CaseObject& object : fixedCaseObjects(pins.caseToolFixes, bug))
+        Differences                unparsed;
+        const std::set<CaseObject> objects = fixedCaseObjects(pins.caseToolFixes, bug, unparsed);
+        appendAll(out, unparsed);
+        if (objects.empty())
+        {
+            // A fix cases.json records but whose entries name no object would refuse nothing.
+            out.push_back(std::format("fix {}: no object", bug));
+        }
+        for (const CaseObject& object : objects)
         {
             if (refusesCaseObject(javaCases->first, replayed, object))
             {
@@ -724,7 +704,10 @@ TEST(Figure3DMaterialGoldenCases, ReplaysEveryCaseAndRefusesJavasValuesOfTheFixe
     std::size_t refused = 0;
     EXPECT_EQ(unrefusedCaseFixes(pins, replayed, refused), Differences{});
     EXPECT_EQ(bugsOf(pins.caseToolFixes), (std::set<int>{115, 116, 117}));
-    EXPECT_GT(refused, 0U);
+    // The record objects cases.json's fixes change: decal-mirror's body tube and fin set (115),
+    // the inner tube's motor in "3D Unfinished" in decal-mirror, translucent-paints and both
+    // records of fin-set-inside (116), and save-as-default-style's nose cone when "saved" (117).
+    EXPECT_EQ(refused, 7U);
     RecordProperty("refusedObjects", std::to_string(refused));
 }
 
