@@ -23,6 +23,7 @@ add_library(QtRocket_test_support STATIC
     file/preset/OrcProbeTranscript.cpp
     figure/CaliperSnapPinChecks.cpp
     figure/CaliperSnapPins.cpp
+    figure3d/Figure3DDesignSupport.cpp
     figure3d/Figure3DMaterialPinChecks.cpp
     figure3d/Figure3DMaterialPins.cpp
     figure3d/Figure3DMeshPinChecks.cpp
@@ -526,10 +527,12 @@ add_executable(QtRocket_core_tests
     figure/TubeFinSetShapesTests.cpp
     figure/TubeFinSetSnapProviderTests.cpp
     figure/TubeShapesTests.cpp
+    figure3d/AxesGeneratorTests.cpp
     figure3d/CameraConstantsTests.cpp
     figure3d/CameraControllerTests.cpp
     figure3d/CameraTests.cpp
     figure3d/CapturedAppearanceTests.cpp
+    figure3d/CoaxialGeneratorTests.cpp
     figure3d/ColorSpaceTests.cpp
     figure3d/ComponentAppearanceRoleTests.cpp
     figure3d/DisplaySettingsTests.cpp
@@ -540,6 +543,7 @@ add_executable(QtRocket_core_tests
     figure3d/figure3d_preferences_probe_tests.cpp
     figure3d/figure3d_scene_camera_golden_tests.cpp
     figure3d/figure3d_scene_pins_golden_tests.cpp
+    figure3d/Figure3DDesignSupportTests.cpp
     figure3d/GraphicsQualitySettingsTests.cpp
     figure3d/joml_probe_tests.cpp
     figure3d/JomlMathTests.cpp
@@ -561,9 +565,13 @@ add_executable(QtRocket_core_tests
     figure3d/SceneLightingUniformsTests.cpp
     figure3d/SceneObjectTests.cpp
     figure3d/SceneSelectionTests.cpp
+    figure3d/SphereGeneratorTests.cpp
     figure3d/TextureTransformTests.cpp
     figure3d/TextureWrapTests.cpp
+    figure3d/TransitionGeneratorTests.cpp
     figure3d/TransparencyPolicyTests.cpp
+    figure3d/tube_generators_golden_tests.cpp
+    figure3d/TubeGeneratorTests.cpp
     figure3d/UnfinishedMaterialCacheTests.cpp
     figure3d/Vector2fTests.cpp
     figure3d/Vector3fTests.cpp

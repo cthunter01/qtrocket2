@@ -123,6 +123,58 @@ TEST(Figure3DMeshPins, FindsThePointersOfTheJavaValues)
     EXPECT_EQ(javaValuePointers(*document), expected);
 }
 
+/// The small design's Java values of the fix @p fix alone (withJavaValuesOf()), interpreted.
+[[nodiscard]] Result<MeshDesignPin> javaValuesOfFix(std::string_view text, std::string_view fix)
+{
+    const Result<nlohmann::json> document = parseGoldenJson(text);
+    if (!document.has_value())
+    {
+        return std::unexpected(document.error());
+    }
+    const Result<nlohmann::json> java = withJavaValuesOf(*document, fix);
+    if (!java.has_value())
+    {
+        return std::unexpected(java.error());
+    }
+    return parseFigure3DMeshDesign(*java);
+}
+
+TEST(Figure3DMeshPins, TakesBackTheJavaValuesOfOneFixAlone)
+{
+    // The small design's values of fix 109 split between 109 (the sample) and 110 (the surface);
+    // the sample's Java row as the generator writes it, ten values (Java's normal z -1).
+    std::string            text(kSmallDesign);
+    const std::string_view row = "[null,null,null,null,null,-1,null,null,null]";
+    text.replace(text.find(row), row.size(), "[null,null,null,null,null,null,-1,null,null,null]");
+    const std::string_view entries =
+        R"({"bug": 109, "entries": ["/qualities/HIGH/components/0/parts/0/samples/0",)";
+    text.replace(text.find(entries), entries.size(),
+                 R"({"bug": 109, "entries": ["/qualities/HIGH/components/0/parts/0/samples/0"]},
+                   {"bug": 110, "entries": [)");
+
+    const Result<MeshDesignPin> of109 = javaValuesOfFix(text, "109");
+    ASSERT_TRUE(of109.has_value()) << of109.error().message;
+    const MeshDigestPin& digest109 =
+        of109->at(MeshPinQuality::HIGH)->components.front().parts.front().digest;
+    EXPECT_EQ(digest109.samples[0].vertex.normal[2], -1.0) << "Java's sample";
+    EXPECT_EQ(digest109.surfaces.at(0).flipped, 0U) << "QtRocket's value: another fix's";
+    EXPECT_EQ(digest109.surfaces.at(0).sumNormal[2], 3.0);
+    EXPECT_TRUE(of109->toolFixes.empty());
+
+    const Result<MeshDesignPin> of110 = javaValuesOfFix(text, "110");
+    ASSERT_TRUE(of110.has_value()) << of110.error().message;
+    const MeshDigestPin& digest110 =
+        of110->at(MeshPinQuality::HIGH)->components.front().parts.front().digest;
+    EXPECT_EQ(digest110.samples[0].vertex.normal[2], 1.0);
+    EXPECT_EQ(digest110.surfaces.at(0).flipped, 1U);
+    EXPECT_EQ(digest110.surfaces.at(0).sumNormal[2], -3.0);
+
+    // A fix the document has no value of.
+    const Result<MeshDesignPin> of111 = javaValuesOfFix(text, "111");
+    ASSERT_FALSE(of111.has_value());
+    EXPECT_EQ(of111.error().code, ErrorCode::NOT_FOUND);
+}
+
 TEST(Figure3DMeshPins, RefusesAJavaValueWithoutItsEntry)
 {
     std::string text(kSmallDesign);

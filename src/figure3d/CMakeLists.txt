@@ -1,7 +1,9 @@
 target_sources(QtRocket_core PRIVATE
+    AxesGenerator.cpp
     Camera.cpp
     CameraController.cpp
     CapturedAppearance.cpp
+    CoaxialGenerator.cpp
     ColorSpace.cpp
     GraphicsQualitySettings.cpp
     JomlMath.cpp
@@ -21,9 +23,12 @@ target_sources(QtRocket_core PRIVATE
     SceneLightingUniforms.cpp
     SceneObject.cpp
     SceneSelection.cpp
+    SphereGenerator.cpp
     TextureTransform.cpp
     TextureWrap.cpp
+    TransitionGenerator.cpp
     TransparencyPolicy.cpp
+    TubeGenerator.cpp
     UnfinishedMaterialCache.cpp
     Vector3f.cpp
     Vector4f.cpp
