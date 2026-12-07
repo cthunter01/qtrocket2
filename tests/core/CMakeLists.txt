@@ -31,6 +31,7 @@ add_library(QtRocket_test_support STATIC
     figure3d/Figure3DMeshPins.cpp
     figure3d/Figure3DScenePinChecks.cpp
     figure3d/Figure3DScenePins.cpp
+    figure3d/Figure3DSceneSupport.cpp
     figure3d/Figure3DSnapshotSupport.cpp
     plot/SimulationPlotGoldens.cpp
     cli/CliRunSupport.cpp
@@ -531,7 +532,10 @@ add_executable(QtRocket_core_tests
     figure/TubeFinSetSnapProviderTests.cpp
     figure/TubeShapesTests.cpp
     figure3d/AxesGeneratorTests.cpp
+    figure3d/CameraConstantsTests.cpp
+    figure3d/CameraControllerTests.cpp
     figure3d/CameraPointOfInterestGeneratorTests.cpp
+    figure3d/CameraTests.cpp
     figure3d/CapturedAppearanceTests.cpp
     figure3d/caret_marker_generators_golden_tests.cpp
     figure3d/CaretsPassStateTests.cpp
@@ -548,6 +552,8 @@ add_executable(QtRocket_core_tests
     figure3d/figure3d_mesh_golden_tests.cpp
     figure3d/figure3d_mesh_pins_golden_tests.cpp
     figure3d/figure3d_preferences_probe_tests.cpp
+    figure3d/figure3d_scene_camera_golden_tests.cpp
+    figure3d/figure3d_scene_golden_tests.cpp
     figure3d/figure3d_scene_pins_golden_tests.cpp
     figure3d/Figure3DDesignSupportTests.cpp
     figure3d/Figure3DMaterialSupportTests.cpp
@@ -574,13 +580,19 @@ add_executable(QtRocket_core_tests
     figure3d/MeshVertexTests.cpp
     figure3d/MotorGeneratorTests.cpp
     figure3d/RailButtonGeneratorTests.cpp
+    figure3d/RaycasterTests.cpp
     figure3d/RenderingConfigurationTests.cpp
     figure3d/RenderingConstantsTests.cpp
     figure3d/RocketMeshBuilderTests.cpp
+    figure3d/RocketRotationTests.cpp
     figure3d/RocketSceneSnapshotTests.cpp
+    figure3d/Scene3DOrchestratorTests.cpp
+    figure3d/scene_click_design_tests.cpp
     figure3d/SceneAppearanceUpdateTests.cpp
+    figure3d/SceneInputTests.cpp
     figure3d/SceneLightingUniformsTests.cpp
     figure3d/SceneObjectTests.cpp
+    figure3d/ScenePickerTests.cpp
     figure3d/SceneSelectionTests.cpp
     figure3d/SphereGeneratorTests.cpp
     figure3d/TextureTransformTests.cpp

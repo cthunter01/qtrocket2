@@ -1,5 +1,7 @@
 target_sources(QtRocket_core PRIVATE
     AxesGenerator.cpp
+    Camera.cpp
+    CameraController.cpp
     CameraPointOfInterestGenerator.cpp
     CapturedAppearance.cpp
     CaretsPassState.cpp
@@ -26,12 +28,17 @@ target_sources(QtRocket_core PRIVATE
     MeshPartition.cpp
     MotorGenerator.cpp
     RailButtonGenerator.cpp
+    Raycaster.cpp
     RenderingConfiguration.cpp
     RocketMeshBuilder.cpp
+    RocketRotation.cpp
     RocketSceneSnapshot.cpp
+    Scene3DOrchestrator.cpp
     SceneAppearanceUpdate.cpp
+    SceneInput.cpp
     SceneLightingUniforms.cpp
     SceneObject.cpp
+    ScenePicker.cpp
     SceneSelection.cpp
     SphereGenerator.cpp
     TextureTransform.cpp
