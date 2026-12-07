@@ -7,6 +7,8 @@ target_sources(QtRocket_core PRIVATE
     JomlMath.cpp
     Light.cpp
     LightModel.cpp
+    MassObjectGenerator.cpp
+    MassObjectRadius.cpp
     Material3D.cpp
     Material3DFactory.cpp
     MaterialBinding.cpp
@@ -14,6 +16,8 @@ target_sources(QtRocket_core PRIVATE
     Matrix3f.cpp
     Matrix4f.cpp
     Mesh.cpp
+    MotorGenerator.cpp
+    RailButtonGenerator.cpp
     RenderingConfiguration.cpp
     SceneAppearanceUpdate.cpp
     SceneLightingUniforms.cpp

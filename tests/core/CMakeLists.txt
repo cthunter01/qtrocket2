@@ -545,6 +545,9 @@ add_executable(QtRocket_core_tests
     figure3d/JomlMathTests.cpp
     figure3d/LightModelTests.cpp
     figure3d/LightTests.cpp
+    figure3d/mass_rail_motor_generators_golden_tests.cpp
+    figure3d/MassObjectGeneratorTests.cpp
+    figure3d/MassObjectRadiusTests.cpp
     figure3d/Material3DFactoryTests.cpp
     figure3d/Material3DTests.cpp
     figure3d/MaterialBindingTests.cpp
@@ -553,6 +556,8 @@ add_executable(QtRocket_core_tests
     figure3d/Matrix4fTests.cpp
     figure3d/MeshTests.cpp
     figure3d/MeshVertexTests.cpp
+    figure3d/MotorGeneratorTests.cpp
+    figure3d/RailButtonGeneratorTests.cpp
     figure3d/RenderingConfigurationTests.cpp
     figure3d/RenderingConstantsTests.cpp
     figure3d/SceneAppearanceUpdateTests.cpp
