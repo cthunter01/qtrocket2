@@ -346,4 +346,23 @@ parseFigure3DMaterialCases(const nlohmann::json& document);
 /// tests/data/goldens/gui/figure3d-materials/, read and interpreted once per test process.
 [[nodiscard]] const Result<Figure3DMaterialPins>& figure3DMaterialPins();
 
+/// tests/data/goldens/gui/figure3d-materials/, the family's directory.
+[[nodiscard]] std::filesystem::path figure3DMaterialPinsDirectory();
+
+/// Reads @p directory's index.json and the document of the design @p design alone (an example's
+/// re-save with "sameAs": its example's document), neither cases.json nor any other design's
+/// document (a test of one design parses its own file): the Figure3DMaterialPins of that design,
+/// whose index, defaults, constants and fixes are the family's, whose documents hold that one
+/// document (design() finds it by the design's name and, for a re-save, by its example's) and whose
+/// cases are empty. The document is checked against the index as loadFigure3DMaterialPins() checks
+/// it; the fixes' "files" are not (that takes every document). ErrorCode::NOT_FOUND for a design
+/// the index does not list, ErrorCode::PARSE as loadFigure3DMaterialPins().
+[[nodiscard]] Result<Figure3DMaterialPins> loadFigure3DMaterialDesignPins(
+    const std::filesystem::path& directory, std::string_view design);
+
+/// Reads @p directory's index.json and cases.json alone, no design's document: the family's index,
+/// defaults, constants, fixes and cases (the cases' fixes' "files" are not checked).
+[[nodiscard]] Result<Figure3DMaterialPins> loadFigure3DMaterialCasePins(
+    const std::filesystem::path& directory);
+
 }  // namespace QtRocket::Test

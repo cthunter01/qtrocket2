@@ -26,6 +26,7 @@ add_library(QtRocket_test_support STATIC
     figure3d/Figure3DDesignSupport.cpp
     figure3d/Figure3DMaterialPinChecks.cpp
     figure3d/Figure3DMaterialPins.cpp
+    figure3d/Figure3DMaterialSupport.cpp
     figure3d/Figure3DMeshPinChecks.cpp
     figure3d/Figure3DMeshPins.cpp
     figure3d/Figure3DScenePinChecks.cpp
@@ -257,6 +258,7 @@ add_executable(QtRocket_core_tests
     aero/BarrowmanDragCalculatorTests.cpp
     aero/BarrowmanStabilityCalculatorTests.cpp
     aero/CalcFactoryTests.cpp
+    aero/carets_pass_tests.cpp
     aero/component_drag_tests.cpp
     aero/ComponentAssemblyCalcTests.cpp
     aero/ComponentCalcMapTests.cpp
@@ -529,12 +531,18 @@ add_executable(QtRocket_core_tests
     figure/TubeFinSetSnapProviderTests.cpp
     figure/TubeShapesTests.cpp
     figure3d/AxesGeneratorTests.cpp
+    figure3d/CameraPointOfInterestGeneratorTests.cpp
     figure3d/CapturedAppearanceTests.cpp
+    figure3d/caret_marker_generators_golden_tests.cpp
+    figure3d/CaretsPassStateTests.cpp
+    figure3d/CGCaretGeneratorTests.cpp
     figure3d/CoaxialGeneratorTests.cpp
     figure3d/ColorSpaceTests.cpp
     figure3d/ComponentAppearanceRoleTests.cpp
+    figure3d/CPCaretGeneratorTests.cpp
     figure3d/DisplaySettingsTests.cpp
     figure3d/figure3d_light_probe_tests.cpp
+    figure3d/figure3d_material_golden_tests.cpp
     figure3d/figure3d_material_model_probe_tests.cpp
     figure3d/figure3d_material_pins_golden_tests.cpp
     figure3d/figure3d_mesh_golden_tests.cpp
@@ -542,9 +550,11 @@ add_executable(QtRocket_core_tests
     figure3d/figure3d_preferences_probe_tests.cpp
     figure3d/figure3d_scene_pins_golden_tests.cpp
     figure3d/Figure3DDesignSupportTests.cpp
+    figure3d/Figure3DMaterialSupportTests.cpp
     figure3d/fin_set_generator_golden_tests.cpp
     figure3d/FinFaceTriangulatorTests.cpp
     figure3d/FinSetGeneratorTests.cpp
+    figure3d/FramePlanTests.cpp
     figure3d/GraphicsQualitySettingsTests.cpp
     figure3d/joml_probe_tests.cpp
     figure3d/JomlMathTests.cpp

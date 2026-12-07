@@ -666,44 +666,45 @@ void checkFixFiles(const Figure3DMaterialPins& pins)
     }
 }
 
-[[nodiscard]] Figure3DMaterialPins familyOf(const std::filesystem::path& directory)
+/// Reads the document of the index's design @p listed (one of its own, no "sameAs") into
+/// @p pins' documents, refused unless it is the design the index lists.
+void readDesignDocument(const std::filesystem::path&  directory,
+                        const MaterialIndexDesignPin& listed, Figure3DMaterialPins& pins)
 {
-    Figure3DMaterialPins pins;
-    readIndex(documentAt(directory, "index.json"), pins);
-    for (const MaterialIndexDesignPin& listed : pins.index)
+    const Result<MaterialDesignPin> design =
+        parseFigure3DMaterialDesign(documentAt(directory, listed.pins));
+    if (!design.has_value())
     {
-        if (!listed.sameAs.empty())
-        {
-            continue;
-        }
-        const Result<MaterialDesignPin> design =
-            parseFigure3DMaterialDesign(documentAt(directory, listed.pins));
-        if (!design.has_value())
-        {
-            throw MaterialPinsFormatError(
-                std::format("{}: {}", listed.pins, design.error().message));
-        }
-        if (design->design != listed.design || design->kind != listed.kind ||
-            design->file != listed.file)
-        {
-            throw MaterialPinsFormatError(
-                std::format("{}: not the design the index lists", listed.pins));
-        }
-        if (!pins.documents.emplace(listed.design, *design).second)
-        {
-            throw MaterialPinsFormatError(std::format("{} is listed twice", listed.design));
-        }
+        throw MaterialPinsFormatError(std::format("{}: {}", listed.pins, design.error().message));
     }
-    for (const MaterialIndexDesignPin& listed : pins.index)
+    if (design->design != listed.design || design->kind != listed.kind ||
+        design->file != listed.file)
     {
-        if (!listed.sameAs.empty() &&
-            (listed.kind != "example-resave" || listed.pins != listed.sameAs + ".json" ||
-             !pins.documents.contains(listed.sameAs)))
-        {
-            throw MaterialPinsFormatError(
-                std::format("{}: not the values of {}", listed.design, listed.sameAs));
-        }
+        throw MaterialPinsFormatError(
+            std::format("{}: not the design the index lists", listed.pins));
     }
+    if (!pins.documents.emplace(listed.design, *design).second)
+    {
+        throw MaterialPinsFormatError(std::format("{} is listed twice", listed.design));
+    }
+}
+
+/// Refuses the index's design @p listed when it has "sameAs" but is no example's re-save whose
+/// example's document @p pins holds.
+void checkSameAs(const MaterialIndexDesignPin& listed, const Figure3DMaterialPins& pins)
+{
+    if (!listed.sameAs.empty() &&
+        (listed.kind != "example-resave" || listed.pins != listed.sameAs + ".json" ||
+         !pins.documents.contains(listed.sameAs)))
+    {
+        throw MaterialPinsFormatError(
+            std::format("{}: not the values of {}", listed.design, listed.sameAs));
+    }
+}
+
+/// Reads @p directory's cases.json into @p pins.
+void readCases(const std::filesystem::path& directory, Figure3DMaterialPins& pins)
+{
     auto cases = parseFigure3DMaterialCases(documentAt(directory, "cases.json"));
     if (!cases.has_value())
     {
@@ -711,8 +712,80 @@ void checkFixFiles(const Figure3DMaterialPins& pins)
     }
     pins.cases         = std::move(cases->first);
     pins.caseToolFixes = std::move(cases->second);
+}
+
+[[nodiscard]] Figure3DMaterialPins familyOf(const std::filesystem::path& directory)
+{
+    Figure3DMaterialPins pins;
+    readIndex(documentAt(directory, "index.json"), pins);
+    for (const MaterialIndexDesignPin& listed : pins.index)
+    {
+        if (listed.sameAs.empty())
+        {
+            readDesignDocument(directory, listed, pins);
+        }
+    }
+    for (const MaterialIndexDesignPin& listed : pins.index)
+    {
+        checkSameAs(listed, pins);
+    }
+    readCases(directory, pins);
     checkFixFiles(pins);
     return pins;
+}
+
+/// loadFigure3DMaterialDesignPins(): the index and the one document of @p design.
+[[nodiscard]] Result<Figure3DMaterialPins> designFamilyOf(const std::filesystem::path& directory,
+                                                          std::string_view             design)
+{
+    Figure3DMaterialPins pins;
+    readIndex(documentAt(directory, "index.json"), pins);
+    const auto listed = std::ranges::find(pins.index, design, &MaterialIndexDesignPin::design);
+    if (listed == pins.index.end())
+    {
+        return fail(ErrorCode::NOT_FOUND, std::format("no design {} in the index", design));
+    }
+    const std::string_view owner = listed->sameAs.empty() ? listed->design : listed->sameAs;
+    const auto ownerListed = std::ranges::find(pins.index, owner, &MaterialIndexDesignPin::design);
+    if (ownerListed == pins.index.end() || !ownerListed->sameAs.empty())
+    {
+        throw MaterialPinsFormatError(
+            std::format("{}: not the values of {}", listed->design, listed->sameAs));
+    }
+    readDesignDocument(directory, *ownerListed, pins);
+    checkSameAs(*listed, pins);
+    return pins;
+}
+
+/// loadFigure3DMaterialCasePins(): the index and cases.json.
+[[nodiscard]] Figure3DMaterialPins caseFamilyOf(const std::filesystem::path& directory)
+{
+    Figure3DMaterialPins pins;
+    readIndex(documentAt(directory, "index.json"), pins);
+    readCases(directory, pins);
+    return pins;
+}
+
+/// The Result of @p read() for @p directory: its value, or the Error of the format error it
+/// throws (ErrorCode::PARSE, with the directory).
+template <typename Read>
+[[nodiscard]] Result<Figure3DMaterialPins> readFamily(const std::filesystem::path& directory,
+                                                      Read                         read)
+{
+    try
+    {
+        return read();
+    }
+    catch (const MaterialPinsFormatError& error)
+    {
+        return fail(ErrorCode::PARSE,
+                    std::format("{}: {}", directory.generic_string(), error.what()));
+    }
+    catch (const Json::exception& error)
+    {
+        return fail(ErrorCode::PARSE,
+                    std::format("{}: {}", directory.generic_string(), error.what()));
+    }
 }
 
 }  // namespace
@@ -816,26 +889,30 @@ parseFigure3DMaterialCases(const nlohmann::json& document)
 
 Result<Figure3DMaterialPins> loadFigure3DMaterialPins(const std::filesystem::path& directory)
 {
-    try
-    {
-        return familyOf(directory);
-    }
-    catch (const MaterialPinsFormatError& error)
-    {
-        return fail(ErrorCode::PARSE,
-                    std::format("{}: {}", directory.generic_string(), error.what()));
-    }
-    catch (const Json::exception& error)
-    {
-        return fail(ErrorCode::PARSE,
-                    std::format("{}: {}", directory.generic_string(), error.what()));
-    }
+    return readFamily(directory, [&directory] { return familyOf(directory); });
+}
+
+Result<Figure3DMaterialPins> loadFigure3DMaterialDesignPins(const std::filesystem::path& directory,
+                                                            std::string_view             design)
+{
+    return readFamily(directory,
+                      [&directory, design] { return designFamilyOf(directory, design); });
+}
+
+Result<Figure3DMaterialPins> loadFigure3DMaterialCasePins(const std::filesystem::path& directory)
+{
+    return readFamily(directory, [&directory] { return caseFamilyOf(directory); });
+}
+
+std::filesystem::path figure3DMaterialPinsDirectory()
+{
+    return goldensDir() / "gui" / "figure3d-materials";
 }
 
 const Result<Figure3DMaterialPins>& figure3DMaterialPins()
 {
     static const Result<Figure3DMaterialPins> kPins =
-        loadFigure3DMaterialPins(goldensDir() / "gui" / "figure3d-materials");
+        loadFigure3DMaterialPins(figure3DMaterialPinsDirectory());
     return kPins;
 }
 
