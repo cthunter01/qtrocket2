@@ -345,6 +345,34 @@ parseFigure3DMeshCases(const nlohmann::json& document);
 /// tests/data/goldens/gui/figure3d-meshes/, read and interpreted once per test process.
 [[nodiscard]] const Result<Figure3DMeshPins>& figure3DMeshPins();
 
+/// tests/data/goldens/gui/figure3d-meshes/, the family's directory.
+[[nodiscard]] std::filesystem::path figure3DMeshPinsDirectory();
+
+/// Reads @p directory's index.json and the document of the design @p design alone (an example's
+/// re-save: its example's document), neither cases.json nor any other design's document (the
+/// family is 4.2 MB: a test of one design parses its own file): the Figure3DMeshPins of that
+/// design, whose index, toolFixes and margins are the family's, whose documents hold that one
+/// document (design() finds it by the design's name and by its example's) and whose cases are
+/// empty. The document is checked against the index as loadFigure3DMeshPins() checks it; the
+/// fixes' "files" are not (that takes every document). ErrorCode::NOT_FOUND for a design the
+/// index does not list, ErrorCode::PARSE as loadFigure3DMeshPins().
+[[nodiscard]] Result<Figure3DMeshPins> loadFigure3DMeshDesignPins(
+    const std::filesystem::path& directory, std::string_view design);
+
+/// Reads @p directory's index.json and cases.json alone, no design's document: the family's
+/// index, fixes, margins and cases.
+[[nodiscard]] Result<Figure3DMeshPins> loadFigure3DMeshCasePins(
+    const std::filesystem::path& directory);
+
+/// @p document with Java's values in place of QtRocket's for the values of the fix @p fix alone
+/// ("104" ... "114", or "O-M6-13": its entries in the document's "toolFixes"), every other "java"
+/// dropped and "toolFixes" emptied: QtRocket's values with that one fix taken back (a value
+/// several fixes change gets Java's value, that of every fix off), which a test of the fix's
+/// generator must refuse; withJavaValues() takes back every fix at once. ErrorCode::NOT_FOUND when
+/// the document's "toolFixes" lists no entry of @p fix, ErrorCode::PARSE as withJavaValues().
+[[nodiscard]] Result<nlohmann::json> withJavaValuesOf(const nlohmann::json& document,
+                                                      std::string_view      fix);
+
 /// The designs of OpenDesignsExitGolden, which every figure3d pin family pins (figure3d-meshes,
 /// figure3d-materials): their names and kinds in open-designs/designs.py's order, from the goldens'
 /// manifest (the examples, their re-saves, the test rockets, the legacy and coverage re-saves, the

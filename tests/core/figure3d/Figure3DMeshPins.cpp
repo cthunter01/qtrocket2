@@ -519,6 +519,86 @@ void applyJavaValues(Json& value)
     }
 }
 
+/// The selected Java values of @p java (an object's "java") applied to its object @p value at
+/// @p pointer (applySelectedJavaValues()): a list's elements by their pointers, any other value by
+/// its key's.
+void applySelectedJavaObject(Json& value, const Json& java, const std::string& pointer,
+                             const std::set<std::string, std::less<>>& selected,
+                             std::size_t&                              applied)
+{
+    for (const auto& [key, javaValue] : java.items())
+    {
+        const std::string here = std::format("{}/{}", pointer, pointerToken(key));
+        const auto        own  = value.find(key);
+        if (own != value.end() && own->is_array() && javaValue.is_object())
+        {
+            for (const auto& [index, element] : javaValue.items())
+            {
+                if (index.empty() || index.find_first_not_of("0123456789") != std::string::npos ||
+                    std::stoull(index) >= own->size())
+                {
+                    throw MeshPinsFormatError(std::format("a Java element {} of {}", index, key));
+                }
+                if (selected.contains(std::format("{}/{}", here, index)))
+                {
+                    applyJavaElement(own->at(std::stoull(index)), element);
+                    ++applied;
+                }
+            }
+        }
+        else if (selected.contains(here))
+        {
+            if (javaValue.is_null())
+            {
+                value.erase(key);
+            }
+            else
+            {
+                value[key] = javaValue;
+            }
+            ++applied;
+        }
+    }
+}
+
+/// withJavaValuesOf() of @p value, in place: the "java" of every object dropped, its values
+/// applied where their pointers are @p selected (as applyJavaValues() applies them all), the
+/// children first; @p applied counts the values applied.
+void applySelectedJavaValues(Json& value, const std::string& pointer,
+                             const std::set<std::string, std::less<>>& selected,
+                             std::size_t&                              applied)
+{
+    if (value.is_array())
+    {
+        for (std::size_t i = 0; i < value.size(); ++i)
+        {
+            applySelectedJavaValues(value.at(i), std::format("{}/{}", pointer, i), selected,
+                                    applied);
+        }
+        return;
+    }
+    if (!value.is_object())
+    {
+        return;
+    }
+    Json java;
+    if (value.contains("java"))
+    {
+        java = value.at("java");
+        value.erase("java");
+    }
+    for (auto child = value.begin(); child != value.end(); ++child)
+    {
+        applySelectedJavaValues(child.value(),
+                                std::format("{}/{}", pointer, pointerToken(child.key())), selected,
+                                applied);
+    }
+    if (java.is_object())
+    {
+        applySelectedJavaObject(value, java, pointer, selected, applied);
+    }
+}
+
 /// Refuses @p fixes unless their entries are exactly the pointers of @p document's Java values.
 void checkJavaPointers(const Json& document, const std::vector<MeshToolFixEntriesPin>& fixes)
 {
@@ -882,6 +962,44 @@ void checkFixFiles(const Figure3DMeshPins& pins)
     return pins;
 }
 
+/// loadFigure3DMeshDesignPins(): the index and the one document of @p design.
+[[nodiscard]] Result<Figure3DMeshPins> designFamilyOf(const std::filesystem::path& directory,
+                                                      std::string_view             design)
+{
+    Figure3DMeshPins pins;
+    readIndex(documentAt(directory, "index.json"), pins);
+    const auto listed = std::ranges::find(pins.index, design, &MeshIndexDesignPin::design);
+    if (listed == pins.index.end())
+    {
+        return fail(ErrorCode::NOT_FOUND, std::format("no design {} in the index", design));
+    }
+    const std::string_view owner = listed->sameAs.empty() ? listed->design : listed->sameAs;
+    const auto ownerListed = std::ranges::find(pins.index, owner, &MeshIndexDesignPin::design);
+    if (ownerListed == pins.index.end() || !ownerListed->sameAs.empty())
+    {
+        throw MeshPinsFormatError(
+            std::format("{}: not the snapshot of {}", listed->design, listed->sameAs));
+    }
+    const Result<MeshDesignPin> document =
+        parseFigure3DMeshDesign(documentAt(directory, ownerListed->pins));
+    if (!document.has_value())
+    {
+        throw MeshPinsFormatError(
+            std::format("{}: {}", ownerListed->pins, document.error().message));
+    }
+    checkDocument(*ownerListed, *document);
+    pins.documents.emplace(ownerListed->design, *document);
+    if (!listed->sameAs.empty() &&
+        (document->at(MeshPinQuality::HIGH) == nullptr ||
+         listed->qualities != std::vector<MeshPinQuality>{MeshPinQuality::HIGH} ||
+         listed->pins != listed->sameAs + ".json"))
+    {
+        throw MeshPinsFormatError(
+            std::format("{}: not the snapshot of {}", listed->design, listed->sameAs));
+    }
+    return pins;
+}
+
 }  // namespace
 
 std::string_view meshPinQualityName(MeshPinQuality quality) noexcept
@@ -1063,9 +1181,99 @@ Result<std::vector<std::pair<std::string, std::string>>> figure3DPinDesigns()
 
 const Result<Figure3DMeshPins>& figure3DMeshPins()
 {
-    static const Result<Figure3DMeshPins> kPins =
-        loadFigure3DMeshPins(goldensDir() / "gui" / "figure3d-meshes");
+    static const Result<Figure3DMeshPins> kPins = loadFigure3DMeshPins(figure3DMeshPinsDirectory());
     return kPins;
+}
+
+std::filesystem::path figure3DMeshPinsDirectory()
+{
+    return goldensDir() / "gui" / "figure3d-meshes";
+}
+
+Result<Figure3DMeshPins> loadFigure3DMeshDesignPins(const std::filesystem::path& directory,
+                                                    std::string_view             design)
+{
+    try
+    {
+        return designFamilyOf(directory, design);
+    }
+    catch (const MeshPinsFormatError& error)
+    {
+        return fail(ErrorCode::PARSE,
+                    std::format("{}: {}", directory.generic_string(), error.what()));
+    }
+    catch (const Json::exception& error)
+    {
+        return fail(ErrorCode::PARSE,
+                    std::format("{}: {}", directory.generic_string(), error.what()));
+    }
+}
+
+Result<Figure3DMeshPins> loadFigure3DMeshCasePins(const std::filesystem::path& directory)
+{
+    try
+    {
+        Figure3DMeshPins pins;
+        readIndex(documentAt(directory, "index.json"), pins);
+        auto cases = parseFigure3DMeshCases(documentAt(directory, "cases.json"));
+        if (!cases.has_value())
+        {
+            throw MeshPinsFormatError(std::format("cases.json: {}", cases.error().message));
+        }
+        pins.cases         = std::move(cases->first);
+        pins.caseToolFixes = std::move(cases->second);
+        return pins;
+    }
+    catch (const MeshPinsFormatError& error)
+    {
+        return fail(ErrorCode::PARSE,
+                    std::format("{}: {}", directory.generic_string(), error.what()));
+    }
+    catch (const Json::exception& error)
+    {
+        return fail(ErrorCode::PARSE,
+                    std::format("{}: {}", directory.generic_string(), error.what()));
+    }
+}
+
+Result<nlohmann::json> withJavaValuesOf(const nlohmann::json& document, std::string_view fix)
+{
+    try
+    {
+        std::set<std::string, std::less<>> selected;
+        for (const MeshToolFixEntriesPin& entries : toolFixEntriesOf(document))
+        {
+            if (fixIdentity(entries.bug, entries.decision) == fix)
+            {
+                selected.insert(entries.entries.begin(), entries.entries.end());
+            }
+        }
+        if (selected.empty())
+        {
+            return fail(ErrorCode::NOT_FOUND, std::format("no value of the fix {}", fix));
+        }
+        Json        java    = document;
+        std::size_t applied = 0;
+        applySelectedJavaValues(java, "", selected, applied);
+        if (applied != selected.size())
+        {
+            throw MeshPinsFormatError(std::format("{} entries of the fix {} have {} Java values",
+                                                  selected.size(), fix, applied));
+        }
+        if (java.is_object() && java.contains("toolFixes"))
+        {
+            java["toolFixes"] = Json::array();
+        }
+        return java;
+    }
+    catch (const MeshPinsFormatError& error)
+    {
+        return fail(ErrorCode::PARSE, error.what());
+    }
+    catch (const Json::exception& error)
+    {
+        return fail(ErrorCode::PARSE, error.what());
+    }
 }
 
 }  // namespace QtRocket::Test
