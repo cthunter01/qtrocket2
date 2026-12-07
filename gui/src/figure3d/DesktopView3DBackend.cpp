@@ -4,10 +4,13 @@
 
 #include <QGuiApplication>
 #include <QString>
+#include <QWidget>
 
 #include "QtRocket/gui/figure3d/GlSupport.h"
 #include "QtRocket/gui/util/View3DAvailability.h"
 #include "QtRocket/gui/util/View3DBackend.h"
+#include "QtRocket/gui/util/View3DSurface.h"
+#include "QtRocket/gui/util/View3DSurfaceHost.h"
 #include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui
@@ -43,6 +46,13 @@ View3DAvailability DesktopView3DBackend::availability()
         m_probed = m_probe();
     }
     return *m_probed;
+}
+
+View3DSurface* DesktopView3DBackend::makeSurface(QWidget& /*parent*/, View3DSurfaceHost& /*host*/)
+{
+    // R4 (Milestone 6 run 3): the OpenGL surface. Until then none, which the window's 3D view
+    // shows as unavailable.
+    return nullptr;
 }
 
 QString DesktopView3DBackend::platformReason(const QString& platformName)

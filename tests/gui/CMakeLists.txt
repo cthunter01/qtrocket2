@@ -17,6 +17,8 @@ add_executable(QtRocket_gui_tests
     GuiTestSupportTests.cpp
     HeadlessView3DBackend.cpp
     HeadlessView3DBackendTests.cpp
+    HeadlessView3DSurface.cpp
+    HeadlessView3DSurfaceTests.cpp
     HookedUserPrompts.cpp
     HookedUserPromptsTests.cpp
     ImageReadback.cpp
