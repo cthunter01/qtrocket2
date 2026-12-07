@@ -17,6 +17,7 @@ target_sources(QtRocket_core PRIVATE
     RenderingConfiguration.cpp
     RocketRotation.cpp
     SceneAppearanceUpdate.cpp
+    SceneInput.cpp
     SceneLightingUniforms.cpp
     SceneObject.cpp
     SceneSelection.cpp

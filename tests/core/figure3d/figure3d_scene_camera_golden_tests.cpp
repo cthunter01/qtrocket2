@@ -1,33 +1,38 @@
-// QtRocket's 3D camera, its controller and the rocket's drag rotation against the gui-pins family
-// figure3d-scene (README.md, "figure3d-scene"): the design view's camera as OpenRocket makes it
-// (Scene3DOrchestrator.create(), CameraController.initialize(), focusOnRocket(), a frame) on the
-// pinned bounds of every design and case, and the camera through the family's 19 steps, driven
-// as OpenRocket's DefaultSceneInputProcessor hands the input to the controller and the scene.
-//
-// The driver below stands in for the scene input of Milestone 6's run 2 (part S2, SceneInput):
-// it calls the controller, the rocket rotation and the light model exactly as
-// DefaultSceneInputProcessor.processInput() does with the probe's input (ScenePinsProbe.steps()),
-// and the rotation pivot marker is CameraPointOfInterestPass.getMarkerPosition()'s rule (the pivot
-// with "Rotate rocket when dragging", else the look-at target). The picks, which need the
-// meshes, are Figure3DSceneGolden's (part S3).
+// QtRocket's 3D camera, its controller, the rocket's drag rotation and the scene input against the
+// gui-pins family figure3d-scene (README.md, "figure3d-scene"): the design view's camera as
+// OpenRocket makes it (Scene3DOrchestrator.create(), CameraController.initialize(),
+// focusOnRocket(), a frame) on the pinned bounds of every design and case, and the camera through
+// the family's 19 steps, the probe's input (ScenePinsProbe.steps()) handed to SceneInput as the
+// GUI's interaction hands it a QWidget's events (a drag's button, the wheel's notches at a window
+// point, F, zoom to fit), which turns the controller, the rocket rotation and the light model as
+// OpenRocket's DefaultSceneInputProcessor does; the rotation pivot marker is SceneInput's
+// (CameraPointOfInterestPass.getMarkerPosition()). And the two scenes of
+// CameraPointOfInterestPassTest (cases.json's markers). The picks, which need the meshes, are
+// Figure3DSceneGolden's (part S3).
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstddef>
 #include <format>
 #include <functional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>  // IWYU pragma: keep
+#include <nlohmann/json_fwd.hpp>
 
 #include "QtRocket/figure3d/Camera.h"
-#include "QtRocket/figure3d/CameraConstants.h"
 #include "QtRocket/figure3d/CameraController.h"
 #include "QtRocket/figure3d/LightModel.h"
 #include "QtRocket/figure3d/Matrix4f.h"
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/RocketRotation.h"
+#include "QtRocket/figure3d/SceneInput.h"
 #include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/figure3d/ViewportDimensions.h"
 #include "QtRocket/util/BoundingBox.h"
@@ -36,6 +41,7 @@
 #include "QtRocket/util/MathUtil.h"
 #include "figure3d/Figure3DScenePinChecks.h"
 #include "figure3d/Figure3DScenePins.h"
+#include "goldens/GoldenData.h"
 
 namespace QtRocket::Test
 {
@@ -55,8 +61,7 @@ constexpr int kRunWindowHeight = 400;
 
 /// The design view's 3D scene of a run without its objects: the viewport, the camera, the
 /// rendering configuration with the run's settings, the rocket rotation, the light and the
-/// controller, made and fitted as ScenePinsProbe.run() makes them, with the input of
-/// DefaultSceneInputProcessor and InputState.
+/// controller, made and fitted as ScenePinsProbe.run() makes them, and the scene input over them.
 class CameraScene
 {
 public:
@@ -73,7 +78,8 @@ public:
                      .withFixedCenterOfInterest(false)
                      .build()},
         m_light{m_configuration.getVisualEffects()},
-        m_controller{m_camera, m_rotation, m_configuration, [this] { return m_bounds; }}
+        m_controller{m_camera, m_rotation, m_configuration, [this] { return m_bounds; }},
+        m_input{m_controller, m_rotation, m_light, m_configuration, m_viewport, {}}
     {
         m_configuration.getVisualEffects().setRotateRocketOnDrag(run.settings.rotateRocketOnDrag);
         m_configuration.getVisualEffects().setDragRotationSensitivity(
@@ -83,76 +89,48 @@ public:
         // bounds' length stands in for it.
         m_controller.initialize(run.bounds[3] - run.bounds[0], m_viewport.getAspectRatio());
         // GLScenePanel.createScene(): the objects with the rocket rotation applied (none here),
-        // focusOnRocket(), then the first frame.
+        // focusOnRocket(), then the first frame (no input: the camera's update()).
         m_controller.focusOnRocket();
-        frame();
-    }
-
-    /// Scene3DOrchestrator.update(): DefaultSceneInputProcessor.processInput(), then the
-    /// controller's update().
-    void frame()
-    {
-        processScrollInput();
-        processMouseDragInput();
         m_controller.update();
     }
 
-    /// A drag past GLScenePanel's 5 pixel threshold, consumed by one frame (ScenePinsProbe.drag()).
+    /// A left drag, its first movement past GLScenePanel's 5 pixel threshold
+    /// (ScenePinsProbe.drag(): dragJustStarted and the delta, one frame).
     void drag(float dx, float dy)
     {
-        m_dragJustStarted = true;
-        m_dragX += dx;
-        m_dragY += dy;
-        frame();
+        m_input.drag(dx, dy, SceneInput::dragModeOf(SceneInput::Button::LEFT, false, false, false),
+                     true);
     }
 
-    /// A right (or Alt) drag: the main light turns.
+    /// A right drag (or an Alt drag): the main light turns (isLightDragging).
     void lightDrag(float dx, float dy)
     {
-        m_lightDragging = true;
-        drag(dx, dy);
-        m_lightDragging = false;
+        m_input.drag(dx, dy, SceneInput::dragModeOf(SceneInput::Button::RIGHT, false, false, false),
+                     true);
     }
 
-    /// A middle drag, a Ctrl+drag or a drag in the pan mode.
+    /// A middle drag (or a Ctrl+drag, a drag in the pan mode): the camera pans (isPanning).
     void panDrag(float dx, float dy)
     {
-        m_panning = true;
-        drag(dx, dy);
-        m_panning = false;
+        m_input.drag(dx, dy,
+                     SceneInput::dragModeOf(SceneInput::Button::MIDDLE, false, false, false), true);
     }
 
-    /// InputState.addScroll(delta, x, y) at a window point, then a frame.
-    void scroll(float delta, int x, int y)
-    {
-        m_scrollDelta += delta;
-        m_scrollX = x;
-        m_scrollY = y;
-        frame();
-    }
+    /// InputState.addScroll(delta, x, y) at a window point, consumed by one frame.
+    void scroll(float delta, int x, int y) { m_input.scroll(delta, x, y); }
 
-    /// The zoom selector, then a frame.
+    /// The zoom selector (CameraController.setZoomScale()), then a frame.
     void zoom(double scale)
     {
         m_controller.setZoomScale(scale);
-        frame();
+        m_controller.update();
     }
 
     /// Zoom to fit (Scene3DOrchestrator.resetViewAndFocusOnRocket()), then a frame.
-    void zoomToFit()
-    {
-        m_rotation.resetRocketRotation();
-        m_controller.resetView();
-        m_controller.focusOnRocket();
-        frame();
-    }
+    void zoomToFit() { m_input.resetViewAndFocusOnRocket(); }
 
     /// The F key (focusOnRocket()), then a frame.
-    void focus()
-    {
-        m_controller.focusOnRocket();
-        frame();
-    }
+    void focus() { m_input.focusOnRocket(); }
 
     /// "Rotate rocket when dragging".
     void setRotateRocketOnDrag(bool rotate)
@@ -172,7 +150,7 @@ public:
         {
             m_controller.focusOnRocket();
         }
-        frame();
+        m_controller.update();
     }
 
     /// The camera and the scene as ScenePinsProbe.record() writes them.
@@ -206,61 +184,12 @@ public:
         m_rotation.getRocketRotationTransform(transform);
         values.rocketTransform = transform.data();
         values.pivot           = arrayOf(m_rotation.getRocketRotationPivot());
-        // CameraPointOfInterestPass.getMarkerPosition().
-        values.marker = values.rotateRocketOnDrag ? values.pivot : values.lookAt;
-        values.light  = arrayOf(m_light.getLight(0).getDirection());
+        values.marker          = arrayOf(m_input.getMarkerPosition());
+        values.light           = arrayOf(m_light.getLight(0).getDirection());
         return values;
     }
 
 private:
-    /// DefaultSceneInputProcessor.processScrollInput(): the window's size and coordinates.
-    void processScrollInput()
-    {
-        const float scrollDelta = std::exchange(m_scrollDelta, 0.0F);
-        if (scrollDelta != 0.0F)
-        {
-            m_controller.handleScroll(scrollDelta, m_scrollX, m_scrollY,
-                                      m_viewport.getWindowWidth(), m_viewport.getWindowHeight());
-        }
-    }
-
-    /// DefaultSceneInputProcessor.processMouseDragInput().
-    void processMouseDragInput()
-    {
-        const bool  isNewDrag = std::exchange(m_dragJustStarted, false);
-        const float dx        = std::exchange(m_dragX, 0.0F);
-        const float dy        = std::exchange(m_dragY, 0.0F);
-        if (dx == 0.0F && dy == 0.0F)
-        {
-            return;
-        }
-        const bool  rotateRocketOnDrag = m_configuration.getVisualEffects().isRotateRocketOnDrag();
-        const float sensitivity = CameraConstants::kBaseRocketRotationSensitivity *
-                                  m_configuration.getVisualEffects().getDragRotationSensitivity() *
-                                  m_controller.computeZoomSensitivityFactor();
-        if (m_lightDragging)
-        {
-            m_light.rotateMainLight(dx, dy);
-        }
-        else if (m_panning)
-        {
-            m_controller.handlePan(dx, dy, m_viewport.getWindowWidth(),
-                                   m_viewport.getWindowHeight());
-        }
-        else if (rotateRocketOnDrag)
-        {
-            if (isNewDrag)
-            {
-                m_rotation.updateRocketPivotFromCamera(m_camera);
-            }
-            m_rotation.orbitRocket(dx, dy, sensitivity);
-        }
-        else
-        {
-            m_controller.handleOrbit(dx, dy);
-        }
-    }
-
     ViewportDimensions     m_viewport;
     int                    m_framebufferWidth;
     int                    m_framebufferHeight;
@@ -270,14 +199,7 @@ private:
     RocketRotation         m_rotation;
     LightModel             m_light;
     CameraController       m_controller;
-    float                  m_scrollDelta{0.0F};
-    int                    m_scrollX{-1};
-    int                    m_scrollY{-1};
-    float                  m_dragX{0.0F};
-    float                  m_dragY{0.0F};
-    bool                   m_dragJustStarted{false};
-    bool                   m_panning{false};
-    bool                   m_lightDragging{false};
+    SceneInput             m_input;
 };
 
 /// Every run of the family with its name: the designs' and the cases' (the scaled one and the
@@ -428,6 +350,116 @@ TEST(Figure3DSceneCameraGolden, TheControllerFollowsEveryStep)
     ASSERT_NE(pins, nullptr);
     EXPECT_EQ(stepNames(), pins->constants.steps);
     EXPECT_EQ(stepMismatches(*pins), Mismatches{});
+}
+
+/// The "marker" cases of cases.json, read alone (not the whole family), or a failure.
+[[nodiscard]] std::vector<SceneCasePin> markerCases()
+{
+    const Result<nlohmann::json> document = loadGoldenJson("gui/figure3d-scene/cases.json");
+    if (!document.has_value())
+    {
+        ADD_FAILURE() << document.error().message;
+        return {};
+    }
+    auto cases = parseFigure3DSceneCases(*document);
+    if (!cases.has_value())
+    {
+        ADD_FAILURE() << cases.error().message;
+        return {};
+    }
+    std::vector<SceneCasePin> markers;
+    for (SceneCasePin& pin : cases->first)
+    {
+        if (pin.marker.has_value())
+        {
+            markers.push_back(std::move(pin));
+        }
+    }
+    return markers;
+}
+
+/// The differences of QtRocket's float values @p actual from the pinned @p expected, each within
+/// kSceneValueTolerance max(1, |pin|).
+void appendValueDifferences(std::span<const double> expected, std::span<const float> actual,
+                            std::string_view what, Mismatches& out)
+{
+    if (expected.size() != actual.size())
+    {
+        out.push_back(
+            std::format("{}: {} values instead of {}", what, actual.size(), expected.size()));
+        return;
+    }
+    for (std::size_t i = 0; i < expected.size(); ++i)
+    {
+        const double pin = expected[i];
+        if (std::abs(static_cast<double>(actual[i]) - pin) >
+            kSceneValueTolerance * std::max(1.0, std::abs(pin)))
+        {
+            out.push_back(std::format("{}[{}]: {} instead of {}", what, i, actual[i], pin));
+        }
+    }
+}
+
+/// The differences of QtRocket's scene of the marker case @p pin from OpenRocket's
+/// (ScenePinsProbe.markerCases(), the scenes of CameraPointOfInterestPassTest): Camera.builder()'s
+/// camera of aspect 1.6 with a free centre, the centre (5, 0, 0), in the rotation case the pivot
+/// taken from the camera, a pan of (0, 100) in a viewport of 1000 x 500 (along the axes of
+/// setCenterOfInterest()'s update) and, in the rotation case, the camera's update(); then the
+/// pivot, the look-at target and the marker in both drag modes (sceneMarkerDifferences()), and the
+/// camera they come from: its centre, its offset, its eye and its view matrix.
+[[nodiscard]] Mismatches markerCaseMismatches(const SceneCasePin& pin)
+{
+    if (!pin.marker.has_value())
+    {
+        return {std::format("{}: no marker scene", pin.name)};
+    }
+    const SceneMarkerPin& expected = *pin.marker;
+    const bool            rotation = pin.name.starts_with("rocket-rotation");
+    Camera                camera =
+        Camera::builder().withAspectRatio(1.6F).withFixedCenterOfInterest(false).build();
+    RocketRotation rocketRotation;
+    camera.setCenterOfInterest(Vector3f(5.0F, 0.0F, 0.0F));
+    if (rotation)
+    {
+        rocketRotation.updateRocketPivotFromCamera(camera);
+    }
+    camera.pan(0.0F, 100.0F, 1000, 500);
+    if (rotation)
+    {
+        camera.update();
+    }
+
+    const SceneMarkerValues values{
+        .pivot              = arrayOf(rocketRotation.getRocketRotationPivot()),
+        .lookAt             = arrayOf(camera.getEffectiveLookAt()),
+        .markerRotateRocket = arrayOf(SceneInput::markerPosition(rocketRotation, camera, true)),
+        .markerOrbitCamera  = arrayOf(SceneInput::markerPosition(rocketRotation, camera, false)),
+    };
+    Mismatches out = sceneMarkerDifferences(expected, values, pin.name);
+    appendValueDifferences(expected.centerOfInterest, arrayOf(camera.getCenterOfInterest()),
+                           pin.name + " centerOfInterest", out);
+    appendValueDifferences(expected.viewOffset, arrayOf(camera.getViewOffset()),
+                           pin.name + " viewOffset", out);
+    appendValueDifferences(expected.position, arrayOf(camera.getPosition()), pin.name + " position",
+                           out);
+    appendValueDifferences(expected.view, camera.getViewMatrix().data(), pin.name + " view", out);
+    return out;
+}
+
+TEST(Figure3DSceneMarkerGolden, TheMarkerScenesAreJavas)
+{
+    // Port of CameraPointOfInterestPassTest.rocketRotationModeUsesScenePivot and
+    // cameraOrbitModeUsesEffectiveLookAtTarget against OpenRocket's own values (the family's two
+    // "marker" cases): with "Rotate rocket when dragging" the marker stands at the rocket's pivot,
+    // (5, 0, 0) where it was taken, (0, 0, 0) where it never was; else at the camera's look-at
+    // target, which a vertical pan moved off the rocket's axis. (The third case, the Photo
+    // Studio's pivot override, is not ported.)
+    const std::vector<SceneCasePin> cases = markerCases();
+    ASSERT_EQ(cases.size(), 2U);
+    EXPECT_EQ(cases.front().name, "rocket-rotation-mode-uses-scene-pivot");
+    EXPECT_EQ(cases.back().name, "camera-orbit-mode-uses-effective-look-at-target");
+    EXPECT_EQ(markerCaseMismatches(cases.front()), Mismatches{});
+    EXPECT_EQ(markerCaseMismatches(cases.back()), Mismatches{});
 }
 
 }  // namespace

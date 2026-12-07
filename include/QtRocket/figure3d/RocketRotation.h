@@ -1,5 +1,7 @@
 #pragma once
 
+#include <span>
+
 #include "QtRocket/figure3d/Matrix4f.h"
 #include "QtRocket/figure3d/Vector3f.h"
 
@@ -7,6 +9,7 @@ namespace QtRocket
 {
 
 class Camera;
+class SceneObject;
 
 /// The rocket's drag rotation in the 3D view: the part of OpenRocket's
 /// figure3d/scene/graph/Scene that turns the rocket when "Rotate rocket when dragging" is on
@@ -25,12 +28,17 @@ class Camera;
 /// Java applies the rotation to the scene objects' model matrices itself: each orbitRocket() and
 /// resetRocketRotation() premultiplies every rocket object's matrix by the increment T(pivot) *
 /// R_new * R_old^-1 * T(-pivot), and applyRocketRotationToRocketObjects() premultiplies a rebuilt
-/// object's by the whole transform. Here the scene objects are not this class's: orbitRocket()
-/// says whether it changed the rotation, getIncrementalTransform() holds the increment it (or
-/// resetRocketRotation()) computed, and applyIncrementalTransformTo() and applyRocketTransformTo()
-/// are Java's two loop bodies for one model matrix (Matrix4f's set() and mul() as Java chains
-/// them). Composing the whole transform with each object's unrotated matrix instead is within the
-/// figure3d-scene pins' tolerances (README.md, "figure3d-scene").
+/// object's by the whole transform. Here the scene objects are not this class's (the host's list):
+/// orbitRocket() says whether it changed the rotation, getIncrementalTransform() holds the
+/// increment it (or resetRocketRotation()) computed, and applyIncrementalTransformTo() and
+/// applyRocketTransformTo() are Java's two loop bodies for one model matrix (Matrix4f's set() and
+/// mul() as Java chains them); applyIncrementToRocketObjects() and
+/// applyRocketRotationToRocketObjects() are the two loops over a list of scene objects, which turn
+/// the rocket objects alone (SceneObject::isRocketObject(): Java's getRocketComponent() != null)
+/// and leave the origin axes and the light visualizers. QtRocket applies the rotation as Java
+/// does, incrementally (SceneInput does it after each rotation drag and the reset); composing the
+/// whole transform with each object's unrotated matrix instead would be within the figure3d-scene
+/// pins' tolerances (README.md, "figure3d-scene"), but the objects keep no unrotated matrix.
 ///
 /// Not ported: the Photo Studio's pivot override (setRocketRotationPivotOverride(),
 /// clearRocketRotationPivotOverride()) and with it CameraPointOfInterestPassTest's third case.
@@ -84,6 +92,20 @@ public:
     /// Java's applyRocketRotationToRocketObjects() for one rebuilt rocket object: @p modelMatrix
     /// premultiplied by getRocketRotationTransform().
     void applyRocketTransformTo(Matrix4f& modelMatrix) const noexcept;
+
+    /// The loop of Java's applyRocketRotation() (Scene.java:414-420), after orbitRocket() returned
+    /// true or after resetRocketRotation(): the model matrix of every object of @p objects that
+    /// isRocketObject() (a component's part or a motor) premultiplied by getIncrementalTransform()
+    /// (applyIncrementalTransformTo()), in place; the other objects (the origin axes, the light
+    /// visualizers) stay where they are.
+    void applyIncrementToRocketObjects(std::span<SceneObject> objects) const noexcept;
+
+    /// applyRocketRotationToRocketObjects() (Scene.java:174-183): after a rebuild made the rocket
+    /// objects of @p objects again, unrotated, the model matrix of every object that
+    /// isRocketObject() premultiplied by getRocketRotationTransform() (computed once, as Java), in
+    /// place; the other objects stay. (Java calls it before the first fit too, where the rotation
+    /// is the identity.)
+    void applyRocketRotationToRocketObjects(std::span<SceneObject> objects) const noexcept;
 
     /// The accumulated yaw (Java's rocketDragYaw), radians.
     [[nodiscard]] float getYaw() const noexcept { return m_yaw; }

@@ -3,14 +3,23 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <numbers>
+#include <vector>
 
 #include <gtest/gtest.h>
 
 #include "QtRocket/figure3d/Camera.h"
+#include "QtRocket/figure3d/ComponentAppearanceRole.h"
 #include "QtRocket/figure3d/JomlMath.h"
+#include "QtRocket/figure3d/Material3D.h"
+#include "QtRocket/figure3d/MaterialSubject.h"
 #include "QtRocket/figure3d/Matrix4f.h"
+#include "QtRocket/figure3d/Mesh.h"
+#include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/Vector3f.h"
+#include "QtRocket/util/Uuid.h"
+#include "rocket/TestRockets.h"
 
 namespace QtRocket
 {
@@ -35,6 +44,46 @@ namespace
     }
     return largest;
 }
+
+/// The largest difference between two matrices' entries relative to the second's (at least 1):
+/// the world-scaled model matrices hold entries of 20, whose floats are 2e-6 apart.
+[[nodiscard]] float largestRelativeDifference(const Matrix4f& a, const Matrix4f& b)
+{
+    float largest = 0.0F;
+    for (std::size_t i = 0; i < a.data().size(); ++i)
+    {
+        const float scale = std::max(1.0F, std::abs(b.data().at(i)));
+        largest           = std::max(largest, std::abs(a.data().at(i) - b.data().at(i)) / scale);
+    }
+    return largest;
+}
+
+/// A rocket's objects as the scene holds them: a component's part at (2, 0, 0), its mount's motor
+/// at (9, 0, 0), then an origin axis and a light's visualizer, which are not the rocket's.
+[[nodiscard]] std::vector<SceneObject> rocketObjects()
+{
+    const std::shared_ptr<const Mesh> mesh = std::make_shared<const Mesh>();
+    Matrix4f                          part;
+    part.translate(2.0F, 0.0F, -0.5F).rotateX(-0.25F).scale(20.0F);
+    Matrix4f motor;
+    motor.translate(9.0F, 0.0F, 0.0F).scale(20.0F);
+    std::vector<SceneObject> objects;
+    objects.push_back(SceneObject::componentPart(Uuid::fromSigned(1, 1),
+                                                 ComponentAppearanceRole::PRIMARY, mesh, part,
+                                                 Material3D{}, MaterialSubject{}));
+    objects.push_back(SceneObject::motorInstance(Uuid::fromSigned(2, 2), Test::motorA8(), mesh,
+                                                 motor, Material3D{}, MaterialSubject{}));
+    objects.push_back(SceneObject::originAxis(mesh, Material3D{}, true));
+    objects.push_back(
+        SceneObject::lightVisualizer(mesh, Vector3f(1.0F, 2.0F, 3.0F), Material3D{}, true));
+    return objects;
+}
+
+/// The object indices of rocketObjects().
+constexpr std::size_t kPartObject       = 0;
+constexpr std::size_t kMotorObject      = 1;
+constexpr std::size_t kAxisObject       = 2;
+constexpr std::size_t kVisualizerObject = 3;
 
 TEST(RocketRotation, StartsUnrotatedAboutTheOrigin)
 {
@@ -173,6 +222,68 @@ TEST(RocketRotation, TheIncrementsComposeToTheTransform)
     Matrix4f transform;
     rotation.getRocketRotationTransform(transform);
     EXPECT_LT(largestDifference(transform, Matrix4f()), 1e-6F);
+}
+
+TEST(RocketRotation, AnIncrementTurnsTheRocketObjectsAlone)
+{
+    // Scene.applyRocketRotation()'s loop: the objects of a component (Java's getRocketComponent()
+    // != null: a part, a motor grouped with its mount) premultiplied by the increment; the origin
+    // axes and the light visualizers stay.
+    RocketRotation rotation;
+    rotation.updateRocketPivotFromCamera(cameraAt(5.0F));
+    std::vector<SceneObject>       objects   = rocketObjects();
+    const std::vector<SceneObject> unrotated = rocketObjects();
+    ASSERT_TRUE(rotation.orbitRocket(40.0F, 15.0F, 0.01F));
+
+    rotation.applyIncrementToRocketObjects(objects);
+
+    Matrix4f part(unrotated.at(kPartObject).getModelMatrix());
+    rotation.applyIncrementalTransformTo(part);
+    Matrix4f motor(unrotated.at(kMotorObject).getModelMatrix());
+    rotation.applyIncrementalTransformTo(motor);
+    EXPECT_EQ(objects.at(kPartObject).getModelMatrix(), part);
+    EXPECT_EQ(objects.at(kMotorObject).getModelMatrix(), motor);
+    EXPECT_NE(part, unrotated.at(kPartObject).getModelMatrix());
+    EXPECT_EQ(objects.at(kAxisObject).getModelMatrix(), unrotated.at(kAxisObject).getModelMatrix());
+    EXPECT_EQ(objects.at(kVisualizerObject).getModelMatrix(),
+              unrotated.at(kVisualizerObject).getModelMatrix());
+}
+
+TEST(RocketRotation, ARebuildTakesTheWholeTransform)
+{
+    // applyRocketRotationToRocketObjects(): the rebuilt (unrotated) rocket objects premultiplied
+    // by the whole transform, within a relative 1e-5 of the increments the earlier objects got
+    // (the figure3d-scene pins' tolerance of a matrix); the origin axes and the light visualizers
+    // stay.
+    RocketRotation rotation;
+    rotation.updateRocketPivotFromCamera(cameraAt(5.0F));
+    std::vector<SceneObject> incremental = rocketObjects();
+    rotation.orbitRocket(40.0F, 15.0F, 0.01F);
+    rotation.applyIncrementToRocketObjects(incremental);
+    rotation.orbitRocket(-70.0F, 30.0F, 0.01F);
+    rotation.applyIncrementToRocketObjects(incremental);
+    rotation.orbitRocket(200.0F, -5.0F, 0.01F);
+    rotation.applyIncrementToRocketObjects(incremental);
+
+    std::vector<SceneObject> rebuilt = rocketObjects();
+    rotation.applyRocketRotationToRocketObjects(rebuilt);
+
+    const std::vector<SceneObject> unrotated = rocketObjects();
+    Matrix4f                       part(unrotated.at(kPartObject).getModelMatrix());
+    rotation.applyRocketTransformTo(part);
+    EXPECT_EQ(rebuilt.at(kPartObject).getModelMatrix(), part);
+    EXPECT_LT(largestRelativeDifference(incremental.at(kPartObject).getModelMatrix(),
+                                        rebuilt.at(kPartObject).getModelMatrix()),
+              1e-5F);
+    EXPECT_LT(largestRelativeDifference(incremental.at(kMotorObject).getModelMatrix(),
+                                        rebuilt.at(kMotorObject).getModelMatrix()),
+              1e-5F);
+    EXPECT_GT(largestDifference(rebuilt.at(kMotorObject).getModelMatrix(),
+                                unrotated.at(kMotorObject).getModelMatrix()),
+              1.0F);
+    EXPECT_EQ(rebuilt.at(kAxisObject).getModelMatrix(), unrotated.at(kAxisObject).getModelMatrix());
+    EXPECT_EQ(rebuilt.at(kVisualizerObject).getModelMatrix(),
+              unrotated.at(kVisualizerObject).getModelMatrix());
 }
 
 }  // namespace

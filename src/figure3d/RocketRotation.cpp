@@ -2,10 +2,12 @@
 
 #include <cmath>
 #include <numbers>
+#include <span>
 
 #include "QtRocket/figure3d/Camera.h"
 #include "QtRocket/figure3d/JomlMath.h"
 #include "QtRocket/figure3d/Matrix4f.h"
+#include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/util/MathUtil.h"
 
@@ -90,6 +92,35 @@ void RocketRotation::applyRocketTransformTo(Matrix4f& modelMatrix) const noexcep
     Matrix4f product;
     product.set(transform).mul(modelMatrix);
     modelMatrix.set(product);
+}
+
+void RocketRotation::applyIncrementToRocketObjects(std::span<SceneObject> objects) const noexcept
+{
+    for (SceneObject& object : objects)
+    {
+        if (!object.isRocketObject())
+        {
+            continue;
+        }
+        applyIncrementalTransformTo(object.getModelMatrix());
+    }
+}
+
+void RocketRotation::applyRocketRotationToRocketObjects(
+    std::span<SceneObject> objects) const noexcept
+{
+    Matrix4f transform;
+    rocketTransform(m_rotationMatrix, transform);
+    for (SceneObject& object : objects)
+    {
+        if (!object.isRocketObject())
+        {
+            continue;
+        }
+        Matrix4f product;
+        product.set(transform).mul(object.getModelMatrix());
+        object.getModelMatrix().set(product);
+    }
 }
 
 void RocketRotation::applyRocketRotation() noexcept
