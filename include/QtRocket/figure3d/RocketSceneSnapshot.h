@@ -49,7 +49,8 @@ class Motor;
 ///   of an inactive stage, is absent; so is an assembly (a stage, a booster or pod set: no mesh).
 ///
 /// Not ported: the particle emitter plan of a motor instance (OpenRocket's exhaust particles,
-/// flames and smoke are not ported, O-M6-18). Immutable once made; built on the GUI thread.
+/// flames and smoke are not ported, the user's decision U-M6-1). Immutable once made; built on the
+/// GUI thread.
 class RocketSceneSnapshot
 {
 public:

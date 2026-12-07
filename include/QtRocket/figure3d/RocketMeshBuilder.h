@@ -69,9 +69,9 @@ class RocketComponent;
 /// InstanceMap; Java's ConcurrentHashMap gives hash order, which only the order of the scene's
 /// objects shows); a generator's failure is a BugError as it is (Java wraps a RuntimeException in a
 /// BugException "Failed to build 3D mesh for component ..."; QtRocket's generators fail only on a
-/// programming error); the motors' particle emitter plans and particles (O-M6-18) and
-/// prepareSnapshot()'s GL resources (SharedRenderable, the renderer's, keyed by
-/// SceneObject::getMeshKey()) are not ported; the origin axes (createOriginAxes(), which Java's
+/// programming error); the motors' particle emitter plans and particles (the user's decision
+/// U-M6-1) and prepareSnapshot()'s GL resources (SharedRenderable, O-M6-18: the renderer's, keyed
+/// by SceneObject::getMeshKey()) are not ported; the origin axes (createOriginAxes(), which Java's
 /// prepareSnapshot() appends after the snapshot's objects) are Milestone 6 run 4's (O2).
 class RocketMeshBuilder
 {

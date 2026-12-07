@@ -47,7 +47,7 @@ class RocketComponent;
 /// Who makes and changes them:
 /// - Milestone 6 run 2: the scene snapshot (G4, RocketMeshBuilder.buildSnapshot(): per component
 ///   instance and material role its mesh and model matrix, per motor instance the motor, its mesh
-///   and model matrix) and the object list made from it (S4, RocketMeshBuilder.prepareSnapshot(),
+///   and model matrix) and the object list made from it (G4, RocketMeshBuilder.prepareSnapshot(),
 ///   RocketMeshBuilder.java:141-176): componentPart() with the material
 ///   Material3DFactory::createFrom(snapshot.forRole(role)) made once per component and role and
 ///   copied into each of its instances (Java shares that one Appearance3D among them),
