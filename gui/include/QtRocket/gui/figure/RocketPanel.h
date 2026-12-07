@@ -18,6 +18,7 @@
 
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
+#include "QtRocket/gui/util/GuiServices.h"
 // RocketComponent is complete here, not declared: moc's metatype of a signal's
 // RocketComponent* checks for completeness, and GCC's -Wsfinae-incomplete rejects a class that
 // another moc file of the same compilation sees complete later.
@@ -56,6 +57,7 @@ class SimulationExecutor;
 class SingleRowScrollArea;
 class StageSelector;
 class ThemedToggleButton;
+class View3D;
 class ViewRotationControl;
 
 /// The design view of a document, below the design window's tabs (OpenRocket's RocketPanel, its
@@ -147,6 +149,15 @@ class ViewRotationControl;
 /// the figure draws as selected is setHighlightedComponents()'s, which the window keeps up to
 /// date with its design panel (DesignPanel::highlightedComponents(), which adds the components
 /// below a selected assembly, as OpenRocket's DesignPanel does to its figure).
+///
+/// The 3D view (Milestone 6): the window's 3D host (view3D(): the GUI area figure3d's View3D,
+/// OpenRocket's RocketPanel.getFigure3d(), which RocketPanel makes in its constructor when 3D is
+/// enabled; its canvas comes at the first switch to 3D) exists in a panel that offers the 3D
+/// views (views3DOffered(): the window's services, handed over once when the window is made,
+/// setView3DServices(), whose 3D backend said View3DBackend::viewsOfferedBy() then: OpenRocket's
+/// RocketFigure3d.is3dEnabled(), read once per window, O-M6-22), from makeView3D() on: a hidden
+/// child of the panel, in no layout until Milestone 6 run 4 puts it into the view stack with the
+/// view combo box's 3D entries, go3D and go2D. A panel without services offers no 3D view.
 ///
 /// The document and the preferences must outlive the panel; the selection model may go first.
 ///
@@ -247,6 +258,21 @@ public:
     /// (GuiServices::simulationExecutor()).
     void                               setSimulationExecutor(SimulationExecutor* executor);
     [[nodiscard]] ViewRotationControl& rotationControl() const noexcept { return *m_rotation; }
+
+    /// The window's services for its 3D view (the class comment), handed over once, when the window
+    /// is made (WindowManager): the panel asks their 3D backend whether it offers the 3D views
+    /// (View3DBackend::viewsOfferedBy()) now, and never again.
+    /// @throws BugError when the services were handed over already.
+    void setView3DServices(const GuiServices& services);
+    /// Whether the panel offers the 3D views: the answer of setView3DServices()' backend (false
+    /// without services). The view combo box's 3D entries (Milestone 6 run 4) read it.
+    [[nodiscard]] bool views3DOffered() const noexcept { return m_views3DOffered; }
+    /// The window's 3D view once makeView3D() made it, else null.
+    [[nodiscard]] View3D* view3D() const noexcept { return m_view3D; }
+    /// The window's 3D view ("figure3d"), made at the first call: a hidden child of the panel over
+    /// its document and the services of setView3DServices(), in no layout.
+    /// @throws BugError when the panel offers no 3D view (views3DOffered() false).
+    View3D& makeView3D();
     /// The view combo box ("viewSelector").
     [[nodiscard]] QComboBox&     viewSelector() const noexcept { return *m_viewSelector; }
     [[nodiscard]] ScaleSelector& scaleSelector() const noexcept { return *m_scaleSelector; }
@@ -464,6 +490,10 @@ private:
     SingleRowScrollArea*             m_footerScroll{nullptr};
     QPointer<DocumentSelectionModel> m_selection;
     Press                            m_press;
+    /// The window's services for the 3D view (setView3DServices()), and what their backend said.
+    std::optional<GuiServices> m_view3DServices;
+    bool                       m_views3DOffered{false};
+    View3D*                    m_view3D{nullptr};
     /// The document's preferences' changes: the colours.
     Signal<>::ScopedConnection m_documentPreferencesConnection;
 };

@@ -2,6 +2,8 @@
 
 #include "QtRocket/gui/util/View3DAvailability.h"
 
+class QWidget;
+
 namespace QtRocket
 {
 class Preferences;
@@ -9,6 +11,9 @@ class Preferences;
 
 namespace QtRocket::Gui
 {
+
+class View3DSurface;
+class View3DSurfaceHost;
 
 /// Whether QtRocket offers and can show a 3D view (Milestone 6, plan section 13.2, O-M6-6,
 /// O-M6-22): the services' view3DBackend() (util/GuiServices). It answers two questions, at two
@@ -51,10 +56,13 @@ namespace QtRocket::Gui
 /// services a test makes of its own objects. Ask through viewsOfferedBy() and availabilityOf(),
 /// which answer no and unavailable for none.
 ///
-/// Milestone 6 run 3 (part H1) adds the surface factory here: what makes the widget that shows a
-/// window's 3D scene, an OpenGL one in the application and a headless one (a plain QWidget with a
-/// renderer that records the frames it is given) in the tests, so that no GUI test makes an
-/// OpenGL widget or context.
+/// makeSurface() (Milestone 6 run 3) makes the widget that shows a window's 3D scene
+/// (util/View3DSurface, with its contract), for the window's 3D view, after availability() said
+/// it can be shown: an OpenGL one in the application (DesktopView3DBackend's: the GUI area
+/// figure3d's GlSceneWidget) and a headless one in the tests (HeadlessView3DBackend's: a plain
+/// QWidget whose renderer records the frame plans it is given), so that no GUI test makes an
+/// OpenGL widget or context. A backend that makes none (null) leaves the window's 3D view
+/// unavailable, with its failure panel.
 ///
 /// For the GUI thread only.
 class View3DBackend
@@ -75,6 +83,12 @@ public:
     /// when a window first switches to a 3D view. Not const: the first answer of the application's
     /// backend makes and keeps its probe's result.
     [[nodiscard]] virtual View3DAvailability availability() = 0;
+
+    /// A new surface of @p host (a window's 3D view), a child of @p parent (the host's widget),
+    /// which Qt owns: the observer of it, or null when the backend makes none (the host shows its
+    /// failure panel then). The host asks it after availability() said available, at its first
+    /// switch to 3D and once more after its surface failed (util/View3DSurface's contract).
+    [[nodiscard]] virtual View3DSurface* makeSurface(QWidget& parent, View3DSurfaceHost& host) = 0;
 
     /// The viewsOffered() of @p backend, or false when @p backend is null: the services' backend,
     /// which may be none.

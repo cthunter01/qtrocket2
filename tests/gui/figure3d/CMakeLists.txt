@@ -23,4 +23,6 @@ target_sources(QtRocket_gui_tests PRIVATE
     ShaderProgramOpenGlTests.cpp
     ShaderProgramTests.cpp
     TextureStateManagerOpenGlTests.cpp
+    View3DFailurePanelTests.cpp
+    View3DTests.cpp
 )

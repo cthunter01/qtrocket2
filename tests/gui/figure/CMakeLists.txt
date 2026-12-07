@@ -30,6 +30,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     rocket_panel_caliper_tests.cpp
     rocket_panel_golden_tests.cpp
     rocket_panel_preview_tests.cpp
+    rocket_panel_view3d_tests.cpp
     RocketFigurePainterTests.cpp
     RocketFigureTests.cpp
     RocketInfoFlightPinChecks.cpp

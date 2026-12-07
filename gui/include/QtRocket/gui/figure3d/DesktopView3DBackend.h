@@ -8,6 +8,8 @@
 #include "QtRocket/gui/util/View3DAvailability.h"
 #include "QtRocket/gui/util/View3DBackend.h"
 
+class QWidget;
+
 namespace QtRocket
 {
 class Preferences;
@@ -15,6 +17,9 @@ class Preferences;
 
 namespace QtRocket::Gui
 {
+
+class View3DSurface;
+class View3DSurfaceHost;
 
 /// The application's 3D backend (util/View3DBackend, which app/ApplicationContext installs in the
 /// services; O-M6-6, O-M6-22).
@@ -34,6 +39,11 @@ namespace QtRocket::Gui
 ///    with the reason and the driver's log).
 /// It does not read the preference: the window that asks decided that when it was made (see
 /// util/View3DBackend).
+///
+/// makeSurface(): none yet (null), which the window's 3D view shows as unavailable (its failure
+/// panel, with an internal reason). R4 (Milestone 6 run 3) makes the OpenGL surface here (the
+/// QOpenGLWidget GlSceneWidget, with util/View3DSurface's contract); no test outside a gl suite
+/// calls it (on the offscreen platform a QOpenGLWidget warns when it is made).
 ///
 /// Not ported (O-M6-18): the system property openrocket.3d.disable, the first half of
 /// is3dEnabled().
@@ -57,6 +67,8 @@ public:
 
     [[nodiscard]] bool               viewsOffered() override;
     [[nodiscard]] View3DAvailability availability() override;
+    /// None yet: null (the class comment; R4).
+    [[nodiscard]] View3DSurface* makeSurface(QWidget& parent, View3DSurfaceHost& host) override;
 
     /// The reason on the Qt platform @p platformName, where nothing probes.
     [[nodiscard]] static QString platformReason(const QString& platformName);
