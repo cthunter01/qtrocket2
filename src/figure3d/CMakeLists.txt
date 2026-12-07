@@ -1,8 +1,12 @@
 target_sources(QtRocket_core PRIVATE
     AxesGenerator.cpp
+    CameraPointOfInterestGenerator.cpp
     CapturedAppearance.cpp
+    CaretsPassState.cpp
+    CGCaretGenerator.cpp
     CoaxialGenerator.cpp
     ColorSpace.cpp
+    CPCaretGenerator.cpp
     GraphicsQualitySettings.cpp
     JomlMath.cpp
     Light.cpp
