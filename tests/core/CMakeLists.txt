@@ -577,6 +577,7 @@ add_executable(QtRocket_core_tests
     figure3d/RocketRotationTests.cpp
     figure3d/RocketSceneSnapshotTests.cpp
     figure3d/Scene3DOrchestratorTests.cpp
+    figure3d/scene_click_design_tests.cpp
     figure3d/SceneAppearanceUpdateTests.cpp
     figure3d/SceneInputTests.cpp
     figure3d/SceneLightingUniformsTests.cpp

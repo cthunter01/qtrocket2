@@ -3,28 +3,42 @@
 // design of OpenDesignsExitGolden is loaded and settled as the probe loads it (G1's
 // loadFigure3DPinDesign()), each case of cases.json replayed (replayFigure3DPinCase()); its view is
 // a Scene3DOrchestrator, made as Scene3DOrchestrator.create() makes it (the application's default
-// preferences under the design's own), fitted as GLScenePanel.createScene() fits it, and driven
-// through the family's 19 steps by the probe's input handed over as the GUI's interaction hands it
-// (SceneInput: a drag's button and first movement, the wheel's notches at a window point, F, the
-// zoom selector, zoom to fit, a resize), each step a frame; after each step the camera and the
-// scene (sceneCameraDifferences()), and after the steps that pick, the rays of the pinned cells
-// through the framebuffer (scenePickRayDifferences()). The cases: the six of cases.txt at HIGH,
-// "A simple model rocket" in a framebuffer of 1000 x 500 (its camera the design's, its rays at the
-// rounded framebuffer pixels) and with the drag sensitivities 2.5 and 0.3.
+// preferences under the design's own), given the scene's objects and fitted as
+// GLScenePanel.createScene() does it (the snapshot of the selected configuration at the view's
+// quality, RocketMeshBuilder::buildSnapshot() and prepareSnapshot(), unrotated, then
+// replaceRocketObjects(), then focusOnRocket()), and driven through the family's 19 steps by the
+// probe's input handed over as the GUI's interaction hands it (SceneInput: a drag's button and
+// first movement, the wheel's notches at a window point, F, the zoom selector, zoom to fit, a
+// resize), each step a frame. It compares the components the objects select (the run's
+// "components": tree index, class and name, the codes in order); after each step the camera and
+// the scene (sceneCameraDifferences()); after the steps that pick ("initial", "rocket-drag" and
+// "camera-orbit": the objects turned with the rocket by the drag, incrementally, as OpenRocket
+// turns them, and back by zoom to fit), the rays of the pinned cells through the framebuffer
+// (scenePickRayDifferences()), the component picked at the centre of each of the 40 x 20 cells
+// (ScenePicker over the view's objects: the nearest selectable hit, a motor's mount;
+// scenePickDifferences(): the neighbour rule and its converse) and the samples
+// (scenePickSampleDifferences(): the component exactly, the hit's distance). The cases: the six of
+// cases.txt at HIGH (the fixed geometry of OpenRocket bugs 104, 106, 107 and 108, a hidden mount
+// and fin set, an inactive stage), "A simple model rocket" in a framebuffer of 1000 x 500 (its
+// camera the design's, its rays and picks at the rounded framebuffer pixels) and with the drag
+// sensitivities 2.5 and 0.3.
 //
 // One ctest process per design (parametrized by design: every quality and step of a design in one
-// test), each reading only its design's pins (loadFigure3DSceneDesignPins()). The picks, which
-// need the scene's objects (the snapshot of group G's builder), are part S4's: it builds the
-// objects before the fit (Scene3DOrchestrator::replaceRocketObjects()) and compares the grids and
-// the samples where the rays are compared here.
+// test), each reading only its design's pins (loadFigure3DSceneDesignPins()); the picker's
+// prefilter (ScenePinsProbe.candidates(), the probe's own) keeps the 2,400 picks of a run bounded
+// (scene_click_design_tests.cpp shows on designs' objects that it picks what every object
+// picks).
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <map>
 #include <optional>
 #include <ostream>
+#include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -35,13 +49,21 @@
 #include "QtRocket/figure3d/GraphicsQualitySettings.h"
 #include "QtRocket/figure3d/RenderQuality.h"
 #include "QtRocket/figure3d/RenderingConfiguration.h"
+#include "QtRocket/figure3d/RocketMeshBuilder.h"
+#include "QtRocket/figure3d/RocketSceneSnapshot.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
+#include "QtRocket/figure3d/SceneObject.h"
+#include "QtRocket/figure3d/ScenePicker.h"
+#include "QtRocket/figure3d/SceneSelection.h"
 #include "QtRocket/figure3d/VisualEffectsSettings.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/BoundingBox.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/Uuid.h"
 #include "figure3d/Figure3DDesignSupport.h"
 #include "figure3d/Figure3DMeshPins.h"
 #include "figure3d/Figure3DScenePinChecks.h"
@@ -188,10 +210,166 @@ void appendSettingsMismatches(const Scene3DOrchestrator& view, const SceneRunPin
     }
 }
 
+/// A run's design: its components in tree order (the pins' "tree" indices) and each one's index by
+/// its id (what a scene object holds).
+class RunTree
+{
+public:
+    explicit RunTree(std::span<const RocketComponent* const> components)
+      : m_components(components.begin(), components.end())
+    {
+        for (std::size_t i = 0; i < m_components.size(); ++i)
+        {
+            m_indices.emplace(m_components.at(i)->getId(), i);
+        }
+    }
+
+    /// The component at the tree index @p index.
+    [[nodiscard]] const RocketComponent& at(std::size_t index) const
+    {
+        return *m_components.at(index);
+    }
+
+    /// The tree index of the component @p id, or nullopt for none of the tree's.
+    [[nodiscard]] std::optional<std::size_t> indexOf(const Uuid& id) const
+    {
+        const auto found = m_indices.find(id);
+        return found == m_indices.end() ? std::nullopt : std::optional(found->second);
+    }
+
+private:
+    std::vector<const RocketComponent*> m_components;
+    std::map<Uuid, std::size_t>         m_indices;
+};
+
+/// The tree index of the component @p id selects, or nullopt with a mismatch for an object of no
+/// component or of a component outside the tree.
+[[nodiscard]] std::optional<std::size_t> selectedTreeIndex(const std::optional<Uuid>& id,
+                                                           const RunTree&             tree,
+                                                           std::string_view what, Mismatches& out)
+{
+    if (!id.has_value())
+    {
+        out.push_back(std::format("{}: a selectable object of no component", what));
+        return std::nullopt;
+    }
+    const std::optional<std::size_t> index = tree.indexOf(*id);
+    if (!index.has_value())
+    {
+        out.push_back(std::format("{}: an object of a component outside the tree", what));
+    }
+    return index;
+}
+
+/// The differences of the components @p objects select (SceneSelection::clickedComponentId() of
+/// each selectable object: its component, a motor's mount) from the run's "components" (each with
+/// its tree index, class and name, the codes @p codes in tree order).
+void appendComponentMismatches(std::span<const SceneObject> objects, const RunTree& tree,
+                               const SceneRunPin& run, std::string_view codes,
+                               std::string_view what, Mismatches& out)
+{
+    std::set<std::size_t> selected;
+    for (std::size_t i = 0; i < objects.size(); ++i)
+    {
+        if (objects[i].isSelectable())
+        {
+            const std::optional<std::size_t> index =
+                selectedTreeIndex(SceneSelection::clickedComponentId(objects, i), tree, what, out);
+            if (index.has_value())
+            {
+                selected.insert(*index);
+            }
+        }
+    }
+    if (selected.size() != run.components.size())
+    {
+        out.push_back(std::format("{}: the objects select {} components instead of {}", what,
+                                  selected.size(), run.components.size()));
+        return;
+    }
+    std::size_t position = 0;
+    for (const std::size_t index : selected)
+    {
+        const SceneComponentPin& pin       = run.components.at(position);
+        const RocketComponent&   component = tree.at(index);
+        const char code = position < codes.size() ? codes.at(position) : kScenePickNothing;
+        if (pin.tree != index || pin.className != className(component.kind()) ||
+            pin.name != component.getName() || pin.code != code)
+        {
+            out.push_back(
+                std::format("{}: the selected component {} is {} {} '{}' ({}), not {} {} "
+                            "'{}' ({})",
+                            what, position, index, className(component.kind()), component.getName(),
+                            code, pin.tree, pin.className, pin.name, pin.code));
+        }
+        ++position;
+    }
+}
+
+/// QtRocket's picks of a step's grid: each cell's component (ScenePickValues) and the distance of
+/// its hit along the cell centre's ray (0 where nothing is hit).
+struct GridPicks
+{
+    ScenePickValues    values;
+    std::vector<float> distances;
+};
+
+/// What @p view picks at the centre of each cell of the grid (ScenePicker over its objects as they
+/// are, the ray of Scene3DOrchestrator::rayAt(), as ScenePinsProbe.pick() casts it), in row-major
+/// order.
+[[nodiscard]] GridPicks gridPicksOf(const Scene3DOrchestrator& view, const RunTree& tree,
+                                    std::string_view what, Mismatches& out)
+{
+    const ScenePicker picker(view.getObjects());
+    GridPicks         grid;
+    grid.values.cells.reserve(kScenePickRows * kScenePickColumns);
+    grid.distances.reserve(kScenePickRows * kScenePickColumns);
+    for (std::size_t row = 0; row < kScenePickRows; ++row)
+    {
+        for (std::size_t column = 0; column < kScenePickColumns; ++column)
+        {
+            const auto [x, y]                             = scenePickCellCentre(row, column);
+            const std::optional<ScenePicker::Pick> picked = picker.pick(view.rayAt(x, y));
+            if (picked.has_value())
+            {
+                grid.values.cells.push_back(
+                    selectedTreeIndex(picked->componentId, tree, what, out));
+                grid.distances.push_back(picked->distance);
+            }
+            else
+            {
+                grid.values.cells.emplace_back();
+                grid.distances.push_back(0.0F);
+            }
+        }
+    }
+    return grid;
+}
+
+/// The differences of @p view's picks after a step from the pinned @p pick of @p run: the grid
+/// (the neighbour rule and its converse) and the samples (the component of the sample's cell
+/// exactly, its hit's distance).
+void appendPickMismatches(const Scene3DOrchestrator& view, const RunTree& tree,
+                          const SceneRunPin& run, const ScenePickPin& pick, std::string_view what,
+                          Mismatches& out)
+{
+    const GridPicks grid  = gridPicksOf(view, tree, what, out);
+    Mismatches      found = scenePickDifferences(run, pick, grid.values, what);
+    out.insert(out.end(), found.begin(), found.end());
+    for (const ScenePickSamplePin& sample : pick.samples)
+    {
+        const std::size_t cell = (sample.row * kScenePickColumns) + sample.column;
+        found                  = scenePickSampleDifferences(sample, grid.values.cells.at(cell),
+                                                            grid.distances.at(cell), what);
+        out.insert(out.end(), found.begin(), found.end());
+    }
+}
+
 /// The differences of @p view's camera and scene after the step @p step from the run's, and of
-/// its rays where the step picks.
-void appendStepMismatches(const Scene3DOrchestrator& view, const SceneRunPin& run,
-                          std::string_view step, std::string_view what, Mismatches& out)
+/// its rays and picks where the step picks.
+void appendStepMismatches(const Scene3DOrchestrator& view, const RunTree& tree,
+                          const SceneRunPin& run, std::string_view step, std::string_view what,
+                          Mismatches& out)
 {
     const SceneCameraPin* const pin = run.step(step);
     if (pin == nullptr)
@@ -206,14 +384,17 @@ void appendStepMismatches(const Scene3DOrchestrator& view, const SceneRunPin& ru
     {
         found = scenePickRaysDifferences(view, *pick, where);
         out.insert(out.end(), found.begin(), found.end());
+        appendPickMismatches(view, tree, run, *pick, where, out);
     }
 }
 
-/// The run of the family on @p rocket's design view as ScenePinsProbe.run() makes it and
-/// ScenePinsProbe.steps() drives it: the differences of the bounds, the settings, and the camera
-/// and the rays after every step.
-[[nodiscard]] Mismatches runMismatches(const Rocket& rocket, const SceneRunPin& run,
-                                       const RunSettings& settings, std::string_view what)
+/// The run of the family on @p rocket's design view (@p tree its components in tree order, @p codes
+/// the family's codes) as ScenePinsProbe.run() makes it and ScenePinsProbe.steps() drives it: the
+/// differences of the bounds, the settings, the selected components, and the camera, the rays and
+/// the picks after every step.
+[[nodiscard]] Mismatches runMismatches(const Rocket& rocket, const RunTree& tree,
+                                       const SceneRunPin& run, const RunSettings& settings,
+                                       std::string_view codes, std::string_view what)
 {
     Mismatches out;
     appendBoundsMismatches(rocket, run, what, out);
@@ -238,12 +419,17 @@ void appendStepMismatches(const Scene3DOrchestrator& view, const SceneRunPin& ru
     }
     appendSettingsMismatches(view, run, what, out);
 
-    // GLScenePanel.createScene(): the scene's objects (part S4), focusOnRocket(), then the first
-    // frame.
+    // GLScenePanel.createScene(): the scene's objects (rebuildRocketScene(false): the snapshot of
+    // the selected configuration at the view's quality, unrotated, the rocket's rotation applied),
+    // focusOnRocket(), then the first frame.
+    const RenderingConfiguration& configuration = view.getRenderingConfiguration();
+    const RocketSceneSnapshot snapshot = RocketMeshBuilder::buildSnapshot(rocket, configuration);
+    view.replaceRocketObjects(RocketMeshBuilder::prepareSnapshot(snapshot, configuration, {}));
+    appendComponentMismatches(view.getObjects(), tree, run, codes, what, out);
     view.focusOnRocket();
     view.update();
     const std::vector<std::string>& steps = sceneProbeStepNames();
-    appendStepMismatches(view, run, steps.front(), what, out);
+    appendStepMismatches(view, tree, run, steps.front(), what, out);
     for (std::size_t i = 1; i < steps.size(); ++i)
     {
         if (!applySceneProbeStep(view, steps.at(i), run.viewport))
@@ -251,7 +437,7 @@ void appendStepMismatches(const Scene3DOrchestrator& view, const SceneRunPin& ru
             out.push_back(std::format("{}: no step {}", what, steps.at(i)));
             return out;
         }
-        appendStepMismatches(view, run, steps.at(i), what, out);
+        appendStepMismatches(view, tree, run, steps.at(i), what, out);
     }
     return out;
 }
@@ -284,7 +470,8 @@ void appendStepMismatches(const Scene3DOrchestrator& view, const SceneRunPin& ru
         out.push_back(std::format("{}: the configuration {} is selected, not {}", name, selected,
                                   document->configuration));
     }
-    Mismatches found = runMismatches(design->rocket(), document->run, {}, name);
+    Mismatches found = runMismatches(design->rocket(), RunTree(design->components()), document->run,
+                                     {}, pins->constants.codes, name);
     out.insert(out.end(), found.begin(), found.end());
     return out;
 }
@@ -306,8 +493,9 @@ void appendStepMismatches(const Scene3DOrchestrator& view, const SceneRunPin& ru
         {
             return {std::format("{}: {}", what, replayed.error().message)};
         }
-        return runMismatches(*replayed->rocket, *pin.run,
-                             {.quality = pin.quality, .dragSensitivity = std::nullopt}, what);
+        return runMismatches(*replayed->rocket, RunTree(replayed->treeComponents()), *pin.run,
+                             {.quality = pin.quality, .dragSensitivity = std::nullopt},
+                             pins.constants.codes, what);
     }
     const auto listed = std::ranges::find(pins.index, pin.design, &SceneIndexDesignPin::design);
     if (listed == pins.index.end())
@@ -325,7 +513,8 @@ void appendStepMismatches(const Scene3DOrchestrator& view, const SceneRunPin& ru
     {
         settings.dragSensitivity = pin.run->settings.dragSensitivity;
     }
-    return runMismatches(design->rocket(), *pin.run, settings, what);
+    return runMismatches(design->rocket(), RunTree(design->components()), *pin.run, settings,
+                         pins.constants.codes, what);
 }
 
 /// The differences of the case @p name's run.
@@ -348,12 +537,15 @@ class Figure3DSceneGolden : public ::testing::TestWithParam<SceneGoldenRun>
 { };
 
 // The design view of the design or case (Scene3DOrchestrator: OpenRocket's camera of FOV 10
-// degrees, the design's settings over the defaults, the fit to its bounds) through the 19 steps,
-// each as the GUI's input gives it: every step's camera, controller, rocket rotation, marker and
-// light are OpenRocket's within O-M6-12 (1e-5 max(1, |v|)), and after "initial", "rocket-drag" and
-// "camera-orbit" the rays of the cells (0, 0), (10, 20) and (19, 39) too, through the framebuffer
-// (1.25 times the window in "scaled-1.25", where 12.5 rounds to 13).
-TEST_P(Figure3DSceneGolden, TheCameraAndTheRaysFollowEveryStep)
+// degrees, the design's settings over the defaults, the scene's objects of the snapshot at the
+// view's quality, the fit to its bounds) through the 19 steps, each as the GUI's input gives it:
+// the objects select the run's components; every step's camera, controller, rocket rotation,
+// marker and light are OpenRocket's within O-M6-12 (1e-5 max(1, |v|)); after "initial",
+// "rocket-drag" and "camera-orbit" the rays of the cells (0, 0), (10, 20) and (19, 39) too,
+// through the framebuffer (1.25 times the window in "scaled-1.25", where 12.5 rounds to 13), the
+// component picked at each cell's centre (the pinned one of the cell or of a neighbour, and every
+// pinned pick found within a cell of where it is pinned) and each sample's component and distance.
+TEST_P(Figure3DSceneGolden, TheCameraThePicksAndTheRaysFollowEveryStep)
 {
     const SceneGoldenRun& run = GetParam();
     EXPECT_EQ(run.isCase ? caseRunMismatches(run.name) : designRunMismatches(run.name),
