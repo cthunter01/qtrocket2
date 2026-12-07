@@ -526,6 +526,9 @@ add_executable(QtRocket_core_tests
     figure/TubeFinSetShapesTests.cpp
     figure/TubeFinSetSnapProviderTests.cpp
     figure/TubeShapesTests.cpp
+    figure3d/CameraConstantsTests.cpp
+    figure3d/CameraControllerTests.cpp
+    figure3d/CameraTests.cpp
     figure3d/CapturedAppearanceTests.cpp
     figure3d/ColorSpaceTests.cpp
     figure3d/ComponentAppearanceRoleTests.cpp
@@ -535,6 +538,7 @@ add_executable(QtRocket_core_tests
     figure3d/figure3d_material_pins_golden_tests.cpp
     figure3d/figure3d_mesh_pins_golden_tests.cpp
     figure3d/figure3d_preferences_probe_tests.cpp
+    figure3d/figure3d_scene_camera_golden_tests.cpp
     figure3d/figure3d_scene_pins_golden_tests.cpp
     figure3d/GraphicsQualitySettingsTests.cpp
     figure3d/joml_probe_tests.cpp
@@ -551,6 +555,7 @@ add_executable(QtRocket_core_tests
     figure3d/MeshVertexTests.cpp
     figure3d/RenderingConfigurationTests.cpp
     figure3d/RenderingConstantsTests.cpp
+    figure3d/RocketRotationTests.cpp
     figure3d/SceneAppearanceUpdateTests.cpp
     figure3d/SceneLightingUniformsTests.cpp
     figure3d/SceneObjectTests.cpp

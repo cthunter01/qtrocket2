@@ -1,4 +1,6 @@
 target_sources(QtRocket_core PRIVATE
+    Camera.cpp
+    CameraController.cpp
     CapturedAppearance.cpp
     ColorSpace.cpp
     GraphicsQualitySettings.cpp
@@ -13,6 +15,7 @@ target_sources(QtRocket_core PRIVATE
     Matrix4f.cpp
     Mesh.cpp
     RenderingConfiguration.cpp
+    RocketRotation.cpp
     SceneAppearanceUpdate.cpp
     SceneLightingUniforms.cpp
     SceneObject.cpp
