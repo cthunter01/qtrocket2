@@ -23,12 +23,14 @@ add_library(QtRocket_test_support STATIC
     file/preset/OrcProbeTranscript.cpp
     figure/CaliperSnapPinChecks.cpp
     figure/CaliperSnapPins.cpp
+    figure3d/Figure3DDesignSupport.cpp
     figure3d/Figure3DMaterialPinChecks.cpp
     figure3d/Figure3DMaterialPins.cpp
     figure3d/Figure3DMeshPinChecks.cpp
     figure3d/Figure3DMeshPins.cpp
     figure3d/Figure3DScenePinChecks.cpp
     figure3d/Figure3DScenePins.cpp
+    figure3d/Figure3DSnapshotSupport.cpp
     plot/SimulationPlotGoldens.cpp
     cli/CliRunSupport.cpp
     goldens/AppearancePanelPins.cpp
@@ -526,38 +528,57 @@ add_executable(QtRocket_core_tests
     figure/TubeFinSetShapesTests.cpp
     figure/TubeFinSetSnapProviderTests.cpp
     figure/TubeShapesTests.cpp
+    figure3d/AxesGeneratorTests.cpp
     figure3d/CapturedAppearanceTests.cpp
+    figure3d/CoaxialGeneratorTests.cpp
     figure3d/ColorSpaceTests.cpp
     figure3d/ComponentAppearanceRoleTests.cpp
     figure3d/DisplaySettingsTests.cpp
     figure3d/figure3d_light_probe_tests.cpp
     figure3d/figure3d_material_model_probe_tests.cpp
     figure3d/figure3d_material_pins_golden_tests.cpp
+    figure3d/figure3d_mesh_golden_tests.cpp
     figure3d/figure3d_mesh_pins_golden_tests.cpp
     figure3d/figure3d_preferences_probe_tests.cpp
     figure3d/figure3d_scene_pins_golden_tests.cpp
+    figure3d/Figure3DDesignSupportTests.cpp
+    figure3d/fin_set_generator_golden_tests.cpp
+    figure3d/FinFaceTriangulatorTests.cpp
+    figure3d/FinSetGeneratorTests.cpp
     figure3d/GraphicsQualitySettingsTests.cpp
     figure3d/joml_probe_tests.cpp
     figure3d/JomlMathTests.cpp
     figure3d/LightModelTests.cpp
     figure3d/LightTests.cpp
+    figure3d/mass_rail_motor_generators_golden_tests.cpp
+    figure3d/MassObjectGeneratorTests.cpp
+    figure3d/MassObjectRadiusTests.cpp
     figure3d/Material3DFactoryTests.cpp
     figure3d/Material3DTests.cpp
     figure3d/MaterialBindingTests.cpp
     figure3d/MaterialSubjectTests.cpp
     figure3d/Matrix3fTests.cpp
     figure3d/Matrix4fTests.cpp
+    figure3d/MeshPartitionTests.cpp
     figure3d/MeshTests.cpp
     figure3d/MeshVertexTests.cpp
+    figure3d/MotorGeneratorTests.cpp
+    figure3d/RailButtonGeneratorTests.cpp
     figure3d/RenderingConfigurationTests.cpp
     figure3d/RenderingConstantsTests.cpp
+    figure3d/RocketMeshBuilderTests.cpp
+    figure3d/RocketSceneSnapshotTests.cpp
     figure3d/SceneAppearanceUpdateTests.cpp
     figure3d/SceneLightingUniformsTests.cpp
     figure3d/SceneObjectTests.cpp
     figure3d/SceneSelectionTests.cpp
+    figure3d/SphereGeneratorTests.cpp
     figure3d/TextureTransformTests.cpp
     figure3d/TextureWrapTests.cpp
+    figure3d/TransitionGeneratorTests.cpp
     figure3d/TransparencyPolicyTests.cpp
+    figure3d/tube_generators_golden_tests.cpp
+    figure3d/TubeGeneratorTests.cpp
     figure3d/UnfinishedMaterialCacheTests.cpp
     figure3d/Vector2fTests.cpp
     figure3d/Vector3fTests.cpp

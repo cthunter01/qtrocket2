@@ -1,10 +1,16 @@
 target_sources(QtRocket_core PRIVATE
+    AxesGenerator.cpp
     CapturedAppearance.cpp
+    CoaxialGenerator.cpp
     ColorSpace.cpp
+    FinFaceTriangulator.cpp
+    FinSetGenerator.cpp
     GraphicsQualitySettings.cpp
     JomlMath.cpp
     Light.cpp
     LightModel.cpp
+    MassObjectGenerator.cpp
+    MassObjectRadius.cpp
     Material3D.cpp
     Material3DFactory.cpp
     MaterialBinding.cpp
@@ -12,14 +18,22 @@ target_sources(QtRocket_core PRIVATE
     Matrix3f.cpp
     Matrix4f.cpp
     Mesh.cpp
+    MeshPartition.cpp
+    MotorGenerator.cpp
+    RailButtonGenerator.cpp
     RenderingConfiguration.cpp
+    RocketMeshBuilder.cpp
+    RocketSceneSnapshot.cpp
     SceneAppearanceUpdate.cpp
     SceneLightingUniforms.cpp
     SceneObject.cpp
     SceneSelection.cpp
+    SphereGenerator.cpp
     TextureTransform.cpp
     TextureWrap.cpp
+    TransitionGenerator.cpp
     TransparencyPolicy.cpp
+    TubeGenerator.cpp
     UnfinishedMaterialCache.cpp
     Vector3f.cpp
     Vector4f.cpp
