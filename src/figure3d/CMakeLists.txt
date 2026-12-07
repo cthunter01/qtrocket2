@@ -9,6 +9,7 @@ target_sources(QtRocket_core PRIVATE
     CPCaretGenerator.cpp
     FinFaceTriangulator.cpp
     FinSetGenerator.cpp
+    FramePlan.cpp
     GraphicsQualitySettings.cpp
     JomlMath.cpp
     Light.cpp

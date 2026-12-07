@@ -26,6 +26,7 @@ add_library(QtRocket_test_support STATIC
     figure3d/Figure3DDesignSupport.cpp
     figure3d/Figure3DMaterialPinChecks.cpp
     figure3d/Figure3DMaterialPins.cpp
+    figure3d/Figure3DMaterialSupport.cpp
     figure3d/Figure3DMeshPinChecks.cpp
     figure3d/Figure3DMeshPins.cpp
     figure3d/Figure3DScenePinChecks.cpp
@@ -541,6 +542,7 @@ add_executable(QtRocket_core_tests
     figure3d/CPCaretGeneratorTests.cpp
     figure3d/DisplaySettingsTests.cpp
     figure3d/figure3d_light_probe_tests.cpp
+    figure3d/figure3d_material_golden_tests.cpp
     figure3d/figure3d_material_model_probe_tests.cpp
     figure3d/figure3d_material_pins_golden_tests.cpp
     figure3d/figure3d_mesh_golden_tests.cpp
@@ -551,6 +553,7 @@ add_executable(QtRocket_core_tests
     figure3d/fin_set_generator_golden_tests.cpp
     figure3d/FinFaceTriangulatorTests.cpp
     figure3d/FinSetGeneratorTests.cpp
+    figure3d/FramePlanTests.cpp
     figure3d/GraphicsQualitySettingsTests.cpp
     figure3d/joml_probe_tests.cpp
     figure3d/JomlMathTests.cpp
