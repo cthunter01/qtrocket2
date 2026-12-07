@@ -125,6 +125,15 @@ ScenePicker::Bounds ScenePicker::worldBoundsOf(const SceneObject& object)
     for (const MeshVertex& vertex : object.getMesh()->vertices())
     {
         object.getModelMatrix().transformPosition(position.set(vertex.position));
+        // A world position that is not finite would make the bounds NaN (Math.min and max keep a
+        // NaN), and no ray would meet them, though the object's finite triangles can be hit. A
+        // triangle with such a corner is never hit (Moller-Trumbore's t becomes NaN or 0), so the
+        // bounds of the finite positions hold every hit: the pick stays the one over every object.
+        // (ScenePinsProbe.worldBoxes() keeps the NaN; no design's mesh has such a vertex.)
+        if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z))
+        {
+            continue;
+        }
         bounds[0] = javaMinFloat(bounds[0], position.x);
         bounds[1] = javaMinFloat(bounds[1], position.y);
         bounds[2] = javaMinFloat(bounds[2], position.z);

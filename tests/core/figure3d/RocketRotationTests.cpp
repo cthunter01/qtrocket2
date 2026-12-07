@@ -124,21 +124,21 @@ TEST(RocketRotation, TheRollTurnsBackWhileTheRocketFacesAway)
     // The pinned sensitivity case: 120 x 40 pixels at 0.01 * 2.5 give a yaw of 3, past pi / 2,
     // so the roll is -1 (figure3d-scene's sensitivity-2.5).
     RocketRotation fast;
-    fast.orbitRocket(120.0F, 40.0F, 0.01F * 2.5F);
+    EXPECT_TRUE(fast.orbitRocket(120.0F, 40.0F, 0.01F * 2.5F));
     EXPECT_NEAR(fast.getYaw(), 3.0, 1e-6);
     EXPECT_NEAR(fast.getRoll(), -1.0, 1e-6);
 
     // A yaw just past 3 pi / 2 faces the viewer again; one below -pi / 2 faces away (reduce2Pi
     // takes it to (pi, 3 pi / 2)).
     RocketRotation round;
-    round.orbitRocket(4.8F, 1.0F, 1.0F);
+    EXPECT_TRUE(round.orbitRocket(4.8F, 1.0F, 1.0F));
     EXPECT_EQ(round.getRoll(), 1.0F);
     RocketRotation negative;
-    negative.orbitRocket(-2.0F, 1.0F, 1.0F);
+    EXPECT_TRUE(negative.orbitRocket(-2.0F, 1.0F, 1.0F));
     EXPECT_EQ(negative.getRoll(), -1.0F);
     // Exactly (float) pi / 2 is not past it.
     RocketRotation quarter;
-    quarter.orbitRocket(JomlMath::kPi / 2.0F, 1.0F, 1.0F);
+    EXPECT_TRUE(quarter.orbitRocket(JomlMath::kPi / 2.0F, 1.0F, 1.0F));
     EXPECT_EQ(quarter.getRoll(), 1.0F);
 }
 
@@ -150,7 +150,7 @@ TEST(RocketRotation, TheTransformTurnsAboutThePivot)
     EXPECT_EQ(rotation.getRocketRotationPivot(), Vector3f(4.0F, 0.0F, 0.0F));
 
     // A quarter turn of yaw about the pivot: +x (along the rocket) becomes -z.
-    rotation.orbitRocket(std::numbers::pi_v<float> / 2.0F, 0.0F, 1.0F);
+    EXPECT_TRUE(rotation.orbitRocket(std::numbers::pi_v<float> / 2.0F, 0.0F, 1.0F));
     Vector3f pivot;
     rotation.transformRocketPoint(Vector3f(4.0F, 0.0F, 0.0F), pivot);
     EXPECT_NEAR(pivot.x, 4.0, 1e-6);
@@ -176,13 +176,13 @@ TEST(RocketRotation, ThePivotFollowsTheCameraOnlyWhileUnrotated)
 {
     RocketRotation rotation;
     rotation.updateRocketPivotFromCamera(cameraAt(4.0F));
-    rotation.orbitRocket(5.0F, 0.0F, 0.01F);
+    EXPECT_TRUE(rotation.orbitRocket(5.0F, 0.0F, 0.01F));
     rotation.updateRocketPivotFromCamera(cameraAt(9.0F));
     EXPECT_EQ(rotation.getRocketRotationPivot().x, 4.0F) << "a rotation keeps its pivot";
 
     // At most 1e-4 of yaw and roll counts as unrotated.
     RocketRotation slight;
-    slight.orbitRocket(1e-4F, -1e-4F, 1.0F);
+    EXPECT_TRUE(slight.orbitRocket(1e-4F, -1e-4F, 1.0F));
     slight.updateRocketPivotFromCamera(cameraAt(9.0F));
     EXPECT_EQ(slight.getRocketRotationPivot().x, 9.0F);
 
@@ -202,11 +202,11 @@ TEST(RocketRotation, TheIncrementsComposeToTheTransform)
     const Matrix4f unrotated = model;
     Matrix4f       incremental(unrotated);
 
-    rotation.orbitRocket(40.0F, 15.0F, 0.01F);
+    EXPECT_TRUE(rotation.orbitRocket(40.0F, 15.0F, 0.01F));
     rotation.applyIncrementalTransformTo(incremental);
-    rotation.orbitRocket(-70.0F, 30.0F, 0.01F);
+    EXPECT_TRUE(rotation.orbitRocket(-70.0F, 30.0F, 0.01F));
     rotation.applyIncrementalTransformTo(incremental);
-    rotation.orbitRocket(200.0F, -5.0F, 0.01F);
+    EXPECT_TRUE(rotation.orbitRocket(200.0F, -5.0F, 0.01F));
     rotation.applyIncrementalTransformTo(incremental);
 
     Matrix4f whole(unrotated);
@@ -258,11 +258,11 @@ TEST(RocketRotation, ARebuildTakesTheWholeTransform)
     RocketRotation rotation;
     rotation.updateRocketPivotFromCamera(cameraAt(5.0F));
     std::vector<SceneObject> incremental = rocketObjects();
-    rotation.orbitRocket(40.0F, 15.0F, 0.01F);
+    EXPECT_TRUE(rotation.orbitRocket(40.0F, 15.0F, 0.01F));
     rotation.applyIncrementToRocketObjects(incremental);
-    rotation.orbitRocket(-70.0F, 30.0F, 0.01F);
+    EXPECT_TRUE(rotation.orbitRocket(-70.0F, 30.0F, 0.01F));
     rotation.applyIncrementToRocketObjects(incremental);
-    rotation.orbitRocket(200.0F, -5.0F, 0.01F);
+    EXPECT_TRUE(rotation.orbitRocket(200.0F, -5.0F, 0.01F));
     rotation.applyIncrementToRocketObjects(incremental);
 
     std::vector<SceneObject> rebuilt = rocketObjects();

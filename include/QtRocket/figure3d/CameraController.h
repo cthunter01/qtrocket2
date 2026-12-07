@@ -48,8 +48,10 @@ class RocketRotation;
 ///   the camera's zoom limits (5 % to 2000 %), and fits from then on only when |scale - 1| < 0.01.
 ///
 /// The camera's listeners (Java's addCameraChangeListener()) are cameraChanged(), emitted after
-/// every change the controller makes but resize() and update() (the light visualizers follow the
-/// camera through it, Scene3DOrchestrator's constructor).
+/// every change the controller makes but initialize(), resize() and update(), and not after a
+/// refused one (a fit without a provider, of empty bounds or of the last fit's bounds, an invalid
+/// setZoomScale()), as in Java (the light visualizers follow the camera through it,
+/// Scene3DOrchestrator's constructor).
 ///
 /// Identity matters (the listeners hold on to it), so a controller is neither copied nor moved. It
 /// belongs to the GUI thread (Signal is not thread-safe; QtRocket has no render thread).
@@ -91,9 +93,12 @@ public:
     void refitOnRocketBoundsChange();
 
     /// resetView(): the side view without a view offset, the view matrix again (update()), and the
-    /// rocket's pivot from the camera. "Zoom to fit" is Scene3DOrchestrator's
-    /// resetViewAndFocusOnRocket(): RocketRotation::resetRocketRotation(), resetView(),
-    /// focusOnRocket().
+    /// rocket's pivot from the camera. "Zoom to fit" is Scene3DOrchestrator::
+    /// resetViewAndFocusOnRocket() (SceneInput::resetViewAndFocusOnRocket()):
+    /// RocketRotation::resetRocketRotation() with RocketRotation::applyIncrementToRocketObjects()
+    /// over the scene's objects (Java's Scene.resetRocketRotation() turns them back), resetView(),
+    /// focusOnRocket(), then update(); never the controller's and the rotation's calls alone, which
+    /// would leave the rocket objects turned.
     void resetView();
 
     /// handleScroll(float): the camera's dolly() by @p scrollDelta; fitting stops.
@@ -149,7 +154,8 @@ public:
     [[nodiscard]] const Camera& getCamera() const noexcept { return m_camera; }
 
     /// The camera's listeners (addCameraChangeListener()/removeCameraChangeListener()), called
-    /// with the camera after each change but resize() and update().
+    /// with the camera after each change but initialize(), resize(), update() and a refused one
+    /// (above).
     [[nodiscard]] Signal<const Camera&>& cameraChanged() noexcept { return m_cameraChanged; }
 
 private:

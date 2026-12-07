@@ -315,6 +315,60 @@ TEST(ScenePicker, TheBoundsAreTheWorldVerticesWidenedByAThousandth)
     EXPECT_EQ(empty.at(3), -kMax + widen);
 }
 
+/// A quad in the plane z = 0 over [-1, 1] x [-1, 1] (two triangles), then a triangle with a corner
+/// at @p strange (its other corners on the quad), and the same with the strange corner first.
+[[nodiscard]] std::shared_ptr<const Mesh> quadWithStrangeCorner(float strange)
+{
+    std::vector<MeshVertex> vertices{
+        vertexAt(-1.0F, -1.0F, 0.0F), vertexAt(1.0F, -1.0F, 0.0F),   vertexAt(1.0F, 1.0F, 0.0F),
+        vertexAt(-1.0F, 1.0F, 0.0F),  vertexAt(strange, 0.0F, 0.0F),
+    };
+    std::vector<std::uint32_t> indices{0, 1, 2, 0, 2, 3, 0, 1, 4, 4, 2, 3};
+    return std::make_shared<const Mesh>(std::move(vertices), std::move(indices));
+}
+
+/// Expects the object of the mesh quadWithStrangeCorner(@p strange) to keep the bounds of its
+/// finite vertices and to be picked as the raycaster over every object picks it.
+void expectAStrangeCornerLeavesTheFiniteBounds(float strange)
+{
+    std::vector<SceneObject> objects;
+    objects.push_back(SceneObject::componentPart(kBody, ComponentAppearanceRole::PRIMARY,
+                                                 quadWithStrangeCorner(strange), Matrix4f{},
+                                                 Material3D{}, MaterialSubject{}));
+    const float               margin = 1e-3F * (1.0F + 1.0F);
+    const ScenePicker::Bounds finite{-1.0F - margin, -1.0F - margin, 0.0F - margin,
+                                     1.0F + margin,  1.0F + margin,  0.0F + margin};
+    EXPECT_EQ(ScenePicker::worldBoundsOf(objects.front()), finite);
+
+    // Looking down on the quad (from +z), off its centre.
+    Raycaster ray;
+    Camera    camera = Camera::builder().withFixedCenterOfInterest(false).build();
+    camera.setAngleX(0.0F);
+    camera.setAngleY(0.0F);
+    camera.setCenterOfInterest(Vector3f(0.3F, 0.2F, 0.0F));
+    camera.update();
+    ray.update(static_cast<float>(kWidth) / 2.0F, static_cast<float>(kHeight) / 2.0F, kWidth,
+               kHeight, camera);
+    const ScenePicker                      picker(objects);
+    const std::optional<Raycaster::Hit>    every = ray.intersect(objects);
+    const std::optional<ScenePicker::Pick> pick  = picker.pick(ray);
+    const auto distanceOf = [](const auto& hit) noexcept { return hit.distance; };
+    EXPECT_TRUE(every.has_value());
+    EXPECT_EQ(pickedOf(pick), (Picked{0U, kBody}));
+    EXPECT_EQ(pick.transform(distanceOf), every.transform(distanceOf));
+}
+
+// A vertex whose world position is not finite (NaN or infinite) is left out of the bounds: with
+// it the bounds would be NaN, met by no ray, though the object's finite triangles are hit (the
+// raycaster over every object hits them; a triangle with such a corner is never hit). So the
+// prefilter picks what every object picks for any mesh.
+TEST(ScenePicker, AVertexThatIsNotFiniteStaysOutOfTheBounds)
+{
+    expectAStrangeCornerLeavesTheFiniteBounds(std::numeric_limits<float>::quiet_NaN());
+    expectAStrangeCornerLeavesTheFiniteBounds(std::numeric_limits<float>::infinity());
+    expectAStrangeCornerLeavesTheFiniteBounds(-std::numeric_limits<float>::infinity());
+}
+
 // The slab test: a ray parallel to a slab meets it only from inside it (a NaN never), a ray meets
 // a box ahead of it or around its origin, never one behind it.
 TEST(ScenePicker, TheSlabTestMeetsTheBoxesAhead)

@@ -180,7 +180,11 @@ public:
         return m_controller;
     }
 
-    /// The rocket's drag rotation (the scene's).
+    /// The rocket's drag rotation (the scene's). Read-only for a host: the rocket turns through
+    /// getInput() (drag(), resetViewAndFocusOnRocket()) and replaceRocketObjects(), which turn the
+    /// objects with it; RocketRotation's orbitRocket() or resetRocketRotation() called directly
+    /// leave the objects out of step with the yaw, the roll and the carets' transform (Java's
+    /// Scene turns them itself).
     [[nodiscard]] RocketRotation&       getRocketRotation() noexcept { return m_rotation; }
     [[nodiscard]] const RocketRotation& getRocketRotation() const noexcept { return m_rotation; }
 

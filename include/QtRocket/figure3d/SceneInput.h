@@ -47,6 +47,13 @@ class ViewportDimensions;
 ///   the CPU half of the pass that draws it): the rocket's pivot while "Rotate rocket when
 ///   dragging" is on, else the camera's look-at target.
 ///
+/// The points are integer window (logical) pixels, as Java's AWT events give them (e.getX(),
+/// e.getY()): the GUI takes QMouseEvent::position().toPoint() and QWheelEvent::position()
+/// .toPoint() (rounded to the nearest integer under a fractional display scale, never truncated),
+/// and a drag's deltas are the differences of two such integer points (GLScenePanel's
+/// `e.getX() - lastPoint.x`), never of the events' fractional positions, so they are whole numbers
+/// passed as float. Only the wheel's notches are fractional (angleDelta().y() / 120).
+///
 /// Each call is one of Java's frames: the input applied (DefaultSceneInputProcessor.processInput())
 /// and the camera updated (CameraController::update(): its view matrix and eye, which change only
 /// there), so that the next pan or wheel reads the axes and the eye this one left, as the next

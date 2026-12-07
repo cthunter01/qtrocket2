@@ -46,7 +46,14 @@ class ViewportDimensions;
 ///   hits lie inside its bounds, and the widening covers the rounding), and the order decides the
 ///   ties as before, so the pick is the one over every object: candidates() changes how fast a pick
 ///   is, never what it picks (the probe's transcript is the same either way, and ScenePickerTests
-///   compares the two).
+///   compares the two). That holds for every mesh because the bounds leave out a vertex whose world
+///   position is not finite (a NaN would make them NaN, met by no ray), whose triangles the
+///   raycaster never hits (Moller-Trumbore's distance becomes NaN or 0 there); the probe keeps such
+///   a vertex, which no pinned design has (the one deviation from its worldBoxes()).
+///
+/// The window points are integer logical pixels, as Java's AWT events give them (e.getX(),
+/// e.getY()): the GUI passes QMouseEvent::position().toPoint() (a fractional display scale gives
+/// fractional positions, which Qt's toPoint() rounds to the nearest integer), never a truncation.
 ///
 /// A picker looks at the objects it was made with as they were: it keeps the list (a span of the
 /// host's objects, which must outlive it) and their bounds. A rebuild of the list, a rocket drag

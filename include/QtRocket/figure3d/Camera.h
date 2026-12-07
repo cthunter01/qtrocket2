@@ -19,12 +19,12 @@ namespace QtRocket
 /// with the effective clipping planes, which follow the distance: near = clamp(0.02 d, 0.002, the
 /// near plane given), far = max(the far plane given, 25 d).
 ///
-/// The view matrix and the eye change ONLY in update() (once per frame) and in
-/// setCenterOfInterest(), fitBounds() and setDistance(), as in Java: orbit() and pan() change the
-/// angles, the centre and the offset without them, dolly() updates the projection alone. So a pan
-/// moves along the axes of the last update's view matrix, and the controller's wheel combines the
-/// projection of the new distance with the view matrix and the eye of the last update (the
-/// figure3d-scene pins hold exactly that).
+/// The view matrix and the eye change ONLY in update() (once per frame) and in the constructor,
+/// setCenterOfInterest(), fitBounds(), setDistance() and setZoomLimits(), as in Java: orbit() and
+/// pan() change the angles, the centre and the offset without them, dolly() updates the projection
+/// alone. So a pan moves along the axes of the last update's view matrix, and the controller's
+/// wheel combines the projection of the new distance with the view matrix and the eye of the last
+/// update (the figure3d-scene pins hold exactly that).
 ///
 /// Every formula keeps Java's float arithmetic and its choice of double (fitBounds() divides by a
 /// double tangent; the angles' sines and cosines are (float) Math.sin of the float widened),

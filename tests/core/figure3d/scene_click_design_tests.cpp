@@ -323,43 +323,77 @@ TEST(ScenePickerOnDesigns, ThePrefilterPicksWhatEveryObjectPicks)
     return finSets;
 }
 
-/// What the picks of @p views found on the fin set @p finSet's objects of @p objects: the distinct
-/// objects hit, and the picks of them that select another component.
+/// What the picks of a design's picked views found on its fins: the picks whose hit object belongs
+/// to a fin set (the object's component, found in the rocket by its id, is a FinSet), the distinct
+/// objects hit, and the picks whose selection (the pick's component, found in the rocket) is not
+/// the fin set of the hit object.
 struct FinSetPicks
 {
-    std::set<std::size_t> instances;
-    std::size_t           otherComponent{0};
+    std::size_t           picks{0};
+    std::set<std::size_t> objects;
+    std::size_t           otherSelection{0};
 };
 
-/// FinSetPicks of the picks of @p picks.
+/// FinSetPicks of the picks of @p picks on @p objects of @p rocket, whose one fin set is
+/// @p finSet.
 void collectFinSetPicks(const GridPicks& picks, std::span<const SceneObject> objects,
-                        const Uuid& finSet, FinSetPicks& found)
+                        const Rocket& rocket, const FinSet& finSet, FinSetPicks& found)
 {
     for (const std::optional<ScenePicker::Pick>& pick : picks)
     {
-        if (pick.has_value() && objects[pick->objectIndex].getComponentId() == finSet)
+        if (!pick.has_value())
         {
-            found.instances.insert(pick->objectIndex);
-            found.otherComponent += pick->componentId == finSet ? 0U : 1U;
+            continue;
         }
+        const auto* const hitFinSet =
+            dynamic_cast<const FinSet*>(objects[pick->objectIndex].findComponentIn(rocket));
+        if (hitFinSet == nullptr)
+        {
+            continue;
+        }
+        ++found.picks;
+        found.objects.insert(pick->objectIndex);
+        const RocketComponent* const selected =
+            pick->componentId.has_value() ? rocket.findComponent(*pick->componentId) : nullptr;
+        found.otherSelection += selected == hitFinSet && hitFinSet == &finSet ? 0U : 1U;
     }
 }
 
-/// The picks of the fin set @p finSet in the three picked views of @p view (pickedViewsOf()).
-[[nodiscard]] FinSetPicks finSetPicksOf(Scene3DOrchestrator& view, const Uuid& finSet)
+/// The picks of the fins of @p rocket (whose one fin set is @p finSet) in the three picked views of
+/// @p view (pickedViewsOf()).
+[[nodiscard]] FinSetPicks finSetPicksOf(Scene3DOrchestrator& view, const Rocket& rocket,
+                                        const FinSet& finSet)
 {
     FinSetPicks found;
     for (const GridPicks& picks : pickedViewsOf(view))
     {
-        collectFinSetPicks(picks, view.getObjects(), finSet, found);
+        collectFinSetPicks(picks, view.getObjects(), rocket, finSet, found);
     }
     return found;
 }
 
+/// The distinct model matrices of the objects @p indices of @p objects: one per fin instance (the
+/// objects of one instance, its parts, share its matrix; every object turned alike since).
+[[nodiscard]] std::vector<Matrix4f> distinctModelMatricesOf(std::span<const SceneObject> objects,
+                                                            const std::set<std::size_t>& indices)
+{
+    std::vector<Matrix4f> matrices;
+    for (const std::size_t index : indices)
+    {
+        const Matrix4f& matrix = objects[index].getModelMatrix();
+        if (std::ranges::find(matrices, matrix) == matrices.end())
+        {
+            matrices.push_back(matrix);
+        }
+    }
+    return matrices;
+}
+
 // A fin set's fins are objects of their own (one per fin and part, each with its instance's model
 // matrix), and a click on any of them selects the fin set: in "A simple model rocket"'s fitted
-// view, after a rocket drag and after a camera orbit, every pick of a fin selects the fin set,
-// and several fins are picked.
+// view, after a rocket drag and after a camera orbit, every pick of an object whose component
+// (found in the rocket by the object's id) is a fin set selects that fin set (the pick's component,
+// found in the rocket), and several fins (objects of distinct model matrices) are picked.
 TEST(SceneClickOnDesigns, AFinInstanceSelectsItsFinSet)
 {
     const Result<Figure3DPinDesign> design = loadSceneDesign("example_a_simple_model_rocket");
@@ -368,15 +402,17 @@ TEST(SceneClickOnDesigns, AFinInstanceSelectsItsFinSet)
     const std::vector<const FinSet*>          finSets = finSetsOf(tree);
     ASSERT_EQ(finSets.size(), 1U);
     const FinSet&                              finSet = *finSets.front();
-    const std::unique_ptr<Scene3DOrchestrator> view   = designView(design->rocket());
+    const Rocket&                              rocket = design->rocket();
+    const std::unique_ptr<Scene3DOrchestrator> view   = designView(rocket);
 
     const std::span<const SceneObject> objects = view->getObjects();
     const auto                         finObjects =
         std::ranges::count(objects, std::optional(finSet.getId()), &SceneObject::getComponentId);
     EXPECT_GE(finObjects, finSet.getFinCount());
-    const FinSetPicks found = finSetPicksOf(*view, finSet.getId());
-    EXPECT_GE(found.instances.size(), 2U);
-    EXPECT_EQ(found.otherComponent, 0U);
+    const FinSetPicks found = finSetPicksOf(*view, rocket, finSet);
+    EXPECT_GT(found.picks, 0U);
+    EXPECT_EQ(found.otherSelection, 0U);
+    EXPECT_GE(distinctModelMatricesOf(view->getObjects(), found.objects).size(), 2U);
 }
 
 /// A camera of the design view (FOV 10 degrees, the window's aspect) looking at @p target from

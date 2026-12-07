@@ -155,10 +155,10 @@ TEST(Camera, AFixedCentreOfInterestNeitherMovesNorPans)
     EXPECT_EQ(camera.getCenterOfInterest(), Vector3f());
     EXPECT_EQ(camera.getViewOffset(), Vector3f());
 
-    Camera free = Camera::builder().withFixedCenterOfInterest(false).build();
-    free.setCenterOfInterest(Vector3f(1.0F, 2.0F, 3.0F));
-    EXPECT_EQ(free.getCenterOfInterest(), Vector3f(1.0F, 2.0F, 3.0F));
-    EXPECT_EQ(free.getEffectiveLookAt(), Vector3f(1.0F, 2.0F, 3.0F));
+    Camera freeCentre = Camera::builder().withFixedCenterOfInterest(false).build();
+    freeCentre.setCenterOfInterest(Vector3f(1.0F, 2.0F, 3.0F));
+    EXPECT_EQ(freeCentre.getCenterOfInterest(), Vector3f(1.0F, 2.0F, 3.0F));
+    EXPECT_EQ(freeCentre.getEffectiveLookAt(), Vector3f(1.0F, 2.0F, 3.0F));
 }
 
 TEST(Camera, TheClippingPlanesFollowTheDistance)

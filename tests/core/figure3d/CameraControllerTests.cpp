@@ -58,7 +58,7 @@ TEST(CameraController, UnchangedModelBoundsDoNotRefitAfterRocketRotation)
     // Port of CameraControllerTest.unchangedModelBoundsDoNotRefitAfterRocketRotation.
     ControllerContext context(tenMetreBounds());
     context.controller.focusOnRocket();
-    context.rotation.orbitRocket(JomlMath::kPi / 4.0F, 0.0F, 1.0F);
+    static_cast<void>(context.rotation.orbitRocket(JomlMath::kPi / 4.0F, 0.0F, 1.0F));
     context.camera.setDistance(context.camera.getDistance() * 1.1F);
     const float preservedDistance = context.camera.getDistance();
 
@@ -86,7 +86,7 @@ TEST(CameraController, FittedDistanceDoesNotDependOnRocketYaw)
     ControllerContext context(tenMetreBounds());
     context.controller.focusOnRocket();
     const float sideDistance = context.camera.getDistance();
-    context.rotation.orbitRocket(JomlMath::kPi / 4.0F, 0.0F, 1.0F);
+    static_cast<void>(context.rotation.orbitRocket(JomlMath::kPi / 4.0F, 0.0F, 1.0F));
 
     context.controller.focusOnRocket();
 
@@ -144,7 +144,7 @@ TEST(CameraController, FocusingARotatedRocketCentresOnItsTurnedCentre)
     ControllerContext context(tenMetreBounds());
     context.controller.focusOnRocket();
     // The pivot is at x = 100 (the centre); a quarter turn of yaw takes x = 0 to z = 100.
-    context.rotation.orbitRocket(JomlMath::kPi / 2.0F, 0.0F, 1.0F);
+    static_cast<void>(context.rotation.orbitRocket(JomlMath::kPi / 2.0F, 0.0F, 1.0F));
     context.bounds = BoundingBox(Coordinate(0.0, -1.0, -0.5), Coordinate(0.0, 1.0, 0.5));
     context.controller.focusOnRocket();
     const Vector3f centre = context.camera.getCenterOfInterest();
@@ -243,7 +243,7 @@ TEST(CameraController, ThePanMovesThePivotWhileTheRocketIsUnrotated)
     EXPECT_LT(centreX, 100.0F) << "a drag to the right moves the view left";
     EXPECT_EQ(context.rotation.getRocketRotationPivot().x, centreX);
 
-    context.rotation.orbitRocket(10.0F, 0.0F, 0.01F);
+    static_cast<void>(context.rotation.orbitRocket(10.0F, 0.0F, 0.01F));
     context.controller.update();
     context.controller.handlePan(100.0F, 0.0F, 800, 500);
     EXPECT_LT(context.camera.getCenterOfInterest().x, centreX);
@@ -327,6 +327,20 @@ TEST(CameraController, TellsItsListenersOfEveryChange)
     context.controller.setZoomScale(-1.0);
     context.controller.setZoomFitting(true);
     EXPECT_EQ(changes, 7) << "resize(), update() and refused or silent changes do not tell";
+}
+
+// CameraController.initialize() changes the camera (the side view, the aspect, the centre of
+// interest) and tells no listener, as Java's.
+TEST(CameraController, InitializingTellsNoListener)
+{
+    ControllerContext                             context(tenMetreBounds());
+    int                                           changes = 0;
+    const Signal<const Camera&>::ScopedConnection connection{
+        context.controller.cameraChanged().connect([&changes](const Camera&) { ++changes; })};
+    context.controller.initialize(5.0, 2.0F);
+    EXPECT_EQ(context.camera.getCenterOfInterest().x, static_cast<float>(5.0 / 2.0 * 20.0));
+    EXPECT_EQ(context.camera.getAspectRatio(), 2.0F);
+    EXPECT_EQ(changes, 0);
 }
 
 }  // namespace

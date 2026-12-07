@@ -54,12 +54,15 @@ public:
     /// (the rocket faces away: a drag up still turns its near side up), then the rotation and the
     /// increment again. Nothing, and false, when both deltas are 0 (Java returns before anything);
     /// true otherwise: the caller premultiplies every rocket object's model matrix by
-    /// getIncrementalTransform() (applyIncrementalTransformTo()), as Java's applyRocketRotation()
-    /// does.
-    bool orbitRocket(float dx, float dy, float sensitivity) noexcept;
+    /// getIncrementalTransform() (applyIncrementToRocketObjects()), as Java's applyRocketRotation()
+    /// does; a caller that drops the result leaves the objects out of step with the yaw, the roll
+    /// and the carets' transform (hence [[nodiscard]]: a host turns the rocket through SceneInput,
+    /// which does both).
+    [[nodiscard]] bool orbitRocket(float dx, float dy, float sensitivity) noexcept;
 
     /// resetRocketRotation(): yaw and roll 0, the rotation and the increment again (the caller
-    /// applies the increment as after orbitRocket(): it undoes the rotation).
+    /// applies the increment as after orbitRocket(), applyIncrementToRocketObjects(): it undoes
+    /// the rotation; SceneInput::resetViewAndFocusOnRocket() does both).
     void resetRocketRotation() noexcept;
 
     /// updateRocketPivotFromCamera(): the pivot's x becomes @p camera's centre of interest's x,
