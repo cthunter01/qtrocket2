@@ -332,7 +332,7 @@ private:
         std::string buttons;
         if (dialog != nullptr)
         {
-            for (const Item item : DesignViewColors::kAllItems)
+            for (const Item item : DisplaySettingsDialog::kColorItems)
             {
                 buttons +=
                     (buttons.empty() ? "" : " ") +

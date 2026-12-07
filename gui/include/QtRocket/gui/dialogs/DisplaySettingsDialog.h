@@ -41,10 +41,10 @@ class RocketPanel;
 /// tab "General" ("generalPanel", MigLayout "fill, ins 10", "[][grow][]"), then at the right the
 /// buttons "Save as Default" ("saveAsDefaultButton", with its tooltip), "OK" ("okButton") and
 /// "Cancel" ("cancelButton"), a paragraph gap apart. The General tab has a row per colour of
-/// DesignViewColors (Item, in its order): "2D View Background:" ("label2D", the colour button
-/// "color2DButton", the reset button "reset2DBgButton") and "2D View Text Color:" ("label2DText",
-/// "textColor2DButton", "reset2DTextButton"); in each row the label and the colour button share
-/// the row's tooltip, the colour button (a ColorChooserButton: "Select color" through
+/// kColorItems (DesignViewColors' 2D items, in its order): "2D View Background:" ("label2D", the
+/// colour button "color2DButton", the reset button "reset2DBgButton") and "2D View Text Color:"
+/// ("label2DText", "textColor2DButton", "reset2DTextButton"); in each row the label and the colour
+/// button share the row's tooltip, the colour button (a ColorChooserButton: "Select color" through
 /// UserPrompts::askColor()) takes the row's width, and the reset button (Icons RESET, no text) has
 /// the tooltip "Reset to factory default".
 ///
@@ -128,6 +128,12 @@ public:
     /// From how many clicks in a row of "Save as Default" at the defaults on the other text shows
     /// (defaultStateClickCount >= 3).
     static constexpr int kFunnyClickCount = 3;
+    /// The colours of DesignViewColors the General tab has a row for, in their order, which the
+    /// dialog stores, compares, saves as defaults and puts back: the 2D ones (the 3D rows are
+    /// Milestone 6's, see the deviations). label(), colorButton() and resetButton() of another
+    /// item are a BugError.
+    static constexpr std::array kColorItems{DesignViewColors::Item::BACKGROUND_2D,
+                                            DesignViewColors::Item::TEXT_2D};
 
     /// The dialog over @p panel and its document, not shown yet; @p services gives the questions
     /// and the preferences (the application's defaults). The colours shown and the document's
@@ -169,7 +175,7 @@ public:
     /// themeColor() of the application palette).
     [[nodiscard]] QColor colorWithoutDocumentColor(DesignViewColors::Item item) const;
     /// Whether every colour button shows the colour without a document colour
-    /// (areSettingsAtDefault(), its 2D part; compared without the alpha).
+    /// (areSettingsAtDefault(), its part of kColorItems; compared without the alpha).
     [[nodiscard]] bool areSettingsAtDefault() const;
     /// How many clicks of "Save as Default" in a row found the settings at the defaults
     /// (defaultStateClickCount).
@@ -228,20 +234,19 @@ private:
     /// Whether the document was saved when the dialog was made (originalDocumentWasSaved), and
     /// no component and no simulation of it changed since.
     bool m_originallySaved;
-    /// The document's stored values of the colours when the dialog was made, by
-    /// DesignViewColors::Item (nullopt: none), which Cancel puts back.
-    std::array<std::optional<DocumentPreferences::Value>, DesignViewColors::kAllItems.size()>
-        m_originals;
-    /// The document's other preferences (all but the colours of DesignViewColors::kAllItems) when
-    /// the dialog was made, which Cancel does not put back: a change of them keeps the design
-    /// unsaved (isOriginallySaved()).
-    DocumentPreferences::Map                            m_otherPreferences;
-    QTabWidget*                                         m_tabs{nullptr};
-    QWidget*                                            m_generalPanel{nullptr};
-    std::array<Row, DesignViewColors::kAllItems.size()> m_rows{};
-    QPushButton*                                        m_saveAsDefault{nullptr};
-    QPushButton*                                        m_ok{nullptr};
-    QPushButton*                                        m_cancel{nullptr};
+    /// The document's stored values of the colours when the dialog was made, in the order of
+    /// kColorItems (nullopt: none), which Cancel puts back.
+    std::array<std::optional<DocumentPreferences::Value>, kColorItems.size()> m_originals;
+    /// The document's other preferences (all but the colours of kColorItems) when the dialog was
+    /// made, which Cancel does not put back: a change of them keeps the design unsaved
+    /// (isOriginallySaved()).
+    DocumentPreferences::Map            m_otherPreferences;
+    QTabWidget*                         m_tabs{nullptr};
+    QWidget*                            m_generalPanel{nullptr};
+    std::array<Row, kColorItems.size()> m_rows{};
+    QPushButton*                        m_saveAsDefault{nullptr};
+    QPushButton*                        m_ok{nullptr};
+    QPushButton*                        m_cancel{nullptr};
     /// The easter egg's count (defaultStateClickCount).
     int m_defaultStateClicks{0};
     /// Whether Cancel ran (cancelling).

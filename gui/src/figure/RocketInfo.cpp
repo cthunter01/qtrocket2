@@ -530,21 +530,22 @@ void RocketInfo::paint(QPainter& painter, double /*scale*/, const QRect& visible
 
 QColor RocketInfo::textColor() const
 {
-    return m_customTextColor.isValid() ? m_customTextColor
-                                       : ThemeColors::color(ThemeColors::Key::TEXT);
+    // Color customColor = is3DView ? customTextColor3D : customTextColor2D;
+    const QColor& custom = viewCustomTextColor();
+    return custom.isValid() ? custom : ThemeColors::color(ThemeColors::Key::TEXT);
 }
 
 QColor RocketInfo::dimTextColor() const
 {
-    return m_customTextColor.isValid() ? m_customTextColor
-                                       : ThemeColors::color(ThemeColors::Key::TEXT_DIM);
+    const QColor& custom = viewCustomTextColor();
+    return custom.isValid() ? custom : ThemeColors::color(ThemeColors::Key::TEXT_DIM);
 }
 
 QColor RocketInfo::flightDataTextColor() const
 {
-    if (m_customTextColor.isValid())
+    if (const QColor& custom = viewCustomTextColor(); custom.isValid())
     {
-        return m_customTextColor;
+        return custom;
     }
     return ThemeColors::color(m_calculatingData ? ThemeColors::Key::FLIGHTDATA_TEXT_INACTIVE
                                                 : ThemeColors::Key::FLIGHTDATA_TEXT_ACTIVE);

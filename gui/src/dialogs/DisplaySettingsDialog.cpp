@@ -47,10 +47,19 @@ namespace
 
 using Item = DesignViewColors::Item;
 
-/// The index of @p item in the rows and the originals.
-[[nodiscard]] std::size_t indexOf(Item item) noexcept
+/// The index of @p item in the rows and the originals: its place in kColorItems (an item without
+/// a row is a BugError).
+[[nodiscard]] std::size_t indexOf(Item item)
 {
-    return static_cast<std::size_t>(item);
+    // By index: an iterator of std::array is a pointer here and a class under MSVC.
+    for (std::size_t index = 0; index < DisplaySettingsDialog::kColorItems.size(); ++index)
+    {
+        if (DisplaySettingsDialog::kColorItems.at(index) == item)
+        {
+            return index;
+        }
+    }
+    bug("the display settings have no row for this colour");
 }
 
 /// Whether @p first and @p second are the same colour without their alpha (as the preferences
@@ -101,11 +110,11 @@ void restoreStoredValue(DocumentPreferences& preferences, std::string_view key,
 }
 
 /// The preferences of @p preferences but the colours the dialog sets and Cancel puts back
-/// (DesignViewColors::kAllItems' keys).
+/// (DisplaySettingsDialog::kColorItems' keys).
 [[nodiscard]] DocumentPreferences::Map otherPreferencesOf(const DocumentPreferences& preferences)
 {
     DocumentPreferences::Map others = preferences.preferences();
-    for (const Item item : DesignViewColors::kAllItems)
+    for (const Item item : DisplaySettingsDialog::kColorItems)
     {
         const auto found = others.find(DesignViewColors::documentKey(item));
         if (found != others.end())
@@ -139,6 +148,10 @@ struct RowTexts
                     //: RocketPanel.dlg.displaySettings.2DTextColor.ttip
                     .toolTip = DisplaySettingsDialog::tr(
                         "Set the text and measurement color used in the 2D design view.")};
+        case Item::BACKGROUND_3D:
+        case Item::TEXT_3D:
+            // No row yet: the 3D rows are Milestone 6's (not in kColorItems).
+            break;
     }
     QTROCKET_UNREACHABLE();
 }
@@ -164,6 +177,10 @@ struct RowNames
             return {.label = QStringLiteral("label2DText"),
                     .color = QStringLiteral("textColor2DButton"),
                     .reset = QStringLiteral("reset2DTextButton")};
+        case Item::BACKGROUND_3D:
+        case Item::TEXT_3D:
+            // No row yet: the 3D rows are Milestone 6's (not in kColorItems).
+            break;
     }
     QTROCKET_UNREACHABLE();
 }
@@ -194,7 +211,7 @@ DisplaySettingsDialog::DisplaySettingsDialog(RocketPanel& panel, const GuiServic
     setWindowModality(Qt::ApplicationModal);
 
     // The colours as stored now (docPreferences.getColor(..., null)): what Cancel puts back.
-    for (const Item item : DesignViewColors::kAllItems)
+    for (const Item item : kColorItems)
     {
         const DocumentPreferences::DocumentPreference* const stored =
             documentPreferences().find(DesignViewColors::documentKey(item));
@@ -227,7 +244,7 @@ DisplaySettingsDialog::DisplaySettingsDialog(RocketPanel& panel, const GuiServic
     grid->setVerticalSpacing(kRelatedGap);
     grid->setColumnStretch(1, 1);
     int gridRow = 0;
-    for (const Item item : DesignViewColors::kAllItems)
+    for (const Item item : kColorItems)
     {
         makeRow(*grid, item, gridRow);
         ++gridRow;
@@ -322,7 +339,7 @@ QColor DisplaySettingsDialog::colorWithoutDocumentColor(DesignViewColors::Item i
 
 bool DisplaySettingsDialog::areSettingsAtDefault() const
 {
-    return std::ranges::all_of(DesignViewColors::kAllItems, [this](Item item) {
+    return std::ranges::all_of(kColorItems, [this](Item item) {
         return sameOpaqueColor(row(item).color->selectedColor(), colorWithoutDocumentColor(item));
     });
 }
@@ -417,7 +434,7 @@ void DisplaySettingsDialog::cancel()
     m_cancelling = true;
     // Revert live-preview changes before closing. A clean document must remain clean.
     DocumentPreferences& preferences = documentPreferences();
-    for (const Item item : DesignViewColors::kAllItems)
+    for (const Item item : kColorItems)
     {
         restoreStoredValue(preferences, DesignViewColors::documentKey(item),
                            m_originals.at(indexOf(item)));
@@ -509,7 +526,7 @@ void DisplaySettingsDialog::saveAsDefaults()
     // Get current effective colors from buttons (which show the effective color); only save if
     // different from theme defaults.
     Preferences& preferences = m_services.preferences();
-    for (const Item item : DesignViewColors::kAllItems)
+    for (const Item item : kColorItems)
     {
         const QColor           current = row(item).color->selectedColor();
         const std::string_view key     = DesignViewColors::applicationDefaultKey(item);
