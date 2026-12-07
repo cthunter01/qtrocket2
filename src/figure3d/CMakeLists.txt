@@ -18,9 +18,12 @@ target_sources(QtRocket_core PRIVATE
     Matrix3f.cpp
     Matrix4f.cpp
     Mesh.cpp
+    MeshPartition.cpp
     MotorGenerator.cpp
     RailButtonGenerator.cpp
     RenderingConfiguration.cpp
+    RocketMeshBuilder.cpp
+    RocketSceneSnapshot.cpp
     SceneAppearanceUpdate.cpp
     SceneLightingUniforms.cpp
     SceneObject.cpp
