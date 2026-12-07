@@ -16,7 +16,6 @@
 //   Figure3DMeshGolden, is the one parametrized by design).
 
 #include <cstddef>
-#include <cstdint>
 #include <format>
 #include <optional>
 #include <set>
@@ -34,7 +33,6 @@
 #include "QtRocket/figure3d/Mesh.h"
 #include "QtRocket/figure3d/RenderQuality.h"
 #include "QtRocket/figure3d/SphereGenerator.h"
-#include "QtRocket/figure3d/SurfaceId.h"
 #include "QtRocket/figure3d/TransitionGenerator.h"
 #include "QtRocket/rocket/Coaxial.h"
 #include "QtRocket/rocket/RocketComponent.h"
@@ -43,6 +41,7 @@
 #include "figure3d/Figure3DDesignSupport.h"
 #include "figure3d/Figure3DMeshPinChecks.h"
 #include "figure3d/Figure3DMeshPins.h"
+#include "figure3d/Figure3DSnapshotSupport.h"
 #include "goldens/GoldenData.h"
 
 namespace QtRocket::Test
@@ -171,44 +170,6 @@ struct CaseComparisons
     return cases;
 }
 
-/// OpenRocket's arrow of the pin (the primitive "axis-arrow", made with OpenRocket's own
-/// AxesGenerator from two filled TubeGenerator meshes: the pin has no fix) with QtRocket's fixes of
-/// OpenRocket's bugs 109 and 110 by their rules (figure3d-meshes' fixes.py):
-/// - 109: every wall normal (the surface OUTSIDE) is Java's with its x negated (the head's cone
-///   has a slope; the shaft's 0, whose x stays a zero);
-/// - 110: the shaft's aft cap (its vertices of the surface FORE at x = +shaftLength / 2; the
-///   head's fore cap there is the head's own, after the shaft's vertices) gets the surface AFT and
-///   the normal (+1, 0, 0), and its triangles (centre, i + 1, i) become (centre, i, i + 1).
-[[nodiscard]] MeshDumpPin arrowWithFixesOf109And110(MeshDumpPin dump, std::size_t shaftVertices,
-                                                    double shaftLength)
-{
-    std::set<std::uint32_t> aftCap;
-    for (std::size_t i = 0; i < dump.vertices.size(); ++i)
-    {
-        MeshVertexPin& vertex = dump.vertices.at(i);
-        if (vertex.surface == surfaceIdValue(SurfaceId::OUTSIDE))
-        {
-            vertex.normal[0] = -vertex.normal[0];
-        }
-        else if (i < shaftVertices && vertex.surface == surfaceIdValue(SurfaceId::FORE) &&
-                 static_cast<float>(vertex.position[0]) == static_cast<float>(shaftLength / 2.0))
-        {
-            vertex.surface = surfaceIdValue(SurfaceId::AFT);
-            vertex.normal  = {1.0, 0.0, 0.0};
-            aftCap.insert(static_cast<std::uint32_t>(i));
-        }
-    }
-    for (std::size_t t = 0; t + 2 < dump.indices.size(); t += 3)
-    {
-        if (aftCap.contains(dump.indices[t]) && aftCap.contains(dump.indices[t + 1]) &&
-            aftCap.contains(dump.indices[t + 2]))
-        {
-            std::swap(dump.indices[t + 1], dump.indices[t + 2]);
-        }
-    }
-    return dump;
-}
-
 /// What the sweep over the designs compared and skipped.
 struct SweepCounts
 {
@@ -292,8 +253,8 @@ TEST(TubeGeneratorsGolden, MakeTheSphereAndTheAxisArrowOfThePrimitives)
         static_cast<float>(arrow->arguments[2]), static_cast<float>(arrow->arguments[3]));
     // The shaft: a filled cylinder of 24 segments, 4 n + 6 vertices.
     constexpr std::size_t kShaftVertices = (4 * 24) + 6;
-    EXPECT_EQ(meshDumpDifferences(arrowWithFixesOf109And110(arrow->dumps.front(), kShaftVertices,
-                                                            arrow->arguments[0]),
+    EXPECT_EQ(meshDumpDifferences(axisArrowDumpWithFixesOf109And110(
+                                      arrow->dumps.front(), kShaftVertices, arrow->arguments[0]),
                                   meshValuesOf(arrowMesh), 0, "axis-arrow"),
               Differences{});
     // OpenRocket's own arrow differs by the fixes.
