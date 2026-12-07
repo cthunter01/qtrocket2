@@ -47,12 +47,19 @@ struct Corner
     return (abx * acy) - (aby * acx);
 }
 
-/// Whether @p p lies in the closed counter-clockwise triangle (@p a, @p b, @p c): inside or on
-/// an edge.
+/// Whether @p p lies in the closed counter-clockwise triangle (@p a, @p b, @p c): inside, on an
+/// edge, or outside it by less than the band of kMinimumTwiceArea (each doubled area of @p p with
+/// an edge at least -kMinimumTwiceArea). The band keeps an ear from being clipped where a point
+/// that lies on its diagonal in the outline's doubles lies just outside it in their floats (a
+/// freeform fin's points on a round grid): clipping it would leave a remainder of no area, which
+/// is dropped, and the face would have one triangle fewer than welded - 2, with a T-junction at
+/// that point.
 [[nodiscard]] bool insideOrOn(const Corner& a, const Corner& b, const Corner& c,
                               const Corner& p) noexcept
 {
-    return twiceArea(a, b, p) >= 0.0 && twiceArea(b, c, p) >= 0.0 && twiceArea(c, a, p) >= 0.0;
+    constexpr double kBand = -FinFaceTriangulator::kMinimumTwiceArea;
+    return twiceArea(a, b, p) >= kBand && twiceArea(b, c, p) >= kBand &&
+           twiceArea(c, a, p) >= kBand;
 }
 
 /// Twice the signed area of @p polygon (the shoelace sum, positive counter-clockwise).

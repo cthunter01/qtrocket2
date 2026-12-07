@@ -37,11 +37,14 @@
 #include "QtRocket/figure3d/TextureSource.h"
 #include "QtRocket/figure3d/TransitionGenerator.h"
 #include "QtRocket/figure3d/Vector3f.h"
+#include "QtRocket/motor/Motor.h"
 #include "QtRocket/rocket/Appearance.h"
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/BodyTube.h"
+#include "QtRocket/rocket/Decal.h"
 #include "QtRocket/rocket/FinSet.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
+#include "QtRocket/rocket/FlightConfigurationId.h"
 #include "QtRocket/rocket/InnerTube.h"
 #include "QtRocket/rocket/InsideColorComponent.h"
 #include "QtRocket/rocket/InsideColorComponentHandler.h"
@@ -52,6 +55,7 @@
 #include "QtRocket/rocket/TrapezoidFinSet.h"
 #include "QtRocket/rocket/TubeFinSet.h"
 #include "QtRocket/util/Color.h"
+#include "QtRocket/util/Coordinate.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Uuid.h"
 #include "figure3d/Figure3DDesignSupport.h"
@@ -647,9 +651,9 @@ TEST(RocketMeshBuilder, ACantedFinIsDrawnTurnedByItsCantBug108)
 }
 
 /// The differences between the scene objects @p objects and the entries of @p snapshot they were
-/// made of (RocketMeshBuilder::prepareSnapshotObjects()'s rules), @p rocket the snapshot's.
-[[nodiscard]] Problems objectProblems(std::span<const SceneObject> objects,
-                                      const RocketSceneSnapshot& snapshot, const Rocket& rocket)
+/// made of (RocketMeshBuilder::prepareSnapshotObjects()'s rules), read from the snapshot alone.
+[[nodiscard]] Problems snapshotObjectProblems(std::span<const SceneObject> objects,
+                                              const RocketSceneSnapshot&   snapshot)
 {
     Problems                                 out;
     const std::span<const ComponentInstance> parts  = snapshot.getComponentInstances();
@@ -675,16 +679,39 @@ TEST(RocketMeshBuilder, ACantedFinIsDrawnTurnedByItsCantBug108)
     }
     for (std::size_t i = 0; i < motors.size(); ++i)
     {
-        const SceneObject&           object = objects[parts.size() + i];
-        const RocketComponent* const mount  = rocket.findComponent(motors[i].mountId);
+        const SceneObject& object = objects[parts.size() + i];
         if (object.getKind() != SceneObjectKind::MOTOR ||
             object.getComponentId() != motors[i].mountId ||
             object.getAppearanceRole().has_value() || object.getMotor() != motors[i].motor ||
             object.getMesh() != motors[i].motorMesh ||
-            !(object.getModelMatrix() == motors[i].modelMatrix) || mount == nullptr ||
-            !(object.getMaterialSubject() == MaterialSubject::ofMotor(*mount)) ||
+            !(object.getModelMatrix() == motors[i].modelMatrix) ||
+            !(object.getMaterialSubject() == motors[i].subject) ||
             !(object.getMaterial() == Material3DFactory::createFrom(*motors[i].motor)) ||
             !object.isSelectable() || object.isRenderOnTop())
+        {
+            out.push_back(std::format("motor object {}", i));
+        }
+    }
+    return out;
+}
+
+/// snapshotObjectProblems() of @p objects, and those of its motor objects whose subject is not
+/// their mount's in @p rocket, the snapshot's (MaterialSubject::ofMotor()).
+[[nodiscard]] Problems objectProblems(std::span<const SceneObject> objects,
+                                      const RocketSceneSnapshot& snapshot, const Rocket& rocket)
+{
+    Problems out = snapshotObjectProblems(objects, snapshot);
+    if (!out.empty())
+    {
+        return out;
+    }
+    const std::span<const ComponentInstance> parts  = snapshot.getComponentInstances();
+    const std::span<const MotorInstance>     motors = snapshot.getMotorInstances();
+    for (std::size_t i = 0; i < motors.size(); ++i)
+    {
+        const RocketComponent* const mount = rocket.findComponent(motors[i].mountId);
+        if (mount == nullptr ||
+            !(objects[parts.size() + i].getMaterialSubject() == MaterialSubject::ofMotor(*mount)))
         {
             out.push_back(std::format("motor object {}", i));
         }
@@ -789,6 +816,101 @@ TEST(RocketMeshBuilder, PrepareSnapshotObjectsAsksTheLoadCheckOncePerComponentRo
     // Refused, no material is textured; loaded, some are.
     EXPECT_EQ(texturedObjects(objects), 0U);
     EXPECT_GT(texturedObjects(RocketMeshBuilder::prepareSnapshotObjects(snapshot, {})), 0U);
+}
+
+/// @p snapshot with copies of its meshes (its motors, immutable, stay shared).
+[[nodiscard]] RocketSceneSnapshot withCopiedMeshes(const RocketSceneSnapshot& snapshot)
+{
+    std::vector<ComponentInstance> components(snapshot.getComponentInstances().begin(),
+                                              snapshot.getComponentInstances().end());
+    for (ComponentInstance& component : components)
+    {
+        component.mesh = std::make_shared<const Mesh>(*component.mesh);
+    }
+    std::vector<MotorInstance> motors(snapshot.getMotorInstances().begin(),
+                                      snapshot.getMotorInstances().end());
+    for (MotorInstance& motor : motors)
+    {
+        motor.motorMesh = std::make_shared<const Mesh>(*motor.motorMesh);
+    }
+    return {std::move(components), std::move(motors), snapshot.getFlightConfigurationId()};
+}
+
+/// The entries of @p actual that differ from @p expected's: their ids, roles, appearances,
+/// meshes (by value), matrices and subjects, and their motors' designations.
+[[nodiscard]] Problems snapshotEntryDifferences(const RocketSceneSnapshot& actual,
+                                                const RocketSceneSnapshot& expected)
+{
+    const std::span<const ComponentInstance> parts          = actual.getComponentInstances();
+    const std::span<const ComponentInstance> expectedParts  = expected.getComponentInstances();
+    const std::span<const MotorInstance>     motors         = actual.getMotorInstances();
+    const std::span<const MotorInstance>     expectedMotors = expected.getMotorInstances();
+    const FlightConfigurationId&             configuration  = actual.getFlightConfigurationId();
+    if (parts.size() != expectedParts.size() || motors.size() != expectedMotors.size() ||
+        configuration != expected.getFlightConfigurationId())
+    {
+        return {std::format("{} component and {} motor entries", parts.size(), motors.size())};
+    }
+    Problems out;
+    for (std::size_t i = 0; i < parts.size(); ++i)
+    {
+        const ComponentInstance& part = parts[i];
+        const ComponentInstance& same = expectedParts[i];
+        if (part.componentId != same.componentId || part.appearanceRole != same.appearanceRole ||
+            !(part.appearance == same.appearance) || !(*part.mesh == *same.mesh) ||
+            !(part.modelMatrix == same.modelMatrix) || !(part.subject == same.subject))
+        {
+            out.push_back(std::format("component entry {}", i));
+        }
+    }
+    for (std::size_t i = 0; i < motors.size(); ++i)
+    {
+        const MotorInstance& motor = motors[i];
+        const MotorInstance& same  = expectedMotors[i];
+        // The motor bound to a reference (misc-include-cleaner does not see a member used through
+        // a std::shared_ptr<const Motor>).
+        const Motor& motorItself = *motor.motor;
+        const Motor& sameMotor   = *same.motor;
+        if (motor.mountId != same.mountId || !(*motor.motorMesh == *same.motorMesh) ||
+            motorItself.getDesignation() != sameMotor.getDesignation() ||
+            !(motor.modelMatrix == same.modelMatrix) || !(motor.subject == same.subject))
+        {
+            out.push_back(std::format("motor entry {}", i));
+        }
+    }
+    return out;
+}
+
+// A snapshot holds captured values and shared meshes and motors, never the rocket's components
+// (RocketSceneSnapshot.h; O-M6-7, the M6 critic's G2 and G4): after its rocket is gone (as a TREE
+// or UNDO event replaces every component), its entries read as before, a decal and a separate
+// inside among them, and prepareSnapshotObjects() makes their objects from it alone (under ASan a
+// read of a component that is gone fails). That the objects outlive their components is
+// SceneObject's (SceneObject.OutlivesItsComponent and MotorOutlivesItsMount).
+TEST(RocketMeshBuilder, TheSnapshotOutlivesItsRocket)
+{
+    QtRocket::Test::TestClusterPods made;
+    BodyTube&                       body = *made.sustainerBody;
+    body.setAppearance(
+        Appearance(Color{220, 30, 20}, 0.2,
+                   Decal(Coordinate(0.1, 0.2), Coordinate(0.3, 0.4), Coordinate(2.0, 3.0), 0.5,
+                         "decals/body.png", Decal::EdgeMode::MIRROR),
+                   false));
+    body.getInsideColorComponentHandler().setInsideAppearance(secondaryAppearance());
+    body.getInsideColorComponentHandler().setSeparateInsideOutside(true);
+    const RocketSceneSnapshot snapshot =
+        RocketMeshBuilder::buildSnapshot(*made.rocket, RenderQuality::LOW);
+    const RocketSceneSnapshot copied = withCopiedMeshes(snapshot);
+    ASSERT_NE(findPart(snapshot, body, ComponentAppearanceRole::SECONDARY), nullptr);
+    ASSERT_FALSE(snapshot.getMotorInstances().empty());
+
+    made.rocket.reset();
+
+    EXPECT_EQ(snapshotEntryDifferences(snapshot, copied), Problems{});
+    const std::vector<SceneObject> objects =
+        RocketMeshBuilder::prepareSnapshotObjects(snapshot, {});
+    EXPECT_EQ(snapshotObjectProblems(objects, snapshot), Problems{});
+    EXPECT_EQ(objectIds(objects).size(), objects.size());
 }
 
 }  // namespace

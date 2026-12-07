@@ -14,7 +14,11 @@ namespace QtRocket
 ///
 /// The shaft is a filled TubeGenerator mesh, so QtRocket's fix of OpenRocket bug 110 turns its aft
 /// cap (inside the head's base) to face aft (TubeGenerator.h); the head has no aft cap (its aft
-/// radius is 0).
+/// radius is 0). The head is a cone, so QtRocket's fix of OpenRocket bug 109 gives its wall
+/// normals the profile's slope with the right sign (normalize(-slope, cos, sin): Java's normals
+/// with their x negated; the shaft's slope is 0). The gui-pins primitive "axis-arrow" holds
+/// OpenRocket's own arrow, without either fix; the tests derive this one from it
+/// (Figure3DSnapshotSupport.h's axisArrowDumpWithFixesOf109And110()).
 class AxesGenerator
 {
 public:

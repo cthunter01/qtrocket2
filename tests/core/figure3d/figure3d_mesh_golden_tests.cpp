@@ -140,8 +140,9 @@ struct Refusals
 }
 
 /// The values of the fix @p fix of the design's document @p raw (@p pins its QtRocket values) that
-/// @p snapshots does not refuse when Java's are put back for that fix alone, as text; @p refused
-/// counts those it refuses.
+/// @p snapshots does not refuse when Java's are put back for that fix alone, as text, and a fix
+/// whose pointers name no compared value (no component and no totals: nothing would be refused);
+/// @p refused counts those it refuses.
 [[nodiscard]] Differences unrefusedFix(const nlohmann::json& raw, const MeshDesignPin& pins,
                                        const Snapshots& snapshots, const std::string& fix,
                                        Refusals& refused)
@@ -157,8 +158,15 @@ struct Refusals
     {
         return {std::format("{}: {}", what, javaPins.error().message)};
     }
+    const std::set<std::pair<std::optional<MeshPinQuality>, std::size_t>> targets =
+        figure3DFixTargets(pins.toolFixes, fix, "components");
+    const std::set<MeshPinQuality> totals = figure3DFixTotals(pins.toolFixes, fix);
+    if (targets.empty() && totals.empty())
+    {
+        return {std::format("{}: no compared value", what)};
+    }
     Differences out;
-    for (const auto& [quality, index] : figure3DFixTargets(pins.toolFixes, fix, "components"))
+    for (const auto& [quality, index] : targets)
     {
         if (!quality.has_value())
         {
@@ -185,7 +193,7 @@ struct Refusals
                                       component.name));
         }
     }
-    for (const MeshPinQuality quality : figure3DFixTotals(pins.toolFixes, fix))
+    for (const MeshPinQuality quality : totals)
     {
         const MeshSnapshotPin* const javaSnapshot = javaPins->at(quality);
         const auto                   actual       = snapshots.find(quality);
@@ -283,19 +291,31 @@ INSTANTIATE_TEST_SUITE_P(Designs, Figure3DMeshGolden, ::testing::ValuesIn(pinned
 
 // -------------------------------------------------------------------------------------- the cases
 
-/// The differences between the case @p pin replayed, QtRocket's snapshot of it, and the pin.
-[[nodiscard]] Differences caseDifferences(const MeshCasePin& pin)
+/// The differences between the case @p pin replayed, QtRocket's snapshot of it, and the pin, or
+/// nullopt when the case does not replay.
+[[nodiscard]] std::optional<Differences> replayedCaseDifferences(const MeshCasePin& pin)
 {
     const Result<Figure3DPinCase> replayed = replayFigure3DPinCase(pin);
     if (!replayed.has_value() || !pin.quality.has_value())
     {
-        return {std::format("{}: not replayed", pin.name)};
+        return std::nullopt;
     }
     const std::vector<const RocketComponent*> tree = replayed->treeComponents();
     const RocketSceneSnapshot                 snapshot =
         RocketMeshBuilder::buildSnapshot(*replayed->rocket, renderQualityOf(*pin.quality));
     return figure3DCaseSnapshotDifferences(pin, figure3DCaseLineTrees(replayed->components, tree),
                                            figure3DSnapshotValuesOf(snapshot, tree));
+}
+
+/// replayedCaseDifferences() of @p pin, a case that does not replay a difference.
+[[nodiscard]] Differences caseDifferences(const MeshCasePin& pin)
+{
+    std::optional<Differences> differences = replayedCaseDifferences(pin);
+    if (!differences.has_value())
+    {
+        return {std::format("{}: not replayed", pin.name)};
+    }
+    return std::move(*differences);
 }
 
 /// What the cases' test compared.
@@ -355,22 +375,43 @@ TEST(Figure3DMeshGoldenCases, BuildTheFinSetOfHeightZeroWhereOpenRocketFailsBug1
     EXPECT_EQ(caseDifferences(*pin), Differences{});
 }
 
-/// Whether the case @p index of the Java document @p java (QtRocket's cases.json with one fix's
-/// Java values) is refused: Java fails to build it (its result an "error", which QtRocket builds:
-/// BuildTheSnapshotsOfTheCases...), or QtRocket's snapshot of it differs from Java's values.
-[[nodiscard]] bool refusesJavaCase(const nlohmann::json& java, std::size_t index)
+/// Why the case @p index of the Java document @p java (QtRocket's cases.json with one fix's Java
+/// values) is not refused, or nullopt when it is: Java fails to build it (its result an "error",
+/// which QtRocket builds: BuildTheSnapshotsOfTheCases...), or the case replays and QtRocket's
+/// snapshot of it differs from Java's values. A case that does not parse or replay is compared
+/// with nothing, and so not refused.
+[[nodiscard]] std::optional<std::string> javaCaseNotRefused(const nlohmann::json& java,
+                                                            std::size_t           index)
 {
     const nlohmann::json& javaCase = java.at("cases").at(index);
+    const std::string     name     = javaCase.at("name").get<std::string>();
     if (javaCase.at("result").contains("error"))
     {
-        return true;
+        return std::nullopt;
     }
     // The case alone in a document of cases.json's head, which the reader parses.
     nlohmann::json single = java;
     single["cases"]       = nlohmann::json::array({javaCase});
     single["toolFixes"]   = nlohmann::json::array();
     const auto parsed     = parseFigure3DMeshCases(single);
-    return !parsed.has_value() || !caseDifferences(parsed->first.front()).empty();
+    if (!parsed.has_value())
+    {
+        return std::format("case {} with Java's values: {}", name, parsed.error().message);
+    }
+    if (parsed->first.size() != 1)
+    {
+        return std::format("case {} with Java's values: {} cases", name, parsed->first.size());
+    }
+    const std::optional<Differences> differences = replayedCaseDifferences(parsed->first.front());
+    if (!differences.has_value())
+    {
+        return std::format("case {} with Java's values: not replayed", name);
+    }
+    if (differences->empty())
+    {
+        return std::format("case {} with Java's values not refused", name);
+    }
+    return std::nullopt;
 }
 
 /// The cases of the fix @p fix of cases.json (@p raw, @p fixes its toolFixes) whose Java values
@@ -384,17 +425,22 @@ TEST(Figure3DMeshGoldenCases, BuildTheFinSetOfHeightZeroWhereOpenRocketFailsBug1
     {
         return {std::format("fix {}: {}", fix, java.error().message)};
     }
-    Differences out;
-    for (const auto& [quality, index] : figure3DFixTargets(fixes, fix, "cases"))
+    const std::set<std::pair<std::optional<MeshPinQuality>, std::size_t>> targets =
+        figure3DFixTargets(fixes, fix, "cases");
+    if (targets.empty())
     {
-        if (refusesJavaCase(*java, index))
+        return {std::format("fix {}: no case", fix)};
+    }
+    Differences out;
+    for (const auto& [quality, index] : targets)
+    {
+        if (const std::optional<std::string> problem = javaCaseNotRefused(*java, index))
         {
-            ++refused;
+            out.push_back(std::format("fix {}: {}", fix, *problem));
         }
         else
         {
-            out.push_back(std::format("fix {}: case {} with Java's values not refused", fix,
-                                      raw.at("cases").at(index).at("name").get<std::string>()));
+            ++refused;
         }
     }
     return out;
@@ -426,7 +472,10 @@ TEST(Figure3DMeshGoldenCases, RefuseJavasValuesOfEachFixInEveryCaseItChanges)
                                             "112", "113", "114"}));
     std::size_t refused = 0;
     EXPECT_EQ(unrefusedCasesOfEveryFix(*raw, cases->second, refused), Differences{});
-    // 104 1, 105 1, 106 1, 107 1, 108 1, 109 9, 110 3, 111 5, 112 2, 113 2, 114 3.
+    // 104 1, 105 1, 106 1, 107 1, 108 1, 109 9, 110 3, 111 5, 112 2, 113 2, 114 3. Of 113's two,
+    // inner-tube-motor-unticked is refused through fix 107 (QtRocket draws no motor in a mount
+    // whose box is unticked, so Java's motor values meet none); inner-tube-motor refuses 113
+    // itself.
     EXPECT_EQ(refused, 29U);
 }
 

@@ -29,14 +29,23 @@ namespace QtRocket
 /// root up to the tip and back along the root: clockwise in x and y), then clips ears until three
 /// points are left: an ear is a corner whose doubled area (the z above) is at least
 /// kMinimumTwiceArea (strictly convex, and no triangle the pins' checks call degenerate) and
-/// whose closed triangle holds no other point of what is left (none inside, none on an edge, so
-/// that no point lies on the cut and what is left stays a simple polygon). A simple outline of
-/// positive area with W welded points gives exactly W - 2 triangles, each counter-clockwise (the
-/// front face's, normal +z), none degenerate, with its centroid inside the outline and no edge
-/// crossing it. Where no corner is an ear the clipping stops with the triangles made so far: an
+/// whose closed triangle, widened by the band of kMinimumTwiceArea, holds no other point of what
+/// is left (none inside, none on an edge, none outside it by float noise, so that no point lies on
+/// the cut and what is left stays a simple polygon: a point that lies on the diagonal in the
+/// outline's doubles can lie a little outside it in their floats, as a freeform fin's points on a
+/// round grid do). A simple outline of positive area with W welded points gives W - 2 triangles,
+/// each counter-clockwise (the front face's, normal +z), none degenerate, with its centroid inside
+/// the outline and no edge crossing it; but where points lie off a diagonal by more than the band
+/// and yet by next to nothing (fractions of a nanometre, far below any fin's precision), the
+/// clipping can still stop with a sliver of next to no area left, which gets no triangle: fewer
+/// than W - 2 triangles, the area missing too small to be seen (about 1e-11 m^2 in the cases
+/// found). Where no corner is an ear the clipping stops with the triangles made so far: an
 /// outline of no area (every point on one line: a fin of height 0) gets none, where JTS throws
 /// "Unable to find a convex corner" and OpenRocket's whole 3D view fails (OpenRocket bug 105,
-/// fixed in FinSetGenerator); an outline that is not simple (no fin's is) gets what was clipped.
+/// fixed in FinSetGenerator). An outline that is not simple gets what was clipped, whose triangles
+/// may overlap and cover more than its area: FreeformFinSet::setPoints() (Java's check,
+/// Line2D.linesIntersect() in doubles) does not compare adjacent edges, so a freeform fin's outline
+/// can fold back along an edge (a spike whose point lies on the edge before it).
 /// The triangles use the outline's indices, so that the front face's are the mesh's vertex
 /// indices and the back face's the same plus the outline's size: the first index of each welded
 /// point, but where a welded point's points lie at several places (floats within the weld but not
@@ -71,7 +80,8 @@ public:
 
     /// The front face's triangles of @p outline (three indices into it per triangle,
     /// counter-clockwise in x and y), as the class comment says: welded - 2 of them for a simple
-    /// outline of positive area, none for an outline of no area.
+    /// outline of positive area (but where a point lies off a diagonal by float noise beyond the
+    /// band of kMinimumTwiceArea: the class comment), none for an outline of no area.
     [[nodiscard]] static std::vector<std::uint32_t> triangulate(
         std::span<const Coordinate> outline);
 };

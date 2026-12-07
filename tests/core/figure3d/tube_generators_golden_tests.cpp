@@ -90,13 +90,15 @@ struct CaseComparisons
 };
 
 /// The differences between the case @p pin replayed and its records and dumps of the tube
-/// family's components that are one part; @p compared counts them.
-[[nodiscard]] Differences caseDifferences(const MeshCasePin& pin, CaseComparisons& compared)
+/// family's components that are one part, or nullopt when the case does not replay; @p compared
+/// counts them.
+[[nodiscard]] std::optional<Differences> replayedCaseDifferences(const MeshCasePin& pin,
+                                                                 CaseComparisons&   compared)
 {
     const Result<Figure3DPinCase> replayed = replayFigure3DPinCase(pin);
     if (!replayed.has_value() || !pin.quality.has_value())
     {
-        return {std::format("{}: not replayed", pin.name)};
+        return std::nullopt;
     }
     const std::vector<const RocketComponent*> tree    = replayed->treeComponents();
     const RenderQuality                       quality = renderQualityOf(*pin.quality);
@@ -128,6 +130,36 @@ struct CaseComparisons
         }
     }
     return out;
+}
+
+/// replayedCaseDifferences() of @p pin, a case that does not replay a difference.
+[[nodiscard]] Differences caseDifferences(const MeshCasePin& pin, CaseComparisons& compared)
+{
+    std::optional<Differences> differences = replayedCaseDifferences(pin, compared);
+    if (!differences.has_value())
+    {
+        return {std::format("{}: not replayed", pin.name)};
+    }
+    return std::move(*differences);
+}
+
+/// Why QtRocket does not refuse the case @p java (a case of cases.json with one fix's Java
+/// values), or nullopt when it does: the case replays and one of its tube family's records or
+/// dumps differs. A case that does not replay is compared with nothing, and so not refused.
+[[nodiscard]] std::optional<std::string> javaCaseNotRefused(const MeshCasePin& java)
+{
+    CaseComparisons                  compared;
+    const std::optional<Differences> differences = replayedCaseDifferences(java, compared);
+    if (!differences.has_value())
+    {
+        return std::format("{} with Java's values: not replayed", java.name);
+    }
+    if (differences->empty())
+    {
+        return std::format("{} with Java's values not refused ({} records compared)", java.name,
+                           compared.records);
+    }
+    return std::nullopt;
 }
 
 /// The differences of every case of @p pins (caseDifferences()).
@@ -280,9 +312,7 @@ TEST(TubeGeneratorsGolden, RefuseJavasValuesOfTheFixesOfBugs109And110And112)
         ASSERT_FALSE(cases.empty());
         for (const std::size_t index : cases)
         {
-            CaseComparisons compared;
-            EXPECT_FALSE(caseDifferences(javaCases->first.at(index), compared).empty())
-                << javaCases->first.at(index).name;
+            EXPECT_EQ(javaCaseNotRefused(javaCases->first.at(index)), std::nullopt);
         }
     }
 }
@@ -296,8 +326,11 @@ TEST(TubeGeneratorsGolden, MakeTheMeshOfEveryPinnedTubeFamilyComponentOfTheDesig
     EXPECT_EQ(differences, Differences{});
     // Every body tube, inner tube, coupler, engine block, centering ring, bulkhead, launch lug,
     // tube fin set, transition and nose cone of the 66 designs at their qualities, but those
-    // drawn in two parts.
-    EXPECT_GT(counts.compared, 500U);
+    // drawn in two parts: "3D printable nose cone and fins"' body tube (tree 4, "Paper Body Tube
+    // -- DO NOT PRINT") and "Tube fin rocket"'s tube fin set (tree 7) at LOW, MEDIUM and HIGH and
+    // in their examples' re-saves at HIGH.
+    EXPECT_EQ(counts.compared, 1028U);
+    EXPECT_EQ(counts.partitioned, 8U);
     RecordProperty("compared", std::to_string(counts.compared));
     RecordProperty("partitioned", std::to_string(counts.partitioned));
 }

@@ -3,8 +3,9 @@
 // shares (finFaceDifferences(), as the pins compare the fins' faces: the welded points less two
 // triangles, none degenerate, each counter-clockwise with its centroid inside the outline and no
 // edge crossing it, the back face mirroring the front, the outline's area), never against JTS's
-// triangles: convex and concave outlines, either way round, collinear runs, repeated and nearly
-// repeated points, a spiral, a comb, and outlines of no area (OpenRocket bug 105).
+// triangles: convex and concave outlines, either way round, collinear runs, a point on a
+// diagonal in the outline's doubles, repeated and nearly repeated points, a spiral, a comb, an
+// outline folded back along an edge, and outlines of no area (OpenRocket bug 105).
 
 #include "QtRocket/figure3d/FinFaceTriangulator.h"
 
@@ -152,9 +153,10 @@ TEST(FinFaceTriangulator, WeldedOutlineKeepsTheFirstIndexOfEachRunAndDropsTheClo
               (std::vector<std::uint32_t>{0, 1, 2, 3}));
 
     // Within the weld (1e-6) but not equal: the first index of the key.
-    const Outline near =
+    const Outline withinTheWeld =
         outlineOf({{0.0, 0.0}, {0.06, 0.12}, {0.0600003, 0.1200002}, {0.16, 0.05}, {0.22, 0.0}});
-    EXPECT_EQ(FinFaceTriangulator::weldedOutline(near), (std::vector<std::uint32_t>{0, 1, 3, 4}));
+    EXPECT_EQ(FinFaceTriangulator::weldedOutline(withinTheWeld),
+              (std::vector<std::uint32_t>{0, 1, 3, 4}));
 
     EXPECT_TRUE(FinFaceTriangulator::weldedOutline(Outline{}).empty());
     EXPECT_EQ(FinFaceTriangulator::weldedOutline(outlineOf({{0.1, 0.1}, {0.1, 0.1}})),
@@ -242,6 +244,81 @@ TEST(FinFaceTriangulator, MakesNoDegenerateTriangleOfCollinearRuns)
     EXPECT_EQ(
         triangulationDifferences(outlineOf({{0.0, 0.0}, {0.01, 0.0}, {0.02, 0.0}, {0.01, 0.01}})),
         Differences{});
+}
+
+TEST(FinFaceTriangulator, ClipsNoEarWithAPointOnItsDiagonalInTheOutlinesDoubles)
+{
+    // Freeform fins on a 5 mm grid: the point (0.025, 0.015) lies on the diagonal from
+    // (-0.005, 0.025) to (0.04, 0.01) in the outline's doubles, and in their floats outside the
+    // ear that diagonal cuts off by 8.7e-19 (doubled area). Clipping that ear left a remainder of
+    // no area, which got no triangle: four triangles of seven welded points, one too few, with a
+    // T-junction at the point.
+    const Outline first = outlineOf({{0.0, 0.0},
+                                     {-0.005, 0.025},
+                                     {0.01, 0.035},
+                                     {0.025, 0.015},
+                                     {0.04, 0.01},
+                                     {0.05, 0.005},
+                                     {0.06, 0.0}});
+    EXPECT_EQ(FinFaceTriangulator::weldedOutline(first).size(), 7U);
+    EXPECT_EQ(triangulationDifferences(first), Differences{});
+    EXPECT_EQ(FinFaceTriangulator::triangulate(first).size(), 3U * 5U);
+
+    const Outline second = outlineOf({{0.0, 0.0},
+                                      {-0.005, 0.025},
+                                      {0.0, 0.04},
+                                      {0.01, 0.035},
+                                      {0.025, 0.015},
+                                      {0.04, 0.01},
+                                      {0.06, 0.0}});
+    EXPECT_EQ(FinFaceTriangulator::weldedOutline(second).size(), 7U);
+    EXPECT_EQ(triangulationDifferences(second), Differences{});
+}
+
+/// How many triangles of @p triangles (of @p outline's indices) are clockwise or have a doubled
+/// area below kMinimumTwiceArea (in double, from the outline's floats).
+[[nodiscard]] std::size_t degenerateOrClockwise(const Outline&                    outline,
+                                                const std::vector<std::uint32_t>& triangles)
+{
+    std::size_t out = 0;
+    for (std::size_t i = 0; i + 2 < triangles.size(); i += 3)
+    {
+        const Coordinate& a   = outline.at(triangles[i]);
+        const Coordinate& b   = outline.at(triangles[i + 1]);
+        const Coordinate& c   = outline.at(triangles[i + 2]);
+        const auto        ax  = static_cast<double>(static_cast<float>(a.x));
+        const auto        ay  = static_cast<double>(static_cast<float>(a.y));
+        const double      abx = static_cast<double>(static_cast<float>(b.x)) - ax;
+        const double      aby = static_cast<double>(static_cast<float>(b.y)) - ay;
+        const double      acx = static_cast<double>(static_cast<float>(c.x)) - ax;
+        const double      acy = static_cast<double>(static_cast<float>(c.y)) - ay;
+        if ((abx * acy) - (aby * acx) < FinFaceTriangulator::kMinimumTwiceArea)
+        {
+            ++out;
+        }
+    }
+    return out;
+}
+
+TEST(FinFaceTriangulator, GivesTrianglesOfAreaToAnOutlineFoldedBackAlongAnEdge)
+{
+    // Not simple, as a freeform fin may be (FreeformFinSet does not compare adjacent edges): the
+    // point (0.02, 0.02) lies on the edge before it, from (0.015, 0.005) to (0.025, 0.035), so
+    // the outline folds back along that edge. Its triangles overlap there (they cover more than
+    // the outline's area), but each is counter-clockwise and of area, at most welded - 2 of them.
+    const Outline                    folded    = outlineOf({{0.0, 0.0},
+                                                            {0.015, 0.005},
+                                                            {0.025, 0.035},
+                                                            {0.02, 0.02},
+                                                            {0.035, 0.01},
+                                                            {0.045, 0.01},
+                                                            {0.055, 0.005},
+                                                            {0.065, 0.0}});
+    const std::vector<std::uint32_t> triangles = FinFaceTriangulator::triangulate(folded);
+    EXPECT_EQ(triangles.size() % 3, 0U);
+    EXPECT_FALSE(triangles.empty());
+    EXPECT_LE(triangles.size(), 3 * (FinFaceTriangulator::weldedOutline(folded).size() - 2));
+    EXPECT_EQ(degenerateOrClockwise(folded, triangles), 0U);
 }
 
 TEST(FinFaceTriangulator, TriangulatesTheWeldedOutlineOfRepeatedPoints)

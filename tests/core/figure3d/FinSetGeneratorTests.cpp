@@ -14,6 +14,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -528,6 +529,24 @@ TEST(FinSetGenerator, TriangulatesFinWithCoincidentPlanformPoints)
     return faceArea;
 }
 
+/// finFaceDifferences() of @p mesh, the mesh of @p fins: what every triangulation of their outline
+/// shares (welded - 2 triangles, none degenerate, each counter-clockwise with its centroid inside
+/// the outline and no edge crossing it, the back face mirroring the front, the outline's area).
+[[nodiscard]] std::vector<std::string> faceInvariantDifferences(const FreeformFins& fins,
+                                                                const Mesh&         mesh,
+                                                                std::string_view    what)
+{
+    const std::vector<Coordinate>        planform = fins.finSet->generateContinuousFinAndTabShape();
+    const MeshValues                     values   = meshValuesOf(mesh);
+    const std::vector<const MeshValues*> parts{&values};
+    FinFacePin                           expected;
+    expected.points    = planform.size();
+    expected.triangles = FinFaceTriangulator::weldedOutline(planform).size() - 2;
+    expected.area      = polygonArea(planform);
+    expected.perimeter = perimeterOf(values.vertices, planform.size());
+    return finFaceDifferences(expected, values.vertices, parts, what);
+}
+
 // Port of FinSetGeneratorTest.concaveFinFaceMatchesPlanformArea: a concave freeform fin keeps its
 // indentation instead of filling its hull. Java checks each front triangle with JTS (the outline
 // buffered by 1e-7 covers it); QtRocket checks what a triangle inside the outline must be
@@ -546,16 +565,28 @@ TEST(FinSetGenerator, ConcaveFinFaceMatchesPlanformArea)
     EXPECT_NEAR(polygonArea(planform), frontFaceArea(mesh, planform.size()), 1.0e-8)
         << "Front-face triangles must cover only the concave fin planform";
 
-    const MeshValues                     values = meshValuesOf(mesh);
-    const std::vector<const MeshValues*> parts{&values};
-    FinFacePin                           expected;
-    expected.points    = planform.size();
-    expected.triangles = FinFaceTriangulator::weldedOutline(planform).size() - 2;
-    expected.area      = polygonArea(planform);
-    expected.perimeter = perimeterOf(values.vertices, planform.size());
-    const std::vector<std::string> differences =
-        finFaceDifferences(expected, values.vertices, parts, "concave fin");
-    EXPECT_EQ(differences, std::vector<std::string>{});
+    EXPECT_EQ(faceInvariantDifferences(fins, mesh, "concave fin"), std::vector<std::string>{});
+}
+
+// A freeform fin on a 5 mm grid whose point (0.025, 0.015) lies on the diagonal from
+// (-0.005, 0.025) to (0.04, 0.01) in its doubles and just outside the ear that diagonal cuts off
+// in its floats: the ear clipper keeps that ear (FinFaceTriangulator's band of
+// kMinimumTwiceArea), so the face has its welded - 2 triangles and no T-junction at the point,
+// where clipping it left a remainder of no area and one triangle fewer.
+TEST(FinSetGenerator, AFinPointOnADiagonalInItsDoublesGetsEveryFaceTriangle)
+{
+    const FreeformFins fins(
+        0.025, 0.3, 0.003,
+        {Coordinate{0.0, 0.0}, Coordinate{-0.005, 0.025}, Coordinate{0.01, 0.035},
+         Coordinate{0.025, 0.015}, Coordinate{0.04, 0.01}, Coordinate{0.05, 0.005},
+         Coordinate{0.06, 0.0}});
+    const std::vector<Coordinate> planform = fins.finSet->generateContinuousFinAndTabShape();
+    EXPECT_EQ(FinFaceTriangulator::weldedOutline(planform).size(), 7U);
+
+    const Mesh mesh = FinSetGenerator::create(*fins.finSet, fins.parent, RenderQuality::HIGH);
+    EXPECT_EQ(faceTriangles(mesh, planform.size()).size(), 3U * 5U);
+    EXPECT_NEAR(polygonArea(planform), frontFaceArea(mesh, planform.size()), 1.0e-8);
+    EXPECT_EQ(faceInvariantDifferences(fins, mesh, "fin on the grid"), std::vector<std::string>{});
 }
 
 /// The fin set of FinSetGeneratorTest's trapezoid with a height of 0 (TrapezoidFinSetConfig's
