@@ -98,9 +98,11 @@ import java.util.prefs.Preferences;
  * walk is followed by MARKS name / MARK code ... END MARKS, one code per WALK line: "" for a row
  * QtRocket shows as OpenRocket does, "out" for one it leaves out (the UI page's font style and
  * character spacing, U-M5-4), "items" for one it shows with other items and another default (the
- * UI page's theme combo: Auto (detect), the default, Light and Dark, U-M5-2), "value" for one whose
- * value depends on the environment (the UI page's font size: the session's UI font), "M6" for the
- * Graphics page's 3D group (Milestone 6). The UI page's steps have marks too (MARKS UI-STEPS):
+ * UI page's theme combo: Auto (detect), the default, Light and Dark, U-M5-2; since Milestone 6's
+ * run 3, part S2, the Graphics page's level of detail, whose walk line has the enum's names where
+ * the page shows the texts its renderer shows), "value" for one whose value depends on the
+ * environment (the UI page's font size: the session's UI font); until Milestone 6's run 3, "M6"
+ * marked the Graphics page's 3D group. The UI page's steps have marks too (MARKS UI-STEPS):
  * "value" for a font size relative to the walk's, "none" for the theme QtRocket does not have.
  * Their steps (STEPS): the UI page's font size, scale and theme (not Auto (detect), which asks the
  * desktop for its theme) with the restart notice and the stored keys, the Graphics page's decal
@@ -112,7 +114,9 @@ import java.util.prefs.Preferences;
  * Graphics" and its enable rule, the drag sensitivity's range, step, arrows and typed numbers, and
  * the page made over stored values; QtRocket's lines, with MARKS GRAPHICS-3D-STEPS ("bug 124" for
  * QtRocket's fix of OpenRocket bug 124) and STEPS GRAPHICS-3D-JAVA (Java's line of each marked
- * step). openrocket.3d.disable does not reach the page: it reads only the preferences.</li>
+ * step). openrocket.3d.disable does not reach the page: it reads only the preferences. Milestone 6's
+ * run 3, part S2, when QtRocket shows the group: the walk's marks of the group "" but for the level
+ * of detail's combo, "items" (the walk's lines themselves unchanged).</li>
  * </ul>
  */
 public class PreferencesProbe {
@@ -929,10 +933,11 @@ public class PreferencesProbe {
 
 	static void graphicsPage() throws Exception {
 		prefs.clearPreferences();
-		String title3d = Application.getTranslator().get("pref.dlg.opengl.lbl.title");
-		Function<Component, String> marker = c -> c instanceof JComponent jc
-				&& jc.getBorder() instanceof TitledBorder tb && title3d.equals(tb.getTitle()) ? "M6" : "";
 		GraphicsPreferencesPanel page = new GraphicsPreferencesPanel(null);
+		// The 3D group as QtRocket shows it (Milestone 6, run 3, part S2): its level of detail's combo, whose walk line
+		// has the enum's names (LOW|MEDIUM|HIGH), shows the texts its renderer shows ("items"); every other line "".
+		JComboBox<?> quality = find(glGroup(page), JComboBox.class).get(0);
+		Function<Component, String> marker = c -> c == quality ? "items" : "";
 		walkPageMarked("GRAPHICS", page, marker);
 		List<JRadioButton> radios = find(page, JRadioButton.class);
 		JRadioButton prompt = radios.get(0);

@@ -643,9 +643,9 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
 - **Cancel in View settings while something else changed.** OpenRocket's Cancel, Escape and close button mark a
   design that was saved when the dialog opened as saved again, whatever else changed while it was open: a decal
   image saved in the graphics editor, a flight estimate that finished, another of the design's settings.
-  Closing the window then asks nothing, and that change is lost. QtRocket puts the dialog's colours back and
-  marks the design as saved only when they were the only change; otherwise it stays unsaved, with the `*` in
-  its title (`dialogs/DisplaySettingsDialog.h`).
+  Closing the window then asks nothing, and that change is lost. QtRocket puts the dialog's colours and 3D
+  settings back and marks the design as saved only when they were the only change; otherwise it stays unsaved,
+  with the `*` in its title (`dialogs/DisplaySettingsDialog.h`).
 - **A texture too large to make.** OpenRocket's "Create texture" makes an image of any size: at 2000 DPI a body
   tube 0.5 m long and 10 cm across takes about 3.9 GB, so that OpenRocket runs out of memory or freezes its window
   while it writes the file. QtRocket refuses a texture of more than 67,108,864 pixels (the most its image reader
@@ -660,6 +660,30 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
   OpenRocket's preview fail with an internal error, again at every move of the pointer over it, so that the
   window cannot be used while the pointer rests there. QtRocket's preview says "Preview not available"
   (`widgets/DecalListModel.h`).
+
+### The 3D view's settings
+
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 122"). The
+user decided to fix them (U-M6-2). The numbers 104 to 121 are the 3D view's own, which comes later in Milestone 6
+(see Not in QtRocket yet).
+
+122. **Cancel in View settings and the design's 3D settings.** OpenRocket's Cancel, Escape and close button write
+     the design's own 3D settings ("3D Rendering" and the Advanced tab) back so that each one equal to this
+     computer's default is dropped, also when nothing was changed, and then mark a design that was saved as
+     saved. The settings are gone from the open design without its being marked modified: it follows this
+     computer's defaults from then on, and the next save, made for any other change, writes it without them, so
+     that on another computer, or after the defaults have changed, it shows other 3D settings than before.
+     QtRocket's Cancel puts back the settings as the design held them (`dialogs/DisplaySettingsDialog.h`).
+123. **Cancel and "Reset all preferences" with open 3D views.** The Graphics page's "Enable multisample
+     anti-aliasing (MSAA)", "Disable shadows and post-processing during 3D interaction" and "3D drag
+     sensitivity:" reach the open 3D views at once. OpenRocket's Cancel and "Reset all preferences" put the
+     preferences back, but the open 3D views keep the discarded drag sensitivity until they are made again, and
+     the discarded MSAA and "Disable shadows and post-processing during 3D interaction" until another
+     preference is changed. QtRocket's views take the settings put back or reset (`dialogs/PreferencesDialog.h`).
+     The design view's 3D views come later in Milestone 6 (see Not in QtRocket yet): the fix shows then.
+124. **A stored 3D drag sensitivity above 5.** One stored in the preferences (by OpenRocket's Import preferences,
+     or in a file edited by hand) keeps OpenRocket's preferences dialog from opening. QtRocket's Graphics page
+     shows 5, and the value stored stays until the spinner is changed (`dialogs/GraphicsPreferencesPanel.h`).
 
 ## Editing several components at once
 
@@ -925,10 +949,12 @@ component's wall, mass or sweep. Also:
 
 ## View settings and Capture
 
-- View settings has only the 2D rows of its General tab, "2D View Background:" and "2D View Text Color:" with
-  their reset buttons. The 3D rows, the "3D Rendering" box and the Advanced tab come with the 3D view
-  (Milestone 6), so "Save as Default" saves, and Cancel puts back, the 2D colours alone
-  (`dialogs/DisplaySettingsDialog.h`).
+- View settings has OpenRocket's General tab, with the 2D and the 3D colours and the "3D Rendering" box, and its
+  Advanced tab. As in OpenRocket, the 3D settings of the box and the tab can be changed only once the design
+  window has shown a 3D view (which keeps them live after a return to 2D); until then they show the design's
+  values, disabled, with "Open a 3D view to adjust live rendering settings.". The design view's 3D views come
+  later in Milestone 6 (see Not in QtRocket yet), so for now they stay disabled. The 3D colours follow the 2D
+  colours' rules, with QtRocket's fixes 91 and 92 (`dialogs/DisplaySettingsDialog.h`).
 - A colour is chosen in Qt's colour dialog, as on the Plot data tab (see Plots), and the design view shows it
   when that dialog closes with OK. OpenRocket's chooser shows and stores each colour as soon as it is picked.
 - Colours are compared without their transparency, as the design keeps only their red, green and blue: a
@@ -1239,9 +1265,13 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
   (`document/OpenRocketDocument.h` in the core).
 - The Materials page's Material column takes the width the other columns leave, which fit their contents.
   OpenRocket's columns share the table's width and can be resized by hand (`dialogs/MaterialEditPanel.h`).
-- The Graphics page has its "Graphics Editor" group alone; the "3D Graphics" group comes with the 3D view
-  (Milestone 6). Its "Use Default Editor" is offered on every platform (see The Appearance tab and decals)
-  (`dialogs/GraphicsPreferencesPanel.h`).
+- The Graphics page has OpenRocket's two groups, "Graphics Editor" and "3D Graphics". Its "Use Default Editor" is
+  offered on every platform (see The Appearance tab and decals). The "3D drag sensitivity:" spinner's arrows are
+  disabled where a step would pass a bound, 0.05 or 5 (from the default 1, the up arrow at 5 and the down arrow at
+  0.1; OpenRocket's stay enabled and do nothing there), and it is edited as the number fields are (see
+  Configuration dialogs and fields): Enter keeps the focus, PageUp and PageDown step ten times, and the mouse wheel
+  steps it only while it has the focus (`dialogs/GraphicsPreferencesPanel.h`, `widgets/NumberSpinBox.h`). The 3D
+  views its settings reach come later in Milestone 6 (see Not in QtRocket yet).
 
 ## About and License
 
@@ -1301,8 +1331,9 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 
 These come with later milestones of QtRocket:
 
-- Milestone 6: the 3D views, with the 3D rows and the Advanced tab of View settings, the Graphics page's "3D
-  Graphics" and the design view's pan button (which OpenRocket disables in its 2D views).
+- Milestone 6: the design view's 3D views ("3D Figure", "3D Unfinished" and "3D Finished" in its view box), which
+  View settings' 3D settings and the Graphics page's "3D Graphics" act on, and the design view's pan button
+  (which OpenRocket disables in its 2D views).
 - Milestone 7: component analysis, optimization, custom expressions and the Tools menu; Monte Carlo analysis
   (the Monte Carlo button and the "Monte Carlo analysis..." item of the "Flight simulations" tab); adding,
   copying and configuring a simulation's extensions, which the Simulation options tab lists with their Help and

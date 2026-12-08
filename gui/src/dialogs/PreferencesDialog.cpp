@@ -31,6 +31,7 @@
 #include "QtRocket/gui/dialogs/UnitsPreferencesPanel.h"
 #include "QtRocket/gui/dialogs/WarningsPreferencesPanel.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
+#include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/settings/UiPreferences.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -220,6 +221,25 @@ void PreferencesDialog::refreshRocketPanels(std::span<RocketPanel* const> rocket
         // The names of the flight configurations, which no event tells of a change of the
         // default name (ConfigurationComboBox).
         panel->configurationSelector().refresh();
+        // OpenRocket bug 123: Java's open 3D views keep the live settings the Graphics page gave
+        // them after Cancel or Reset all, whose store fires no change; they read the store again.
+        if (View3D* const view = panel->view3D(); view != nullptr)
+        {
+            view->refreshFromPreferences();
+        }
+    }
+}
+
+void PreferencesDialog::applyDragSensitivityToOpenViews(std::span<RocketPanel* const> rocketPanels,
+                                                        float                         sensitivity)
+{
+    for (const RocketPanel* const panel : rocketPanels)
+    {
+        View3D* const view = panel != nullptr ? panel->view3D() : nullptr;
+        if (view != nullptr)
+        {
+            view->setDragRotationSensitivity(sensitivity);
+        }
     }
 }
 
@@ -229,7 +249,7 @@ void PreferencesDialog::applyChanges()
     {
         return;
     }
-    m_scope->commitAll();
+    commitPendingEdits();
     storeAndApplyPreferences(*m_preferences, rocketPanels());
     // The rollback point of a later Cancel.
     m_snapshot = PreferencesStore::snapshot(*m_preferences);
@@ -273,7 +293,7 @@ void PreferencesDialog::accept()
     {
         return;
     }
-    m_scope->commitAll();
+    commitPendingEdits();
     closeDialog(true);
 }
 
@@ -381,6 +401,12 @@ void PreferencesDialog::buildPages(PreferencesTab selectedTab)
 
     // Graphics selection
     m_graphics = makeChild<GraphicsPreferencesPanel>(m_tabs, *m_preferences, *m_prompts);
+    connect(m_graphics, &GraphicsPreferencesPanel::dragSensitivityChanged, this,
+            guarded(
+                [this](float sensitivity) {
+                    applyDragSensitivityToOpenViews(rocketPanels(), sensitivity);
+                },
+                context()));
     //: pref.dlg.tab.Graphics
     m_tabs->addTab(m_graphics, tr("Graphics"));
     //: pref.dlg.tab.Graphics
@@ -414,10 +440,21 @@ QWidget* PreferencesDialog::page(PreferencesTab tab) const
     return nullptr;
 }
 
+void PreferencesDialog::commitPendingEdits()
+{
+    m_scope->commitAll();
+    // The Graphics page's drag sensitivity, which no binding holds.
+    static_cast<void>(m_graphics->commitEdits());
+}
+
 void PreferencesDialog::finishSession(bool store, bool resolveSeed)
 {
-    // A late commit of a field (the focus leaving it as the dialog hides) stores nothing now.
+    // A late commit of a field (the focus leaving it as the dialog hides) stores nothing now: the
+    // bindings' fields, and the Graphics page's drag sensitivity, which would otherwise store a
+    // discarded value into the restored store and give it to the open 3D views (OpenRocket bug
+    // 123's fix undone).
     m_scope->release();
+    m_graphics->release();
     // "We don't want to lose the preference for the confirmation dialog".
     const bool showDiscardConfirmation = m_preferences->isShowDiscardPreferencesConfirmation();
     if (store)

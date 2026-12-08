@@ -19,7 +19,8 @@ enum class PreferencesTab
     UNITS,
     /// The Materials page ("Materials": the custom materials; Milestone 5).
     MATERIALS,
-    /// The Graphics page ("Graphics": the decal editor; Milestone 5; its 3D part Milestone 6).
+    /// The Graphics page ("Graphics": the decal editor, Milestone 5, and the group "3D Graphics",
+    /// Milestone 6).
     GRAPHICS,
 };
 

@@ -35,6 +35,10 @@
 #include "GuiTestSupport.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/figure3d/GraphicsQualitySettings.h"
+#include "QtRocket/figure3d/RenderingConfiguration.h"
+#include "QtRocket/figure3d/View3DPreferences.h"
+#include "QtRocket/figure3d/VisualEffectsSettings.h"
 #include "QtRocket/gui/dialogs/DefaultUnitSelector.h"
 #include "QtRocket/gui/dialogs/DesignPreferencesPanel.h"
 #include "QtRocket/gui/dialogs/GeneralPreferencesPanel.h"
@@ -53,6 +57,7 @@
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
+#include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/settings/UiPreferences.h"
 #include "QtRocket/gui/util/PreferencesTab.h"
@@ -60,6 +65,7 @@
 #include "QtRocket/gui/util/ThemeController.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/ConfigurationComboBox.h"
+#include "QtRocket/gui/widgets/NumberSpinBox.h"
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/material/BuiltinMaterials.h"
 #include "QtRocket/material/Material.h"
@@ -75,8 +81,10 @@
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Signal.h"
+#include "QtRocket/util/Strings.h"
 #include "RecordingThemeController.h"
 #include "ScriptedUserPrompts.h"
+#include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
 #include "TestTempDir.h"
 #include "dialogs/PreferencesPagePins.h"
@@ -205,6 +213,8 @@ protected:
     void TearDown() override
     {
         m_dialog.reset();
+        m_livePanel.reset();
+        m_liveDesign.reset();
         m_panel.reset();
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         GuiTest::TearDown();
@@ -235,15 +245,40 @@ protected:
         return *m_panel;
     }
 
-    /// The dialog over the test's services, its design and its design view (if any), its General
-    /// pages in m_general, on @p tab, not shown.
+    /// A second design window's view (unshown), of "A simple model rocket", over the test's
+    /// services, whose 3D view is made and switched to 3D on the services' headless backend
+    /// (RocketPanel::makeView3D(), View3D::startRendering()): a live 3D view, its configuration
+    /// made from the store as it is now.
+    View3D& makeLiveView3D()
+    {
+        constexpr QSize kViewSize{400, 200};
+        m_liveDesign = std::make_unique<Gui::Test::ExampleDesign>(
+            Gui::Test::ExampleDesign::kSimpleModelRocket);
+        m_livePanel =
+            std::make_unique<RocketPanel>(m_liveDesign->document(), preferences(), nullptr);
+        m_livePanel->setView3DServices(m_services.services());
+        View3D& view = m_livePanel->makeView3D();
+        view.resize(kViewSize);
+        view.startRendering();
+        return view;
+    }
+
+    /// The dialog over the test's services, its design and its design views (the test's and the
+    /// live 3D view's, those it made), its General pages in m_general, on @p tab, not shown.
     PreferencesDialog& makeDialog(Tab tab = Tab::GENERAL)
     {
         m_dialog = std::make_unique<PreferencesDialog>(
             m_services.services(), *m_document,
             [this] {
-                return m_panel == nullptr ? std::vector<RocketPanel*>{}
-                                          : std::vector<RocketPanel*>{m_panel.get()};
+                std::vector<RocketPanel*> panels;
+                for (const std::unique_ptr<RocketPanel>* panel : {&m_panel, &m_livePanel})
+                {
+                    if (*panel != nullptr)
+                    {
+                        panels.push_back(panel->get());
+                    }
+                }
+                return panels;
             },
             m_general, tab, nullptr);
         return *m_dialog;
@@ -274,6 +309,8 @@ protected:
     std::unique_ptr<OpenRocketDocument> m_document = OpenRocketDocumentFactory::createNewRocket();
     std::array<Signal<const Material&>::ScopedConnection, 2> m_materialChanges;
     std::unique_ptr<RocketPanel>                             m_panel;
+    std::unique_ptr<Gui::Test::ExampleDesign>                m_liveDesign;
+    std::unique_ptr<RocketPanel>                             m_livePanel;
     std::unique_ptr<PreferencesDialog>                       m_dialog;
 };
 
@@ -992,6 +1029,151 @@ TEST_F(PreferencesDialogTest, TheMarkersBoxBringsTheFiguresUpToDate)
     dialog.designPage()->showMarkers()->click();
     EXPECT_TRUE(preferences().isShowMarkers());
     EXPECT_EQ(panel.figure().minimumSize(), panel.figure().canvasSize());
+}
+
+// ================================================ the open 3D views (Milestone 6), bug 123
+
+/// The live settings of @p view's configuration: MSAA, the reduce-effects flag and the drag
+/// sensitivity, as "msaa=<b> reduce=<b> drag=<float>".
+[[nodiscard]] std::string liveSettingsOf(const View3D& view)
+{
+    const RenderingConfiguration* const config = view.renderingConfiguration();
+    if (config == nullptr)
+    {
+        ADD_FAILURE() << "the 3D view has no scene";
+        return {};
+    }
+    return std::string("msaa=") + (config->getQuality().isMsaaEnabled() ? "true" : "false") +
+           " reduce=" +
+           (config->getQuality().shouldReduceEffectsDuringInteraction() ? "true" : "false") +
+           " drag=" +
+           Strings::javaFloatToString(config->getVisualEffects().getDragRotationSensitivity());
+}
+
+/// The Graphics page's three live settings changed: MSAA off, the reduce-effects flag on, the drag
+/// sensitivity one step up.
+void changeTheLiveSettings(const GraphicsPreferencesPanel& page)
+{
+    page.enableMsaaBox().click();
+    page.reduceEffectsBox().click();
+    page.dragSensitivitySpinner().stepBy(1);
+}
+
+TEST_F(PreferencesDialogTest, TheGraphicsPagesLiveSettingsReachEveryOpenThreeDView)
+{
+    // GraphicsPreferencesPanel.applyDragSensitivityToOpenViews(): every window's 3D view at each
+    // change; MSAA and the reduce-effects flag through the store's change (View3D's listener). A
+    // window without a 3D view has nothing to take it.
+    const View3D&            view   = makeLiveView3D();
+    const RocketPanel&       plain  = makePanel();
+    const PreferencesDialog& dialog = makeDialog(Tab::GRAPHICS);
+    ASSERT_TRUE(view.isLive());
+    EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=1.0");
+    changeTheLiveSettings(*dialog.graphicsPage());
+    EXPECT_EQ(liveSettingsOf(view), "msaa=false reduce=true drag=1.1");
+    static_cast<void>(
+        Gui::Test::commitText(dialog.graphicsPage()->dragSensitivitySpinner(), "0.05"));
+    EXPECT_EQ(liveSettingsOf(view), "msaa=false reduce=true drag=0.05");
+    EXPECT_EQ(plain.view3D(), nullptr);
+    // Apply refreshes the views from the store, which holds what they show.
+    dialog.applyButton()->click();
+    EXPECT_EQ(liveSettingsOf(view), "msaa=false reduce=true drag=0.05");
+}
+
+TEST_F(PreferencesDialogTest, ApplyDragSensitivityToOpenViewsSkipsWhatHasNoLiveView)
+{
+    // Null panels and panels without a 3D view are skipped; a 3D view whose scene is not made yet
+    // takes nothing (it reads the store when it is made).
+    const RocketPanel& plain = makePanel();
+    const View3D&      live  = makeLiveView3D();
+    ASSERT_NE(m_livePanel, nullptr);
+    RocketPanel unstarted(*m_document, preferences(), nullptr);
+    unstarted.setView3DServices(m_services.services());
+    View3D& idle = unstarted.makeView3D();
+    idle.resize(QSize(200, 100));
+    const std::array<RocketPanel*, 4> panels{nullptr, m_panel.get(), &unstarted, m_livePanel.get()};
+    PreferencesDialog::applyDragSensitivityToOpenViews(panels, 2.5F);
+    EXPECT_EQ(plain.view3D(), nullptr);
+    EXPECT_EQ(idle.renderingConfiguration(), nullptr);
+    EXPECT_EQ(liveSettingsOf(live), "msaa=true reduce=false drag=2.5");
+    // Below the minimum: the view's rule (max(0.05, value)).
+    PreferencesDialog::applyDragSensitivityToOpenViews(panels, 0.01F);
+    EXPECT_EQ(liveSettingsOf(live), "msaa=true reduce=false drag=0.05");
+    // Made later, the scene reads the store, which the calls did not change.
+    idle.startRendering();
+    EXPECT_EQ(liveSettingsOf(idle), "msaa=true reduce=false drag=1.0");
+}
+
+TEST_F(PreferencesDialogTest, CancelPutsTheStoredLiveSettingsBackIntoTheOpenThreeDViews)
+{
+    // OpenRocket bug 123: Java's Cancel imports its snapshot without a change event, and its open
+    // 3D views keep the discarded MSAA, reduce-effects flag and drag sensitivity.
+    View3DPreferences::setDragRotationSensitivity(preferences(), 2.5F);
+    const View3D& view = makeLiveView3D();
+    preferences().setShowDiscardPreferencesConfirmation(false);
+    PreferencesDialog& dialog = makeDialog(Tab::GRAPHICS);
+    ASSERT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=2.5");
+    changeTheLiveSettings(*dialog.graphicsPage());
+    ASSERT_EQ(liveSettingsOf(view), "msaa=false reduce=true drag=2.6");
+    EXPECT_TRUE(dialog.cancel());
+    EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=2.5");
+}
+
+TEST_F(PreferencesDialogTest, APendingDragSensitivityIsCommittedByApplyAndOkAndDroppedByCancel)
+{
+    // As APendingEditIsCommittedByOkAndDroppedByCancel for the Graphics page's spinner, which no
+    // binding holds: a click that takes no focus (macOS) leaves the typed text pending, which
+    // Apply and OK take (into the store and the open 3D views); after a Cancel the spinner's late
+    // commit, as the hidden dialog's focus leaves it, reaches neither (OpenRocket bug 123's fix
+    // kept).
+    const View3D& view = makeLiveView3D();
+    {
+        PreferencesDialog& dialog = makeDialog(Tab::GRAPHICS);
+        ASSERT_TRUE(Gui::Test::showActive(dialog));
+        NumberSpinBox& spinner = dialog.graphicsPage()->dragSensitivitySpinner();
+        Gui::Test::typeInto(spinner, QStringLiteral("2.5"));
+        dialog.applyButton()->click();
+        EXPECT_EQ(View3DPreferences::getDragRotationSensitivity(preferences()), 2.5F);
+        EXPECT_EQ(View3DPreferences::getDragRotationSensitivity(dialog.snapshot()), 2.5F);
+        EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=2.5");
+        Gui::Test::typeInto(spinner, QStringLiteral("3"));
+        dialog.okButton()->click();
+        EXPECT_EQ(View3DPreferences::getDragRotationSensitivity(preferences()), 3.0F);
+        EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=3.0");
+    }
+    m_dialog.reset();
+    {
+        PreferencesDialog& dialog = makeDialog(Tab::GRAPHICS);
+        ASSERT_TRUE(Gui::Test::showActive(dialog));
+        NumberSpinBox& spinner = dialog.graphicsPage()->dragSensitivitySpinner();
+        Gui::Test::typeInto(spinner, QStringLiteral("4.5"));
+        preferences().setShowDiscardPreferencesConfirmation(false);
+        EXPECT_TRUE(dialog.cancel());
+        // Hidden, the spin box has lost the focus; its commit stores and tells nothing now.
+        EXPECT_FALSE(dialog.isVisible());
+        EXPECT_TRUE(dialog.graphicsPage()->isReleased());
+        // A later commit of another text (as a focus loss of the hidden dialog would make).
+        EXPECT_TRUE(Gui::Test::commitText(spinner, "4"));
+        EXPECT_EQ(View3DPreferences::getDragRotationSensitivity(preferences()), 3.0F);
+        EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=3.0");
+    }
+}
+
+TEST_F(PreferencesDialogTest, ResetAllPreferencesPutsTheDefaultLiveSettingsIntoTheOpenThreeDViews)
+{
+    // OpenRocket bug 123: Java's reset empties the store without a change event either.
+    View3DPreferences::setDragRotationSensitivity(preferences(), 2.5F);
+    View3DPreferences::setMsaaEnabled(preferences(), false);
+    const View3D&            view   = makeLiveView3D();
+    const PreferencesDialog& dialog = makeDialog(Tab::GRAPHICS);
+    ASSERT_EQ(liveSettingsOf(view), "msaa=false reduce=false drag=2.5");
+    dialog.graphicsPage()->reduceEffectsBox().click();
+    prompts().answerYesNo(true);
+    EXPECT_TRUE(dialog.generalPage()->resetAllPreferences());
+    EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=1.0");
+    // The new Graphics page reaches the views too.
+    static_cast<void>(Gui::Test::commitText(dialog.graphicsPage()->dragSensitivitySpinner(), "3"));
+    EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=3.0");
 }
 
 TEST_F(PreferencesDialogTest, ShowPreferencesShowsItModalAndDeletesItOnceClosed)

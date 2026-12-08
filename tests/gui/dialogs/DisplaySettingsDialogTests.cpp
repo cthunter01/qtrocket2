@@ -1,19 +1,27 @@
 #include "QtRocket/gui/dialogs/DisplaySettingsDialog.h"
 
+#include <array>
 #include <cstddef>
+#include <format>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 
+#include <QCheckBox>
 #include <QColor>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QEvent>
 #include <QGridLayout>
+#include <QGroupBox>
+#include <QGuiApplication>
 #include <QLabel>
 #include <QObject>
 #include <QPushButton>
 #include <QRect>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTabWidget>
@@ -29,16 +37,24 @@
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/figure3d/GraphicsQualitySettings.h"
+#include "QtRocket/figure3d/RenderQuality.h"
+#include "QtRocket/figure3d/RenderingConfiguration.h"
+#include "QtRocket/figure3d/View3DPreferences.h"
+#include "QtRocket/figure3d/VisualEffectsSettings.h"
 #include "QtRocket/gui/figure/DesignPhysics.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketInfo.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
+#include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/ThemeColors.h"
 #include "QtRocket/gui/widgets/ColorChooserButton.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
+#include "QtRocket/preferences/PreferenceKeys.h"
+#include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/util/BugError.h"
@@ -49,6 +65,7 @@
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
 #include "dialogs/DisplaySettingsTestSupport.h"
+#include "dialogs/PreferencesPageTranscript.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
 #include "document/TestAttachments.h"
 
@@ -61,6 +78,10 @@ namespace
 using DisplaySettingsDialogTest = Gui::Test::GuiTest;
 using Item                      = DesignViewColors::Item;
 using Kind                      = Gui::Test::ScriptedUserPrompts::Kind;
+using Check                     = DisplaySettingsDialog::Check;
+
+/// The size of a live 3D view in the tests (a few hundred pixels: the recorder's plans are cheap).
+constexpr QSize kLiveViewSize{400, 200};
 
 /// The design view of a new design (OpenRocketDocumentFactory::createNewRocket(): saved, without
 /// colours of its own), never shown, over the test services.
@@ -85,6 +106,40 @@ struct DisplayDesign
     {
         return services.preferences().getString(DesignViewColors::applicationDefaultKey(item),
                                                 "none");
+    }
+    /// The document's stored 3D value under @p key as "<value> (<Java type>)", "none" without one.
+    [[nodiscard]] std::string stored3D(std::string_view key) const
+    {
+        const DocumentPreferences::DocumentPreference* const stored =
+            documentPreferences().find(key);
+        if (stored == nullptr)
+        {
+            return "none";
+        }
+        switch (stored->type())
+        {
+            case DocumentPreferences::Type::BOOLEAN:
+                return std::string(std::get<bool>(stored->value()) ? "true" : "false") +
+                       " (Boolean)";
+            case DocumentPreferences::Type::INTEGER:
+                return std::to_string(std::get<int>(stored->value())) + " (Integer)";
+            case DocumentPreferences::Type::DOUBLE:
+                return "a double";
+            case DocumentPreferences::Type::STRING:
+                return std::get<std::string>(stored->value()) + " (String)";
+        }
+        return "?";
+    }
+    /// The panel's 3D view, made over the test services' headless backend and switched to 3D
+    /// (RocketPanel::makeView3D(), View3D::startRendering()): a live view, its configuration made
+    /// from the document's and the application's preferences as they are now.
+    View3D& makeLiveView()
+    {
+        panel.setView3DServices(services.services());
+        View3D& view = panel.makeView3D();
+        view.resize(kLiveViewSize);
+        view.startRendering();
+        return view;
     }
 };
 
@@ -182,7 +237,34 @@ void expectDisplaySettingsRow(const DisplaySettingsDialog& dialog, Item item)
     EXPECT_GE(color.width(), dialog.colorButton(item).sizeHint().width());
 }
 
-/// Expects the rows of the shown @p dialog at the top of its tab, the related gap apart.
+/// Expects the cells of the General tab's @p grid of the shown @p dialog: the 2D pair, a
+/// paragraph, the 3D pair, a paragraph.
+void expectDisplaySettingsGridRows(const QGridLayout& grid)
+{
+    const QRect background2D = grid.cellRect(0, 1);
+    const QRect text2D       = grid.cellRect(1, 1);
+    const QRect background3D = grid.cellRect(3, 1);
+    const QRect text3D       = grid.cellRect(4, 1);
+    EXPECT_EQ(background2D.top(), DisplaySettingsDialog::kTabInsets);
+    EXPECT_EQ(text2D.top() - background2D.bottom() - 1, DisplaySettingsDialog::kRelatedGap);
+    EXPECT_EQ(background3D.top() - text2D.bottom() - 1, DisplaySettingsDialog::kParagraphGap);
+    EXPECT_EQ(text3D.top() - background3D.bottom() - 1, DisplaySettingsDialog::kRelatedGap);
+}
+
+/// Expects the box "3D Rendering" of the shown @p dialog in the General tab's @p grid: in its
+/// row, a paragraph below the 3D pair, across the tab ("span 3, growx").
+void expectDisplaySettingsBoxRow(const DisplaySettingsDialog& dialog, const QGridLayout& grid)
+{
+    const QRect box = dialog.renderingPanel().geometry();
+    EXPECT_EQ(box.top(), grid.cellRect(6, 0).top());
+    EXPECT_EQ(box.top() - grid.cellRect(4, 1).bottom() - 1, DisplaySettingsDialog::kParagraphGap);
+    EXPECT_EQ(box.left(), DisplaySettingsDialog::kTabInsets);
+    EXPECT_EQ(dialog.generalPanel().width() - box.right() - 1, DisplaySettingsDialog::kTabInsets);
+}
+
+/// Expects the rows of the shown @p dialog at the top of its tab, the related gap apart within
+/// the 2D and the 3D pair, a paragraph gap after each pair ("wrap para"), then the box "3D
+/// Rendering" across the tab.
 void expectDisplaySettingsRowsAtTheTop(const DisplaySettingsDialog& dialog)
 {
     const auto* const grid = qobject_cast<const QGridLayout*>(dialog.generalPanel().layout());
@@ -191,9 +273,28 @@ void expectDisplaySettingsRowsAtTheTop(const DisplaySettingsDialog& dialog)
         ADD_FAILURE() << "the General tab has no grid";
         return;
     }
-    EXPECT_EQ(grid->cellRect(0, 1).top(), DisplaySettingsDialog::kTabInsets);
-    EXPECT_EQ(grid->cellRect(1, 1).top() - grid->cellRect(0, 1).bottom() - 1,
-              DisplaySettingsDialog::kRelatedGap);
+    expectDisplaySettingsGridRows(*grid);
+    expectDisplaySettingsBoxRow(dialog, *grid);
+    // The rows' widgets in their cells.
+    EXPECT_EQ(dialog.colorButton(Item::BACKGROUND_3D).geometry().center().y(),
+              grid->cellRect(3, 1).center().y());
+}
+
+/// Expects the box "3D Rendering" of the shown @p dialog laid out as Java's MigLayout("fillx, ins
+/// 10", "[][grow]"): the label, the unrelated gap, the combo box to the right inset; the check
+/// boxes below, at the left inset.
+void expectDisplaySettingsRenderingBox(const DisplaySettingsDialog& dialog)
+{
+    const QRect  label  = dialog.renderQualityLabel().geometry();
+    const QRect  combo  = dialog.renderQualityCombo().geometry();
+    const QRect  inside = dialog.renderingPanel().contentsRect();
+    const QRect& first  = dialog.checkBox(Check::RENDER_SHADOWS).geometry();
+    EXPECT_EQ(label.left(), inside.left() + DisplaySettingsDialog::kTabInsets);
+    EXPECT_EQ(combo.left() - dialog.renderQualityLabel().contentsRect().right() - label.left() - 1,
+              DisplaySettingsDialog::kUnrelatedGap);
+    EXPECT_EQ(inside.right() - combo.right(), DisplaySettingsDialog::kTabInsets);
+    EXPECT_EQ(first.left(), label.left());
+    EXPECT_EQ(first.top() - combo.bottom() - 1, DisplaySettingsDialog::kRelatedGap);
 }
 
 /// Measures the shown dialog, then closes it with OK.
@@ -209,9 +310,12 @@ struct MeasureDisplaySettings
         expectDisplaySettingsTabs(*dialog);
         expectDisplaySettingsButtonGaps(*dialog);
         expectDisplaySettingsButtonRow(*dialog);
-        expectDisplaySettingsRow(*dialog, Item::BACKGROUND_2D);
-        expectDisplaySettingsRow(*dialog, Item::TEXT_2D);
+        for (const Item item : DisplaySettingsDialog::kColorItems)
+        {
+            expectDisplaySettingsRow(*dialog, item);
+        }
         expectDisplaySettingsRowsAtTheTop(*dialog);
+        expectDisplaySettingsRenderingBox(*dialog);
         dialog->okButton().click();
     }
 };
@@ -291,6 +395,10 @@ struct DefaultsBehindThePanel
                                                  "10,20,30");
         design->services.preferences().putString(GuiPreferenceKeys::kDefault2dTextColor,
                                                  "40,50,60");
+        design->services.preferences().putString(GuiPreferenceKeys::kDefault3dBackgroundColor,
+                                                 "70,80,90");
+        design->services.preferences().putString(GuiPreferenceKeys::kDefault3dTextColor,
+                                                 "11,12,13");
         EXPECT_EQ(design->panel.figure().backgroundColor(),
                   ThemeColors::color(ThemeColors::Key::BACKGROUND));
         dialog->okButton().click();
@@ -341,7 +449,8 @@ void expectAlreadyAtDefaults(DisplayDesign& design, const DisplaySettingsDialog&
 TEST_F(DisplaySettingsDialogTest, ShowsJavasGeneralTab)
 {
     // DisplaySettingsDialog.init() and createGeneralSettingsPanel(), against the probe's walk
-    // (tools/openrocket-probes/display-settings: its DIALOG and WALK lines, the 2D part).
+    // (tools/openrocket-probes/display-settings: its DIALOG and WALK lines, the whole DESIGN walk:
+    // the 2D and 3D rows, the disabled "3D Rendering" box with its hint, the Advanced tab).
     DisplayDesign               design;
     const DisplaySettingsDialog dialog(design.panel, design.services.services());
     EXPECT_EQ(dialog.objectName(), QStringLiteral("displaySettingsDialog"));
@@ -351,9 +460,11 @@ TEST_F(DisplaySettingsDialogTest, ShowsJavasGeneralTab)
                                Gui::Test::javaDisplaySettingsWalk());
 
     EXPECT_EQ(dialog.tabs().objectName(), QStringLiteral("tabbedPane"));
-    EXPECT_EQ(dialog.tabs().count(), 1);
+    EXPECT_EQ(dialog.tabs().count(), 2);
     EXPECT_EQ(dialog.tabs().widget(0), &dialog.generalPanel());
+    EXPECT_EQ(dialog.tabs().widget(1), &dialog.advancedPanel());
     EXPECT_EQ(dialog.generalPanel().objectName(), QStringLiteral("generalPanel"));
+    EXPECT_EQ(dialog.advancedPanel().objectName(), QStringLiteral("advancedPanel"));
     EXPECT_EQ(dialog.label(Item::BACKGROUND_2D).objectName(), QStringLiteral("label2D"));
     EXPECT_EQ(dialog.colorButton(Item::BACKGROUND_2D).objectName(),
               QStringLiteral("color2DButton"));
@@ -362,6 +473,14 @@ TEST_F(DisplaySettingsDialogTest, ShowsJavasGeneralTab)
     EXPECT_EQ(dialog.label(Item::TEXT_2D).objectName(), QStringLiteral("label2DText"));
     EXPECT_EQ(dialog.colorButton(Item::TEXT_2D).objectName(), QStringLiteral("textColor2DButton"));
     EXPECT_EQ(dialog.resetButton(Item::TEXT_2D).objectName(), QStringLiteral("reset2DTextButton"));
+    EXPECT_EQ(dialog.label(Item::BACKGROUND_3D).objectName(), QStringLiteral("label3D"));
+    EXPECT_EQ(dialog.colorButton(Item::BACKGROUND_3D).objectName(),
+              QStringLiteral("color3DButton"));
+    EXPECT_EQ(dialog.resetButton(Item::BACKGROUND_3D).objectName(),
+              QStringLiteral("reset3DBgButton"));
+    EXPECT_EQ(dialog.label(Item::TEXT_3D).objectName(), QStringLiteral("label3DText"));
+    EXPECT_EQ(dialog.colorButton(Item::TEXT_3D).objectName(), QStringLiteral("textColor3DButton"));
+    EXPECT_EQ(dialog.resetButton(Item::TEXT_3D).objectName(), QStringLiteral("reset3DTextButton"));
     EXPECT_EQ(dialog.saveAsDefaultButton().objectName(), QStringLiteral("saveAsDefaultButton"));
     EXPECT_EQ(dialog.okButton().objectName(), QStringLiteral("okButton"));
     EXPECT_EQ(dialog.cancelButton().objectName(), QStringLiteral("cancelButton"));
@@ -392,8 +511,20 @@ TEST_F(DisplaySettingsDialogTest, TheLabelAndTheColourButtonShareTheRowsTooltip)
     const DisplaySettingsDialog dialog(design.panel, design.services.services());
     EXPECT_EQ(dialog.label(Item::BACKGROUND_2D).text(), QStringLiteral("2D View Background:"));
     EXPECT_EQ(dialog.label(Item::TEXT_2D).text(), QStringLiteral("2D View Text Color:"));
+    EXPECT_EQ(dialog.label(Item::BACKGROUND_3D).text(), QStringLiteral("3D View Background:"));
+    EXPECT_EQ(dialog.label(Item::TEXT_3D).text(), QStringLiteral("3D View Text Color:"));
+    EXPECT_EQ(dialog.label(Item::BACKGROUND_3D).toolTip(),
+              QStringLiteral("Set the background color used in the 3D design view."));
+    EXPECT_EQ(dialog.label(Item::TEXT_3D).toolTip(),
+              QStringLiteral("Set the text and measurement color used in the 3D design view."));
     expectSharedRowTooltip(dialog, Item::BACKGROUND_2D);
     expectSharedRowTooltip(dialog, Item::TEXT_2D);
+    expectSharedRowTooltip(dialog, Item::BACKGROUND_3D);
+    expectSharedRowTooltip(dialog, Item::TEXT_3D);
+    // The level of detail's label and combo box share theirs.
+    EXPECT_EQ(dialog.renderQualityLabel().toolTip(),
+              QStringLiteral("Choose the 3D rendering quality and detail level."));
+    EXPECT_EQ(dialog.renderQualityCombo().toolTip(), dialog.renderQualityLabel().toolTip());
 }
 
 // ============================================================================ the port
@@ -819,8 +950,11 @@ TEST_F(DisplaySettingsDialogTest, SaveAsDefaultAsksThenSavesTheColoursButTheThem
 TEST_F(DisplaySettingsDialogTest, ShowDialogShowsANewDefaultOnceItHasClosed)
 {
     // RocketPanel.showDisplaySettingsDialog(): after the dialog updateBackgroundColors() and
-    // updateTextColors(), which show an application default the dialog saved.
-    DisplayDesign                    design;
+    // updateTextColors(), which show an application default the dialog saved, in the 3D view too
+    // (made, not shown: it keeps the colours for its scene).
+    DisplayDesign design;
+    design.panel.setView3DServices(design.services.services());
+    const View3D&                    view = design.panel.makeView3D();
     QWidget                          window;
     const Gui::Test::NextModalDialog steps{
         DefaultsBehindThePanel{.design = &design, .window = &window}};
@@ -828,6 +962,8 @@ TEST_F(DisplaySettingsDialogTest, ShowDialogShowsANewDefaultOnceItHasClosed)
     EXPECT_TRUE(steps.acted());
     EXPECT_EQ(design.panel.figure().backgroundColor(), QColor(10, 20, 30));
     EXPECT_EQ(design.panel.physics().info().customTextColor(), QColor(40, 50, 60));
+    EXPECT_EQ(view.customBackgroundColor(), QColor(70, 80, 90));
+    EXPECT_EQ(view.customTextColor(), QColor(11, 12, 13));
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     EXPECT_TRUE(window.findChildren<DisplaySettingsDialog*>().isEmpty());
 }
@@ -846,6 +982,506 @@ TEST_F(DisplaySettingsDialogTest, ADialogWhoseWindowGoesChangesNothingAfterwards
     // No Cancel ran: the colour stays.
     EXPECT_EQ(design.stored(Item::BACKGROUND_2D), "1,2,3");
     EXPECT_EQ(design.panel.figure().backgroundColor(), QColor(1, 2, 3));
+}
+
+// ============================================================================ the 3D settings
+
+/// The nine 3D values @p dialog shows, as "quality=<ordinal> shadows=<b> ..." (the order of
+/// DisplaySettingsDialog::kChecks).
+[[nodiscard]] std::string dialog3DText(const DisplaySettingsDialog& dialog)
+{
+    return std::format(
+        "quality={} shadows={} ambientOcclusion={} roughness={} originAxes={} "
+        "lightVisualizers={} cameraPointOfInterest={} rotateRocketOnDrag={} "
+        "scaleCarets={}",
+        static_cast<int>(dialog.selectedRenderQuality()), dialog.isChecked(Check::RENDER_SHADOWS),
+        dialog.isChecked(Check::AMBIENT_OCCLUSION), dialog.isChecked(Check::ROUGHNESS),
+        dialog.isChecked(Check::ORIGIN_AXES), dialog.isChecked(Check::LIGHT_VISUALIZERS),
+        dialog.isChecked(Check::CAMERA_POINT_OF_INTEREST),
+        dialog.isChecked(Check::ROTATE_ROCKET_ON_DRAG), dialog.isChecked(Check::SCALE_CARETS));
+}
+
+/// The nine 3D values of a view's configuration @p config, as dialog3DText() prints a dialog's.
+[[nodiscard]] std::string configured3DText(const RenderingConfiguration& config)
+{
+    const GraphicsQualitySettings& quality = config.getQuality();
+    const VisualEffectsSettings&   effects = config.getVisualEffects();
+    return std::format(
+        "quality={} shadows={} ambientOcclusion={} roughness={} originAxes={} "
+        "lightVisualizers={} cameraPointOfInterest={} rotateRocketOnDrag={} "
+        "scaleCarets={}",
+        static_cast<int>(quality.getQuality()), quality.isShadowsEnabled(),
+        quality.isAmbientOcclusionEnabled(), quality.isRoughnessBumpEnabled(),
+        effects.isOriginAxesVisible(), effects.areLightVisualizersVisible(),
+        effects.isCameraPointOfInterestVisible(), effects.isRotateRocketOnDrag(),
+        effects.isCaretScaleWithView());
+}
+
+/// Expects the level of detail's combo box and the eight check boxes of @p dialog @p enabled,
+/// and the label "Level of detail:" enabled whatever they are (setRenderingControlsEnabled()).
+void expectThreeDControlsEnabled(const DisplaySettingsDialog& dialog, bool enabled)
+{
+    EXPECT_EQ(dialog.renderQualityCombo().isEnabled(), enabled);
+    EXPECT_TRUE(dialog.renderQualityLabel().isEnabled());
+    for (const Check check : DisplaySettingsDialog::kChecks)
+    {
+        EXPECT_EQ(dialog.checkBox(check).isEnabled(), enabled)
+            << dialog.checkBox(check).objectName().toStdString();
+    }
+}
+
+/// How many labels of @p dialog show the live hint ("Open a 3D view to adjust live rendering
+/// settings.").
+[[nodiscard]] int liveHintsOf(const DisplaySettingsDialog& dialog)
+{
+    const QString hint  = QStringLiteral("Open a 3D view to adjust live rendering settings.");
+    int           hints = 0;
+    for (const QLabel* const label : dialog.findChildren<QLabel*>())
+    {
+        hints += label->text() == hint ? 1 : 0;
+    }
+    return hints;
+}
+
+/// Expects @p hint to be the live hint of @p parent named @p name.
+void expectLiveHint(const QLabel* hint, const QWidget& parent, const QString& name)
+{
+    ASSERT_NE(hint, nullptr);
+    EXPECT_EQ(hint->parentWidget(), &parent);
+    EXPECT_EQ(hint->objectName(), name);
+}
+
+/// Expects @p dialog's two live hints (at the end of the box and of the Advanced tab), or none.
+void expectLiveHints(const DisplaySettingsDialog& dialog, bool shown)
+{
+    EXPECT_EQ(liveHintsOf(dialog), shown ? 2 : 0);
+    if (!shown)
+    {
+        EXPECT_EQ(dialog.renderingLiveHint(), nullptr);
+        EXPECT_EQ(dialog.advancedLiveHint(), nullptr);
+        return;
+    }
+    expectLiveHint(dialog.renderingLiveHint(), dialog.renderingPanel(),
+                   QStringLiteral("renderingLiveHint"));
+    expectLiveHint(dialog.advancedLiveHint(), dialog.advancedPanel(),
+                   QStringLiteral("advancedLiveHint"));
+}
+
+/// The view's configuration (a test failure, and null, without one).
+[[nodiscard]] RenderingConfiguration* configurationOf(View3D& view)
+{
+    RenderingConfiguration* const config = view.renderingConfiguration();
+    if (config == nullptr)
+    {
+        ADD_FAILURE() << "the 3D view has no scene";
+    }
+    return config;
+}
+
+/// Clicks the check box @p index of @p dialog twice: each click sets @p config, the value is
+/// stored as a Boolean when it differs from the application's default and removed when it equals
+/// it.
+void expectCheckBoxSetsTheViewAndTheDesign(const DisplayDesign&          design,
+                                           const DisplaySettingsDialog&  dialog,
+                                           const RenderingConfiguration& config, std::size_t index)
+{
+    QCheckBox&             box    = dialog.checkBox(DisplaySettingsDialog::kChecks.at(index));
+    const std::string_view key    = DisplaySettingsDialog::kDocument3DKeys.at(index + 1);
+    const bool             before = box.isChecked();
+    box.click();
+    EXPECT_EQ(box.isChecked(), !before) << key;
+    EXPECT_EQ(configured3DText(config), dialog3DText(dialog)) << key;
+    EXPECT_EQ(design.stored3D(key), std::string(before ? "false" : "true") + " (Boolean)") << key;
+    box.click();
+    EXPECT_EQ(configured3DText(config), dialog3DText(dialog)) << key;
+    EXPECT_EQ(design.stored3D(key), "none") << key;
+}
+
+/// expectCheckBoxSetsTheViewAndTheDesign() of every check box.
+void expectEachCheckBoxSetsTheViewAndTheDesign(const DisplayDesign&          design,
+                                               const DisplaySettingsDialog&  dialog,
+                                               const RenderingConfiguration& config)
+{
+    for (std::size_t index = 0; index < DisplaySettingsDialog::kChecks.size(); ++index)
+    {
+        expectCheckBoxSetsTheViewAndTheDesign(design, dialog, config, index);
+    }
+}
+
+/// Expects the check boxes of @p dialog named as Java's fields, the first three in the box "3D
+/// Rendering", the others on the Advanced tab.
+void expectThreeDCheckBoxesNamed(const DisplaySettingsDialog& dialog)
+{
+    const std::array<const char*, 8> names{
+        "renderShadowsCheckBox",      "ambientOcclusionCheckBox", "roughnessCheckBox",
+        "originAxesCheckBox",         "lightVisualizersCheckBox", "cameraPointOfInterestCheckBox",
+        "rotateRocketOnDragCheckBox", "scaleCaretsCheckBox"};
+    for (std::size_t index = 0; index < names.size(); ++index)
+    {
+        const QCheckBox& box    = dialog.checkBox(DisplaySettingsDialog::kChecks.at(index));
+        const QWidget*   parent = &dialog.advancedPanel();
+        if (index < 3)
+        {
+            parent = &dialog.renderingPanel();
+        }
+        EXPECT_EQ(box.objectName(), QString::fromLatin1(names.at(index)));
+        EXPECT_EQ(box.parentWidget(), parent);
+    }
+}
+
+/// A listener of a configuration that counts its notifications into @p count.
+struct NotificationCounter
+{
+    int* count;
+
+    void operator()(const RenderingConfiguration& /*config*/) const { ++*count; }
+};
+
+/// The application's twelve 3D keys (View3DPreferences::save()'s).
+constexpr std::array<std::string_view, 12> kApplication3DKeys{
+    PreferenceKeys::kOpenglRenderQuality,
+    PreferenceKeys::kOpenglEnableAa,
+    PreferenceKeys::kOpenglEnableMsaa,
+    PreferenceKeys::kOpenglEnableShadows,
+    PreferenceKeys::kOpenglEnableAmbientOcclusion,
+    PreferenceKeys::kOpenglEnableRoughnessBump,
+    PreferenceKeys::kOpenglShowOriginAxes,
+    PreferenceKeys::kOpenglShowLightVisualizers,
+    PreferenceKeys::kOpenglShowCameraPointOfInterest,
+    PreferenceKeys::kOpenglRotateRocketOnDrag,
+    PreferenceKeys::kOpenglDragRotationSensitivity,
+    PreferenceKeys::kOpenglScaleCaretsWithView};
+
+/// Expects every one of the application's twelve 3D keys stored in @p preferences.
+void expectEveryApplication3DKeyStored(const Preferences& preferences)
+{
+    for (const std::string_view key : kApplication3DKeys)
+    {
+        EXPECT_TRUE(preferences.get(key).has_value()) << key;
+    }
+}
+
+/// The stored 3D values of a design that bug 122's tests put into it: two equal to the
+/// application's defaults (the level of detail HIGH, no shadows), one that is not (the origin
+/// axes), and one of a type the getter does not read (a text for "Rotate rocket when dragging").
+void putStoredThreeDValues(DocumentPreferences& preferences)
+{
+    preferences.putInt(DocumentPreferences::kPref3DRenderQuality, 2);
+    preferences.putBoolean(DocumentPreferences::kPref3DShadowsEnabled, false);
+    preferences.putBoolean(DocumentPreferences::kPref3DOriginAxesVisible, true);
+    preferences.putString(DocumentPreferences::kPref3DRotateRocketOnDrag, "yes");
+}
+
+/// Expects the stored 3D values of putStoredThreeDValues() in @p design as they were put, the
+/// other 3D values absent, and @p otherPreferences other preferences of the design.
+void expectStoredThreeDValues(const DisplayDesign& design, std::size_t otherPreferences = 0)
+{
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DRenderQuality), "2 (Integer)");
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DShadowsEnabled), "false (Boolean)");
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DOriginAxesVisible), "true (Boolean)");
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DRotateRocketOnDrag), "yes (String)");
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DAmbientOcclusionEnabled), "none");
+    EXPECT_EQ(design.documentPreferences().size(), 4U + otherPreferences);
+}
+
+TEST_F(DisplaySettingsDialogTest, ShowsJavasThreeDSettings)
+{
+    // createRenderingSettingsPanel() and createAdvancedSettingsPanel(): the box "3D Rendering"
+    // below the colours, the Advanced tab; Java's fields as the object names.
+    DisplayDesign               design;
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    EXPECT_EQ(dialog.renderingPanel().title(), QStringLiteral("3D Rendering"));
+    EXPECT_EQ(dialog.renderingPanel().objectName(), QStringLiteral("renderingPanel"));
+    EXPECT_EQ(dialog.renderingPanel().parentWidget(), &dialog.generalPanel());
+    EXPECT_EQ(dialog.tabs().tabText(1), QStringLiteral("Advanced"));
+    EXPECT_EQ(dialog.renderQualityLabel().text(), QStringLiteral("Level of detail:"));
+    EXPECT_EQ(dialog.renderQualityLabel().objectName(), QStringLiteral("renderQualityLabel"));
+    EXPECT_EQ(dialog.renderQualityLabel().buddy(), &dialog.renderQualityCombo());
+    const QComboBox& combo = dialog.renderQualityCombo();
+    EXPECT_EQ(combo.objectName(), QStringLiteral("renderQualityCombo"));
+    ASSERT_EQ(combo.count(), 3);
+    EXPECT_EQ(combo.itemText(0), QStringLiteral("Low quality"));
+    EXPECT_EQ(combo.itemText(1), QStringLiteral("Normal quality"));
+    EXPECT_EQ(combo.itemText(2), QStringLiteral("High quality"));
+    expectThreeDCheckBoxesNamed(dialog);
+}
+
+TEST_F(DisplaySettingsDialogTest, WithoutALiveViewTheThreeDSettingsShowTheDesignsValuesDisabled)
+{
+    // DisplaySettingsDialog.java:373-378, 474-479, getCurrentRenderQuality() ... without a scene
+    // controller: Figure3DPreferences.get*(docPreferences, prefs), the controls disabled, the box
+    // and the tab each ending with the hint. A 3D view made but never switched to is not live.
+    DisplayDesign design;
+    design.documentPreferences().putInt(DocumentPreferences::kPref3DRenderQuality, 0);
+    design.documentPreferences().putBoolean(DocumentPreferences::kPref3DOriginAxesVisible, true);
+    View3DPreferences::setShadowsEnabled(design.services.preferences(), true);
+    design.panel.setView3DServices(design.services.services());
+    static_cast<void>(design.panel.makeView3D());
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    EXPECT_FALSE(dialog.isLive());
+    EXPECT_EQ(dialog.renderQualityCombo().currentText(), QStringLiteral("Low quality"));
+    EXPECT_EQ(dialog3DText(dialog),
+              "quality=0 shadows=true ambientOcclusion=false roughness=true originAxes=true "
+              "lightVisualizers=false cameraPointOfInterest=false rotateRocketOnDrag=true "
+              "scaleCarets=false");
+    expectThreeDControlsEnabled(dialog, false);
+    expectLiveHints(dialog, true);
+    // A disabled check box takes no click: nothing is written.
+    dialog.checkBox(Check::RENDER_SHADOWS).click();
+    EXPECT_TRUE(dialog.isChecked(Check::RENDER_SHADOWS));
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DShadowsEnabled), "none");
+}
+
+TEST_F(DisplaySettingsDialogTest, AThreeDViewThatCannotShowIsNotLive)
+{
+    // Java: glUnavailable leaves getSceneController() null. QtRocket's failure panel: the view
+    // has no surface, the 3D settings are not live.
+    DisplayDesign design;
+    design.services.view3DBackend().setUnavailable(QStringLiteral("no OpenGL 3.2"));
+    const View3D& view = design.makeLiveView();
+    EXPECT_FALSE(view.isLive());
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    EXPECT_FALSE(dialog.isLive());
+    expectThreeDControlsEnabled(dialog, false);
+    expectLiveHints(dialog, true);
+}
+
+TEST_F(DisplaySettingsDialogTest, ALiveViewShowsItsConfigurationEnabled)
+{
+    // With a scene controller the controls show the live configuration (getCurrent*()), not the
+    // design's values, enabled, without the hints; the view stays live in 2D.
+    DisplayDesign                 design;
+    View3D&                       view   = design.makeLiveView();
+    RenderingConfiguration* const config = configurationOf(view);
+    ASSERT_NE(config, nullptr);
+    config->getQuality().setQuality(RenderQuality::MEDIUM);
+    config->getVisualEffects().setRotateRocketOnDrag(false);
+    view.stopRendering();
+    design.documentPreferences().putBoolean(DocumentPreferences::kPref3DShadowsEnabled, true);
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    EXPECT_TRUE(dialog.isLive());
+    EXPECT_EQ(dialog.renderQualityCombo().currentText(), QStringLiteral("Normal quality"));
+    EXPECT_EQ(dialog3DText(dialog),
+              "quality=1 shadows=false ambientOcclusion=false roughness=true originAxes=false "
+              "lightVisualizers=false cameraPointOfInterest=false rotateRocketOnDrag=false "
+              "scaleCarets=false");
+    expectThreeDControlsEnabled(dialog, true);
+    expectLiveHints(dialog, false);
+}
+
+TEST_F(DisplaySettingsDialogTest, EachThreeDControlSetsTheLiveViewAndTheDesign)
+{
+    // applyRenderingChange() and applyVisualEffectsChange(): the live configuration changed and
+    // notified, then saveCurrent3DSettingsToDocument(): the nine values, each removed when it
+    // equals the application's default (putOrRemove).
+    DisplayDesign                 design;
+    View3D&                       view   = design.makeLiveView();
+    RenderingConfiguration* const config = configurationOf(view);
+    ASSERT_NE(config, nullptr);
+    int                                                           notified = 0;
+    const Signal<const RenderingConfiguration&>::ScopedConnection counting{
+        config->changed().connect(NotificationCounter{.count = &notified})};
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    ASSERT_TRUE(design.document->isSaved());
+
+    Gui::Test::chooseItem(dialog.renderQualityCombo(), 0);
+    EXPECT_EQ(config->getQuality().getQuality(), RenderQuality::LOW);
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DRenderQuality), "0 (Integer)");
+    EXPECT_FALSE(design.document->isSaved());
+    EXPECT_EQ(notified, 1);
+    // The level shown chosen again: Java's combo box fires its action every time.
+    Gui::Test::chooseItem(dialog.renderQualityCombo(), 0);
+    EXPECT_EQ(notified, 2);
+    Gui::Test::chooseItem(dialog.renderQualityCombo(), 2);
+    EXPECT_EQ(config->getQuality().getQuality(), RenderQuality::HIGH);
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DRenderQuality), "none");
+
+    expectEachCheckBoxSetsTheViewAndTheDesign(design, dialog, *config);
+    EXPECT_EQ(notified, 3 + (2 * static_cast<int>(DisplaySettingsDialog::kChecks.size())));
+    // The values relative to the application's default of the moment.
+    View3DPreferences::setShadowsEnabled(design.services.preferences(), true);
+    dialog.checkBox(Check::AMBIENT_OCCLUSION).click();
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DShadowsEnabled), "false (Boolean)");
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DAmbientOcclusionEnabled),
+              "true (Boolean)");
+    EXPECT_TRUE(dialog.isOriginallySaved());
+}
+
+TEST_F(DisplaySettingsDialogTest, TheThreeDColoursReachTheWindowsThreeDView)
+{
+    // update3DView() and updateTextColors(): the panel's updateBackgroundColors() and
+    // updateTextColors() give the 3D view the design's colour, else the application's default,
+    // else none (the theme's); the 2D views keep theirs.
+    DisplayDesign               design;
+    const View3D&               view = design.makeLiveView();
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    chooseDisplayColor(design.prompts(), dialog, Item::BACKGROUND_3D, QColor(1, 2, 3));
+    EXPECT_EQ(design.stored(Item::BACKGROUND_3D), "1,2,3");
+    EXPECT_EQ(view.customBackgroundColor(), QColor(1, 2, 3));
+    EXPECT_EQ(view.linearBackground(),
+              DesignViewColors::linearBackground3D(design.documentPreferences(),
+                                                   design.services.preferences(),
+                                                   QGuiApplication::palette()));
+    EXPECT_TRUE(dialog.resetButton(Item::BACKGROUND_3D).isEnabled());
+    EXPECT_EQ(design.panel.figure().backgroundColor(),
+              ThemeColors::color(ThemeColors::Key::BACKGROUND));
+    chooseDisplayColor(design.prompts(), dialog, Item::TEXT_3D, QColor(4, 5, 6));
+    EXPECT_EQ(design.stored(Item::TEXT_3D), "4,5,6");
+    EXPECT_EQ(view.customTextColor(), QColor(4, 5, 6));
+    EXPECT_FALSE(design.panel.physics().info().customTextColor().isValid());
+
+    dialog.resetButton(Item::BACKGROUND_3D).click();
+    EXPECT_EQ(design.stored(Item::BACKGROUND_3D), "none");
+    EXPECT_FALSE(view.customBackgroundColor().isValid());
+    EXPECT_EQ(view.backgroundColor(), ThemeColors::color(ThemeColors::Key::BACKGROUND));
+    EXPECT_FALSE(dialog.resetButton(Item::BACKGROUND_3D).isEnabled());
+    // With an application default the reset shows it (OpenRocket bug 91's fix, as in 2D).
+    design.services.preferences().putString(GuiPreferenceKeys::kDefault3dTextColor, "7,8,9");
+    dialog.resetButton(Item::TEXT_3D).click();
+    EXPECT_EQ(design.stored(Item::TEXT_3D), "none");
+    EXPECT_EQ(dialog.colorButton(Item::TEXT_3D).selectedColor(), QColor(7, 8, 9));
+    EXPECT_EQ(view.customTextColor(), QColor(7, 8, 9));
+}
+
+TEST_F(DisplaySettingsDialogTest, SaveAsDefaultWeighsAndSavesTheThreeDValues)
+{
+    // areSettingsAtDefault() weighs the four colours and the nine 3D values against
+    // Figure3DPreferences.load(prefs) (G6); saveAsDefaults() stores the colours and all twelve 3D
+    // keys (Figure3DPreferences.save(): the values shown with the application's FXAA, MSAA and
+    // drag sensitivity).
+    DisplayDesign design;
+    Preferences&  preferences = design.services.preferences();
+    View3DPreferences::setDragRotationSensitivity(preferences, 2.5F);
+    View3DPreferences::setMsaaEnabled(preferences, false);
+    static_cast<void>(design.makeLiveView());
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    EXPECT_TRUE(dialog.areSettingsAtDefault());
+    expectAlreadyAtDefaults(design, dialog, 1);
+    dialog.checkBox(Check::RENDER_SHADOWS).click();
+    EXPECT_EQ(dialog.defaultStateClickCount(), 0);
+    EXPECT_FALSE(dialog.areSettingsAtDefault());
+    Gui::Test::chooseItem(dialog.renderQualityCombo(), 1);
+
+    design.prompts().answerYesNo(true);
+    dialog.saveAsDefaultButton().click();
+    expectEveryApplication3DKeyStored(preferences);
+    const View3DPreferences::Values saved = View3DPreferences::load(preferences);
+    EXPECT_EQ(saved, dialog.selected3DValues());
+    EXPECT_EQ(saved.renderQuality, RenderQuality::MEDIUM);
+    EXPECT_TRUE(saved.shadowsEnabled);
+    EXPECT_FALSE(saved.msaaEnabled);
+    EXPECT_EQ(saved.dragRotationSensitivity, 2.5F);
+    EXPECT_TRUE(dialog.areSettingsAtDefault());
+    // The theme's 3D colours are no default.
+    EXPECT_EQ(design.storedDefault(Item::BACKGROUND_3D), "none");
+    EXPECT_EQ(design.storedDefault(Item::TEXT_3D), "none");
+    // A 3D colour of the design's own is no default either.
+    chooseDisplayColor(design.prompts(), dialog, Item::TEXT_3D, QColor(1, 2, 3));
+    EXPECT_FALSE(dialog.areSettingsAtDefault());
+}
+
+TEST_F(DisplaySettingsDialogTest, ADesignsOwnThreeDValuesAreNoDefaultsAlsoWithoutALiveView)
+{
+    // Java weighs the values shown, the design's without a live view.
+    DisplayDesign design;
+    design.documentPreferences().putBoolean(DocumentPreferences::kPref3DCaretScaleWithView, true);
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    EXPECT_FALSE(dialog.isLive());
+    EXPECT_FALSE(dialog.areSettingsAtDefault());
+    design.prompts().answerYesNo(true);
+    dialog.saveAsDefaultButton().click();
+    EXPECT_TRUE(View3DPreferences::isCaretScaleWithView(design.services.preferences()));
+    EXPECT_TRUE(dialog.areSettingsAtDefault());
+}
+
+TEST_F(DisplaySettingsDialogTest, CancelPutsTheDesignsThreeDValuesBackAsStored)
+{
+    // OpenRocket bug 122: Java's Cancel wrote the 3D values back through
+    // Figure3DPreferences.saveToDocument(), which removed the design's own values equal to this
+    // computer's defaults (here the level of detail HIGH and no shadows), also after a plain
+    // Cancel without a live view, and marked the design saved. QtRocket's Cancel puts back the
+    // stored values themselves (a text where a boolean belongs too), and the live view's
+    // configuration as the dialog showed it.
+    DisplayDesign design;
+    putStoredThreeDValues(design.documentPreferences());
+    design.document->setSaved(true);
+    {
+        const DisplaySettingsDialog dialog(design.panel, design.services.services());
+        dialog.cancelButton().click();
+    }
+    expectStoredThreeDValues(design);
+    EXPECT_TRUE(design.document->isSaved());
+
+    View3D&                             view   = design.makeLiveView();
+    const RenderingConfiguration* const config = configurationOf(view);
+    ASSERT_NE(config, nullptr);
+    const std::string shown = configured3DText(*config);
+    EXPECT_EQ(shown,
+              "quality=2 shadows=false ambientOcclusion=false roughness=true "
+              "originAxes=true lightVisualizers=false cameraPointOfInterest=false "
+              "rotateRocketOnDrag=true scaleCarets=false");
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    Gui::Test::chooseItem(dialog.renderQualityCombo(), 0);
+    dialog.checkBox(Check::RENDER_SHADOWS).click();
+    dialog.checkBox(Check::ORIGIN_AXES).click();
+    dialog.checkBox(Check::ROTATE_ROCKET_ON_DRAG).click();
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DRotateRocketOnDrag), "false (Boolean)");
+    EXPECT_FALSE(design.document->isSaved());
+    EXPECT_TRUE(dialog.isOriginallySaved());
+    dialog.cancelButton().click();
+    expectStoredThreeDValues(design);
+    EXPECT_TRUE(design.document->isSaved());
+    EXPECT_EQ(configured3DText(*config), shown);
+    // The controls as they were shown (revert3DRenderingSettings()).
+    EXPECT_EQ(dialog3DText(dialog), shown);
+}
+
+TEST_F(DisplaySettingsDialogTest, CancelLeavesAnUnsavedDesignUnsavedAfterAThreeDChange)
+{
+    // originalDocumentWasSaved false: Cancel puts the 3D values back, those equal to this
+    // computer's defaults too (OpenRocket bug 122: Java's Cancel strips them, where the change
+    // stays unsaved), and leaves the saved state.
+    DisplayDesign design;
+    design.documentPreferences().putBoolean(DocumentPreferences::kPrefShowWarnings, false);
+    putStoredThreeDValues(design.documentPreferences());
+    ASSERT_FALSE(design.document->isSaved());
+    View3D&                             view   = design.makeLiveView();
+    const RenderingConfiguration* const config = configurationOf(view);
+    ASSERT_NE(config, nullptr);
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    dialog.checkBox(Check::SCALE_CARETS).click();
+    EXPECT_TRUE(config->getVisualEffects().isCaretScaleWithView());
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DCaretScaleWithView), "true (Boolean)");
+    dialog.cancelButton().click();
+    expectStoredThreeDValues(design, 1);
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DCaretScaleWithView), "none");
+    EXPECT_FALSE(config->getVisualEffects().isCaretScaleWithView());
+    EXPECT_FALSE(design.document->isSaved());
+}
+
+TEST_F(DisplaySettingsDialogTest, CancelPutsTheThreeDColoursBackIntoTheWindowsThreeDView)
+{
+    // cancelAndDispose(): putColor(original3DBgColor, original3DTextColor), update3DView(),
+    // updateTextColors(): the stored colours back, and the 3D view with them (a colour of the
+    // design's own, and none for the theme's).
+    DisplayDesign design;
+    design.documentPreferences().putColor(DocumentPreferences::kPref3DBackgroundColor,
+                                          Color(10, 20, 30));
+    const View3D&               view = design.makeLiveView();
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    chooseDisplayColor(design.prompts(), dialog, Item::BACKGROUND_3D, QColor(1, 2, 3));
+    chooseDisplayColor(design.prompts(), dialog, Item::TEXT_3D, QColor(4, 5, 6));
+    ASSERT_EQ(view.customBackgroundColor(), QColor(1, 2, 3));
+    ASSERT_EQ(view.customTextColor(), QColor(4, 5, 6));
+    dialog.cancelButton().click();
+    EXPECT_EQ(design.stored(Item::BACKGROUND_3D), "10,20,30");
+    EXPECT_EQ(design.stored(Item::TEXT_3D), "none");
+    EXPECT_EQ(view.customBackgroundColor(), QColor(10, 20, 30));
+    EXPECT_FALSE(view.customTextColor().isValid());
+    EXPECT_EQ(view.linearBackground(),
+              DesignViewColors::linearBackground3D(design.documentPreferences(),
+                                                   design.services.preferences(),
+                                                   QGuiApplication::palette()));
 }
 
 }  // namespace

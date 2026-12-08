@@ -74,9 +74,11 @@ class WarningsPreferencesPanel;
 /// Whichever way it closes, the confirmation's preference keeps the value it had at the end
 /// (Java writes it back after the snapshot is restored, so it survives a Cancel).
 ///
-/// The fields' pending edits are committed before Apply and OK (BindingScope::commitAll(): a
-/// button that takes no focus leaves them pending on macOS); when the dialog closes the scope is
-/// released, so that a late commit stores nothing.
+/// The fields' pending edits are committed before Apply and OK (BindingScope::commitAll(), and the
+/// Graphics page's drag sensitivity, GraphicsPreferencesPanel::commitEdits(): a button that takes
+/// no focus leaves them pending on macOS); when the dialog closes the scope and the Graphics page
+/// are released (GraphicsPreferencesPanel::release()), so that a late commit stores nothing and
+/// reaches no 3D view.
 ///
 /// "Reset all preferences" on the General page empties the store and resets the default units;
 /// then the dialog does what Java's PreferencesDialog.showPreferences() does to the open dialog
@@ -98,7 +100,16 @@ class WarningsPreferencesPanel;
 ///
 /// The design views are those of rocketPanels(), asked whenever they are refreshed (the
 /// WindowManager gives every window's; none in a test). A design view's refresh is
-/// refreshRocketPanels(): Java's refreshParentFrame() and the configuration combo box's names.
+/// refreshRocketPanels(): Java's refreshParentFrame() and the configuration combo box's names,
+/// and the live settings of the window's 3D view, once made (View3D::refreshFromPreferences():
+/// MSAA, "Disable shadows and post-processing during 3D interaction" and the drag sensitivity
+/// read from the store again; OpenRocket bug 123, below).
+///
+/// The Graphics page's drag sensitivity reaches every open 3D view at each change
+/// (GraphicsPreferencesPanel::dragSensitivityChanged(): applyDragSensitivityToOpenViews() over
+/// rocketPanels(), Java's GraphicsPreferencesPanel.applyDragSensitivityToOpenViews(), which walks
+/// every window for its RocketPanel's RocketFigure3d); MSAA and the reduce-effects flag reach them
+/// through the store's changed() (View3D's own listener).
 ///
 /// The dialog opens on the tab it is given (util/PreferencesTab, Java's TAB_* values, each of
 /// which has its page; a value outside them opens on General).
@@ -124,6 +135,15 @@ class WarningsPreferencesPanel;
 ///   theme on screen though the store holds the old one again.
 /// - OpenRocket bug 96: "Reset all preferences" applies the theme of the reset store (Auto). Java
 ///   leaves the old theme on screen until the next start.
+/// - OpenRocket bug 123: Cancel and "Reset all preferences" leave no open 3D view with the
+///   discarded MSAA, "Disable shadows and post-processing during 3D interaction" or drag
+///   sensitivity (the Graphics page applies them to the views at once): the design views'
+///   refresh (refreshRocketPanels(), which both end with) has every window's 3D view read them
+///   from the restored or reset store again. Java imports its snapshot (or clears the store)
+///   without a change event, and its open views keep the discarded drag sensitivity until they
+///   are made again, and the discarded MSAA and reduce-effects flag until the next change event
+///   of the application's preferences (GLScenePanel's graphics preferences listener reads both at
+///   every one). (Apply and OK refresh the views as well, which changes nothing there.)
 /// - Java's dead Display page (pref.dlg.tab.Colors, commented out in PreferencesDialog.java) is
 ///   left out.
 /// - "Reset all preferences" does not resolve the old Simulation page's seed (prepareForSave()):
@@ -195,8 +215,17 @@ public:
 
     /// Java's refreshParentFrame() for each of @p rocketPanels (null ones skipped):
     /// RocketPanel::updateExtras(), updateFigures() and updateRulers(), then the configuration
-    /// combo box's names (ConfigurationComboBox::refresh()).
+    /// combo box's names (ConfigurationComboBox::refresh()), then the window's 3D view, once made
+    /// (RocketPanel::view3D()), reads its live settings from the store again
+    /// (View3D::refreshFromPreferences(); OpenRocket bug 123).
     static void refreshRocketPanels(std::span<RocketPanel* const> rocketPanels);
+
+    /// Java's GraphicsPreferencesPanel.applyDragSensitivityToOpenViews(sensitivity): the 3D view
+    /// of each of @p rocketPanels (null ones and those without a 3D view skipped) takes
+    /// @p sensitivity (View3D::setDragRotationSensitivity(), which does nothing before its scene
+    /// is made).
+    static void applyDragSensitivityToOpenViews(std::span<RocketPanel* const> rocketPanels,
+                                                float                         sensitivity);
 
     [[nodiscard]] QTabWidget*                 tabs() const noexcept { return m_tabs; }
     [[nodiscard]] GeneralPreferencesPanel*    generalPage() const noexcept { return m_generalPage; }
@@ -239,6 +268,8 @@ public:
 private:
     /// Makes the pages (and the binding scope of their fields) on @p selectedTab.
     void buildPages(PreferencesTab selectedTab);
+    /// The pending edits committed before Apply and OK (see the class comment).
+    void commitPendingEdits();
     /// Java's windowClosed listener: resolves the Simulation page's seed (unless the session ends
     /// for a reset: @p resolveSeed false, see the class comment), stores and refreshes (@p store),
     /// or restores the snapshot and the units and refreshes; then writes the confirmation's

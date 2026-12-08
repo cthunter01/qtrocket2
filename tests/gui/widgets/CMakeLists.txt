@@ -28,6 +28,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     LineStyleComboBoxTests.cpp
     MaterialComboBoxTests.cpp
     number_field_tests.cpp
+    NumberSpinBoxTests.cpp
     PresetComboBoxTests.cpp
     RangeSliderTests.cpp
     ribbon_golden_tests.cpp

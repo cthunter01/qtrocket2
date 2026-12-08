@@ -76,10 +76,14 @@ namespace QtRocket::Gui
 /// .getRocketInfoFontSize() computes it with the UI scale 1 (QtRocket's UI scale, the UI page's
 /// "UI Scale", is Qt's QT_SCALE_FACTOR, which scales the fonts with everything else:
 /// settings/UiPreferences). Colours: ThemeColors' TEXT, TEXT_DIM, ERROR, FLIGHTDATA_TEXT_ACTIVE and
-/// FLIGHTDATA_TEXT_INACTIVE, read at paint time; a custom text colour (setCustomTextColor(): View
-/// settings' "2D View Text Color", the design's or the saved default, which
-/// RocketPanel::updateTextColors() gives) replaces all but the error colour of the warnings and of
-/// the status line.
+/// FLIGHTDATA_TEXT_INACTIVE, read at paint time; a custom text colour replaces all but the error
+/// colour of the warnings and of the status line. There are two custom colours, one for each view
+/// the overlay is painted over (Java's customTextColor2D and customTextColor3D): in 2D
+/// customTextColor() (setCustomTextColor(): View settings' "2D View Text Color", the design's or
+/// the saved default, which RocketPanel::updateTextColors() gives), in 3D customTextColor3D()
+/// (setCustomTextColor3D(): "3D View Text Color", DesignViewColors' TEXT_3D); which view it is
+/// painted over is is3DView() (set3DView(), 2D by default), and an invalid custom colour of that
+/// view gives the theme's colours, whatever the other view's.
 ///
 /// What the flight block shows is the design view's to say (figure/BackgroundSimulation, Java's
 /// RocketPanel.updateExtras()): the overlay holds the numbers and the status text it was given,
@@ -249,10 +253,29 @@ public:
     [[nodiscard]] QString getCg(const Unit& unit) const;
     [[nodiscard]] QString getCg() const;
 
-    /// The colour of the texts but the warnings (RocketPanel.updateTextColors(): the document's
-    /// or the preferences' 2D text colour); an invalid colour (the default) for the theme's.
+    /// The colour of the texts but the warnings in 2D (customTextColor2D:
+    /// RocketPanel.updateTextColors(), the document's or the preferences' 2D text colour); an
+    /// invalid colour (the default) for the theme's.
     void setCustomTextColor(const QColor& colour) { m_customTextColor = colour; }
     [[nodiscard]] const QColor& customTextColor() const noexcept { return m_customTextColor; }
+    /// The colour of the texts but the warnings in 3D (customTextColor3D:
+    /// RocketPanel.updateTextColors(), the document's or the preferences' 3D text colour,
+    /// DesignViewColors' TEXT_3D); an invalid colour (the default) for the theme's.
+    void setCustomTextColor3D(const QColor& colour) { m_customTextColor3D = colour; }
+    [[nodiscard]] const QColor& customTextColor3D() const noexcept { return m_customTextColor3D; }
+    /// Both custom colours, the 2D one and the 3D one (setCustomTextColors(textColor2D,
+    /// textColor3D): an invalid colour for the theme's).
+    void setCustomTextColors(const QColor& colour2D, const QColor& colour3D)
+    {
+        m_customTextColor   = colour2D;
+        m_customTextColor3D = colour3D;
+    }
+    /// Whether the overlay is painted over the 3D view (set3DView(): RocketPanel.updateTextColors()
+    /// sets whether the panel shows 3D), false (2D) by default: its texts take customTextColor3D()
+    /// then, customTextColor() otherwise (getTextColor(), getDimTextColor(),
+    /// getFlightDataTextActiveColor(), getFlightDataTextInactiveColor()).
+    void               set3DView(bool is3D) noexcept { m_is3DView = is3D; }
+    [[nodiscard]] bool is3DView() const noexcept { return m_is3DView; }
 
     /// The overlay's fonts for the UI font @p uiFont and the preference RocketInfoFontSize of
     /// @p preferences (see the class comment).
@@ -268,6 +291,12 @@ public:
     void paint(QPainter& painter, double scale, const QRect& visible) override;
 
 private:
+    /// The custom text colour of the view the overlay is painted over (is3DView()): invalid for
+    /// the theme's.
+    [[nodiscard]] const QColor& viewCustomTextColor() const noexcept
+    {
+        return m_is3DView ? m_customTextColor3D : m_customTextColor;
+    }
     /// The colour of the texts and of the dim texts (getTextColor(), getDimTextColor()).
     [[nodiscard]] QColor textColor() const;
     [[nodiscard]] QColor dimTextColor() const;
@@ -297,6 +326,8 @@ private:
     WarningSet m_warnings;
     bool       m_showWarnings{true};
     QColor     m_customTextColor;
+    QColor     m_customTextColor3D;
+    bool       m_is3DView{false};
     /// The flight block (see the class comment).
     std::optional<FlightSummary> m_flightData;
     bool                         m_calculatingData{false};

@@ -1,6 +1,7 @@
 #include "WidgetTestSupport.h"
 
 #include <initializer_list>
+#include <string_view>
 
 #include <QAbstractSpinBox>
 #include <QApplication>
@@ -20,6 +21,8 @@
 #include <QtWidgets/qtestsupport_widgets.h>
 
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/widgets/NumberSpinBox.h"
 
 namespace QtRocket::Gui::Test
 {
@@ -53,6 +56,14 @@ bool showActiveWith(QWidget& window, std::initializer_list<QWidget*> widgets)
     }
     // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): its Qt parent, window, owns layout
     return showActive(window);
+}
+
+bool commitText(NumberSpinBox& spinBox, std::string_view text)
+{
+    QLineEdit& editor = *editorOf(spinBox);
+    editor.setText(QtStrings::fromUtf8(text));
+    editor.setModified(true);  // setText() is no edit
+    return spinBox.commitEdit();
 }
 
 void typeInto(QAbstractSpinBox& spinBox, const QString& text)

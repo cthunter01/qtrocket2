@@ -752,6 +752,79 @@ TEST_F(RocketInfoTest, ACustomTextColourReplacesTheFlightColoursButNotTheStatusC
     expectColoured(items, custom, 1);
 }
 
+/// Whether every text of @p items is in @p custom but the warning's lines and the status line
+/// "Simulation Aborted", which are in the error colour.
+void expectCustomColoured(const std::vector<Item>& items, const QColor& custom)
+{
+    for (const Item& item : items)
+    {
+        if (item.kind != Item::Kind::TEXT)
+        {
+            continue;
+        }
+        const std::string text  = textOf(item);
+        const bool        error = text == "Warning:" ||
+                                  text == Warning::kDiameterDiscontinuity.toString() ||
+                                  text == "Simulation Aborted";
+        EXPECT_EQ(item.colour, error ? ThemeColors::color(ThemeColors::Key::ERROR) : custom)
+            << text;
+    }
+}
+
+/// Whether @p items are @p expected's items in the same colours.
+void expectSameColours(const std::vector<Item>& items, const std::vector<Item>& expected)
+{
+    ASSERT_EQ(items.size(), expected.size());
+    for (std::size_t index = 0; index < items.size(); ++index)
+    {
+        EXPECT_EQ(items.at(index).colour, expected.at(index).colour) << textOf(items.at(index));
+    }
+}
+
+// RocketInfo.java's custom text colours, one per view (customTextColor2D, customTextColor3D): the
+// texts take that of the view the overlay is drawn over (is3DView, set3DView(); 2D at first), the
+// theme's when it is null, whatever the other view's.
+TEST_F(RocketInfoTest, TakesTheCustomTextColourOfTheViewItIsDrawnOver)
+{
+    const ScopedApplicationPalette light(ScopedApplicationPalette::light());
+    AlphaInfo                      overlay;
+    RocketInfo&                    info = overlay.info;
+    WarningSet                     warnings;
+    warnings.add(Warning::kDiameterDiscontinuity);
+    info.setWarnings(warnings);
+    info.setFlightData(someFlight());
+    info.setAbortedStatus(QStringLiteral("Simulation Aborted"));
+    info.setCalculatingData(true);
+    EXPECT_FALSE(info.is3DView());
+    EXPECT_FALSE(info.customTextColor3D().isValid());
+    const std::vector<Item> themed = info.layout(kVisible, QApplication::font(), nullptr);
+
+    const QColor colour2D(10, 20, 30);
+    const QColor colour3D(200, 100, 50);
+    info.setCustomTextColors(colour2D, colour3D);
+    EXPECT_EQ(info.customTextColor(), colour2D);
+    EXPECT_EQ(info.customTextColor3D(), colour3D);
+    expectCustomColoured(info.layout(kVisible, QApplication::font(), nullptr), colour2D);
+    info.set3DView(true);
+    EXPECT_TRUE(info.is3DView());
+    expectCustomColoured(info.layout(kVisible, QApplication::font(), nullptr), colour3D);
+
+    // Without a 3D colour, the theme's over the 3D view, though there is a 2D one.
+    info.setCustomTextColor3D(QColor());
+    EXPECT_EQ(info.customTextColor(), colour2D);
+    expectSameColours(info.layout(kVisible, QApplication::font(), nullptr), themed);
+
+    // setCustomTextColor() is the 2D one alone, shown over the 2D view.
+    info.setCustomTextColor(QColor(1, 2, 3));
+    EXPECT_FALSE(info.customTextColor3D().isValid());
+    expectSameColours(info.layout(kVisible, QApplication::font(), nullptr), themed);
+    info.set3DView(false);
+    expectCustomColoured(info.layout(kVisible, QApplication::font(), nullptr), QColor(1, 2, 3));
+    // And without a 2D colour, the theme's over the 2D view, though there is a 3D one.
+    info.setCustomTextColors(QColor(), colour3D);
+    expectSameColours(info.layout(kVisible, QApplication::font(), nullptr), themed);
+}
+
 TEST_F(RocketInfoTest, PaintsItsLayout)
 {
     const ScopedApplicationPalette light(ScopedApplicationPalette::light());

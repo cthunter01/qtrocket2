@@ -104,16 +104,25 @@ std::vector<std::string> qtRocketGraphicsPageWalk()
     std::vector<std::string> lines;
     for (std::size_t index = 0; index < Pins::kGraphicsPageWalk.size(); ++index)
     {
-        if (Pins::kGraphicsPageWalkMarks.at(index).empty())
+        const std::string_view mark = Pins::kGraphicsPageWalkMarks.at(index);
+        if (mark.empty() || mark == "items")
         {
             lines.emplace_back(Pins::kGraphicsPageWalk.at(index));
+        }
+        else
+        {
+            ADD_FAILURE() << "The Graphics page's line '" << Pins::kGraphicsPageWalk.at(index)
+                          << "' has the mark '" << mark << "', which this walk does not know";
         }
         if (Pins::kGraphicsPageWalk.at(index) == kShowPromptLine)
         {
             lines.emplace_back(kUseDefaultEditorLine);
         }
     }
-    return lines;
+    const std::array<TranscriptEdit, 1> edits{{
+        {.openRocket = kOpenRocketLevelOfDetailBox, .qtRocket = kQtRocketLevelOfDetailBox},
+    }};
+    return transcriptEdited(std::move(lines), edits);
 }
 
 }  // namespace QtRocket::Gui::Test
