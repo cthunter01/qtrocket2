@@ -11,10 +11,11 @@
 #include <QString>
 #include <QWidget>
 
+#include "QtRocket/figure3d/Material3DFactory.h"
 #include "QtRocket/figure3d/RenderMode.h"
-#include "QtRocket/figure3d/RenderQuality.h"
 #include "QtRocket/figure3d/SceneSelection.h"
 #include "QtRocket/figure3d/Vector4f.h"
+#include "QtRocket/gui/figure3d/SceneSynchronizer.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/View3DFrame.h"
 #include "QtRocket/gui/util/View3DSurfaceHost.h"
@@ -64,12 +65,15 @@ class View3DSurface;
 ///   (View3DBackend::makeSurface(); none: the failure panel too), then the scene
 ///   (GLScenePanel.createScene(), :894-918): the orchestrator made with the surface widget's sizes
 ///   (the window size, at least 1 pixel a side, and the framebuffer, that size times the widget's
-///   devicePixelRatio()), the scene's objects from the rocket (RocketMeshBuilder::buildSnapshot(),
-///   then prepareSnapshot() with the surface's texture lookup, then
+///   devicePixelRatio()), its scene synchronizer (SceneSynchronizer, part H2), the scene's objects
+///   from the rocket (SceneSynchronizer::rebuildRocketScene(false): RocketMeshBuilder::
+///   buildSnapshot(), then prepareSnapshot() with the surface's texture lookup, then
 ///   Scene3DOrchestrator::replaceRocketObjects()), the highlight, focusOnRocket(), then what the
 ///   API was given (the mode, the carets' visibility, a zoom scale); then frames (the surface's
 ///   requestFrame() after each change). Later calls only start the frames again: the scene, the
-///   camera, the rocket's rotation and the selection are kept.
+///   camera, the rocket's rotation and the selection are kept, and the scene is made again first
+///   when the design changed while the view did not render (SceneSynchronizer::
+///   runPendingRebuild()).
 /// - stopRendering() (go2D): no more frames; everything is kept (the surface, the scene, the
 ///   camera, the rotation, the selection), as Java's stopRendering() only unregisters the canvas.
 /// - isLive(): a surface was made and has not failed: what View settings and the Graphics page
@@ -99,6 +103,12 @@ class View3DSurface;
 /// configuration View settings edits), updateFigure(), refreshFromPreferences().
 ///
 /// What it follows on its own:
+/// - the design (its scene synchronizer, SceneSynchronizer: OpenRocket's RocketSceneSynchronizer,
+///   made with the scene): an appearance change of the rocket updates the scene's objects in
+///   place at once, any other change makes them again at the next turn of the event loop (the
+///   changes of one turn merged into one rebuild), fitting the camera again when the rocket's
+///   bounds changed and the camera fits; while the view does not render (in 2D, after a failure)
+///   the rebuild waits until it renders again;
 /// - the application's preferences (Preferences::changed(), GLScenePanel's graphics preferences
 ///   listener, GLScenePanel.java:1464-1515): MSAA and "Disable shadows and post-processing during
 ///   3D interaction" follow live (the configuration's quality, notified when one changed), and
@@ -128,7 +138,7 @@ class View3DSurface;
 /// debug counters and state, captureImage() (Milestone 6 run 4), the HUD (run 4's overlay widget,
 /// which reads customTextColor()), setShowWarnings(), the component selection listeners (run 4's
 /// click path).
-class View3D final : public QWidget, private View3DSurfaceHost
+class View3D final : public QWidget, private View3DSurfaceHost, private SceneSynchronizer::Host
 {
     Q_OBJECT
 
@@ -178,6 +188,12 @@ public:
     [[nodiscard]] Scene3DOrchestrator* orchestrator() const noexcept
     {
         return m_orchestrator.get();
+    }
+    /// The scene's synchronizer (Java's Scene3DOrchestrator's rocketSynchronizer): null until the
+    /// scene is made, with the orchestrator; kept for the view's life from then on.
+    [[nodiscard]] SceneSynchronizer* sceneSynchronizer() const noexcept
+    {
+        return m_synchronizer.get();
     }
 
     // ------------------------------------------------------------------------- the API
@@ -271,8 +287,10 @@ public:
 
     /// updateFigure(): after a change of the configuration (View settings) or of what the overlay
     /// shows: the scene follows the configuration (a new quality makes the scene's objects again:
-    /// Java's rebuildRocketScene(false) of DisplaySettingsDialog.applyRenderingChange(); part H2
-    /// routes it through the scene synchronizer), then a frame.
+    /// Java's rebuildRocketScene(false) of DisplaySettingsDialog.applyRenderingChange(), through
+    /// the scene synchronizer: at once while the view renders, SceneSynchronizer::
+    /// rebuildRocketScene(false), the selection kept, no refit; else when it renders again), then
+    /// a frame.
     void updateFigure();
 
     /// Reads MSAA, "Disable shadows and post-processing during 3D interaction" and the drag
@@ -305,6 +323,12 @@ private:
                         QSize framebufferSize) override;
     void surfaceFailed(const View3DSurface& surface, const QString& reason) override;
 
+    // SceneSynchronizer::Host
+    [[nodiscard]] bool                                       rendersScene() const noexcept override;
+    [[nodiscard]] const Material3DFactory::TextureLoadCheck* sceneTextureLoadCheck()
+        const noexcept override;
+    void sceneChanged(bool rebuilt) override;
+
     /// Makes a surface (the backend's makeSurface()); false, with the failure panel for the
     /// window, when it makes none.
     bool makeSurface();
@@ -313,9 +337,11 @@ private:
     /// The orchestrator and the scene (GLScenePanel.createScene() and the initialization hook).
     void createScene();
     /// The scene's rocket objects made again from the rocket with the surface's texture lookup
-    /// (rebuildRocketScene(false)): the selection restored, no refit.
+    /// (the synchronizer's rebuildRocketScene(false), with a rebuild that waited): the selection
+    /// restored, no refit but the waiting rebuild's.
     void rebuildScene();
-    /// The scene follows the configuration (updateFigure()): a new quality rebuilds the objects.
+    /// The scene follows the configuration (updateFigure()): a new quality rebuilds the objects,
+    /// at once while the view renders, else when it renders again.
     void followConfiguration();
     /// The failure panel with @p reason, in the surface's place; @p permanent: for the window.
     void showFailure(const QString& reason, bool permanent);
@@ -343,14 +369,12 @@ private:
     bool                                 m_unavailable{false};
     bool                                 m_rendering{false};
     std::unique_ptr<Scene3DOrchestrator> m_orchestrator;
-    /// The quality the scene's objects were made at.
-    RenderQuality       m_sceneQuality{RenderQuality::HIGH};
-    SceneSelection      m_selection;
-    std::vector<Uuid>   m_highlighted;
-    View3DFrame::Carets m_carets;
-    RenderMode          m_renderMode{RenderMode::FINISHED};
-    bool                m_drawCarets{true};
-    bool                m_panMode{false};
+    SceneSelection                       m_selection;
+    std::vector<Uuid>                    m_highlighted;
+    View3DFrame::Carets                  m_carets;
+    RenderMode                           m_renderMode{RenderMode::FINISHED};
+    bool                                 m_drawCarets{true};
+    bool                                 m_panMode{false};
     /// Whether the user is interacting (part H3): FramePlan::Frame::interactionMode.
     bool                       m_interactionMode{false};
     std::optional<double>      m_pendingZoomScale;
@@ -360,6 +384,9 @@ private:
     QColor                     m_customText;
     Vector4f                   m_linearBackground;
     Signal<>::ScopedConnection m_preferencesConnection;
+    /// Made with the scene; destroyed first (it works on the orchestrator and the selection, and
+    /// its waiting rebuild goes with it).
+    std::unique_ptr<SceneSynchronizer> m_synchronizer;
 };
 
 }  // namespace QtRocket::Gui

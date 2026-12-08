@@ -23,16 +23,16 @@
 #include "QtRocket/figure3d/DisplaySettings.h"
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/GraphicsQualitySettings.h"
+#include "QtRocket/figure3d/Material3DFactory.h"
 #include "QtRocket/figure3d/RenderMode.h"
 #include "QtRocket/figure3d/RenderingConfiguration.h"
-#include "QtRocket/figure3d/RocketMeshBuilder.h"
-#include "QtRocket/figure3d/RocketSceneSnapshot.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
 #include "QtRocket/figure3d/SceneSelection.h"
 #include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/figure3d/View3DPreferences.h"
 #include "QtRocket/figure3d/ViewportDimensions.h"
 #include "QtRocket/figure3d/VisualEffectsSettings.h"
+#include "QtRocket/gui/figure3d/SceneSynchronizer.h"
 #include "QtRocket/gui/figure3d/View3DFailurePanel.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -155,7 +155,7 @@ void View3D::startRendering()
         else
         {
             // A surface made again after a failure: the kept scene on the new surface's sizes, its
-            // objects with the new surface's texture lookup.
+            // objects with the new surface's texture lookup (with the changes made meanwhile).
             const QSize window      = windowSizeOf(m_surface->widget());
             const QSize framebuffer = framebufferSizeOf(m_surface->widget());
             m_orchestrator->resize(window.width(), window.height(), framebuffer.width(),
@@ -163,6 +163,12 @@ void View3D::startRendering()
             rebuildScene();
             updateZoomState();
         }
+    }
+    else if (m_synchronizer != nullptr)
+    {
+        // The design's changes made while the view did not render (Java's GL tasks run at the
+        // next frame).
+        m_synchronizer->runPendingRebuild();
     }
     m_rendering = true;
     requestFrame();
@@ -221,12 +227,13 @@ void View3D::createScene()
     m_orchestrator          = std::make_unique<Scene3DOrchestrator>(
         m_document->getRocket(), m_services.preferences(), window.width(), window.height(),
         framebuffer.width(), framebuffer.height());
-    RenderingConfiguration&   config = m_orchestrator->getRenderingConfiguration();
-    const RocketSceneSnapshot snapshot =
-        RocketMeshBuilder::buildSnapshot(m_document->getRocket(), config);
-    m_orchestrator->replaceRocketObjects(
-        RocketMeshBuilder::prepareSnapshot(snapshot, config, m_surface->textureLoadCheck()));
-    m_sceneQuality = config.getQuality().getQuality();
+    // The orchestrator's constructor makes the synchronizer (Scene3DOrchestrator.java:367), and
+    // createScene() makes the objects through it (rebuildRocketScene(false)).
+    m_synchronizer =
+        std::make_unique<SceneSynchronizer>(m_document->getRocket(), *m_orchestrator, m_selection,
+                                            static_cast<SceneSynchronizer::Host&>(*this));
+    m_synchronizer->rebuildRocketScene(false);
+    RenderingConfiguration& config = m_orchestrator->getRenderingConfiguration();
     // The tree's selection kept for the scene (RocketFigure3d's pendingSelection).
     m_selection.setComponents(m_orchestrator->getObjects(), m_highlighted);
     m_orchestrator->focusOnRocket();
@@ -245,28 +252,33 @@ void View3D::createScene()
 
 void View3D::rebuildScene()
 {
-    if (m_orchestrator == nullptr || m_surface == nullptr)
+    if (m_synchronizer == nullptr || m_surface == nullptr)
     {
         return;
     }
     // Scene3DOrchestrator.rebuildRocketScene(false), RocketSceneSynchronizer's commit: the new
-    // objects (turned with the rocket), the selection restored, no refit.
-    const RenderingConfiguration& config = m_orchestrator->getRenderingConfiguration();
-    const RocketSceneSnapshot     snapshot =
-        RocketMeshBuilder::buildSnapshot(m_document->getRocket(), config);
-    m_orchestrator->replaceRocketObjects(
-        RocketMeshBuilder::prepareSnapshot(snapshot, config, m_surface->textureLoadCheck()));
-    m_sceneQuality = config.getQuality().getQuality();
-    m_selection.restoreAfterRebuild(m_orchestrator->getObjects());
+    // objects (turned with the rocket), the selection restored, no refit (but that of a rebuild
+    // that waited).
+    m_synchronizer->rebuildRocketScene(false);
 }
 
 void View3D::followConfiguration()
 {
-    // Part H2 routes this through the scene synchronizer (its rebuild, coalesced).
-    if (m_orchestrator != nullptr &&
-        m_orchestrator->getRenderingConfiguration().getQuality().getQuality() != m_sceneQuality)
+    if (m_synchronizer == nullptr ||
+        m_orchestrator->getRenderingConfiguration().getQuality().getQuality() ==
+            m_synchronizer->sceneQuality())
+    {
+        return;
+    }
+    // DisplaySettingsDialog.applyRenderingChange()'s GL task, rebuildRocketScene(false), which
+    // Java runs at the next frame: at once while the view renders, else when it renders again.
+    if (m_rendering)
     {
         rebuildScene();
+    }
+    else
+    {
+        m_synchronizer->requestRebuild(SceneSynchronizer::CameraUpdate::NONE);
     }
 }
 
@@ -348,6 +360,25 @@ void View3D::surfaceFailed(const View3DSurface& surface, const QString& reason)
     }
     discardSurface();
     showFailure(reason, m_surfacesMade >= kSurfaceAttempts);
+}
+
+// ---------------------------------------------------------------- the synchronizer's host
+
+bool View3D::rendersScene() const noexcept
+{
+    return m_rendering;
+}
+
+const Material3DFactory::TextureLoadCheck* View3D::sceneTextureLoadCheck() const noexcept
+{
+    return m_surface != nullptr ? &m_surface->textureLoadCheck() : nullptr;
+}
+
+void View3D::sceneChanged(bool /*rebuilt*/)
+{
+    // After a refit the zoom state again (RocketFigure3d.updateZoomState()), then a frame.
+    updateZoomState();
+    requestFrame();
 }
 
 // ----------------------------------------------------------------------------------- the API

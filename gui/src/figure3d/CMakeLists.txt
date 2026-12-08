@@ -18,6 +18,7 @@ target_sources(QtRocket_gui PRIVATE
     PostProcessTarget.cpp ${gui_include_dir}/figure3d/PostProcessTarget.h
     QtMessageHold.cpp ${gui_include_dir}/figure3d/QtMessageHold.h
     RenderTarget.cpp ${gui_include_dir}/figure3d/RenderTarget.h
+    SceneSynchronizer.cpp ${gui_include_dir}/figure3d/SceneSynchronizer.h
     ShaderProgram.cpp ${gui_include_dir}/figure3d/ShaderProgram.h
     ${gui_include_dir}/figure3d/TextureBinder.h
     TextureStateManager.cpp ${gui_include_dir}/figure3d/TextureStateManager.h
