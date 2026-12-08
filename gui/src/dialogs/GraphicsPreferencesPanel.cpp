@@ -1,19 +1,28 @@
 #include "QtRocket/gui/dialogs/GraphicsPreferencesPanel.h"
 
+#include <array>
+#include <cstddef>
 #include <optional>
 
 #include <QButtonGroup>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QFont>
+#include <QGridLayout>
 #include <QGroupBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QString>
 #include <QVBoxLayout>
+#include <QVariant>
 #include <QWidget>
 #include <Qt>
 
+#include "QtRocket/figure3d/RenderQuality.h"
+#include "QtRocket/figure3d/View3DPreferences.h"
 #include "QtRocket/gui/settings/DecalEditorPreferences.h"
 #include "QtRocket/gui/util/EditorCommandLine.h"
 #include "QtRocket/gui/util/FileNames.h"
@@ -21,7 +30,12 @@
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/gui/util/View3DBackend.h"
+#include "QtRocket/gui/widgets/NumberSpinBox.h"
+#include "QtRocket/gui/widgets/StyledLabel.h"
+#include "QtRocket/preferences/PreferenceKeys.h"
 #include "QtRocket/preferences/Preferences.h"
+#include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui
 {
@@ -43,6 +57,23 @@ namespace
 {
     return QStringLiteral("GraphicsPreferencesPanel");
 }
+
+/// A check box of the 3D group with @p text, named @p name, @p checked, in @p row of @p grid
+/// ("span 2, wrap").
+[[nodiscard]] QCheckBox* addGlCheck(QGridLayout& grid, int row, const QString& text,
+                                    const QString& name, bool checked)
+{
+    auto* box = makeChild<QCheckBox>(grid.parentWidget(), text);
+    box->setObjectName(name);
+    box->setChecked(checked);
+    grid.addWidget(box, row, 0, 1, 2);
+    return box;
+}
+
+/// The level of detail's items in the combo box's order (GraphicsQualitySettings.RenderQuality.
+/// values()).
+constexpr std::array kRenderQualities{RenderQuality::LOW, RenderQuality::MEDIUM,
+                                      RenderQuality::HIGH};
 
 }  // namespace
 
@@ -105,7 +136,10 @@ GraphicsPreferencesPanel::GraphicsPreferencesPanel(Preferences& preferences, Use
     layout->addWidget(m_chooser, 0, Qt::AlignLeft);
     refreshCommandEnabled();
 
+    // MigLayout("fillx"): each group "growx, span", at the top.
+    makeGlGroup();
     page->addWidget(m_editorGroup);
+    page->addWidget(m_glGroup);
     page->addStretch(1);
 
     // The listeners come after the initial state, as Java's: making the page stores nothing.
@@ -137,9 +171,183 @@ GraphicsPreferencesPanel::GraphicsPreferencesPanel(Preferences& preferences, Use
                 },
                 context()));
     connect(m_chooser, &QPushButton::clicked, this, guarded([this] { chooseEditor(); }, context()));
+    connectGlGroup();
 }
 
 GraphicsPreferencesPanel::~GraphicsPreferencesPanel() = default;
+
+QString GraphicsPreferencesPanel::renderQualityText(RenderQuality quality)
+{
+    switch (quality)
+    {
+        case RenderQuality::LOW:
+            //: LevelOfDetail.LOW_QUALITY
+            return tr("Low quality");
+        case RenderQuality::MEDIUM:
+            //: LevelOfDetail.NORMAL_QUALITY
+            return tr("Normal quality");
+        case RenderQuality::HIGH:
+            //: LevelOfDetail.HIGH_QUALITY
+            return tr("High quality");
+    }
+    QTROCKET_UNREACHABLE();
+}
+
+void GraphicsPreferencesPanel::makeGlGroup()
+{
+    // JPanel(MigLayout("fill, ins n n n", "[][grow]")) titled pref.dlg.opengl.lbl.title in bold.
+    //: pref.dlg.opengl.lbl.title
+    m_glGroup = makeChild<QGroupBox>(this, tr("3D Graphics"));
+    m_glGroup->setObjectName(QStringLiteral("glPrefPanel"));
+    m_glGroup->setFont(weightOnly(true));
+    auto* groupLayout = makeChild<QVBoxLayout>(m_glGroup);
+    auto* content     = makeChild<QWidget>(m_glGroup);
+    content->setFont(weightOnly(false));
+    groupLayout->addWidget(content);
+    auto* grid = makeChild<QGridLayout>(content);
+    grid->setContentsMargins(0, 0, 0, 0);
+    grid->setHorizontalSpacing(kUnrelatedGap);
+    grid->setColumnStretch(1, 1);
+    const Preferences& preferences = *m_preferences;
+    int                row         = 0;
+
+    // StyledLabel(effect1, -2, ITALIC), "span 2, wrap".
+    //: pref.dlg.lbl.effect1
+    const QString note = tr("The effects will take place the next time you open a window.");
+    m_effectNote =
+        makeChild<StyledLabel>(content, note, kNoteSizeChange, StyledLabel::Style::ITALIC);
+    m_effectNote->setObjectName(QStringLiteral("effectNote"));
+    grid->addWidget(m_effectNote, row++, 0, 1, 2);
+    //: pref.dlg.opengl.but.enableGL
+    m_enableGl = addGlCheck(*grid, row++, tr("Enable 3D Graphics"), QStringLiteral("enableGL"),
+                            View3DBackend::enabledInPreferences(preferences));
+
+    // "Level of detail:" ("gapright unrel") and the combo box ("alignx left, wrap").
+    //: pref.dlg.opengl.lbl.renderQuality
+    m_qualityLabel = makeChild<QLabel>(content, tr("Level of detail:"));
+    m_qualityLabel->setObjectName(QStringLiteral("renderQualityLabel"));
+    grid->addWidget(m_qualityLabel, row, 0);
+    m_quality = makeChild<QComboBox>(content);
+    m_quality->setObjectName(QStringLiteral("renderQualityCombo"));
+    for (const RenderQuality quality : kRenderQualities)
+    {
+        m_quality->addItem(renderQualityText(quality), QVariant(static_cast<int>(quality)));
+    }
+    m_quality->setCurrentIndex(
+        static_cast<int>(View3DPreferences::getDefaultRenderQuality(preferences)));
+    m_qualityLabel->setBuddy(m_quality);
+    grid->addWidget(m_quality, row++, 1, Qt::AlignLeft);
+
+    //: pref.dlg.opengl.but.enableMSAA
+    m_enableMsaa =
+        addGlCheck(*grid, row++, tr("Enable multisample anti-aliasing (MSAA)"),
+                   QStringLiteral("enableMSAA"), View3DPreferences::isMsaaEnabled(preferences));
+    // trans.get("pref.dlg.opengl.but.enableAA") + " (FXAA)".
+    //: pref.dlg.opengl.but.enableAA
+    m_enableFxaa = addGlCheck(*grid, row++, tr("Enable Anti-aliasing") + QStringLiteral(" (FXAA)"),
+                              QStringLiteral("enableFXAA"),
+                              View3DPreferences::isAntiAliasingEnabled(preferences));
+    //: pref.dlg.opengl.but.enableShadows
+    m_enableShadows =
+        addGlCheck(*grid, row++, tr("Enable shadows"), QStringLiteral("enableShadows"),
+                   View3DPreferences::isShadowsEnabled(preferences));
+    //: pref.dlg.opengl.but.enableAO
+    m_enableAmbientOcclusion = addGlCheck(
+        *grid, row++, tr("Enable ambient occlusion"), QStringLiteral("enableAmbientOcclusion"),
+        View3DPreferences::isAmbientOcclusionEnabled(preferences));
+    m_reduceEffects =
+        addGlCheck(*grid, row++,
+                   //: pref.dlg.opengl.but.reduceEffectsDuringInteraction
+                   tr("Disable shadows and post-processing during 3D interaction"),
+                   QStringLiteral("reduceEffectsDuringInteraction"),
+                   View3DPreferences::shouldReduceEffectsDuringInteraction(preferences));
+    //: pref.dlg.opengl.but.enableRoughness
+    m_enableRoughness =
+        addGlCheck(*grid, row++, tr("Enable surface roughness"), QStringLiteral("enableRoughness"),
+                   View3DPreferences::isRoughnessBumpEnabled(preferences));
+
+    // "3D drag sensitivity:" ("gapright unrel") and the spinner ("alignx left, wrap").
+    //: pref.dlg.opengl.lbl.dragSensitivity
+    m_dragLabel = makeChild<QLabel>(content, tr("3D drag sensitivity:"));
+    m_dragLabel->setObjectName(QStringLiteral("dragSensitivityLabel"));
+    grid->addWidget(m_dragLabel, row, 0);
+    m_drag = makeChild<NumberSpinBox>(content, shownDragSensitivity(), kMinimumDragSensitivity,
+                                      kMaximumDragSensitivity, kDragSensitivityStep);
+    m_drag->setObjectName(QStringLiteral("dragSensitivitySpinner"));
+    m_dragLabel->setBuddy(m_drag);
+    grid->addWidget(m_drag, row, 1, Qt::AlignLeft);
+
+    refreshGlEnabled();
+}
+
+double GraphicsPreferencesPanel::shownDragSensitivity() const
+{
+    // (double) Figure3DPreferences.getDragRotationSensitivity(preferences): at least 0.05 (the
+    // getter's rule), but without an upper bound.
+    const auto stored =
+        static_cast<double>(View3DPreferences::getDragRotationSensitivity(*m_preferences));
+    // OpenRocket bug 124: Java's SpinnerNumberModel throws for a value above its maximum, and
+    // the page, so the preferences dialog, cannot be made; shown at the maximum here, the stored
+    // value left as it is until the user changes it. (The stored value is never NaN: the getter
+    // gives 1 for it.)
+    return stored > kMaximumDragSensitivity ? kMaximumDragSensitivity : stored;
+}
+
+void GraphicsPreferencesPanel::connectGlGroup()
+{
+    // Each control stores its key at once (Java's action and change listeners).
+    connect(m_enableGl, &QCheckBox::toggled, this,
+            guarded([this] { refreshGlEnabled(); }, context()));
+    connect(m_enableGl, &QCheckBox::clicked, this,
+            guarded(
+                [this](bool checked) {
+                    m_preferences->putBoolean(PreferenceKeys::kOpenglEnabled, checked);
+                },
+                context()));
+    // Every choice, also of the item shown (Java's combo box fires its action every time).
+    connect(m_quality, &QComboBox::activated, this,
+            guarded(
+                [this](int index) {
+                    if (index >= 0)
+                    {
+                        View3DPreferences::setDefaultRenderQuality(
+                            *m_preferences, kRenderQualities.at(static_cast<std::size_t>(index)));
+                    }
+                },
+                context()));
+    const auto storeOnClick = [this](QCheckBox* box, void (*store)(Preferences&, bool)) {
+        connect(
+            box, &QCheckBox::clicked, this,
+            guarded([this, store](bool checked) { store(*m_preferences, checked); }, context()));
+    };
+    storeOnClick(m_enableMsaa, &View3DPreferences::setMsaaEnabled);
+    storeOnClick(m_enableFxaa, &View3DPreferences::setAntiAliasingEnabled);
+    storeOnClick(m_enableShadows, &View3DPreferences::setShadowsEnabled);
+    storeOnClick(m_enableAmbientOcclusion, &View3DPreferences::setAmbientOcclusionEnabled);
+    storeOnClick(m_reduceEffects, &View3DPreferences::setReduceEffectsDuringInteraction);
+    storeOnClick(m_enableRoughness, &View3DPreferences::setRoughnessBumpEnabled);
+    // The spinner's stateChanged(): its value as a float, stored, then to the open 3D views.
+    connect(m_drag, &NumberSpinBox::valueChanged, this,
+            guarded(
+                [this](double value) {
+                    const auto sensitivity = static_cast<float>(value);
+                    View3DPreferences::setDragRotationSensitivity(*m_preferences, sensitivity);
+                    Q_EMIT dragSensitivityChanged(sensitivity);
+                },
+                context()));
+}
+
+void GraphicsPreferencesPanel::refreshGlEnabled()
+{
+    // enableGLModel.addEnableComponent(): not the labels, nor the note.
+    const bool enabled = m_enableGl->isChecked();
+    for (QWidget* const widget : std::array<QWidget*, 8>{
+             m_quality, m_enableMsaa, m_enableFxaa, m_enableShadows, m_enableAmbientOcclusion,
+             m_reduceEffects, m_enableRoughness, m_drag})
+    {
+        widget->setEnabled(enabled);
+    }
+}
 
 void GraphicsPreferencesPanel::chooseEditor()
 {

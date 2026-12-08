@@ -106,10 +106,10 @@ constexpr std::array kAbsent{
                      .reason    = "SVG export comes with Milestone 8"},
     // The design view. Milestone 6's rows say which part of its plan (section 13.7) deletes them
     // once QtRocket has what they label: run 3's S1 and S3 (View settings' 3D colours, "3D
-    // Rendering" and the Advanced tab), S2 (the Graphics page's "3D Graphics"), run 4's V1 (the
-    // view combo's 3D views, the pan mode toggle, the design view in 3D) and E3 (the checks of the
-    // surfaces of a live 3D view below, design_tab_checklist_exit_tests.cpp, and the view combo's
-    // items, O-M6-24).
+    // Rendering" and the Advanced tab), run 4's V1 (the view combo's 3D views, the pan mode toggle,
+    // the design view in 3D) and E3 (the checks of the surfaces of a live 3D view below,
+    // design_tab_checklist_exit_tests.cpp, and the view combo's items, O-M6-24). (Run 3's S2
+    // deleted the row of the Graphics page's "3D Graphics", which QtRocket shows.)
     // Run 4's V1 (the pan mode toggle) deletes this row.
     ChecklistAbsence{
         .pattern   = "new/rocket-panel/toggle:RocketPanel.btn.panView.disabled2D.ttip",
@@ -181,11 +181,6 @@ constexpr std::array kAbsent{
     ChecklistAbsence{.pattern = "new/preferences/tabs:/tab:pref.dlg.tab.UI/spinner:UIFontTracking",
                      .milestone = "out",
                      .reason    = "the user's decision U-M5-4: no character spacing"},
-    // Run 3's S2 (the Graphics page's "3D Graphics") deletes this row.
-    ChecklistAbsence{.pattern   = "new/preferences/tabs:/tab:pref.dlg.tab.Graphics/"
-                                  "border:pref.dlg.opengl.lbl.title",
-                     .milestone = "M6",
-                     .reason    = "\"3D Graphics\" comes with the 3D views (Milestone 6)"},
     // About: OpenRocket's address line.
     ChecklistAbsence{
         .pattern   = "new/dialog/about/field:http://openrocket.info/",

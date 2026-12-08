@@ -772,7 +772,7 @@ inline constexpr std::array<std::string_view, 3> kMaterialsPageSteps{
 
 /// GraphicsPreferencesPanel (Milestone 5): the decal editor group (without "Use Default Editor",
 /// which OpenRocket offers only where java.awt.Desktop supports EDIT: never headless; QtRocket
-/// offers it on every platform, plan 12.3) and the 3D group.
+/// offers it on every platform, plan 12.3) and the 3D group (Milestone 6).
 inline constexpr std::array<std::string_view, 18> kGraphicsPageWalk{
     "BORDER Graphics Editor",
     "  RADIO Show Prompt selected=true",
@@ -793,11 +793,12 @@ inline constexpr std::array<std::string_view, 18> kGraphicsPageWalk{
     "  LABEL 3D drag sensitivity:",
     "  SPINNER 1"};
 
-/// What QtRocket does with each line of kGraphicsPageWalk: "" shows it, "M6" comes with Milestone 6
-/// (the 3D group).
+/// What QtRocket does with each line of kGraphicsPageWalk: "" shows it as OpenRocket does, "items"
+/// shows it with the texts of its items (the level of detail: the walk line has the enum's names,
+/// LOW|MEDIUM|HIGH, where the page shows the texts its renderer shows, Low quality, Normal quality
+/// and High quality).
 inline constexpr std::array<std::string_view, 18> kGraphicsPageWalkMarks{
-    "",   "",   "",   "",   "",   "M6", "M6", "M6", "M6",
-    "M6", "M6", "M6", "M6", "M6", "M6", "M6", "M6", "M6"};
+    "", "", "", "", "", "", "", "", "", "items", "", "", "", "", "", "", "", ""};
 
 /// The decal editor's radio buttons clicked and the command line typed (each typing a step of its
 /// own, the field's whole text replaced), with the stored decalEditorPreference, then the page made

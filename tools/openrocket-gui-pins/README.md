@@ -140,9 +140,11 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   columns and row count), each walk with a mark per line (`MARKS`: `""` for a line QtRocket shows as OpenRocket
   does, `out` for one it leaves out: the UI page's font style and character spacing, U-M5-4; `items` for one
   it shows with other items and another default: the theme combo, Auto (detect), the default, Light and Dark,
-  U-M5-2, where OpenRocket selects Light; `value` for one whose value depends on the environment: the font
-  size, the size of the UI font OpenRocket's theme sets, 12 for this headless probe, 13 or 14 with a display, as
-  `design-tab` shows it; `M6` for the Graphics page's 3D group), and their steps (`STEPS`: the UI page's font
+  U-M5-2, where OpenRocket selects Light, and since Milestone 6's run 3 the Graphics page's level of detail, whose
+  walk line has the enum's names where the page shows its renderer's texts; `value` for one whose value depends on
+  the environment: the font size, the size of the UI font OpenRocket's theme sets, 12 for this headless probe, 13 or
+  14 with a display, as `design-tab` shows it; until Milestone 6's run 3, `M6` for the Graphics page's 3D group),
+  and their steps (`STEPS`: the UI page's font
   size and scale set with the restart notice and the stored `UIScaling`, `UIFontSize` and `UITheme`, and the
   themes but Auto (detect), whose `applyTheme()` asks the desktop for its theme, with a mark per step,
   `MARKS UI-STEPS`: `value` for a font size relative to the walk's, `none` for Dark, high-contrast, which
@@ -165,8 +167,9 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   124); QtRocket shows the nearest bound, 5, and stores nothing until the user changes it, the probe making that
   line from a page over 5.0 with 9.0 put back. `kGraphicsPage3DStepMarks` marks that line `bug 124` (`""` for
   OpenRocket's own) and `kGraphicsPage3DJavaSteps` holds Java's line of each marked step. The walk's 13 lines of the
-  3D group and their `M6` marks stayed byte for byte the same (run 3's S2 changes the marks when QtRocket shows the
-  group; the combo's walk line shows the enum's names, where QtRocket shows the renderer's texts: a transcript edit
+  3D group stayed byte for byte the same; Milestone 6's run 3, part S2, which shows the group, changed their marks
+  from `M6` to `""`, but for the level of detail's combo, `items` (its walk line shows the enum's names, `LOW`,
+  `MEDIUM` and `HIGH`, where QtRocket shows the renderer's texts: a transcript edit in `PreferencesPageWalks.cpp`,
   as the UI page's theme combo has).
 - `scale-figure`: `RocketFigure`'s fit scale, user scale, preferred size, size, subject origin and auto-zoom
   point for "A simple model rocket", "Two stage high power rocket" and a new `Rocket`, in each view, for seven
@@ -1715,6 +1718,10 @@ component and an inactive stage; the carets at MEDIUM and HIGH); `figure3d-scene
 step, adds the drag sensitivities 2.5 and 0.3 and the hidden and inactive-stage cases; `figure3d-materials` adds a fin
 set's separate inside appearance and a hidden component (the steps `setSeparateInside`, `setInsidePaint`,
 `setVisible`). Two runs of each gave the same tables.
+
+Milestone 6's run 3, part S2 (the Graphics page's 3D group shown): `preferences` marks the group's walk lines `""`
+but for the level of detail's combo, `items` (`kGraphicsPageWalkMarks`; the generator no longer accepts `M6`); the
+walk's and the steps' lines stayed byte for byte the same. Two runs of `--check` gave the same table.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

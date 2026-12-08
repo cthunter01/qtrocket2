@@ -31,6 +31,7 @@
 #include "QtRocket/gui/dialogs/UnitsPreferencesPanel.h"
 #include "QtRocket/gui/dialogs/WarningsPreferencesPanel.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
+#include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/settings/UiPreferences.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -220,6 +221,25 @@ void PreferencesDialog::refreshRocketPanels(std::span<RocketPanel* const> rocket
         // The names of the flight configurations, which no event tells of a change of the
         // default name (ConfigurationComboBox).
         panel->configurationSelector().refresh();
+        // OpenRocket bug 123: Java's open 3D views keep the live settings the Graphics page gave
+        // them after Cancel or Reset all, whose store fires no change; they read the store again.
+        if (View3D* const view = panel->view3D(); view != nullptr)
+        {
+            view->refreshFromPreferences();
+        }
+    }
+}
+
+void PreferencesDialog::applyDragSensitivityToOpenViews(std::span<RocketPanel* const> rocketPanels,
+                                                        float                         sensitivity)
+{
+    for (const RocketPanel* const panel : rocketPanels)
+    {
+        View3D* const view = panel != nullptr ? panel->view3D() : nullptr;
+        if (view != nullptr)
+        {
+            view->setDragRotationSensitivity(sensitivity);
+        }
     }
 }
 
@@ -381,6 +401,12 @@ void PreferencesDialog::buildPages(PreferencesTab selectedTab)
 
     // Graphics selection
     m_graphics = makeChild<GraphicsPreferencesPanel>(m_tabs, *m_preferences, *m_prompts);
+    connect(m_graphics, &GraphicsPreferencesPanel::dragSensitivityChanged, this,
+            guarded(
+                [this](float sensitivity) {
+                    applyDragSensitivityToOpenViews(rocketPanels(), sensitivity);
+                },
+                context()));
     //: pref.dlg.tab.Graphics
     m_tabs->addTab(m_graphics, tr("Graphics"));
     //: pref.dlg.tab.Graphics

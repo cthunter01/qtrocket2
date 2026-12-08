@@ -26,6 +26,7 @@ target_sources(QtRocket_gui PRIVATE
     KebabMenu.cpp ${gui_include_dir}/widgets/KebabMenu.h
     LineStyleComboBox.cpp ${gui_include_dir}/widgets/LineStyleComboBox.h
     MaterialComboBox.cpp ${gui_include_dir}/widgets/MaterialComboBox.h
+    NumberSpinBox.cpp ${gui_include_dir}/widgets/NumberSpinBox.h
     PresetComboBox.cpp ${gui_include_dir}/widgets/PresetComboBox.h
     RangeSlider.cpp ${gui_include_dir}/widgets/RangeSlider.h
     SelectionKeyFilter.cpp ${gui_include_dir}/widgets/SelectionKeyFilter.h

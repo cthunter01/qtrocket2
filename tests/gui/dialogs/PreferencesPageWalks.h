@@ -47,11 +47,21 @@ inline constexpr std::string_view kQtRocketUiThemeBox =
 /// shows them as OpenRocket does); a test failure for a line of another mark.
 [[nodiscard]] std::vector<std::string> qtRocketMaterialsPageWalk();
 
+/// The line of kGraphicsPageWalk marked "items" (the level of detail's combo box of the group
+/// "3D Graphics") as the probe walks OpenRocket's page: the enum's names, where its renderer shows
+/// texts.
+inline constexpr std::string_view kOpenRocketLevelOfDetailBox =
+    "  COMBO selected=HIGH items=LOW|MEDIUM|HIGH";
+/// QtRocket's level of detail's combo box: the texts OpenRocket's renderer shows
+/// (GraphicsPreferencesPanel::renderQualityText(), LevelOfDetail.*).
+inline constexpr std::string_view kQtRocketLevelOfDetailBox =
+    "  COMBO selected=High quality items=Low quality|Normal quality|High quality";
+
 /// The walk (dialogWalk()) of QtRocket's Graphics page over a store just cleared: the lines of
-/// kGraphicsPageWalk marked "" (the 3D group, marked "M6", is Milestone 6's), with
-/// "  RADIO Use Default Editor selected=false" after "  RADIO Show Prompt selected=true" (QtRocket
-/// offers the default editor on every platform, the user's decision U-M5-1, where the headless
-/// probe's OpenRocket offers it nowhere).
+/// kGraphicsPageWalk marked "" and the one marked "items" as kQtRocketLevelOfDetailBox (a test
+/// failure for a line of another mark), with "  RADIO Use Default Editor selected=false" after
+/// "  RADIO Show Prompt selected=true" (QtRocket offers the default editor on every platform, the
+/// user's decision U-M5-1, where the headless probe's OpenRocket offers it nowhere).
 [[nodiscard]] std::vector<std::string> qtRocketGraphicsPageWalk();
 
 }  // namespace QtRocket::Gui::Test

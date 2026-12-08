@@ -206,7 +206,7 @@ def main():
     for name in ('UI', 'MATERIALS', 'GRAPHICS'):
         if len(marks[name]) != len(walks[name]):
             raise SystemExit('%d marks for the %d lines of the walk %s' % (len(marks[name]), len(walks[name]), name))
-        unknown = set(marks[name]) - {'', 'out', 'items', 'value', 'M6'}
+        unknown = set(marks[name]) - {'', 'out', 'items', 'value'}
         if unknown:
             raise SystemExit('unknown marks %r in %s' % (sorted(unknown), name))
     if len(marks['UI-STEPS']) != len(stepLists['UI']):
@@ -241,10 +241,12 @@ def main():
     out.append(table('kGraphicsPageWalk', walks['GRAPHICS'],
                      'GraphicsPreferencesPanel (Milestone 5): the decal editor group (without "Use Default '
                      'Editor", which OpenRocket offers only where java.awt.Desktop supports EDIT: never '
-                     'headless; QtRocket offers it on every platform, plan 12.3) and the 3D group.'))
+                     'headless; QtRocket offers it on every platform, plan 12.3) and the 3D group (Milestone 6).'))
     out.append(table('kGraphicsPageWalkMarks', marks['GRAPHICS'],
-                     'What QtRocket does with each line of kGraphicsPageWalk: "" shows it, "M6" comes with '
-                     'Milestone 6 (the 3D group).'))
+                     'What QtRocket does with each line of kGraphicsPageWalk: "" shows it as OpenRocket does, '
+                     '"items" shows it with the texts of its items (the level of detail: the walk line has the '
+                     'enum\'s names, LOW|MEDIUM|HIGH, where the page shows the texts its renderer shows, Low '
+                     'quality, Normal quality and High quality).'))
     out.append(table('kGraphicsPageSteps', stepLists['GRAPHICS'],
                      'The decal editor\'s radio buttons clicked and the command line typed (each typing a '
                      'step of its own, the field\'s whole text replaced), with the stored '
