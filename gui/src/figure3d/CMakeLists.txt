@@ -5,6 +5,9 @@
 # QOpenGLFunctions_3_2_Core (lint.layers, CLAUDE.md). It comes before figure/, whose RocketPanel hosts the 3D view.
 # Each source with its header (${gui_include_dir}/figure3d/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
+    BuiltinTextures.cpp ${gui_include_dir}/figure3d/BuiltinTextures.h
+    DecalTextureCache.cpp ${gui_include_dir}/figure3d/DecalTextureCache.h
+    DecalTextureLookup.cpp ${gui_include_dir}/figure3d/DecalTextureLookup.h
     DesktopView3DBackend.cpp ${gui_include_dir}/figure3d/DesktopView3DBackend.h
     FullscreenQuad.cpp ${gui_include_dir}/figure3d/FullscreenQuad.h
     GlError.cpp ${gui_include_dir}/figure3d/GlError.h
@@ -13,6 +16,7 @@ target_sources(QtRocket_gui PRIVATE
     GlMesh.cpp ${gui_include_dir}/figure3d/GlMesh.h
     ${gui_include_dir}/figure3d/GlProbeReport.h
     GlSupport.cpp ${gui_include_dir}/figure3d/GlSupport.h
+    GlTexture.cpp ${gui_include_dir}/figure3d/GlTexture.h
     GpuMemoryProfile.cpp ${gui_include_dir}/figure3d/GpuMemoryProfile.h
     MainShaderUniforms.cpp ${gui_include_dir}/figure3d/MainShaderUniforms.h
     PostProcessTarget.cpp ${gui_include_dir}/figure3d/PostProcessTarget.h
@@ -20,6 +24,8 @@ target_sources(QtRocket_gui PRIVATE
     RenderTarget.cpp ${gui_include_dir}/figure3d/RenderTarget.h
     ShaderProgram.cpp ${gui_include_dir}/figure3d/ShaderProgram.h
     ${gui_include_dir}/figure3d/TextureBinder.h
+    TextureImage.cpp ${gui_include_dir}/figure3d/TextureImage.h
+    ${gui_include_dir}/figure3d/TextureObject.h
     TextureStateManager.cpp ${gui_include_dir}/figure3d/TextureStateManager.h
     ${gui_include_dir}/figure3d/TransparencyOutputMode.h
 )

@@ -112,6 +112,7 @@ void examineContext(const QOpenGLContext& context, GlProbeReport& report)
     gl->glGetIntegerv(GL_MAJOR_VERSION, &report.majorVersion);
     gl->glGetIntegerv(GL_MINOR_VERSION, &report.minorVersion);
     gl->glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &report.profileMask);
+    gl->glGetIntegerv(GL_MAX_TEXTURE_SIZE, &report.maxTextureSize);
     static_cast<void>(GlErrors::drainErrors(gl));
     report.memoryProfile = GpuMemoryProfile::detect(gl);
     if (const Result<void> built = buildMainProgram(gl); built.has_value())

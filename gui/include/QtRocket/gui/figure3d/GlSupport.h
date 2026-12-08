@@ -20,14 +20,15 @@ namespace QtRocket::Gui
 /// probe() makes an offscreen surface and a context of the default format
 /// (util/DefaultSurfaceFormat: OpenGL 3.2, core profile), makes it current, reads what it is
 /// (GL_VENDOR, GL_RENDERER, GL_VERSION, GL_MAJOR_VERSION, GL_MINOR_VERSION,
-/// GL_CONTEXT_PROFILE_MASK and the memory GL_NVX_gpu_memory_info or GL_ATI_meminfo report:
-/// GpuMemoryProfile::detect()) through its OpenGL 3.2 core functions, and builds OpenRocket's main
-/// shader program (vertex.glsl and fragment.glsl, with every uniform of MainShaderUniforms), as a
-/// driver may refuse it (G10: Apple's GLSL compiler meets fragment.glsl's `mediump` and `flat int`
-/// under `#version 140`). It releases everything and makes the context that was current before it
-/// current again. Silent on every platform: Qt's warnings while it runs (a platform without
-/// OpenGL may warn as its context fails) are held back (QtMessageHold) into the report, whose
-/// reason they join. availability() decides from the report.
+/// GL_CONTEXT_PROFILE_MASK, GL_MAX_TEXTURE_SIZE and the memory GL_NVX_gpu_memory_info or
+/// GL_ATI_meminfo report: GpuMemoryProfile::detect()) through its OpenGL 3.2 core functions, and
+/// builds OpenRocket's main shader program (vertex.glsl and fragment.glsl, with every uniform of
+/// MainShaderUniforms), as a driver may refuse it (G10: Apple's GLSL compiler meets
+/// fragment.glsl's `mediump` and `flat int` under `#version 140`). It releases everything and
+/// makes the context that was current before it current again. Silent on every platform: Qt's
+/// warnings while it runs (a platform without OpenGL may warn as its context fails) are held back
+/// (QtMessageHold) into the report, whose reason they join. availability() decides from the
+/// report.
 ///
 /// The platform first (mayProbeOn()): on the offscreen and the minimal platform nothing may probe,
 /// as there a QOpenGLWidget warns when it is made, without a display (or on macOS and Windows,
