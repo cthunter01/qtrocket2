@@ -14,21 +14,17 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <set>
 #include <span>
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
-#include <QMatrix4x4>
 #include <QOpenGLFunctions_3_2_Core>
 #include <QRect>
 #include <QRgb>
 #include <QSize>
-#include <QVector3D>
 
 #include <gtest/gtest.h>
 
@@ -41,9 +37,7 @@
 #include "QtRocket/figure3d/LightModel.h"
 #include "QtRocket/figure3d/Material3D.h"
 #include "QtRocket/figure3d/Material3DFactory.h"
-#include "QtRocket/figure3d/Matrix4f.h"
 #include "QtRocket/figure3d/Mesh.h"
-#include "QtRocket/figure3d/MeshVertex.h"
 #include "QtRocket/figure3d/RenderMode.h"
 #include "QtRocket/figure3d/RenderQuality.h"
 #include "QtRocket/figure3d/RenderingConfiguration.h"
@@ -62,6 +56,7 @@
 #include "QtRocket/gui/figure3d/GeometryPass.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/gui/figure3d/GlMeshCache.h"
+#include "QtRocket/gui/figure3d/GlSceneState.h"
 #include "QtRocket/gui/figure3d/MaterialBinder.h"
 #include "QtRocket/gui/figure3d/RenderTarget.h"
 #include "QtRocket/gui/figure3d/SceneLighting.h"
@@ -69,7 +64,7 @@
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
-#include "rocket/TestRockets.h"
+#include "RendererTestSupport.h"
 
 namespace QtRocket::Gui::Test
 {
@@ -81,15 +76,6 @@ namespace
 constexpr QSize kFrameSize(160, 120);
 /// The background, linear and opaque black: exact in every encoding (FrameCoverage).
 constexpr QRgb kBackground = qRgba(0, 0, 0, 255);
-
-/// GLScenePanel.configureGlState(): the depth test, culling and sRGB writes, once, before anything
-/// is made or drawn (the 3D host's initializeGL() does the same).
-void configureGlState(const GlFunctions& gl)
-{
-    gl->glEnable(GL_DEPTH_TEST);
-    gl->glEnable(GL_CULL_FACE);
-    gl->glEnable(GL_FRAMEBUFFER_SRGB);
-}
 
 /// The name of @p mode in a failure.
 [[nodiscard]] std::string_view modeName(RenderMode mode) noexcept
@@ -104,21 +90,6 @@ void configureGlState(const GlFunctions& gl)
             return "XRAY";
     }
     return "?";
-}
-
-/// @p matrix as Qt's (the same values, column by column).
-[[nodiscard]] QMatrix4x4 qtMatrixOf(const Matrix4f& matrix)
-{
-    QMatrix4x4 result;
-    for (std::size_t column = 0; column < 4; ++column)
-    {
-        for (std::size_t row = 0; row < 4; ++row)
-        {
-            result(static_cast<int>(row), static_cast<int>(column)) =
-                matrix.data().at((column * 4) + row);
-        }
-    }
-    return result;
 }
 
 /// The renderer's parts of one context, made and held as RealisticRenderer (Milestone 6 run 3,
@@ -139,7 +110,7 @@ public:
         m_main(makeMainProgram(gl)),
         m_meshes(gl)
     {
-        configureGlState(gl);
+        GlSceneState::configure(gl);
         Result<std::unique_ptr<RenderTarget>> target =
             RenderTarget::create(gl, kFrameSize.width(), kFrameSize.height(), samples, &m_textures);
         Result<std::unique_ptr<FullscreenQuad>> quad = FullscreenQuad::create(gl);
@@ -263,24 +234,6 @@ private:
     std::unique_ptr<GeometryPass>   m_geometry;
 };
 
-/// OpenRocket's TestRockets.makeEstesAlphaIII() without its nose cone and fins, the first test
-/// configuration selected (its A8 is drawn). A sharp tip covers no pixel centre near its very end,
-/// so its drawn edge falls short of its projection by an amount that depends on the rasteriser
-/// (llvmpipe: a pixel for the whole rocket in this frame); the edges of tubes do not.
-struct BluntRocket
-{
-    QtRocket::Test::TestEstesAlphaIII alpha;
-
-    BluntRocket()
-    {
-        static_cast<void>(alpha.stage->removeChild(alpha.nose));
-        static_cast<void>(alpha.body->removeChild(alpha.fins));
-        alpha.nose = nullptr;
-        alpha.fins = nullptr;
-        alpha.rocket->setSelectedConfiguration(QtRocket::Test::testFcid(0));
-    }
-};
-
 /// The rocket's scene as the 3D host holds it: the orchestrator (the camera fitted to the
 /// rocket, the lights, the configuration at LOW quality) with the objects of the rocket's snapshot
 /// (RocketMeshBuilder), nothing selected.
@@ -335,21 +288,8 @@ public:
     /// its model matrix, then the camera's view and projection).
     [[nodiscard]] QRect projectedPixels() const
     {
-        std::vector<QVector3D> points;
-        for (const SceneObject& object : m_orchestrator.getObjects())
-        {
-            const std::vector<MeshVertex>& vertices = object.getMesh()->vertices();
-            for (const std::uint32_t index : object.getMesh()->indices())
-            {
-                Vector3f world;
-                object.getModelMatrix().transformPosition(vertices.at(index).position, world);
-                points.emplace_back(world.x, world.y, world.z);
-            }
-        }
-        const Camera& camera = m_orchestrator.getCamera();
-        return projectedPixelBounds(
-            qtMatrixOf(camera.getProjectionMatrix()) * qtMatrixOf(camera.getViewMatrix()), points,
-            kFrameSize);
+        return projectedObjectPixels(m_orchestrator.getObjects(), m_orchestrator.getCamera(),
+                                     kFrameSize);
     }
 
     /// The meshes the scene's objects draw.
@@ -364,7 +304,7 @@ public:
     }
 
 private:
-    BluntRocket         m_rocket;
+    BluntAlphaIII       m_rocket;
     InMemoryPreferences m_preferences;
     Scene3DOrchestrator m_orchestrator;
     SceneSelection      m_selection;

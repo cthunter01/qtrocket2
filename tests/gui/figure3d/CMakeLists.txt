@@ -4,12 +4,15 @@
 # OpenGlEnvironmentTest); no other does. The ctest gui.opengl runs them (tests/gui/CMakeLists.txt).
 target_sources(QtRocket_gui_tests PRIVATE
     BuiltinTexturesTests.cpp
+    CaretsPassOpenGlTests.cpp
+    CaretsPassTests.cpp
     DecalTextureCacheOpenGlTests.cpp
     DecalTextureCacheTests.cpp
     DecalTextureLookupTests.cpp
     DesktopView3DBackendTests.cpp
     figure3d_resources_tests.cpp
     FullscreenQuadOpenGlTests.cpp
+    FxaaPassOpenGlTests.cpp
     GeometryPassOpenGlTests.cpp
     GeometryPassTests.cpp
     GlErrorsOpenGlTests.cpp
@@ -17,6 +20,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     GlFunctionsOpenGlTests.cpp
     GlMeshCacheOpenGlTests.cpp
     GlMeshOpenGlTests.cpp
+    GlSceneStateOpenGlTests.cpp
     GlSupportOpenGlTests.cpp
     GlSupportTests.cpp
     GlTextureOpenGlTests.cpp
@@ -27,8 +31,12 @@ target_sources(QtRocket_gui_tests PRIVATE
     MaterialBinderOpenGlTests.cpp
     MaterialBinderTests.cpp
     OpenGlEnvironmentTests.cpp
+    OutlinePassOpenGlTests.cpp
     PostProcessTargetOpenGlTests.cpp
     QtMessageHoldTests.cpp
+    RealisticRendererOpenGlTests.cpp
+    RealisticRendererTests.cpp
+    RendererTestSupport.cpp
     RenderTargetOpenGlTests.cpp
     SceneLightingOpenGlTests.cpp
     shader_contract_tests.cpp
