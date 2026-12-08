@@ -10,24 +10,32 @@ target_sources(QtRocket_gui_tests PRIVATE
     DesktopView3DBackendTests.cpp
     figure3d_resources_tests.cpp
     FullscreenQuadOpenGlTests.cpp
+    GeometryPassOpenGlTests.cpp
+    GeometryPassTests.cpp
     GlErrorsOpenGlTests.cpp
     GlErrorsTests.cpp
     GlFunctionsOpenGlTests.cpp
+    GlMeshCacheOpenGlTests.cpp
     GlMeshOpenGlTests.cpp
     GlSupportOpenGlTests.cpp
     GlSupportTests.cpp
     GlTextureOpenGlTests.cpp
     GpuMemoryProfileOpenGlTests.cpp
     GpuMemoryProfileTests.cpp
+    MainProgramTestSupport.cpp
     MainShaderUniformsTests.cpp
+    MaterialBinderOpenGlTests.cpp
+    MaterialBinderTests.cpp
     OpenGlEnvironmentTests.cpp
     PostProcessTargetOpenGlTests.cpp
     QtMessageHoldTests.cpp
     RenderTargetOpenGlTests.cpp
+    SceneLightingOpenGlTests.cpp
     shader_contract_tests.cpp
     ShaderProgramOpenGlTests.cpp
     ShaderProgramTests.cpp
     TextureImageTests.cpp
     TextureStateManagerOpenGlTests.cpp
     TextureTestSupport.cpp
+    WeightedBlendedTransparencyOpenGlTests.cpp
 )

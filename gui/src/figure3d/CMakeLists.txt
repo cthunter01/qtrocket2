@@ -10,22 +10,27 @@ target_sources(QtRocket_gui PRIVATE
     DecalTextureLookup.cpp ${gui_include_dir}/figure3d/DecalTextureLookup.h
     DesktopView3DBackend.cpp ${gui_include_dir}/figure3d/DesktopView3DBackend.h
     FullscreenQuad.cpp ${gui_include_dir}/figure3d/FullscreenQuad.h
+    GeometryPass.cpp ${gui_include_dir}/figure3d/GeometryPass.h
     GlError.cpp ${gui_include_dir}/figure3d/GlError.h
     GlErrors.cpp ${gui_include_dir}/figure3d/GlErrors.h
     GlFunctions.cpp ${gui_include_dir}/figure3d/GlFunctions.h
     GlMesh.cpp ${gui_include_dir}/figure3d/GlMesh.h
+    GlMeshCache.cpp ${gui_include_dir}/figure3d/GlMeshCache.h
     ${gui_include_dir}/figure3d/GlProbeReport.h
     GlSupport.cpp ${gui_include_dir}/figure3d/GlSupport.h
     GlTexture.cpp ${gui_include_dir}/figure3d/GlTexture.h
     GpuMemoryProfile.cpp ${gui_include_dir}/figure3d/GpuMemoryProfile.h
     MainShaderUniforms.cpp ${gui_include_dir}/figure3d/MainShaderUniforms.h
+    MaterialBinder.cpp ${gui_include_dir}/figure3d/MaterialBinder.h
     PostProcessTarget.cpp ${gui_include_dir}/figure3d/PostProcessTarget.h
     QtMessageHold.cpp ${gui_include_dir}/figure3d/QtMessageHold.h
     RenderTarget.cpp ${gui_include_dir}/figure3d/RenderTarget.h
+    SceneLighting.cpp ${gui_include_dir}/figure3d/SceneLighting.h
     ShaderProgram.cpp ${gui_include_dir}/figure3d/ShaderProgram.h
     ${gui_include_dir}/figure3d/TextureBinder.h
     TextureImage.cpp ${gui_include_dir}/figure3d/TextureImage.h
     ${gui_include_dir}/figure3d/TextureObject.h
     TextureStateManager.cpp ${gui_include_dir}/figure3d/TextureStateManager.h
     ${gui_include_dir}/figure3d/TransparencyOutputMode.h
+    WeightedBlendedTransparency.cpp ${gui_include_dir}/figure3d/WeightedBlendedTransparency.h
 )
