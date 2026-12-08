@@ -15,7 +15,9 @@
 #include "QtRocket/figure3d/RenderMode.h"
 #include "QtRocket/figure3d/SceneSelection.h"
 #include "QtRocket/figure3d/Vector4f.h"
+#include "QtRocket/gui/figure3d/SceneInteraction.h"
 #include "QtRocket/gui/figure3d/SceneSynchronizer.h"
+#include "QtRocket/gui/figure3d/View3DClick.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/View3DFrame.h"
 #include "QtRocket/gui/util/View3DSurfaceHost.h"
@@ -126,9 +128,11 @@ class View3DSurface;
 /// RocketFigure3d.applyBackgroundColor()), drawn behind the scene (FramePlan::Frame::background).
 ///
 /// The surface's events: the view filters them (eventFilter(), installed on the surface's widget
-/// when it is made; Milestone 6 run 3's part H3 handles the mouse, the wheel and the keys there),
-/// gives the widget Qt::StrongFocus and sets its cursor (the pan mode's move cursor,
-/// GLScenePanel.setPanModeEnabled()).
+/// when it is made) and hands them to its interaction (SceneInteraction, part H3: GLScenePanel's
+/// mouse, wheel and keys: the drags turn the rocket, orbit or pan the camera or turn the light,
+/// the wheel moves closer, F fits the camera again, a click picks and is handed on as
+/// sceneClicked(); the interaction mode goes into the frames), gives the widget Qt::StrongFocus and
+/// sets its cursor (the pan mode's move cursor, GLScenePanel.setPanModeEnabled()).
 ///
 /// The document and the services' objects must outlive the view; it belongs to the GUI thread.
 ///
@@ -137,8 +141,11 @@ class View3DSurface;
 /// once), the startup watchdog and the frame recovery timers, robust-context recovery, the canvas
 /// debug counters and state, captureImage() (Milestone 6 run 4), the HUD (run 4's overlay widget,
 /// which reads customTextColor()), setShowWarnings(), the component selection listeners (run 4's
-/// click path).
-class View3D final : public QWidget, private View3DSurfaceHost, private SceneSynchronizer::Host
+/// click path takes sceneClicked() instead).
+class View3D final : public QWidget,
+                     private View3DSurfaceHost,
+                     private SceneSynchronizer::Host,
+                     private SceneInteraction::Host
 {
     Q_OBJECT
 
@@ -164,7 +171,8 @@ public:
     /// startRendering(): go3D (the class comment).
     /// @throws BugError when the scene's objects cannot be made (a generator's programming error).
     void startRendering();
-    /// stopRendering(): go2D; nothing is given up.
+    /// stopRendering(): go2D; nothing is given up, but a gesture under way and the interaction
+    /// mode end (SceneInteraction::cancel()).
     void stopRendering() noexcept;
     /// Whether the view renders: between startRendering() and stopRendering(), and neither failed
     /// nor unavailable.
@@ -194,6 +202,13 @@ public:
     [[nodiscard]] SceneSynchronizer* sceneSynchronizer() const noexcept
     {
         return m_synchronizer.get();
+    }
+    /// The view's interaction (SceneInteraction: the surface's mouse, wheel and keys), made with
+    /// the view and kept for its life.
+    [[nodiscard]] SceneInteraction&       sceneInteraction() noexcept { return *m_interaction; }
+    [[nodiscard]] const SceneInteraction& sceneInteraction() const noexcept
+    {
+        return *m_interaction;
     }
 
     // ------------------------------------------------------------------------- the API
@@ -300,8 +315,10 @@ public:
     /// keep the discarded live values). Nothing before the scene is made (the scene reads them).
     void refreshFromPreferences();
 
-    /// The surface's events (installed on the surface's widget): part H3's mouse, wheel and keys.
-    /// Passes every event on.
+    /// The surface's events (installed on the surface's widget): those its interaction takes
+    /// (SceneInteraction::handleEvent(): the mouse, the wheel, F, the context menu) go no further,
+    /// the others go on. A failure of the interaction (a BugError) is reported (Guard) and the
+    /// event goes on.
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 Q_SIGNALS:
@@ -309,6 +326,14 @@ Q_SIGNALS:
     /// updateZoomState(): a scale more than kZoomChangeTolerance away from the one last seen, or
     /// the fitting flag), after a call of the API, a resize or the user's input.
     void zoomChanged();
+
+    /// A click on the view (SceneInteraction: a press and a release of the left or the right
+    /// button without a drag, the second click of a double click with the count 2) with what it
+    /// picked (View3DClick), for the design view's click rules (Milestone 6 run 4's RocketPanel,
+    /// which changes the tree's selection; the view's highlight then follows the tree,
+    /// setHighlightedComponents()). Emitted from inside the surface's release event; the view
+    /// changes no selection of its own.
+    void sceneClicked(const QtRocket::Gui::View3DClick& click);
 
 protected:
     /// A palette change: the theme's background again (OpenRocket bug 121's rule, the class
@@ -328,6 +353,13 @@ private:
     [[nodiscard]] const Material3DFactory::TextureLoadCheck* sceneTextureLoadCheck()
         const noexcept override;
     void sceneChanged(bool rebuilt) override;
+
+    // SceneInteraction::Host
+    [[nodiscard]] Scene3DOrchestrator* interactionScene() noexcept override;
+    [[nodiscard]] bool                 interactionPanMode() const noexcept override;
+    void                               interactionMoved() override;
+    void                               interactionModeChanged() override;
+    void                               interactionClicked(const View3DClick& click) override;
 
     /// Makes a surface (the backend's makeSurface()); false, with the failure panel for the
     /// window, when it makes none.
@@ -375,15 +407,16 @@ private:
     RenderMode                           m_renderMode{RenderMode::FINISHED};
     bool                                 m_drawCarets{true};
     bool                                 m_panMode{false};
-    /// Whether the user is interacting (part H3): FramePlan::Frame::interactionMode.
-    bool                       m_interactionMode{false};
-    std::optional<double>      m_pendingZoomScale;
-    double                     m_zoomScale{1.0};
-    bool                       m_zoomFitting{true};
-    QColor                     m_customBackground;
-    QColor                     m_customText;
-    Vector4f                   m_linearBackground;
-    Signal<>::ScopedConnection m_preferencesConnection;
+    std::optional<double>                m_pendingZoomScale;
+    double                               m_zoomScale{1.0};
+    bool                                 m_zoomFitting{true};
+    QColor                               m_customBackground;
+    QColor                               m_customText;
+    Vector4f                             m_linearBackground;
+    Signal<>::ScopedConnection           m_preferencesConnection;
+    /// The surface's input (made with the view); the frames take its interaction mode
+    /// (FramePlan::Frame::interactionMode).
+    std::unique_ptr<SceneInteraction> m_interaction;
     /// Made with the scene; destroyed first (it works on the orchestrator and the selection, and
     /// its waiting rebuild goes with it).
     std::unique_ptr<SceneSynchronizer> m_synchronizer;

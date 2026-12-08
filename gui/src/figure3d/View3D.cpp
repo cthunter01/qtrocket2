@@ -32,7 +32,9 @@
 #include "QtRocket/figure3d/View3DPreferences.h"
 #include "QtRocket/figure3d/ViewportDimensions.h"
 #include "QtRocket/figure3d/VisualEffectsSettings.h"
+#include "QtRocket/gui/figure3d/SceneInteraction.h"
 #include "QtRocket/gui/figure3d/SceneSynchronizer.h"
+#include "QtRocket/gui/figure3d/View3DClick.h"
 #include "QtRocket/gui/figure3d/View3DFailurePanel.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -99,7 +101,8 @@ View3D::View3D(OpenRocketDocument& document, const GuiServices& services, QWidge
     m_document(&document),
     m_services(services),
     m_stack(makeChild<QStackedLayout>(this)),
-    m_linearBackground(linearOf(backgroundColor()))
+    m_linearBackground(linearOf(backgroundColor())),
+    m_interaction(std::make_unique<SceneInteraction>(static_cast<SceneInteraction::Host&>(*this)))
 {
     m_stack->setContentsMargins(0, 0, 0, 0);
     // GLScenePanel's graphics preferences listener (installGraphicsPreferencesListener()).
@@ -177,6 +180,8 @@ void View3D::startRendering()
 void View3D::stopRendering() noexcept
 {
     m_rendering = false;
+    // The surface hides: a gesture under way gets no release.
+    m_interaction->cancel();
 }
 
 bool View3D::makeSurface()
@@ -213,6 +218,7 @@ void View3D::discardSurface()
     QWidget& widget = m_surface->widget();
     m_surface       = nullptr;
     widget.removeEventFilter(this);
+    m_interaction->cancel();
     m_stack->removeWidget(&widget);
     widget.hide();
     widget.deleteLater();
@@ -320,7 +326,7 @@ std::optional<View3DFrame> View3D::frame(const View3DSurface& surface)
                           .framebufferHeight = viewport.getFramebufferHeight(),
                           .background        = m_linearBackground,
                           .renderBackground  = true,
-                          .interactionMode   = m_interactionMode},
+                          .interactionMode   = m_interaction->isInteracting()},
         .preferences   = &m_services.preferences(),
         .camera        = &m_orchestrator->getCamera(),
         .rotation      = &m_orchestrator->getRocketRotation(),
@@ -379,6 +385,36 @@ void View3D::sceneChanged(bool /*rebuilt*/)
     // After a refit the zoom state again (RocketFigure3d.updateZoomState()), then a frame.
     updateZoomState();
     requestFrame();
+}
+
+// ------------------------------------------------------------------ the interaction's host
+
+Scene3DOrchestrator* View3D::interactionScene() noexcept
+{
+    return m_orchestrator.get();
+}
+
+bool View3D::interactionPanMode() const noexcept
+{
+    return m_panMode;
+}
+
+void View3D::interactionMoved()
+{
+    // The zoom state after the user's input (the wheel, F), which Java updates after each frame;
+    // then a frame.
+    updateZoomState();
+    requestFrame();
+}
+
+void View3D::interactionModeChanged()
+{
+    requestFrame();
+}
+
+void View3D::interactionClicked(const View3DClick& click)
+{
+    Q_EMIT sceneClicked(click);
 }
 
 // ----------------------------------------------------------------------------------- the API
@@ -514,6 +550,16 @@ void View3D::refreshFromPreferences()
 
 bool View3D::eventFilter(QObject* watched, QEvent* event)
 {
+    if (event != nullptr && m_surface != nullptr && watched == &m_surface->widget())
+    {
+        bool taken = false;
+        Guard::run([this, event, &taken] { taken = m_interaction->handleEvent(*event); },
+                   context());
+        if (taken)
+        {
+            return true;
+        }
+    }
     return QWidget::eventFilter(watched, event);
 }
 

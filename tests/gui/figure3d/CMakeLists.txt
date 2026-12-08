@@ -19,6 +19,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     PostProcessTargetOpenGlTests.cpp
     QtMessageHoldTests.cpp
     RenderTargetOpenGlTests.cpp
+    SceneInteractionTests.cpp
     SceneSynchronizerTests.cpp
     SceneSynchronizerTestSupport.cpp
     shader_contract_tests.cpp
@@ -27,5 +28,6 @@ target_sources(QtRocket_gui_tests PRIVATE
     TextureStateManagerOpenGlTests.cpp
     view3d_design_edits_tests.cpp
     View3DFailurePanelTests.cpp
+    View3DMouse.cpp
     View3DTests.cpp
 )
