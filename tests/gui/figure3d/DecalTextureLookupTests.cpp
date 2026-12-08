@@ -172,6 +172,33 @@ TEST_F(DecalTextureLookupTest, ADesignImageIsDecodedOncePerVersion)
     EXPECT_GT(answerOf(lookup, designSource("decals/a.png")).generation, first.generation);
 }
 
+TEST_F(DecalTextureLookupTest, TheKnownAnswerIsTheLastChecksWithoutACheck)
+{
+    const auto         image   = Gui::Test::designImage("decals/a.png", Gui::Test::solidPng(3, 2));
+    int                decodes = 0;
+    DecalTextureLookup lookup(Gui::Test::kTestMaxTextureSize, Gui::Test::designWith(image),
+                              countingDecoder(decodes));
+    // Never checked: no answer, and nothing decoded or remembered.
+    EXPECT_EQ(lookup.knownAnswer(designSource("decals/a.png")), std::nullopt);
+    EXPECT_EQ(lookup.knownAnswer(builtInSource(kBalsa)), std::nullopt);
+    EXPECT_EQ(lookup.knownAnswer(designSource("decals/missing.png")), std::nullopt);
+    EXPECT_EQ(decodes, 0);
+    EXPECT_EQ(lookup.size(), 0U);
+
+    // Checked: answerFor()'s, also after a change the next check has not seen yet.
+    EXPECT_TRUE(lookup.loads(designSource("decals/a.png")));
+    const DecalTextureLookup::Answer checked = answerOf(lookup, designSource("decals/a.png"));
+    EXPECT_EQ(lookup.knownAnswer(designSource("decals/a.png")), checked);
+    image->fireChangeEvent();
+    EXPECT_EQ(lookup.knownAnswer(designSource("decals/a.png")), checked);
+    EXPECT_EQ(decodes, 1);
+
+    // A built-in's name the design stores: the design's image, as answerFor() resolves it.
+    EXPECT_EQ(lookup.knownAnswer(builtInSource("decals/a.png")), checked);
+    lookup.clear();
+    EXPECT_EQ(lookup.knownAnswer(designSource("decals/a.png")), std::nullopt);
+}
+
 TEST_F(DecalTextureLookupTest, TheDecalFileIsPartOfTheVersion)
 {
     const QtRocket::Test::TempDir directory;

@@ -3,9 +3,14 @@
 #include <array>
 #include <optional>
 #include <span>
+#include <string>
+
+#include <QOpenGLFunctions_3_2_Core>
+#include <QString>
 
 #include <gtest/gtest.h>
 
+#include "ExpectedQtMessage.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/figure3d/Material3D.h"
 #include "QtRocket/figure3d/Material3DFactory.h"
@@ -13,6 +18,7 @@
 #include "QtRocket/gui/figure3d/DecalTextureLookup.h"
 #include "QtRocket/gui/figure3d/TextureObject.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Error.h"
 #include "TextureTestSupport.h"
 
 // The texture half of the 3D view's decal texture cache, without OpenGL: OpenRocket's cache tests
@@ -147,6 +153,62 @@ TEST_F(DecalTextureCacheTest, ReclaimsSupersededTextureAfterSceneStopsReferencin
     cache.release();
     EXPECT_EQ(textures.releasesOf(2), 1);
     EXPECT_EQ(textures.releasesOf(1), 1);
+}
+
+TEST_F(DecalTextureCacheTest, AFailedUploadIsRememberedAndLoggedUntilTheImagesNextVersion)
+{
+    const auto                     image = Gui::Test::designImage(kDecal, {});
+    Gui::Test::CountingFakeDecoder decoder;
+    Gui::Test::FakeTextures        textures;
+    DecalTextureLookup lookup(Gui::Test::kTestMaxTextureSize, Gui::Test::designWith(image),
+                              decoder.decoder());
+    DecalTextureCache  cache(lookup, textures.factory());
+    Material3D         appearance =
+        Material3DFactory::createFrom(Gui::Test::snapshotWithDecal(kDecal), lookup.loadCheck());
+    const TextureSource source = textureSourceOf(appearance);
+    // Checked, not uploaded yet.
+    EXPECT_EQ(cache.cachedTextureFor(source), nullptr);
+
+    // A driver that refuses the upload: no texture (the binder draws the paint), the failure
+    // counted, kept and logged.
+    textures.failNextUploads(1);
+    {
+        const Gui::Test::ExpectedQtMessage logged(
+            QStringLiteral("^3D view: the texture of decal\\.png was not uploaded: injected: the "
+                           "driver refuses the texture$"));
+        EXPECT_EQ(cache.textureFor(source), nullptr);
+        EXPECT_EQ(logged.count(), 1);
+    }
+    EXPECT_EQ(cache.failedUploads(), 1U);
+    const std::optional<Error>& lastError = cache.lastUploadError();
+    EXPECT_EQ(lastError.has_value() ? lastError->message : std::string(),
+              std::string(Gui::Test::FakeTextures::uploadFailure()));
+    EXPECT_EQ(cache.size(), 1U);
+    EXPECT_EQ(cache.cachedTextureFor(source), nullptr);
+
+    // Not tried again for the same answer: no second upload, no second decode, nothing stale.
+    EXPECT_EQ(cache.textureFor(source), nullptr);
+    EXPECT_EQ(textures.uploads(), 1);
+    EXPECT_EQ(decoder.decodes(), 1);
+    EXPECT_EQ(cache.staleCount(), 0U);
+
+    // The image's next version: decoded and uploaded again; the failure was no texture to reclaim.
+    image->fireChangeEvent();
+    Material3DFactory::updateFrom(appearance, Gui::Test::snapshotWithDecal(kDecal),
+                                  lookup.loadCheck());
+    const TextureObject* texture = cache.textureFor(source);
+    ASSERT_NE(texture, nullptr);
+    const GLuint id = texture->id();
+    EXPECT_EQ(cache.cachedTextureFor(source), texture);
+    EXPECT_EQ(textures.uploads(), 2);
+    EXPECT_EQ(decoder.decodes(), 2);
+    EXPECT_EQ(cache.staleCount(), 0U);
+    EXPECT_EQ(cache.failedUploads(), 1U);
+
+    cache.release();
+    EXPECT_EQ(textures.releasesOf(id), 1);
+    EXPECT_EQ(cache.failedUploads(), 0U);
+    EXPECT_FALSE(cache.lastUploadError().has_value());
 }
 
 TEST_F(DecalTextureCacheTest, AnImageThatDoesNotLoadHasNoTexture)

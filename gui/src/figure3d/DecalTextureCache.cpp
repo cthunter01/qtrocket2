@@ -8,12 +8,17 @@
 #include <utility>
 #include <vector>
 
+#include <QDebug>
+#include <QMessageLogContext>
+#include <QString>
+
 #include "QtRocket/figure3d/TextureSource.h"
 #include "QtRocket/gui/figure3d/DecalTextureLookup.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/gui/figure3d/GlTexture.h"
 #include "QtRocket/gui/figure3d/TextureImage.h"
 #include "QtRocket/gui/figure3d/TextureObject.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 
@@ -64,6 +69,10 @@ const TextureObject* DecalTextureCache::textureFor(const TextureSource& source)
         {
             texture = std::move(*made);
         }
+        else
+        {
+            uploadFailed(source, std::move(made.error()));
+        }
     }
     CachedTexture fresh{.generation = answer->generation, .texture = std::move(texture)};
     if (cached == m_textures.end())
@@ -77,6 +86,29 @@ const TextureObject* DecalTextureCache::textureFor(const TextureSource& source)
     }
     cached->second = std::move(fresh);
     return cached->second.texture.get();
+}
+
+const TextureObject* DecalTextureCache::cachedTextureFor(const TextureSource& source) const
+{
+    const std::optional<DecalTextureLookup::Answer> answer = m_lookup->knownAnswer(source);
+    if (!answer.has_value() || !answer->loads)
+    {
+        return nullptr;
+    }
+    const auto cached = m_textures.find(answer->key);
+    return cached != m_textures.end() && cached->second.generation == answer->generation
+               ? cached->second.texture.get()
+               : nullptr;
+}
+
+void DecalTextureCache::uploadFailed(const TextureSource& source, Error error)
+{
+    ++m_failedUploads;
+    // Java's GLException ends the frame: here the paint is drawn, and the reason is logged.
+    qWarning().noquote() << QStringLiteral("3D view: the texture of %1 was not uploaded: %2")
+                                .arg(QtStrings::fromUtf8(source.name),
+                                     QtStrings::fromUtf8(error.message));
+    m_lastUploadError = std::move(error);
 }
 
 void DecalTextureCache::reclaimStaleTextures(std::span<const TextureObject* const> liveTextures)
@@ -106,6 +138,8 @@ void DecalTextureCache::release()
     }
     m_textures.clear();
     m_staleTextures.clear();
+    m_failedUploads = 0;
+    m_lastUploadError.reset();
 }
 
 }  // namespace QtRocket::Gui

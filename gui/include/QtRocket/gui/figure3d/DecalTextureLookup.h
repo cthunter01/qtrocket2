@@ -10,6 +10,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "QtRocket/figure3d/Material3DFactory.h"
 #include "QtRocket/figure3d/TextureSource.h"
@@ -156,6 +157,12 @@ public:
     /// design lacks). The renderer's cache asks it at every bind.
     [[nodiscard]] std::optional<Answer> answerFor(const TextureSource& source);
 
+    /// The answer of the last check of the image @p source names, as answerFor() gives it, but
+    /// without a check: nullopt when the image was never checked (or the lookup was cleared since)
+    /// or @p source names no image. Nothing is decoded or remembered (for a test, or a look at the
+    /// renderer's textures: DecalTextureCache::cachedTextureFor()).
+    [[nodiscard]] std::optional<Answer> knownAnswer(const TextureSource& source) const;
+
     /// The texels of @p answer's decode, for an upload: the texels kept since the check, handed
     /// over (the lookup forgets them), or decoded again when they were handed over before (a new
     /// context of the view uploads again); null when @p answer is not the image's current answer,
@@ -204,6 +211,10 @@ private:
     };
     using Entries = std::map<ImageKey, Entry>;
 
+    /// The key and the design's image of the image @p source names (resolve()'s rule: a design
+    /// image of the name wins over a built-in); nullopt for a design image the design lacks.
+    [[nodiscard]] std::optional<std::pair<ImageKey, std::shared_ptr<DecalImage>>> keyOf(
+        const TextureSource& source) const;
     /// The entry of the image @p source names, made when the image is new; end() for none.
     [[nodiscard]] Entries::iterator resolve(const TextureSource& source);
     /// The version the image of @p entry has now.

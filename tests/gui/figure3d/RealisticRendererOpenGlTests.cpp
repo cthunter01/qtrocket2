@@ -5,11 +5,13 @@
 // skipped while an interaction reduces the effects); with the design's carets and without; with
 // multisampling (MEDIUM, and HIGH on a constrained GPU) and without; at a new size; with the passes
 // that are Milestone 6 run 4's asked for; released, and a second renderer of the same context.
-// Structural checks (no OpenGL error, the plan's passes, the targets' sizes and samples), and of
-// each frame only what U-M6-4 allows (FrameCoverage): it is or is not uniformly the background
-// (opaque black, exact in every encoding), and its drawn bounding box lies within +-2 pixels of the
-// CPU's projection of what it draws (every vertex of every object; the carets' billboards as their
-// program places them; the outline 5 pixels around the selected objects).
+// An OpenGL error left before a frame fails it, but the transient one a native window leaves.
+// Structural checks (no OpenGL error, the plan's passes, FXAA run when the plan runs it, the
+// textures of the textured objects drawn uploaded, the targets' sizes and samples), and of each
+// frame only what U-M6-4 allows (FrameCoverage): it is or is not uniformly the background (opaque
+// black, exact in every encoding), and its drawn bounding box lies within +-2 pixels of the CPU's
+// projection of what it draws (the pixel centres the objects' triangles cover; the carets'
+// billboards as their program places them; the outline 5 pixels around the selected objects).
 
 #include <algorithm>
 #include <array>
@@ -24,6 +26,7 @@
 
 #include <QOpenGLFramebufferObject>
 #include <QOpenGLFunctions_3_2_Core>
+#include <QPointF>
 #include <QRect>
 #include <QRgb>
 #include <QSize>
@@ -70,6 +73,8 @@ constexpr QRgb kBackground = qRgba(0, 0, 0, 255);
 constexpr int kTolerance = 2;
 /// The outline's width (OutlinePass::kSelectionOutlineWidth).
 constexpr int kOutlineWidth = 5;
+/// A capability OpenGL does not know (glEnable() of it: GL_INVALID_ENUM).
+constexpr GLenum kNoCapability = 0x7FFF;
 
 /// A GPU's memory profile, injected (O-M6-19): llvmpipe's own is constrained or not by chance.
 [[nodiscard]] GpuMemoryProfile gpuProfile(bool constrained)
@@ -255,14 +260,14 @@ public:
             .displayScale  = m_displayScale};
     }
 
-    /// Where the CPU puts every vertex of the scene's objects.
-    [[nodiscard]] QRect projectedPixels() const
+    /// The pixels whose @p samples the CPU projects the scene's objects' triangles over.
+    [[nodiscard]] QRect projectedPixels(std::span<const QPointF> samples = kPixelCentre) const
     {
-        return projectedObjectPixels(m_orchestrator.getObjects(), m_orchestrator.getCamera(),
-                                     m_size);
+        return projectedCoveredPixels(m_orchestrator.getObjects(), m_orchestrator.getCamera(),
+                                      m_size, samples);
     }
 
-    /// Where the CPU puts every vertex of the selected objects.
+    /// The pixel centres the CPU projects the selected objects' triangles over.
     [[nodiscard]] QRect projectedSelectionPixels() const
     {
         std::vector<SceneObject> selected;
@@ -273,7 +278,7 @@ public:
                 selected.push_back(object);
             }
         }
-        return projectedObjectPixels(selected, m_orchestrator.getCamera(), m_size);
+        return projectedCoveredPixels(selected, m_orchestrator.getCamera(), m_size);
     }
 
     /// The number of selected objects.
@@ -331,6 +336,7 @@ protected:
                                             const std::string& when) const
     {
         const QOpenGLFramebufferObject presented(scene.size());
+        const std::size_t              fxaaBefore = renderer.fxaaPass().framesRendered();
         const Result<void>             drawn = renderer.render(scene.input(), presented.handle());
         if (!drawn.has_value())
         {
@@ -338,7 +344,29 @@ protected:
             return {};
         }
         expectNoError(when);
+        EXPECT_TRUE(ranItsPostProcessingAndTextures(
+            renderer, renderer.fxaaPass().framesRendered() - fxaaBefore))
+            << when;
         return frameCoverage(readFramebuffer(presented.handle(), scene.size()), kBackground);
+    }
+
+    /// Whether @p renderer's last frame ran FXAA as its plan says (@p fxaaFrames frames of FxaaPass
+    /// for it) and has the texture of every textured object it drew (texturesUploaded()).
+    [[nodiscard]] static ::testing::AssertionResult ranItsPostProcessingAndTextures(
+        const RealisticRenderer& renderer, std::size_t fxaaFrames)
+    {
+        const std::optional<FramePlan>& plan = renderer.lastPlan();
+        if (!plan.has_value())
+        {
+            return ::testing::AssertionFailure() << "no plan";
+        }
+        const std::size_t expected = plan->runs(PassKind::FXAA) ? 1U : 0U;
+        if (fxaaFrames != expected)
+        {
+            return ::testing::AssertionFailure()
+                   << "FXAA ran " << fxaaFrames << " times, the plan " << expected;
+        }
+        return texturesUploaded(*plan, renderer.decalTextures());
     }
 
     /// A frame that draws something, within kTolerance of @p expected.
@@ -389,7 +417,11 @@ protected:
         const FrameCoverage coverage = renderFrame(renderer, scene, name);
         expectPlanOf(renderer, scene, name);
         EXPECT_TRUE(drewASceneFrame(renderer, mode)) << name;
-        expectDrawnWithin(coverage, scene.projectedPixels(), name);
+        // Where the scene target's samples lie in a pixel (its centre without multisampling).
+        const std::vector<QPointF> samples =
+            sampleOffsetsOf(currentGlFunctions(), renderer.sceneTarget().multisampleFramebuffer(),
+                            renderer.sceneSampleCount());
+        expectDrawnWithin(coverage, scene.projectedPixels(samples), name);
     }
 
     /// The samples a target asking for @p requested has in this context (RenderTarget's clamp).
@@ -397,6 +429,32 @@ protected:
     {
         const int maxSamples = integerState(GL_MAX_SAMPLES);
         return maxSamples > 1 ? std::min(requested, maxSamples) : 0;
+    }
+
+    /// Makes OpenGL report GL_INVALID_ENUM (a capability it does not know enabled).
+    void raiseInvalidEnum() const { functions().glEnable(kNoCapability); }
+
+    /// Makes OpenGL report GL_INVALID_FRAMEBUFFER_OPERATION (a clear of a framebuffer without an
+    /// attachment, as a native window's default framebuffer that is not set up yet gives), the
+    /// framebuffer binding given back.
+    void raiseInvalidFramebufferOperation() const
+    {
+        const GLint previous    = integerState(GL_FRAMEBUFFER_BINDING);
+        GLuint      framebuffer = 0;
+        functions().glGenFramebuffers(1, &framebuffer);
+        functions().glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+        functions().glClear(GL_COLOR_BUFFER_BIT);
+        functions().glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previous));
+        functions().glDeleteFramebuffers(1, &framebuffer);
+    }
+
+    /// Leaves the error @p error pending, as @p raise makes OpenGL report it (checked once first).
+    template <class Raise>
+    void leavePending(GLenum error, Raise raise) const
+    {
+        raise();
+        ASSERT_EQ(takeErrors(), std::vector<GLenum>{error});
+        raise();
     }
 
     /// The renderer's targets of @p size.
@@ -571,6 +629,37 @@ TEST_F(RealisticRendererOpenGl, PassesRunFourDrawsWithoutAnError)
     EXPECT_TRUE(plan->runs(PassKind::SHADOWS));
     EXPECT_TRUE(plan->runs(PassKind::AMBIENT_OCCLUSION));
     EXPECT_TRUE(plan->runs(PassKind::POINT_OF_INTEREST));
+    renderer->release();
+}
+
+TEST_F(RealisticRendererOpenGl, AnErrorLeftBeforeAFrameFailsItButTheTransientOneGoes)
+{
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    const std::unique_ptr<RealisticRenderer>  renderer = makeRenderer(*lookup, scene);
+    ASSERT_NE(renderer, nullptr);
+    scene.config().getDisplay().setMode(RenderMode::UNFINISHED);
+    expectSceneFrame(*renderer, scene, RenderMode::UNFINISHED);
+
+    // An error something left before the frame: not blamed on the frame's uploads or targets, the
+    // frame's own error (GLErrors.beginResourceCreation()), named "before" it.
+    leavePending(GL_INVALID_ENUM, [this] { raiseInvalidEnum(); });
+    const QOpenGLFramebufferObject presented(scene.size());
+    const Result<void>             failed = renderer->render(scene.input(), presented.handle());
+    ASSERT_FALSE(failed.has_value());
+    EXPECT_NE(failed.error().message.find("before 3D view frame"), std::string::npos)
+        << failed.error().message;
+    EXPECT_NE(failed.error().message.find("GL_INVALID_ENUM"), std::string::npos)
+        << failed.error().message;
+    EXPECT_EQ(renderer->resolvedTexture(), 0U);
+    expectNoError("after the failed frame");
+
+    // The flags were cleared: the next frame draws.
+    expectSceneFrame(*renderer, scene, RenderMode::UNFINISHED);
+
+    // A native window's transient GL_INVALID_FRAMEBUFFER_OPERATION alone goes.
+    leavePending(GL_INVALID_FRAMEBUFFER_OPERATION, [this] { raiseInvalidFramebufferOperation(); });
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
     renderer->release();
 }
 

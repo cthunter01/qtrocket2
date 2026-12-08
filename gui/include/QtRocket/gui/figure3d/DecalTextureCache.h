@@ -5,6 +5,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -43,7 +44,9 @@ class TextureStateManager;
 ///   one step, in getTexture()), and found by the lookup's answer (the image and its generation)
 ///   instead of the image and its version token computed again.
 /// - An upload that fails is remembered for that answer (no texture: the binder draws the paint)
-///   until the image's next version: Java's GLException ends the frame.
+///   until the image's next version, counted (failedUploads(), lastUploadError()) and logged as a
+///   warning (qWarning(): "3D view: the texture of <image> was not uploaded: <error>"): Java's
+///   GLException ends the frame.
 ///
 /// Its textures are made and released with the context current; the lookup must outlive it, and
 /// the TextureStateManager its textures tell (openGlTextures()) too. For the GUI thread only.
@@ -90,12 +93,28 @@ public:
     /// answers (Java's cleanup() also forgets the images: DecalTextureLookup::clear()).
     void release();
 
+    /// The texture textureFor() gives for @p source now, without making one: the texture made for
+    /// the image's last answer (DecalTextureLookup::knownAnswer()); null when the image was never
+    /// checked, does not load, has no texture for that answer yet or its upload failed.
+    [[nodiscard]] const TextureObject* cachedTextureFor(const TextureSource& source) const;
+
     /// The images it has a texture (or a failed upload) for.
     [[nodiscard]] std::size_t size() const noexcept { return m_textures.size(); }
+    /// The uploads that failed since it was made (or released): one per answer at most, as a
+    /// failed answer is not tried again.
+    [[nodiscard]] std::size_t failedUploads() const noexcept { return m_failedUploads; }
+    /// The error of the last upload that failed (since it was made or released), nullopt for none.
+    [[nodiscard]] const std::optional<Error>& lastUploadError() const noexcept
+    {
+        return m_lastUploadError;
+    }
     /// The superseded textures it keeps until reclaimStaleTextures().
     [[nodiscard]] std::size_t staleCount() const noexcept { return m_staleTextures.size(); }
 
 private:
+    /// An upload of @p source's image failed with @p error: counted, logged, kept as the last.
+    void uploadFailed(const TextureSource& source, Error error);
+
     /// The texture of one image, made for the answer of a generation (null: the upload failed).
     struct CachedTexture
     {
@@ -107,6 +126,8 @@ private:
     TextureFactory                                        m_factory;
     std::map<DecalTextureLookup::ImageKey, CachedTexture> m_textures;
     std::vector<std::unique_ptr<TextureObject>>           m_staleTextures;
+    std::size_t                                           m_failedUploads = 0;
+    std::optional<Error>                                  m_lastUploadError;
 };
 
 }  // namespace QtRocket::Gui

@@ -88,18 +88,47 @@ void DecalTextureLookup::clear() noexcept
     m_entries.clear();
 }
 
-DecalTextureLookup::Entries::iterator DecalTextureLookup::resolve(const TextureSource& source)
+std::optional<std::pair<DecalTextureLookup::ImageKey, std::shared_ptr<DecalImage>>>
+DecalTextureLookup::keyOf(const TextureSource& source) const
 {
     std::shared_ptr<DecalImage> designImage = m_images ? m_images(source.name) : nullptr;
     if (designImage == nullptr && source.kind == TextureSource::Kind::DOCUMENT_IMAGE)
     {
         // A design image the design lacks: nothing else is looked at (TextureSource).
-        return m_entries.end();
+        return std::nullopt;
     }
     ImageKey key = designImage != nullptr
                        ? ImageKey{.designImage = designImage.get(), .builtInName = {}}
                        : ImageKey{.designImage = nullptr, .builtInName = source.name};
-    const auto [entry, inserted] = m_entries.try_emplace(std::move(key));
+    return std::pair{std::move(key), std::move(designImage)};
+}
+
+std::optional<DecalTextureLookup::Answer> DecalTextureLookup::knownAnswer(
+    const TextureSource& source) const
+{
+    const auto key = keyOf(source);
+    if (!key.has_value())
+    {
+        return std::nullopt;
+    }
+    const auto entry = m_entries.find(key->first);
+    if (entry == m_entries.end() || !entry->second.version.has_value())
+    {
+        return std::nullopt;
+    }
+    return Answer{
+        .key = entry->first, .generation = entry->second.generation, .loads = entry->second.loads};
+}
+
+DecalTextureLookup::Entries::iterator DecalTextureLookup::resolve(const TextureSource& source)
+{
+    auto resolved = keyOf(source);
+    if (!resolved.has_value())
+    {
+        return m_entries.end();
+    }
+    std::shared_ptr<DecalImage> designImage = std::move(resolved->second);
+    const auto [entry, inserted]            = m_entries.try_emplace(std::move(resolved->first));
     if (inserted && designImage != nullptr)
     {
         // DecalImageState: the image's changes counted from now on.

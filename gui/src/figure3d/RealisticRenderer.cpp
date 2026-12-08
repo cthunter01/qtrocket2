@@ -192,8 +192,16 @@ Result<void> RealisticRenderer::render(const FrameInput& input, GLuint targetFra
                                          input.frame, *input.preferences, m_unfinishedMaterials));
     const FramePlan& plan = *m_lastPlan;
 
+    // GLErrors.beginResourceCreation() (Java's at each rebuild of the scene, before its meshes and
+    // textures are made; QtRocket makes them at their first draw): what was left before the frame
+    // (by Qt, or by the draws of the frame before) is not blamed on the frame's uploads and
+    // targets; a lone transient GL_INVALID_FRAMEBUFFER_OPERATION goes, any other fails the frame.
+    Result<void> drawn = GlErrors::beginResourceCreation(m_gl, "3D view frame");
     // Before the frame (Java: the panel's resize() and the configuration listener's setSamples()).
-    Result<void> drawn = resize(plan.frame().framebufferWidth, plan.frame().framebufferHeight);
+    if (drawn.has_value())
+    {
+        drawn = resize(plan.frame().framebufferWidth, plan.frame().framebufferHeight);
+    }
     if (drawn.has_value())
     {
         drawn = m_target->setSamples(requestedSceneSamples(plan.sampleCount()));

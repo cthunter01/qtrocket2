@@ -8,6 +8,7 @@
 
 #include "QtRocket/figure3d/Mesh.h"
 #include "QtRocket/figure3d/SceneObject.h"
+#include "QtRocket/gui/figure3d/GlErrors.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/gui/figure3d/GlMesh.h"
 #include "QtRocket/util/BugError.h"
@@ -29,6 +30,9 @@ Result<const GlMesh*> GlMeshCache::meshFor(const SceneObject& object)
         return found->second.gpuMesh.get();
     }
     QTROCKET_ASSERT(m_gl.isCurrent());
+    // The flags an earlier draw of the frame left are not the upload's (GlMesh::create()'s check
+    // would blame them on it): reported and cleared first.
+    static_cast<void>(GlErrors::reportPendingErrors(m_gl, "mesh buffer upload"));
     Result<std::unique_ptr<GlMesh>> uploaded =
         GlMesh::create(m_gl, std::as_bytes(std::span(mesh->vertices())), mesh->indices());
     if (!uploaded.has_value())

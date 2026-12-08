@@ -56,7 +56,9 @@ struct View3DFrame;
 ///   first paint that has one.
 /// - resizeGL() (the resize listener and handlePendingResize()): the host told the widget's size
 ///   and its framebuffer's (the size times devicePixelRatio(), as Qt sizes the widget's framebuffer
-///   object), as at every change of the device pixel ratio too.
+///   object), as at every change of the device pixel ratio too, and at initializeGL() and every
+///   paint when they changed since they were last told (handlePendingResize() at each paintGL():
+///   Qt makes the framebuffer object at a grab without resizeGL(), at the size of the moment).
 /// - paintGL() (paintGL() and renderer.render()): the host's frame (none: nothing drawn: the host
 ///   does not render, or has no scene yet), the renderer made if it is not yet, the frame rendered
 ///   and presented into the widget's framebuffer object (defaultFramebufferObject()).
@@ -86,11 +88,13 @@ struct View3DFrame;
 /// none at initializeGL() (Java makes it in initGL() from the scene it makes there; here the host
 /// made its scene before); GlErrors::beginResourceCreation() runs before the renderer is made
 /// (Java's runs before the meshes' upload, RocketMeshBuilder.prepareSnapshot(), which QtRocket does
-/// at the first draw); the sizes are told at each resize (Java compares them at each paint,
-/// handlePendingResize()); every failure goes to the host, which shows its panel (Java: a failure
-/// before the canvas was initialized shows the panel, one afterwards stops the canvas and reports
-/// a BugException; H1's retry rule, View3D.h), and only an exception is reported as an internal
-/// error (a failed Result is the panel's reason alone). For the GUI thread only.
+/// at the first draw), and RealisticRenderer::render() runs it at every frame; the sizes are told
+/// at each resize and compared with those last told at each paint (Java compares them with the
+/// viewport's at each paint, handlePendingResize()); every failure goes to the host, which shows
+/// its panel (Java: a failure before the canvas was initialized shows the panel, one afterwards
+/// stops the canvas and reports a BugException; H1's retry rule, View3D.h), and only an exception
+/// is reported as an internal error (a failed Result is the panel's reason alone). For the GUI
+/// thread only.
 class GlSceneWidget final : public QOpenGLWidget, public View3DSurface
 {
     Q_OBJECT

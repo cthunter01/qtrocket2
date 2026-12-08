@@ -92,7 +92,7 @@ FxaaPass::FxaaPass(Token /*token*/, GlFunctions gl, const FullscreenQuad& quad,
 
 FxaaPass::~FxaaPass() = default;
 
-void FxaaPass::render(GLuint inputTexture) const
+void FxaaPass::render(GLuint inputTexture)
 {
     QTROCKET_ASSERT(m_program->programId() != 0);
     m_output->bind();
@@ -112,6 +112,7 @@ void FxaaPass::render(GLuint inputTexture) const
     m_program->unbind();
     m_output->unbind();
     m_gl->glEnable(GL_DEPTH_TEST);
+    ++m_framesRendered;
 }
 
 Result<void> FxaaPass::resize(int width, int height)

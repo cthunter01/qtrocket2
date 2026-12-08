@@ -5,32 +5,47 @@
 // (QOpenGLWidget::grabFramebuffer(): the frame's two checks of U-M6-4, FrameCoverage), a resize of
 // its window, the release of its renderer when its context goes (a new top-level window) and the
 // renderer made again, a renderer that cannot be made and a paint that throws reaching the host's
-// failure panel from a zero-time timer. A QOpenGLWidget can only be made where Qt shows one: on
-// xcb and cocoa; the suite skips on the offscreen and the minimal platform (where one warns when it
-// is made: dev, tidy, asan and tsan run gui.opengl offscreen, ci-gcc and ci-clang on xcb), and
-// where the widget gets no context but on xcb (macOS is an experiment, U-M6-5).
+// failure panel from a zero-time timer; a widget resized while hidden and grabbed (the sizes told
+// at the paint). A QOpenGLWidget can only be made where Qt shows one: on xcb and cocoa; the suite
+// skips on the offscreen and the minimal platform (where one warns when it is made: dev, tidy,
+// asan and tsan run gui.opengl offscreen, ci-gcc and ci-clang on xcb). On a platform other than
+// xcb (cocoa: macOS is an experiment, U-M6-5) the fixture first grabs a QOpenGLWidget of its own
+// with Qt's warnings held, and skips when it gets no context (the warnings dropped into the
+// reason; else given back to the log, where they fail the test); on xcb, which gives one, a
+// widget without a context fails the test. A widget is used after the event loop ran only
+// through a QPointer, and only while it is still its view's surface (a widget that failed is
+// given up and deleted then). The frames' sizes are the widget's framebuffer's (its size times
+// its device pixel ratio).
 
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <QColor>
 #include <QCoreApplication>
+#include <QDebug>
 #include <QEvent>
 #include <QGuiApplication>
 #include <QImage>
+#include <QLayout>
+#include <QMessageLogContext>
 #include <QObject>
 #include <QOpenGLContext>
 #include <QOpenGLFunctions_3_2_Core>
+#include <QOpenGLWidget>
+#include <QPointF>
 #include <QPointer>
 #include <QRgb>
 #include <QSize>
 #include <QString>
+#include <QStringList>
 #include <QWidget>
 #include <Qt>
+#include <QtContainerFwd>
 
 #include <gtest/gtest.h>
 
@@ -39,6 +54,7 @@
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
+#include "QtRocket/figure3d/ViewportDimensions.h"
 #include "QtRocket/gui/figure3d/DecalTextureLookup.h"
 #include "QtRocket/gui/figure3d/DesktopView3DBackend.h"
 #include "QtRocket/gui/figure3d/GlErrors.h"
@@ -46,6 +62,7 @@
 #include "QtRocket/gui/figure3d/GlSceneWidget.h"
 #include "QtRocket/gui/figure3d/GlSupport.h"
 #include "QtRocket/gui/figure3d/GpuMemoryProfile.h"
+#include "QtRocket/gui/figure3d/QtMessageHold.h"
 #include "QtRocket/gui/figure3d/RealisticRenderer.h"
 #include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/figure3d/View3DFailurePanel.h"
@@ -212,11 +229,18 @@ void showOffTheScreen(QWidget& window)
     return withoutErrors(widget);
 }
 
-/// Whether @p widget drew with its @p renderers -th renderer, of frames of @p size, without a
-/// failure or an OpenGL error.
-[[nodiscard]] ::testing::AssertionResult drewWithRenderer(GlSceneWidget& widget, int renderers,
-                                                          QSize size)
+/// The size of @p widget's framebuffer, of its frames: its size times its device pixel ratio (as
+/// Qt sizes its framebuffer object, and GlSceneWidget tells its host).
+[[nodiscard]] QSize framebufferSizeOf(const QWidget& widget)
 {
+    return widget.size() * widget.devicePixelRatio();
+}
+
+/// Whether @p widget drew with its @p renderers -th renderer, of frames of its framebuffer's size,
+/// without a failure or an OpenGL error.
+[[nodiscard]] ::testing::AssertionResult drewWithRenderer(GlSceneWidget& widget, int renderers)
+{
+    const QSize                    size     = framebufferSizeOf(widget);
     const RealisticRenderer* const renderer = widget.renderer();
     if (renderer == nullptr || widget.renderersMade() != renderers)
     {
@@ -289,12 +313,14 @@ void showOffTheScreen(QWidget& window)
     return ::testing::AssertionSuccess();
 }
 
-/// Whether @p image, the frame @p widget drew of @p view's scene, is @p size large, not uniformly
-/// the background, and its drawn bounding box within kTolerance of the CPU's projection of the
-/// scene; and whether the widget's renderer planned the scene's objects.
-[[nodiscard]] ::testing::AssertionResult isFrameOfTheScene(const QImage&        image,
-                                                           const GlSceneWidget& widget,
-                                                           const View3D& view, QSize size)
+/// Whether @p image, the frame @p widget drew of @p view's scene, is the widget's framebuffer's
+/// size, as the host's viewport, not uniformly the background, and its drawn bounding box within
+/// kTolerance of the CPU's projection of the scene (the pixels whose @p samples its triangles
+/// cover); and whether the widget's renderer planned the scene's objects.
+[[nodiscard]] ::testing::AssertionResult isFrameOfTheScene(const QImage&            image,
+                                                           const GlSceneWidget&     widget,
+                                                           const View3D&            view,
+                                                           std::span<const QPointF> samples)
 {
     const Scene3DOrchestrator* const orchestrator = view.orchestrator();
     const RealisticRenderer* const   renderer     = widget.renderer();
@@ -306,20 +332,76 @@ void showOffTheScreen(QWidget& window)
     {
         return ::testing::AssertionFailure() << "the plan is not of the scene's objects";
     }
+    const QSize size = framebufferSizeOf(widget);
     if (image.size() != size)
     {
         return ::testing::AssertionFailure()
-               << "a frame of " << image.width() << " x " << image.height();
+               << "a frame of " << image.width() << " x " << image.height() << ", not "
+               << size.width() << " x " << size.height();
+    }
+    const ViewportDimensions& viewport = orchestrator->getViewport();
+    if (QSize(viewport.getFramebufferWidth(), viewport.getFramebufferHeight()) != size)
+    {
+        return ::testing::AssertionFailure()
+               << "the host's viewport is " << viewport.getFramebufferWidth() << " x "
+               << viewport.getFramebufferHeight();
     }
     const FrameCoverage coverage = frameCoverage(image, kBackground);
     if (!coverage.valid || coverage.uniform)
     {
         return ::testing::AssertionFailure() << "nothing drawn";
     }
-    return boundsWithin(
-        coverage.drawnBounds,
-        projectedObjectPixels(orchestrator->getObjects(), orchestrator->getCamera(), size),
-        kTolerance);
+    return boundsWithin(coverage.drawnBounds,
+                        projectedCoveredPixels(orchestrator->getObjects(),
+                                               orchestrator->getCamera(), size, samples),
+                        kTolerance);
+}
+
+/// Why a QOpenGLWidget gets no OpenGL context on this platform: one of the test's own (a window
+/// of its own, never shown) grabbed with Qt's warnings held, which go into the reason when it got
+/// none and back to the log (where they fail the test) when it got one; nothing when it got one.
+/// The widget's context is current afterwards.
+[[nodiscard]] std::optional<std::string> openGlWidgetContextMissing()
+{
+    std::vector<QString> messages;
+    bool                 valid = false;
+    {
+        QtMessageHold hold;
+        {
+            QOpenGLWidget probe;
+            probe.resize(kViewSize);
+            static_cast<void>(probe.grabFramebuffer());
+            valid = probe.isValid();
+        }
+        messages = hold.release();
+    }
+    if (valid)
+    {
+        for (const QString& message : messages)
+        {
+            qWarning().noquote() << message;
+        }
+        return std::nullopt;
+    }
+    std::string reason = "a QOpenGLWidget gets no OpenGL context on " +
+                         QGuiApplication::platformName().toStdString();
+    if (!messages.empty())
+    {
+        const QStringList list(messages.begin(), messages.end());
+        reason += " (Qt: " + list.join(QStringLiteral("; ")).toStdString() + ")";
+    }
+    return reason;
+}
+
+/// @p watched while it is still @p view's surface (alive, not given up after a failure), else null.
+[[nodiscard]] GlSceneWidget* liveSurface(const QPointer<GlSceneWidget>& watched, const View3D& view)
+{
+    GlSceneWidget* const widget = watched.data();
+    if (widget == nullptr || view.surface() != widget)
+    {
+        return nullptr;
+    }
+    return widget;
 }
 
 /// What is left of a widget's renderer when its context goes, seen after the widget's own slot
@@ -410,6 +492,17 @@ protected:
             GTEST_SKIP() << "no QOpenGLWidget on the Qt platform " << platform.toStdString()
                          << " (it warns when it is made)";
         }
+        // Before the test's widget can warn: on xcb a widget gets a context, elsewhere (cocoa) it
+        // may not, which skips the suite.
+        if (platform != QStringLiteral("xcb"))
+        {
+            const std::optional<std::string> missing = openGlWidgetContextMissing();
+            restoreFixtureContext();
+            if (missing.has_value())
+            {
+                GTEST_SKIP() << *missing;
+            }
+        }
         // Loaded only where the suite runs.
         m_design = std::make_unique<ExampleDesign>(ExampleDesign::kSimpleModelRocket);
     }
@@ -442,12 +535,16 @@ protected:
         return widget;
     }
 
-    /// Why the test cannot go on when @p widget got no context (a failure on xcb, which shows
-    /// one; the fixture's context current again and @p window hidden), else nothing.
-    [[nodiscard]] std::optional<std::string> missingContext(const GlSceneWidget& widget,
-                                                            QWidget&             window) const
+    /// Why the test cannot go on when @p watched got no context or is no longer @p view's surface
+    /// (a widget without one fails, and its view deletes it at the next turn of the event loop): a
+    /// failure on xcb, which gives one; the fixture's context current again and @p window hidden.
+    /// Nothing when the widget is @p view's surface and has its context.
+    [[nodiscard]] std::optional<std::string> missingContext(const QPointer<GlSceneWidget>& watched,
+                                                            const View3D&                  view,
+                                                            QWidget& window) const
     {
-        if (widget.isValid())
+        if (const GlSceneWidget* const widget = liveSurface(watched, view);
+            widget != nullptr && widget->isValid())
         {
             return std::nullopt;
         }
@@ -484,11 +581,32 @@ protected:
 
     /// The drawn frame of @p view's surface @p widget (a grab, with its paint) against the CPU's
     /// projection of the view's scene (isFrameOfTheScene()).
-    static void expectFrameOfTheScene(GlSceneWidget& widget, const View3D& view, QSize size,
+    static void expectFrameOfTheScene(GlSceneWidget& widget, const View3D& view,
                                       const std::string& when)
     {
         const QImage image = widget.grabFramebuffer();
-        EXPECT_TRUE(isFrameOfTheScene(image, widget, view, size)) << when;
+        EXPECT_TRUE(isFrameOfTheScene(image, widget, view, sampleOffsetsOfWidget(widget))) << when;
+    }
+
+    /// Where the samples of @p widget's renderer's scene target lie in a pixel (its centre without
+    /// a renderer or multisampling), read in the widget's context.
+    [[nodiscard]] static std::vector<QPointF> sampleOffsetsOfWidget(GlSceneWidget& widget)
+    {
+        const RealisticRenderer* const renderer = widget.renderer();
+        if (renderer == nullptr)
+        {
+            return {kPixelCentre.begin(), kPixelCentre.end()};
+        }
+        widget.makeCurrent();
+        const Result<GlFunctions> gl = GlFunctions::current();
+        std::vector<QPointF>      samples{kPixelCentre.begin(), kPixelCentre.end()};
+        if (gl.has_value())
+        {
+            samples = sampleOffsetsOf(*gl, renderer->sceneTarget().multisampleFramebuffer(),
+                                      renderer->sceneSampleCount());
+        }
+        widget.doneCurrent();
+        return samples;
     }
 
     /// The application's preferences of the tests' services.
@@ -503,15 +621,16 @@ private:
 TEST_F(GlSceneWidgetOpenGl, InitializesTheContextsStateBeforeItsFirstFrame)
 {
     GlSceneWidgetBackend          backend(&testRenderer);
-    const std::unique_ptr<View3D> view   = startedView(backend);
-    GlSceneWidget* const          widget = sceneWidgetOf(*view);
+    const std::unique_ptr<View3D> view = startedView(backend);
+    const QPointer<GlSceneWidget> watched(sceneWidgetOf(*view));
+    GlSceneWidget* const          widget = watched.data();
     ASSERT_NE(widget, nullptr);
     EXPECT_TRUE(madeWithoutAContext(*widget));
 
     // A grab while the host draws nothing (stopped): initializeGL() alone, and an empty paint.
     view->stopRendering();
     static_cast<void>(widget->grabFramebuffer());
-    if (const std::optional<std::string> missing = missingContext(*widget, *view))
+    if (const std::optional<std::string> missing = missingContext(watched, *view, *view))
     {
         GTEST_SKIP() << *missing;
     }
@@ -519,8 +638,8 @@ TEST_F(GlSceneWidgetOpenGl, InitializesTheContextsStateBeforeItsFirstFrame)
 
     // Rendering again: the renderer made at the first paint that has a frame.
     view->startRendering();
-    expectFrameOfTheScene(*widget, *view, kViewSize, "the first frame");
-    EXPECT_TRUE(drewWithRenderer(*widget, 1, kViewSize));
+    expectFrameOfTheScene(*widget, *view, "the first frame");
+    EXPECT_TRUE(drewWithRenderer(*widget, 1));
     restoreFixtureContext();
 }
 
@@ -529,40 +648,76 @@ TEST_F(GlSceneWidgetOpenGl, TheApplicationsBackendMakesItAndItDrawsTheHostsScene
     // DesktopView3DBackend on this platform, with its real probe: its surface is the widget, whose
     // textures take the probe's largest texture.
     DesktopView3DBackend          backend(preferences());
-    const std::unique_ptr<View3D> view   = startedView(backend);
-    GlSceneWidget* const          widget = sceneWidgetOf(*view);
+    const std::unique_ptr<View3D> view = startedView(backend);
+    const QPointer<GlSceneWidget> watched(sceneWidgetOf(*view));
+    GlSceneWidget* const          widget = watched.data();
     ASSERT_NE(widget, nullptr);
     EXPECT_TRUE(texturesOfTheProbe(*widget, backend));
     static_cast<void>(widget->grabFramebuffer());
-    if (const std::optional<std::string> missing = missingContext(*widget, *view))
+    if (const std::optional<std::string> missing = missingContext(watched, *view, *view))
     {
         GTEST_SKIP() << *missing;
     }
-    expectFrameOfTheScene(*widget, *view, kViewSize, "the application's surface");
-    EXPECT_TRUE(drewWithRenderer(*widget, 1, kViewSize));
+    expectFrameOfTheScene(*widget, *view, "the application's surface");
+    EXPECT_TRUE(drewWithRenderer(*widget, 1));
     restoreFixtureContext();
 }
 
 TEST_F(GlSceneWidgetOpenGl, FollowsAResizeOfItsWindow)
 {
     GlSceneWidgetBackend          backend(&testRenderer);
-    const std::unique_ptr<View3D> view   = startedView(backend);
-    GlSceneWidget* const          widget = sceneWidgetOf(*view);
-    ASSERT_NE(widget, nullptr);
+    const std::unique_ptr<View3D> view = startedView(backend);
+    const QPointer<GlSceneWidget> watched(sceneWidgetOf(*view));
+    ASSERT_FALSE(watched.isNull());
     showOffTheScreen(*view);
-    if (const std::optional<std::string> missing = missingContext(*widget, *view))
+    if (const std::optional<std::string> missing = missingContext(watched, *view, *view))
     {
         GTEST_SKIP() << *missing;
     }
-    expectFrameOfTheScene(*widget, *view, kViewSize, "shown");
+    GlSceneWidget* const widget = watched.data();
+    ASSERT_NE(widget, nullptr);
+    EXPECT_EQ(widget->size(), kViewSize);
+    expectFrameOfTheScene(*widget, *view, "shown");
 
     // resizeGL(): the host's viewport, then the renderer's targets at the next frame.
     view->resize(kResizedViewSize);
     settle();
-    EXPECT_EQ(view->orchestrator()->getViewport().getFramebufferWidth(), kResizedViewSize.width());
-    expectFrameOfTheScene(*widget, *view, kResizedViewSize, "resized");
-    EXPECT_TRUE(drewWithRenderer(*widget, 1, kResizedViewSize));
+    GlSceneWidget* const resized = liveSurface(watched, *view);
+    ASSERT_NE(resized, nullptr) << "the widget failed after the resize";
+    EXPECT_EQ(resized->size(), kResizedViewSize);
+    EXPECT_EQ(view->orchestrator()->getViewport().getFramebufferWidth(),
+              framebufferSizeOf(*resized).width());
+    expectFrameOfTheScene(*resized, *view, "resized");
+    EXPECT_TRUE(drewWithRenderer(*resized, 1));
     view->hide();
+    restoreFixtureContext();
+}
+
+TEST_F(GlSceneWidgetOpenGl, TellsItsHostASizeItGotWhileHiddenAtItsFirstPaint)
+{
+    // A view never shown whose layout gives its surface a new size: the widget gets no resize
+    // event (Qt keeps it pending), so no resizeGL(), and the host still has the size of its scene.
+    GlSceneWidgetBackend          backend(&testRenderer);
+    const std::unique_ptr<View3D> view = startedView(backend);
+    const QPointer<GlSceneWidget> watched(sceneWidgetOf(*view));
+    GlSceneWidget* const          widget = watched.data();
+    ASSERT_NE(widget, nullptr);
+    view->resize(kResizedViewSize);
+    view->layout()->invalidate();
+    view->layout()->activate();
+    ASSERT_EQ(widget->size(), kResizedViewSize);
+    ASSERT_EQ(view->orchestrator()->getViewport().getWindowWidth(), kViewSize.width());
+
+    // A grab makes the context and the framebuffer object at the widget's size, without
+    // resizeGL(): the widget tells the host before the frame (handlePendingResize()).
+    static_cast<void>(widget->grabFramebuffer());
+    if (const std::optional<std::string> missing = missingContext(watched, *view, *view))
+    {
+        GTEST_SKIP() << *missing;
+    }
+    EXPECT_EQ(view->orchestrator()->getViewport().getWindowWidth(), kResizedViewSize.width());
+    expectFrameOfTheScene(*widget, *view, "after a resize while hidden");
+    EXPECT_TRUE(drewWithRenderer(*widget, 1));
     restoreFixtureContext();
 }
 
@@ -572,15 +727,17 @@ TEST_F(GlSceneWidgetOpenGl, ReleasesItsRendererWhenItsContextGoesAndMakesItAgain
     QWidget otherWindow;
     otherWindow.resize(kViewSize);
     GlSceneWidgetBackend          backend(&testRenderer);
-    const std::unique_ptr<View3D> view   = startedView(backend);
-    GlSceneWidget* const          widget = sceneWidgetOf(*view);
-    ASSERT_NE(widget, nullptr);
+    const std::unique_ptr<View3D> view = startedView(backend);
+    const QPointer<GlSceneWidget> watched(sceneWidgetOf(*view));
+    ASSERT_FALSE(watched.isNull());
     showOffTheScreen(*view);
-    if (const std::optional<std::string> missing = missingContext(*widget, *view))
+    if (const std::optional<std::string> missing = missingContext(watched, *view, *view))
     {
         GTEST_SKIP() << *missing;
     }
-    EXPECT_TRUE(drewWithRenderer(*widget, 1, kViewSize));
+    GlSceneWidget* const widget = watched.data();
+    ASSERT_NE(widget, nullptr);
+    EXPECT_TRUE(drewWithRenderer(*widget, 1));
 
     // Another top-level window: Qt destroys the widget's context, after the widget released its
     // renderer.
@@ -591,8 +748,14 @@ TEST_F(GlSceneWidgetOpenGl, ReleasesItsRendererWhenItsContextGoesAndMakesItAgain
     // Shown there: a new context, a renderer made again in it.
     view->show();
     showOffTheScreen(otherWindow);
-    expectFrameOfTheScene(*widget, *view, kViewSize, "in the other window");
-    EXPECT_TRUE(drewWithRenderer(*widget, 2, kViewSize));
+    if (const std::optional<std::string> missing = missingContext(watched, *view, otherWindow))
+    {
+        GTEST_SKIP() << *missing;
+    }
+    GlSceneWidget* const moved = watched.data();
+    ASSERT_NE(moved, nullptr);
+    expectFrameOfTheScene(*moved, *view, "in the other window");
+    EXPECT_TRUE(drewWithRenderer(*moved, 2));
     otherWindow.hide();
     restoreFixtureContext();
 }
@@ -600,12 +763,12 @@ TEST_F(GlSceneWidgetOpenGl, ReleasesItsRendererWhenItsContextGoesAndMakesItAgain
 TEST_F(GlSceneWidgetOpenGl, ARendererThatCannotBeMadeReachesTheHostsFailurePanelLater)
 {
     GlSceneWidgetBackend          backend(&failingRenderer);
-    const std::unique_ptr<View3D> view   = startedView(backend);
-    GlSceneWidget* const          widget = sceneWidgetOf(*view);
+    const std::unique_ptr<View3D> view = startedView(backend);
+    const QPointer<GlSceneWidget> watched(sceneWidgetOf(*view));
+    GlSceneWidget* const          widget = watched.data();
     ASSERT_NE(widget, nullptr);
-    const QPointer<GlSceneWidget> watched(widget);
     static_cast<void>(widget->grabFramebuffer());
-    if (const std::optional<std::string> missing = missingContext(*widget, *view))
+    if (const std::optional<std::string> missing = missingContext(watched, *view, *view))
     {
         GTEST_SKIP() << *missing;
     }
@@ -625,12 +788,12 @@ TEST_F(GlSceneWidgetOpenGl, AnExceptionOutOfAPaintIsReportedAndFailsTheWidget)
     // (a BugError out of paintGL() would end the program on macOS).
     GlSceneWidgetBackend          backend(&releasedRenderer);
     const RecordingGuardHook      hook;
-    const std::unique_ptr<View3D> view   = startedView(backend);
-    GlSceneWidget* const          widget = sceneWidgetOf(*view);
+    const std::unique_ptr<View3D> view = startedView(backend);
+    const QPointer<GlSceneWidget> watched(sceneWidgetOf(*view));
+    GlSceneWidget* const          widget = watched.data();
     ASSERT_NE(widget, nullptr);
-    const QPointer<GlSceneWidget> watched(widget);
     static_cast<void>(widget->grabFramebuffer());
-    if (const std::optional<std::string> missing = missingContext(*widget, *view))
+    if (const std::optional<std::string> missing = missingContext(watched, *view, *view))
     {
         GTEST_SKIP() << *missing;
     }

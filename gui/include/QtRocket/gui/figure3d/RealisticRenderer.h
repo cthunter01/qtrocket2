@@ -57,6 +57,11 @@ namespace QtRocket::Gui
 /// A frame (render(), RealisticRenderer.render(), RealisticRenderer.java:187-225 and 245-329):
 /// - its plan: FramePlan::create() of the input's objects, selection, configuration, frame and
 ///   preferences with the renderer's UnfinishedMaterialCache, kept as lastPlan();
+/// - the frame's resource boundary (GlErrors::beginResourceCreation() "3D view frame": Java's
+///   at every rebuild of the scene, RocketMeshBuilder.prepareSnapshot(), as QtRocket uploads the
+///   meshes and textures at their first draw): the OpenGL errors left before the frame are
+///   cleared, a lone GL_INVALID_FRAMEBUFFER_OPERATION let through and any other the frame's error
+///   ("before 3D view frame"), so that no upload or target of the frame is blamed for them;
 /// - its size and samples: the targets made again at the frame's framebuffer size when it changed
 ///   (resize()), the scene target's samples those the plan asks for (FramePlan::sampleCount())
 ///   capped by the GPU's memory profile (GpuMemoryProfile::sceneSampleCount(): 2 on a constrained
@@ -90,6 +95,9 @@ namespace QtRocket::Gui
 ///   nothing (the frame reduces its effects and FXAA is off), where it already is;
 /// - PRESENT: present() into the framebuffer given (FullscreenQuad::present(): the sRGB transfer in
 ///   the shader, GL_FRAMEBUFFER_SRGB off for that draw only).
+/// An upload in the middle of the frame (a decal texture at its first bind, a mesh at its first
+/// draw) clears and reports the errors the frame's earlier draws left as a warning instead of
+/// blaming them on the upload (GlErrors::reportPendingErrors()).
 /// The passes the plan names that are run 4's (group O: SHADOWS, POINT_OF_INTEREST,
 /// AMBIENT_OCCLUSION) are skipped, whatever the plan says (no error); ORIGIN_AXES and the ON_TOP_*
 /// passes are GeometryPass's and draw what the plan holds (no object until run 4 adds them).
@@ -111,8 +119,10 @@ namespace QtRocket::Gui
 /// configuration (its changes are read at every frame, the samples among them) nor to the theme;
 /// the frame's size is the input's (a frame of another size resizes the targets first); a size
 /// below 1 pixel counts as 1; the plan decides every pass (FramePlan); a failure of a pass (a mesh
-/// or texture upload, a target that cannot be made) is the Result of render(), after which the
-/// default framebuffer is bound (Java's GLException ends the frame); the GPU's memory profile can
+/// upload, a target that cannot be made) or an error left before the frame is the Result of
+/// render(), after which the default framebuffer is bound (Java's GLException ends the frame; a
+/// decal texture that fails to upload is drawn as its paint, DecalTextureCache); the resource
+/// boundary is at every frame (Java's at every rebuild of the scene); the GPU's memory profile can
 /// be given to create() (O-M6-19, the tests' injected profile); the resources of a context are its
 /// renderer's (the decal textures, the meshes: Java's objects own their renderables and
 /// AppearanceFactory keeps a decal cache per canvas). Not ported (U-M6-1, O-M6-18): the particle,
@@ -202,8 +212,9 @@ public:
 
     /// One frame of @p input (the class comment), presented into @p targetFramebuffer (0: a
     /// window's, else a framebuffer object's colour attachment 0; FullscreenQuad::present()): the
-    /// error of a target's making, a mesh's upload or the transparency's attachments, after which
-    /// the default framebuffer is bound and nothing is presented. Its context must be current.
+    /// error of an OpenGL error left before the frame ("before 3D view frame"), of a target's
+    /// making, a mesh's upload or the transparency's attachments, after which the default
+    /// framebuffer is bound and nothing is presented. Its context must be current.
     /// @throws BugError when a pointer of @p input is null, or after release().
     [[nodiscard]] Result<void> render(const FrameInput& input, GLuint targetFramebuffer);
 

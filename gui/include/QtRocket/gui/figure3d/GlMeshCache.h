@@ -51,8 +51,10 @@ public:
     /// The GPU mesh of @p object's mesh, uploaded now (GlMesh::create() of the mesh's vertices and
     /// indices; the context must be current) when the cache has none yet: the upload's error (the
     /// OpenGL errors left, "mesh buffer upload") when it fails, which the cache does not remember
-    /// (the next frame tries again). The mesh stays valid until reclaimUnusedMeshes() or release()
-    /// releases it.
+    /// (the next frame tries again). The errors an earlier draw of the frame left are cleared
+    /// before the upload and logged as a warning, not blamed on it
+    /// (GlErrors::reportPendingErrors(): Java uploads behind the scene's resource boundary). The
+    /// mesh stays valid until reclaimUnusedMeshes() or release() releases it.
     [[nodiscard]] Result<const GlMesh*> meshFor(const SceneObject& object);
 
     /// Releases the meshes that no object of @p objects draws (the scene's objects of the frame

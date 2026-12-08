@@ -70,6 +70,9 @@ Result<std::unique_ptr<GlTexture>> GlTexture::create(const GlFunctions&   gl,
                                                      TextureStateManager* textureStates)
 {
     QTROCKET_ASSERT(gl.isCurrent());
+    // The flags an earlier draw of the frame left are not the upload's (completeCreation() would
+    // blame them on it): reported and cleared first, so that its check sees its own alone.
+    static_cast<void>(GlErrors::reportPendingErrors(gl, "texture upload (memory)"));
     if (Result<void> valid = TextureImage::validateDimensions(
             image.width(), image.height(), integerState(gl, GL_MAX_TEXTURE_SIZE));
         !valid.has_value())

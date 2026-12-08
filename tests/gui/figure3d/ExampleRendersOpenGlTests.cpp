@@ -6,13 +6,16 @@
 // LOW quality into a small frame in "3D Figure", "3D Unfinished" and "3D Finished"; one at MEDIUM
 // with multisampling (its samples clamped to the context's GL_MAX_SAMPLES), and one with a
 // selection (the outline) and the design's carets. Structural checks (no OpenGL error, complete
-// framebuffers, the plan of the scene's objects and its passes, the textures of the textured
-// objects uploaded) and, of each frame, only what U-M6-4 allows (FrameCoverage): each frame is
-// drawn twice, on an opaque black and an opaque white background (a design's black paint is the
-// black background's colour, its white paint the white's), neither is uniformly its background, and
-// the union of their drawn bounding boxes lies within +-2 pixels of the CPU's projection of every
-// vertex of the scene's objects (widened by the outline's 5 pixels around the selection and by the
-// carets' billboards where they are drawn).
+// framebuffers, the plan of the scene's objects and its passes, FXAA run when the plan runs it, the
+// scene target's samples, the texture of every textured object drawn uploaded and no upload
+// failed) and, of each frame, only what U-M6-4 allows (FrameCoverage): each frame is drawn twice,
+// on an opaque black and an opaque white background (a design's black paint is the black
+// background's colour, its white paint the white's), neither is uniformly its background, and the
+// union of their drawn bounding boxes lies within +-2 pixels of the CPU's projection of the scene's
+// objects: the pixels whose samples (the centre, or the multisampled target's samples) their
+// triangles cover (projectedCoveredPixels(), so that a sharp tip that covers none near its end
+// does not count; llvmpipe: every edge within 1 pixel, FXAA's), widened by the outline's 5 pixels
+// around the selection and by the carets' billboards where they are drawn.
 
 #include <algorithm>
 #include <array>
@@ -29,6 +32,7 @@
 
 #include <QOpenGLFramebufferObject>
 #include <QOpenGLFunctions_3_2_Core>
+#include <QPointF>
 #include <QRect>
 #include <QRgb>
 #include <QSize>
@@ -184,11 +188,12 @@ constexpr std::array<RenderMode, 3> kModes{RenderMode::XRAY, RenderMode::UNFINIS
 }
 
 /// Whether @p plan, of a frame in @p mode, runs the passes every such frame runs (the clear, the
-/// post-processing of LOW quality and the present) and binds a texture of its own image for an
-/// object (outside "3D Figure"'s x-ray) only when @p decalTextures (the renderer's uploaded
-/// textures) is not 0.
+/// post-processing of LOW quality and the present), and @p renderer, which drew it, ran FXAA for
+/// it (@p fxaaFrames frames of FxaaPass for it: 1) and has the texture of every textured object it
+/// drew (texturesUploaded()).
 [[nodiscard]] ::testing::AssertionResult planOfAFrame(const FramePlan& plan, RenderMode mode,
-                                                      std::size_t decalTextures)
+                                                      const RealisticRenderer& renderer,
+                                                      std::size_t              fxaaFrames)
 {
     if (plan.mode() != mode)
     {
@@ -201,14 +206,11 @@ constexpr std::array<RenderMode, 3> kModes{RenderMode::XRAY, RenderMode::UNFINIS
             return ::testing::AssertionFailure() << FramePlan::passName(pass) << " does not run";
         }
     }
-    const bool textured = std::ranges::any_of(plan.objects(), [](const FramePlan::Object& object) {
-        return object.binding.texture.has_value() && !object.binding.xrayMode;
-    });
-    if (textured && decalTextures == 0)
+    if (fxaaFrames != 1)
     {
-        return ::testing::AssertionFailure() << "a textured object, and no texture uploaded";
+        return ::testing::AssertionFailure() << "FXAA ran " << fxaaFrames << " times for the frame";
     }
-    return ::testing::AssertionSuccess();
+    return texturesUploaded(plan, renderer.decalTextures());
 }
 
 /// Whether @p renderer's last frame outlined its @p selected objects and drew both carets.
@@ -308,21 +310,21 @@ public:
             .displayScale = 1.0F};
     }
 
-    /// Where the CPU puts every vertex of the scene's objects.
-    [[nodiscard]] QRect projectedPixels() const
+    /// The pixels whose @p samples the CPU projects the scene's objects' triangles over.
+    [[nodiscard]] QRect projectedPixels(std::span<const QPointF> samples = kPixelCentre) const
     {
-        return projectedObjectPixels(m_orchestrator.getObjects(), m_orchestrator.getCamera(),
-                                     kFrameSize);
+        return projectedCoveredPixels(m_orchestrator.getObjects(), m_orchestrator.getCamera(),
+                                      kFrameSize, samples);
     }
 
-    /// Where the CPU puts every vertex of the selected objects.
+    /// The pixel centres the CPU projects the selected objects' triangles over.
     [[nodiscard]] QRect projectedSelectionPixels() const
     {
         std::vector<SceneObject> selected;
         std::ranges::copy_if(
             m_orchestrator.getObjects(), std::back_inserter(selected),
             [this](const SceneObject& object) { return m_selection.isSelected(object); });
-        return projectedObjectPixels(selected, m_orchestrator.getCamera(), kFrameSize);
+        return projectedCoveredPixels(selected, m_orchestrator.getCamera(), kFrameSize);
     }
 
     /// The number of selected objects.
@@ -390,6 +392,7 @@ protected:
     {
         scene.config().getDisplay().setMode(mode);
         const QOpenGLFramebufferObject presented(kFrameSize);
+        const std::size_t              fxaaBefore = renderer.fxaaPass().framesRendered();
         const Result<void> drawn = renderer.render(scene.input(background), presented.handle());
         if (!drawn.has_value())
         {
@@ -407,7 +410,9 @@ protected:
             return {};
         }
         EXPECT_TRUE(planNamesItsObjects(*plan, scene.orchestrator().getObjects())) << when;
-        EXPECT_TRUE(planOfAFrame(*plan, mode, renderer.decalTextures().size())) << when;
+        EXPECT_TRUE(
+            planOfAFrame(*plan, mode, renderer, renderer.fxaaPass().framesRendered() - fxaaBefore))
+            << when;
         return frameCoverage(readFramebuffer(presented.handle(), kFrameSize), background.pixel);
     }
 
@@ -457,12 +462,18 @@ protected:
         const std::unique_ptr<RealisticRenderer> renderer = makeRenderer(*lookup, scene);
         ASSERT_NE(renderer, nullptr);
         EXPECT_EQ(renderer->sceneSampleCount(), samples);
+        // Where the scene target's samples lie in a pixel (its centre without multisampling).
+        const std::vector<QPointF> sampleOffsets =
+            sampleOffsetsOf(currentGlFunctions(), renderer->sceneTarget().multisampleFramebuffer(),
+                            renderer->sceneSampleCount());
         for (const RenderMode mode : kModes)
         {
             const std::string when = design.name + ", " + std::string(modeName(mode));
             expectDrawnWithin(renderOnBothBackgrounds(*renderer, scene, mode, when),
-                              scene.projectedPixels(), when);
+                              scene.projectedPixels(sampleOffsets), when);
         }
+        // The samples the frames were drawn with (each frame sets them again from its plan).
+        EXPECT_EQ(renderer->sceneSampleCount(), samples) << design.name << ": after the frames";
         EXPECT_EQ(renderer->meshes().size(), renderer->meshes().uploadCount());
         renderer->release();
         expectNoError(design.name + ": after the renderer was released");

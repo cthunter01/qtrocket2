@@ -147,25 +147,48 @@ DecalTextureLookup::Decoder CountingFakeDecoder::decoder()
     };
 }
 
-FakeTextures::FakeTextures() : m_releases(std::make_shared<std::vector<int>>()) { }
+FakeTextures::FakeTextures() : m_state(std::make_shared<State>()) { }
 
 DecalTextureCache::TextureFactory FakeTextures::factory()
 {
-    return [releases = m_releases](
-               const TextureImage& /*image*/) -> Result<std::unique_ptr<TextureObject>> {
-        releases->push_back(0);
-        return std::make_unique<FakeTexture>(static_cast<GLuint>(releases->size()), releases);
-    };
+    return
+        [state = m_state](const TextureImage& /*image*/) -> Result<std::unique_ptr<TextureObject>> {
+            ++state->uploads;
+            if (state->failures > 0)
+            {
+                --state->failures;
+                return QtRocket::fail(ErrorCode::IO, std::string(uploadFailure()));
+            }
+            state->releases.push_back(0);
+            return std::make_unique<FakeTexture>(
+                static_cast<GLuint>(state->releases.size()),
+                std::shared_ptr<std::vector<int>>(state, &state->releases));
+        };
 }
 
 int FakeTextures::made() const noexcept
 {
-    return static_cast<int>(m_releases->size());
+    return static_cast<int>(m_state->releases.size());
+}
+
+int FakeTextures::uploads() const noexcept
+{
+    return m_state->uploads;
 }
 
 int FakeTextures::releasesOf(GLuint id) const noexcept
 {
-    return id >= 1 && id <= m_releases->size() ? (*m_releases)[id - 1] : 0;
+    return id >= 1 && id <= m_state->releases.size() ? m_state->releases[id - 1] : 0;
+}
+
+void FakeTextures::failNextUploads(int count) noexcept
+{
+    m_state->failures = count;
+}
+
+std::string_view FakeTextures::uploadFailure()
+{
+    return "injected: the driver refuses the texture";
 }
 
 }  // namespace QtRocket::Gui::Test

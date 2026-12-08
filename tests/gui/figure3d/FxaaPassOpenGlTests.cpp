@@ -59,6 +59,7 @@ TEST_F(FxaaPassOpenGl, AntiAliasesATextureIntoItsOutputAndFollowsItsSize)
     EXPECT_EQ(integerState(GL_DRAW_FRAMEBUFFER_BINDING),
               static_cast<GLint>(gl.defaultFramebuffer()));
     EXPECT_EQ(functions().glIsEnabled(GL_DEPTH_TEST), GL_TRUE);
+    EXPECT_EQ(pass.framesRendered(), 1U);
     expectNoError("after a frame was anti-aliased");
 
     ASSERT_TRUE(pass.resize(100, 30).has_value());
@@ -66,6 +67,7 @@ TEST_F(FxaaPassOpenGl, AntiAliasesATextureIntoItsOutputAndFollowsItsSize)
     EXPECT_EQ(pass.output().height(), 30);
     pass.render((*other)->outputTexture());
     EXPECT_EQ(uniformFloat(gl, pass.program(), pass.uniforms().renderTargetWidth), 100.0F);
+    EXPECT_EQ(pass.framesRendered(), 2U);
     expectNoError("after the pass was resized");
 
     pass.release();

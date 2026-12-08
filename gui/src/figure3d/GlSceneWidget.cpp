@@ -199,6 +199,9 @@ void GlSceneWidget::initializeContext()
     }
     // GLScenePanel.configureGlState(): before anything is made or drawn.
     GlSceneState::configure(*gl);
+    // handlePendingResize(): Qt makes a context at a grab without resizeGL(), at the widget's size
+    // of the moment, which the host may not know yet (a widget resized while it was hidden).
+    reportSize(false);
     // GLScenePanel.createScene(): the renderer, when the host has a frame now (it made its scene
     // before the widget was shown); else at the first paint that has one.
     if (const std::optional<View3DFrame> frame = m_host->frame(*this); frame.has_value())
@@ -209,6 +212,10 @@ void GlSceneWidget::initializeContext()
 
 void GlSceneWidget::paintFrame()
 {
+    // paintGL()'s handlePendingResize(): the sizes compared at every paint, as Qt makes the
+    // widget's framebuffer object again without resizeGL() (a grab of a widget resized while it
+    // was hidden, a new device pixel ratio).
+    reportSize(false);
     const std::optional<View3DFrame> frame = m_host->frame(*this);
     if (!frame.has_value())
     {

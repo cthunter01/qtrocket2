@@ -43,6 +43,10 @@ class TextureStateManager;
 ///   a frame, and the TextureStateManager's knowledge of the bindings stays true.
 /// - A failure is an error with the OpenGL errors ("texture upload (memory)", as Java's
 ///   GLErrors.check()), after which nothing is left in OpenGL: Java throws.
+/// - The errors an earlier call left pending (an earlier draw of the frame: a texture is made at
+///   its first bind) are cleared before the upload and logged as a warning
+///   (GlErrors::reportPendingErrors()), not blamed on the upload: Java's completeCreation()
+///   drains them into the upload's own error (it uploads behind the scene's resource boundary).
 ///
 /// Made with its context current and released with it current (GlFunctions); a destructor deletes
 /// the texture only while its context is current, else leaves it to the context. Neither copied

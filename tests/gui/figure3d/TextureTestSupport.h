@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <QImage>
@@ -59,7 +60,7 @@ private:
 
 /// The textures a DecalTextureCache made through factory(), without OpenGL (OpenRocket's mocked
 /// Texture): each gets the next name from 1, and counts its releases here, also after the cache
-/// dropped it.
+/// dropped it; the next uploads fail when the test says (failNextUploads(): a driver that refuses).
 class FakeTextures
 {
 public:
@@ -69,12 +70,25 @@ public:
     [[nodiscard]] DecalTextureCache::TextureFactory factory();
     /// How many textures it made (Java: the loads).
     [[nodiscard]] int made() const noexcept;
+    /// How many uploads it was asked for (made, or failed).
+    [[nodiscard]] int uploads() const noexcept;
     /// How often the texture named @p id was released (0 for a name it never gave).
     [[nodiscard]] int releasesOf(GLuint id) const noexcept;
+    /// The next @p count uploads fail (with uploadFailure()'s message), making nothing.
+    void failNextUploads(int count) noexcept;
+    /// The message of a failed upload.
+    [[nodiscard]] static std::string_view uploadFailure();
 
 private:
-    /// The releases of each texture made, by its name - 1.
-    std::shared_ptr<std::vector<int>> m_releases;
+    /// What the factory and the textures share.
+    struct State
+    {
+        /// The releases of each texture made, by its name - 1.
+        std::vector<int> releases;
+        int              uploads  = 0;
+        int              failures = 0;
+    };
+    std::shared_ptr<State> m_state;
 };
 
 }  // namespace QtRocket::Gui::Test

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <memory>
 
 #include <QOpenGLFunctions_3_2_Core>
@@ -79,7 +80,10 @@ public:
     FxaaPass& operator=(FxaaPass&&)      = delete;
 
     /// FXAAPass.render(): @p inputTexture anti-aliased into the output (the class comment).
-    void render(GLuint inputTexture) const;
+    void render(GLuint inputTexture);
+
+    /// How many frames render() anti-aliased (for the tests: that a frame did run the pass).
+    [[nodiscard]] std::size_t framesRendered() const noexcept { return m_framesRendered; }
 
     /// FXAAPass.resize(): the output made again at @p width x @p height pixels: the errors of its
     /// making. The context must be current.
@@ -103,6 +107,7 @@ private:
     std::unique_ptr<ShaderProgram>     m_program;
     Uniforms                           m_uniforms;
     std::unique_ptr<PostProcessTarget> m_output;
+    std::size_t                        m_framesRendered = 0;
 };
 
 }  // namespace QtRocket::Gui

@@ -1,7 +1,8 @@
 // The gl suite of GlTexture (gui.opengl): a decoded image uploaded as Texture.java uploads a decal
 // (GL_SRGB8_ALPHA8, mipmaps, the creation parameters, the anisotropy where the driver has it), the
-// built-in textures uploaded, an image larger than the context allows refused, and the stored
-// alpha of a semi-transparent texel kept (WeightedBlendedTransparencyGoldenTest). Parameters,
+// built-in textures uploaded, an image larger than the context allows refused, an error an earlier
+// call left reported and not blamed on the upload, and the stored alpha of a semi-transparent texel
+// kept (WeightedBlendedTransparencyGoldenTest). Parameters,
 // formats and stored texture data are read back; never a drawn frame's colour (U-M6-4).
 
 #include <algorithm>
@@ -18,9 +19,11 @@
 #include <QColor>
 #include <QImage>
 #include <QOpenGLFunctions_3_2_Core>
+#include <QString>
 
 #include <gtest/gtest.h>
 
+#include "ExpectedQtMessage.h"
 #include "OpenGlTestSupport.h"
 #include "QtRocket/gui/figure3d/BuiltinTextures.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
@@ -38,6 +41,9 @@ namespace
 {
 
 using GlTextureOpenGl = OpenGlTest;
+
+/// A capability OpenGL does not know (glEnable() of it: GL_INVALID_ENUM).
+constexpr GLenum kNoCapability = 0x7FFF;
 
 /// A parameter of the texture bound to the active unit's GL_TEXTURE_2D.
 [[nodiscard]] GLint textureParameter(const GlFunctions& gl, GLenum name)
@@ -119,6 +125,30 @@ TEST_F(GlTextureOpenGl, UploadsAnSrgbTextureWithMipmapsAndItsCreationParameters)
     EXPECT_EQ(gl->glIsTexture(id), GL_FALSE);
     (*texture)->release();
     gl->glDeleteTextures(1, &other);
+    expectNoError("after the release");
+}
+
+TEST_F(GlTextureOpenGl, AnErrorLeftBeforeTheUploadIsReportedAndNotBlamedOnIt)
+{
+    const GlFunctions  gl    = currentGlFunctions();
+    const TextureImage image = decoded(solidPng(4, 4), integerState(GL_MAX_TEXTURE_SIZE));
+
+    // An earlier draw's error (a capability OpenGL does not know enabled): logged, cleared, and
+    // the upload made (Java's completeCreation() would abandon the texture for it).
+    Result<std::unique_ptr<GlTexture>> texture;
+    {
+        const ExpectedQtMessage pending(QStringLiteral(
+            "^OpenGL errors pending before texture upload \\(memory\\), not its own: "
+            "GL_INVALID_ENUM$"));
+        gl->glEnable(kNoCapability);
+        texture = GlTexture::create(gl, image);
+        EXPECT_EQ(pending.count(), 1);
+    }
+    ASSERT_TRUE(texture.has_value()) << texture.error().message;
+    EXPECT_NE((*texture)->id(), 0U);
+    EXPECT_EQ(textureInternalFormat((*texture)->id()), GL_SRGB8_ALPHA8);
+    expectNoError("after an upload with an error left before it");
+    (*texture)->release();
     expectNoError("after the release");
 }
 

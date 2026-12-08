@@ -9,10 +9,13 @@
 #include <utility>
 #include <vector>
 
+#include <QDebug>
+#include <QMessageLogContext>
 #include <QOpenGLFunctions_3_2_Core>
 
 #include "QtRocket/gui/figure3d/GlError.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/util/Error.h"
 
 namespace QtRocket::Gui
@@ -100,6 +103,18 @@ Result<void> GlErrors::beginResourceCreation(const GlFunctions& gl, std::string_
         return std::unexpected(verified.error().toError());
     }
     return {};
+}
+
+std::vector<GLenum> GlErrors::reportPendingErrors(const GlFunctions& gl, std::string_view operation)
+{
+    std::vector<GLenum> errors = drainErrors(gl);
+    if (const std::expected<void, GlError> verified = verifyResourceBoundary(operation, errors);
+        !verified.has_value())
+    {
+        qWarning().noquote() << QtStrings::fromUtf8(std::format(
+            "OpenGL errors pending before {}, not its own: {}", operation, errorStrings(errors)));
+    }
+    return errors;
 }
 
 std::expected<void, GlError> GlErrors::verifyResourceBoundary(std::string_view        operation,
