@@ -105,11 +105,11 @@ constexpr std::array kAbsent{
                      .milestone = "M8",
                      .reason    = "SVG export comes with Milestone 8"},
     // The design view. Milestone 6's rows say which part of its plan (section 13.7) deletes them
-    // once QtRocket has what they label: run 3's S1 and S3 (View settings' 3D colours, "3D
-    // Rendering" and the Advanced tab), run 4's V1 (the view combo's 3D views, the pan mode toggle,
-    // the design view in 3D) and E3 (the checks of the surfaces of a live 3D view below,
+    // once QtRocket has what they label: run 4's V1 (the view combo's 3D views, the pan mode
+    // toggle, the design view in 3D) and E3 (the checks of the surfaces of a live 3D view below,
     // design_tab_checklist_exit_tests.cpp, and the view combo's items, O-M6-24). (Run 3's S2
-    // deleted the row of the Graphics page's "3D Graphics", which QtRocket shows.)
+    // deleted the row of the Graphics page's "3D Graphics", and its S3 the five rows of View
+    // settings' 3D colours, "3D Rendering" and the Advanced tab, which QtRocket shows.)
     // Run 4's V1 (the pan mode toggle) deletes this row.
     ChecklistAbsence{
         .pattern   = "new/rocket-panel/toggle:RocketPanel.btn.panView.disabled2D.ttip",
@@ -131,37 +131,11 @@ constexpr std::array kAbsent{
     ChecklistAbsence{.pattern   = "new/rocket-panel-3d-pan/*",
                      .milestone = "M6",
                      .reason    = "the 3D view's pan mode comes with the 3D views (Milestone 6)"},
-    // View settings: its 3D rows, "3D Rendering" and the Advanced tab. Run 3's S3 (with S1's 3D
-    // colours) deletes these five rows.
-    ChecklistAbsence{.pattern =
-                         "new/dialog/display-settings/tabs:/tab:RocketPanel.dlg.displaySettings."
-                         "generalTab/*:RocketPanel.dlg.displaySettings.3D*",
-                     .milestone = "M6",
-                     .reason    = "the 3D view's colours come with the 3D views (Milestone 6)"},
-    ChecklistAbsence{
-        .pattern   = "new/dialog/display-settings/tabs:/tab:RocketPanel.dlg.displaySettings."
-                     "generalTab/button:RocketPanel.btn.reset.ttip#3",
-        .milestone = "M6",
-        .reason    = "the 3D background's reset button comes with the 3D views (Milestone 6)"},
-    ChecklistAbsence{
-        .pattern   = "new/dialog/display-settings/tabs:/tab:RocketPanel.dlg.displaySettings."
-                     "generalTab/button:RocketPanel.btn.reset.ttip#4",
-        .milestone = "M6",
-        .reason    = "the 3D text colour's reset button comes with the 3D views (Milestone 6)"},
-    ChecklistAbsence{.pattern =
-                         "new/dialog/display-settings/tabs:/tab:RocketPanel.dlg.displaySettings."
-                         "generalTab/border:RocketPanel.dlg.displaySettings.rendering.title",
-                     .milestone = "M6",
-                     .reason    = "\"3D Rendering\" comes with the 3D views (Milestone 6)"},
-    ChecklistAbsence{.pattern =
-                         "new/dialog/display-settings/tabs:/tab:RocketPanel.dlg.displaySettings."
-                         "advancedTab",
-                     .milestone = "M6",
-                     .reason = "the Advanced tab (3D only) comes with the 3D views (Milestone 6)"},
     // View settings with a live 3D view (its "3D Rendering" and Advanced controls enabled, no
-    // hint), a state QtRocket's dialog reaches once the window's 3D view exists (run 3's H1 and
-    // S3): run 4's E3 checks it over a window whose 3D view exists (its walk is empty until then)
-    // and deletes this row.
+    // hint), a state QtRocket's dialog reaches once the window's 3D view is live (run 3's H1 and
+    // S3; main/display_settings_window_tests.cpp checks the dialog against this surface over a
+    // live headless view): run 4's E3 checks it here over a window switched to 3D (its walk is
+    // empty until then) and deletes this row.
     ChecklistAbsence{.pattern   = "new/dialog/display-settings-3d/*",
                      .milestone = "M6",
                      .reason    = "View settings with a live 3D view comes with the 3D views "

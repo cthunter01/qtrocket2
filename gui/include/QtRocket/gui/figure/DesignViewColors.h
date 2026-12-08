@@ -40,7 +40,9 @@ namespace QtRocket::Gui
 /// BACKGROUND_3D (its setCustomBackgroundColor(): none for the theme's) and the overlay
 /// customColor() of TEXT_3D (RocketInfo::setCustomTextColor3D(), shown while
 /// RocketInfo::is3DView()); the view clears with the colour linearBackground3D() gives for the
-/// palette it paints in.
+/// palette it paints in. (Until Milestone 6's run 4 gives RocketPanel these 3D parts, View
+/// settings hands the window's 3D view its two 3D colours itself, at each change and after the
+/// dialog: DisplaySettingsDialog.)
 class DesignViewColors final
 {
 public:
