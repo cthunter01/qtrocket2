@@ -45,5 +45,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     TextureImageTests.cpp
     TextureStateManagerOpenGlTests.cpp
     TextureTestSupport.cpp
+    View3DFailurePanelTests.cpp
+    View3DTests.cpp
     WeightedBlendedTransparencyOpenGlTests.cpp
 )

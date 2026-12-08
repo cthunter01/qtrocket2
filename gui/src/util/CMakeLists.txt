@@ -45,5 +45,8 @@ target_sources(QtRocket_gui PRIVATE
     ${gui_include_dir}/util/UserPrompts.h
     ${gui_include_dir}/util/View3DAvailability.h
     View3DBackend.cpp ${gui_include_dir}/util/View3DBackend.h
+    ${gui_include_dir}/util/View3DFrame.h
+    ${gui_include_dir}/util/View3DSurface.h
+    ${gui_include_dir}/util/View3DSurfaceHost.h
     WaitCursor.cpp ${gui_include_dir}/util/WaitCursor.h
 )

@@ -38,5 +38,7 @@ target_sources(QtRocket_gui PRIVATE
     ${gui_include_dir}/figure3d/TextureObject.h
     TextureStateManager.cpp ${gui_include_dir}/figure3d/TextureStateManager.h
     ${gui_include_dir}/figure3d/TransparencyOutputMode.h
+    View3D.cpp ${gui_include_dir}/figure3d/View3D.h
+    View3DFailurePanel.cpp ${gui_include_dir}/figure3d/View3DFailurePanel.h
     WeightedBlendedTransparency.cpp ${gui_include_dir}/figure3d/WeightedBlendedTransparency.h
 )

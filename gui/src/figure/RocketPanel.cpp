@@ -51,10 +51,13 @@
 #include "QtRocket/gui/figure/ScaleSelector.h"
 #include "QtRocket/gui/figure/ScrollAreaZoomModel.h"
 #include "QtRocket/gui/figure/ViewRotationControl.h"
+#include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/util/View3DBackend.h"
 #include "QtRocket/gui/widgets/ConfigurationComboBox.h"
 #include "QtRocket/gui/widgets/SingleRowScrollArea.h"
 #include "QtRocket/gui/widgets/StageSelector.h"
@@ -527,6 +530,33 @@ void RocketPanel::changeEvent(QEvent* event)
             },
             context());
     }
+}
+
+void RocketPanel::setView3DServices(const GuiServices& services)
+{
+    QTROCKET_ASSERT(!m_view3DServices.has_value());
+    m_view3DServices = services;
+    // RocketPanel's enable3d = RocketFigure3d.is3dEnabled(), read once, in its constructor
+    // (RocketPanel.java:335-336; O-M6-22).
+    m_views3DOffered = View3DBackend::viewsOfferedBy(services.view3DBackend());
+}
+
+View3D& RocketPanel::makeView3D()
+{
+    // Offered only by the services' backend (setView3DServices()).
+    if (!m_views3DOffered || !m_view3DServices.has_value())
+    {
+        bug("RocketPanel::makeView3D(): the panel offers no 3D view");
+    }
+    if (m_view3D == nullptr)
+    {
+        // RocketPanel's figure3d (new RocketFigure3d(document)), hidden until the view stack of
+        // Milestone 6 run 4 shows it.
+        m_view3D = makeChild<View3D>(this, *m_document, *m_view3DServices);
+        m_view3D->setObjectName(QStringLiteral("figure3d"));
+        m_view3D->hide();
+    }
+    return *m_view3D;
 }
 
 void RocketPanel::setSelectionModel(DocumentSelectionModel* selection)

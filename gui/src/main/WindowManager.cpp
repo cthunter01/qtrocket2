@@ -254,6 +254,9 @@ void installRocketPanel(MainWindow& window, DesignPanel& designPanel, const GuiS
                              QStringLiteral("Capture design view")));
     window.setRocketPanel(panel);
     panel->setSimulationExecutor(services.simulationExecutor());
+    // The 3D view's services: whether the window offers the 3D views is decided now, once
+    // (RocketPanel's enable3d, O-M6-22).
+    panel->setView3DServices(services);
 }
 
 }  // namespace

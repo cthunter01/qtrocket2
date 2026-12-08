@@ -1,8 +1,13 @@
 #include "HeadlessView3DBackend.h"
 
 #include <QString>
+#include <QWidget>
 
+#include "HeadlessView3DSurface.h"
+#include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/View3DAvailability.h"
+#include "QtRocket/gui/util/View3DSurface.h"
+#include "QtRocket/gui/util/View3DSurfaceHost.h"
 
 namespace QtRocket::Gui::Test
 {
@@ -22,6 +27,23 @@ View3DAvailability HeadlessView3DBackend::availability()
 {
     ++m_availabilityCalls;
     return m_availability;
+}
+
+View3DSurface* HeadlessView3DBackend::makeSurface(QWidget& parent, View3DSurfaceHost& host)
+{
+    ++m_makeSurfaceCalls;
+    if (!m_makesSurfaces)
+    {
+        return nullptr;
+    }
+    auto* surface = makeChild<HeadlessView3DSurface>(&parent, host);
+    if (m_newSurfaceFailure.has_value())
+    {
+        surface->failAtNextFrame(*m_newSurfaceFailure);
+    }
+    ++m_surfacesMade;
+    m_lastSurface = surface;
+    return surface;
 }
 
 }  // namespace QtRocket::Gui::Test
