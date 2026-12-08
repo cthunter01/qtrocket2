@@ -28,6 +28,12 @@ void dragAlong(QWidget& surface, std::span<const QPoint> points,
 bool sendWheel(QWidget& surface, QPoint position, int angleDeltaY,
                Qt::KeyboardModifiers modifiers = {});
 
+/// A wheel event at @p position of @p surface whose angle delta is @p angleDelta (both axes: a
+/// platform reports a sideways scroll in x, and Qt's xcb and Windows platforms a vertical wheel
+/// turned with Alt held too), no button held, with @p modifiers. Whether some widget accepted it.
+bool sendWheelAngle(QWidget& surface, QPoint position, QPoint angleDelta,
+                    Qt::KeyboardModifiers modifiers = {});
+
 /// A key event of @p type (QEvent::KeyPress or KeyRelease) for @p key, one Qt reports as an
 /// auto-repeat when @p autoRepeat (a key held down: X11 repeats a press and a release, other
 /// platforms the press), with @p modifiers. Whether some widget accepted it.

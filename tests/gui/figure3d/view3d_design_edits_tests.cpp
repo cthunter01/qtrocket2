@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 
+#include <QPointer>
 #include <QSize>
 #include <QString>
 
@@ -519,11 +520,18 @@ TEST_F(View3DDesignEdits, AViewDestroyedWithARebuildWaitingRunsNothing)
     auto&          tube = dynamic_cast<BodyTube&>(design.component("Body tube"));
     tube.setLength(0.4);
     ASSERT_TRUE(design.synchronizer().isRebuildPending());
+    const QPointer<HeadlessView3DSurface> surface(design.surface());
+    ASSERT_FALSE(surface.isNull());
+    const std::size_t listeners = design.rocket().getListenerCount();
     design.destroyView();
+    // The synchronizer's listener went with the view, and so did its surface.
+    EXPECT_EQ(design.rocket().getListenerCount(), listeners - 1);
     settleSceneEvents();
+    EXPECT_TRUE(surface.isNull());
     tube.setLength(0.45);
     design.component("Nose cone").setAppearance(Appearance(Color(0, 255, 0), 0.5));
     settleSceneEvents();
+    EXPECT_EQ(design.rocket().getListenerCount(), listeners - 1);
     EXPECT_EQ(tube.getLength(), 0.45);
 }
 

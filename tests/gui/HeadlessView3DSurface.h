@@ -17,6 +17,7 @@
 #include "QtRocket/gui/util/View3DFrame.h"
 #include "QtRocket/gui/util/View3DSurface.h"
 
+class QEvent;
 class QResizeEvent;
 
 namespace QtRocket
@@ -55,10 +56,12 @@ namespace QtRocket::Gui::Test
 /// read, at least one), memoized per image (its source and the DecalImage the document gives for
 /// it: a design image's bytes are read once per image object, textureReads() counts the reads).
 ///
-/// It tells the host its sizes at every resize (View3DSurfaceHost::surfaceResized(): the widget's
-/// size and that size times its devicePixelRatio()) and fails on request (failAtNextFrame(): the
-/// next frame reports the failure to the host instead, once, and the surface draws nothing more),
-/// as an OpenGL surface whose context, shader or framebuffer fails.
+/// It tells the host its sizes at every resize and every change of its device pixel ratio
+/// (QEvent::DevicePixelRatioChange; View3DSurfaceHost::surfaceResized(): the widget's size and
+/// that size times its devicePixelRatio()) and fails on request (failAtNextFrame(): the next frame
+/// reports the failure to the host instead, once, and the surface draws nothing more), as an
+/// OpenGL surface whose context, shader or framebuffer fails. Its texture lookup can be broken on
+/// request too (breakTextureLookups(): a programming error, which fails the host's scene).
 class HeadlessView3DSurface final : public QWidget, public View3DSurface
 {
 public:
@@ -112,7 +115,14 @@ public:
     /// Whether the surface failed (it told its host).
     [[nodiscard]] bool hasFailed() const noexcept { return m_failed; }
 
+    /// From now on, the texture lookup throws a BugError of @p message instead of answering (a
+    /// programming error of a texture cache, which fails the scene the host makes with it).
+    void breakTextureLookups(const std::string& message) { m_lookupFailure = message; }
+
 protected:
+    /// A change of the device pixel ratio (QEvent::DevicePixelRatioChange, which resizes no
+    /// widget): the host is told the sizes, as at a resize.
+    bool event(QEvent* event) override;
     /// The host is told the new sizes.
     void resizeEvent(QResizeEvent* event) override;
 
@@ -143,6 +153,8 @@ private:
     bool                                m_framePending{false};
     std::optional<QString>              m_failure;
     bool                                m_failed{false};
+    /// breakTextureLookups()'s message.
+    std::optional<std::string> m_lookupFailure;
 };
 
 }  // namespace QtRocket::Gui::Test

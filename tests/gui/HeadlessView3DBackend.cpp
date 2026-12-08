@@ -41,6 +41,10 @@ View3DSurface* HeadlessView3DBackend::makeSurface(QWidget& parent, View3DSurface
     {
         surface->failAtNextFrame(*m_newSurfaceFailure);
     }
+    if (m_newSurfaceLookupFailure.has_value())
+    {
+        surface->breakTextureLookups(*m_newSurfaceLookupFailure);
+    }
     ++m_surfacesMade;
     m_lastSurface = surface;
     return surface;

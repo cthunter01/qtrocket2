@@ -1,10 +1,12 @@
 #include "QtRocket/gui/figure3d/View3D.h"
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <limits>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <QColor>
@@ -13,7 +15,9 @@
 #include <QEvent>
 #include <QLabel>
 #include <QPalette>
+#include <QPoint>
 #include <QPointer>
+#include <QResizeEvent>
 #include <QSignalSpy>
 #include <QSize>
 #include <QString>
@@ -43,12 +47,14 @@
 #include "QtRocket/gui/util/View3DSurface.h"
 #include "QtRocket/preferences/PreferenceKeys.h"
 #include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Coordinate.h"
 #include "QtRocket/util/Signal.h"
 #include "QtRocket/util/Uuid.h"
 #include "ScopedApplicationPalette.h"
 #include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
+#include "View3DMouse.h"
 
 // The 3D view's host (View3D: OpenRocket's RocketFigure3d with GLScenePanel's GL-free half) on the
 // tests' headless backend, which touches no OpenGL: its life (nothing before the first switch to
@@ -102,6 +108,35 @@ void settle()
 {
     const HeadlessView3DSurface* const surface = headlessSurfaceOf(view);
     return surface != nullptr ? surface->frameCount() : 0;
+}
+
+/// The widget of the view's surface (a test failure, a BugError, without one).
+[[nodiscard]] QWidget& surfaceWidgetOf(const View3D& view)
+{
+    View3DSurface* const surface = view.surface();
+    QTROCKET_ASSERT(surface != nullptr);
+    return surface->widget();
+}
+
+/// The view's headless surface fails at its next frame with @p reason (a test failure without
+/// one).
+void failSurfaceOf(const View3D& view, const QString& reason)
+{
+    HeadlessView3DSurface* const surface = headlessSurfaceOf(view);
+    if (surface == nullptr)
+    {
+        ADD_FAILURE() << "no surface";
+        return;
+    }
+    surface->failAtNextFrame(reason);
+}
+
+/// The camera's centre of interest and view offset of the view's scene (a pan moves them).
+[[nodiscard]] std::pair<Vector3f, Vector3f> panOf(const View3D& view)
+{
+    const Scene3DOrchestrator* const scene = view.orchestrator();
+    QTROCKET_ASSERT(scene != nullptr);
+    return {scene->getCamera().getCenterOfInterest(), scene->getCamera().getViewOffset()};
 }
 
 /// @p color as the frame's background: ColorUtils.srgbToLinear() of its channels / 255f.
@@ -868,6 +903,90 @@ TEST_F(View3DTest, ASecondFailureKeepsTheFailurePanelForTheWindow)
     EXPECT_EQ(services.view3DBackend().makeSurfaceCalls(), View3D::kSurfaceAttempts);
     EXPECT_FALSE(view.isLive());
     EXPECT_EQ(view.findChildren<QWidget*>(Qt::FindDirectChildrenOnly).size(), 1);
+}
+
+TEST_F(View3DTest, ANewSurfaceAndAResizeOfTheSameSizesKeepAPan)
+{
+    // GLScenePanel.handlePendingResize() resizes the scene only for new sizes (a resize fits a
+    // fitting camera again, and a pan keeps the camera fitting), and RocketFigure3d's
+    // rebuildCanvas() puts the camera back on the canvas it makes after a failure: a pan survives
+    // a report of the sizes the scene has (a resize event, a device pixel ratio change) and the
+    // next surface, which shows at the view's size from the start.
+    TestGuiServices     services;
+    const ExampleDesign design(ExampleDesign::kSimpleModelRocket);
+    View3D              view(design.document(), services.services(), nullptr);
+    view.resize(kViewSize);
+    view.startRendering();
+    view.show();
+    settle();
+    const std::pair<Vector3f, Vector3f> fitted = panOf(view);
+    const std::array<QPoint, 3>         pan{QPoint(200, 100), QPoint(210, 100), QPoint(230, 120)};
+    Gui::Test::dragAlong(surfaceWidgetOf(view), pan, Qt::MiddleButton);
+    const std::pair<Vector3f, Vector3f> panned = panOf(view);
+    ASSERT_NE(panned, fitted);
+    ASSERT_TRUE(view.isZoomFitting());
+
+    QWidget&     surface = surfaceWidgetOf(view);
+    QResizeEvent sameSize(surface.size(), surface.size());
+    QCoreApplication::sendEvent(&surface, &sameSize);
+    QEvent sameRatio(QEvent::DevicePixelRatioChange);
+    QCoreApplication::sendEvent(&surface, &sameRatio);
+    EXPECT_EQ(panOf(view), panned);
+
+    failSurfaceOf(view, QStringLiteral("the frame's framebuffer is incomplete"));
+    settle();
+    ASSERT_EQ(view.surface(), nullptr);
+    view.stopRendering();
+    view.startRendering();
+    settle();
+    ASSERT_NE(view.surface(), nullptr);
+    EXPECT_EQ(surfaceWidgetOf(view).size(), kViewSize);
+    EXPECT_EQ(panOf(view), panned);
+    EXPECT_TRUE(view.isZoomFitting());
+    EXPECT_EQ(view.orchestrator()->getViewport().getWindowWidth(), kViewSize.width());
+}
+
+TEST_F(View3DTest, ASceneThatCannotBeMadeLeavesNothingAndShowsTheFailurePanel)
+{
+    // GLScenePanel.createScene() failing inside initializeGL() (glInitFailed): RocketFigure3d
+    // shows its failure panel for good (showGLInitFailureUI()). The view keeps nothing of the
+    // half-made scene (no orchestrator, no synchronizer listening to the rocket, no selection),
+    // gives its surface up and throws the error on to its report.
+    TestGuiServices services;
+    services.view3DBackend().setNewSurfacesBreakTextureLookups("the texture cache is broken");
+    const ExampleDesign design(ExampleDesign::kSimpleModelRocket);
+    View3D              view(design.document(), services.services(), nullptr);
+    view.resize(kViewSize);
+    const std::array highlighted{Gui::Test::componentNamed(design.document(), "Nose cone").getId()};
+    view.setHighlightedComponents(highlighted);
+    const std::size_t listeners = design.document().getRocket().getListenerCount();
+    EXPECT_THROW(view.startRendering(), BugError);
+    const QPointer<HeadlessView3DSurface> surface(services.view3DBackend().lastSurface());
+    EXPECT_EQ(view.surface(), nullptr);
+    EXPECT_EQ(view.orchestrator(), nullptr);
+    EXPECT_EQ(view.sceneSynchronizer(), nullptr);
+    EXPECT_EQ(view.renderingConfiguration(), nullptr);
+    EXPECT_TRUE(view.selection().isEmpty());
+    EXPECT_EQ(design.document().getRocket().getListenerCount(), listeners);
+    EXPECT_FALSE(view.isLive());
+    EXPECT_FALSE(view.isRendering());
+    EXPECT_TRUE(view.isUnavailable());
+    ASSERT_NE(view.failurePanel(), nullptr);
+    EXPECT_FALSE(view.failurePanel()->isHidden());
+    EXPECT_TRUE(
+        view.failurePanel()->reason().contains(QStringLiteral("the texture cache is broken")))
+        << view.failurePanel()->reason().toStdString();
+    settle();
+    EXPECT_TRUE(surface.isNull());
+
+    // For the window: a switch to 3D again makes nothing.
+    services.view3DBackend().setNewSurfacesBreakTextureLookups(std::nullopt);
+    view.startRendering();
+    settle();
+    EXPECT_EQ(services.view3DBackend().makeSurfaceCalls(), 1);
+    EXPECT_EQ(view.surface(), nullptr);
+    EXPECT_EQ(view.orchestrator(), nullptr);
+    EXPECT_FALSE(view.failurePanel()->isHidden());
 }
 
 TEST_F(View3DTest, AnInitializationFailureFollowedByAWorkingSurfaceRenders)

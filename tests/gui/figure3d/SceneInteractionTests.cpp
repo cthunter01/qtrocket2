@@ -79,6 +79,7 @@ using Gui::Test::secondClickAt;
 using Gui::Test::sendKey;
 using Gui::Test::sendMouse;
 using Gui::Test::sendWheel;
+using Gui::Test::sendWheelAngle;
 using Gui::Test::settleSceneEvents;
 using Gui::Test::TestGuiServices;
 
@@ -597,6 +598,38 @@ TEST_F(SceneInteractionTest, TheWheelMovesTowardTheCursorAsSceneInputDoes)
     EXPECT_FALSE(live.view().isZoomFitting());
     EXPECT_EQ(live.view().zoomScale(), live.reference().getCameraController().getZoomScale());
     EXPECT_TRUE(live.clicks().empty());
+}
+
+TEST_F(SceneInteractionTest, AnAltWheelMovesAsTheWheelAndASidewaysScrollDoesNothing)
+{
+    // Java's getWheelRotation() is the wheel's whatever the modifiers; Qt's xcb and Windows
+    // platforms report a vertical wheel turned with Alt held in angleDelta().x(). A sideways
+    // scroll without Alt (or an event of no delta) is taken and changes nothing, nor starts the
+    // interaction mode.
+    LiveView          live;
+    QWidget&          surface = live.surface();
+    const QSignalSpy  zoomChanges(&live.view(), &View3D::zoomChanged);
+    const std::string before = live.viewState();
+    EXPECT_TRUE(sendWheelAngle(surface, QPoint(100, 60), QPoint(120, 0)));
+    EXPECT_TRUE(sendWheelAngle(surface, QPoint(100, 60), QPoint(0, 0), Qt::AltModifier));
+    EXPECT_EQ(live.viewState(), before);
+    EXPECT_FALSE(live.interaction().isInteracting());
+    EXPECT_FALSE(live.interaction().wheelInteractionEndTimer().isActive());
+    EXPECT_EQ(zoomChanges.count(), 0);
+
+    EXPECT_TRUE(sendWheelAngle(surface, QPoint(100, 60), QPoint(120, 0), Qt::AltModifier));
+    EXPECT_TRUE(sendWheelAngle(surface, QPoint(300, 150), QPoint(-60, 0), Qt::AltModifier));
+    live.referenceInput().scroll(1.0F, 100, 60);
+    live.referenceInput().scroll(-0.5F, 300, 150);
+    expectSameAsTheReference(live, before);
+    EXPECT_TRUE(live.interaction().isWheelInteractionActive());
+    EXPECT_EQ(zoomChanges.count(), 2);
+
+    // With Alt held, a vertical delta is still the wheel's.
+    const std::string altWheeled = live.viewState();
+    EXPECT_TRUE(sendWheelAngle(surface, QPoint(200, 100), QPoint(0, 120), Qt::AltModifier));
+    live.referenceInput().scroll(1.0F, 200, 100);
+    expectSameAsTheReference(live, altWheeled);
 }
 
 TEST_F(SceneInteractionTest, FFitsTheCameraOncePerPressNeverOnAnAutoRepeat)

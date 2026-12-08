@@ -53,7 +53,11 @@ struct View3DClick;
 ///   U-M6-2; positive moves closer: Java's -getWheelRotation()) at the event's point, and the
 ///   wheel interaction, which ends kWheelInteractionIdleMilliseconds after the last wheel event
 ///   (createWheelInteractionEndTimer(), WHEEL_INTERACTION_IDLE_MS: a single-shot QTimer, restarted
-///   at each event, whose context is the interaction).
+///   at each event, whose context is the interaction). With Alt held and no vertical delta, the
+///   notches are angleDelta().x()'s: Qt's xcb and Windows platforms turn a vertical wheel turned
+///   with Alt into a horizontal one, where Java's getWheelRotation() is the wheel's whatever the
+///   modifiers. A wheel event of no notch then (a sideways scroll without Alt) is taken and does
+///   nothing (no scroll, no interaction).
 /// - The F key: SceneInput::focusOnRocket() (the camera fitted again, the angles and the rocket's
 ///   rotation kept), once per press: a press Qt reports as auto-repeat (QKeyEvent::isAutoRepeat(),
 ///   also the press and release pairs of X11's auto-repeat) does nothing (KeyboardHandler's

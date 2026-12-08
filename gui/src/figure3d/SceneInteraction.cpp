@@ -230,9 +230,22 @@ bool SceneInteraction::mouseReleased(const QMouseEvent& event, Scene3DOrchestrat
 
 bool SceneInteraction::wheelMoved(QWheelEvent& event, Scene3DOrchestrator& scene)
 {
-    // mouseWheelMoved(): the notches at the event's point, then beginWheelInteraction().
+    // mouseWheelMoved(): the notches at the event's point, then beginWheelInteraction(). Java's
+    // getWheelRotation() is the wheel's whatever the modifiers, but Qt's xcb and Windows platforms
+    // report a vertical wheel turned with Alt held as a horizontal one (angleDelta().x()).
+    event.accept();
+    int delta = event.angleDelta().y();
+    if (delta == 0 && event.modifiers().testFlag(Qt::AltModifier))
+    {
+        delta = event.angleDelta().x();
+    }
+    if (delta == 0)
+    {
+        // No vertical notch (a sideways scroll): nothing moves, and no interaction starts.
+        return true;
+    }
     const QPoint point   = event.position().toPoint();
-    const float  notches = static_cast<float>(event.angleDelta().y()) / kAngleDeltaPerNotch;
+    const float  notches = static_cast<float>(delta) / kAngleDeltaPerNotch;
     const bool   before  = isInteracting();
     m_wheelInteraction   = true;
     m_wheelTimer->start();
@@ -242,7 +255,6 @@ bool SceneInteraction::wheelMoved(QWheelEvent& event, Scene3DOrchestrator& scene
     {
         m_host->interactionModeChanged();
     }
-    event.accept();
     return true;
 }
 

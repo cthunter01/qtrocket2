@@ -94,7 +94,17 @@ class View3DSurface;
 ///   (showGLInitFailureUI() sets glUnavailable) and replaces only a canvas that failed while
 ///   rendering (startRendering()'s rebuildCanvas(), RocketFigure3dFailureTest), without a panel
 ///   for it, and as often as it fails; QtRocket shows the panel for both and tries once more for
-///   both, then gives up.
+///   both, then gives up;
+/// - the scene cannot be made at the first startRendering() (a BugError of the scene's generators
+///   or of the surface's texture lookup: Java's createScene() failing inside initializeGL(),
+///   glInitFailed): nothing of the scene is kept (no orchestrator, no synchronizer, an empty
+///   selection), the surface is given up and the failure panel shows for the window with the
+///   error's text (showGLInitFailureUI()); startRendering() throws the error on to its report.
+///
+/// The sizes (GLScenePanel.handlePendingResize()): the scene is resized only when the surface's
+/// window or framebuffer size differs from its viewport's (a resize fits a fitting camera again,
+/// which would drop a pan: Scene3DOrchestrator::resize()); so after a failure the next surface
+/// keeps the camera as it was (Java's rebuildCanvas() restores it) unless its sizes differ.
 ///
 /// The view's API (run 4's RocketPanel and group S's dialogs call it), each with its Java
 /// original: setRenderMode() (setType()), setHighlightedComponents() (setSelection()),
@@ -169,7 +179,9 @@ public:
     // ------------------------------------------------------------------------- the life
 
     /// startRendering(): go3D (the class comment).
-    /// @throws BugError when the scene's objects cannot be made (a generator's programming error).
+    /// @throws BugError when the scene's objects cannot be made (a generator's or the texture
+    ///         lookup's programming error): the view then keeps nothing of the scene and shows the
+    ///         failure panel for the window (the class comment).
     void startRendering();
     /// stopRendering(): go2D; nothing is given up, but a gesture under way and the interaction
     /// mode end (SceneInteraction::cancel()).
@@ -366,8 +378,12 @@ private:
     bool makeSurface();
     /// The surface given up after its failure: out of the layout, deleted later.
     void discardSurface();
-    /// The orchestrator and the scene (GLScenePanel.createScene() and the initialization hook).
+    /// The orchestrator and the scene (GLScenePanel.createScene() and the initialization hook),
+    /// kept only once whole: a throw leaves the view without them.
     void createScene();
+    /// After createScene() failed: no selection, the surface given up, the failure panel with
+    /// @p reason for the window.
+    void abandonScene(const QString& reason);
     /// The scene's rocket objects made again from the rocket with the surface's texture lookup
     /// (the synchronizer's rebuildRocketScene(false), with a rebuild that waited): the selection
     /// restored, no refit but the waiting rebuild's.

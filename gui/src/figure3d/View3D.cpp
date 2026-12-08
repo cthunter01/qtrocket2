@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <exception>
 #include <memory>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <QColor>
@@ -94,6 +96,35 @@ namespace
     return {std::max(1, device.width()), std::max(1, device.height())};
 }
 
+/// GLScenePanel.handlePendingResize(): @p scene resized to the window size @p window and the
+/// framebuffer size @p framebuffer (each at least 1 pixel a side), unless its viewport has these
+/// four sizes already: a resize fits a fitting camera again (Scene3DOrchestrator::resize()), which
+/// would drop the user's pan (a pan keeps the camera fitting). Whether it resized.
+[[nodiscard]] bool resizeIfChanged(Scene3DOrchestrator& scene, QSize window, QSize framebuffer)
+{
+    const int                 windowWidth       = std::max(1, window.width());
+    const int                 windowHeight      = std::max(1, window.height());
+    const int                 framebufferWidth  = std::max(1, framebuffer.width());
+    const int                 framebufferHeight = std::max(1, framebuffer.height());
+    const ViewportDimensions& viewport          = scene.getViewport();
+    if (viewport.getWindowWidth() == windowWidth && viewport.getWindowHeight() == windowHeight &&
+        viewport.getFramebufferWidth() == framebufferWidth &&
+        viewport.getFramebufferHeight() == framebufferHeight)
+    {
+        return false;
+    }
+    scene.resize(windowWidth, windowHeight, framebufferWidth, framebufferHeight);
+    return true;
+}
+
+/// The failure panel's reason when the scene could not be made (@p error: a programming error of
+/// the scene's generators or of the surface's texture lookup).
+[[nodiscard]] QString sceneFailureReason(const std::exception& error)
+{
+    return QStringLiteral("the 3D scene could not be made: %1")
+        .arg(QString::fromUtf8(error.what()));
+}
+
 }  // namespace
 
 View3D::View3D(OpenRocketDocument& document, const GuiServices& services, QWidget* parent)
@@ -153,16 +184,28 @@ void View3D::startRendering()
         }
         if (m_orchestrator == nullptr)
         {
-            createScene();
+            try
+            {
+                createScene();
+            }
+            catch (const std::exception& error)
+            {
+                // GLScenePanel.createScene() failing inside initializeGL() (glInitFailed): nothing
+                // of the scene is kept (createScene() keeps it only once it is whole), the surface
+                // is given up and the failure panel shows for the window (showGLInitFailureUI());
+                // the error goes on to its report (Guard).
+                abandonScene(sceneFailureReason(error));
+                throw;
+            }
         }
         else
         {
-            // A surface made again after a failure: the kept scene on the new surface's sizes, its
-            // objects with the new surface's texture lookup (with the changes made meanwhile).
-            const QSize window      = windowSizeOf(m_surface->widget());
-            const QSize framebuffer = framebufferSizeOf(m_surface->widget());
-            m_orchestrator->resize(window.width(), window.height(), framebuffer.width(),
-                                   framebuffer.height());
+            // A surface made again after a failure: the kept scene on the new surface's sizes
+            // (only when they differ: the camera, a pan included, is kept, as Java's
+            // rebuildCanvas() restores it), its objects with the new surface's texture lookup
+            // (with the changes made meanwhile).
+            static_cast<void>(resizeIfChanged(*m_orchestrator, windowSizeOf(m_surface->widget()),
+                                              framebufferSizeOf(m_surface->widget())));
             rebuildScene();
             updateZoomState();
         }
@@ -202,6 +245,8 @@ bool View3D::makeSurface()
     widget.setFocusPolicy(Qt::StrongFocus);
     widget.installEventFilter(this);
     applyCursor();
+    // The stack shows the surface at the view's size (QWidget::setVisible() lays the view out
+    // before the show), so its first size report is its own.
     m_stack->addWidget(&widget);
     m_stack->setCurrentWidget(&widget);
     // The surface's size now, from the view's (a view never shown has none of its own yet).
@@ -227,22 +272,22 @@ void View3D::discardSurface()
 void View3D::createScene()
 {
     // GLScenePanel.createScene(): the orchestrator of the surface's sizes, the scene's objects,
-    // the fit.
-    const QSize window      = windowSizeOf(m_surface->widget());
-    const QSize framebuffer = framebufferSizeOf(m_surface->widget());
-    m_orchestrator          = std::make_unique<Scene3DOrchestrator>(
+    // the fit. Made aside and kept only once whole: a failure leaves no scene (startRendering()).
+    const QSize window       = windowSizeOf(m_surface->widget());
+    const QSize framebuffer  = framebufferSizeOf(m_surface->widget());
+    auto        orchestrator = std::make_unique<Scene3DOrchestrator>(
         m_document->getRocket(), m_services.preferences(), window.width(), window.height(),
         framebuffer.width(), framebuffer.height());
     // The orchestrator's constructor makes the synchronizer (Scene3DOrchestrator.java:367), and
     // createScene() makes the objects through it (rebuildRocketScene(false)).
-    m_synchronizer =
-        std::make_unique<SceneSynchronizer>(m_document->getRocket(), *m_orchestrator, m_selection,
+    auto synchronizer =
+        std::make_unique<SceneSynchronizer>(m_document->getRocket(), *orchestrator, m_selection,
                                             static_cast<SceneSynchronizer::Host&>(*this));
-    m_synchronizer->rebuildRocketScene(false);
-    RenderingConfiguration& config = m_orchestrator->getRenderingConfiguration();
+    synchronizer->rebuildRocketScene(false);
+    RenderingConfiguration& config = orchestrator->getRenderingConfiguration();
     // The tree's selection kept for the scene (RocketFigure3d's pendingSelection).
-    m_selection.setComponents(m_orchestrator->getObjects(), m_highlighted);
-    m_orchestrator->focusOnRocket();
+    m_selection.setComponents(orchestrator->getObjects(), m_highlighted);
+    orchestrator->focusOnRocket();
 
     // RocketFigure3d's initialization hook (RocketFigure3d.java:184-196): the mode, the carets'
     // visibility, a zoom scale asked for before, the zoom state.
@@ -251,9 +296,18 @@ void View3D::createScene()
     config.notifyListeners();
     if (m_pendingZoomScale.has_value())
     {
-        m_orchestrator->getCameraController().setZoomScale(*m_pendingZoomScale);
+        orchestrator->getCameraController().setZoomScale(*m_pendingZoomScale);
     }
+    m_orchestrator = std::move(orchestrator);
+    m_synchronizer = std::move(synchronizer);
     updateZoomState();
+}
+
+void View3D::abandonScene(const QString& reason)
+{
+    m_selection.clear();
+    discardSurface();
+    showFailure(reason, true);
 }
 
 void View3D::rebuildScene()
@@ -349,11 +403,12 @@ void View3D::surfaceResized(const View3DSurface& surface, QSize windowSize, QSiz
     {
         return;
     }
-    // Scene3DOrchestrator.resize() (GLScenePanel's handlePendingResize()): the fit again while it
-    // fits.
-    m_orchestrator->resize(std::max(1, windowSize.width()), std::max(1, windowSize.height()),
-                           std::max(1, framebufferSize.width()),
-                           std::max(1, framebufferSize.height()));
+    // Scene3DOrchestrator.resize() (GLScenePanel's handlePendingResize()), when the sizes changed:
+    // the fit again while it fits.
+    if (!resizeIfChanged(*m_orchestrator, windowSize, framebufferSize))
+    {
+        return;
+    }
     updateZoomState();
     requestFrame();
 }

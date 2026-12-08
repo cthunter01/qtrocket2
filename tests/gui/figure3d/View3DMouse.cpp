@@ -32,9 +32,15 @@ void dragAlong(QWidget& surface, std::span<const QPoint> points, Qt::MouseButton
 
 bool sendWheel(QWidget& surface, QPoint position, int angleDeltaY, Qt::KeyboardModifiers modifiers)
 {
+    return sendWheelAngle(surface, position, QPoint(0, angleDeltaY), modifiers);
+}
+
+bool sendWheelAngle(QWidget& surface, QPoint position, QPoint angleDelta,
+                    Qt::KeyboardModifiers modifiers)
+{
     const QPointF local(position);
-    QWheelEvent   event(local, surface.mapToGlobal(local), QPoint(), QPoint(0, angleDeltaY),
-                        Qt::NoButton, modifiers, Qt::NoScrollPhase, false);
+    QWheelEvent   event(local, surface.mapToGlobal(local), QPoint(), angleDelta, Qt::NoButton,
+                        modifiers, Qt::NoScrollPhase, false);
     QApplication::sendEvent(&surface, &event);
     return event.isAccepted();
 }

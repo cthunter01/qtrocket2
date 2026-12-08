@@ -56,8 +56,10 @@ namespace QtRocket::Gui
 /// slider's drag one tessellation), at the next turn, through a zero-time QTimer whose context is
 /// the synchronizer (Java's SwingUtilities.invokeLater()); its camera update is the strongest the
 /// events asked for (REFIT_IF_FIT over NONE). While the view does not render (in 2D, or after its
-/// surface failed) the rebuild waits until the view renders again (runPendingRebuild() from
-/// View3D::startRendering(), before the first frame), as Java's GL task waits for the next frame.
+/// surface failed) the rebuild waits until the view renders again: View3D::startRendering() runs
+/// it before its first frame (runPendingRebuild() with a kept surface; rebuildRocketScene(false),
+/// which merges it, with a new surface after a failure), as Java's GL task waits for the next
+/// frame.
 /// No component pointer is kept while a rebuild waits (a TREE or UNDO event may delete
 /// components before it runs): the rebuild reads the rocket as it is then. A synchronizer
 /// destroyed with a rebuild waiting runs nothing (the timer's context goes with it).
@@ -65,11 +67,14 @@ namespace QtRocket::Gui
 /// Deviations from Java:
 /// - QtRocket has no multi-edit config listeners (RocketComponent.h, ComponentSelection.h): an
 ///   edit of several selected components fires one merged event when the rocket thaws, from the
-///   main component (Rocket::thaw()). So an appearance-only event updates every component of the
-///   rocket that the scene draws, the event's source first, where Java updates the event's source
-///   and its config listeners (:153-166). The scene ends as Java's: an update from an appearance
-///   that did not change changes nothing (Material3DFactory::updateFrom()), and Java reads the
-///   figure colours, which the subjects capture here, live at every bind.
+///   last component that fired (Rocket::thaw(): usually the main one, which
+///   ComponentSelection::applyToEach() edits last, but another when the main one already held the
+///   value and fired nothing; the rocket when that component left the tree). So an
+///   appearance-only event updates every component of the rocket that the scene draws, the
+///   event's source first, where Java updates the event's source and its config listeners
+///   (:153-166). The scene ends as Java's: an update from an appearance that did not change
+///   changes nothing (Material3DFactory::updateFrom()), and Java reads the figure colours, which
+///   the subjects capture here, live at every bind.
 /// - The appearance updates are applied at once, on the GUI thread, where Java queues them to the
 ///   render thread's next frame; the rebuild is built and committed in one step on the GUI thread
 ///   (no render thread, no GL task queue, no GPU upload: the renderer uploads a new mesh at its

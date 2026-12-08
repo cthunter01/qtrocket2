@@ -9,6 +9,7 @@
 #include <vector>
 
 #include <QCoreApplication>
+#include <QEvent>
 #include <QSize>
 #include <QString>
 #include <QWidget>
@@ -33,6 +34,7 @@
 #include "QtRocket/gui/util/View3DSurfaceHost.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/util/BugError.h"
 #include "SimulationRunTestSupport.h"
 
 // The tests' headless 3D surface against a host of the test's own: the frames it records (at the
@@ -251,6 +253,43 @@ TEST_F(HeadlessView3DSurfaceTest, TellsItsHostItsWindowAndFramebufferSizes)
     EXPECT_EQ(framebufferSize, QSize(320, 160) * surface->devicePixelRatio());
     surface->resize(200, 100);
     EXPECT_EQ(host.resizes().back().first, QSize(200, 100));
+}
+
+TEST_F(HeadlessView3DSurfaceTest, TellsItsHostItsSizesWhenItsDevicePixelRatioChanges)
+{
+    // A change of the device pixel ratio alone (a window moved to a screen of another scale)
+    // resizes no widget: the surface tells its host its sizes then too (View3DSurface's "Sizes",
+    // as GLScenePanel.handlePendingResize() compares both sizes at every render). Offscreen the
+    // ratio cannot change: the event is sent as Qt sends it.
+    const ExampleDesign design(ExampleDesign::kSimpleModelRocket);
+    RecordingHost       host(design.document());
+    QWidget             window;
+    window.resize(kWidth, kHeight);
+    const InMemoryPreferences preferences;
+    HeadlessView3DBackend     backend(preferences);
+    static_cast<void>(backend.makeSurface(window, host));
+    HeadlessView3DSurface* const surface = backend.lastSurface();
+    ASSERT_NE(surface, nullptr);
+    surface->resize(320, 160);
+    const std::size_t reports = host.resizes().size();
+    QEvent            change(QEvent::DevicePixelRatioChange);
+    QCoreApplication::sendEvent(surface, &change);
+    ASSERT_EQ(host.resizes().size(), reports + 1);
+    EXPECT_EQ(host.resizes().back().first, QSize(320, 160));
+    EXPECT_EQ(host.resizes().back().second, QSize(320, 160) * surface->devicePixelRatio());
+}
+
+TEST_F(HeadlessView3DSurfaceTest, ABrokenTextureLookupThrowsABugError)
+{
+    // breakTextureLookups(): the lookup throws instead of answering (the host's scene fails).
+    const ExampleDesign   design(ExampleDesign::kSimpleModelRocket);
+    RecordingHost         host(design.document());
+    HeadlessView3DSurface surface(host, nullptr);
+    const TextureSource   balsa{.kind = TextureSource::Kind::BUILT_IN,
+                                .name = "/datafiles/textures/balsa.jpg"};
+    EXPECT_TRUE(surface.textureLoadCheck()(balsa));
+    surface.breakTextureLookups("broken");
+    EXPECT_THROW(static_cast<void>(surface.textureLoadCheck()(balsa)), BugError);
 }
 
 TEST_F(HeadlessView3DSurfaceTest, ItsTextureLookupFollowsThePinsRuleAndReadsEachImageOnce)

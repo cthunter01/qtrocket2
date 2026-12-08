@@ -29,9 +29,11 @@ class View3DSurface;
 ///
 /// Rules for a surface:
 /// - frame() at each paint, never kept beyond it (View3DFrame's pointers are the host's);
-/// - surfaceResized() whenever its widget's size or its framebuffer's size changes (Java's
-///   resize listener and GLScenePanel's handlePendingResize(): the host resizes its viewport and
-///   camera, Scene3DOrchestrator::resize());
+/// - surfaceResized() whenever its widget's size or its framebuffer's size changes, also when the
+///   device pixel ratio alone changes (View3DSurface's "Sizes": never resizeGL()'s logical
+///   arguments as the framebuffer size) (Java's resize listener and GLScenePanel's
+///   handlePendingResize(): the host resizes its viewport and camera, Scene3DOrchestrator::
+///   resize(), unless the sizes are those it has);
 /// - surfaceFailed() once, when it cannot draw (an OpenGL context, shader or framebuffer that
 ///   fails while it initializes or renders), with the reason: delivered from a zero-time QTimer
 ///   with the surface's widget as its context, never from inside a paint (the host replaces the
@@ -58,8 +60,11 @@ public:
     /// there (OpenRocketDocument::findDecalImage()). The same document for the host's whole life.
     [[nodiscard]] virtual const OpenRocketDocument& document() const noexcept = 0;
 
-    /// @p surface's widget is now @p windowSize (logical pixels) and its framebuffer
-    /// @p framebufferSize (device pixels: the widget's size times its devicePixelRatio()).
+    /// @p surface's widget is now @p windowSize (logical pixels, QWidget::size()) and its
+    /// framebuffer @p framebufferSize (device pixels: the widget's size times its
+    /// devicePixelRatio(); for a QOpenGLWidget not resizeGL()'s arguments, which are logical).
+    /// The host resizes its scene when either differs from what it has (a resize fits a fitting
+    /// camera again), and ignores a report of the same sizes.
     virtual void surfaceResized(const View3DSurface& surface, QSize windowSize,
                                 QSize framebufferSize) = 0;
 

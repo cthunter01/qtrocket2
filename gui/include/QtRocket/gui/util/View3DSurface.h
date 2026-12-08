@@ -32,8 +32,17 @@ namespace QtRocket::Gui
 ///   scene's objects, the selection, the configuration, the frame's state, the preferences, the
 ///   camera, the rocket's rotation, the lights, the carets, the display scale, the document);
 ///   the surface keeps none of it beyond the frame.
-/// - Sizes: the surface tells the host its widget's size and its framebuffer's size
-///   (View3DSurfaceHost::surfaceResized()) whenever they change.
+/// - Sizes: the surface tells the host its widget's size (logical pixels, QWidget::size()) and its
+///   framebuffer's size (device pixels: size() * devicePixelRatio(), the size Qt gives a
+///   QOpenGLWidget's framebuffer) whenever either changes (View3DSurfaceHost::surfaceResized(); the
+///   host ignores a report of the sizes it has). Two traps of a QOpenGLWidget: its resizeGL(w, h)
+///   is given the LOGICAL size (QOpenGLWidget::resizeEvent() passes width() and height()), so the
+///   surface reports size() and size() * devicePixelRatio(), never resizeGL's arguments as the
+///   framebuffer; and a change of the device pixel ratio alone (a window moved to a screen of
+///   another scale) resizes no widget and calls no resizeGL() (QOpenGLWidget only makes its
+///   framebuffer again), so the surface reports then too: on QEvent::DevicePixelRatioChange (in
+///   its event(), after QOpenGLWidget's), or by comparing both sizes with the last reported at the
+///   start of each paint, as GLScenePanel.handlePendingResize() does at every render.
 /// - Failure: a surface that cannot draw (an OpenGL context, shader or framebuffer that fails
 ///   while it initializes or renders) tells the host once, with the reason, from a zero-time
 ///   QTimer (never inside a paint), and draws nothing more (View3DSurfaceHost::surfaceFailed()).

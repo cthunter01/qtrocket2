@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include <QEvent>
 #include <QResizeEvent>
 #include <QSize>
 #include <QString>
@@ -20,6 +21,7 @@
 #include "QtRocket/figure3d/TextureSource.h"
 #include "QtRocket/gui/util/View3DFrame.h"
 #include "QtRocket/gui/util/View3DSurfaceHost.h"
+#include "QtRocket/util/BugError.h"
 #include "figure3d/Figure3DMaterialSupport.h"
 
 namespace QtRocket::Gui::Test
@@ -85,6 +87,16 @@ void HeadlessView3DSurface::renderFrame()
     ++m_frameCount;
 }
 
+bool HeadlessView3DSurface::event(QEvent* event)
+{
+    const bool handled = QWidget::event(event);
+    if (event->type() == QEvent::DevicePixelRatioChange)
+    {
+        m_host->surfaceResized(*this, size(), size() * devicePixelRatio());
+    }
+    return handled;
+}
+
 void HeadlessView3DSurface::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
@@ -96,6 +108,10 @@ bool HeadlessView3DSurface::loads(const TextureSource& source)
     // The figure3d-materials rule, memoized per image: a built-in image is never the document's
     // (the rule loads it whatever the document holds); a design image is looked up again, and
     // read again only when the document gives another image object for its name.
+    if (m_lookupFailure.has_value())
+    {
+        bug(*m_lookupFailure);
+    }
     std::shared_ptr<DecalImage> image;
     if (source.kind == TextureSource::Kind::DOCUMENT_IMAGE)
     {

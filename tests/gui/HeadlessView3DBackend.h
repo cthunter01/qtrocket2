@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 #include <utility>
 
 #include <QPointer>
@@ -63,6 +64,13 @@ public:
     {
         m_newSurfaceFailure = std::move(reason);
     }
+    /// The surfaces made from now on have their texture lookups broken with @p message
+    /// (HeadlessView3DSurface::breakTextureLookups(): the host's scene fails as it is made);
+    /// nullopt (at first): they answer.
+    void setNewSurfacesBreakTextureLookups(std::optional<std::string> message)
+    {
+        m_newSurfaceLookupFailure = std::move(message);
+    }
 
     /// How many times viewsOffered() and availability() were asked.
     [[nodiscard]] int viewsOfferedCalls() const noexcept { return m_viewsOfferedCalls; }
@@ -92,6 +100,7 @@ private:
     int                             m_availabilityCalls = 0;
     bool                            m_makesSurfaces     = true;
     std::optional<QString>          m_newSurfaceFailure;
+    std::optional<std::string>      m_newSurfaceLookupFailure;
     int                             m_makeSurfaceCalls = 0;
     int                             m_surfacesMade     = 0;
     QPointer<HeadlessView3DSurface> m_lastSurface;
