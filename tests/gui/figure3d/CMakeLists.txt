@@ -10,6 +10,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     DecalTextureCacheTests.cpp
     DecalTextureLookupTests.cpp
     DesktopView3DBackendTests.cpp
+    ExampleRendersOpenGlTests.cpp
     figure3d_resources_tests.cpp
     FullscreenQuadOpenGlTests.cpp
     FxaaPassOpenGlTests.cpp
@@ -21,6 +22,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     GlMeshCacheOpenGlTests.cpp
     GlMeshOpenGlTests.cpp
     GlSceneStateOpenGlTests.cpp
+    GlSceneWidgetOpenGlTests.cpp
     GlSupportOpenGlTests.cpp
     GlSupportTests.cpp
     GlTextureOpenGlTests.cpp

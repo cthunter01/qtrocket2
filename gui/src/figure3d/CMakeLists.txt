@@ -21,6 +21,7 @@ target_sources(QtRocket_gui PRIVATE
     GlMeshCache.cpp ${gui_include_dir}/figure3d/GlMeshCache.h
     ${gui_include_dir}/figure3d/GlProbeReport.h
     GlSceneState.cpp ${gui_include_dir}/figure3d/GlSceneState.h
+    GlSceneWidget.cpp ${gui_include_dir}/figure3d/GlSceneWidget.h
     GlSupport.cpp ${gui_include_dir}/figure3d/GlSupport.h
     GlTexture.cpp ${gui_include_dir}/figure3d/GlTexture.h
     GpuMemoryProfile.cpp ${gui_include_dir}/figure3d/GpuMemoryProfile.h
