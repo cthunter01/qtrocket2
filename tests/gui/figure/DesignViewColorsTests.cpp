@@ -197,22 +197,6 @@ void expectDarkThemesLinearBackground(const Vector4f& actual)
     EXPECT_EQ(actual.w, 1.0F);
 }
 
-// linearColor() (RocketFigure3d.applyBackgroundColor()): each channel / 255f, then sRGB to linear
-// (ColorUtils.srgbToLinear(): the linear segment exactly, the curve through pow), the alpha / 255f
-// as it is.
-TEST_F(DesignViewColorsTest, TheThreeDViewDrawsAColourInLinearLight)
-{
-    expectSameLinearColour(DesignViewColors::linearColor(QColor(0, 0, 0)),
-                           Vector4f(0.0F, 0.0F, 0.0F, 1.0F));
-    const Vector4f mixed = DesignViewColors::linearColor(QColor(10, 255, 128, 51));
-    // 10 / 255f is below 0.04045f: the linear segment.
-    EXPECT_EQ(mixed.x, (10.0F / 255.0F) / 12.92F);
-    // (1 + 0.055f) / 1.055f is 1 in float, and 1 to any power is 1.
-    EXPECT_EQ(mixed.y, 1.0F);
-    EXPECT_NEAR(mixed.z, 0.2158605307340622, 1e-6);
-    EXPECT_EQ(mixed.w, 51.0F / 255.0F);
-}
-
 // The 3D view's clear colour (OpenRocket bug 121, its data half): the design's 3D background, else
 // the application's default, whatever the theme; the palette's background only without either, so
 // that a theme change changes it then alone. The 2D background has no part in it.

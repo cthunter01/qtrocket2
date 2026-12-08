@@ -6,12 +6,13 @@
 #include <QString>
 #include <QStringView>
 
+#include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/util/Color.h"
 
 /// The core's colour (util/Color, OpenRocket's ORColor) and Qt's QColor (OpenRocket's
 /// ColorConversion between ORColor and java.awt.Color), the colour texts OpenRocket writes, and the
 /// composite of a translucent colour over an opaque one (compositeColor(), the calipers' distance
-/// field's background).
+/// field's background), and a colour in the linear light the 3D view draws in (linearColor()).
 namespace QtRocket::Gui::ColorConversion
 {
 
@@ -49,5 +50,12 @@ namespace QtRocket::Gui::ColorConversion
 /// any other text (Java throws an IllegalArgumentException, which its only caller treats as the
 /// null).
 [[nodiscard]] std::optional<Color> fromHexColor(QStringView text);
+
+/// @p color as the 3D view draws it, in linear light (RocketFigure3d.applyBackgroundColor() and
+/// GLScenePanel.applyThemeBackground()): each sRGB channel / 255.0f in float, red, green and blue
+/// through ColorSpace::srgbToLinear() (OpenRocket's ColorUtils), the alpha / 255.0f as it is. The
+/// one conversion of the 3D view's host (View3D) and of the design view's 3D colours
+/// (DesignViewColors::linearBackground3D()).
+[[nodiscard]] Vector4f linearColor(const QColor& color);
 
 }  // namespace QtRocket::Gui::ColorConversion

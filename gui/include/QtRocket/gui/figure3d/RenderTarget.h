@@ -108,7 +108,8 @@ public:
     /// texture's name to the next new one (Mesa does), and a texture attached to a framebuffer
     /// that is not bound stays attached after it is deleted. Not in OpenRocket, whose
     /// WeightedBlendedTransparency compares the name and the size alone, so that after
-    /// setSamples() at the same size it may keep testing against the deleted depth texture.
+    /// setSamples() at the same size it may keep testing against the deleted depth texture
+    /// (OpenRocket bug 125).
     [[nodiscard]] std::uint64_t generation() const noexcept { return m_generation; }
 
     /// Makes the target again with @p samples samples asked for, unless that is what it has

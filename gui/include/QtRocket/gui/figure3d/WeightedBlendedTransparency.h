@@ -52,10 +52,12 @@ class TextureStateManager;
 /// textures to unit 0 (after glActiveTexture(GL_TEXTURE0), so that the shadow map's binding on
 /// unit 2 stays) and resets the TextureStateManager; a deleted texture is evicted from it.
 ///
-/// Deviations from OpenRocket: the attachments follow the scene target's generation too (Java
-/// compares the depth texture's name and the size, which a target made again at the same size by
-/// setSamples() may keep: a deleted texture's name comes back, and the deleted texture stays
-/// attached to this framebuffer); a framebuffer that is not complete is an error of render()
+/// Deviations from OpenRocket: the attachments follow the scene target's generation too, OpenRocket
+/// bug 125 (the user's decision of 2026-12-08): Java compares the depth texture's name and the
+/// size, which a target made again at the same size by setSamples() (the Graphics page's
+/// anti-aliasing box) may keep: a deleted texture's name comes back, the deleted texture stays
+/// attached to this framebuffer, and '3D Figure' draws its translucent parts against a stale
+/// depth; a framebuffer that is not complete is an error of render()
 /// ("Failed to create weighted transparency framebuffer", with OpenGL's status), after which
 /// nothing of the attachments is left (Java throws IllegalStateException); the OpenGL errors left
 /// after the attachments are made are an error too ("weighted transparency target creation",

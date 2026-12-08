@@ -95,14 +95,10 @@ public:
                                            const Preferences& preferences, Item item,
                                            const QPalette& palette);
 
-    /// @p color as the 3D view draws it, in linear light (RocketFigure3d.applyBackgroundColor()
-    /// and GLScenePanel.applyThemeBackground()): each sRGB channel / 255.0f in float, red, green
-    /// and blue through ColorSpace::srgbToLinear() (OpenRocket's ColorUtils), the alpha / 255.0f
-    /// as it is.
-    [[nodiscard]] static Vector4f linearColor(const QColor& color);
     /// The 3D view's clear colour for @p palette, in linear light (Scene's SolidColorBackground,
-    /// FramePlan::Frame::background): linearColor() of shownColor() of BACKGROUND_3D, the
-    /// document's colour, else the application's default, else the palette's BACKGROUND.
+    /// FramePlan::Frame::background): ColorConversion::linearColor() of shownColor() of
+    /// BACKGROUND_3D, the document's colour, else the application's default, else the palette's
+    /// BACKGROUND.
     ///
     /// OpenRocket bug 121, the data half (the view's rule is the 3D view's own): a theme change
     /// made OpenRocket's 3D view clear with the new theme's background (GLScenePanel

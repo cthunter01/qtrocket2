@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 
@@ -81,6 +82,25 @@ TEST_F(ColorConversionTest, ReadsAHexColour)
 TEST_F(ColorConversionTest, BrightensAColourUpToWhite)
 {
     EXPECT_EQ(ColorConversion::brightenColor(QColor(210, 31, 0, 100), 50), QColor(255, 81, 50));
+}
+
+// linearColor() (RocketFigure3d.applyBackgroundColor()): each channel / 255f, then sRGB to linear
+// (ColorUtils.srgbToLinear(): the linear segment exactly, the curve through pow), the alpha / 255f
+// as it is.
+TEST_F(ColorConversionTest, TheThreeDViewDrawsAColourInLinearLight)
+{
+    const Vector4f black = ColorConversion::linearColor(QColor(0, 0, 0));
+    EXPECT_EQ(black.x, 0.0F);
+    EXPECT_EQ(black.y, 0.0F);
+    EXPECT_EQ(black.z, 0.0F);
+    EXPECT_EQ(black.w, 1.0F);
+    const Vector4f mixed = ColorConversion::linearColor(QColor(10, 255, 128, 51));
+    // 10 / 255f is below 0.04045f: the linear segment.
+    EXPECT_EQ(mixed.x, (10.0F / 255.0F) / 12.92F);
+    // (1 + 0.055f) / 1.055f is 1 in float, and 1 to any power is 1.
+    EXPECT_EQ(mixed.y, 1.0F);
+    EXPECT_NEAR(mixed.z, 0.2158605307340622, 1e-6);
+    EXPECT_EQ(mixed.w, 51.0F / 255.0F);
 }
 
 TEST_F(ColorConversionTest, CompositeColorReturnsOpaqueForegroundUnchanged)

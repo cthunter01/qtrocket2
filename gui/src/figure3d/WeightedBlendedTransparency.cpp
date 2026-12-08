@@ -175,6 +175,9 @@ void WeightedBlendedTransparency::composite(const RenderTarget& sceneTarget)
 
 Result<void> WeightedBlendedTransparency::ensureAttachments(const RenderTarget& sceneTarget)
 {
+    // OpenRocket bug 125: Java compares the depth texture's name and the size alone; after
+    // setSamples() at the same size the new depth texture may get the deleted one's name, and the
+    // deleted texture stays attached. The target's generation tells them apart.
     if (m_framebuffer != 0 && m_width == sceneTarget.width() && m_height == sceneTarget.height() &&
         m_attachedDepthTexture == sceneTarget.depthTexture() &&
         m_attachedGeneration == sceneTarget.generation())

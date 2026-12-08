@@ -21,7 +21,6 @@
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/figure3d/CameraController.h"
-#include "QtRocket/figure3d/ColorSpace.h"
 #include "QtRocket/figure3d/DisplaySettings.h"
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/GraphicsQualitySettings.h"
@@ -30,7 +29,6 @@
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
 #include "QtRocket/figure3d/SceneSelection.h"
-#include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/figure3d/View3DPreferences.h"
 #include "QtRocket/figure3d/ViewportDimensions.h"
 #include "QtRocket/figure3d/VisualEffectsSettings.h"
@@ -38,6 +36,7 @@
 #include "QtRocket/gui/figure3d/SceneSynchronizer.h"
 #include "QtRocket/gui/figure3d/View3DClick.h"
 #include "QtRocket/gui/figure3d/View3DFailurePanel.h"
+#include "QtRocket/gui/util/ColorConversion.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
@@ -69,17 +68,6 @@ namespace
 [[nodiscard]] QString noSurfaceReason()
 {
     return QStringLiteral("the 3D backend made no surface to show the 3D view");
-}
-
-/// @p color as the scene's background takes it (RocketFigure3d.applyBackgroundColor()): each
-/// channel / 255f, red, green and blue through ColorUtils.srgbToLinear(), the alpha as it is.
-[[nodiscard]] Vector4f linearOf(const QColor& color)
-{
-    constexpr float kChannelMax = 255.0F;
-    return ColorSpace::srgbToLinear(Vector4f(static_cast<float>(color.red()) / kChannelMax,
-                                             static_cast<float>(color.green()) / kChannelMax,
-                                             static_cast<float>(color.blue()) / kChannelMax,
-                                             static_cast<float>(color.alpha()) / kChannelMax));
 }
 
 /// The window size of @p widget, at least 1 pixel a side (Java's Math.max(1, getWidth())).
@@ -132,7 +120,7 @@ View3D::View3D(OpenRocketDocument& document, const GuiServices& services, QWidge
     m_document(&document),
     m_services(services),
     m_stack(makeChild<QStackedLayout>(this)),
-    m_linearBackground(linearOf(backgroundColor())),
+    m_linearBackground(ColorConversion::linearColor(backgroundColor())),
     m_interaction(std::make_unique<SceneInteraction>(static_cast<SceneInteraction::Host&>(*this)))
 {
     m_stack->setContentsMargins(0, 0, 0, 0);
@@ -634,7 +622,7 @@ void View3D::applyBackground()
     // RocketFigure3d.applyBackgroundColor(); on a theme change GLScenePanel.applyThemeBackground()
     // applied the theme's colour even over a custom one: OpenRocket bug 121, fixed here.
     const QColor shown = backgroundColor();
-    m_linearBackground = linearOf(shown);
+    m_linearBackground = ColorConversion::linearColor(shown);
     if (m_failurePanel != nullptr)
     {
         m_failurePanel->setBackgroundColor(shown);

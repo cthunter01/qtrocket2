@@ -9,6 +9,8 @@
 #include <QString>
 #include <QStringView>
 
+#include "QtRocket/figure3d/ColorSpace.h"
+#include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 
@@ -158,6 +160,17 @@ std::optional<Color> fromHexColor(QStringView text)
                      hexValue(hex.sliced(4, 2)));
     }
     return std::nullopt;
+}
+
+Vector4f linearColor(const QColor& color)
+{
+    // float srgbR = color.getRed() / 255.0f; ... float alpha = color.getAlpha() / 255.0f;
+    // ColorUtils.srgbToLinear(new Vector4f(srgbR, srgbG, srgbB, alpha)).
+    const float srgbR = static_cast<float>(color.red()) / 255.0F;
+    const float srgbG = static_cast<float>(color.green()) / 255.0F;
+    const float srgbB = static_cast<float>(color.blue()) / 255.0F;
+    const float alpha = static_cast<float>(color.alpha()) / 255.0F;
+    return ColorSpace::srgbToLinear(Vector4f(srgbR, srgbG, srgbB, alpha));
 }
 
 }  // namespace QtRocket::Gui::ColorConversion

@@ -7,7 +7,6 @@
 #include <QColor>
 #include <QPalette>
 
-#include "QtRocket/figure3d/ColorSpace.h"
 #include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/ColorConversion.h"
@@ -99,17 +98,6 @@ QColor DesignViewColors::shownColor(const DocumentPreferences& document,
     return customColor(document, preferences, item).value_or(themeColor(item, palette));
 }
 
-Vector4f DesignViewColors::linearColor(const QColor& color)
-{
-    // float srgbR = color.getRed() / 255.0f; ... float alpha = color.getAlpha() / 255.0f;
-    // ColorUtils.srgbToLinear(new Vector4f(srgbR, srgbG, srgbB, alpha)).
-    const float srgbR = static_cast<float>(color.red()) / 255.0F;
-    const float srgbG = static_cast<float>(color.green()) / 255.0F;
-    const float srgbB = static_cast<float>(color.blue()) / 255.0F;
-    const float alpha = static_cast<float>(color.alpha()) / 255.0F;
-    return ColorSpace::srgbToLinear(Vector4f(srgbR, srgbG, srgbB, alpha));
-}
-
 Vector4f DesignViewColors::linearBackground3D(const DocumentPreferences& document,
                                               const Preferences&         preferences,
                                               const QPalette&            palette)
@@ -118,7 +106,8 @@ Vector4f DesignViewColors::linearBackground3D(const DocumentPreferences& documen
     // default, whatever the theme; the theme's background (that of @p palette, the palette after
     // a theme change) only without either. Java's applyThemeBackground() cleared with the theme's
     // background after a theme change even while RocketFigure3d had a custom colour.
-    return linearColor(shownColor(document, preferences, Item::BACKGROUND_3D, palette));
+    return ColorConversion::linearColor(
+        shownColor(document, preferences, Item::BACKGROUND_3D, palette));
 }
 
 }  // namespace QtRocket::Gui
