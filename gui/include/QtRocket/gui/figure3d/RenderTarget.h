@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 
@@ -100,6 +101,15 @@ public:
     [[nodiscard]] int samples() const noexcept { return m_activeSamples; }
     /// The samples asked for (never negative).
     [[nodiscard]] int requestedSamples() const noexcept { return m_requestedSamples; }
+    /// How many times its objects were made (by create(), resize() and setSamples(); 0 before):
+    /// what a pass that attaches the depth texture to a framebuffer of its own compares, besides
+    /// the name and the size, to know that the texture is still the one it attached
+    /// (WeightedBlendedTransparency). A name alone cannot tell: OpenGL may give a deleted
+    /// texture's name to the next new one (Mesa does), and a texture attached to a framebuffer
+    /// that is not bound stays attached after it is deleted. Not in OpenRocket, whose
+    /// WeightedBlendedTransparency compares the name and the size alone, so that after
+    /// setSamples() at the same size it may keep testing against the deleted depth texture.
+    [[nodiscard]] std::uint64_t generation() const noexcept { return m_generation; }
 
     /// Makes the target again with @p samples samples asked for, unless that is what it has
     /// (OffscreenRenderTarget.setSamples()); the errors of create(). Its context must be current
@@ -143,6 +153,7 @@ private:
     int                  m_height                       = 0;
     int                  m_requestedSamples;
     int                  m_activeSamples = 0;
+    std::uint64_t        m_generation    = 0;
 };
 
 }  // namespace QtRocket::Gui

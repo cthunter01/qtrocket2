@@ -1,12 +1,17 @@
 #include "QtRocket/gui/figure3d/DesktopView3DBackend.h"
 
+#include <functional>
+#include <optional>
 #include <utility>
 
 #include <QGuiApplication>
 #include <QString>
 #include <QWidget>
 
+#include "QtRocket/gui/figure3d/GlProbeReport.h"
+#include "QtRocket/gui/figure3d/GlSceneWidget.h"
 #include "QtRocket/gui/figure3d/GlSupport.h"
+#include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/View3DAvailability.h"
 #include "QtRocket/gui/util/View3DBackend.h"
 #include "QtRocket/gui/util/View3DSurface.h"
@@ -17,15 +22,50 @@ namespace QtRocket::Gui
 {
 
 DesktopView3DBackend::DesktopView3DBackend(const Preferences& preferences)
-  : m_preferences(&preferences), m_probe(&GlSupport::probeAvailability)
+  : DesktopView3DBackend(preferences, std::nullopt, ReportProbe(&GlSupport::probe))
 {
 }
 
 DesktopView3DBackend::DesktopView3DBackend(const Preferences& preferences, QString platformName,
                                            Probe probe)
-  : m_preferences(&preferences), m_platformName(std::move(platformName)), m_probe(std::move(probe))
+  : m_preferences(&preferences),
+    m_platformName(std::move(platformName)),
+    m_probe(answersOf(std::move(probe)))
 {
-    QTROCKET_ASSERT(m_probe != nullptr);
+}
+
+DesktopView3DBackend::DesktopView3DBackend(const Preferences& preferences, QString platformName,
+                                           ReportProbe probe)
+  : DesktopView3DBackend(preferences, std::optional<QString>(std::move(platformName)),
+                         std::move(probe))
+{
+}
+
+DesktopView3DBackend::DesktopView3DBackend(const Preferences&     preferences,
+                                           std::optional<QString> platformName, ReportProbe probe)
+  : m_preferences(&preferences),
+    m_platformName(std::move(platformName)),
+    m_probe(answersOf(std::move(probe)))
+{
+}
+
+std::function<DesktopView3DBackend::ProbeAnswer()> DesktopView3DBackend::answersOf(Probe probe)
+{
+    QTROCKET_ASSERT(probe != nullptr);
+    return [probe = std::move(probe)] {
+        return ProbeAnswer{.availability = probe(), .maxTextureSize = 0};
+    };
+}
+
+std::function<DesktopView3DBackend::ProbeAnswer()> DesktopView3DBackend::answersOf(
+    ReportProbe probe)
+{
+    QTROCKET_ASSERT(probe != nullptr);
+    return [probe = std::move(probe)] {
+        const GlProbeReport report = probe();
+        return ProbeAnswer{.availability   = GlSupport::availability(report),
+                           .maxTextureSize = report.maxTextureSize};
+    };
 }
 
 bool DesktopView3DBackend::viewsOffered()
@@ -45,14 +85,24 @@ View3DAvailability DesktopView3DBackend::availability()
     {
         m_probed = m_probe();
     }
-    return *m_probed;
+    return m_probed->availability;
 }
 
-View3DSurface* DesktopView3DBackend::makeSurface(QWidget& /*parent*/, View3DSurfaceHost& /*host*/)
+View3DSurface* DesktopView3DBackend::makeSurface(QWidget& parent, View3DSurfaceHost& host)
 {
-    // R4 (Milestone 6 run 3): the OpenGL surface. Until then none, which the window's 3D view
-    // shows as unavailable.
-    return nullptr;
+    // Only where the probe ran and found OpenGL available (never on the offscreen or the minimal
+    // platform, where nothing probes): elsewhere a QOpenGLWidget cannot show the view.
+    if (!m_probed.has_value() || !m_probed->availability.available)
+    {
+        return nullptr;
+    }
+    return makeChild<GlSceneWidget>(&parent, host, maxTextureSize());
+}
+
+int DesktopView3DBackend::maxTextureSize() const noexcept
+{
+    return m_probed.has_value() && m_probed->maxTextureSize > 0 ? m_probed->maxTextureSize
+                                                                : kFallbackMaxTextureSize;
 }
 
 QString DesktopView3DBackend::platformReason(const QString& platformName)

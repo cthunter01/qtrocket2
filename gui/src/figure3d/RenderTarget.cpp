@@ -183,6 +183,8 @@ Result<void> RenderTarget::initializeAttachments()
 {
     QTROCKET_ASSERT(m_gl.isCurrent());
     m_activeSamples = determineActiveSampleCount(m_requestedSamples);
+    // New textures, whose names may be the deleted ones' (generation()'s comment).
+    ++m_generation;
 
     m_gl->glGenFramebuffers(1, &m_framebuffer);
     m_gl->glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);

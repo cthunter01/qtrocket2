@@ -6,6 +6,7 @@
 // whatever is asked, xcb, cocoa and windows the core profile); the backend probes once.
 
 #include <QOpenGLContext>
+#include <QOpenGLFunctions_3_2_Core>
 #include <QString>
 
 #include <gtest/gtest.h>
@@ -73,6 +74,10 @@ TEST_F(GlSupportOpenGl, ProbesTheContextAndBuildsTheMainProgram)
     EXPECT_EQ(report.majorVersion, contextInfo().majorVersion);
     EXPECT_EQ(report.minorVersion, contextInfo().minorVersion);
     EXPECT_EQ(report.profileMask, contextInfo().profileMask);
+    // The largest texture (OpenGL 3.2 promises 1024 at least), which the 3D view's texture lookup
+    // takes: the same driver as the fixture's context.
+    EXPECT_GE(report.maxTextureSize, 1024);
+    EXPECT_EQ(report.maxTextureSize, integerState(GL_MAX_TEXTURE_SIZE));
     EXPECT_TRUE(report.memoryProfile.has_value());
     // OpenRocket's main program builds with this driver (G10: macOS CI's experiment).
     EXPECT_TRUE(report.mainProgramBuilt) << report.mainProgramError.toStdString();

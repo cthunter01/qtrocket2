@@ -31,6 +31,7 @@
 #include "QtRocket/gui/figure3d/FullscreenQuad.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/gui/figure3d/GlMesh.h"
+#include "QtRocket/gui/figure3d/GlSceneState.h"
 #include "QtRocket/gui/figure3d/MainShaderUniforms.h"
 #include "QtRocket/gui/figure3d/RenderTarget.h"
 #include "QtRocket/gui/figure3d/ShaderProgram.h"
@@ -193,29 +194,18 @@ void bindOpaqueObject(const GlFunctions& gl, const ShaderProgram& program,
     program.setUniformInt(uniforms.forceWhite, 0);
 }
 
-/// GLScenePanel.configureGlState() (GLScenePanel.java:877-891): the state OpenRocket's renderer
-/// assumes, set once when its context is set up, before anything is made or drawn: the depth test,
-/// back-face culling and GL_FRAMEBUFFER_SRGB, so that the linear colours the passes write into the
-/// sRGB targets (RenderTarget, PostProcessTarget) are encoded from the first frame on (the 3D
-/// host's initializeGL() does the same).
-void configureGlState(const GlFunctions& gl)
-{
-    gl->glEnable(GL_DEPTH_TEST);
-    gl->glEnable(GL_CULL_FACE);
-    gl->glEnable(GL_FRAMEBUFFER_SRGB);
-}
-
 /// The GL foundation's objects for one opaque triangle, made in the current context: the main
 /// program and its uniforms, the triangle's mesh, the scene target (with the samples asked for,
 /// clamped), the full-screen quad and a framebuffer object of the frame's size to present into;
-/// the context's state first set as OpenRocket's set-up sets it (configureGlState()).
+/// the context's state first set as OpenRocket's set-up sets it (GlSceneState::configure(),
+/// GLScenePanel.configureGlState()).
 class OpaqueTriangleScene
 {
 public:
     OpaqueTriangleScene(const GlFunctions& gl, int samples)
       : m_gl(gl), m_textures(gl), m_presented(kFrameSize)
     {
-        configureGlState(gl);
+        GlSceneState::configure(gl);
         Result<std::unique_ptr<ShaderProgram>> program = ShaderProgram::create(
             gl, ShaderProgram::kMainVertexShader, ShaderProgram::kMainFragmentShader);
         if (!program.has_value())

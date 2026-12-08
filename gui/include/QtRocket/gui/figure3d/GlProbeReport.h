@@ -42,6 +42,10 @@ struct GlProbeReport
     /// an offscreen context under X11 reports the format asked for in QOpenGLContext::format(),
     /// not the one it got.
     int profileMask = 0;
+    /// GL_MAX_TEXTURE_SIZE: the largest texture's width and height, in texels, when the context
+    /// has OpenGL 3.2 core functions, else 0. The 3D view's texture lookup takes it
+    /// (DecalTextureLookup: an image larger is not drawn, as OpenRocket's Texture checks it).
+    int maxTextureSize = 0;
     /// The GPU's memory profile (GpuMemoryProfile::detect()), when the context has OpenGL 3.2
     /// core functions.
     std::optional<GpuMemoryProfile> memoryProfile;

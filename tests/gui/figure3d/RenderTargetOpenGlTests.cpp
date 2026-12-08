@@ -160,6 +160,27 @@ TEST_F(RenderTargetOpenGl, ResizesAndReleases)
     expectNoError("after the target was resized and released");
 }
 
+TEST_F(RenderTargetOpenGl, EachMakingOfItsObjectsIsANewGeneration)
+{
+    const GlFunctions                   gl     = currentGlFunctions();
+    const std::unique_ptr<RenderTarget> target = renderTarget(gl, 0);
+    ASSERT_NE(target, nullptr);
+    EXPECT_EQ(target->generation(), 1U);
+    // What it has already: nothing is made again.
+    ASSERT_TRUE(target->resize(64, 48).has_value());
+    ASSERT_TRUE(target->setSamples(0).has_value());
+    EXPECT_EQ(target->generation(), 1U);
+    // Made again: a resize, other samples at the same size (whose depth texture's name may be
+    // the deleted one's: the generation tells them apart).
+    ASSERT_TRUE(target->resize(32, 16).has_value());
+    EXPECT_EQ(target->generation(), 2U);
+    ASSERT_TRUE(target->setSamples(2).has_value());
+    EXPECT_EQ(target->generation(), 3U);
+    target->release();
+    EXPECT_EQ(target->generation(), 3U);
+    expectNoError("after the target was made three times");
+}
+
 TEST_F(RenderTargetOpenGl, AnIsolatedDepthBufferIsAttachedWhileTheOverlayIsDrawn)
 {
     const GlFunctions                   gl     = currentGlFunctions();

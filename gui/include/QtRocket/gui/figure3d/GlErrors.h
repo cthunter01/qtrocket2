@@ -25,7 +25,8 @@ namespace QtRocket::Gui
 ///
 /// Not ported (O-M6-18): debugCheck() and isDebugEnabled() (the per-frame poll of the system
 /// property openrocket.figure3d.glDebug: OpenRocket's GLDebug is not ported) and the logging
-/// (QtRocket keeps no debug log): logErrors() is !drainErrors().empty().
+/// (QtRocket keeps no debug log): logErrors() is !drainErrors().empty(). The one warning it logs
+/// is reportPendingErrors()'s.
 class GlErrors
 {
 public:
@@ -55,6 +56,20 @@ public:
     /// (GL_INVALID_FRAMEBUFFER_OPERATION) is let through, any other fails.
     [[nodiscard]] static Result<void> beginResourceCreation(const GlFunctions& gl,
                                                             std::string_view   operation);
+
+    /// The flags left before @p operation, an upload in the middle of a frame whose own check()
+    /// must see its own errors alone (a decal texture's or a mesh's, made at its first bind or
+    /// draw): cleared, and logged as a warning (qWarning(): "OpenGL errors pending before
+    /// <operation>, not its own: <names>") unless beginResourceCreation()'s rule lets them through
+    /// (none, or GL_INVALID_FRAMEBUFFER_OPERATION alone). The flags it cleared, in order.
+    ///
+    /// Deviation from OpenRocket: Java's Texture.completeCreation() and GLRenderableMesh drain
+    /// every flag into the upload's own GLException, blaming an earlier draw's error on the upload;
+    /// Java uploads at the scene's rebuild, behind beginResourceCreation(), and QtRocket in the
+    /// middle of a frame, after other draws (the frame's own boundary is
+    /// RealisticRenderer::render()'s).
+    [[nodiscard]] static std::vector<GLenum> reportPendingErrors(const GlFunctions& gl,
+                                                                 std::string_view   operation);
 
     /// The rule of beginResourceCreation() for the flags @p errorCodes it cleared
     /// (GLErrors.verifyResourceBoundary()): nothing when there are none or all are
