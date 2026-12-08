@@ -209,6 +209,32 @@ TEST_F(NumberSpinBoxTest, StepsAsSpinnerNumberModelDoes)
     EXPECT_EQ(changes.count(), 7);
 }
 
+TEST_F(NumberSpinBoxTest, AValueOutsideTheBoundsHasNoStep)
+{
+    // SpinnerNumberModel.incrValue(dir) refuses a new value above the maximum or below the
+    // minimum whichever the direction: from a value set outside the bounds (setValue() checks
+    // none) no step leads back into them, and both arrows are disabled.
+    ExposedSpinBox   spin(1.0, kMinimum, kMaximum, kStep, nullptr);
+    const QSignalSpy changes(&spin, &NumberSpinBox::valueChanged);
+    spin.setValue(9.0);
+    EXPECT_FALSE(spin.nextValue().has_value());
+    EXPECT_FALSE(spin.previousValue().has_value());
+    EXPECT_EQ(spin.stepEnabled(), QAbstractSpinBox::StepNone);
+    spin.stepBy(-1);
+    EXPECT_EQ(spin.value(), 9.0);
+    spin.setValue(-1.0);
+    EXPECT_FALSE(spin.nextValue().has_value());
+    EXPECT_FALSE(spin.previousValue().has_value());
+    EXPECT_EQ(spin.stepEnabled(), QAbstractSpinBox::StepNone);
+    spin.stepBy(1);
+    EXPECT_EQ(spin.value(), -1.0);
+    // Just outside a bound, the step that lands inside is taken (5.05 - 0.1: 4.95).
+    spin.setValue(5.05);
+    EXPECT_FALSE(spin.nextValue().has_value());
+    EXPECT_EQ(spin.previousValue(), 5.05 - kStep);
+    EXPECT_EQ(changes.count(), 3);
+}
+
 TEST_F(NumberSpinBoxTest, SetValueTellsOfAnotherValueOnly)
 {
     // SpinnerNumberModel.setValue(): no bounds check, a change event when !value.equals(old).

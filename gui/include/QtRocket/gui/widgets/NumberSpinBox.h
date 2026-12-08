@@ -26,9 +26,11 @@ namespace QtRocket::Gui
 ///   thousands grouped by commas): 1.0 shows "1", 0.05000000074505806 "0.05".
 /// - The arrows, the Up and Down keys, PageUp and PageDown (ten steps) and the wheel step by the
 ///   model's rule (SpinnerNumberModel.getNextValue(), getPreviousValue(): the value plus or minus
-///   the step in double, nothing when that passes a bound, nextValue(), previousValue()): at 4.95
-///   with a maximum of 5 and a step of 0.1 the up arrow does nothing (Qt's spin boxes would stop
-///   at 5). An arrow at a bound is disabled (Java's arrow is enabled and does nothing).
+///   the step in double, nothing when that passes either bound, nextValue(), previousValue()): at
+///   4.95 with a maximum of 5 and a step of 0.1 the up arrow does nothing (Qt's spin boxes would
+///   stop at 5). An arrow is disabled where its step would pass a bound, not only at the bound
+///   (on the Graphics page's model the up arrow at 4.95, the down arrow at 0.1 and at 0.15, whose
+///   step gives 0.04999999999999999; Java's arrow is enabled and does nothing).
 /// - A typed text is read when it is committed (Enter, the focus leaving with an edit, the arrows
 ///   before they step, commitEdit()), as the editor's NumberFormatter reads it (parseText()):
 ///   DecimalFormat's parse of Locale.US, which takes the number the text starts with (an
@@ -77,9 +79,11 @@ public:
     [[nodiscard]] double minimum() const noexcept { return m_minimum; }
     [[nodiscard]] double maximum() const noexcept { return m_maximum; }
     [[nodiscard]] double stepSize() const noexcept { return m_stepSize; }
-    /// getNextValue(): the value plus the step, nullopt above the maximum.
+    /// getNextValue(): the value plus the step, nullopt above the maximum or below the minimum
+    /// (a value set below it).
     [[nodiscard]] std::optional<double> nextValue() const noexcept;
-    /// getPreviousValue(): the value minus the step, nullopt below the minimum.
+    /// getPreviousValue(): the value minus the step, nullopt below the minimum or above the
+    /// maximum (a value set above it).
     [[nodiscard]] std::optional<double> previousValue() const noexcept;
 
     /// The text of @p value in the editor: DecimalFormat "#,##0.###" of Locale.US.
@@ -120,6 +124,9 @@ protected:
 private:
     /// Shows the value's text (not modified).
     void refresh();
+    /// SpinnerNumberModel.incrValue(@p direction): the value plus the step times @p direction (1
+    /// or -1), nullopt outside the bounds.
+    [[nodiscard]] std::optional<double> incrementedValue(double direction) const noexcept;
 
     double m_value;
     double m_minimum;

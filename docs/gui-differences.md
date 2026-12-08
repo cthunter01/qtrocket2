@@ -643,9 +643,9 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
 - **Cancel in View settings while something else changed.** OpenRocket's Cancel, Escape and close button mark a
   design that was saved when the dialog opened as saved again, whatever else changed while it was open: a decal
   image saved in the graphics editor, a flight estimate that finished, another of the design's settings.
-  Closing the window then asks nothing, and that change is lost. QtRocket puts the dialog's colours back and
-  marks the design as saved only when they were the only change; otherwise it stays unsaved, with the `*` in
-  its title (`dialogs/DisplaySettingsDialog.h`).
+  Closing the window then asks nothing, and that change is lost. QtRocket puts the dialog's colours and 3D
+  settings back and marks the design as saved only when they were the only change; otherwise it stays unsaved,
+  with the `*` in its title (`dialogs/DisplaySettingsDialog.h`).
 - **A texture too large to make.** OpenRocket's "Create texture" makes an image of any size: at 2000 DPI a body
   tube 0.5 m long and 10 cm across takes about 3.9 GB, so that OpenRocket runs out of memory or freezes its window
   while it writes the file. QtRocket refuses a texture of more than 67,108,864 pixels (the most its image reader
@@ -670,14 +670,17 @@ user decided to fix them (U-M6-2). The numbers 104 to 121 are the 3D view's own,
 122. **Cancel in View settings and the design's 3D settings.** OpenRocket's Cancel, Escape and close button write
      the design's own 3D settings ("3D Rendering" and the Advanced tab) back so that each one equal to this
      computer's default is dropped, also when nothing was changed, and then mark a design that was saved as
-     saved. Opened on another computer, or after the defaults have changed, the design then shows other 3D
-     settings than it was saved with. QtRocket's Cancel puts back the settings as the design held them
-     (`dialogs/DisplaySettingsDialog.h`).
+     saved. The settings are gone from the open design without its being marked modified: it follows this
+     computer's defaults from then on, and the next save, made for any other change, writes it without them, so
+     that on another computer, or after the defaults have changed, it shows other 3D settings than before.
+     QtRocket's Cancel puts back the settings as the design held them (`dialogs/DisplaySettingsDialog.h`).
 123. **Cancel and "Reset all preferences" with open 3D views.** The Graphics page's "Enable multisample
      anti-aliasing (MSAA)", "Disable shadows and post-processing during 3D interaction" and "3D drag
      sensitivity:" reach the open 3D views at once. OpenRocket's Cancel and "Reset all preferences" put the
-     preferences back, but the open 3D views keep the settings discarded until they are made again. QtRocket's
-     views take the settings put back or reset (`dialogs/PreferencesDialog.h`).
+     preferences back, but the open 3D views keep the discarded drag sensitivity until they are made again, and
+     the discarded MSAA and "Disable shadows and post-processing during 3D interaction" until another
+     preference is changed. QtRocket's views take the settings put back or reset (`dialogs/PreferencesDialog.h`).
+     The design view's 3D views come later in Milestone 6 (see Not in QtRocket yet): the fix shows then.
 124. **A stored 3D drag sensitivity above 5.** One stored in the preferences (by OpenRocket's Import preferences,
      or in a file edited by hand) keeps OpenRocket's preferences dialog from opening. QtRocket's Graphics page
      shows 5, and the value stored stays until the spinner is changed (`dialogs/GraphicsPreferencesPanel.h`).
@@ -1263,12 +1266,12 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 - The Materials page's Material column takes the width the other columns leave, which fit their contents.
   OpenRocket's columns share the table's width and can be resized by hand (`dialogs/MaterialEditPanel.h`).
 - The Graphics page has OpenRocket's two groups, "Graphics Editor" and "3D Graphics". Its "Use Default Editor" is
-  offered on every platform (see The Appearance tab and decals). The "3D drag sensitivity:" spinner's arrows
-  are disabled at its bounds, 0.05 and 5 (OpenRocket's stay enabled and do nothing there), and it is edited as
-  the number fields are (see Configuration dialogs and fields): Enter keeps the focus, PageUp and PageDown step
-  ten times, and the mouse wheel steps it only while it has the focus (`dialogs/GraphicsPreferencesPanel.h`,
-  `widgets/NumberSpinBox.h`). The 3D views its settings reach come later in Milestone 6 (see Not in QtRocket
-  yet).
+  offered on every platform (see The Appearance tab and decals). The "3D drag sensitivity:" spinner's arrows are
+  disabled where a step would pass a bound, 0.05 or 5 (from the default 1, the up arrow at 5 and the down arrow at
+  0.1; OpenRocket's stay enabled and do nothing there), and it is edited as the number fields are (see
+  Configuration dialogs and fields): Enter keeps the focus, PageUp and PageDown step ten times, and the mouse wheel
+  steps it only while it has the focus (`dialogs/GraphicsPreferencesPanel.h`, `widgets/NumberSpinBox.h`). The 3D
+  views its settings reach come later in Milestone 6 (see Not in QtRocket yet).
 
 ## About and License
 

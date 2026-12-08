@@ -438,7 +438,8 @@ private:
 };
 
 /// Expects @p dialog to be the probe's dialog (its DIALOG line: the title, the modality, OK the
-/// default button; its walk, the 2D part) over @p window.
+/// default button; its whole DESIGN walk: the 2D and 3D rows, the disabled "3D Rendering" box with
+/// its hint, the Advanced tab) over @p window.
 void expectJavasDialogOver(const DisplaySettingsDialog& dialog, const MainWindow& window)
 {
     EXPECT_EQ(dialog.parentWidget(), &window);
@@ -462,7 +463,8 @@ void expectJavasDialogOver(const DisplaySettingsDialog& dialog, const MainWindow
 TEST_F(DisplaySettingsWindowTest, ViewSettingsOpensJavasDialogOverTheWindow)
 {
     // The probe's DESIGN walk: its DIALOG line (the title, the modality, OK the default button)
-    // and its walk, the 2D part; the dialog is the window's.
+    // and its whole walk (the 2D and 3D rows, the disabled "3D Rendering" box with its hint, the
+    // Advanced tab); the dialog is the window's.
     inDialog("walk", [this](DisplaySettingsDialog& dialog) {
         expectJavasDialogOver(dialog, window());
         clickCancel(dialog);

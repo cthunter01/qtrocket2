@@ -449,7 +449,8 @@ void expectAlreadyAtDefaults(DisplayDesign& design, const DisplaySettingsDialog&
 TEST_F(DisplaySettingsDialogTest, ShowsJavasGeneralTab)
 {
     // DisplaySettingsDialog.init() and createGeneralSettingsPanel(), against the probe's walk
-    // (tools/openrocket-probes/display-settings: its DIALOG and WALK lines, the 2D part).
+    // (tools/openrocket-probes/display-settings: its DIALOG and WALK lines, the whole DESIGN walk:
+    // the 2D and 3D rows, the disabled "3D Rendering" box with its hint, the Advanced tab).
     DisplayDesign               design;
     const DisplaySettingsDialog dialog(design.panel, design.services.services());
     EXPECT_EQ(dialog.objectName(), QStringLiteral("displaySettingsDialog"));
@@ -1172,15 +1173,15 @@ void putStoredThreeDValues(DocumentPreferences& preferences)
 }
 
 /// Expects the stored 3D values of putStoredThreeDValues() in @p design as they were put, the
-/// others absent.
-void expectStoredThreeDValues(const DisplayDesign& design)
+/// other 3D values absent, and @p otherPreferences other preferences of the design.
+void expectStoredThreeDValues(const DisplayDesign& design, std::size_t otherPreferences = 0)
 {
     EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DRenderQuality), "2 (Integer)");
     EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DShadowsEnabled), "false (Boolean)");
     EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DOriginAxesVisible), "true (Boolean)");
     EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DRotateRocketOnDrag), "yes (String)");
     EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DAmbientOcclusionEnabled), "none");
-    EXPECT_EQ(design.documentPreferences().size(), 4U);
+    EXPECT_EQ(design.documentPreferences().size(), 4U + otherPreferences);
 }
 
 TEST_F(DisplaySettingsDialogTest, ShowsJavasThreeDSettings)
@@ -1437,9 +1438,12 @@ TEST_F(DisplaySettingsDialogTest, CancelPutsTheDesignsThreeDValuesBackAsStored)
 
 TEST_F(DisplaySettingsDialogTest, CancelLeavesAnUnsavedDesignUnsavedAfterAThreeDChange)
 {
-    // originalDocumentWasSaved false: Cancel puts the 3D values back and leaves the saved state.
+    // originalDocumentWasSaved false: Cancel puts the 3D values back, those equal to this
+    // computer's defaults too (OpenRocket bug 122: Java's Cancel strips them, where the change
+    // stays unsaved), and leaves the saved state.
     DisplayDesign design;
     design.documentPreferences().putBoolean(DocumentPreferences::kPrefShowWarnings, false);
+    putStoredThreeDValues(design.documentPreferences());
     ASSERT_FALSE(design.document->isSaved());
     View3D&                             view   = design.makeLiveView();
     const RenderingConfiguration* const config = configurationOf(view);
@@ -1447,10 +1451,37 @@ TEST_F(DisplaySettingsDialogTest, CancelLeavesAnUnsavedDesignUnsavedAfterAThreeD
     const DisplaySettingsDialog dialog(design.panel, design.services.services());
     dialog.checkBox(Check::SCALE_CARETS).click();
     EXPECT_TRUE(config->getVisualEffects().isCaretScaleWithView());
+    EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DCaretScaleWithView), "true (Boolean)");
     dialog.cancelButton().click();
+    expectStoredThreeDValues(design, 1);
     EXPECT_EQ(design.stored3D(DocumentPreferences::kPref3DCaretScaleWithView), "none");
     EXPECT_FALSE(config->getVisualEffects().isCaretScaleWithView());
     EXPECT_FALSE(design.document->isSaved());
+}
+
+TEST_F(DisplaySettingsDialogTest, CancelPutsTheThreeDColoursBackIntoTheWindowsThreeDView)
+{
+    // cancelAndDispose(): putColor(original3DBgColor, original3DTextColor), update3DView(),
+    // updateTextColors(): the stored colours back, and the 3D view with them (a colour of the
+    // design's own, and none for the theme's).
+    DisplayDesign design;
+    design.documentPreferences().putColor(DocumentPreferences::kPref3DBackgroundColor,
+                                          Color(10, 20, 30));
+    const View3D&               view = design.makeLiveView();
+    const DisplaySettingsDialog dialog(design.panel, design.services.services());
+    chooseDisplayColor(design.prompts(), dialog, Item::BACKGROUND_3D, QColor(1, 2, 3));
+    chooseDisplayColor(design.prompts(), dialog, Item::TEXT_3D, QColor(4, 5, 6));
+    ASSERT_EQ(view.customBackgroundColor(), QColor(1, 2, 3));
+    ASSERT_EQ(view.customTextColor(), QColor(4, 5, 6));
+    dialog.cancelButton().click();
+    EXPECT_EQ(design.stored(Item::BACKGROUND_3D), "10,20,30");
+    EXPECT_EQ(design.stored(Item::TEXT_3D), "none");
+    EXPECT_EQ(view.customBackgroundColor(), QColor(10, 20, 30));
+    EXPECT_FALSE(view.customTextColor().isValid());
+    EXPECT_EQ(view.linearBackground(),
+              DesignViewColors::linearBackground3D(design.documentPreferences(),
+                                                   design.services.preferences(),
+                                                   QGuiApplication::palette()));
 }
 
 }  // namespace

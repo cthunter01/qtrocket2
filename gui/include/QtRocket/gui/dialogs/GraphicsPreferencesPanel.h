@@ -86,6 +86,14 @@ class UserPrompts;
 /// Graphics a window when it is made ("The effects will take place the next time you open a
 /// window.").
 ///
+/// The drag sensitivity's spinner is the page's one field that holds a typed text until it is
+/// committed (Enter, the arrows, the focus leaving it), which no BindingScope of the dialog
+/// commits or releases: the preferences dialog commits it before Apply and OK (commitEdits(): a
+/// button that takes no focus leaves it pending on macOS) and releases the page when its session
+/// ends (release(): a late commit, the focus leaving the spinner as the dialog hides after a
+/// Cancel, stores and tells nothing, as BindingScope::release() makes the other pages' fields
+/// drop theirs).
+///
 /// Deviations from OpenRocket:
 /// - "Use Default Editor" is offered on every platform (the user's decision U-M5-1); Java offers
 ///   it only where java.awt.Desktop supports EDIT, which is not on Linux.
@@ -95,7 +103,7 @@ class UserPrompts;
 ///   "(minimum <= value <= maximum) is false"), so the page cannot be made and the preferences
 ///   dialog does not open. (One below the minimum cannot be: the getter raises it to 0.05.)
 /// - The drag sensitivity's spinner is NumberSpinBox's (its deviations: Enter, PageUp and
-///   PageDown, the wheel, the arrows' enabled state at a bound).
+///   PageDown, the wheel, an arrow disabled where a step would pass a bound, 0.05 or 5).
 /// - Java's group is hidden in a confined snap; QtRocket is no snap.
 /// The preferences dialog shows the page as its last tab, "Graphics" (util/PreferencesTab::
 /// GRAPHICS, PreferencesDialog::graphicsPage()).
@@ -154,6 +162,17 @@ public:
     /// "Select Graphics Editor Program" (see the class comment).
     void chooseEditor();
 
+    /// Commits the drag sensitivity's pending edit (NumberSpinBox::commitEdit()), which stores
+    /// it and tells dragSensitivityChanged() as every new value does: whether a text was taken.
+    /// Nothing once released.
+    bool commitEdits();
+    /// Ends the page's writes (see the class comment): from now on a new value of the drag
+    /// sensitivity's spinner (a late commit) is neither stored nor told. The preferences dialog
+    /// calls it when its session ends, before it stores or restores its snapshot.
+    void release() noexcept;
+    /// Whether release() ended the page's writes.
+    [[nodiscard]] bool isReleased() const noexcept { return m_released; }
+
 Q_SIGNALS:
     /// The user chose the drag sensitivity @p sensitivity (Number.floatValue() of the spinner's
     /// value), which the page has stored: the preferences dialog gives it to every open 3D view
@@ -196,6 +215,8 @@ private:
     QCheckBox*     m_enableRoughness{nullptr};
     QLabel*        m_dragLabel{nullptr};
     NumberSpinBox* m_drag{nullptr};
+    /// Whether release() ended the page's writes.
+    bool m_released{false};
 };
 
 }  // namespace QtRocket::Gui

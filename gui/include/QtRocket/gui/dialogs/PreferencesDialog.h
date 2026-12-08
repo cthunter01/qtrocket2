@@ -74,9 +74,11 @@ class WarningsPreferencesPanel;
 /// Whichever way it closes, the confirmation's preference keeps the value it had at the end
 /// (Java writes it back after the snapshot is restored, so it survives a Cancel).
 ///
-/// The fields' pending edits are committed before Apply and OK (BindingScope::commitAll(): a
-/// button that takes no focus leaves them pending on macOS); when the dialog closes the scope is
-/// released, so that a late commit stores nothing.
+/// The fields' pending edits are committed before Apply and OK (BindingScope::commitAll(), and the
+/// Graphics page's drag sensitivity, GraphicsPreferencesPanel::commitEdits(): a button that takes
+/// no focus leaves them pending on macOS); when the dialog closes the scope and the Graphics page
+/// are released (GraphicsPreferencesPanel::release()), so that a late commit stores nothing and
+/// reaches no 3D view.
 ///
 /// "Reset all preferences" on the General page empties the store and resets the default units;
 /// then the dialog does what Java's PreferencesDialog.showPreferences() does to the open dialog
@@ -138,8 +140,10 @@ class WarningsPreferencesPanel;
 ///   sensitivity (the Graphics page applies them to the views at once): the design views'
 ///   refresh (refreshRocketPanels(), which both end with) has every window's 3D view read them
 ///   from the restored or reset store again. Java imports its snapshot (or clears the store)
-///   without a change event, and its open views keep the discarded values until they are made
-///   again. (Apply and OK refresh the views as well, which changes nothing there.)
+///   without a change event, and its open views keep the discarded drag sensitivity until they
+///   are made again, and the discarded MSAA and reduce-effects flag until the next change event
+///   of the application's preferences (GLScenePanel's graphics preferences listener reads both at
+///   every one). (Apply and OK refresh the views as well, which changes nothing there.)
 /// - Java's dead Display page (pref.dlg.tab.Colors, commented out in PreferencesDialog.java) is
 ///   left out.
 /// - "Reset all preferences" does not resolve the old Simulation page's seed (prepareForSave()):
@@ -264,6 +268,8 @@ public:
 private:
     /// Makes the pages (and the binding scope of their fields) on @p selectedTab.
     void buildPages(PreferencesTab selectedTab);
+    /// The pending edits committed before Apply and OK (see the class comment).
+    void commitPendingEdits();
     /// Java's windowClosed listener: resolves the Simulation page's seed (unless the session ends
     /// for a reset: @p resolveSeed false, see the class comment), stores and refreshes (@p store),
     /// or restores the snapshot and the units and refreshes; then writes the confirmation's

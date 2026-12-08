@@ -249,7 +249,7 @@ void PreferencesDialog::applyChanges()
     {
         return;
     }
-    m_scope->commitAll();
+    commitPendingEdits();
     storeAndApplyPreferences(*m_preferences, rocketPanels());
     // The rollback point of a later Cancel.
     m_snapshot = PreferencesStore::snapshot(*m_preferences);
@@ -293,7 +293,7 @@ void PreferencesDialog::accept()
     {
         return;
     }
-    m_scope->commitAll();
+    commitPendingEdits();
     closeDialog(true);
 }
 
@@ -440,10 +440,21 @@ QWidget* PreferencesDialog::page(PreferencesTab tab) const
     return nullptr;
 }
 
+void PreferencesDialog::commitPendingEdits()
+{
+    m_scope->commitAll();
+    // The Graphics page's drag sensitivity, which no binding holds.
+    static_cast<void>(m_graphics->commitEdits());
+}
+
 void PreferencesDialog::finishSession(bool store, bool resolveSeed)
 {
-    // A late commit of a field (the focus leaving it as the dialog hides) stores nothing now.
+    // A late commit of a field (the focus leaving it as the dialog hides) stores nothing now: the
+    // bindings' fields, and the Graphics page's drag sensitivity, which would otherwise store a
+    // discarded value into the restored store and give it to the open 3D views (OpenRocket bug
+    // 123's fix undone).
     m_scope->release();
+    m_graphics->release();
     // "We don't want to lose the preference for the confirmation dialog".
     const bool showDiscardConfirmation = m_preferences->isShowDiscardPreferencesConfirmation();
     if (store)

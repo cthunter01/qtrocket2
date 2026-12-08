@@ -143,9 +143,10 @@ class View3D;
 /// - OpenRocket bug 122: Java's Cancel writes the 3D values it found back through
 ///   Figure3DPreferences.saveToDocument(), which removes each one that equals this computer's
 ///   default, so a plain Cancel strips a design of its own 3D settings that happen to equal the
-///   defaults (and marks it saved: the change is never saved, and the design renders otherwise
-///   where the defaults differ). QtRocket's Cancel puts back the values stored when the dialog was
-///   made themselves (as for the colours below).
+///   defaults (and marks it saved: the open design follows this computer's defaults from then on
+///   without being marked modified, the next save, for any other change, writes the design
+///   without them, and it renders otherwise where the defaults differ). QtRocket's Cancel puts
+///   back the values stored when the dialog was made themselves (as for the colours below).
 /// - OpenRocket bugs 91 and 92 (above): OpenRocket's reset showed the theme's colour until the
 ///   dialog closed, then the application's default, and was enabled while the colour differed
 ///   from the theme's; a colour chosen was stored unless it was the theme's, so the theme's own
@@ -173,6 +174,12 @@ class View3D;
 ///   dialog rebuilds them itself: RocketMeshBuilder.rebuildOriginAxes(),
 ///   setVisualizersVisible()).
 /// - The live hints follow the related gap above them (Java: "gaptop 5").
+/// - A 3D view whose surface failed after its scene was made (View3D's failure panel: its OpenGL
+///   failed while rendering) is not live: the 3D settings are disabled, with the hints, though the
+///   view keeps its scene and configuration (until a new surface takes it up again). Java's
+///   liveness is getSceneController() != null (DisplaySettingsDialog.java:373, 474, 580-582),
+///   which its canvas keeps after such a failure, so its controls stay enabled and set a scene
+///   that is not drawn. (Shown to users once the design view has 3D views, Milestone 6 run 4.)
 class DisplaySettingsDialog final : public QDialog
 {
     Q_OBJECT

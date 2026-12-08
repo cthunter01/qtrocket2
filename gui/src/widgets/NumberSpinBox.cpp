@@ -156,26 +156,28 @@ void NumberSpinBox::setValue(double value)
     }
 }
 
-std::optional<double> NumberSpinBox::nextValue() const noexcept
+std::optional<double> NumberSpinBox::incrementedValue(double direction) const noexcept
 {
-    // SpinnerNumberModel.incrValue(+1): value + (stepSize * (double) dir).
-    const double next = m_value + (m_stepSize * 1.0);
-    if (MathUtil::javaDoubleCompare(m_maximum, next) < 0)
+    // SpinnerNumberModel.incrValue(dir): value + (stepSize * (double) dir), null above the
+    // maximum (maximum.compareTo(newValue) < 0) or below the minimum (minimum.compareTo(newValue)
+    // > 0), whichever the direction (a value set outside the bounds has no step back into them).
+    const double incremented = m_value + (m_stepSize * direction);
+    if (MathUtil::javaDoubleCompare(m_maximum, incremented) < 0 ||
+        MathUtil::javaDoubleCompare(m_minimum, incremented) > 0)
     {
         return std::nullopt;
     }
-    return next;
+    return incremented;
+}
+
+std::optional<double> NumberSpinBox::nextValue() const noexcept
+{
+    return incrementedValue(1.0);
 }
 
 std::optional<double> NumberSpinBox::previousValue() const noexcept
 {
-    // SpinnerNumberModel.incrValue(-1).
-    const double previous = m_value + (m_stepSize * -1.0);
-    if (MathUtil::javaDoubleCompare(m_minimum, previous) > 0)
-    {
-        return std::nullopt;
-    }
-    return previous;
+    return incrementedValue(-1.0);
 }
 
 QString NumberSpinBox::valueText(double value)

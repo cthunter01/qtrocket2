@@ -326,15 +326,30 @@ void GraphicsPreferencesPanel::connectGlGroup()
     storeOnClick(m_enableAmbientOcclusion, &View3DPreferences::setAmbientOcclusionEnabled);
     storeOnClick(m_reduceEffects, &View3DPreferences::setReduceEffectsDuringInteraction);
     storeOnClick(m_enableRoughness, &View3DPreferences::setRoughnessBumpEnabled);
-    // The spinner's stateChanged(): its value as a float, stored, then to the open 3D views.
+    // The spinner's stateChanged(): its value as a float, stored, then to the open 3D views; a
+    // late commit after release() neither (the dialog's session has ended).
     connect(m_drag, &NumberSpinBox::valueChanged, this,
             guarded(
                 [this](double value) {
+                    if (m_released)
+                    {
+                        return;
+                    }
                     const auto sensitivity = static_cast<float>(value);
                     View3DPreferences::setDragRotationSensitivity(*m_preferences, sensitivity);
                     Q_EMIT dragSensitivityChanged(sensitivity);
                 },
                 context()));
+}
+
+bool GraphicsPreferencesPanel::commitEdits()
+{
+    return !m_released && m_drag->commitEdit();
+}
+
+void GraphicsPreferencesPanel::release() noexcept
+{
+    m_released = true;
 }
 
 void GraphicsPreferencesPanel::refreshGlEnabled()

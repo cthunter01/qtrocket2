@@ -528,6 +528,36 @@ TEST_F(GraphicsPreferencesPanelTest, EveryNewDragSensitivityIsStoredAndToldAsAFl
     EXPECT_EQ(told.at(1).at(0).toFloat(), 4.95F);
 }
 
+TEST_F(GraphicsPreferencesPanelTest, CommitEditsTakesThePendingDragSensitivityUntilReleased)
+{
+    // The preferences dialog's commit before Apply and OK (a typed text a button that takes no
+    // focus leaves pending) and its release when the session ends: a late commit then stores and
+    // tells nothing.
+    GraphicsPage     page;
+    NumberSpinBox&   spinner = page.page().dragSensitivitySpinner();
+    const QSignalSpy told(&page.page(), &GraphicsPreferencesPanel::dragSensitivityChanged);
+    EXPECT_FALSE(page.page().commitEdits());
+    QLineEdit& editor = *Gui::Test::editorOf(spinner);
+    editor.setText(QStringLiteral("2.5"));
+    editor.setModified(true);
+    EXPECT_TRUE(page.page().commitEdits());
+    ASSERT_EQ(told.count(), 1);
+    EXPECT_EQ(told.at(0).at(0).toFloat(), 2.5F);
+    EXPECT_EQ(View3DPreferences::getDragRotationSensitivity(page.preferences()), 2.5F);
+
+    EXPECT_FALSE(page.page().isReleased());
+    page.page().release();
+    EXPECT_TRUE(page.page().isReleased());
+    editor.setText(QStringLiteral("3"));
+    editor.setModified(true);
+    EXPECT_FALSE(page.page().commitEdits());
+    // The spinner's own commit (its focus leaving it) still takes the text, which the page drops.
+    EXPECT_TRUE(spinner.commitEdit());
+    EXPECT_EQ(spinner.value(), 3.0);
+    EXPECT_EQ(told.count(), 1);
+    EXPECT_EQ(View3DPreferences::getDragRotationSensitivity(page.preferences()), 2.5F);
+}
+
 /// Expects the page made over a stored drag sensitivity of @p stored (above 5) to show 5 and to
 /// leave @p stored as it is.
 void expectShownAtTheMaximum(GraphicsPage& page, std::string_view stored)

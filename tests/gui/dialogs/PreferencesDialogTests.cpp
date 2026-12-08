@@ -1087,13 +1087,21 @@ TEST_F(PreferencesDialogTest, ApplyDragSensitivityToOpenViewsSkipsWhatHasNoLiveV
     const RocketPanel& plain = makePanel();
     const View3D&      live  = makeLiveView3D();
     ASSERT_NE(m_livePanel, nullptr);
-    const std::array<RocketPanel*, 3> panels{nullptr, m_panel.get(), m_livePanel.get()};
+    RocketPanel unstarted(*m_document, preferences(), nullptr);
+    unstarted.setView3DServices(m_services.services());
+    View3D& idle = unstarted.makeView3D();
+    idle.resize(QSize(200, 100));
+    const std::array<RocketPanel*, 4> panels{nullptr, m_panel.get(), &unstarted, m_livePanel.get()};
     PreferencesDialog::applyDragSensitivityToOpenViews(panels, 2.5F);
     EXPECT_EQ(plain.view3D(), nullptr);
+    EXPECT_EQ(idle.renderingConfiguration(), nullptr);
     EXPECT_EQ(liveSettingsOf(live), "msaa=true reduce=false drag=2.5");
     // Below the minimum: the view's rule (max(0.05, value)).
     PreferencesDialog::applyDragSensitivityToOpenViews(panels, 0.01F);
     EXPECT_EQ(liveSettingsOf(live), "msaa=true reduce=false drag=0.05");
+    // Made later, the scene reads the store, which the calls did not change.
+    idle.startRendering();
+    EXPECT_EQ(liveSettingsOf(idle), "msaa=true reduce=false drag=1.0");
 }
 
 TEST_F(PreferencesDialogTest, CancelPutsTheStoredLiveSettingsBackIntoTheOpenThreeDViews)
@@ -1109,6 +1117,46 @@ TEST_F(PreferencesDialogTest, CancelPutsTheStoredLiveSettingsBackIntoTheOpenThre
     ASSERT_EQ(liveSettingsOf(view), "msaa=false reduce=true drag=2.6");
     EXPECT_TRUE(dialog.cancel());
     EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=2.5");
+}
+
+TEST_F(PreferencesDialogTest, APendingDragSensitivityIsCommittedByApplyAndOkAndDroppedByCancel)
+{
+    // As APendingEditIsCommittedByOkAndDroppedByCancel for the Graphics page's spinner, which no
+    // binding holds: a click that takes no focus (macOS) leaves the typed text pending, which
+    // Apply and OK take (into the store and the open 3D views); after a Cancel the spinner's late
+    // commit, as the hidden dialog's focus leaves it, reaches neither (OpenRocket bug 123's fix
+    // kept).
+    const View3D& view = makeLiveView3D();
+    {
+        PreferencesDialog& dialog = makeDialog(Tab::GRAPHICS);
+        ASSERT_TRUE(Gui::Test::showActive(dialog));
+        NumberSpinBox& spinner = dialog.graphicsPage()->dragSensitivitySpinner();
+        Gui::Test::typeInto(spinner, QStringLiteral("2.5"));
+        dialog.applyButton()->click();
+        EXPECT_EQ(View3DPreferences::getDragRotationSensitivity(preferences()), 2.5F);
+        EXPECT_EQ(View3DPreferences::getDragRotationSensitivity(dialog.snapshot()), 2.5F);
+        EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=2.5");
+        Gui::Test::typeInto(spinner, QStringLiteral("3"));
+        dialog.okButton()->click();
+        EXPECT_EQ(View3DPreferences::getDragRotationSensitivity(preferences()), 3.0F);
+        EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=3.0");
+    }
+    m_dialog.reset();
+    {
+        PreferencesDialog& dialog = makeDialog(Tab::GRAPHICS);
+        ASSERT_TRUE(Gui::Test::showActive(dialog));
+        NumberSpinBox& spinner = dialog.graphicsPage()->dragSensitivitySpinner();
+        Gui::Test::typeInto(spinner, QStringLiteral("4.5"));
+        preferences().setShowDiscardPreferencesConfirmation(false);
+        EXPECT_TRUE(dialog.cancel());
+        // Hidden, the spin box has lost the focus; its commit stores and tells nothing now.
+        EXPECT_FALSE(dialog.isVisible());
+        EXPECT_TRUE(dialog.graphicsPage()->isReleased());
+        // A later commit of another text (as a focus loss of the hidden dialog would make).
+        EXPECT_TRUE(Gui::Test::commitText(spinner, "4"));
+        EXPECT_EQ(View3DPreferences::getDragRotationSensitivity(preferences()), 3.0F);
+        EXPECT_EQ(liveSettingsOf(view), "msaa=true reduce=false drag=3.0");
+    }
 }
 
 TEST_F(PreferencesDialogTest, ResetAllPreferencesPutsTheDefaultLiveSettingsIntoTheOpenThreeDViews)
