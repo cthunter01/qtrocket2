@@ -247,7 +247,11 @@ TEST_F(WeightedBlendedTransparencyOpenGl, DrawsTwoBlendedPassesIntoItsTargetsOve
     expectNoError("after the transparency's passes and composite");
     EXPECT_TRUE(twoBlendedPasses(passes, transparency.framebuffer()));
 
-    EXPECT_EQ(textureInternalFormat(transparency.accumulationTexture()), GL_RGBA16F);
+    // At least the 16-bit floats asked for: Apple's software renderer reports the 32 bits it
+    // stores.
+    const GLint accumulationFormat = textureInternalFormat(transparency.accumulationTexture());
+    EXPECT_TRUE(accumulationFormat == GL_RGBA16F || accumulationFormat == GL_RGBA32F)
+        << accumulationFormat;
     EXPECT_EQ(textureInternalFormat(transparency.revealageTexture()), GL_R8);
     EXPECT_EQ(transparency.width(), kTargetSize.width());
     EXPECT_EQ(transparency.height(), kTargetSize.height());

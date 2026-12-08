@@ -633,8 +633,8 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   the window's native handle, and a `QOpenGLWidget`'s context goes when it changes top-level window (release its
   objects on `QOpenGLContext::aboutToBeDestroyed`, with the context current). Apple's GLSL compiler meets
   `fragment.glsl`'s `mediump` and `flat int` under `#version 140`: only the gl suite on macOS compiles it there; its
-  software renderer (OpenGL 4.1 core) reports a depth texture asked for as `GL_DEPTH_COMPONENT24` as
-  `GL_DEPTH_COMPONENT32`, the precision it stores (a test accepts both)
+  software renderer (OpenGL 4.1 core) reports a texture by the precision it stores, not the one asked for: a
+  `GL_DEPTH_COMPONENT24` as `GL_DEPTH_COMPONENT32`, a `GL_RGBA16F` as `GL_RGBA32F` (a test accepts both)
 - Java's `Math.round(double)` is `MathUtil::javaRound()` (`floor(x + 0.5)` computed exactly: ties toward positive
   infinity): neither `std::round` (halves away from zero) nor `std::floor(x + 0.5)` in double (0.49999999999999994
   gives 1 there); `Math.round(float)` is the same on the float widened to double, narrowed to `int`
