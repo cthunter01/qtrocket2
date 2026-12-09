@@ -3,7 +3,9 @@
 # and the designs of OpenRocket opened in QtRocket's GUI (OpenDesignsExitGolden, with its list of designs OpenDesigns
 # and its windows OpenDesignWindows; Milestone 4's flight block of their design views with the estimate on,
 # OpenDesignsFlightBlockExitGolden; Milestone 5's checks of the Appearance tab and the same-colour selections,
-# OpenDesignAppearanceChecks, and of the examples' decal images, OpenDesignDecalChecks); Milestone 3's scenarios of
+# OpenDesignAppearanceChecks, and of the examples' decal images, OpenDesignDecalChecks; Milestone 6's 3D views of the
+# same designs on the tests' headless 3D backend against the figure3d pins, OpenDesigns3DExitGolden); Milestone 3's
+# scenarios of
 # the Motors & Configuration tab (FlightConfigurationsExitGolden: FlightConfigurationScenario,
 # FlightConfigurationPrompts), Milestone 4's of the Flight simulations tab (SimulationsExitGolden: SimulationsScenario,
 # SimulationsPrompts and the driver's tests) and Milestone 5's of the Design tab (DesignTabExitGolden, the reference
@@ -36,6 +38,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     FromScratchScenario.cpp
     FromScratchScenarioTests.cpp
     InteropSaves.cpp
+    open_designs_3d_exit_tests.cpp
     open_designs_exit_tests.cpp
     open_designs_flight_block_exit_tests.cpp
     OpenDesignAppearanceChecks.cpp
