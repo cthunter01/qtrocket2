@@ -125,7 +125,8 @@ constexpr std::string_view kInteropCheckSource =
 }
 
 /// The GUI's inputs as InteropCheck.java names them, in its order (InteropCheck.inputs()):
-/// GUI_INPUT, "gui-" and each of GUI_TAB_SCENARIOS, then the inputs of GUI_RUNS.
+/// GUI_INPUT, "gui-" and each of GUI_TAB_SCENARIOS, then the inputs of GUI_RUNS, then
+/// GUI_DOCPREFS_INPUT.
 [[nodiscard]] std::vector<std::string> interopCheckGuiInputs()
 {
     const std::string        source = interopCheckText();

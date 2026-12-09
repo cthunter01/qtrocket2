@@ -5,9 +5,9 @@
 // tab walked from a real BasicFrame of the designs "new" and "decals") is in QtRocket's windows,
 // dialogs and menus, opened as a user opens them, with OpenRocket's text, tooltip, enabled state
 // and visibility; or it is labelled in exit/DesignTabChecklistTables.cpp: absent until Milestone 7,
-// 8 or 9 or for good (an absence unlabelled or labelled M5 fails, and so does a label QtRocket does
-// not need), shown otherwise by a decision or a fixed bug (a listed change that does not show
-// fails), or a gap of Milestone 5, reported (RecordProperty "milestoneFiveGaps") for the
+// 8 or 9 or for good (an absence unlabelled or labelled M5 or M6 fails, and so does a label
+// QtRocket does not need), shown otherwise by a decision or a fixed bug (a listed change that does
+// not show fails), or a gap of Milestone 5, reported (RecordProperty "milestoneFiveGaps") for the
 // orchestrator to decide on. How an entry's counterpart is found: exit/DesignTabChecklist.h. The
 // checklist compares a combo box's shown item, not its items: the view combo's items, which
 // Milestone 6 gives the 3D views, have a test of their own (O-M6-24).
@@ -152,6 +152,10 @@ constexpr std::array<std::string_view, 4> kViewComboSurfaces{
 /// How the inventory records the view combo box's separator: the text of OpenRocket's entry
 /// RocketPanel.VIEW_TYPE.SEPARATOR, which its SeparatorComboBoxRenderer draws as a line.
 constexpr std::string_view kViewComboSeparator = "__SEPARATOR__";
+/// The labels an absence of the tables may have: a milestone still to come (7, 8 or 9) or "out".
+/// Milestones 5 and 6 are done: what they should have and lack is a gap of Milestone 5 or a defect,
+/// never an expected absence (DesignTabChecklist itself refuses only "M5" outside the gaps).
+constexpr std::array<std::string_view, 4> kAbsenceLabels{"M7", "M8", "M9", "out"};
 
 /// The inventory (a failure and null when it cannot be read).
 [[nodiscard]] const DesignTabPins* inventory()
@@ -873,6 +877,21 @@ private:
     return surfaces;
 }
 
+/// The rows of @p tables' absences labelled otherwise than kAbsenceLabels ("<pattern>: <label>").
+[[nodiscard]] std::vector<std::string> absencesOfFinishedMilestones(
+    const Gui::Test::ChecklistTables& tables)
+{
+    std::vector<std::string> rows;
+    for (const Gui::Test::ChecklistAbsence& row : tables.absent)
+    {
+        if (std::ranges::find(kAbsenceLabels, row.milestone) == kAbsenceLabels.end())
+        {
+            rows.push_back(std::string(row.pattern) + ": " + std::string(row.milestone));
+        }
+    }
+    return rows;
+}
+
 // ----------------------------------------------------------------------------------------
 // tests
 
@@ -1022,12 +1041,15 @@ TEST_F(DesignTabChecklistGolden, TheDialogsOfTheDesignTabAreOpenRockets)
 TEST_F(DesignTabChecklistGolden, ChecksEverySurfaceOfTheInventoryOnce)
 {
     // The surfaces of the tests above are the inventory's, each once; every row of the tables names
-    // an entry (or a surface) of the inventory.
+    // an entry (or a surface) of the inventory, and every absence is labelled with a milestone to
+    // come or "out" (no Milestone 6 row comes back: every 3D surface is walked).
     const DesignTabPins* const pins = inventory();
     ASSERT_NE(pins, nullptr);
     EXPECT_EQ(checkedSurfaces(), inventorySurfacesButConfigDialogs(*pins));
     EXPECT_EQ(Gui::Test::unmatchedChecklistRows(allSurfaces(*pins),
                                                 Gui::Test::designTabChecklistTables()),
+              std::vector<std::string>{});
+    EXPECT_EQ(absencesOfFinishedMilestones(Gui::Test::designTabChecklistTables()),
               std::vector<std::string>{});
 }
 

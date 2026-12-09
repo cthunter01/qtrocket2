@@ -18,8 +18,10 @@
 // bundled motors, OpenRocket's materials, the tests' doubles of the other services: the scripted
 // questions, an executor that runs nothing, the design view's estimate off), at the level of detail
 // LOW (the application's default quality: no multisampling, ExampleRendersOpenGl draws MEDIUM's),
-// the figure holder sized as a user sizes the window and its divider (a frame of 640 x 240 pixels
-// times the screen's device pixel ratio), the view combo box chosen as a user chooses it:
+// the figure holder sized as a user sizes the window and its divider (a frame 240 pixels high and
+// 640 wide, or as narrow as the window lets it be where its style makes that wider, as macOS's
+// does, times the screen's device pixel ratio; every check takes the frame's size as it is), the
+// view combo box chosen as a user chooses it:
 // - OpenDesigns3DExitOpenGlEach (three examples: the simplest, one with the design's own decal
 //   images and boosters, one with pods): in "3D Figure", "3D Unfinished" and "3D Finished" the 3D
 //   view shows, live and rendering, its surface draws frames of the mode with one renderer, without
@@ -29,19 +31,22 @@
 //   white paints), of the framebuffer's size, not uniformly the background, the union of the drawn
 //   boxes within +-2 pixels of the CPU's projection of the scene's objects at the scene target's
 //   samples (RendererTestSupport.h's projectedCoveredPixels(), sampleOffsetsOf()), the selection
-//   (the first stage File > Open selects, with what it holds) 5 pixels wider (the outline), and
-//   the carets where they are drawn (projectedCaretPixels()); "Capture" in "3D Finished", saved to
-//   a file (DesignViewCapture: the frame with the overlay, the figure holder's size, a PNG file Qt
-//   reads); then the side view and "3D Finished" again: frames come again from the same renderer;
+//   (the first body tube, which a click on the 3D view selected first: the first stage File > Open
+//   selects has no 3D objects) 5 pixels wider (the outline), and the carets where they are drawn
+//   (projectedCaretPixels()); "Capture" in "3D Finished", saved to a file (DesignViewCapture: the
+//   frame with the overlay, the figure holder's size, a PNG file Qt reads); then the side view and
+//   "3D Finished" again: frames come again from the same renderer;
 // - ASaveMadeInThreeDHoldsAPreviewOfThatView: with FilePreviewViewType "Figure3D", File > Save as
 //   while "3D Figure" shows: the archive's second entry preview.png, a PNG of 1000 x 600..800
 //   (SavedPreviewChecks.h), the size Java's scaleForPreview() gives the frame
 //   (DesignViewImage::previewLayout()); the surface captured it, and draws on without an error;
 // - AWindowClosedWithALiveThreeDViewReleasesItsRenderer (the critic's G7): two windows live in 3D
-//   at once (two contexts, two renderers and their caches), the first closed with File > Close: its
-//   renderer's framebuffers, textures and main program are gone from its context before the
-//   context goes (released with the context current, GlSceneWidget's destructor), which reports no
-//   OpenGL error then, nothing is reported or warned; the second window draws and captures on.
+//   at once (two contexts, two renderers and their caches), the first closed with File > Close:
+//   every object of its renderer (its passes' framebuffers, textures, programs and renderbuffer,
+//   the vertex arrays of its meshes, the textures of the design's decal images) is gone from its
+//   context before the context goes (released with the context current, GlSceneWidget's
+//   destructor), which reports no OpenGL error then, nothing is reported or warned; the second
+//   window draws and captures on.
 // RocketPanel3DStressOpenGl: the two structural tests of OpenRocket's RocketPanel3DStressTest
 // (rocket_panel_3d_stress_tests.cpp ports them on the headless backend, where their scene runs in
 // every preset) on OpenGL: Java's harness, a design view of TestRockets' Alpha III as a window of
@@ -108,6 +113,7 @@
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/figure3d/ComponentAppearanceRole.h"
 #include "QtRocket/figure3d/FramePlan.h"
+#include "QtRocket/figure3d/Material3D.h"
 #include "QtRocket/figure3d/Matrix4f.h"
 #include "QtRocket/figure3d/RenderMode.h"
 #include "QtRocket/figure3d/RenderQuality.h"
@@ -115,6 +121,7 @@
 #include "QtRocket/figure3d/RenderingConstants.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
 #include "QtRocket/figure3d/SceneObject.h"
+#include "QtRocket/figure3d/TextureSource.h"
 #include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/figure3d/View3DPreferences.h"
 #include "QtRocket/file/ZipArchive.h"
@@ -123,16 +130,27 @@
 #include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/figure/View3DImage.h"
+#include "QtRocket/gui/figure3d/CaretsPass.h"
+#include "QtRocket/gui/figure3d/DecalTextureCache.h"
 #include "QtRocket/gui/figure3d/DesktopView3DBackend.h"
+#include "QtRocket/gui/figure3d/FxaaPass.h"
+#include "QtRocket/gui/figure3d/GeometryPass.h"
 #include "QtRocket/gui/figure3d/GlErrors.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
+#include "QtRocket/gui/figure3d/GlMesh.h"
+#include "QtRocket/gui/figure3d/GlMeshCache.h"
 #include "QtRocket/gui/figure3d/GlSceneWidget.h"
 #include "QtRocket/gui/figure3d/GlSupport.h"
 #include "QtRocket/gui/figure3d/OutlinePass.h"
+#include "QtRocket/gui/figure3d/PostProcessTarget.h"
 #include "QtRocket/gui/figure3d/QtMessageHold.h"
 #include "QtRocket/gui/figure3d/RealisticRenderer.h"
+#include "QtRocket/gui/figure3d/RenderTarget.h"
+#include "QtRocket/gui/figure3d/ShaderProgram.h"
+#include "QtRocket/gui/figure3d/TextureObject.h"
 #include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/figure3d/View3DFailurePanel.h"
+#include "QtRocket/gui/figure3d/WeightedBlendedTransparency.h"
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/DocumentFileOperations.h"
 #include "QtRocket/gui/main/MainMenus.h"
@@ -187,8 +205,9 @@ using Gui::Test::ScenarioInput::settle;
 using Gui::Test::ScenarioInput::settleAndDelete;
 using Gui::Test::ScenarioInput::triggerAction;
 
-/// The figure holder of a design window: a frame of a few hundred pixels (llvmpipe), as narrow as
-/// a design window lets it be (about 600 pixels at least).
+/// The figure holder of a design window: a frame of a few hundred pixels (llvmpipe), 640 x 240, or
+/// as narrow as the window lets it be where that is wider (sized(): the narrowest holder depends on
+/// the style, about 605 pixels with Fusion, more with macOS's wider buttons).
 constexpr QSize kHolderSize{640, 240};
 /// The tolerance of a drawn box (FrameCoverage: the rasteriser, FXAA).
 constexpr int kTolerance = 2;
@@ -306,6 +325,17 @@ constexpr std::string_view kSecondExample = "example_clustered_motors";
         Gui::Test::settleWindows();
     }
     return figureSizeOf(panel) == size;
+}
+
+/// The width of the narrowest figure holder of @p window's design view @p panel: the holder's with
+/// the window as narrow as it may be (its minimum width, that of the widest page of its tabs: the
+/// button rows of the Motors & Configuration and Flight simulations tabs, as wide as the style
+/// makes their buttons).
+[[nodiscard]] int narrowestFigureHolderWidth(MainWindow& window, const RocketPanel& panel)
+{
+    window.resize(window.minimumSizeHint().width(), window.height());
+    Gui::Test::settleWindows();
+    return figureSizeOf(panel).width();
 }
 
 /// Chooses @p type in the view combo box of @p panel as a user does, then settles.
@@ -477,40 +507,190 @@ public:
     return ::testing::AssertionSuccess();
 }
 
-/// What a closed window's context still held of its renderer when it went (the critic's G7): the
-/// renderer's framebuffers, textures and main program, recorded while it lives; when the widget's
-/// context is about to be destroyed (QOpenGLWidget's destructor, after GlSceneWidget's released the
-/// renderer), the context is made current again through the widget's QOpenGLWidget part (as Qt
-/// lets a slot of aboutToBeDestroyed() do) and asked which of them are still objects, and what
-/// errors it reports.
+/// The kinds of OpenGL objects a renderer holds.
+enum class GlObjectKind : std::uint8_t
+{
+    FRAMEBUFFER,
+    TEXTURE,
+    PROGRAM,
+    RENDERBUFFER,
+    VERTEX_ARRAY,
+};
+/// The kinds in their order, with their names in a failure.
+constexpr std::array kGlObjectKinds{GlObjectKind::FRAMEBUFFER, GlObjectKind::TEXTURE,
+                                    GlObjectKind::PROGRAM, GlObjectKind::RENDERBUFFER,
+                                    GlObjectKind::VERTEX_ARRAY};
+constexpr std::array<std::string_view, kGlObjectKinds.size()> kGlObjectKindNames{
+    "framebuffers", "textures", "programs", "renderbuffers", "vertex arrays"};
+
+/// How many names a search of a context's vertex arrays looks at (1 to this): OpenGL gives out the
+/// lowest unused names, and a renderer holds a few dozen.
+constexpr GLuint kVertexArrayNames = 4096;
+
+/// Whether @p name is an object of @p kind in the current context of @p functions.
+[[nodiscard]] bool isGlObject(QOpenGLFunctions_3_2_Core& functions, GlObjectKind kind, GLuint name)
+{
+    switch (kind)
+    {
+        case GlObjectKind::FRAMEBUFFER:
+            return functions.glIsFramebuffer(name) == GL_TRUE;
+        case GlObjectKind::TEXTURE:
+            return functions.glIsTexture(name) == GL_TRUE;
+        case GlObjectKind::PROGRAM:
+            return functions.glIsProgram(name) == GL_TRUE;
+        case GlObjectKind::RENDERBUFFER:
+            return functions.glIsRenderbuffer(name) == GL_TRUE;
+        case GlObjectKind::VERTEX_ARRAY:
+            return functions.glIsVertexArray(name) == GL_TRUE;
+    }
+    QTROCKET_UNREACHABLE();
+}
+
+/// The OpenGL names of a renderer's objects, by kind (0 and repeats left out).
+class GlObjectNames
+{
+public:
+    /// Adds @p name, an object of @p kind, unless it is 0 or known.
+    void add(GlObjectKind kind, GLuint name)
+    {
+        std::vector<GLuint>& names = m_names.at(static_cast<std::size_t>(kind));
+        if (name != 0 && std::ranges::find(names, name) == names.end())
+        {
+            names.push_back(name);
+        }
+    }
+
+    /// The names of @p kind.
+    [[nodiscard]] const std::vector<GLuint>& of(GlObjectKind kind) const
+    {
+        return m_names.at(static_cast<std::size_t>(kind));
+    }
+
+    /// How many of the names of @p kind are still objects in the current context of @p functions.
+    [[nodiscard]] std::size_t objectsLeft(QOpenGLFunctions_3_2_Core& functions,
+                                          GlObjectKind               kind) const
+    {
+        return static_cast<std::size_t>(std::ranges::count_if(
+            of(kind),
+            [&functions, kind](GLuint name) { return isGlObject(functions, kind, name); }));
+    }
+
+private:
+    std::array<std::vector<GLuint>, kGlObjectKinds.size()> m_names;
+};
+
+/// The objects of @p renderer its passes and targets tell: the scene target's framebuffers and
+/// textures, the resolved framebuffer, the main program; the outline's program, mask framebuffer,
+/// mask texture, depth renderbuffer and output target; FXAA's program and output target; the
+/// carets' program and meshes; the transparency's framebuffer, textures and composite program
+/// (made at its first frame).
+[[nodiscard]] GlObjectNames passObjectNamesOf(const RealisticRenderer& renderer)
+{
+    GlObjectNames                      names;
+    const RenderTarget&                target       = renderer.sceneTarget();
+    const OutlinePass&                 outline      = renderer.outlinePass();
+    const FxaaPass&                    fxaa         = renderer.fxaaPass();
+    const CaretsPass&                  carets       = renderer.caretsPass();
+    const WeightedBlendedTransparency& transparency = renderer.geometryPass().transparency();
+    for (const GLuint framebuffer :
+         {target.framebuffer(), target.multisampleFramebuffer(), renderer.resolvedFramebuffer(),
+          outline.maskFramebuffer(), outline.output().framebuffer(), fxaa.output().framebuffer(),
+          transparency.framebuffer()})
+    {
+        names.add(GlObjectKind::FRAMEBUFFER, framebuffer);
+    }
+    for (const GLuint texture :
+         {target.colorTexture(), target.depthTexture(), outline.maskTexture(),
+          outline.output().colorTexture(), fxaa.output().colorTexture(),
+          transparency.accumulationTexture(), transparency.revealageTexture()})
+    {
+        names.add(GlObjectKind::TEXTURE, texture);
+    }
+    for (const GLuint program : {renderer.mainProgram().programId(), outline.program().programId(),
+                                 fxaa.program().programId(), carets.program().programId(),
+                                 transparency.compositeProgram().programId()})
+    {
+        names.add(GlObjectKind::PROGRAM, program);
+    }
+    names.add(GlObjectKind::RENDERBUFFER, outline.maskDepthRenderbuffer());
+    names.add(GlObjectKind::VERTEX_ARRAY, carets.cgMesh().vertexArray());
+    names.add(GlObjectKind::VERTEX_ARRAY, carets.cpMesh().vertexArray());
+    return names;
+}
+
+/// The textures @p renderer holds of the decal images of @p objects' materials.
+[[nodiscard]] std::vector<GLuint> decalTexturesOf(const RealisticRenderer&     renderer,
+                                                  std::span<const SceneObject> objects)
+{
+    std::vector<GLuint> textures;
+    for (const SceneObject& object : objects)
+    {
+        const std::optional<TextureSource>& source = object.getMaterial().getTextureSource();
+        const TextureObject* const          texture =
+            source.has_value() ? renderer.decalTextures().cachedTextureFor(*source) : nullptr;
+        if (texture != nullptr && texture->id() != 0 &&
+            std::ranges::find(textures, texture->id()) == textures.end())
+        {
+            textures.push_back(texture->id());
+        }
+    }
+    return textures;
+}
+
+/// The vertex arrays of the current context of @p functions among the names 1 to
+/// kVertexArrayNames: every one of a GlSceneWidget's context is its renderer's (its meshes', the
+/// carets', the quad's), as a vertex array is never shared between contexts and Qt makes none in
+/// a QOpenGLWidget's.
+[[nodiscard]] std::vector<GLuint> vertexArraysOf(QOpenGLFunctions_3_2_Core& functions)
+{
+    std::vector<GLuint> arrays;
+    for (GLuint name = 1; name <= kVertexArrayNames; ++name)
+    {
+        if (functions.glIsVertexArray(name) == GL_TRUE)
+        {
+            arrays.push_back(name);
+        }
+    }
+    return arrays;
+}
+
+/// What a closed window's context still held of its renderer when it went (the critic's G7): every
+/// object of the renderer, recorded while it lives (passObjectNamesOf(), the decal textures of the
+/// scene's materials, decalTexturesOf(), and the vertex arrays of its context, vertexArraysOf(): of
+/// its meshes, whose cache tells no name); when the widget's context is about to be destroyed
+/// (QOpenGLWidget's destructor, after GlSceneWidget's released the renderer), the context is made
+/// current again through the widget's QOpenGLWidget part (as Qt lets a slot of
+/// aboutToBeDestroyed() do) and asked which of them are still objects, and what errors it reports.
 class ContextReleaseWatch
 {
 public:
     /// A watch of the context of @p watched, which is alive and has a renderer (a BugError
-    /// otherwise: the tests check it first).
-    explicit ContextReleaseWatch(const QPointer<GlSceneWidget>& watched) : m_widget(watched.data())
+    /// otherwise: the tests check it first), that drew @p objects (the scene's): made current for
+    /// it, then no context current.
+    ContextReleaseWatch(const QPointer<GlSceneWidget>& watched,
+                        std::span<const SceneObject>   objects)
+      : m_widget(watched.data())
     {
-        const GlSceneWidget* const widget = watched.data();
+        GlSceneWidget* const widget = watched.data();
         QTROCKET_ASSERT(widget != nullptr && widget->renderer() != nullptr);
-        const RealisticRenderer* const renderer = widget->renderer();
-        for (const GLuint framebuffer :
-             {renderer->sceneTarget().framebuffer(),
-              renderer->sceneTarget().multisampleFramebuffer(), renderer->resolvedFramebuffer()})
+        const RealisticRenderer& renderer = *widget->renderer();
+        m_names                           = passObjectNamesOf(renderer);
+        m_meshes                          = renderer.meshes().size();
+        const std::vector<GLuint> decals  = decalTexturesOf(renderer, objects);
+        m_decalTextures                   = decals.size();
+        for (const GLuint texture : decals)
         {
-            if (framebuffer != 0)
+            m_names.add(GlObjectKind::TEXTURE, texture);
+        }
+        widget->makeCurrent();
+        if (const Result<GlFunctions> gl = GlFunctions::current(); gl.has_value())
+        {
+            for (const GLuint array : vertexArraysOf(gl->functions()))
             {
-                m_framebuffers.push_back(framebuffer);
+                m_names.add(GlObjectKind::VERTEX_ARRAY, array);
             }
         }
-        for (const GLuint texture :
-             {renderer->sceneTarget().colorTexture(), renderer->sceneTarget().depthTexture()})
-        {
-            if (texture != 0)
-            {
-                m_textures.push_back(texture);
-            }
-        }
-        m_program = renderer->mainProgram().programId();
+        widget->doneCurrent();
         m_context = widget->context();
         QObject::connect(m_context, &QOpenGLContext::aboutToBeDestroyed, &m_receiver,
                          [this] { record(); });
@@ -523,6 +703,24 @@ public:
         return widget != nullptr && widget->context() != m_context;
     }
 
+    /// Whether it watches every kind of the renderer's objects: its passes', at least as many
+    /// vertex arrays as the renderer's meshes and the carets' two, and the textures of the
+    /// design's decal images (a design with decals, in "3D Finished").
+    [[nodiscard]] ::testing::AssertionResult watchesTheRenderersObjects() const
+    {
+        if (m_names.of(GlObjectKind::FRAMEBUFFER).empty() ||
+            m_names.of(GlObjectKind::PROGRAM).empty() ||
+            m_names.of(GlObjectKind::RENDERBUFFER).empty() || m_meshes == 0 ||
+            m_names.of(GlObjectKind::VERTEX_ARRAY).size() < m_meshes + 2 || m_decalTextures == 0)
+        {
+            return ::testing::AssertionFailure()
+                   << "not the renderer's objects to watch: " << m_meshes << " meshes, "
+                   << m_names.of(GlObjectKind::VERTEX_ARRAY).size() << " vertex arrays, "
+                   << m_decalTextures << " decal textures";
+        }
+        return ::testing::AssertionSuccess();
+    }
+
     /// Whether the context went once, holding none of the renderer's objects any more, without an
     /// OpenGL error.
     [[nodiscard]] ::testing::AssertionResult releasedBeforeTheContextWent() const
@@ -532,14 +730,19 @@ public:
             return ::testing::AssertionFailure()
                    << m_calls << " destructions of the context, made current: " << m_current;
         }
-        if (m_framebuffers.empty() || m_program == 0)
+        std::size_t left = 0;
+        std::string kinds;
+        for (std::size_t index = 0; index < kGlObjectKinds.size(); ++index)
         {
-            return ::testing::AssertionFailure() << "no renderer's objects to watch";
+            left += m_left.at(index);
+            kinds += std::string(index == 0 ? "" : ", ") +
+                     std::string(kGlObjectKindNames.at(index)) + " " +
+                     std::to_string(m_left.at(index));
         }
-        if (m_objectsLeft != 0)
+        if (left != 0)
         {
             return ::testing::AssertionFailure()
-                   << m_objectsLeft << " objects of the renderer left in its context";
+                   << left << " objects of the renderer left in its context (" << kinds << ")";
         }
         if (!m_errors.empty())
         {
@@ -558,16 +761,10 @@ private:
         m_current                    = gl.has_value();
         if (gl.has_value())
         {
-            QOpenGLFunctions_3_2_Core& functions = gl->functions();
-            m_objectsLeft =
-                static_cast<int>(std::ranges::count_if(m_framebuffers, [&functions](GLuint name) {
-                    return functions.glIsFramebuffer(name) == GL_TRUE;
-                }));
-            m_objectsLeft +=
-                static_cast<int>(std::ranges::count_if(m_textures, [&functions](GLuint name) {
-                    return functions.glIsTexture(name) == GL_TRUE;
-                }));
-            m_objectsLeft += functions.glIsProgram(m_program) == GL_TRUE ? 1 : 0;
+            for (std::size_t index = 0; index < kGlObjectKinds.size(); ++index)
+            {
+                m_left.at(index) = m_names.objectsLeft(gl->functions(), kGlObjectKinds.at(index));
+            }
             m_errors = GlErrors::drainErrors(*gl);
         }
         m_widget->doneCurrent();
@@ -577,14 +774,16 @@ private:
     QOpenGLWidget* m_widget;
     /// The context watched (compared, never used: it goes first).
     const QOpenGLContext* m_context{nullptr};
-    std::vector<GLuint>   m_framebuffers;
-    std::vector<GLuint>   m_textures;
-    GLuint                m_program{0};
-    QObject               m_receiver;
-    int                   m_calls{0};
-    bool                  m_current{false};
-    int                   m_objectsLeft{0};
-    std::vector<GLenum>   m_errors;
+    GlObjectNames         m_names;
+    /// The renderer's meshes and the textures of the design's decal images it held.
+    std::size_t m_meshes{0};
+    std::size_t m_decalTextures{0};
+    QObject     m_receiver;
+    int         m_calls{0};
+    bool        m_current{false};
+    /// The objects of each kind left when the context went.
+    std::array<std::size_t, kGlObjectKinds.size()> m_left{};
+    std::vector<GLenum>                            m_errors;
 };
 
 /// The fixture of the suites: the gl suites' own (a context of their own, current between the
@@ -1046,12 +1245,15 @@ protected:
         return watched;
     }
 
-    /// The frame @p widget, the surface of @p window's 3D view, captures on each of kBackgrounds
+    /// The frames the surface @p watched of @p window's 3D view captures on each of kBackgrounds
     /// (the design's 3D background colour set in its document preferences, which the design view
-    /// hands the 3D view), each of the framebuffer's size: what FrameCoverage says of each.
-    [[nodiscard]] std::array<Gui::Test::FrameCoverage, 2> captureOnBothBackgrounds(
-        const MainWindow& window, GlSceneWidget& widget, const std::string& when) const
+    /// hands the 3D view), each of the framebuffer's size: what FrameCoverage says of each; nullopt
+    /// after a failure when the surface went (surfaceOf(), after each turn of the event loop).
+    [[nodiscard]] std::optional<std::array<Gui::Test::FrameCoverage, 2>> captureOnBothBackgrounds(
+        const MainWindow& window, const QPointer<GlSceneWidget>& watched,
+        const std::string& when) const
     {
+        const RocketPanel&                      panel = rocketPanelOf(window);
         std::array<Gui::Test::FrameCoverage, 2> coverages;
         for (std::size_t index = 0; index < kBackgrounds.size(); ++index)
         {
@@ -1060,7 +1262,13 @@ protected:
                 DesignViewColors::documentKey(DesignViewColors::Item::BACKGROUND_3D),
                 background.color);
             settle();
-            const Result<QImage> captured = widget.captureFrame();
+            GlSceneWidget* const widget = surfaceOf(panel, watched);
+            if (widget == nullptr)
+            {
+                ADD_FAILURE() << when << ", on " << background.name << ": the surface went";
+                return std::nullopt;
+            }
+            const Result<QImage> captured = widget->captureFrame();
             restoreFixtureContext();
             if (!captured.has_value())
             {
@@ -1068,7 +1276,7 @@ protected:
                               << captured.error().message;
                 continue;
             }
-            EXPECT_EQ(captured->size(), framebufferSizeOf(widget))
+            EXPECT_EQ(captured->size(), framebufferSizeOf(*widget))
                 << when << ", on " << background.name;
             coverages.at(index) = Gui::Test::frameCoverage(*captured, background.pixel);
         }
@@ -1082,19 +1290,24 @@ protected:
                                         const QPointer<GlSceneWidget>& watched,
                                         const std::string&             when) const
     {
-        const RocketPanel&   panel  = rocketPanelOf(window);
+        const RocketPanel&                                           panel = rocketPanelOf(window);
+        const std::optional<std::array<Gui::Test::FrameCoverage, 2>> coverages =
+            captureOnBothBackgrounds(window, watched, when);
+        if (!coverages.has_value())
+        {
+            return;
+        }
+        // The surface again, after the event loop ran.
         GlSceneWidget* const widget = surfaceOf(panel, watched);
         if (widget == nullptr)
         {
-            ADD_FAILURE() << when << ": no surface";
+            ADD_FAILURE() << when << ": the surface went";
             return;
         }
-        const std::array<Gui::Test::FrameCoverage, 2> coverages =
-            captureOnBothBackgrounds(window, *widget, when);
         QRect drawn;
-        for (std::size_t index = 0; index < coverages.size(); ++index)
+        for (std::size_t index = 0; index < coverages->size(); ++index)
         {
-            const Gui::Test::FrameCoverage& coverage = coverages.at(index);
+            const Gui::Test::FrameCoverage& coverage = coverages->at(index);
             EXPECT_TRUE(coverage.valid && !coverage.uniform)
                 << when << ", on " << kBackgrounds.at(index).name << ": nothing drawn";
             drawn = drawn.united(coverage.drawnBounds);
@@ -1279,10 +1492,20 @@ protected:
         {
             return ::testing::AssertionFailure() << "the two windows are not live in 3D";
         }
-        const ContextReleaseWatch watch(closing);
+        const Scene3DOrchestrator* const scene = view3DOf(rocketPanelOf(*first)).orchestrator();
+        if (scene == nullptr)
+        {
+            return ::testing::AssertionFailure() << "the first window has no scene";
+        }
+        const ContextReleaseWatch watch(closing, scene->getObjects());
+        restoreFixtureContext();
         if (!watch.watchesAnotherContextThan(staying))
         {
             return ::testing::AssertionFailure() << "the two windows share a context";
+        }
+        if (const ::testing::AssertionResult watched = watch.watchesTheRenderersObjects(); !watched)
+        {
+            return ::testing::AssertionFailure() << watched.message();
         }
         if (const std::string problem = triggerAction(first->menus().closeAction(), "File > Close");
             !problem.empty())
@@ -1321,8 +1544,9 @@ protected:
     [[nodiscard]] const QtRocket::Test::TempDir& directory() const noexcept { return m_directory; }
 
 private:
-    /// @p window (null after a failure) with its figure holder kHolderSize large and kept off the
-    /// screen, or null after a test failure.
+    /// @p window (null after a failure) with its figure holder kHolderSize large, or as narrow as
+    /// the window lets it be where that is wider (narrowestFigureHolderWidth(): the style's), and
+    /// kept off the screen, or null after a test failure.
     [[nodiscard]] static MainWindow* sized(MainWindow* window)
     {
         if (window == nullptr)
@@ -1331,10 +1555,18 @@ private:
         }
         EXPECT_TRUE(keptOffTheScreen(*window));
         const RocketPanel& panel = rocketPanelOf(*window);
-        if (!panel.views3DOffered() || !sizeFigureHolder(*window, panel, kHolderSize))
+        if (!panel.views3DOffered())
         {
-            ADD_FAILURE() << "no 3D views, or a figure holder of " << figureSizeOf(panel).width()
-                          << " x " << figureSizeOf(panel).height();
+            ADD_FAILURE() << "no 3D views";
+            return nullptr;
+        }
+        const QSize size(std::max(kHolderSize.width(), narrowestFigureHolderWidth(*window, panel)),
+                         kHolderSize.height());
+        if (!sizeFigureHolder(*window, panel, size))
+        {
+            ADD_FAILURE() << "a figure holder of " << figureSizeOf(panel).width() << " x "
+                          << figureSizeOf(panel).height() << ", not " << size.width() << " x "
+                          << size.height();
             return nullptr;
         }
         return window;

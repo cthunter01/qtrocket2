@@ -19,7 +19,9 @@
 //   hidden, the zoom on the 3D camera, fitting); the overlay (View3DOverlay, OpenRocket bug 118's
 //   fix) shows over the live scene and paints the texts the 2D figure's overlay paints (the design
 //   view's RocketInfo as over the 2D figure, the same size and font), in the 3D text colour
-//   (DesignViewColors' TEXT_3D: the design's, the application's default, else the theme's);
+//   (DesignViewColors' TEXT_3D: the design's, the application's default, else the theme's), not
+//   the 2D one (the windows' preferences set the application's default 2D text colour apart from
+//   it: an overlay painted in the 2D colour, OpenRocket bug 118, would show);
 // - the frame plans of the three modes, with the objects they were made from, are the
 //   figure3d-materials pins of the design (figure3DMaterialRecordOf(): the objects grouped per
 //   component and material role with their instances, materials, bindings and draws in each mode,
@@ -39,10 +41,11 @@
 // The environment of the windows is that of OpenDesignsExitGolden (DesignFileEnvironment with the
 // six component presets of the example designs over the bundled motors, TestRockets' seven for a
 // test rocket's re-save; OpenRocket's built-in materials; the scripted questions; the simulations'
-// executor that never runs a job and the design view's estimate off), with the tests' 3D backend:
-// the pins' preferences are those defaults. One test per design (its three modes in one process,
-// the design opened once): 66 tests, which compare 1049 objects, 329 pick samples and 195 clicks.
-// They took 36 s of processes in a debug build (16 s in one process) and 160 s in the asan
+// executor that never runs a job and the design view's estimate off), with the tests' 3D backend
+// and a default 2D text colour of the application's own (kTwoDTextColour): the pins' preferences
+// are those defaults (no pin depends on a text colour). One test per design (its three modes in one
+// process, the design opened once): 66 tests, which compare 1049 objects, 329 pick samples and 195
+// clicks. They took 36 s of processes in a debug build (16 s in one process) and 160 s in the asan
 // preset's run of every test (1.0 to 5.7 s a design): a process per test costs little.
 
 #include <algorithm>
@@ -162,6 +165,11 @@ constexpr std::string_view kInitialStep = "initial";
 /// How many of the pinned pick samples a test clicks: the first, the middle and the last.
 constexpr std::size_t kClickedSamples = 3;
 
+/// The application's default 2D text colour of the windows (GuiPreferenceKeys::kDefault2dTextColor,
+/// "R,G,B"): another than the 3D text colour the overlay paints in (the theme's text colour, as no
+/// design stores a text colour and the 3D default is unset), so that the 2D one is told from it.
+constexpr std::string_view kTwoDTextColour = "20,40,200";
+
 /// A 3D view of the view combo box with its mode and the pins' name of it.
 struct ThreeDView
 {
@@ -191,9 +199,9 @@ void appendAll(Differences& out, const Differences& differences)
 /// The services of the windows (OpenDesignsExitGolden's DesignServices, with the tests' 3D
 /// backend): a DesignFileEnvironment with the six component presets of the example designs over
 /// @p motors, OpenRocket's built-in materials, the environment's presets, the scripted questions,
-/// the simulations' executor that never runs a job, the design view's estimate off, and a
-/// HeadlessView3DBackend over the environment's preferences (whose "Enable 3D Graphics" is unset:
-/// the 3D views offered).
+/// the simulations' executor that never runs a job, the design view's estimate off, the
+/// application's default 2D text colour kTwoDTextColour, and a HeadlessView3DBackend over the
+/// environment's preferences (whose "Enable 3D Graphics" is unset: the 3D views offered).
 class Design3DServices
 {
 public:
@@ -205,6 +213,8 @@ public:
     {
         addBuiltinMaterials(m_materials);
         m_environment.preferences().putBoolean(GuiPreferenceKeys::kBackgroundFlight, false);
+        m_environment.preferences().putString(GuiPreferenceKeys::kDefault2dTextColor,
+                                              kTwoDTextColour);
         m_services.setSimulationExecutor(&m_executor);
         m_services.setView3DBackend(&m_backend);
     }
@@ -420,7 +430,8 @@ void appendRibbonMismatches(const RocketPanel& panel, bool threeD, std::string_v
 }
 
 /// The differences of @p panel's 3D overlay from the 2D figure's: shown over the live scene,
-/// painting the texts the 2D overlay paints, in the 3D text colour (DesignViewColors' TEXT_3D).
+/// painting the texts the 2D overlay paints, in the 3D text colour (DesignViewColors' TEXT_3D),
+/// not in the 2D one (TEXT_2D, which the windows' preferences set apart: kTwoDTextColour).
 void appendOverlayMismatches(const RocketPanel& panel, const Preferences& preferences,
                              std::string_view what, Differences& out)
 {
@@ -449,6 +460,14 @@ void appendOverlayMismatches(const RocketPanel& panel, const Preferences& prefer
     {
         out.push_back(std::format("{}: the overlay's text is not in the 3D text colour {}", what,
                                   QtStrings::toUtf8(colour.name(QColor::HexArgb))));
+    }
+    const QColor twoDColour =
+        DesignViewColors::shownColor(panel.document().getDocumentPreferences(), preferences,
+                                     DesignViewColors::Item::TEXT_2D, QGuiApplication::palette());
+    if (firstTextColourOf(painted) == twoDColour)
+    {
+        out.push_back(std::format("{}: the overlay's text is in the 2D text colour {}", what,
+                                  QtStrings::toUtf8(twoDColour.name(QColor::HexArgb))));
     }
 }
 
