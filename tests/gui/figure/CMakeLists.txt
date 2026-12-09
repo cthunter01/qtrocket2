@@ -39,6 +39,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     RocketInfoFlightPinChecks.cpp
     RocketInfoFlightPins.cpp
     RocketInfoTests.cpp
+    RocketPanel3DTestSupport.cpp
     RocketPanelTests.cpp
     RulerTests.cpp
     RulerUnitSelectorTests.cpp
@@ -50,5 +51,6 @@ target_sources(QtRocket_gui_tests PRIVATE
     SnapTargetHighlightTests.cpp
     stage_toggle_tests.cpp
     TestScaleFigure.cpp
+    View3DOverlayTests.cpp
     ViewRotationControlTests.cpp
 )

@@ -5,11 +5,18 @@
 // tooltips, hint and Escape, the zoom controls on the 3D view's zoom both ways (the port of
 // RocketFigure3dTest.deliversZoomChangeNotificationsOnTheEventDispatchThread), the focus for the
 // 3D view's keys, the failure panel in the holder, and the 3D background colour handed to the view
-// (OpenRocket bug 121's design view half), over the tests' headless 3D backend: no OpenGL.
+// (OpenRocket bug 121's design view half), over the tests' headless 3D backend: no OpenGL. Part V2:
+// the 3D view's overlay (View3DOverlay, OpenRocket bug 118) with the 3D text colour, "Show
+// warnings" (the port of HUDPanelTest.changingWarningVisibilityInvalidatesHud), the pan mode's
+// hint, the overlay above a new surface; the carets and "Show CG/CP" (the overlay half of
+// RocketFigure3dTest.hidingCaretsKeepsHudTextVisibleForImageCapture); the highlight outlined.
 
+#include <algorithm>
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -17,10 +24,17 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QFont>
+#include <QFontMetrics>
 #include <QGuiApplication>
 #include <QLabel>
 #include <QModelIndex>
 #include <QObject>
+#include <QPainter>
+#include <QPointF>
+#include <QRect>
+#include <QRectF>
+#include <QRegion>
 #include <QShortcut>
 #include <QSize>
 #include <QStackedWidget>
@@ -46,29 +60,41 @@
 #include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/gui/figure/CaliperManager.h"
 #include "QtRocket/gui/figure/CaliperRibbonPanel.h"
+#include "QtRocket/gui/figure/DesignPhysics.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
 #include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/DesignViewZoomModel.h"
+#include "QtRocket/gui/figure/RocketFigure.h"
+#include "QtRocket/gui/figure/RocketInfo.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/figure/RulerUnitSelector.h"
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
 #include "QtRocket/gui/figure/ScaleSelector.h"
+#include "QtRocket/gui/figure/ScopedRocketInfoView.h"
+#include "QtRocket/gui/figure/View3DOverlay.h"
 #include "QtRocket/gui/figure/ViewRotationControl.h"
 #include "QtRocket/gui/figure/ZoomModel.h"
 #include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/figure3d/View3DFailurePanel.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/View3DSurface.h"
 #include "QtRocket/gui/widgets/ThemedToggleButton.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
 #include "QtRocket/preferences/PreferenceKeys.h"
+#include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/rocket/SymmetricComponent.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
+#include "QtRocket/util/Uuid.h"
 #include "RecordingGuardHook.h"
 #include "ScopedApplicationPalette.h"
 #include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
 #include "dialogs/PreferencesPageTranscript.h"
+#include "figure/PaintedRegionRecorder.h"
+#include "figure/RecordingPaintDevice.h"
+#include "figure/RocketPanel3DTestSupport.h"
 
 namespace QtRocket::Gui
 {
@@ -78,6 +104,7 @@ namespace
 
 using Gui::Test::ExampleDesign;
 using Gui::Test::HeadlessView3DSurface;
+using Gui::Test::RecordedPaint;
 using Gui::Test::TestGuiServices;
 
 /// The panel's size in the tests (the 3D view's frames are recorded plans: cheap).
@@ -143,6 +170,93 @@ void settle()
 {
     return DesignViewColors::linearBackground3D(panel.document().getDocumentPreferences(),
                                                 panel.preferences(), QGuiApplication::palette());
+}
+
+/// The last frame the 3D view of @p panel recorded (a test failure, and null, without one).
+[[nodiscard]] const HeadlessView3DSurface::RecordedFrame* lastFrameOf(const RocketPanel& panel)
+{
+    const HeadlessView3DSurface* const surface = headlessSurfaceOf(panel);
+    if (surface == nullptr || surface->lastFrame() == nullptr)
+    {
+        ADD_FAILURE() << "no frame recorded";
+        return nullptr;
+    }
+    return surface->lastFrame();
+}
+
+/// The components the last frame of @p panel's 3D view outlines (none, a test failure, without
+/// a frame).
+[[nodiscard]] std::vector<Uuid> outlinedOf(const RocketPanel& panel)
+{
+    const HeadlessView3DSurface::RecordedFrame* const frame = lastFrameOf(panel);
+    return frame != nullptr ? Gui::Test::outlinedComponentsOf(*frame) : std::vector<Uuid>{};
+}
+
+/// Whether the last frame of @p panel's 3D view has the carets of @p physics (its CG, CP and
+/// length) and draws them as @p drawn says (the frame's flag and the CARETS pass).
+[[nodiscard]] bool framesCaretsAre(const RocketPanel& panel, const DesignPhysics::Physics& physics,
+                                   bool drawn)
+{
+    const HeadlessView3DSurface::RecordedFrame* const frame = lastFrameOf(panel);
+    return frame != nullptr && frame->carets.cg == physics.cg && frame->carets.cp == physics.cp &&
+           frame->carets.length == physics.length && frame->drawCarets == drawn &&
+           frame->plan.runs(FramePlan::PassKind::CARETS) == drawn;
+}
+
+/// The number of TEXT records of @p records painted in @p colour.
+[[nodiscard]] std::ptrdiff_t textsPaintedIn(const std::vector<RecordedPaint>& records,
+                                            const QColor&                     colour)
+{
+    return std::ranges::count_if(records, [&colour](const RecordedPaint& record) {
+        return record.kind == RecordedPaint::Kind::TEXT && record.pen.color() == colour;
+    });
+}
+
+/// The first TEXT record of @p records painting @p text (a test failure, and an empty record,
+/// without one).
+[[nodiscard]] RecordedPaint textRecordOf(const std::vector<RecordedPaint>& records,
+                                         const QString&                    text)
+{
+    const auto found = std::ranges::find_if(records, [&text](const RecordedPaint& record) {
+        return record.kind == RecordedPaint::Kind::TEXT && record.text == text;
+    });
+    if (found == records.end())
+    {
+        ADD_FAILURE() << "no text " << QtStrings::toUtf8(text);
+        return {};
+    }
+    return *found;
+}
+
+/// The pan mode's hint box of @p records: the first PATH filled in black of alpha 170 (a test
+/// failure, and an empty record, without one).
+[[nodiscard]] RecordedPaint hintBoxRecordOf(const std::vector<RecordedPaint>& records)
+{
+    const auto found = std::ranges::find_if(records, [](const RecordedPaint& record) {
+        return record.kind == RecordedPaint::Kind::PATH &&
+               record.brush.color() == QColor(0, 0, 0, View3DOverlay::kHintAlpha);
+    });
+    if (found == records.end())
+    {
+        ADD_FAILURE() << "no hint box";
+        return {};
+    }
+    return *found;
+}
+
+/// The texts @p info paints in @p area of a device of @p size with @p font as over the 2D figure
+/// (the 2D overlay's).
+[[nodiscard]] std::vector<QString> twoDimensionalTextsOf(RocketInfo& info, QSize size,
+                                                         const QFont& font, const QRect& area)
+{
+    Gui::Test::RecordingPaintDevice device(size);
+    {
+        const ScopedRocketInfoView twoD(info, false);
+        QPainter                   painter(&device);
+        painter.setFont(font);
+        info.paint(painter, 1.0, area);
+    }
+    return Gui::Test::paintedTextsOf(Gui::Test::joinTextRuns(device.records()));
 }
 
 /// "A simple model rocket" in a design view of its own over the tests' services (which offer
@@ -590,6 +704,204 @@ TEST_F(RocketPanel3DTest, TheThreeDViewTakesTheBackgroundWhenItIsMade)
     EXPECT_EQ(made.customBackgroundColor(), QColor(200, 30, 30));
     EXPECT_FALSE(made.isLive());
     EXPECT_EQ(panel().figureHolder().indexOf(panel().view3D()), -1);
+}
+
+// ================================================== the overlay, the carets, the highlight (V2)
+
+TEST_F(RocketPanel3DTest, TheOverlayPaintsTheDesignViewsNumbersInTheThreeDTextColour)
+{
+    // O-M6-9 and OpenRocket bug 118: the 3D view's HUD is one child widget of the view, above its
+    // surface, painting the design view's own RocketInfo (Java's RocketFigure3d paints one of its
+    // own, "Calculating..." for good), as over the 3D view: the 2D overlay's texts in the 3D text
+    // colour (updateTextColors(): setCustomTextColors(), set3DView(is3d)).
+    DocumentPreferences& document = panel().document().getDocumentPreferences();
+    document.putColor(DocumentPreferences::kPref2DTextColor, Color(20, 40, 200));
+    document.putColor(DocumentPreferences::kPref3DTextColor, Color(210, 30, 40));
+    settle();
+    choose(DesignViewType::FINISHED);
+    View3DOverlay* const overlay = panel().view3DOverlay();
+    ASSERT_NE(overlay, nullptr);
+    RocketInfo& info = panel().physics().info();
+    EXPECT_EQ(&overlay->info(), &info);
+    EXPECT_EQ(&overlay->view(), &view());
+    EXPECT_EQ(overlay->parentWidget(), &view());
+    EXPECT_EQ(overlay->objectName(), QStringLiteral("hudPanel"));
+    EXPECT_TRUE(overlay->isVisible());
+    EXPECT_TRUE(overlay->showsScene());
+    EXPECT_EQ(overlay->geometry(), view().rect());
+    EXPECT_TRUE(info.is3DView());
+    EXPECT_EQ(info.customTextColor(), QColor(20, 40, 200));
+    EXPECT_EQ(info.customTextColor3D(), QColor(210, 30, 40));
+    EXPECT_EQ(view().customTextColor(), QColor(210, 30, 40));
+
+    const std::vector<RecordedPaint> painted = Gui::Test::overlayPaintOf(*overlay);
+    const std::vector<QString>       texts   = Gui::Test::paintedTextsOf(painted);
+    ASSERT_FALSE(texts.empty());
+    EXPECT_EQ(texts,
+              twoDimensionalTextsOf(info, overlay->size(), overlay->font(), overlay->rect()));
+    EXPECT_EQ(texts.front(), QStringLiteral("A simple model rocket"));
+    EXPECT_EQ(textRecordOf(painted, texts.front()).pen.color(), QColor(210, 30, 40));
+    EXPECT_EQ(textsPaintedIn(painted, QColor(20, 40, 200)), 0);
+    // The overlay's paint leaves the RocketInfo as the design view shows.
+    EXPECT_TRUE(info.is3DView());
+
+    // The view's own size, followed.
+    panel().resize(kPanelSize + QSize(60, 40));
+    settle();
+    EXPECT_EQ(overlay->geometry(), view().rect());
+
+    // Back in 2D: the RocketInfo is the 2D figure's again; the overlay goes with the 3D view.
+    choose(DesignViewType::SIDE_VIEW);
+    EXPECT_FALSE(info.is3DView());
+    EXPECT_FALSE(overlay->isVisible());
+}
+
+TEST_F(RocketPanel3DTest, ShowWarningsReachesTheOverlayAndRepaintsIt)
+{
+    // Port of HUDPanelTest.changingWarningVisibilityInvalidatesHud, adapted: "Show warnings" sets
+    // the overlay's RocketInfo (rocketInfo.setShowWarnings(false), here the design view's own) and
+    // the overlay is repainted (markHudForUpdate(), needsRepaint() until it is painted).
+    choose(DesignViewType::FIGURE_3D);
+    View3DOverlay* const overlay = panel().view3DOverlay();
+    ASSERT_NE(overlay, nullptr);
+    EXPECT_FALSE(overlay->needsRepaint());
+    QRegion                                painted;
+    const Gui::Test::PaintedRegionRecorder recorder(*overlay, painted);
+
+    panel().showWarningsCheckBox().setChecked(false);
+    EXPECT_FALSE(overlay->info().isShowWarnings());
+    EXPECT_TRUE(overlay->needsRepaint());
+    EXPECT_FALSE(panel().document().getDocumentPreferences().getBoolean(
+        DocumentPreferences::kPrefShowWarnings, true));
+    settle();
+    EXPECT_FALSE(overlay->needsRepaint());
+    EXPECT_FALSE(painted.isEmpty());
+}
+
+TEST_F(RocketPanel3DTest, TheCaretsFollowTheDesignAndShowCgCpHidesThemNotTheOverlay)
+{
+    // updateExtras()'s figure3d.setCaretPositions() at every computation of the numbers, and "Show
+    // CG/CP" (figure3d.setDrawCarets()). Then a port of RocketFigure3dTest
+    // .hidingCaretsKeepsHudTextVisibleForImageCapture, its overlay half (the capture's is part
+    // V3's): "The caret toggle must not hide the HUD text composited into captured images".
+    choose(DesignViewType::FINISHED);
+    const DesignPhysics& physics = panel().physics();
+    EXPECT_TRUE(framesCaretsAre(panel(), physics.physics(), true));
+    EXPECT_TRUE(view().caretsDrawn());
+
+    // A change of the design: the numbers again, the carets with them.
+    auto* const nose = dynamic_cast<SymmetricComponent*>(
+        &Gui::Test::componentNamed(panel().document(), "Nose cone"));
+    ASSERT_NE(nose, nullptr);
+    const double cgBefore = physics.physics().cg.x;
+    nose->setLength(nose->getLength() * 2.0);
+    settle();
+    EXPECT_NE(physics.physics().cg.x, cgBefore);
+    EXPECT_TRUE(framesCaretsAre(panel(), physics.physics(), true));
+
+    panel().showCgCpCheckBox().setChecked(false);
+    settle();
+    EXPECT_FALSE(view().caretsDrawn());
+    EXPECT_TRUE(framesCaretsAre(panel(), physics.physics(), false));
+    View3DOverlay* const overlay = panel().view3DOverlay();
+    ASSERT_NE(overlay, nullptr);
+    EXPECT_TRUE(overlay->isVisible());
+    EXPECT_FALSE(Gui::Test::paintedTextsOf(Gui::Test::overlayPaintOf(*overlay)).empty());
+}
+
+TEST_F(RocketPanel3DTest, TheThreeDViewIsMadeWithTheCaretsTheHighlightAndTheTextColour)
+{
+    // RocketPanel's constructor hands Java's figure3d what it shows before any switch to 3D: here
+    // the 3D view takes them when it is made.
+    panel().document().getDocumentPreferences().putColor(DocumentPreferences::kPref3DTextColor,
+                                                         Color(10, 160, 60));
+    panel().showCgCpCheckBox().setChecked(false);
+    const std::vector<RocketComponent*> nose{
+        &Gui::Test::componentNamed(panel().document(), "Nose cone")};
+    const Uuid noseId = Gui::Test::componentNamed(panel().document(), "Nose cone").getId();
+    panel().setHighlightedComponents(nose);
+    const View3D& made = panel().makeView3D();
+    EXPECT_EQ(made.highlightedComponents(), (std::vector<Uuid>{noseId}));
+    EXPECT_FALSE(made.caretsDrawn());
+    EXPECT_EQ(made.caretPositions().length, panel().physics().physics().length);
+    EXPECT_EQ(made.customTextColor(), QColor(10, 160, 60));
+    ASSERT_NE(panel().view3DOverlay(), nullptr);
+    EXPECT_FALSE(panel().view3DOverlay()->isVisibleTo(&panel()));
+    EXPECT_FALSE(panel().view3DOverlay()->showsScene());
+
+    // In 3D the highlight is outlined, and follows.
+    choose(DesignViewType::FIGURE_3D);
+    EXPECT_EQ(outlinedOf(panel()), (std::vector<Uuid>{noseId}));
+    const std::vector<RocketComponent*> tube{
+        &Gui::Test::componentNamed(panel().document(), "Body tube")};
+    const Uuid tubeId = Gui::Test::componentNamed(panel().document(), "Body tube").getId();
+    panel().setHighlightedComponents(tube);
+    settle();
+    EXPECT_EQ(outlinedOf(panel()), (std::vector<Uuid>{tubeId}));
+    panel().setHighlightedComponents({});
+    settle();
+    EXPECT_TRUE(outlinedOf(panel()).empty());
+}
+
+TEST_F(RocketPanel3DTest, ThePanModeShowsItsHintInTheOverlay)
+{
+    // HUDPanel.paintPanModeHint(): while the pan mode is on, "Click and drag to pan rocket" in
+    // white in a black box of alpha 170 with rounded corners, centred at the top.
+    choose(DesignViewType::FIGURE_3D);
+    View3DOverlay* const overlay = panel().view3DOverlay();
+    ASSERT_NE(overlay, nullptr);
+    const QString hint = View3DOverlay::panModeHintText();
+    EXPECT_EQ(hint, QStringLiteral("Click and drag to pan rocket"));
+    EXPECT_FALSE(overlay->isPanModeEnabled());
+    EXPECT_EQ(
+        std::ranges::count(Gui::Test::paintedTextsOf(Gui::Test::overlayPaintOf(*overlay)), hint),
+        0);
+
+    panel().panViewButton().click();
+    EXPECT_TRUE(overlay->isPanModeEnabled());
+    EXPECT_TRUE(overlay->needsRepaint());
+    const std::vector<RecordedPaint>      painted = Gui::Test::overlayPaintOf(*overlay);
+    const Gui::Test::RecordingPaintDevice device(overlay->size());
+    const QFontMetrics                    metrics(overlay->font(), &device);
+    const QRect         box  = View3DOverlay::panModeHintBox(metrics, overlay->width());
+    const RecordedPaint text = textRecordOf(painted, hint);
+    EXPECT_EQ(text.pen.color(), QColor(Qt::white));
+    EXPECT_EQ(text.position, QPointF(box.x() + View3DOverlay::kHintPaddingX,
+                                     box.y() + View3DOverlay::kHintPaddingY + metrics.ascent()));
+    const RecordedPaint boxRecord = hintBoxRecordOf(painted);
+    EXPECT_EQ(boxRecord.devicePath().boundingRect(), QRectF(box));
+    EXPECT_EQ(boxRecord.pen.style(), Qt::NoPen);
+
+    panel().panViewButton().click();
+    EXPECT_FALSE(overlay->isPanModeEnabled());
+}
+
+TEST_F(RocketPanel3DTest, TheOverlayStaysAboveANewSurfaceAndLetsTheMouseThrough)
+{
+    // After a failure the next switch to 3D makes a new surface, which the view's stack puts above
+    // its other children: the overlay is raised above it again (View3D::surfaceChanged()); while
+    // the failure panel shows, the overlay does not. The surface below takes the mouse.
+    services().view3DBackend().setNewSurfacesFail(QStringLiteral("a test failure"));
+    choose(DesignViewType::FINISHED);
+    settle();
+    EXPECT_FALSE(view().isLive());
+    const View3DOverlay* const overlay = panel().view3DOverlay();
+    ASSERT_NE(overlay, nullptr);
+    EXPECT_FALSE(overlay->isVisible());
+    EXPECT_FALSE(overlay->showsScene());
+
+    services().view3DBackend().setNewSurfacesFail(std::nullopt);
+    choose(DesignViewType::SIDE_VIEW);
+    choose(DesignViewType::FINISHED);
+    ASSERT_TRUE(view().isLive());
+    EXPECT_EQ(view().surfacesMade(), 2);
+    EXPECT_TRUE(overlay->isVisible());
+    EXPECT_TRUE(overlay->showsScene());
+    const QObjectList& children = view().children();
+    EXPECT_GT(children.indexOf(overlay), children.indexOf(&surfaceWidget()));
+    EXPECT_TRUE(overlay->testAttribute(Qt::WA_TransparentForMouseEvents));
+    EXPECT_EQ(overlay->focusPolicy(), Qt::NoFocus);
+    EXPECT_EQ(view().childAt(view().rect().center()), &surfaceWidget());
 }
 
 }  // namespace

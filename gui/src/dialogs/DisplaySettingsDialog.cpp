@@ -412,24 +412,6 @@ void setConfigValue(RenderingConfiguration& config, Check check, bool value)
     bug("the display settings have no such level of detail");
 }
 
-/// The 3D colours of @p panel's document and of @p preferences into the panel's 3D view, if it
-/// has one (the 3D halves of Java's RocketPanel.updateBackgroundColors() and updateTextColors():
-/// figure3d.setCustomBackgroundColor(), setCustomTextColor(), none for the theme's).
-void apply3DColors(const RocketPanel& panel, const Preferences& preferences)
-{
-    View3D* const view = panel.view3D();
-    if (view == nullptr)
-    {
-        return;
-    }
-    const DocumentPreferences& document = panel.document().getDocumentPreferences();
-    view->setCustomBackgroundColor(
-        DesignViewColors::customColor(document, preferences, Item::BACKGROUND_3D)
-            .value_or(QColor()));
-    view->setCustomTextColor(
-        DesignViewColors::customColor(document, preferences, Item::TEXT_3D).value_or(QColor()));
-}
-
 /// The live hint of @p parent, named @p name ("Open a 3D view to adjust live rendering
 /// settings.").
 [[nodiscard]] QLabel* makeLiveHint(QWidget& parent, const QString& name)
@@ -611,7 +593,6 @@ void DisplaySettingsDialog::showDialog(QWidget* parent, RocketPanel& panel,
     {
         shown->updateBackgroundColors();
         shown->updateTextColors();
-        apply3DColors(*shown, services.preferences());
         shown->updateFigures();
     }
 }
@@ -964,7 +945,6 @@ void DisplaySettingsDialog::updateView()
     {
         panel->updateBackgroundColors();
         panel->updateTextColors();
-        apply3DColors(*panel, m_services.preferences());
     }
 }
 

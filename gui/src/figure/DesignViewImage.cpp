@@ -29,7 +29,9 @@
 #include "QtRocket/gui/figure/DesignPhysics.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
+#include "QtRocket/gui/figure/RocketInfo.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
+#include "QtRocket/gui/figure/ScopedRocketInfoView.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/ThemeColors.h"
@@ -213,7 +215,8 @@ QImage DesignViewImage::render2D(RocketPanel& panel, FigureView view, QSize rend
 
 DesignViewImage::DesignViewImage(RocketPanel& panel, FigureView view, QSize renderBounds)
   : m_figure(makeChild<RocketFigure>(&panel, panel.document().getRocket(), panel.preferences(),
-                                     panel.figure().figureDotsPerInch()))
+                                     panel.figure().figureDotsPerInch())),
+    m_info(&panel.physics().info())
 {
     RocketFigure& figure = *m_figure;
     figure.setObjectName(QStringLiteral("previewFigure"));
@@ -240,7 +243,7 @@ DesignViewImage::DesignViewImage(RocketPanel& panel, FigureView view, QSize rend
     m_cgCaret.setPosition(carets.cgX, carets.cgY);
     figure.addRelativeExtra(m_cpCaret);
     figure.addRelativeExtra(m_cgCaret);
-    figure.addAbsoluteExtra(panel.physics().info());
+    figure.addAbsoluteExtra(*m_info);
 
     // Scale and layout the figure (scaleTo(Dimension): the fit; nothing for empty bounds).
     figure.scaleToFit(renderBounds);
@@ -277,6 +280,9 @@ void DesignViewImage::render(QPaintDevice& device) const
 {
     RocketFigure* const figure = m_figure.data();
     QTROCKET_ASSERT(figure != nullptr);
+    // The overlay as over the 2D figure: the panel's RocketInfo is set to the 3D view while one
+    // shows (its 3D text colour).
+    const ScopedRocketInfoView twoD(*m_info, false);
     figure->render(&device, QPoint(), QRegion(), QWidget::RenderFlags());
 }
 

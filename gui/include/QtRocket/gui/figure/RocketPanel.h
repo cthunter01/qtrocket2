@@ -25,6 +25,7 @@
 // another moc file of the same compilation sees complete later.
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Signal.h"
+#include "QtRocket/util/Uuid.h"
 
 class QCheckBox;
 class QComboBox;
@@ -61,7 +62,9 @@ class SingleRowScrollArea;
 class StageSelector;
 class ThemedToggleButton;
 class View3D;
+class View3DOverlay;
 class ViewRotationControl;
+struct View3DClick;
 
 /// The design view of a document, below the design window's tabs (OpenRocket's RocketPanel): the
 /// rocket's figure with its controls, the CG, the CP and the information overlay, and in a window
@@ -109,10 +112,11 @@ class ViewRotationControl;
 ///
 /// The colours (updateBackgroundColors(), updateTextColors()): the figure's background and the
 /// overlay's text are DesignViewColors' (the document's 2D colours, else the application's
-/// defaults, else the theme's), and the 3D view's background its BACKGROUND_3D (the document's 3D
-/// background, else the application's default, else none: the theme's, which the 3D view follows
-/// itself, OpenRocket bug 121), set at construction (the 3D view's when it is made), at every
-/// change of the document's preferences, at a change of the palette and at go2D.
+/// defaults, else the theme's), and the 3D view's background and text (its overlay's) its
+/// BACKGROUND_3D and TEXT_3D (the document's 3D colours, else the application's defaults, else
+/// none: the theme's, which the 3D view follows itself, OpenRocket bug 121), set at construction
+/// (the 3D view's when it is made), at every change of the document's preferences, at a change of
+/// the palette, at go3D (the text) and at go2D.
 ///
 /// The images of the design view (capturePreviewImage(), createPreviewPng(),
 /// attachPreviewToDocument(), createFilePreviewPng(): the preview of a .ork save;
@@ -188,6 +192,44 @@ class ViewRotationControl;
 /// zoom, the colours again. When the 3D view cannot show (its backend unavailable, its surface
 /// failed), its failure panel shows in the holder and the combo box stays on the 3D view.
 ///
+/// What the 3D view shows of the design view (Milestone 6 run 4, part V2), given when makeView3D()
+/// makes it and kept up to date from then on, in 2D too:
+/// - the overlay (view3DOverlay(): View3DOverlay, the 3D view's HUD, a child of the 3D view above
+///   its surface): the numbers' RocketInfo (DesignPhysics::info(), the 2D figure's) in the 3D text
+///   colour, and the pan mode's hint while the pan mode is on (View3DOverlay::setPanModeEnabled());
+///   repainted whenever the numbers are computed (DesignPhysics::updated()), the flight block
+///   changes (BackgroundSimulation::overlayChanged()), "Show warnings" is toggled (the overlay's
+///   RocketInfo is the one "Show warnings" sets: HUDPanel.setShowWarnings()), the text colours
+///   change (updateTextColors()) and the figures are brought up to date in 3D (updateFigures());
+/// - the highlight (setHighlightedComponents(): the window's tree selection with the components
+///   below a selected assembly, valueChanged() and DesignPanel.highlightAssemblyChildren()'s
+///   figure3d.setSelection()), by id (View3D::setHighlightedComponents()): the 3D view outlines
+///   them; given again once the 3D view made its scene again after a change of the tree (queued
+///   after its rebuild, and at go3D after the changes made in 2D), as the view keeps only the
+///   selection of the components it drew;
+/// - the carets (RocketPanel.java:930, 1535-1540): the numbers' CG, CP and length at every
+///   computation (View3D::setCaretPositions(); the renderer's carets show none for a design
+///   without length, Java's invalidPosition: CaretsPassState::setPositionsOfDesign()), and "Show
+///   CG/CP" (View3D::setDrawCarets()), which hides the carets, never the overlay's texts;
+/// - the 3D text colour (updateTextColors(): View3D::setCustomTextColor() and the overlay's
+///   RocketInfo::setCustomTextColors() of DesignViewColors' TEXT_2D and TEXT_3D, set3DView() as
+///   the design view shows 3D) besides the 3D background (updateBackgroundColors()).
+///
+/// A click on the 3D view (View3D::sceneClicked(), O-M6-20) goes through the 2D figure's click
+/// rules (handleComponentMouseClick(), RocketPanel.java:580-587, 1292-1440) with the one component
+/// it picked (View3DClick::componentId, found by id: a motor picks its mount): left a single click
+/// or, as the second click of a double click, the configuration dialog's request; right the popup;
+/// Shift or Ctrl (Cmd on macOS) for several, as the 2D figure takes them. A component that is
+/// gone since (the scene is made again at the next turn of the event loop after a change of the
+/// tree) makes the click do nothing. A click that picked no component: a left click with Shift or
+/// Ctrl (Cmd) on nothing changes nothing (Java's Scene.updateSelection() reports no change of a
+/// multi-select click on nothing, so RocketPanel hears nothing); any other click on nothing, and
+/// every click on an object of no component (a light visualizer's sun, which Java's selection
+/// bridge hands on as no component), clears the selection (handlePrimaryComponentClick() and
+/// handleComponentPopupTrigger() with nothing clicked). After every click the 3D view's outline is
+/// the highlight again (View3D::setHighlightedComponents()), also when the rules changed nothing
+/// (OpenRocket bug 120).
+///
 /// The pan mode (RocketPanel.java:498-527, 575-665, 902-913): the toggle panViewButton() (the move
 /// icon in ThemeColors' PURPLE, always shown, enabled in 3D only) turns it on and off; on, a left
 /// drag on the 3D view pans (View3D::setPanModeEnabled(): its move cursor), the hint is the pan
@@ -243,6 +285,25 @@ class ViewRotationControl;
 ///   ComponentConfigDialog.showDialog() with config listeners).
 /// - The view combo box and the zoom combo box ignore the mouse wheel, which scrolls the ribbon
 ///   (a Swing JComboBox has no wheel listener).
+/// - OpenRocket bug 118: the 3D view's overlay is the design view's own RocketInfo (View3DOverlay);
+///   Java's 3D view paints a RocketInfo of its own, whose flight block shows "Calculating..." for
+///   good.
+/// - OpenRocket bug 119: a click on the 3D view hands the click rules the one component it picked;
+///   Java hands them the scene's selection after Scene.updateSelection() changed it, so that a
+///   Shift+click on a selected component of a multi-selection took another one out of the tree.
+/// - OpenRocket bug 120: the 3D view's outline follows the tree after every click; Java's
+///   Scene.updateSelection() reduced it to the component clicked inside a multi-selection that the
+///   tree kept whole.
+/// - The 3D view's outline is the highlight again once the view made its scene again after a
+///   change of the tree, so a component that joined the tree and the highlight at once (added,
+///   pasted) is outlined; Java's figure3d.setSelection() selects in the scene before its rebuild,
+///   which keeps that selection, and leaves such a component unoutlined until the selection
+///   changes again.
+/// - A 3D click's multi-select modifiers on nothing are the 2D rules' Shift and Ctrl (Cmd on
+///   macOS); Java's 3D view takes Shift and Meta there, which is Cmd on macOS but the Meta key on
+///   Linux and Windows (there a Ctrl+click on nothing clears the selection in Java and keeps it
+///   here, a Meta+click the other way round). Its double click is Qt's (the 2D figure's deviation
+///   above; Java counts its 3D view's selection notifications within 600 ms).
 class RocketPanel final : public QWidget
 {
     Q_OBJECT
@@ -321,11 +382,17 @@ public:
     [[nodiscard]] bool views3DOffered() const noexcept { return m_views3DOffered; }
     /// The window's 3D view once makeView3D() made it, else null.
     [[nodiscard]] View3D* view3D() const noexcept { return m_view3D; }
+    /// The 3D view's overlay ("hudPanel": View3DOverlay, the design view's numbers in the 3D text
+    /// colour and the pan mode's hint; the class comment), made with the 3D view by makeView3D(),
+    /// else null.
+    [[nodiscard]] View3DOverlay* view3DOverlay() const noexcept { return m_overlay; }
     /// The window's 3D view ("figure3d"), made at the first call: a hidden child of the panel over
     /// its document and the services of setView3DServices(), in no layout until the first switch
     /// to 3D takes it into the figure holder; its background the design's 3D background
-    /// (updateBackgroundColors()), its zoom the zoom model's in 3D (DesignViewZoomModel::
-    /// setView3D()).
+    /// (updateBackgroundColors()), its text colour the design's 3D text colour
+    /// (updateTextColors()), its zoom the zoom model's in 3D (DesignViewZoomModel::setView3D()),
+    /// with its overlay (view3DOverlay()), the highlight, the carets and "Show CG/CP", its clicks
+    /// taken through the click rules (the class comment).
     /// @throws BugError when the panel offers no 3D view (views3DOffered() false).
     View3D& makeView3D();
     /// The figure holder ("figureHolder", Java's figureHolder with its CardLayout): the 2D figure's
@@ -400,14 +467,15 @@ public:
         return m_selection.data();
     }
     /// The components the figure draws as selected (RocketFigure::setSelection(); only their ids
-    /// are kept).
+    /// are kept), and the 3D view outlines (View3D::setHighlightedComponents(), given to a 3D view
+    /// made later too): valueChanged()'s figure.setSelection() and figure3d.setSelection().
     void setHighlightedComponents(std::span<RocketComponent* const> components);
 
     /// Computes the numbers again and repaints (updateExtras()): after a change that fires no
     /// event of the rocket, such as the preferences' default Mach number.
     void updateExtras();
     /// Brings the figure up to date (updateFigures()): the 2D figure, and the 3D view while it
-    /// shows (View3D::updateFigure()).
+    /// shows (View3D::updateFigure(), and its overlay repainted).
     void updateFigures();
     /// The rulers' unit to the default length unit (updateRulers(): after the preferences).
     void updateRulers();
@@ -418,7 +486,11 @@ public:
     /// the display settings dialog, whose "Save as Default" changes an application default (which
     /// tells of no change); a change of the document's preferences calls it itself.
     void updateBackgroundColors();
-    /// The overlay's text to DesignViewColors' TEXT_2D (updateTextColors()) and repaints.
+    /// The overlay's texts to DesignViewColors' TEXT_2D and TEXT_3D (updateTextColors():
+    /// RocketInfo::setCustomTextColors(), and View3D::setCustomTextColor() of the 3D one once the
+    /// 3D view is made; an invalid colour for the theme's), the overlay painted as over the view
+    /// shown (RocketInfo::set3DView() of is3D()), and repaints the 2D figure and the 3D view's
+    /// overlay.
     void updateTextColors();
 
     /// The image of the design in @p view for a preview (capturePreviewImage(), its 2D part): the
@@ -564,6 +636,22 @@ private:
     void doubleClick(const std::vector<RocketComponent*>& clicked, bool multiple);
     /// handleComponentPopupTrigger(), with the decision U4.
     void popupClick(const std::vector<RocketComponent*>& clicked, QPoint globalPosition);
+    /// handleComponentMouseClick(): @p clicked (not empty, the topmost first) clicked with
+    /// @p button, the second click of a double-click when @p clickCount is 2.
+    void componentClicked(const std::vector<RocketComponent*>& clicked, Qt::MouseButton button,
+                          int clickCount, Qt::KeyboardModifiers modifiers, QPoint globalPosition);
+    /// A click on the 3D view (the class comment): the click rules with the component it picked,
+    /// then the 3D view's outline the highlight again.
+    void sceneClicked(const View3DClick& click);
+    /// The numbers were computed: the 3D view's carets and its overlay follow.
+    void physicsUpdated();
+    /// The 3D view's carets at the numbers' CG, CP and length (updateExtras()'s
+    /// figure3d.setCaretPositions()), once the 3D view is made.
+    void updateCarets3D();
+    /// The 3D view's overlay repainted, once it is made.
+    void invalidateOverlay();
+    /// The highlight to the 3D view again (after its scene was made again).
+    void reapplyHighlight();
 
     OpenRocketDocument*              m_document;
     Preferences*                     m_preferences;
@@ -597,6 +685,11 @@ private:
     std::optional<GuiServices> m_view3DServices;
     bool                       m_views3DOffered{false};
     View3D*                    m_view3D{nullptr};
+    View3DOverlay*             m_overlay{nullptr};
+    /// The highlight's components (setHighlightedComponents()), by id: the 3D view's outline.
+    std::vector<Uuid> m_highlightedIds;
+    /// Whether reapplyHighlight() is queued after the 3D view's rebuild.
+    bool m_highlightQueued{false};
     /// The view shown (currentViewType) and whether it is a 3D one (is3d).
     DesignViewType m_currentViewType{kDefaultDesignViewType};
     bool           m_is3D{false};
