@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include <QImage>
 #include <QString>
 #include <QWidget>
 
@@ -16,6 +17,7 @@
 #include "QtRocket/figure3d/UnfinishedMaterialCache.h"
 #include "QtRocket/gui/util/View3DFrame.h"
 #include "QtRocket/gui/util/View3DSurface.h"
+#include "QtRocket/util/Error.h"
 
 class QEvent;
 class QResizeEvent;
@@ -62,6 +64,13 @@ namespace QtRocket::Gui::Test
 /// reports the failure to the host instead, once, and the surface draws nothing more), as an
 /// OpenGL surface whose context, shader or framebuffer fails. Its texture lookup can be broken on
 /// request too (breakTextureLookups(): a programming error, which fails the host's scene).
+///
+/// Its capture (captureFrame(), Milestone 6 run 4, part V3) draws no scene: it records the host's
+/// frame of the moment as the renderer records one (lastCapture(), captureRequests(): kept apart
+/// from the frames of the paints) and gives an image of the frame's framebuffer size filled with
+/// the frame's background as the view shows it (sRGB), so that a test checks the capture's size,
+/// validity and composition without pixels of a scene; it fails as an OpenGL surface's capture
+/// does (no frame now, the surface failed) and on request (failCaptures()).
 class HeadlessView3DSurface final : public QWidget, public View3DSurface
 {
 public:
@@ -96,6 +105,13 @@ public:
     {
         return m_textureLoadCheck;
     }
+    /// The capture (the class comment): an image of the host's frame's framebuffer size, every
+    /// pixel the frame's background in sRGB (ColorSpace::linearChannelToSrgb() of its red, green
+    /// and blue, times 255, rounded as Java's Math.round(); its alpha times 255, rounded), in
+    /// Format_ARGB32 at a device pixel ratio of 1, with the frame recorded (lastCapture()). Fails
+    /// (the request counted all the same) when the surface failed, when the host gives no frame
+    /// (it does not render or has no scene), and while failCaptures() says so.
+    [[nodiscard]] Result<QImage> captureFrame() override;
 
     /// How many frames were asked for (requestFrame() calls).
     [[nodiscard]] int frameRequests() const noexcept { return m_frameRequests; }
@@ -108,6 +124,17 @@ public:
     }
     /// How many times the texture lookup read a design image's bytes (its memo's misses).
     [[nodiscard]] int textureReads() const noexcept { return m_textureReads; }
+
+    /// How many captures were asked for (captureFrame() calls, failed ones included).
+    [[nodiscard]] int captureRequests() const noexcept { return m_captureRequests; }
+    /// The frame of the last capture made, or null before the first.
+    [[nodiscard]] const RecordedFrame* lastCapture() const noexcept
+    {
+        return m_lastCapture ? &*m_lastCapture : nullptr;
+    }
+    /// From now on every capture fails with @p reason (an OpenGL surface whose capture framebuffer
+    /// cannot be made); nullopt: captures work again. The frames are not affected.
+    void failCaptures(std::optional<QString> reason) { m_captureFailure = std::move(reason); }
 
     /// The next frame (asked for now) fails instead: the host is told, once, with @p reason, and
     /// the surface draws nothing more.
@@ -137,6 +164,8 @@ private:
 
     /// The zero-time timer's frame: the failure, or the recording.
     void renderFrame();
+    /// What the renderer keeps of @p frame (its plan made, its objects copied).
+    [[nodiscard]] RecordedFrame record(const View3DFrame& frame);
     /// The texture lookup's answer for @p source (the class comment).
     [[nodiscard]] bool loads(const TextureSource& source);
 
@@ -148,6 +177,9 @@ private:
     Material3DFactory::TextureLoadCheck m_textureLoadCheck;
     UnfinishedMaterialCache             m_unfinishedMaterials;
     std::optional<RecordedFrame>        m_lastFrame;
+    std::optional<RecordedFrame>        m_lastCapture;
+    int                                 m_captureRequests{0};
+    std::optional<QString>              m_captureFailure;
     int                                 m_frameRequests{0};
     int                                 m_frameCount{0};
     bool                                m_framePending{false};

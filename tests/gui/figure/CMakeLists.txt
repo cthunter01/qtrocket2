@@ -51,6 +51,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     SnapTargetHighlightTests.cpp
     stage_toggle_tests.cpp
     TestScaleFigure.cpp
+    View3DImageTests.cpp
     View3DOverlayTests.cpp
     ViewRotationControlTests.cpp
 )

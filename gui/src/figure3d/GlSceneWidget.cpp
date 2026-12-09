@@ -1,5 +1,6 @@
 #include "QtRocket/gui/figure3d/GlSceneWidget.h"
 
+#include <expected>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -7,9 +8,13 @@
 
 #include <QDebug>
 #include <QEvent>
+#include <QImage>
 #include <QMessageLogContext>
 #include <QObject>
 #include <QOpenGLContext>
+#include <QOpenGLFramebufferObject>
+#include <QOpenGLFramebufferObjectFormat>
+#include <QOpenGLFunctions_3_2_Core>
 #include <QOpenGLWidget>
 #include <QSize>
 #include <QString>
@@ -74,6 +79,65 @@ namespace
     return QStringLiteral("%1 (Qt: %2)").arg(reason, list.join(QStringLiteral("; ")));
 }
 
+/// The format of a capture's framebuffer object: one 8-bit RGBA colour texture (GL_RGBA8: the
+/// gamma present writes sRGB values into it as they are), no depth, no multisampling.
+[[nodiscard]] QOpenGLFramebufferObjectFormat captureFormat()
+{
+    QOpenGLFramebufferObjectFormat format;
+    format.setAttachment(QOpenGLFramebufferObject::NoAttachment);
+    format.setSamples(0);
+    format.setTextureTarget(GL_TEXTURE_2D);
+    format.setInternalTextureFormat(GL_RGBA8);
+    return format;
+}
+
+/// The widget's context made current for a capture (makeCurrent()) and released when it goes
+/// (doneCurrent()), also when the capture throws.
+class CurrentContext
+{
+public:
+    explicit CurrentContext(QOpenGLWidget& widget) : m_widget(&widget) { m_widget->makeCurrent(); }
+    ~CurrentContext() { m_widget->doneCurrent(); }
+    CurrentContext(const CurrentContext&)            = delete;
+    CurrentContext& operator=(const CurrentContext&) = delete;
+    CurrentContext(CurrentContext&&)                 = delete;
+    CurrentContext& operator=(CurrentContext&&)      = delete;
+
+private:
+    QOpenGLWidget* m_widget;
+};
+
+/// captureResolvedFramebuffer() and bufferToImage(): the colour attachment 0 of @p framebuffer,
+/// @p width x @p height pixels, read as 8-bit RGBA (glReadPixels(), with a pack alignment of 4
+/// for the read and the previous one restored) and turned top down (OpenGL's rows go bottom up);
+/// Format_RGBA8888_Premultiplied, as the frame's colours are premultiplied by its alpha. Leaves
+/// @p framebuffer bound for reading. A null image when Qt cannot make one that large.
+[[nodiscard]] QImage readBack(const GlFunctions& gl, GLuint framebuffer, int width, int height)
+{
+    QImage image(width, height, QImage::Format_RGBA8888_Premultiplied);
+    if (image.isNull())
+    {
+        return image;
+    }
+    gl->glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+    gl->glReadBuffer(GL_COLOR_ATTACHMENT0);
+    GLint packAlignment = 4;
+    gl->glGetIntegerv(GL_PACK_ALIGNMENT, &packAlignment);
+    gl->glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    // A row of 4-byte pixels is QImage's whole line (32-bit aligned): the image's bits take the
+    // rows as they come.
+    gl->glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, image.bits());
+    gl->glPixelStorei(GL_PACK_ALIGNMENT, packAlignment);
+    // QImage::mirrored() is Qt 6.8's (flipped() comes with 6.9): vertically.
+    return std::move(image).mirrored(false, true);
+}
+
+/// A capture's failure for @p reason.
+[[nodiscard]] std::unexpected<Error> captureFailure(const QString& reason)
+{
+    return QtRocket::fail(ErrorCode::UNKNOWN, QtStrings::toUtf8(reason));
+}
+
 }  // namespace
 
 GlSceneWidget::GlSceneWidget(View3DSurfaceHost& host, int maxTextureSize,
@@ -129,6 +193,128 @@ QString GlSceneWidget::noContextReason()
 QString GlSceneWidget::internalErrorReason()
 {
     return QStringLiteral("the 3D view failed while initializing or rendering (an internal error)");
+}
+
+QString GlSceneWidget::noContextYetReason()
+{
+    return QStringLiteral("the 3D view's OpenGL widget has no OpenGL context yet");
+}
+
+QString GlSceneWidget::noFrameReason()
+{
+    return QStringLiteral("the 3D view draws no frame now");
+}
+
+// ------------------------------------------------------------------------------ the capture
+
+Result<QImage> GlSceneWidget::captureFrame()
+{
+    // RocketFigure3d.captureImage(): nothing of a canvas that failed or was never initialized.
+    if (hasFailed())
+    {
+        return captureFailure(failureReason());
+    }
+    if (!isValid())
+    {
+        return captureFailure(noContextYetReason());
+    }
+    std::optional<Result<QImage>> captured;
+    if (!Guard::run([this, &captured] { captured.emplace(captureInContext()); }, callbackContext()))
+    {
+        // As an exception out of a paint: reported, and the widget fails.
+        fail(internalErrorReason());
+        return captureFailure(internalErrorReason());
+    }
+    QTROCKET_ASSERT(captured.has_value());
+    return std::move(*captured);
+}
+
+Result<QImage> GlSceneWidget::captureInContext()
+{
+    const CurrentContext current(*this);
+    // handlePendingResize(), as at a paint: the host knows the sizes before it gives the frame.
+    reportSize(false);
+    const std::optional<View3DFrame> frame = m_host->frame(*this);
+    if (!frame.has_value())
+    {
+        return captureFailure(noFrameReason());
+    }
+    if (m_renderer == nullptr && !makeRenderer(*frame))
+    {
+        return captureFailure(failureReason());
+    }
+    const Result<GlFunctions> gl = GlFunctions::current();
+    if (!gl.has_value())
+    {
+        fail(QtStrings::fromUtf8(gl.error().message));
+        return captureFailure(failureReason());
+    }
+    // What Qt or the last frame left is not the capture's (a lone transient
+    // GL_INVALID_FRAMEBUFFER_OPERATION goes, as before a frame); any other error fails the capture.
+    if (const Result<void> begun = GlErrors::beginResourceCreation(*gl, "3D view capture");
+        !begun.has_value())
+    {
+        return std::unexpected(begun.error());
+    }
+
+    QImage image;
+    {
+        // The capture's own framebuffer object, made and deleted with the context current.
+        std::vector<QString>                    messages;
+        std::optional<QOpenGLFramebufferObject> target;
+        {
+            QtMessageHold hold;
+            target.emplace(frame->frame.framebufferWidth, frame->frame.framebufferHeight,
+                           captureFormat());
+            messages = hold.release();
+        }
+        if (!target->isValid())
+        {
+            static_cast<void>(GlErrors::drainErrors(*gl));
+            (*gl)->glBindFramebuffer(GL_FRAMEBUFFER, gl->defaultFramebuffer());
+            return captureFailure(withQtMessages(
+                QStringLiteral("the 3D view's capture framebuffer could not be made"), messages));
+        }
+        for (const QString& message : messages)
+        {
+            qWarning().noquote() << message;
+        }
+        if (Result<void> made = GlErrors::check(*gl, "3D view capture framebuffer");
+            !made.has_value())
+        {
+            (*gl)->glBindFramebuffer(GL_FRAMEBUFFER, gl->defaultFramebuffer());
+            return std::unexpected(made.error());
+        }
+
+        // handleExport(): renderer.render(sceneView, true), the frame presented into the
+        // capture's framebuffer object (the gamma pass), then read back.
+        const Result<void> drawn = m_renderer->render(inputOf(*frame), target->handle());
+        if (!drawn.has_value())
+        {
+            // A frame that fails as a paint's: the widget fails (render() bound the default
+            // framebuffer again).
+            fail(QtStrings::fromUtf8(drawn.error().message));
+            return captureFailure(failureReason());
+        }
+        image = readBack(*gl, target->handle(), frame->frame.framebufferWidth,
+                         frame->frame.framebufferHeight);
+        // Unbound: the widget's own framebuffer object, where OpenRocket binds 0.
+        (*gl)->glBindFramebuffer(GL_FRAMEBUFFER, gl->defaultFramebuffer());
+    }
+    // No error left for the next frame ("before 3D view frame"): the readback's own fail it.
+    if (Result<void> checked = GlErrors::check(*gl, "3D view capture"); !checked.has_value())
+    {
+        return std::unexpected(checked.error());
+    }
+    if (image.isNull())
+    {
+        return captureFailure(QStringLiteral("the 3D view's capture could not be read back"));
+    }
+    // Straight alpha (bufferToImage(): TYPE_INT_ARGB; Qt divides by the alpha as the bytes are).
+    image = std::move(image).convertToFormat(QImage::Format_ARGB32);
+    image.setDevicePixelRatio(1.0);
+    ++m_framesCaptured;
+    return image;
 }
 
 // ------------------------------------------------------------------- the OpenGL callbacks

@@ -18,12 +18,14 @@ class RocketPanel;
 ///
 /// capture() asks where the capture goes (UserPrompts::askCaptureDestination(), "Capture Design
 /// View": "Save to file" or "Copy to clipboard"; Escape or the close button: nothing), then makes
-/// the image (RocketPanel::captureViewImage(): the view shown at the size of its figure holder,
-/// re-rendered as Java re-renders it: fitted, at rotation 0, the carets drawn whatever "Show
-/// CG/CP" says, no calipers; an image that cannot be made: ERROR "Error", "Failed to capture
-/// design view image.") and then:
+/// the image (RocketPanel::captureViewImage(): the view shown at the size of its figure holder; a
+/// 2D view re-rendered as Java re-renders it: fitted, at rotation 0, the carets drawn whatever
+/// "Show CG/CP" says, no calipers; a 3D view as it shows, its frame with its overlay, Milestone 6
+/// run 4; an image that cannot be made, as of a 3D view that is unavailable or failed: ERROR
+/// "Error", "Failed to capture design view image.") and then:
 /// - "Save to file": asks for the file (UserPrompts::askSaveFile(): titled "Capture Design View",
-///   the PNG filter then All Files, in the default directory, suggestedFileName() proposed, no
+///   the PNG filter then All Files, in the default directory, suggestedFileName() of the view
+///   shown (RocketPanel::designViewType(): "3D Finished" in that 3D view) proposed, no
 ///   refusal of illegal names: a plain JFileChooser), forces the extension ".png"
 ///   (FileNames::forceExtension()), asks whether to overwrite a file that exists
 ///   (UserPrompts::askOverwrite(), FileHelper.confirmWrite()) and, when confirmed, makes the

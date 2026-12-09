@@ -43,6 +43,8 @@
 #include "QtRocket/file/GeneralRocketSaver.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/file/ZipArchive.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
+#include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
@@ -966,8 +968,9 @@ TEST_F(DocumentFileOperationsTest, EverySaveHoldsThePreviewOfTheDesignView)
 TEST_F(DocumentFileOperationsTest, ThePreviewIsOfTheViewThePreferenceNames)
 {
     // generatePreviewImage(): FilePreviewViewType (no page of the preferences sets it), the side
-    // view when unset or unknown; a 3D view gives none until Milestone 6's 3D figure, and the save
-    // then holds the document alone, as BasicFrame's without a preview.
+    // view when unset or unknown; a 3D view gives none while the window shows the 2D figure
+    // (create3DPreviewFigure(): only while that 3D view shows, ASaveMadeInThreeDHoldsThePreview-
+    // OfThatView), and the save then holds the document alone, as BasicFrame's without a preview.
     MainWindow& window = manager().newDesign();
     EXPECT_EQ(previewPngSize(DocumentFileOperations::previewImage(window)).width(), 1000);
     for (const char* const name : {"BackView", "TopView", "nonsense"})
@@ -983,6 +986,38 @@ TEST_F(DocumentFileOperationsTest, ThePreviewIsOfTheViewThePreferenceNames)
                                                          .saveSimulationData = std::nullopt});
     ASSERT_TRUE(operations().saveAs(window));
     EXPECT_EQ(savedEntryNames(directory().resolve("flat.ork")),
+              std::vector<std::string>{"rocket.ork"});
+}
+
+TEST_F(DocumentFileOperationsTest, ASaveMadeInThreeDHoldsThePreviewOfThatView)
+{
+    // generatePreviewImage() while the window shows the 3D view FilePreviewViewType names
+    // (create3DPreviewFigure(), Milestone 6 run 4): the 3D view's frame with its overlay, scaled
+    // for the preview, right after rocket.ork. Another 3D view shown: none, and the save holds the
+    // design alone.
+    MainWindow&        window = manager().newDesign();
+    RocketPanel* const panel  = window.componentRocketPanel();
+    ASSERT_NE(panel, nullptr);
+    preferences().putString(PreferenceKeys::kFilePreviewViewType, "Unfinished");
+    panel->setDesignViewType(DesignViewType::UNFINISHED);
+    QCoreApplication::processEvents();
+    ASSERT_TRUE(panel->is3D());
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{.file      = directory().resolve("solid"),
+                                                         .directory = directory().path(),
+                                                         .saveSimulationData = std::nullopt});
+    ASSERT_TRUE(operations().saveAs(window));
+    const std::filesystem::path solid = directory().resolve("solid.ork");
+    EXPECT_EQ(savedEntryNames(solid), (std::vector<std::string>{"rocket.ork", "preview.png"}));
+    EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(solid), "");
+
+    panel->setDesignViewType(DesignViewType::FINISHED);
+    QCoreApplication::processEvents();
+    EXPECT_FALSE(DocumentFileOperations::previewImage(window).has_value());
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{.file      = directory().resolve("other"),
+                                                         .directory = directory().path(),
+                                                         .saveSimulationData = std::nullopt});
+    ASSERT_TRUE(operations().saveAs(window));
+    EXPECT_EQ(savedEntryNames(directory().resolve("other.ork")),
               std::vector<std::string>{"rocket.ork"});
 }
 
