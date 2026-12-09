@@ -5,17 +5,19 @@
 // design's images and the built-in ones, Scene3DOrchestrator's fit), drawn by RealisticRenderer at
 // LOW quality into a small frame in "3D Figure", "3D Unfinished" and "3D Finished"; one at MEDIUM
 // with multisampling (its samples clamped to the context's GL_MAX_SAMPLES), and one with a
-// selection (the outline) and the design's carets. Structural checks (no OpenGL error, complete
-// framebuffers, the plan of the scene's objects and its passes, FXAA run when the plan runs it, the
-// scene target's samples, the texture of every textured object drawn uploaded and no upload
-// failed) and, of each frame, only what U-M6-4 allows (FrameCoverage): each frame is drawn twice,
-// on an opaque black and an opaque white background (a design's black paint is the black
+// selection (the outline) and the design's carets; three with shadows and ambient occlusion on, and
+// with both paused while an interaction reduces the effects. Structural checks (no OpenGL error,
+// complete framebuffers, the plan of the scene's objects and its passes, FXAA run when the plan
+// runs it, the scene target's samples, the texture of every textured object drawn uploaded and no
+// upload failed) and, of each frame, only what U-M6-4 allows (FrameCoverage): each frame is drawn
+// twice, on an opaque black and an opaque white background (a design's black paint is the black
 // background's colour, its white paint the white's), neither is uniformly its background, and the
 // union of their drawn bounding boxes lies within +-2 pixels of the CPU's projection of the scene's
 // objects: the pixels whose samples (the centre, or the multisampled target's samples) their
 // triangles cover (projectedCoveredPixels(), so that a sharp tip that covers none near its end
 // does not count; llvmpipe: every edge within 1 pixel, FXAA's), widened by the outline's 5 pixels
-// around the selection and by the carets' billboards where they are drawn.
+// around the selection and by the carets' billboards where they are drawn (the shadows and the
+// occlusion only darken what is drawn: the same projection).
 
 #include <algorithm>
 #include <array>
@@ -289,6 +291,9 @@ public:
                                             .length = length};
     }
 
+    /// Whether the user is interacting (the frame's interactionMode).
+    void setInteraction(bool interaction) noexcept { m_interaction = interaction; }
+
     /// The frame's input on @p background, as the 3D host gives it.
     [[nodiscard]] RealisticRenderer::FrameInput input(const Background& background) const
     {
@@ -301,7 +306,7 @@ public:
                                       .background = Vector4f(background.channel, background.channel,
                                                              background.channel, 1.0F),
                                       .renderBackground = true,
-                                      .interactionMode  = false},
+                                      .interactionMode  = m_interaction},
             .preferences  = m_preferences,
             .camera       = &m_orchestrator.getCamera(),
             .rotation     = &m_orchestrator.getRocketRotation(),
@@ -341,6 +346,7 @@ private:
     Scene3DOrchestrator             m_orchestrator;
     SceneSelection                  m_selection;
     RealisticRenderer::DesignCarets m_carets;
+    bool                            m_interaction = false;
 };
 
 /// The fixture: the gl suites' own, with an example loaded, its scene and its renderer.
@@ -499,6 +505,99 @@ protected:
                           when);
     }
 
+    /// @p design loaded, its scene at LOW quality with shadows and ambient occlusion on drawn in
+    /// the three modes (expectShadowedFrames()), then a frame while an interaction reduces the
+    /// effects (expectPausedFrame()).
+    void expectShadowsAndOcclusionOf(const OpenDesign& design) const
+    {
+        Result<LoadedOpenDesign> loaded = loadSettledDesign(design);
+        ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+        const OpenRocketDocument&                 document = *loaded->document;
+        const std::unique_ptr<DecalTextureLookup> lookup   = makeLookup(document);
+        ExampleScene scene(document, m_preferences, lookup->loadCheck(), RenderQuality::LOW);
+        scene.config().getQuality().setShadowsEnabled(true);
+        scene.config().getQuality().setAmbientOcclusionEnabled(true);
+        scene.config().getQuality().setReduceEffectsDuringInteraction(true);
+        const std::unique_ptr<RealisticRenderer> renderer = makeRenderer(*lookup, scene);
+        ASSERT_NE(renderer, nullptr);
+        expectShadowedFrames(*renderer, scene, design.name);
+        expectPausedFrame(*renderer, scene, design.name);
+        renderer->release();
+        expectNoError(design.name + ": after the renderer was released");
+    }
+
+    /// The frames of @p scene in the three modes on both backgrounds, shadows and ambient occlusion
+    /// on: each within kTolerance of the CPU's projection of the scene, the shadow map drawn once
+    /// for the six (nothing it depends on changes), the occlusion at every frame.
+    void expectShadowedFrames(RealisticRenderer& renderer, ExampleScene& scene,
+                              const std::string& name) const
+    {
+        for (const RenderMode mode : kModes)
+        {
+            const std::string when = name + ", " + std::string(modeName(mode)) + ", shadows";
+            expectDrawnWithin(renderOnBothBackgrounds(renderer, scene, mode, when),
+                              scene.projectedPixels(), when);
+            EXPECT_TRUE(ranShadowsAndOcclusion(renderer, true)) << when;
+        }
+        EXPECT_TRUE(drewTheMapAndTheOcclusion(renderer, 1, 6)) << name;
+    }
+
+    /// A frame of @p scene while an interaction reduces the effects: neither the shadows nor the
+    /// occlusion run, the frame is still within kTolerance of the CPU's projection of the scene.
+    void expectPausedFrame(RealisticRenderer& renderer, ExampleScene& scene,
+                           const std::string& name) const
+    {
+        scene.setInteraction(true);
+        const std::string when = name + ", interacting";
+        expectDrawnWithin(renderOnBothBackgrounds(renderer, scene, RenderMode::FINISHED, when),
+                          scene.projectedPixels(), when);
+        EXPECT_TRUE(ranShadowsAndOcclusion(renderer, false)) << when;
+        EXPECT_TRUE(drewTheMapAndTheOcclusion(renderer, 1, 6)) << when;
+        scene.setInteraction(false);
+    }
+
+    /// Whether @p renderer drew its shadow map @p maps times and the occlusion @p occlusions
+    /// times.
+    [[nodiscard]] static ::testing::AssertionResult drewTheMapAndTheOcclusion(
+        const RealisticRenderer& renderer, std::size_t maps, std::size_t occlusions)
+    {
+        if (renderer.shadowPass().mapsDrawn() != maps ||
+            renderer.ambientOcclusionPass().framesRendered() != occlusions)
+        {
+            return ::testing::AssertionFailure()
+                   << "the map was drawn " << renderer.shadowPass().mapsDrawn()
+                   << " times, the occlusion " << renderer.ambientOcclusionPass().framesRendered();
+        }
+        return ::testing::AssertionSuccess();
+    }
+
+    /// Whether @p renderer's last plan ran the shadows and the occlusion (@p ran) or neither, and
+    /// its shadow pass has a shadow then (a map bound for unit 2 either way).
+    [[nodiscard]] static ::testing::AssertionResult ranShadowsAndOcclusion(
+        const RealisticRenderer& renderer, bool ran)
+    {
+        const std::optional<FramePlan>& plan = renderer.lastPlan();
+        if (!plan.has_value())
+        {
+            return ::testing::AssertionFailure() << "no plan";
+        }
+        if (plan->runs(PassKind::SHADOWS) != ran || plan->runs(PassKind::AMBIENT_OCCLUSION) != ran)
+        {
+            return ::testing::AssertionFailure()
+                   << "the shadows and the occlusion " << (ran ? "did not run" : "ran");
+        }
+        if (ran && plan->pass(PassKind::SHADOWS).draws.empty())
+        {
+            return ::testing::AssertionFailure() << "no shadow caster";
+        }
+        if (renderer.shadowPass().state().hasShadowMap() != ran ||
+            renderer.shadowPass().depthTexture() == 0)
+        {
+            return ::testing::AssertionFailure() << "the shadow map";
+        }
+        return ::testing::AssertionSuccess();
+    }
+
     /// The samples a target asking for @p requested has in this context (RenderTarget's clamp).
     [[nodiscard]] int clampedSamples(int requested) const
     {
@@ -538,6 +637,19 @@ TEST_F(ExampleRendersOpenGl, MultisamplesAtMediumQuality)
     ASSERT_NE(design, nullptr);
     RecordProperty("gl_scene_samples", clampedSamples(2));
     expectEveryModeOf(*design, RenderQuality::MEDIUM, clampedSamples(2));
+}
+
+TEST_F(ExampleRendersOpenGl, DrawsShadowsAndAmbientOcclusion)
+{
+    // A small rocket; one of many objects and built-in textures; one of pods and winglets.
+    for (const std::string_view name :
+         {"example_a_simple_model_rocket", "example_parallel_booster_staging",
+          "example_pods_airframes_and_winglets"})
+    {
+        const OpenDesign* const design = exampleNamed(name);
+        ASSERT_NE(design, nullptr);
+        expectShadowsAndOcclusionOf(*design);
+    }
 }
 
 TEST_F(ExampleRendersOpenGl, OutlinesASelectionAndDrawsTheCarets)

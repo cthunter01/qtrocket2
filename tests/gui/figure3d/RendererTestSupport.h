@@ -8,6 +8,7 @@
 #include <span>
 #include <vector>
 
+#include <QImage>
 #include <QMatrix4x4>
 #include <QOpenGLFunctions_3_2_Core>
 #include <QPointF>
@@ -79,6 +80,20 @@ inline constexpr std::array<QPointF, 1> kPixelCentre{QPointF(0.5, 0.5)};
 [[nodiscard]] QRect projectedCoveredPixels(std::span<const SceneObject> objects,
                                            const Camera& camera, QSize frameSize,
                                            std::span<const QPointF> samples = kPixelCentre);
+
+/// projectedCoveredPixels() through @p viewProjection (a projection times a view) instead of a
+/// camera's: the shadow map's light-space matrix (ShadowPassState::lightSpaceMatrix()), over the
+/// map's pixels (its texels).
+[[nodiscard]] QRect projectedCoveredPixels(std::span<const SceneObject> objects,
+                                           const Matrix4f& viewProjection, QSize frameSize,
+                                           std::span<const QPointF> samples = kPixelCentre);
+
+/// The depth texture @p depthTexture of @p size x @p size texels (a shadow map) as an image for
+/// FrameCoverage (U-M6-4, gui.opengl only): opaque white where the depth is the cleared 1, opaque
+/// black where something was drawn, with OpenGL's bottom row last (origin top left, as
+/// OpenGlTest::readFramebuffer() gives a frame). Read with glGetTexImage(); the active unit's
+/// binding is restored.
+[[nodiscard]] QImage depthCoverageImage(const GlFunctions& gl, GLuint depthTexture, int size);
 
 /// The offsets of the samples within a pixel (from its top left corner, y down) of the
 /// multisampled framebuffer @p framebuffer, which asked for @p samples samples: every sample it

@@ -11,11 +11,13 @@
 #include <string>
 #include <vector>
 
+#include <QImage>
 #include <QMatrix4x4>
 #include <QOpenGLFunctions_3_2_Core>
 #include <QPoint>
 #include <QPointF>
 #include <QRect>
+#include <QRgb>
 #include <QSize>
 #include <QVector3D>
 #include <QVector4D>
@@ -153,6 +155,33 @@ private:
     QRect                    m_bounds;
 };
 
+/// The pixels of a frame of @p frameSize that @p objects' triangles cover at @p samples through
+/// @p viewProjection (projectedCoveredPixels()).
+[[nodiscard]] QRect coveredPixelsThrough(std::span<const SceneObject> objects,
+                                         const QMatrix4x4& viewProjection, QSize frameSize,
+                                         std::span<const QPointF> samples)
+{
+    CoveredPixels covered(frameSize, samples);
+    for (const SceneObject& object : objects)
+    {
+        const std::vector<MeshVertex>& vertices = object.getMesh()->vertices();
+        const QMatrix4x4         transform = viewProjection * qtMatrixOf(object.getModelMatrix());
+        std::vector<WindowPoint> points;
+        points.reserve(vertices.size());
+        for (const MeshVertex& vertex : vertices)
+        {
+            points.push_back(windowPointOf(transform, vertex.position, frameSize));
+        }
+        const std::vector<std::uint32_t>& indices = object.getMesh()->indices();
+        for (std::size_t index = 0; index + 2 < indices.size(); index += 3)
+        {
+            covered.addTriangle(points.at(indices.at(index)), points.at(indices.at(index + 1)),
+                                points.at(indices.at(index + 2)));
+        }
+    }
+    return covered.bounds();
+}
+
 }  // namespace
 
 BluntAlphaIII::BluntAlphaIII()
@@ -200,27 +229,41 @@ QRect projectedObjectPixels(std::span<const SceneObject> objects, const Camera& 
 QRect projectedCoveredPixels(std::span<const SceneObject> objects, const Camera& camera,
                              QSize frameSize, std::span<const QPointF> samples)
 {
-    const QMatrix4x4 viewProjection =
-        qtMatrixOf(camera.getProjectionMatrix()) * qtMatrixOf(camera.getViewMatrix());
-    CoveredPixels covered(frameSize, samples);
-    for (const SceneObject& object : objects)
+    return coveredPixelsThrough(
+        objects, qtMatrixOf(camera.getProjectionMatrix()) * qtMatrixOf(camera.getViewMatrix()),
+        frameSize, samples);
+}
+
+QRect projectedCoveredPixels(std::span<const SceneObject> objects, const Matrix4f& viewProjection,
+                             QSize frameSize, std::span<const QPointF> samples)
+{
+    return coveredPixelsThrough(objects, qtMatrixOf(viewProjection), frameSize, samples);
+}
+
+QImage depthCoverageImage(const GlFunctions& gl, GLuint depthTexture, int size)
+{
+    const auto           texels = static_cast<std::size_t>(size) * static_cast<std::size_t>(size);
+    std::vector<GLfloat> depths(texels, 0.0F);
+    GLint                previous = 0;
+    gl->glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+    gl->glBindTexture(GL_TEXTURE_2D, depthTexture);
+    gl->glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depths.data());
+    gl->glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previous));
+    QImage image(size, size, QImage::Format_RGBA8888);
+    for (int row = 0; row < size; ++row)
     {
-        const std::vector<MeshVertex>& vertices = object.getMesh()->vertices();
-        const QMatrix4x4         transform = viewProjection * qtMatrixOf(object.getModelMatrix());
-        std::vector<WindowPoint> points;
-        points.reserve(vertices.size());
-        for (const MeshVertex& vertex : vertices)
+        for (int column = 0; column < size; ++column)
         {
-            points.push_back(windowPointOf(transform, vertex.position, frameSize));
-        }
-        const std::vector<std::uint32_t>& indices = object.getMesh()->indices();
-        for (std::size_t index = 0; index + 2 < indices.size(); index += 3)
-        {
-            covered.addTriangle(points.at(indices.at(index)), points.at(indices.at(index + 1)),
-                                points.at(indices.at(index + 2)));
+            // OpenGL's first row is the bottom one.
+            const std::size_t index =
+                (static_cast<std::size_t>(size - 1 - row) * static_cast<std::size_t>(size)) +
+                static_cast<std::size_t>(column);
+            image.setPixel(
+                column, row,
+                depths.at(index) < 1.0F ? qRgba(0, 0, 0, 255) : qRgba(255, 255, 255, 255));
         }
     }
-    return covered.bounds();
+    return image;
 }
 
 std::vector<QPointF> sampleOffsetsOf(const GlFunctions& gl, GLuint framebuffer, int samples)

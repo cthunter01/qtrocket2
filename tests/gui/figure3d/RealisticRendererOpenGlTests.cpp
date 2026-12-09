@@ -3,8 +3,10 @@
 // the 3D host holds it) drawn at LOW quality into a small frame and presented into a framebuffer of
 // the test's: in "3D Figure", "3D Unfinished" and "3D Finished"; with a selection (the outline,
 // skipped while an interaction reduces the effects); with the design's carets and without; with
-// multisampling (MEDIUM, and HIGH on a constrained GPU) and without; at a new size; with the passes
-// that are Milestone 6 run 4's asked for; released, and a second renderer of the same context.
+// multisampling (MEDIUM, and HIGH on a constrained GPU) and without; at a new size; with shadows
+// and ambient occlusion (the shadow map on unit 2 and the main program's shadow uniforms, the map
+// kept while nothing it depends on changes, both paused while an interaction reduces the effects,
+// the map at most 2048 on a constrained GPU); released, and a second renderer of the same context.
 // An OpenGL error left before a frame fails it, but the transient one a native window leaves.
 // Structural checks (no OpenGL error, the plan's passes, FXAA run when the plan runs it, the
 // textures of the textured objects drawn uploaded, the targets' sizes and samples), and of each
@@ -35,6 +37,7 @@
 #include <gtest/gtest.h>
 
 #include "FrameCoverage.h"
+#include "MainProgramTestSupport.h"
 #include "OpenGlTestSupport.h"
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/Material3DFactory.h"
@@ -43,13 +46,20 @@
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/RocketMeshBuilder.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
+#include "QtRocket/figure3d/SceneLightingUniforms.h"
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/SceneSelection.h"
+#include "QtRocket/figure3d/ShadowPassState.h"
 #include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/gui/figure3d/DecalTextureLookup.h"
+#include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/gui/figure3d/GlSceneState.h"
 #include "QtRocket/gui/figure3d/GpuMemoryProfile.h"
+#include "QtRocket/gui/figure3d/MainShaderUniforms.h"
 #include "QtRocket/gui/figure3d/RealisticRenderer.h"
+#include "QtRocket/gui/figure3d/ShaderProgram.h"
+#include "QtRocket/gui/figure3d/ShadowPass.h"
+#include "QtRocket/gui/figure3d/TextureStateManager.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/util/Coordinate.h"
 #include "QtRocket/util/Error.h"
@@ -162,7 +172,7 @@ constexpr GLenum kNoCapability = 0x7FFF;
 [[nodiscard]] ::testing::AssertionResult targetsOfSize(const RealisticRenderer& renderer,
                                                        QSize                    size)
 {
-    const std::array<std::pair<std::string_view, QSize>, 5> sizes{{
+    const std::array<std::pair<std::string_view, QSize>, 6> sizes{{
         {"the renderer", QSize(renderer.width(), renderer.height())},
         {"the scene target",
          QSize(renderer.sceneTarget().width(), renderer.sceneTarget().height())},
@@ -170,6 +180,8 @@ constexpr GLenum kNoCapability = 0x7FFF;
          QSize(renderer.outlinePass().width(), renderer.outlinePass().output().height())},
         {"FXAA",
          QSize(renderer.fxaaPass().output().width(), renderer.fxaaPass().output().height())},
+        {"the ambient occlusion", QSize(renderer.ambientOcclusionPass().output().width(),
+                                        renderer.ambientOcclusionPass().output().height())},
         {"the carets' viewport", QSize(size.width(), renderer.caretsState().viewportHeight())},
     }};
     for (const auto& [name, actual] : sizes)
@@ -431,6 +443,42 @@ protected:
         return maxSamples > 1 ? std::min(requested, maxSamples) : 0;
     }
 
+    /// Whether @p renderer's last frame bound its shadow map on unit 2 and set the main program's
+    /// shadow uniforms as its shadow pass's state says: the casting light and the strength with a
+    /// shadow (@p shadowed), none without one, the light-space matrix either way.
+    [[nodiscard]] ::testing::AssertionResult boundTheShadowMap(const RealisticRenderer& renderer,
+                                                               bool shadowed) const
+    {
+        const GlFunctions         gl       = currentGlFunctions();
+        const ShaderProgram&      program  = renderer.mainProgram();
+        const MainShaderUniforms& uniforms = renderer.mainUniforms();
+        const ShadowPass&         shadows  = renderer.shadowPass();
+        if (shadows.depthTexture() == 0 ||
+            textureBoundToUnit(gl, TextureStateManager::kShadowMapUnit) != shadows.depthTexture() ||
+            uniformInt(gl, program, uniforms.shadowMap) != TextureStateManager::kShadowMapUnit)
+        {
+            return ::testing::AssertionFailure() << "the shadow map is not on unit 2";
+        }
+        if (shadows.state().hasShadowMap() != shadowed ||
+            (uniformInt(gl, program, uniforms.shadowsEnabled) != 0) != shadowed)
+        {
+            return ::testing::AssertionFailure() << "shadows are not " << (shadowed ? "on" : "off");
+        }
+        const int   lightIndex = shadowed ? 0 : SceneLightingUniforms::kNoShadowLight;
+        const float strength   = shadowed ? ShadowPassState::kShadowStrength : 0.0F;
+        if (uniformInt(gl, program, uniforms.shadowLightIndex) != lightIndex ||
+            uniformFloat(gl, program, uniforms.shadowStrength) != strength)
+        {
+            return ::testing::AssertionFailure() << "not the shadow's light and strength";
+        }
+        if (uniformFloats(gl, program, uniforms.lightSpaceMatrix, 16) !=
+            floatsOf(shadows.state().lightSpaceMatrix()))
+        {
+            return ::testing::AssertionFailure() << "not the shadow's light-space matrix";
+        }
+        return ::testing::AssertionSuccess();
+    }
+
     /// Makes OpenGL report GL_INVALID_ENUM (a capability it does not know enabled).
     void raiseInvalidEnum() const { functions().glEnable(kNoCapability); }
 
@@ -612,14 +660,20 @@ TEST_F(RealisticRendererOpenGl, FollowsTheFramesSize)
     renderer->release();
 }
 
-TEST_F(RealisticRendererOpenGl, PassesRunFourDrawsWithoutAnError)
+TEST_F(RealisticRendererOpenGl, DrawsShadowsAndAmbientOcclusionWhenTheQualityHasThem)
 {
     const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
     RendererScene                             scene(lookup->loadCheck());
     const std::unique_ptr<RealisticRenderer>  renderer = makeRenderer(*lookup, scene);
     ASSERT_NE(renderer, nullptr);
-    // Shadows, ambient occlusion and the rotation pivot: Milestone 6 run 4's passes (group O),
-    // skipped for now whatever the plan says.
+    // Off by default: the map is made all the same, bound on unit 2 without a shadow.
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 0U);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 0U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, false));
+
+    // Shadows, ambient occlusion and the rotation pivot (the pivot is run 4's O2: skipped for now,
+    // whatever the plan says).
     scene.config().getQuality().setShadowsEnabled(true);
     scene.config().getQuality().setAmbientOcclusionEnabled(true);
     scene.config().getVisualEffects().setCameraPointOfInterestVisible(true);
@@ -627,9 +681,121 @@ TEST_F(RealisticRendererOpenGl, PassesRunFourDrawsWithoutAnError)
     const FramePlan* plan = lastPlanOf(*renderer);
     ASSERT_NE(plan, nullptr);
     EXPECT_TRUE(plan->runs(PassKind::SHADOWS));
+    EXPECT_FALSE(plan->pass(PassKind::SHADOWS).draws.empty());
     EXPECT_TRUE(plan->runs(PassKind::AMBIENT_OCCLUSION));
     EXPECT_TRUE(plan->runs(PassKind::POINT_OF_INTEREST));
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 1U);
+    EXPECT_EQ(renderer->shadowPass().state().quality(), RenderQuality::LOW);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 1U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, true));
+
+    // Nothing the map depends on changed: kept; the occlusion is drawn at every frame.
+    expectSceneFrame(*renderer, scene, RenderMode::XRAY);
+    expectSceneFrame(*renderer, scene, RenderMode::UNFINISHED);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 1U);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 3U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, true));
+
+    // A new quality: the map drawn again (the same size, 1024, at MEDIUM).
+    scene.config().getQuality().setQuality(RenderQuality::MEDIUM);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 2U);
+    EXPECT_EQ(renderer->shadowPass().state().shadowMapSize(), ShadowPassState::kMinShadowMapSize);
     renderer->release();
+    expectNoError("after the renderer was released");
+}
+
+TEST_F(RealisticRendererOpenGl, ShadowsAndAmbientOcclusionPauseWhileAnInteractionReducesTheEffects)
+{
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    scene.config().getQuality().setShadowsEnabled(true);
+    scene.config().getQuality().setAmbientOcclusionEnabled(true);
+    scene.config().getQuality().setReduceEffectsDuringInteraction(true);
+    const std::unique_ptr<RealisticRenderer> renderer = makeRenderer(*lookup, scene);
+    ASSERT_NE(renderer, nullptr);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 1U);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 1U);
+
+    // Dragging: neither runs, the map stays on unit 2 without a shadow.
+    scene.setInteraction(true);
+    const FrameCoverage coverage = renderFrame(*renderer, scene, "interacting");
+    const FramePlan*    plan     = lastPlanOf(*renderer);
+    ASSERT_NE(plan, nullptr);
+    EXPECT_TRUE(plan->reducesInteractionEffects());
+    EXPECT_FALSE(plan->runs(PassKind::SHADOWS));
+    EXPECT_FALSE(plan->runs(PassKind::AMBIENT_OCCLUSION));
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 1U);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 1U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, false));
+    expectDrawnWithin(coverage, scene.projectedPixels(), "interacting");
+
+    // The first idle frame makes the map again.
+    scene.setInteraction(false);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 2U);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 2U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, true));
+
+    // Without the preference, an interaction pauses nothing.
+    scene.config().getQuality().setReduceEffectsDuringInteraction(false);
+    scene.setInteraction(true);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 3U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, true));
+    renderer->release();
+}
+
+TEST_F(RealisticRendererOpenGl, ASecondRendererKeepsItsShadowMapWhenTheFirstIsReleased)
+{
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    scene.config().getQuality().setShadowsEnabled(true);
+    scene.config().getQuality().setAmbientOcclusionEnabled(true);
+    const std::unique_ptr<RealisticRenderer> first = makeRenderer(*lookup, scene);
+    ASSERT_NE(first, nullptr);
+    expectSceneFrame(*first, scene, RenderMode::FINISHED);
+    const std::unique_ptr<RealisticRenderer> second = makeRenderer(*lookup, scene);
+    ASSERT_NE(second, nullptr);
+    expectSceneFrame(*second, scene, RenderMode::FINISHED);
+    EXPECT_NE(second->shadowPass().depthTexture(), first->shadowPass().depthTexture());
+
+    first->release();
+    EXPECT_EQ(first->shadowPass().framebuffer(), 0U);
+    EXPECT_EQ(first->shadowPass().depthTexture(), 0U);
+    EXPECT_EQ(first->ambientOcclusionPass().outputTexture(), 0U);
+    expectNoError("after the first renderer was released");
+
+    // The second's map is its own: kept, still on unit 2 with the shadow.
+    expectSceneFrame(*second, scene, RenderMode::UNFINISHED);
+    EXPECT_EQ(second->shadowPass().mapsDrawn(), 1U);
+    EXPECT_EQ(second->ambientOcclusionPass().framesRendered(), 2U);
+    EXPECT_TRUE(boundTheShadowMap(*second, true));
+    second->release();
+    expectNoError("after the second renderer was released");
+}
+
+TEST_F(RealisticRendererOpenGl, TheShadowMapIsAtMost2048OnAConstrainedGpu)
+{
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    scene.config().getQuality().setQuality(RenderQuality::HIGH);
+    // A frame 1500 pixels wide at HIGH: a map of 2100 pixels, 2048 on a constrained GPU (O-M6-19);
+    // the renderer is only made (no frame of that size is drawn).
+    scene.resize(QSize(1500, 8));
+    std::unique_ptr<RealisticRenderer> renderer = makeRenderer(*lookup, scene, true);
+    ASSERT_NE(renderer, nullptr);
+    EXPECT_EQ(renderer->shadowPass().state().shadowMapSize(),
+              GpuMemoryProfile::kConstrainedMaxShadowMapSize);
+    const GLint format = textureInternalFormat(renderer->shadowPass().depthTexture());
+    EXPECT_TRUE(format == GL_DEPTH_COMPONENT24 || format == GL_DEPTH_COMPONENT32) << format;
+    renderer->release();
+    renderer = makeRenderer(*lookup, scene, false);
+    ASSERT_NE(renderer, nullptr);
+    EXPECT_EQ(renderer->shadowPass().state().shadowMapSize(), 2100);
+    renderer->release();
+    expectNoError("after the renderers were released");
 }
 
 TEST_F(RealisticRendererOpenGl, AnErrorLeftBeforeAFrameFailsItButTheTransientOneGoes)
@@ -689,6 +855,11 @@ TEST_F(RealisticRendererOpenGl, ReleasesEverythingAndAnotherRendererOfTheContext
     EXPECT_EQ(first->fxaaPass().outputTexture(), 0U);
     EXPECT_EQ(first->caretsPass().program().programId(), 0U);
     EXPECT_EQ(first->geometryPass().transparency().framebuffer(), 0U);
+    EXPECT_EQ(first->shadowPass().framebuffer(), 0U);
+    EXPECT_EQ(first->shadowPass().depthTexture(), 0U);
+    EXPECT_EQ(first->shadowPass().program().programId(), 0U);
+    EXPECT_EQ(first->ambientOcclusionPass().outputTexture(), 0U);
+    EXPECT_EQ(first->ambientOcclusionPass().program().programId(), 0U);
     first->release();
     expectNoError("after the first renderer was released");
 

@@ -594,6 +594,7 @@ add_executable(QtRocket_core_tests
     figure3d/SceneObjectTests.cpp
     figure3d/ScenePickerTests.cpp
     figure3d/SceneSelectionTests.cpp
+    figure3d/ShadowPassStateTests.cpp
     figure3d/SphereGeneratorTests.cpp
     figure3d/TextureTransformTests.cpp
     figure3d/TextureWrapTests.cpp
