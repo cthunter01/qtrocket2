@@ -70,7 +70,7 @@ Result<void> DocumentPreferencesHandler::closeElement(std::string_view  element,
     std::optional<Config::Value> value = EntryHelper::getValueFromEntry(*this, attributes, content);
     if (!value.has_value())
     {
-        // Not OpenRocket's, which has no value here and drops the preference.
+        // Not OpenRocket's, which has no value here and drops the preference (OpenRocket bug 126).
         value = explicitNumber(type, content, warnings);
     }
     if (!value.has_value())

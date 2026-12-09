@@ -661,12 +661,83 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
   window cannot be used while the pointer rests there. QtRocket's preview says "Preview not available"
   (`widgets/DecalListModel.h`).
 
-### The 3D view's settings
+### The 3D view
 
-These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 122"). The
-user decided to fix them (U-M6-2). The numbers 104 to 121 are the 3D view's own fixes (its shapes, materials,
-overlay, clicks and background), each documented in the source where it is made; the 3D views themselves are in
-the section The design view's 3D views.
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 104"). The
+user decided to fix them (U-M6-2, and for 125 and 126 the decisions of 2026-12-08 and 2026-12-09). The 3D views
+themselves, and QtRocket's other differences there, are in the section The design view's 3D views.
+
+The shapes the 3D views draw:
+
+104. **Tube fins.** OpenRocket's 3D views draw a tube fin set's tubes half inside the body tube, their axes on its
+     surface ("Tube fin rocket"). QtRocket's tubes touch the body tube, as in the 2D figure
+     (`figure3d/RocketMeshBuilder.h` in the core).
+105. **A fin set of height 0.** A trapezoidal fin set's Height field takes 0, and such a fin set makes
+     OpenRocket's whole 3D view fail with an internal error. QtRocket draws the design, that fin set without its
+     faces, which have no area (`figure3d/FinSetGenerator.h` in the core).
+106. **A mass component placed off the axis.** A parachute, streamer, shock cord or mass component placed away
+     from the axis is drawn mirrored in OpenRocket's 3D views, at the opposite radial direction: one at 90
+     degrees shows at 270 degrees. QtRocket draws it where the 2D figure has it (`figure3d/MassObjectGenerator.h`
+     in the core).
+107. **A motor in a tube that is no motor mount.** After "This component is a motor mount" is unticked, the
+     flight configurations keep the tube's motors, and OpenRocket's 3D views still draw them. QtRocket draws a
+     motor only in a motor mount, as the 2D figure does (`figure3d/RocketMeshBuilder.h` in the core).
+108. **Canted fins.** OpenRocket's 3D views draw fins without their cant. QtRocket turns each fin by its cant
+     angle, as the 2D figure does (`figure3d/RocketMeshBuilder.h` in the core).
+109. **The light on nose cones and transitions.** OpenRocket lights the slanted side of a nose cone or transition
+     as if it sloped the other way, front to back. QtRocket lights it as it slopes (`figure3d/TubeGenerator.h` in
+     the core).
+110. **The aft end of a filled part.** The flat aft end of a nose cone, transition or body tube with "Filled"
+     ticked faces forward in OpenRocket's 3D views, so that seen from behind the part has no end. QtRocket's
+     faces aft (`figure3d/TubeGenerator.h` in the core).
+111. **The light at a fin's root.** OpenRocket lights the part of a fin's root that follows the body tube's curve
+     as if it faced into the fin. QtRocket lights it as facing out of the fin (`figure3d/FinSetGenerator.h` in the
+     core).
+112. **The step inside a hollow part at its shoulder.** When the shoulder of a hollow nose cone or transition is
+     wider inside than the part's end, OpenRocket lights the ring between their inner walls as if it faced the
+     other way. QtRocket lights it as it faces (`figure3d/TubeGenerator.h` in the core).
+113. **A motor's nozzle.** OpenRocket lights the cone of a motor's nozzle as if it faced forward. QtRocket lights
+     it as the cone it is (`figure3d/MotorGenerator.h` in the core).
+114. **A rail button's flange.** OpenRocket lights the underside of a rail button's flange as if it faced up.
+     QtRocket lights it as facing down (`figure3d/RailButtonGenerator.h` in the core).
+
+Their colours, textures and transparency:
+
+115. **Decals whose edges are "Repeat & Mirror" or "Sticker".** OpenRocket's "3D Finished" draws both as "Clamp
+     Edge Pixels": the image's edge pixels stretched over the rest of the component. QtRocket repeats a "Repeat &
+     Mirror" decal mirrored, and shows a "Sticker" once, with the component's paint around it, as the
+     Appearance tab names them (`figure3d/TextureWrap.h` and `figure3d/MaterialBinding.h` in the core).
+116. **Motors in "3D Unfinished" and "3D Figure".** OpenRocket draws a motor with its mount's look: in "3D
+     Unfinished" with the default appearance of its mount's kind (the motor's own texture lost), and
+     see-through as its mount is: a motor whose mount is a body tube at 20 % opacity in "3D Unfinished" and at
+     10 % in "3D Figure". QtRocket draws a motor in its own appearance in "3D Unfinished", and opaque in both;
+     in "3D Figure" it keeps its mount's colour, as in OpenRocket (`figure3d/MaterialBinding.h` and
+     `figure3d/TransparencyPolicy.h` in the core).
+117. **"3D Figure" after a new default colour.** OpenRocket's "3D Figure" keeps each kind of component's default
+     colour as it first read it, until OpenRocket is started again: after "Save as default style" or "Reset all
+     preferences", the 2D figure shows the new default and "3D Figure" the old one. QtRocket's shows the new one
+     at once (`figure3d/MaterialBinding.h` in the core, `figure3d/View3D.h`).
+
+Clicks, the overlay and the background:
+
+118. **The overlay over the 3D views.** OpenRocket's 3D views paint an overlay of their own, which takes the
+     flight figures only from a stored simulation that is up to date: when the selected flight configuration has
+     motors but no such simulation, it shows "Calculating..." for good, where the 2D views show the design view's
+     flight estimate. QtRocket's 3D views show the 2D views' overlay, its figures, warnings and flight estimate,
+     in the 3D text colour (`figure/View3DOverlay.h`, `figure/RocketPanel.h`).
+119. **Shift+click in a multi-selection in 3D.** With several components selected, a Shift+click on one of them
+     in OpenRocket's 3D view takes another one out of the selection, and the one clicked stays. QtRocket's takes
+     out the one clicked, as in 2D (`figure/RocketPanel.h`).
+120. **A click inside a multi-selection in 3D.** A plain click on one of several selected components reduces
+     OpenRocket's 3D outline to that component, while the component tree keeps them all selected. QtRocket's
+     outline follows the tree (`figure/RocketPanel.h`).
+121. **The 3D background after a change of theme.** When the theme changes (the platform's light or dark scheme,
+     or the UI page's theme), OpenRocket's 3D view takes the new theme's background even when the design, or the
+     default saved for new designs, has a "3D View Background" of its own (View settings), until the view comes
+     back from 2D or View settings applies the colour again. QtRocket's view keeps that colour; only a view
+     without one takes the theme's (`figure3d/View3D.h`, `figure/DesignViewColors.h`).
+
+View settings, the Graphics page and the design file:
 
 122. **Cancel in View settings and the design's 3D settings.** OpenRocket's Cancel, Escape and close button write
      the design's own 3D settings ("3D Rendering" and the Advanced tab) back so that each one equal to this
@@ -685,6 +756,22 @@ the section The design view's 3D views.
 124. **A stored 3D drag sensitivity above 5.** One stored in the preferences (by OpenRocket's Import preferences,
      or in a file edited by hand) keeps OpenRocket's preferences dialog from opening. QtRocket's Graphics page
      shows 5, and the value stored stays until the spinner is changed (`dialogs/GraphicsPreferencesPanel.h`).
+125. **"3D Figure" after the anti-aliasing box.** When "Enable multisample anti-aliasing (MSAA)" (Preferences,
+     Graphics) is ticked or unticked with a 3D view open, OpenRocket's view can go on drawing its see-through
+     parts (those of "3D Figure", say) against an old depth buffer, which the change deleted: they are hidden
+     where they should show, or show where they should be hidden. QtRocket's view makes its transparency's
+     buffers again whenever it makes its scene's again (`figure3d/WeightedBlendedTransparency.h`).
+126. **A design's 3D level of detail after reopening.** OpenRocket's loader drops every document preference of
+     type "integer" or "double", the types its own saves give a design's numbers: a design's 3D level of detail
+     ("Level of detail:" in View settings' "3D Rendering" box) is lost when the file is opened again, and the
+     next save drops it. QtRocket keeps them (`file/openrocket/DocumentPreferencesHandler.h` in the core).
+
+More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
+
+- **The origin axes and the light visualizers in "3D Unfinished".** With "Show origin axes" or "Show light
+  visualizers" (View settings, Advanced) ticked, OpenRocket's "3D Unfinished" fails with an internal error, and
+  its 3D view stops drawing. QtRocket draws them in their own colours there (`figure3d/MaterialBinding.h` in the
+  core).
 
 ## Editing several components at once
 
@@ -910,8 +997,8 @@ component's wall, mass or sweep. Also:
 - A double click follows the platform's interval and distance. In OpenRocket, a third quick click counts as a
   double click again.
 - The view and zoom combo boxes ignore the mouse wheel. The zoom box completes nothing as it is typed.
-- After an undo, the selected components stay highlighted. OpenRocket highlights nothing until the next
-  selection.
+- After an undo, the selected components stay highlighted, and outlined in a 3D view
+  (`figure3d/SceneSelection.h` in the core). OpenRocket highlights nothing until the next selection.
 - The information overlay's text sizes follow the platform's font, also over the 3D views, and so does the box
   of the pan mode's hint there.
 - When the selected flight configuration has several simulations, the flight estimate is always the first
@@ -966,6 +1053,14 @@ component's wall, mass or sweep. Also:
   camera alone; after a second failure the panel stays for the window. A design whose 3D scene cannot be made
   keeps the panel for the window at once, as in OpenRocket (`figure3d/View3D.h`, `figure3d/View3DFailurePanel.h`,
   `figure3d/GlSceneWidget.h`).
+- The 3D views need OpenGL 3.2 with the core profile (the user's decision U-M6-6), where OpenRocket asks for
+  OpenGL 3.1: a graphics driver of OpenGL 3.1 alone shows OpenRocket's 3D views and QtRocket's failure panel
+  (`util/DefaultSurfaceFormat.h`).
+- The 3D view's shadow map (made, as in OpenRocket, also while "Render shadows" is off) is never larger than the
+  graphics driver's largest texture; OpenRocket asks for its size (up to 4096 by 4096 pixels) whatever the driver
+  takes. A shadow map the driver refuses shows the failure panel, as any OpenGL failure does (above); OpenRocket's
+  view fails with an internal error when that happens while it draws, after a change of its size or of the level
+  of detail (`figure3d/ShadowPass.h`).
 - A decal image the graphics driver cannot take (too large for it, say) is drawn as the component's colour; in
   OpenRocket the frame fails (`figure3d/DecalTextureCache.h`).
 - A click on a 3D view goes through the design view's click rules with the component under the mouse (a motor
@@ -977,6 +1072,9 @@ component's wall, mass or sweep. Also:
   it (`figure/RocketPanel.h`).
 - A component added or pasted, and so selected, is outlined in a 3D view at once. OpenRocket's 3D view leaves it
   without its outline until the selection changes again (`figure/RocketPanel.h`).
+- A click on a light visualizer's sun (View settings, Advanced) clears the selection whatever the keys held, as a
+  click on nothing in a 2D view does. In OpenRocket, a click on the sun with Shift or Meta (Cmd on macOS) takes a
+  selected component out of the selection when several are selected (`figure/RocketPanel.h`).
 - On macOS a drag with the Command key held pans, as one with Ctrl does on Linux and Windows (Qt takes Command
   for Ctrl there, as the design view's clicks do), and a Ctrl+drag turns the light, as a right drag does.
   OpenRocket pans with the Ctrl key (`figure3d/SceneInteraction.h`).
@@ -986,6 +1084,9 @@ component's wall, mass or sweep. Also:
 - A switch to a 2D view in the middle of a drag ends the drag. OpenRocket's 3D view stays in its drag (with its
   shadows and post-processing off, when "Disable shadows and post-processing during 3D interaction" is on) until
   its next press or release of a button (`figure3d/SceneInteraction.h`).
+- The 3D views take no E or Shift+E (the user's decision U-M6-2). In OpenRocket's 3D view these keys save an
+  image of the view, without a word, as `export_<time>_<number>.png` in the folder OpenRocket was started from
+  (Shift+E with a transparent background). Capture saves the view in both (see View settings and Capture).
 
 ## View settings and Capture
 
@@ -1385,7 +1486,9 @@ These come with later milestones of QtRocket:
   popup menu and the configuration dialog's menu), printing (File > Print design info).
 - Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.
 
-Not planned for QtRocket: RASAero import and export, Wavefront OBJ export, Photo Studio, guided tours, the
+Not planned for QtRocket: RASAero import and export, Wavefront OBJ export, Photo Studio (with the motors' flames
+and smoke, the motion blur and the photo backgrounds, which only it shows; the user's decision U-M6-1), the 3D
+views' image export with the keys E and Shift+E (U-M6-2; see The design view's 3D views), guided tours, the
 online documentation (Help > Documentation), translations (the language selector), the UI page's "Font Style:"
 and "Character Spacing:", the debug log, update checks, the motor search, download and database update of
 thrustcurve.org, the component preset editor, the "banana for scale", and the scripting and Java code

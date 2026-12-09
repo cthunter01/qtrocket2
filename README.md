@@ -18,8 +18,8 @@ curve plots, and the component presets with the parts library, and Milestone 4 i
 simulations' settings, running them with progress and cancel, the design view's flight estimate, the plots of
 their flight data and its CSV export. Milestone 5 completes the Design tab: the components' appearance with
 their decal images, the scale of a design's parts, custom materials, the design view's calipers, view settings
-and capture, the preview image in saved designs, the choice of theme, About and License; the 3D views and the
-analysis tools come later ([The GUI](#the-gui)).
+and capture, the preview image in saved designs, the choice of theme, About and License; Milestone 6 adds the
+design view's 3D views, drawn with OpenGL. The analysis tools come later ([The GUI](#the-gui)).
 
 <a id="requirements"></a>
 
@@ -30,8 +30,9 @@ analysis tools come later ([The GUI](#the-gui)).
   - macOS: Xcode 16.3+ or its Command Line Tools (Apple Clang 17+)
   - Windows: Visual Studio 2022 17.7+ (MSVC) with the "Desktop development with C++" workload
 - Qt 6.8 or newer, for the GUI: the modules Core, Gui, Widgets, Svg, OpenGL and OpenGLWidgets (the last two are part
-  of qtbase, as the first three are), and Test for the tests. The 3D view (Milestone 6, in progress) needs OpenGL 3.2
-  (the core profile) at run time. Without Qt, configure with `-DQTROCKET_BUILD_GUI=OFF` (for example
+  of qtbase, as the first three are), and Test for the tests. The 3D views need OpenGL 3.2 with the core profile
+  at run time (macOS gives 4.1); on Windows that takes the graphics card's own driver, as Qt's software OpenGL
+  there (opengl32sw) is OpenGL 3.0. Without Qt, configure with `-DQTROCKET_BUILD_GUI=OFF` (for example
   `cmake --preset clang-debug -DQTROCKET_BUILD_GUI=OFF`): that builds the core and the command-line tool alone.
   CMake finds Qt where the system installs it, or through `CMAKE_PREFIX_PATH` (the directory that holds Qt's
   `lib/cmake/Qt6`):
@@ -102,9 +103,9 @@ API docs: `cmake --build --preset clang-debug --target docs`, then open `build/c
 
 ## The GUI
 `QtRocket` is the graphical program. It follows OpenRocket's GUI: its windows, dialogs, texts and rules.
-Milestones 2 to 5 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations"
-tabs offer but the 3D views, the analysis tools (Monte Carlo, component analysis, optimization), custom
-expressions and the configuration of simulation extensions
+Milestones 2 to 6 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations"
+tabs offer but the analysis tools (Monte Carlo, component analysis, optimization), custom expressions and the
+configuration of simulation extensions
 ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
 
 - A window per design: the component tree beside the buttons that add components, and below them the design view,
@@ -113,12 +114,22 @@ expressions and the configuration of simulation extensions
   two lines that measure distances along or across the rocket and snap to the components' edges and points; the
   view's background and text colours (View settings), and its image saved as a PNG file or put on the clipboard
   (Capture).
+- The design view's 3D views, drawn with OpenGL: "3D Figure" (the components in their 2D colours, the body tubes
+  and transitions see-through), "3D Unfinished" (each kind of component's default look, the body tubes
+  see-through) and "3D Finished" (the paint and decal images of the Appearance tab). The rocket turns with a
+  left drag, pans with the middle button, Ctrl or the pan button, and zooms with the wheel or the zoom box; a
+  right drag turns the light, and F fits the rocket in again. A click selects as in 2D, and the selection is
+  outlined; the information overlay and the CG and CP carets show over the view. The views have transparency,
+  surface roughness, multisample anti-aliasing (MSAA) and FXAA, and on request shadows and ambient occlusion;
+  View settings sets each design's 3D colours, level of detail and effects, and its Advanced tab shows the
+  origin axes, the light and the rotation pivot. Capture and the preview image of a saved design take the 3D
+  view that shows.
 - The configuration dialog of every kind of component, also for several components at once: the shape, the
   placement, materials (also custom ones, made in the material box), the motor mount tab, the stage's separation
   and recovery tabs, the Override (mass, CG, CD), Appearance and Comment tabs, and the freeform fin editor (point
   table, dragging points, its own undo, CSV export, import from an image, Scale Fin). The Appearance tab sets the
   colour and line style the design view draws a component in, and the paint, shine, opacity and decal image of
-  its 3D appearance, which the design file keeps (the 3D views come later): an image chosen from a file, edited
+  its 3D appearance, which "3D Finished" shows and the design file keeps: an image chosen from a file, edited
   in the user's graphics editor, which QtRocket starts and watches, or a blank one sized to the surface it
   covers, with a fin set's outline drawn on it if asked ("Create texture").
 - Scale: the entire rocket, the selected components, or the selection with all its subcomponents, by a
@@ -159,8 +170,9 @@ expressions and the configuration of simulation extensions
 - Preferences: the theme ("Auto (detect)", the platform's look, Light or Dark), the UI scale and font size, the
   units, the design options, the defaults of new simulations (their options, launch conditions and warning
   thresholds), the user's thrust curve and component preset files, "Open last design file on startup", the
-  automatic Parts Library, the user's own materials (the Materials page) and the graphics editor of decal
-  images.
+  automatic Parts Library, the user's own materials (the Materials page), the graphics editor of decal images
+  and the 3D views' defaults (the Graphics page: "Enable 3D Graphics", the level of detail, the effects and the
+  drag sensitivity).
 - Help: License (the licence texts QtRocket ships) and About.
 
 `QtRocket [file...]` opens the design files it is given, each in a window of its own; without one it opens the most
@@ -342,13 +354,36 @@ dialogs showed them, the design's and the user's materials, the saved default st
 design and for new designs, and the exported images with what OpenRocket showed; `DesignTabReferenceGolden` (in
 `QtRocket_core_tests`) checks its reference as the other reference suites check theirs.
 
+Milestone 6's exits: `OpenDesigns3DExitGolden` opens the 66 designs of `OpenDesignsExitGolden` and switches each
+design view to "3D Figure", "3D Unfinished" and "3D Finished" on the tests' 3D backend, which records what the
+view would draw without OpenGL: the frames' objects, materials and draws, the camera, the components a click picks
+and selects, and the overlay, compared with what OpenRocket's own 3D classes make of the same designs (the
+`figure3d-materials` and `figure3d-scene` tables of `tools/openrocket-gui-pins`); `DesignTabChecklistGolden` also
+finds the 3D views' entries of the inventory, and `TheViewCombosItemsAreOpenRockets` the view box's items. The gl
+exit draws with OpenGL: in design windows, `OpenDesigns3DExitOpenGlEach` shows three examples in the three 3D
+views, captures them and comes back from 2D, and `OpenDesigns3DExitOpenGl` saves a design whose preview is its 3D
+view and closes a window with a live 3D view; `RocketPanel3DStressOpenGl` runs the two ports of OpenRocket's
+`RocketPanel3DStressTest`, which `RocketPanel3DStressTest` also runs on the tests' backend. The core's
+`Figure3DMeshGolden`, `Figure3DMaterialGolden` and `Figure3DSceneGolden` compare the meshes, the materials and
+their draws, the camera and the picks of every design with OpenRocket's (the `figure3d-meshes`,
+`figure3d-materials` and `figure3d-scene` tables), with QtRocket's fixes of OpenRocket's bugs recorded there.
+<!-- RUN 5 X: D3 names here the reference scenario design-view-3d's suites: DesignView3DExitGolden (the scenario
+in QtRocket's design view) and DesignView3DReferenceGolden (its reference, in QtRocket_core_tests). -->
+
+The tests that draw with OpenGL, the gl suites (each suite whose name contains `OpenGl`: the shaders, the
+framebuffers, the textures, every pass, the renderer, the 3D view's widget and the gl exit), run as one ctest test,
+`gui.opengl` (labels `gui` and `gl`), in one process, under `xvfb-run` on Linux. Of a frame they check only that it
+is not uniformly the background and that what is drawn lies within 2 pixels of where the CPU projects the meshes;
+without an OpenGL context of version 3.2 with the core profile they skip, but on Linux CI, which requires one.
+
 The interop check, run by hand at a milestone's end (`tools/openrocket-goldens/interop.sh`, after the `DISABLED_`
 writers `OrkInteropSaves` and the GUI's `*InteropSave*` tests; CI has no Java), has OpenRocket open QtRocket's
 saves and checks that it gets from each the design it gets from its own save of the same input, but for a short
 list of allowed differences: the examples, the test rockets, 18 older design files and two coverage documents,
 saved by the core; the designs the GUI's exit scenarios made (the inputs `gui-from-scratch`,
 `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations` and `gui-design-tab-edits`, the last with its
-decal images, its own materials and its View settings colour); and flight data QtRocket ran
+decal images, its own materials and its View settings colour; and `gui-3d-docprefs`, an example with the eleven 3D
+settings of View settings, written by `View3DSettingsInteropSave`); and flight data QtRocket ran
 (`gui-run-example-a-simple-model-rocket` and `gui-run-example-clustered-motors`: the first simulation of each
 example, run with the Run button of the "Flight simulations" tab and saved with its data), which OpenRocket saves
 again line for line and reads back from that save bit for bit, the summary values equal to those it computes or
@@ -436,14 +471,15 @@ display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-configurati
 `simulations/` and `design-tab-edits/` (each a scenario, the steps' states and OpenRocket's save;
 `design-tab-edits/` also the save's decal images). The tables the GUI's tests compare with
 (the `*Pins.h` headers, which name their generator, the JSON tables of `tests/data/goldens/gui/simulation-table/`,
-`simulation-dialog/`, `rocket-info/`, `scale-dialog/`, `appearance-panel/`, `calipers/`, `design-tab/` and
-`materials/`, and a few tables in test files) are written by Java probes in `tools/openrocket-gui-pins/` and
-`tools/openrocket-panel-pins/`, and `tools/openrocket-probes/` keeps other probes whose output tests pin by hand
-(those of the simulation settings' panels, of the Appearance tab and its decals, and of the design view's images
-and View settings among them). The core's tables of the motor chooser come from `tools/openrocket-motor-chooser/`,
-the core's plot goldens (`tests/data/goldens/plots/`, OpenRocket's plots of the examples' stored simulations) from
-`tools/openrocket-plots/`, and the tables of JDK 17's text collation, which OpenRocket's tables sort with, from
-`tools/openrocket-collation/`. Each tool's README says how to run it.
+`simulation-dialog/`, `rocket-info/`, `scale-dialog/`, `appearance-panel/`, `calipers/`, `design-tab/`,
+`materials/`, `figure3d-meshes/`, `figure3d-materials/` and `figure3d-scene/`, and a few tables in test files) are
+written by Java probes in `tools/openrocket-gui-pins/` and `tools/openrocket-panel-pins/`, and
+`tools/openrocket-probes/` keeps other probes whose output tests pin by hand (those of the simulation settings'
+panels, of the Appearance tab and its decals, of the design view's images and View settings, and of the 3D view's
+math, preferences, materials, light and shadow map among them). The core's tables of the motor chooser come from
+`tools/openrocket-motor-chooser/`, the core's plot goldens (`tests/data/goldens/plots/`, OpenRocket's plots of the
+examples' stored simulations) from `tools/openrocket-plots/`, and the tables of JDK 17's text collation, which
+OpenRocket's tables sort with, from `tools/openrocket-collation/`. Each tool's README says how to run it.
 
 <a id="releases"></a>
 

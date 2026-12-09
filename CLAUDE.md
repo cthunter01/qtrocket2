@@ -7,8 +7,8 @@ the headless core) and the Qt 6 Widgets GUI `QtRocket` (`gui/`: Milestone 2, Ope
 the "Motors & Configuration" tab, the motor chooser and the parts library; Milestone 4, the "Flight simulations"
 tab, the simulation settings dialog, runs, the design view's flight estimate, the plots and the CSV export;
 Milestone 5, the Design tab complete: the Appearance tab with decals, Scale, custom materials, the calipers, View
-settings and Capture, the preview in saves, the themes, About and License; Milestone 6, the 3D view on OpenGL,
-in progress (the design view shows it); no analysis tools (Milestone 7) yet: `docs/gui-differences.md` lists what comes
+settings and Capture, the preview in saves, the themes, About and License; Milestone 6, the 3D view on OpenGL: the
+design view's three 3D views; no analysis tools (Milestone 7) yet: `docs/gui-differences.md` lists what comes
 later). Built with CMake presets + Ninja, tested with GoogleTest.
 Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 
@@ -120,7 +120,8 @@ the workflow or create a tag only when the user asks.
     `functions()`, `currentGlFunctions()` (the area `figure3d`'s `GlFunctions`), `expectNoError()`, `integerState()`,
     `textureInternalFormat()`, `readFramebuffer()`), `FrameCoverage.h` (what a gl suite may check of a frame: uniform
     or not, the drawn bounding box, `boundsWithin()`, and `projectedPixelBounds()`, where the CPU puts points through
-    the same matrices), `HeadlessView3DBackend.h` (the tests' 3D backend),
+    the same matrices), `HeadlessView3DBackend.h` (the tests' 3D backend) and `HeadlessView3DSurface.h` (its
+    surface: the frames' plans, `lastFrame()`, `lastCapture()`, failures on request),
     `TestGuiServices.h`, `ManualSimulationExecutor.h` (the tests' `SimulationExecutor`: a job runs on the GUI
     thread in the next turn of the event loop, when the test says, or never), `RecordingSimulationDialogs.h`,
     `RecordingGuardHook.h`, `ScopedApplicationPalette.h`, the doubles of Milestone 5's services in
@@ -139,7 +140,13 @@ the workflow or create a tag only when the user asks.
     surface line by line, with QtRocket's changes), `main/FileMenusTestSupport.h`, `widgets/WidgetTestSupport.h`
     (focus, typing, the wheel), `figure/RecordingPaintDevice.h` (what is painted, without pixels),
     `FigureMouse.h`, `FigureElementTestSupport.h` (a figure element painted, the caliper probes' projection),
-    `CaliperManagerTestSupport.h` (`CaliperTestFigure`, `CaliperMouseRouter`), `tree/TreeViewMouse.h`,
+    `CaliperManagerTestSupport.h` (`CaliperTestFigure`, `CaliperMouseRouter`), `RocketPanel3DTestSupport.h`
+    (`scenePointOf()`, `emptyScenePointOf()`: where a click on a 3D view, `FigureMouse.h`'s `clickAt()`, picks a
+    component or nothing; `outlinedComponentsOf()`, `overlayPaintOf()`), `figure3d/View3DMouse.h` (the 3D view's
+    drags, wheel and keys), `SceneSynchronizerTestSupport.h` (`settleSceneEvents()`,
+    `sceneDifferencesFromAFreshBuild()`), `RendererTestSupport.h` (a gl suite's frame: `projectedCoveredPixels()`,
+    `sampleOffsetsOf()`, `chainedItsPostProcessing()`), `TextureTestSupport.h` (`FakeTextures`: uploads a driver
+    refuses), `MainProgramTestSupport.h` (the main program, its uniforms read back), `tree/TreeViewMouse.h`,
     `exit/FromScratchScenario.h`, `plot/PlotReadback.h` (a plot's series, axes and drawn texts, without
     pixels), `flightconfig/FlightConfigurationTabSupport.h` (the tab in a window of its own),
     `binding/PresetTestSupport.h`, `dialogs/motor/MotorChooserTestSupport.h`,
@@ -327,7 +334,17 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   shadow map always on unit 2; a target's manager outlives it), `GpuMemoryProfile` (the constrained rule,
   injected in tests), `GlSupport` (the silent probe and its verdict, `GlProbeReport`), `QtMessageHold` (Qt's
   warnings held back while something may fail noisily) and `DesktopView3DBackend` (the application's
-  `View3DBackend`)
+  `View3DBackend`); the 3D view: `figure3d/View3D` (a window's GL-free 3D host behind `util/View3DSurface`, whose
+  `captureFrame()` draws a frame for an image; its `startRendering()` may throw after it showed the failure
+  panel: call it inside `Guard`), `SceneSynchronizer`, `SceneInteraction` with `View3DClick`,
+  `View3DFailurePanel`, `RealisticRenderer` (the passes, drawn by `GlSceneWidget`), `figure/DesignViewType` (the
+  view combo's entries; `RocketPanel::kViewTypes` the 2D ones, `kViewTypes3D`), `DesignViewZoomModel`,
+  `View3DOverlay` (the 3D views' overlay: DesignPhysics' `RocketInfo`), `ScopedRocketInfoView` (that shared
+  `RocketInfo` painted as over the other view), `View3DImage` (`capture()`: the frame with the overlay),
+  `RocketPanel`'s `viewSelector()`, `figureHolder()`, `panViewButton()` and `designViewType()`,
+  `CaliperManager::onSwitchTo3D()`/`onSwitchTo2D()`, `DesignViewImage::previewViewTypeOf()`/
+  `filePreviewViewType()`; and `widgets/NumberSpinBox` (a spinner of doubles, which its dialog commits before OK
+  and Apply: `GraphicsPreferencesPanel::commitEdits()`)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -498,12 +515,22 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   selections, `OpenDesignsExitGoldenDecals` the examples' decal images and their export; `PreferencesDialogGolden`
   (`tests/gui/main/`) the real dialog's pages; `DesignTabChecklistGolden` finds every entry of the `design-tab`
   inventory in QtRocket's windows, unless a row of `exit/DesignTabChecklistTables.cpp` labels it absent (a later
-  milestone or "out") or changed (a decision, a fixed bug), and fails a stale row (its rules: the unit suite
-  `DesignTabChecklist`); `DesignTabExitGolden` does the scenario `design-tab-edits` (schema version 4, on the
+  milestone, M7 to M9, or "out") or changed (a decision, a fixed bug), and fails a stale row (its rules: the unit
+  suite `DesignTabChecklist`); `DesignTabExitGolden` does the scenario `design-tab-edits` (schema version 4, on the
   simulations scenario's save) in the Design tab and its dialogs (`DesignTabScenario`, `DesignTabPrompts`; the
   driver's tests `DesignTabScenarioTest`) and compares every step, the Design tab's state (materials, default
   styles, display colours, exported decal images) and the save (its expected differences: the file choosers'
-  titles, `kTitleDifferences`, and the order of `<docprefs>`, sorted on both sides). A GUI save holds
+  titles, `kTitleDifferences`, and the order of `<docprefs>`, sorted on both sides). Milestone 6's:
+  `OpenDesigns3DExitGolden` shows the 66 designs in the three 3D views on the headless backend (the figure holder
+  sized as a user sizes the window, `sizeFigureHolder()`) against the `figure3d-materials` and `figure3d-scene`
+  pins, the overlay in the 3D text colour (an application 2D text colour of its own fails one in the 2D colour,
+  bug 118); the gl exit (`exit/OpenDesigns3DExitOpenGlTests.cpp`): `OpenDesigns3DExitOpenGlEach` and
+  `OpenDesigns3DExitOpenGl` draw design windows on `DesktopView3DBackend` (a figure holder of 640 x 240 or the
+  style's narrowest; the two pixel checks, Capture, a 3D preview, a window closed with a live view releasing every
+  object of its renderer, its context's vertex arrays included), `RocketPanel3DStressOpenGl` the ports of
+  OpenRocket's stress test, which `RocketPanel3DStressTest` runs on the headless backend;
+  `DesignTabChecklistGolden`'s `TheViewCombosItemsAreOpenRockets` compares the view combo's items (7 with 3D, 3
+  without). A GUI save holds
   `preview.png` second: compare it with a reference's entries through `SavedPreviewChecks.h` (the references hold
   no preview). A scenario change is followed by `tools/openrocket-gui-reference/generate.sh`, and a step must be
   one a user can do in OpenRocket's own GUI (the tool refuses a disabled button or Automatic box, but no other
@@ -511,12 +538,14 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   Design tab those that meet 56, 57, 59, 60, 66, 67, 69, 70, 72-75, 78-82, 84, 85, 91, 92 and 99; it fixes bugs 6,
   32, 33, 34, 64, 68 and 71 in OpenRocket's run and records the fix: `toolFixes`, `kGuiSimulationToolFixes`,
   `kGuiDesignTabToolFixes`). The DISABLED_ writers `FromScratchInteropSave`, `FlightConfigurationsInteropSave`,
-  `SimulationsInteropSave`, `DesignTabInteropSave` and `FlightDataInteropSave`
+  `SimulationsInteropSave`, `DesignTabInteropSave`, `FlightDataInteropSave`
   (the first simulation of two examples run with the Run button on the application's own executor, saved with its
-  flight data) write their saves into `build/<preset>/interop-saves/` (`exit/InteropSaves.h`; after the core's
+  flight data) and `View3DSettingsInteropSave` (an example with the eleven 3D document preferences of View
+  settings) write their saves into `build/<preset>/interop-saves/` (`exit/InteropSaves.h`; after the core's
   `OrkInteropSaves`, which removes them as earlier saves) for `tools/openrocket-goldens/interop.sh`, which checks
   them as the inputs `gui-from-scratch`, `gui-<scenario>` and `gui-run-<example>` against OpenRocket's save of the
-  scenario, or for a run against OpenRocket's own reading of the flight; a new GUI input goes into
+  scenario, or for a run against OpenRocket's own reading of the flight, and `gui-3d-docprefs` (of the kind
+  `GUI_DOCPREFS`) against OpenRocket's save of the example with those preferences; a new GUI input goes into
   `GuiInteropInputs.h` (`guiInteropInputs()`) and `InteropCheck` alike (the core's `GuiInteropInputs` test
   holds the first to the second's order)
 - Traps: `QCoreApplication::processEvents()` does not run `deleteLater()` (`sendPostedEvents(nullptr,
@@ -542,8 +571,12 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   opened watches `QEvent::Show` (`activeModalWidget()` misses it); a configuration dialog opened by
   `showDialog()` right after the core added a component can be replaced by the design panel's one turn later
   (select the component, then Edit, as a user does); `TestGuiServices`' materials and motors are empty
-  (`addBuiltinMaterials()`, the example's motors); Qt's traps on other platforms are in section Portability. On
-  Windows, Qt's `bin` must be on PATH to run the GUI and its tests (also ctest's listing)
+  (`addBuiltinMaterials()`, the example's motors); a design window's figure holder is at least about 605 px wide
+  with Fusion (685 to 715 px with QMacStyle); `QStackedLayout::setCurrentIndex()` raises the new page above its
+  siblings (the 3D overlay raises itself again at `View3D::surfaceChanged()`); a gl test that opens
+  `WindowManager` windows, which `show()` themselves, sets `Qt::WA_DontShowOnScreen` at `QEvent::WinIdChange`
+  (`OffTheScreen`); Qt's traps on other platforms are in section Portability. On Windows, Qt's `bin` must be on
+  PATH to run the GUI and its tests (also ctest's listing)
 - After a change to `gui/`, the `tidy` and `asan` presets as for the core
 
 ## clang-tidy
