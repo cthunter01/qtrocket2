@@ -4,11 +4,13 @@
 // (tests/data/goldens/gui/design-tab/inventory.json, goldens/DesignTabPins.h: OpenRocket's Design
 // tab walked from a real BasicFrame of the designs "new" and "decals") is in QtRocket's windows,
 // dialogs and menus, opened as a user opens them, with OpenRocket's text, tooltip, enabled state
-// and visibility; or it is labelled in exit/DesignTabChecklistTables.cpp: absent until Milestone 6,
-// 7, 8 or 9 or for good (an absence unlabelled or labelled M5 fails, and so does a label QtRocket
-// does not need), shown otherwise by a decision or a fixed bug (a listed change that does not show
+// and visibility; or it is labelled in exit/DesignTabChecklistTables.cpp: absent until Milestone 7,
+// 8 or 9 or for good (an absence unlabelled or labelled M5 fails, and so does a label QtRocket does
+// not need), shown otherwise by a decision or a fixed bug (a listed change that does not show
 // fails), or a gap of Milestone 5, reported (RecordProperty "milestoneFiveGaps") for the
-// orchestrator to decide on. How an entry's counterpart is found: exit/DesignTabChecklist.h.
+// orchestrator to decide on. How an entry's counterpart is found: exit/DesignTabChecklist.h. The
+// checklist compares a combo box's shown item, not its items: the view combo's items, which
+// Milestone 6 gives the 3D views, have a test of their own (O-M6-24).
 
 #include <algorithm>
 #include <array>
@@ -22,12 +24,15 @@
 #include <utility>
 #include <vector>
 
+#include <QAbstractItemModel>
 #include <QAction>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QEvent>
 #include <QMenu>
 #include <QPushButton>
 #include <QString>
+#include <QToolButton>
 #include <QWidget>
 #include <Qt>
 
@@ -35,6 +40,7 @@
 
 #include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
+#include "HeadlessView3DBackend.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/GeneralRocketLoader.h"
 #include "QtRocket/file/LoadedDocument.h"
@@ -58,7 +64,9 @@
 #include "QtRocket/gui/dialogs/ScaleDialog.h"
 #include "QtRocket/gui/dialogs/TextureCreationDialog.h"
 #include "QtRocket/gui/figure/CaliperRibbonPanel.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
+#include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
@@ -68,8 +76,10 @@
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
+#include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/gui/util/View3DBackend.h"
 #include "QtRocket/gui/widgets/BoolCheckBox.h"
 #include "QtRocket/gui/widgets/MaterialComboBox.h"
 #include "QtRocket/gui/widgets/ThemedToggleButton.h"
@@ -84,10 +94,13 @@
 #include "TestPaths.h"
 #include "TestTempDir.h"
 #include "configdialog/ConfigDialogTestSupport.h"
+#include "dialogs/PreferencesPageTranscript.h"
 #include "exit/DesignTabChecklist.h"
 #include "exit/DesignTabChecklistTables.h"
+#include "exit/OpenDesignWindows.h"
 #include "file/DesignFileEnvironment.h"
 #include "goldens/DesignTabPins.h"
+#include "goldens/SwingEntryPin.h"
 #include "widgets/WidgetTestSupport.h"
 
 namespace QtRocket::Gui
@@ -125,11 +138,20 @@ constexpr std::array<std::string_view, 12> kDialogSurfaces{"new/dialog/scale",
                                                            "new/dialog/license",
                                                            "decals/dialog/export-decals"};
 /// Milestone 6's: the design view of a window made while "Enable 3D Graphics" is off; the design
-/// view in 3D and with the pan mode on, and View settings with a live 3D view (OpenRocket's 3D
-/// view, which QtRocket has from Milestone 6's run 4).
+/// view switched to "3D Figure" and with the pan mode on, and View settings over that live 3D view
+/// (OpenRocket's 3D view, which QtRocket has from Milestone 6's run 4).
 constexpr std::array<std::string_view, 4> kDesignView3DSurfaces{
     "new/rocket-panel-3d-disabled", "new/rocket-panel-3d", "new/rocket-panel-3d-pan",
     "new/dialog/display-settings-3d"};
+/// The design view surfaces whose view combo box TheViewCombosItemsAreOpenRockets compares: with
+/// the 3D views offered (the side view chosen), without them, switched to "3D Figure", and so with
+/// the pan mode on.
+constexpr std::array<std::string_view, 4> kViewComboSurfaces{
+    "new/rocket-panel", "new/rocket-panel-3d-disabled", "new/rocket-panel-3d",
+    "new/rocket-panel-3d-pan"};
+/// How the inventory records the view combo box's separator: the text of OpenRocket's entry
+/// RocketPanel.VIEW_TYPE.SEPARATOR, which its SeparatorComboBoxRenderer draws as a line.
+constexpr std::string_view kViewComboSeparator = "__SEPARATOR__";
 
 /// The inventory (a failure and null when it cannot be read).
 [[nodiscard]] const DesignTabPins* inventory()
@@ -370,6 +392,150 @@ void select(const MainWindow& window, const std::vector<RocketComponent*>& compo
     return prompts.textureCreationRequests().back();
 }
 
+/// Chooses @p type in the view combo box of @p panel as the user does (go3D() or go2D()), then
+/// settles; a failure when the combo box does not offer it.
+void chooseView(const RocketPanel& panel, DesignViewType type)
+{
+    const int index = panel.viewSelector().findText(RocketPanel::viewTypeText(type));
+    ASSERT_GE(index, 0) << QtStrings::toUtf8(RocketPanel::viewTypeText(type));
+    Gui::Test::chooseItem(panel.viewSelector(), index);
+    settle();
+}
+
+/// Whether the item @p index of @p combo is Qt's separator item (QComboBox::insertSeparator(): its
+/// accessible description "separator").
+[[nodiscard]] bool isSeparatorItem(const QComboBox& combo, int index)
+{
+    return combo.itemData(index, Qt::AccessibleDescriptionRole).toString() ==
+           QStringLiteral("separator");
+}
+
+/// Whether the item @p index of @p combo can be chosen: enabled and selectable in its model.
+[[nodiscard]] bool isChoosableItem(const QComboBox& combo, int index)
+{
+    const QAbstractItemModel& model = *combo.model();
+    const Qt::ItemFlags       flags =
+        model.flags(model.index(index, combo.modelColumn(), combo.rootModelIndex()));
+    return flags.testFlag(Qt::ItemIsEnabled) && flags.testFlag(Qt::ItemIsSelectable);
+}
+
+/// The items of @p combo as the inventory records a combo box's items: each item's text as the
+/// checklist compares texts, the separator item as OpenRocket's separator entry
+/// (kViewComboSeparator).
+[[nodiscard]] std::vector<std::string> comboItemsOf(const QComboBox& combo)
+{
+    std::vector<std::string> items;
+    items.reserve(static_cast<std::size_t>(combo.count()));
+    for (int index = 0; index < combo.count(); ++index)
+    {
+        items.push_back(isSeparatorItem(combo, index)
+                            ? std::string(kViewComboSeparator)
+                            : Gui::Test::checklistText(QtStrings::toUtf8(combo.itemText(index))));
+    }
+    return items;
+}
+
+/// Whether each item of @p combo can be chosen (isChoosableItem()).
+[[nodiscard]] std::vector<bool> choosableItemsOf(const QComboBox& combo)
+{
+    std::vector<bool> choosable;
+    choosable.reserve(static_cast<std::size_t>(combo.count()));
+    for (int index = 0; index < combo.count(); ++index)
+    {
+        choosable.push_back(isChoosableItem(combo, index));
+    }
+    return choosable;
+}
+
+/// Whether each of @p items can be chosen in OpenRocket: every view but the separator, which its
+/// combo box's model ignores (setSelectedItem()).
+[[nodiscard]] std::vector<bool> choosableInventoryItems(const std::vector<std::string>& items)
+{
+    std::vector<bool> choosable;
+    choosable.reserve(items.size());
+    for (const std::string& item : items)
+    {
+        choosable.push_back(item != kViewComboSeparator);
+    }
+    return choosable;
+}
+
+/// The view combo box's entry of the inventory's design view surface @p surface (the ribbon's
+/// "cell 0 1", its id "<surface>/combo:RocketPanel.FigTypeAct.<view>"), or null with a failure.
+[[nodiscard]] const QtRocket::Test::SwingEntryPin* viewComboEntryOf(
+    const DesignTabSurfacePin& surface)
+{
+    const std::string prefix = surface.id + "/combo:RocketPanel.FigTypeAct.";
+    for (const QtRocket::Test::SwingEntryPin& entry : surface.entries)
+    {
+        if (entry.kind == QtRocket::Test::SwingEntryKind::COMBO && entry.id.starts_with(prefix))
+        {
+            return &entry;
+        }
+    }
+    ADD_FAILURE() << "no view combo box in " << surface.id;
+    return nullptr;
+}
+
+/// Expects the view combo box of @p panel to offer the items of the inventory's design view
+/// surface @p id in its order, the separator alone not choosable, with its chosen item.
+void expectViewComboItems(std::string_view id, const RocketPanel& panel)
+{
+    const DesignTabSurfacePin* const           surface = surfaceOf(id);
+    const QtRocket::Test::SwingEntryPin* const entry =
+        surface != nullptr ? viewComboEntryOf(*surface) : nullptr;
+    if (entry == nullptr)
+    {
+        return;
+    }
+    const QComboBox& combo = panel.viewSelector();
+    EXPECT_EQ(comboItemsOf(combo), entry->items) << id;
+    EXPECT_EQ(choosableItemsOf(combo), choosableInventoryItems(entry->items)) << id;
+    EXPECT_EQ(std::optional<int>(combo.currentIndex()), entry->selectedIndex) << id;
+}
+
+/// Windows of the running application's services but with the tests' 3D backend
+/// (HeadlessView3DBackend over the application's preferences: the 3D views offered by its "Enable
+/// 3D Graphics", available, their surfaces headless, no OpenGL), made as the application makes its
+/// windows (OpenDesignWindows: a WindowManager of their own). OpenRocket's inventory walked its
+/// live 3D view; on the offscreen platform the application's own backend finds no OpenGL
+/// (DesktopView3DBackend), so the 3D view of the application's windows shows its failure panel and
+/// View settings' 3D settings wait for a live view.
+class Live3DWindows
+{
+public:
+    /// The windows over @p services, which must outlive them.
+    explicit Live3DWindows(const GuiServices& services)
+      : m_backend(services.preferences()),
+        m_services(withBackend(services, m_backend)),
+        m_windows(m_services)
+    {
+    }
+
+    /// A window of the inventory's design "new", settled.
+    [[nodiscard]] MainWindow& addNewDesign() const
+    {
+        MainWindow& window = m_windows.windows().addDocument(Gui::Test::designTabNewDesign());
+        settle();
+        return window;
+    }
+
+    /// The windows' services.
+    [[nodiscard]] const GuiServices& services() const noexcept { return m_services; }
+
+private:
+    /// @p services with @p backend for their 3D backend.
+    [[nodiscard]] static GuiServices withBackend(GuiServices services, View3DBackend& backend)
+    {
+        services.setView3DBackend(&backend);
+        return services;
+    }
+
+    Gui::Test::HeadlessView3DBackend m_backend;
+    GuiServices                      m_services;
+    Gui::Test::OpenDesignWindows     m_windows;
+};
+
 /// The running application, started as main() starts it (the platform's data directory of the build
 /// tree, a preferences file of the test's own, the test's questions: ScriptedUserPrompts through a
 /// ForwardingUserPrompts, so that the test keeps it), with the windows of the inventory's designs;
@@ -399,9 +565,11 @@ protected:
 
     void TearDown() override
     {
-        // The windows, the documents and the services go first; the application's component
-        // clipboard is left empty.
+        // The windows, the documents and the services go first (the windows with the tests' 3D
+        // backend before the services they share); the application's component clipboard is left
+        // empty.
         ComponentConfigDialog::disposeDialog();
+        m_live3D  = nullptr;
         m_session = nullptr;
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         OpenRocketClipboard::instance().clear();
@@ -432,6 +600,38 @@ protected:
     [[nodiscard]] MainWindow* windowOf(std::string_view id)
     {
         return id.starts_with("decals/") ? decalsWindow() : m_new;
+    }
+
+    /// A window of the design "new" made while the Graphics page's "Enable 3D Graphics" is off (as
+    /// a user leaves it; the preference removed again after: a window reads it once, when it is
+    /// made, O-M6-22), settled.
+    [[nodiscard]] MainWindow& newWindowWithout3D()
+    {
+        Preferences& preferences = services().preferences();
+        preferences.putBoolean(PreferenceKeys::kOpenglEnabled, false);
+        MainWindow& window = manager().addDocument(Gui::Test::designTabNewDesign());
+        settle();
+        preferences.remove(PreferenceKeys::kOpenglEnabled);
+        return window;
+    }
+
+    /// The window of the design "new" whose 3D view is live (Live3DWindows), made at the first
+    /// call.
+    [[nodiscard]] MainWindow& newWindowWithLive3D()
+    {
+        if (m_live3D == nullptr)
+        {
+            m_live3D       = std::make_unique<Live3DWindows>(services());
+            m_live3DWindow = &m_live3D->addNewDesign();
+        }
+        return *m_live3DWindow;
+    }
+
+    /// The services of newWindowWithLive3D()'s window (made by it).
+    [[nodiscard]] const GuiServices& live3DServices() const
+    {
+        QTROCKET_ASSERT(m_live3D != nullptr);
+        return m_live3D->services();
     }
 
     [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() noexcept { return m_scripted; }
@@ -619,7 +819,9 @@ private:
     std::unique_ptr<ApplicationSession> m_session;
     MainWindow*                         m_new    = nullptr;
     MainWindow*                         m_decals = nullptr;
-    Gui::Test::ChecklistTables          m_tables = Gui::Test::designTabChecklistTables();
+    std::unique_ptr<Live3DWindows>      m_live3D;
+    MainWindow*                         m_live3DWindow = nullptr;
+    Gui::Test::ChecklistTables          m_tables       = Gui::Test::designTabChecklistTables();
     Gui::Test::ChecklistReport          m_report;
 };
 
@@ -718,21 +920,50 @@ TEST_F(DesignTabChecklistGolden, TheDesignViewsRibbonFooterAndCalipersAreOpenRoc
 
 TEST_F(DesignTabChecklistGolden, TheDesignViewsOfTheThreeDViewsAreOpenRockets)
 {
-    // Milestone 6 (run 1, part N4). The design view of a window made while the Graphics page's
-    // "Enable 3D Graphics" is off: OpenRocket's view combo offers the 2D views alone, which the
-    // checklist does not compare (run 4's E3 adds the test of the combo's items, O-M6-24); the
-    // rest is the design view's.
-    services().preferences().putBoolean(PreferenceKeys::kOpenglEnabled, false);
-    const MainWindow& window = manager().addDocument(Gui::Test::designTabNewDesign());
+    // Milestone 6. The design view of a window made while the Graphics page's "Enable 3D Graphics"
+    // is off: OpenRocket's view combo offers the 2D views alone (its items:
+    // TheViewCombosItemsAreOpenRockets); the rest is the design view's.
+    check(kDesignView3DSurfaces[0], Gui::Test::checklistWalk(rocketPanelOf(newWindowWithout3D())));
+    // As the inventory's probe goes (DesignTabInventoryProbe.live3DSurfaces()): a window of the
+    // design "new" switched to "3D Figure" in its view combo box, its 3D view live; the pan mode's
+    // toggle clicked; clicked again, and View settings over the live 3D view, as the window makes
+    // it (its design view and services: its 3D settings live, without the hints).
+    MainWindow&        window = newWindowWithLive3D();
+    const RocketPanel& panel  = rocketPanelOf(window);
+    chooseView(panel, DesignViewType::FIGURE_3D);
+    ASSERT_TRUE(panel.is3D());
+    ASSERT_NE(panel.view3D(), nullptr);
+    ASSERT_TRUE(panel.view3D()->isLive());
+    check(kDesignView3DSurfaces[1], Gui::Test::checklistWalk(panel));
+    panel.panViewButton().click();
     settle();
-    check(kDesignView3DSurfaces[0], Gui::Test::checklistWalk(rocketPanelOf(window)));
-    // The design view in 3D, with the pan mode on, and View settings with a live 3D view: QtRocket
-    // has no 3D view before run 4 (its V1 switches the view, its E3 walks these surfaces here), so
-    // their walks are empty and DesignTabChecklistTables.cpp labels every entry M6.
-    check(kDesignView3DSurfaces[1], Gui::Test::ChecklistWalk{});
-    check(kDesignView3DSurfaces[2], Gui::Test::ChecklistWalk{});
-    check(kDesignView3DSurfaces[3], Gui::Test::ChecklistWalk{});
+    ASSERT_TRUE(panel.isPanViewModeActive());
+    check(kDesignView3DSurfaces[2], Gui::Test::checklistWalk(panel));
+    panel.panViewButton().click();
+    settle();
+    ASSERT_FALSE(panel.isPanViewModeActive());
+    checkWindow(kDesignView3DSurfaces[3],
+                DisplaySettingsDialog(rocketPanelOf(window), live3DServices(), &window));
     expectChecklistDone();
+}
+
+TEST_F(DesignTabChecklistGolden, TheViewCombosItemsAreOpenRockets)
+{
+    // O-M6-24: the checklist compares a combo box's shown item, not its items. The view combo
+    // box's, in their order, with the separator that cannot be chosen and the chosen item: of the
+    // window of the design "new" over the preferences the application starts with ("Enable 3D
+    // Graphics" on: the three 2D views, the separator and the three 3D views, the side view
+    // chosen), of a window made while "Enable 3D Graphics" is off (the three 2D views), and of a
+    // window switched to "3D Figure" (chosen), also with the pan mode on.
+    expectViewComboItems(kViewComboSurfaces[0], rocketPanelOf(newWindow()));
+    expectViewComboItems(kViewComboSurfaces[1], rocketPanelOf(newWindowWithout3D()));
+    const RocketPanel& panel = rocketPanelOf(newWindowWithLive3D());
+    chooseView(panel, DesignViewType::FIGURE_3D);
+    expectViewComboItems(kViewComboSurfaces[2], panel);
+    panel.panViewButton().click();
+    settle();
+    ASSERT_TRUE(panel.isPanViewModeActive());
+    expectViewComboItems(kViewComboSurfaces[3], panel);
 }
 
 TEST_F(DesignTabChecklistGolden, TheConfigurationDialogsOfEveryKindAreOpenRockets)
