@@ -496,10 +496,13 @@ TEST_F(RocketPanelWindowTest, AClickOnTheThreeDViewSelectsInTheTree)
     Gui::Test::clickAt(surface(), bt2, Qt::LeftButton, Qt::ControlModifier);
     EXPECT_EQ(idsOf(selection().selectedComponents()), (std::vector<Uuid>{idOf("NC")}));
 
-    // Nothing clicked: with Shift nothing changes (Java's Scene.updateSelection() tells of no
-    // change); otherwise the selection is cleared, whatever the button.
+    // Nothing clicked: with Shift or Ctrl (Cmd) nothing changes (Java's Scene.updateSelection()
+    // tells of no change; it takes Shift or Meta, QtRocket the 2D rules' modifiers); otherwise
+    // the selection is cleared, whatever the button.
     const QPoint nothing = emptyScenePoint();
     Gui::Test::clickAt(surface(), nothing, Qt::LeftButton, Qt::ShiftModifier);
+    EXPECT_EQ(idsOf(selection().selectedComponents()), (std::vector<Uuid>{idOf("NC")}));
+    Gui::Test::clickAt(surface(), nothing, Qt::LeftButton, Qt::ControlModifier);
     EXPECT_EQ(idsOf(selection().selectedComponents()), (std::vector<Uuid>{idOf("NC")}));
     Gui::Test::clickAt(surface(), nothing, Qt::RightButton);
     EXPECT_TRUE(selection().selectedComponents().empty());
@@ -587,8 +590,9 @@ TEST_F(RocketPanelWindowTest, ADoubleClickOrARightClickOnTheThreeDView)
 TEST_F(RocketPanelWindowTest, AThreeDClickOnAGoneComponentOrOnAnObjectOfNoComponent)
 {
     // A click hands on ids: a component gone since does nothing; an object of no component (a
-    // light visualizer's sun, which Java's selection bridge hands on as no component) clears the
-    // selection, also with Shift.
+    // light visualizer's sun) takes the 2D figure's rule for a click on nothing and clears the
+    // selection, also with Shift (a deviation: Java's Shift+click on a sun takes the first
+    // selected component out of the tree, the mechanism of bug 119).
     openProbeDesign();
     show3D();
     selection().setSelectedComponent(find("BT1"));

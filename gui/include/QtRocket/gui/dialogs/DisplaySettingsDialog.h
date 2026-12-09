@@ -179,7 +179,7 @@ class View3D;
 ///   view keeps its scene and configuration (until a new surface takes it up again). Java's
 ///   liveness is getSceneController() != null (DisplaySettingsDialog.java:373, 474, 580-582),
 ///   which its canvas keeps after such a failure, so its controls stay enabled and set a scene
-///   that is not drawn. (Shown to users once the design view has 3D views, Milestone 6 run 4.)
+///   that is not drawn.
 class DisplaySettingsDialog final : public QDialog
 {
     Q_OBJECT

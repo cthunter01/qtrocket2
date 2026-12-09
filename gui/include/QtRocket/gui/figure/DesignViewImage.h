@@ -57,8 +57,10 @@ class RocketPanel;
 ///
 /// The information overlay is painted as over the 2D figure (render(): ScopedRocketInfoView, its
 /// 2D text colour), also while the panel shows a 3D view, whose overlay paints the same RocketInfo
-/// in the 3D text colour (Milestone 6 run 4; deviation: Java's image made then paints RocketPanel's
-/// extraText, set to the 3D view, in the 3D text colour).
+/// in the 3D text colour (Milestone 6 run 4), as Java's create2DPreviewFigure() does: it sets
+/// extraText.set3DView(false) before the paint (RocketPanel.java:2244-2247). QtRocket puts the
+/// RocketInfo's view back when the paint ends, which nothing shows: the 3D view's overlay shares
+/// it here, where Java's HUD paints a RocketInfo of its own.
 class DesignViewImage final
 {
 public:

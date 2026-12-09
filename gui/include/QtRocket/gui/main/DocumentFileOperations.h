@@ -77,8 +77,9 @@ class WindowManager;
 ///
 /// WRITING (saveAsOpenRocket()): the extension forced again; the storage options asked when they
 /// are not set explicitly and the design holds simulated data (verifyStorageOptions(): "Save
-/// options"; Cancel cancels the save); the preview image (previewImage(): the PNG of the 2D figure
-/// of the window's design view) set into the options, or the options' image cleared when there is
+/// options"; Cancel cancels the save); the preview image (previewImage(): the PNG of the window's
+/// design view, its 2D figure or the 3D view it shows) set into the options, or the options' image
+/// cleared when there is
 /// none, as BasicFrame does (GeneralRocketSaver writes it as the archive's entry "preview.png",
 /// right after "rocket.ork", and clears the options' image once the file is written); the file type
 /// OPENROCKET; GeneralRocketSaver. A save that succeeds sets the document's file, marks it saved

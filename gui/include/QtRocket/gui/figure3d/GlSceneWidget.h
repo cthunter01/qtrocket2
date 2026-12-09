@@ -72,13 +72,16 @@ struct View3DFrame;
 ///   paint when there is none yet) and presented through the gamma pass into a framebuffer object
 ///   of its own (a QOpenGLFramebufferObject of GL_RGBA8, its size the frame's), read back
 ///   (glReadPixels() of its colour attachment, captureResolvedFramebuffer() and bufferToImage():
-///   the rows turned top down, the alpha straight), the context's default framebuffer (the widget's
-///   own framebuffer object) bound again and the OpenGL errors checked, with the context made
-///   current (makeCurrent()) and released (doneCurrent()) around it all; the framebuffer object is
-///   deleted with the context current. A frame that fails, a renderer that cannot be made and an
-///   exception (reported through Guard) fail the widget as a paint's do; a framebuffer object that
-///   cannot be made or an OpenGL error of the readback fails the capture alone (its errors cleared:
-///   none is left for the next frame).
+///   the rows turned top down, the alpha straight), the framebuffer bindings it found (after
+///   makeCurrent(): the widget's own framebuffer object, which Qt records as bound) bound again, as
+///   captureResolvedFramebuffer() binds its previousFramebuffer again, and the OpenGL errors
+///   checked, with the context made current (makeCurrent()) and released (doneCurrent()) around it
+///   all; the framebuffer object is deleted with the context current. An OpenGL error left before
+///   the capture (by Qt or the frame before: it would fail the next paint, "before 3D view
+///   frame"), a frame that fails, a renderer that cannot be made and an exception (reported
+///   through Guard) fail the widget as a paint's do; a framebuffer object that cannot be made or
+///   an OpenGL error of the readback fails the capture alone (its errors cleared: none is left for
+///   the next frame).
 /// - A failure (render()'s catch, glInitFailureCallback and reportFatalRenderException()): no
 ///   context (a widget shown with a size that Qt gave no valid context by the next turn of the
 ///   event loop: Qt warned why), functions without OpenGL 3.2's core, a renderer that cannot be

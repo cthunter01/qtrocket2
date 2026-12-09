@@ -15,8 +15,10 @@ namespace QtRocket::Gui
 /// the design view shows 3D). A paint over the other view takes the scope: the 3D view's overlay
 /// paints with is3DView() true whatever the design view shows (a capture of the 3D view composites
 /// it), and a 2D image made while a 3D view shows (a preview or a capture of a 2D view:
-/// DesignViewImage) paints with it false, in the 2D colours. Deviation: Java's 2D image made while
-/// a 3D view shows paints RocketPanel's extraText, set to the 3D view then, in the 3D text colour.
+/// DesignViewImage) paints with it false, in the 2D colours, as Java's create2DPreviewFigure()
+/// does (extraText.set3DView(false) before the paint, RocketPanel.java:2244-2247). Java leaves
+/// extraText so; the scope's end gives the shared RocketInfo its view back, which nothing shows
+/// (Java's HUD paints a RocketInfo of its own).
 class ScopedRocketInfoView
 {
 public:

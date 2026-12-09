@@ -63,16 +63,16 @@ namespace QtRocket::Gui
 ///   background, the camera, the selection's outline and the carets as they are) into an image of
 ///   its own, at once, outside any paint, and leaves the surface as it was (an OpenGL surface:
 ///   the frame rendered and presented through the gamma pass into a framebuffer object of its own,
-///   read back, its context's default framebuffer bound again and no OpenGL error left, so that
+///   read back, the framebuffer bindings it found bound again and no OpenGL error left, so that
 ///   the next paint is not blamed for one). The image is the frame's framebuffer size (device
 ///   pixels: the widget's size times its devicePixelRatio()), in the colours the view shows (sRGB),
 ///   Format_ARGB32 at a device pixel ratio of 1; the overlay over the view (the design view's
 ///   numbers, a widget of its own) is not in it: its caller composites it (figure/View3DImage).
 ///   It fails, with the reason, when the surface draws no frame now (its host does not render or
 ///   has no scene, the surface failed, or it has no OpenGL context yet: never shown), and when the
-///   capture cannot be made (its framebuffer object, an OpenGL error); a frame that fails as a
-///   paint's would fails the surface as well, as a paint's failure does (surfaceFailed() from a
-///   zero-time QTimer).
+///   capture cannot be made (its framebuffer object, an OpenGL error of its own); a frame that
+///   fails as a paint's would (an OpenGL error left before it included) fails the surface as
+///   well, as a paint's failure does (surfaceFailed() from a zero-time QTimer).
 ///
 /// For the GUI thread only.
 class View3DSurface

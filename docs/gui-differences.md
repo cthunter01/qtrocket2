@@ -961,9 +961,10 @@ component's wall, mass or sweep. Also:
   where OpenRocket sends the user to its debug log. It shows it also when OpenGL fails while the view draws,
   where OpenRocket's view stops without it, and an OpenGL error left over between two frames fails the next
   frame; OpenRocket checks for one when it builds its scene again. The next switch to a 3D view tries once more,
-  also after a failure while the view was being set up, which OpenRocket makes final, and keeps the camera, the
-  rocket's rotation and the selection, where OpenRocket's new view restores the camera alone; after a second
-  failure the panel stays for the window (`figure3d/View3D.h`, `figure3d/View3DFailurePanel.h`,
+  also after OpenGL failed while the view was being set up (its context, its shaders), which OpenRocket makes
+  final, and keeps the camera, the rocket's rotation and the selection, where OpenRocket's new view restores the
+  camera alone; after a second failure the panel stays for the window. A design whose 3D scene cannot be made
+  keeps the panel for the window at once, as in OpenRocket (`figure3d/View3D.h`, `figure3d/View3DFailurePanel.h`,
   `figure3d/GlSceneWidget.h`).
 - A decal image the graphics driver cannot take (too large for it, say) is drawn as the component's colour; in
   OpenRocket the frame fails (`figure3d/DecalTextureCache.h`).
@@ -985,9 +986,6 @@ component's wall, mass or sweep. Also:
 - A switch to a 2D view in the middle of a drag ends the drag. OpenRocket's 3D view stays in its drag (with its
   shadows and post-processing off, when "Disable shadows and post-processing during 3D interaction" is on) until
   its next press or release of a button (`figure3d/SceneInteraction.h`).
-- An image of a 2D view made while a 3D view shows (the preview of a save, see View settings and Capture) paints
-  the information overlay in the 2D text colour; OpenRocket's then paints it in the 3D text colour
-  (`figure/DesignViewImage.h`).
 
 ## View settings and Capture
 

@@ -484,7 +484,8 @@ bool DocumentFileOperations::saveAsOpenRocket(MainWindow&                  windo
     }
     OpenRocketDocument& document = window.document();
     StorageOptions&     options  = document.getDefaultStorageOptions();
-    // Generate file preview image: the 2D figure of the window's design view, or none.
+    // Generate file preview image: the design view's image of the view FilePreviewViewType names
+    // (the 2D figure, or the 3D view's frame with its overlay while that view shows), or none.
     if (std::optional<std::vector<std::byte>> preview = previewImage(window); preview.has_value())
     {
         options.setPreviewImage(std::move(preview));

@@ -274,8 +274,9 @@ void DesignViewImage::render(QPaintDevice& device) const
 {
     RocketFigure* const figure = m_figure.data();
     QTROCKET_ASSERT(figure != nullptr);
-    // The overlay as over the 2D figure: the panel's RocketInfo is set to the 3D view while one
-    // shows (its 3D text colour).
+    // The overlay as over the 2D figure, as Java's create2DPreviewFigure() sets
+    // extraText.set3DView(false): the panel's RocketInfo is set to the 3D view while one shows
+    // (its 3D text colour).
     const ScopedRocketInfoView twoD(*m_info, false);
     figure->render(&device, QPoint(), QRegion(), QWidget::RenderFlags());
 }

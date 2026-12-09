@@ -229,11 +229,12 @@ struct View3DClick;
 /// gone since (the scene is made again at the next turn of the event loop after a change of the
 /// tree) makes the click do nothing. A click that picked no component: a left click with Shift or
 /// Ctrl (Cmd) on nothing changes nothing (Java's Scene.updateSelection() reports no change of a
-/// multi-select click on nothing, so RocketPanel hears nothing); any other click on nothing, and
-/// every click on an object of no component (a light visualizer's sun, which Java's selection
-/// bridge hands on as no component), clears the selection (handlePrimaryComponentClick() and
-/// handleComponentPopupTrigger() with nothing clicked). After every click the 3D view's outline is
-/// the highlight again (View3D::setHighlightedComponents()), also when the rules changed nothing
+/// multi-select click on nothing, so RocketPanel hears nothing); any other click on nothing
+/// clears the selection (handlePrimaryComponentClick() and handleComponentPopupTrigger() with
+/// nothing clicked). Every click on an object of no component (a light visualizer's sun) takes
+/// the 2D figure's rule for a click on nothing, whatever the modifiers: the rules get no component
+/// and clear the selection (a deviation, below). After every click the 3D view's outline is the
+/// highlight again (View3D::setHighlightedComponents()), also when the rules changed nothing
 /// (OpenRocket bug 120).
 ///
 /// The pan mode (RocketPanel.java:498-527, 575-665, 902-913): the toggle panViewButton() (the move
@@ -305,6 +306,15 @@ struct View3DClick;
 ///   pasted) is outlined; Java's figure3d.setSelection() selects in the scene before its rebuild,
 ///   which keeps that selection, and leaves such a component unoutlined until the selection
 ///   changes again.
+/// - A click on an object of no component (a light visualizer's sun) clears the selection,
+///   whatever the modifiers, as the 2D figure's click on nothing does: the click rules get no
+///   component (bug 119's fix applied to the sun). Java's differs for a multi-select left click
+///   (Shift or Meta): Scene.updateSelection() adds the sun to the scene's selection without
+///   clearing it, and the selection bridge (RocketFigure3d.java:302-315) hands RocketPanel every
+///   component still selected, so that handleSingleComponentClick() finds them all selected and
+///   takes the first, clicked[0], out of the tree (RocketPanel.java:1413-1420): with two or more
+///   selected one is removed, with one the selection ends empty, with none nothing changes. Java's
+///   other clicks on a sun clear the selection, as here.
 /// - A 3D click's multi-select modifiers on nothing are the 2D rules' Shift and Ctrl (Cmd on
 ///   macOS); Java's 3D view takes Shift and Meta there, which is Cmd on macOS but the Meta key on
 ///   Linux and Windows (there a Ctrl+click on nothing clears the selection in Java and keeps it
@@ -501,11 +511,11 @@ public:
 
     /// The image of the design in @p view for a preview (capturePreviewImage(), its 2D part): the
     /// DesignViewImage of @p view fitted to @p targetWidth by DesignViewImage::renderHeight() of
-    /// the figure holder's height (the scroll area's while it is visible, else none: a panel
-    /// that was never shown counts as 700 pixels high), @p minHeight and @p maxHeight, then
-    /// DesignViewImage::scaleForPreview(). In 2D it is targetWidth wide and renderHeight() high
-    /// unless the design's content needs more room. A null image only when Qt cannot make an
-    /// image that large.
+    /// the figure holder's height (figureHolder(), while it is visible, also while it shows the
+    /// 3D view; else none: a panel that was never shown counts as 700 pixels high), @p minHeight
+    /// and @p maxHeight, then DesignViewImage::scaleForPreview(). In 2D it is targetWidth wide
+    /// and renderHeight() high unless the design's content needs more room. A null image only
+    /// when Qt cannot make an image that large.
     [[nodiscard]] QImage capturePreviewImage(FigureView view, int targetWidth, int minHeight,
                                              int maxHeight);
     /// The image of the design in @p type for a preview (capturePreviewImage()): of a 2D view,

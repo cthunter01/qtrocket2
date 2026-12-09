@@ -107,6 +107,35 @@ private:
     QOpenGLWidget* m_widget;
 };
 
+/// The framebuffer bindings of the current context when it is made (GL_DRAW_FRAMEBUFFER_BINDING
+/// and GL_READ_FRAMEBUFFER_BINDING: after the widget's makeCurrent(), its own framebuffer object,
+/// which Qt records as bound) bound again when it goes, also when the capture throws, as
+/// captureResolvedFramebuffer() binds its previousFramebuffer again (OpenRocket restores the
+/// binding it found there, where it binds 0 elsewhere).
+class FramebufferBindings
+{
+public:
+    explicit FramebufferBindings(const GlFunctions& gl) : m_gl(&gl)
+    {
+        gl->glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &m_draw);
+        gl->glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &m_read);
+    }
+    ~FramebufferBindings()
+    {
+        (*m_gl)->glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(m_draw));
+        (*m_gl)->glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(m_read));
+    }
+    FramebufferBindings(const FramebufferBindings&)            = delete;
+    FramebufferBindings& operator=(const FramebufferBindings&) = delete;
+    FramebufferBindings(FramebufferBindings&&)                 = delete;
+    FramebufferBindings& operator=(FramebufferBindings&&)      = delete;
+
+private:
+    const GlFunctions* m_gl;
+    GLint              m_draw{0};
+    GLint              m_read{0};
+};
+
 /// captureResolvedFramebuffer() and bufferToImage(): the colour attachment 0 of @p framebuffer,
 /// @p width x @p height pixels, read as 8-bit RGBA (glReadPixels(), with a pack alignment of 4
 /// for the read and the previous one restored) and turned top down (OpenGL's rows go bottom up);
@@ -250,15 +279,21 @@ Result<QImage> GlSceneWidget::captureInContext()
         return captureFailure(failureReason());
     }
     // What Qt or the last frame left is not the capture's (a lone transient
-    // GL_INVALID_FRAMEBUFFER_OPERATION goes, as before a frame); any other error fails the capture.
+    // GL_INVALID_FRAMEBUFFER_OPERATION goes, as before a frame); any other error fails the widget,
+    // as it would fail the next paint ("before 3D view frame": RealisticRenderer::render()), which
+    // finds none once this check drained it.
     if (const Result<void> begun = GlErrors::beginResourceCreation(*gl, "3D view capture");
         !begun.has_value())
     {
-        return std::unexpected(begun.error());
+        fail(QtStrings::fromUtf8(begun.error().message));
+        return captureFailure(failureReason());
     }
 
     QImage image;
     {
+        // The bindings found (the widget's framebuffer object) bound again when the capture ends,
+        // after its framebuffer object is deleted.
+        const FramebufferBindings bindings(*gl);
         // The capture's own framebuffer object, made and deleted with the context current.
         std::vector<QString>                    messages;
         std::optional<QOpenGLFramebufferObject> target;
@@ -271,7 +306,6 @@ Result<QImage> GlSceneWidget::captureInContext()
         if (!target->isValid())
         {
             static_cast<void>(GlErrors::drainErrors(*gl));
-            (*gl)->glBindFramebuffer(GL_FRAMEBUFFER, gl->defaultFramebuffer());
             return captureFailure(withQtMessages(
                 QStringLiteral("the 3D view's capture framebuffer could not be made"), messages));
         }
@@ -282,7 +316,6 @@ Result<QImage> GlSceneWidget::captureInContext()
         if (Result<void> made = GlErrors::check(*gl, "3D view capture framebuffer");
             !made.has_value())
         {
-            (*gl)->glBindFramebuffer(GL_FRAMEBUFFER, gl->defaultFramebuffer());
             return std::unexpected(made.error());
         }
 
@@ -291,17 +324,15 @@ Result<QImage> GlSceneWidget::captureInContext()
         const Result<void> drawn = m_renderer->render(inputOf(*frame), target->handle());
         if (!drawn.has_value())
         {
-            // A frame that fails as a paint's: the widget fails (render() bound the default
-            // framebuffer again).
+            // A frame that fails as a paint's: the widget fails.
             fail(QtStrings::fromUtf8(drawn.error().message));
             return captureFailure(failureReason());
         }
         image = readBack(*gl, target->handle(), frame->frame.framebufferWidth,
                          frame->frame.framebufferHeight);
-        // Unbound: the widget's own framebuffer object, where OpenRocket binds 0.
-        (*gl)->glBindFramebuffer(GL_FRAMEBUFFER, gl->defaultFramebuffer());
     }
-    // No error left for the next frame ("before 3D view frame"): the readback's own fail it.
+    // No error left for the next frame ("before 3D view frame"): the readback's own, and the
+    // bindings' restore, fail the capture.
     if (Result<void> checked = GlErrors::check(*gl, "3D view capture"); !checked.has_value())
     {
         return std::unexpected(checked.error());

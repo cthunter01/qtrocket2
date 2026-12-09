@@ -61,9 +61,13 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/StorageOptions.h"
 #include "QtRocket/figure/FigureView.h"
+#include "QtRocket/figure3d/Camera.h"
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/RenderMode.h"
+#include "QtRocket/figure3d/RocketRotation.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
+#include "QtRocket/figure3d/SceneInput.h"
+#include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/gui/figure/CaliperManager.h"
 #include "QtRocket/gui/figure/CaliperRibbonPanel.h"
@@ -403,9 +407,25 @@ TEST_F(RocketPanel3DTest, TheThreeDViewsShareOneSceneAcrossTheirModesAndVisitsTo
     EXPECT_EQ(surfaceWidget().size(), panel().figureHolder().size());
     EXPECT_EQ(view().renderMode(), RenderMode::XRAY);
     EXPECT_EQ(lastModeOf(panel()), RenderMode::XRAY);
-    const Scene3DOrchestrator* const scene = view().orchestrator();
+    Scene3DOrchestrator* const scene = view().orchestrator();
     ASSERT_NE(scene, nullptr);
     view().setZoomScale(2.0);
+    // The camera panned, the rocket turned (a left drag: "Rotate rocket when dragging" is on by
+    // default) and a component highlighted: each persists with the scene.
+    const Vector3f fitted = scene->getCamera().getCenterOfInterest();
+    scene->getInput().drag(25.0F, 0.0F, SceneInput::DragMode::PAN, true);
+    scene->getInput().drag(40.0F, 15.0F, SceneInput::DragMode::ROTATE, true);
+    const Vector3f centre = scene->getCamera().getCenterOfInterest();
+    const float    yaw    = scene->getRocketRotation().getYaw();
+    const float    roll   = scene->getRocketRotation().getRoll();
+    EXPECT_NE(centre, fitted);
+    EXPECT_NE(yaw, 0.0F);
+    const std::vector<RocketComponent*> nose{
+        &Gui::Test::componentNamed(panel().document(), "Nose cone")};
+    const Uuid noseId = Gui::Test::componentNamed(panel().document(), "Nose cone").getId();
+    panel().setHighlightedComponents(nose);
+    settle();
+    EXPECT_EQ(outlinedOf(panel()), (std::vector<Uuid>{noseId}));
 
     choose(DesignViewType::UNFINISHED);
     EXPECT_EQ(lastModeOf(panel()), RenderMode::UNFINISHED);
@@ -426,6 +446,10 @@ TEST_F(RocketPanel3DTest, TheThreeDViewsShareOneSceneAcrossTheirModesAndVisitsTo
     EXPECT_EQ(lastModeOf(panel()), RenderMode::FINISHED);
     EXPECT_EQ(view().orchestrator(), scene);
     EXPECT_NEAR(view().zoomScale(), 2.0, 1e-5);
+    EXPECT_EQ(scene->getCamera().getCenterOfInterest(), centre);
+    EXPECT_EQ(scene->getRocketRotation().getYaw(), yaw);
+    EXPECT_EQ(scene->getRocketRotation().getRoll(), roll);
+    EXPECT_EQ(outlinedOf(panel()), (std::vector<Uuid>{noseId}));
     EXPECT_EQ(services().view3DBackend().surfacesMade(), 1);
     EXPECT_EQ(services().view3DBackend().availabilityCalls(), 1);
     // The 2D figure keeps its view while the 3D view shows.
@@ -536,6 +560,15 @@ TEST_F(RocketPanel3DTest, ThePanModesToggleTooltipsHintAndEscape)
     EXPECT_EQ(pan.toolTip(), QString::fromUtf8(kPanInactiveTip));
     EXPECT_EQ(panel().infoMessage().text(), defaultHint);
     EXPECT_FALSE(panel().snapModeEscape().isEnabled());
+
+    // Escape from the 3D view itself, to which the pan mode gives the focus (its interaction
+    // takes no Escape).
+    pan.click();
+    ASSERT_EQ(QApplication::focusWidget(), &surfaceWidget());
+    QTest::keyClick(&surfaceWidget(), Qt::Key_Escape);
+    EXPECT_FALSE(panel().isPanViewModeActive());
+    EXPECT_FALSE(pan.isChecked());
+    EXPECT_FALSE(view().isPanModeEnabled());
 
     // Clicked again, then back to 2D: off, disabled.
     pan.click();

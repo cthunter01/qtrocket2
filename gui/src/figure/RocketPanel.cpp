@@ -1429,10 +1429,12 @@ void RocketPanel::sceneClicked(const View3DClick& click)
                  !isMultipleSelection(click.modifiers))
         {
             // Nothing clicked (handlePrimaryComponentClick(), handleComponentPopupTrigger()), or
-            // an object of no component (a light visualizer's sun: Java's selection bridge hands
-            // the scene's change on with no component). A multi-select left click on nothing
-            // changes nothing: Java's Scene.updateSelection() reports no change, so its listeners
-            // hear nothing.
+            // an object of no component (a light visualizer's sun), which takes the 2D figure's
+            // rule for a click on nothing whatever the modifiers (a deviation: Java's Shift or
+            // Meta left click on a sun hands the rules the components still selected and takes
+            // the first of them out of the tree, the mechanism of bug 119; RocketPanel.h). A
+            // multi-select left click on nothing changes nothing: Java's Scene.updateSelection()
+            // reports no change, so its listeners hear nothing.
             selection->clearComponentSelection();
         }
     }
