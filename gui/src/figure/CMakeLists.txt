@@ -13,6 +13,8 @@ target_sources(QtRocket_gui PRIVATE
     DesignViewCapture.cpp ${gui_include_dir}/figure/DesignViewCapture.h
     DesignViewColors.cpp ${gui_include_dir}/figure/DesignViewColors.h
     DesignViewImage.cpp ${gui_include_dir}/figure/DesignViewImage.h
+    ${gui_include_dir}/figure/DesignViewType.h
+    DesignViewZoomModel.cpp ${gui_include_dir}/figure/DesignViewZoomModel.h
     ${gui_include_dir}/figure/FigureElement.h
     FinPointEditHistory.cpp ${gui_include_dir}/figure/FinPointEditHistory.h
     FinPointFigure.cpp ${gui_include_dir}/figure/FinPointFigure.h

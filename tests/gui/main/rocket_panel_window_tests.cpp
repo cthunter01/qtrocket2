@@ -1,8 +1,9 @@
 // The design view (RocketPanel) in its design window, as the WindowManager puts one below the
 // tabs of every window: its clicks select in the component tree's selection and the tree's
 // changes show in its figure (the design panel's highlight), its double-click asks the window for
-// the configuration dialog, its right-click shows the design panel's popup menu, and every one of
-// OpenRocket's example designs opens in a window with it without a Qt warning.
+// the configuration dialog, its right-click shows the design panel's popup menu, its view combo box
+// switches it to the window's 3D view and back (Milestone 6), and every one of OpenRocket's
+// example designs opens in a window with it without a Qt warning.
 
 #include <memory>
 #include <optional>
@@ -13,6 +14,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QEvent>
 #include <QGuiApplication>
@@ -24,9 +26,13 @@
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QSplitter>
+#include <QStackedWidget>
 #include <QString>
+#include <QTest>
+#include <QToolButton>
 #include <QWidget>
 #include <Qt>
+#include <QtWidgets/qtestsupport_widgets.h>
 
 #include <gtest/gtest.h>
 
@@ -36,14 +42,17 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
+#include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 #include "QtRocket/gui/main/RocketActions.h"
 #include "QtRocket/gui/main/WindowManager.h"
+#include "QtRocket/gui/tree/ComponentTreeView.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -174,6 +183,41 @@ TEST_F(RocketPanelWindowTest, EveryWindowHasADesignViewBelowItsTabs)
     EXPECT_EQ(&panel->document(), &window().document());
     EXPECT_EQ(panel->selectionModel(), &design().selection());
     EXPECT_TRUE(panel->isVisible());
+}
+
+TEST_F(RocketPanelWindowTest, TheViewComboSwitchesTheDesignViewToTheWindows3DViewAndBack)
+{
+    // Milestone 6: the window's services offer the 3D views ("Enable 3D Graphics" on, as the
+    // tests' services leave it, O-M6-22), so the view combo box lists them; a 3D view shows the
+    // window's 3D view in the figure holder; Escape from another part of the window (the component
+    // tree) leaves the pan mode.
+    openProbeDesign();
+    RocketPanel& shown = panel();
+    ASSERT_TRUE(shown.views3DOffered());
+    EXPECT_EQ(shown.viewSelector().count(), 7);
+    shown.setDesignViewType(DesignViewType::FIGURE_3D);
+    settle();
+    ASSERT_NE(shown.view3D(), nullptr);
+    EXPECT_EQ(shown.viewSelector().currentText(), QStringLiteral("3D Figure"));
+    EXPECT_EQ(shown.figureHolder().currentWidget(), shown.view3D());
+    EXPECT_TRUE(shown.view3D()->isVisible());
+    EXPECT_TRUE(shown.view3D()->isRendering());
+    EXPECT_TRUE(shown.view3D()->isLive());
+    EXPECT_FALSE(figure().isVisible());
+
+    shown.panViewButton().click();
+    ASSERT_TRUE(shown.isPanViewModeActive());
+    window().activateWindow();
+    ASSERT_TRUE(QTest::qWaitForWindowActive(&window()));
+    design().tree().setFocus();
+    QTest::keyClick(&design().tree(), Qt::Key_Escape);
+    EXPECT_FALSE(shown.isPanViewModeActive());
+
+    shown.setViewType(FigureView::SIDE);
+    settle();
+    EXPECT_EQ(shown.figureHolder().currentWidget(), &shown.scrollArea());
+    EXPECT_TRUE(figure().isVisible());
+    EXPECT_FALSE(shown.view3D()->isRendering());
 }
 
 TEST_F(RocketPanelWindowTest, TheFigureDrawsTheDesignPanelsHighlight)

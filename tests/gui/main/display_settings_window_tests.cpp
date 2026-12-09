@@ -5,11 +5,9 @@
 // the STEP and STATE lines, pinned by hand), with QtRocket's results where it fixes OpenRocket bugs
 // 91, 92 and 93; then its block LIVE3D (Live3DProbe: the dialog over a window whose 3D view is
 // live, the STEP and STATE3D lines, pinned by hand), replayed on the window's 3D view over the
-// tests' headless backend, with QtRocket's results where it fixes OpenRocket bug 122. Until
-// Milestone 6's run 4 gives the design view its view combo box's 3D entries, "view 3D Finished"
-// is what its switch to 3D does to the window's 3D view (RocketPanel::makeView3D(),
-// View3D::setRenderMode(FINISHED), startRendering()) and "view Side view" its switch back to 2D
-// (View3D::stopRendering()).
+// tests' headless backend, with QtRocket's results where it fixes OpenRocket bug 122: "view 3D
+// Finished" and "view Side view" are the design view's view combo box's choices (Milestone 6 run
+// 4; run 3 made the window's 3D view and started and stopped it by hand).
 #include <array>
 #include <cstddef>
 #include <filesystem>
@@ -32,7 +30,6 @@
 #include <QObject>
 #include <QPointer>
 #include <QPushButton>
-#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
@@ -51,6 +48,7 @@
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/dialogs/DisplaySettingsDialog.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/figure3d/View3D.h"
@@ -824,8 +822,6 @@ TEST_F(DisplaySettingsWindowTest, SaveAsDefault)
 /// The probe's step after each dialog of its block LIVE3D (Live3DProbe.withDialog()).
 constexpr std::string_view kAfterTheLiveDialog =
     "after the dialog (RocketPanel.updateBackgroundColors(), updateTextColors(), updateFigures())";
-/// The size of the window's 3D view (a few hundred pixels: the recorder's plans are cheap).
-constexpr QSize kLiveViewSize{400, 200};
 /// The live hint, which the probe counts.
 constexpr std::string_view kLiveHint = "Open a 3D view to adjust live rendering settings.";
 
@@ -1053,25 +1049,36 @@ void expectTheInventorysLiveDialog(const DisplaySettingsDialog& dialog)
 class DisplaySettingsLiveWindowTest : public DisplaySettingsWindowTest
 {
 protected:
-    /// The probe's "view 3D Finished": the window's 3D view made (once), set to "3D Finished" and
-    /// started (go3D), then the step @p name.
+    /// The probe's "view 3D Finished": "3D Finished" chosen in the view combo box (go3D: the
+    /// window's 3D view made at the first switch, set to "3D Finished" and started), then the
+    /// step @p name.
     void switchTo3D(std::string_view name)
     {
-        View3D& view = panel().makeView3D();
-        view.resize(kLiveViewSize);
-        view.setRenderMode(RenderMode::FINISHED);
-        view.startRendering();
-        settleDisplayWindow();
+        chooseView(DesignViewType::FINISHED);
+        const View3D* const view = panel().view3D();
+        ASSERT_NE(view, nullptr);
+        EXPECT_EQ(view->renderMode(), RenderMode::FINISHED);
+        EXPECT_TRUE(view->isRendering());
         step(name);
     }
-    /// The probe's "view Side view": the 3D view stopped (go2D), then the step @p name.
+    /// The probe's "view Side view": "Side view" chosen in the view combo box (go2D: the 3D view
+    /// stopped), then the step @p name.
     void switchTo2D(std::string_view name)
     {
-        View3D* const view = panel().view3D();
+        chooseView(DesignViewType::SIDE_VIEW);
+        const View3D* const view = panel().view3D();
         ASSERT_NE(view, nullptr);
-        view->stopRendering();
-        settleDisplayWindow();
+        EXPECT_FALSE(view->isRendering());
         step(name);
+    }
+    /// @p type chosen in the design view's view combo box as the user does, then the window
+    /// settled.
+    void chooseView(DesignViewType type)
+    {
+        const int index = panel().viewSelector().findText(RocketPanel::viewTypeText(type));
+        ASSERT_GE(index, 0);
+        Gui::Test::chooseItem(panel().viewSelector(), index);
+        settleDisplayWindow();
     }
     /// The probe's "choose the level of detail <text>": the item @p index chosen.
     void chooseQuality(const DisplaySettingsDialog& dialog, int index)
