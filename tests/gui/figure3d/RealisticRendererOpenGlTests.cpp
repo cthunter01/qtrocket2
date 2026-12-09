@@ -425,7 +425,7 @@ protected:
             return ::testing::AssertionFailure()
                    << "FXAA ran " << fxaaFrames << " times, the plan " << expected;
         }
-        if (::testing::AssertionResult chained = chainedItsPostProcessing(renderer); !chained)
+        if (const ::testing::AssertionResult chained = chainedItsPostProcessing(renderer); !chained)
         {
             return chained;
         }

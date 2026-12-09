@@ -117,6 +117,7 @@ constexpr std::size_t kShadowMapProbeExactWords = 4;
     const FramePlan          plan = FramePlan::create(scene.getObjects(), selection, config,
                                                       FramePlan::Frame{}, preferences, materials);
     std::vector<std::string> lines;
+    lines.reserve(kShadowMapProbeSizes.size());
     for (const int size : kShadowMapProbeSizes)
     {
         lines.push_back(

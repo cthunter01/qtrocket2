@@ -220,7 +220,7 @@ constexpr std::array<RenderMode, 3> kModes{RenderMode::XRAY, RenderMode::UNFINIS
     {
         return ::testing::AssertionFailure() << "FXAA ran " << fxaaFrames << " times for the frame";
     }
-    if (::testing::AssertionResult chained = chainedItsPostProcessing(renderer); !chained)
+    if (const ::testing::AssertionResult chained = chainedItsPostProcessing(renderer); !chained)
     {
         return chained;
     }
