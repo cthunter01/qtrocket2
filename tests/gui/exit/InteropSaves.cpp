@@ -41,6 +41,11 @@ std::filesystem::path interopSavesDirectory()
            pathFromUtf8(kBuildTreeDirectory);
 }
 
+std::string interopArchiveName(std::string_view input, bool withSimulationData)
+{
+    return std::format("{}.{}.ork", input, withSimulationData ? "zip-data" : "zip-nodata");
+}
+
 Result<std::filesystem::path> writeInteropSave(const std::filesystem::path& file,
                                                std::string_view             name)
 {

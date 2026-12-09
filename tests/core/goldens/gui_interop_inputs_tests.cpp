@@ -1,23 +1,33 @@
 // The inputs of the interop check whose saves the GUI tests write (guiInteropInputs() of
 // GuiInteropInputs.h): the names InteropCheck (tools/openrocket-goldens/src/main/java/info/
 // qtrocket/goldens/InteropCheck.java: GUI_INPUT, "gui-" and each of GUI_TAB_SCENARIOS, then the
-// inputs of GUI_RUNS) gives the GUI's saves, which no manifest lists. The core's writer of the
-// interop saves (OrkInteropSaves of ork_interop_saves_tests.cpp) removes the files of these inputs
-// as the saves of an earlier run, and InteropCheck fails on an .ork file of no input it knows: the
-// two lists have to name the same inputs. CI has no Java and never runs the check, so this test
-// reads the three constants from InteropCheck.java's source as it is written there (their string
-// literals) and holds guiInteropInputs() to them, and both to the list below.
+// inputs of GUI_RUNS, then GUI_DOCPREFS_INPUT) gives the GUI's saves, which no manifest lists. The
+// core's writer of the interop saves (OrkInteropSaves of ork_interop_saves_tests.cpp) removes the
+// files of these inputs as the saves of an earlier run, and InteropCheck fails on an .ork file of
+// no input it knows: the two lists have to name the same inputs. CI has no Java and never runs the
+// check, so this test reads the four constants from InteropCheck.java's source as it is written
+// there (their string literals) and holds guiInteropInputs() to them, and both to the list below.
+// The same for the table of the 3D document preferences that the GUI's writer of
+// GUI_DOCPREFS_INPUT sets and InteropCheck expects in its save (kGuiDocprefs,
+// InteropCheck.GUI_DOCPREFS) and for the example it opens (kGuiDocprefsExample,
+// GUI_DOCPREFS_EXAMPLE); and the table's values are away from their defaults, so that View
+// settings stores each one.
 
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include "QtRocket/figure3d/View3DPreferences.h"
+#include "QtRocket/preferences/DocumentPreferences.h"
+#include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "goldens/GoldenGuiReference.h"
@@ -130,12 +140,107 @@ constexpr std::string_view kInteropCheckSource =
     {
         inputs.push_back(std::move(run));
     }
+    for (std::string& input : javaStringLiterals(
+             javaInitializer(source, "private static final String GUI_DOCPREFS_INPUT")))
+    {
+        inputs.push_back(std::move(input));
+    }
     return inputs;
+}
+
+/// The keys of kGuiDocprefs, in its order.
+[[nodiscard]] std::vector<std::string_view> guiDocprefKeys()
+{
+    std::vector<std::string_view> keys;
+    keys.reserve(QtRocket::Test::kGuiDocprefs.size());
+    for (const QtRocket::Test::GuiDocpref& docpref : QtRocket::Test::kGuiDocprefs)
+    {
+        keys.push_back(docpref.key);
+    }
+    return keys;
+}
+
+/// kGuiDocprefs as InteropCheck.GUI_DOCPREFS writes it: each entry's key, the name of its kind
+/// (guiDocprefKindName()) and its value, one after the other.
+[[nodiscard]] std::vector<std::string> guiDocprefsTableTexts()
+{
+    constexpr std::size_t    kTextsPerEntry = 3;
+    std::vector<std::string> texts;
+    texts.reserve(QtRocket::Test::kGuiDocprefs.size() * kTextsPerEntry);
+    for (const QtRocket::Test::GuiDocpref& docpref : QtRocket::Test::kGuiDocprefs)
+    {
+        texts.emplace_back(docpref.key);
+        texts.emplace_back(QtRocket::Test::guiDocprefKindName(docpref.kind));
+        texts.emplace_back(docpref.value);
+    }
+    return texts;
+}
+
+/// Stores @p value under @p key in @p document with the putter of its type.
+struct PutDocumentValue
+{
+    DocumentPreferences* document;
+    std::string_view     key;
+
+    void operator()(bool value) const { document->putBoolean(key, value); }
+    void operator()(int value) const { document->putInt(key, value); }
+    void operator()(double value) const { document->putDouble(key, value); }
+    void operator()(const std::string& value) const { document->putString(key, value); }
+};
+
+/// A document's preferences holding the values of kGuiDocprefs as View settings stores them
+/// (guiDocprefStoredValue()); a test failure for a value that its kind cannot have.
+[[nodiscard]] DocumentPreferences guiDocprefsDocument()
+{
+    DocumentPreferences document;
+    for (const QtRocket::Test::GuiDocpref& docpref : QtRocket::Test::kGuiDocprefs)
+    {
+        const std::optional<DocumentPreferences::Value> value =
+            QtRocket::Test::guiDocprefStoredValue(docpref);
+        if (!value.has_value())
+        {
+            ADD_FAILURE() << docpref.key << ": " << docpref.value << " is no value of its kind";
+            continue;
+        }
+        std::visit(PutDocumentValue{.document = &document, .key = docpref.key}, *value);
+    }
+    return document;
+}
+
+/// What View3DPreferences::saveToDocument() stores of the nine 3D values (the colours aside) that
+/// @p document gives over an application store without preferences (its defaults): each as
+/// "<key>=as the table's", "<key>=another value", or "<key>=none" when it is not stored (it equals
+/// the default, View settings would remove it).
+[[nodiscard]] std::vector<std::string> storedThreeDValues(const DocumentPreferences& document)
+{
+    const InMemoryPreferences application;
+    DocumentPreferences       saved;
+    View3DPreferences::saveToDocument(saved, application,
+                                      View3DPreferences::load(document, application));
+    std::vector<std::string> lines;
+    for (const QtRocket::Test::GuiDocpref& docpref : QtRocket::Test::kGuiDocprefs)
+    {
+        if (docpref.kind == QtRocket::Test::GuiDocprefKind::COLOR)
+        {
+            continue;
+        }
+        const DocumentPreferences::DocumentPreference* const stored  = saved.find(docpref.key);
+        const DocumentPreferences::DocumentPreference* const wanted  = document.find(docpref.key);
+        std::string_view                                     verdict = "=none";
+        if (stored != nullptr)
+        {
+            verdict =
+                wanted != nullptr && *stored == *wanted ? "=as the table's" : "=another value";
+        }
+        lines.push_back(std::string(docpref.key) + std::string(verdict));
+    }
+    return lines;
 }
 
 // InteropCheck's inputs of the GUI's saves, in its order: the from-scratch design, the scenarios of
 // the tabs (the Motors & Configuration tab's two, the Flight simulations tab's, the Design tab's of
-// Milestone 5, plan section 12.6 E8), then the flights QtRocket's GUI ran.
+// Milestone 5, plan section 12.6 E8), the flights QtRocket's GUI ran, then the design whose 3D
+// document preferences its GUI set (Milestone 6, plan section 13.6 E6).
 TEST(GuiInteropInputs, AreTheInputsOfInteropCheckInItsOrder)
 {
     const std::vector<std::string> expected{"gui-from-scratch",
@@ -144,9 +249,86 @@ TEST(GuiInteropInputs, AreTheInputsOfInteropCheckInItsOrder)
                                             "gui-simulations",
                                             "gui-design-tab-edits",
                                             "gui-run-example-a-simple-model-rocket",
-                                            "gui-run-example-clustered-motors"};
+                                            "gui-run-example-clustered-motors",
+                                            "gui-3d-docprefs"};
     EXPECT_EQ(QtRocket::Test::guiInteropInputs(), expected);
     EXPECT_EQ(interopCheckGuiInputs(), expected);
+}
+
+// The 3D document preferences of the GUI's save "gui-3d-docprefs" are InteropCheck's table, entry
+// for entry, and so is the example it opens.
+TEST(GuiInteropInputs, TheThreeDDocprefsAreInteropChecksTable)
+{
+    const std::string source = interopCheckText();
+    EXPECT_EQ(guiDocprefsTableTexts(),
+              javaStringLiterals(javaInitializer(source, "List<GuiDocpref> GUI_DOCPREFS")));
+    EXPECT_EQ(javaStringLiterals(
+                  javaInitializer(source, "private static final String GUI_DOCPREFS_EXAMPLE")),
+              std::vector<std::string>{std::string(QtRocket::Test::kGuiDocprefsExample)});
+}
+
+// The table names OpenRocket's eleven 3D document preferences in their order, each with a value
+// of its kind, and View settings stores each one: the nine 3D values differ from the application's
+// defaults, so that View3DPreferences::saveToDocument() keeps them all.
+TEST(GuiInteropInputs, TheThreeDDocprefsAreStoredAwayFromTheirDefaults)
+{
+    const std::vector<std::string_view> expectedKeys{
+        DocumentPreferences::kPref3DBackgroundColor,
+        DocumentPreferences::kPref3DTextColor,
+        DocumentPreferences::kPref3DRenderQuality,
+        DocumentPreferences::kPref3DShadowsEnabled,
+        DocumentPreferences::kPref3DAmbientOcclusionEnabled,
+        DocumentPreferences::kPref3DRoughnessBumpEnabled,
+        DocumentPreferences::kPref3DOriginAxesVisible,
+        DocumentPreferences::kPref3DLightVisualizersVisible,
+        DocumentPreferences::kPref3DCameraPointOfInterestVisible,
+        DocumentPreferences::kPref3DRotateRocketOnDrag,
+        DocumentPreferences::kPref3DCaretScaleWithView};
+    EXPECT_EQ(guiDocprefKeys(), expectedKeys);
+    const DocumentPreferences document = guiDocprefsDocument();
+    EXPECT_EQ(document.size(), QtRocket::Test::kGuiDocprefs.size());
+    const std::vector<std::string> expected{
+        "RocketPanel.3DRenderQuality=as the table's",
+        "RocketPanel.3DShadowsEnabled=as the table's",
+        "RocketPanel.3DAmbientOcclusionEnabled=as the table's",
+        "RocketPanel.3DRoughnessBumpEnabled=as the table's",
+        "RocketPanel.3DOriginAxesVisible=as the table's",
+        "RocketPanel.3DLightVisualizersVisible=as the table's",
+        "RocketPanel.3DCameraPointOfInterestVisible=as the table's",
+        "RocketPanel.3DRotateRocketOnDrag=as the table's",
+        "RocketPanel.3DCaretScaleWithView=as the table's"};
+    EXPECT_EQ(storedThreeDValues(document), expected);
+}
+
+// The value View settings stores for an entry of the table, by its kind, and none for a value that
+// its kind cannot have.
+TEST(GuiInteropInputs, StoresATableValueAsItsKind)
+{
+    using QtRocket::Test::GuiDocpref;
+    using QtRocket::Test::GuiDocprefKind;
+    using QtRocket::Test::guiDocprefStoredValue;
+    using Value = DocumentPreferences::Value;
+    EXPECT_EQ(guiDocprefStoredValue(
+                  GuiDocpref{.key = "k", .kind = GuiDocprefKind::COLOR, .value = "1,2,3"}),
+              Value(std::string("1,2,3")));
+    EXPECT_EQ(guiDocprefStoredValue(
+                  GuiDocpref{.key = "k", .kind = GuiDocprefKind::QUALITY, .value = "MEDIUM"}),
+              Value(1));
+    EXPECT_EQ(guiDocprefStoredValue(
+                  GuiDocpref{.key = "k", .kind = GuiDocprefKind::BOOLEAN, .value = "false"}),
+              Value(false));
+    EXPECT_EQ(guiDocprefStoredValue(
+                  GuiDocpref{.key = "k", .kind = GuiDocprefKind::COLOR, .value = "1, 2,3"}),
+              std::nullopt);
+    EXPECT_EQ(guiDocprefStoredValue(
+                  GuiDocpref{.key = "k", .kind = GuiDocprefKind::COLOR, .value = "300,2,3"}),
+              std::nullopt);
+    EXPECT_EQ(guiDocprefStoredValue(
+                  GuiDocpref{.key = "k", .kind = GuiDocprefKind::QUALITY, .value = "1"}),
+              std::nullopt);
+    EXPECT_EQ(guiDocprefStoredValue(
+                  GuiDocpref{.key = "k", .kind = GuiDocprefKind::BOOLEAN, .value = "True"}),
+              std::nullopt);
 }
 
 // The reading of the Java source: a declaration's initializer and its string literals.

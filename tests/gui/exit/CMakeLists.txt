@@ -13,9 +13,10 @@
 # DesignTabChecklist), in alphabetical order (ignoring case). Their suites carry "Golden" in their names, so that
 # tests/gui/CMakeLists.txt gives them the labels gui and golden (the flight block's test on the application's threads,
 # OpenDesignsFlightBlockThreadsTest, is one of its threaded suites instead). The DISABLED_ writers of the interop
-# check's saves (the suites *InteropSave, beside their scenarios, DesignTabInteropSave among them, and
-# FlightDataInteropSave, the flights QtRocket's GUI runs, flight_data_interop_tests.cpp; where they write:
-# InteropSaves) carry no "Golden": ctest lists them disabled.
+# check's saves (the suites *InteropSave, beside their scenarios, DesignTabInteropSave among them,
+# FlightDataInteropSave, the flights QtRocket's GUI runs, flight_data_interop_tests.cpp, and Milestone 6's
+# View3DSettingsInteropSave, the 3D document preferences View settings sets, view3d_settings_interop_tests.cpp;
+# where they write: InteropSaves) carry no "Golden": ctest lists them disabled.
 target_sources(QtRocket_gui_tests PRIVATE
     design_tab_checklist_exit_tests.cpp
     design_tab_exit_tests.cpp
@@ -47,4 +48,5 @@ target_sources(QtRocket_gui_tests PRIVATE
     SimulationsPrompts.cpp
     SimulationsScenario.cpp
     SimulationsScenarioTests.cpp
+    view3d_settings_interop_tests.cpp
 )

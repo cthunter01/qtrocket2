@@ -33,7 +33,9 @@
 # checkout and the environment.
 #
 # The checkout is only read: OpenRocket's core (and the shape providers of the Swing module's 2D rocket
-# figure, swing/.../gui/rocketfigure) is compiled into tools/openrocket-goldens/build.
+# figure, swing/.../gui/rocketfigure, and the quality settings of its 3D view, swing/.../gui/figure3d/scene/
+# properties/GraphicsQualitySettings.java, which InteropCheck reads) is compiled into
+# tools/openrocket-goldens/build.
 # motors.json (and tools/openrocket-goldens/motors/) are produced by motors/dump-motors.sh, not here.
 set -euo pipefail
 
@@ -90,7 +92,8 @@ submodule_path=core/resources-src/datafiles/openrocket-database
 sources=(core/src/main/java core/src/main/resources core/build.gradle core/libs
     core/src/test/java/info/openrocket/core/ServicesForTesting.java
     swing/src/main/java/info/openrocket/swing/gui/rocketfigure
-    swing/src/main/resources/META-INF/services/info.openrocket.swing.gui.rocketfigure.RocketComponentShapeService)
+    swing/src/main/resources/META-INF/services/info.openrocket.swing.gui.rocketfigure.RocketComponentShapeService
+    swing/src/main/java/info/openrocket/swing/gui/figure3d/scene/properties/GraphicsQualitySettings.java)
 ignored_copies='^!! core/src/main/resources/(ReleaseNotes\.md|datafiles/components/database/)'
 problems=()
 if ! git -C "$openrocket" diff --quiet HEAD --; then
