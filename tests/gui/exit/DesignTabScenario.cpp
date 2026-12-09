@@ -466,7 +466,8 @@ template <class W>
     return {.background      = rgba(dialog.colorButton(Item::BACKGROUND_2D).selectedColor()),
             .text            = rgba(dialog.colorButton(Item::TEXT_2D).selectedColor()),
             .resetBackground = dialog.resetButton(Item::BACKGROUND_2D).isEnabled(),
-            .resetText       = dialog.resetButton(Item::TEXT_2D).isEnabled()};
+            .resetText       = dialog.resetButton(Item::TEXT_2D).isEnabled(),
+            .view3D          = std::nullopt};
 }
 
 /// The decal images the rows of the decal selection's @p list stand for, as their names, in the
@@ -1563,6 +1564,14 @@ std::string DesignTabScenario::displayEdit(DisplaySettingsDialog& dialog,
             QPushButton& button = dialog.saveAsDefaultButton();
             return withAnswers([&button] { return click(button, "Save as Default"); });
         }
+        case GuiDisplayEditKind::ITEM:
+        case GuiDisplayEditKind::CHECK:
+            // The 3D controls of a scenario of version 5 (parseGuiScenario() refuses them in one
+            // of version 4).
+            return std::format(
+                "the display settings' 3D control {} is no edit of the Design "
+                "tab's scenario",
+                edit.field);
     }
     QTROCKET_UNREACHABLE();
 }

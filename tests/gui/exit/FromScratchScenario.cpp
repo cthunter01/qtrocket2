@@ -620,7 +620,15 @@ std::string FromScratchScenario::perform(const GuiScenarioStep& step)
         case GuiStepKind::MATERIALS:
         case GuiStepKind::VIEW_SETTINGS:
         case GuiStepKind::EXPORT_DECALS:
-            // The steps of the scenarios of versions 2 to 4 (parseGuiScenario() refuses them in
+        case GuiStepKind::SELECT_VIEW:
+        case GuiStepKind::CLICK_3D:
+        case GuiStepKind::ZOOM_LEVEL:
+        case GuiStepKind::ZOOM_TO_FIT:
+        case GuiStepKind::PAN_VIEW:
+        case GuiStepKind::KEY:
+        case GuiStepKind::GRAPHICS:
+        case GuiStepKind::NEW_WINDOW:
+            // The steps of the scenarios of versions 2 to 5 (parseGuiScenario() refuses them in
             // one of version 1).
             return std::format("\"{}\" is no step of the from-scratch scenario",
                                QtRocket::Test::guiStepName(step.kind));

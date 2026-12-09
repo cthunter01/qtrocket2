@@ -1,7 +1,7 @@
 #pragma once
 
 // Reading the references of the GUI's scenarios, tests/data/goldens/gui/<scenario>/
-// (tools/openrocket-gui-reference, whose README.md describes the files), of four schemas:
+// (tools/openrocket-gui-reference, whose README.md describes the files), of five schemas:
 // - version 1, the from-scratch scenario of Milestone 2 (gui/from-scratch/): a rocket designed
 //   from scratch, OpenRocket's GUI code run headless;
 // - version 2, the scenarios of the Motors & Configuration tab of Milestone 3
@@ -20,7 +20,16 @@
 //   Edit > Select > Components of same color, Edit > Scale, the Materials preference page, View
 //   settings and File > Save decal images..., with their dialogs and questions; every record also
 //   holds the materials, the stored default styles, the 2D display settings and the exported decal
-//   images.
+//   images;
+// - version 5, the scenario of the design view's 3D view of Milestone 6 (gui/design-view-3d/,
+//   kGuiDesignView3DScenario): the steps of version 4 with OpenRocket's own live 3D view in the
+//   design view: the view combo's 3D views, clicks on the 3D view (with Shift or Ctrl, a double
+//   click), the zoom selector, Zoom to fit and the key F, the pan toggle and Escape, View settings'
+//   3D rows, "3D Rendering" box and Advanced tab, the Graphics preference page's 3D group and the
+//   view combo of a new window; every record also holds the design view (its view, ribbon and 3D
+//   view's size, the camera after a discrete action) and the design's and the application's 3D
+//   settings, and the load of the save its 3D document preferences (with the tool's fix of bug
+//   126).
 // Each directory holds:
 // - scenario.json, the scenario: what a user does in the GUI, step by step, at the level of its
 //   actions (File > New or File > Open, a click on rows of the component tree, an add button, a
@@ -34,12 +43,14 @@
 //   the simulations tab showed and every simulation's options; in version 4 also the Design tab's
 //   questions and state) and the saved file as OpenRocket loads it (the lines of
 //   designFileState(), the masses and the length of massAndLength());
-// - in version 4, decals/<name>: the decal images the save holds, copies of the files the
-//   scenario's textures choose, which the loaders of the plain rocket.ork read next to it.
+// - in versions 4 and 5, decals/<name>: the decal images the save holds, copies of the files the
+//   scenario's textures choose (version 4) or of those the design it opens holds (version 5),
+//   which the loaders of the plain rocket.ork read next to it.
 // Test-only and Qt-free: from_scratch_reference_golden_tests.cpp,
-// flight_configurations_reference_golden_tests.cpp, simulations_reference_golden_tests.cpp and
-// design_tab_reference_golden_tests.cpp check the files against each other and against
-// QtRocket's loader; the GUI's exit tests drive the scenarios and compare with the records.
+// flight_configurations_reference_golden_tests.cpp, simulations_reference_golden_tests.cpp,
+// design_tab_reference_golden_tests.cpp and design_view_3d_reference_golden_tests.cpp check the
+// files against each other and against QtRocket's loader; the GUI's exit tests drive the scenarios
+// and compare with the records.
 
 #include <array>
 #include <cstddef>
@@ -52,6 +63,8 @@
 #include <string_view>
 #include <vector>
 
+#include "QtRocket/preferences/DocumentPreferences.h"
+#include "QtRocket/preferences/PreferenceKeys.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Error.h"
@@ -80,6 +93,10 @@ inline constexpr std::string_view kGuiSimulationsScenario = "simulations";
 /// The scenario of version 4, the Design tab's (DesignTabExitGolden): "design-tab-edits", as
 /// tests/data/goldens/gui/design-tab/ is the design-tab gui-pins family's inventory.
 inline constexpr std::string_view kGuiDesignTabScenario = "design-tab-edits";
+
+/// The scenario of version 5, the design view's 3D view (DesignView3DExitGolden, plan section 13.6
+/// E7).
+inline constexpr std::string_view kGuiDesignView3DScenario = "design-view-3d";
 
 /// The file @p path names in the source tree, a path relative to the repository's root with '/'
 /// between its names (the "file" of an open step:
@@ -120,7 +137,8 @@ using GuiComponentPath = std::vector<GuiPathElement>;
 /// of version 4 every kind of version 3 but EDIT_POINT, INSERT_POINT and BUTTON (they drive the
 /// headless dialogs of versions 1 to 3: version 4's configuration dialog is OpenRocket's real one,
 /// and its TYPE, CHOOSE and CHECK set the fields of Save as's design information dialog only),
-/// and those of the Design tab.
+/// and those of the Design tab, one of version 5 every kind of version 4 and those of the design
+/// view's 3D view (SELECT_VIEW to NEW_WINDOW).
 enum class GuiStepKind
 {
     NEW,                ///< "new": File > New, a new design window; its sustainer is selected (v1)
@@ -174,6 +192,14 @@ enum class GuiStepKind
     MATERIALS,                ///< "materials": Edit > Preferences, the Materials page (v4)
     VIEW_SETTINGS,            ///< "viewSettings": the design view's View settings, answered (v4)
     EXPORT_DECALS,            ///< "exportDecals": File > Save decal images..., answered (v4)
+    SELECT_VIEW,              ///< "selectView": the view combo's entry item chosen (v5)
+    CLICK_3D,                 ///< "click3D": a click on the 3D view (GuiClick3D; v5)
+    ZOOM_LEVEL,               ///< "zoomLevel": the zoom selector's level item chosen (v5)
+    ZOOM_TO_FIT,              ///< "zoomToFit": the zoom selector's Zoom to fit button (v5)
+    PAN_VIEW,                 ///< "panView": the pan toggle clicked into checked (v5)
+    KEY,                      ///< "key": "F" on the 3D view, "Escape" in the design view (v5)
+    GRAPHICS,                 ///< "graphics": Edit > Preferences, the Graphics page (v5)
+    NEW_WINDOW,               ///< "newWindow": File > New, the new window's view combo read (v5)
 };
 
 /// The "step" name of @p kind ("new", "editPoint", "selectCells", ...).
@@ -196,6 +222,108 @@ enum class GuiStepKind
 /// Whether @p kind is a step of version 4 done in the open configuration dialog (APPEARANCE,
 /// ADD_CUSTOM_MATERIAL, SCALE_FIN: the tool's Scenario.CONFIG_DIALOG_KINDS).
 [[nodiscard]] bool isGuiConfigDialogStep(GuiStepKind kind) noexcept;
+
+/// Whether @p kind is a step of the design view's 3D view that version 5 adds (SELECT_VIEW to
+/// NEW_WINDOW: the tool's Scenario.VIEW_KINDS).
+[[nodiscard]] bool isGuiViewStep(GuiStepKind kind) noexcept;
+
+/// The entries of the design view's view combo by their texts, in its order without the separator
+/// (RocketPanel.VIEW_TYPE.toString(), messages.properties RocketPanel.FigTypeAct.*): the three 2D
+/// views, then the three 3D views (the combo has these with "Enable 3D Graphics" on, the first
+/// three without). A window opens on "Side view" (VIEW_TYPE.getDefaultViewType()).
+inline constexpr std::array<std::string_view, 6> kGuiViewTypes{
+    "Top view", "Side view", "Back view", "3D Figure", "3D Unfinished", "3D Finished"};
+
+/// The view combo's separator in a record's list of its items (RocketPanel.VIEW_TYPE.SEPARATOR's
+/// text), between the 2D and the 3D views.
+inline constexpr std::string_view kGuiViewSeparator = "__SEPARATOR__";
+
+/// The entry a window's design view shows when it opens (VIEW_TYPE.getDefaultViewType()).
+inline constexpr std::string_view kGuiInitialView = "Side view";
+
+/// Whether @p view, an entry of kGuiViewTypes, is a 3D view ("3D Figure", "3D Unfinished", "3D
+/// Finished").
+[[nodiscard]] bool isGuiView3D(std::string_view view) noexcept;
+
+/// The zoom selector's levels by their texts, in its order (ScaleSelector.SCALE_LABELS: Java's
+/// "0.#%" and the fit suffix, messages.properties' " (fit)" without its space, which Java's
+/// properties parser drops).
+inline constexpr std::array<std::string_view, 7> kGuiZoomLevels{"15%",       "25%",  "50%", "75%",
+                                                                "100%(fit)", "150%", "200%"};
+
+/// The levels of detail by their names (GraphicsQualitySettings.RenderQuality, QtRocket's
+/// RenderQuality), in their order: a record of a document's level of detail holds the ordinal.
+inline constexpr std::array<std::string_view, 3> kGuiRenderQualities{"LOW", "MEDIUM", "HIGH"};
+
+/// The check boxes of the Graphics page's 3D group by the page's local variables
+/// (GraphicsPreferencesPanel.java:161-311, QtRocket's object names), in the page's order: "Enable
+/// 3D Graphics", MSAA, FXAA, shadows, ambient occlusion, "Disable shadows and post-processing
+/// during 3D interaction", surface roughness.
+inline constexpr std::array<std::string_view, 7> kGuiGraphicsBoxes{"enableGL",
+                                                                   "enableMSAA",
+                                                                   "enableFXAA",
+                                                                   "enableShadows",
+                                                                   "enableAmbientOcclusion",
+                                                                   "reduceEffectsDuringInteraction",
+                                                                   "enableRoughness"};
+
+/// The bounds of the Graphics page's 3D drag sensitivity spinner (GraphicsPreferencesPanel: 0.05
+/// to 5; a stored value above 5 stops OpenRocket's Preferences from opening, bug 124).
+inline constexpr double kGuiDragSensitivityMinimum = 0.05;
+inline constexpr double kGuiDragSensitivityMaximum = 5.0;
+
+/// The check boxes of View settings' "3D Rendering" box and Advanced tab by the dialog's field
+/// names (DisplaySettingsDialog, QtRocket's object names), in the order of the document
+/// preferences they store (kGuiDesignView3DDocumentKeys from the shadows on).
+inline constexpr std::array<std::string_view, 8> kGuiDisplay3DCheckBoxes{
+    "renderShadowsCheckBox",      "ambientOcclusionCheckBox", "roughnessCheckBox",
+    "originAxesCheckBox",         "lightVisualizersCheckBox", "cameraPointOfInterestCheckBox",
+    "rotateRocketOnDragCheckBox", "scaleCaretsCheckBox"};
+
+/// The design's 3D document preferences, the eleven View settings stores
+/// (DocumentPreferences.PREF_3D_*, the tool's DesignView3D.DOCUMENT_KEYS), in their order: the 3D
+/// background and text colours, the level of detail, then the flags of kGuiDisplay3DCheckBoxes.
+inline constexpr std::array<std::string_view, 11> kGuiDesignView3DDocumentKeys{
+    DocumentPreferences::kPref3DBackgroundColor,
+    DocumentPreferences::kPref3DTextColor,
+    DocumentPreferences::kPref3DRenderQuality,
+    DocumentPreferences::kPref3DShadowsEnabled,
+    DocumentPreferences::kPref3DAmbientOcclusionEnabled,
+    DocumentPreferences::kPref3DRoughnessBumpEnabled,
+    DocumentPreferences::kPref3DOriginAxesVisible,
+    DocumentPreferences::kPref3DLightVisualizersVisible,
+    DocumentPreferences::kPref3DCameraPointOfInterestVisible,
+    DocumentPreferences::kPref3DRotateRocketOnDrag,
+    DocumentPreferences::kPref3DCaretScaleWithView};
+
+/// The default 3D colours View settings' Save as Default stores in the application's preferences
+/// (SwingPreferences.DEFAULT_3D_BACKGROUND_COLOR and DEFAULT_3D_TEXT_COLOR; QtRocket's
+/// GuiPreferenceKeys kDefault3dBackgroundColor and kDefault3dTextColor), "r,g,b".
+inline constexpr std::string_view kGuiDefault3DBackgroundColorKey =
+    "DesignView.default3DBackgroundColor";
+inline constexpr std::string_view kGuiDefault3DTextColorKey = "DesignView.default3DTextColor";
+
+/// The application's 3D preferences a record of version 5 holds (the tool's
+/// DesignView3D.APPLICATION_KEYS), in its order: "Enable 3D Graphics", the default level of
+/// detail, the Graphics page's and View settings' flags, the drag sensitivity, and the default 3D
+/// colours.
+inline constexpr std::array<std::string_view, 16> kGuiDesignView3DApplicationKeys{
+    PreferenceKeys::kOpenglEnabled,
+    PreferenceKeys::kOpenglRenderQuality,
+    PreferenceKeys::kOpenglEnableAa,
+    PreferenceKeys::kOpenglEnableMsaa,
+    PreferenceKeys::kOpenglEnableShadows,
+    PreferenceKeys::kOpenglEnableAmbientOcclusion,
+    PreferenceKeys::kOpenglReduceEffectsDuringInteraction,
+    PreferenceKeys::kOpenglEnableRoughnessBump,
+    PreferenceKeys::kOpenglShowOriginAxes,
+    PreferenceKeys::kOpenglShowLightVisualizers,
+    PreferenceKeys::kOpenglShowCameraPointOfInterest,
+    PreferenceKeys::kOpenglDragRotationSensitivity,
+    PreferenceKeys::kOpenglRotateRocketOnDrag,
+    PreferenceKeys::kOpenglScaleCaretsWithView,
+    kGuiDefault3DBackgroundColorKey,
+    kGuiDefault3DTextColorKey};
 
 /// A number typed into a field of a question: the text and the unit chosen in the field's unit
 /// selector (for a field without one, the unit it shows: "s" for the delays).
@@ -221,7 +349,8 @@ struct GuiMotor
 
 /// The question an operation of a tab asks: the first six the Motors & Configuration tab's
 /// (version 2), SIMULATION to LOOKUP the Flight simulations tab's (version 3; CONFIRM and
-/// OPEN_FILE also the Design tab's, version 4), COLOR to SAVE_FILE the Design tab's (version 4).
+/// OPEN_FILE also the Design tab's, version 4), COLOR to SAVE_FILE the Design tab's (version 4),
+/// GRAPHICS the Graphics preference page's (version 5).
 enum class GuiQuestionKind
 {
     MOTOR,                ///< "motor": the motor chooser
@@ -244,6 +373,7 @@ enum class GuiQuestionKind
     DISPLAY_SETTINGS,     ///< "displaySettings": DisplaySettingsDialog (v4)
     EXPORT_DECALS,        ///< "exportDecals": ExportDecalSelectionDialog (v4)
     SAVE_FILE,            ///< "saveFile": the decal export's save chooser (v4)
+    GRAPHICS,             ///< "graphics": the Graphics page of the Preferences (v5)
 };
 
 /// The "question" name of @p kind ("motor", "ignition", ...).
@@ -804,13 +934,18 @@ struct GuiMaterialsAnswer
 /// What an edit of the display settings dialog (View settings) does.
 enum class GuiDisplayEditKind
 {
-    COLOR,  ///< a colour button ("color2DButton", "textColor2DButton"), its chooser answered
-    RESET,  ///< a reset button ("reset2DBgButton", "reset2DTextButton")
+    COLOR,  ///< a colour button ("color2DButton", "textColor2DButton"; v5 also "color3DButton",
+            ///< "textColor3DButton"), its chooser answered
+    RESET,  ///< a reset button ("reset2DBgButton", "reset2DTextButton"; v5 also
+            ///< "reset3DBgButton", "reset3DTextButton")
     SAVE_AS_DEFAULT,  ///< "saveAsDefault": Save as Default, its question and message answered
+    ITEM,             ///< "renderQualityCombo": the level of detail chosen (v5)
+    CHECK,  ///< a check box of "3D Rendering" or the Advanced tab (kGuiDisplay3DCheckBoxes; v5)
 };
 
 /// One edit of the display settings dialog: its kind, the widget's Java field name ("field"), and
-/// the members of its kind (the others keep their defaults).
+/// the members of its kind (the others keep their defaults). The 3D controls (version 5) are
+/// brought into view first (their tab selected), as a user does.
 struct GuiDisplayEdit
 {
     GuiDisplayEditKind kind{GuiDisplayEditKind::COLOR};
@@ -821,6 +956,11 @@ struct GuiDisplayEdit
     /// exactly after yes.
     GuiConfirmAnswer                confirm;
     std::optional<GuiConfirmAnswer> message;
+    /// item (version 5): the level of detail, a RenderQuality constant's name
+    /// (kGuiRenderQualities).
+    std::string item;
+    /// check (version 5): the state the check box is clicked into.
+    bool checked{false};
 
     friend bool operator==(const GuiDisplayEdit&, const GuiDisplayEdit&) = default;
 };
@@ -861,6 +1001,67 @@ struct GuiExportDecalsAnswer
     std::vector<GuiConfirmAnswer>           overwrite;
 
     friend bool operator==(const GuiExportDecalsAnswer&, const GuiExportDecalsAnswer&) = default;
+};
+
+// ------------------------------------------------------- the steps of version 5
+//
+// The steps of the design view's 3D view (README.md of the tool, "Version 5"), as the tool's
+// Scenario and DesignView3D take them.
+
+/// A click on the 3D view (click3D): a click of the left button at a point whose pick is the
+/// component @c path (each GUI finds the point through its own camera and picker), or with no path
+/// at a point where nothing is picked; @c with the key held, "shift" or "ctrl" ("" for none); a
+/// double click (@c doubleClick), made on a component without a key held, whose configuration
+/// dialog the answer's button closes ("ok"). A click on nothing holds no key (Scenario.click3D):
+/// OpenRocket's Shift+click on nothing leaves its click pending, and its Ctrl+click on nothing
+/// clears the selection (its scene takes Ctrl as a plain click), where QtRocket's multi-select
+/// click on nothing changes nothing.
+struct GuiClick3D
+{
+    std::optional<GuiComponentPath> path;
+    std::string                     with;
+    bool                            doubleClick{false};
+    /// The configuration dialog's button that closes it, "ok" (a double click's only).
+    std::string dialogButton;
+
+    friend bool operator==(const GuiClick3D&, const GuiClick3D&) = default;
+};
+
+/// The selection after @p click when @p before was selected, by QtRocket's rules
+/// (RocketPanel::sceneClicked(): OpenRocket's RocketPanel rules given the clicked component alone,
+/// bugs 119 and 120 fixed; the tool's DesignView3D.expectedSelection() checks OpenRocket's tree
+/// against them): a plain click selects its component unless it is selected already (then the
+/// selection stays), a click on nothing clears the selection, Shift or Ctrl toggles the component
+/// (added at the end, or taken out), a double click selects the component alone.
+[[nodiscard]] std::vector<GuiComponentPath> guiSelectionAfterClick(
+    const std::vector<GuiComponentPath>& before, const GuiClick3D& click);
+
+/// One edit of the Graphics page (a graphics step's answer): the control by the page's local
+/// variable ("field": one of kGuiGraphicsBoxes, "renderQualityCombo" or
+/// "dragSensitivitySpinner") and the member of its kind (the others keep their defaults).
+struct GuiGraphicsEdit
+{
+    std::string field;
+    /// A check box: the state it is clicked into.
+    bool checked{false};
+    /// renderQualityCombo: the default level of detail, a RenderQuality constant's name.
+    std::string item;
+    /// dragSensitivitySpinner: the text typed and committed (kGuiDragSensitivityMinimum to
+    /// kGuiDragSensitivityMaximum).
+    std::string text;
+
+    friend bool operator==(const GuiGraphicsEdit&, const GuiGraphicsEdit&) = default;
+};
+
+/// The answer to Edit > Preferences on its Graphics tab: the page's edits in order, then the
+/// button, "ok" (bug 123: OpenRocket's Cancel leaves the open 3D views with the discarded live
+/// settings).
+struct GuiGraphicsAnswer
+{
+    std::vector<GuiGraphicsEdit> edits;
+    std::string                  button;
+
+    friend bool operator==(const GuiGraphicsAnswer&, const GuiGraphicsAnswer&) = default;
 };
 
 /// A click on a cell of the current sub-tab's table (selectCells).
@@ -940,12 +1141,19 @@ struct GuiScenarioStep
     std::optional<GuiDisplaySettingsAnswer> viewSettings;
     /// exportDecals: the answers of Save decal images...
     std::optional<GuiExportDecalsAnswer> exportDecals;
+    /// Version 5. selectView and zoomLevel name their entry in @c item (kGuiViewTypes,
+    /// kGuiZoomLevels), panView its state in @c checked. click3D: the click.
+    std::optional<GuiClick3D> click3D;
+    /// key: "F" or "Escape".
+    std::string key;
+    /// graphics: the Graphics page's edits and button.
+    std::optional<GuiGraphicsAnswer> graphics;
 };
 
 /// The scenario of scenario.json.
 struct GuiScenario
 {
-    /// 1, 2, 3 or 4.
+    /// 1, 2, 3, 4 or 5.
     int                          schemaVersion{1};
     std::string                  title;
     std::vector<GuiScenarioStep> steps;
@@ -967,7 +1175,18 @@ struct GuiScenario
 /// the inside, bug 60; a material without a name, 78; Cancel of the Materials page, 82; a value
 /// typed in kg/cm3, 99; an export of two images of one base name, 66), and an edit of the
 /// Appearance tab in the dialog Edit opened for a select step of several paths (QtRocket's
-/// multi-component edit keeps each component's own values, U3; bug 59 among them).
+/// multi-component edit keeps each component's own values, U3; bug 59 among them). In version 5
+/// also the steps of the design view's 3D view (as the tool's Scenario.click3D and DesignView3D
+/// take them: a view, a zoom level and a key of their lists, the form of a click), View settings'
+/// 3D edits (in version 5 only), the Graphics page's edits, and the rules the scenario shows
+/// without OpenRocket: a click, a zoom step, a key and the pan toggle need a 3D view shown (a
+/// window opens on kGuiInitialView), a view, a pan state and an Escape that would change nothing
+/// are refused (choosing a 2D view turns the pan mode off), a Shift+click on a selected component
+/// of a selection of several (bug 119: OpenRocket takes another one out; the selection is followed
+/// through guiSelectionAfterClick() where the scenario tells it), the Graphics page's Cancel (bug
+/// 123) and a drag sensitivity outside kGuiDragSensitivityMinimum to kGuiDragSensitivityMaximum
+/// (bug 124). The tool checks the rest at run time (a zoom level the selector shows already, a
+/// click after which OpenRocket's selection differs from QtRocket's rules, bug 120).
 [[nodiscard]] Result<GuiScenario> parseGuiScenario(std::string_view text);
 
 /// The files the answers of @p scenario name (the wind imports' and the lookup dialog's file
@@ -986,7 +1205,10 @@ struct GuiScenario
 /// chooser; the custom material dialog; the scale dialog; the Materials page, then per action the
 /// custom material dialog of New and Edit, the in-use message of Delete, Revert all's question;
 /// the display settings, then per edit the colour chooser, Save as Default's question and its
-/// message; the decal selection, the save chooser after its OK, the overwrite questions.
+/// message; the decal selection, the save chooser after its OK, the overwrite questions; and in
+/// version 5 the Graphics page (its edits ask nothing; a double click's configuration dialog is
+/// the record's designView.doubleClick, no question; View settings' 3D colours ask the colour
+/// chooser as the 2D ones).
 [[nodiscard]] std::vector<GuiQuestionKind> guiDesignStepQuestions(const GuiScenarioStep& step);
 
 /// The state of the Undo or Redo action: its text ("Undo (Add Nose Cone)") and whether it is
@@ -1156,17 +1378,68 @@ struct GuiMaterialsPageState
     friend bool operator==(const GuiMaterialsPageState&, const GuiMaterialsPageState&) = default;
 };
 
+/// What the display settings dialog showed of its 3D controls (version 5): the colours of its 3D
+/// rows' buttons ([r, g, b, a]) and whether their reset buttons are enabled; the "3D Rendering"
+/// box (whether its controls are enabled: live once the design view's 3D view exists, the level of
+/// detail's RenderQuality name, the three check boxes) and the Advanced tab (whether its check
+/// boxes are enabled, and each one's state).
+struct GuiDisplay3DState
+{
+    std::vector<int> background3D;
+    std::vector<int> text3D;
+    bool             resetBackground3D{false};
+    bool             resetText3D{false};
+    bool             renderingEnabled{false};
+    std::string      quality;
+    bool             shadows{false};
+    bool             ambientOcclusion{false};
+    bool             roughness{false};
+    bool             advancedEnabled{false};
+    bool             originAxes{false};
+    bool             lightVisualizers{false};
+    bool             cameraPointOfInterest{false};
+    bool             rotateRocketOnDrag{false};
+    bool             scaleCarets{false};
+
+    friend bool operator==(const GuiDisplay3DState&, const GuiDisplay3DState&) = default;
+};
+
 /// What the display settings dialog showed (version 4): the colours of its 2D rows' buttons
-/// ([r, g, b, a]) and whether their reset buttons are enabled.
+/// ([r, g, b, a]) and whether their reset buttons are enabled; in version 5 also its 3D controls.
 struct GuiDisplaySettingsState
 {
     std::vector<int> background;
     std::vector<int> text;
     bool             resetBackground{false};
     bool             resetText{false};
+    /// Version 5: the 3D rows, "3D Rendering" and the Advanced tab (nullopt in version 4).
+    std::optional<GuiDisplay3DState> view3D;
 
     friend bool operator==(const GuiDisplaySettingsState&,
                            const GuiDisplaySettingsState&) = default;
+};
+
+/// A check box as a page showed it: whether it is ticked and whether it is enabled.
+struct GuiCheckBoxState
+{
+    bool checked{false};
+    bool enabled{false};
+
+    friend bool operator==(const GuiCheckBoxState&, const GuiCheckBoxState&) = default;
+};
+
+/// What the Graphics page's 3D group showed (version 5): its check boxes by the page's local
+/// variables (kGuiGraphicsBoxes), the default level of detail (a RenderQuality name) and the drag
+/// sensitivity (Java's Double.toString of the spinner's value), each with its enabled state.
+struct GuiGraphicsPageState
+{
+    std::map<std::string, GuiCheckBoxState, std::less<>> boxes;
+    std::string                                          quality;
+    bool                                                 qualityEnabled{false};
+    std::string                                          sensitivity;
+    bool                                                 sensitivityEnabled{false};
+
+    friend bool operator==(const GuiGraphicsPageState&, const GuiGraphicsPageState&) = default;
 };
 
 /// A question as it opened, with the members of its kind (the others keep their defaults). Every
@@ -1247,6 +1520,9 @@ struct GuiQuestion
     std::string                saveMode;
     std::optional<std::string> proposed;
     std::optional<std::string> directory;
+    /// Version 5. The Graphics page as it opened and as its edits left it.
+    GuiGraphicsPageState graphicsShown;
+    GuiGraphicsPageState graphicsAnswered;
 };
 
 /// A motor cell as the table's renderer draws it: the motor's text ("4× H148R-0", "None"), the
@@ -1446,6 +1722,85 @@ struct GuiDesignTabState
     friend bool operator==(const GuiDesignTabState&, const GuiDesignTabState&) = default;
 };
 
+/// The design view's ribbon after a step (version 5): the pan toggle (enabled in a 3D view only)
+/// and whether it is on, whether the 2D view's rotation control is enabled, the calipers' toggle
+/// (shown, enabled in a 2D view, on), and the zoom selector's text (kGuiZoomLevels, or another
+/// level a zoom gave).
+struct GuiDesignViewRibbon
+{
+    bool        panEnabled{false};
+    bool        panSelected{false};
+    bool        rotationEnabled{false};
+    bool        calipersVisible{false};
+    bool        calipersEnabled{false};
+    bool        calipersSelected{false};
+    std::string zoom;
+
+    friend bool operator==(const GuiDesignViewRibbon&, const GuiDesignViewRibbon&) = default;
+};
+
+/// The 3D view's camera after a discrete action (version 5: a 3D view chosen, a zoom level, Zoom
+/// to fit, F), as the figure3d-scene family records it: the viewport (the window's width and
+/// height, the framebuffer's), the angles, the distance, the field of view and the effective
+/// look-at, the camera controller's zoom scale and whether it fits the rocket. The floats are the
+/// record's shortest decimals of OpenRocket's floats; guiRecordDifferences() compares them with
+/// kSceneValueTolerance (Figure3DScenePinChecks.h), the rest exactly.
+struct GuiDesignViewCamera
+{
+    std::array<int, 4>    viewport{};
+    double                angleX{0.0};
+    double                angleY{0.0};
+    double                distance{0.0};
+    double                fov{0.0};
+    std::array<double, 3> lookAt{};
+    double                zoomScale{0.0};
+    bool                  fitting{false};
+
+    friend bool operator==(const GuiDesignViewCamera&, const GuiDesignViewCamera&) = default;
+};
+
+/// The design view and its 3D view after a step (version 5, a record's "designView"):
+/// - the view combo's entry (kGuiViewTypes) and its items in order (kGuiViewSeparator for the
+///   separator), the ribbon, and the 3D view's size in pixels ([width, height], the design view's
+///   figure holder: QtRocket's exit gives its headless 3D surface that size);
+/// - the camera after a step whose discrete action moves it (nullopt after another step);
+/// - the configuration dialog a double click opened (its panel class and component), and the
+///   view combo's items of the window File > New made (nullopt after another step);
+/// - the design's 3D document preferences (kGuiDesignView3DDocumentKeys) and the application's 3D
+///   preferences (kGuiDesignView3DApplicationKeys) by key, each value as text: a flag "true" or
+///   "false", a colour "r,g,b", the application's level of detail its RenderQuality name, the
+///   document's its ordinal and the drag sensitivity in guiFloatText() (a JSON number of the record
+///   read as a float); a key not stored (a document's) or a default colour never stored (the
+///   application's) is absent.
+struct GuiDesignViewState
+{
+    std::string                                     view;
+    std::vector<std::string>                        views;
+    GuiDesignViewRibbon                             ribbon;
+    std::array<int, 2>                              canvas{};
+    std::optional<GuiDesignViewCamera>              camera;
+    std::optional<std::string>                      doubleClickWindow;
+    std::optional<GuiComponentPath>                 doubleClickComponent;
+    std::optional<std::vector<std::string>>         newWindowViews;
+    std::map<std::string, std::string, std::less<>> documentPreferences;
+    std::map<std::string, std::string, std::less<>> applicationPreferences;
+
+    friend bool operator==(const GuiDesignViewState&, const GuiDesignViewState&) = default;
+};
+
+/// The shortest decimal of @p value that reads back as the same float, as the records of version 5
+/// hold a float in canonical JSON (the tool's DesignView3D.f32, the figure3d-scene family's
+/// CanonicalJson.f32): "1" for 1.0F, "2.5", "0.17453292", "0" for both zeros; plain, never with an
+/// exponent, for the values a record holds (a magnitude from 1e-4 to 1e7).
+[[nodiscard]] std::string guiFloatText(float value);
+
+/// The design's 3D document preferences of @p preferences (kGuiDesignView3DDocumentKeys) as a
+/// record of version 5 holds them (GuiDesignViewState::documentPreferences): each stored key with
+/// its value as text (a flag "true" or "false", an integer in decimal, a string as it is, a double
+/// in guiFloatText() of the float it rounds to).
+[[nodiscard]] std::map<std::string, std::string, std::less<>> guiDesignViewDocumentPreferences(
+    const DocumentPreferences& preferences);
+
 /// What a step left in OpenRocket's GUI.
 struct GuiStepRecord
 {
@@ -1483,6 +1838,9 @@ struct GuiStepRecord
     std::optional<std::string>            clipboardText;
     /// Version 4: the materials, default styles, display settings and decal export after the step.
     std::optional<GuiDesignTabState> designTab;
+    /// Version 5: the design view and its 3D view, the design's and the application's 3D settings
+    /// after the step.
+    std::optional<GuiDesignViewState> designView;
 };
 
 /// What OpenRocket's start-up loaded (version 2): motor sets, motors and component presets.
@@ -1496,7 +1854,7 @@ struct GuiStartup
 /// The reference of state.json.
 struct GuiReference
 {
-    /// 1, 2, 3 or 4.
+    /// 1, 2, 3, 4 or 5.
     int         schemaVersion{1};
     std::string openRocketCommit;
     std::string openRocketVersion;
@@ -1528,6 +1886,12 @@ struct GuiReference
     /// "<name>=<value>".
     std::vector<std::string> loadedLines;
     std::vector<std::string> loadedNumbers;
+    /// Version 5: the design's 3D document preferences as the load gives them (with the tool's fix
+    /// of bug 126), as GuiDesignViewState::documentPreferences, and the tool's fixes the load
+    /// shows (bug 126: OpenRocket's loader drops every document preference of the type integer or
+    /// double, the tool puts back those of the file's <docprefs>).
+    std::map<std::string, std::string, std::less<>> loadedDocumentPreferences;
+    std::vector<GuiRecordedToolFix>                 loadedToolFixes;
 };
 
 /// Parses state.json of any version (ErrorCode::PARSE when its schema or a member is wrong).
@@ -1603,8 +1967,13 @@ inline constexpr std::array kGuiDesignTabReloadChanges{
         .reloaded = " tab=0.0:0.05:MIDDLE:0.0:0.009146341463414635 "},
 };
 
+/// What the save and the reload of the design-view-3d scenario's design change: nothing (its
+/// input is the design-tab-edits reference, whose reload took the freeform fin set's root chord
+/// and tab already, and no step of the scenario changes the rocket).
+inline constexpr std::array<GuiReloadChange, 0> kGuiDesignView3DReloadChanges{};
+
 /// The changes of the scenario @p scenario ("from-scratch", "flight-configurations",
-/// "multi-stage", "simulations", "design-tab-edits"); none for another name.
+/// "multi-stage", "simulations", "design-tab-edits", "design-view-3d"); none for another name.
 [[nodiscard]] std::span<const GuiReloadChange> guiReloadChanges(std::string_view scenario) noexcept;
 
 /// @p tree, the tree of the design as it was saved, as its reload gives it: with each of
@@ -1905,6 +2274,53 @@ inline constexpr std::array kGuiDesignTabToolFixes{
     GuiDesignToolFix{.scenario = kGuiDesignTabScenario, .first = 55, .last = 55, .bug = 6},
 };
 
+/// A place where the reference of the scenario of version 5 is OpenRocket's with one of QtRocket's
+/// fixes, which the tool made in OpenRocket's run (tools/openrocket-gui-reference/README.md,
+/// "QtRocket's fixes of OpenRocket's bugs (version 5)"): the record of the step @p step, or the
+/// load of the save (@p loaded: state.json's "loaded"), lists the fix of the OpenRocket bug @p bug,
+/// whose text names the 3D document preferences @p keys (separated by blanks, in the order of
+/// kGuiDesignView3DDocumentKeys):
+/// - bug 122: View settings' Cancel leaves the design's 3D settings as the design held them, as
+///   QtRocket's Cancel does (OpenRocket's writes them back through
+///   Figure3DPreferences.saveToDocument(), which removes those equal to this computer's defaults:
+///   after Save as Default, all nine but the colours); the record of a Cancel where OpenRocket's
+///   would have changed them;
+/// - bug 126: the load of the save keeps the document preferences of the types integer and double
+///   (the level of detail, RocketPanel.3DRenderQuality), as QtRocket's loader does (OpenRocket's
+///   drops them: its saver writes them with types its loader does not read).
+/// design_view_3d_reference_golden_tests.cpp checks that the reference lists exactly these.
+struct GuiDesignView3DToolFix
+{
+    std::string_view scenario;
+    std::size_t      step{0};
+    bool             loaded{false};
+    int              bug{0};
+    std::string_view keys;
+};
+
+/// The fixes of the tool in the reference of the scenario of version 5 (GuiDesignView3DToolFix).
+inline constexpr std::array kGuiDesignView3DToolFixes{
+    // View settings' Save as Default (of the eleven values step 20 gave the design), then Cancel.
+    GuiDesignView3DToolFix{.scenario = kGuiDesignView3DScenario,
+                           .step     = 21,
+                           .loaded   = false,
+                           .bug      = 122,
+                           .keys     = "RocketPanel.3DRenderQuality RocketPanel.3DShadowsEnabled "
+                                       "RocketPanel.3DAmbientOcclusionEnabled "
+                                       "RocketPanel.3DRoughnessBumpEnabled "
+                                       "RocketPanel.3DOriginAxesVisible "
+                                       "RocketPanel.3DLightVisualizersVisible "
+                                       "RocketPanel.3DCameraPointOfInterestVisible "
+                                       "RocketPanel.3DRotateRocketOnDrag "
+                                       "RocketPanel.3DCaretScaleWithView"},
+    // The reload of the save: the level of detail (an integer).
+    GuiDesignView3DToolFix{.scenario = kGuiDesignView3DScenario,
+                           .step     = 0,
+                           .loaded   = true,
+                           .bug      = 126,
+                           .keys     = "RocketPanel.3DRenderQuality"},
+};
+
 /// @p lines, options lines of describeConditions() (GuiSimulationState::options), with the
 /// repository's root (the parent of data/, '/' between its names, then '/') removed where it
 /// follows "path:": a lookup table's file inside the repository as the records write it
@@ -1954,17 +2370,23 @@ inline constexpr std::array kGuiDesignTabToolFixes{
 /// ("simulation 0: ...", a line per option) and the clipboard's text, and in version 4 the
 /// questions of the Design tab and its state ("materials document: ...", "defaultStyles
 /// componentColors: ...", "display document: ...", "exportDecals file: ..."); in the texts of
-/// versions 3 and 4 a backslash, a line feed and a tab are written as \\, \n and \t. The tool's
-/// fixes (toolFixes) are not a line: they say where the record came from, not what a GUI shows.
-/// None for a record of version 1.
+/// versions 3 and 4 a backslash, a line feed and a tab are written as \\, \n and \t; in version
+/// 5 also the questions of the 3D controls of View settings and of the Graphics page, and the
+/// design view ("designView view: ...", "designView ribbon: ...", "designView canvas: ...",
+/// "designView camera: ..." with the camera's viewport and fitting only, "designView doubleClick:
+/// ...", "designView newWindow: ...", "designView documentPreferences: ...", "designView
+/// applicationPreferences: ..."). The tool's fixes (toolFixes) are not a line: they say where the
+/// record came from, not what a GUI shows. None for a record of version 1.
 [[nodiscard]] std::vector<std::string> guiRecordLines(const GuiStepRecord& record);
 
 /// What differs between @p expected, OpenRocket's record of a step, and @p found, what another
 /// GUI showed after the same step, one line each ("undo: OpenRocket ..., QtRocket ..."): the
 /// texts and states of Undo and Redo, whether the design is saved, the selection, the open window
 /// and the component tree (its digest; where they differ, the first line that differs when
-/// @p expected has the lines, else @p found's tree), then the lines of guiRecordLines() that
-/// differ (at most kGuiRecordDifferenceLines of them). Empty when they agree.
+/// @p expected has the lines, else @p found's tree), then (version 5) each float of the 3D
+/// view's camera outside kSceneValueTolerance max(1, |OpenRocket's|) ("camera distance: OpenRocket
+/// ..., QtRocket ..."), then the lines of guiRecordLines() that differ (at most
+/// kGuiRecordDifferenceLines of them). Empty when they agree.
 [[nodiscard]] std::vector<std::string> guiRecordDifferences(const GuiStepRecord& expected,
                                                             const GuiStepRecord& found);
 

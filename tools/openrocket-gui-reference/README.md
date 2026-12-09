@@ -75,8 +75,7 @@ Files of the tool:
   work of a step that runs on the tool's own thread).
 - `src/main/resources/logback.xml`: keeps OpenRocket's log to its warnings and errors.
 
-QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 4; version 5 from
-Milestone 6, run 5, on).
+QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 5).
 `tests/core/goldens/from_scratch_reference_golden_tests.cpp` (suite `FromScratchReferenceGolden`,
 label `golden`) checks that the from-scratch state.json is the record of the committed scenario, that
 the reference comes from the OpenRocket of the other goldens, and that QtRocket loads `rocket.ork`
@@ -120,9 +119,13 @@ does) and the comparison of its records.
 The scenario of version 5, `design-view-3d` (`tests/data/goldens/gui/design-view-3d/`, on the design-tab-edits
 reference's save, with copies of its decal images), is read through the same header and checked by
 `tests/core/goldens/design_view_3d_reference_golden_tests.cpp` (suite `DesignView3DReferenceGolden`, label `golden`),
-as `DesignTabReferenceGolden` checks version 4, and moreover that the records of the tool's fixes of version 5 (bugs
-122 and 126) are those its list holds (see
-[Version 5](#qtrockets-fixes-of-openrockets-bugs-version-5)).
+as `DesignTabReferenceGolden` checks version 4, and moreover that the scenario covers the user's list U-M6-9, that every
+click leaves the selection QtRocket's rules give, that the camera is recorded after the discrete actions only and
+follows the zoom, that the design's eleven 3D document preferences are set, kept by Cancel and reloaded, and that the
+records of the tool's fixes of version 5 (bugs 122 and 126, `kGuiDesignView3DToolFixes`) are those its list holds, each
+naming the preferences its rule gives (see [Version 5](#qtrockets-fixes-of-openrockets-bugs-version-5)). The suites
+`GuiScenarioReaderV5` and `GuiRecordComparisonV5` there check the reader of version 5 (and the steps it refuses, as the
+tool does) and the comparison of its records (the camera's floats with the figure3d-scene family's tolerance).
 
 The exit tests drive QtRocket's GUI through the same steps: `tests/gui/exit/from_scratch_exit_tests.cpp`
 (`FromScratchExitGolden`, the driver `FromScratchScenario`) and
@@ -214,13 +217,15 @@ the records up to the failed step's in `<scenario>/first-run/saves/recorded/reco
 to see what the step left); `GUI_REFERENCE_TIMEOUT=<seconds>` is the time limit of a run.
 
 Edit a `scenario.json` by hand and regenerate: `FromScratchReferenceGolden` fails while the
-from-scratch state.json records another scenario (the SHA-256 of its bytes); a state.json of version 2,
-3 or 4 records its scenario and its input file the same way, which `FlightConfigurationsReferenceGolden`
-(and `SimulationsReferenceGolden`, `DesignTabReferenceGolden`) checks (`flight-configurations` opens the
-from-scratch reference's `rocket.ork`, `multi-stage` a re-save of `tools/openrocket-goldens`, `simulations` the
-flight-configurations reference's `rocket.ork`, `design-tab-edits` the simulations reference's: regenerate them
-after a change of those; a call without scenario names regenerates `from-scratch` before
-`flight-configurations`, that before `simulations` and that before `design-tab-edits`).
+from-scratch state.json records another scenario (the SHA-256 of its bytes); a state.json of version 2
+to 5 records its scenario and its input file the same way, which `FlightConfigurationsReferenceGolden`
+(and `SimulationsReferenceGolden`, `DesignTabReferenceGolden`, `DesignView3DReferenceGolden`) checks
+(`flight-configurations` opens the from-scratch reference's `rocket.ork`, `multi-stage` a re-save of
+`tools/openrocket-goldens`, `simulations` the flight-configurations reference's `rocket.ork`,
+`design-tab-edits` the simulations reference's, `design-view-3d` the design-tab-edits reference's: regenerate
+them after a change of those; a call without scenario names regenerates `from-scratch` before
+`flight-configurations`, that before `simulations`, that before `design-tab-edits` and that before
+`design-view-3d`).
 
 ## How OpenRocket is run
 
@@ -1217,6 +1222,15 @@ Traps of OpenRocket's 3D view that the tool reports, and how to write around the
   (Cancel keeps them: bug 122's fix).
 - The double click's two clicks must be counted within 600 ms: the 3D view's frames on llvmpipe take tens of
   milliseconds at the default settings; shadows and ambient occlusion make them slower.
+
+The committed scenario of version 5 (its directory's README.md tells it step by step and lists what it leaves out):
+`design-view-3d`, on the design-tab-edits reference (written by Milestone 6's run 5): the three 3D views and back to
+"Side view", clicks on the nose cone, Shift and Ctrl+clicks building a selection of three, a plain click inside it
+(bug 120), a Ctrl+click taking one out, a click on nothing and a double click on the body tube (its dialog closed with
+OK), the zoom levels 150 % and 50 % with Zoom to fit and F, the pan toggle with Escape, View settings setting all
+eleven 3D document preferences away from their defaults (OK), Save as Default and a Cancel (bug 122's fix), the
+Graphics page's "Enable 3D Graphics" off and on again with a new window's view combo after each, MSAA, the reduce-effects
+box and a drag sensitivity of 2.5, and Save as, whose reload keeps the level of detail (bug 126's fix).
 
 ## state.json
 
