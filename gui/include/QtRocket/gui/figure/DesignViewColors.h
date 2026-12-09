@@ -37,12 +37,11 @@ namespace QtRocket::Gui
 /// preferences and at a change of the palette (updateBackgroundColors(), updateTextColors()); the
 /// display settings dialog starts from them. The 3D colours go the same way (the 3D parts of
 /// Java's updateBackgroundColors() and updateTextColors()): the 3D view is given customColor() of
-/// BACKGROUND_3D (its setCustomBackgroundColor(): none for the theme's) and the overlay
-/// customColor() of TEXT_3D (RocketInfo::setCustomTextColor3D(), shown while
-/// RocketInfo::is3DView()); the view clears with the colour linearBackground3D() gives for the
-/// palette it paints in. (Until Milestone 6's run 4 gives RocketPanel these 3D parts, View
-/// settings hands the window's 3D view its two 3D colours itself, at each change and after the
-/// dialog: DisplaySettingsDialog.)
+/// BACKGROUND_3D (its setCustomBackgroundColor(): none for the theme's) and customColor() of
+/// TEXT_3D (View3D::setCustomTextColor()), and the overlay customColor() of TEXT_3D
+/// (RocketInfo::setCustomTextColor3D(), shown while RocketInfo::is3DView(): the 3D view's overlay,
+/// View3DOverlay); the view clears with the colour linearBackground3D() gives for the palette it
+/// paints in.
 class DesignViewColors final
 {
 public:

@@ -44,7 +44,9 @@
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/gui/figure/Caret.h"
 #include "QtRocket/gui/figure/DesignPhysics.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
+#include "QtRocket/gui/figure/RocketInfo.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/ThemeColors.h"
@@ -486,13 +488,59 @@ void expectPreviewViews()
 TEST_F(DesignViewImageTest, ThePreviewsViewIsJavasFromName)
 {
     // VIEW_TYPE.fromName(): the constants' names ignoring case, SEPARATOR skipped; null (an
-    // unknown name) is the side view; the 3D views give no preview.
+    // unknown name) is the side view; the 3D views are no 2D figure's view (their preview is the
+    // 3D view's, while it shows: ThePreviewsViewTypeIsJavasFromNameWithTheThreeDViews).
     expectPreviewViews();
     // String.equalsIgnoreCase() folds as Java's Character does: the long s is an s, so this is
     // "Finished", a 3D view (an unfolded comparison would give the side view of an unknown name).
     EXPECT_EQ(DesignViewImage::previewViewOf("Fini\u017Fhed"), std::nullopt);
     EXPECT_EQ(DesignViewImage::previewViewOf("BACKVIEW"), FigureView::BACK);
     EXPECT_EQ(DesignViewImage::previewViewOf("figure3d"), std::nullopt);
+}
+
+/// The VIEWTYPE lines of the probe, their "preview view" (what generatePreviewImage() asks
+/// createPreviewPng() for: fromName(), or the side view for null).
+struct ViewTypeNameCase
+{
+    std::string_view name;
+    DesignViewType   type;
+};
+
+constexpr std::array<ViewTypeNameCase, 11> kViewTypeNames{{
+    {.name = "SideView", .type = DesignViewType::SIDE_VIEW},
+    {.name = "sideview", .type = DesignViewType::SIDE_VIEW},
+    {.name = "SIDEVIEW", .type = DesignViewType::SIDE_VIEW},
+    {.name = "TopView", .type = DesignViewType::TOP_VIEW},
+    {.name = "BackView", .type = DesignViewType::BACK_VIEW},
+    {.name = "Figure3D", .type = DesignViewType::FIGURE_3D},
+    {.name = "Unfinished", .type = DesignViewType::UNFINISHED},
+    {.name = "Finished", .type = DesignViewType::FINISHED},
+    {.name = "SEPARATOR", .type = DesignViewType::SIDE_VIEW},
+    {.name = "", .type = DesignViewType::SIDE_VIEW},
+    {.name = "Side view", .type = DesignViewType::SIDE_VIEW},
+}};
+
+void expectPreviewViewTypes()
+{
+    for (const ViewTypeNameCase& line : kViewTypeNames)
+    {
+        EXPECT_EQ(DesignViewImage::previewViewTypeOf(line.name), line.type) << line.name;
+    }
+}
+
+TEST_F(DesignViewImageTest, ThePreviewsViewTypeIsJavasFromNameWithTheThreeDViews)
+{
+    // The probe's VIEWTYPE lines with their 3D views (Milestone 6 run 4: "preview view=Figure3D"),
+    // whose preview exists only while the window shows that view (RocketPanel's tests).
+    expectPreviewViewTypes();
+    EXPECT_EQ(DesignViewImage::previewViewTypeOf("Fini\u017Fhed"), DesignViewType::FINISHED);
+    EXPECT_EQ(DesignViewImage::previewViewTypeOf("figure3d"), DesignViewType::FIGURE_3D);
+    InMemoryPreferences preferences;
+    EXPECT_EQ(DesignViewImage::filePreviewViewType(preferences), DesignViewType::SIDE_VIEW);
+    preferences.putString(PreferenceKeys::kFilePreviewViewType, "UNFINISHED");
+    EXPECT_EQ(DesignViewImage::filePreviewViewType(preferences), DesignViewType::UNFINISHED);
+    preferences.putString(PreferenceKeys::kFilePreviewViewType, "nonsense");
+    EXPECT_EQ(DesignViewImage::filePreviewViewType(preferences), DesignViewType::SIDE_VIEW);
 }
 
 TEST_F(DesignViewImageTest, TheFilePreviewViewIsThePreference)
@@ -624,6 +672,32 @@ TEST_F(DesignViewImageTest, TheOverlayIsThePanels)
     EXPECT_FALSE(expected.isEmpty());
     EXPECT_EQ(textsOf(records), expected);
     EXPECT_TRUE(expected.contains(QStringLiteral("A simple model rocket")));
+}
+
+/// The number of TEXT records of @p records painted in @p colour.
+[[nodiscard]] std::ptrdiff_t textsIn(const std::vector<RecordedPaint>& records,
+                                     const QColor&                     colour)
+{
+    return std::ranges::count_if(records, [&colour](const RecordedPaint& record) {
+        return record.kind == RecordedPaint::Kind::TEXT && record.pen.color() == colour;
+    });
+}
+
+TEST_F(DesignViewImageTest, TheOverlayIsPaintedAsOverTheTwoDFigureAlsoWhileAThreeDViewShows)
+{
+    // Milestone 6 run 4: the panel's RocketInfo is set to the 3D view while one shows (its 3D
+    // text colour, for the 3D view's overlay); a 2D image made then paints it in its 2D text
+    // colour, and leaves it set to the 3D view.
+    const ImagePanel panel;
+    ASSERT_TRUE(panel.isReady());
+    RocketInfo& info = panel.panel->physics().info();
+    info.setCustomTextColors(QColor(20, 40, 200), QColor(210, 30, 40));
+    info.set3DView(true);
+    const std::vector<RecordedPaint> records =
+        paintedImage(*panel.panel, FigureView::SIDE, QSize(1000, 700));
+    EXPECT_GT(textsIn(records, QColor(20, 40, 200)), 0);
+    EXPECT_EQ(textsIn(records, QColor(210, 30, 40)), 0);
+    EXPECT_TRUE(info.is3DView());
 }
 
 TEST_F(DesignViewImageTest, TheBackgroundIsTheDocumentsThenTheApplicationsThenTheThemes)

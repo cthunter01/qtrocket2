@@ -13,6 +13,8 @@ target_sources(QtRocket_gui PRIVATE
     DesignViewCapture.cpp ${gui_include_dir}/figure/DesignViewCapture.h
     DesignViewColors.cpp ${gui_include_dir}/figure/DesignViewColors.h
     DesignViewImage.cpp ${gui_include_dir}/figure/DesignViewImage.h
+    ${gui_include_dir}/figure/DesignViewType.h
+    DesignViewZoomModel.cpp ${gui_include_dir}/figure/DesignViewZoomModel.h
     ${gui_include_dir}/figure/FigureElement.h
     FinPointEditHistory.cpp ${gui_include_dir}/figure/FinPointEditHistory.h
     FinPointFigure.cpp ${gui_include_dir}/figure/FinPointFigure.h
@@ -28,9 +30,12 @@ target_sources(QtRocket_gui PRIVATE
     ScaleFigure.cpp ${gui_include_dir}/figure/ScaleFigure.h
     ScaleScrollArea.cpp ${gui_include_dir}/figure/ScaleScrollArea.h
     ScaleSelector.cpp ${gui_include_dir}/figure/ScaleSelector.h
+    ${gui_include_dir}/figure/ScopedRocketInfoView.h
     ScrollAreaZoomModel.cpp ${gui_include_dir}/figure/ScrollAreaZoomModel.h
     SnapModeInfo.cpp ${gui_include_dir}/figure/SnapModeInfo.h
     SnapTargetHighlight.cpp ${gui_include_dir}/figure/SnapTargetHighlight.h
+    View3DImage.cpp ${gui_include_dir}/figure/View3DImage.h
+    View3DOverlay.cpp ${gui_include_dir}/figure/View3DOverlay.h
     ViewRotationControl.cpp ${gui_include_dir}/figure/ViewRotationControl.h
     ZoomModel.cpp ${gui_include_dir}/figure/ZoomModel.h
 )

@@ -66,7 +66,8 @@ void DesignViewCapture::capture(RocketPanel& panel, const GuiServices& services)
         return;
     }
 
-    // captureViewScreenshot().
+    // captureViewScreenshot(): the view shown (in 3D its frame with the overlay; none from a 3D
+    // view that cannot capture).
     const QImage image = panel.captureViewImage();
     if (image.isNull())
     {
@@ -102,7 +103,7 @@ void DesignViewCapture::saveToFile(RocketPanel& panel, const GuiServices& servic
     // Suggest a default filename based on the rocket name and view type.
     request.fileName =
         suggestedFileName(QtStrings::fromUtf8(panel.document().getRocket().getName()),
-                          RocketPanel::viewTypeText(panel.viewType()));
+                          RocketPanel::viewTypeText(panel.designViewType()));
 
     const QPointer<RocketPanel>                      alive(&panel);
     const std::optional<UserPrompts::SaveFileAnswer> answer = prompts.askSaveFile(&panel, request);

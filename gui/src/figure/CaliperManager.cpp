@@ -211,6 +211,27 @@ void CaliperManager::setEnabled(bool enabled)
     figureUpdate();
 }
 
+void CaliperManager::onSwitchTo3D()
+{
+    // Called when switching to 3D view - saves state and disables caliper.
+    saveCurrentCaliperState();
+    m_wasEnabledBefore3D = m_enabled;
+    if (m_enabled)
+    {
+        setEnabled(false);
+    }
+}
+
+void CaliperManager::onSwitchTo2D()
+{
+    // Called when switching to 2D view - restores caliper state if it was enabled.
+    if (m_wasEnabledBefore3D)
+    {
+        setEnabled(true);
+    }
+    m_wasEnabledBefore3D = false;
+}
+
 void CaliperManager::setMode(CaliperMode mode)
 {
     if (m_mode == mode || (mode != CaliperMode::VERTICAL && mode != CaliperMode::HORIZONTAL))

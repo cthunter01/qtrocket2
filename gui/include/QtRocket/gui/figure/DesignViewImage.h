@@ -13,6 +13,7 @@
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/gui/figure/CGCaret.h"
 #include "QtRocket/gui/figure/CPCaret.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/util/Error.h"
 
 class QPaintDevice;
@@ -26,6 +27,7 @@ namespace QtRocket::Gui
 {
 
 class RocketFigure;
+class RocketInfo;
 class RocketPanel;
 
 /// The image of the design view that OpenRocket's RocketPanel makes for the preview every .ork
@@ -52,6 +54,13 @@ class RocketPanel;
 /// no CG and CP in its side-view preview, and from the top view or a turned figure the CG is
 /// misplaced. Here the carets are the image's own, placed for its view at rotation 0
 /// (DesignPhysics::caretPositions() of the panel's numbers).
+///
+/// The information overlay is painted as over the 2D figure (render(): ScopedRocketInfoView, its
+/// 2D text colour), also while the panel shows a 3D view, whose overlay paints the same RocketInfo
+/// in the 3D text colour (Milestone 6 run 4), as Java's create2DPreviewFigure() does: it sets
+/// extraText.set3DView(false) before the paint (RocketPanel.java:2244-2247). QtRocket puts the
+/// RocketInfo's view back when the paint ends, which nothing shows: the 3D view's overlay shares
+/// it here, where Java's HUD paints a RocketInfo of its own.
 class DesignViewImage final
 {
 public:
@@ -105,14 +114,19 @@ public:
 
     /// The view of the preview of a .ork save for the name @p name the preference
     /// FilePreviewViewType holds (BasicFrame.generatePreviewImage(): VIEW_TYPE.fromName(), the
-    /// enum constant's name ignoring case, String.equalsIgnoreCase(); the side view for a name it
-    /// does not know and for "SEPARATOR"): "TopView", "SideView" and "BackView"; nullopt for the
-    /// 3D views' names ("Figure3D", "Unfinished", "Finished"), which give no preview: Java's 3D
-    /// preview exists only while that 3D view is shown (create3DPreviewFigure()), and QtRocket
-    /// has no 3D view until Milestone 6.
+    /// enum constant's name ignoring case, String.equalsIgnoreCase(), designViewTypeName(); the
+    /// side view for a name it does not know and for "SEPARATOR"): "TopView", "SideView",
+    /// "BackView", "Figure3D", "Unfinished" and "Finished". A 3D view's preview exists only while
+    /// the window shows that 3D view (create3DPreviewFigure(): RocketPanel::capturePreviewImage()).
+    [[nodiscard]] static DesignViewType previewViewTypeOf(std::string_view name);
+    /// previewViewTypeOf() the preference FilePreviewViewType of @p preferences ("SideView" when
+    /// it is not set; it has no page in the preferences, as in Java).
+    [[nodiscard]] static DesignViewType filePreviewViewType(const Preferences& preferences);
+    /// The 2D figure's view of previewViewTypeOf() @p name (figureViewOf()): nullopt for the 3D
+    /// views' names ("Figure3D", "Unfinished", "Finished"), whose preview is not a 2D figure's.
     [[nodiscard]] static std::optional<FigureView> previewViewOf(std::string_view name);
     /// previewViewOf() the preference FilePreviewViewType of @p preferences ("SideView" when it
-    /// is not set; it has no page in the preferences, as in Java).
+    /// is not set).
     [[nodiscard]] static std::optional<FigureView> filePreviewView(const Preferences& preferences);
 
     /// @p image as a PNG file's bytes (ImageIO.write(image, "png", ...): QImageWriter's PNG, with
@@ -146,7 +160,7 @@ public:
     [[nodiscard]] const CPCaret& cpCaret() const noexcept { return m_cpCaret; }
 
     /// Paints the figure onto @p device at its origin (QWidget::render(), without the window's
-    /// background: the figure paints its own).
+    /// background: the figure paints its own), its information overlay as over the 2D figure.
     void render(QPaintDevice& device) const;
     /// The figure as an ARGB32 image of canvasSize() at a device pixel ratio of 1 (Java's
     /// TYPE_INT_ARGB BufferedImage): every pixel painted, so opaque.
@@ -156,7 +170,9 @@ private:
     CGCaret                m_cgCaret{0.0, 0.0};
     CPCaret                m_cpCaret{0.0, 0.0};
     QPointer<RocketFigure> m_figure;
-    QSize                  m_canvasSize;
+    /// The panel's information overlay (DesignPhysics::info()), one of the figure's extras.
+    RocketInfo* m_info;
+    QSize       m_canvasSize;
 };
 
 }  // namespace QtRocket::Gui

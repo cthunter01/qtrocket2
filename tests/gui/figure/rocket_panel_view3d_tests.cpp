@@ -2,8 +2,9 @@
 // the window hands its services over once, when it is made (WindowManager::installRocketPanel()),
 // the panel asks their 3D backend then whether it offers the 3D views (RocketFigure3d.
 // is3dEnabled(), read once per window, O-M6-22) and keeps the answer, and makes the window's 3D
-// host (View3D) on request: a hidden child, in no layout, until Milestone 6 run 4 puts it into the
-// view stack. A panel without services offers no 3D view.
+// host (View3D) on request: a hidden child, in no layout, until the first switch to 3D takes it
+// into the figure holder (rocket_panel_3d_views_tests.cpp). A panel without services offers no 3D
+// view.
 
 #include <memory>
 

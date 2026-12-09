@@ -664,8 +664,9 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
 ### The 3D view's settings
 
 These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 122"). The
-user decided to fix them (U-M6-2). The numbers 104 to 121 are the 3D view's own, which comes later in Milestone 6
-(see Not in QtRocket yet).
+user decided to fix them (U-M6-2). The numbers 104 to 121 are the 3D view's own fixes (its shapes, materials,
+overlay, clicks and background), each documented in the source where it is made; the 3D views themselves are in
+the section The design view's 3D views.
 
 122. **Cancel in View settings and the design's 3D settings.** OpenRocket's Cancel, Escape and close button write
      the design's own 3D settings ("3D Rendering" and the Advanced tab) back so that each one equal to this
@@ -679,8 +680,8 @@ user decided to fix them (U-M6-2). The numbers 104 to 121 are the 3D view's own,
      sensitivity:" reach the open 3D views at once. OpenRocket's Cancel and "Reset all preferences" put the
      preferences back, but the open 3D views keep the discarded drag sensitivity until they are made again, and
      the discarded MSAA and "Disable shadows and post-processing during 3D interaction" until another
-     preference is changed. QtRocket's views take the settings put back or reset (`dialogs/PreferencesDialog.h`).
-     The design view's 3D views come later in Milestone 6 (see Not in QtRocket yet): the fix shows then.
+     preference is changed. QtRocket's views take the settings put back or reset (`dialogs/PreferencesDialog.h`,
+     `figure3d/View3D.h`).
 124. **A stored 3D drag sensitivity above 5.** One stored in the preferences (by OpenRocket's Import preferences,
      or in a file edited by hand) keeps OpenRocket's preferences dialog from opening. QtRocket's Graphics page
      shows 5, and the value stored stays until the spinner is changed (`dialogs/GraphicsPreferencesPanel.h`).
@@ -911,7 +912,8 @@ component's wall, mass or sweep. Also:
 - The view and zoom combo boxes ignore the mouse wheel. The zoom box completes nothing as it is typed.
 - After an undo, the selected components stay highlighted. OpenRocket highlights nothing until the next
   selection.
-- The information overlay's text sizes follow the platform's font.
+- The information overlay's text sizes follow the platform's font, also over the 3D views, and so does the box
+  of the pan mode's hint there.
 - When the selected flight configuration has several simulations, the flight estimate is always the first
   one's. OpenRocket's can be another of them, the last whose results changed (`figure/BackgroundSimulation.h`).
 - While the window's simulation settings dialog or run dialog is open, the flight estimate waits: it starts no
@@ -947,14 +949,53 @@ component's wall, mass or sweep. Also:
   buttons are exactly the size of their diamond; OpenRocket's are a little larger
   (`figure/CaliperRibbonPanel.h`).
 
+## The design view's 3D views
+
+- The view box lists "3D Figure", "3D Unfinished" and "3D Finished" after a separator when "Enable 3D Graphics"
+  (Preferences, Graphics) is on as the design window opens, as in OpenRocket. The separator is the platform's
+  separator line, which cannot be chosen; OpenRocket draws a separator entry of its own (`figure/RocketPanel.h`).
+- The pan mode's toggle, beside the zoom buttons, is a tool button like them: pressed, it has the platform
+  style's look, where OpenRocket's theme outlines and tints it in purple (`figure/RocketPanel.h`).
+- When OpenGL cannot show the 3D view (no OpenGL 3.2 with the core profile, a shader the driver refuses), the
+  view shows OpenRocket's "3D view unavailable" with the first sentence of its detail followed by the reason,
+  where OpenRocket sends the user to its debug log. It shows it also when OpenGL fails while the view draws,
+  where OpenRocket's view stops without it, and an OpenGL error left over between two frames fails the next
+  frame; OpenRocket checks for one when it builds its scene again. The next switch to a 3D view tries once more,
+  also after OpenGL failed while the view was being set up (its context, its shaders), which OpenRocket makes
+  final, and keeps the camera, the rocket's rotation and the selection, where OpenRocket's new view restores the
+  camera alone; after a second failure the panel stays for the window. A design whose 3D scene cannot be made
+  keeps the panel for the window at once, as in OpenRocket (`figure3d/View3D.h`, `figure3d/View3DFailurePanel.h`,
+  `figure3d/GlSceneWidget.h`).
+- A decal image the graphics driver cannot take (too large for it, say) is drawn as the component's colour; in
+  OpenRocket the frame fails (`figure3d/DecalTextureCache.h`).
+- A click on a 3D view goes through the design view's click rules with the component under the mouse (a motor
+  picks its mount), as in 2D: a double click opens its configuration dialog, a right click its popup menu, and
+  Shift or Ctrl (Cmd on macOS) selects several components. Its double click follows the platform's interval (see
+  Design view); OpenRocket counts two selections of its 3D view within 600 ms. A click with Shift or Ctrl (Cmd)
+  on no component keeps the selection, and any other click on nothing clears it; OpenRocket's 3D view takes Shift
+  or Meta there, so that on Linux and Windows a Ctrl+click on nothing clears its selection, and a Meta+click keeps
+  it (`figure/RocketPanel.h`).
+- A component added or pasted, and so selected, is outlined in a 3D view at once. OpenRocket's 3D view leaves it
+  without its outline until the selection changes again (`figure/RocketPanel.h`).
+- On macOS a drag with the Command key held pans, as one with Ctrl does on Linux and Windows (Qt takes Command
+  for Ctrl there, as the design view's clicks do), and a Ctrl+drag turns the light, as a right drag does.
+  OpenRocket pans with the Ctrl key (`figure3d/SceneInteraction.h`).
+- The wheel zooms with Alt held too, on every platform: Qt on Linux and Windows reports a wheel turned with Alt
+  as a sideways scroll, which QtRocket takes as the wheel. A sideways scroll without Alt does nothing
+  (`figure3d/SceneInteraction.h`).
+- A switch to a 2D view in the middle of a drag ends the drag. OpenRocket's 3D view stays in its drag (with its
+  shadows and post-processing off, when "Disable shadows and post-processing during 3D interaction" is on) until
+  its next press or release of a button (`figure3d/SceneInteraction.h`).
+
 ## View settings and Capture
 
 - View settings has OpenRocket's General tab, with the 2D and the 3D colours and the "3D Rendering" box, and its
   Advanced tab. As in OpenRocket, the 3D settings of the box and the tab can be changed only once the design
   window has shown a 3D view (which keeps them live after a return to 2D); until then they show the design's
-  values, disabled, with "Open a 3D view to adjust live rendering settings.". The design view's 3D views come
-  later in Milestone 6 (see Not in QtRocket yet), so for now they stay disabled. The 3D colours follow the 2D
-  colours' rules, with QtRocket's fixes 91 and 92 (`dialogs/DisplaySettingsDialog.h`).
+  values, disabled, with "Open a 3D view to adjust live rendering settings.". They are disabled so, with their
+  hints, also while the 3D view shows its failure panel after its OpenGL failed while drawing, until a switch to
+  3D makes it live again; OpenRocket's stay enabled then and change a view that is not drawn. The 3D colours
+  follow the 2D colours' rules, with QtRocket's fixes 91 and 92 (`dialogs/DisplaySettingsDialog.h`).
 - A colour is chosen in Qt's colour dialog, as on the Plot data tab (see Plots), and the design view shows it
   when that dialog closes with OK. OpenRocket's chooser shows and stores each colour as soon as it is picked.
 - Colours are compared without their transparency, as the design keeps only their red, green and blue: a
@@ -969,6 +1010,12 @@ component's wall, mass or sweep. Also:
   formats. On macOS, OpenRocket writes a temporary PNG file and runs osascript to put it on the clipboard.
 - When the image cannot be saved, "Failed to save image:" gives QtRocket's own reason, where OpenRocket gives
   the text of Java's exception.
+- In a 3D view, Capture takes the view as it shows (its camera, the selection's outline, the carets) with the
+  information overlay, at the view's size, as OpenRocket does, and a save's preview image is that 3D view's only
+  while the window shows the view the preference FilePreviewViewType names (it has no page in the preferences,
+  as in OpenRocket). The image is drawn at once; OpenRocket waits for its 3D view's next frame, up to a time
+  limit after which it says "Failed to capture design view image.", as both do when OpenGL cannot show the view
+  (`figure/View3DImage.h`, `figure/RocketPanel.h`).
 
 ## The "Motors & Configuration" tab
 
@@ -1270,8 +1317,7 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
   disabled where a step would pass a bound, 0.05 or 5 (from the default 1, the up arrow at 5 and the down arrow at
   0.1; OpenRocket's stay enabled and do nothing there), and it is edited as the number fields are (see
   Configuration dialogs and fields): Enter keeps the focus, PageUp and PageDown step ten times, and the mouse wheel
-  steps it only while it has the focus (`dialogs/GraphicsPreferencesPanel.h`, `widgets/NumberSpinBox.h`). The 3D
-  views its settings reach come later in Milestone 6 (see Not in QtRocket yet).
+  steps it only while it has the focus (`dialogs/GraphicsPreferencesPanel.h`, `widgets/NumberSpinBox.h`).
 
 ## About and License
 
@@ -1331,9 +1377,6 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 
 These come with later milestones of QtRocket:
 
-- Milestone 6: the design view's 3D views ("3D Figure", "3D Unfinished" and "3D Finished" in its view box), which
-  View settings' 3D settings and the Graphics page's "3D Graphics" act on, and the design view's pan button
-  (which OpenRocket disables in its 2D views).
 - Milestone 7: component analysis, optimization, custom expressions and the Tools menu; Monte Carlo analysis
   (the Monte Carlo button and the "Monte Carlo analysis..." item of the "Flight simulations" tab); adding,
   copying and configuring a simulation's extensions, which the Simulation options tab lists with their Help and
