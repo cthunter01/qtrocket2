@@ -21,16 +21,14 @@
 // 3D views offered and available, its surfaces headless, no OpenGL). Worked on through the GUI:
 // 1. File > Open of data/examples/A simple model rocket.ork (kGuiDocprefsExample) from a New
 //    design's window, the file chooser answered by the script;
-// 2. the window's 3D view made live in "3D Finished": RocketPanel::makeView3D(),
-//    View3D::setRenderMode() and View3D::startRendering() inside Guard, what the design view's
-//    switch to 3D does (until Milestone 6 run 4's group V gives the view combo box its 3D entries,
-//    which this writer then uses: the notes of run 4's part E4);
+// 2. "3D Finished" chosen in the design view's view combo box (brought into view first, the item
+//    chosen as an offscreen test chooses one), which makes the window's 3D view live;
 // 3. View settings (the footer's "View settings"), whose 3D settings are then live: the two 3D
 //    colours chosen with their colour buttons (the colour chooser answered by the script), the
 //    level of detail chosen in its combo box, each 3D check box that does not show the table's
 //    value clicked, then OK;
-// 4. the view back in 2D (View3D::stopRendering(), the design view's switch to 2D): the save's
-//    preview is then the 2D figure's, as in the other GUI saves;
+// 4. "Side view" chosen in the view combo box (the 3D view stays live, without rendering): the
+//    save's preview is then the 2D figure's, as in the other GUI saves;
 // 5. File > Save as: the design information left as it is by the script (when the preferences
 //    ask for it), the file chooser answered with a file of the test's directory and the storage
 //    option it offers (the example's default: its simulation data).
@@ -61,7 +59,6 @@
 #include <QObject>
 #include <QPointer>
 #include <QPushButton>
-#include <QSize>
 #include <QString>
 #include <QWidget>
 
@@ -81,13 +78,13 @@
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/dialogs/DisplaySettingsDialog.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/ColorConversion.h"
-#include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
@@ -125,10 +122,6 @@ using Gui::Test::ScenarioInput::triggerAction;
 using QtRocket::Test::GuiDocpref;
 using QtRocket::Test::GuiDocprefKind;
 using QtRocket::Test::kGuiDocprefs;
-
-/// The size of the window's 3D view while it is live (a hidden child of the design view until
-/// Milestone 6 run 4's view stack: the headless surface needs a size for its frames).
-constexpr QSize kLiveViewSize{400, 300};
 
 /// The services of the window (see the head of the file): a DesignFileEnvironment's loads,
 /// OpenRocket's materials as the application's, the bundled motors, the six presets of the
@@ -382,20 +375,45 @@ protected:
         return m_windows->openThroughFileOpen(file, m_services.prompts());
     }
 
-    /// Step 2: the window's 3D view made live in "3D Finished" inside Guard; what went wrong, or
-    /// "".
-    [[nodiscard]] static std::string_view switchTo3D(RocketPanel& panel)
+    /// Steps 2 and 4: @p type chosen in @p panel's view combo box as a user chooses it (the combo
+    /// box brought into view first; the item chosen as an offscreen test chooses one, CLAUDE.md's
+    /// traps); what went wrong, or "".
+    [[nodiscard]] static std::string chooseView(const RocketPanel& panel, DesignViewType type)
+    {
+        QComboBox& views = panel.viewSelector();
+        if (std::string problem = bringIntoView(views); !problem.empty())
+        {
+            return problem;
+        }
+        const int index = views.findText(RocketPanel::viewTypeText(type));
+        if (index < 0)
+        {
+            return "the view combo box does not list " +
+                   QtStrings::toUtf8(RocketPanel::viewTypeText(type));
+        }
+        Gui::Test::chooseItem(views, index);
+        settle();
+        return panel.designViewType() == type
+                   ? std::string()
+                   : "the design view does not show " +
+                         QtStrings::toUtf8(RocketPanel::viewTypeText(type));
+    }
+
+    /// Step 2: "3D Finished" chosen, the window's 3D view then live and rendering in its mode; what
+    /// went wrong, or "".
+    [[nodiscard]] static std::string switchTo3D(const RocketPanel& panel)
     {
         if (!panel.views3DOffered())
         {
             return "the design view offers no 3D view";
         }
-        View3D& view = panel.makeView3D();
-        view.resize(kLiveViewSize);
-        view.setRenderMode(RenderMode::FINISHED);
-        const bool started = Guard::run([&view] { view.startRendering(); }, QStringLiteral("go3D"));
-        settle();
-        if (!started || !view.isLive() || !view.isRendering())
+        if (std::string problem = chooseView(panel, DesignViewType::FINISHED); !problem.empty())
+        {
+            return problem;
+        }
+        const View3D* const view = panel.view3D();
+        if (view == nullptr || !view->isLive() || !view->isRendering() ||
+            view->renderMode() != RenderMode::FINISHED)
         {
             return "the window's 3D view is not live";
         }
@@ -473,7 +491,7 @@ TEST_F(View3DSettingsInteropSave, DISABLED_WritesTheSaveForTheInteropCheck)
     ASSERT_NE(example, nullptr) << QtRocket::Test::kGuiDocprefsExample;
     const MainWindow* const window = openThroughFileOpen(example->original);
     ASSERT_NE(window, nullptr);
-    RocketPanel* const panel = window->componentRocketPanel();
+    const RocketPanel* const panel = window->componentRocketPanel();
     ASSERT_NE(panel, nullptr);
     const DocumentPreferences& preferences = window->document().getDocumentPreferences();
     // The example holds no document preference of its own: the save's are the table's alone.
@@ -483,10 +501,9 @@ TEST_F(View3DSettingsInteropSave, DISABLED_WritesTheSaveForTheInteropCheck)
     ASSERT_EQ(setInViewSettings(*panel), "");
     EXPECT_EQ(differencesFromTheTable(preferences), "");
     EXPECT_EQ(preferences.size(), kGuiDocprefs.size()) << keysOf(preferences);
-    View3D* const view = panel->view3D();
+    ASSERT_EQ(chooseView(*panel, DesignViewType::SIDE_VIEW), "");
+    const View3D* const view = panel->view3D();
     ASSERT_NE(view, nullptr);
-    view->stopRendering();
-    settle();
     EXPECT_TRUE(view->isLive());
     EXPECT_FALSE(view->isRendering());
 

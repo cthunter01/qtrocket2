@@ -4,8 +4,9 @@
 # and its windows OpenDesignWindows; Milestone 4's flight block of their design views with the estimate on,
 # OpenDesignsFlightBlockExitGolden; Milestone 5's checks of the Appearance tab and the same-colour selections,
 # OpenDesignAppearanceChecks, and of the examples' decal images, OpenDesignDecalChecks; Milestone 6's 3D views of the
-# same designs on the tests' headless 3D backend against the figure3d pins, OpenDesigns3DExitGolden); Milestone 3's
-# scenarios of
+# same designs on the tests' headless 3D backend against the figure3d pins, OpenDesigns3DExitGolden, and the gl exit of
+# a few of them on the application's OpenGL 3D backend, OpenDesigns3DExitOpenGl with RocketPanel3DStressOpenGl, a gl
+# file that gui.opengl runs, and the headless ports of RocketPanel3DStressTest); Milestone 3's scenarios of
 # the Motors & Configuration tab (FlightConfigurationsExitGolden: FlightConfigurationScenario,
 # FlightConfigurationPrompts), Milestone 4's of the Flight simulations tab (SimulationsExitGolden: SimulationsScenario,
 # SimulationsPrompts and the driver's tests) and Milestone 5's of the Design tab (DesignTabExitGolden, the reference
@@ -44,8 +45,10 @@ target_sources(QtRocket_gui_tests PRIVATE
     OpenDesignAppearanceChecks.cpp
     OpenDesignDecalChecks.cpp
     OpenDesigns.cpp
+    OpenDesigns3DExitOpenGlTests.cpp
     OpenDesignWindows.cpp
     pasted_motor_mount_tests.cpp
+    rocket_panel_3d_stress_tests.cpp
     ScenarioInput.cpp
     simulations_exit_tests.cpp
     SimulationsPrompts.cpp
