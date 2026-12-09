@@ -113,8 +113,11 @@ class RocketFigure;
 ///   change too).
 /// - The drag label is in the current distance binding's unit (the unit selector's, when one is
 ///   set: they are the same unit, as in Java).
-/// - The debug switch alwaysShowSnapTargets (Java's setAlwaysShowSnapTargets()) is not ported;
-///   the 3D view's onSwitchTo3D() and onSwitchTo2D() are Milestone 6's.
+/// - The debug switch alwaysShowSnapTargets (Java's setAlwaysShowSnapTargets()) is not ported.
+///
+/// The 3D views (Milestone 6): the design view turns the calipers off while it shows a 3D view and
+/// back on when it returns to 2D if they were on (onSwitchTo3D(), onSwitchTo2D()); the positions
+/// stay those of the 2D figure's view, which the 3D view does not change.
 class CaliperManager final : public QObject
 {
     Q_OBJECT
@@ -181,6 +184,18 @@ public:
     [[nodiscard]] bool isSnapEnabled() const noexcept { return m_snapEnabled; }
     /// Turns drag snapping on or off (setSnapEnabled()); the hint follows.
     void setSnapEnabled(bool snapEnabled);
+
+    /// The design view switches to a 3D view (onSwitchTo3D(), CaliperManager.java:892-899): the
+    /// positions saved for the 2D figure's view, whether the calipers are on remembered, and they
+    /// are turned off (setEnabled(false): snap mode and a drag end too).
+    void onSwitchTo3D();
+    /// The design view switches back to a 2D view (onSwitchTo2D(), CaliperManager.java:901-908):
+    /// the calipers turned on again (setEnabled(true)) when they were on before onSwitchTo3D(), and
+    /// that forgotten.
+    void onSwitchTo2D();
+    /// Whether the calipers were on when the design view last switched to 3D and have not been
+    /// turned on again by onSwitchTo2D() (Java's wasEnabledBefore3d; false at first).
+    [[nodiscard]] bool wasEnabledBefore3D() const noexcept { return m_wasEnabledBefore3D; }
 
     // ------------------------------------------------------------------------ the distances
 
@@ -402,6 +417,7 @@ private:
     QPointer<UnitSelector>  m_unitSelector;
 
     bool        m_enabled{false};
+    bool        m_wasEnabledBefore3D{false};
     CaliperMode m_mode{CaliperMode::VERTICAL};
     bool        m_snapEnabled{true};
 

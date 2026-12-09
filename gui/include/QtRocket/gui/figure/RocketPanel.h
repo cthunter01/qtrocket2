@@ -17,6 +17,7 @@
 #include <Qt>
 
 #include "QtRocket/figure/FigureView.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
 #include "QtRocket/gui/util/GuiServices.h"
 // RocketComponent is complete here, not declared: moc's metatype of a signal's
@@ -33,6 +34,8 @@ class QLabel;
 class QMouseEvent;
 class QPushButton;
 class QShortcut;
+class QStackedWidget;
+class QToolButton;
 
 namespace QtRocket
 {
@@ -48,11 +51,11 @@ class CaliperManager;
 class CaliperRibbonPanel;
 class ConfigurationComboBox;
 class DesignPhysics;
+class DesignViewZoomModel;
 class RocketFigure;
 class RulerUnitSelector;
 class ScaleScrollArea;
 class ScaleSelector;
-class ScrollAreaZoomModel;
 class SimulationExecutor;
 class SingleRowScrollArea;
 class StageSelector;
@@ -60,23 +63,28 @@ class ThemedToggleButton;
 class View3D;
 class ViewRotationControl;
 
-/// The design view of a document, below the design window's tabs (OpenRocket's RocketPanel, its
-/// 2D part): the rocket's figure with its controls, the CG, the CP and the information overlay.
+/// The design view of a document, below the design window's tabs (OpenRocket's RocketPanel): the
+/// rocket's figure with its controls, the CG, the CP and the information overlay, and in a window
+/// that offers them the 3D views (Milestone 6).
 ///
 /// Layout (createPanel(), MigLayout "[shrink][grow]", "[shrink 0][grow][shrink 0]", preferred
 /// size 800 x 300):
 /// - the ribbon across the top, in a SingleRowScrollArea: "View Type:" over the view combo box
-///   (Top view, Side view, Back view; Side view at first); the zoom out button, "Zoom:" over the
-///   zoom combo box, the zoom in and zoom to fit buttons (ScaleSelector, with the zoom relative
-///   to the fit, 100 % fitting the rocket into the view); "Show CG/CP" (checked at first) over
+///   (Top view, Side view, Back view; in a window that offers the 3D views a separator, then "3D
+///   Figure", "3D Unfinished" and "3D Finished"; Side view at first); the zoom out button, "Zoom:"
+///   over the zoom combo box, the zoom in and zoom to fit buttons (ScaleSelector, with the zoom
+///   relative to the fit, 100 % fitting the rocket into the view) and the pan mode's toggle
+///   (panViewButton(), enabled in 3D only); "Show CG/CP" (checked at first) over
 ///   "Calipers" (showCalipersButton(): a ThemedToggleButton with the ruler, off at first), the
 ///   calipers' controls (caliperRibbonPanel(), CaliperRibbonPanel: shown while the calipers are
 ///   on; hidden, neither it nor its gaps take room, MigLayout's hidemode 2); a vertical
 ///   separator; "Stages:" over the stage buttons (StageSelector); "Flight configuration:" over
 ///   the configuration combo box (ConfigurationComboBox, at least 100 pixels wide);
 /// - on the left the rotation control (ViewRotationControl);
-/// - the figure (RocketFigure) in a ScaleScrollArea with rulers, fitted at first, at least
-///   300 x 100 pixels, the unit selector of the rulers in their corner (RulerUnitSelector);
+/// - the figure holder (figureHolder(), Java's figureHolder with its CardLayout, at least 300 x
+///   100 pixels): in 2D the figure (RocketFigure) in a ScaleScrollArea with rulers, fitted at
+///   first, at least 300 x 100 pixels, the unit selector of the rulers in their corner
+///   (RulerUnitSelector); in 3D the window's 3D view (view3D());
 /// - the footer below the figure, 25 pixels in, in a SingleRowScrollArea: the hint (the
 ///   calipers' CaliperManager::infoMessage(), RocketPanel.lbl.infoMessage while they are off), 3
 ///   points smaller, "View settings" (configureDisplayButton(): displaySettingsRequested()) and
@@ -96,13 +104,15 @@ class ViewRotationControl;
 /// and highlights as the figure's top extras, painted last whatever "Show CG/CP" says (OpenRocket
 /// bug 89, RocketFigure), and swaps the information overlay (its snap mode's instruction, nothing
 /// while a line is dragged). In snap mode Escape anywhere in the panel's window leaves it (a
-/// QShortcut of the window, snapModeEscape(), enabled in snap mode only: Java's
+/// QShortcut of the window, snapModeEscape(), enabled in snap mode and in pan mode only: Java's
 /// WHEN_IN_FOCUSED_WINDOW binding of the root pane), and the scroll area takes the focus.
 ///
 /// The colours (updateBackgroundColors(), updateTextColors()): the figure's background and the
 /// overlay's text are DesignViewColors' (the document's 2D colours, else the application's
-/// defaults, else the theme's), set at construction, at every change of the document's
-/// preferences and at a change of the palette.
+/// defaults, else the theme's), and the 3D view's background its BACKGROUND_3D (the document's 3D
+/// background, else the application's default, else none: the theme's, which the 3D view follows
+/// itself, OpenRocket bug 121), set at construction (the 3D view's when it is made), at every
+/// change of the document's preferences, at a change of the palette and at go2D.
 ///
 /// The images of the design view (capturePreviewImage(), createPreviewPng(),
 /// attachPreviewToDocument(), createFilePreviewPng(): the preview of a .ork save;
@@ -155,24 +165,57 @@ class ViewRotationControl;
 /// enabled; its canvas comes at the first switch to 3D) exists in a panel that offers the 3D
 /// views (views3DOffered(): the window's services, handed over once when the window is made,
 /// setView3DServices(), whose 3D backend said View3DBackend::viewsOfferedBy() then: OpenRocket's
-/// RocketFigure3d.is3dEnabled(), read once per window, O-M6-22), from makeView3D() on: a hidden
-/// child of the panel, in no layout until Milestone 6 run 4 puts it into the view stack with the
-/// view combo box's 3D entries, go3D and go2D. A panel without services offers no 3D view.
+/// RocketFigure3d.is3dEnabled(), read once per window, O-M6-22; a panel without services offers
+/// none), from makeView3D() on (a hidden child of the panel, given the 3D background colour and
+/// followed by the zoom model), which the first switch to 3D calls. Only such a panel lists the 3D
+/// views in its combo box. Choosing a view (applyViewTypeSelection(), RocketPanel.java:753-784;
+/// designViewType(), setDesignViewType()):
+/// - a 2D view: the figure's view, the numbers again, then go2D, then the rulers' unit;
+/// - a 3D view: the 3D view's display mode (View3D::setRenderMode(): "3D Figure" XRAY, "3D
+///   Unfinished" UNFINISHED, "3D Finished" FINISHED), then go3D, then the rulers' unit. A switch
+///   between the 3D views changes only the mode: the camera, the rocket's rotation and the 3D
+///   selection stay, also across visits to 2D.
+/// go3D (RocketPanel.java:688-717): the calipers turned off (CaliperManager::onSwitchTo3D(): their
+/// toggle disabled and unchecked, their controls hidden, updateCaliperUiState()), the pan mode's
+/// toggle enabled, the figure holder showing the 3D view (the 2D figure, its rulers and their unit
+/// selector hidden with it), View3D::startRendering() (inside Guard: a scene that cannot be made
+/// shows the 3D view's failure panel for the window and is reported), the rotation control
+/// disabled, the zoom controls on the 3D view's zoom (zoomModel(): DesignViewZoomModel; the zoom
+/// is the 3D view's own, kept across visits to 2D), the focus to the 3D view's surface (its keys:
+/// F). go2D (RocketPanel.java:719-751): the pan mode off and its toggle disabled, the figure holder
+/// showing the 2D figure, View3D::stopRendering() (a gesture under way ends), the calipers back as
+/// they were (onSwitchTo2D()), the rotation control enabled, the zoom controls on the 2D figure's
+/// zoom, the colours again. When the 3D view cannot show (its backend unavailable, its surface
+/// failed), its failure panel shows in the holder and the combo box stays on the 3D view.
+///
+/// The pan mode (RocketPanel.java:498-527, 575-665, 902-913): the toggle panViewButton() (the move
+/// icon in ThemeColors' PURPLE, always shown, enabled in 3D only) turns it on and off; on, a left
+/// drag on the 3D view pans (View3D::setPanModeEnabled(): its move cursor), the hint is the pan
+/// mode's (RocketPanel.lbl.infoMessage.panMode) and the 3D view takes the focus; the toggle's
+/// tooltip says which (RocketPanel.btn.panView.ttip, .active.ttip, in 2D .disabled2D.ttip). Escape
+/// anywhere in the panel's window turns it off (snapModeEscape(), enabled in pan mode too), and so
+/// does go2D.
 ///
 /// The document and the preferences must outlive the panel; the selection model may go first.
 ///
 /// Deviations from OpenRocket:
-/// - The 3D views, the pan mode and its button (Milestone 6) and the CP conditions of the
-///   component analysis (Milestone 7) are not here. "View settings" and "Capture" are asked for by
-///   signals (displaySettingsRequested(), captureRequested(): figure/ cannot reach the dialogs),
-///   which the design window answers.
+/// - The CP conditions of the component analysis (Milestone 7) are not here. "View settings" and
+///   "Capture" are asked for by signals (displaySettingsRequested(), captureRequested(): figure/
+///   cannot reach the dialogs), which the design window answers.
+/// - The view combo box's separator is Qt's separator item (Java's SEPARATOR entry with its
+///   SeparatorComboBoxRenderer); it cannot be chosen.
+/// - The pan mode's toggle is a checkable QToolButton like the zoom buttons beside it, its move
+///   icon in colour in both states as in Java; FlatLaf's purple outline of its selected state (the
+///   style class panMode) is the platform style's look of a checked tool button here.
+/// - The 2D figure follows the rocket also while a 3D view shows (updateFigures() brings it up to
+///   date too); Java updates only the figure shown.
 /// - OpenRocket bug 89: the calipers and their highlights are painted while "Show CG/CP" is off
 ///   too (Java hid them, still draggable).
 /// - OpenRocket bug 90: a preview's and a capture's carets are placed for the image's own view at
 ///   rotation 0 (Java draws the live view's, placed for its view and rotation: DesignViewImage).
-/// - The figure holder whose height a preview counts is the scroll area while it is visible; a
-///   panel that was never shown counts as one never laid out (700 pixels), where Java reads the
-///   holder's height, 0 until it is laid out (an unshown Qt widget has its minimum size).
+/// - The figure holder's height counts for a preview while the holder is visible; a panel that
+///   was never shown counts as one never laid out (700 pixels), where Java reads the holder's
+///   height, 0 until it is laid out (an unshown Qt widget has its minimum size).
 /// - The colours follow every change of the document's preferences and of the palette. Java
 ///   re-reads them when the panel is made, at every colour change of its display settings dialog,
 ///   at its Cancel and when it closes (DisplaySettingsDialog.java:153-218, 886-901;
@@ -182,9 +225,9 @@ class ViewRotationControl;
 ///   without a colour of its own here at its design's next change of preferences or of the
 ///   palette, where Java's view keeps its colours until its own dialog closes or it comes back
 ///   from 3D.
-/// - Escape is a shortcut of the window only in snap mode, so that it takes Escape from no other
-///   widget of the window otherwise (Java's binding is always there and does nothing outside snap
-///   mode).
+/// - Escape is a shortcut of the window only in snap mode and in pan mode, so that it takes Escape
+///   from no other widget of the window otherwise (Java's binding is always there and does nothing
+///   outside these modes).
 /// - The estimate's own deviations are BackgroundSimulation's (OpenRocket bugs 54 and 55, the
 ///   pause while a simulation dialog is open, the adoption of a duplicate's run).
 /// - A double-click is Qt's: the platform's interval and distance, and the button's own clicks
@@ -215,8 +258,13 @@ public:
     static constexpr int kConfigurationMinimumWidth = 100;
     /// The separator's height relative to the ribbon's (0.7 * ribbon.getPreferredSize().height).
     static constexpr double kSeparatorHeight = 0.7;
-    /// The views of the view combo box, in its order (VIEW_TYPE.getAvailableViewTypes(false)).
+    /// The 2D views of the view combo box, its first entries in its order
+    /// (VIEW_TYPE.getAvailableViewTypes(false)): what iterates the 2D views takes them (O-M6-22).
     static constexpr std::array kViewTypes{FigureView::TOP, FigureView::SIDE, FigureView::BACK};
+    /// The 3D views of the view combo box, after its separator, in its order, in a panel that
+    /// offers them (VIEW_TYPE.getAvailableViewTypes(true)'s Figure3D, Unfinished and Finished).
+    static constexpr std::array kViewTypes3D{DesignViewType::FIGURE_3D, DesignViewType::UNFINISHED,
+                                             DesignViewType::FINISHED};
 
     /// The design view of @p document, its figure at the dots per inch of @p preferences and the
     /// rotation lock read from them.
@@ -238,6 +286,9 @@ public:
     /// The name of @p view in the view combo box (VIEW_TYPE.toString(): "Top view", "Side view",
     /// "Back view").
     [[nodiscard]] static QString viewTypeText(FigureView view);
+    /// The name of @p type in the view combo box (VIEW_TYPE.toString(): the 2D views' as above,
+    /// "3D Figure", "3D Unfinished", "3D Finished").
+    [[nodiscard]] static QString viewTypeText(DesignViewType type);
 
     [[nodiscard]] OpenRocketDocument& document() const noexcept { return *m_document; }
     /// The preferences the panel was made with.
@@ -265,14 +316,28 @@ public:
     /// @throws BugError when the services were handed over already.
     void setView3DServices(const GuiServices& services);
     /// Whether the panel offers the 3D views: the answer of setView3DServices()' backend (false
-    /// without services). The view combo box's 3D entries (Milestone 6 run 4) read it.
+    /// without services). The view combo box lists the 3D views (a separator, then kViewTypes3D)
+    /// from setView3DServices() on when it does.
     [[nodiscard]] bool views3DOffered() const noexcept { return m_views3DOffered; }
     /// The window's 3D view once makeView3D() made it, else null.
     [[nodiscard]] View3D* view3D() const noexcept { return m_view3D; }
     /// The window's 3D view ("figure3d"), made at the first call: a hidden child of the panel over
-    /// its document and the services of setView3DServices(), in no layout.
+    /// its document and the services of setView3DServices(), in no layout until the first switch
+    /// to 3D takes it into the figure holder; its background the design's 3D background
+    /// (updateBackgroundColors()), its zoom the zoom model's in 3D (DesignViewZoomModel::
+    /// setView3D()).
     /// @throws BugError when the panel offers no 3D view (views3DOffered() false).
     View3D& makeView3D();
+    /// The figure holder ("figureHolder", Java's figureHolder with its CardLayout): the 2D figure's
+    /// scroll area, and the 3D view from the first switch to 3D; it shows the one of the view
+    /// shown.
+    [[nodiscard]] QStackedWidget& figureHolder() const noexcept { return *m_figureHolder; }
+    /// The pan mode's toggle ("panViewButton", Java's panViewButton): see the class comment.
+    [[nodiscard]] QToolButton& panViewButton() const noexcept { return *m_panView; }
+    /// Whether the pan mode is on (isPanViewModeActive(): the toggle is down).
+    [[nodiscard]] bool isPanViewModeActive() const noexcept;
+    /// The zoom the ribbon's zoom controls drive: the 2D figure's in 2D, the 3D view's in 3D.
+    [[nodiscard]] DesignViewZoomModel& zoomModel() const noexcept { return *m_zoomModel; }
     /// The view combo box ("viewSelector").
     [[nodiscard]] QComboBox&     viewSelector() const noexcept { return *m_viewSelector; }
     [[nodiscard]] ScaleSelector& scaleSelector() const noexcept { return *m_scaleSelector; }
@@ -304,7 +369,8 @@ public:
     {
         return *m_caliperRibbon;
     }
-    /// Escape, which leaves snap mode ("exitTransientRocketPanelMode"; enabled in snap mode only).
+    /// Escape, which leaves snap mode and pan mode ("exitTransientRocketPanelMode"; enabled in snap
+    /// mode and in pan mode only).
     [[nodiscard]] QShortcut& snapModeEscape() const noexcept { return *m_snapEscape; }
     /// "Show warnings" ("showWarnings").
     [[nodiscard]] QCheckBox& showWarningsCheckBox() const noexcept { return *m_showWarnings; }
@@ -312,10 +378,19 @@ public:
     [[nodiscard]] SingleRowScrollArea& footerScrollArea() const noexcept { return *m_footerScroll; }
     [[nodiscard]] RulerUnitSelector&   rulerUnitSelector() const noexcept { return *m_rulerUnit; }
 
-    /// The view shown (getCurrentViewType()).
+    /// The 2D figure's view: the view shown in 2D, the last 2D view shown while a 3D view shows
+    /// (designViewType() is the view shown).
     [[nodiscard]] FigureView viewType() const noexcept;
     /// Shows @p view (setViewType()): through the view combo box, as the user's choice is made.
     void setViewType(FigureView view);
+    /// The view shown (getCurrentViewType()).
+    [[nodiscard]] DesignViewType designViewType() const noexcept { return m_currentViewType; }
+    /// Shows @p type (setViewType(VIEW_TYPE)): through the view combo box, as the user's choice is
+    /// made; a 3D view in a panel that does not offer them shows the side view (Java's
+    /// getDefaultViewType()).
+    void setDesignViewType(DesignViewType type);
+    /// Whether a 3D view shows (Java's is3d).
+    [[nodiscard]] bool is3D() const noexcept { return m_is3D; }
 
     /// The window's component selection, which the clicks change (setSelectionModel()); null
     /// (the default) for none: a click then changes nothing.
@@ -331,15 +406,17 @@ public:
     /// Computes the numbers again and repaints (updateExtras()): after a change that fires no
     /// event of the rocket, such as the preferences' default Mach number.
     void updateExtras();
-    /// Brings the figure up to date (updateFigures()).
+    /// Brings the figure up to date (updateFigures()): the 2D figure, and the 3D view while it
+    /// shows (View3D::updateFigure()).
     void updateFigures();
     /// The rulers' unit to the default length unit (updateRulers(): after the preferences).
     void updateRulers();
     /// The figure's background to DesignViewColors' BACKGROUND_2D (updateBackgroundColors(): the
-    /// document's, else the application's default, else the theme's) and repaints. The design
-    /// window calls it after the display settings dialog, whose "Save as Default" changes an
-    /// application default (which tells of no change); a change of the document's preferences
-    /// calls it itself.
+    /// document's, else the application's default, else the theme's) and repaints, and the 3D
+    /// view's, once made, to its BACKGROUND_3D (View3D::setCustomBackgroundColor(): the document's,
+    /// else the application's default, else none, the theme's). The design window calls it after
+    /// the display settings dialog, whose "Save as Default" changes an application default (which
+    /// tells of no change); a change of the document's preferences calls it itself.
     void updateBackgroundColors();
     /// The overlay's text to DesignViewColors' TEXT_2D (updateTextColors()) and repaints.
     void updateTextColors();
@@ -434,15 +511,39 @@ private:
     void makeRibbon(QWidget& ribbon, QGridLayout& layout);
     /// Makes the footer's controls in @p footer.
     void makeFooter(QWidget& footer);
-    /// The view combo box's choice of the view at @p index (applyViewTypeSelection()).
+    /// The view combo box's choice of the item at @p index (the model's setSelectedItem(): the
+    /// separator is no choice, the others applyViewTypeSelection()).
     void viewTypeChosen(int index);
+    /// The index of @p type in the view combo box (-1 when it does not list it).
+    [[nodiscard]] int viewIndexOf(DesignViewType type) const;
+    /// applyViewTypeSelection() (the class comment).
+    void applyViewTypeSelection(DesignViewType type);
+    /// go3D() and go2D() (the class comment).
+    void go3D();
+    void go2D();
+    /// setPanViewModeActive(): the toggle down or up, then updatePanViewUiState().
+    void setPanViewModeActive(bool active);
+    /// updatePanViewUiState(): the toggle's tooltip, the 3D view's pan mode, the cursor, the hint,
+    /// Escape, and the focus when it turned on.
+    void updatePanViewUiState();
+    /// updatePanViewButtonAvailability(): the toggle enabled in 3D only, its tooltip.
+    void updatePanViewButtonAvailability();
+    /// updatePanViewButtonTooltip(): the toggle's tooltip for the pan mode on (@p active) or off.
+    void updatePanViewButtonTooltip(bool active);
+    /// refreshInfoMessage(): the hint, the pan mode's or the calipers'.
+    void refreshInfoMessage();
+    /// Escape enabled in snap mode and in pan mode.
+    void updateEscapeShortcut();
+    /// The focus to the 3D view's surface (figure3d.requestFocusInWindow()), when it has one.
+    void focus3DView();
     /// The rotation lock changed: a left drag pans or rotates.
     void updatePanButtons();
     /// "Calipers" and the calipers' controls to the manager's state (updateCaliperUiState()).
     void updateCaliperUiState();
     /// Snap mode began (@p active) or ended: Escape, and the focus for it.
     void snapModeChanged(bool active);
-    /// The figure's cursor: the hand while a caliper is hovered (getViewportCursor()).
+    /// The figure's cursor (getViewportCursor()): the move cursor in pan mode, the hand while a
+    /// caliper is hovered in 2D.
     void updateCursor();
 
     /// The figure's mouse events; true when the event was taken.
@@ -474,8 +575,9 @@ private:
     BackgroundSimulation*            m_background{nullptr};
     CaliperManager*                  m_calipers{nullptr};
     QComboBox*                       m_viewSelector{nullptr};
-    ScrollAreaZoomModel*             m_zoomModel{nullptr};
+    DesignViewZoomModel*             m_zoomModel{nullptr};
     ScaleSelector*                   m_scaleSelector{nullptr};
+    QToolButton*                     m_panView{nullptr};
     QCheckBox*                       m_showCgCp{nullptr};
     ThemedToggleButton*              m_showCalipers{nullptr};
     CaliperRibbonPanel*              m_caliperRibbon{nullptr};
@@ -488,12 +590,16 @@ private:
     QShortcut*                       m_snapEscape{nullptr};
     SingleRowScrollArea*             m_ribbonScroll{nullptr};
     SingleRowScrollArea*             m_footerScroll{nullptr};
+    QStackedWidget*                  m_figureHolder{nullptr};
     QPointer<DocumentSelectionModel> m_selection;
     Press                            m_press;
     /// The window's services for the 3D view (setView3DServices()), and what their backend said.
     std::optional<GuiServices> m_view3DServices;
     bool                       m_views3DOffered{false};
     View3D*                    m_view3D{nullptr};
+    /// The view shown (currentViewType) and whether it is a 3D one (is3d).
+    DesignViewType m_currentViewType{kDefaultDesignViewType};
+    bool           m_is3D{false};
     /// The document's preferences' changes: the colours.
     Signal<>::ScopedConnection m_documentPreferencesConnection;
 };

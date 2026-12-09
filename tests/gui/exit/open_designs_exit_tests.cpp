@@ -1675,14 +1675,19 @@ void expectView(RocketPanel& panel, int item, QImage& image)
 
 TEST_P(OpenDesignsExitGolden, PaintsEveryViewAroundEveryComponent)
 {
+    // The 2D views, the view combo box's first items (its 3D views, after a separator, are the 3D
+    // view's: O-M6-22).
     const MainWindow* const window = open();
     ASSERT_NE(window, nullptr);
-    RocketPanel& panel = rocketPanelOf(*window);
-    ASSERT_EQ(panel.viewSelector().count(), static_cast<int>(RocketPanel::kViewTypes.size()));
+    RocketPanel&      panel = rocketPanelOf(*window);
+    const std::size_t items =
+        RocketPanel::kViewTypes.size() +
+        (panel.views3DOffered() ? 1 + RocketPanel::kViewTypes3D.size() : std::size_t{0});
+    ASSERT_EQ(panel.viewSelector().count(), static_cast<int>(items));
     QImage image(panel.size(), QImage::Format_ARGB32_Premultiplied);
-    for (int item = 0; item < panel.viewSelector().count(); ++item)
+    for (std::size_t item = 0; item < RocketPanel::kViewTypes.size(); ++item)
     {
-        expectView(panel, item, image);
+        expectView(panel, static_cast<int>(item), image);
     }
 }
 

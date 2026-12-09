@@ -395,6 +395,39 @@ TEST_F(CaliperManagerTest, TurningTheCalipersOffLeavesSnapModeBug88)
     EXPECT_TRUE(paints(test.figure(), test.rocket().getName()));
 }
 
+// The design view's switches to 3D and back (CaliperManager.onSwitchTo3D(), onSwitchTo2D(),
+// Milestone 6): the calipers off in 3D (snap mode ended) and on again in 2D, at their positions,
+// when they were on; left off when they were off; a second switch to 2D changes nothing.
+TEST_F(CaliperManagerTest, TheSwitchesTo3DTurnTheCalipersOffAndBackOn)
+{
+    const CaliperTestFigure test("example", kSimpleRocket);
+    ASSERT_TRUE(test.isReady());
+    CaliperManager& calipers = test.calipers();
+    EXPECT_FALSE(calipers.wasEnabledBefore3D());
+    calipers.setEnabled(true);
+    calipers.setCaliperPosition(2, 0.25);
+    calipers.enterSnapMode(1);
+    calipers.onSwitchTo3D();
+    EXPECT_FALSE(calipers.isEnabled());
+    EXPECT_TRUE(calipers.wasEnabledBefore3D());
+    EXPECT_FALSE(calipers.isSnapModeActive());
+    EXPECT_EQ(calipers.infoMessage(), InfoMessage::DEFAULT);
+    EXPECT_FALSE(paints(test.figure(), "1"));
+    calipers.onSwitchTo2D();
+    EXPECT_TRUE(calipers.isEnabled());
+    EXPECT_FALSE(calipers.wasEnabledBefore3D());
+    EXPECT_EQ(calipers.caliperPosition(2), 0.25);
+    EXPECT_TRUE(paints(test.figure(), "1"));
+    calipers.onSwitchTo2D();
+    EXPECT_TRUE(calipers.isEnabled());
+
+    calipers.setEnabled(false);
+    calipers.onSwitchTo3D();
+    EXPECT_FALSE(calipers.wasEnabledBefore3D());
+    calipers.onSwitchTo2D();
+    EXPECT_FALSE(calipers.isEnabled());
+}
+
 // A line out of view has an indicator at the edge (the probe's bounds); a click there brings it
 // back 5 % of the visible width from the edge, or a margin beside its sibling when that is there.
 TEST_F(CaliperManagerTest, AClickOnAnOutOfViewIndicatorBringsItsLineBackAsTheProbe)

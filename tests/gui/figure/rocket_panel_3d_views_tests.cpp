@@ -1,0 +1,597 @@
+// The design view's 3D views (OpenRocket's RocketPanel with its RocketFigure3d, Milestone 6 run 4,
+// part V1): the view combo box's 3D entries after a separator, the figure holder that shows the 2D
+// figure or the window's 3D view (go3D, go2D), what persists across the switches, the ribbon in
+// 3D (the rotation control, the calipers off and back, the rulers), the pan mode's toggle with its
+// tooltips, hint and Escape, the zoom controls on the 3D view's zoom both ways (the port of
+// RocketFigure3dTest.deliversZoomChangeNotificationsOnTheEventDispatchThread), the focus for the
+// 3D view's keys, the failure panel in the holder, and the 3D background colour handed to the view
+// (OpenRocket bug 121's design view half), over the tests' headless 3D backend: no OpenGL.
+
+#include <memory>
+#include <optional>
+#include <string>
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QColor>
+#include <QComboBox>
+#include <QCoreApplication>
+#include <QEvent>
+#include <QGuiApplication>
+#include <QLabel>
+#include <QModelIndex>
+#include <QObject>
+#include <QShortcut>
+#include <QSize>
+#include <QStackedWidget>
+#include <QStandardItemModel>
+#include <QString>
+#include <QTest>
+#include <QThread>
+#include <QToolButton>
+#include <QWidget>
+#include <Qt>
+#include <QtWidgets/qtestsupport_widgets.h>
+
+#include <gtest/gtest.h>
+
+#include "GuiTestSupport.h"
+#include "HeadlessView3DBackend.h"
+#include "HeadlessView3DSurface.h"
+#include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/figure/FigureView.h"
+#include "QtRocket/figure3d/FramePlan.h"
+#include "QtRocket/figure3d/RenderMode.h"
+#include "QtRocket/figure3d/Scene3DOrchestrator.h"
+#include "QtRocket/figure3d/Vector4f.h"
+#include "QtRocket/gui/figure/CaliperManager.h"
+#include "QtRocket/gui/figure/CaliperRibbonPanel.h"
+#include "QtRocket/gui/figure/DesignViewColors.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
+#include "QtRocket/gui/figure/DesignViewZoomModel.h"
+#include "QtRocket/gui/figure/RocketPanel.h"
+#include "QtRocket/gui/figure/RulerUnitSelector.h"
+#include "QtRocket/gui/figure/ScaleScrollArea.h"
+#include "QtRocket/gui/figure/ScaleSelector.h"
+#include "QtRocket/gui/figure/ViewRotationControl.h"
+#include "QtRocket/gui/figure/ZoomModel.h"
+#include "QtRocket/gui/figure3d/View3D.h"
+#include "QtRocket/gui/figure3d/View3DFailurePanel.h"
+#include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/util/View3DSurface.h"
+#include "QtRocket/gui/widgets/ThemedToggleButton.h"
+#include "QtRocket/preferences/DocumentPreferences.h"
+#include "QtRocket/preferences/PreferenceKeys.h"
+#include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Color.h"
+#include "RecordingGuardHook.h"
+#include "ScopedApplicationPalette.h"
+#include "SimulationRunTestSupport.h"
+#include "TestGuiServices.h"
+#include "dialogs/PreferencesPageTranscript.h"
+
+namespace QtRocket::Gui
+{
+
+namespace
+{
+
+using Gui::Test::ExampleDesign;
+using Gui::Test::HeadlessView3DSurface;
+using Gui::Test::TestGuiServices;
+
+/// The panel's size in the tests (the 3D view's frames are recorded plans: cheap).
+constexpr QSize kPanelSize{900, 500};
+
+/// The tooltips of the pan mode's toggle (RocketPanel.btn.panView.*).
+const char* const kPanInactiveTip = "Pan mode is inactive. Click to keep it active.";
+const char* const kPanActiveTip   = "Pan mode is active. Click again or press Escape to exit.";
+const char* const kPan2DTip =
+    "<html>Pan mode is disabled in 2D view.<br>Middle- or "
+    "right-drag to pan, or lock view rotation and click-drag."
+    "</html>";
+
+/// Delivers the posted events: the layouts, the surface's frames and failures, the deletions.
+void settle()
+{
+    constexpr int kPasses = 3;
+    for (int pass = 0; pass < kPasses; ++pass)
+    {
+        QCoreApplication::sendPostedEvents();
+        QCoreApplication::processEvents();
+    }
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+/// The headless surface the 3D view of @p panel shows, or null.
+[[nodiscard]] const HeadlessView3DSurface* headlessSurfaceOf(const RocketPanel& panel)
+{
+    const View3D* const view = panel.view3D();
+    return view != nullptr ? dynamic_cast<const HeadlessView3DSurface*>(view->surface()) : nullptr;
+}
+
+/// The plan of the last frame the 3D view of @p panel recorded (a test failure, and nullopt,
+/// without one).
+[[nodiscard]] std::optional<FramePlan> lastPlanOf(const RocketPanel& panel)
+{
+    const HeadlessView3DSurface* const surface = headlessSurfaceOf(panel);
+    if (surface == nullptr || surface->lastFrame() == nullptr)
+    {
+        ADD_FAILURE() << "no frame recorded";
+        return std::nullopt;
+    }
+    return surface->lastFrame()->plan;
+}
+
+/// The display mode of the last frame of @p panel's 3D view (XRAY, a test failure, without one).
+[[nodiscard]] RenderMode lastModeOf(const RocketPanel& panel)
+{
+    const std::optional<FramePlan> plan = lastPlanOf(panel);
+    return plan.has_value() ? plan->mode() : RenderMode::XRAY;
+}
+
+/// The background of the last frame of @p panel's 3D view (0 0 0 0, a test failure, without one).
+[[nodiscard]] Vector4f lastBackgroundOf(const RocketPanel& panel)
+{
+    const std::optional<FramePlan> plan = lastPlanOf(panel);
+    return plan.has_value() ? plan->frame().background : Vector4f(0.0F, 0.0F, 0.0F, 0.0F);
+}
+
+/// The 3D view's clear colour that DesignViewColors gives @p panel's design over the
+/// application's palette.
+[[nodiscard]] Vector4f expectedBackgroundOf(const RocketPanel& panel)
+{
+    return DesignViewColors::linearBackground3D(panel.document().getDocumentPreferences(),
+                                                panel.preferences(), QGuiApplication::palette());
+}
+
+/// "A simple model rocket" in a design view of its own over the tests' services (which offer
+/// the 3D views: "Enable 3D Graphics" on, O-M6-22), shown as a window.
+class RocketPanel3DTest : public Gui::Test::GuiTest
+{
+protected:
+    void SetUp() override
+    {
+        GuiTest::SetUp();
+        m_design = std::make_unique<ExampleDesign>(ExampleDesign::kSimpleModelRocket);
+        m_panel =
+            std::make_unique<RocketPanel>(m_design->document(), m_services.preferences(), nullptr);
+        m_panel->setView3DServices(m_services.services());
+        m_panel->resize(kPanelSize);
+        m_panel->show();
+        settle();
+    }
+
+    void TearDown() override
+    {
+        m_panel.reset();
+        m_design.reset();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        GuiTest::TearDown();
+    }
+
+    [[nodiscard]] RocketPanel&     panel() const { return *m_panel; }
+    [[nodiscard]] TestGuiServices& services() noexcept { return m_services; }
+
+    /// Chooses @p type in the view combo box as the user does, then settles.
+    void choose(DesignViewType type) const
+    {
+        const int index = panel().viewSelector().findText(RocketPanel::viewTypeText(type));
+        ASSERT_GE(index, 0);
+        Gui::Test::chooseItem(panel().viewSelector(), index);
+        settle();
+    }
+
+    /// The window's 3D view (a test failure, a BugError, without one).
+    [[nodiscard]] View3D& view() const
+    {
+        View3D* const view = panel().view3D();
+        QTROCKET_ASSERT(view != nullptr);
+        return *view;
+    }
+
+    /// The widget of the 3D view's surface (a test failure, a BugError, without one).
+    [[nodiscard]] QWidget& surfaceWidget() const
+    {
+        View3DSurface* const surface = view().surface();
+        QTROCKET_ASSERT(surface != nullptr);
+        return surface->widget();
+    }
+
+private:
+    TestGuiServices                m_services;
+    std::unique_ptr<ExampleDesign> m_design;
+    std::unique_ptr<RocketPanel>   m_panel;
+};
+
+// ============================================================================= the view combo
+
+TEST_F(RocketPanel3DTest, TheViewComboOffersTheThreeDViewsAfterASeparator)
+{
+    // VIEW_TYPE.getAvailableViewTypes(true): Top, Side and Back view, the separator, "3D Figure",
+    // "3D Unfinished", "3D Finished"; the side view at first, as a 2D view.
+    const QComboBox& views = panel().viewSelector();
+    ASSERT_EQ(views.count(), 7);
+    EXPECT_EQ(views.itemText(0), QStringLiteral("Top view"));
+    EXPECT_EQ(views.itemText(1), QStringLiteral("Side view"));
+    EXPECT_EQ(views.itemText(2), QStringLiteral("Back view"));
+    EXPECT_EQ(views.itemData(3, Qt::AccessibleDescriptionRole).toString(),
+              QStringLiteral("separator"));
+    EXPECT_EQ(views.itemText(4), QStringLiteral("3D Figure"));
+    EXPECT_EQ(views.itemText(5), QStringLiteral("3D Unfinished"));
+    EXPECT_EQ(views.itemText(6), QStringLiteral("3D Finished"));
+    EXPECT_EQ(views.currentIndex(), 1);
+    EXPECT_EQ(panel().designViewType(), DesignViewType::SIDE_VIEW);
+    EXPECT_FALSE(panel().is3D());
+    // The separator cannot be chosen (its item is disabled; the model's setSelectedItem() ignores
+    // SEPARATOR): the view shown stays chosen.
+    const auto* const model = dynamic_cast<const QStandardItemModel*>(views.model());
+    ASSERT_NE(model, nullptr);
+    EXPECT_FALSE(model->item(3)->isEnabled());
+    panel().viewSelector().setCurrentIndex(3);
+    EXPECT_EQ(views.currentIndex(), 1);
+    EXPECT_EQ(panel().designViewType(), DesignViewType::SIDE_VIEW);
+    EXPECT_EQ(panel().view3D(), nullptr);
+
+    // A window made while "Enable 3D Graphics" is off: the 2D views alone (read once per window);
+    // a 3D view asked for is the side view (setViewType() with enable3d false).
+    services().preferences().putBoolean(PreferenceKeys::kOpenglEnabled, false);
+    RocketPanel plain(panel().document(), services().preferences(), nullptr);
+    plain.setView3DServices(services().services());
+    EXPECT_EQ(plain.viewSelector().count(), 3);
+    plain.setViewType(FigureView::BACK);
+    plain.setDesignViewType(DesignViewType::FIGURE_3D);
+    EXPECT_EQ(plain.designViewType(), DesignViewType::SIDE_VIEW);
+    EXPECT_EQ(plain.viewSelector().currentIndex(), 1);
+    EXPECT_FALSE(plain.is3D());
+    EXPECT_EQ(plain.view3D(), nullptr);
+}
+
+TEST_F(RocketPanel3DTest, TheThreeDViewsShareOneSceneAcrossTheirModesAndVisitsToTwoD)
+{
+    // applyViewTypeSelection(): figure3d.setType(), go3D(): the 3D view in the holder, rendering
+    // the design in the chosen mode; a switch between the 3D views changes only the mode; go2D()
+    // shows the 2D figure again and stops the 3D view, which keeps its scene and camera.
+    choose(DesignViewType::FIGURE_3D);
+    EXPECT_TRUE(panel().is3D());
+    EXPECT_EQ(panel().designViewType(), DesignViewType::FIGURE_3D);
+    EXPECT_EQ(panel().viewSelector().currentIndex(), 4);
+    ASSERT_NE(panel().view3D(), nullptr);
+    EXPECT_EQ(panel().figureHolder().currentWidget(), panel().view3D());
+    EXPECT_EQ(view().parentWidget(), &panel().figureHolder());
+    EXPECT_TRUE(view().isVisible());
+    EXPECT_FALSE(panel().scrollArea().isVisible());
+    EXPECT_TRUE(view().isRendering());
+    EXPECT_EQ(view().size(), panel().figureHolder().size());
+    EXPECT_EQ(surfaceWidget().size(), panel().figureHolder().size());
+    EXPECT_EQ(view().renderMode(), RenderMode::XRAY);
+    EXPECT_EQ(lastModeOf(panel()), RenderMode::XRAY);
+    const Scene3DOrchestrator* const scene = view().orchestrator();
+    ASSERT_NE(scene, nullptr);
+    view().setZoomScale(2.0);
+
+    choose(DesignViewType::UNFINISHED);
+    EXPECT_EQ(lastModeOf(panel()), RenderMode::UNFINISHED);
+    EXPECT_EQ(panel().designViewType(), DesignViewType::UNFINISHED);
+    EXPECT_EQ(view().orchestrator(), scene);
+    EXPECT_NEAR(view().zoomScale(), 2.0, 1e-5);
+
+    // To the back view and back: the 2D figure in the back view, then the same scene and zoom.
+    choose(DesignViewType::BACK_VIEW);
+    EXPECT_FALSE(panel().is3D());
+    EXPECT_EQ(panel().viewType(), FigureView::BACK);
+    EXPECT_EQ(panel().figureHolder().currentWidget(), &panel().scrollArea());
+    EXPECT_TRUE(panel().scrollArea().isVisible());
+    EXPECT_FALSE(view().isVisible());
+    EXPECT_FALSE(view().isRendering());
+    EXPECT_TRUE(view().isLive());
+    choose(DesignViewType::FINISHED);
+    EXPECT_EQ(lastModeOf(panel()), RenderMode::FINISHED);
+    EXPECT_EQ(view().orchestrator(), scene);
+    EXPECT_NEAR(view().zoomScale(), 2.0, 1e-5);
+    EXPECT_EQ(services().view3DBackend().surfacesMade(), 1);
+    EXPECT_EQ(services().view3DBackend().availabilityCalls(), 1);
+    // The 2D figure keeps its view while the 3D view shows.
+    EXPECT_EQ(panel().viewType(), FigureView::BACK);
+}
+
+// ============================================================================== the ribbon
+
+TEST_F(RocketPanel3DTest, InThreeDTheRotationTheCalipersAndTheRulersStepAside)
+{
+    // go3D(): the rotation control disabled, the calipers' toggle disabled, the rulers and their
+    // unit selector hidden with the scroll pane; the zoom, Show CG/CP and the stages stay.
+    choose(DesignViewType::FIGURE_3D);
+    EXPECT_FALSE(panel().rotationControl().isEnabled());
+    EXPECT_FALSE(panel().showCalipersButton().isEnabled());
+    EXPECT_FALSE(panel().rulerUnitSelector().isVisible());
+    EXPECT_TRUE(panel().scaleSelector().scaleCombo()->isEnabled());
+    EXPECT_TRUE(panel().showCgCpCheckBox().isEnabled());
+    EXPECT_TRUE(panel().panViewButton().isEnabled());
+    EXPECT_TRUE(panel().configureDisplayButton().isEnabled());
+
+    // go2D(): all back.
+    choose(DesignViewType::SIDE_VIEW);
+    EXPECT_TRUE(panel().rotationControl().isEnabled());
+    EXPECT_TRUE(panel().showCalipersButton().isEnabled());
+    EXPECT_TRUE(panel().rulerUnitSelector().isVisible());
+    EXPECT_FALSE(panel().panViewButton().isEnabled());
+}
+
+TEST_F(RocketPanel3DTest, TheCalipersAreTurnedOffInThreeDAndBackOnInTwoD)
+{
+    // CaliperManager.onSwitchTo3D() and onSwitchTo2D(), updateCaliperUiState(): on in 2D, off in
+    // 3D (the toggle disabled and up, the controls hidden), on again in 2D with their positions.
+    CaliperManager& calipers = panel().calipers();
+    panel().showCalipersButton().click();
+    settle();
+    ASSERT_TRUE(calipers.isEnabled());
+    calipers.setCaliperPosition(1, 0.05);
+    const double position = calipers.caliperPosition(2);
+
+    choose(DesignViewType::FINISHED);
+    EXPECT_FALSE(calipers.isEnabled());
+    EXPECT_TRUE(calipers.wasEnabledBefore3D());
+    EXPECT_FALSE(panel().showCalipersButton().isChecked());
+    EXPECT_FALSE(panel().showCalipersButton().isEnabled());
+    EXPECT_TRUE(panel().caliperRibbonPanel().isHidden());
+    // A switch between the 3D views changes nothing of them.
+    choose(DesignViewType::FIGURE_3D);
+    EXPECT_FALSE(calipers.isEnabled());
+    EXPECT_TRUE(calipers.wasEnabledBefore3D());
+
+    choose(DesignViewType::SIDE_VIEW);
+    EXPECT_TRUE(calipers.isEnabled());
+    EXPECT_FALSE(calipers.wasEnabledBefore3D());
+    EXPECT_TRUE(panel().showCalipersButton().isChecked());
+    EXPECT_TRUE(panel().showCalipersButton().isEnabled());
+    EXPECT_FALSE(panel().caliperRibbonPanel().isHidden());
+    EXPECT_EQ(calipers.caliperPosition(1), 0.05);
+    EXPECT_EQ(calipers.caliperPosition(2), position);
+
+    // Off before 3D: off after it.
+    panel().showCalipersButton().click();
+    choose(DesignViewType::UNFINISHED);
+    choose(DesignViewType::TOP_VIEW);
+    EXPECT_FALSE(calipers.isEnabled());
+    EXPECT_FALSE(panel().showCalipersButton().isChecked());
+    EXPECT_TRUE(panel().caliperRibbonPanel().isHidden());
+}
+
+// ========================================================================== the pan mode
+
+TEST_F(RocketPanel3DTest, ThePanModesToggleTooltipsHintAndEscape)
+{
+    // The pan button: always shown, enabled in 3D only, its three tooltips; on, the 3D view pans
+    // with a left drag, the hint is the pan mode's and Escape anywhere in the window turns it off.
+    QToolButton& pan = panel().panViewButton();
+    EXPECT_EQ(pan.objectName(), QStringLiteral("panViewButton"));
+    EXPECT_TRUE(pan.isCheckable());
+    EXPECT_FALSE(pan.icon().isNull());
+    EXPECT_TRUE(pan.isVisible());
+    EXPECT_FALSE(pan.isEnabled());
+    EXPECT_EQ(pan.toolTip(), QString::fromUtf8(kPan2DTip));
+    const QString defaultHint = panel().infoMessage().text();
+
+    choose(DesignViewType::FIGURE_3D);
+    EXPECT_TRUE(pan.isEnabled());
+    EXPECT_EQ(pan.toolTip(), QString::fromUtf8(kPanInactiveTip));
+    EXPECT_FALSE(panel().snapModeEscape().isEnabled());
+    pan.click();
+    EXPECT_TRUE(panel().isPanViewModeActive());
+    EXPECT_TRUE(view().isPanModeEnabled());
+    EXPECT_EQ(pan.toolTip(), QString::fromUtf8(kPanActiveTip));
+    EXPECT_EQ(pan.accessibleDescription(), QString::fromUtf8(kPanActiveTip));
+    EXPECT_EQ(panel().infoMessage().text(),
+              QStringLiteral("<html>Pan mode active &nbsp;&nbsp; Click+drag to pan &nbsp;&nbsp; "
+                             "Click the hand button again or press Escape to exit"));
+    EXPECT_TRUE(panel().snapModeEscape().isEnabled());
+    EXPECT_EQ(surfaceWidget().cursor().shape(), Qt::SizeAllCursor);
+
+    // Escape from another widget of the window.
+    panel().activateWindow();
+    ASSERT_TRUE(QTest::qWaitForWindowActive(&panel()));
+    panel().viewSelector().setFocus();
+    QTest::keyClick(&panel().viewSelector(), Qt::Key_Escape);
+    EXPECT_FALSE(panel().isPanViewModeActive());
+    EXPECT_FALSE(pan.isChecked());
+    EXPECT_FALSE(view().isPanModeEnabled());
+    EXPECT_EQ(pan.toolTip(), QString::fromUtf8(kPanInactiveTip));
+    EXPECT_EQ(panel().infoMessage().text(), defaultHint);
+    EXPECT_FALSE(panel().snapModeEscape().isEnabled());
+
+    // Clicked again, then back to 2D: off, disabled.
+    pan.click();
+    EXPECT_TRUE(view().isPanModeEnabled());
+    choose(DesignViewType::SIDE_VIEW);
+    EXPECT_FALSE(pan.isChecked());
+    EXPECT_FALSE(pan.isEnabled());
+    EXPECT_FALSE(view().isPanModeEnabled());
+    EXPECT_EQ(pan.toolTip(), QString::fromUtf8(kPan2DTip));
+    EXPECT_EQ(panel().infoMessage().text(), defaultHint);
+    EXPECT_FALSE(panel().snapModeEscape().isEnabled());
+}
+
+// ============================================================================== the zoom
+
+TEST_F(RocketPanel3DTest, TheZoomControlsDriveTheThreeDViewsZoomAndFollowIt)
+{
+    // The ZoomModel: is3d ? figure3d.getZoomScale() : scrollPane.getRelativeScale(), and the
+    // setters likewise, both ways; each view keeps its own zoom.
+    const ScaleSelector&       zoom   = panel().scaleSelector();
+    QComboBox&                 combo  = *zoom.scaleCombo();
+    ScaleScrollArea&           area   = panel().scrollArea();
+    const DesignViewZoomModel& model  = panel().zoomModel();
+    const double               scale2 = area.relativeScale();
+    choose(DesignViewType::FIGURE_3D);
+    EXPECT_TRUE(model.shows3D());
+    EXPECT_EQ(model.view3D(), &view());
+    EXPECT_EQ(combo.currentText(), QStringLiteral("100%(fit)"));
+
+    // The selector to the 3D view: 200 % (the levels' last), zoom in, zoom to fit.
+    Gui::Test::chooseItem(combo, 6);
+    EXPECT_NEAR(view().zoomScale(), 2.0, 1e-5);
+    EXPECT_FALSE(view().isZoomFitting());
+    EXPECT_EQ(combo.currentText(), QStringLiteral("200%"));
+    EXPECT_TRUE(area.isFitting());
+    EXPECT_EQ(area.relativeScale(), scale2);
+    zoom.zoomInButton()->click();
+    EXPECT_NEAR(view().zoomScale(), 3.0, 1e-5);
+    zoom.zoomFitButton()->click();
+    EXPECT_TRUE(view().isZoomFitting());
+    EXPECT_EQ(combo.currentText(), QStringLiteral("100%(fit)"));
+
+    // The 3D view to the selector.
+    view().setZoomScale(0.5);
+    EXPECT_EQ(combo.currentText(), QStringLiteral("50%"));
+
+    // 2D: the 2D figure's zoom, which the 3D view's zoom left alone, and the other way round.
+    choose(DesignViewType::SIDE_VIEW);
+    EXPECT_FALSE(model.shows3D());
+    EXPECT_EQ(combo.currentText(), QStringLiteral("100%(fit)"));
+    Gui::Test::chooseItem(combo, 5);
+    EXPECT_NEAR(area.relativeScale(), 1.5, 1e-9);
+    EXPECT_NEAR(view().zoomScale(), 0.5, 1e-5);
+    choose(DesignViewType::UNFINISHED);
+    EXPECT_EQ(combo.currentText(), QStringLiteral("50%"));
+}
+
+TEST_F(RocketPanel3DTest, DeliversZoomChangeNotificationsOnTheGuiThread)
+{
+    // Port of RocketFigure3dTest.deliversZoomChangeNotificationsOnTheEventDispatchThread, adapted:
+    // Java's figure3d fires its change event (fireChangeEvent()) from its render thread and the
+    // test asserts that the listeners hear it on the event dispatch thread, where they update
+    // Swing components. QtRocket has no render thread: a zoom change of the 3D view reaches the
+    // design view's zoom model, which the zoom selector listens to, once per change, on the GUI
+    // thread, and the selector shows it.
+    choose(DesignViewType::FINISHED);
+    int           notifications = 0;
+    bool          onGuiThread   = false;
+    const QObject listener;
+    QObject::connect(
+        &panel().zoomModel(), &ZoomModel::changed, &listener, [&notifications, &onGuiThread] {
+            ++notifications;
+            onGuiThread = QThread::currentThread() == QCoreApplication::instance()->thread();
+        });
+    view().setZoomScale(1.5);
+    EXPECT_EQ(notifications, 1);
+    EXPECT_TRUE(onGuiThread);
+    EXPECT_EQ(panel().scaleSelector().scaleCombo()->currentText(), QStringLiteral("150%"));
+}
+
+TEST_F(RocketPanel3DTest, GoingToThreeDGivesTheSurfaceTheFocusSoThatFRefits)
+{
+    // go3D(): figure3d.requestFocusInWindow(), so that the 3D view takes the window's keys: F
+    // fits the camera again.
+    panel().activateWindow();
+    ASSERT_TRUE(QTest::qWaitForWindowActive(&panel()));
+    panel().viewSelector().setFocus();
+    choose(DesignViewType::FIGURE_3D);
+    EXPECT_EQ(QApplication::focusWidget(), &surfaceWidget());
+    view().setZoomScale(2.0);
+    ASSERT_FALSE(view().isZoomFitting());
+    QWidget* const focused = QApplication::focusWidget();
+    ASSERT_NE(focused, nullptr);
+    QTest::keyClick(focused, Qt::Key_F);
+    EXPECT_TRUE(view().isZoomFitting());
+    EXPECT_EQ(panel().scaleSelector().scaleCombo()->currentText(), QStringLiteral("100%(fit)"));
+    // The pan mode turned on gives the 3D view the focus too.
+    panel().viewSelector().setFocus();
+    panel().panViewButton().click();
+    EXPECT_EQ(QApplication::focusWidget(), &surfaceWidget());
+}
+
+// ===================================================================== when 3D cannot show
+
+TEST_F(RocketPanel3DTest, AThreeDViewThatCannotShowShowsItsFailurePanelInTheHolder)
+{
+    // No OpenGL (the backend unavailable): the 3D view's failure panel in the holder, the combo
+    // box on the 3D view, the 3D state of the ribbon; nothing is reported.
+    const Gui::Test::RecordingGuardHook reports;
+    services().view3DBackend().setUnavailable(QStringLiteral("no OpenGL here"));
+    choose(DesignViewType::FIGURE_3D);
+    EXPECT_TRUE(panel().is3D());
+    EXPECT_EQ(panel().viewSelector().currentIndex(), 4);
+    EXPECT_EQ(panel().figureHolder().currentWidget(), panel().view3D());
+    EXPECT_TRUE(view().isUnavailable());
+    ASSERT_NE(view().failurePanel(), nullptr);
+    EXPECT_TRUE(view().failurePanel()->isVisible());
+    EXPECT_TRUE(view().failurePanel()->reason().contains(QStringLiteral("no OpenGL here")));
+    EXPECT_FALSE(panel().rotationControl().isEnabled());
+    EXPECT_TRUE(panel().panViewButton().isEnabled());
+    EXPECT_TRUE(reports.failures().empty());
+    // The 2D views still work.
+    choose(DesignViewType::SIDE_VIEW);
+    EXPECT_EQ(panel().figureHolder().currentWidget(), &panel().scrollArea());
+}
+
+TEST_F(RocketPanel3DTest, ASceneThatCannotBeMadeIsReportedAndShowsTheFailurePanel)
+{
+    // View3D::startRendering() throws after it showed the failure panel for the window (a
+    // programming error of the scene): go3D() calls it inside Guard, reports it once and goes on.
+    const Gui::Test::RecordingGuardHook reports;
+    services().view3DBackend().setNewSurfacesBreakTextureLookups("the texture cache is broken");
+    choose(DesignViewType::FINISHED);
+    ASSERT_EQ(reports.failures().size(), 1U);
+    EXPECT_EQ(reports.failures().front().kind, Guard::Failure::Kind::BUG);
+    EXPECT_TRUE(panel().is3D());
+    EXPECT_EQ(panel().viewSelector().currentIndex(), 6);
+    EXPECT_TRUE(view().isUnavailable());
+    ASSERT_NE(view().failurePanel(), nullptr);
+    EXPECT_TRUE(view().failurePanel()->isVisible());
+    EXPECT_FALSE(panel().rotationControl().isEnabled());
+    EXPECT_TRUE(panel().zoomModel().shows3D());
+}
+
+// ======================================================================= the background
+
+TEST_F(RocketPanel3DTest, TheThreeDBackgroundIsTheDesignsAlsoAfterAThemeChange)
+{
+    // updateBackgroundColors(): figure3d.setCustomBackgroundColor() of the design's 3D background,
+    // else the saved default, else none (the theme's); with OpenRocket bug 121 fixed, a theme
+    // change keeps the design's colour, and the theme's follows without one.
+    const Gui::Test::ScopedApplicationPalette light(Gui::Test::ScopedApplicationPalette::light());
+    settle();
+    choose(DesignViewType::FINISHED);
+    EXPECT_EQ(lastBackgroundOf(panel()), expectedBackgroundOf(panel()));
+    EXPECT_FALSE(view().customBackgroundColor().isValid());
+
+    // The design's colour, set while the view shows (View settings' "3D View Background").
+    DocumentPreferences& document = panel().document().getDocumentPreferences();
+    document.putColor(DocumentPreferences::kPref3DBackgroundColor, Color(40, 90, 160));
+    settle();
+    EXPECT_EQ(view().customBackgroundColor(), QColor(40, 90, 160));
+    EXPECT_EQ(lastBackgroundOf(panel()), expectedBackgroundOf(panel()));
+
+    // A theme change keeps it.
+    {
+        const Gui::Test::ScopedApplicationPalette dark(Gui::Test::ScopedApplicationPalette::dark());
+        settle();
+        EXPECT_EQ(view().customBackgroundColor(), QColor(40, 90, 160));
+        EXPECT_EQ(lastBackgroundOf(panel()), expectedBackgroundOf(panel()));
+
+        // Without the design's colour: the dark theme's.
+        document.putColor(DocumentPreferences::kPref3DBackgroundColor, std::nullopt);
+        settle();
+        EXPECT_FALSE(view().customBackgroundColor().isValid());
+        EXPECT_EQ(lastBackgroundOf(panel()), expectedBackgroundOf(panel()));
+    }
+    settle();
+    EXPECT_EQ(lastBackgroundOf(panel()), expectedBackgroundOf(panel()));
+}
+
+TEST_F(RocketPanel3DTest, TheThreeDViewTakesTheBackgroundWhenItIsMade)
+{
+    // RocketPanel's constructor gives figure3d its background (updateBackgroundColors()): here the
+    // 3D view takes the design's colour as it is made, before any switch to 3D.
+    panel().document().getDocumentPreferences().putColor(
+        DocumentPreferences::kPref3DBackgroundColor, Color(200, 30, 30));
+    const View3D& made = panel().makeView3D();
+    EXPECT_EQ(made.customBackgroundColor(), QColor(200, 30, 30));
+    EXPECT_FALSE(made.isLive());
+    EXPECT_EQ(panel().figureHolder().indexOf(panel().view3D()), -1);
+}
+
+}  // namespace
+
+}  // namespace QtRocket::Gui

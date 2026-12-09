@@ -105,23 +105,11 @@ constexpr std::array kAbsent{
                      .milestone = "M8",
                      .reason    = "SVG export comes with Milestone 8"},
     // The design view. Milestone 6's rows say which part of its plan (section 13.7) deletes them
-    // once QtRocket has what they label: run 4's V1 (the view combo's 3D views, the pan mode
-    // toggle, the design view in 3D) and E3 (the checks of the surfaces of a live 3D view below,
-    // design_tab_checklist_exit_tests.cpp, and the view combo's items, O-M6-24). (Run 3's S2
-    // deleted the row of the Graphics page's "3D Graphics", and its S3 the five rows of View
-    // settings' 3D colours, "3D Rendering" and the Advanced tab, which QtRocket shows.)
-    // Run 4's V1 (the pan mode toggle) deletes this row.
-    ChecklistAbsence{
-        .pattern   = "new/rocket-panel/toggle:RocketPanel.btn.panView.disabled2D.ttip",
-        .milestone = "M6",
-        .reason    = "the pan mode toggle, disabled in 2D, comes with the 3D views (Milestone 6)"},
-    // The design view of a window made while "Enable 3D Graphics" is off (its view combo offers
-    // the 2D views alone): run 4's V1 (the pan mode toggle) deletes this row.
-    ChecklistAbsence{.pattern   = "new/rocket-panel-3d-disabled/toggle:RocketPanel.btn.panView."
-                                  "disabled2D.ttip",
-                     .milestone = "M6",
-                     .reason    = "the pan mode toggle, disabled in 2D, comes with the 3D views "
-                                  "(Milestone 6)"},
+    // once QtRocket has what they label: run 4's E3 (the checks of the surfaces of a live 3D view
+    // below, design_tab_checklist_exit_tests.cpp, and the view combo's items, O-M6-24). (Run 3's
+    // S2 deleted the row of the Graphics page's "3D Graphics", its S3 the five rows of View
+    // settings' 3D colours, "3D Rendering" and the Advanced tab, and run 4's V1 the two rows of
+    // the pan mode's toggle, disabled in 2D, which QtRocket shows.)
     // The design view in 3D, and with the pan mode on (a live 3D view): run 4's V1 makes the 3D
     // view, and its E3 checks these surfaces in a window switched to "3D Figure" (their walks are
     // empty until then) and deletes these rows.

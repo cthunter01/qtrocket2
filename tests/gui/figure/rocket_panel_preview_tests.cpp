@@ -21,6 +21,7 @@
 #include <QEvent>
 #include <QImage>
 #include <QSize>
+#include <QStackedWidget>
 #include <QString>
 
 #include <gtest/gtest.h>
@@ -135,18 +136,18 @@ constexpr std::array<SizeCase, 9> kSizes{{
     {.holder = {1000, 801}, .preview = {1000, 800}},
 }};
 
-/// For each SIZE line, the preview and the capture of @p panel with its scroll area (the figure
-/// holder) resized to the line's holder size right before each (the probe sets the holder's size
-/// directly; a preview's hidden figure lets the panel lay its children out again).
+/// For each SIZE line, the preview and the capture of @p panel with its figure holder resized to
+/// the line's holder size right before each (the probe sets the holder's size directly; a
+/// preview's hidden figure lets the panel lay its children out again).
 void expectSizes(RocketPanel& panel)
 {
     for (const SizeCase& line : kSizes)
     {
         SCOPED_TRACE(std::to_string(line.holder.width()) + "x" +
                      std::to_string(line.holder.height()));
-        panel.scrollArea().resize(line.holder);
+        panel.figureHolder().resize(line.holder);
         EXPECT_EQ(panel.captureViewImage().size(), line.holder);
-        panel.scrollArea().resize(line.holder);
+        panel.figureHolder().resize(line.holder);
         EXPECT_EQ(pngSize(panel.createPreviewPng(FigureView::SIDE, DesignViewImage::kPreviewWidth,
                                                  DesignViewImage::kPreviewMinHeight,
                                                  DesignViewImage::kPreviewMaxHeight)),

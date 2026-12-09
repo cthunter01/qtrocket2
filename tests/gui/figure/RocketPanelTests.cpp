@@ -35,6 +35,7 @@
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QSize>
+#include <QStackedWidget>
 #include <QString>
 #include <QStringList>
 #include <QTest>
@@ -204,7 +205,8 @@ TEST_F(RocketPanelTest, MakesTheRibbonOfOpenRocket)
               (QStringList{QStringLiteral("View Type:"), QStringLiteral("Zoom:"),
                            QStringLiteral("Stages:"), QStringLiteral("Flight configuration:")}));
 
-    // The views, the side view at first.
+    // The views, the side view at first (a panel without the window's services offers no 3D
+    // view: rocket_panel_3d_views_tests.cpp).
     const QComboBox& views = panel.viewSelector();
     ASSERT_EQ(views.count(), 3);
     EXPECT_EQ(views.itemText(0), QStringLiteral("Top view"));
@@ -261,6 +263,7 @@ TEST_F(RocketPanelTest, MakesTheRibbonOfOpenRocket)
                                             zoom.scaleCombo(),
                                             zoom.zoomInButton(),
                                             zoom.zoomFitButton(),
+                                            &panel.panViewButton(),
                                             &carets,
                                             separator,
                                             &panel.stageSelector(),
@@ -307,17 +310,24 @@ TEST_F(RocketPanelTest, MakesTheFooterAndTheLayoutOfOpenRocket)
     EXPECT_LT(capture.geometry().right(), warnings.geometry().left());
 
     // The figure in its scroll area, fitted, at least 300 x 100, the rulers' unit selector in
-    // the corner.
+    // the corner; the scroll area in the figure holder (Java's figureHolder, at least 300 x 100
+    // too), which it fills.
     const ScaleScrollArea& area = panel.scrollArea();
     EXPECT_EQ(area.figure(), &panel.figure());
     EXPECT_TRUE(area.isFitting());
     EXPECT_EQ(area.minimumSize(), QSize(300, 100));
     EXPECT_EQ(area.rulerCornerWidget(), &panel.rulerUnitSelector());
+    const QStackedWidget& holder = panel.figureHolder();
+    EXPECT_EQ(holder.objectName(), QStringLiteral("figureHolder"));
+    EXPECT_EQ(holder.minimumSize(), QSize(300, 100));
+    EXPECT_EQ(area.parentWidget(), &holder);
+    EXPECT_EQ(holder.currentWidget(), &area);
+    EXPECT_EQ(area.geometry(), holder.contentsRect());
 
     // The ribbon across the top, the rotation control left of the figure, the footer below the
-    // figure, 25 pixels in from its left edge.
+    // figure, 25 pixels in from its left edge (the figure where the holder lies in the panel).
     const QRect ribbon   = panel.ribbonScrollArea().geometry();
-    const QRect figure   = area.geometry();
+    const QRect figure   = holder.geometry();
     const QRect rotation = panel.rotationControl().geometry();
     EXPECT_LE(ribbon.bottom(), figure.top());
     EXPECT_LE(ribbon.left(), rotation.left());
