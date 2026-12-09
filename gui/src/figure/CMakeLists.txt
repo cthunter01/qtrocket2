@@ -34,6 +34,7 @@ target_sources(QtRocket_gui PRIVATE
     ScrollAreaZoomModel.cpp ${gui_include_dir}/figure/ScrollAreaZoomModel.h
     SnapModeInfo.cpp ${gui_include_dir}/figure/SnapModeInfo.h
     SnapTargetHighlight.cpp ${gui_include_dir}/figure/SnapTargetHighlight.h
+    View3DImage.cpp ${gui_include_dir}/figure/View3DImage.h
     View3DOverlay.cpp ${gui_include_dir}/figure/View3DOverlay.h
     ViewRotationControl.cpp ${gui_include_dir}/figure/ViewRotationControl.h
     ZoomModel.cpp ${gui_include_dir}/figure/ZoomModel.h

@@ -3,7 +3,8 @@
 // copyDesignViewToClipboard()) through scripted questions over "A simple model rocket": the file
 // question as the probe tools/openrocket-probes/display-settings saw Java's (its CHOOSER lines),
 // the PNG written, the overwrite question, the error message, the clipboard, and a panel that
-// goes during a question. The images hold text: their sizes and validity only.
+// goes during a question; in 3D (Milestone 6 run 4) the 3D view's frame named after the view, and
+// a 3D view that cannot capture. The images hold text: their sizes and validity only.
 
 #include "QtRocket/gui/figure/DesignViewCapture.h"
 
@@ -21,6 +22,7 @@
 #include <QEvent>
 #include <QGuiApplication>
 #include <QSize>
+#include <QStackedWidget>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
@@ -30,9 +32,11 @@
 
 #include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
+#include "HeadlessView3DBackend.h"
 #include "ImageReadback.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/figure/FigureView.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -106,6 +110,13 @@ struct CapturePanel
     }
     /// The capture, through the test's services.
     void capture() const { DesignViewCapture::capture(*panel, services.services()); }
+    /// The panel given the test's services for its 3D views, then showing @p type.
+    void show3D(DesignViewType type) const
+    {
+        panel->setView3DServices(services.services());
+        panel->setDesignViewType(type);
+        settle();
+    }
     /// The default directory now.
     [[nodiscard]] std::optional<std::filesystem::path> defaultDirectory() const
     {
@@ -241,6 +252,48 @@ TEST_F(DesignViewCaptureTest, TheFileNameNamesTheViewShown)
               QStringLiteral("A_simple_model_rocket_Back_view.png"));
     // Cancelled: the default directory stays.
     EXPECT_EQ(panel.defaultDirectory(), panel.directory.path());
+}
+
+TEST_F(DesignViewCaptureTest, TheCaptureOfAThreeDViewIsItsFrameNamedAfterIt)
+{
+    // captureViewScreenshot() in 3D (Milestone 6 run 4): the 3D view's frame with its overlay at
+    // the figure holder's size, the file named after the view shown ("_" + currentViewType).
+    CapturePanel panel;
+    ASSERT_TRUE(panel.isReady());
+    panel.show3D(DesignViewType::FINISHED);
+    ASSERT_TRUE(panel.panel->is3D());
+    const QtRocket::Test::TempDir chosen;
+    panel.prompts().answerCaptureDestination(Destination::SAVE_TO_FILE);
+    panel.prompts().answerSaveFile(UserPrompts::SaveFileAnswer{
+        .file = chosen.resolve("capture"), .directory = chosen.path(), .saveSimulationData = {}});
+    panel.capture();
+    EXPECT_EQ(panel.kinds(), (std::vector<Kind>{Kind::CAPTURE_DESTINATION, Kind::SAVE_FILE}));
+    ASSERT_EQ(panel.prompts().saveFileRequests().size(), 1U);
+    EXPECT_EQ(panel.prompts().saveFileRequests().front().fileName,
+              QStringLiteral("A_simple_model_rocket_3D_Finished.png"));
+    const Gui::Test::ImageReadback written =
+        Gui::Test::readImageFile(chosen.resolve("capture.png"));
+    EXPECT_TRUE(written.valid) << written.error.toStdString();
+    EXPECT_EQ(written.format, QByteArray("png"));
+    EXPECT_EQ(written.size, panel.panel->figureHolder().size());
+}
+
+TEST_F(DesignViewCaptureTest, AThreeDViewThatCannotCaptureIsAnErrorMessage)
+{
+    // figure3d.captureImage() null (OpenGL unavailable): captureViewScreenshot()'s ERROR "Error",
+    // "Failed to capture design view image.", and nothing on the clipboard.
+    CapturePanel panel;
+    ASSERT_TRUE(panel.isReady());
+    panel.services.view3DBackend().setUnavailable(QStringLiteral("no OpenGL here"));
+    panel.show3D(DesignViewType::FIGURE_3D);
+    panel.prompts().answerCaptureDestination(Destination::COPY_TO_CLIPBOARD);
+    panel.capture();
+    EXPECT_EQ(panel.kinds(), (std::vector<Kind>{Kind::CAPTURE_DESTINATION, Kind::MESSAGE}));
+    const Gui::Test::ScriptedUserPrompts::Prompt& message = panel.prompts().prompts().back();
+    EXPECT_EQ(message.title, QStringLiteral("Error"));
+    EXPECT_EQ(message.texts, (QStringList{QStringLiteral("ERROR"),
+                                          QStringLiteral("Failed to capture design view image.")}));
+    EXPECT_FALSE(Gui::Test::readClipboardImage().valid);
 }
 
 TEST_F(DesignViewCaptureTest, AnExistingFileIsOverwrittenOnlyWhenConfirmed)

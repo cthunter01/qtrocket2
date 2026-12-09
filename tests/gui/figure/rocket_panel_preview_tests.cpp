@@ -198,7 +198,8 @@ TEST_F(RocketPanelPreviewTest, TheCaptureIsTheViewShownAtTheScrollAreasSize)
 TEST_F(RocketPanelPreviewTest, TheFilePreviewIsTheViewOfThePreference)
 {
     // generatePreviewImage(): FilePreviewViewType (the side view when unset or unknown) at 1000 x
-    // 600..800; none for a 3D view's name.
+    // 600..800; none for a 3D view's name while that 3D view does not show (here a panel that
+    // offers none; the preview of a 3D view that shows: rocket_panel_3d_views_tests.cpp).
     PreviewPanel panel(false);
     ASSERT_TRUE(panel.isReady());
     EXPECT_EQ(pngSize(panel.panel->createFilePreviewPng()), QSize(1000, 700));

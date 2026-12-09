@@ -8,8 +8,10 @@
 #include <utility>
 #include <vector>
 
+#include <QColor>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QImage>
 #include <QSize>
 #include <QString>
 #include <QWidget>
@@ -29,18 +31,20 @@
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/SceneSelection.h"
 #include "QtRocket/figure3d/TextureSource.h"
+#include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/gui/util/View3DFrame.h"
 #include "QtRocket/gui/util/View3DSurface.h"
 #include "QtRocket/gui/util/View3DSurfaceHost.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Error.h"
 #include "SimulationRunTestSupport.h"
 
 // The tests' headless 3D surface against a host of the test's own: the frames it records (at the
-// next turn of the event loop, only while the host renders, one for several requests), the sizes
-// it reports, its failure on request (once), and its texture lookup (the figure3d-materials rule,
-// memoized per image). The 3D view as its host: figure3d/View3DTests.cpp.
+// next turn of the event loop, only while the host renders, one for several requests), its
+// capture, the sizes it reports, its failure on request (once), and its texture lookup (the
+// figure3d-materials rule, memoized per image). The 3D view as its host: figure3d/View3DTests.cpp.
 
 namespace QtRocket::Gui::Test
 {
@@ -86,7 +90,7 @@ public:
             .configuration = &m_orchestrator.getRenderingConfiguration(),
             .frame         = {.framebufferWidth  = kWidth,
                               .framebufferHeight = kHeight,
-                              .background        = {},
+                              .background        = m_background,
                               .renderBackground  = true,
                               .interactionMode   = false},
             .preferences   = &m_preferences,
@@ -116,7 +120,9 @@ public:
         m_failures.push_back(reason);
     }
 
-    void              setRendering(bool rendering) noexcept { m_rendering = rendering; }
+    void setRendering(bool rendering) noexcept { m_rendering = rendering; }
+    /// The frames' background (linear light; 0, 0, 0, 0 at first).
+    void setBackground(const Vector4f& background) noexcept { m_background = background; }
     [[nodiscard]] int frameCalls() const noexcept { return m_frameCalls; }
     [[nodiscard]] const std::vector<std::pair<QSize, QSize>>& resizes() const noexcept
     {
@@ -131,6 +137,7 @@ private:
     Scene3DOrchestrator                  m_orchestrator;
     SceneSelection                       m_selection;
     bool                                 m_rendering{true};
+    Vector4f                             m_background{};
     int                                  m_frameCalls{0};
     std::vector<std::pair<QSize, QSize>> m_resizes;
     std::vector<QString>                 m_failures;
@@ -188,6 +195,47 @@ TEST_F(HeadlessView3DSurfaceTest, RecordsAFrameAtTheNextTurnOfTheEventLoopWhileI
     surface.requestFrame();
     QCoreApplication::processEvents();
     EXPECT_EQ(surface.frameCount(), 2);
+}
+
+TEST_F(HeadlessView3DSurfaceTest, CapturesTheHostsFrameAsAnImageOfItsBackground)
+{
+    // The capture (Milestone 6 run 4, part V3): at once, the host's frame recorded apart from the
+    // paints' frames, an image of its framebuffer size in its background as the view shows it
+    // (sRGB): white stays white.
+    const ExampleDesign   design(ExampleDesign::kSimpleModelRocket);
+    RecordingHost         host(design.document());
+    HeadlessView3DSurface surface(host, nullptr);
+    host.buildScene(surface);
+    host.setBackground(Vector4f(1.0F, 1.0F, 1.0F, 1.0F));
+    const Result<QImage> image = surface.captureFrame();
+    ASSERT_TRUE(image.has_value()) << image.error().message;
+    EXPECT_EQ(image->size(), QSize(kWidth, kHeight));
+    EXPECT_EQ(image->format(), QImage::Format_ARGB32);
+    EXPECT_EQ(image->devicePixelRatio(), 1.0);
+    EXPECT_EQ(image->pixelColor(0, 0), QColor(255, 255, 255, 255));
+    EXPECT_EQ(image->pixelColor(kWidth - 1, kHeight - 1), QColor(255, 255, 255, 255));
+    EXPECT_EQ(surface.captureRequests(), 1);
+    EXPECT_EQ(host.frameCalls(), 1);
+    ASSERT_NE(surface.lastCapture(), nullptr);
+    expectRecordedOf(*surface.lastCapture(), host.orchestrator().getObjects());
+    EXPECT_EQ(surface.frameCount(), 0);
+    EXPECT_EQ(surface.lastFrame(), nullptr);
+
+    // No frame while the host does not render; none on request; none once the surface failed.
+    host.setRendering(false);
+    EXPECT_FALSE(surface.captureFrame().has_value());
+    host.setRendering(true);
+    surface.failCaptures(QStringLiteral("no capture framebuffer"));
+    const Result<QImage> refused = surface.captureFrame();
+    ASSERT_FALSE(refused.has_value());
+    EXPECT_EQ(refused.error().message, "no capture framebuffer");
+    surface.failCaptures(std::nullopt);
+    EXPECT_TRUE(surface.captureFrame().has_value());
+    surface.failAtNextFrame(QStringLiteral("the shader did not link"));
+    QCoreApplication::processEvents();
+    ASSERT_TRUE(surface.hasFailed());
+    EXPECT_FALSE(surface.captureFrame().has_value());
+    EXPECT_EQ(surface.captureRequests(), 5);
 }
 
 TEST_F(HeadlessView3DSurfaceTest, FailsOnceOnRequestAndDrawsNothingMore)

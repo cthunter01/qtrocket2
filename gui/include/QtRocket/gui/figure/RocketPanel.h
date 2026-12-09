@@ -120,9 +120,15 @@ struct View3DClick;
 ///
 /// The images of the design view (capturePreviewImage(), createPreviewPng(),
 /// attachPreviewToDocument(), createFilePreviewPng(): the preview of a .ork save;
-/// captureViewImage(): "Capture", which the design window answers with DesignViewCapture) are
-/// DesignViewImage's: a hidden figure of their own, fitted, at rotation 0, with their own carets
-/// (OpenRocket bug 90) and the panel's overlay.
+/// captureViewImage(): "Capture", which the design window answers with DesignViewCapture) are, of
+/// a 2D view, DesignViewImage's: a hidden figure of their own, fitted, at rotation 0, with their
+/// own carets (OpenRocket bug 90) and the panel's overlay; of a 3D view (Milestone 6 run 4, part
+/// V3, O-M6-10), only while the panel shows that 3D view, its 3D view's frame of the moment (the
+/// camera, the rotation, the outline and the carets as they show) with the 3D view's overlay
+/// composited (View3DImage), at the size of the 3D view's frame, the figure holder's (times the
+/// screen's device pixel ratio), before scaleForPreview(); none when another view shows or the 3D
+/// view cannot capture (unavailable, failed: "Capture" then says "Failed to capture design view
+/// image.", and a save holds no preview).
 ///
 /// The mouse over the figure (the scroll pane's mouse listeners of RocketPanel), in the figure's
 /// pixels; the figure tracks the mouse, so that the calipers see the moves without a button:
@@ -502,6 +508,14 @@ public:
     /// image that large.
     [[nodiscard]] QImage capturePreviewImage(FigureView view, int targetWidth, int minHeight,
                                              int maxHeight);
+    /// The image of the design in @p type for a preview (capturePreviewImage()): of a 2D view,
+    /// capturePreviewImage() of its FigureView above; of a 3D view (create3DPreviewFigure()), only
+    /// while the panel shows that view (designViewType() is @p type, in a panel that offers the 3D
+    /// views), the 3D view's frame with its overlay (View3DImage::capture(): at the frame's size),
+    /// then DesignViewImage::scaleForPreview(); a null image when another view shows and when the
+    /// 3D view cannot capture (not live: unavailable, failed; its surface's capture failed).
+    [[nodiscard]] QImage capturePreviewImage(DesignViewType type, int targetWidth, int minHeight,
+                                             int maxHeight);
     /// capturePreviewImage() as a PNG file's bytes (createPreviewPng(),
     /// DesignViewImage::pngBytes()); nullopt when the image is null or Qt cannot encode it (Java
     /// throws an UncheckedIOException for a failed encoding).
@@ -509,21 +523,33 @@ public:
                                                                          int        targetWidth,
                                                                          int        minHeight,
                                                                          int        maxHeight);
+    /// createPreviewPng() of the view @p type (capturePreviewImage(DesignViewType, ...)); nullopt
+    /// for a null image (a 3D view that does not show or cannot capture).
+    [[nodiscard]] std::optional<std::vector<std::byte>> createPreviewPng(DesignViewType type,
+                                                                         int            targetWidth,
+                                                                         int            minHeight,
+                                                                         int            maxHeight);
     /// Sets createPreviewPng() as the preview image of @p document's default storage options and
     /// returns true (attachPreviewToDocument()); clears it and returns false when there is no PNG
     /// or it is empty.
     bool attachPreviewToDocument(OpenRocketDocument& document, FigureView view, int targetWidth,
                                  int minHeight, int maxHeight);
+    /// attachPreviewToDocument() of the view @p type (createPreviewPng(DesignViewType, ...)).
+    bool attachPreviewToDocument(OpenRocketDocument& document, DesignViewType type, int targetWidth,
+                                 int minHeight, int maxHeight);
     /// The preview a .ork save holds (BasicFrame.generatePreviewImage() for this panel, the
     /// window's): createPreviewPng() of the view the preference FilePreviewViewType names
-    /// (DesignViewImage::filePreviewView(): the side view when unset or unknown), at
-    /// DesignViewImage::kPreviewWidth by kPreviewMinHeight to kPreviewMaxHeight; nullopt for a 3D
-    /// view's name, which gives no preview (Milestone 6), and when createPreviewPng() gives none.
+    /// (DesignViewImage::filePreviewViewType(): the side view when unset or unknown), at
+    /// DesignViewImage::kPreviewWidth by kPreviewMinHeight to kPreviewMaxHeight; nullopt when
+    /// createPreviewPng() gives none: for a 3D view's name unless the panel shows that 3D view and
+    /// it can capture.
     [[nodiscard]] std::optional<std::vector<std::byte>> createFilePreviewPng();
     /// The capture of the design view (captureViewScreenshot()): capturePreviewImage() of the view
-    /// shown, as wide as the figure holder (the scroll area with its rulers) and exactly as high
-    /// (its height as the minimum and the maximum): fitted, at rotation 0, with the carets
-    /// whatever "Show CG/CP" says and without the calipers (a re-render, as in Java).
+    /// shown (designViewType()), as wide as the figure holder (the scroll area with its rulers, or
+    /// the 3D view) and exactly as high (its height as the minimum and the maximum). Of a 2D view:
+    /// fitted, at rotation 0, with the carets whatever "Show CG/CP" says and without the calipers
+    /// (a re-render, as in Java); of a 3D view: its frame as it shows, with its overlay. A null
+    /// image when the 3D view cannot capture.
     [[nodiscard]] QImage captureViewImage();
 
     [[nodiscard]] QSize sizeHint() const override;

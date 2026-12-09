@@ -6,16 +6,16 @@
 // its window, the release of its renderer when its context goes (a new top-level window) and the
 // renderer made again, a renderer that cannot be made and a paint that throws reaching the host's
 // failure panel from a zero-time timer; a widget resized while hidden and grabbed (the sizes told
-// at the paint). A QOpenGLWidget can only be made where Qt shows one: on xcb and cocoa; the suite
-// skips on the offscreen and the minimal platform (where one warns when it is made: dev, tidy,
-// asan and tsan run gui.opengl offscreen, ci-gcc and ci-clang on xcb). On a platform other than
-// xcb (cocoa: macOS is an experiment, U-M6-5) the fixture first grabs a QOpenGLWidget of its own
-// with Qt's warnings held, and skips when it gets no context (the warnings dropped into the
-// reason; else given back to the log, where they fail the test); on xcb, which gives one, a
-// widget without a context fails the test. A widget is used after the event loop ran only
-// through a QPointer, and only while it is still its view's surface (a widget that failed is
-// given up and deleted then). The frames' sizes are the widget's framebuffer's (its size times
-// its device pixel ratio).
+// at the paint); its capture (captureFrame(), Milestone 6 run 4). A QOpenGLWidget can only be made
+// where Qt shows one: on xcb and cocoa; the suite skips on the offscreen and the minimal platform
+// (where one warns when it is made: dev, tidy, asan and tsan run gui.opengl offscreen, ci-gcc and
+// ci-clang on xcb). On a platform other than xcb (cocoa: macOS is an experiment, U-M6-5) the
+// fixture first grabs a QOpenGLWidget of its own with Qt's warnings held, and skips when it gets no
+// context (the warnings dropped into the reason; else given back to the log, where they fail the
+// test); on xcb, which gives one, a widget without a context fails the test. A widget is used after
+// the event loop ran only through a QPointer, and only while it is still its view's surface (a
+// widget that failed is given up and deleted then). The frames' sizes are the widget's
+// framebuffer's (its size times its device pixel ratio).
 
 #include <cstddef>
 #include <memory>
@@ -805,6 +805,51 @@ TEST_F(GlSceneWidgetOpenGl, AnExceptionOutOfAPaintIsReportedAndFailsTheWidget)
     settle();
     EXPECT_TRUE(showsFailure(*view, GlSceneWidget::internalErrorReason()));
     EXPECT_TRUE(watched.isNull());
+    restoreFixtureContext();
+}
+
+TEST_F(GlSceneWidgetOpenGl, CapturesTheFrameItShowsAtItsFramebufferSize)
+{
+    // View3DSurface::captureFrame() (Milestone 6 run 4, part V3: GLScenePanel's image capture,
+    // RocketFigure3d.captureImage()): the host's frame rendered and presented through the gamma
+    // pass into a framebuffer object of the widget's own, read back at the framebuffer's size (the
+    // widget's size times its device pixel ratio), the frame's two checks (U-M6-4), no OpenGL error
+    // left, and the widget's own frames drawn as before. A widget without a context yet, or whose
+    // host draws nothing, gives none.
+    GlSceneWidgetBackend          backend(&testRenderer);
+    const std::unique_ptr<View3D> view = startedView(backend);
+    const QPointer<GlSceneWidget> watched(sceneWidgetOf(*view));
+    GlSceneWidget* const          made = watched.data();
+    ASSERT_NE(made, nullptr);
+    const Result<QImage> early = made->captureFrame();
+    ASSERT_FALSE(early.has_value());
+    EXPECT_EQ(early.error().message, GlSceneWidget::noContextYetReason().toStdString());
+    showOffTheScreen(*view);
+    if (const std::optional<std::string> missing = missingContext(watched, *view, *view))
+    {
+        GTEST_SKIP() << *missing;
+    }
+    GlSceneWidget* const widget = watched.data();
+    ASSERT_NE(widget, nullptr);
+
+    const Result<QImage> captured = widget->captureFrame();
+    ASSERT_TRUE(captured.has_value()) << captured.error().message;
+    EXPECT_EQ(captured->format(), QImage::Format_ARGB32);
+    EXPECT_EQ(captured->devicePixelRatio(), 1.0);
+    EXPECT_EQ(widget->framesCaptured(), 1);
+    EXPECT_TRUE(isFrameOfTheScene(*captured, *widget, *view, sampleOffsetsOfWidget(*widget)));
+    EXPECT_TRUE(withoutErrors(*widget));
+    expectFrameOfTheScene(*widget, *view, "after a capture");
+    EXPECT_TRUE(drewWithRenderer(*widget, 1));
+
+    view->stopRendering();
+    const Result<QImage> stopped = widget->captureFrame();
+    ASSERT_FALSE(stopped.has_value());
+    EXPECT_EQ(stopped.error().message, GlSceneWidget::noFrameReason().toStdString());
+    EXPECT_EQ(widget->framesCaptured(), 1);
+    EXPECT_FALSE(widget->hasFailed());
+    EXPECT_TRUE(withoutErrors(*widget));
+    view->hide();
     restoreFixtureContext();
 }
 

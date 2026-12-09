@@ -10,6 +10,9 @@
 // warnings" (the port of HUDPanelTest.changingWarningVisibilityInvalidatesHud), the pan mode's
 // hint, the overlay above a new surface; the carets and "Show CG/CP" (the overlay half of
 // RocketFigure3dTest.hidingCaretsKeepsHudTextVisibleForImageCapture); the highlight outlined.
+// Part V3: the capture and the preview of a save in 3D (the frame with its overlay: View3DImage,
+// whose own tests port the capture half of hidingCaretsKeepsHudTextVisibleForImageCapture), none
+// for a 3D view that does not show or cannot show.
 
 #include <algorithm>
 #include <cstddef>
@@ -19,6 +22,7 @@
 #include <vector>
 
 #include <QApplication>
+#include <QByteArray>
 #include <QCheckBox>
 #include <QColor>
 #include <QComboBox>
@@ -27,6 +31,7 @@
 #include <QFont>
 #include <QFontMetrics>
 #include <QGuiApplication>
+#include <QImage>
 #include <QLabel>
 #include <QModelIndex>
 #include <QObject>
@@ -52,7 +57,9 @@
 #include "GuiTestSupport.h"
 #include "HeadlessView3DBackend.h"
 #include "HeadlessView3DSurface.h"
+#include "ImageReadback.h"
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/document/StorageOptions.h"
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/RenderMode.h"
@@ -62,6 +69,7 @@
 #include "QtRocket/gui/figure/CaliperRibbonPanel.h"
 #include "QtRocket/gui/figure/DesignPhysics.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
+#include "QtRocket/gui/figure/DesignViewImage.h"
 #include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/DesignViewZoomModel.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
@@ -257,6 +265,21 @@ void settle()
         info.paint(painter, 1.0, area);
     }
     return Gui::Test::paintedTextsOf(Gui::Test::joinTextRuns(device.records()));
+}
+
+/// The size of the PNG @p png, after checking that Qt reads it as one; an invalid size (and a
+/// failure) without one.
+[[nodiscard]] QSize pngSizeOf(const std::optional<std::vector<std::byte>>& png)
+{
+    if (!png.has_value())
+    {
+        ADD_FAILURE() << "no PNG";
+        return {};
+    }
+    const Gui::Test::ImageReadback readback = Gui::Test::readImageBytes(*png);
+    EXPECT_TRUE(readback.valid) << readback.error.toStdString();
+    EXPECT_EQ(readback.format, QByteArray("png"));
+    return readback.size;
 }
 
 /// "A simple model rocket" in a design view of its own over the tests' services (which offer
@@ -902,6 +925,75 @@ TEST_F(RocketPanel3DTest, TheOverlayStaysAboveANewSurfaceAndLetsTheMouseThrough)
     EXPECT_TRUE(overlay->testAttribute(Qt::WA_TransparentForMouseEvents));
     EXPECT_EQ(overlay->focusPolicy(), Qt::NoFocus);
     EXPECT_EQ(view().childAt(view().rect().center()), &surfaceWidget());
+}
+
+// ============================================================ capture and the preview in 3D (V3)
+
+TEST_F(RocketPanel3DTest, TheCaptureAndThePreviewOfAThreeDViewAreItsFrameWithTheOverlay)
+{
+    // captureViewScreenshot() in 3D: capturePreviewImage(currentViewType, the holder's width and
+    // height) of the 3D view's frame with its overlay (create3DPreviewFigure():
+    // figure3d.captureImage()), scaled for the preview: the holder's size.
+    choose(DesignViewType::FINISHED);
+    const HeadlessView3DSurface* const surface = headlessSurfaceOf(panel());
+    ASSERT_NE(surface, nullptr);
+    const QImage capture = panel().captureViewImage();
+    ASSERT_FALSE(capture.isNull());
+    EXPECT_EQ(capture.size(), panel().figureHolder().size());
+    EXPECT_EQ(capture.devicePixelRatio(), 1.0);
+    EXPECT_EQ(surface->captureRequests(), 1);
+
+    // The preview of a save (generatePreviewImage()) of the 3D view the preference names, while
+    // that view shows: the frame scaled for the preview (scaleForPreview(), 1000 x 600..800).
+    const std::optional<DesignViewImage::PreviewLayout> layout = DesignViewImage::previewLayout(
+        surface->size() * surface->devicePixelRatio(), DesignViewImage::kPreviewWidth,
+        DesignViewImage::kPreviewMinHeight, DesignViewImage::kPreviewMaxHeight);
+    ASSERT_TRUE(layout.has_value());
+    const QSize canvas = layout.has_value() ? layout->canvas : QSize();
+    services().preferences().putString(PreferenceKeys::kFilePreviewViewType, "finished");
+    EXPECT_EQ(pngSizeOf(panel().createFilePreviewPng()), canvas);
+    EXPECT_EQ(surface->captureRequests(), 2);
+    EXPECT_TRUE(panel().attachPreviewToDocument(
+        panel().document(), DesignViewType::FINISHED, DesignViewImage::kPreviewWidth,
+        DesignViewImage::kPreviewMinHeight, DesignViewImage::kPreviewMaxHeight));
+    EXPECT_TRUE(panel().document().getDefaultStorageOptions().getPreviewImage().has_value());
+
+    // Another 3D view's name: none (Java's currentViewType != viewType), nor is it captured.
+    services().preferences().putString(PreferenceKeys::kFilePreviewViewType, "Figure3D");
+    EXPECT_FALSE(panel().createFilePreviewPng().has_value());
+    EXPECT_TRUE(panel().capturePreviewImage(DesignViewType::UNFINISHED, 1000, 600, 800).isNull());
+    EXPECT_FALSE(panel().attachPreviewToDocument(panel().document(), DesignViewType::FIGURE_3D,
+                                                 1000, 600, 800));
+    EXPECT_FALSE(panel().document().getDefaultStorageOptions().getPreviewImage().has_value());
+    EXPECT_EQ(surface->captureRequests(), 3);
+
+    // A 2D view's name: the 2D figure's preview, also while a 3D view shows.
+    services().preferences().putString(PreferenceKeys::kFilePreviewViewType, "TopView");
+    EXPECT_EQ(pngSizeOf(panel().createFilePreviewPng()).width(), DesignViewImage::kPreviewWidth);
+    EXPECT_EQ(surface->captureRequests(), 3);
+
+    // Back in 2D: a 3D view's name gives none; the capture is the 2D figure's.
+    choose(DesignViewType::SIDE_VIEW);
+    services().preferences().putString(PreferenceKeys::kFilePreviewViewType, "Finished");
+    EXPECT_FALSE(panel().createFilePreviewPng().has_value());
+    EXPECT_EQ(panel().captureViewImage().size(), panel().figureHolder().size());
+    EXPECT_EQ(surface->captureRequests(), 3);
+}
+
+TEST_F(RocketPanel3DTest, AThreeDViewThatCannotShowGivesNoCaptureAndNoPreview)
+{
+    // create3DPreviewFigure() of a canvas that is unavailable: figure3d.captureImage() is null, so
+    // the capture fails ("Failed to capture design view image.", DesignViewCaptureTests) and a save
+    // holds no preview; a 2D view's preview is still made.
+    services().view3DBackend().setUnavailable(QStringLiteral("no OpenGL here"));
+    choose(DesignViewType::FINISHED);
+    ASSERT_TRUE(view().isUnavailable());
+    EXPECT_TRUE(panel().captureViewImage().isNull());
+    services().preferences().putString(PreferenceKeys::kFilePreviewViewType, "Finished");
+    EXPECT_FALSE(panel().createFilePreviewPng().has_value());
+    EXPECT_FALSE(panel().createPreviewPng(DesignViewType::FINISHED, 1000, 600, 800).has_value());
+    services().preferences().putString(PreferenceKeys::kFilePreviewViewType, "SideView");
+    EXPECT_TRUE(panel().createFilePreviewPng().has_value());
 }
 
 }  // namespace

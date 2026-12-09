@@ -56,6 +56,7 @@
 #include "QtRocket/gui/figure/RulerUnitSelector.h"
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
 #include "QtRocket/gui/figure/ScaleSelector.h"
+#include "QtRocket/gui/figure/View3DImage.h"
 #include "QtRocket/gui/figure/View3DOverlay.h"
 #include "QtRocket/gui/figure/ViewRotationControl.h"
 #include "QtRocket/gui/figure3d/SceneSynchronizer.h"
@@ -1026,6 +1027,49 @@ QImage RocketPanel::capturePreviewImage(FigureView view, int targetWidth, int mi
     return DesignViewImage::scaleForPreview(source, targetWidth, minHeight, maxHeight);
 }
 
+QImage RocketPanel::capturePreviewImage(DesignViewType type, int targetWidth, int minHeight,
+                                        int maxHeight)
+{
+    if (const std::optional<FigureView> view = figureViewOf(type); view.has_value())
+    {
+        return capturePreviewImage(*view, targetWidth, minHeight, maxHeight);
+    }
+    // create3DPreviewFigure(): only while that 3D view shows, its frame of the moment with the
+    // overlay (figure3d.captureImage()); none otherwise (scaleForPreview(null) is null).
+    if (!m_views3DOffered || m_currentViewType != type || m_view3D == nullptr)
+    {
+        return {};
+    }
+    const Result<QImage> source = View3DImage::capture(*m_view3D, m_overlay);
+    if (!source.has_value())
+    {
+        return {};
+    }
+    return DesignViewImage::scaleForPreview(*source, targetWidth, minHeight, maxHeight);
+}
+
+std::optional<std::vector<std::byte>> RocketPanel::createPreviewPng(DesignViewType type,
+                                                                    int targetWidth, int minHeight,
+                                                                    int maxHeight)
+{
+    if (const std::optional<FigureView> view = figureViewOf(type); view.has_value())
+    {
+        return createPreviewPng(*view, targetWidth, minHeight, maxHeight);
+    }
+    // createPreviewPng(): null for a null image.
+    const QImage image = capturePreviewImage(type, targetWidth, minHeight, maxHeight);
+    if (image.isNull())
+    {
+        return std::nullopt;
+    }
+    Result<std::vector<std::byte>> png = DesignViewImage::pngBytes(image);
+    if (!png.has_value())
+    {
+        return std::nullopt;
+    }
+    return std::move(*png);
+}
+
 std::optional<std::vector<std::byte>> RocketPanel::createPreviewPng(FigureView view,
                                                                     int targetWidth, int minHeight,
                                                                     int maxHeight)
@@ -1053,16 +1097,26 @@ bool RocketPanel::attachPreviewToDocument(OpenRocketDocument& document, FigureVi
     return true;
 }
 
+bool RocketPanel::attachPreviewToDocument(OpenRocketDocument& document, DesignViewType type,
+                                          int targetWidth, int minHeight, int maxHeight)
+{
+    std::optional<std::vector<std::byte>> png =
+        createPreviewPng(type, targetWidth, minHeight, maxHeight);
+    if (!png.has_value() || png->empty())
+    {
+        document.getDefaultStorageOptions().clearPreviewImage();
+        return false;
+    }
+    document.getDefaultStorageOptions().setPreviewImage(std::move(png));
+    return true;
+}
+
 std::optional<std::vector<std::byte>> RocketPanel::createFilePreviewPng()
 {
     // BasicFrame.generatePreviewImage() after its check for a RocketPanel.
-    const std::optional<FigureView> view = DesignViewImage::filePreviewView(*m_preferences);
-    if (!view.has_value())
-    {
-        return std::nullopt;
-    }
+    const DesignViewType type = DesignViewImage::filePreviewViewType(*m_preferences);
     std::optional<std::vector<std::byte>> png =
-        createPreviewPng(*view, DesignViewImage::kPreviewWidth, DesignViewImage::kPreviewMinHeight,
+        createPreviewPng(type, DesignViewImage::kPreviewWidth, DesignViewImage::kPreviewMinHeight,
                          DesignViewImage::kPreviewMaxHeight);
     if (png.has_value() && png->empty())
     {
@@ -1073,10 +1127,11 @@ std::optional<std::vector<std::byte>> RocketPanel::createFilePreviewPng()
 
 QImage RocketPanel::captureViewImage()
 {
-    // captureViewScreenshot(): the figure holder's size, its height as both bounds.
+    // captureViewScreenshot(): the view shown (currentViewType) at the figure holder's size, its
+    // height as both bounds.
     const int width  = m_figureHolder->width();
     const int height = m_figureHolder->height();
-    return capturePreviewImage(viewType(), width, height, height);
+    return capturePreviewImage(m_currentViewType, width, height, height);
 }
 
 QSize RocketPanel::sizeHint() const

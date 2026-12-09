@@ -1,7 +1,6 @@
 #include "QtRocket/gui/figure/DesignViewImage.h"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -28,6 +27,7 @@
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/gui/figure/DesignPhysics.h"
 #include "QtRocket/gui/figure/DesignViewColors.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketInfo.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
@@ -47,23 +47,6 @@ namespace QtRocket::Gui
 
 namespace
 {
-
-/// A name of RocketPanel.VIEW_TYPE and the view it stands for (nullopt: a 3D view's).
-struct ViewTypeName
-{
-    std::string_view          name;
-    std::optional<FigureView> view;
-};
-
-/// VIEW_TYPE.values() without SEPARATOR, which fromName() skips, in Java's order.
-constexpr std::array kViewTypeNames{
-    ViewTypeName{.name = "TopView", .view = FigureView::TOP},
-    ViewTypeName{.name = "SideView", .view = FigureView::SIDE},
-    ViewTypeName{.name = "BackView", .view = FigureView::BACK},
-    ViewTypeName{.name = "Figure3D", .view = std::nullopt},
-    ViewTypeName{.name = "Unfinished", .view = std::nullopt},
-    ViewTypeName{.name = "Finished", .view = std::nullopt},
-};
 
 /// Java's (int) Math.round(value) of the scaled sizes, which are positive and far inside int's
 /// range for any image Qt can hold.
@@ -168,24 +151,35 @@ QImage DesignViewImage::scaleForPreview(const QImage& source, int targetWidth, i
     return canvas;
 }
 
-std::optional<FigureView> DesignViewImage::previewViewOf(std::string_view name)
+DesignViewType DesignViewImage::previewViewTypeOf(std::string_view name)
 {
-    for (const ViewTypeName& type : kViewTypeNames)
+    // VIEW_TYPE.fromName(): values() without SEPARATOR, which it skips, in Java's order.
+    for (const DesignViewType type : kAllDesignViewTypes)
     {
-        if (Strings::javaEqualsIgnoreCase(type.name, name))
+        if (Strings::javaEqualsIgnoreCase(designViewTypeName(type), name))
         {
-            return type.view;
+            return type;
         }
     }
     // generatePreviewImage(): fromName() gave null, so the side view.
-    return FigureView::SIDE;
+    return DesignViewType::SIDE_VIEW;
+}
+
+DesignViewType DesignViewImage::filePreviewViewType(const Preferences& preferences)
+{
+    const std::string name =
+        preferences.getString(PreferenceKeys::kFilePreviewViewType, "SideView");
+    return previewViewTypeOf(name);
+}
+
+std::optional<FigureView> DesignViewImage::previewViewOf(std::string_view name)
+{
+    return figureViewOf(previewViewTypeOf(name));
 }
 
 std::optional<FigureView> DesignViewImage::filePreviewView(const Preferences& preferences)
 {
-    const std::string name =
-        preferences.getString(PreferenceKeys::kFilePreviewViewType, "SideView");
-    return previewViewOf(name);
+    return figureViewOf(filePreviewViewType(preferences));
 }
 
 Result<std::vector<std::byte>> DesignViewImage::pngBytes(const QImage& image)

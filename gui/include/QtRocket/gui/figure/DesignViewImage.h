@@ -13,6 +13,7 @@
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/gui/figure/CGCaret.h"
 #include "QtRocket/gui/figure/CPCaret.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/util/Error.h"
 
 class QPaintDevice;
@@ -111,14 +112,19 @@ public:
 
     /// The view of the preview of a .ork save for the name @p name the preference
     /// FilePreviewViewType holds (BasicFrame.generatePreviewImage(): VIEW_TYPE.fromName(), the
-    /// enum constant's name ignoring case, String.equalsIgnoreCase(); the side view for a name it
-    /// does not know and for "SEPARATOR"): "TopView", "SideView" and "BackView"; nullopt for the
-    /// 3D views' names ("Figure3D", "Unfinished", "Finished"), which give no preview: Java's 3D
-    /// preview exists only while that 3D view is shown (create3DPreviewFigure()), and QtRocket
-    /// has no 3D view until Milestone 6.
+    /// enum constant's name ignoring case, String.equalsIgnoreCase(), designViewTypeName(); the
+    /// side view for a name it does not know and for "SEPARATOR"): "TopView", "SideView",
+    /// "BackView", "Figure3D", "Unfinished" and "Finished". A 3D view's preview exists only while
+    /// the window shows that 3D view (create3DPreviewFigure(): RocketPanel::capturePreviewImage()).
+    [[nodiscard]] static DesignViewType previewViewTypeOf(std::string_view name);
+    /// previewViewTypeOf() the preference FilePreviewViewType of @p preferences ("SideView" when
+    /// it is not set; it has no page in the preferences, as in Java).
+    [[nodiscard]] static DesignViewType filePreviewViewType(const Preferences& preferences);
+    /// The 2D figure's view of previewViewTypeOf() @p name (figureViewOf()): nullopt for the 3D
+    /// views' names ("Figure3D", "Unfinished", "Finished"), whose preview is not a 2D figure's.
     [[nodiscard]] static std::optional<FigureView> previewViewOf(std::string_view name);
     /// previewViewOf() the preference FilePreviewViewType of @p preferences ("SideView" when it
-    /// is not set; it has no page in the preferences, as in Java).
+    /// is not set).
     [[nodiscard]] static std::optional<FigureView> filePreviewView(const Preferences& preferences);
 
     /// @p image as a PNG file's bytes (ImageIO.write(image, "png", ...): QImageWriter's PNG, with

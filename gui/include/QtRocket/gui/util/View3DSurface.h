@@ -1,6 +1,9 @@
 #pragma once
 
+#include <QImage>
+
 #include "QtRocket/figure3d/Material3DFactory.h"
+#include "QtRocket/util/Error.h"
 
 class QWidget;
 
@@ -54,6 +57,22 @@ namespace QtRocket::Gui
 ///   scene's objects as they are made (RocketMeshBuilder::prepareSnapshot()) and to the
 ///   appearance updates (SceneAppearanceUpdate::applyTo()), and keeps no copy of it beyond the
 ///   surface's life.
+/// - Capture (Milestone 6 run 4, part V3; OpenRocket's GLScenePanel.requestImageCapture() and
+///   handleExport(), which RocketFigure3d.captureImage() asks for): captureFrame() draws the frame
+///   the host gives now (View3DSurfaceHost::frame(): what the next paint would draw, the
+///   background, the camera, the selection's outline and the carets as they are) into an image of
+///   its own, at once, outside any paint, and leaves the surface as it was (an OpenGL surface:
+///   the frame rendered and presented through the gamma pass into a framebuffer object of its own,
+///   read back, its context's default framebuffer bound again and no OpenGL error left, so that
+///   the next paint is not blamed for one). The image is the frame's framebuffer size (device
+///   pixels: the widget's size times its devicePixelRatio()), in the colours the view shows (sRGB),
+///   Format_ARGB32 at a device pixel ratio of 1; the overlay over the view (the design view's
+///   numbers, a widget of its own) is not in it: its caller composites it (figure/View3DImage).
+///   It fails, with the reason, when the surface draws no frame now (its host does not render or
+///   has no scene, the surface failed, or it has no OpenGL context yet: never shown), and when the
+///   capture cannot be made (its framebuffer object, an OpenGL error); a frame that fails as a
+///   paint's would fails the surface as well, as a paint's failure does (surfaceFailed() from a
+///   zero-time QTimer).
 ///
 /// For the GUI thread only.
 class View3DSurface
@@ -74,6 +93,11 @@ public:
     /// The surface's memoized lookup of whether a texture's image can be drawn (above).
     [[nodiscard]] virtual const Material3DFactory::TextureLoadCheck& textureLoadCheck()
         const noexcept = 0;
+
+    /// The frame the host gives now, drawn into an image (above: "Capture"); the error, with its
+    /// reason, when the surface draws no frame now or the capture cannot be made. Never from inside
+    /// a paint.
+    [[nodiscard]] virtual Result<QImage> captureFrame() = 0;
 
 protected:
     View3DSurface()  = default;

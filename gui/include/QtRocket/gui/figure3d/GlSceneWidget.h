@@ -5,6 +5,7 @@
 #include <optional>
 #include <utility>
 
+#include <QImage>
 #include <QMetaObject>
 #include <QOpenGLWidget>
 #include <QSize>
@@ -66,6 +67,18 @@ struct View3DFrame;
 ///   the renderer released with the context current (RealisticRenderer::release()). A widget that
 ///   changes its top-level window loses its context (Qt makes another, as after a grab before it
 ///   was shown): the next initializeGL() makes a renderer again.
+/// - captureFrame() (GLScenePanel.requestImageCapture() and handleExport(), Milestone 6 run 4,
+///   part V3): the host's frame of the moment, rendered with the widget's renderer (made as at a
+///   paint when there is none yet) and presented through the gamma pass into a framebuffer object
+///   of its own (a QOpenGLFramebufferObject of GL_RGBA8, its size the frame's), read back
+///   (glReadPixels() of its colour attachment, captureResolvedFramebuffer() and bufferToImage():
+///   the rows turned top down, the alpha straight), the context's default framebuffer (the widget's
+///   own framebuffer object) bound again and the OpenGL errors checked, with the context made
+///   current (makeCurrent()) and released (doneCurrent()) around it all; the framebuffer object is
+///   deleted with the context current. A frame that fails, a renderer that cannot be made and an
+///   exception (reported through Guard) fail the widget as a paint's do; a framebuffer object that
+///   cannot be made or an OpenGL error of the readback fails the capture alone (its errors cleared:
+///   none is left for the next frame).
 /// - A failure (render()'s catch, glInitFailureCallback and reportFatalRenderException()): no
 ///   context (a widget shown with a size that Qt gave no valid context by the next turn of the
 ///   event loop: Qt warned why), functions without OpenGL 3.2's core, a renderer that cannot be
@@ -84,7 +97,12 @@ struct View3DFrame;
 /// Deviations from OpenRocket: no render thread (O-M6-18: a frame is the widget's paint on the GUI
 /// thread, asked for by requestFrame(), Qt's update()); no robust context and no recovery from a
 /// context reset, no LWJGL capabilities, no GL debug output, no frame export queue and no debug
-/// counters (O-M6-18); the renderer is made at the first paint that has a frame when the host gave
+/// counters (O-M6-18); a capture is drawn at once, outside a paint, into a framebuffer object of
+/// its own through the gamma present (Java's export request waits for the render thread's next
+/// frame and reads the renderer's resolved framebuffer, with a timeout of its own), and its pixels
+/// whose alpha is below 1 (none where the frame draws its background) are made straight in their
+/// sRGB values by Qt (Java's bufferToImage() divides in linear light); the renderer is made at the
+/// first paint that has a frame when the host gave
 /// none at initializeGL() (Java makes it in initGL() from the scene it makes there; here the host
 /// made its scene before); GlErrors::beginResourceCreation() runs before the renderer is made
 /// (Java's runs before the meshes' upload, RocketMeshBuilder.prepareSnapshot(), which QtRocket does
@@ -136,6 +154,11 @@ public:
     {
         return m_textureLoadCheck;
     }
+    /// The host's frame of the moment as an image (View3DSurface::captureFrame(); the class
+    /// comment): its framebuffer size, sRGB, Format_ARGB32 at a device pixel ratio of 1. Fails
+    /// when the widget failed (its reason), has no OpenGL context yet (noContextYetReason()), the
+    /// host gives no frame (noFrameReason()), or the frame or the capture fails.
+    [[nodiscard]] Result<QImage> captureFrame() override;
 
     /// The widget's texture lookup (made at construction, kept for its life).
     [[nodiscard]] const DecalTextureLookup& textureLookup() const noexcept
@@ -149,6 +172,8 @@ public:
     [[nodiscard]] int renderersMade() const noexcept { return m_renderersMade; }
     /// How many frames the widget rendered and presented.
     [[nodiscard]] int framesRendered() const noexcept { return m_framesRendered; }
+    /// How many frames captureFrame() drew and read back.
+    [[nodiscard]] int framesCaptured() const noexcept { return m_framesCaptured; }
     /// Whether the widget failed (it draws nothing more).
     [[nodiscard]] bool hasFailed() const noexcept { return m_failure.has_value(); }
     /// Why it failed, empty when it did not.
@@ -158,6 +183,12 @@ public:
     [[nodiscard]] static QString noContextReason();
     /// The reason of an exception out of the widget's OpenGL callbacks (reported through Guard).
     [[nodiscard]] static QString internalErrorReason();
+    /// Why captureFrame() of a widget that has no OpenGL context yet (never shown or grabbed)
+    /// fails.
+    [[nodiscard]] static QString noContextYetReason();
+    /// Why captureFrame() fails while the host gives no frame (it does not render, or has no
+    /// scene).
+    [[nodiscard]] static QString noFrameReason();
 
 protected:
     void initializeGL() override;
@@ -172,6 +203,8 @@ private:
     void initializeContext();
     /// paintGL()'s body.
     void paintFrame();
+    /// captureFrame()'s body, with the context current.
+    [[nodiscard]] Result<QImage> captureInContext();
     /// Makes the renderer for @p frame in the current context: false, after fail(), when it cannot.
     bool makeRenderer(const View3DFrame& frame);
     /// The renderer released with the context current (makeCurrent()), and forgotten.
@@ -204,6 +237,7 @@ private:
     bool                                   m_contextCheckPending{false};
     int                                    m_renderersMade{0};
     int                                    m_framesRendered{0};
+    int                                    m_framesCaptured{0};
 };
 
 }  // namespace QtRocket::Gui

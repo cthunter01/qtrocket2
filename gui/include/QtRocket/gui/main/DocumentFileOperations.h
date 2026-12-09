@@ -154,12 +154,14 @@ public:
     static constexpr std::string_view kPreviewEntryName = "preview.png";
 
     /// BasicFrame.generatePreviewImage(): the preview image a save of the design of @p window
-    /// holds, the PNG of the 2D figure of the window's design view
-    /// (RocketPanel::createFilePreviewPng(): the view the preference FilePreviewViewType names,
-    /// the side view by default, DesignViewImage::kPreviewWidth wide and kPreviewMinHeight to
-    /// kPreviewMaxHeight high). nullopt when the window has no RocketPanel, for a 3D view's name
-    /// (Milestone 6), when Qt makes no PNG, and for a design with a decal image saved under
-    /// kPreviewEntryName (isPreviewNameTaken(): OpenRocket bug 94).
+    /// holds, the PNG of the window's design view (RocketPanel::createFilePreviewPng(): the view
+    /// the preference FilePreviewViewType names, the side view by default, its 2D figure, or a 3D
+    /// view's frame with its overlay while the window shows that 3D view;
+    /// DesignViewImage::kPreviewWidth wide and kPreviewMinHeight to kPreviewMaxHeight high).
+    /// nullopt when the window has no RocketPanel, for a 3D view's name while the window does not
+    /// show that 3D view or it cannot capture (unavailable, failed), when Qt makes no PNG, and for
+    /// a design with a decal image saved under kPreviewEntryName (isPreviewNameTaken(): OpenRocket
+    /// bug 94).
     [[nodiscard]] static std::optional<std::vector<std::byte>> previewImage(MainWindow& window);
 
     /// Whether a decal image of @p document is saved under kPreviewEntryName: the name of its
