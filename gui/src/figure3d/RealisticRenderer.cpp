@@ -268,6 +268,7 @@ void RealisticRenderer::present(GLuint framebuffer) const
 
 Result<void> RealisticRenderer::drawFrame(const FramePlan& plan, const FrameInput& input)
 {
+    m_lastChain = PostProcessingChain{};
     // Some passes bind textures directly instead of going through the manager: the frame's first
     // binds start from what it does not know.
     m_textures.reset();
@@ -371,10 +372,12 @@ Result<void> RealisticRenderer::renderSceneToTarget(const FramePlan& plan, const
 Result<GLuint> RealisticRenderer::runPostProcessingChain(const FramePlan&  plan,
                                                          const FrameInput& input)
 {
-    GLuint current = m_target->colorTexture();
+    GLuint current         = m_target->colorTexture();
+    m_lastChain.sceneColor = current;
     // The plan runs it while it is on and the frame does not reduce its effects.
     if (plan.runs(PassKind::AMBIENT_OCCLUSION))
     {
+        m_lastChain.ambientOcclusionInput = current;
         m_ambientOcclusion->render(current, m_target->depthTexture(),
                                    input.camera->getProjectionMatrix(),
                                    input.configuration->getQuality());
@@ -386,6 +389,7 @@ Result<GLuint> RealisticRenderer::runPostProcessingChain(const FramePlan&  plan,
     // effects.
     if (plan.runs(PassKind::OUTLINE))
     {
+        m_lastChain.outlineInput  = current;
         const Camera&      camera = *input.camera;
         const Result<void> outline =
             m_outline->render(current, plan, input.objects, m_meshes, camera.getViewMatrix(),
@@ -398,9 +402,11 @@ Result<GLuint> RealisticRenderer::runPostProcessingChain(const FramePlan&  plan,
     }
     if (plan.runs(PassKind::FXAA))
     {
+        m_lastChain.fxaaInput = current;
         m_fxaa->render(current);
         current = m_fxaa->outputTexture();
     }
+    m_lastChain.output = current;
     return current;
 }
 

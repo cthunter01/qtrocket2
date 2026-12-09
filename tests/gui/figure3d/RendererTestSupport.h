@@ -35,6 +35,7 @@ class VisualEffectsSettings;
 namespace QtRocket::Gui
 {
 class DecalTextureCache;
+class RealisticRenderer;
 }  // namespace QtRocket::Gui
 
 namespace QtRocket::Gui::Test
@@ -128,6 +129,15 @@ inline constexpr std::array<QPointF, 1> kPixelCentre{QPointF(0.5, 0.5)};
 /// cache failed (a texture that fails is drawn as its paint, which the frame's pixels cannot tell).
 [[nodiscard]] ::testing::AssertionResult texturesUploaded(const FramePlan&         plan,
                                                           const DecalTextureCache& textures);
+
+/// Whether @p renderer's last frame chained its post-processing as its plan says
+/// (RealisticRenderer::lastPostProcessingChain()): the chain started from the scene target's
+/// colour texture, each pass the plan ran (AMBIENT_OCCLUSION, OUTLINE, FXAA, in that order) took
+/// the previous one's output (the ambient occlusion's output feeding the outline, or FXAA, or the
+/// final copy, while it runs), a pass the plan did not run took nothing, and the chain's output is
+/// the last pass's (the scene's colour when none ran).
+[[nodiscard]] ::testing::AssertionResult chainedItsPostProcessing(
+    const RealisticRenderer& renderer);
 
 /// @p rect grown by @p margin pixels on every side (the outline's width around a selection).
 [[nodiscard]] QRect grownBy(const QRect& rect, int margin);

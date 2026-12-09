@@ -25,21 +25,28 @@ namespace QtRocket::Gui
 
 /// The 3D view's rotation pivot marker (OpenRocket's CameraPointOfInterestPass,
 /// rendering/passes/CameraPointOfInterestPass.java; Milestone 6 run 4, O2): a cross of two bars
-/// (the core's CameraPointOfInterestGenerator::create()) as a billboard that faces the camera, a
-/// fixed kFixedScreenScale pixels whatever the zoom, at the point the active drag mode turns about
-/// (markerPosition(): the rocket's rotation pivot when "Rotate rocket when dragging" is on, else
-/// the camera's look-at point), while "Show rotation pivot" is on (View settings' Advanced tab: the
-/// frame plan's POINT_OF_INTEREST). Drawn with the program of billboard_vertex.glsl and
-/// billboard_fragment.glsl after the carets, into the scene target's resolved framebuffer, with
-/// the depth test off so that it shows through the rocket (render(), :56-78):
+/// (the core's CameraPointOfInterestGenerator::create()) as a billboard that faces the camera, of a
+/// size fixed in framebuffer pixels whatever the zoom and the window's height (below), at the point
+/// the active drag mode turns about (markerPosition(): the rocket's rotation pivot when "Rotate
+/// rocket when dragging" is on, else the camera's look-at point), while "Show rotation pivot" is on
+/// (View settings' Advanced tab: the frame plan's POINT_OF_INTEREST). Drawn with the program of
+/// billboard_vertex.glsl and billboard_fragment.glsl after the carets, into the scene target's
+/// resolved framebuffer, with the depth test off so that it shows through the rocket (render(),
+/// :56-78):
 /// - the uniforms projectionMatrix and viewMatrix (the camera's), center (the marker's position),
 ///   color (the theme's, below), scaleWithView 0, fixedScaleFactor kFixedScreenScale and
 ///   viewportHeight (the framebuffer's height, at least 1: resize());
 /// - the marker's mesh;
 /// - the depth test on again.
 ///
-/// The fixed scale is not multiplied by the display scale, as Java's (the carets' is: CaretsPass),
-/// so the marker is 25 framebuffer pixels' worth on a HiDPI display, as in OpenRocket.
+/// The size: billboard_vertex.glsl scales the mesh's offsets by the centre's distance times
+/// kFixedScreenScale over the viewport's height, so that an offset o lands o * kFixedScreenScale *
+/// cot(fov / 2) / 2 framebuffer pixels from the centre (fov the projection's vertical field of
+/// view): the marker, whose arms reach CameraPointOfInterestGenerator::kArmLength (0.11) either
+/// way, is kArmLength * kFixedScreenScale * cot(fov / 2) pixels across, about 31 in the design
+/// view (a field of view of 10 degrees), whatever the zoom and the window. The fixed scale is not
+/// multiplied by the display scale, as Java's (the carets' is: CaretsPass), so the marker has the
+/// same size in framebuffer pixels on a HiDPI display, as in OpenRocket.
 ///
 /// The colour is the theme's "info" colour (ThemeColors' INFO, OpenRocket's UITheme.Keys.INFO),
 /// sRGB to linear (themeColor(): updateColorFromTheme()); Java keeps it and listens to the theme,
@@ -61,8 +68,9 @@ class CameraPointOfInterestPass
     };
 
 public:
-    /// FIXED_SCREEN_SCALE: the marker's size in framebuffer pixels per unit of its mesh's offset
-    /// over the viewport's height (billboard_vertex.glsl).
+    /// FIXED_SCREEN_SCALE: billboard_vertex.glsl's fixedScaleFactor, by which the mesh's offsets
+    /// are scaled times the centre's distance over the viewport's height (the class comment: an
+    /// offset o is o * kFixedScreenScale * cot(fov / 2) / 2 framebuffer pixels).
     static constexpr float kFixedScreenScale = 25.0F;
     /// The marker's colour before a theme gives one (Java's markerColor field), linear.
     static constexpr Vector3f kDefaultColor{0.2F, 0.8F, 1.0F};

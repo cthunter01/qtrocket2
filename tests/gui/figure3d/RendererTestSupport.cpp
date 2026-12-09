@@ -6,9 +6,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <set>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <QImage>
@@ -37,9 +39,14 @@
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/figure3d/VisualEffectsSettings.h"
+#include "QtRocket/gui/figure3d/AmbientOcclusionPass.h"
 #include "QtRocket/gui/figure3d/CameraPointOfInterestPass.h"
 #include "QtRocket/gui/figure3d/DecalTextureCache.h"
+#include "QtRocket/gui/figure3d/FxaaPass.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
+#include "QtRocket/gui/figure3d/OutlinePass.h"
+#include "QtRocket/gui/figure3d/RealisticRenderer.h"
+#include "QtRocket/gui/figure3d/RenderTarget.h"
 #include "rocket/TestRockets.h"
 
 namespace QtRocket::Gui::Test
@@ -378,6 +385,62 @@ QRect projectedPointOfInterestPixels(const Vector3f& center, const Camera& camer
                    << "the object " << index << " draws " << binding.texture->source.name
                    << " without its texture";
         }
+    }
+    return ::testing::AssertionSuccess();
+}
+
+::testing::AssertionResult chainedItsPostProcessing(const RealisticRenderer& renderer)
+{
+    const std::optional<FramePlan>& plan = renderer.lastPlan();
+    if (!plan.has_value())
+    {
+        return ::testing::AssertionFailure() << "no plan";
+    }
+    const RealisticRenderer::PostProcessingChain& chain = renderer.lastPostProcessingChain();
+    if (chain.sceneColor == 0 || chain.sceneColor != renderer.sceneTarget().colorTexture())
+    {
+        return ::testing::AssertionFailure()
+               << "the chain started from texture " << chain.sceneColor << ", not the scene's "
+               << renderer.sceneTarget().colorTexture();
+    }
+    /// A pass of the chain: its kind, what it took and what it gives.
+    struct ChainStep
+    {
+        FramePlan::PassKind kind;
+        GLuint              input;
+        GLuint              output;
+    };
+    const std::array<ChainStep, 3> steps{{
+        {.kind   = FramePlan::PassKind::AMBIENT_OCCLUSION,
+         .input  = chain.ambientOcclusionInput,
+         .output = renderer.ambientOcclusionPass().outputTexture()},
+        {.kind   = FramePlan::PassKind::OUTLINE,
+         .input  = chain.outlineInput,
+         .output = renderer.outlinePass().outputTexture()},
+        {.kind   = FramePlan::PassKind::FXAA,
+         .input  = chain.fxaaInput,
+         .output = renderer.fxaaPass().outputTexture()},
+    }};
+    GLuint                         current = chain.sceneColor;
+    for (const ChainStep& step : steps)
+    {
+        const bool   ran      = plan->runs(step.kind);
+        const GLuint expected = ran ? current : 0U;
+        if (step.input != expected)
+        {
+            return ::testing::AssertionFailure()
+                   << FramePlan::passName(step.kind) << " took texture " << step.input << ", not "
+                   << expected;
+        }
+        if (ran)
+        {
+            current = step.output;
+        }
+    }
+    if (chain.output != current)
+    {
+        return ::testing::AssertionFailure()
+               << "the chain gave texture " << chain.output << ", not " << current;
     }
     return ::testing::AssertionSuccess();
 }

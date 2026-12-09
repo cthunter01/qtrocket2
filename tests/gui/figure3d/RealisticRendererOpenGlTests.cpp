@@ -409,7 +409,8 @@ protected:
     }
 
     /// Whether @p renderer's last frame ran FXAA as its plan says (@p fxaaFrames frames of FxaaPass
-    /// for it) and has the texture of every textured object it drew (texturesUploaded()).
+    /// for it), chained its post-processing as the plan says (chainedItsPostProcessing()) and has
+    /// the texture of every textured object it drew (texturesUploaded()).
     [[nodiscard]] static ::testing::AssertionResult ranItsPostProcessingAndTextures(
         const RealisticRenderer& renderer, std::size_t fxaaFrames)
     {
@@ -423,6 +424,10 @@ protected:
         {
             return ::testing::AssertionFailure()
                    << "FXAA ran " << fxaaFrames << " times, the plan " << expected;
+        }
+        if (::testing::AssertionResult chained = chainedItsPostProcessing(renderer); !chained)
+        {
+            return chained;
         }
         return texturesUploaded(*plan, renderer.decalTextures());
     }
@@ -533,6 +538,28 @@ protected:
             floatsOf(shadows.state().lightSpaceMatrix()))
         {
             return ::testing::AssertionFailure() << "not the shadow's light-space matrix";
+        }
+        return ::testing::AssertionSuccess();
+    }
+
+    /// Whether @p renderer's last frame ran the ambient occlusion over the scene target's colour
+    /// texture and gave its output to the outline (RealisticRenderer.java:301-306: currentTexture
+    /// the occlusion's output).
+    [[nodiscard]] static ::testing::AssertionResult fedTheOutlineWithTheOcclusion(
+        const RealisticRenderer& renderer)
+    {
+        const RealisticRenderer::PostProcessingChain& chain = renderer.lastPostProcessingChain();
+        const GLuint occlusion = renderer.ambientOcclusionPass().outputTexture();
+        if (chain.ambientOcclusionInput == 0 ||
+            chain.ambientOcclusionInput != renderer.sceneTarget().colorTexture())
+        {
+            return ::testing::AssertionFailure()
+                   << "the occlusion took texture " << chain.ambientOcclusionInput;
+        }
+        if (occlusion == 0 || chain.outlineInput != occlusion)
+        {
+            return ::testing::AssertionFailure()
+                   << "the outline took texture " << chain.outlineInput << ", not " << occlusion;
         }
         return ::testing::AssertionSuccess();
     }
@@ -830,6 +857,10 @@ TEST_F(RealisticRendererOpenGl, DrawsShadowsAndAmbientOcclusionWhenTheQualityHas
     EXPECT_EQ(renderer->shadowPass().state().quality(), RenderQuality::LOW);
     EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 1U);
     EXPECT_TRUE(boundTheShadowMap(*renderer, true));
+    // In the chain (RealisticRenderer.java:301-306): over the scene's colour, its output the
+    // outline's input.
+    EXPECT_TRUE(plan->runs(PassKind::OUTLINE));
+    EXPECT_TRUE(fedTheOutlineWithTheOcclusion(*renderer));
 
     // Nothing the map depends on changed: kept; the occlusion is drawn at every frame.
     expectSceneFrame(*renderer, scene, RenderMode::XRAY);
@@ -871,6 +902,11 @@ TEST_F(RealisticRendererOpenGl, ShadowsAndAmbientOcclusionPauseWhileAnInteractio
     EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 1U);
     EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 1U);
     EXPECT_TRUE(boundTheShadowMap(*renderer, false));
+    // Out of the chain: FXAA (which does not pause) takes the scene's colour.
+    const RealisticRenderer::PostProcessingChain& paused = renderer->lastPostProcessingChain();
+    EXPECT_EQ(paused.ambientOcclusionInput, 0U);
+    EXPECT_TRUE(plan->runs(PassKind::FXAA));
+    EXPECT_EQ(paused.fxaaInput, renderer->sceneTarget().colorTexture());
     expectDrawnWithin(coverage, scene.projectedPixels(), "interacting");
 
     // The first idle frame makes the map again.
@@ -879,6 +915,7 @@ TEST_F(RealisticRendererOpenGl, ShadowsAndAmbientOcclusionPauseWhileAnInteractio
     EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 2U);
     EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 2U);
     EXPECT_TRUE(boundTheShadowMap(*renderer, true));
+    EXPECT_TRUE(fedTheOutlineWithTheOcclusion(*renderer));
 
     // Without the preference, an interaction pauses nothing.
     scene.config().getQuality().setReduceEffectsDuringInteraction(false);

@@ -11,8 +11,11 @@
 // (with the builder's camera), the fit, the light's drag by (40, -25), an orbit by (5, 0), the
 // rocket turned by (30, 10) (the parts stay), an orbit by (-3, 2), a point light's two parts.
 //
-// A value through sin, cos or pow ('^' in the transcript) is compared within 1e-5 of its magnitude
-// (at least 1e-5), every other value exactly.
+// The probe marks with '^' every value that may come through sin, cos or pow at some step: the
+// light's direction, the camera's eye and every entry of a part's model matrix (the exact ones too,
+// such as a point light's translation and a sphere's identity rotation). A '^' value is compared
+// within 1e-5 of its magnitude (at least 1e-5); the light's position, the only values without '^',
+// exactly.
 
 #include <algorithm>
 #include <bit>
@@ -55,8 +58,8 @@ using Lines = std::vector<std::string>;
 constexpr int kWindowWidth  = 800;
 constexpr int kWindowHeight = 400;
 
-/// @p value as the probe prints a float: the hex of its bits, '^' before it when it comes through
-/// sin, cos or pow.
+/// @p value as the probe prints a float: the hex of its bits, '^' before it when it may come
+/// through sin, cos or pow at some step (@p throughTrig: the probe's rule for each kind of value).
 [[nodiscard]] std::string visualizerProbeFloat(float value, bool throughTrig)
 {
     return std::format("{}{:08x}", throughTrig ? "^" : "", std::bit_cast<std::uint32_t>(value));

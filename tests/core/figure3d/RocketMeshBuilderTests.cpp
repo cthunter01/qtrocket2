@@ -1002,8 +1002,8 @@ TEST(RocketMeshBuilder, TheSnapshotOutlivesItsRocket)
 }
 
 // createOriginAxes(): nothing while "Show origin axes" is off; else three arrows of one mesh at
-// the world's origin, OpenRocket's coordinate system (x along the rocket, y up, z towards the
-// viewer: the engine's -z), unlit in red, green and blue, not selectable, on top as asked.
+// the world's origin, OpenRocket's coordinate system (x along the rocket, y up, z into the screen:
+// the engine's -z), unlit in red, green and blue, not selectable, on top as asked.
 TEST(RocketMeshBuilder, CreateOriginAxesMakesJavasThreeArrowsWhileTheyShow)
 {
     RenderingConfiguration configuration;

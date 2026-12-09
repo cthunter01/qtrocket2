@@ -75,12 +75,13 @@ class Scene3DOrchestrator;
 /// by SceneObject::getMeshKey()) are not ported.
 ///
 /// The origin axes (createOriginAxes(), Milestone 6 run 4, O2): three arrows at the world's origin
-/// (OpenRocket's coordinate system: red along the rocket, green up, blue towards the viewer), one
-/// shared AxesGenerator arrow mesh scaled by 2, unlit, not selectable, drawn on top in a depth
-/// buffer of their own (FramePlan's ORIGIN_AXES), while "Show origin axes" is on (View settings'
-/// Advanced tab, VisualEffectsSettings::isOriginAxesVisible()); prepareSnapshot() appends them
-/// after the rocket's objects, so that a rebuild makes them again with the rocket's, and
-/// rebuildOriginAxes() replaces them alone when the setting changes (Java's
+/// (OpenRocket's coordinate system: red along the rocket, green up, blue into the screen:
+/// OpenRocket's z, the engine's -z, away from the viewer in the side view,
+/// RocketMeshBuilder.java:543), one shared AxesGenerator arrow mesh scaled by 2, unlit, not
+/// selectable, drawn on top in a depth buffer of their own (FramePlan's ORIGIN_AXES), while "Show
+/// origin axes" is on (View settings' Advanced tab, VisualEffectsSettings::isOriginAxesVisible());
+/// prepareSnapshot() appends them after the rocket's objects, so that a rebuild makes them again
+/// with the rocket's, and rebuildOriginAxes() replaces them alone when the setting changes (Java's
 /// DisplaySettingsDialog.applyVisualEffectsChange()). In "3D Figure" they are yellow, as every
 /// object of no component (MaterialBinding.h): OpenRocket's behaviour, kept.
 class RocketMeshBuilder

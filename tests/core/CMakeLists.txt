@@ -556,6 +556,7 @@ add_executable(QtRocket_core_tests
     figure3d/figure3d_scene_camera_golden_tests.cpp
     figure3d/figure3d_scene_golden_tests.cpp
     figure3d/figure3d_scene_pins_golden_tests.cpp
+    figure3d/figure3d_shadow_map_probe_tests.cpp
     figure3d/Figure3DDesignSupportTests.cpp
     figure3d/Figure3DMaterialSupportTests.cpp
     figure3d/fin_set_generator_golden_tests.cpp

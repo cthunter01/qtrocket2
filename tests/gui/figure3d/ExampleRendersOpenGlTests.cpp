@@ -101,6 +101,10 @@ constexpr std::array<Background, 2> kBackgrounds{
     Background{.name = "white", .channel = 1.0F, .pixel = qRgba(255, 255, 255, 255)}};
 /// The tolerance of a drawn box (FrameCoverage: the rasteriser, multisampling and FXAA).
 constexpr int kTolerance = 2;
+
+/// The camera's pan in window pixels that moves the rocket away from the frame's centre, where the
+/// pivot marker stays while "Rotate rocket when dragging" is off.
+constexpr float kPivotPan = 50.0F;
 /// The outline's width (OutlinePass::kSelectionOutlineWidth).
 constexpr int kOutlineWidth = 5;
 /// The three modes, in the view selector's order.
@@ -194,8 +198,9 @@ constexpr std::array<RenderMode, 3> kModes{RenderMode::XRAY, RenderMode::UNFINIS
 
 /// Whether @p plan, of a frame in @p mode, runs the passes every such frame runs (the clear, the
 /// post-processing of LOW quality and the present), and @p renderer, which drew it, ran FXAA for
-/// it (@p fxaaFrames frames of FxaaPass for it: 1) and has the texture of every textured object it
-/// drew (texturesUploaded()).
+/// it (@p fxaaFrames frames of FxaaPass for it: 1), chained its post-processing as the plan says
+/// (chainedItsPostProcessing()) and has the texture of every textured object it drew
+/// (texturesUploaded()).
 [[nodiscard]] ::testing::AssertionResult planOfAFrame(const FramePlan& plan, RenderMode mode,
                                                       const RealisticRenderer& renderer,
                                                       std::size_t              fxaaFrames)
@@ -214,6 +219,10 @@ constexpr std::array<RenderMode, 3> kModes{RenderMode::XRAY, RenderMode::UNFINIS
     if (fxaaFrames != 1)
     {
         return ::testing::AssertionFailure() << "FXAA ran " << fxaaFrames << " times for the frame";
+    }
+    if (::testing::AssertionResult chained = chainedItsPostProcessing(renderer); !chained)
+    {
+        return chained;
     }
     return texturesUploaded(plan, renderer.decalTextures());
 }
@@ -360,6 +369,23 @@ public:
         effects.setCameraPointOfInterestVisible(true);
         RocketMeshBuilder::rebuildOriginAxes(m_orchestrator, config(), true, true);
         m_orchestrator.getLightModel().setVisualizersVisible(true);
+    }
+
+    /// The camera panned by (@p dx, @p dy) window pixels (the middle button's drag,
+    /// CameraController::handlePan()): the rocket moves in the frame, the camera's look-at point
+    /// stays at its centre.
+    void panCamera(float dx, float dy)
+    {
+        m_orchestrator.getCameraController().handlePan(dx, dy, kFrameSize.width(),
+                                                       kFrameSize.height());
+        m_orchestrator.update();
+    }
+
+    /// The camera fitted to the rocket again (as made).
+    void fitTheCamera()
+    {
+        m_orchestrator.focusOnRocket();
+        m_orchestrator.update();
     }
 
     /// The pixels the CPU projects the rotation pivot marker onto (CameraPointOfInterestPass).
@@ -606,6 +632,52 @@ protected:
         scene.setInteraction(false);
     }
 
+    /// Frames of @p scene in "3D Finished" on both backgrounds with "Show rotation pivot" alone on
+    /// (no origin axis, no visualizer) and the marker at the camera's look-at point ("Rotate rocket
+    /// when dragging" off), the camera panned so that the marker, at the frame's centre, reaches
+    /// more than twice kTolerance past the rocket's projection: the marker decides edges of the
+    /// expected box (a frame without it fails), drawn without the depth test where the CPU projects
+    /// it with the rocket. Then the default settings and the fit again.
+    void expectThePivotMarkerAlone(RealisticRenderer& renderer, ExampleScene& scene) const
+    {
+        VisualEffectsSettings& effects = scene.config().getVisualEffects();
+        effects.setCameraPointOfInterestVisible(true);
+        effects.setRotateRocketOnDrag(false);
+        scene.panCamera(0.0F, kPivotPan);
+        const std::string when   = "3D Finished, the pivot marker alone";
+        const QRect       rocket = scene.projectedPixels();
+        const QRect       marker = scene.projectedMarkerPixels();
+        EXPECT_FALSE(grownBy(rocket, 2 * kTolerance).contains(marker))
+            << when << ": rocket " << rocket.x() << ' ' << rocket.y() << ' ' << rocket.width()
+            << 'x' << rocket.height() << ", marker " << marker.x() << ' ' << marker.y() << ' '
+            << marker.width() << 'x' << marker.height();
+        const std::array<FrameCoverage, 2> coverages =
+            renderOnBothBackgrounds(renderer, scene, RenderMode::FINISHED, when);
+        EXPECT_TRUE(drewThePivotMarkerAlone(renderer)) << when;
+        expectDrawnWithin(coverages, rocket.united(marker), when);
+        effects.setCameraPointOfInterestVisible(false);
+        effects.setRotateRocketOnDrag(true);
+        scene.fitTheCamera();
+    }
+
+    /// Whether @p renderer's last plan drew the pivot marker and neither an origin axis nor
+    /// anything on top.
+    [[nodiscard]] static ::testing::AssertionResult drewThePivotMarkerAlone(
+        const RealisticRenderer& renderer)
+    {
+        const std::optional<FramePlan>& plan = renderer.lastPlan();
+        if (!plan.has_value())
+        {
+            return ::testing::AssertionFailure() << "no plan";
+        }
+        if (!plan->runs(PassKind::POINT_OF_INTEREST) || plan->runs(PassKind::ORIGIN_AXES) ||
+            !plan->pass(PassKind::ON_TOP_OPAQUE).draws.empty())
+        {
+            return ::testing::AssertionFailure() << "not the pivot marker alone";
+        }
+        return ::testing::AssertionSuccess();
+    }
+
     /// Whether @p renderer drew its shadow map @p maps times and the occlusion @p occlusions
     /// times.
     [[nodiscard]] static ::testing::AssertionResult drewTheMapAndTheOcclusion(
@@ -621,8 +693,9 @@ protected:
         return ::testing::AssertionSuccess();
     }
 
-    /// Whether @p renderer's last plan ran the shadows and the occlusion (@p ran) or neither, and
-    /// its shadow pass has a shadow then (a map bound for unit 2 either way).
+    /// Whether @p renderer's last plan ran the shadows and the occlusion (@p ran) or neither, its
+    /// shadow pass has a shadow then (a map bound for unit 2 either way), and the occlusion fed the
+    /// outline then (none otherwise).
     [[nodiscard]] static ::testing::AssertionResult ranShadowsAndOcclusion(
         const RealisticRenderer& renderer, bool ran)
     {
@@ -644,6 +717,19 @@ protected:
             renderer.shadowPass().depthTexture() == 0)
         {
             return ::testing::AssertionFailure() << "the shadow map";
+        }
+        // The occlusion over the scene's colour, its output the outline's input
+        // (RealisticRenderer.java:301-306); out of the chain while it pauses.
+        const RealisticRenderer::PostProcessingChain& chain = renderer.lastPostProcessingChain();
+        const GLuint expectedInput = ran ? renderer.sceneTarget().colorTexture() : 0U;
+        const GLuint expectedOutlineInput =
+            ran ? renderer.ambientOcclusionPass().outputTexture() : chain.outlineInput;
+        if (chain.ambientOcclusionInput != expectedInput ||
+            chain.outlineInput != expectedOutlineInput)
+        {
+            return ::testing::AssertionFailure()
+                   << "the occlusion took texture " << chain.ambientOcclusionInput
+                   << ", the outline " << chain.outlineInput;
         }
         return ::testing::AssertionSuccess();
     }
@@ -714,10 +800,14 @@ TEST_F(ExampleRendersOpenGl, DrawsTheOriginAxesTheLightsVisualizerAndThePivotMar
     const OpenRocketDocument&                 document = *loaded->document;
     const std::unique_ptr<DecalTextureLookup> lookup   = makeLookup(document);
     ExampleScene scene(document, preferences(), lookup->loadCheck(), RenderQuality::LOW);
-    scene.showVisualEffects();
     const std::unique_ptr<RealisticRenderer> renderer = makeRenderer(*lookup, scene);
     ASSERT_NE(renderer, nullptr);
+    // The marker alone first: within the rocket's box (and the axes' and the ray's below), it
+    // would decide no edge.
+    expectThePivotMarkerAlone(*renderer, scene);
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 2U);
 
+    scene.showVisualEffects();
     for (const RenderMode mode : kModes)
     {
         const std::string when = std::string(modeName(mode)) + ", axes, visualizer, pivot";
@@ -727,7 +817,7 @@ TEST_F(ExampleRendersOpenGl, DrawsTheOriginAxesTheLightsVisualizerAndThePivotMar
         expectDrawnWithin(coverages, scene.projectedPixels().united(scene.projectedMarkerPixels()),
                           when);
     }
-    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 2 * kModes.size());
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 2 + (2 * kModes.size()));
     renderer->release();
     expectNoError("after the renderer was released");
 }

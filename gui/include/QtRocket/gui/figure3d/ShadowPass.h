@@ -33,9 +33,12 @@ class TextureStateManager;
 ///   a white border (1, 1, 1, 1), compared GL_LEQUAL against the reference:
 ///   GL_COMPARE_REF_TO_TEXTURE, the shader's sampler2DShadow), no colour buffer (glDrawBuffer and
 ///   glReadBuffer GL_NONE), made at creation and again whenever the map's size changes (resize(),
-///   setQuality()), after which the map is dirty. The texture is made on unit 0 (so that unit 2's
-///   binding, the previous map's, stays) behind the renderer's TextureStateManager, which forgets
-///   what it knew then (reset()), and a deleted texture is evicted from it;
+///   setQuality()), after which the map is dirty. The texture is made on unit 0, so that unit 2 is
+///   not rebound behind the renderer's TextureStateManager, which forgets what it knew then
+///   (reset()); a deleted texture is evicted from it. Deleting the previous map unbinds it from
+///   unit 2 (OpenGL reverts a deleted texture's bindings to 0), which holds 0 until
+///   SceneLighting::bindFrameUniforms() binds the new map at the next frame (only the depth
+///   program, which samples nothing, draws before that);
 /// - render() (ShadowPass.render(), :155-226): the state's decision (ShadowPassState::prepare());
 ///   for a DRAW, the culling state and the viewport kept, the viewport the map's, the map bound
 ///   and its depth cleared, culling on (back faces), the polygon offset (2, 4) on, the depth

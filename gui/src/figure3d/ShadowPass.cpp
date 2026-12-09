@@ -251,7 +251,9 @@ Result<void> ShadowPass::initializeFramebuffer()
     const int size = m_state.shadowMapSize();
 
     m_gl->glGenFramebuffers(1, &m_framebuffer);
-    // Made on unit 0, so that unit 2's binding (the previous map's) stays; the manager is told.
+    // Made on unit 0, so that unit 2 is not rebound behind the manager, which is reset. Deleting
+    // the previous map (deleteMap()) unbound it from unit 2, which holds 0 until SceneLighting
+    // binds the new map at the next frame.
     m_gl->glActiveTexture(GL_TEXTURE0);
     m_gl->glGenTextures(1, &m_depthTexture);
     m_gl->glBindTexture(GL_TEXTURE_2D, m_depthTexture);

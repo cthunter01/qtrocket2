@@ -70,8 +70,10 @@ import java.util.List;
  * Scene.orbitRocket(30, 10, 1) (no refresh: the parts stay) and an orbit by (-3, 2), and a point light's two parts.
  *
  * Every line: the step's light direction and the camera's eye, then each part's model matrix in column order (JOML's
- * m00, m01, ...); floats as the hex of Float.floatToIntBits, a value through sin, cos or pow preceded by '^' (compared
- * within 1e-5 of its magnitude, at least 1e-5), every other one exactly.
+ * m00, m01, ...); floats as the hex of Float.floatToIntBits, '^' before every value that may come through sin, cos or
+ * pow at some step (the light's direction, the camera's eye and every entry of a part's model matrix, the exact ones
+ * such as a point light's translation included: compared within 1e-5 of its magnitude, at least 1e-5); the light's
+ * position, the only values without '^', exactly.
  * tests/core/figure3d/figure3d_light_visualizer_probe_tests.cpp compares QtRocket's results with it, line by line.
  */
 public final class Figure3DLightVisualizerProbe {

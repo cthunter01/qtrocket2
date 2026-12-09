@@ -102,7 +102,7 @@ namespace QtRocket::Gui
 ///   plan runs it (AmbientOcclusionPass, over the scene target's resolved depth texture with the
 ///   camera's projection and the configuration's quality), OUTLINE when the plan runs it
 ///   (OutlinePass, in selectionColor()), FXAA when it runs it (FxaaPass), each taking the previous
-///   one's output;
+///   one's output (the textures recorded: lastPostProcessingChain());
 /// - resolveFinalTexture(): the chain's last output copied back into the scene target
 ///   (FullscreenQuad::copyTextureTo(), through its multisampling when it has some), whose colour
 ///   texture is then the frame (resolvedTexture(), resolvedFramebuffer()): unless the chain drew
@@ -128,8 +128,9 @@ namespace QtRocket::Gui
 /// framebuffer pixels wide whatever the display scale; the carets' are ThemeColors' CG and CP,
 /// read at each frame (CaretsPass::themeColors()), 21 logical pixels times the display scale; the
 /// rotation pivot marker's ThemeColors' INFO, read at each frame
-/// (CameraPointOfInterestPass::themeColor()), 25 framebuffer pixels whatever the display scale (as
-/// Java's).
+/// (CameraPointOfInterestPass::themeColor()), of a size fixed in framebuffer pixels whatever the
+/// zoom, the window and the display scale (about 31 pixels across in the design view's field of
+/// view: CameraPointOfInterestPass; as Java's).
 ///
 /// Deviations from OpenRocket: the frame's input replaces the scene graph Java reads (SceneView,
 /// its camera, light controller and selection), so the renderer neither listens to the
@@ -203,6 +204,28 @@ public:
         float displayScale{1.0F};
     };
 
+    /// The textures the last frame's post-processing chain went through (runPostProcessingChain(),
+    /// RealisticRenderer.java:298-327: Java's currentTexture): the texture each pass took as its
+    /// input, 0 for a pass the plan did not run, and the chain's output, which
+    /// resolveFinalTexture() got. The chain starts from the scene target's colour texture
+    /// (sceneColor) and each pass that runs takes the previous one's output: with the ambient
+    /// occlusion running, the outline (or FXAA, or the output, when they do not run) takes
+    /// AmbientOcclusionPass::outputTexture(). All 0 before the first frame and after a frame that
+    /// failed before its chain.
+    struct PostProcessingChain
+    {
+        /// The scene target's colour texture: the chain's first input.
+        GLuint sceneColor{0};
+        /// AMBIENT_OCCLUSION's input.
+        GLuint ambientOcclusionInput{0};
+        /// OUTLINE's input.
+        GLuint outlineInput{0};
+        /// FXAA's input.
+        GLuint fxaaInput{0};
+        /// The last pass's output (sceneColor when none ran).
+        GLuint output{0};
+    };
+
     /// The renderer of @p gl's context, which is current and was set up by
     /// GlSceneState::configure(), with @p textureLookup's images (the surface's lookup, which
     /// outlives it), for frames of @p framebufferWidth x @p framebufferHeight pixels (at least 1
@@ -267,6 +290,12 @@ public:
 
     /// Whether release() was called.
     [[nodiscard]] bool isReleased() const noexcept { return m_released; }
+
+    /// The textures the last frame's post-processing chain went through (PostProcessingChain).
+    [[nodiscard]] const PostProcessingChain& lastPostProcessingChain() const noexcept
+    {
+        return m_lastChain;
+    }
 
     /// The last frame's plan (nullopt before the first frame), with its objects' ids: the objects
     /// the last render() was given (FramePlan's rule for a plan kept apart from its objects).
@@ -356,6 +385,7 @@ private:
     std::unique_ptr<OutlinePass>               m_outline;
     std::unique_ptr<FxaaPass>                  m_fxaa;
     std::optional<FramePlan>                   m_lastPlan;
+    PostProcessingChain                        m_lastChain;
     GLuint                                     m_resolvedTexture = 0;
     int                                        m_width;
     int                                        m_height;
