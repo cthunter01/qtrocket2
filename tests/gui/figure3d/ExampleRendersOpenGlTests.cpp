@@ -46,6 +46,7 @@
 #include "OpenGlTestSupport.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/figure3d/FramePlan.h"
+#include "QtRocket/figure3d/LightVisualizer.h"
 #include "QtRocket/figure3d/Material3DFactory.h"
 #include "QtRocket/figure3d/RenderMode.h"
 #include "QtRocket/figure3d/RenderQuality.h"
@@ -56,6 +57,8 @@
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/SceneSelection.h"
 #include "QtRocket/figure3d/Vector4f.h"
+#include "QtRocket/figure3d/VisualEffectsSettings.h"
+#include "QtRocket/gui/figure3d/CameraPointOfInterestPass.h"
 #include "QtRocket/gui/figure3d/DecalTextureLookup.h"
 #include "QtRocket/gui/figure3d/GlSceneState.h"
 #include "QtRocket/gui/figure3d/GpuMemoryProfile.h"
@@ -239,6 +242,30 @@ constexpr std::array<RenderMode, 3> kModes{RenderMode::XRAY, RenderMode::UNFINIS
     return ::testing::AssertionSuccess();
 }
 
+/// Whether @p renderer's last frame drew the three origin axes, the light's visualizer on top and
+/// the rotation pivot marker.
+[[nodiscard]] ::testing::AssertionResult drewTheVisualEffects(const RealisticRenderer& renderer)
+{
+    const std::optional<FramePlan>& plan = renderer.lastPlan();
+    if (!plan.has_value())
+    {
+        return ::testing::AssertionFailure() << "no plan";
+    }
+    if (plan->pass(PassKind::ORIGIN_AXES).draws.size() != 3)
+    {
+        return ::testing::AssertionFailure() << "not the three origin axes";
+    }
+    if (plan->pass(PassKind::ON_TOP_OPAQUE).draws.size() != LightVisualizer::kDirectionalParts)
+    {
+        return ::testing::AssertionFailure() << "not the visualizer's parts on top";
+    }
+    if (!plan->runs(PassKind::POINT_OF_INTEREST))
+    {
+        return ::testing::AssertionFailure() << "no pivot marker";
+    }
+    return ::testing::AssertionSuccess();
+}
+
 /// The scene the 3D host holds of a design (View3D's createScene()): the orchestrator of the
 /// frame's size over the design's rocket and the application's preferences (the configuration of
 /// the design's 3D settings, at the quality asked), the objects of the rocket's snapshot made with
@@ -320,6 +347,29 @@ public:
     {
         return projectedCoveredPixels(m_orchestrator.getObjects(), m_orchestrator.getCamera(),
                                       kFrameSize, samples);
+    }
+
+    /// View settings' Advanced tab's "Show origin axes", "Show light visualizers" and "Show
+    /// rotation pivot" on, as the 3D view follows them: the axes made again
+    /// (RocketMeshBuilder::rebuildOriginAxes()), the light's visualizer's parts made.
+    void showVisualEffects()
+    {
+        VisualEffectsSettings& effects = config().getVisualEffects();
+        effects.setOriginAxesVisible(true);
+        effects.setLightVisualizersVisible(true);
+        effects.setCameraPointOfInterestVisible(true);
+        RocketMeshBuilder::rebuildOriginAxes(m_orchestrator, config(), true, true);
+        m_orchestrator.getLightModel().setVisualizersVisible(true);
+    }
+
+    /// The pixels the CPU projects the rotation pivot marker onto (CameraPointOfInterestPass).
+    [[nodiscard]] QRect projectedMarkerPixels() const
+    {
+        return projectedPointOfInterestPixels(
+            CameraPointOfInterestPass::markerPosition(
+                m_orchestrator.getRenderingConfiguration().getVisualEffects(),
+                m_orchestrator.getRocketRotation(), m_orchestrator.getCamera()),
+            m_orchestrator.getCamera(), kFrameSize);
     }
 
     /// The pixel centres the CPU projects the selected objects' triangles over.
@@ -650,6 +700,36 @@ TEST_F(ExampleRendersOpenGl, DrawsShadowsAndAmbientOcclusion)
         ASSERT_NE(design, nullptr);
         expectShadowsAndOcclusionOf(*design);
     }
+}
+
+TEST_F(ExampleRendersOpenGl, DrawsTheOriginAxesTheLightsVisualizerAndThePivotMarker)
+{
+    // View settings' Advanced tab on an example: the origin axes in their own depth buffer, the
+    // light's visualizer on top, the pivot marker over everything; each frame where the CPU
+    // projects every object and the marker.
+    const OpenDesign* const design = exampleNamed("example_a_simple_model_rocket");
+    ASSERT_NE(design, nullptr);
+    Result<LoadedOpenDesign> loaded = loadSettledDesign(*design);
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+    const OpenRocketDocument&                 document = *loaded->document;
+    const std::unique_ptr<DecalTextureLookup> lookup   = makeLookup(document);
+    ExampleScene scene(document, preferences(), lookup->loadCheck(), RenderQuality::LOW);
+    scene.showVisualEffects();
+    const std::unique_ptr<RealisticRenderer> renderer = makeRenderer(*lookup, scene);
+    ASSERT_NE(renderer, nullptr);
+
+    for (const RenderMode mode : kModes)
+    {
+        const std::string when = std::string(modeName(mode)) + ", axes, visualizer, pivot";
+        const std::array<FrameCoverage, 2> coverages =
+            renderOnBothBackgrounds(*renderer, scene, mode, when);
+        EXPECT_TRUE(drewTheVisualEffects(*renderer)) << when;
+        expectDrawnWithin(coverages, scene.projectedPixels().united(scene.projectedMarkerPixels()),
+                          when);
+    }
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 2 * kModes.size());
+    renderer->release();
+    expectNoError("after the renderer was released");
 }
 
 TEST_F(ExampleRendersOpenGl, OutlinesASelectionAndDrawsTheCarets)

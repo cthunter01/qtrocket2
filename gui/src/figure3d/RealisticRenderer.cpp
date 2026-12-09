@@ -19,6 +19,7 @@
 #include "QtRocket/figure3d/SceneLightingUniforms.h"
 #include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/gui/figure3d/AmbientOcclusionPass.h"
+#include "QtRocket/gui/figure3d/CameraPointOfInterestPass.h"
 #include "QtRocket/gui/figure3d/CaretsPass.h"
 #include "QtRocket/gui/figure3d/DecalTextureCache.h"
 #include "QtRocket/gui/figure3d/DecalTextureLookup.h"
@@ -166,7 +167,15 @@ Result<void> RealisticRenderer::initialize(const RenderingConfiguration& configu
     }
     m_carets = std::move(*carets);
     m_caretsState.resize(m_width, m_height);
-    // CameraPointOfInterestPass: Milestone 6 run 4 (group O, O2).
+
+    // createCameraPointOfInterestPass(): the pass, then its resize() with the frame's size.
+    Result<std::unique_ptr<CameraPointOfInterestPass>> pointOfInterest =
+        CameraPointOfInterestPass::create(m_gl, m_width, m_height);
+    if (!pointOfInterest.has_value())
+    {
+        return std::unexpected(std::move(pointOfInterest.error()));
+    }
+    m_pointOfInterest = std::move(*pointOfInterest);
 
     // The post-processing passes.
     Result<std::unique_ptr<AmbientOcclusionPass>> ambientOcclusion =
@@ -346,7 +355,15 @@ Result<void> RealisticRenderer::renderSceneToTarget(const FramePlan& plan, const
                          camera.getViewMatrix(), camera.getProjectionMatrix(),
                          CaretsPass::themeColors());
     }
-    // POINT_OF_INTEREST: CameraPointOfInterestPass is Milestone 6 run 4's (group O).
+    // The pass checks "Show rotation pivot" itself (CameraPointOfInterestPass.java:57): the plan.
+    if (plan.runs(PassKind::POINT_OF_INTEREST))
+    {
+        m_pointOfInterest->render(
+            CameraPointOfInterestPass::markerPosition(input.configuration->getVisualEffects(),
+                                                      *input.rotation, camera),
+            camera.getViewMatrix(), camera.getProjectionMatrix(),
+            CameraPointOfInterestPass::themeColor());
+    }
     m_target->unbindResolved();
     return {};
 }
@@ -436,7 +453,7 @@ Result<void> RealisticRenderer::resize(int width, int height)
         resized = m_fxaa->resize(m_width, m_height);
     }
     m_caretsState.resize(m_width, m_height);
-    // CameraPointOfInterestPass: run 4 (group O, O2).
+    m_pointOfInterest->resize(m_width, m_height);
     if (!resized.has_value())
     {
         // No size: the next frame (or resize()) makes every target again.
@@ -462,6 +479,10 @@ void RealisticRenderer::release()
     if (m_carets != nullptr)
     {
         m_carets->release();
+    }
+    if (m_pointOfInterest != nullptr)
+    {
+        m_pointOfInterest->release();
     }
     if (m_shadows != nullptr)
     {

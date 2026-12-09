@@ -546,6 +546,7 @@ add_executable(QtRocket_core_tests
     figure3d/CPCaretGeneratorTests.cpp
     figure3d/DisplaySettingsTests.cpp
     figure3d/figure3d_light_probe_tests.cpp
+    figure3d/figure3d_light_visualizer_probe_tests.cpp
     figure3d/figure3d_material_golden_tests.cpp
     figure3d/figure3d_material_model_probe_tests.cpp
     figure3d/figure3d_material_pins_golden_tests.cpp
@@ -566,6 +567,7 @@ add_executable(QtRocket_core_tests
     figure3d/JomlMathTests.cpp
     figure3d/LightModelTests.cpp
     figure3d/LightTests.cpp
+    figure3d/LightVisualizerTests.cpp
     figure3d/mass_rail_motor_generators_golden_tests.cpp
     figure3d/MassObjectGeneratorTests.cpp
     figure3d/MassObjectRadiusTests.cpp

@@ -25,15 +25,14 @@ namespace QtRocket
 /// ambient light, 0.1, is VisualEffectsSettings::getAmbientLightFactor(), not a light).
 ///
 /// The visualizers (a "sun" with a ray for a directional light, a sphere for a point light;
-/// LightVisualizer.java) are scene objects the scene makes from this model (Milestone 6 run 4):
-/// Java's light manager creates, moves and removes them itself; here hasVisualizer() says which
-/// lights have them, visualizersChanged() tells the scene that lights gained or lost theirs (it
-/// then makes the objects of a light that gained one and removes those of a light that lost one;
-/// with the design view's one light, it may simply make them all again) and visualizerMoved()
-/// that a light's existing visualizer must be placed again (the scene moves its objects,
-/// SceneObject::setPosition() and getModelMatrix(), and keeps them: a selected sun is named by its
-/// SceneObject::getId(), which a new object would not have; Java's updateVisualsForLight() moves
-/// the same objects, LightManager.java:146-156, 172-185).
+/// LightVisualizer) are scene objects the scene (Scene3DOrchestrator) makes from this model: Java's
+/// light manager creates, moves and removes them itself; here hasVisualizer() and
+/// visualizerSerial() say which lights have them, visualizersChanged() tells the scene that lights
+/// gained or lost theirs (it then makes the objects of a visualizer of a new serial and removes
+/// those of a serial that went) and visualizerMoved() that a light's existing visualizer must be
+/// placed again (the scene moves its objects, LightVisualizer::updateVisualsForLight(), and keeps
+/// them: a selected sun is named by its SceneObject::getId(), which a new object would not have;
+/// Java's updateVisualsForLight() moves the same objects, LightManager.java:146-156, 172-185).
 ///
 /// Java's LightController interface has this one implementation, so it is not ported as an
 /// interface; Java names a light by its object (the manager's map keys its visuals by identity),
@@ -102,6 +101,16 @@ public:
     /// light has.
     [[nodiscard]] bool hasVisualizer(std::size_t index) const noexcept;
 
+    /// Which visualizer light @p index has: a number of its own (1, 2, ... in the order the model
+    /// made them, never given twice), given when the light gained it (its addition with one, its
+    /// visualizers shown, setLight()'s new light) and kept while it has it, through the moves and
+    /// the index changes of removeLight(); 0 when it has none or there is no light @p index. Java's
+    /// manager keys its visuals by the light's identity, which setLight() replaces; the scene
+    /// (Scene3DOrchestrator) keeps a visualizer's parts by this number, so that on
+    /// visualizersChanged() it makes the parts of a new number alone and removes those of a number
+    /// that went (QtRocket's).
+    [[nodiscard]] std::uint64_t visualizerSerial(std::size_t index) const noexcept;
+
     /// refreshVisualizer(light): asks the scene to place light @p index's visualizer again (after
     /// the light or the camera moved; Java places it here): visualizerMoved(@p index) when the
     /// visualizers show and the light has one, nothing otherwise.
@@ -151,8 +160,10 @@ private:
     VisualizerUpdate updateLightVisualizer(std::size_t index, bool shouldShow);
 
     std::vector<Light> m_lights;
-    /// Parallel to m_lights: whether the light has a visualizer (Java's lightVisualsMap).
-    std::vector<bool>   m_hasVisualizer;
+    /// Parallel to m_lights: the light's visualizer's serial, 0 for none (Java's lightVisualsMap).
+    std::vector<std::uint64_t> m_visualizerSerials;
+    /// The serial of the next visualizer made.
+    std::uint64_t       m_nextVisualizerSerial{1};
     bool                m_visualizersVisible{false};
     Signal<std::size_t> m_lightChanged;
     Signal<>            m_visualizersChanged;

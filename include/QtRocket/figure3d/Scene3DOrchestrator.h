@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -13,8 +15,10 @@
 #include "QtRocket/figure3d/SceneInput.h"
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/ScenePicker.h"
+#include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/figure3d/ViewportDimensions.h"
 #include "QtRocket/util/Signal.h"
+#include "QtRocket/util/Uuid.h"
 
 namespace QtRocket
 {
@@ -40,7 +44,8 @@ class Rocket;
 ///   prefs): the design's 3D settings, else the application's), read once (run 3's live refresh
 ///   changes getRenderingConfiguration() itself);
 /// - the lights, LightModel(the configuration's visual effects): the one directional light of
-///   Scene's constructor, its visualizer shown as the configuration says;
+///   Scene's constructor, its visualizer shown as the configuration says (its parts made then,
+///   with the camera as the builder made it, as Java's Scene makes them in its constructor);
 /// - the rocket's drag rotation (unrotated) and the controller over the camera, the rotation, the
 ///   configuration and the rocket's bounds (Rocket::getBoundingBox(), read at each fit),
 ///   initialized with the rocket's length (Rocket::getLength()) and the viewport's aspect; a
@@ -73,8 +78,19 @@ class Rocket;
 ///   replaced by the new ones, which come unrotated from the snapshot, and the rocket's drag
 ///   rotation is applied to them (applyRocketRotationToScene()); the host then restores its
 ///   selection (SceneSelection::restoreAfterRebuild()) and, after a rebuild that refits while
-///   fitting, calls refitOnRocketBoundsChange(), in Java's order. addObject() adds one object (a
-///   light's visualizer part, run 4; Scene.addObject()).
+///   fitting, calls refitOnRocketBoundsChange(), in Java's order. addObject() adds one object
+///   and removeObject() removes one (Scene.addObject(), removeObject(): RocketMeshBuilder::
+///   rebuildOriginAxes()).
+/// - The lights' visualizers (Milestone 6 run 4, O2; LightManager's half that Java keeps in the
+///   scene's object list): the parts of a light's visualizer (LightVisualizer::
+///   createVisualsForLight(), from the light anchor of the rocket's bounds and the camera's eye)
+///   are made once, when the light gains a visualizer (LightModel::visualizersChanged() with a new
+///   LightModel::visualizerSerial()), and appended to the objects; they are moved in place
+///   (LightVisualizer::updateVisualsForLight(), their ids kept) on LightModel::visualizerMoved()
+///   (the light drag, a camera change while they show: the constructor's camera listener,
+///   :353-361), and removed when the light loses it (its serial gone: hidden, replaced or
+///   removed). They belong to no component: the rocket's drag rotation does not turn them (the
+///   light anchor follows it at their next move, as Java's does) and a rebuild keeps them.
 /// - A click, pick(): what the window point picks (ScenePicker over getObjects(): the camera's ray
 ///   through the framebuffer pixel of the point, the nearest selectable object, the component it
 ///   selects). The host hands the component to RocketPanel's click rules (run 4; SceneSelection's
@@ -148,6 +164,14 @@ public:
     /// addObject(object): @p object appended to the list as it is.
     void addObject(SceneObject object);
 
+    /// removeObject(object): the object of the id @p objectId (SceneObject::getId()) taken out of
+    /// the list, the others kept in their order; false when the list has none.
+    bool removeObject(const Uuid& objectId);
+
+    /// The ids of the parts of light @p index's visualizer in the list, in LightVisualizer's order
+    /// (empty when the light has none, or there is no light @p index).
+    [[nodiscard]] std::vector<Uuid> lightVisualizerParts(std::size_t index) const;
+
     /// The ray of a click at the window point (@p windowX, @p windowY) (ScenePicker::rayAt()).
     [[nodiscard]] Raycaster rayAt(int windowX, int windowY) const noexcept;
 
@@ -197,10 +221,26 @@ public:
     [[nodiscard]] const SceneInput& getInput() const noexcept { return m_input; }
 
 private:
+    /// The parts of one visualizer of the list: its serial (LightModel::visualizerSerial()) and
+    /// its objects' ids, in LightVisualizer's order (Java's lightVisualsMap entry).
+    struct VisualizerParts
+    {
+        std::uint64_t     serial{0};
+        std::vector<Uuid> objectIds;
+    };
+
     /// The camera listener of the constructor: every light's visualizer placed again while they
     /// are shown.
     void refreshLightVisualizers();
+    /// LightModel::visualizersChanged(): the parts of the visualizers whose serial went removed,
+    /// those of a new serial made and appended.
+    void updateLightVisualizers();
+    /// LightModel::visualizerMoved(@p index): light @p index's parts placed again.
+    void moveLightVisualizer(std::size_t index);
+    /// getLightAnchor(scene): the middle of the rocket's bounds, turned with the rocket.
+    [[nodiscard]] Vector3f lightAnchor() const;
 
+    const Rocket*          m_rocket;
     ViewportDimensions     m_viewport;
     RenderingConfiguration m_configuration;
     Camera                 m_camera;
@@ -208,9 +248,12 @@ private:
     /// Made after the configuration has the design's settings (its visualizers' visibility).
     LightModel                              m_lights;
     std::vector<SceneObject>                m_objects;
+    std::vector<VisualizerParts>            m_visualizers;
     CameraController                        m_controller;
     SceneInput                              m_input;
     Signal<const Camera&>::ScopedConnection m_cameraConnection;
+    Signal<>::ScopedConnection              m_visualizersConnection;
+    Signal<std::size_t>::ScopedConnection   m_visualizerMovedConnection;
 };
 
 }  // namespace QtRocket

@@ -223,6 +223,16 @@ void SceneSynchronizer::rebuildRocketScene(bool refocusCamera)
     rebuild(refocusCamera ? CameraUpdate::REFIT_IF_FIT : CameraUpdate::NONE);
 }
 
+void SceneSynchronizer::rebuildOriginAxes()
+{
+    // DisplaySettingsDialog.applyVisualEffectsChange()'s GL task: RocketMeshBuilder.
+    // rebuildOriginAxes(scene, config, true, true), the rest of the scene kept.
+    RocketMeshBuilder::rebuildOriginAxes(*m_orchestrator,
+                                         m_orchestrator->getRenderingConfiguration(), true, true);
+    ++m_originAxesRebuildCount;
+    m_host->sceneChanged(false);
+}
+
 void SceneSynchronizer::rebuild(CameraUpdate cameraUpdate)
 {
     const Material3DFactory::TextureLoadCheck* const loads = m_host->sceneTextureLoadCheck();

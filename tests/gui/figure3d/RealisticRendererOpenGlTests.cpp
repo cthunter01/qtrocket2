@@ -40,17 +40,21 @@
 #include "MainProgramTestSupport.h"
 #include "OpenGlTestSupport.h"
 #include "QtRocket/figure3d/FramePlan.h"
+#include "QtRocket/figure3d/LightVisualizer.h"
 #include "QtRocket/figure3d/Material3DFactory.h"
 #include "QtRocket/figure3d/RenderMode.h"
 #include "QtRocket/figure3d/RenderQuality.h"
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/RocketMeshBuilder.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
+#include "QtRocket/figure3d/SceneInput.h"
 #include "QtRocket/figure3d/SceneLightingUniforms.h"
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/SceneSelection.h"
 #include "QtRocket/figure3d/ShadowPassState.h"
 #include "QtRocket/figure3d/Vector4f.h"
+#include "QtRocket/figure3d/VisualEffectsSettings.h"
+#include "QtRocket/gui/figure3d/CameraPointOfInterestPass.h"
 #include "QtRocket/gui/figure3d/DecalTextureLookup.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/gui/figure3d/GlSceneState.h"
@@ -172,7 +176,7 @@ constexpr GLenum kNoCapability = 0x7FFF;
 [[nodiscard]] ::testing::AssertionResult targetsOfSize(const RealisticRenderer& renderer,
                                                        QSize                    size)
 {
-    const std::array<std::pair<std::string_view, QSize>, 6> sizes{{
+    const std::array<std::pair<std::string_view, QSize>, 7> sizes{{
         {"the renderer", QSize(renderer.width(), renderer.height())},
         {"the scene target",
          QSize(renderer.sceneTarget().width(), renderer.sceneTarget().height())},
@@ -183,6 +187,8 @@ constexpr GLenum kNoCapability = 0x7FFF;
         {"the ambient occlusion", QSize(renderer.ambientOcclusionPass().output().width(),
                                         renderer.ambientOcclusionPass().output().height())},
         {"the carets' viewport", QSize(size.width(), renderer.caretsState().viewportHeight())},
+        {"the pivot marker's viewport",
+         QSize(size.width(), renderer.pointOfInterestPass().viewportHeight())},
     }};
     for (const auto& [name, actual] : sizes)
     {
@@ -239,6 +245,46 @@ public:
 
     /// The scene without the rocket's objects (only the carets can draw).
     void removeRocketObjects() { m_orchestrator.replaceRocketObjects({}); }
+
+    /// View settings' "Show origin axes" set to @p shown: the scene's axes made again
+    /// (RocketMeshBuilder::rebuildOriginAxes(), as the view's configuration listener does).
+    void showOriginAxes(bool shown)
+    {
+        config().getVisualEffects().setOriginAxesVisible(shown);
+        RocketMeshBuilder::rebuildOriginAxes(m_orchestrator, config(), true, true);
+    }
+
+    /// "Show light visualizers" set to @p shown: the light's visualizer's parts made or removed.
+    void showLightVisualizers(bool shown)
+    {
+        config().getVisualEffects().setLightVisualizersVisible(shown);
+        m_orchestrator.getLightModel().setVisualizersVisible(shown);
+    }
+
+    /// The right button's drag by (@p dx, @p dy) window pixels: the main light turned, its
+    /// visualizer's parts moved (SceneInput, LightModel::rotateMainLight()).
+    void dragTheLight(float dx, float dy)
+    {
+        m_orchestrator.getInput().drag(
+            dx, dy, SceneInput::dragModeOf(SceneInput::Button::RIGHT, false, false, false), true);
+    }
+
+    /// The pixels the CPU projects the rotation pivot marker onto, while "Show rotation pivot" is
+    /// on (null otherwise).
+    [[nodiscard]] QRect projectedMarkerPixels() const
+    {
+        if (!m_orchestrator.getRenderingConfiguration()
+                 .getVisualEffects()
+                 .isCameraPointOfInterestVisible())
+        {
+            return {};
+        }
+        return projectedPointOfInterestPixels(
+            CameraPointOfInterestPass::markerPosition(
+                m_orchestrator.getRenderingConfiguration().getVisualEffects(),
+                m_orchestrator.getRocketRotation(), m_orchestrator.getCamera()),
+            m_orchestrator.getCamera(), m_size);
+    }
 
     /// The design view's carets: the CG at 40 % of the body tube, the CP at 60 %, on the axis.
     void showDesignCarets()
@@ -433,7 +479,19 @@ protected:
         const std::vector<QPointF> samples =
             sampleOffsetsOf(currentGlFunctions(), renderer.sceneTarget().multisampleFramebuffer(),
                             renderer.sceneSampleCount());
-        expectDrawnWithin(coverage, scene.projectedPixels(samples), name);
+        // The rotation pivot marker, when it shows, is no object of the scene.
+        expectDrawnWithin(
+            coverage, scene.projectedPixels(samples).united(scene.projectedMarkerPixels()), name);
+    }
+
+    /// A frame of @p scene in @p mode (expectSceneFrame()) whose plan draws the three origin axes.
+    void expectAxesFrame(RealisticRenderer& renderer, RendererScene& scene, RenderMode mode) const
+    {
+        expectSceneFrame(renderer, scene, mode);
+        const FramePlan* plan = lastPlanOf(renderer);
+        ASSERT_NE(plan, nullptr);
+        EXPECT_TRUE(plan->runs(PassKind::ORIGIN_AXES));
+        EXPECT_EQ(plan->pass(PassKind::ORIGIN_AXES).draws.size(), 3U);
     }
 
     /// The samples a target asking for @p requested has in this context (RenderTarget's clamp).
@@ -599,6 +657,20 @@ TEST_F(RealisticRendererOpenGl, DrawsTheDesignsCaretsWhereTheBillboardsGo)
                              scene.orchestrator().getCamera(), scene.size()),
         "carets");
 
+    // "Scale carets with view" (View settings' Advanced tab): the carets' size follows the zoom
+    // (billboard_vertex.glsl's scaleWithView), which the CPU's projection follows too.
+    scene.config().getVisualEffects().setCaretScaleWithView(true);
+    const FrameCoverage scaled = renderFrame(*renderer, scene, "scaled with the view");
+    EXPECT_EQ(renderer->caretsPass().lastDrawCount(), 2U);
+    const QRect scaledCarets = projectedCaretPixels(
+        renderer->caretsState(), scene.config().getVisualEffects(),
+        scene.orchestrator().getRocketRotation(), scene.orchestrator().getCamera(), scene.size());
+    EXPECT_NE(scaledCarets, projectedCaretPixels(renderer->caretsState(), VisualEffectsSettings{},
+                                                 scene.orchestrator().getRocketRotation(),
+                                                 scene.orchestrator().getCamera(), scene.size()));
+    expectDrawnWithin(scaled, scaledCarets, "scaled with the view");
+    scene.config().getVisualEffects().setCaretScaleWithView(false);
+
     // "Show CG/CP" off.
     scene.config().getVisualEffects().setCaretsVisible(false);
     const FrameCoverage hidden = renderFrame(*renderer, scene, "hidden");
@@ -607,6 +679,76 @@ TEST_F(RealisticRendererOpenGl, DrawsTheDesignsCaretsWhereTheBillboardsGo)
     EXPECT_FALSE(plan->runs(PassKind::CARETS));
     EXPECT_TRUE(hidden.uniform);
     renderer->release();
+}
+
+TEST_F(RealisticRendererOpenGl, TheOriginAxesComeAndGoWithTheirSetting)
+{
+    // The GL half of RocketMeshBuilderTest.rebuildingOriginAxesRemovesOnlyTaggedAxesAndCleansTheir
+    // Resources: the axes' one arrow mesh uploaded at their first frame and released at the first
+    // frame after rebuildOriginAxes() took them away (Java's cleanup() of each axis), the rocket's
+    // meshes kept.
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    const std::unique_ptr<RealisticRenderer>  renderer = makeRenderer(*lookup, scene);
+    ASSERT_NE(renderer, nullptr);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    const std::size_t rocketMeshes = renderer->meshes().size();
+    const std::size_t uploads      = renderer->meshes().uploadCount();
+
+    scene.showOriginAxes(true);
+    // Drawn on top of the rocket in their own depth buffer (in "3D Figure" yellow, as every object
+    // of no component), where the CPU projects them with the rocket.
+    expectAxesFrame(*renderer, scene, RenderMode::FINISHED);
+    expectAxesFrame(*renderer, scene, RenderMode::XRAY);
+    EXPECT_EQ(renderer->meshes().size(), rocketMeshes + 1);
+    EXPECT_EQ(renderer->meshes().uploadCount(), uploads + 1);
+
+    scene.showOriginAxes(false);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    const FramePlan* plan = lastPlanOf(*renderer);
+    ASSERT_NE(plan, nullptr);
+    EXPECT_FALSE(plan->runs(PassKind::ORIGIN_AXES));
+    EXPECT_EQ(renderer->meshes().size(), rocketMeshes);
+    EXPECT_EQ(renderer->meshes().uploadCount(), uploads + 1);
+    renderer->release();
+    expectNoError("after the renderer was released");
+}
+
+TEST_F(RealisticRendererOpenGl, DrawsTheLightsVisualizerOnTopAndTheRotationPivotMarker)
+{
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    const std::unique_ptr<RealisticRenderer>  renderer = makeRenderer(*lookup, scene);
+    ASSERT_NE(renderer, nullptr);
+
+    // The sun, its ray and glyph without the depth test, over the rocket; their meshes uploaded.
+    scene.showLightVisualizers(true);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    const FramePlan* plan = lastPlanOf(*renderer);
+    ASSERT_NE(plan, nullptr);
+    EXPECT_EQ(plan->pass(PassKind::ON_TOP_OPAQUE).draws.size(), LightVisualizer::kDirectionalParts);
+    EXPECT_FALSE(plan->runs(PassKind::POINT_OF_INTEREST));
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 0U);
+
+    // The pivot marker, at the rocket's pivot, then at the camera's look-at point; the light's
+    // drag moves the visualizer's parts.
+    scene.config().getVisualEffects().setCameraPointOfInterestVisible(true);
+    expectSceneFrame(*renderer, scene, RenderMode::UNFINISHED);
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 1U);
+    scene.config().getVisualEffects().setRotateRocketOnDrag(false);
+    scene.dragTheLight(60.0F, -30.0F);
+    expectSceneFrame(*renderer, scene, RenderMode::XRAY);
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 2U);
+
+    // Hidden: the parts' meshes released at the next frame.
+    scene.showLightVisualizers(false);
+    scene.config().getVisualEffects().setCameraPointOfInterestVisible(false);
+    const std::size_t meshes = renderer->meshes().size();
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_LT(renderer->meshes().size(), meshes);
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 2U);
+    renderer->release();
+    expectNoError("after the renderer was released");
 }
 
 TEST_F(RealisticRendererOpenGl, ResolvesItsMultisampledSceneAsTheQualityAndTheGpuAllow)
@@ -672,8 +814,7 @@ TEST_F(RealisticRendererOpenGl, DrawsShadowsAndAmbientOcclusionWhenTheQualityHas
     EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 0U);
     EXPECT_TRUE(boundTheShadowMap(*renderer, false));
 
-    // Shadows, ambient occlusion and the rotation pivot (the pivot is run 4's O2: skipped for now,
-    // whatever the plan says).
+    // Shadows, ambient occlusion and the rotation pivot marker.
     scene.config().getQuality().setShadowsEnabled(true);
     scene.config().getQuality().setAmbientOcclusionEnabled(true);
     scene.config().getVisualEffects().setCameraPointOfInterestVisible(true);
@@ -684,6 +825,7 @@ TEST_F(RealisticRendererOpenGl, DrawsShadowsAndAmbientOcclusionWhenTheQualityHas
     EXPECT_FALSE(plan->pass(PassKind::SHADOWS).draws.empty());
     EXPECT_TRUE(plan->runs(PassKind::AMBIENT_OCCLUSION));
     EXPECT_TRUE(plan->runs(PassKind::POINT_OF_INTEREST));
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 1U);
     EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 1U);
     EXPECT_EQ(renderer->shadowPass().state().quality(), RenderQuality::LOW);
     EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 1U);

@@ -8,6 +8,7 @@ target_sources(QtRocket_gui PRIVATE
     AmbientOcclusionPass.cpp ${gui_include_dir}/figure3d/AmbientOcclusionPass.h
     BackgroundPass.cpp ${gui_include_dir}/figure3d/BackgroundPass.h
     BuiltinTextures.cpp ${gui_include_dir}/figure3d/BuiltinTextures.h
+    CameraPointOfInterestPass.cpp ${gui_include_dir}/figure3d/CameraPointOfInterestPass.h
     CaretsPass.cpp ${gui_include_dir}/figure3d/CaretsPass.h
     DecalTextureCache.cpp ${gui_include_dir}/figure3d/DecalTextureCache.h
     DecalTextureLookup.cpp ${gui_include_dir}/figure3d/DecalTextureLookup.h

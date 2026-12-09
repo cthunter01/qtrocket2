@@ -84,10 +84,10 @@ namespace QtRocket::Gui
 ///   with its camera update, and the waiting one does not run again; Java's synchronous rebuild
 ///   leaves the waiting one to run afterwards (the scene ends the same).
 /// - Not ported: the decal texture cache's reclaim (the surface's texture cache, part R1), the
-///   particle emitters (U-M6-1), the origin axes' objects (run 4's, made in prepareSnapshot()),
-///   the rebuilt callback (Photo Studio's alone), the re-queue of a change that another thread
-///   reports while the EDT builds a snapshot (QtRocket builds on the GUI thread, which owns the
-///   rocket; a change reported during a build would queue the next rebuild, as any change does).
+///   particle emitters (U-M6-1), the rebuilt callback (Photo Studio's alone), the re-queue of a
+///   change that another thread reports while the EDT builds a snapshot (QtRocket builds on the GUI
+///   thread, which owns the rocket; a change reported during a build would queue the next rebuild,
+///   as any change does).
 ///
 /// A QObject only as the context of its timer (no signals); not copyable or movable. The rocket,
 /// the orchestrator, the selection and the host must outlive it; it belongs to the GUI thread.
@@ -174,6 +174,16 @@ public:
     /// quality changes in 2D.
     void requestRebuild(CameraUpdate cameraUpdate);
 
+    /// rebuildOriginAxes(scene, config, true, true) (Milestone 6 run 4, O2): the scene's origin
+    /// axes replaced by those of its configuration's "Show origin axes" at once
+    /// (RocketMeshBuilder::rebuildOriginAxes(): none while it is off), the rocket's objects, the
+    /// light visualizers and the selection kept; then the host's sceneChanged(false). What View
+    /// settings' toggle does to a live view (Java's DisplaySettingsDialog.
+    /// applyVisualEffectsChange(), whose GL task runs at the next frame; View3D's configuration
+    /// listener calls this when the setting and the scene's axes differ). A rebuild that waits
+    /// makes the axes again with the rocket's objects, as the configuration says then.
+    void rebuildOriginAxes();
+
     /// Whether a rebuild waits.
     [[nodiscard]] bool isRebuildPending() const noexcept { return m_rebuildPending; }
     /// The camera update of the rebuild that waits (NONE when none waits).
@@ -182,6 +192,8 @@ public:
     [[nodiscard]] int rebuildCount() const noexcept { return m_rebuildCount; }
     /// How many appearance-only events updated the scene in place.
     [[nodiscard]] int appearanceUpdateCount() const noexcept { return m_appearanceUpdateCount; }
+    /// How many times rebuildOriginAxes() replaced the origin axes.
+    [[nodiscard]] int originAxesRebuildCount() const noexcept { return m_originAxesRebuildCount; }
     /// The quality the scene's objects were last made at (HIGH before the first rebuild).
     [[nodiscard]] RenderQuality sceneQuality() const noexcept { return m_sceneQuality; }
     /// The selected flight configuration the scene follows (Java's lastSelectedConfigurationId:
@@ -223,6 +235,7 @@ private:
     RenderQuality                           m_sceneQuality{RenderQuality::HIGH};
     int                                     m_rebuildCount{0};
     int                                     m_appearanceUpdateCount{0};
+    int                                     m_originAxesRebuildCount{0};
     ComponentChangeSignal::ScopedConnection m_rocketConnection;
 };
 

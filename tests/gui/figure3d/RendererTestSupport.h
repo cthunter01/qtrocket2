@@ -20,6 +20,7 @@
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/Matrix4f.h"
 #include "QtRocket/figure3d/SceneObject.h"
+#include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "rocket/TestRockets.h"
 
@@ -112,6 +113,14 @@ inline constexpr std::array<QPointF, 1> kPixelCentre{QPointF(0.5, 0.5)};
                                          const VisualEffectsSettings& effects,
                                          const RocketRotation& rotation, const Camera& camera,
                                          QSize frameSize);
+
+/// The pixels of a frame of @p frameSize the CPU projects the rotation pivot marker at @p center
+/// onto, as the billboard program places it for CameraPointOfInterestPass: its mesh
+/// (CameraPointOfInterestGenerator::create()) added in @p camera's view space at the centre,
+/// scaled by the centre's distance times CameraPointOfInterestPass::kFixedScreenScale over the
+/// frame's height, then the projection.
+[[nodiscard]] QRect projectedPointOfInterestPixels(const Vector3f& center, const Camera& camera,
+                                                   QSize frameSize);
 
 /// Whether @p textures (a renderer's decal texture cache, after a frame of @p plan) holds the
 /// texture of every object of @p plan that binds one (outside "3D Figure"'s x-ray) and that a

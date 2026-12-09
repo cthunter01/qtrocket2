@@ -1,6 +1,7 @@
 #include "QtRocket/figure3d/LightModel.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <vector>
 
@@ -43,7 +44,7 @@ bool LightModel::addLight(const Light& light, bool addVisualizer)
         return false;
     }
     m_lights.push_back(light);
-    m_hasVisualizer.push_back(false);
+    m_visualizerSerials.push_back(0);
     if (updateLightVisualizer(m_lights.size() - 1, addVisualizer || m_visualizersVisible) !=
         VisualizerUpdate::NONE)
     {
@@ -67,9 +68,9 @@ void LightModel::setLight(const Light& light, std::size_t index)
 {
     QTROCKET_ASSERT(index < m_lights.size());
     // The old light's visuals go first.
-    const bool hadVisualizer = m_hasVisualizer[index];
-    m_hasVisualizer[index]   = false;
-    m_lights[index]          = light;
+    const bool hadVisualizer   = m_visualizerSerials[index] != 0;
+    m_visualizerSerials[index] = 0;
+    m_lights[index]            = light;
     const bool made = updateLightVisualizer(index, m_visualizersVisible) != VisualizerUpdate::NONE;
     if (made || hadVisualizer)
     {
@@ -83,10 +84,10 @@ bool LightModel::removeLight(std::size_t index)
     {
         return false;
     }
-    const bool hadVisualizer = m_hasVisualizer[index];
+    const bool hadVisualizer = m_visualizerSerials[index] != 0;
     const auto offset        = static_cast<std::ptrdiff_t>(index);
     m_lights.erase(std::next(m_lights.begin(), offset));
-    m_hasVisualizer.erase(std::next(m_hasVisualizer.begin(), offset));
+    m_visualizerSerials.erase(std::next(m_visualizerSerials.begin(), offset));
     if (hadVisualizer)
     {
         m_visualizersChanged.emit();
@@ -129,7 +130,12 @@ void LightModel::setVisualizersVisible(bool visible)
 
 bool LightModel::hasVisualizer(std::size_t index) const noexcept
 {
-    return index < m_hasVisualizer.size() && m_hasVisualizer[index];
+    return visualizerSerial(index) != 0;
+}
+
+std::uint64_t LightModel::visualizerSerial(std::size_t index) const noexcept
+{
+    return index < m_visualizerSerials.size() ? m_visualizerSerials[index] : 0;
 }
 
 void LightModel::refreshVisualizer(std::size_t index)
@@ -177,13 +183,19 @@ void LightModel::rotateMainLight(float dx, float dy)
 
 LightModel::VisualizerUpdate LightModel::updateLightVisualizer(std::size_t index, bool shouldShow)
 {
-    const bool hadVisualizer = m_hasVisualizer[index];
-    m_hasVisualizer[index]   = shouldShow;
-    // Shown: placed again when it was there, else made; hidden: removed when it was there.
+    const bool hadVisualizer = m_visualizerSerials[index] != 0;
+    // Shown: placed again when it was there, else made (a new serial); hidden: removed when it was
+    // there.
     if (shouldShow)
     {
-        return hadVisualizer ? VisualizerUpdate::MOVED : VisualizerUpdate::MADE_OR_REMOVED;
+        if (hadVisualizer)
+        {
+            return VisualizerUpdate::MOVED;
+        }
+        m_visualizerSerials[index] = m_nextVisualizerSerial++;
+        return VisualizerUpdate::MADE_OR_REMOVED;
     }
+    m_visualizerSerials[index] = 0;
     return hadVisualizer ? VisualizerUpdate::MADE_OR_REMOVED : VisualizerUpdate::NONE;
 }
 

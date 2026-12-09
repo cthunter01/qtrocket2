@@ -24,10 +24,12 @@
 #include "QtRocket/figure3d/DisplaySettings.h"
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/GraphicsQualitySettings.h"
+#include "QtRocket/figure3d/LightModel.h"
 #include "QtRocket/figure3d/Material3DFactory.h"
 #include "QtRocket/figure3d/RenderMode.h"
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
+#include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/SceneSelection.h"
 #include "QtRocket/figure3d/View3DPreferences.h"
 #include "QtRocket/figure3d/ViewportDimensions.h"
@@ -288,6 +290,10 @@ void View3D::createScene()
     }
     m_orchestrator = std::move(orchestrator);
     m_synchronizer = std::move(synchronizer);
+    // The objects of "Show origin axes" and "Show light visualizers" follow the configuration
+    // (Java's DisplaySettingsDialog changes them itself, applyVisualEffectsChange()).
+    m_configurationConnection = m_orchestrator->getRenderingConfiguration().changed().connect(
+        guarded([this] { followVisualEffects(); }, context()));
     updateZoomState();
 }
 
@@ -327,6 +333,33 @@ void View3D::followConfiguration()
     else
     {
         m_synchronizer->requestRebuild(SceneSynchronizer::CameraUpdate::NONE);
+    }
+}
+
+void View3D::followVisualEffects()
+{
+    if (m_orchestrator == nullptr || m_synchronizer == nullptr)
+    {
+        return;
+    }
+    const VisualEffectsSettings& effects =
+        m_orchestrator->getRenderingConfiguration().getVisualEffects();
+    // LightController.setVisualizersVisible(): the scene makes or removes the parts.
+    LightModel& lights  = m_orchestrator->getLightModel();
+    bool        changed = lights.areVisualizersVisible() != effects.areLightVisualizersVisible();
+    lights.setVisualizersVisible(effects.areLightVisualizersVisible());
+    // RocketMeshBuilder.rebuildOriginAxes(), when the scene's axes are not the setting's.
+    const std::span<const SceneObject> objects   = std::as_const(*m_orchestrator).getObjects();
+    const bool                         axesShown = std::ranges::any_of(
+        objects, [](const SceneObject& object) { return object.isOriginAxis(); });
+    if (axesShown != effects.isOriginAxesVisible())
+    {
+        m_synchronizer->rebuildOriginAxes();
+        changed = true;
+    }
+    if (changed)
+    {
+        requestFrame();
     }
 }
 

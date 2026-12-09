@@ -14,6 +14,7 @@
 #include "QtRocket/figure3d/Vector4f.h"
 #include "QtRocket/gui/figure3d/AmbientOcclusionPass.h"
 #include "QtRocket/gui/figure3d/BackgroundPass.h"
+#include "QtRocket/gui/figure3d/CameraPointOfInterestPass.h"
 #include "QtRocket/gui/figure3d/CaretsPass.h"
 #include "QtRocket/gui/figure3d/DecalTextureCache.h"
 #include "QtRocket/gui/figure3d/DecalTextureLookup.h"
@@ -92,8 +93,10 @@ namespace QtRocket::Gui
 ///   (GeometryPass::render()), MSAA_RESOLVE (RenderTarget::unbind()), the resolved framebuffer
 ///   bound, TRANSPARENCY, ORIGIN_AXES, ON_TOP_OPAQUE_TEXELS and ON_TOP_OPAQUE
 ///   (GeometryPass::renderTransparent()), CARETS when the plan runs it (CaretsPass, in the theme's
-///   colours of the moment), POINT_OF_INTEREST (run 4's O2: not drawn yet), the default
-///   framebuffer bound;
+///   colours of the moment), POINT_OF_INTEREST when the plan runs it (CameraPointOfInterestPass:
+///   the rotation pivot marker at CameraPointOfInterestPass::markerPosition() of the
+///   configuration, the rotation and the camera, in the theme's "info" colour of the moment), the
+///   default framebuffer bound;
 /// - the texture manager reset again;
 /// - the post-processing chain over the scene target's colour texture: AMBIENT_OCCLUSION when the
 ///   plan runs it (AmbientOcclusionPass, over the scene target's resolved depth texture with the
@@ -109,9 +112,9 @@ namespace QtRocket::Gui
 /// An upload in the middle of the frame (a decal texture at its first bind, a mesh at its first
 /// draw) clears and reports the errors the frame's earlier draws left as a warning instead of
 /// blaming them on the upload (GlErrors::reportPendingErrors()).
-/// The pass the plan names that is Milestone 6 run 4's part O2 (POINT_OF_INTEREST) is skipped,
-/// whatever the plan says (no error); ORIGIN_AXES and the ON_TOP_* passes are GeometryPass's and
-/// draw what the plan holds (no object until run 4's O2 adds them).
+/// ORIGIN_AXES and the ON_TOP_* passes are GeometryPass's and draw what the plan holds (the origin
+/// axes RocketMeshBuilder::createOriginAxes() makes, the lights' visualizers LightVisualizer
+/// makes).
 ///
 /// What the caller does: GlSceneState::configure() once when the context is set up (before
 /// create()); the camera's update() before each frame (Scene3DOrchestrator::update(): Java's
@@ -123,7 +126,10 @@ namespace QtRocket::Gui
 ///
 /// The colours: the outline's is Java's fixed srgbToLinear(1, 0.2, 0.1, 1) (selectionColor()), 5
 /// framebuffer pixels wide whatever the display scale; the carets' are ThemeColors' CG and CP,
-/// read at each frame (CaretsPass::themeColors()), 21 logical pixels times the display scale.
+/// read at each frame (CaretsPass::themeColors()), 21 logical pixels times the display scale; the
+/// rotation pivot marker's ThemeColors' INFO, read at each frame
+/// (CameraPointOfInterestPass::themeColor()), 25 framebuffer pixels whatever the display scale (as
+/// Java's).
 ///
 /// Deviations from OpenRocket: the frame's input replaces the scene graph Java reads (SceneView,
 /// its camera, light controller and selection), so the renderer neither listens to the
@@ -244,9 +250,9 @@ public:
     /// that is their size: the scene target (resolvedTexture() is its new, empty colour texture),
     /// the shadow map when its size changes (ShadowPass::resize()), the transparency's attachments
     /// (at the next frame), the ambient occlusion's, the outline's and FXAA's targets, the
-    /// carets' viewport height; the errors of their making, after which width() and height() are
-    /// 0, so that the next frame (or resize()) makes every target again. Its context must be
-    /// current.
+    /// carets' and the rotation pivot marker's viewport height; the errors of their making, after
+    /// which width() and height() are 0, so that the next frame (or resize()) makes every target
+    /// again. Its context must be current.
     [[nodiscard]] Result<void> resize(int width, int height);
 
     /// resetTextureState(): the texture manager forgets what it knows (after OpenGL's texture
@@ -287,7 +293,11 @@ public:
     {
         return *m_ambientOcclusion;
     }
-    [[nodiscard]] const CaretsPass&        caretsPass() const noexcept { return *m_carets; }
+    [[nodiscard]] const CaretsPass&                caretsPass() const noexcept { return *m_carets; }
+    [[nodiscard]] const CameraPointOfInterestPass& pointOfInterestPass() const noexcept
+    {
+        return *m_pointOfInterest;
+    }
     [[nodiscard]] const CaretsPassState&   caretsState() const noexcept { return m_caretsState; }
     [[nodiscard]] const GeometryPass&      geometryPass() const noexcept { return *m_geometry; }
     [[nodiscard]] const GlMeshCache&       meshes() const noexcept { return m_meshes; }
@@ -326,29 +336,30 @@ private:
     GlFunctions      m_gl;
     GpuMemoryProfile m_profile;
     /// First: the decal textures, the targets and the passes evict the names they delete from it.
-    TextureStateManager                   m_textures;
-    DecalTextureCache                     m_decalTextures;
-    UnfinishedMaterialCache               m_unfinishedMaterials;
-    std::unique_ptr<ShaderProgram>        m_mainProgram;
-    MainShaderUniforms                    m_mainUniforms;
-    GlMeshCache                           m_meshes;
-    std::unique_ptr<FullscreenQuad>       m_quad;
-    std::unique_ptr<RenderTarget>         m_target;
-    std::unique_ptr<ShadowPass>           m_shadows;
-    std::unique_ptr<SceneLighting>        m_lighting;
-    BackgroundPass                        m_background;
-    std::unique_ptr<MaterialBinder>       m_binder;
-    std::unique_ptr<GeometryPass>         m_geometry;
-    CaretsPassState                       m_caretsState;
-    std::unique_ptr<CaretsPass>           m_carets;
-    std::unique_ptr<AmbientOcclusionPass> m_ambientOcclusion;
-    std::unique_ptr<OutlinePass>          m_outline;
-    std::unique_ptr<FxaaPass>             m_fxaa;
-    std::optional<FramePlan>              m_lastPlan;
-    GLuint                                m_resolvedTexture = 0;
-    int                                   m_width;
-    int                                   m_height;
-    bool                                  m_released = false;
+    TextureStateManager                        m_textures;
+    DecalTextureCache                          m_decalTextures;
+    UnfinishedMaterialCache                    m_unfinishedMaterials;
+    std::unique_ptr<ShaderProgram>             m_mainProgram;
+    MainShaderUniforms                         m_mainUniforms;
+    GlMeshCache                                m_meshes;
+    std::unique_ptr<FullscreenQuad>            m_quad;
+    std::unique_ptr<RenderTarget>              m_target;
+    std::unique_ptr<ShadowPass>                m_shadows;
+    std::unique_ptr<SceneLighting>             m_lighting;
+    BackgroundPass                             m_background;
+    std::unique_ptr<MaterialBinder>            m_binder;
+    std::unique_ptr<GeometryPass>              m_geometry;
+    CaretsPassState                            m_caretsState;
+    std::unique_ptr<CaretsPass>                m_carets;
+    std::unique_ptr<CameraPointOfInterestPass> m_pointOfInterest;
+    std::unique_ptr<AmbientOcclusionPass>      m_ambientOcclusion;
+    std::unique_ptr<OutlinePass>               m_outline;
+    std::unique_ptr<FxaaPass>                  m_fxaa;
+    std::optional<FramePlan>                   m_lastPlan;
+    GLuint                                     m_resolvedTexture = 0;
+    int                                        m_width;
+    int                                        m_height;
+    bool                                       m_released = false;
 };
 
 }  // namespace QtRocket::Gui

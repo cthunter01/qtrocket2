@@ -5,6 +5,8 @@
 target_sources(QtRocket_gui_tests PRIVATE
     AmbientOcclusionPassOpenGlTests.cpp
     BuiltinTexturesTests.cpp
+    CameraPointOfInterestPassOpenGlTests.cpp
+    CameraPointOfInterestPassTests.cpp
     CaretsPassOpenGlTests.cpp
     CaretsPassTests.cpp
     DecalTextureCacheOpenGlTests.cpp
@@ -53,6 +55,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     TextureStateManagerOpenGlTests.cpp
     TextureTestSupport.cpp
     view3d_design_edits_tests.cpp
+    view3d_visual_effects_tests.cpp
     View3DFailurePanelTests.cpp
     View3DMouse.cpp
     View3DTests.cpp

@@ -26,6 +26,7 @@
 
 #include "FrameCoverage.h"
 #include "QtRocket/figure3d/Camera.h"
+#include "QtRocket/figure3d/CameraPointOfInterestGenerator.h"
 #include "QtRocket/figure3d/CaretsPassState.h"
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/MaterialBinding.h"
@@ -36,6 +37,7 @@
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/figure3d/VisualEffectsSettings.h"
+#include "QtRocket/gui/figure3d/CameraPointOfInterestPass.h"
 #include "QtRocket/gui/figure3d/DecalTextureCache.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "rocket/TestRockets.h"
@@ -315,6 +317,27 @@ QRect projectedCaretPixels(const CaretsPassState& state, const VisualEffectsSett
                                 centerView.y() + (position.y * scale),
                                 centerView.z() + (position.z * scale));
         }
+    }
+    return projectedPixelBounds(qtMatrixOf(camera.getProjectionMatrix()), points, frameSize);
+}
+
+QRect projectedPointOfInterestPixels(const Vector3f& center, const Camera& camera, QSize frameSize)
+{
+    // CameraPointOfInterestPass: scaleWithView 0, fixedScaleFactor 25, viewportHeight the
+    // frame's height (at least 1).
+    const Mesh      marker = CameraPointOfInterestGenerator::create();
+    const QVector4D centerView =
+        qtMatrixOf(camera.getViewMatrix()) * QVector4D(center.x, center.y, center.z, 1.0F);
+    const float distance = std::max(0.001F, -centerView.z());
+    const float scale    = distance * CameraPointOfInterestPass::kFixedScreenScale /
+                           std::max(1.0F, static_cast<float>(std::max(1, frameSize.height())));
+    std::vector<QVector3D> points;
+    for (const std::uint32_t index : marker.indices())
+    {
+        const Vector3f& position = marker.vertices().at(index).position;
+        points.emplace_back(centerView.x() + (position.x * scale),
+                            centerView.y() + (position.y * scale),
+                            centerView.z() + (position.z * scale));
     }
     return projectedPixelBounds(qtMatrixOf(camera.getProjectionMatrix()), points, frameSize);
 }

@@ -1,11 +1,13 @@
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -15,7 +17,9 @@
 #include "QtRocket/figure3d/Camera.h"
 #include "QtRocket/figure3d/CameraController.h"
 #include "QtRocket/figure3d/ComponentAppearanceRole.h"
+#include "QtRocket/figure3d/Light.h"
 #include "QtRocket/figure3d/LightModel.h"
+#include "QtRocket/figure3d/LightVisualizer.h"
 #include "QtRocket/figure3d/Material3D.h"
 #include "QtRocket/figure3d/MaterialSubject.h"
 #include "QtRocket/figure3d/Matrix4f.h"
@@ -27,6 +31,7 @@
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/ScenePicker.h"
 #include "QtRocket/figure3d/Vector3f.h"
+#include "QtRocket/figure3d/View3DPreferences.h"
 #include "QtRocket/figure3d/ViewportDimensions.h"
 #include "QtRocket/figure3d/VisualEffectsSettings.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
@@ -340,6 +345,197 @@ TEST(Scene3DOrchestrator, CameraChangesPlaceTheVisualizersWhileTheyShow)
     EXPECT_EQ(moved, 1U);
     view.getCameraController().handleOrbit(5.0F, 0.0F);
     EXPECT_EQ(moved, 2U);
+}
+
+// ---- the lights' visualizers (Milestone 6 run 4, O2)
+
+/// The ids of @p objects, in their order.
+[[nodiscard]] std::vector<Uuid> idsOf(std::span<const SceneObject> objects)
+{
+    std::vector<Uuid> ids;
+    for (const SceneObject& object : objects)
+    {
+        ids.push_back(object.getId());
+    }
+    return ids;
+}
+
+/// The model matrices of the objects of @p view whose ids are @p ids, in that order (none for an
+/// id the view does not have).
+[[nodiscard]] std::vector<std::array<float, 16>> matricesOf(const Scene3DOrchestrator& view,
+                                                            const std::vector<Uuid>&   ids)
+{
+    std::vector<std::array<float, 16>> matrices;
+    for (const Uuid& id : ids)
+    {
+        for (const SceneObject& object : view.getObjects())
+        {
+            if (object.getId() == id)
+            {
+                matrices.push_back(object.getModelMatrix().data());
+            }
+        }
+    }
+    return matrices;
+}
+
+/// Where a new visualizer of @p view's light @p index would place its parts now: from the light
+/// anchor of @p rocket's bounds turned with the rocket and the camera's eye.
+[[nodiscard]] std::vector<std::array<float, 16>> placedNow(const Scene3DOrchestrator& view,
+                                                           const Rocket& rocket, std::size_t index)
+{
+    std::vector<std::array<float, 16>> matrices;
+    for (const SceneObject& part : LightVisualizer::createVisualsForLight(
+             view.getLightModel().getLight(index),
+             LightVisualizer::lightAnchorOf(rocket.getBoundingBox(), view.getRocketRotation()),
+             view.getCamera().getPosition()))
+    {
+        matrices.push_back(part.getModelMatrix().data());
+    }
+    return matrices;
+}
+
+// With "Show light visualizers" on, the design view's light has its visualizer from the start
+// (Scene's constructor): its 13 parts are the scene's first objects, placed with the camera as the
+// builder made it.
+TEST(Scene3DOrchestrator, MakesTheLightsVisualizerWhenTheSettingsShowIt)
+{
+    AlphaDocument             alpha;
+    const InMemoryPreferences hidden;
+    const Scene3DOrchestrator plain(alpha.rocket(), hidden, 800, 400, 800, 400);
+    EXPECT_TRUE(plain.getObjects().empty());
+    EXPECT_TRUE(plain.lightVisualizerParts(0).empty());
+
+    InMemoryPreferences preferences;
+    View3DPreferences::setLightVisualizersVisible(preferences, true);
+    const Scene3DOrchestrator view(alpha.rocket(), preferences, 800, 400, 800, 400);
+    ASSERT_EQ(view.getObjects().size(), LightVisualizer::kDirectionalParts);
+    const std::vector<Uuid> parts = view.lightVisualizerParts(0);
+    EXPECT_EQ(parts, idsOf(view.getObjects()));
+    EXPECT_TRUE(view.getObjects()[LightVisualizer::kSunPart].isSelectable());
+    EXPECT_EQ(view.lightVisualizerParts(1), std::vector<Uuid>{});
+}
+
+// The parts follow the camera (the constructor's camera listener) and the light drag in place:
+// their ids stay, their matrices are a new visualizer's of the moment. A rocket drag does not
+// move them (Java refreshes them on the camera's and the light's changes only).
+TEST(Scene3DOrchestrator, TheVisualizersPartsFollowTheCameraAndTheLightWithTheirIds)
+{
+    AlphaDocument       alpha;
+    InMemoryPreferences preferences;
+    View3DPreferences::setLightVisualizersVisible(preferences, true);
+    Scene3DOrchestrator     view(alpha.rocket(), preferences, 800, 400, 800, 400);
+    const std::vector<Uuid> parts = view.lightVisualizerParts(0);
+    ASSERT_EQ(parts.size(), LightVisualizer::kDirectionalParts);
+
+    // The fit tells the listener before the camera's next update(): the eye of the last update,
+    // as in Java.
+    view.focusOnRocket();
+    EXPECT_EQ(view.lightVisualizerParts(0), parts);
+    EXPECT_EQ(matricesOf(view, parts), placedNow(view, alpha.rocket(), 0));
+    view.update();
+
+    // The right button's drag turns the light.
+    const std::vector<std::array<float, 16>> before = matricesOf(view, parts);
+    view.getInput().drag(40.0F, -25.0F,
+                         SceneInput::dragModeOf(SceneInput::Button::RIGHT, false, false, false),
+                         true);
+    EXPECT_EQ(view.lightVisualizerParts(0), parts);
+    EXPECT_NE(matricesOf(view, parts), before);
+    EXPECT_EQ(matricesOf(view, parts), placedNow(view, alpha.rocket(), 0));
+
+    // A rocket drag: the parts stay where they are, until the camera changes.
+    const std::vector<std::array<float, 16>> placed = matricesOf(view, parts);
+    view.getInput().drag(
+        30.0F, 10.0F, SceneInput::dragModeOf(SceneInput::Button::LEFT, false, false, false), true);
+    ASSERT_NE(view.getRocketRotation().getYaw(), 0.0F);
+    EXPECT_EQ(matricesOf(view, parts), placed);
+    view.getCameraController().handleOrbit(5.0F, 0.0F);
+    EXPECT_EQ(matricesOf(view, parts), placedNow(view, alpha.rocket(), 0));
+    EXPECT_NE(matricesOf(view, parts), placed);
+}
+
+// Hidden: the parts leave the scene; shown again: new parts (new ids). A rebuild of the rocket's
+// objects keeps them, their ids and their order.
+TEST(Scene3DOrchestrator, TheVisualizersComeAndGoWithTheSettingAndSurviveRebuilds)
+{
+    AlphaDocument             alpha;
+    const InMemoryPreferences preferences;
+    Scene3DOrchestrator       view(alpha.rocket(), preferences, 800, 400, 800, 400);
+    view.replaceRocketObjects({squareAt(kPart, 1.0F)});
+    view.getLightModel().setVisualizersVisible(true);
+    const std::vector<Uuid> parts = view.lightVisualizerParts(0);
+    ASSERT_EQ(parts.size(), LightVisualizer::kDirectionalParts);
+    ASSERT_EQ(view.getObjects().size(), 1 + LightVisualizer::kDirectionalParts);
+    // Appended after the objects there were (Scene.addObjects()).
+    EXPECT_EQ(view.getObjects()[1].getId(), parts.front());
+
+    view.replaceRocketObjects({squareAt(kPart, 2.0F), motorAt(kMount, 3.0F)});
+    ASSERT_EQ(view.getObjects().size(), 2 + LightVisualizer::kDirectionalParts);
+    EXPECT_EQ(view.lightVisualizerParts(0), parts);
+    const std::vector<Uuid> ids = idsOf(view.getObjects());
+    EXPECT_TRUE(std::equal(parts.begin(), parts.end(), ids.begin()));
+
+    view.getLightModel().setVisualizersVisible(false);
+    EXPECT_EQ(view.getObjects().size(), 2U);
+    EXPECT_TRUE(view.lightVisualizerParts(0).empty());
+    view.getLightModel().setVisualizersVisible(true);
+    const std::vector<Uuid> again = view.lightVisualizerParts(0);
+    ASSERT_EQ(again.size(), LightVisualizer::kDirectionalParts);
+    EXPECT_NE(again.front(), parts.front());
+    EXPECT_EQ(view.getObjects().size(), 2 + LightVisualizer::kDirectionalParts);
+}
+
+// A light replaced, added or removed takes its parts along: a point light's two at its position,
+// a removed light's gone, the others' kept with their ids.
+TEST(Scene3DOrchestrator, ReplacedAddedAndRemovedLightsTakeTheirPartsAlong)
+{
+    AlphaDocument       alpha;
+    InMemoryPreferences preferences;
+    View3DPreferences::setLightVisualizersVisible(preferences, true);
+    Scene3DOrchestrator     view(alpha.rocket(), preferences, 800, 400, 800, 400);
+    const std::vector<Uuid> sun = view.lightVisualizerParts(0);
+    ASSERT_EQ(sun.size(), LightVisualizer::kDirectionalParts);
+
+    LightModel& lights = view.getLightModel();
+    ASSERT_TRUE(lights.addLight(Light::point(Vector3f(1.0F, 2.0F, 3.0F), Vector3f(1.0F)), true));
+    const std::vector<Uuid> point = view.lightVisualizerParts(1);
+    ASSERT_EQ(point.size(), LightVisualizer::kPointParts);
+    EXPECT_EQ(view.lightVisualizerParts(0), sun);
+    EXPECT_EQ(view.getObjects().size(), LightVisualizer::kDirectionalParts + 2);
+    EXPECT_EQ(matricesOf(view, point), placedNow(view, alpha.rocket(), 1));
+
+    // The point light replaced by one elsewhere: a new visualizer there.
+    Light moved = lights.getLight(1);
+    moved.setPosition(-1.0F, 0.0F, 4.0F);
+    lights.setLight(moved, 1);
+    const std::vector<Uuid> replaced = view.lightVisualizerParts(1);
+    ASSERT_EQ(replaced.size(), LightVisualizer::kPointParts);
+    EXPECT_NE(replaced, point);
+    EXPECT_EQ(matricesOf(view, replaced), placedNow(view, alpha.rocket(), 1));
+    EXPECT_EQ(matricesOf(view, point).size(), 0U);
+
+    // The directional light removed: the point light's parts are light 0's now.
+    ASSERT_TRUE(lights.removeLight(0));
+    EXPECT_EQ(view.lightVisualizerParts(0), replaced);
+    EXPECT_EQ(view.getObjects().size(), LightVisualizer::kPointParts);
+    EXPECT_EQ(matricesOf(view, sun).size(), 0U);
+}
+
+// removeObject(): the object of an id taken out, the others in their order; false for an id the
+// scene does not have.
+TEST(Scene3DOrchestrator, RemoveObjectTakesOneObjectOut)
+{
+    AlphaDocument             alpha;
+    const InMemoryPreferences preferences;
+    Scene3DOrchestrator       view(alpha.rocket(), preferences, 800, 400, 800, 400);
+    view.replaceRocketObjects(
+        {squareAt(kPart, 1.0F), motorAt(kMount, 2.0F), squareAt(kPart, 3.0F)});
+    const std::vector<Uuid> ids = idsOf(view.getObjects());
+    EXPECT_TRUE(view.removeObject(ids[1]));
+    EXPECT_EQ(idsOf(view.getObjects()), (std::vector<Uuid>{ids[0], ids[2]}));
+    EXPECT_FALSE(view.removeObject(ids[1]));
+    EXPECT_EQ(view.getObjects().size(), 2U);
 }
 
 }  // namespace

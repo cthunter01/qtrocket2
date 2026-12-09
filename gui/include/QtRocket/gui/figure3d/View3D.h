@@ -126,6 +126,13 @@ class View3DSurface;
 ///   3D interaction" follow live (the configuration's quality, notified when one changed), and
 ///   every change draws a frame, also one that changes neither of them ("3D Figure" reads the
 ///   class default colours from the preferences at each bind: OpenRocket bug 117);
+/// - its configuration's visual effects (a listener of RenderingConfiguration::changed(), made
+///   with the scene; Milestone 6 run 4, O2): "Show light visualizers" shows or hides the light's
+///   visualizer (LightModel::setVisualizersVisible(), whose parts the orchestrator makes and
+///   removes) and "Show origin axes" makes the origin axes again (SceneSynchronizer::
+///   rebuildOriginAxes()) when the scene's are not the setting's, as Java's View settings does
+///   itself (DisplaySettingsDialog.applyVisualEffectsChange()); "Show rotation pivot" is read by
+///   every frame (the renderer's CameraPointOfInterestPass);
 /// - the theme (a palette change, GLScenePanel's theme listener, :1422-1462): the background
 ///   again, the custom colour when there is one and the theme's otherwise (ThemeColors'
 ///   BACKGROUND of the view's palette), in linear light. OpenRocket bug 121: Java's theme listener
@@ -391,6 +398,11 @@ private:
     /// The scene follows the configuration (updateFigure()): a new quality rebuilds the objects,
     /// at once while the view renders, else when it renders again.
     void followConfiguration();
+    /// The configuration's listener (made with the scene): the lights' visualizers shown as
+    /// "Show light visualizers" says (LightModel::setVisualizersVisible(): the scene makes or
+    /// removes their parts) and the origin axes made again when the scene's are not those of "Show
+    /// origin axes" (SceneSynchronizer::rebuildOriginAxes()); a frame when one changed.
+    void followVisualEffects();
     /// The failure panel with @p reason, in the surface's place; @p permanent: for the window.
     void showFailure(const QString& reason, bool permanent);
     /// The background again from the custom colour or the theme, and a frame.
@@ -436,6 +448,8 @@ private:
     /// Made with the scene; destroyed first (it works on the orchestrator and the selection, and
     /// its waiting rebuild goes with it).
     std::unique_ptr<SceneSynchronizer> m_synchronizer;
+    /// The configuration's listener (followVisualEffects()), connected once the scene is made.
+    Signal<const RenderingConfiguration&>::ScopedConnection m_configurationConnection;
 };
 
 }  // namespace QtRocket::Gui

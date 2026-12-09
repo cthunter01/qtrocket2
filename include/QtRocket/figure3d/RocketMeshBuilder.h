@@ -15,6 +15,7 @@ namespace QtRocket
 class RenderingConfiguration;
 class Rocket;
 class RocketComponent;
+class Scene3DOrchestrator;
 
 /// The 3D view's scene from a rocket (OpenRocket's figure3d/geometry/RocketMeshBuilder without its
 /// GL and particles): buildSnapshot() captures every mesh and model matrix the view draws into a
@@ -71,11 +72,28 @@ class RocketComponent;
 /// BugException "Failed to build 3D mesh for component ..."; QtRocket's generators fail only on a
 /// programming error); the motors' particle emitter plans and particles (the user's decision
 /// U-M6-1) and prepareSnapshot()'s GL resources (SharedRenderable, O-M6-18: the renderer's, keyed
-/// by SceneObject::getMeshKey()) are not ported; the origin axes (createOriginAxes(), which Java's
-/// prepareSnapshot() appends after the snapshot's objects) are Milestone 6 run 4's (O2).
+/// by SceneObject::getMeshKey()) are not ported.
+///
+/// The origin axes (createOriginAxes(), Milestone 6 run 4, O2): three arrows at the world's origin
+/// (OpenRocket's coordinate system: red along the rocket, green up, blue towards the viewer), one
+/// shared AxesGenerator arrow mesh scaled by 2, unlit, not selectable, drawn on top in a depth
+/// buffer of their own (FramePlan's ORIGIN_AXES), while "Show origin axes" is on (View settings'
+/// Advanced tab, VisualEffectsSettings::isOriginAxesVisible()); prepareSnapshot() appends them
+/// after the rocket's objects, so that a rebuild makes them again with the rocket's, and
+/// rebuildOriginAxes() replaces them alone when the setting changes (Java's
+/// DisplaySettingsDialog.applyVisualEffectsChange()). In "3D Figure" they are yellow, as every
+/// object of no component (MaterialBinding.h): OpenRocket's behaviour, kept.
 class RocketMeshBuilder
 {
 public:
+    /// createOriginAxes()'s arrow: shaftLength, shaftRadius, headLength and headRadius (world
+    /// units), and the scale of each axis' model matrix ("Make the visualizer larger").
+    static constexpr float kOriginAxisShaftLength = 0.8F;
+    static constexpr float kOriginAxisShaftRadius = 0.01F;
+    static constexpr float kOriginAxisHeadLength  = 0.2F;
+    static constexpr float kOriginAxisHeadRadius  = 0.04F;
+    static constexpr float kOriginAxisScale       = 2.0F;
+
     RocketMeshBuilder() = delete;
 
     /// buildSnapshot(rocket, config): the snapshot of @p rocket's selected flight configuration at
@@ -110,9 +128,8 @@ public:
     /// picker, the frame plan and the renderer. Invariants: one object per entry of the snapshot,
     /// the component parts first (in the snapshot's order), then the motors; the objects of one
     /// component and role share its mesh and have equal materials; every object is selectable and
-    /// not on top, of a fresh id (SceneObject::getId()). Java's prepareSnapshot() then appends
-    /// the origin axes (createOriginAxes(), when "Show origin axes" is on), which Milestone 6 run 4
-    /// (O2) adds in prepareSnapshot().
+    /// not on top, of a fresh id (SceneObject::getId()). prepareSnapshot() then appends the origin
+    /// axes (createOriginAxes(), when "Show origin axes" is on).
     [[nodiscard]] static std::vector<SceneObject> prepareSnapshotObjects(
         const RocketSceneSnapshot& snapshot, const Material3DFactory::TextureLoadCheck& loads);
 
@@ -120,14 +137,40 @@ public:
     /// resources, PreparedSnapshot's commit and cleanup, and the particles): the objects the
     /// scene's rocket is replaced by (Scene3DOrchestrator::replaceRocketObjects(), the
     /// synchronizer's commit), prepareSnapshotObjects() of @p snapshot with @p loads, then the
-    /// origin axes Java's createOriginAxes() appends when @p config's "Show origin axes" is on
-    /// (VisualEffectsSettings::isOriginAxesVisible()). The axes are Milestone 6 run 4's (O2), which
-    /// adds them here, after the rocket's objects: until then the result is
-    /// prepareSnapshotObjects()'s, whatever @p config says. The hook through which the scene's
-    /// owner (run 3's synchronizer) gets its objects, so that run 4 changes no caller.
+    /// origin axes when @p config's "Show origin axes" is on (createOriginAxes(config, true,
+    /// true): OpenRocket's coordinate system, on top), after the rocket's objects. The hook
+    /// through which the scene's owner (the synchronizer) gets its objects.
     [[nodiscard]] static std::vector<SceneObject> prepareSnapshot(
         const RocketSceneSnapshot& snapshot, const RenderingConfiguration& config,
         const Material3DFactory::TextureLoadCheck& loads);
+
+    /// createOriginAxes(objectConsumer, config, useORCoordinateSystem, onTop)
+    /// (RocketMeshBuilder.java:504-558): nothing while @p config's "Show origin axes" is off; else
+    /// the three origin axes, in Java's order (SceneObject::originAxis(), on top as @p onTop, all
+    /// three drawing one arrow mesh, AxesGenerator::createArrowMesh() of the kOriginAxis*
+    /// constants, each unlit in its sRGB colour):
+    /// - OpenRocket's x (along the rocket), the engine's +x: (1, 0.3, 0.3), the model matrix
+    ///   scale(2);
+    /// - OpenRocket's y (radially up), the engine's +y: (0.3, 1, 0.3), rotate((float)
+    ///   toRadians(90), 0, 0, 1).scale(2);
+    /// - OpenRocket's z, the engine's -z: (0.3, 0.3, 1), rotate((float) toRadians(90), 0, 1,
+    ///   0).scale(2) with @p useORCoordinateSystem, else rotate((float) toRadians(-90), 1, 0,
+    ///   0).scale(2);
+    /// each model matrix chained on the translated identity of SceneObject::originAxis() (JOML's
+    /// properties as Java's). Java hands each axis to a consumer; here they are returned.
+    [[nodiscard]] static std::vector<SceneObject> createOriginAxes(
+        const RenderingConfiguration& config, bool useORCoordinateSystem, bool onTop);
+
+    /// rebuildOriginAxes(scene, config, useORCoordinateSystem, onTop)
+    /// (RocketMeshBuilder.java:578-587): every origin axis of @p scene removed
+    /// (Scene3DOrchestrator::removeObject(); the others, the rocket's objects and the light
+    /// visualizers, stay as they are, with their ids), then createOriginAxes() of @p config added
+    /// (Scene3DOrchestrator::addObject(), at the end of the list). Java's cleanup() of a removed
+    /// axis (its GPU mesh) is the renderer's: its mesh cache releases a mesh no object draws any
+    /// more (GlMeshCache::reclaimUnusedMeshes()). View settings' "Show origin axes" reaches the
+    /// view through this (SceneSynchronizer::rebuildOriginAxes()).
+    static void rebuildOriginAxes(Scene3DOrchestrator& scene, const RenderingConfiguration& config,
+                                  bool useORCoordinateSystem, bool onTop);
 
     /// createComponentMesh(component, config) (RocketMeshBuilder.java:468-485): the whole mesh of
     /// @p component at @p quality, before the partition, by its class: nullopt for a
