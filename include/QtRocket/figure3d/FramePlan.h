@@ -105,9 +105,10 @@ class UnfinishedMaterialCache;
 /// hideInnerSurfaces set to the draw's), sets the output mode of its pass (FrameDrawPass's mapping)
 /// and its culling and depth test, and draws the object's mesh with its model matrix; it allocates
 /// its scene target with sampleCount() samples capped by its GpuMemoryProfile and GL_MAX_SAMPLES.
-/// The headless backend of the GUI's tests records the last plan, and Milestone 6 run 4's E2
-/// (OpenDesigns3DExitGolden) compares it with the pins as Figure3DMaterialGolden does
-/// (tests/core/figure3d/Figure3DMaterialSupport.h: the objects grouped as the pins group them).
+/// The headless backend of the GUI's tests records the last plan, and the exit
+/// OpenDesigns3DExitGolden (tests/gui/exit/open_designs_3d_exit_tests.cpp) compares it with the
+/// pins as Figure3DMaterialGolden does (tests/core/figure3d/Figure3DMaterialSupport.h: the objects
+/// grouped as the pins group them).
 ///
 /// Not ported: the motion blur (MotionBlurPass), the particles, flames and smoke (the user's
 /// decision U-M6-1, plan section 13 "Out (decided)": J/particles/, FlameRenderer,

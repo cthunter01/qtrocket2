@@ -43,10 +43,11 @@
 // - AWindowClosedWithALiveThreeDViewReleasesItsRenderer (the critic's G7): two windows live in 3D
 //   at once (two contexts, two renderers and their caches), the first closed with File > Close:
 //   every object of its renderer (its passes' framebuffers, textures, programs and renderbuffer,
-//   the vertex arrays of its meshes, the textures of the design's decal images) is gone from its
-//   context before the context goes (released with the context current, GlSceneWidget's
-//   destructor), which reports no OpenGL error then, nothing is reported or warned; the second
-//   window draws and captures on.
+//   the optional passes' among them, which it has whether they draw or not: the shadow map, ambient
+//   occlusion's output and the rotation pivot marker; the vertex arrays of its meshes, the textures
+//   of the design's decal images) is gone from its context before the context goes (released with
+//   the context current, GlSceneWidget's destructor), which reports no OpenGL error then, nothing
+//   is reported or warned; the second window draws and captures on.
 // RocketPanel3DStressOpenGl: the two structural tests of OpenRocket's RocketPanel3DStressTest
 // (rocket_panel_3d_stress_tests.cpp ports them on the headless backend, where their scene runs in
 // every preset) on OpenGL: Java's harness, a design view of TestRockets' Alpha III as a window of
@@ -130,6 +131,8 @@
 #include "QtRocket/gui/figure/DesignViewType.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/figure/View3DImage.h"
+#include "QtRocket/gui/figure3d/AmbientOcclusionPass.h"
+#include "QtRocket/gui/figure3d/CameraPointOfInterestPass.h"
 #include "QtRocket/gui/figure3d/CaretsPass.h"
 #include "QtRocket/gui/figure3d/DecalTextureCache.h"
 #include "QtRocket/gui/figure3d/DesktopView3DBackend.h"
@@ -147,6 +150,7 @@
 #include "QtRocket/gui/figure3d/RealisticRenderer.h"
 #include "QtRocket/gui/figure3d/RenderTarget.h"
 #include "QtRocket/gui/figure3d/ShaderProgram.h"
+#include "QtRocket/gui/figure3d/ShadowPass.h"
 #include "QtRocket/gui/figure3d/TextureObject.h"
 #include "QtRocket/gui/figure3d/View3D.h"
 #include "QtRocket/gui/figure3d/View3DFailurePanel.h"
@@ -579,11 +583,43 @@ private:
     std::array<std::vector<GLuint>, kGlObjectKinds.size()> m_names;
 };
 
+/// Adds the objects of @p renderer's optional passes to @p names, which the renderer makes with
+/// itself whether they draw or not (shadows and ambient occlusion are off by default, the pivot
+/// marker hidden): the shadow map's framebuffer and depth texture and the shadow pass's depth
+/// program; ambient occlusion's output target and program; the rotation pivot marker's program
+/// and mesh.
+void addOptionalPassObjectNames(GlObjectNames& names, const RealisticRenderer& renderer)
+{
+    const ShadowPass&                shadows   = renderer.shadowPass();
+    const AmbientOcclusionPass&      occlusion = renderer.ambientOcclusionPass();
+    const CameraPointOfInterestPass& pivot     = renderer.pointOfInterestPass();
+    names.add(GlObjectKind::FRAMEBUFFER, shadows.framebuffer());
+    names.add(GlObjectKind::FRAMEBUFFER, occlusion.output().framebuffer());
+    names.add(GlObjectKind::TEXTURE, shadows.depthTexture());
+    names.add(GlObjectKind::TEXTURE, occlusion.output().colorTexture());
+    names.add(GlObjectKind::PROGRAM, shadows.program().programId());
+    names.add(GlObjectKind::PROGRAM, occlusion.program().programId());
+    names.add(GlObjectKind::PROGRAM, pivot.program().programId());
+    names.add(GlObjectKind::VERTEX_ARRAY, pivot.gpuMesh().vertexArray());
+}
+
+/// Whether @p renderer has every object of its optional passes (addOptionalPassObjectNames()).
+[[nodiscard]] bool hasOptionalPassObjects(const RealisticRenderer& renderer)
+{
+    const ShadowPass&                shadows   = renderer.shadowPass();
+    const AmbientOcclusionPass&      occlusion = renderer.ambientOcclusionPass();
+    const CameraPointOfInterestPass& pivot     = renderer.pointOfInterestPass();
+    return shadows.framebuffer() != 0 && shadows.depthTexture() != 0 &&
+           shadows.program().programId() != 0 && occlusion.output().framebuffer() != 0 &&
+           occlusion.output().colorTexture() != 0 && occlusion.program().programId() != 0 &&
+           pivot.program().programId() != 0 && pivot.gpuMesh().vertexArray() != 0;
+}
+
 /// The objects of @p renderer its passes and targets tell: the scene target's framebuffers and
 /// textures, the resolved framebuffer, the main program; the outline's program, mask framebuffer,
 /// mask texture, depth renderbuffer and output target; FXAA's program and output target; the
 /// carets' program and meshes; the transparency's framebuffer, textures and composite program
-/// (made at its first frame).
+/// (made at its first frame); the optional passes' (addOptionalPassObjectNames()).
 [[nodiscard]] GlObjectNames passObjectNamesOf(const RealisticRenderer& renderer)
 {
     GlObjectNames                      names;
@@ -615,6 +651,7 @@ private:
     names.add(GlObjectKind::RENDERBUFFER, outline.maskDepthRenderbuffer());
     names.add(GlObjectKind::VERTEX_ARRAY, carets.cgMesh().vertexArray());
     names.add(GlObjectKind::VERTEX_ARRAY, carets.cpMesh().vertexArray());
+    addOptionalPassObjectNames(names, renderer);
     return names;
 }
 
@@ -655,12 +692,14 @@ private:
 }
 
 /// What a closed window's context still held of its renderer when it went (the critic's G7): every
-/// object of the renderer, recorded while it lives (passObjectNamesOf(), the decal textures of the
-/// scene's materials, decalTexturesOf(), and the vertex arrays of its context, vertexArraysOf(): of
-/// its meshes, whose cache tells no name); when the widget's context is about to be destroyed
-/// (QOpenGLWidget's destructor, after GlSceneWidget's released the renderer), the context is made
-/// current again through the widget's QOpenGLWidget part (as Qt lets a slot of
-/// aboutToBeDestroyed() do) and asked which of them are still objects, and what errors it reports.
+/// object of the renderer, recorded while it lives (passObjectNamesOf(), its optional passes'
+/// too: the shadow map, ambient occlusion and the pivot marker, which it has whether they draw or
+/// not; the decal textures of the scene's materials, decalTexturesOf(), and the vertex arrays of
+/// its context, vertexArraysOf(): of its meshes, whose cache tells no name); when the widget's
+/// context is about to be destroyed (QOpenGLWidget's destructor, after GlSceneWidget's released the
+/// renderer), the context is made current again through the widget's QOpenGLWidget part (as Qt lets
+/// a slot of aboutToBeDestroyed() do) and asked which of them are still objects, and what errors it
+/// reports.
 class ContextReleaseWatch
 {
 public:
@@ -675,6 +714,7 @@ public:
         QTROCKET_ASSERT(widget != nullptr && widget->renderer() != nullptr);
         const RealisticRenderer& renderer = *widget->renderer();
         m_names                           = passObjectNamesOf(renderer);
+        m_optionalPasses                  = hasOptionalPassObjects(renderer);
         m_meshes                          = renderer.meshes().size();
         const std::vector<GLuint> decals  = decalTexturesOf(renderer, objects);
         m_decalTextures                   = decals.size();
@@ -703,20 +743,23 @@ public:
         return widget != nullptr && widget->context() != m_context;
     }
 
-    /// Whether it watches every kind of the renderer's objects: its passes', at least as many
-    /// vertex arrays as the renderer's meshes and the carets' two, and the textures of the
-    /// design's decal images (a design with decals, in "3D Finished").
+    /// Whether it watches every kind of the renderer's objects: its passes', the optional ones'
+    /// among them (every object of the shadow map, ambient occlusion and the pivot marker), at
+    /// least as many vertex arrays as the renderer's meshes, the carets' two and the pivot
+    /// marker's, and the textures of the design's decal images (a design with decals, in "3D
+    /// Finished").
     [[nodiscard]] ::testing::AssertionResult watchesTheRenderersObjects() const
     {
         if (m_names.of(GlObjectKind::FRAMEBUFFER).empty() ||
             m_names.of(GlObjectKind::PROGRAM).empty() ||
-            m_names.of(GlObjectKind::RENDERBUFFER).empty() || m_meshes == 0 ||
-            m_names.of(GlObjectKind::VERTEX_ARRAY).size() < m_meshes + 2 || m_decalTextures == 0)
+            m_names.of(GlObjectKind::RENDERBUFFER).empty() || !m_optionalPasses || m_meshes == 0 ||
+            m_names.of(GlObjectKind::VERTEX_ARRAY).size() < m_meshes + 3 || m_decalTextures == 0)
         {
             return ::testing::AssertionFailure()
                    << "not the renderer's objects to watch: " << m_meshes << " meshes, "
                    << m_names.of(GlObjectKind::VERTEX_ARRAY).size() << " vertex arrays, "
-                   << m_decalTextures << " decal textures";
+                   << m_decalTextures << " decal textures, the optional passes' objects "
+                   << (m_optionalPasses ? "made" : "missing");
         }
         return ::testing::AssertionSuccess();
     }
@@ -775,6 +818,8 @@ private:
     /// The context watched (compared, never used: it goes first).
     const QOpenGLContext* m_context{nullptr};
     GlObjectNames         m_names;
+    /// Whether the renderer had every object of its optional passes (hasOptionalPassObjects()).
+    bool m_optionalPasses{false};
     /// The renderer's meshes and the textures of the design's decal images it held.
     std::size_t m_meshes{0};
     std::size_t m_decalTextures{0};

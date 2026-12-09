@@ -812,6 +812,13 @@ template <class Row>
     return found != rows.end() ? &*found : nullptr;
 }
 
+/// Whether an absence may carry the label @p milestone (kChecklistAbsenceLabels: a milestone still
+/// to come, or "out").
+[[nodiscard]] bool isAbsenceLabel(std::string_view milestone) noexcept
+{
+    return std::ranges::find(kChecklistAbsenceLabels, milestone) != kChecklistAbsenceLabels.end();
+}
+
 /// The change of @p field listed for the entry @p id, or null.
 [[nodiscard]] const ChecklistChange* changeFor(std::span<const ChecklistChange> changes,
                                                std::string_view id, ChecklistField field)
@@ -1066,7 +1073,7 @@ private:
             return;
         }
         const ChecklistAbsence* const row = rowFor(m_tables->absent, entry.id);
-        if (row != nullptr && row->milestone != "M5")
+        if (row != nullptr && isAbsenceLabel(row->milestone))
         {
             m_label[index] = std::string(row->milestone);
             ++m_report.absent[std::string(row->milestone)];
@@ -1074,7 +1081,10 @@ private:
         }
         if (row != nullptr)
         {
-            m_report.failures.push_back(entry.id + ": absent, labelled M5 outside the gaps");
+            // Any other label: a finished milestone's ("M5", "M6"), whose entries QtRocket must
+            // have, or a mistake.
+            m_report.failures.push_back(entry.id + ": absent, labelled " +
+                                        std::string(row->milestone) + " outside the gaps");
             return;
         }
         if (inherited.has_value())

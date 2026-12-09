@@ -11,7 +11,7 @@ namespace QtRocket::Gui
 {
 
 /// A click on a window's 3D view (Milestone 6 run 3, part H3): what View3D::sceneClicked() hands
-/// to the design view's click rules (Milestone 6 run 4's RocketPanel, which takes it through its 2D
+/// to the design view's click rules (RocketPanel::sceneClicked(), which takes it through its 2D
 /// rules with the component picked: O-M6-20, OpenRocket bugs 119 and 120). OpenRocket's
 /// GLScenePanel records the release's MouseEvent (pendingSelectionClickEvent) and the press
 /// point (InputState.clickPoint); its render thread picks there, Scene.updateSelection() changes

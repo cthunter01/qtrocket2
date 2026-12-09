@@ -86,15 +86,17 @@ struct View3DClick;
 ///   turns the light, as a right drag does).
 /// - The click changes no selection (Java's Scene.updateSelection() does, and its listeners then
 ///   hand RocketPanel the scene's whole selection as "clicked": OpenRocket bugs 119 and 120,
-///   fixed by Milestone 6 run 4's click rules); every click is handed on, also one that picked
-///   nothing with Shift, of which Java's selection listeners hear nothing (Scene.updateSelection()
-///   notifies no change for a multi-select click on nothing): run 4's rules decide.
+///   fixed by the design view's click rules, RocketPanel::sceneClicked()); every click is handed
+///   on, also one that picked nothing with Shift, of which Java's selection listeners hear nothing
+///   (Scene.updateSelection() notifies no change for a multi-select click on nothing): the design
+///   view's rules decide (a left click on nothing with Shift or Ctrl changes nothing there).
 /// - cancel() (the view's return to 2D, a surface's failure) ends a gesture and the interaction
 ///   mode at once; Java's canvas keeps its drag flag until its next press or release.
 /// - Not ported: the E and Shift+E keys (U-M6-2: a debug export of the next frame into the
 ///   process's current directory), KeyboardHandler's press-and-hold actions (none is registered)
 ///   and its clearAllKeyStates() (never called), the double-click point (processDoubleClickInput()
-///   only logs), the HUD's updates (Milestone 6 run 4's overlay is a widget).
+///   only logs), the HUD's updates (the design view's overlay, figure/View3DOverlay, is a widget
+///   that the design view repaints).
 ///
 /// A QObject only as the context of its timer (no signals); not copyable or movable. The host must
 /// outlive it; it belongs to the GUI thread.
