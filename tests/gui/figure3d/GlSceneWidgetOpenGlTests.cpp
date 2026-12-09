@@ -871,6 +871,37 @@ TEST_F(GlSceneWidgetOpenGl, CapturesTheFrameItShowsAtItsFramebufferSize)
     restoreFixtureContext();
 }
 
+/// The reason a capture gives, and fails its widget for, when it finds GL_INVALID_ENUM left
+/// (leaveInvalidEnum()).
+[[nodiscard]] QString pendingInvalidEnumReason()
+{
+    return QStringLiteral("OpenGL error during 'before 3D view capture': GL_INVALID_ENUM");
+}
+
+/// Whether a capture of @p widget fails for @p reason, captures nothing and fails the widget for
+/// it, its @p view not told yet (a zero-time timer tells it).
+[[nodiscard]] ::testing::AssertionResult captureFailsTheWidget(GlSceneWidget& widget,
+                                                               const View3D&  view,
+                                                               const QString& reason)
+{
+    const Result<QImage> captured = widget.captureFrame();
+    if (captured.has_value())
+    {
+        return ::testing::AssertionFailure() << "a capture";
+    }
+    if (captured.error().message != reason.toStdString())
+    {
+        return ::testing::AssertionFailure() << "the capture's error: " << captured.error().message;
+    }
+    if (widget.framesCaptured() != 0 || !widget.hasFailed() || widget.failureReason() != reason)
+    {
+        return ::testing::AssertionFailure()
+               << widget.framesCaptured() << " captured, failed: " << widget.hasFailed() << ", "
+               << widget.failureReason().toStdString();
+    }
+    return notToldYet(view);
+}
+
 TEST_F(GlSceneWidgetOpenGl, AnOpenGlErrorLeftBeforeACaptureFailsTheWidgetAsAPaintWould)
 {
     // An OpenGL error left between two frames fails the next frame ("before 3D view frame":
@@ -879,7 +910,6 @@ TEST_F(GlSceneWidgetOpenGl, AnOpenGlErrorLeftBeforeACaptureFailsTheWidgetAsAPain
     GlSceneWidgetBackend          backend(&testRenderer);
     const std::unique_ptr<View3D> view = startedView(backend);
     const QPointer<GlSceneWidget> watched(sceneWidgetOf(*view));
-    ASSERT_NE(watched.data(), nullptr);
     showOffTheScreen(*view);
     if (const std::optional<std::string> missing = missingContext(watched, *view, *view))
     {
@@ -890,19 +920,10 @@ TEST_F(GlSceneWidgetOpenGl, AnOpenGlErrorLeftBeforeACaptureFailsTheWidgetAsAPain
     static_cast<void>(widget->grabFramebuffer());
     EXPECT_TRUE(drewWithRenderer(*widget, 1));
     leaveInvalidEnum(*widget);
-
-    const Result<QImage> captured = widget->captureFrame();
-    ASSERT_FALSE(captured.has_value());
-    const QString reason =
-        QStringLiteral("OpenGL error during 'before 3D view capture': GL_INVALID_ENUM");
-    EXPECT_EQ(captured.error().message, reason.toStdString());
-    EXPECT_EQ(widget->framesCaptured(), 0);
-    EXPECT_TRUE(widget->hasFailed());
-    EXPECT_EQ(widget->failureReason(), reason);
-    EXPECT_TRUE(notToldYet(*view));
+    EXPECT_TRUE(captureFailsTheWidget(*widget, *view, pendingInvalidEnumReason()));
 
     settle();
-    EXPECT_TRUE(showsFailure(*view, reason));
+    EXPECT_TRUE(showsFailure(*view, pendingInvalidEnumReason()));
     EXPECT_TRUE(watched.isNull());
     view->hide();
     restoreFixtureContext();
