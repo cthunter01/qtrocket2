@@ -54,8 +54,8 @@ class View3DSurface;
 /// controller, the input and the scene's objects, over the document's rocket and the
 /// application's preferences), and around it the view's selection (SceneSelection, by component
 /// ids), the design's caret positions, the view's render mode and the custom background and text
-/// colours. RocketPanel makes it (RocketPanel::makeView3D()), Milestone 6 run 4 puts it into the
-/// design view's stack and switches to it (go3D: startRendering(); go2D: stopRendering()).
+/// colours. RocketPanel makes it (RocketPanel::makeView3D()), puts it into the design view's
+/// figure holder and switches to it (go3D: startRendering(); go2D: stopRendering()).
 ///
 /// The life of the view:
 /// - Made: nothing of 3D yet (no surface, no orchestrator, no OpenGL), as Java's RocketFigure3d
@@ -106,7 +106,7 @@ class View3DSurface;
 /// which would drop a pan: Scene3DOrchestrator::resize()); so after a failure the next surface
 /// keeps the camera as it was (Java's rebuildCanvas() restores it) unless its sizes differ.
 ///
-/// The view's API (run 4's RocketPanel and group S's dialogs call it), each with its Java
+/// The view's API (RocketPanel and the 3D settings' dialogs call it), each with its Java
 /// original: setRenderMode() (setType()), setHighlightedComponents() (setSelection()),
 /// setCaretPositions() and setDrawCarets(), setDragRotationSensitivity(), setPanModeEnabled(),
 /// zoomScale(), setZoomScale(), isZoomFitting(), zoomToFit() and zoomChanged() (the zoom model's;
@@ -156,9 +156,10 @@ class View3DSurface;
 /// Not ported (O-M6-18): the render thread and its scheduler (SharedCanvasRenderScheduler: a frame
 /// is the surface's paint on the GUI thread), the GL task queue (the API changes the scene at
 /// once), the startup watchdog and the frame recovery timers, robust-context recovery, the canvas
-/// debug counters and state, captureImage() (Milestone 6 run 4), the HUD (run 4's overlay widget,
-/// which reads customTextColor()), setShowWarnings(), the component selection listeners (run 4's
-/// click path takes sceneClicked() instead).
+/// debug counters and state, captureImage() (View3DSurface::captureFrame() and figure/View3DImage
+/// instead), the HUD (figure/View3DOverlay instead, which paints the design view's RocketInfo),
+/// setShowWarnings(), the component selection listeners (RocketPanel's click rules take
+/// sceneClicked() instead).
 class View3D final : public QWidget,
                      private View3DSurfaceHost,
                      private SceneSynchronizer::Host,
@@ -256,7 +257,8 @@ public:
     /// setCaretPositions(cg, cp) with the rocket's @p length (RocketPanel.updateExtras(): the
     /// design view's CG, CP and length, CaretsPassState::setPositionsOfDesign()'s arguments): kept
     /// and given to every frame (View3DFrame::carets; the renderer's carets take them on every new
-    /// state as well); then a frame. The HUD's numbers are Milestone 6 run 4's.
+    /// state as well); then a frame. The overlay's numbers are the design view's (figure/
+    /// View3DOverlay).
     void setCaretPositions(const Coordinate& cg, const Coordinate& cp, double length);
     /// The caret positions set (NaN before any).
     [[nodiscard]] const View3DFrame::Carets& caretPositions() const noexcept { return m_carets; }
@@ -275,7 +277,7 @@ public:
 
     /// setPanModeEnabled(enabled) (RocketPanel's pan button): a left drag pans (part H3), the
     /// surface's cursor is the move cursor (Qt::SizeAllCursor, Java's MOVE_CURSOR) while it is on;
-    /// then a frame. The HUD's hint is Milestone 6 run 4's.
+    /// then a frame. The overlay shows the pan mode's hint (figure/View3DOverlay).
     void setPanModeEnabled(bool enabled);
     /// Whether the pan mode is on (off at first).
     [[nodiscard]] bool isPanModeEnabled() const noexcept { return m_panMode; }
@@ -306,9 +308,10 @@ public:
     [[nodiscard]] QColor backgroundColor() const;
     /// The background as the frame draws it (linear light, alpha as it is).
     [[nodiscard]] const Vector4f& linearBackground() const noexcept { return m_linearBackground; }
-    /// setCustomTextColor(color): the 3D text colour of the view's overlay (Milestone 6 run 4's
-    /// View3DOverlay reads it; Java's HUD RocketInfo.setCustomTextColors(null, color)); an invalid
-    /// colour for none (the theme's). Then updateFigure().
+    /// setCustomTextColor(color): the custom 3D text colour (Java's HUD RocketInfo.
+    /// setCustomTextColors(null, color)), kept for Java's API: figure/View3DOverlay paints the
+    /// design view's RocketInfo, whose 3D text colour RocketPanel::updateTextColors() sets, and
+    /// reads none of the view's. An invalid colour for none (the theme's). Then updateFigure().
     void setCustomTextColor(const QColor& color);
     /// The custom text colour, invalid for none.
     [[nodiscard]] const QColor& customTextColor() const noexcept { return m_customText; }
@@ -348,7 +351,7 @@ Q_SIGNALS:
 
     /// A click on the view (SceneInteraction: a press and a release of the left or the right
     /// button without a drag, the second click of a double click with the count 2) with what it
-    /// picked (View3DClick), for the design view's click rules (Milestone 6 run 4's RocketPanel,
+    /// picked (View3DClick), for the design view's click rules (RocketPanel::sceneClicked(),
     /// which changes the tree's selection; the view's highlight then follows the tree,
     /// setHighlightedComponents()). Emitted from inside the surface's release event; the view
     /// changes no selection of its own.

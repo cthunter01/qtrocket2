@@ -8,7 +8,7 @@ the "Motors & Configuration" tab, the motor chooser and the parts library; Miles
 tab, the simulation settings dialog, runs, the design view's flight estimate, the plots and the CSV export;
 Milestone 5, the Design tab complete: the Appearance tab with decals, Scale, custom materials, the calipers, View
 settings and Capture, the preview in saves, the themes, About and License; Milestone 6, the 3D view on OpenGL,
-in progress and not yet shown; no analysis tools (Milestone 7) yet: `docs/gui-differences.md` lists what comes
+in progress (the design view shows it); no analysis tools (Milestone 7) yet: `docs/gui-differences.md` lists what comes
 later). Built with CMake presets + Ninja, tested with GoogleTest.
 Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 
