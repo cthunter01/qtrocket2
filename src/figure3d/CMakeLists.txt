@@ -16,6 +16,7 @@ target_sources(QtRocket_core PRIVATE
     JomlMath.cpp
     Light.cpp
     LightModel.cpp
+    LightVisualizer.cpp
     MassObjectGenerator.cpp
     MassObjectRadius.cpp
     Material3D.cpp
@@ -40,6 +41,7 @@ target_sources(QtRocket_core PRIVATE
     SceneObject.cpp
     ScenePicker.cpp
     SceneSelection.cpp
+    ShadowPassState.cpp
     SphereGenerator.cpp
     TextureTransform.cpp
     TextureWrap.cpp

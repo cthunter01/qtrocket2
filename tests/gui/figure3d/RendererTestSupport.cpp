@@ -6,16 +6,19 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <set>
 #include <span>
 #include <string>
 #include <vector>
 
+#include <QImage>
 #include <QMatrix4x4>
 #include <QOpenGLFunctions_3_2_Core>
 #include <QPoint>
 #include <QPointF>
 #include <QRect>
+#include <QRgb>
 #include <QSize>
 #include <QVector3D>
 #include <QVector4D>
@@ -24,6 +27,7 @@
 
 #include "FrameCoverage.h"
 #include "QtRocket/figure3d/Camera.h"
+#include "QtRocket/figure3d/CameraPointOfInterestGenerator.h"
 #include "QtRocket/figure3d/CaretsPassState.h"
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/MaterialBinding.h"
@@ -34,8 +38,14 @@
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/figure3d/VisualEffectsSettings.h"
+#include "QtRocket/gui/figure3d/AmbientOcclusionPass.h"
+#include "QtRocket/gui/figure3d/CameraPointOfInterestPass.h"
 #include "QtRocket/gui/figure3d/DecalTextureCache.h"
+#include "QtRocket/gui/figure3d/FxaaPass.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
+#include "QtRocket/gui/figure3d/OutlinePass.h"
+#include "QtRocket/gui/figure3d/RealisticRenderer.h"
+#include "QtRocket/gui/figure3d/RenderTarget.h"
 #include "rocket/TestRockets.h"
 
 namespace QtRocket::Gui::Test
@@ -153,6 +163,33 @@ private:
     QRect                    m_bounds;
 };
 
+/// The pixels of a frame of @p frameSize that @p objects' triangles cover at @p samples through
+/// @p viewProjection (projectedCoveredPixels()).
+[[nodiscard]] QRect coveredPixelsThrough(std::span<const SceneObject> objects,
+                                         const QMatrix4x4& viewProjection, QSize frameSize,
+                                         std::span<const QPointF> samples)
+{
+    CoveredPixels covered(frameSize, samples);
+    for (const SceneObject& object : objects)
+    {
+        const std::vector<MeshVertex>& vertices = object.getMesh()->vertices();
+        const QMatrix4x4         transform = viewProjection * qtMatrixOf(object.getModelMatrix());
+        std::vector<WindowPoint> points;
+        points.reserve(vertices.size());
+        for (const MeshVertex& vertex : vertices)
+        {
+            points.push_back(windowPointOf(transform, vertex.position, frameSize));
+        }
+        const std::vector<std::uint32_t>& indices = object.getMesh()->indices();
+        for (std::size_t index = 0; index + 2 < indices.size(); index += 3)
+        {
+            covered.addTriangle(points.at(indices.at(index)), points.at(indices.at(index + 1)),
+                                points.at(indices.at(index + 2)));
+        }
+    }
+    return covered.bounds();
+}
+
 }  // namespace
 
 BluntAlphaIII::BluntAlphaIII()
@@ -200,27 +237,41 @@ QRect projectedObjectPixels(std::span<const SceneObject> objects, const Camera& 
 QRect projectedCoveredPixels(std::span<const SceneObject> objects, const Camera& camera,
                              QSize frameSize, std::span<const QPointF> samples)
 {
-    const QMatrix4x4 viewProjection =
-        qtMatrixOf(camera.getProjectionMatrix()) * qtMatrixOf(camera.getViewMatrix());
-    CoveredPixels covered(frameSize, samples);
-    for (const SceneObject& object : objects)
+    return coveredPixelsThrough(
+        objects, qtMatrixOf(camera.getProjectionMatrix()) * qtMatrixOf(camera.getViewMatrix()),
+        frameSize, samples);
+}
+
+QRect projectedCoveredPixels(std::span<const SceneObject> objects, const Matrix4f& viewProjection,
+                             QSize frameSize, std::span<const QPointF> samples)
+{
+    return coveredPixelsThrough(objects, qtMatrixOf(viewProjection), frameSize, samples);
+}
+
+QImage depthCoverageImage(const GlFunctions& gl, GLuint depthTexture, int size)
+{
+    const auto           texels = static_cast<std::size_t>(size) * static_cast<std::size_t>(size);
+    std::vector<GLfloat> depths(texels, 0.0F);
+    GLint                previous = 0;
+    gl->glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+    gl->glBindTexture(GL_TEXTURE_2D, depthTexture);
+    gl->glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depths.data());
+    gl->glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previous));
+    QImage image(size, size, QImage::Format_RGBA8888);
+    for (int row = 0; row < size; ++row)
     {
-        const std::vector<MeshVertex>& vertices = object.getMesh()->vertices();
-        const QMatrix4x4         transform = viewProjection * qtMatrixOf(object.getModelMatrix());
-        std::vector<WindowPoint> points;
-        points.reserve(vertices.size());
-        for (const MeshVertex& vertex : vertices)
+        for (int column = 0; column < size; ++column)
         {
-            points.push_back(windowPointOf(transform, vertex.position, frameSize));
-        }
-        const std::vector<std::uint32_t>& indices = object.getMesh()->indices();
-        for (std::size_t index = 0; index + 2 < indices.size(); index += 3)
-        {
-            covered.addTriangle(points.at(indices.at(index)), points.at(indices.at(index + 1)),
-                                points.at(indices.at(index + 2)));
+            // OpenGL's first row is the bottom one.
+            const std::size_t index =
+                (static_cast<std::size_t>(size - 1 - row) * static_cast<std::size_t>(size)) +
+                static_cast<std::size_t>(column);
+            image.setPixel(
+                column, row,
+                depths.at(index) < 1.0F ? qRgba(0, 0, 0, 255) : qRgba(255, 255, 255, 255));
         }
     }
-    return covered.bounds();
+    return image;
 }
 
 std::vector<QPointF> sampleOffsetsOf(const GlFunctions& gl, GLuint framebuffer, int samples)
@@ -276,6 +327,27 @@ QRect projectedCaretPixels(const CaretsPassState& state, const VisualEffectsSett
     return projectedPixelBounds(qtMatrixOf(camera.getProjectionMatrix()), points, frameSize);
 }
 
+QRect projectedPointOfInterestPixels(const Vector3f& center, const Camera& camera, QSize frameSize)
+{
+    // CameraPointOfInterestPass: scaleWithView 0, fixedScaleFactor 25, viewportHeight the
+    // frame's height (at least 1).
+    const Mesh      marker = CameraPointOfInterestGenerator::create();
+    const QVector4D centerView =
+        qtMatrixOf(camera.getViewMatrix()) * QVector4D(center.x, center.y, center.z, 1.0F);
+    const float distance = std::max(0.001F, -centerView.z());
+    const float scale    = distance * CameraPointOfInterestPass::kFixedScreenScale /
+                           std::max(1.0F, static_cast<float>(std::max(1, frameSize.height())));
+    std::vector<QVector3D> points;
+    for (const std::uint32_t index : marker.indices())
+    {
+        const Vector3f& position = marker.vertices().at(index).position;
+        points.emplace_back(centerView.x() + (position.x * scale),
+                            centerView.y() + (position.y * scale),
+                            centerView.z() + (position.z * scale));
+    }
+    return projectedPixelBounds(qtMatrixOf(camera.getProjectionMatrix()), points, frameSize);
+}
+
 ::testing::AssertionResult texturesUploaded(const FramePlan&         plan,
                                             const DecalTextureCache& textures)
 {
@@ -312,6 +384,62 @@ QRect projectedCaretPixels(const CaretsPassState& state, const VisualEffectsSett
                    << "the object " << index << " draws " << binding.texture->source.name
                    << " without its texture";
         }
+    }
+    return ::testing::AssertionSuccess();
+}
+
+::testing::AssertionResult chainedItsPostProcessing(const RealisticRenderer& renderer)
+{
+    const std::optional<FramePlan>& plan = renderer.lastPlan();
+    if (!plan.has_value())
+    {
+        return ::testing::AssertionFailure() << "no plan";
+    }
+    const RealisticRenderer::PostProcessingChain& chain = renderer.lastPostProcessingChain();
+    if (chain.sceneColor == 0 || chain.sceneColor != renderer.sceneTarget().colorTexture())
+    {
+        return ::testing::AssertionFailure()
+               << "the chain started from texture " << chain.sceneColor << ", not the scene's "
+               << renderer.sceneTarget().colorTexture();
+    }
+    /// A pass of the chain: its kind, what it took and what it gives.
+    struct ChainStep
+    {
+        FramePlan::PassKind kind;
+        GLuint              input;
+        GLuint              output;
+    };
+    const std::array<ChainStep, 3> steps{{
+        {.kind   = FramePlan::PassKind::AMBIENT_OCCLUSION,
+         .input  = chain.ambientOcclusionInput,
+         .output = renderer.ambientOcclusionPass().outputTexture()},
+        {.kind   = FramePlan::PassKind::OUTLINE,
+         .input  = chain.outlineInput,
+         .output = renderer.outlinePass().outputTexture()},
+        {.kind   = FramePlan::PassKind::FXAA,
+         .input  = chain.fxaaInput,
+         .output = renderer.fxaaPass().outputTexture()},
+    }};
+    GLuint                         current = chain.sceneColor;
+    for (const ChainStep& step : steps)
+    {
+        const bool   ran      = plan->runs(step.kind);
+        const GLuint expected = ran ? current : 0U;
+        if (step.input != expected)
+        {
+            return ::testing::AssertionFailure()
+                   << FramePlan::passName(step.kind) << " took texture " << step.input << ", not "
+                   << expected;
+        }
+        if (ran)
+        {
+            current = step.output;
+        }
+    }
+    if (chain.output != current)
+    {
+        return ::testing::AssertionFailure()
+               << "the chain gave texture " << chain.output << ", not " << current;
     }
     return ::testing::AssertionSuccess();
 }

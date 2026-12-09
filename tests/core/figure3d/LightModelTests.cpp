@@ -1,6 +1,7 @@
 #include "QtRocket/figure3d/LightModel.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -295,6 +296,48 @@ TEST(LightModel, RotateMainLightWithoutLightIsABug)
 {
     LightModel lights;
     EXPECT_THROW(lights.rotateMainLight(1.0F, 1.0F), BugError);
+}
+
+// visualizerSerial(): a number per visualizer made, kept while the light keeps it (a move, the
+// index change of a removal), new when it gains one again or is replaced; 0 without one.
+TEST(LightModel, EachVisualizerHasASerialOfItsOwn)
+{
+    LightModel lights;
+    EXPECT_EQ(lights.visualizerSerial(0), 0U);
+    lights.addLight(Light::directional(0.0F, -1.0F, 0.0F), false);
+    EXPECT_EQ(lights.visualizerSerial(0), 0U);
+    lights.addLight(Light::directional(1.0F, -1.0F, 0.0F), true);
+    const std::uint64_t first = lights.visualizerSerial(1);
+    EXPECT_NE(first, 0U);
+    EXPECT_TRUE(lights.hasVisualizer(1));
+
+    // Shown: light 0 gains one, light 1 keeps its own (a move).
+    lights.setVisualizersVisible(true);
+    const std::uint64_t second = lights.visualizerSerial(0);
+    EXPECT_NE(second, 0U);
+    EXPECT_NE(second, first);
+    EXPECT_EQ(lights.visualizerSerial(1), first);
+    lights.refreshVisualizer(1);
+    lights.rotateMainLight(4.0F, 2.0F);
+    EXPECT_EQ(lights.visualizerSerial(0), second);
+    EXPECT_EQ(lights.visualizerSerial(1), first);
+
+    // Replaced: a new visualizer; removed: the later light's moves to its index with its serial.
+    lights.setLight(Light::directional(0.0F, 1.0F, 0.0F), 0);
+    const std::uint64_t replaced = lights.visualizerSerial(0);
+    EXPECT_NE(replaced, second);
+    EXPECT_NE(replaced, first);
+    EXPECT_TRUE(lights.removeLight(0));
+    EXPECT_EQ(lights.visualizerSerial(0), first);
+    EXPECT_EQ(lights.visualizerSerial(1), 0U);
+
+    // Hidden, then shown again: a new one.
+    lights.setVisualizersVisible(false);
+    EXPECT_EQ(lights.visualizerSerial(0), 0U);
+    lights.setVisualizersVisible(true);
+    EXPECT_NE(lights.visualizerSerial(0), 0U);
+    EXPECT_NE(lights.visualizerSerial(0), first);
+    EXPECT_NE(lights.visualizerSerial(0), replaced);
 }
 
 }  // namespace

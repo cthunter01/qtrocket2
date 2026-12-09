@@ -5,10 +5,10 @@
 // Each rule on the objects RocketMeshBuilder makes of a design (prepareSnapshot() of its selected
 // configuration's snapshot at the view's quality) in a Scene3DOrchestrator fitted to it, as
 // Figure3DSceneGolden makes its views: a fin instance selects its fin set, a motor its mount, an
-// origin axis nothing (the axes as OpenRocket's createOriginAxes() makes them, Milestone 6 run 4's
-// O2), and what the view does not draw (a hidden component with its motor, the components of an
-// inactive stage) is not hit. And the prefilter (ScenePinsProbe.candidates(), which
-// Figure3DSceneGolden's picks go through) picks on designs' objects what every object picks.
+// origin axis nothing (the axes RocketMeshBuilder::createOriginAxes() makes), and what the view
+// does not draw (a hidden component with its motor, the components of an inactive stage) is not
+// hit. And the prefilter (ScenePinsProbe.candidates(), which Figure3DSceneGolden's picks go
+// through) picks on designs' objects what every object picks.
 
 #include <algorithm>
 #include <array>
@@ -27,11 +27,8 @@
 
 #include <gtest/gtest.h>
 
-#include "QtRocket/figure3d/AxesGenerator.h"
 #include "QtRocket/figure3d/Camera.h"
-#include "QtRocket/figure3d/Material3D.h"
 #include "QtRocket/figure3d/Matrix4f.h"
-#include "QtRocket/figure3d/Mesh.h"
 #include "QtRocket/figure3d/Raycaster.h"
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/RocketMeshBuilder.h"
@@ -535,26 +532,13 @@ TEST(SceneClickOnDesigns, AMotorSelectsItsMount)
     EXPECT_EQ(clicks.differences, std::vector<std::string>{});
 }
 
-/// OpenRocket's origin axes (RocketMeshBuilder.createOriginAxes(), which Milestone 6 run 4 (O2)
-/// adds to prepareSnapshot()): one arrow mesh of a shaft of 0.8 by 0.01 and a head of 0.2 by 0.04,
-/// scaled by 2, along x, turned 90 degrees about z (y) and about y (z); not selectable, on top.
+/// OpenRocket's origin axes as the view's scene holds them (RocketMeshBuilder::createOriginAxes()
+/// with "Show origin axes" on: OpenRocket's coordinate system, on top, not selectable).
 [[nodiscard]] std::vector<SceneObject> originAxes()
 {
-    const auto arrow =
-        std::make_shared<const Mesh>(AxesGenerator::createArrowMesh(0.8F, 0.01F, 0.2F, 0.04F));
-    const auto               angle = static_cast<float>(MathUtil::javaToRadians(90.0));
-    std::vector<SceneObject> axes;
-    axes.push_back(SceneObject::originAxis(arrow, Material3D{}, true));
-    axes.back().getModelMatrix().scale(2.0F);
-    axes.push_back(SceneObject::originAxis(arrow, Material3D{}, true));
-    axes.back().getModelMatrix().rotate(angle, 0.0F, 0.0F, 1.0F).scale(2.0F);
-    axes.push_back(SceneObject::originAxis(arrow, Material3D{}, true));
-    axes.back().getModelMatrix().rotate(angle, 0.0F, 1.0F, 0.0F).scale(2.0F);
-    for (SceneObject& axis : axes)
-    {
-        axis.setSelectable(false);
-    }
-    return axes;
+    RenderingConfiguration configuration;
+    configuration.getVisualEffects().setOriginAxesVisible(true);
+    return RocketMeshBuilder::createOriginAxes(configuration, true, true);
 }
 
 /// What the rays of a window column found about the origin axes.

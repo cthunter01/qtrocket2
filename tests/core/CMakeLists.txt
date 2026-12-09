@@ -546,6 +546,7 @@ add_executable(QtRocket_core_tests
     figure3d/CPCaretGeneratorTests.cpp
     figure3d/DisplaySettingsTests.cpp
     figure3d/figure3d_light_probe_tests.cpp
+    figure3d/figure3d_light_visualizer_probe_tests.cpp
     figure3d/figure3d_material_golden_tests.cpp
     figure3d/figure3d_material_model_probe_tests.cpp
     figure3d/figure3d_material_pins_golden_tests.cpp
@@ -555,6 +556,7 @@ add_executable(QtRocket_core_tests
     figure3d/figure3d_scene_camera_golden_tests.cpp
     figure3d/figure3d_scene_golden_tests.cpp
     figure3d/figure3d_scene_pins_golden_tests.cpp
+    figure3d/figure3d_shadow_map_probe_tests.cpp
     figure3d/Figure3DDesignSupportTests.cpp
     figure3d/Figure3DMaterialSupportTests.cpp
     figure3d/fin_set_generator_golden_tests.cpp
@@ -566,6 +568,7 @@ add_executable(QtRocket_core_tests
     figure3d/JomlMathTests.cpp
     figure3d/LightModelTests.cpp
     figure3d/LightTests.cpp
+    figure3d/LightVisualizerTests.cpp
     figure3d/mass_rail_motor_generators_golden_tests.cpp
     figure3d/MassObjectGeneratorTests.cpp
     figure3d/MassObjectRadiusTests.cpp
@@ -594,6 +597,7 @@ add_executable(QtRocket_core_tests
     figure3d/SceneObjectTests.cpp
     figure3d/ScenePickerTests.cpp
     figure3d/SceneSelectionTests.cpp
+    figure3d/ShadowPassStateTests.cpp
     figure3d/SphereGeneratorTests.cpp
     figure3d/TextureTransformTests.cpp
     figure3d/TextureWrapTests.cpp

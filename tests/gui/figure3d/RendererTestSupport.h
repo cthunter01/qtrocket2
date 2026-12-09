@@ -8,6 +8,7 @@
 #include <span>
 #include <vector>
 
+#include <QImage>
 #include <QMatrix4x4>
 #include <QOpenGLFunctions_3_2_Core>
 #include <QPointF>
@@ -19,6 +20,7 @@
 #include "QtRocket/figure3d/FramePlan.h"
 #include "QtRocket/figure3d/Matrix4f.h"
 #include "QtRocket/figure3d/SceneObject.h"
+#include "QtRocket/figure3d/Vector3f.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "rocket/TestRockets.h"
 
@@ -33,6 +35,7 @@ class VisualEffectsSettings;
 namespace QtRocket::Gui
 {
 class DecalTextureCache;
+class RealisticRenderer;
 }  // namespace QtRocket::Gui
 
 namespace QtRocket::Gui::Test
@@ -80,6 +83,20 @@ inline constexpr std::array<QPointF, 1> kPixelCentre{QPointF(0.5, 0.5)};
                                            const Camera& camera, QSize frameSize,
                                            std::span<const QPointF> samples = kPixelCentre);
 
+/// projectedCoveredPixels() through @p viewProjection (a projection times a view) instead of a
+/// camera's: the shadow map's light-space matrix (ShadowPassState::lightSpaceMatrix()), over the
+/// map's pixels (its texels).
+[[nodiscard]] QRect projectedCoveredPixels(std::span<const SceneObject> objects,
+                                           const Matrix4f& viewProjection, QSize frameSize,
+                                           std::span<const QPointF> samples = kPixelCentre);
+
+/// The depth texture @p depthTexture of @p size x @p size texels (a shadow map) as an image for
+/// FrameCoverage (U-M6-4, gui.opengl only): opaque white where the depth is the cleared 1, opaque
+/// black where something was drawn, with OpenGL's bottom row last (origin top left, as
+/// OpenGlTest::readFramebuffer() gives a frame). Read with glGetTexImage(); the active unit's
+/// binding is restored.
+[[nodiscard]] QImage depthCoverageImage(const GlFunctions& gl, GLuint depthTexture, int size);
+
 /// The offsets of the samples within a pixel (from its top left corner, y down) of the
 /// multisampled framebuffer @p framebuffer, which asked for @p samples samples: every sample it
 /// has (GL_SAMPLES, which may be more than were asked for) at its GL_SAMPLE_POSITION (of OpenGL's
@@ -98,12 +115,29 @@ inline constexpr std::array<QPointF, 1> kPixelCentre{QPointF(0.5, 0.5)};
                                          const RocketRotation& rotation, const Camera& camera,
                                          QSize frameSize);
 
+/// The pixels of a frame of @p frameSize the CPU projects the rotation pivot marker at @p center
+/// onto, as the billboard program places it for CameraPointOfInterestPass: its mesh
+/// (CameraPointOfInterestGenerator::create()) added in @p camera's view space at the centre,
+/// scaled by the centre's distance times CameraPointOfInterestPass::kFixedScreenScale over the
+/// frame's height, then the projection.
+[[nodiscard]] QRect projectedPointOfInterestPixels(const Vector3f& center, const Camera& camera,
+                                                   QSize frameSize);
+
 /// Whether @p textures (a renderer's decal texture cache, after a frame of @p plan) holds the
 /// texture of every object of @p plan that binds one (outside "3D Figure"'s x-ray) and that a
 /// geometry pass of the plan draws (DecalTextureCache::cachedTextureFor()), and no upload of the
 /// cache failed (a texture that fails is drawn as its paint, which the frame's pixels cannot tell).
 [[nodiscard]] ::testing::AssertionResult texturesUploaded(const FramePlan&         plan,
                                                           const DecalTextureCache& textures);
+
+/// Whether @p renderer's last frame chained its post-processing as its plan says
+/// (RealisticRenderer::lastPostProcessingChain()): the chain started from the scene target's
+/// colour texture, each pass the plan ran (AMBIENT_OCCLUSION, OUTLINE, FXAA, in that order) took
+/// the previous one's output (the ambient occlusion's output feeding the outline, or FXAA, or the
+/// final copy, while it runs), a pass the plan did not run took nothing, and the chain's output is
+/// the last pass's (the scene's colour when none ran).
+[[nodiscard]] ::testing::AssertionResult chainedItsPostProcessing(
+    const RealisticRenderer& renderer);
 
 /// @p rect grown by @p margin pixels on every side (the outline's width around a selection).
 [[nodiscard]] QRect grownBy(const QRect& rect, int margin);

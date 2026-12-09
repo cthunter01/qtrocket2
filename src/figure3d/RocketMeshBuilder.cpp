@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <format>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -10,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "QtRocket/figure3d/AxesGenerator.h"
 #include "QtRocket/figure3d/CoaxialGenerator.h"
 #include "QtRocket/figure3d/ComponentAppearancesSnapshot.h"
 #include "QtRocket/figure3d/FinSetGenerator.h"
@@ -27,9 +29,11 @@
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/RenderingConstants.h"
 #include "QtRocket/figure3d/RocketSceneSnapshot.h"
+#include "QtRocket/figure3d/Scene3DOrchestrator.h"
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/TransitionGenerator.h"
 #include "QtRocket/figure3d/Vector3f.h"
+#include "QtRocket/figure3d/VisualEffectsSettings.h"
 #include "QtRocket/motor/Motor.h"
 #include "QtRocket/rocket/Coaxial.h"
 #include "QtRocket/rocket/ComponentAssembly.h"
@@ -49,6 +53,7 @@
 #include "QtRocket/rocket/TubeFinSet.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Coordinate.h"
+#include "QtRocket/util/MathUtil.h"
 #include "QtRocket/util/Uuid.h"
 
 namespace QtRocket
@@ -344,13 +349,87 @@ std::vector<SceneObject> RocketMeshBuilder::prepareSnapshotObjects(
 }
 
 std::vector<SceneObject> RocketMeshBuilder::prepareSnapshot(
-    const RocketSceneSnapshot& snapshot, [[maybe_unused]] const RenderingConfiguration& config,
+    const RocketSceneSnapshot& snapshot, const RenderingConfiguration& config,
     const Material3DFactory::TextureLoadCheck& loads)
 {
     std::vector<SceneObject> objects = prepareSnapshotObjects(snapshot, loads);
-    // Java's createOriginAxes(objects::add, config, true, true) follows here: the origin axes,
-    // when config.getVisualEffects().isOriginAxesVisible(), are Milestone 6 run 4's (O2).
+    // createOriginAxes(objects::add, config, true, true).
+    std::vector<SceneObject> axes = createOriginAxes(config, true, true);
+    objects.insert(objects.end(), std::make_move_iterator(axes.begin()),
+                   std::make_move_iterator(axes.end()));
     return objects;
+}
+
+std::vector<SceneObject> RocketMeshBuilder::createOriginAxes(const RenderingConfiguration& config,
+                                                             bool useORCoordinateSystem, bool onTop)
+{
+    std::vector<SceneObject> axes;
+    if (!config.getVisualEffects().isOriginAxesVisible())
+    {
+        return axes;
+    }
+    // A single arrow mesh, along the engine's +x, drawn three times (Java uploads it once).
+    const auto arrowMesh = std::make_shared<const Mesh>(
+        AxesGenerator::createArrowMesh(kOriginAxisShaftLength, kOriginAxisShaftRadius,
+                                       kOriginAxisHeadLength, kOriginAxisHeadRadius));
+    // (float) Math.toRadians(90) and (float) Math.toRadians(-90).
+    const auto quarterTurn = static_cast<float>(MathUtil::javaToRadians(90.0));
+    const auto backTurn    = static_cast<float>(MathUtil::javaToRadians(-90.0));
+
+    // In "3D Figure" these objects of no component are drawn yellow, as Java's
+    // DefaultMaterialBinder gives an object without a component (getFigureXrayBaseColor(null)):
+    // kept, not a deviation (MaterialBinding.h). OR's x axis (longitudinal) -> the engine's +x
+    // (right): no rotation.
+    Material3D xAppearance(Vector3f(1.0F, 0.3F, 0.3F));
+    xAppearance.setUnlit(true);
+    axes.push_back(SceneObject::originAxis(arrowMesh, xAppearance, onTop));
+    axes.back().getModelMatrix().scale(kOriginAxisScale);
+
+    // OR's y axis (radial up) -> the engine's +y (up).
+    Material3D yAppearance(Vector3f(0.3F, 1.0F, 0.3F));
+    yAppearance.setUnlit(true);
+    axes.push_back(SceneObject::originAxis(arrowMesh, yAppearance, onTop));
+    axes.back().getModelMatrix().rotate(quarterTurn, 0.0F, 0.0F, 1.0F).scale(kOriginAxisScale);
+
+    // OR's z axis (radial right) -> the engine's -z (into the screen).
+    Material3D zAppearance(Vector3f(0.3F, 0.3F, 1.0F));
+    zAppearance.setUnlit(true);
+    axes.push_back(SceneObject::originAxis(arrowMesh, zAppearance, onTop));
+    if (useORCoordinateSystem)
+    {
+        axes.back().getModelMatrix().rotate(quarterTurn, 0.0F, 1.0F, 0.0F).scale(kOriginAxisScale);
+    }
+    else
+    {
+        // In the engine's coordinate system the z axis is flipped.
+        axes.back().getModelMatrix().rotate(backTurn, 1.0F, 0.0F, 0.0F).scale(kOriginAxisScale);
+    }
+    return axes;
+}
+
+void RocketMeshBuilder::rebuildOriginAxes(Scene3DOrchestrator&          scene,
+                                          const RenderingConfiguration& config,
+                                          bool useORCoordinateSystem, bool onTop)
+{
+    std::vector<Uuid> axes;
+    for (const SceneObject& object : scene.getObjects())
+    {
+        if (object.isOriginAxis())
+        {
+            axes.push_back(object.getId());
+        }
+    }
+    // Java's axis.cleanup() frees the axis' GPU mesh; here the renderer releases a mesh no object
+    // draws any more at its next frame (GlMeshCache::reclaimUnusedMeshes()).
+    for (const Uuid& axis : axes)
+    {
+        static_cast<void>(scene.removeObject(axis));
+    }
+    // createOriginAxes(scene, config, useORCoordinateSystem, onTop): the scene's addObject().
+    for (SceneObject& axis : createOriginAxes(config, useORCoordinateSystem, onTop))
+    {
+        scene.addObject(std::move(axis));
+    }
 }
 
 std::optional<Mesh> RocketMeshBuilder::createComponentMesh(const RocketComponent& component,

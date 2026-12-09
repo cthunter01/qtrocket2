@@ -18,6 +18,8 @@
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/SceneLightingUniforms.h"
 #include "QtRocket/figure3d/Vector4f.h"
+#include "QtRocket/gui/figure3d/AmbientOcclusionPass.h"
+#include "QtRocket/gui/figure3d/CameraPointOfInterestPass.h"
 #include "QtRocket/gui/figure3d/CaretsPass.h"
 #include "QtRocket/gui/figure3d/DecalTextureCache.h"
 #include "QtRocket/gui/figure3d/DecalTextureLookup.h"
@@ -33,6 +35,7 @@
 #include "QtRocket/gui/figure3d/RenderTarget.h"
 #include "QtRocket/gui/figure3d/SceneLighting.h"
 #include "QtRocket/gui/figure3d/ShaderProgram.h"
+#include "QtRocket/gui/figure3d/ShadowPass.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 
@@ -124,7 +127,22 @@ Result<void> RealisticRenderer::initialize(const RenderingConfiguration& configu
     m_target          = std::move(*target);
     m_resolvedTexture = m_target->colorTexture();
 
-    // ShadowPass: Milestone 6 run 4 (group O).
+    // createShadowPass(): the map at most the memory profile's size, the configuration's quality
+    // and shadows.
+    Result<std::unique_ptr<ShadowPass>> shadows =
+        ShadowPass::create(m_gl, m_textures, m_width, m_height, m_profile.maxShadowMapSize());
+    if (!shadows.has_value())
+    {
+        return std::unexpected(std::move(shadows.error()));
+    }
+    m_shadows = std::move(*shadows);
+    if (Result<void> quality = m_shadows->setQuality(configuration.getQuality().getQuality());
+        !quality.has_value())
+    {
+        return quality;
+    }
+    m_shadows->setEnabled(configuration.getQuality().isShadowsEnabled());
+
     m_lighting = std::make_unique<SceneLighting>(*m_mainProgram, m_mainUniforms, m_textures);
     m_binder   = std::make_unique<MaterialBinder>(*m_mainProgram, m_mainUniforms, m_textures,
                                                   m_decalTextures);
@@ -149,7 +167,24 @@ Result<void> RealisticRenderer::initialize(const RenderingConfiguration& configu
     }
     m_carets = std::move(*carets);
     m_caretsState.resize(m_width, m_height);
-    // CameraPointOfInterestPass and AmbientOcclusionPass: Milestone 6 run 4 (group O).
+
+    // createCameraPointOfInterestPass(): the pass, then its resize() with the frame's size.
+    Result<std::unique_ptr<CameraPointOfInterestPass>> pointOfInterest =
+        CameraPointOfInterestPass::create(m_gl, m_width, m_height);
+    if (!pointOfInterest.has_value())
+    {
+        return std::unexpected(std::move(pointOfInterest.error()));
+    }
+    m_pointOfInterest = std::move(*pointOfInterest);
+
+    // The post-processing passes.
+    Result<std::unique_ptr<AmbientOcclusionPass>> ambientOcclusion =
+        AmbientOcclusionPass::create(m_gl, *m_quad, m_textures, m_width, m_height);
+    if (!ambientOcclusion.has_value())
+    {
+        return std::unexpected(std::move(ambientOcclusion.error()));
+    }
+    m_ambientOcclusion = std::move(*ambientOcclusion);
 
     Result<std::unique_ptr<OutlinePass>> outline =
         OutlinePass::create(m_gl,
@@ -208,6 +243,10 @@ Result<void> RealisticRenderer::render(const FrameInput& input, GLuint targetFra
     }
     if (drawn.has_value())
     {
+        drawn = m_shadows->setQuality(input.configuration->getQuality().getQuality());
+    }
+    if (drawn.has_value())
+    {
         m_caretsState.setDisplayScale(input.displayScale);
         m_caretsState.setPositionsOfDesign(input.carets.cg, input.carets.cp, input.carets.length);
         drawn = drawFrame(plan, input);
@@ -229,6 +268,7 @@ void RealisticRenderer::present(GLuint framebuffer) const
 
 Result<void> RealisticRenderer::drawFrame(const FramePlan& plan, const FrameInput& input)
 {
+    m_lastChain = PostProcessingChain{};
     // Some passes bind textures directly instead of going through the manager: the frame's first
     // binds start from what it does not know.
     m_textures.reset();
@@ -237,16 +277,25 @@ Result<void> RealisticRenderer::drawFrame(const FramePlan& plan, const FrameInpu
 
     const Camera& camera = *input.camera;
     prepareFrameGLState(plan);
-    // SHADOWS: ShadowPass is Milestone 6 run 4's (group O); without it the lighting binds no
-    // shadow map (texture 0 on unit 2, the identity), as Java's pass leaves its map unused.
+    // Rebuilding a complex shadow map for every mouse event can keep weaker drivers continuously
+    // saturated (Java's comment): the plan's SHADOWS pass does not run during an interaction that
+    // reduces the effects, and the first idle frame makes the map again.
+    m_shadows->setEnabled(plan.runs(PassKind::SHADOWS));
+    if (Result<void> shadows =
+            m_shadows->render(plan, input.objects, input.lights->getLights(), m_meshes);
+        !shadows.has_value())
+    {
+        return shadows;
+    }
     m_gl->glViewport(0, 0, m_width, m_height);
 
-    // The main program's uniforms that are constant for the frame.
+    // The main program's uniforms that are constant for the frame, the shadow map's among them.
     m_lighting->bindFrameUniforms(
         camera.getViewMatrix(), camera.getProjectionMatrix(), camera.getPosition(),
         SceneLightingUniforms::compute(input.lights->getLights(), *input.configuration,
-                                       plan.reducesInteractionEffects()),
-        SceneLighting::ShadowMapTexture{});
+                                       plan.reducesInteractionEffects(),
+                                       m_shadows->state().shadowMap()),
+        m_shadows->mapTexture());
 
     if (Result<void> scene = renderSceneToTarget(plan, input); !scene.has_value())
     {
@@ -307,7 +356,15 @@ Result<void> RealisticRenderer::renderSceneToTarget(const FramePlan& plan, const
                          camera.getViewMatrix(), camera.getProjectionMatrix(),
                          CaretsPass::themeColors());
     }
-    // POINT_OF_INTEREST: CameraPointOfInterestPass is Milestone 6 run 4's (group O).
+    // The pass checks "Show rotation pivot" itself (CameraPointOfInterestPass.java:57): the plan.
+    if (plan.runs(PassKind::POINT_OF_INTEREST))
+    {
+        m_pointOfInterest->render(
+            CameraPointOfInterestPass::markerPosition(input.configuration->getVisualEffects(),
+                                                      *input.rotation, camera),
+            camera.getViewMatrix(), camera.getProjectionMatrix(),
+            CameraPointOfInterestPass::themeColor());
+    }
     m_target->unbindResolved();
     return {};
 }
@@ -315,14 +372,24 @@ Result<void> RealisticRenderer::renderSceneToTarget(const FramePlan& plan, const
 Result<GLuint> RealisticRenderer::runPostProcessingChain(const FramePlan&  plan,
                                                          const FrameInput& input)
 {
-    GLuint current = m_target->colorTexture();
-    // AMBIENT_OCCLUSION: AmbientOcclusionPass is Milestone 6 run 4's (group O). The motion blur is
-    // out (U-M6-1).
+    GLuint current         = m_target->colorTexture();
+    m_lastChain.sceneColor = current;
+    // The plan runs it while it is on and the frame does not reduce its effects.
+    if (plan.runs(PassKind::AMBIENT_OCCLUSION))
+    {
+        m_lastChain.ambientOcclusionInput = current;
+        m_ambientOcclusion->render(current, m_target->depthTexture(),
+                                   input.camera->getProjectionMatrix(),
+                                   input.configuration->getQuality());
+        current = m_ambientOcclusion->outputTexture();
+    }
+    // The motion blur is out (U-M6-1).
 
     // The outline is screen-space and full-frame: the plan skips it while the frame reduces its
     // effects.
     if (plan.runs(PassKind::OUTLINE))
     {
+        m_lastChain.outlineInput  = current;
         const Camera&      camera = *input.camera;
         const Result<void> outline =
             m_outline->render(current, plan, input.objects, m_meshes, camera.getViewMatrix(),
@@ -335,9 +402,11 @@ Result<GLuint> RealisticRenderer::runPostProcessingChain(const FramePlan&  plan,
     }
     if (plan.runs(PassKind::FXAA))
     {
+        m_lastChain.fxaaInput = current;
         m_fxaa->render(current);
         current = m_fxaa->outputTexture();
     }
+    m_lastChain.output = current;
     return current;
 }
 
@@ -372,8 +441,15 @@ Result<void> RealisticRenderer::resize(int width, int height)
 
     Result<void> resized = m_target->resize(m_width, m_height);
     m_resolvedTexture    = m_target->colorTexture();
-    // ShadowPass, AmbientOcclusionPass and CameraPointOfInterestPass: run 4 (group O).
+    if (resized.has_value())
+    {
+        resized = m_shadows->resize(m_width, m_height);
+    }
     m_geometry->resize(m_width, m_height);
+    if (resized.has_value())
+    {
+        resized = m_ambientOcclusion->resize(m_width, m_height);
+    }
     if (resized.has_value())
     {
         resized = m_outline->resize(m_width, m_height);
@@ -383,6 +459,7 @@ Result<void> RealisticRenderer::resize(int width, int height)
         resized = m_fxaa->resize(m_width, m_height);
     }
     m_caretsState.resize(m_width, m_height);
+    m_pointOfInterest->resize(m_width, m_height);
     if (!resized.has_value())
     {
         // No size: the next frame (or resize()) makes every target again.
@@ -409,6 +486,14 @@ void RealisticRenderer::release()
     {
         m_carets->release();
     }
+    if (m_pointOfInterest != nullptr)
+    {
+        m_pointOfInterest->release();
+    }
+    if (m_shadows != nullptr)
+    {
+        m_shadows->release();
+    }
     if (m_geometry != nullptr)
     {
         m_geometry->release();
@@ -416,6 +501,10 @@ void RealisticRenderer::release()
     m_meshes.release();
     m_decalTextures.release();
     m_unfinishedMaterials.clear();
+    if (m_ambientOcclusion != nullptr)
+    {
+        m_ambientOcclusion->release();
+    }
     if (m_outline != nullptr)
     {
         m_outline->release();

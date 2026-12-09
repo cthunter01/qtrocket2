@@ -1,6 +1,9 @@
 #include "QtRocket/gui/figure3d/SceneSynchronizer.h"
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
@@ -15,8 +18,11 @@
 #include "QtRocket/figure3d/Camera.h"
 #include "QtRocket/figure3d/CameraController.h"
 #include "QtRocket/figure3d/ComponentAppearanceRole.h"
+#include "QtRocket/figure3d/LightModel.h"
+#include "QtRocket/figure3d/LightVisualizer.h"
 #include "QtRocket/figure3d/Material3D.h"
 #include "QtRocket/figure3d/Material3DFactory.h"
+#include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/RocketRotation.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
 #include "QtRocket/figure3d/SceneInput.h"
@@ -24,6 +30,7 @@
 #include "QtRocket/figure3d/SceneSelection.h"
 #include "QtRocket/figure3d/TextureSource.h"
 #include "QtRocket/figure3d/Vector3f.h"
+#include "QtRocket/figure3d/VisualEffectsSettings.h"
 #include "QtRocket/gui/binding/ComponentSelection.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/Appearance.h"
@@ -700,6 +707,56 @@ TEST_F(SceneSynchronizerTest, TheSelectionSurvivesARebuildByItsComponents)
     EXPECT_TRUE(scene.selection().containsComponent(noseCone));
     EXPECT_FALSE(scene.selection().containsComponent(lug));
     EXPECT_EQ(scene.selection().getComponentIds(), std::vector<Uuid>{noseCone});
+}
+
+/// How many origin axes @p objects hold.
+[[nodiscard]] std::size_t originAxesIn(std::span<const SceneObject> objects)
+{
+    return static_cast<std::size_t>(std::ranges::count_if(
+        objects, [](const SceneObject& object) { return object.isOriginAxis(); }));
+}
+
+TEST_F(SceneSynchronizerTest, RebuildingTheOriginAxesKeepsTheRestOfTheScene)
+{
+    // View settings' "Show origin axes" (DisplaySettingsDialog.applyVisualEffectsChange():
+    // RocketMeshBuilder.rebuildOriginAxes()): the axes alone made again, the rocket's objects and
+    // the light's visualizer kept with their ids and the selection; the host told of an update.
+    SynchronizedScene    scene;
+    Scene3DOrchestrator& orchestrator = scene.orchestrator();
+    orchestrator.getLightModel().setVisualizersVisible(true);
+    const Uuid nose = scene.component("Nose cone").getId();
+    scene.selection().setComponents(orchestrator.getObjects(), std::span<const Uuid>(&nose, 1));
+    const std::vector<Uuid> before = sceneObjectIdsOf(orchestrator.getObjects());
+    ASSERT_EQ(originAxesIn(orchestrator.getObjects()), 0U);
+
+    orchestrator.getRenderingConfiguration().getVisualEffects().setOriginAxesVisible(true);
+    scene.synchronizer().rebuildOriginAxes();
+    EXPECT_EQ(scene.synchronizer().originAxesRebuildCount(), 1);
+    EXPECT_EQ(scene.host().updates(), 1);
+    EXPECT_EQ(scene.host().rebuilds(), 1);
+    std::vector<Uuid> after = sceneObjectIdsOf(orchestrator.getObjects());
+    ASSERT_EQ(after.size(), before.size() + 3);
+    EXPECT_TRUE(std::equal(before.begin(), before.end(), after.begin()));
+    EXPECT_EQ(originAxesIn(orchestrator.getObjects()), 3U);
+    EXPECT_TRUE(scene.selection().containsComponent(nose));
+
+    // A rebuild of the rocket makes them again with it (prepareSnapshot()), after the visualizer.
+    scene.bodyTube().setLength(0.4);
+    settleSceneEvents();
+    EXPECT_EQ(scene.host().rebuilds(), 2);
+    EXPECT_EQ(originAxesIn(orchestrator.getObjects()), 3U);
+    EXPECT_EQ(orchestrator.lightVisualizerParts(0).size(), LightVisualizer::kDirectionalParts);
+    EXPECT_EQ(orchestrator.getObjects().front().getId(),
+              orchestrator.lightVisualizerParts(0).front());
+
+    // Off: gone, the rest kept.
+    after = sceneObjectIdsOf(orchestrator.getObjects());
+    orchestrator.getRenderingConfiguration().getVisualEffects().setOriginAxesVisible(false);
+    scene.synchronizer().rebuildOriginAxes();
+    EXPECT_EQ(originAxesIn(orchestrator.getObjects()), 0U);
+    EXPECT_EQ(sceneObjectIdsOf(orchestrator.getObjects()),
+              std::vector<Uuid>(after.begin(), std::prev(after.end(), 3)));
+    EXPECT_TRUE(scene.selection().containsComponent(nose));
 }
 
 }  // namespace

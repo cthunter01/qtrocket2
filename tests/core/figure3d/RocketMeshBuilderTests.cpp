@@ -1,10 +1,12 @@
 #include "QtRocket/figure3d/RocketMeshBuilder.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <set>
@@ -17,6 +19,8 @@
 #include <nlohmann/json.hpp>  // IWYU pragma: keep (Result<nlohmann::json> needs the complete type)
 #include <nlohmann/json_fwd.hpp>
 
+#include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/figure3d/AxesGenerator.h"
 #include "QtRocket/figure3d/CapturedAppearance.h"
 #include "QtRocket/figure3d/CoaxialGenerator.h"
 #include "QtRocket/figure3d/ComponentAppearanceRole.h"
@@ -31,13 +35,16 @@
 #include "QtRocket/figure3d/RenderQuality.h"
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/RocketSceneSnapshot.h"
+#include "QtRocket/figure3d/Scene3DOrchestrator.h"
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/SceneObjectKind.h"
 #include "QtRocket/figure3d/SurfaceId.h"
 #include "QtRocket/figure3d/TextureSource.h"
 #include "QtRocket/figure3d/TransitionGenerator.h"
 #include "QtRocket/figure3d/Vector3f.h"
+#include "QtRocket/figure3d/VisualEffectsSettings.h"
 #include "QtRocket/motor/Motor.h"
+#include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/Appearance.h"
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/BodyTube.h"
@@ -57,6 +64,7 @@
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Coordinate.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/MathUtil.h"
 #include "QtRocket/util/Uuid.h"
 #include "figure3d/Figure3DDesignSupport.h"
 #include "figure3d/Figure3DMeshPins.h"
@@ -742,8 +750,8 @@ TEST(RocketMeshBuilder, PrepareSnapshotObjectsMakesComponentPartsThenMotors)
     EXPECT_EQ(objectIds(objects).size(), objects.size());
 }
 
-// prepareSnapshot() is prepareSnapshotObjects() and then Java's origin axes, which Milestone 6 run
-// 4 (O2) adds: with "Show origin axes" off, the rocket's objects alone, in the same order.
+// prepareSnapshot() is prepareSnapshotObjects() and then Java's origin axes: with "Show origin
+// axes" off, the rocket's objects alone, in the same order.
 TEST(RocketMeshBuilder, PrepareSnapshotGivesTheRocketsObjectsWithoutAxesWhenTheyAreOff)
 {
     const QtRocket::Test::TestClusterPods made;
@@ -911,6 +919,190 @@ TEST(RocketMeshBuilder, TheSnapshotOutlivesItsRocket)
         RocketMeshBuilder::prepareSnapshotObjects(snapshot, {});
     EXPECT_EQ(snapshotObjectProblems(objects, snapshot), Problems{});
     EXPECT_EQ(objectIds(objects).size(), objects.size());
+}
+
+// ---- the origin axes (Milestone 6 run 4, O2)
+
+/// How @p model turns a direction along +x (an arrow's): its first column.
+[[nodiscard]] Vector3f arrowDirectionOf(const Matrix4f& model)
+{
+    Vector3f direction(1.0F, 0.0F, 0.0F);
+    model.transformDirection(direction);
+    return direction;
+}
+
+/// The ids of @p objects, in their order.
+[[nodiscard]] std::vector<Uuid> idsInOrder(std::span<const SceneObject> objects)
+{
+    std::vector<Uuid> ids;
+    for (const SceneObject& object : objects)
+    {
+        ids.push_back(object.getId());
+    }
+    return ids;
+}
+
+/// Whether @p actual and @p expected are within @p tolerance on each axis.
+[[nodiscard]] ::testing::AssertionResult nearVector(const Vector3f& actual,
+                                                    const Vector3f& expected, float tolerance)
+{
+    if (std::abs(actual.x - expected.x) <= tolerance &&
+        std::abs(actual.y - expected.y) <= tolerance &&
+        std::abs(actual.z - expected.z) <= tolerance)
+    {
+        return ::testing::AssertionSuccess();
+    }
+    return ::testing::AssertionFailure()
+           << std::format("({}, {}, {}) is not ({}, {}, {})", actual.x, actual.y, actual.z,
+                          expected.x, expected.y, expected.z);
+}
+
+/// The problems of @p axes against createOriginAxes()'s three arrows of OpenRocket's coordinate
+/// system (@p useOR) or the engine's, on top as @p onTop.
+[[nodiscard]] Problems originAxesProblems(std::span<const SceneObject> axes, bool useOR, bool onTop)
+{
+    Problems problems;
+    if (axes.size() != 3)
+    {
+        return {std::format("{} axes", axes.size())};
+    }
+    const Mesh arrow = AxesGenerator::createArrowMesh(0.8F, 0.01F, 0.2F, 0.04F);
+    // The arrows of OR's x, y and z, scaled by 2, and their unlit sRGB colours. Without OR's
+    // coordinate system Java turns the third arrow about x, along which it lies: it stays along x
+    // (a branch Java never takes: its one caller passes true).
+    const std::array<Vector3f, 3> directions{
+        Vector3f(2.0F, 0.0F, 0.0F), Vector3f(0.0F, 2.0F, 0.0F),
+        useOR ? Vector3f(0.0F, 0.0F, -2.0F) : Vector3f(2.0F, 0.0F, 0.0F)};
+    const std::array<Vector3f, 3> colors{Vector3f(1.0F, 0.3F, 0.3F), Vector3f(0.3F, 1.0F, 0.3F),
+                                         Vector3f(0.3F, 0.3F, 1.0F)};
+    for (std::size_t i = 0; i < axes.size(); ++i)
+    {
+        const SceneObject& axis = axes[i];
+        Material3D         material(colors.at(i));
+        material.setUnlit(true);
+        if (axis.getKind() != SceneObjectKind::ORIGIN_AXIS || !axis.isOriginAxis() ||
+            axis.isRocketObject() || axis.isSelectable() || axis.isRenderOnTop() != onTop ||
+            axis.getMaterial() != material || axis.getMeshKey() != axes[0].getMeshKey() ||
+            *axis.getMesh() != arrow)
+        {
+            problems.push_back(std::format("axis {}: not an origin axis as Java's", i));
+        }
+        if (!nearVector(arrowDirectionOf(axis.getModelMatrix()), directions.at(i), 1.0e-6F))
+        {
+            problems.push_back(std::format("axis {}: points elsewhere", i));
+        }
+        Vector3f origin;
+        axis.getModelMatrix().transformPosition(origin);
+        if (origin.x != 0.0F || origin.y != 0.0F || origin.z != 0.0F)
+        {
+            problems.push_back(std::format("axis {}: not at the origin", i));
+        }
+    }
+    return problems;
+}
+
+// createOriginAxes(): nothing while "Show origin axes" is off; else three arrows of one mesh at
+// the world's origin, OpenRocket's coordinate system (x along the rocket, y up, z into the screen:
+// the engine's -z), unlit in red, green and blue, not selectable, on top as asked.
+TEST(RocketMeshBuilder, CreateOriginAxesMakesJavasThreeArrowsWhileTheyShow)
+{
+    RenderingConfiguration configuration;
+    EXPECT_TRUE(RocketMeshBuilder::createOriginAxes(configuration, true, true).empty());
+    configuration.getVisualEffects().setOriginAxesVisible(true);
+    EXPECT_EQ(originAxesProblems(RocketMeshBuilder::createOriginAxes(configuration, true, true),
+                                 true, true),
+              Problems{});
+    EXPECT_EQ(originAxesProblems(RocketMeshBuilder::createOriginAxes(configuration, false, false),
+                                 false, false),
+              Problems{});
+    // Each a new object of its own id.
+    const std::vector<SceneObject> axes =
+        RocketMeshBuilder::createOriginAxes(configuration, true, true);
+    EXPECT_EQ(objectIds(axes).size(), 3U);
+    // The y arrow: Java's rotate((float) Math.toRadians(90), 0, 0, 1).scale(2) of the translated
+    // identity, to the bit.
+    Matrix4f expected;
+    expected.translate(0.0F, 0.0F, 0.0F)
+        .rotate(static_cast<float>(MathUtil::javaToRadians(90.0)), 0.0F, 0.0F, 1.0F)
+        .scale(2.0F);
+    EXPECT_EQ(axes[1].getModelMatrix(), expected);
+}
+
+// prepareSnapshot() with "Show origin axes" on: the rocket's objects as without them, then the
+// three axes (RocketMeshBuilder.java:127-139).
+TEST(RocketMeshBuilder, PrepareSnapshotAppendsTheOriginAxesAfterTheRocketsObjects)
+{
+    const QtRocket::Test::TestClusterPods made;
+    const RocketSceneSnapshot             snapshot =
+        RocketMeshBuilder::buildSnapshot(*made.rocket, RenderQuality::LOW);
+    RenderingConfiguration configuration;
+    configuration.getVisualEffects().setOriginAxesVisible(true);
+    const std::vector<SceneObject> objects =
+        RocketMeshBuilder::prepareSnapshot(snapshot, configuration, {});
+    const std::size_t rocketObjects =
+        snapshot.getComponentInstances().size() + snapshot.getMotorInstances().size();
+    ASSERT_EQ(objects.size(), rocketObjects + 3);
+    const std::vector<SceneObject> rocket(
+        objects.begin(), std::next(objects.begin(), static_cast<std::ptrdiff_t>(rocketObjects)));
+    EXPECT_EQ(objectProblems(rocket, snapshot, *made.rocket), Problems{});
+    EXPECT_EQ(originAxesProblems(std::span(objects).subspan(rocketObjects), true, true),
+              Problems{});
+}
+
+// Port of RocketMeshBuilderTest.rebuildingOriginAxesRemovesOnlyTaggedAxesAndCleansTheirResources:
+// with "Show origin axes" off, rebuildOriginAxes() removes the scene's origin axis and leaves the
+// other overlay (a light visualizer's part) alone. Java's mock verifies removeObject() and
+// cleanup() of the axis and neither of the other; here the scene's objects tell it (the axis gone,
+// the other kept with its id), and the axis' GPU mesh, which QtRocket's renderer releases once no
+// object draws it, is RealisticRendererOpenGl.TheOriginAxesComeAndGoWithTheirSetting's.
+TEST(RocketMeshBuilder, RebuildingOriginAxesRemovesOnlyTaggedAxesAndCleansTheirResources)
+{
+    const OpenRocketDocument  document(std::move(QtRocket::Test::TestEstesAlphaIII().rocket));
+    const InMemoryPreferences preferences;
+    Scene3DOrchestrator       scene(document.getRocket(), preferences, 800, 400, 800, 400);
+    const auto                mesh =
+        std::make_shared<const Mesh>(AxesGenerator::createArrowMesh(0.8F, 0.01F, 0.2F, 0.04F));
+    scene.addObject(SceneObject::originAxis(mesh, Material3D{}, true));
+    scene.addObject(
+        SceneObject::lightVisualizer(mesh, Vector3f(1.0F, 2.0F, 3.0F), Material3D{}, false));
+    ASSERT_EQ(scene.getObjects().size(), 2U);
+    const Uuid             otherOverlay = scene.getObjects()[1].getId();
+    RenderingConfiguration configuration;
+    configuration.getVisualEffects().setOriginAxesVisible(false);
+
+    RocketMeshBuilder::rebuildOriginAxes(scene, configuration, true, true);
+
+    ASSERT_EQ(scene.getObjects().size(), 1U);
+    EXPECT_EQ(scene.getObjects()[0].getId(), otherOverlay);
+    EXPECT_FALSE(scene.getObjects()[0].isOriginAxis());
+}
+
+// With "Show origin axes" on, rebuildOriginAxes() puts three new axes after the objects that stay
+// (the rocket's and the visualizers', their ids and order kept).
+TEST(RocketMeshBuilder, RebuildingOriginAxesReplacesTheAxesAndKeepsTheRest)
+{
+    const OpenRocketDocument  document(std::move(QtRocket::Test::TestEstesAlphaIII().rocket));
+    const InMemoryPreferences preferences;
+    Scene3DOrchestrator       scene(document.getRocket(), preferences, 800, 400, 800, 400);
+    RenderingConfiguration    configuration;
+    configuration.getVisualEffects().setOriginAxesVisible(true);
+    scene.replaceRocketObjects(RocketMeshBuilder::prepareSnapshot(
+        RocketMeshBuilder::buildSnapshot(document.getRocket(), RenderQuality::LOW), configuration,
+        {}));
+    const std::vector<Uuid> before = idsInOrder(scene.getObjects());
+    ASSERT_GT(before.size(), 3U);
+
+    RocketMeshBuilder::rebuildOriginAxes(scene, configuration, true, true);
+    const std::vector<Uuid> after = idsInOrder(scene.getObjects());
+    ASSERT_EQ(after.size(), before.size());
+    EXPECT_TRUE(std::equal(before.begin(), std::prev(before.end(), 3), after.begin()));
+    EXPECT_EQ(std::ranges::count_if(after,
+                                    [&before](const Uuid& id) {
+                                        return std::ranges::find(before, id) != before.end();
+                                    }),
+              static_cast<std::ptrdiff_t>(before.size() - 3));
+    EXPECT_EQ(originAxesProblems(scene.getObjects().subspan(before.size() - 3), true, true),
+              Problems{});
 }
 
 }  // namespace

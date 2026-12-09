@@ -5,8 +5,10 @@
 # QOpenGLFunctions_3_2_Core (lint.layers, CLAUDE.md). It comes before figure/, whose RocketPanel hosts the 3D view.
 # Each source with its header (${gui_include_dir}/figure3d/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
+    AmbientOcclusionPass.cpp ${gui_include_dir}/figure3d/AmbientOcclusionPass.h
     BackgroundPass.cpp ${gui_include_dir}/figure3d/BackgroundPass.h
     BuiltinTextures.cpp ${gui_include_dir}/figure3d/BuiltinTextures.h
+    CameraPointOfInterestPass.cpp ${gui_include_dir}/figure3d/CameraPointOfInterestPass.h
     CaretsPass.cpp ${gui_include_dir}/figure3d/CaretsPass.h
     DecalTextureCache.cpp ${gui_include_dir}/figure3d/DecalTextureCache.h
     DecalTextureLookup.cpp ${gui_include_dir}/figure3d/DecalTextureLookup.h
@@ -36,6 +38,7 @@ target_sources(QtRocket_gui PRIVATE
     SceneLighting.cpp ${gui_include_dir}/figure3d/SceneLighting.h
     SceneSynchronizer.cpp ${gui_include_dir}/figure3d/SceneSynchronizer.h
     ShaderProgram.cpp ${gui_include_dir}/figure3d/ShaderProgram.h
+    ShadowPass.cpp ${gui_include_dir}/figure3d/ShadowPass.h
     ${gui_include_dir}/figure3d/TextureBinder.h
     TextureImage.cpp ${gui_include_dir}/figure3d/TextureImage.h
     ${gui_include_dir}/figure3d/TextureObject.h

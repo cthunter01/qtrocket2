@@ -36,8 +36,9 @@ class UnfinishedMaterialCache;
 ///   reduce its effects (RealisticRenderer.java:205); its draws are the shadow casters: every
 ///   object that is not on top, not unlit and of a material opacity that is not 0 or below
 ///   (ShadowPass.shouldSkipObject(): the material's own opacity, not the effective one), each with
-///   back faces culled (ShadowPass turns culling on for its pass). ShadowPass still draws nothing
-///   without a directional light or without a caster (run 4, O1).
+///   back faces culled (ShadowPass turns culling on for its pass). The renderer's ShadowPass still
+///   draws nothing without a directional light or without a caster, and keeps the map of the frame
+///   before while nothing it depends on changed (ShadowPassState::prepare()).
 /// - CLEAR: the scene target cleared to clearColor() with its depth (always). The design view
 ///   draws its background (renderBackground: BackgroundPass's solid colour, (r, g, b, 1)); a frame
 ///   without it (an export with a transparent background) clears to the colour premultiplied by

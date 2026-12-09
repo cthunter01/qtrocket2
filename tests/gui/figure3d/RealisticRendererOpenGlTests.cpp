@@ -3,8 +3,10 @@
 // the 3D host holds it) drawn at LOW quality into a small frame and presented into a framebuffer of
 // the test's: in "3D Figure", "3D Unfinished" and "3D Finished"; with a selection (the outline,
 // skipped while an interaction reduces the effects); with the design's carets and without; with
-// multisampling (MEDIUM, and HIGH on a constrained GPU) and without; at a new size; with the passes
-// that are Milestone 6 run 4's asked for; released, and a second renderer of the same context.
+// multisampling (MEDIUM, and HIGH on a constrained GPU) and without; at a new size; with shadows
+// and ambient occlusion (the shadow map on unit 2 and the main program's shadow uniforms, the map
+// kept while nothing it depends on changes, both paused while an interaction reduces the effects,
+// the map at most 2048 on a constrained GPU); released, and a second renderer of the same context.
 // An OpenGL error left before a frame fails it, but the transient one a native window leaves.
 // Structural checks (no OpenGL error, the plan's passes, FXAA run when the plan runs it, the
 // textures of the textured objects drawn uploaded, the targets' sizes and samples), and of each
@@ -35,21 +37,33 @@
 #include <gtest/gtest.h>
 
 #include "FrameCoverage.h"
+#include "MainProgramTestSupport.h"
 #include "OpenGlTestSupport.h"
 #include "QtRocket/figure3d/FramePlan.h"
+#include "QtRocket/figure3d/LightVisualizer.h"
 #include "QtRocket/figure3d/Material3DFactory.h"
 #include "QtRocket/figure3d/RenderMode.h"
 #include "QtRocket/figure3d/RenderQuality.h"
 #include "QtRocket/figure3d/RenderingConfiguration.h"
 #include "QtRocket/figure3d/RocketMeshBuilder.h"
 #include "QtRocket/figure3d/Scene3DOrchestrator.h"
+#include "QtRocket/figure3d/SceneInput.h"
+#include "QtRocket/figure3d/SceneLightingUniforms.h"
 #include "QtRocket/figure3d/SceneObject.h"
 #include "QtRocket/figure3d/SceneSelection.h"
+#include "QtRocket/figure3d/ShadowPassState.h"
 #include "QtRocket/figure3d/Vector4f.h"
+#include "QtRocket/figure3d/VisualEffectsSettings.h"
+#include "QtRocket/gui/figure3d/CameraPointOfInterestPass.h"
 #include "QtRocket/gui/figure3d/DecalTextureLookup.h"
+#include "QtRocket/gui/figure3d/GlFunctions.h"
 #include "QtRocket/gui/figure3d/GlSceneState.h"
 #include "QtRocket/gui/figure3d/GpuMemoryProfile.h"
+#include "QtRocket/gui/figure3d/MainShaderUniforms.h"
 #include "QtRocket/gui/figure3d/RealisticRenderer.h"
+#include "QtRocket/gui/figure3d/ShaderProgram.h"
+#include "QtRocket/gui/figure3d/ShadowPass.h"
+#include "QtRocket/gui/figure3d/TextureStateManager.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/util/Coordinate.h"
 #include "QtRocket/util/Error.h"
@@ -162,7 +176,7 @@ constexpr GLenum kNoCapability = 0x7FFF;
 [[nodiscard]] ::testing::AssertionResult targetsOfSize(const RealisticRenderer& renderer,
                                                        QSize                    size)
 {
-    const std::array<std::pair<std::string_view, QSize>, 5> sizes{{
+    const std::array<std::pair<std::string_view, QSize>, 7> sizes{{
         {"the renderer", QSize(renderer.width(), renderer.height())},
         {"the scene target",
          QSize(renderer.sceneTarget().width(), renderer.sceneTarget().height())},
@@ -170,7 +184,11 @@ constexpr GLenum kNoCapability = 0x7FFF;
          QSize(renderer.outlinePass().width(), renderer.outlinePass().output().height())},
         {"FXAA",
          QSize(renderer.fxaaPass().output().width(), renderer.fxaaPass().output().height())},
+        {"the ambient occlusion", QSize(renderer.ambientOcclusionPass().output().width(),
+                                        renderer.ambientOcclusionPass().output().height())},
         {"the carets' viewport", QSize(size.width(), renderer.caretsState().viewportHeight())},
+        {"the pivot marker's viewport",
+         QSize(size.width(), renderer.pointOfInterestPass().viewportHeight())},
     }};
     for (const auto& [name, actual] : sizes)
     {
@@ -227,6 +245,46 @@ public:
 
     /// The scene without the rocket's objects (only the carets can draw).
     void removeRocketObjects() { m_orchestrator.replaceRocketObjects({}); }
+
+    /// View settings' "Show origin axes" set to @p shown: the scene's axes made again
+    /// (RocketMeshBuilder::rebuildOriginAxes(), as the view's configuration listener does).
+    void showOriginAxes(bool shown)
+    {
+        config().getVisualEffects().setOriginAxesVisible(shown);
+        RocketMeshBuilder::rebuildOriginAxes(m_orchestrator, config(), true, true);
+    }
+
+    /// "Show light visualizers" set to @p shown: the light's visualizer's parts made or removed.
+    void showLightVisualizers(bool shown)
+    {
+        config().getVisualEffects().setLightVisualizersVisible(shown);
+        m_orchestrator.getLightModel().setVisualizersVisible(shown);
+    }
+
+    /// The right button's drag by (@p dx, @p dy) window pixels: the main light turned, its
+    /// visualizer's parts moved (SceneInput, LightModel::rotateMainLight()).
+    void dragTheLight(float dx, float dy)
+    {
+        m_orchestrator.getInput().drag(
+            dx, dy, SceneInput::dragModeOf(SceneInput::Button::RIGHT, false, false, false), true);
+    }
+
+    /// The pixels the CPU projects the rotation pivot marker onto, while "Show rotation pivot" is
+    /// on (null otherwise).
+    [[nodiscard]] QRect projectedMarkerPixels() const
+    {
+        if (!m_orchestrator.getRenderingConfiguration()
+                 .getVisualEffects()
+                 .isCameraPointOfInterestVisible())
+        {
+            return {};
+        }
+        return projectedPointOfInterestPixels(
+            CameraPointOfInterestPass::markerPosition(
+                m_orchestrator.getRenderingConfiguration().getVisualEffects(),
+                m_orchestrator.getRocketRotation(), m_orchestrator.getCamera()),
+            m_orchestrator.getCamera(), m_size);
+    }
 
     /// The design view's carets: the CG at 40 % of the body tube, the CP at 60 %, on the axis.
     void showDesignCarets()
@@ -351,7 +409,8 @@ protected:
     }
 
     /// Whether @p renderer's last frame ran FXAA as its plan says (@p fxaaFrames frames of FxaaPass
-    /// for it) and has the texture of every textured object it drew (texturesUploaded()).
+    /// for it), chained its post-processing as the plan says (chainedItsPostProcessing()) and has
+    /// the texture of every textured object it drew (texturesUploaded()).
     [[nodiscard]] static ::testing::AssertionResult ranItsPostProcessingAndTextures(
         const RealisticRenderer& renderer, std::size_t fxaaFrames)
     {
@@ -365,6 +424,10 @@ protected:
         {
             return ::testing::AssertionFailure()
                    << "FXAA ran " << fxaaFrames << " times, the plan " << expected;
+        }
+        if (const ::testing::AssertionResult chained = chainedItsPostProcessing(renderer); !chained)
+        {
+            return chained;
         }
         return texturesUploaded(*plan, renderer.decalTextures());
     }
@@ -421,7 +484,19 @@ protected:
         const std::vector<QPointF> samples =
             sampleOffsetsOf(currentGlFunctions(), renderer.sceneTarget().multisampleFramebuffer(),
                             renderer.sceneSampleCount());
-        expectDrawnWithin(coverage, scene.projectedPixels(samples), name);
+        // The rotation pivot marker, when it shows, is no object of the scene.
+        expectDrawnWithin(
+            coverage, scene.projectedPixels(samples).united(scene.projectedMarkerPixels()), name);
+    }
+
+    /// A frame of @p scene in @p mode (expectSceneFrame()) whose plan draws the three origin axes.
+    void expectAxesFrame(RealisticRenderer& renderer, RendererScene& scene, RenderMode mode) const
+    {
+        expectSceneFrame(renderer, scene, mode);
+        const FramePlan* plan = lastPlanOf(renderer);
+        ASSERT_NE(plan, nullptr);
+        EXPECT_TRUE(plan->runs(PassKind::ORIGIN_AXES));
+        EXPECT_EQ(plan->pass(PassKind::ORIGIN_AXES).draws.size(), 3U);
     }
 
     /// The samples a target asking for @p requested has in this context (RenderTarget's clamp).
@@ -429,6 +504,64 @@ protected:
     {
         const int maxSamples = integerState(GL_MAX_SAMPLES);
         return maxSamples > 1 ? std::min(requested, maxSamples) : 0;
+    }
+
+    /// Whether @p renderer's last frame bound its shadow map on unit 2 and set the main program's
+    /// shadow uniforms as its shadow pass's state says: the casting light and the strength with a
+    /// shadow (@p shadowed), none without one, the light-space matrix either way.
+    [[nodiscard]] ::testing::AssertionResult boundTheShadowMap(const RealisticRenderer& renderer,
+                                                               bool shadowed) const
+    {
+        const GlFunctions         gl       = currentGlFunctions();
+        const ShaderProgram&      program  = renderer.mainProgram();
+        const MainShaderUniforms& uniforms = renderer.mainUniforms();
+        const ShadowPass&         shadows  = renderer.shadowPass();
+        if (shadows.depthTexture() == 0 ||
+            textureBoundToUnit(gl, TextureStateManager::kShadowMapUnit) != shadows.depthTexture() ||
+            uniformInt(gl, program, uniforms.shadowMap) != TextureStateManager::kShadowMapUnit)
+        {
+            return ::testing::AssertionFailure() << "the shadow map is not on unit 2";
+        }
+        if (shadows.state().hasShadowMap() != shadowed ||
+            (uniformInt(gl, program, uniforms.shadowsEnabled) != 0) != shadowed)
+        {
+            return ::testing::AssertionFailure() << "shadows are not " << (shadowed ? "on" : "off");
+        }
+        const int   lightIndex = shadowed ? 0 : SceneLightingUniforms::kNoShadowLight;
+        const float strength   = shadowed ? ShadowPassState::kShadowStrength : 0.0F;
+        if (uniformInt(gl, program, uniforms.shadowLightIndex) != lightIndex ||
+            uniformFloat(gl, program, uniforms.shadowStrength) != strength)
+        {
+            return ::testing::AssertionFailure() << "not the shadow's light and strength";
+        }
+        if (uniformFloats(gl, program, uniforms.lightSpaceMatrix, 16) !=
+            floatsOf(shadows.state().lightSpaceMatrix()))
+        {
+            return ::testing::AssertionFailure() << "not the shadow's light-space matrix";
+        }
+        return ::testing::AssertionSuccess();
+    }
+
+    /// Whether @p renderer's last frame ran the ambient occlusion over the scene target's colour
+    /// texture and gave its output to the outline (RealisticRenderer.java:301-306: currentTexture
+    /// the occlusion's output).
+    [[nodiscard]] static ::testing::AssertionResult fedTheOutlineWithTheOcclusion(
+        const RealisticRenderer& renderer)
+    {
+        const RealisticRenderer::PostProcessingChain& chain = renderer.lastPostProcessingChain();
+        const GLuint occlusion = renderer.ambientOcclusionPass().outputTexture();
+        if (chain.ambientOcclusionInput == 0 ||
+            chain.ambientOcclusionInput != renderer.sceneTarget().colorTexture())
+        {
+            return ::testing::AssertionFailure()
+                   << "the occlusion took texture " << chain.ambientOcclusionInput;
+        }
+        if (occlusion == 0 || chain.outlineInput != occlusion)
+        {
+            return ::testing::AssertionFailure()
+                   << "the outline took texture " << chain.outlineInput << ", not " << occlusion;
+        }
+        return ::testing::AssertionSuccess();
     }
 
     /// Makes OpenGL report GL_INVALID_ENUM (a capability it does not know enabled).
@@ -551,6 +684,20 @@ TEST_F(RealisticRendererOpenGl, DrawsTheDesignsCaretsWhereTheBillboardsGo)
                              scene.orchestrator().getCamera(), scene.size()),
         "carets");
 
+    // "Scale carets with view" (View settings' Advanced tab): the carets' size follows the zoom
+    // (billboard_vertex.glsl's scaleWithView), which the CPU's projection follows too.
+    scene.config().getVisualEffects().setCaretScaleWithView(true);
+    const FrameCoverage scaled = renderFrame(*renderer, scene, "scaled with the view");
+    EXPECT_EQ(renderer->caretsPass().lastDrawCount(), 2U);
+    const QRect scaledCarets = projectedCaretPixels(
+        renderer->caretsState(), scene.config().getVisualEffects(),
+        scene.orchestrator().getRocketRotation(), scene.orchestrator().getCamera(), scene.size());
+    EXPECT_NE(scaledCarets, projectedCaretPixels(renderer->caretsState(), VisualEffectsSettings{},
+                                                 scene.orchestrator().getRocketRotation(),
+                                                 scene.orchestrator().getCamera(), scene.size()));
+    expectDrawnWithin(scaled, scaledCarets, "scaled with the view");
+    scene.config().getVisualEffects().setCaretScaleWithView(false);
+
     // "Show CG/CP" off.
     scene.config().getVisualEffects().setCaretsVisible(false);
     const FrameCoverage hidden = renderFrame(*renderer, scene, "hidden");
@@ -559,6 +706,76 @@ TEST_F(RealisticRendererOpenGl, DrawsTheDesignsCaretsWhereTheBillboardsGo)
     EXPECT_FALSE(plan->runs(PassKind::CARETS));
     EXPECT_TRUE(hidden.uniform);
     renderer->release();
+}
+
+TEST_F(RealisticRendererOpenGl, TheOriginAxesComeAndGoWithTheirSetting)
+{
+    // The GL half of RocketMeshBuilderTest.rebuildingOriginAxesRemovesOnlyTaggedAxesAndCleansTheir
+    // Resources: the axes' one arrow mesh uploaded at their first frame and released at the first
+    // frame after rebuildOriginAxes() took them away (Java's cleanup() of each axis), the rocket's
+    // meshes kept.
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    const std::unique_ptr<RealisticRenderer>  renderer = makeRenderer(*lookup, scene);
+    ASSERT_NE(renderer, nullptr);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    const std::size_t rocketMeshes = renderer->meshes().size();
+    const std::size_t uploads      = renderer->meshes().uploadCount();
+
+    scene.showOriginAxes(true);
+    // Drawn on top of the rocket in their own depth buffer (in "3D Figure" yellow, as every object
+    // of no component), where the CPU projects them with the rocket.
+    expectAxesFrame(*renderer, scene, RenderMode::FINISHED);
+    expectAxesFrame(*renderer, scene, RenderMode::XRAY);
+    EXPECT_EQ(renderer->meshes().size(), rocketMeshes + 1);
+    EXPECT_EQ(renderer->meshes().uploadCount(), uploads + 1);
+
+    scene.showOriginAxes(false);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    const FramePlan* plan = lastPlanOf(*renderer);
+    ASSERT_NE(plan, nullptr);
+    EXPECT_FALSE(plan->runs(PassKind::ORIGIN_AXES));
+    EXPECT_EQ(renderer->meshes().size(), rocketMeshes);
+    EXPECT_EQ(renderer->meshes().uploadCount(), uploads + 1);
+    renderer->release();
+    expectNoError("after the renderer was released");
+}
+
+TEST_F(RealisticRendererOpenGl, DrawsTheLightsVisualizerOnTopAndTheRotationPivotMarker)
+{
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    const std::unique_ptr<RealisticRenderer>  renderer = makeRenderer(*lookup, scene);
+    ASSERT_NE(renderer, nullptr);
+
+    // The sun, its ray and glyph without the depth test, over the rocket; their meshes uploaded.
+    scene.showLightVisualizers(true);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    const FramePlan* plan = lastPlanOf(*renderer);
+    ASSERT_NE(plan, nullptr);
+    EXPECT_EQ(plan->pass(PassKind::ON_TOP_OPAQUE).draws.size(), LightVisualizer::kDirectionalParts);
+    EXPECT_FALSE(plan->runs(PassKind::POINT_OF_INTEREST));
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 0U);
+
+    // The pivot marker, at the rocket's pivot, then at the camera's look-at point; the light's
+    // drag moves the visualizer's parts.
+    scene.config().getVisualEffects().setCameraPointOfInterestVisible(true);
+    expectSceneFrame(*renderer, scene, RenderMode::UNFINISHED);
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 1U);
+    scene.config().getVisualEffects().setRotateRocketOnDrag(false);
+    scene.dragTheLight(60.0F, -30.0F);
+    expectSceneFrame(*renderer, scene, RenderMode::XRAY);
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 2U);
+
+    // Hidden: the parts' meshes released at the next frame.
+    scene.showLightVisualizers(false);
+    scene.config().getVisualEffects().setCameraPointOfInterestVisible(false);
+    const std::size_t meshes = renderer->meshes().size();
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_LT(renderer->meshes().size(), meshes);
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 2U);
+    renderer->release();
+    expectNoError("after the renderer was released");
 }
 
 TEST_F(RealisticRendererOpenGl, ResolvesItsMultisampledSceneAsTheQualityAndTheGpuAllow)
@@ -612,14 +829,19 @@ TEST_F(RealisticRendererOpenGl, FollowsTheFramesSize)
     renderer->release();
 }
 
-TEST_F(RealisticRendererOpenGl, PassesRunFourDrawsWithoutAnError)
+TEST_F(RealisticRendererOpenGl, DrawsShadowsAndAmbientOcclusionWhenTheQualityHasThem)
 {
     const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
     RendererScene                             scene(lookup->loadCheck());
     const std::unique_ptr<RealisticRenderer>  renderer = makeRenderer(*lookup, scene);
     ASSERT_NE(renderer, nullptr);
-    // Shadows, ambient occlusion and the rotation pivot: Milestone 6 run 4's passes (group O),
-    // skipped for now whatever the plan says.
+    // Off by default: the map is made all the same, bound on unit 2 without a shadow.
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 0U);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 0U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, false));
+
+    // Shadows, ambient occlusion and the rotation pivot marker.
     scene.config().getQuality().setShadowsEnabled(true);
     scene.config().getQuality().setAmbientOcclusionEnabled(true);
     scene.config().getVisualEffects().setCameraPointOfInterestVisible(true);
@@ -627,9 +849,132 @@ TEST_F(RealisticRendererOpenGl, PassesRunFourDrawsWithoutAnError)
     const FramePlan* plan = lastPlanOf(*renderer);
     ASSERT_NE(plan, nullptr);
     EXPECT_TRUE(plan->runs(PassKind::SHADOWS));
+    EXPECT_FALSE(plan->pass(PassKind::SHADOWS).draws.empty());
     EXPECT_TRUE(plan->runs(PassKind::AMBIENT_OCCLUSION));
     EXPECT_TRUE(plan->runs(PassKind::POINT_OF_INTEREST));
+    EXPECT_EQ(renderer->pointOfInterestPass().framesRendered(), 1U);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 1U);
+    EXPECT_EQ(renderer->shadowPass().state().quality(), RenderQuality::LOW);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 1U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, true));
+    // In the chain (RealisticRenderer.java:301-306): over the scene's colour, its output the
+    // outline's input.
+    EXPECT_TRUE(plan->runs(PassKind::OUTLINE));
+    EXPECT_TRUE(fedTheOutlineWithTheOcclusion(*renderer));
+
+    // Nothing the map depends on changed: kept; the occlusion is drawn at every frame.
+    expectSceneFrame(*renderer, scene, RenderMode::XRAY);
+    expectSceneFrame(*renderer, scene, RenderMode::UNFINISHED);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 1U);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 3U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, true));
+
+    // A new quality: the map drawn again (the same size, 1024, at MEDIUM).
+    scene.config().getQuality().setQuality(RenderQuality::MEDIUM);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 2U);
+    EXPECT_EQ(renderer->shadowPass().state().shadowMapSize(), ShadowPassState::kMinShadowMapSize);
     renderer->release();
+    expectNoError("after the renderer was released");
+}
+
+TEST_F(RealisticRendererOpenGl, ShadowsAndAmbientOcclusionPauseWhileAnInteractionReducesTheEffects)
+{
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    scene.config().getQuality().setShadowsEnabled(true);
+    scene.config().getQuality().setAmbientOcclusionEnabled(true);
+    scene.config().getQuality().setReduceEffectsDuringInteraction(true);
+    const std::unique_ptr<RealisticRenderer> renderer = makeRenderer(*lookup, scene);
+    ASSERT_NE(renderer, nullptr);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 1U);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 1U);
+
+    // Dragging: neither runs, the map stays on unit 2 without a shadow.
+    scene.setInteraction(true);
+    const FrameCoverage coverage = renderFrame(*renderer, scene, "interacting");
+    const FramePlan*    plan     = lastPlanOf(*renderer);
+    ASSERT_NE(plan, nullptr);
+    EXPECT_TRUE(plan->reducesInteractionEffects());
+    EXPECT_FALSE(plan->runs(PassKind::SHADOWS));
+    EXPECT_FALSE(plan->runs(PassKind::AMBIENT_OCCLUSION));
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 1U);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 1U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, false));
+    // Out of the chain: FXAA (which does not pause) takes the scene's colour.
+    const RealisticRenderer::PostProcessingChain& paused = renderer->lastPostProcessingChain();
+    EXPECT_EQ(paused.ambientOcclusionInput, 0U);
+    EXPECT_TRUE(plan->runs(PassKind::FXAA));
+    EXPECT_EQ(paused.fxaaInput, renderer->sceneTarget().colorTexture());
+    expectDrawnWithin(coverage, scene.projectedPixels(), "interacting");
+
+    // The first idle frame makes the map again.
+    scene.setInteraction(false);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_EQ(renderer->shadowPass().mapsDrawn(), 2U);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 2U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, true));
+    EXPECT_TRUE(fedTheOutlineWithTheOcclusion(*renderer));
+
+    // Without the preference, an interaction pauses nothing.
+    scene.config().getQuality().setReduceEffectsDuringInteraction(false);
+    scene.setInteraction(true);
+    expectSceneFrame(*renderer, scene, RenderMode::FINISHED);
+    EXPECT_EQ(renderer->ambientOcclusionPass().framesRendered(), 3U);
+    EXPECT_TRUE(boundTheShadowMap(*renderer, true));
+    renderer->release();
+}
+
+TEST_F(RealisticRendererOpenGl, ASecondRendererKeepsItsShadowMapWhenTheFirstIsReleased)
+{
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    scene.config().getQuality().setShadowsEnabled(true);
+    scene.config().getQuality().setAmbientOcclusionEnabled(true);
+    const std::unique_ptr<RealisticRenderer> first = makeRenderer(*lookup, scene);
+    ASSERT_NE(first, nullptr);
+    expectSceneFrame(*first, scene, RenderMode::FINISHED);
+    const std::unique_ptr<RealisticRenderer> second = makeRenderer(*lookup, scene);
+    ASSERT_NE(second, nullptr);
+    expectSceneFrame(*second, scene, RenderMode::FINISHED);
+    EXPECT_NE(second->shadowPass().depthTexture(), first->shadowPass().depthTexture());
+
+    first->release();
+    EXPECT_EQ(first->shadowPass().framebuffer(), 0U);
+    EXPECT_EQ(first->shadowPass().depthTexture(), 0U);
+    EXPECT_EQ(first->ambientOcclusionPass().outputTexture(), 0U);
+    expectNoError("after the first renderer was released");
+
+    // The second's map is its own: kept, still on unit 2 with the shadow.
+    expectSceneFrame(*second, scene, RenderMode::UNFINISHED);
+    EXPECT_EQ(second->shadowPass().mapsDrawn(), 1U);
+    EXPECT_EQ(second->ambientOcclusionPass().framesRendered(), 2U);
+    EXPECT_TRUE(boundTheShadowMap(*second, true));
+    second->release();
+    expectNoError("after the second renderer was released");
+}
+
+TEST_F(RealisticRendererOpenGl, TheShadowMapIsAtMost2048OnAConstrainedGpu)
+{
+    const std::unique_ptr<DecalTextureLookup> lookup = makeLookup();
+    RendererScene                             scene(lookup->loadCheck());
+    scene.config().getQuality().setQuality(RenderQuality::HIGH);
+    // A frame 1500 pixels wide at HIGH: a map of 2100 pixels, 2048 on a constrained GPU (O-M6-19);
+    // the renderer is only made (no frame of that size is drawn).
+    scene.resize(QSize(1500, 8));
+    std::unique_ptr<RealisticRenderer> renderer = makeRenderer(*lookup, scene, true);
+    ASSERT_NE(renderer, nullptr);
+    EXPECT_EQ(renderer->shadowPass().state().shadowMapSize(),
+              GpuMemoryProfile::kConstrainedMaxShadowMapSize);
+    const GLint format = textureInternalFormat(renderer->shadowPass().depthTexture());
+    EXPECT_TRUE(format == GL_DEPTH_COMPONENT24 || format == GL_DEPTH_COMPONENT32) << format;
+    renderer->release();
+    renderer = makeRenderer(*lookup, scene, false);
+    ASSERT_NE(renderer, nullptr);
+    EXPECT_EQ(renderer->shadowPass().state().shadowMapSize(), 2100);
+    renderer->release();
+    expectNoError("after the renderers were released");
 }
 
 TEST_F(RealisticRendererOpenGl, AnErrorLeftBeforeAFrameFailsItButTheTransientOneGoes)
@@ -689,6 +1034,11 @@ TEST_F(RealisticRendererOpenGl, ReleasesEverythingAndAnotherRendererOfTheContext
     EXPECT_EQ(first->fxaaPass().outputTexture(), 0U);
     EXPECT_EQ(first->caretsPass().program().programId(), 0U);
     EXPECT_EQ(first->geometryPass().transparency().framebuffer(), 0U);
+    EXPECT_EQ(first->shadowPass().framebuffer(), 0U);
+    EXPECT_EQ(first->shadowPass().depthTexture(), 0U);
+    EXPECT_EQ(first->shadowPass().program().programId(), 0U);
+    EXPECT_EQ(first->ambientOcclusionPass().outputTexture(), 0U);
+    EXPECT_EQ(first->ambientOcclusionPass().program().programId(), 0U);
     first->release();
     expectNoError("after the first renderer was released");
 
