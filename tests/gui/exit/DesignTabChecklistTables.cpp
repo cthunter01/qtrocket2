@@ -13,9 +13,11 @@ namespace
 
 using F = ChecklistField;
 
-// The rows' reasons name the plan's milestones (Milestone 6: the 3D views; 7: the analysis tools;
-// 8: RockSim, SVG and printing; 9: the releases and the bug report) and docs/gui-differences.md
-// ("Not in QtRocket yet" lists what is not planned: "out").
+// The rows' reasons name the plan's milestones (Milestone 7: the analysis tools; 8: RockSim, SVG
+// and printing; 9: the releases and the bug report) and docs/gui-differences.md ("Not in QtRocket
+// yet" lists what is not planned: "out"). Milestone 6's rows are gone: QtRocket has its 3D views,
+// whose surfaces DesignTabChecklistGolden walks in a window switched to "3D Figure"
+// (design_tab_checklist_exit_tests.cpp, run 4's E3).
 
 // What QtRocket does not have: until a later milestone, or for good ("out"). A row's entry takes
 // the entries inside it along (a menu's items, a tab's widgets), unless they have rows of their
@@ -104,31 +106,7 @@ constexpr std::array kAbsent{
     ChecklistAbsence{.pattern   = "*/config/*/kebab:/item:RocketActions.ExportSVGAct.ExportSVG",
                      .milestone = "M8",
                      .reason    = "SVG export comes with Milestone 8"},
-    // The design view. Milestone 6's rows say which part of its plan (section 13.7) deletes them
-    // once QtRocket has what they label: run 4's E3 (the checks of the surfaces of a live 3D view
-    // below, design_tab_checklist_exit_tests.cpp, and the view combo's items, O-M6-24). (Run 3's
-    // S2 deleted the row of the Graphics page's "3D Graphics", its S3 the five rows of View
-    // settings' 3D colours, "3D Rendering" and the Advanced tab, and run 4's V1 the two rows of
-    // the pan mode's toggle, disabled in 2D, which QtRocket shows.)
-    // The design view in 3D, and with the pan mode on (a live 3D view): run 4's V1 makes the 3D
-    // view, and its E3 checks these surfaces in a window switched to "3D Figure" (their walks are
-    // empty until then) and deletes these rows.
-    ChecklistAbsence{.pattern   = "new/rocket-panel-3d/*",
-                     .milestone = "M6",
-                     .reason    = "the design view in 3D comes with the 3D views (Milestone 6)"},
-    ChecklistAbsence{.pattern   = "new/rocket-panel-3d-pan/*",
-                     .milestone = "M6",
-                     .reason    = "the 3D view's pan mode comes with the 3D views (Milestone 6)"},
-    // View settings with a live 3D view (its "3D Rendering" and Advanced controls enabled, no
-    // hint), a state QtRocket's dialog reaches once the window's 3D view is live (run 3's H1 and
-    // S3; main/display_settings_window_tests.cpp checks the dialog against this surface over a
-    // live headless view): run 4's E3 checks it here over a window switched to 3D (its walk is
-    // empty until then) and deletes this row.
-    ChecklistAbsence{.pattern   = "new/dialog/display-settings-3d/*",
-                     .milestone = "M6",
-                     .reason    = "View settings with a live 3D view comes with the 3D views "
-                                  "(Milestone 6)"},
-    // The preferences: the UI page's font style and spacing (U-M5-4), the Graphics page's 3D group.
+    // The preferences: the UI page's font style and spacing (U-M5-4).
     ChecklistAbsence{
         .pattern   = "new/preferences/tabs:/tab:pref.dlg.tab.UI/label:generalprefs.lbl.FontStyle",
         .milestone = "out",

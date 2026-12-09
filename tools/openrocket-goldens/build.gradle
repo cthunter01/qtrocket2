@@ -1,6 +1,6 @@
-// Builds the golden-data dumper against OpenRocket's core and the shape providers of its Swing
-// module's 2D rocket figure, compiled here from a local, read-only checkout of OpenRocket (nothing is
-// written into that checkout).
+// Builds the golden-data dumper against OpenRocket's core, the shape providers of its Swing module's
+// 2D rocket figure and the quality settings of its 3D view, compiled here from a local, read-only
+// checkout of OpenRocket (nothing is written into that checkout).
 //
 //   ./gradlew -p tools/openrocket-goldens -PopenrocketDir=/path/to/openrocket goldensClasspath
 //
@@ -30,7 +30,8 @@ def openrocketCore = new File(openrocketDir, 'core')
 if (!new File(openrocketCore, 'src/main/java/info/openrocket/core/startup/Application.java').isFile()) {
     throw new GradleException("Not an OpenRocket checkout: ${openrocketDir}")
 }
-// The Swing module: of it only the shape providers of the 2D rocket figure are compiled (FigureDumper).
+// The Swing module: of it only the shape providers of the 2D rocket figure (FigureDumper) and the quality
+// settings of the 3D view (InteropCheck) are compiled.
 def openrocketSwing = new File(openrocketDir, 'swing')
 
 // OpenRocket core's third-party dependencies, read from core/build.gradle of the checkout so that
@@ -99,11 +100,21 @@ sourceSets {
             include 'META-INF/services/info.openrocket.swing.gui.rocketfigure.RocketComponentShapeService'
         }
     }
+    // The quality settings of Swing's 3D view (GraphicsQualitySettings of the package
+    // info.openrocket.swing.gui.figure3d.scene.properties, which imports nothing of Swing but the core's MathUtil):
+    // InteropCheck reads a design's level of detail as OpenRocket's own enum, GraphicsQualitySettings.RenderQuality.
+    openrocketFigure3dSettings {
+        java {
+            srcDir new File(openrocketSwing, 'src/main/java')
+            include 'info/openrocket/swing/gui/figure3d/scene/properties/GraphicsQualitySettings.java'
+        }
+    }
 }
 
 configurations {
     openrocketTestSupportImplementation.extendsFrom openrocketImplementation
     openrocketFigureImplementation.extendsFrom openrocketImplementation
+    openrocketFigure3dSettingsImplementation.extendsFrom openrocketImplementation
     implementation.extendsFrom openrocketImplementation
 }
 
@@ -112,9 +123,11 @@ dependencies {
     openrocketImplementation files(new File(openrocketCore, 'libs/script-api-1.0.jar'))
     openrocketTestSupportImplementation sourceSets.openrocket.output
     openrocketFigureImplementation sourceSets.openrocket.output
+    openrocketFigure3dSettingsImplementation sourceSets.openrocket.output
     implementation sourceSets.openrocket.output
     implementation sourceSets.openrocketTestSupport.output
     implementation sourceSets.openrocketFigure.output
+    implementation sourceSets.openrocketFigure3dSettings.output
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -129,6 +142,9 @@ tasks.named('compileOpenrocketJava', JavaCompile) {
     options.compilerArgs += ['-nowarn', '-Xlint:none']
 }
 tasks.named('compileOpenrocketFigureJava', JavaCompile) {
+    options.compilerArgs += ['-nowarn', '-Xlint:none']
+}
+tasks.named('compileOpenrocketFigure3dSettingsJava', JavaCompile) {
     options.compilerArgs += ['-nowarn', '-Xlint:none']
 }
 

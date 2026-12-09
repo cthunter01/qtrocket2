@@ -73,6 +73,7 @@ import info.openrocket.core.util.BuildProperties;
 import info.openrocket.core.util.MathUtil;
 import info.openrocket.core.util.TestRockets;
 import info.openrocket.core.util.TextUtil;
+import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettings;
 
 /**
  * Section 7's interop check (README.md, "Interop check"): OpenRocket reads the design files QtRocket
@@ -80,8 +81,9 @@ import info.openrocket.core.util.TextUtil;
  * GUI's saves the DISABLED_ FromScratchInteropSave of tests/gui/exit/from_scratch_exit_tests.cpp,
  * FlightConfigurationsInteropSave of tests/gui/exit/flight_configurations_exit_tests.cpp,
  * SimulationsInteropSave of tests/gui/exit/simulations_exit_tests.cpp, DesignTabInteropSave of
- * tests/gui/exit/design_tab_exit_tests.cpp and FlightDataInteropSave of
- * tests/gui/exit/flight_data_interop_tests.cpp, named {@code <input>.<form>.ork}, the form being
+ * tests/gui/exit/design_tab_exit_tests.cpp, FlightDataInteropSave of
+ * tests/gui/exit/flight_data_interop_tests.cpp and View3DSettingsInteropSave of
+ * tests/gui/exit/view3d_settings_interop_tests.cpp, named {@code <input>.<form>.ork}, the form being
  * {@code zip-data}, {@code zip-nodata}, {@code plain-data} or {@code plain-nodata}) and gets from each the
  * design it gets from its own save of the same input.
  * <p>
@@ -101,8 +103,12 @@ import info.openrocket.core.util.TextUtil;
  * the decal images it names beside it); and the flights QtRocket's GUI ran
  * ({@link #GUI_RUNS}, the inputs {@code gui-run-<example>}: an example opened in QtRocket's GUI, one of its
  * simulations run there on the application's executor, saved with Save as with the simulation data; the
- * input is the example, loaded as for its own saves). Each input is loaded in the environment of its
- * goldens: the harness's (the examples, the flights QtRocket ran and the coverage documents), the legacy
+ * input is the example, loaded as for its own saves); and the design whose 3D document preferences QtRocket's GUI
+ * set ({@value #GUI_DOCPREFS_INPUT}: the example {@value #GUI_DOCPREFS_EXAMPLE} opened in QtRocket's GUI with its 3D
+ * view live, the eleven 3D preferences of {@link #GUI_DOCPREFS} set away from their defaults in View settings, saved
+ * with Save as; the input is the example, loaded as for its own saves). Each input is loaded in the environment of
+ * its goldens: the harness's (the examples, the flights QtRocket ran, the design with the 3D preferences and the
+ * coverage documents), the legacy
  * files' ({@link GoldenDumper#legacyInjector}), the seven motors of TestRockets with no component preset
  * (the test rockets, whose motors are synthetic) or that of OpenRocket's GUI after its start-up, in which
  * tools/openrocket-gui-reference loads the saved design: without a motor and a preset for the from-scratch
@@ -149,7 +155,16 @@ import info.openrocket.core.util.TextUtil;
  * reload of that re-save has the flight of Q bit for bit; the re-saves of Q and OO are compared without the
  * elements of those flights;</li>
  * <li>the document preferences of Q (its {@code <docprefs>}: the design view's 2D colours, the simulation table's
- * hidden columns, ...) and its document materials are those of O (or of OO);</li>
+ * hidden columns, ...) and its document materials are those of O (or of OO); for the design with the 3D
+ * preferences ({@value #GUI_DOCPREFS_INPUT}), which no OpenRocket save holds, the document preferences are those
+ * of OpenRocket's load of its own save of the input with the eleven of {@link #GUI_DOCPREFS} put through its typed
+ * putters (whose document has O's and the table's; {@link DocprefsReference}: OpenRocket's loader drops the level of
+ * detail, a {@code <pref>} of type "integer", from any save), each of them read back through OpenRocket's typed
+ * getters (the colours with getColor(), the level of detail with getInt() as GraphicsQualitySettings.RenderQuality,
+ * the flags with getBoolean()) as from that load and as the table's where that load keeps it; the {@code <pref>}
+ * lines of QtRocket's file are those of OpenRocket's own save of the input with the eleven, which hold the table's
+ * eleven as OpenRocket's saver writes them; and the re-saves are compared without exactly the {@code <pref>} lines
+ * of the table that OpenRocket's load keeps in its re-save of Q;</li>
  * <li>the decal images of Q are those of O (or of OO) by name and bytes; for an archive, its entries
  * are those of OpenRocket's own archive of O in name and order, each with the same bytes (rocket.ork
  * aside, which the re-saves compare), and every thrust curve in it, {@code thrustcurves/<digest>.rse},
@@ -178,10 +193,11 @@ public final class InteropCheck {
 	/**
 	 * The kinds of the inputs, by the prefixes of their names: GUI is the GUI's from-scratch design, GUI_TAB a
 	 * design of a scenario of a tab (the Motors &amp; Configuration tab's, the Flight simulations tab's, the Design
-	 * tab's), GUI_RUN an example with a flight QtRocket's GUI ran.
+	 * tab's), GUI_RUN an example with a flight QtRocket's GUI ran, GUI_DOCPREFS the example with the 3D document
+	 * preferences QtRocket's GUI set.
 	 */
 	private enum Kind {
-		EXAMPLE, TEST_ROCKET, LEGACY, COVERAGE, GUI, GUI_TAB, GUI_RUN
+		EXAMPLE, TEST_ROCKET, LEGACY, COVERAGE, GUI, GUI_TAB, GUI_RUN, GUI_DOCPREFS
 	}
 
 	/**
@@ -226,6 +242,71 @@ public final class InteropCheck {
 	private static final List<GuiRun> GUI_RUNS = List.of(
 			new GuiRun("gui-run-example-a-simple-model-rocket", "example-a-simple-model-rocket", Set.of(0)),
 			new GuiRun("gui-run-example-clustered-motors", "example-clustered-motors", Set.of(0)));
+
+	/**
+	 * The design whose 3D document preferences QtRocket's GUI set (Milestone 6, plan section 13.6 E6), which no
+	 * manifest lists: the example {@value #GUI_DOCPREFS_EXAMPLE} (an input of the manifest) opened with File &gt; Open
+	 * in a window of QtRocket's GUI whose 3D view is live, the eleven 3D document preferences of {@link #GUI_DOCPREFS}
+	 * set in its View settings (the two 3D colours with their colour buttons, the level of detail with its combo
+	 * box, the eight 3D check boxes clicked), the dialog closed with OK, and the design saved with Save as with the
+	 * storage option the chooser offers (View3DSettingsInteropSave of tests/gui/exit/view3d_settings_interop_tests.cpp,
+	 * whose input, example and table are kGuiDocprefsInput, kGuiDocprefsExample and kGuiDocprefs of
+	 * tests/core/goldens/GuiInteropInputs.h). OpenRocket's load of the example is the input, in the harness's
+	 * environment, as for a flight QtRocket ran: no OpenRocket save holds these preferences, so the expected ones are
+	 * those OpenRocket gets from its own save of the input with the table's put through its typed putters
+	 * ({@link DocprefsReference}).
+	 */
+	private static final String GUI_DOCPREFS_INPUT = "gui-3d-docprefs";
+
+	/** The example of {@link #GUI_DOCPREFS_INPUT}, an input of the manifest: "A simple model rocket". */
+	private static final String GUI_DOCPREFS_EXAMPLE = "example-a-simple-model-rocket";
+
+	/**
+	 * A 3D document preference of {@link #GUI_DOCPREFS}: its key, how OpenRocket reads it ({@code kind}:
+	 * {@value #DOCPREF_COLOR}, DocumentPreferences.getColor(), stored as the string "R,G,B";
+	 * {@value #DOCPREF_QUALITY}, getInt() as GraphicsQualitySettings.RenderQuality,
+	 * Figure3DPreferences.getRenderQuality(), stored as the integer of the constant's ordinal;
+	 * {@value #DOCPREF_BOOLEAN}, getBoolean(), stored as a boolean) and its value as the table writes it ("R,G,B",
+	 * the RenderQuality constant's name, "true" or "false").
+	 */
+	private record GuiDocpref(String key, String kind, String value) {
+	}
+
+	/** The kinds of a {@link GuiDocpref}. */
+	private static final String DOCPREF_COLOR = "color";
+	private static final String DOCPREF_QUALITY = "quality";
+	private static final String DOCPREF_BOOLEAN = "boolean";
+
+	/**
+	 * The eleven 3D document preferences of {@link #GUI_DOCPREFS_INPUT} (DocumentPreferences.PREF_3D_BACKGROUND_COLOR
+	 * to PREF_3D_CARET_SCALE_WITH_VIEW, in their order there), each away from its default (the theme's colours, which
+	 * no design stores; Figure3DPreferences' application defaults: HIGH, the shadows, the ambient occlusion, the
+	 * origin axes, the light visualizers, the rotation pivot and the caret scaling off, the surface roughness and the
+	 * rocket's rotation on drag on), so that View settings stores each one (Figure3DPreferences.saveToDocument()
+	 * removes a value equal to the default). The C++ tests' kGuiDocprefs of tests/core/goldens/GuiInteropInputs.h is
+	 * the same table (gui_interop_inputs_tests.cpp holds them equal, reading the string literals here).
+	 */
+	private static final List<GuiDocpref> GUI_DOCPREFS = List.of(
+			new GuiDocpref("RocketPanel.3DBackgroundColor", "color", "32,48,64"),
+			new GuiDocpref("RocketPanel.3DTextColor", "color", "240,200,40"),
+			new GuiDocpref("RocketPanel.3DRenderQuality", "quality", "MEDIUM"),
+			new GuiDocpref("RocketPanel.3DShadowsEnabled", "boolean", "true"),
+			new GuiDocpref("RocketPanel.3DAmbientOcclusionEnabled", "boolean", "true"),
+			new GuiDocpref("RocketPanel.3DRoughnessBumpEnabled", "boolean", "false"),
+			new GuiDocpref("RocketPanel.3DOriginAxesVisible", "boolean", "true"),
+			new GuiDocpref("RocketPanel.3DLightVisualizersVisible", "boolean", "true"),
+			new GuiDocpref("RocketPanel.3DCameraPointOfInterestVisible", "boolean", "true"),
+			new GuiDocpref("RocketPanel.3DRotateRocketOnDrag", "boolean", "false"),
+			new GuiDocpref("RocketPanel.3DCaretScaleWithView", "boolean", "true"));
+
+	/** OpenRocket's keys of the 3D document preferences, in their order (DocumentPreferences.java:36-47). */
+	private static final List<String> DOCUMENT_3D_KEYS = List.of(DocumentPreferences.PREF_3D_BACKGROUND_COLOR,
+			DocumentPreferences.PREF_3D_TEXT_COLOR, DocumentPreferences.PREF_3D_RENDER_QUALITY,
+			DocumentPreferences.PREF_3D_SHADOWS_ENABLED, DocumentPreferences.PREF_3D_AMBIENT_OCCLUSION_ENABLED,
+			DocumentPreferences.PREF_3D_ROUGHNESS_BUMP_ENABLED, DocumentPreferences.PREF_3D_ORIGIN_AXES_VISIBLE,
+			DocumentPreferences.PREF_3D_LIGHT_VISUALIZERS_VISIBLE,
+			DocumentPreferences.PREF_3D_CAMERA_POINT_OF_INTEREST_VISIBLE,
+			DocumentPreferences.PREF_3D_ROTATE_ROCKET_ON_DRAG, DocumentPreferences.PREF_3D_CARET_SCALE_WITH_VIEW);
 
 	/**
 	 * An input of the manifest, or a design of the GUI: what OpenRocket loads as the input ({@code source}),
@@ -331,7 +412,7 @@ public final class InteropCheck {
 	 * that differs fails the check, so that an allowance cannot hide a new case of its kind.
 	 */
 	private static final Map<String, Integer> EXPECTED_ALLOWANCES = Map.of("U8", 13, "D1 and E4", 2,
-			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 7);
+			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 8);
 
 	/** A synthetic digest of TestRockets, as the name of an entry gives it: "digest A8 test". */
 	private static final Pattern SYNTHETIC_DIGEST = Pattern.compile("digest [A-Z][0-9]+ test");
@@ -376,7 +457,7 @@ public final class InteropCheck {
 			Injector guiTab) {
 		Injector of(Kind kind) {
 			return switch (kind) {
-				case EXAMPLE, COVERAGE, GUI_RUN -> harness;
+				case EXAMPLE, COVERAGE, GUI_RUN, GUI_DOCPREFS -> harness;
 				case LEGACY -> legacy;
 				case TEST_ROCKET -> testRockets;
 				case GUI -> gui;
@@ -434,9 +515,9 @@ public final class InteropCheck {
 			if (!expected.contains(file)) {
 				Report report = new Report(file);
 				report.failures.add("not checked: the file name (<input>.<form>.ork) names no input of the manifest "
-						+ "(or " + GUI_INPUT + ", gui-<scenario> of " + GUI_TAB_SCENARIOS + " or a flight of "
-						+ GUI_RUNS.stream().map(GuiRun::input).toList() + ") with that form, or a second save of one "
-						+ "kind");
+						+ "(or " + GUI_INPUT + ", gui-<scenario> of " + GUI_TAB_SCENARIOS + ", a flight of "
+						+ GUI_RUNS.stream().map(GuiRun::input).toList() + " or " + GUI_DOCPREFS_INPUT
+						+ ") with that form, or a second save of one kind");
 				reports.add(report);
 			}
 		}
@@ -596,9 +677,10 @@ public final class InteropCheck {
 
 	/**
 	 * The inputs of the manifest: "inputs" (examples and test rockets), then "resaves.inputs"; and last the
-	 * GUI's from-scratch design, the designs of the tabs' scenarios and the flights QtRocket's GUI ran, which the
-	 * manifest does not list. Throws IllegalStateException when the design file a scenario opens is not the one
-	 * of its reference, or the example of a flight is no input of the manifest.
+	 * GUI's from-scratch design, the designs of the tabs' scenarios, the flights QtRocket's GUI ran and the design
+	 * with the 3D document preferences its GUI set, which the manifest does not list. Throws IllegalStateException
+	 * when the design file a scenario opens is not the one of its reference, the example of a flight or of the 3D
+	 * preferences is no input of the manifest, or {@link #GUI_DOCPREFS} is no table of the 3D preferences.
 	 */
 	private static List<Input> inputs(Arguments a, JsonObject manifest) throws IOException {
 		List<Input> inputs = new ArrayList<>();
@@ -647,7 +729,109 @@ public final class InteropCheck {
 			inputs.add(new Input(run.input(), Kind.GUI_RUN, example.source(), example.simulations(), null, null,
 					example.name(), run.simulations()));
 		}
+		checkGuiDocprefsTable();
+		Input docprefsExample = examples.get(GUI_DOCPREFS_EXAMPLE);
+		if (docprefsExample == null) {
+			throw new IllegalStateException("the example " + GUI_DOCPREFS_EXAMPLE + " of " + GUI_DOCPREFS_INPUT
+					+ " is no input of the manifest");
+		}
+		inputs.add(new Input(GUI_DOCPREFS_INPUT, Kind.GUI_DOCPREFS, docprefsExample.source(),
+				docprefsExample.simulations(), null, null, docprefsExample.name(), Set.of()));
 		return inputs;
+	}
+
+	/**
+	 * Throws IllegalStateException when {@link #GUI_DOCPREFS} is not a table of OpenRocket's eleven 3D document
+	 * preferences in their order ({@link #DOCUMENT_3D_KEYS}), each of a kind that reads it and a value of that kind.
+	 */
+	private static void checkGuiDocprefsTable() {
+		List<String> keys = GUI_DOCPREFS.stream().map(GuiDocpref::key).toList();
+		if (!keys.equals(DOCUMENT_3D_KEYS)) {
+			throw new IllegalStateException("the keys of GUI_DOCPREFS " + keys + " are not OpenRocket's 3D document "
+					+ "preferences " + DOCUMENT_3D_KEYS);
+		}
+		for (GuiDocpref pref : GUI_DOCPREFS) {
+			// The expected texts of the value, which name what is wrong with it.
+			expectedDocprefLine(pref);
+		}
+	}
+
+	/**
+	 * The value of {@code pref} as OpenRocket stores it: the colour's text, the ordinal of the RenderQuality constant
+	 * (an Integer), the flag (a Boolean). Throws IllegalStateException for a kind or a value the table may not have.
+	 */
+	private static Object storedDocprefValue(GuiDocpref pref) {
+		switch (pref.kind()) {
+			case DOCPREF_COLOR -> {
+				if (docprefColor(pref.value()) == null) {
+					throw new IllegalStateException("GUI_DOCPREFS: " + pref.key() + " is no colour R,G,B: "
+							+ pref.value());
+				}
+				return pref.value();
+			}
+			case DOCPREF_QUALITY -> {
+				try {
+					return GraphicsQualitySettings.RenderQuality.valueOf(pref.value()).ordinal();
+				} catch (IllegalArgumentException e) {
+					throw new IllegalStateException("GUI_DOCPREFS: " + pref.key() + " is no RenderQuality: "
+							+ pref.value(), e);
+				}
+			}
+			case DOCPREF_BOOLEAN -> {
+				if (!pref.value().equals("true") && !pref.value().equals("false")) {
+					throw new IllegalStateException("GUI_DOCPREFS: " + pref.key() + " is no flag: " + pref.value());
+				}
+				return Boolean.valueOf(pref.value());
+			}
+			default -> throw new IllegalStateException("GUI_DOCPREFS: " + pref.key() + " has the kind " + pref.kind()
+					+ ", not " + DOCPREF_COLOR + ", " + DOCPREF_QUALITY + " or " + DOCPREF_BOOLEAN);
+		}
+	}
+
+	/**
+	 * The colour of the text {@code text}, "R,G,B" with three integers of 0 to 255 and nothing else (the table's form,
+	 * which DocumentPreferences.parseColor() reads as that colour), or null.
+	 */
+	private static java.awt.Color docprefColor(String text) {
+		String[] rgb = text.split(",", -1);
+		if (rgb.length != 3) {
+			return null;
+		}
+		int[] channels = new int[3];
+		for (int i = 0; i < 3; i++) {
+			if (!rgb[i].matches("[0-9]{1,3}")) {
+				return null;
+			}
+			channels[i] = Integer.parseInt(rgb[i]);
+			if (channels[i] > 255) {
+				return null;
+			}
+		}
+		return new java.awt.Color(channels[0], channels[1], channels[2]);
+	}
+
+	/**
+	 * The line of {@code pref} in {@link #documentPreferences}' form: "key = value (Type)" of the value OpenRocket
+	 * stores.
+	 */
+	private static String expectedDocprefLine(GuiDocpref pref) {
+		Object value = storedDocprefValue(pref);
+		return pref.key() + " = " + value + " (" + value.getClass().getSimpleName() + ")";
+	}
+
+	/**
+	 * The line of {@code pref} in OpenRocket's re-save, without its indentation: OpenRocketSaver.writeEntry("pref",
+	 * key, value, true) of the value OpenRocket stores (a string escaped, an integer, a boolean).
+	 */
+	private static String expectedDocprefResaveLine(GuiDocpref pref) {
+		Object value = storedDocprefValue(pref);
+		String type = switch (pref.kind()) {
+			case DOCPREF_COLOR -> "string";
+			case DOCPREF_QUALITY -> "integer";
+			default -> "boolean";
+		};
+		String text = value instanceof String string ? TextUtil.escapeXML(string) : value.toString();
+		return "<pref key=\"" + pref.key() + "\" type=\"" + type + "\">" + text + "</pref>";
 	}
 
 	/**
@@ -755,6 +939,8 @@ public final class InteropCheck {
 		Injector previous = Application.getInjector();
 		Application.setInjector(injectors.of(input.kind()));
 		Path own = work.resolve(OWN_DIRECTORY).resolve(report.file);
+		// OpenRocket's own save of the input with the 3D preferences of GUI_DOCPREFS (guiDocprefsReference()).
+		Path ownWithDocprefs = work.resolve(OWN_DIRECTORY).resolve("docprefs-" + report.file);
 		Path originalFile = input.source();
 		try {
 			// OpenRocket reads the first entry of an archive only: a legacy archive whose first entry is not
@@ -783,7 +969,14 @@ public final class InteropCheck {
 				checkRunFlights(input, saved, qtRocket.document(), q, o, work, report);
 			}
 			checkDecals(q, o, oo, report);
-			checkDocumentPreferences(q, o, oo, report);
+			DocprefsReference docprefs = input.kind() == Kind.GUI_DOCPREFS
+					? guiDocprefsReference(input, originalFile, form, ownWithDocprefs)
+					: null;
+			checkDocumentPreferences(q, o, oo, docprefs, report);
+			if (docprefs != null) {
+				checkGuiDocprefValues(qtRocket.document(), docprefs, report);
+				checkGuiDocprefLines(documentText(saved), docprefs, report);
+			}
 			if (form.archive()) {
 				checkArchive(input, saved, own, report);
 			}
@@ -795,7 +988,7 @@ public final class InteropCheck {
 				case GUI_TAB -> idsOf(documentText(input.opened()));
 				default -> idsOf(documentText(originalFile));
 			};
-			checkResaves(input, inputIds, qtRocket.document(), ownLoad.document(), report);
+			checkResaves(input, inputIds, qtRocket.document(), ownLoad.document(), docprefs, report);
 			checkGoldenSimulations(a, input, qtRocket.document(), report);
 			checkDumps(a, input, inputIds, qtRocket, ownLoad, q, oo, report);
 		} catch (Exception e) {
@@ -804,6 +997,7 @@ public final class InteropCheck {
 			Application.setInjector(previous);
 			try {
 				Files.deleteIfExists(own);
+				Files.deleteIfExists(ownWithDocprefs);
 				if (!originalFile.equals(input.source())) {
 					Files.deleteIfExists(originalFile);
 				}
@@ -1583,17 +1777,83 @@ public final class InteropCheck {
 	}
 
 	/**
-	 * The document preferences and the document materials of Q against those of O and OO (the re-saves compare
-	 * them too, the preferences in the order of their HashMap); reported when the document has any.
+	 * OpenRocket's reference for the design with the 3D preferences QtRocket's GUI set ({@link Kind#GUI_DOCPREFS}),
+	 * which no OpenRocket save holds: OpenRocket's own load of the input with the eleven preferences of
+	 * {@link #GUI_DOCPREFS} put through its typed putters (DocumentPreferences.putColor() of the colour, putInt() of
+	 * the RenderQuality constant's ordinal, as Figure3DPreferences.saveToDocument() puts it, putBoolean()), whose
+	 * preferences are {@code putLines} ({@link #documentPreferences}' lines); OpenRocket's own save of that document
+	 * in the form of QtRocket's save, the first save of the load, whose design document is {@code ownText}; and
+	 * OpenRocket's load of that save, {@code reloaded}, whose preferences are {@code reloadedLines}: what OpenRocket
+	 * gets from its own save of the design. It is not the input and the table: OpenRocket's loader drops a
+	 * {@code <pref>} of type "integer" or "double" (EntryHelper.getValueFromEntry() reads "boolean", "string",
+	 * "number" and "list" alone, so DocumentPreferencesHandler.closeElement() returns at its null), although its
+	 * saver writes a document's integers and doubles with these types: the level of detail of a design is lost
+	 * when OpenRocket opens its own save of it.
 	 */
-	private static void checkDocumentPreferences(Described q, Described o, Described oo, Report report) {
-		String preferences = verdict(q.documentPreferences(), o.documentPreferences(), oo.documentPreferences());
-		if (preferences == null) {
-			report.failures.add("the document preferences differ from OpenRocket's: "
-					+ firstDifference(q.documentPreferences(), oo.documentPreferences()));
-		} else if (!q.documentPreferences().isEmpty()) {
-			report.checked.add(q.documentPreferences().size() + " document preferences as OpenRocket's "
-					+ (preferences.equals("original") ? "load of the input" : "own save"));
+	private record DocprefsReference(List<String> putLines, String ownText, OpenRocketDocument reloaded,
+			List<String> reloadedLines) {
+		/** Whether OpenRocket's load of its own save keeps the preference {@code pref}. */
+		boolean keeps(GuiDocpref pref) {
+			return reloaded.getDocumentPreferences().getPreferencesMap().containsKey(pref.key());
+		}
+	}
+
+	/** {@link DocprefsReference} of {@code input}, loaded from {@code originalFile}, its own save in {@code file}. */
+	private static DocprefsReference guiDocprefsReference(Input input, Path originalFile, Form form, Path file)
+			throws Exception {
+		DeterministicUuids.reseed(input.name() + "/docprefs");
+		OpenRocketDocument document = load(originalFile).document();
+		DocumentPreferences preferences = document.getDocumentPreferences();
+		for (GuiDocpref pref : GUI_DOCPREFS) {
+			switch (pref.kind()) {
+				case DOCPREF_COLOR -> preferences.putColor(pref.key(), docprefColor(pref.value()));
+				case DOCPREF_QUALITY -> preferences.putInt(pref.key(),
+						GraphicsQualitySettings.RenderQuality.valueOf(pref.value()).ordinal());
+				default -> preferences.putBoolean(pref.key(), Boolean.parseBoolean(pref.value()));
+			}
+		}
+		List<String> putLines = documentPreferences(document);
+		saveOwn(document, form, file);
+		String ownText = documentText(file);
+		DeterministicUuids.reseed(input.name() + "/docprefs-own");
+		OpenRocketDocument reloaded = load(file).document();
+		return new DocprefsReference(putLines, ownText, reloaded, documentPreferences(reloaded));
+	}
+
+	/**
+	 * The document preferences and the document materials of Q against those of O and OO (the re-saves compare
+	 * them too, the preferences in the order of their HashMap); reported when the document has any. For the design
+	 * with the 3D preferences QtRocket's GUI set ({@code docprefs} not null, {@link Kind#GUI_DOCPREFS}) the
+	 * preferences of Q are those of OpenRocket's load of its own save of the input with the eleven of
+	 * {@link #GUI_DOCPREFS} ({@link DocprefsReference#reloadedLines}), and OpenRocket's document with the eleven put
+	 * has those of O and the eleven ({@link #withGuiDocprefs}: the table puts what it says).
+	 */
+	private static void checkDocumentPreferences(Described q, Described o, Described oo, DocprefsReference docprefs,
+			Report report) {
+		if (docprefs == null) {
+			String preferences = verdict(q.documentPreferences(), o.documentPreferences(), oo.documentPreferences());
+			if (preferences == null) {
+				report.failures.add("the document preferences differ from OpenRocket's: "
+						+ firstDifference(q.documentPreferences(), oo.documentPreferences()));
+			} else if (!q.documentPreferences().isEmpty()) {
+				report.checked.add(q.documentPreferences().size() + " document preferences as OpenRocket's "
+						+ (preferences.equals("original") ? "load of the input" : "own save"));
+			}
+		} else {
+			List<String> put = withGuiDocprefs(o.documentPreferences());
+			if (!docprefs.putLines().equals(put)) {
+				report.failures.add("OpenRocket's load of the input with the " + GUI_DOCPREFS.size()
+						+ " 3D preferences of GUI_DOCPREFS put has other preferences than the input's and the table's: "
+						+ firstDifference(docprefs.putLines(), put, "the document's", "the expected"));
+			}
+			if (!q.documentPreferences().equals(docprefs.reloadedLines())) {
+				report.failures.add("the document preferences differ from OpenRocket's load of its own save of the "
+						+ "input with the 3D preferences of GUI_DOCPREFS: "
+						+ firstDifference(q.documentPreferences(), docprefs.reloadedLines()));
+			} else {
+				report.checked.add(q.documentPreferences().size() + " document preferences as OpenRocket's load of its "
+						+ "own save of the input with the " + GUI_DOCPREFS.size() + " 3D preferences of GUI_DOCPREFS");
+			}
 		}
 		String materials = verdict(q.documentMaterials(), o.documentMaterials(), oo.documentMaterials());
 		if (materials == null) {
@@ -1602,6 +1862,140 @@ public final class InteropCheck {
 		} else if (!q.documentMaterials().isEmpty()) {
 			report.checked.add(q.documentMaterials().size() + " document materials as OpenRocket's "
 					+ (materials.equals("original") ? "load of the input" : "own save"));
+		}
+	}
+
+	/**
+	 * The document preferences {@code preferences} ({@link #documentPreferences}' lines, of OpenRocket's load of the
+	 * input) with the lines of the eleven of {@link #GUI_DOCPREFS}, sorted as they are; a key of the table that
+	 * {@code preferences} has already is replaced.
+	 */
+	private static List<String> withGuiDocprefs(List<String> preferences) {
+		List<String> lines = new ArrayList<>();
+		for (String line : preferences) {
+			boolean replaced = false;
+			for (GuiDocpref pref : GUI_DOCPREFS) {
+				replaced |= line.startsWith(pref.key() + " = ");
+			}
+			if (!replaced) {
+				lines.add(line);
+			}
+		}
+		for (GuiDocpref pref : GUI_DOCPREFS) {
+			lines.add(expectedDocprefLine(pref));
+		}
+		lines.sort(null);
+		return lines;
+	}
+
+	/**
+	 * The value of the 3D preference {@code pref} of {@code preferences} read back through OpenRocket's typed getter
+	 * of its kind, as OpenRocket reads it, in the table's form: DocumentPreferences.getColor() as "R,G,B"; getInt() as
+	 * GraphicsQualitySettings.RenderQuality, as Figure3DPreferences.getRenderQuality() (:139-145) reads it, clamped to
+	 * the constants, the constant's name; getBoolean() as "true" or "false"; "not stored" without the key, and what
+	 * is wrong when a getter's cast refuses the stored value.
+	 */
+	private static String typedDocprefValue(DocumentPreferences preferences, GuiDocpref pref) {
+		if (!preferences.getPreferencesMap().containsKey(pref.key())) {
+			return "not stored";
+		}
+		try {
+			return switch (pref.kind()) {
+				case DOCPREF_COLOR -> {
+					java.awt.Color color = preferences.getColor(pref.key(), null);
+					yield color == null ? "no colour" : color.getRed() + "," + color.getGreen() + "," + color.getBlue();
+				}
+				case DOCPREF_QUALITY -> {
+					GraphicsQualitySettings.RenderQuality[] values = GraphicsQualitySettings.RenderQuality.values();
+					int choice = preferences.getInt(pref.key(), -1);
+					yield values[MathUtil.clamp(choice, 0, values.length - 1)].name();
+				}
+				default -> Boolean.toString(preferences.getBoolean(pref.key(), false));
+			};
+		} catch (ClassCastException e) {
+			return "stored as another type: " + e.getMessage();
+		}
+	}
+
+	/**
+	 * The eleven 3D preferences of {@link #GUI_DOCPREFS} in Q's document, each read back through OpenRocket's typed
+	 * getter of its kind ({@link #typedDocprefValue}) as from OpenRocket's load of its own save of the input with the
+	 * eleven ({@code docprefs}), and as the table's value where that load keeps it; one it does not keep (the level
+	 * of detail, a {@code <pref>} of type "integer": {@link DocprefsReference}) is not in Q's either, and is listed.
+	 */
+	private static void checkGuiDocprefValues(OpenRocketDocument q, DocprefsReference docprefs, Report report) {
+		int failures = report.failures.size();
+		int asTable = 0;
+		List<String> dropped = new ArrayList<>();
+		for (GuiDocpref pref : GUI_DOCPREFS) {
+			String ours = typedDocprefValue(q.getDocumentPreferences(), pref);
+			String theirs = typedDocprefValue(docprefs.reloaded().getDocumentPreferences(), pref);
+			if (!ours.equals(theirs)) {
+				report.failures.add("the 3D preference " + pref.key() + " reads " + ours + " in OpenRocket's load of "
+						+ "QtRocket's save, " + theirs + " in its load of its own save");
+			} else if (!docprefs.keeps(pref)) {
+				dropped.add(pref.key());
+			} else if (!ours.equals(pref.value())) {
+				report.failures.add("the 3D preference " + pref.key() + " reads " + ours + ", GUI_DOCPREFS has "
+						+ pref.value());
+			} else {
+				asTable++;
+			}
+		}
+		if (report.failures.size() == failures) {
+			report.checked.add(asTable + " of the " + GUI_DOCPREFS.size() + " 3D preferences of GUI_DOCPREFS read back "
+					+ "through OpenRocket's typed getters (getColor(), getInt() as RenderQuality, getBoolean()) as "
+					+ "QtRocket's View settings set them" + (dropped.isEmpty() ? ""
+							: "; " + dropped + " kept by neither OpenRocket load, of QtRocket's save or of its own "
+									+ "(its loader drops a <pref> of type integer: EntryHelper.getValueFromEntry())"));
+		}
+	}
+
+	/**
+	 * The {@code <pref>} lines of the {@code <docprefs>} element of the design document {@code text}, without their
+	 * indentation, sorted.
+	 */
+	private static List<String> docprefLines(String text) {
+		List<String> lines = new ArrayList<>();
+		boolean inside = false;
+		for (String line : lines(text)) {
+			String stripped = line.strip();
+			if (stripped.equals("<docprefs>")) {
+				inside = true;
+			} else if (stripped.equals("</docprefs>")) {
+				inside = false;
+			} else if (inside && stripped.startsWith("<pref ")) {
+				lines.add(stripped);
+			}
+		}
+		lines.sort(null);
+		return lines;
+	}
+
+	/**
+	 * The {@code <pref>} lines of QtRocket's file ({@code savedText}, its design document) are those of OpenRocket's
+	 * own save of the input with the eleven preferences of {@link #GUI_DOCPREFS} ({@code docprefs}), whatever their
+	 * order, and hold the eleven lines OpenRocket's saver writes for the table ({@link #expectedDocprefResaveLine}):
+	 * QtRocket writes every value as OpenRocket does, the level of detail's too, which OpenRocket's loader drops.
+	 */
+	private static void checkGuiDocprefLines(String savedText, DocprefsReference docprefs, Report report) {
+		List<String> ours = docprefLines(savedText);
+		List<String> theirs = docprefLines(docprefs.ownText());
+		List<String> missing = new ArrayList<>();
+		for (GuiDocpref pref : GUI_DOCPREFS) {
+			if (!ours.contains(expectedDocprefResaveLine(pref))) {
+				missing.add(expectedDocprefResaveLine(pref));
+			}
+		}
+		if (!ours.equals(theirs)) {
+			report.failures.add("the <pref> lines of QtRocket's file differ from those of OpenRocket's own save of the "
+					+ "input with the 3D preferences of GUI_DOCPREFS: " + firstDifference(ours, theirs));
+		} else if (!missing.isEmpty()) {
+			report.failures.add("QtRocket's file lacks the <pref> lines " + missing);
+		} else {
+			report.checked.add("the " + ours.size() + " <pref> lines of QtRocket's file as OpenRocket's own save of "
+					+ "the input with the 3D preferences of GUI_DOCPREFS writes them, the " + GUI_DOCPREFS.size()
+					+ " of the table among them");
 		}
 	}
 
@@ -1753,11 +2147,21 @@ public final class InteropCheck {
 	// The re-saves, the golden simulations and the dumps
 
 	private static void checkResaves(Input input, Set<String> inputIds, OpenRocketDocument q, OpenRocketDocument oo,
-			Report report) throws IOException {
+			DocprefsReference docprefs, Report report) throws IOException {
 		List<String> ours = lines(
 				withDrawnIdsNumbered(withoutFlightData(text(GoldenDumper.saveXml(q, true)), input.ran()), inputIds));
 		List<String> theirs = lines(
 				withDrawnIdsNumbered(withoutFlightData(text(GoldenDumper.saveXml(oo, true)), input.ran()), inputIds));
+		int skipped = 0;
+		if (docprefs != null) {
+			int failures = report.failures.size();
+			int before = ours.size();
+			ours = withoutGuiDocprefLines(ours, docprefs, report);
+			if (report.failures.size() != failures) {
+				return;
+			}
+			skipped = before - ours.size();
+		}
 		if (ours.size() != theirs.size()) {
 			report.failures.add("OpenRocket's re-save of QtRocket's save has " + ours.size()
 					+ " lines, its re-save of its own save " + theirs.size() + ": " + firstDifference(ours, theirs));
@@ -1789,8 +2193,61 @@ public final class InteropCheck {
 		}
 		if (shown == 0) {
 			report.checked.add("OpenRocket's re-save (" + ours.size() + " lines) as of its own save"
-					+ (input.ran().isEmpty() ? "" : ", without the <flightdata> of the flights QtRocket ran"));
+					+ (input.ran().isEmpty() ? "" : ", without the <flightdata> of the flights QtRocket ran")
+					+ (docprefs == null ? ""
+							: ", without the " + skipped + " <pref> lines of GUI_DOCPREFS that OpenRocket's load keeps "
+									+ "in its re-save of QtRocket's save"));
 		}
+	}
+
+	/**
+	 * The lines {@code lines} of OpenRocket's re-save of Q without the {@code <pref>} lines of {@link #GUI_DOCPREFS}
+	 * ({@link #expectedDocprefResaveLine}, compared without their indentation) that OpenRocket's load of its own save
+	 * of the input with the table keeps ({@link DocprefsReference#keeps}: all but the level of detail), each of which
+	 * has to be there exactly once, inside the {@code <docprefs>} element: a failure otherwise. A line of the table
+	 * that load drops is left: its re-save of its own save has none, so the comparison fails on it.
+	 */
+	private static List<String> withoutGuiDocprefLines(List<String> lines, DocprefsReference docprefs,
+			Report report) {
+		int start = -1;
+		int end = -1;
+		for (int i = 0; i < lines.size(); i++) {
+			String line = lines.get(i).strip();
+			if (line.equals("<docprefs>")) {
+				start = i;
+			} else if (line.equals("</docprefs>")) {
+				end = i;
+			}
+		}
+		Set<Integer> removed = new TreeSet<>();
+		for (GuiDocpref pref : GUI_DOCPREFS) {
+			if (!docprefs.keeps(pref)) {
+				continue;
+			}
+			String expected = expectedDocprefResaveLine(pref);
+			List<Integer> found = new ArrayList<>();
+			for (int i = 0; i < lines.size(); i++) {
+				if (lines.get(i).strip().equals(expected)) {
+					found.add(i);
+				}
+			}
+			if (found.size() != 1) {
+				report.failures.add("OpenRocket's re-save of QtRocket's save has the line '" + expected + "' "
+						+ found.size() + " times, not once");
+			} else if (found.get(0) <= start || found.get(0) >= end) {
+				report.failures.add("OpenRocket's re-save of QtRocket's save has the line '" + expected + "' outside "
+						+ "<docprefs>");
+			} else {
+				removed.add(found.get(0));
+			}
+		}
+		List<String> kept = new ArrayList<>();
+		for (int i = 0; i < lines.size(); i++) {
+			if (!removed.contains(i)) {
+				kept.add(lines.get(i));
+			}
+		}
+		return kept;
 	}
 
 	private static String text(byte[] bytes) {
@@ -1802,14 +2259,15 @@ public final class InteropCheck {
 	}
 
 	/**
-	 * For an example, a flight QtRocket ran of an example, or a test rocket: the options and extensions of every
-	 * simulation of Q, made reproducible as the harness makes them (SimulationDumper.makeReproducible), are those
-	 * of the golden simulation document; for an example (whose re-save was written before the harness changed
-	 * the options) also the harness's record of what it changed.
+	 * For an example, a flight QtRocket ran of an example, the example with the 3D preferences QtRocket's GUI set, or
+	 * a test rocket: the options and extensions of every simulation of Q, made reproducible as the harness makes them
+	 * (SimulationDumper.makeReproducible), are those of the golden simulation document; for an example (whose re-save
+	 * was written before the harness changed the options) also the harness's record of what it changed.
 	 */
 	private static void checkGoldenSimulations(Arguments a, Input input, OpenRocketDocument q, Report report)
 			throws IOException {
-		if (input.kind() != Kind.EXAMPLE && input.kind() != Kind.GUI_RUN && input.kind() != Kind.TEST_ROCKET) {
+		if (input.kind() != Kind.EXAMPLE && input.kind() != Kind.GUI_RUN && input.kind() != Kind.GUI_DOCPREFS
+				&& input.kind() != Kind.TEST_ROCKET) {
 			return;
 		}
 		List<Simulation> simulations = q.getSimulations();
@@ -1827,7 +2285,7 @@ public final class InteropCheck {
 					report);
 			compareJson("simulation " + i + " extensions", SimulationDumper.extensions(simulations.get(i)),
 					golden.get("extensions"), report);
-			if (input.kind() == Kind.EXAMPLE || input.kind() == Kind.GUI_RUN) {
+			if (input.kind() == Kind.EXAMPLE || input.kind() == Kind.GUI_RUN || input.kind() == Kind.GUI_DOCPREFS) {
 				compareJson("simulation " + i + " harness", harness, golden.get("harness"), report);
 			}
 		}
@@ -1856,7 +2314,8 @@ public final class InteropCheck {
 	private static final List<String> DUMP_FILES = List.of("geometry.json", "mass.json", "aero.json");
 
 	/**
-	 * The dumps of Q against the goldens (an example, and the example of a flight QtRocket ran) or those of OO
+	 * The dumps of Q against the goldens (an example, the example of a flight QtRocket ran and that with the 3D
+	 * preferences QtRocket's GUI set) or those of OO
 	 * (when the components have the same ids in both). For a scenario of a tab, whose dumps name the
 	 * configurations by their ids, the ids that {@code inputIds} does not hold (those the configurations New and
 	 * Duplicate made: drawn by QtRocket's GUI at random, by DeterministicUuids in OpenRocket's run) are numbered
@@ -1866,7 +2325,8 @@ public final class InteropCheck {
 			Loaded ownLoad, Described q, Described oo, Report report) throws IOException {
 		List<byte[]> expected;
 		String reference;
-		boolean example = input.kind() == Kind.EXAMPLE || input.kind() == Kind.GUI_RUN;
+		boolean example = input.kind() == Kind.EXAMPLE || input.kind() == Kind.GUI_RUN
+				|| input.kind() == Kind.GUI_DOCPREFS;
 		if (example) {
 			expected = new ArrayList<>();
 			for (String file : DUMP_FILES) {

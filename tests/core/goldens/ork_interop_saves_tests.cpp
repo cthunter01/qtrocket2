@@ -21,7 +21,9 @@
 // gui-simulations.<form>.ork of SimulationsInteropSave, tests/gui/exit/simulations_exit_tests.cpp;
 // gui-design-tab-edits.<form>.ork of DesignTabInteropSave,
 // tests/gui/exit/design_tab_exit_tests.cpp; gui-run-<example>.<form>.ork of FlightDataInteropSave,
-// tests/gui/exit/flight_data_interop_tests.cpp), so that the writers can run in turn. It
+// tests/gui/exit/flight_data_interop_tests.cpp; gui-3d-docprefs.<form>.ork of
+// View3DSettingsInteropSave, tests/gui/exit/view3d_settings_interop_tests.cpp), so that the
+// writers can run in turn. It
 // removes no other file: a directory that holds another
 // *.ork file (a design of the user's, say) is refused, and nothing is written into it (the check
 // fails on an .ork file that is no save of an input). Each save is the

@@ -1,16 +1,18 @@
 #pragma once
 
 // Where the GUI tests' DISABLED_ writers of the interop check put their saves (plan sections 7,
-// 9.5, 10.5, 11.6 E7 and 12.6 E8; tools/openrocket-goldens/README.md, "Interop check"): the
-// writers FromScratchInteropSave (from_scratch_exit_tests.cpp), FlightConfigurationsInteropSave
-// (flight_configurations_exit_tests.cpp), SimulationsInteropSave (simulations_exit_tests.cpp),
-// DesignTabInteropSave (design_tab_exit_tests.cpp) and FlightDataInteropSave
-// (flight_data_interop_tests.cpp), which the filter '*InteropSave*' runs, after the core's
-// OrkInteropSaves (tests/core/goldens/ork_interop_saves_tests.cpp), which removes their saves of an
-// earlier run with its own (guiInteropInputs() of tests/core/goldens/GuiInteropInputs.h names
-// their inputs).
+// 9.5, 10.5, 11.6 E7, 12.6 E8 and 13.6 E6; tools/openrocket-goldens/README.md, "Interop check"):
+// the writers FromScratchInteropSave (from_scratch_exit_tests.cpp),
+// FlightConfigurationsInteropSave (flight_configurations_exit_tests.cpp), SimulationsInteropSave
+// (simulations_exit_tests.cpp), DesignTabInteropSave (design_tab_exit_tests.cpp),
+// FlightDataInteropSave (flight_data_interop_tests.cpp) and View3DSettingsInteropSave
+// (view3d_settings_interop_tests.cpp, Milestone 6: a design whose 3D document preferences View
+// settings set), which the filter '*InteropSave*' runs, after the core's OrkInteropSaves
+// (tests/core/goldens/ork_interop_saves_tests.cpp), which removes their saves of an earlier run
+// with its own (guiInteropInputs() of tests/core/goldens/GuiInteropInputs.h names their inputs).
 
 #include <filesystem>
+#include <string>
 #include <string_view>
 
 #include "QtRocket/util/Error.h"
@@ -24,6 +26,11 @@ namespace QtRocket::Gui::Test
 /// program (build/<preset>/interop-saves, the default directory of interop.sh), as for the core's
 /// saves.
 [[nodiscard]] std::filesystem::path interopSavesDirectory();
+
+/// InteropCheck's name of a GUI save of the input @p input: an .ork archive (a GUI's Save as saves
+/// one) with the simulation data when @p withSimulationData, "<input>.zip-data.ork", else
+/// "<input>.zip-nodata.ork".
+[[nodiscard]] std::string interopArchiveName(std::string_view input, bool withSimulationData);
 
 /// Copies @p file into interopSavesDirectory(), which it makes when it is missing, as @p name
 /// ("<input>.<form>.ork", InteropCheck's name of the save), replacing the file of that name an

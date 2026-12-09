@@ -55,6 +55,7 @@ sources=(core/src/main/java core/src/main/resources core/build.gradle core/libs
     core/src/test/java/info/openrocket/core/ServicesForTesting.java
     swing/src/main/java/info/openrocket/swing/gui/rocketfigure
     swing/src/main/resources/META-INF/services/info.openrocket.swing.gui.rocketfigure.RocketComponentShapeService
+    swing/src/main/java/info/openrocket/swing/gui/figure3d/scene/properties/GraphicsQualitySettings.java
     swing/src/main/java/info/openrocket/swing/gui/print/PrintUnit.java)
 ignored_copies='^!! core/src/main/resources/(ReleaseNotes\.md|datafiles/components/database/)'
 problems=()

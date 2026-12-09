@@ -5,9 +5,10 @@
 #
 # The saves are written first by DISABLED_ tests of the C++ tests (tests/core/goldens/ork_interop_saves_tests.cpp,
 # then the GUI's saves of its from-scratch design, of the two scenarios of the Motors & Configuration tab, of the
-# scenario of the Flight simulations tab, of the scenario of the Design tab and of the flights QtRocket's GUI ran,
-# tests/gui/exit/from_scratch_exit_tests.cpp, flight_configurations_exit_tests.cpp, simulations_exit_tests.cpp,
-# design_tab_exit_tests.cpp and flight_data_interop_tests.cpp):
+# scenario of the Flight simulations tab, of the scenario of the Design tab, of the flights QtRocket's GUI ran and
+# of the design whose 3D document preferences View settings set, tests/gui/exit/from_scratch_exit_tests.cpp,
+# flight_configurations_exit_tests.cpp, simulations_exit_tests.cpp, design_tab_exit_tests.cpp,
+# flight_data_interop_tests.cpp and view3d_settings_interop_tests.cpp):
 #
 #   build/clang-debug/bin/QtRocket_core_tests --gtest_also_run_disabled_tests --gtest_filter='OrkInteropSaves.*'
 #   build/clang-debug/bin/QtRocket_gui_tests --gtest_also_run_disabled_tests --gtest_filter='*InteropSave*'
@@ -23,7 +24,8 @@
 #                    can then fail for that reason alone)
 #
 # The checkout is only read: OpenRocket's core (and the shape providers of the Swing module's 2D rocket
-# figure) is compiled into tools/openrocket-goldens/build, as generate.sh does. The exit status is InteropCheck's: 0 when every file passes, 1 when one fails (the report on standard
+# figure and the quality settings of its 3D view) is compiled into tools/openrocket-goldens/build, as
+# generate.sh does. The exit status is InteropCheck's: 0 when every file passes, 1 when one fails (the report on standard
 # output says why), 2 on a usage error.
 set -euo pipefail
 
@@ -65,7 +67,8 @@ submodule_path=core/resources-src/datafiles/openrocket-database
 sources=(core/src/main/java core/src/main/resources core/build.gradle core/libs
     core/src/test/java/info/openrocket/core/ServicesForTesting.java
     swing/src/main/java/info/openrocket/swing/gui/rocketfigure
-    swing/src/main/resources/META-INF/services/info.openrocket.swing.gui.rocketfigure.RocketComponentShapeService)
+    swing/src/main/resources/META-INF/services/info.openrocket.swing.gui.rocketfigure.RocketComponentShapeService
+    swing/src/main/java/info/openrocket/swing/gui/figure3d/scene/properties/GraphicsQualitySettings.java)
 ignored_copies='^!! core/src/main/resources/(ReleaseNotes\.md|datafiles/components/database/)'
 problems=()
 if ! git -C "$openrocket" diff --quiet HEAD --; then
