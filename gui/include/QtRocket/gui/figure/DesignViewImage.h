@@ -26,6 +26,7 @@ namespace QtRocket::Gui
 {
 
 class RocketFigure;
+class RocketInfo;
 class RocketPanel;
 
 /// The image of the design view that OpenRocket's RocketPanel makes for the preview every .ork
@@ -52,6 +53,11 @@ class RocketPanel;
 /// no CG and CP in its side-view preview, and from the top view or a turned figure the CG is
 /// misplaced. Here the carets are the image's own, placed for its view at rotation 0
 /// (DesignPhysics::caretPositions() of the panel's numbers).
+///
+/// The information overlay is painted as over the 2D figure (render(): ScopedRocketInfoView, its
+/// 2D text colour), also while the panel shows a 3D view, whose overlay paints the same RocketInfo
+/// in the 3D text colour (Milestone 6 run 4; deviation: Java's image made then paints RocketPanel's
+/// extraText, set to the 3D view, in the 3D text colour).
 class DesignViewImage final
 {
 public:
@@ -146,7 +152,7 @@ public:
     [[nodiscard]] const CPCaret& cpCaret() const noexcept { return m_cpCaret; }
 
     /// Paints the figure onto @p device at its origin (QWidget::render(), without the window's
-    /// background: the figure paints its own).
+    /// background: the figure paints its own), its information overlay as over the 2D figure.
     void render(QPaintDevice& device) const;
     /// The figure as an ARGB32 image of canvasSize() at a device pixel ratio of 1 (Java's
     /// TYPE_INT_ARGB BufferedImage): every pixel painted, so opaque.
@@ -156,7 +162,9 @@ private:
     CGCaret                m_cgCaret{0.0, 0.0};
     CPCaret                m_cpCaret{0.0, 0.0};
     QPointer<RocketFigure> m_figure;
-    QSize                  m_canvasSize;
+    /// The panel's information overlay (DesignPhysics::info()), one of the figure's extras.
+    RocketInfo* m_info;
+    QSize       m_canvasSize;
 };
 
 }  // namespace QtRocket::Gui

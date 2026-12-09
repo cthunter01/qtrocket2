@@ -45,6 +45,7 @@
 #include "QtRocket/gui/figure/Caret.h"
 #include "QtRocket/gui/figure/DesignPhysics.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
+#include "QtRocket/gui/figure/RocketInfo.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/ThemeColors.h"
@@ -624,6 +625,32 @@ TEST_F(DesignViewImageTest, TheOverlayIsThePanels)
     EXPECT_FALSE(expected.isEmpty());
     EXPECT_EQ(textsOf(records), expected);
     EXPECT_TRUE(expected.contains(QStringLiteral("A simple model rocket")));
+}
+
+/// The number of TEXT records of @p records painted in @p colour.
+[[nodiscard]] std::ptrdiff_t textsIn(const std::vector<RecordedPaint>& records,
+                                     const QColor&                     colour)
+{
+    return std::ranges::count_if(records, [&colour](const RecordedPaint& record) {
+        return record.kind == RecordedPaint::Kind::TEXT && record.pen.color() == colour;
+    });
+}
+
+TEST_F(DesignViewImageTest, TheOverlayIsPaintedAsOverTheTwoDFigureAlsoWhileAThreeDViewShows)
+{
+    // Milestone 6 run 4: the panel's RocketInfo is set to the 3D view while one shows (its 3D
+    // text colour, for the 3D view's overlay); a 2D image made then paints it in its 2D text
+    // colour, and leaves it set to the 3D view.
+    const ImagePanel panel;
+    ASSERT_TRUE(panel.isReady());
+    RocketInfo& info = panel.panel->physics().info();
+    info.setCustomTextColors(QColor(20, 40, 200), QColor(210, 30, 40));
+    info.set3DView(true);
+    const std::vector<RecordedPaint> records =
+        paintedImage(*panel.panel, FigureView::SIDE, QSize(1000, 700));
+    EXPECT_GT(textsIn(records, QColor(20, 40, 200)), 0);
+    EXPECT_EQ(textsIn(records, QColor(210, 30, 40)), 0);
+    EXPECT_TRUE(info.is3DView());
 }
 
 TEST_F(DesignViewImageTest, TheBackgroundIsTheDocumentsThenTheApplicationsThenTheThemes)

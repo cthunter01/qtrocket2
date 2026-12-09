@@ -239,6 +239,8 @@ bool View3D::makeSurface()
     m_stack->setCurrentWidget(&widget);
     // The surface's size now, from the view's (a view never shown has none of its own yet).
     m_stack->activate();
+    // Milestone 6 run 4, group V: the surface shows (the design view's overlay goes above it).
+    Q_EMIT surfaceChanged();
     return true;
 }
 
@@ -255,6 +257,8 @@ void View3D::discardSurface()
     m_stack->removeWidget(&widget);
     widget.hide();
     widget.deleteLater();
+    // Milestone 6 run 4, group V: the surface is gone (the design view's overlay hides).
+    Q_EMIT surfaceChanged();
 }
 
 void View3D::createScene()

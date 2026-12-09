@@ -33,6 +33,7 @@
 #include <QSpacerItem>
 #include <QStackedWidget>
 #include <QString>
+#include <QTimer>
 #include <QToolButton>
 #include <QVariant>
 #include <QWidget>
@@ -55,8 +56,11 @@
 #include "QtRocket/gui/figure/RulerUnitSelector.h"
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
 #include "QtRocket/gui/figure/ScaleSelector.h"
+#include "QtRocket/gui/figure/View3DOverlay.h"
 #include "QtRocket/gui/figure/ViewRotationControl.h"
+#include "QtRocket/gui/figure3d/SceneSynchronizer.h"
 #include "QtRocket/gui/figure3d/View3D.h"
+#include "QtRocket/gui/figure3d/View3DClick.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -101,6 +105,13 @@ QString context()
                          const RocketComponent*               component)
 {
     return std::ranges::find(components, component) != components.end();
+}
+
+/// Whether @p modifiers make a click one of several (event.isShiftDown() ||
+/// GUIUtil.isMenuShortcutDown(event)): Shift or Qt's Control, which is the Command key on macOS.
+[[nodiscard]] bool isMultipleSelection(Qt::KeyboardModifiers modifiers) noexcept
+{
+    return modifiers.testFlag(Qt::ShiftModifier) || modifiers.testFlag(Qt::ControlModifier);
 }
 
 /// A spacer of @p width pixels for a gap of the ribbon's grid.
@@ -159,6 +170,13 @@ RocketPanel::RocketPanel(OpenRocketDocument& document, Preferences& preferences,
     connect(m_rotation, &ViewRotationControl::dragRotationLockChanged, this,
             [this] { updatePanButtons(); });
     updatePanButtons();
+
+    // The 3D view follows the numbers (its carets, updateExtras()'s figure3d.setCaretPositions())
+    // and its overlay shows them and the flight block (the HUD's repaint), once it is made.
+    connect(m_physics, &DesignPhysics::updated, this,
+            guarded([this] { physicsUpdated(); }, context()));
+    connect(m_background, &BackgroundSimulation::overlayChanged, this,
+            guarded([this] { invalidateOverlay(); }, context()));
 
     // The ribbon ("insets 0, fill, hidemode 2") and the footer ("fillx, gapy 0, ins 0"), each
     // in a single row scroll pane.
@@ -307,6 +325,11 @@ void RocketPanel::makeRibbon(QWidget& ribbon, QGridLayout& layout)
             guarded(
                 [this](bool checked) {
                     m_figure->setDrawCarets(checked);
+                    // figure3d.setDrawCarets(): the 3D view's carets, never its overlay's texts.
+                    if (m_view3D != nullptr)
+                    {
+                        m_view3D->setDrawCarets(checked);
+                    }
                     updateFigures();
                 },
                 context()));
@@ -419,6 +442,9 @@ void RocketPanel::makeFooter(QWidget& footer)
                     m_document->getDocumentPreferences().putBoolean(
                         DocumentPreferences::kPrefShowWarnings, checked);
                     m_physics->setShowWarnings(checked);
+                    // figure3d.setShowWarnings(): the overlay's RocketInfo is the one just set
+                    // (OpenRocket bug 118's fix); HUDPanel.setShowWarnings() repaints it.
+                    invalidateOverlay();
                 },
                 context()));
     layout->addWidget(m_showWarnings);
@@ -580,6 +606,9 @@ void RocketPanel::go3D()
     // figure3d.startRendering(): a scene that cannot be made shows the failure panel for the
     // window and throws, reported here (Guard), as every call into the core.
     Guard::run([&view] { view.startRendering(); }, context());
+    // The highlight on the scene as it is now: made again for the changes of the design in 2D,
+    // which kept only the selection the view had.
+    reapplyHighlight();
     m_rotation->setEnabled(false);
     // scaleSelector.update(): the 3D view's zoom.
     m_zoomModel->setShows3D(true);
@@ -633,7 +662,12 @@ void RocketPanel::updatePanViewUiState()
     updatePanViewButtonTooltip(active);
     if (m_view3D != nullptr)
     {
+        // figure3d.setPanModeEnabled(): the view's drag and cursor, and the HUD's hint.
         m_view3D->setPanModeEnabled(active);
+    }
+    if (m_overlay != nullptr)
+    {
+        m_overlay->setPanModeEnabled(active);
     }
     updateCursor();
     refreshInfoMessage();
@@ -793,11 +827,26 @@ void RocketPanel::updateBackgroundColors()
 
 void RocketPanel::updateTextColors()
 {
-    m_physics->info().setCustomTextColor(
-        DesignViewColors::customColor(m_document->getDocumentPreferences(), *m_preferences,
-                                      DesignViewColors::Item::TEXT_2D)
-            .value_or(QColor()));
+    // Get the 2D and the 3D text colour: document preference -> application default -> theme
+    // default (an invalid colour).
+    const DocumentPreferences& documentPreferences = m_document->getDocumentPreferences();
+    const QColor textColor2D = DesignViewColors::customColor(documentPreferences, *m_preferences,
+                                                             DesignViewColors::Item::TEXT_2D)
+                                   .value_or(QColor());
+    const QColor textColor3D = DesignViewColors::customColor(documentPreferences, *m_preferences,
+                                                             DesignViewColors::Item::TEXT_3D)
+                                   .value_or(QColor());
+    // Set the custom text colors (when set, applies to all text types).
+    RocketInfo& info = m_physics->info();
+    info.setCustomTextColors(textColor2D, textColor3D);
+    if (m_view3D != nullptr)
+    {
+        m_view3D->setCustomTextColor(textColor3D);
+    }
+    // Set the current view type.
+    info.set3DView(m_is3D);
     m_figure->update();
+    invalidateOverlay();
 }
 
 void RocketPanel::changeEvent(QEvent* event)
@@ -848,7 +897,20 @@ View3D& RocketPanel::makeView3D()
         m_view3D->setObjectName(QStringLiteral("figure3d"));
         m_view3D->hide();
         m_zoomModel->setView3D(m_view3D);
+        // The HUD over it (O-M6-9): the numbers' RocketInfo, the 2D figure's (OpenRocket bug
+        // 118: Java's RocketFigure3d paints a RocketInfo of its own).
+        m_overlay = makeChild<View3DOverlay>(m_view3D, m_physics->info());
+        m_overlay->setPanModeEnabled(isPanViewModeActive());
+        // What RocketPanel's constructor gives Java's figure3d (and valueChanged() and
+        // updateExtras() later): the highlight, the carets and whether they show, the colours.
+        m_view3D->setHighlightedComponents(m_highlightedIds);
+        m_view3D->setDrawCarets(m_showCgCp->isChecked());
+        updateCarets3D();
         updateBackgroundColors();
+        updateTextColors();
+        // figure3d.addComponentSelectionListener(): the clicks through the click rules.
+        connect(m_view3D, &View3D::sceneClicked, this,
+                guarded([this](const View3DClick& click) { sceneClicked(click); }, context()));
     }
     return *m_view3D;
 }
@@ -862,6 +924,39 @@ void RocketPanel::setHighlightedComponents(std::span<RocketComponent* const> com
 {
     const std::vector<const RocketComponent*> highlighted(components.begin(), components.end());
     m_figure->setSelection(highlighted);
+    // figure3d.setSelection(components): the 3D view outlines them, by id.
+    m_highlightedIds.clear();
+    m_highlightedIds.reserve(highlighted.size());
+    for (const RocketComponent* component : highlighted)
+    {
+        m_highlightedIds.push_back(component->getId());
+    }
+    if (m_view3D == nullptr)
+    {
+        return;
+    }
+    m_view3D->setHighlightedComponents(m_highlightedIds);
+    // After a change of the tree the 3D view makes its scene again at the next turn of the event
+    // loop (SceneSynchronizer), keeping only the selection it had, of the components it drew: the
+    // highlight goes to it again then (queued after the rebuild), so that a component that joined
+    // the tree and the highlight at once is outlined too. Java's figure3d.setSelection() selects in
+    // the old scene and its rebuild keeps that selection: such a component stays without its
+    // outline until the selection changes again.
+    const SceneSynchronizer* const synchronizer = m_view3D->sceneSynchronizer();
+    if (synchronizer != nullptr && synchronizer->isRebuildPending() && !m_highlightQueued)
+    {
+        m_highlightQueued = true;
+        QTimer::singleShot(0, this, guarded([this] { reapplyHighlight(); }, context()));
+    }
+}
+
+void RocketPanel::reapplyHighlight()
+{
+    m_highlightQueued = false;
+    if (m_view3D != nullptr)
+    {
+        m_view3D->setHighlightedComponents(m_highlightedIds);
+    }
 }
 
 void RocketPanel::updateExtras()
@@ -881,7 +976,37 @@ void RocketPanel::updateFigures()
     m_figure->updateFigure();
     if (m_is3D && m_view3D != nullptr)
     {
+        // figure3d.updateFigure(): the scene, and the HUD repainted (markHudForUpdate()).
         m_view3D->updateFigure();
+        invalidateOverlay();
+    }
+}
+
+void RocketPanel::physicsUpdated()
+{
+    updateCarets3D();
+    // The HUD's rocket listener: its numbers again (refreshRocketInfo()), repainted.
+    invalidateOverlay();
+}
+
+void RocketPanel::updateCarets3D()
+{
+    if (m_view3D == nullptr)
+    {
+        return;
+    }
+    // updateExtras(): figure3d.setCaretPositions(cg, cp) for a design with a length, else at
+    // invalid positions; the renderer's carets decide with the length
+    // (CaretsPassState::setPositionsOfDesign()).
+    const DesignPhysics::Physics& physics = m_physics->physics();
+    m_view3D->setCaretPositions(physics.cg, physics.cp, physics.length);
+}
+
+void RocketPanel::invalidateOverlay()
+{
+    if (m_overlay != nullptr)
+    {
+        m_overlay->invalidate();
     }
 }
 
@@ -1195,6 +1320,13 @@ void RocketPanel::click(Qt::MouseButton button, int clickCount, Qt::KeyboardModi
         selection->clearComponentSelection();
         return;
     }
+    componentClicked(clicked, button, clickCount, modifiers, globalPosition);
+}
+
+void RocketPanel::componentClicked(const std::vector<RocketComponent*>& clicked,
+                                   Qt::MouseButton button, int clickCount,
+                                   Qt::KeyboardModifiers modifiers, QPoint globalPosition)
+{
     // handleComponentMouseClick().
     if (button == Qt::RightButton)
     {
@@ -1206,8 +1338,7 @@ void RocketPanel::click(Qt::MouseButton button, int clickCount, Qt::KeyboardModi
         return;
     }
     // GUIUtil.isMenuShortcutDown(): Qt's Control is the Command key on macOS.
-    const bool multiple =
-        modifiers.testFlag(Qt::ShiftModifier) || modifiers.testFlag(Qt::ControlModifier);
+    const bool multiple = isMultipleSelection(modifiers);
     if (clickCount >= 2)
     {
         doubleClick(clicked, multiple);
@@ -1215,6 +1346,48 @@ void RocketPanel::click(Qt::MouseButton button, int clickCount, Qt::KeyboardModi
     else
     {
         singleClick(clicked, multiple);
+    }
+}
+
+void RocketPanel::sceneClicked(const View3DClick& click)
+{
+    // figure3d's ComponentSelectionListener: handleComponentMouseClick() with what the click
+    // picked (O-M6-20).
+    if (DocumentSelectionModel* const selection = m_selection.data(); selection != nullptr)
+    {
+        if (click.componentId.has_value())
+        {
+            // OpenRocket bug 119: the rules get the one component picked, found by its id (gone
+            // since, the click does nothing). Java hands them every component of the scene's
+            // selection after Scene.updateSelection() changed it, so that a Shift+click on a
+            // selected component of a multi-selection removed another one, clicked[0], from the
+            // tree (RocketPanel.java:1413-1420).
+            RocketComponent* const component =
+                m_document->getRocket().findComponent(*click.componentId);
+            if (component != nullptr)
+            {
+                componentClicked({component}, click.button, click.clickCount, click.modifiers,
+                                 click.globalPosition);
+            }
+        }
+        else if (click.objectId.has_value() || click.button != Qt::LeftButton ||
+                 !isMultipleSelection(click.modifiers))
+        {
+            // Nothing clicked (handlePrimaryComponentClick(), handleComponentPopupTrigger()), or
+            // an object of no component (a light visualizer's sun: Java's selection bridge hands
+            // the scene's change on with no component). A multi-select left click on nothing
+            // changes nothing: Java's Scene.updateSelection() reports no change, so its listeners
+            // hear nothing.
+            selection->clearComponentSelection();
+        }
+    }
+    // OpenRocket bug 120: the 3D view's outline is the tree's highlight again, also when the
+    // rules changed nothing. Java's Scene.updateSelection() had reduced the scene's selection to
+    // the component clicked inside a multi-selection, which RocketPanel.java:1432-1437 leaves
+    // in the tree, so the outline showed the one component while the tree kept them all.
+    if (m_view3D != nullptr)
+    {
+        m_view3D->setHighlightedComponents(m_highlightedIds);
     }
 }
 

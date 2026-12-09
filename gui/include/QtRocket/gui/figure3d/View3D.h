@@ -347,6 +347,16 @@ Q_SIGNALS:
     /// changes no selection of its own.
     void sceneClicked(const QtRocket::Gui::View3DClick& click);
 
+    // Milestone 6 run 4, group V: the design view's overlay (figure/View3DOverlay, a child of the
+    // view beside its surface) follows the view's surface.
+    /// The view's surface changed (surface() tells which): one was made (startRendering(): the
+    /// first, or the one after a failure), emitted once the view's stack shows it, which Qt stacks
+    /// above the view's other children then; or one was given up (its failure, a scene that could
+    /// not be made), emitted once it is out of the stack, before the failure panel shows. The
+    /// design view raises its overlay above a new surface and shows it only while the view is
+    /// live (isLive()).
+    void surfaceChanged();
+
 protected:
     /// A palette change: the theme's background again (OpenRocket bug 121's rule, the class
     /// comment).

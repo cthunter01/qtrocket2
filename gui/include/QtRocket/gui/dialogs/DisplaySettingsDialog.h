@@ -80,10 +80,10 @@ class View3D;
 /// written into the document's preferences at once (DocumentPreferences::putColor(), "R,G,B": the
 /// alpha of a translucent colour is not stored, and colours are compared without it), which marks
 /// the design modified, and the design view shows it (RocketPanel::updateBackgroundColors(),
-/// updateTextColors(); the panel follows its document's preferences too), and the window's 3D view
-/// takes the 3D colours (View3D::setCustomBackgroundColor(), setCustomTextColor(): the document's,
-/// else the application's default, else none for the theme's; Java's RocketPanel hands them over
-/// in the same two functions):
+/// updateTextColors(); the panel follows its document's preferences too), which also hand the
+/// window's 3D view the 3D colours (View3D::setCustomBackgroundColor(), setCustomTextColor(): the
+/// document's, else the application's default, else none for the theme's), as Java's RocketPanel
+/// does in the same two functions:
 /// - a colour chosen is stored as the document's own unless it is the colour the design view
 ///   would show without one (colorWithoutDocumentColor(): the application's default when there is
 ///   one, else the theme's); that colour removes the document's own (OpenRocket bug 92);
