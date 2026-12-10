@@ -96,12 +96,12 @@ class Rocket;
 ///   selects). The host hands the component to RocketPanel's click rules (run 4; SceneSelection's
 ///   class comment).
 ///
-/// For run 3: H1 (the 3D host) makes the orchestrator with the widget's window and framebuffer
-/// sizes (QWidget::width() and height(), times devicePixelRatio() for the framebuffer), calls
-/// resize() from resizeGL(), update() before each paint, and keeps it while the view returns to 2D
-/// (the camera, the rotation and the selection persist across 2D visits). H3 (the interaction)
-/// sends the mouse and the keys to getInput() (SceneInput's class comment says how) and a click to
-/// pick(). Nothing here is visible to a user before run 4.
+/// The 3D host (the GUI's View3D, Milestone 6 run 3) makes the orchestrator with its surface's
+/// window and framebuffer sizes (the widget's size, times its devicePixelRatio() for the
+/// framebuffer), calls resize() when the surface reports other sizes, update() before each frame,
+/// and keeps it while the view returns to 2D (the camera, the rotation and the selection persist
+/// across 2D visits). Its interaction (SceneInteraction) sends the mouse and the keys to
+/// getInput() (SceneInput's class comment says how) and a click to pick().
 ///
 /// The rocket and the preferences are the host's: the rocket must outlive the orchestrator (the
 /// document's rocket, which keeps its identity through undo and redo: Rocket::loadFrom() replaces

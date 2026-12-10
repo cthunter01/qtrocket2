@@ -51,8 +51,10 @@ class TextureStateManager;
 ///   renderOpaqueOnTop(): blending off and depth writes on, the ORIGIN_AXES draws in the scene
 ///   target's isolated depth buffer (RenderTarget::withIsolatedDepthBuffer(), depth tested, when
 ///   that pass runs), then the depth test off for the ON_TOP_OPAQUE_TEXELS draws (the opaque
-///   texture fragments) and the ON_TOP_OPAQUE draws. The origin axes and the light visualizers, the
-///   objects drawn on top, are Milestone 6 run 4's (group O): until then those passes have no draw.
+///   texture fragments) and the ON_TOP_OPAQUE draws. The objects drawn on top are the origin axes
+///   (ORIGIN_AXES, while "Show origin axes" is on) and the light visualizers (ON_TOP_*, while "Show
+///   light visualizers" is on: View settings' Advanced tab); without them those passes have no
+///   draw.
 /// After each, the back faces are culled as the frame does (FramePlan::cullsBackFaces()) and the
 /// depth test is on.
 ///

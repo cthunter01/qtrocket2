@@ -8,7 +8,7 @@ namespace QtRocket
 /// OpenRocket's figure3d/geometry/components/CameraPointOfInterestGenerator: the mesh of the
 /// rotation pivot marker (View settings' "Show rotation pivot"), a flat cross about the origin in
 /// the plane z = 0 that the billboard shader turns to the camera and sizes on the screen (Java's
-/// CameraPointOfInterestPass, run 4's: FIXED_SCREEN_SCALE 25, never scaled with the view, at the
+/// CameraPointOfInterestPass, the GUI's: FIXED_SCREEN_SCALE 25, never scaled with the view, at the
 /// pivot of the drag mode). It is two rectangles, the horizontal arm from (-kArmLength,
 /// -kArmThickness * 0.5F) to (kArmLength, kArmThickness * 0.5F) and then the vertical arm, the same
 /// turned a quarter. Each rectangle has 4 vertices (the corners counter-clockwise from the lower

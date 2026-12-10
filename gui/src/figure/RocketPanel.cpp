@@ -1430,11 +1430,12 @@ void RocketPanel::sceneClicked(const View3DClick& click)
         {
             // Nothing clicked (handlePrimaryComponentClick(), handleComponentPopupTrigger()), or
             // an object of no component (a light visualizer's sun), which takes the 2D figure's
-            // rule for a click on nothing whatever the modifiers (a deviation: Java's Shift or
-            // Meta left click on a sun hands the rules the components still selected and takes
-            // the first of them out of the tree, the mechanism of bug 119; RocketPanel.h). A
+            // rule for a click on nothing whatever the modifiers (a deviation: Java's Shift (Cmd
+            // on macOS) left click on a sun hands the rules the components still selected and
+            // takes the first of them out of the tree, the mechanism of bug 119, and its Meta
+            // left click on Linux and Windows keeps the tree's selection; RocketPanel.h). A
             // multi-select left click on nothing changes nothing: Java's Scene.updateSelection()
-            // reports no change, so its listeners hear nothing.
+            // reports no change, so its listeners hear nothing then.
             selection->clearComponentSelection();
         }
     }

@@ -22,8 +22,8 @@ namespace QtRocket::Gui
 /// view's one directional light, normalize(-0.5, -1, -0.5), white: Scene.java:68-70), its
 /// RenderingConfiguration (the ambient light factor, 0.1 by default; the roughness bump, on unless
 /// the quality is LOW or the frame reduces its effects: FramePlan::roughnessBumpEnabled()) and the
-/// shadow pass's map (Milestone 6 run 4, group O; none until then). bindFrameUniforms() sets each
-/// as the uniform of the same name (the core's struct comment) in Java's order:
+/// shadow pass's map (ShadowPass::mapTexture(), Milestone 6 run 4, group O). bindFrameUniforms()
+/// sets each as the uniform of the same name (the core's struct comment) in Java's order:
 /// - projection, view, viewPos;
 /// - lightSpaceMatrix, the shadow map's depth texture bound to unit 2 and the sampler shadowMap set
 ///   to that unit, in every frame, also without shadows (SceneLighting.SHADOW_TEXTURE_UNIT,
@@ -46,8 +46,9 @@ class SceneLighting
 {
 public:
     /// The shadow pass's depth map and the matrix into its light's clip space
-    /// (ShadowPass.getDepthMapTexture(), getLightSpaceMatrix()). Until Milestone 6 run 4 (group O)
-    /// there is no shadow pass: no texture (0) and the identity, as a new ShadowPass's matrix is.
+    /// (ShadowPass.getDepthMapTexture(), getLightSpaceMatrix(): ShadowPass::mapTexture()). The
+    /// defaults are a pass's without a map and without a shadow: no texture (0) and the identity,
+    /// as a new ShadowPass's matrix is.
     struct ShadowMapTexture
     {
         /// The depth texture, bound to unit 2 (0: none).

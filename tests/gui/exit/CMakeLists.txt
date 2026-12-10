@@ -5,21 +5,26 @@
 # OpenDesignsFlightBlockExitGolden; Milestone 5's checks of the Appearance tab and the same-colour selections,
 # OpenDesignAppearanceChecks, and of the examples' decal images, OpenDesignDecalChecks; Milestone 6's 3D views of the
 # same designs on the tests' headless 3D backend against the figure3d pins, OpenDesigns3DExitGolden, and the gl exit of
-# a few of them on the application's OpenGL 3D backend, OpenDesigns3DExitOpenGl with RocketPanel3DStressOpenGl, a gl
-# file that gui.opengl runs, and the headless ports of RocketPanel3DStressTest); Milestone 3's scenarios of
-# the Motors & Configuration tab (FlightConfigurationsExitGolden: FlightConfigurationScenario,
-# FlightConfigurationPrompts), Milestone 4's of the Flight simulations tab (SimulationsExitGolden: SimulationsScenario,
-# SimulationsPrompts and the driver's tests) and Milestone 5's of the Design tab (DesignTabExitGolden, the reference
-# scenario design-tab-edits: DesignTabScenario, DesignTabPrompts and the driver's tests, DesignTabScenarioTest), with
-# what their drivers do with the widgets (ScenarioInput); and Milestone 5's checklist of the Design tab's entries
-# (DesignTabChecklistGolden: DesignTabChecklist, its tables DesignTabChecklistTables and the unit suite of its rules,
-# DesignTabChecklist), in alphabetical order (ignoring case). Their suites carry "Golden" in their names, so that
-# tests/gui/CMakeLists.txt gives them the labels gui and golden (the flight block's test on the application's threads,
-# OpenDesignsFlightBlockThreadsTest, is one of its threaded suites instead). The DISABLED_ writers of the interop
-# check's saves (the suites *InteropSave, beside their scenarios, DesignTabInteropSave among them,
-# FlightDataInteropSave, the flights QtRocket's GUI runs, flight_data_interop_tests.cpp, and Milestone 6's
-# View3DSettingsInteropSave, the 3D document preferences View settings sets, view3d_settings_interop_tests.cpp;
-# where they write: InteropSaves) carry no "Golden": ctest lists them disabled.
+# a few of them on the application's OpenGL 3D backend, OpenDesigns3DExitOpenGl and OpenDesigns3DExitOpenGlEach with
+# RocketPanel3DStressOpenGl, a gl file that gui.opengl runs, and the headless ports of RocketPanel3DStressTest);
+# Milestone 3's scenarios of the Motors & Configuration tab (FlightConfigurationsExitGolden:
+# FlightConfigurationScenario, FlightConfigurationPrompts), Milestone 4's of the Flight simulations tab
+# (SimulationsExitGolden: SimulationsScenario, SimulationsPrompts and the driver's tests), Milestone 5's of the Design
+# tab (DesignTabExitGolden, the reference scenario design-tab-edits: DesignTabScenario, DesignTabPrompts and the
+# driver's tests, DesignTabScenarioTest) and Milestone 6's of the design view's 3D views (DesignView3DExitGolden, the
+# reference scenario design-view-3d: DesignView3DScenario, on DesignTabScenario, and the driver's tests,
+# DesignView3DScenarioTest), with what their drivers do with the widgets (ScenarioInput); and Milestone 5's checklist
+# of the Design tab's entries (DesignTabChecklistGolden: DesignTabChecklist, its tables DesignTabChecklistTables and
+# the unit suite of its rules, DesignTabChecklist; Milestone 6's test of the view combo box's items among its tests),
+# in alphabetical order (ignoring case). Their exit suites (the *ExitGolden* suites and DesignTabChecklistGolden) carry
+# "Golden" in their names, so that tests/gui/CMakeLists.txt gives them the labels gui and golden (the flight block's
+# test on the application's threads, OpenDesignsFlightBlockThreadsTest, is one of its threaded suites instead); the gl
+# suites (*OpenGl*) run in the ctest gui.opengl, labels gui and gl; the other suites (the drivers' tests,
+# *ScenarioTest, the unit suite DesignTabChecklist, the headless RocketPanel3DStressTest) have the label gui alone. The
+# DISABLED_ writers of the interop check's saves (the suites *InteropSave, beside their scenarios, DesignTabInteropSave
+# and DesignView3DInteropSave among them, FlightDataInteropSave, the flights QtRocket's GUI runs,
+# flight_data_interop_tests.cpp, and Milestone 6's View3DSettingsInteropSave, the 3D document preferences View settings
+# sets, view3d_settings_interop_tests.cpp; where they write: InteropSaves) carry no "Golden": ctest lists them disabled.
 target_sources(QtRocket_gui_tests PRIVATE
     design_tab_checklist_exit_tests.cpp
     design_tab_exit_tests.cpp

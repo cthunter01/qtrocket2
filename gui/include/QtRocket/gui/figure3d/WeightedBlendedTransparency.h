@@ -55,7 +55,8 @@ class TextureStateManager;
 /// Deviations from OpenRocket: the attachments follow the scene target's generation too, OpenRocket
 /// bug 125 (the user's decision of 2026-12-08): Java compares the depth texture's name and the
 /// size, which a target made again at the same size by setSamples() (the Graphics page's
-/// anti-aliasing box) may keep: a deleted texture's name comes back, the deleted texture stays
+/// anti-aliasing box, or, with it ticked, another level of detail: GraphicsQualitySettings'
+/// sample count) may keep: a deleted texture's name comes back, the deleted texture stays
 /// attached to this framebuffer, and '3D Figure' draws its translucent parts against a stale
 /// depth; a framebuffer that is not complete is an error of render()
 /// ("Failed to create weighted transparency framebuffer", with OpenGL's status), after which

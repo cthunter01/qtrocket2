@@ -78,10 +78,10 @@ class WindowManager;
 /// WRITING (saveAsOpenRocket()): the extension forced again; the storage options asked when they
 /// are not set explicitly and the design holds simulated data (verifyStorageOptions(): "Save
 /// options"; Cancel cancels the save); the preview image (previewImage(): the PNG of the window's
-/// design view, its 2D figure or the 3D view it shows) set into the options, or the options' image
-/// cleared when there is
-/// none, as BasicFrame does (GeneralRocketSaver writes it as the archive's entry "preview.png",
-/// right after "rocket.ork", and clears the options' image once the file is written); the file type
+/// design view in the view the preference FilePreviewViewType names, by default the side view's 2D
+/// figure) set into the options, or the options' image cleared when there is none, as BasicFrame
+/// does (GeneralRocketSaver writes it as the archive's entry "preview.png", right after
+/// "rocket.ork", and clears the options' image once the file is written); the file type
 /// OPENROCKET; GeneralRocketSaver. A save that succeeds sets the document's file, marks it saved
 /// and renews the window's title; then the saver's warnings are shown (decision U4: "Warnings while
 /// saving file", "The following problems were encountered while saving '<name>'." and "Some design
@@ -103,9 +103,7 @@ class WindowManager;
 /// design with a decal image saved under the preview's name ("preview.png", which only an archive
 /// another program wrote can give a decal) is saved without a preview (isPreviewNameTaken();
 /// OpenRocket wrote both entries of that name, and its save failed with "duplicate entry:
-/// preview.png"); the preview of a 3D view's name in the preference FilePreviewViewType, which no
-/// page of the preferences sets, is none until the 3D figure of Milestone 6 (OpenRocket draws its
-/// 3D figure); the save tried again after the decal question keeps its preview (Java draws it
+/// preview.png"); the save tried again after the decal question keeps its preview (Java draws it
 /// again: the same figure); the storage option is offered only when the design holds simulated
 /// data, as a question after the file dialog (Java's Save As chooser always has it beside the
 /// files; it marks the options explicitly set in both); the filter's text lists both of its

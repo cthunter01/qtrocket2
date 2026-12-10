@@ -152,10 +152,6 @@ constexpr std::array<std::string_view, 4> kViewComboSurfaces{
 /// How the inventory records the view combo box's separator: the text of OpenRocket's entry
 /// RocketPanel.VIEW_TYPE.SEPARATOR, which its SeparatorComboBoxRenderer draws as a line.
 constexpr std::string_view kViewComboSeparator = "__SEPARATOR__";
-/// The labels an absence of the tables may have: a milestone still to come (7, 8 or 9) or "out".
-/// Milestones 5 and 6 are done: what they should have and lack is a gap of Milestone 5 or a defect,
-/// never an expected absence (DesignTabChecklist itself refuses only "M5" outside the gaps).
-constexpr std::array<std::string_view, 4> kAbsenceLabels{"M7", "M8", "M9", "out"};
 
 /// The inventory (a failure and null when it cannot be read).
 [[nodiscard]] const DesignTabPins* inventory()
@@ -877,14 +873,19 @@ private:
     return surfaces;
 }
 
-/// The rows of @p tables' absences labelled otherwise than kAbsenceLabels ("<pattern>: <label>").
+/// The rows of @p tables' absences labelled otherwise than with a milestone still to come (7, 8 or
+/// 9) or "out" (Gui::Test::kChecklistAbsenceLabels), each as "<pattern>: <label>": every row, also
+/// one no checked surface reaches. Milestones 5 and 6 are done: what they should have and lack is
+/// a gap of Milestone 5 or a defect, never an expected absence (DesignTabChecklist itself fails an
+/// absent entry whose row has another label, "M5" or "M6" among them, outside the gaps).
 [[nodiscard]] std::vector<std::string> absencesOfFinishedMilestones(
     const Gui::Test::ChecklistTables& tables)
 {
     std::vector<std::string> rows;
     for (const Gui::Test::ChecklistAbsence& row : tables.absent)
     {
-        if (std::ranges::find(kAbsenceLabels, row.milestone) == kAbsenceLabels.end())
+        if (std::ranges::find(Gui::Test::kChecklistAbsenceLabels, row.milestone) ==
+            Gui::Test::kChecklistAbsenceLabels.end())
         {
             rows.push_back(std::string(row.pattern) + ": " + std::string(row.milestone));
         }

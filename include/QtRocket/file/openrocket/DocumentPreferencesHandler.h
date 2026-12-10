@@ -42,10 +42,12 @@ class OpenRocketDocument;
 /// itself.
 ///
 /// Deviations from OpenRocket:
-/// - Preferences of type "integer" and "double" are loaded. OpenRocket's loader knows neither
-///   type (EntryHelper reads "boolean", "string", "number" and "list") and drops such a
-///   preference without a word, although its own saver writes these two types and no other for
-///   the numbers of a document. One that cannot be read is dropped with a warning of
+/// - Preferences of type "integer" and "double" are loaded (OpenRocket bug 126). OpenRocket's
+///   loader knows neither type (EntryHelper reads "boolean", "string", "number" and "list") and
+///   drops such a preference without a word, although its own saver writes these two types and no
+///   other for the numbers of a document: a design's 3D level of detail
+///   (RocketPanel.3DRenderQuality, an "integer") is lost when OpenRocket opens the file again, and
+///   its next save drops it. Such a preference that cannot be read is dropped with a warning of
 ///   QtRocket's own: LoaderWarnings::kIntegerPreferenceUnreadable for an "integer" that is no
 ///   int, LoaderWarnings::kDoublePreferenceUnreadable for a "double" that is no number.
 /// - A <pref> with a key whose type is "number" (and whose text is a number) gives the warning
