@@ -93,7 +93,12 @@ class DesignTabPrompts;
 ///
 /// The application is SimulationsScenario's, with the questions of DesignTabPrompts. The export
 /// directory is an empty directory "exports" of the scenario's directory.
-class DesignTabScenario final : public SimulationsScenario
+///
+/// The base of DesignView3DScenario, the driver of the scenario of version 5 (the design view's 3D
+/// view, Milestone 6), which does the steps of its own (perform()), adds the edits of View
+/// settings' 3D controls (displayEdit()) and their state (displaySettingsState()) and adds to the
+/// records what version 5 records (record()).
+class DesignTabScenario : public SimulationsScenario
 {
 public:
     /// The application (see the class comment), started, with its preferences and the saves in
@@ -134,6 +139,23 @@ protected:
     /// beginStep(); the others SimulationsScenario's.
     [[nodiscard]] std::string perform(const QtRocket::Test::GuiScenarioStep& step) override;
 
+    /// One edit of the display settings dialog @p dialog (viewSettings): the colour buttons and
+    /// the reset buttons of its 2D rows, Save as Default; what went wrong (an edit of another
+    /// field among them), or "". A subclass adds the edits of its 3D controls (version 5).
+    [[nodiscard]] virtual std::string displayEdit(DisplaySettingsDialog&                dialog,
+                                                  const QtRocket::Test::GuiDisplayEdit& edit);
+    /// What the display settings dialog @p dialog shows, as the records of version 4 hold it: the
+    /// colours of its 2D rows' buttons and whether their reset buttons are enabled (no 3D
+    /// controls). A subclass adds its 3D controls (version 5).
+    [[nodiscard]] virtual QtRocket::Test::GuiDisplaySettingsState displaySettingsState(
+        const DisplaySettingsDialog& dialog) const;
+    /// A click on the colour button @p button, named @p name, the script answering its colour
+    /// chooser with @p answer (the chooser's question recorded by the prompts' colour observer);
+    /// what went wrong, or "".
+    [[nodiscard]] std::string chooseColor(QAbstractButton&                      button,
+                                          const QtRocket::Test::GuiColorAnswer& answer,
+                                          std::string_view                      name);
+
 private:
     [[nodiscard]] std::string appearance(const QtRocket::Test::GuiScenarioStep& step);
     [[nodiscard]] std::string addCustomMaterial(const QtRocket::Test::GuiScenarioStep& step);
@@ -156,11 +178,6 @@ private:
                                               QtRocket::Test::GuiAppearanceValue       value,
                                               const AppearancePanel::Section*          section,
                                               const QtRocket::Test::GuiAppearanceEdit& edit);
-    /// A click on the colour button @p button, the script answering its colour chooser with
-    /// @p answer; what went wrong, or "".
-    [[nodiscard]] std::string chooseColor(QAbstractButton&                      button,
-                                          const QtRocket::Test::GuiColorAnswer& answer,
-                                          std::string_view                      name);
     /// A click on Select file @p button, the script answering its file chooser with @p answer;
     /// what went wrong, or "".
     [[nodiscard]] std::string chooseFile(QAbstractButton&                     button,
@@ -195,9 +212,6 @@ private:
     /// The display settings dialog (DisplaySettingsDialog).
     void answerDisplaySettings(QWidget&                                        shown,
                                const QtRocket::Test::GuiDisplaySettingsAnswer& answer);
-    /// One edit of the display settings dialog @p dialog; what went wrong, or "".
-    [[nodiscard]] std::string displayEdit(DisplaySettingsDialog&                dialog,
-                                          const QtRocket::Test::GuiDisplayEdit& edit);
     /// The decal selection of Save decal images (ExportDecalSelectionDialog).
     void answerDecalSelection(QWidget& shown, const QtRocket::Test::GuiExportDecalsAnswer& answer);
     /// A question or a message (an OptionDialog: Revert all, Save as Default, the overwrite

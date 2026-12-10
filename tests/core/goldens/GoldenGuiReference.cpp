@@ -4401,6 +4401,29 @@ std::vector<GuiSimulationState> guiSimulationStates(OpenRocketDocument& document
     return states;
 }
 
+std::string guiWithSortedDocumentPreferences(std::string_view text)
+{
+    std::vector<std::string> lines        = linesOf(text);
+    const auto               isPreference = [](const std::string& line) {
+        const std::size_t start = line.find_first_not_of(' ');
+        return start != std::string::npos &&
+               std::string_view(line).substr(start).starts_with("<pref ");
+    };
+    const auto docprefs = std::ranges::find_if(
+        lines, [](const std::string& line) { return line.contains("<docprefs>"); });
+    if (docprefs != lines.end())
+    {
+        const auto first = std::next(docprefs);
+        std::sort(first, std::find_if_not(first, lines.end(), isPreference));
+    }
+    std::string sorted;
+    for (const std::string& line : lines)
+    {
+        sorted += line + "\n";
+    }
+    return sorted;
+}
+
 std::string guiSortedLookupColumns(std::string_view text)
 {
     // SimulationQuestions.SUMMARY_COLUMNS: "columns: ([^<(]*?)(?= <i>\(modified\)</i>|

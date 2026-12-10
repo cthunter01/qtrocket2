@@ -16,6 +16,8 @@
 class QAbstractButton;
 class QAbstractSpinBox;
 class QAction;
+class QCheckBox;
+class QComboBox;
 class QLineEdit;
 class QObject;
 class QTabWidget;
@@ -74,6 +76,16 @@ void settleAndDelete();
 /// A click on @p button (at clickPoint()), which must be shown and enabled; what went wrong, or
 /// "".
 [[nodiscard]] std::string click(QAbstractButton& button, std::string_view name);
+
+/// A click on @p box (click()) when it is not in the state @p checked, which must then be its
+/// state; a box in that state already is refused (the edit would check nothing). What went wrong,
+/// or "".
+[[nodiscard]] std::string setChecked(QCheckBox& box, bool checked, std::string_view name);
+
+/// Chooses the item @p index of @p combo, named @p name, as a user does (Test::chooseItem() of
+/// dialogs/PreferencesPageTranscript.h, its window made the active one first); an item shown
+/// already is refused. What went wrong, or "".
+[[nodiscard]] std::string chooseComboItem(QComboBox& combo, int index, std::string_view name);
 
 /// A click on the tab @p index of @p tabs, which must be enabled; nothing when it is the current
 /// one. What went wrong, or "".

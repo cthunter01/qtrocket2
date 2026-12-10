@@ -460,6 +460,22 @@ template <class E>
     return ComponentConfigDialog::isDialogVisible() ? "the dialog stays open" : std::string();
 }
 
+/// What a step of version 5 names besides the members of the earlier versions, for stepText():
+/// the click (its component, or nothing; its key; a double click) and the key.
+[[nodiscard]] std::string view3DStepText(const GuiScenarioStep& step)
+{
+    std::string text;
+    if (step.click3D.has_value())
+    {
+        const QtRocket::Test::GuiClick3D& click = *step.click3D;
+        text += " " + (click.path.has_value() ? QtRocket::Test::guiComponentPathText(*click.path)
+                                              : std::string("nothing"));
+        text += click.with.empty() ? std::string() : " with " + click.with;
+        text += click.doubleClick ? " double" : "";
+    }
+    return text + (step.key.empty() ? std::string() : " " + step.key);
+}
+
 /// The ids of the components of @p rocket and of its flight configurations.
 [[nodiscard]] std::set<Uuid> idsOf(const Rocket& rocket)
 {
@@ -1096,11 +1112,12 @@ std::string FromScratchScenario::stepText(const GuiScenarioStep& step)
     {
         text += " " + *step.unit;
     }
-    if (step.kind == GuiStepKind::CHECK || step.kind == GuiStepKind::MOUNT_CHECK)
+    if (step.kind == GuiStepKind::CHECK || step.kind == GuiStepKind::MOUNT_CHECK ||
+        step.kind == GuiStepKind::PAN_VIEW)
     {
         text += step.checked ? " checked" : " unchecked";
     }
-    return text + ")";
+    return text + view3DStepText(step) + ")";
 }
 
 QString FromScratchScenario::shownMenuText(const QString& text)

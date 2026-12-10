@@ -2343,6 +2343,14 @@ inline constexpr std::array kGuiDesignView3DToolFixes{
 /// is when it has no such list.
 [[nodiscard]] std::string guiSortedLookupColumns(std::string_view text);
 
+/// @p text, the text of an .ork document, with the <pref> lines of its <docprefs> sorted (as
+/// strings), each line ended. OpenRocket writes the document preferences in the order of their
+/// HashMap (DocumentPreferences.getPreferencesMap(): unspecified), QtRocket by key
+/// (DocumentPreferences::preferences(), its documented difference): a comparison of the two saves
+/// of a design with several document preferences compares their lines whatever their order through
+/// this normalisation (DesignView3DExitGolden; design_tab_exit_tests.cpp has its own copy of it).
+[[nodiscard]] std::string guiWithSortedDocumentPreferences(std::string_view text);
+
 /// The member @p member of @p question as its text ("scope", "event", "delay", "altitude",
 /// "defaultText", "overrideText", "name", "text", "title"); nullopt for another name.
 [[nodiscard]] std::optional<std::string> guiQuestionMember(const GuiQuestion& question,

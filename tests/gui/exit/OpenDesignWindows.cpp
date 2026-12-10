@@ -1,5 +1,6 @@
 #include "OpenDesignWindows.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -9,11 +10,16 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QList>
 #include <QPointer>
+#include <QSize>
+#include <QSplitter>
+#include <QStackedWidget>
 
 #include <gtest/gtest.h>
 
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/main/ConfigDialogRequests.h"
 #include "QtRocket/gui/main/DocumentFileOperations.h"
 #include "QtRocket/gui/main/MainMenus.h"
@@ -34,6 +40,32 @@ void settleWindows()
     {
         QApplication::processEvents();
     }
+}
+
+QSize figureSizeOf(const RocketPanel& panel)
+{
+    return panel.figureHolder().contentsRect().size();
+}
+
+bool sizeFigureHolder(MainWindow& window, const RocketPanel& panel, QSize size)
+{
+    constexpr int kRounds = 3;
+    for (int round = 0; round < kRounds && figureSizeOf(panel) != size; ++round)
+    {
+        const QSize missing = size - figureSizeOf(panel);
+        window.resize(window.width() + missing.width(),
+                      window.height() + (2 * std::max(missing.height(), 0)));
+        settleWindows();
+        QSplitter* const splitter = window.splitter();
+        QTROCKET_ASSERT(splitter != nullptr && splitter->count() == 2);
+        const int  height = size.height() - figureSizeOf(panel).height();
+        QList<int> sizes  = splitter->sizes();
+        sizes[0] -= height;
+        sizes[1] += height;
+        splitter->setSizes(sizes);
+        settleWindows();
+    }
+    return figureSizeOf(panel) == size;
 }
 
 OpenDesignWindows::OpenDesignWindows(const GuiServices& services)
