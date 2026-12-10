@@ -229,9 +229,10 @@ struct View3DClick;
 /// gone since (the scene is made again at the next turn of the event loop after a change of the
 /// tree) makes the click do nothing. A click that picked no component: a left click with Shift or
 /// Ctrl (Cmd) on nothing changes nothing (Java's Scene.updateSelection() reports no change of a
-/// multi-select click on nothing, so RocketPanel hears nothing); any other click on nothing
-/// clears the selection (handlePrimaryComponentClick() and handleComponentPopupTrigger() with
-/// nothing clicked). Every click on an object of no component (a light visualizer's sun) takes
+/// multi-select click on nothing, so RocketPanel hears nothing; its 3D view takes Shift and Meta
+/// for one, not Ctrl: a deviation, below); any other click on nothing clears the selection
+/// (handlePrimaryComponentClick() and handleComponentPopupTrigger() with nothing clicked).
+/// Every click on an object of no component (a light visualizer's sun) takes
 /// the 2D figure's rule for a click on nothing, whatever the modifiers: the rules get no component
 /// and clear the selection (a deviation, below). After every click the 3D view's outline is the
 /// highlight again (View3D::setHighlightedComponents()), also when the rules changed nothing
