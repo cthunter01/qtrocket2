@@ -521,7 +521,8 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   selections, `OpenDesignsExitGoldenDecals` the examples' decal images and their export; `PreferencesDialogGolden`
   (`tests/gui/main/`) the real dialog's pages; `DesignTabChecklistGolden` finds every entry of the `design-tab`
   inventory in QtRocket's windows, unless a row of `exit/DesignTabChecklistTables.cpp` labels it absent (a later
-  milestone, M7 to M9, or "out") or changed (a decision, a fixed bug), and fails a stale row (its rules: the unit
+  milestone or "out": `kChecklistAbsenceLabels` of `exit/DesignTabChecklist.h`, which loses a milestone's label
+  when that milestone is done) or changed (a decision, a fixed bug), and fails a stale row (its rules: the unit
   suite `DesignTabChecklist`); `DesignTabExitGolden` does the scenario `design-tab-edits` (schema version 4, on the
   simulations scenario's save) in the Design tab and its dialogs (`DesignTabScenario`, `DesignTabPrompts`; the
   driver's tests `DesignTabScenarioTest`) and compares every step, the Design tab's state (materials, default
@@ -533,8 +534,8 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   bug 118); the gl exit (`exit/OpenDesigns3DExitOpenGlTests.cpp`): `OpenDesigns3DExitOpenGlEach` and
   `OpenDesigns3DExitOpenGl` draw design windows on `DesktopView3DBackend` (a figure holder of 640 x 240 or the
   style's narrowest; the two pixel checks, Capture, a 3D preview, a window closed with a live view releasing every
-  object of its renderer, its context's vertex arrays included), `RocketPanel3DStressOpenGl` the ports of
-  OpenRocket's stress test, which `RocketPanel3DStressTest` runs on the headless backend;
+  object of its renderer, its context's vertex arrays and their buffers included), `RocketPanel3DStressOpenGl`
+  the ports of OpenRocket's stress test, which `RocketPanel3DStressTest` runs on the headless backend;
   `DesignTabChecklistGolden`'s `TheViewCombosItemsAreOpenRockets` compares the view combo's items (7 with 3D, 3
   without); `DesignView3DExitGolden` does the scenario `design-view-3d` (schema version 5, on the Design tab
   scenario's save) in the design view's 3D views, View settings and the Graphics page (`DesignView3DScenario`, on
@@ -591,8 +592,8 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   with Fusion (685 to 715 px with QMacStyle); `QStackedLayout::setCurrentIndex()` raises the new page above its
   siblings (the 3D overlay raises itself again at `View3D::surfaceChanged()`); a gl test that opens
   `WindowManager` windows, which `show()` themselves, sets `Qt::WA_DontShowOnScreen` at `QEvent::WinIdChange`
-  (`OffTheScreen`); Qt's traps on other platforms are in section Portability. On Windows, Qt's `bin` must be on
-  PATH to run the GUI and its tests (also ctest's listing)
+  (`OffTheScreen` in `exit/OpenDesigns3DExitOpenGlTests.cpp`); Qt's traps on other platforms are in section
+  Portability. On Windows, Qt's `bin` must be on PATH to run the GUI and its tests (also ctest's listing)
 - After a change to `gui/`, the `tidy` and `asan` presets as for the core
 
 ## clang-tidy

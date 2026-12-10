@@ -122,8 +122,9 @@ configuration of simulation extensions
   outlined; the information overlay and the CG and CP carets show over the view. The views have transparency,
   surface roughness, multisample anti-aliasing (MSAA) and FXAA, and on request shadows and ambient occlusion;
   View settings sets each design's 3D colours, level of detail and effects, and its Advanced tab shows the
-  origin axes, the light and the rotation pivot. Capture and the preview image of a saved design take the 3D
-  view that shows.
+  origin axes, the light and the rotation pivot. Capture takes the 3D view that shows, with the overlay. A saved
+  design's preview image is the view the preference FilePreviewViewType names (the 2D side view unless it is
+  set; as in OpenRocket, no page of the preferences sets it), a 3D view only while the window shows it.
 - The configuration dialog of every kind of component, also for several components at once: the shape, the
   placement, materials (also custom ones, made in the material box), the motor mount tab, the stage's separation
   and recovery tabs, the Override (mass, CG, CD), Appearance and Comment tabs, and the freeform fin editor (point

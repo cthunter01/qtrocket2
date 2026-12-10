@@ -77,7 +77,7 @@ class ValueSlider;
 ///   "Default style" (LineStyle.Defaultstyle: no line style of its own) and the four styles.
 ///
 /// "3D APPEARANCE" (AppearanceCfg.TitledBorder.3DAppearance; the paint, texture and decal of the 3D
-/// view, saved in the design and shown here until Milestone 6 draws them), over the tab's
+/// view, saved in the design, which the design view's "3D Finished" draws), over the tab's
 /// AppearanceEditing model (made over the dialog's selection, kept by the panel; its fields bound
 /// through an ObjectSelection of it kept in the dialog's BindingScope):
 /// - When every selected component is an InsideColorComponent (AppearanceEditing::hasInside()),

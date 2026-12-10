@@ -6,7 +6,8 @@
 // orchestrator's decision), where an entry's counterpart is found by its object name (kLocators),
 // and whose text is not compared (kTextNotCompared). Each row names entries by the pattern of their
 // ids (goldens/DesignTabPins.h; '*' any run of characters), and must match an entry of the
-// inventory (DesignTabChecklistGolden.EveryRowOfTheTablesNamesEntriesOfTheInventory).
+// inventory (unmatchedChecklistRows(), which
+// DesignTabChecklistGolden.ChecksEverySurfaceOfTheInventoryOnce asks).
 
 #include "exit/DesignTabChecklist.h"
 

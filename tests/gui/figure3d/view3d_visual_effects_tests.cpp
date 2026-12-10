@@ -4,9 +4,10 @@
 // origin axes in the frame plan's ORIGIN_AXES pass, the light's visualizer in its ON_TOP_* passes,
 // the pivot marker in POINT_OF_INTEREST. The dialog only sets the view's configuration and
 // notifies it (DisplaySettingsDialog); the view's configuration listener makes the scene follow
-// (View3D::followVisualEffects()), as Java's dialog does it itself. Until Milestone 6's run 4 gives
-// the design view its 3D entries (group V), the window's switch to 3D is RocketPanel::makeView3D()
-// and View3D::startRendering().
+// (View3D::followVisualEffects()), as Java's dialog does it itself. The tests are about a live
+// view's effects, not the switch: a RocketPanel alone, without a design window, makes its 3D view
+// live as go3D() does, through RocketPanel::makeView3D() and View3D::startRendering() (the switch
+// through the view combo is figure/rocket_panel_3d_views_tests.cpp's).
 
 #include <algorithm>
 #include <vector>

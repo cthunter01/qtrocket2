@@ -756,11 +756,13 @@ View settings, the Graphics page and the design file:
 124. **A stored 3D drag sensitivity above 5.** One stored in the preferences (by OpenRocket's Import preferences,
      or in a file edited by hand) keeps OpenRocket's preferences dialog from opening. QtRocket's Graphics page
      shows 5, and the value stored stays until the spinner is changed (`dialogs/GraphicsPreferencesPanel.h`).
-125. **"3D Figure" after the anti-aliasing box.** When "Enable multisample anti-aliasing (MSAA)" (Preferences,
-     Graphics) is ticked or unticked with a 3D view open, OpenRocket's view can go on drawing its see-through
-     parts (those of "3D Figure", say) against an old depth buffer, which the change deleted: they are hidden
-     where they should show, or show where they should be hidden. QtRocket's view makes its transparency's
-     buffers again whenever it makes its scene's again (`figure3d/WeightedBlendedTransparency.h`).
+125. **"3D Figure" after a change of the anti-aliasing.** When "Enable multisample anti-aliasing (MSAA)"
+     (Preferences, Graphics) is ticked or unticked with a 3D view open, or, while it is ticked, the "Level of
+     detail:" of View settings' "3D Rendering" box is changed (each level takes another number of samples),
+     OpenRocket's view can go on drawing its see-through parts (those of "3D Figure", say) against an old depth
+     buffer, which the change deleted: they are hidden where they should show, or show where they should be
+     hidden. QtRocket's view makes its transparency's buffers again whenever it makes its scene's again
+     (`figure3d/WeightedBlendedTransparency.h`).
 126. **A design's 3D level of detail after reopening.** OpenRocket's loader drops every document preference of
      type "integer" or "double", the types its own saves give a design's numbers: a design's 3D level of detail
      ("Level of detail:" in View settings' "3D Rendering" box) is lost when the file is opened again, and the
@@ -1046,13 +1048,19 @@ component's wall, mass or sweep. Also:
 - When OpenGL cannot show the 3D view (no OpenGL 3.2 with the core profile, a shader the driver refuses), the
   view shows OpenRocket's "3D view unavailable" with the first sentence of its detail followed by the reason,
   where OpenRocket sends the user to its debug log. It shows it also when OpenGL fails while the view draws,
-  where OpenRocket's view stops without it, and an OpenGL error left over between two frames fails the next
-  frame; OpenRocket checks for one when it builds its scene again. The next switch to a 3D view tries once more,
-  also after OpenGL failed while the view was being set up (its context, its shaders), which OpenRocket makes
-  final, and keeps the camera, the rocket's rotation and the selection, where OpenRocket's new view restores the
-  camera alone; after a second failure the panel stays for the window. A design whose 3D scene cannot be made
-  keeps the panel for the window at once, as in OpenRocket (`figure3d/View3D.h`, `figure3d/View3DFailurePanel.h`,
-  `figure3d/GlSceneWidget.h`).
+  where OpenRocket reports an internal error and its view stops without the panel, and an OpenGL error left over
+  between two frames fails the next frame; OpenRocket checks for one when it builds its scene again. The next
+  switch to a 3D view tries once more, also after OpenGL failed while the view was being set up (its context, its
+  shaders), which OpenRocket makes final, and keeps the camera, the rocket's rotation and the selection, where
+  OpenRocket's new view restores the camera alone; after a second failure the panel stays for the window, where
+  OpenRocket makes a new view of one that failed while drawing at every switch to 3D, as often as it fails. A
+  design whose 3D scene cannot be made keeps the panel for the window at once, as in OpenRocket
+  (`figure3d/View3D.h`, `figure3d/View3DFailurePanel.h`, `figure3d/GlSceneWidget.h`).
+- On Windows, OpenRocket's 3D view asks the graphics driver for a robust OpenGL context and makes itself again
+  when the driver resets that context (after a draw the driver stopped for taking too long, a driver update or a
+  resume from sleep). QtRocket's asks for none and does not watch for a reset (the user's decision U-M6-2), so
+  what its 3D view shows after one is up to the driver; an OpenGL error reported then shows the failure panel, as
+  above (`util/DefaultSurfaceFormat.h`, `figure3d/GlSceneWidget.h`).
 - The 3D views need OpenGL 3.2 with the core profile (the user's decision U-M6-6), where OpenRocket asks for
   OpenGL 3.1: a graphics driver of OpenGL 3.1 alone shows OpenRocket's 3D views and QtRocket's failure panel
   (`util/DefaultSurfaceFormat.h`).
@@ -1062,22 +1070,29 @@ component's wall, mass or sweep. Also:
   view fails with an internal error when that happens while it draws, after a change of its size or of the level
   of detail (`figure3d/ShadowPass.h`).
 - A decal image the graphics driver cannot take (too large for it, say) is drawn as the component's colour; in
-  OpenRocket the frame fails (`figure3d/DecalTextureCache.h`).
+  OpenRocket the frame fails (`figure3d/DecalTextureCache.h`). The 3D views read decal images with Qt's image
+  readers, where OpenRocket's decodes them itself: an image in TGA, PSD, HDR or PIC, which OpenRocket's 3D views
+  show, is drawn as the component's colour too, unless a Qt image plugin on the computer reads that format
+  (`figure3d/TextureImage.h`).
 - A click on a 3D view goes through the design view's click rules with the component under the mouse (a motor
   picks its mount), as in 2D: a double click opens its configuration dialog, a right click its popup menu, and
   Shift or Ctrl (Cmd on macOS) selects several components. Its double click follows the platform's interval (see
   Design view); OpenRocket counts two selections of its 3D view within 600 ms. A click with Shift or Ctrl (Cmd)
   on no component keeps the selection, and any other click on nothing clears it; OpenRocket's 3D view takes Shift
   or Meta there, so that on Linux and Windows a Ctrl+click on nothing clears its selection, and a Meta+click keeps
-  it (`figure/RocketPanel.h`). In OpenRocket such a Shift or Meta click on nothing also stays pending: the next
-  change of the selection made outside the 3D view, such as a component chosen in the component tree, is taken as
-  that click on the components then selected, which takes one of them out of the selection again at once (one
-  chosen alone is deselected). QtRocket's click on nothing is done with when it is made.
+  it. In OpenRocket such a Shift or Meta click on nothing also stays pending: the next change of the selection
+  made outside the 3D view, such as a component chosen in the component tree, is taken as that click on the
+  components then selected; with Shift (Cmd on macOS) it takes one of them out of the selection again at once
+  (one chosen alone is deselected). QtRocket's click on nothing is done with when it is made
+  (`figure/RocketPanel.h`).
 - A component added or pasted, and so selected, is outlined in a 3D view at once. OpenRocket's 3D view leaves it
   without its outline until the selection changes again (`figure/RocketPanel.h`).
 - A click on a light visualizer's sun (View settings, Advanced) clears the selection whatever the keys held, as a
-  click on nothing in a 2D view does. In OpenRocket, a click on the sun with Shift or Meta (Cmd on macOS) takes a
-  selected component out of the selection when several are selected (`figure/RocketPanel.h`).
+  click on nothing in a 2D view does, and the sun is never outlined. In OpenRocket, a click on the sun with Shift
+  (Cmd on macOS) takes a selected component out of the selection when several are selected, and one with the Meta
+  key on Linux and Windows keeps the selection; the sun is outlined after a click on it that leaves the
+  selection of components as it was (any click while no component is selected, and on Linux and Windows a
+  Meta+click), beside the components kept, until the selection next changes (`figure/RocketPanel.h`).
 - On macOS a drag with the Command key held pans, as one with Ctrl does on Linux and Windows (Qt takes Command
   for Ctrl there, as the design view's clicks do), and a Ctrl+drag turns the light, as a right drag does.
   OpenRocket pans with the Ctrl key (`figure3d/SceneInteraction.h`).

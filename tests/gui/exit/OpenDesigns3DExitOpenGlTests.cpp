@@ -44,10 +44,11 @@
 //   at once (two contexts, two renderers and their caches), the first closed with File > Close:
 //   every object of its renderer (its passes' framebuffers, textures, programs and renderbuffer,
 //   the optional passes' among them, which it has whether they draw or not: the shadow map, ambient
-//   occlusion's output and the rotation pivot marker; the vertex arrays of its meshes, the textures
-//   of the design's decal images) is gone from its context before the context goes (released with
-//   the context current, GlSceneWidget's destructor), which reports no OpenGL error then, nothing
-//   is reported or warned; the second window draws and captures on.
+//   occlusion's output and the rotation pivot marker; the vertex arrays of its meshes with their
+//   vertex and index buffers, the textures of the design's decal images) is gone from its context
+//   before the context goes (released with the context current, GlSceneWidget's destructor), which
+//   reports no OpenGL error then, nothing is reported or warned; the second window draws and
+//   captures on.
 // RocketPanel3DStressOpenGl: the two structural tests of OpenRocket's RocketPanel3DStressTest
 // (rocket_panel_3d_stress_tests.cpp ports them on the headless backend, where their scene runs in
 // every preset) on OpenGL: Java's harness, a design view of TestRockets' Alpha III as a window of
@@ -82,7 +83,6 @@
 #include <QEvent>
 #include <QGuiApplication>
 #include <QImage>
-#include <QList>
 #include <QMessageLogContext>
 #include <QObject>
 #include <QOpenGLContext>
@@ -95,7 +95,6 @@
 #include <QRect>
 #include <QRgb>
 #include <QSize>
-#include <QSplitter>
 #include <QStackedWidget>
 #include <QString>
 #include <QStringList>
@@ -203,7 +202,9 @@ namespace QtRocket::Gui
 namespace
 {
 
+using Gui::Test::figureSizeOf;
 using Gui::Test::OpenDesign;
+using Gui::Test::sizeFigureHolder;
 using Gui::Test::ScenarioInput::click;
 using Gui::Test::ScenarioInput::settle;
 using Gui::Test::ScenarioInput::settleAndDelete;
@@ -297,38 +298,6 @@ constexpr std::string_view kSecondExample = "example_clustered_motors";
     RocketPanel* const panel = window.componentRocketPanel();
     QTROCKET_ASSERT(panel != nullptr);
     return *panel;
-}
-
-/// The size of the figure holder's contents of @p panel, where the 3D view shows.
-[[nodiscard]] QSize figureSizeOf(const RocketPanel& panel)
-{
-    return panel.figureHolder().contentsRect().size();
-}
-
-/// Sizes @p window as a user does so that the figure holder of its design view @p panel is
-/// @p size (OpenDesigns3DExitGolden's sizeFigureHolder()): the window resized by the missing
-/// width and twice the missing height (the split pane gives the design view half of a change of
-/// its height, MainWindow::kResizeWeight), then the split pane's divider moved by what remains;
-/// whether the holder has the size then.
-[[nodiscard]] bool sizeFigureHolder(MainWindow& window, const RocketPanel& panel, QSize size)
-{
-    constexpr int kRounds = 3;
-    for (int round = 0; round < kRounds && figureSizeOf(panel) != size; ++round)
-    {
-        const QSize missing = size - figureSizeOf(panel);
-        window.resize(window.width() + missing.width(),
-                      window.height() + (2 * std::max(missing.height(), 0)));
-        Gui::Test::settleWindows();
-        QSplitter* const splitter = window.splitter();
-        QTROCKET_ASSERT(splitter != nullptr && splitter->count() == 2);
-        const int  height = size.height() - figureSizeOf(panel).height();
-        QList<int> sizes  = splitter->sizes();
-        sizes[0] -= height;
-        sizes[1] += height;
-        splitter->setSizes(sizes);
-        Gui::Test::settleWindows();
-    }
-    return figureSizeOf(panel) == size;
 }
 
 /// The width of the narrowest figure holder of @p window's design view @p panel: the holder's with
@@ -519,13 +488,14 @@ enum class GlObjectKind : std::uint8_t
     PROGRAM,
     RENDERBUFFER,
     VERTEX_ARRAY,
+    BUFFER,
 };
 /// The kinds in their order, with their names in a failure.
-constexpr std::array kGlObjectKinds{GlObjectKind::FRAMEBUFFER, GlObjectKind::TEXTURE,
-                                    GlObjectKind::PROGRAM, GlObjectKind::RENDERBUFFER,
-                                    GlObjectKind::VERTEX_ARRAY};
+constexpr std::array kGlObjectKinds{GlObjectKind::FRAMEBUFFER,  GlObjectKind::TEXTURE,
+                                    GlObjectKind::PROGRAM,      GlObjectKind::RENDERBUFFER,
+                                    GlObjectKind::VERTEX_ARRAY, GlObjectKind::BUFFER};
 constexpr std::array<std::string_view, kGlObjectKinds.size()> kGlObjectKindNames{
-    "framebuffers", "textures", "programs", "renderbuffers", "vertex arrays"};
+    "framebuffers", "textures", "programs", "renderbuffers", "vertex arrays", "buffers"};
 
 /// How many names a search of a context's vertex arrays looks at (1 to this): OpenGL gives out the
 /// lowest unused names, and a renderer holds a few dozen.
@@ -546,6 +516,8 @@ constexpr GLuint kVertexArrayNames = 4096;
             return functions.glIsRenderbuffer(name) == GL_TRUE;
         case GlObjectKind::VERTEX_ARRAY:
             return functions.glIsVertexArray(name) == GL_TRUE;
+        case GlObjectKind::BUFFER:
+            return functions.glIsBuffer(name) == GL_TRUE;
     }
     QTROCKET_UNREACHABLE();
 }
@@ -691,15 +663,34 @@ void addOptionalPassObjectNames(GlObjectNames& names, const RealisticRenderer& r
     return arrays;
 }
 
+/// The buffers of the vertex array @p array in the current context of @p functions: its index
+/// buffer and the vertex buffer of its attribute 0 (GlMesh::kPositionLocation, the fullscreen
+/// quad's position too), 0 for none; the vertex array bound before is bound again. The renderer
+/// makes buffers only for its vertex arrays (GlMesh, FullscreenQuad), and buffers, unlike vertex
+/// arrays, are shared between contexts (Qt's context of the window shares the widget's), so the
+/// renderer's are found through its vertex arrays.
+[[nodiscard]] std::array<GLuint, 2> buffersOf(QOpenGLFunctions_3_2_Core& functions, GLuint array)
+{
+    GLint bound = 0;
+    functions.glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &bound);
+    functions.glBindVertexArray(array);
+    GLint indices = 0;
+    functions.glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &indices);
+    GLint vertices = 0;
+    functions.glGetVertexAttribiv(0, GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING, &vertices);
+    functions.glBindVertexArray(static_cast<GLuint>(bound));
+    return {static_cast<GLuint>(indices), static_cast<GLuint>(vertices)};
+}
+
 /// What a closed window's context still held of its renderer when it went (the critic's G7): every
 /// object of the renderer, recorded while it lives (passObjectNamesOf(), its optional passes'
 /// too: the shadow map, ambient occlusion and the pivot marker, which it has whether they draw or
 /// not; the decal textures of the scene's materials, decalTexturesOf(), and the vertex arrays of
-/// its context, vertexArraysOf(): of its meshes, whose cache tells no name); when the widget's
-/// context is about to be destroyed (QOpenGLWidget's destructor, after GlSceneWidget's released the
-/// renderer), the context is made current again through the widget's QOpenGLWidget part (as Qt lets
-/// a slot of aboutToBeDestroyed() do) and asked which of them are still objects, and what errors it
-/// reports.
+/// its context, vertexArraysOf(): of its meshes, whose cache tells no name, with their buffers,
+/// buffersOf()); when the widget's context is about to be destroyed (QOpenGLWidget's destructor,
+/// after GlSceneWidget's released the renderer), the context is made current again through the
+/// widget's QOpenGLWidget part (as Qt lets a slot of aboutToBeDestroyed() do) and asked which of
+/// them are still objects, and what errors it reports.
 class ContextReleaseWatch
 {
 public:
@@ -728,6 +719,10 @@ public:
             for (const GLuint array : vertexArraysOf(gl->functions()))
             {
                 m_names.add(GlObjectKind::VERTEX_ARRAY, array);
+                for (const GLuint buffer : buffersOf(gl->functions(), array))
+                {
+                    m_names.add(GlObjectKind::BUFFER, buffer);
+                }
             }
         }
         widget->doneCurrent();
@@ -746,19 +741,22 @@ public:
     /// Whether it watches every kind of the renderer's objects: its passes', the optional ones'
     /// among them (every object of the shadow map, ambient occlusion and the pivot marker), at
     /// least as many vertex arrays as the renderer's meshes, the carets' two and the pivot
-    /// marker's, and the textures of the design's decal images (a design with decals, in "3D
-    /// Finished").
+    /// marker's, with a vertex and an index buffer each, and the textures of the design's decal
+    /// images (a design with decals, in "3D Finished").
     [[nodiscard]] ::testing::AssertionResult watchesTheRenderersObjects() const
     {
+        const std::size_t meshArrays = m_meshes + 3;
         if (m_names.of(GlObjectKind::FRAMEBUFFER).empty() ||
             m_names.of(GlObjectKind::PROGRAM).empty() ||
             m_names.of(GlObjectKind::RENDERBUFFER).empty() || !m_optionalPasses || m_meshes == 0 ||
-            m_names.of(GlObjectKind::VERTEX_ARRAY).size() < m_meshes + 3 || m_decalTextures == 0)
+            m_names.of(GlObjectKind::VERTEX_ARRAY).size() < meshArrays ||
+            m_names.of(GlObjectKind::BUFFER).size() < (2 * meshArrays) || m_decalTextures == 0)
         {
             return ::testing::AssertionFailure()
                    << "not the renderer's objects to watch: " << m_meshes << " meshes, "
                    << m_names.of(GlObjectKind::VERTEX_ARRAY).size() << " vertex arrays, "
-                   << m_decalTextures << " decal textures, the optional passes' objects "
+                   << m_names.of(GlObjectKind::BUFFER).size() << " buffers, " << m_decalTextures
+                   << " decal textures, the optional passes' objects "
                    << (m_optionalPasses ? "made" : "missing");
         }
         return ::testing::AssertionSuccess();

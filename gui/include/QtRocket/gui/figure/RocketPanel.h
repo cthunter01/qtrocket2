@@ -308,18 +308,30 @@ struct View3DClick;
 ///   changes again.
 /// - A click on an object of no component (a light visualizer's sun) clears the selection,
 ///   whatever the modifiers, as the 2D figure's click on nothing does: the click rules get no
-///   component (bug 119's fix applied to the sun). Java's differs for a multi-select left click
-///   (Shift or Meta): Scene.updateSelection() adds the sun to the scene's selection without
-///   clearing it, and the selection bridge (RocketFigure3d.java:302-315) hands RocketPanel every
-///   component still selected, so that handleSingleComponentClick() finds them all selected and
-///   takes the first, clicked[0], out of the tree (RocketPanel.java:1413-1420): with two or more
-///   selected one is removed, with one the selection ends empty, with none nothing changes. Java's
-///   other clicks on a sun clear the selection, as here.
+///   component (bug 119's fix applied to the sun), and the sun is never outlined (the outline is
+///   the highlight's components). Java's Scene.updateSelection() selects the sun in the scene,
+///   beside the components still selected for a multi-select left click (Shift or Meta), and the
+///   selection bridge (RocketFigure3d.java:302-315) hands RocketPanel every component still
+///   selected. With Shift, or the menu shortcut key (Cmd on macOS), handleSingleComponentClick()
+///   finds them all selected and takes the first, clicked[0], out of the tree
+///   (RocketPanel.java:1413-1420): with two or more selected one is removed, with one the
+///   selection ends empty; with the Meta key on Linux and Windows, which is not the menu shortcut
+///   key there, it finds clicked[0] selected and changes nothing. Its other clicks on a sun hand
+///   the rules no component, which clear the tree. Where the tree's selection stays as it was
+///   (nothing was selected, or that Meta click), DefaultTreeSelectionModel fires no event, so
+///   valueChanged() never clears the scene's selection: the sun stays outlined (OutlinePass),
+///   beside the components kept, until the selection next changes.
 /// - A 3D click's multi-select modifiers on nothing are the 2D rules' Shift and Ctrl (Cmd on
 ///   macOS); Java's 3D view takes Shift and Meta there, which is Cmd on macOS but the Meta key on
 ///   Linux and Windows (there a Ctrl+click on nothing clears the selection in Java and keeps it
-///   here, a Meta+click the other way round). Its double click is Qt's (the 2D figure's deviation
-///   above; Java counts its 3D view's selection notifications within 600 ms).
+///   here, a Meta+click the other way round). Java's multi-select click on nothing also stays
+///   pending (GLScenePanel.pendingSelectionClickEvent, which only the selection bridge takes): the
+///   scene's next selection notification (Scene.setSelection() of a selection made in the tree,
+///   RocketPanel.valueChanged()) hands it to the click rules with the components then selected,
+///   so that a Shift (Cmd) click takes clicked[0] out of the tree again at once and a Meta click
+///   on Linux and Windows changes nothing; here a click on nothing is done with when it is made.
+///   Its double click is Qt's (the 2D figure's deviation above; Java counts its 3D view's
+///   selection notifications within 600 ms).
 class RocketPanel final : public QWidget
 {
     Q_OBJECT
