@@ -53,7 +53,10 @@
 //   preview right after the document, which OpenRocket's reference saves without), and its
 //   document is OpenRocket's text (rocket.ork), line for line, after the normalisations of the
 //   re-save goldens (GoldenResaves.h) and with the document preferences in one order on both sides
-//   (guiWithSortedDocumentPreferences()).
+//   (guiWithSortedDocumentPreferences());
+// - (c) the save for the interop check (DesignView3DInteropSave, disabled): the input
+//   gui-design-view-3d of tools/openrocket-goldens' InteropCheck, which has OpenRocket load it
+//   against its own save of the scenario.
 //
 // Each test runs the scenario in an application of its own.
 
@@ -61,10 +64,12 @@
 #include <array>
 #include <cstddef>
 #include <filesystem>
+#include <format>
 #include <functional>
 #include <map>
 #include <memory>
 #include <optional>
+#include <print>
 #include <span>
 #include <string>
 #include <string_view>
@@ -82,7 +87,9 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "InteropSaves.h"
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/document/StorageOptions.h"
 #include "QtRocket/file/GeneralRocketLoader.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/file/ZipArchive.h"
@@ -570,6 +577,51 @@ TEST_F(DesignView3DExitGolden, TheSaveIsOpenRocketsSave)
             input)));
     EXPECT_EQ(comparison.differing, 0U) << comparison.differences;
     EXPECT_GT(comparison.lines, 200U);
+}
+
+// ============================================================================ (c) the interop
+
+// The fixture of the interop check's save, a suite of its own (no "Golden" in its name: ctest
+// lists it disabled, as the core's OrkInteropSaves).
+using DesignView3DInteropSave = DesignView3DExitGolden;
+
+// The scenario's save for the interop check of the milestone's exit (plan section 13.6 E7: the
+// design QtRocket's design view in 3D and its dialogs left opens in OpenRocket): a DISABLED_ test,
+// which neither ctest nor CI runs. It writes
+// build/<preset>/interop-saves/gui-design-view-3d.<form>.ork (an .ork archive, with the simulation
+// data as the design's default storage options have it: none, no simulation of the scenario ran),
+// or into the directory of --interop-saves=<directory>, replacing the one an earlier run wrote, and
+// touches no other file. The core's writer (OrkInteropSaves of
+// tests/core/goldens/ork_interop_saves_tests.cpp) removes it with its own saves of an earlier run,
+// so it runs first. By hand, from the source tree, one command per line:
+//
+// clang-format off
+//   build/<preset>/bin/QtRocket_core_tests --gtest_also_run_disabled_tests --gtest_filter='OrkInteropSaves.*'
+//   build/<preset>/bin/QtRocket_gui_tests --gtest_also_run_disabled_tests --gtest_filter='*InteropSave*'
+//   tools/openrocket-goldens/interop.sh build/<preset>/interop-saves
+// clang-format on
+//
+// The input name of InteropCheck (tools/openrocket-goldens) for this save is "gui-design-view-3d",
+// against OpenRocket's save of the same scenario (tests/data/goldens/gui/design-view-3d/rocket.ork,
+// its decal images beside it). Both files hold the eleven 3D document preferences; OpenRocket's
+// load of either drops one of them, the level of detail (OpenRocket bug 126: InteropCheck's
+// BUG_126_DROPPED_DOCPREFS), so the check compares the files' <pref> lines as well.
+TEST_F(DesignView3DInteropSave, DISABLED_WritesTheSaveForTheInteropCheck)
+{
+    const Result<GuiReference> reference = loadDesignView3DReference();
+    ASSERT_TRUE(reference.has_value()) << reference.error().toString();
+    ASSERT_EQ(runScenario(*reference), "");
+    const std::filesystem::path file = savedFile();
+    ASSERT_FALSE(file.empty());
+    const MainWindow* const window = scenario().window();
+    ASSERT_NE(window, nullptr);
+    const bool withData = window->document().getDefaultStorageOptions().getSaveSimulationData();
+    // InteropSaves.h: into the directory of the interop check's saves.
+    const Result<std::filesystem::path> written = Gui::Test::writeInteropSave(
+        file,
+        Gui::Test::interopArchiveName(std::format("gui-{}", kGuiDesignView3DScenario), withData));
+    ASSERT_TRUE(written.has_value()) << written.error().message;
+    std::println("{}", pathToUtf8(written.value_or(std::filesystem::path())));
 }
 
 }  // namespace
