@@ -367,8 +367,19 @@ view and closes a window with a live 3D view; `RocketPanel3DStressOpenGl` runs t
 `Figure3DMeshGolden`, `Figure3DMaterialGolden` and `Figure3DSceneGolden` compare the meshes, the materials and
 their draws, the camera and the picks of every design with OpenRocket's (the `figure3d-meshes`,
 `figure3d-materials` and `figure3d-scene` tables), with QtRocket's fixes of OpenRocket's bugs recorded there.
-<!-- RUN 5 X: D3 names here the reference scenario design-view-3d's suites: DesignView3DExitGolden (the scenario
-in QtRocket's design view) and DesignView3DReferenceGolden (its reference, in QtRocket_core_tests). -->
+`DesignView3DExitGolden` does in the design view's 3D views what `DesignTabExitGolden` does in the Design tab, on
+the design OpenRocket saved at the end of that tab's scenario (the reference scenario `design-view-3d`, which
+OpenRocket ran with its own 3D view, drawn with OpenGL on a virtual display), in a design window on the tests' 3D
+backend whose 3D view has the size of OpenRocket's: the view box's three 3D views, clicks on the 3D view that
+select a component, add one with Shift or Ctrl or take one out with Ctrl, a click on nothing and a double click
+that opens a configuration dialog, the zoom box, "Zoom to fit" and the key F, the pan mode's toggle and Escape,
+View settings' 3D colours, "3D Rendering" box and Advanced tab with "Save as Default" and Cancel, the Graphics page
+of the Preferences with "Enable 3D Graphics" and the view box of the window File > New then makes, Save as. After
+every step it compares the selection, the view box, the ribbon (the pan toggle, the rotation control, the calipers'
+toggle, the zoom box), the 3D view's size and, after a view chosen, a zoom, "Zoom to fit" or F, its camera, the
+questions of the dialogs, and the design's and the application's 3D settings with what OpenRocket showed, and
+then the save; `DesignView3DReferenceGolden` (in `QtRocket_core_tests`) checks its reference as the other
+reference suites check theirs.
 
 The tests that draw with OpenGL, the gl suites (each suite whose name contains `OpenGl`: the shaders, the
 framebuffers, the textures, every pass, the renderer, the 3D view's widget and the gl exit), run as one ctest test,
@@ -381,16 +392,17 @@ writers `OrkInteropSaves` and the GUI's `*InteropSave*` tests; CI has no Java), 
 saves and checks that it gets from each the design it gets from its own save of the same input, but for a short
 list of allowed differences: the examples, the test rockets, 18 older design files and two coverage documents,
 saved by the core; the designs the GUI's exit scenarios made (the inputs `gui-from-scratch`,
-`gui-flight-configurations`, `gui-multi-stage`, `gui-simulations` and `gui-design-tab-edits`, the last with its
-decal images, its own materials and its View settings colour; and `gui-3d-docprefs`, an example with the eleven 3D
-settings of View settings, written by `View3DSettingsInteropSave`); and flight data QtRocket ran
-(`gui-run-example-a-simple-model-rocket` and `gui-run-example-clustered-motors`: the first simulation of each
-example, run with the Run button of the "Flight simulations" tab and saved with its data), which OpenRocket saves
-again line for line and reads back from that save bit for bit, the summary values equal to those it computes or
-within the precision they are stored with. The check also compares each design's preferences and own materials
-and its decal images with OpenRocket's, and reads the preview image each GUI save holds, a PNG of 1000 by 600 to
-800 pixels, an entry OpenRocket's own save of the input (its core's) does not have
-(`tools/openrocket-goldens/README.md`, "Interop check").
+`gui-flight-configurations`, `gui-multi-stage`, `gui-simulations`, `gui-design-tab-edits`, with its decal images,
+its own materials and its View settings colour, and `gui-design-view-3d`, with the eleven 3D settings of View
+settings; and `gui-3d-docprefs`, an example with those eleven settings, written by `View3DSettingsInteropSave`);
+and flight data QtRocket ran (`gui-run-example-a-simple-model-rocket` and `gui-run-example-clustered-motors`: the
+first simulation of each example, run with the Run button of the "Flight simulations" tab and saved with its
+data), which OpenRocket saves again line for line and reads back from that save bit for bit, the summary values
+equal to those it computes or within the precision they are stored with. The check also compares each design's
+preferences (the 3D level of detail only as the line OpenRocket's own save writes, since OpenRocket's loader
+drops it: OpenRocket bug 126, which QtRocket fixes) and own materials and its decal images with OpenRocket's,
+and reads the preview image each GUI save holds, a PNG of 1000 by 600 to 800 pixels, an entry OpenRocket's own
+save of the input (its core's) does not have (`tools/openrocket-goldens/README.md`, "Interop check").
 
 The simulations are compared with what OpenRocket's own classes make of the examples' stored simulations: the
 core's plot model with OpenRocket's plots of each of them in the nine presets (`SimulationPlotGolden`), and in the
@@ -464,12 +476,13 @@ The preset golden `presets/presets.json` holds every component preset OpenRocket
 files, with every property, and the order of its preset database (`generate.sh --presets` writes it alone).
 
 The GUI's references come from OpenRocket's Swing classes the same way. `tools/openrocket-gui-reference/` runs
-OpenRocket's GUI code on scenarios of GUI steps, in four versions of their schema (the design, headless; the
+OpenRocket's GUI code on scenarios of GUI steps, in five versions of their schema (the design, headless; the
 "Motors & Configuration" tab; the "Flight simulations" tab and its dialogs; the Design tab's configuration dialog
-with its Appearance tab, its menus and its dialogs: the last three with OpenRocket's own panels on a virtual
-display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/`,
-`simulations/` and `design-tab-edits/` (each a scenario, the steps' states and OpenRocket's save;
-`design-tab-edits/` also the save's decal images). The tables the GUI's tests compare with
+with its Appearance tab, its menus and its dialogs; the design view's 3D views with OpenRocket's own live 3D view
+(its OpenGL from Mesa's llvmpipe), View settings' 3D settings and the Graphics page: the last four with OpenRocket's
+own panels on a virtual display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-configurations/`,
+`multi-stage/`, `simulations/`, `design-tab-edits/` and `design-view-3d/` (each a scenario, the steps' states and
+OpenRocket's save; the last two also the decal images the save holds). The tables the GUI's tests compare with
 (the `*Pins.h` headers, which name their generator, the JSON tables of `tests/data/goldens/gui/simulation-table/`,
 `simulation-dialog/`, `rocket-info/`, `scale-dialog/`, `appearance-panel/`, `calipers/`, `design-tab/`,
 `materials/`, `figure3d-meshes/`, `figure3d-materials/` and `figure3d-scene/`, and a few tables in test files) are

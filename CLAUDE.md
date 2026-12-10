@@ -96,22 +96,23 @@ the workflow or create a tag only when the user asks.
     `tests/core/plot/SimulationPlotGoldens.h` (the plot goldens' reader, the GUI's plot tests too),
     `tests/core/file/DesignFileEnvironment.h`, `DesignFileState.h`, `ExampleOrkFiles.h`, `RecordedOrkFiles.h` and
     `OpenRocketSaverTestMotors.h` in `tests/core/file/openrocket/`, `tests/core/goldens/Golden*.h` (with
-    `GoldenGuiReference.h`, the GUI reference's scenarios and records of versions 1 to 4, `guiSimulationStates()`,
-    a document's simulations as the records hold them, and `GuiDesignTabState`, what the Design tab's steps
-    change besides the components), `GuiReferenceEnvironment.h` and `GuiInteropInputs.h` (the inputs of
-    the GUI's interop saves), the Milestone 5 gui-pins tables' readers `GoldenScaleDialog.h` (the scale dialog's
-    cases), `DesignTabPins.h` (the Design tab's inventory), `AppearancePanelPins.h` and `MaterialsPins.h` (with
-    `MaterialsPinChecks.h`: a material or a pin as a state line), with `SwingEntryPin.h` and `SwingPinJson.h` (a
-    walked Swing widget, the tables' JSON), `tests/core/figure/FigureTestSupport.h`, `ShapePinSupport.h`,
-    `DesignPinSupport.h`, `CaliperSnapTestSupport.h`, `CaliperSnapPins.h` and `CaliperSnapPinChecks.h` (the
-    calipers' snap targets, `compareCaliperSnapAnswers()`; the GUI's caliper tests too),
-    `tests/core/figure3d/Figure3DMeshPins.h`, `Figure3DMaterialPins.h` and `Figure3DScenePins.h` with their
-    `*PinChecks.h` (the gui-pins families `figure3d-meshes`, `figure3d-materials` and `figure3d-scene`: OpenRocket's
-    3D meshes, materials, camera and picks with QtRocket's fixes of bugs 104-117; the core's generators and the GUI's
-    3D tests compare with them), `JomlProbeTranscript.h`, `Figure3DPreferencesProbeTranscript.h`,
-    `Figure3DMaterialModelProbeTranscript.h` and `Figure3DLightProbeTranscript.h` (the transcripts of the probes
-    `joml-math`, `figure3d-preferences`, `figure3d-material-model` and `figure3d-light`),
-    `tests/core/cli/CliRunSupport.h`
+    `GoldenGuiReference.h`, the GUI reference's scenarios and records of versions 1 to 5, `guiSimulationStates()`,
+    a document's simulations as the records hold them, `GuiDesignTabState`, what the Design tab's steps change
+    besides the components, `GuiDesignViewState`, the design view of version 5, and
+    `guiWithSortedDocumentPreferences()`, a save's `<docprefs>` in one order), `GuiReferenceEnvironment.h` and
+    `GuiInteropInputs.h` (the inputs of the GUI's interop saves), the Milestone 5 gui-pins tables' readers
+    `GoldenScaleDialog.h` (the scale dialog's cases), `DesignTabPins.h` (the Design tab's inventory),
+    `AppearancePanelPins.h` and `MaterialsPins.h` (with `MaterialsPinChecks.h`: a material or a pin as a state
+    line), with `SwingEntryPin.h` and `SwingPinJson.h` (a walked Swing widget, the tables' JSON),
+    `tests/core/figure/FigureTestSupport.h`, `ShapePinSupport.h`, `DesignPinSupport.h`, `CaliperSnapTestSupport.h`,
+    `CaliperSnapPins.h` and `CaliperSnapPinChecks.h` (the calipers' snap targets, `compareCaliperSnapAnswers()`; the
+    GUI's caliper tests too), `tests/core/figure3d/Figure3DMeshPins.h`, `Figure3DMaterialPins.h` and
+    `Figure3DScenePins.h` with their `*PinChecks.h` (the gui-pins families `figure3d-meshes`, `figure3d-materials`
+    and `figure3d-scene`: OpenRocket's 3D meshes, materials, camera and picks with QtRocket's fixes of bugs 104-117;
+    the core's generators and the GUI's 3D tests compare with them), `JomlProbeTranscript.h`,
+    `Figure3DPreferencesProbeTranscript.h`, `Figure3DMaterialModelProbeTranscript.h` and
+    `Figure3DLightProbeTranscript.h` (the transcripts of the probes `joml-math`, `figure3d-preferences`,
+    `figure3d-material-model` and `figure3d-light`), `tests/core/cli/CliRunSupport.h`
   - GUI (`tests/gui/`, namespace `QtRocket::Gui::Test`): `GuiTestSupport.h` (the fixture `GuiTest`;
     `componentNamed()`, a component found by name in tree order), `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`,
     `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a base for a double that overrides one question),
@@ -160,19 +161,21 @@ the workflow or create a tag only when the user asks.
     the tab's actions and menus against the `simulation-table` pins), `figure/RocketInfoFlightPins.h` and
     `RocketInfoFlightPinChecks.h` (the flight block), `plot/SimulationPlotGoldenChecks.h` (a simulation plot
     against the core's plot goldens), `dialogs/plot/PlotDialogTestSupport.h`, `PlotPanelTestSupport.h`,
-    `exit/OpenDesigns.h` (the 66 designs of the open-design exits, loaded as they load them),
-    `OpenDesignWindows.h` (windows opened through File > Open), `ScenarioInput.h` (what the scenario drivers do
-    with the widgets as a user does: `click()`, `showTab()`, `bringIntoView()`, `typeText()`, `typeValue()`,
-    ...), `SimulationsScenario.h` (the simulations scenario's driver; `simulationsTabState()`, the tab as the
-    records hold it), `SimulationsPrompts.h` (answers queued for the tab's questions, each given in QtRocket's own
-    dialog), `DesignTabScenario.h` (the Design tab scenario's driver, on `SimulationsScenario`;
+    `exit/OpenDesigns.h` (the 66 designs of the open-design exits, loaded as they load them), `OpenDesignWindows.h`
+    (windows opened through File > Open; `sizeFigureHolder()` and `figureSizeOf()`: a design view's figure holder
+    sized as a user sizes the window), `ScenarioInput.h` (what the scenario drivers do with the widgets as a user
+    does: `click()`, `showTab()`, `bringIntoView()`, `typeText()`, `typeValue()`, `setChecked()`,
+    `chooseComboItem()`, ...), `SimulationsScenario.h` (the simulations scenario's driver; `simulationsTabState()`,
+    the tab as the records hold it), `SimulationsPrompts.h` (answers queued for the tab's questions, each given in
+    QtRocket's own dialog), `DesignTabScenario.h` (the Design tab scenario's driver, on `SimulationsScenario`;
     `designTabState()`), `DesignTabPrompts.h` (its questions: the scale, custom material, decal selection and
     overwrite dialogs, the yes/no questions and the messages answered in QtRocket's own, the colour and file
-    choosers observed and scripted), `InteropSaves.h` (where the interop writers save),
-    `OpenDesignAppearanceChecks.h` (a design's Appearance tabs and same-colour selections against the pins),
-    `OpenDesignDecalChecks.h` (its decal images; `exportEveryDecal()` through Save decal images),
-    `DesignTabChecklist.h` (`designTabNewDesign()`, QtRocket's walk of a surface, `checkSurface()` against the
-    `design-tab` inventory) and `DesignTabChecklistTables.h` (what is absent or changed, and why)
+    choosers observed and scripted), `DesignView3DScenario.h` (the design view scenario's driver, on
+    `DesignTabScenario`; `designViewState()`, the design view as the records of version 5 hold it), `InteropSaves.h`
+    (where the interop writers save), `OpenDesignAppearanceChecks.h` (a design's Appearance tabs and same-colour
+    selections against the pins), `OpenDesignDecalChecks.h` (its decal images; `exportEveryDecal()` through Save
+    decal images), `DesignTabChecklist.h` (`designTabNewDesign()`, QtRocket's walk of a surface, `checkSurface()`
+    against the `design-tab` inventory) and `DesignTabChecklistTables.h` (what is absent or changed, and why)
   - and the `*Support.h`, `*Pins.h`, `*PinChecks.h` and `*Transcript.h` headers beside each subsystem's or area's
     tests
   - the bundled motor and preset databases are read once per test process (the presets take a second and a
@@ -181,9 +184,10 @@ the workflow or create a tag only when the user asks.
     models, choosers and `QAbstractItemModelTester` take the small ones
 - `tests/data/`: test fixtures (`ork/`, `motors/`, `csv/`, `cli/`, `fin-images/`, `decals/`, ...) and `goldens/`,
   OpenRocket's results for the 16 examples and the 13 test rockets (generated; never edited by hand), with the GUI
-  reference's scenarios `goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/`, `simulations/` and
-  `design-tab-edits/` (each `scenario.json`, the input, is written by hand; `design-tab-edits/decals/` holds
-  copies of the images its textures choose, placed by hand)
+  reference's scenarios `goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/`, `simulations/`,
+  `design-tab-edits/` and `design-view-3d/` (each `scenario.json`, the input, is written by hand;
+  `design-tab-edits/decals/` holds copies of the images its textures choose, `design-view-3d/decals/` copies of
+  those, placed by hand)
 - `data/`: the shipped data, installed to `share/QtRocket/`: `motors/initial_motors.db` (OpenRocket's motor
   database) with `metadata.json` (its version), `components/` (the bundled presets, byte for byte: `database/`,
   the Apache-2.0 openrocket-database, and `internal/`, OpenRocket's legacy files) and `examples/*.ork`
@@ -193,7 +197,9 @@ the workflow or create a tag only when the user asks.
   `figure-pins/`: the core's figure pin tables), `openrocket-test-documents/` (`goldens/test-documents/`),
   `openrocket-gui-reference/` (`goldens/gui/<scenario>/`, the exit scenarios; schema version 3, the scenario
   `simulations`, adds the Flight simulations tab, version 4, the scenario `design-tab-edits`, the Design tab's
-  dialogs; `goldens/gui/design-tab/` is the `design-tab` pins family's), `openrocket-gui-pins/` (the GUI tests'
+  dialogs, version 5, the scenario `design-view-3d`, the design view's 3D views with OpenRocket's own live 3D view
+  under xvfb (LWJGL on Mesa's llvmpipe), View settings' 3D settings and the Graphics page;
+  `goldens/gui/design-tab/` is the `design-tab` pins family's), `openrocket-gui-pins/` (the GUI tests'
   pin tables, one subdirectory per family), `openrocket-panel-pins/` (the configuration panels' pins),
   `openrocket-component-factory/` (`tests/data/component-factory/`), `openrocket-expression-parser/`
   (`src/util/ExpressionParserTables.h` and its parity cases), `openrocket-fin-import/` (`tests/data/fin-images/`),
@@ -530,24 +536,34 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   object of its renderer, its context's vertex arrays included), `RocketPanel3DStressOpenGl` the ports of
   OpenRocket's stress test, which `RocketPanel3DStressTest` runs on the headless backend;
   `DesignTabChecklistGolden`'s `TheViewCombosItemsAreOpenRockets` compares the view combo's items (7 with 3D, 3
-  without). A GUI save holds
-  `preview.png` second: compare it with a reference's entries through `SavedPreviewChecks.h` (the references hold
-  no preview). A scenario change is followed by `tools/openrocket-gui-reference/generate.sh`, and a step must be
-  one a user can do in OpenRocket's own GUI (the tool refuses a disabled button or Automatic box, but no other
-  disabled field, in the simulations tab the steps that meet OpenRocket bugs 29-31, 35, 37 and 38, and in the
-  Design tab those that meet 56, 57, 59, 60, 66, 67, 69, 70, 72-75, 78-82, 84, 85, 91, 92 and 99; it fixes bugs 6,
-  32, 33, 34, 64, 68 and 71 in OpenRocket's run and records the fix: `toolFixes`, `kGuiSimulationToolFixes`,
-  `kGuiDesignTabToolFixes`). The DISABLED_ writers `FromScratchInteropSave`, `FlightConfigurationsInteropSave`,
-  `SimulationsInteropSave`, `DesignTabInteropSave`, `FlightDataInteropSave`
-  (the first simulation of two examples run with the Run button on the application's own executor, saved with its
-  flight data) and `View3DSettingsInteropSave` (an example with the eleven 3D document preferences of View
-  settings) write their saves into `build/<preset>/interop-saves/` (`exit/InteropSaves.h`; after the core's
-  `OrkInteropSaves`, which removes them as earlier saves) for `tools/openrocket-goldens/interop.sh`, which checks
-  them as the inputs `gui-from-scratch`, `gui-<scenario>` and `gui-run-<example>` against OpenRocket's save of the
-  scenario, or for a run against OpenRocket's own reading of the flight, and `gui-3d-docprefs` (of the kind
-  `GUI_DOCPREFS`) against OpenRocket's save of the example with those preferences; a new GUI input goes into
-  `GuiInteropInputs.h` (`guiInteropInputs()`) and `InteropCheck` alike (the core's `GuiInteropInputs` test
-  holds the first to the second's order)
+  without); `DesignView3DExitGolden` does the scenario `design-view-3d` (schema version 5, on the Design tab
+  scenario's save) in the design view's 3D views, View settings and the Graphics page (`DesignView3DScenario`, on
+  `DesignTabScenario` and its `DesignTabPrompts`; the driver's tests `DesignView3DScenarioTest`), in a window of
+  `OpenDesignWindows` over a copy of the session's services with a `HeadlessView3DBackend` (File > Open; the start
+  window closed), its figure holder sized to OpenRocket's 3D view (1022 x 600, `sizeFigureHolder()`), its clicks at
+  `scenePointOf()` and `emptyScenePointOf()`, and compares every step (no expected difference; the camera within the
+  `figure3d-scene` tolerance) and the save (`<docprefs>` sorted on both sides,
+  `guiWithSortedDocumentPreferences()`). A GUI save holds `preview.png` second: compare it with a reference's
+  entries through `SavedPreviewChecks.h` (the references hold no preview). A scenario change is followed by
+  `tools/openrocket-gui-reference/generate.sh`, and a step must be one a user can do in OpenRocket's own GUI (the
+  tool refuses a disabled button or Automatic box, but no other disabled field, in the simulations tab the steps
+  that meet OpenRocket bugs 29-31, 35, 37 and 38, and in the Design tab those that meet 56, 57, 59, 60, 66, 67, 69,
+  70, 72-75, 78-82, 84, 85, 91, 92 and 99, and in the 3D views a click whose selection QtRocket's rules would not
+  give (119, 120), a Shift or Ctrl click on nothing, the Graphics page's Cancel (123), a drag sensitivity outside
+  0.05 to 5 (124) and 91 and 92 on the 3D colours; it fixes bugs 6, 32, 33, 34, 64, 68, 71, 122 and 126 in
+  OpenRocket's run and records the fix: `toolFixes`, `kGuiSimulationToolFixes`, `kGuiDesignTabToolFixes`,
+  `kGuiDesignView3DToolFixes`). The DISABLED_ writers `FromScratchInteropSave`, `FlightConfigurationsInteropSave`,
+  `SimulationsInteropSave`, `DesignTabInteropSave`, `DesignView3DInteropSave`, `FlightDataInteropSave` (the first
+  simulation of two examples run with the Run button on the application's own executor, saved with its flight data)
+  and `View3DSettingsInteropSave` (an example with the eleven 3D document preferences of View settings) write their
+  saves into `build/<preset>/interop-saves/` (`exit/InteropSaves.h`; after the core's `OrkInteropSaves`, which
+  removes them as earlier saves) for `tools/openrocket-goldens/interop.sh`, which checks them as the inputs
+  `gui-from-scratch`, `gui-<scenario>` (`gui-design-view-3d` among them) and `gui-run-<example>` against
+  OpenRocket's save of the scenario, or for a run against OpenRocket's own reading of the flight, and
+  `gui-3d-docprefs` (of the kind `GUI_DOCPREFS`) against OpenRocket's save of the example with those preferences
+  (the ones OpenRocket's loader drops, the level of detail of bug 126, named by input in `InteropCheck`'s
+  `BUG_126_DROPPED_DOCPREFS`); a new GUI input goes into `GuiInteropInputs.h` (`guiInteropInputs()`) and
+  `InteropCheck` alike (the core's `GuiInteropInputs` test holds the first to the second's order)
 - Traps: `QCoreApplication::processEvents()` does not run `deleteLater()` (`sendPostedEvents(nullptr,
   QEvent::DeferredDelete)`), nor does a new palette reach the widgets before `sendPostedEvents()`; inside a
   `TEST_F` body `Test::` is `testing::Test` (write `Gui::Test::`); `QTest::mouseDClick()` sends the double click

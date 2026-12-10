@@ -1069,7 +1069,10 @@ component's wall, mass or sweep. Also:
   Design view); OpenRocket counts two selections of its 3D view within 600 ms. A click with Shift or Ctrl (Cmd)
   on no component keeps the selection, and any other click on nothing clears it; OpenRocket's 3D view takes Shift
   or Meta there, so that on Linux and Windows a Ctrl+click on nothing clears its selection, and a Meta+click keeps
-  it (`figure/RocketPanel.h`).
+  it (`figure/RocketPanel.h`). In OpenRocket such a Shift or Meta click on nothing also stays pending: the next
+  change of the selection made outside the 3D view, such as a component chosen in the component tree, is taken as
+  that click on the components then selected, which takes one of them out of the selection again at once (one
+  chosen alone is deselected). QtRocket's click on nothing is done with when it is made.
 - A component added or pasted, and so selected, is outlined in a 3D view at once. OpenRocket's 3D view leaves it
   without its outline until the selection changes again (`figure/RocketPanel.h`).
 - A click on a light visualizer's sun (View settings, Advanced) clears the selection whatever the keys held, as a
