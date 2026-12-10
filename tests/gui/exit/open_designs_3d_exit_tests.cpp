@@ -65,11 +65,9 @@
 #include <QColor>
 #include <QComboBox>
 #include <QGuiApplication>
-#include <QList>
 #include <QPainter>
 #include <QPoint>
 #include <QSize>
-#include <QSplitter>
 #include <QStackedWidget>
 #include <QString>
 #include <QToolButton>
@@ -148,8 +146,10 @@ namespace
 {
 
 using Differences = std::vector<std::string>;
+using Gui::Test::figureSizeOf;
 using Gui::Test::OpenDesign;
 using Gui::Test::settleWindows;
+using Gui::Test::sizeFigureHolder;
 using QtRocket::Test::DesignFileEnvironment;
 using QtRocket::Test::MaterialPinMode;
 using RecordedFrame = Gui::Test::HeadlessView3DSurface::RecordedFrame;
@@ -299,38 +299,6 @@ private:
     RocketPanel* const panel = window.componentRocketPanel();
     QTROCKET_ASSERT(panel != nullptr);
     return *panel;
-}
-
-/// The size of the figure holder's contents of @p panel, where the 3D view shows (go3D: the 3D
-/// view at the holder's contents rectangle).
-[[nodiscard]] QSize figureSizeOf(const RocketPanel& panel)
-{
-    return panel.figureHolder().contentsRect().size();
-}
-
-/// Sizes @p window as a user does, so that the figure holder of its design view @p panel is
-/// @p size: the window resized by the difference (twice the height's, of which the window's split
-/// pane gives the design view half, MainWindow::kResizeWeight), then the split pane's divider
-/// moved by what remains of the height; whether the holder has the size then.
-[[nodiscard]] bool sizeFigureHolder(MainWindow& window, const RocketPanel& panel, QSize size)
-{
-    constexpr int kRounds = 3;
-    for (int round = 0; round < kRounds && figureSizeOf(panel) != size; ++round)
-    {
-        const QSize missing = size - figureSizeOf(panel);
-        window.resize(window.width() + missing.width(),
-                      window.height() + (2 * std::max(missing.height(), 0)));
-        settleWindows();
-        QSplitter* const splitter = window.splitter();
-        QTROCKET_ASSERT(splitter != nullptr && splitter->count() == 2);
-        const int  height = size.height() - figureSizeOf(panel).height();
-        QList<int> sizes  = splitter->sizes();
-        sizes[0] -= height;
-        sizes[1] += height;
-        splitter->setSizes(sizes);
-        settleWindows();
-    }
-    return figureSizeOf(panel) == size;
 }
 
 /// Chooses @p type in the view combo box of @p panel as a user does, then settles.

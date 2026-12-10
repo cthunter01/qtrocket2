@@ -14,6 +14,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QEvent>
 #include <QLineEdit>
@@ -39,6 +40,7 @@
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/util/Strings.h"
+#include "dialogs/PreferencesPageTranscript.h"
 #include "exit/FromScratchScenario.h"
 #include "main/FileMenusTestSupport.h"
 #include "widgets/WidgetTestSupport.h"
@@ -178,6 +180,39 @@ std::string click(QAbstractButton& button, std::string_view name)
     }
     QTest::mouseClick(&button, Qt::LeftButton, Qt::NoModifier, clickPoint(button));
     return {};
+}
+
+std::string setChecked(QCheckBox& box, bool checked, std::string_view name)
+{
+    if (box.isChecked() == checked)
+    {
+        return std::format("the box {} is {} already", name, checked ? "ticked" : "unticked");
+    }
+    if (std::string problem = click(box, name); !problem.empty())
+    {
+        return problem;
+    }
+    settle();
+    return box.isChecked() == checked ? std::string()
+                                      : std::format("the box {} stays {} after a click", name,
+                                                    box.isChecked() ? "ticked" : "unticked");
+}
+
+std::string chooseComboItem(QComboBox& combo, int index, std::string_view name)
+{
+    if (combo.currentIndex() == index)
+    {
+        return std::format("the combo box {} shows that item already", name);
+    }
+    if (!activateWindowOf(combo))
+    {
+        return std::format("the window of the combo box {} does not become active", name);
+    }
+    chooseItem(combo, index);
+    settle();
+    return combo.currentIndex() == index
+               ? std::string()
+               : std::format("the combo box {} shows another item after its choice", name);
 }
 
 std::string showTab(const QTabWidget& tabs, int index)

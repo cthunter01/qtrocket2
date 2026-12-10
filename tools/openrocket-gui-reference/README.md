@@ -4,7 +4,7 @@
 actions and writes the references QtRocket's GUI is compared with: `tests/data/goldens/gui/<scenario>/`.
 The data is committed; neither CMake nor CI ever needs Java.
 
-Four schemas of scenarios:
+Five schemas of scenarios:
 
 - **Version 1** (Milestone 2, plan section 9.5, the exit test `FromScratchExitGolden`):
   `tests/data/goldens/gui/from-scratch/`, a rocket designed from scratch. OpenRocket's GUI code runs
@@ -31,6 +31,14 @@ Four schemas of scenarios:
   and `OverwritePrompter`), with a real design view (`RocketPanel`), on the virtual display of version 2,
   every dialog answered from inside its modal loop (see
   [Version 4: the Design tab](#version-4-the-design-tab)).
+- **Version 5** (Milestone 6, plan section 13.6 E7 and the user's U-M6-9, the exit test `DesignView3DExitGolden`):
+  the steps of version 4 with OpenRocket's own live 3D view in the design view (`RocketFigure3d` and its
+  `GLScenePanel`: LWJGL on the virtual display's GLX, Mesa's llvmpipe): the view combo's 3D views, clicks on the 3D
+  view (with Shift or Ctrl, and a double click), the zoom selector and the key F, the pan toggle and Escape, View
+  settings' 3D rows, "3D Rendering" box and Advanced tab with Save as Default, the Graphics preference page's 3D group
+  (`GraphicsPreferencesPanel`) and the view combo of a window File > New makes; the records hold the design view's
+  ribbon, the 3D view's size, its camera after a discrete action, and the design's and the application's 3D settings
+  (see [Version 5: the design view's 3D view](#version-5-the-design-views-3d-view)).
 
 Each scenario directory holds:
 
@@ -39,7 +47,7 @@ Each scenario directory holds:
 | `scenario.json` | The scenario, written by hand: what a user does in the GUI, step by step (see [The scenarios](#the-scenarios)). The tool reads it; QtRocket's GUI exit test drives the same steps. |
 | `rocket.ork` | The design as OpenRocket's Save as saved it at the end of the scenario: the document of the archive `GeneralRocketSaver` wrote (see [Determinism](#determinism)). Generated. |
 | `state.json` | What OpenRocket's GUI had after every step, and the saved file as OpenRocket loads it (see [state.json](#statejson)). Generated. |
-| `decals/<name>` | Version 4: the decal images the scenario's textures use, copies of the files the scenario's Select file chooses (`tests/data/decals/`): the save names an image chosen from a file `decals/<file name>`, and the reference keeps only the archive's `rocket.ork`, whose loaders read the images next to it. Placed by hand; the tool checks that each is byte for byte the archive's entry (see [Version 4](#version-4-the-design-tab)). |
+| `decals/<name>` | Versions 4 and 5: the decal images the scenario's textures use (version 4) or the design it opens holds (version 5), copies of the files the scenario's Select file chooses (`tests/data/decals/`): the save names an image chosen from a file `decals/<file name>`, and the reference keeps only the archive's `rocket.ork`, whose loaders read the images next to it. Placed by hand; the tool checks that each is byte for byte the archive's entry (see [Version 4](#version-4-the-design-tab)). |
 
 Files of the tool:
 
@@ -59,13 +67,15 @@ Files of the tool:
   version 2 `FlightConfigurationTab` (the tab and its steps), `Questions` (its modal questions,
   answered inside their modal loops), `DefaultIgnitions` (QtRocket's fix of bug 6 in the undo history)
   and `Reflection`, for version 3 `SimulationsTab` (the Flight simulations tab, its steps and its
-  record) and `SimulationQuestions` (the dialogs of the tab, answered inside their modal loops), and for
+  record) and `SimulationQuestions` (the dialogs of the tab, answered inside their modal loops), for
   version 4 `DesignTab` (the design view, the Design tab's steps and their record), `AppearanceSteps` (the
   edits of the configuration dialog's Appearance tab) and `DesignQuestions` (the Design tab's dialogs,
-  answered inside their modal loops).
+  answered inside their modal loops), and for version 5 `DesignView3D` (the design view's live 3D view, its steps
+  and their record; `DesignTab` has version 5's View settings controls and the Graphics page) and `Edt` (the Swing
+  work of a step that runs on the tool's own thread).
 - `src/main/resources/logback.xml`: keeps OpenRocket's log to its warnings and errors.
 
-QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 4).
+QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 5).
 `tests/core/goldens/from_scratch_reference_golden_tests.cpp` (suite `FromScratchReferenceGolden`,
 label `golden`) checks that the from-scratch state.json is the record of the committed scenario, that
 the reference comes from the OpenRocket of the other goldens, and that QtRocket loads `rocket.ork`
@@ -106,6 +116,16 @@ none: the design's symmetric components have one diameter) are those `kGuiDesign
 [Version 4](#qtrockets-fixes-of-openrockets-bugs-version-4)). The suites `GuiScenarioReaderV4` and
 `GuiRecordComparisonV4` there check the reader of version 4 (and the steps and answers it refuses, as the tool
 does) and the comparison of its records.
+The scenario of version 5, `design-view-3d` (`tests/data/goldens/gui/design-view-3d/`, on the design-tab-edits
+reference's save, with copies of its decal images), is read through the same header and checked by
+`tests/core/goldens/design_view_3d_reference_golden_tests.cpp` (suite `DesignView3DReferenceGolden`, label `golden`),
+as `DesignTabReferenceGolden` checks version 4, and moreover that the scenario covers the user's list U-M6-9, that every
+click leaves the selection QtRocket's rules give, that the camera is recorded after the discrete actions only and
+follows the zoom, that the design's eleven 3D document preferences are set, kept by Cancel and reloaded, and that the
+records of the tool's fixes of version 5 (bugs 122 and 126, `kGuiDesignView3DToolFixes`) are those its list holds, each
+naming the preferences its rule gives (see [Version 5](#qtrockets-fixes-of-openrockets-bugs-version-5)). The suites
+`GuiScenarioReaderV5` and `GuiRecordComparisonV5` there check the reader of version 5 (and the steps it refuses, as the
+tool does) and the comparison of its records (the camera's floats with the figure3d-scene family's tolerance).
 
 The exit tests drive QtRocket's GUI through the same steps: `tests/gui/exit/from_scratch_exit_tests.cpp`
 (`FromScratchExitGolden`, the driver `FromScratchScenario`) and
@@ -118,7 +138,10 @@ dialog and the confirmations as `SimulationQuestions` answers OpenRocket's, and 
 the tool refuses, which `SimulationsScenarioTests.cpp` checks; its application's executor runs no
 simulation, and the file choosers are the test script's) and, for version 4, `DesignTabExitGolden` in
 `tests/gui/exit/`, which drives QtRocket's configuration dialog, Appearance tab and the Design tab's dialogs as
-`AppearanceSteps`, `DesignTab` and `DesignQuestions` drive OpenRocket's. After every step they compare what
+`AppearanceSteps`, `DesignTab` and `DesignQuestions` drive OpenRocket's, and, for version 5, `DesignView3DExitGolden`
+in `tests/gui/exit/`, which drives QtRocket's design view with its 3D view (on the tests' headless 3D surface, sized as
+the record's 3D view) as `DesignView3D` drives OpenRocket's, each click at a point its own camera picks the step's
+component at. After every step they compare what
 QtRocket's GUI shows with the step's record (`guiRecordDifferences()` of `GoldenGuiReference.h`; a record
 of versions 2 and 3 after `guiExpectedRecord()`, which makes the expected differences, and in version 3
 the Undo item after the cancelled New simulation, which the exit test lists), and then compare the save
@@ -133,8 +156,11 @@ to the QtRocket repository; the reference records its commit, which should be th
 `tests/data/goldens/manifest.json`), and either network access (Maven Central and JitPack, as
 OpenRocket's own build) or a Gradle cache that already holds the dependencies of OpenRocket's core
 and Swing modules (building OpenRocket once fills it). OpenRocket's Gradle wrapper is used. The
-scenarios of versions 2 to 4 also need `xvfb-run` and the checkout's preset submodule initialized at the
-commit the checkout records (`git -C <OpenRocket checkout> submodule update --init`).
+scenarios of versions 2 to 5 also need `xvfb-run` and the checkout's preset submodule initialized at the
+commit the checkout records (`git -C <OpenRocket checkout> submodule update --init`); those of version 5 also
+an Xvfb whose GLX gives OpenGL 3.3 (Mesa's llvmpipe does: OpenRocket's 3D view asks for 3.1 or later and its
+shaders for GLSL 1.40) and LWJGL's natives for the machine (Linux), which the build takes from Maven Central (or
+the Gradle cache) beside LWJGL itself.
 
 ```sh
 tools/openrocket-gui-reference/generate.sh [--check] [<scenario>...]
@@ -144,57 +170,62 @@ The scenarios are the directories of `tests/data/goldens/gui` that hold a `scena
 when none is named. The script checks the checkout as `tools/openrocket-goldens/generate.sh` does (no
 modified tracked file, no untracked or ignored file among `core/src/main/java`, `core/src/main/resources`,
 `core/build.gradle`, `core/libs`, `swing/src/main/java`, `swing/src/main/resources` and
-`swing/build.gradle`, and for a scenario of version 2, 3 or 4 the preset submodule at its recorded commit and
+`swing/build.gradle`, and for a scenario of version 2 to 5 the preset submodule at its recorded commit and
 without local changes; `ALLOW_DIRTY=1` overrides and state.json then records `"dirty": true`), builds
 with Gradle, and runs the tool twice per scenario with a fixed locale, time zone and encoding and a
 fresh `java.util.prefs` store each time (OpenRocket's preferences at their defaults; see
 [Determinism](#determinism)): into the scenario's directory and into a temporary one. A scenario of
-version 1 runs headless, without a display; one of version 2, 3 or 4 on a virtual display of its own
-(`xvfb-run -a`; the session's `DISPLAY` and `WAYLAND_DISPLAY` are unset, so nothing is shown on the
-desktop), with a fresh home and temporary directory (OpenRocket's motor library, thrust curve and
-preset directories are there). The script fails unless the two runs wrote the same `rocket.ork` and
-`state.json`. A run of the from-scratch scenario takes about ten seconds once Gradle has compiled
-OpenRocket (the first build takes a minute or two), one of a scenario of version 2, 3 or 4 about ten to
-twenty (`generate.sh --check` of the four scenarios of versions 1 to 3: about two minutes).
+version 1 runs headless, without a display; one of version 2 to 5 on a virtual display of its own
+(`xvfb-run -a`, a screen of 1280 x 1024 at 24 bits; the session's `DISPLAY` and `WAYLAND_DISPLAY` are unset, so
+nothing is shown on the desktop), with a fresh home and temporary directory (OpenRocket's motor library, thrust curve
+and preset directories are there, and in version 5 the LWJGL libraries LWJGL extracts). The script fails unless the
+two runs wrote the same `rocket.ork` and `state.json`. A run of the from-scratch scenario takes about ten seconds once
+Gradle has compiled OpenRocket (the first build takes a minute or two), one of a scenario of version 2, 3 or 4 about
+ten to twenty (`generate.sh --check` of the five scenarios of versions 1 to 4: about a minute and a half), one of
+the scenario of version 5 about fifty (its three runs make OpenRocket's live 3D view on llvmpipe, and its clicks wait
+for RocketPanel's click counter, below).
 
 `--check` writes nothing into the scenario directories: it runs each scenario as usual into the work
 directory and compares the files with the committed ones (`<scenario>/<file>: same` or `DIFFERS`); the
 exit status is 1 when one differs or is missing.
 
-The order of the runs: a scenario of version 2, 3 or 4 whose `open` step names a file of another scenario's
+The order of the runs: a scenario of version 2 to 5 whose `open` step names a file of another scenario's
 directory runs after that scenario when both run in one call, and opens the file that run has just
 written (the tool's `--input`: the output directory of the other scenario, which is its own
 directory, the one of `GUI_REFERENCE_OUT`, or with `--check` the work directory's). So
 `flight-configurations`, which opens the from-scratch reference's `rocket.ork`, runs after
 `from-scratch`, `simulations`, which opens the flight-configurations reference's, after that one, and
-`design-tab-edits`, which opens the simulations reference's, after that one; one call regenerates them
-consistently (state.json records the SHA-256 of the file it opened, see below). A scenario named alone opens
-the committed file.
+`design-tab-edits`, which opens the simulations reference's, after that one, and `design-view-3d`, which opens the
+design-tab-edits reference's, after that one; one call regenerates them consistently (state.json records the SHA-256
+of the file it opened, see below). A scenario named alone opens the committed file.
 
 Every run of the tool has a time limit (`GUI_REFERENCE_TIMEOUT`, in seconds, default 600; coreutils'
 `timeout`): a run that takes longer is stopped and the script fails, so that a modal dialog nobody
 answers cannot keep it waiting (the tool also closes such a dialog itself and fails the step: see
-[The checks](#the-checks)).
+[The checks](#the-checks); a step of version 5 waits at most two minutes for a frame of the 3D view). The default
+holds the scenario of version 5 too (a run of its three runs took about fifty seconds here).
 
 Environment: `GUI_REFERENCE_SCENARIOS=<directory>` reads the scenario directories from there instead
 of `tests/data/goldens/gui` (to try a scenario before it is committed; its `open` step still names a
 file of the repository, or of a scenario directory of the same call, see the order above);
 `GUI_REFERENCE_OUT=<directory>` writes `<directory>/<scenario>/` instead of the scenario's
 directory; `GUI_REFERENCE_WORK=<directory>` keeps the work files there (per scenario: the archives
-every run saved, the second run's output, and for versions 2 to 4 the runs' preferences, home
-directories and logs, and for version 4 the exports of Save decal images in `saves/<run>/exports/`; a recorded
-run of version 2, 3 or 4 that fails one of [the checks](#the-checks) leaves
+every run saved, the second run's output, and for versions 2 to 5 the runs' preferences, home
+directories and logs, and for versions 4 and 5 the exports of Save decal images in `saves/<run>/exports/`; a recorded
+run of version 2 to 5 that fails one of [the checks](#the-checks) leaves
 the records up to the failed step's in `<scenario>/first-run/saves/recorded/records-of-the-failed-run.json`,
 to see what the step left); `GUI_REFERENCE_TIMEOUT=<seconds>` is the time limit of a run.
 
 Edit a `scenario.json` by hand and regenerate: `FromScratchReferenceGolden` fails while the
-from-scratch state.json records another scenario (the SHA-256 of its bytes); a state.json of version 2,
-3 or 4 records its scenario and its input file the same way, which `FlightConfigurationsReferenceGolden`
-(and `SimulationsReferenceGolden`, `DesignTabReferenceGolden`) checks (`flight-configurations` opens the
-from-scratch reference's `rocket.ork`, `multi-stage` a re-save of `tools/openrocket-goldens`, `simulations` the
-flight-configurations reference's `rocket.ork`, `design-tab-edits` the simulations reference's: regenerate them
-after a change of those; a call without scenario names regenerates `from-scratch` before
-`flight-configurations`, that before `simulations` and that before `design-tab-edits`).
+from-scratch state.json records another scenario (the SHA-256 of its bytes); a state.json of version 2
+to 5 records its scenario and its input file the same way, which `FlightConfigurationsReferenceGolden`
+(and `SimulationsReferenceGolden`, `DesignTabReferenceGolden`, `DesignView3DReferenceGolden`) checks
+(`flight-configurations` opens the from-scratch reference's `rocket.ork`, `multi-stage` a re-save of
+`tools/openrocket-goldens`, `simulations` the flight-configurations reference's `rocket.ork`,
+`design-tab-edits` the simulations reference's, `design-view-3d` the design-tab-edits reference's: regenerate
+them after a change of those; a call without scenario names regenerates `from-scratch` before
+`flight-configurations`, that before `simulations`, that before `design-tab-edits` and that before
+`design-view-3d`).
 
 ## How OpenRocket is run
 
@@ -557,7 +588,7 @@ QtRocket's fix in OpenRocket's run, and the step's record names it in `toolFixes
 | 99: kg/cm³ is 1,000,999 kg/m³ | Refused: a value typed in kg/cm³ |
 
 Save as Default of View settings with every setting at its default shows OpenRocket's "already" message, which weighs
-the 3D settings (Milestone 6's): refused. A Scale Fin in the dialog of several fin sets is refused too (QtRocket
+the 3D settings (Milestone 6's): refused (in version 5 too: the message is no question a scenario answers). A Scale Fin in the dialog of several fin sets is refused too (QtRocket
 scales each by its own values, O-M5-7; OpenRocket's config listeners copy the main fin set's), and so is every edit of
 the Appearance tab in a dialog of several components (Edit of a selection of several): QtRocket's multi-component
 edit keeps each component's own values (the user's decision U3, the deviations listed in QtRocket's
@@ -582,6 +613,114 @@ Besides those of version 3, the recorded run checks every step of the Design tab
 - no step of the Design tab changes the simulations;
 - a step of the configuration dialog leaves it open (a tree or undo change closes it), `ok` closes it;
 - Select same colour and Scale need the window's tab `design` (they act on the component selection).
+
+### Version 5: the design view's 3D view
+
+Everything runs as in version 4 (the start-up, File > Open, the window with the design tree, the three tabs and the
+design view with the configuration dialog, the three runs, the load; `ComputeFlightInBackground` off), but the tool
+does not set `openrocket.3d.disable` (versions 1 to 4 keep it, so that their references stay what they were): the
+design view's `RocketPanel` offers the three 3D views (its view combo's seven entries with the separator), and
+choosing one makes OpenRocket's own live 3D view (`DesignView3D`):
+
+- **The 3D view** is `RocketFigure3d` with its `GLScenePanel` (lwjgl3-awt's `AWTGLCanvas`), made at the first switch
+  to 3D: LWJGL loads its natives from the class path (`build.gradle`), and the canvas gets an OpenGL context of the
+  virtual display's GLX (Mesa's llvmpipe). The view renders on demand on its own render thread (`figure3d-render`,
+  `SharedCanvasRenderScheduler`), where it runs its scene, its input (a click's pick, the keys held) and its camera
+  once per frame (`Scene3DOrchestrator.update()`). The design view's frame keeps version 4's size (1100 x 700); the 3D
+  view fills the design view's figure holder (1022 x 600 here), which every record holds: QtRocket's exit gives its
+  headless 3D surface that size. The tool's three runs each make the view and dispose it with the window (the
+  canvas's `removeNotify()` cleans it up): three live contexts in one JVM, one after the other.
+- **The steps of the 3D view** wait for it: a step that does (`selectView`, `click3D`, `zoomLevel`, `zoomToFit`,
+  `key`) runs on the tool's own thread and hands its Swing work to the event dispatch thread (`Edt`); the tool reads
+  the view's state on its render thread through `Scene3DOrchestrator.enqueueGlTask` (a task runs at the start of the
+  next frame), and waits for two frames (the GL work queued before, then a frame's input and camera work, done) where
+  a step must see what the view did. After File > Open and after every step of version 5 (before its record), the
+  design view's layout is settled (`JRootPane.validate()`, the layout Swing would do at a later turn, and the 3D view's
+  size the same over five turns of the event queue: RocketPanel's ribbon and footer show or hide a scroll bar through
+  posted events, which took the 3D view's 20 pixels in one of the runs before the tool waited for it), and, while a 3D
+  view shows, two frames, its viewport the size of its canvas, and the event dispatch thread's queue.
+- **A view** is chosen as a user chooses it in the view combo's popup (`JComboBox.setSelectedItem`: RocketPanel's
+  `ViewTypeComboBoxModel` switches the view, `go3D`/`go2D`); for a 3D view the tool waits until the view is live (its
+  canvas made, a frame completed, its viewport the size of the canvas: the layout settled).
+- **A click** on the 3D view is made at a point the tool finds through OpenRocket's own camera and raycaster, on the
+  render thread (`DefaultRaycaster`, set as `DefaultSceneInputProcessor.processClickInput` sets it): for a component,
+  its scene objects' world bounds projected into the view, then the first of the bounds' centre and the centres of a
+  16 x 16 grid over them (row by row) whose pick is that component there and 2 pixels left of, right of, above and
+  below it; for nothing, the first centre of a 16 x 9 grid over the view (row by row) where nothing is picked there and
+  at the four points around it. The pick is `getIntersectedObject()` over the objects whose widened world bounds the
+  ray meets (what it picks over every object: a ray outside an object's bounds meets none of its triangles). The
+  press, the release and the click of the left button, with the key held (Shift, or the menu shortcut key: Ctrl), are
+  then dispatched to the canvas on the event dispatch thread, as AWT delivers a user's click (not through
+  `java.awt.Robot`: the tool's other frames share the virtual screen and could take the pointer's click). The canvas's
+  mouse handler hands the click to the render thread's pick (`pendingSelectionClickEvent`, `Scene.updateSelection`),
+  whose selection bridge calls RocketPanel's click counter and `handleComponentMouseClick` on the event dispatch
+  thread: the tool waits until RocketPanel has counted the click (`CustomClickCountListener`), which proves that the
+  click reached RocketPanel's click handling.
+- **Click timing**: RocketPanel counts the 3D view's clicks by the wall clock (`CustomClickCountListener`: a click
+  within 600 ms of a first one is its second, RocketPanel.java:580-588, `CustomClickCountListener.java:17-50`), so a
+  single click's step lasts at least a second from its click and until the counter has reset, and a double click is
+  two clicks, the second dispatched as soon as RocketPanel counted the first (here 90 to 250 ms after the first
+  click's dispatch; the step fails when the second is counted later than 600 ms after it).
+- **The zoom**: a level of the zoom selector chosen in its popup (`setSelectedItem` of its combo box, whose action sets
+  the 3D view's zoom), its Zoom to fit button (`RocketFigure3d.zoomToFit`: the default side view, fitted), and the key
+  F, pressed on the canvas for two of its frames (GLScenePanel's `KeyboardHandler` polls the keys held once per frame:
+  `Scene3DOrchestrator.focusOnRocket()`, which keeps the angles), then released.
+- **The pan mode**: the pan toggle clicked (`doClick`; enabled in a 3D view only), and Escape, a key event of the
+  design view's window, which RocketPanel's key binding `exitTransientRocketPanelMode` handles (`WHEN_IN_FOCUSED_WINDOW`
+  on the root pane, RocketPanel.java:498-526; the tool dispatches the key to the design view's 3D view, a Swing
+  component of the window).
+- **View settings** opens from the design view's footer as in version 4, now with its 3D rows, its "3D Rendering" box
+  and its Advanced tab live (the design view's 3D view exists), each control brought into view (its tab selected) as
+  a user does it.
+- **What runs and what is replaced**: OpenRocket's own code runs every step but these:
+
+| GUI action | What the tool runs |
+|---|---|
+| Edit > Preferences, Graphics tab | OpenRocket's real `GraphicsPreferencesPanel` in an application-modal dialog of the Preferences dialog's title over the design view's frame, with an OK button; after it closes, what `PreferencesDialog`'s OK does (`storeAndApplyPreferences`), as version 4 runs the Materials tab. The page stores each edit as it is made (the drag sensitivity also into the open 3D views). Cancel is no answer (bug 123) |
+| File > New (for the view combo of the new window) | `BasicFrame.newAction()`'s new document (`OpenRocketDocumentFactory.createNewRocket()`) and of its window the design view only (`new RocketPanel(document, null)`, which reads "Enable 3D Graphics" when it is made: `RocketFigure3d.is3dEnabled()`, RocketPanel.java:335-336), whose view combo's items are recorded; the window is then closed (the design view's 3D view cleaned up). BasicFrame's constructor builds OpenRocket's whole window, which the tool does not make |
+| A double click's configuration dialog | OpenRocket's real `ComponentConfigDialog` (RocketPanel's `handleDoubleComponentClick` opens it over the design view's frame), closed in the same step with its OK button |
+
+#### QtRocket's fixes of OpenRocket's bugs (version 5)
+
+The bugs of plan section 13.4 (and the user's 125 and 126) that the steps of version 5 can meet. As in version 4, the
+tool either makes QtRocket's fix in OpenRocket's run, and the record names it in `toolFixes`, or fails on the step,
+or records nothing the bug changes:
+
+| Bug | What the tool does |
+|---|---|
+| 104 to 117: the meshes and materials | No record holds a mesh, a material or a pixel |
+| 118: the 3D view's overlay reads stored simulations only ("Calculating..." forever) | No text of the overlay is recorded |
+| 119: a Shift+click on a selected component of a multi-selection takes another one out of the tree (OpenRocket hands RocketPanel's rules the scene's whole selection after the click) | Checked: after every click the tree's selection must be QtRocket's (the clicked component alone given to RocketPanel's rules: a plain click selects it unless it is selected, on nothing clears the selection, Shift or Ctrl toggles it, a double click selects it alone), else the step fails ("plan the clicks around them") |
+| 120: a plain click on a component of a multi-selection reduces the 3D outline to it while the tree keeps them all | The tree's selection is recorded (both keep it); the outline is not (and the next Shift+click, which meets the reduced scene selection, is checked as for bug 119) |
+| 121: a theme change drops the design's 3D background | No theme changes; no colour shown on the canvas is recorded |
+| 122: View settings' Cancel writes the design's 3D settings back without those equal to this computer's defaults (`Figure3DPreferences.saveToDocument`) | Fixed: after a Cancel the design's 3D document preferences are put back as the design held them when the dialog opened (the saved state as OpenRocket's Cancel left it); `{"bug": 122, ...}` in the record of a Cancel where OpenRocket's had changed them |
+| 123: Preferences' Cancel or Reset all leaves the open 3D views with the discarded live settings | The Graphics page is closed with OK only |
+| 124: a stored drag sensitivity above 5 stops Preferences from opening | The drag sensitivity is typed into its spinner, which takes 0.05 to 5 (a typed value outside is refused) |
+| 125: (the transparency pass's generation check) MSAA toggled on the Graphics page | Pixels only: nothing recorded |
+| 126: OpenRocket's loader drops every document preference of the type `integer` or `double` (the 3D level of detail of View settings, `RocketPanel.3DRenderQuality`, is lost on the reload, and a later save drops it) | Fixed in the load of the save (`loaded`): each such `<pref>` of the file's `<docprefs>` is put into the loaded document's preferences as QtRocket's loader reads it (`putInt`, `putDouble`); `loaded.toolFixes` holds `{"bug": 126, ...}` with the keys |
+
+Not numbered, refused by the scenario's reader (`Scenario.click3D`): a Shift+click on nothing, which OpenRocket's scene
+reports as no change, so that its click stays pending and the next change of the 3D selection (a click in the tree)
+delivers it to RocketPanel as a click; and a Ctrl+click on nothing, which OpenRocket's scene takes (on Linux and
+Windows: Ctrl is no multi-select key of its scene, which takes Shift and Meta) as a plain click that clears the
+selection, where QtRocket's multi-select click on nothing changes nothing. The 3D view's E and Shift+E (OpenRocket's
+silent PNG export, not ported) are no steps.
+
+#### The checks (version 5)
+
+Besides those of version 4, the recorded run checks every step of version 5:
+
+- a view, a zoom level, the pan toggle and Escape change what they are for (the entry, the level or the state shown
+  already is refused; Escape while the pan mode is off too), and Zoom to fit and F change the camera or the zoom
+  selector;
+- a click reaches RocketPanel's click handling (its click counter counts it) and leaves the tree's selection
+  QtRocket's rules give (bugs 119 and 120); a double click opens the configuration dialog of its component;
+- a click, a zoom, a key and the pan toggle need a 3D view shown (`selectView`; the pan toggle is enabled in a 3D view
+  only);
+- the Graphics page changes the application's 3D preferences; View settings' OK changes the display settings or the
+  design's or the application's 3D settings, its Cancel leaves the design's 2D and 3D settings as they were (after the
+  fix of bug 122);
+- no step of the 3D view changes the component tree or the simulations.
 
 ### Determinism
 
@@ -625,6 +764,16 @@ Besides those of version 3, the recorded run checks every step of the Design tab
   whose constructor clears the preferences node under `openrocket.debug.prefs` (`CLEARPREFS`); without the debug
   property a second instance reads the same node, so one instance changes nothing else. The export directory of
   Save decal images is the run's own (`saves/<run>/exports/`); the records name its files relative to it.
+- Version 5: the camera is recorded only after a discrete action (a 3D view chosen, a zoom level, Zoom to fit, F),
+  never after a drag (no step drags), once the view has settled (two frames after the action and the zoom state it
+  published): OpenRocket's camera moves without animation, so that it depends only on the design, the action and the
+  3D view's size. That size comes from the layout of the design view's frame (1100 x 700) under FlatLaf with the
+  machine's fonts, the same in every run on one machine (another machine may lay it out otherwise: the reference then
+  records its own size and camera, and QtRocket's exit follows the record). A click's point depends on the camera
+  alone; the click counter's wall clock decides only whether two clicks are one double click, which the steps leave
+  no doubt about (a second after every single click; a double click's second click within 600 ms, or the step fails).
+  The application's 3D preferences are recorded as OpenRocket reads them, not as stored: its getters store a missing
+  key's default when they read it, which the recorded run's records do more often than the plain run.
 - Nothing else depends on the time, the machine or the user: `generate.sh` compares two runs of the
   tool byte for byte.
 
@@ -974,7 +1123,7 @@ An edit of View settings has `field` and exactly one value member: `{"field": "c
 "textColor2DButton", "color": <the colour chooser's answer>}` (the 2D background and text colours),
 `{"field": "reset2DBgButton" \| "reset2DTextButton", "click": true}` (their resets to the factory default) or
 `{"field": "saveAsDefault", "confirm": <its question's answer: yes or no>, "message": <its confirmation's answer:
-ok, after yes only>}`. The 3D rows, "3D Rendering" and the Advanced tab are Milestone 6's.
+ok, after yes only>}`. The 3D rows, "3D Rendering" and the Advanced tab are version 5's (Milestone 6).
 
 Save decal images' answer: `{"decals": [<the names of the images ticked in the selection dialog>] (left out: as it
 opens, every image ticked), "button": "ok" \| "cancel", "chooser": <the save chooser's answer, after ok>,
@@ -1008,6 +1157,80 @@ Scale (a selection by 150 %, a Cancel, the rocket from 4.1 cm to 5 cm), Scale Fi
 and a Cancel, Save decal images of each image under the other's file name and then of both with Overwrite all (asked
 for the first file, the second overwritten without a question: each file holds its own image again), Undo and Redo,
 Save as.
+
+### Version 5
+
+`scenario.json` is `{"schema": "gui-scenario", "schemaVersion": 5, "title": ..., "steps": [...]}`. The first step is
+`open`, and only that one; the steps of version 4 follow, and the steps of the design view's 3D view:
+
+| step | members | the GUI action |
+|---|---|---|
+| `selectView` | `item` | the design view's view combo: the entry of that text chosen (`Top view`, `Side view`, `Back view`, `3D Figure`, `3D Unfinished`, `3D Finished`: `RocketPanel.VIEW_TYPE.toString()`, messages.properties `RocketPanel.FigTypeAct.*`); a 3D view is waited for until it is live |
+| `click3D` | `path`, `with`, `double`, `answer` | a click of the left button on the 3D view at a point whose pick is the component `path` (a component path), or with `"path": null` at a point where nothing is picked; `with` the key held, `"shift"` or `"ctrl"` (left out: none); `"double": true` a double click (left out: a single click), on a component without a key held, whose configuration dialog `answer` closes: `{"button": "ok"}` |
+| `zoomLevel` | `item` | the zoom selector's level of that text chosen (`15%`, `25%`, `50%`, `75%`, `100%(fit)`, `150%`, `200%`: `ScaleSelector`'s items) |
+| `zoomToFit` | | the zoom selector's Zoom to fit button |
+| `panView` | `checked` | the pan toggle clicked into that state (it must change; enabled in a 3D view only) |
+| `key` | `key` | `"F"` on the 3D view (fit the rocket, the angles kept) or `"Escape"` in the design view (the pan mode off) |
+| `graphics` | `answer` | Edit > Preferences on its Graphics tab: `{"edits": [<graphics edit>, ...], "button": "ok"}`, the page's edits in order, then OK |
+| `newWindow` | | File > New: a new window, whose design view's view combo the record holds, closed again |
+
+`selectView` works on every tab (OpenRocket's design view shows below the window's tabs, as QtRocket's); a click, a
+zoom, a key and the pan toggle need a 3D view shown; `graphics` and `newWindow` work everywhere. No step drags (a
+drag's pixels are the platform's): the camera moves by the zoom and F only.
+
+A Shift or Ctrl click toggles its component in the selection; a plain click selects its component, unless it is
+selected already (then the selection stays: bug 120), and a click on nothing clears the selection; a double click
+selects its component alone and opens its configuration dialog. A click on nothing holds no key (see
+[the fixes](#qtrockets-fixes-of-openrockets-bugs-version-5)); a Shift+click on a selected component of a
+multi-selection is refused (bug 119), and so is any click after which OpenRocket's selection differs from these rules.
+
+An edit of the Graphics page names its control by the page's local variable (`GraphicsPreferencesPanel.java:161-311`,
+QtRocket's object names) and has exactly one value member:
+
+| field | value | the GUI action |
+|---|---|---|
+| `enableGL`, `enableMSAA`, `enableFXAA`, `enableShadows`, `enableAmbientOcclusion`, `reduceEffectsDuringInteraction`, `enableRoughness` | `checked` | the check box ("Enable 3D Graphics", "Enable multisample anti-aliasing (MSAA)", "Enable Anti-aliasing (FXAA)", "Enable shadows", "Enable ambient occlusion", "Disable shadows and post-processing during 3D interaction", "Enable surface roughness") clicked into that state |
+| `renderQualityCombo` | `item` | the default level of detail: a `RenderQuality` constant (`LOW`, `MEDIUM`, `HIGH`) chosen |
+| `dragSensitivitySpinner` | `text` | the 3D drag sensitivity typed and committed (0.05 to 5; a value a float holds exactly, as `2.5`, keeps the stored double plain: OpenRocket stores the float widened) |
+
+"Enable 3D Graphics" takes effect in the windows made afterwards (RocketPanel reads it when it is made): `newWindow`
+shows it. The other controls are enabled while it is ticked.
+
+View settings (`viewSettings`, version 4's answer) takes the edits of version 4 and, for the 3D rows, the "3D
+Rendering" box and the Advanced tab, by the dialog's field names: `{"field": "color3DButton" | "textColor3DButton",
+"color": <the colour chooser's answer>}` (the 3D background and text colours), `{"field": "reset3DBgButton" |
+"reset3DTextButton", "click": true}` (their resets), `{"field": "renderQualityCombo", "item": "LOW" | "MEDIUM" |
+"HIGH"}` (the level of detail) and `{"field": <a check box>, "checked": ...}` with the check boxes
+`renderShadowsCheckBox`, `ambientOcclusionCheckBox`, `roughnessCheckBox` (the "3D Rendering" box) and
+`originAxesCheckBox`, `lightVisualizersCheckBox`, `cameraPointOfInterestCheckBox`, `rotateRocketOnDragCheckBox`,
+`scaleCaretsCheckBox` (the Advanced tab). Each control is brought into view (its tab selected) first, and must be
+shown, enabled (the design view's 3D view exists) and changed by the edit. Refused as for the 2D rows: a 3D colour's
+reset while the application has a default of that colour (bug 91), the theme's own colour chosen while it has one (bug
+92), Save as Default with every setting at its default.
+
+Traps of OpenRocket's 3D view that the tool reports, and how to write around them:
+
+- A click must find its component: a component hidden inside another one (an inner tube in its body tube: the pick
+  is the nearest object, whatever the mode's transparency) cannot be clicked ("no point of the 3D view picks ...").
+- After a plain click inside a multi-selection OpenRocket's scene selects the clicked component alone (bug 120), so a
+  Shift+click right after meets bug 119 more easily: Ctrl+click works on the scene's own selection of one component
+  (OpenRocket's scene takes Ctrl as a plain click, RocketPanel's rules as a toggle).
+- View settings' changes store every 3D setting of the design that differs from this computer's defaults and remove
+  the others (`Figure3DPreferences.saveToDocument`): after Save as Default made the design's values the defaults,
+  the next change in View settings removes them all from the design. To save a design that holds all eleven 3D
+  settings, change them away from the defaults and leave View settings without a change after a Save as Default
+  (Cancel keeps them: bug 122's fix).
+- The double click's two clicks must be counted within 600 ms: the 3D view's frames on llvmpipe take tens of
+  milliseconds at the default settings; shadows and ambient occlusion make them slower.
+
+The committed scenario of version 5 (its directory's README.md tells it step by step and lists what it leaves out):
+`design-view-3d`, on the design-tab-edits reference (written by Milestone 6's run 5): the three 3D views and back to
+"Side view", clicks on the nose cone, Shift and Ctrl+clicks building a selection of three, a plain click inside it
+(bug 120), a Ctrl+click taking one out, a click on nothing and a double click on the body tube (its dialog closed with
+OK), the zoom levels 150 % and 50 % with Zoom to fit and F, the pan toggle with Escape, View settings setting all
+eleven 3D document preferences away from their defaults (OK), Save as Default and a Cancel (bug 122's fix), the
+Graphics page's "Enable 3D Graphics" off and on again with a new window's view combo after each, MSAA, the reduce-effects
+box and a drag sensitivity of 2.5, and Save as, whose reload keeps the level of detail (bug 126's fix).
 
 ## state.json
 
@@ -1215,7 +1438,7 @@ and 71; `tree` in every record, the steps changing appearances and materials), a
   preferences (`DocumentPreferences.PREF_2D_BACKGROUND_COLOR` and `PREF_2D_TEXT_COLOR`) and the application's 2D
   defaults that View settings' Save as Default stores (`SwingPreferences.DEFAULT_2D_BACKGROUND_COLOR` and
   `DEFAULT_2D_TEXT_COLOR`), each "r,g,b" as stored, left out when not set (the 3D ones, which Save as Default stores
-  too, are Milestone 6's);
+  too, are version 5's `designView`);
 - `exportDecals`: `{"enabled": <File > Save decal images... as QtRocket enables it, bug 64>, "files": [{"file": <its
   path below the export directory>, "size", "sha256"}, ...]}`, the files of the run's export directory, sorted.
 
@@ -1244,3 +1467,65 @@ a colour `[r, g, b, a]`):
 
 What the save and the reload of the scenario's design change is listed by `guiReloadChanges()` as for versions 2
 and 3.
+
+### Version 5
+
+The file of version 4 with `"schemaVersion": 5` (its `reference` as in version 4: the decal images the design holds
+are entries of the save, each byte for byte the file of that name next to `rocket.ork`), and `loaded` also holds:
+
+- `documentPreferences`: the design's 3D document preferences as the load gives them (with the fix of bug 126), by
+  key, as `designView.documentPreferences` below;
+- `toolFixes` (when the load shows one): `[{"bug": 126, "fix": <the keys the fix gave the load>}]` (see
+  [Version 5](#qtrockets-fixes-of-openrockets-bugs-version-5)); the lines' `docprefs=<n>` count them.
+
+A record has the members of version 4 (`questions` also the questions of version 5, `toolFixes` also bug 122's fix,
+`display` still the 2D settings alone), and:
+
+- `designView`, the design view and its 3D view:
+  - `view`: the view combo's entry (its text: `Side view`, `3D Figure`, ...), and `views`: its items' texts in order
+    (`__SEPARATOR__` for the separator, `RocketPanel.VIEW_TYPE.SEPARATOR`'s text);
+  - `ribbon`: `{"panView": {"enabled", "selected"}, "rotation": {"enabled"}, "calipers": {"visible", "enabled",
+    "selected"}, "zoom": <the zoom selector's text: "100%(fit)", "150%">}`, the pan toggle, the 2D view's rotation
+    control, the calipers' toggle and the zoom selector;
+  - `canvas`: `[width, height]`, the 3D view's size (the design view's figure holder's 3D card, in pixels), in every
+    record: QtRocket's exit sizes its headless 3D surface to it;
+  - `camera` (after a step whose discrete action moves the camera only: `selectView` of a 3D view, `zoomLevel`,
+    `zoomToFit`, `key` F): `{"viewport": [window width, window height, framebuffer width, framebuffer height],
+    "angleX", "angleY", "distance", "fov", "lookAt": [x, y, z], "zoomScale", "fitting"}`, the camera as the
+    figure3d-scene family records it (`Camera.getAngleX()` ..., `getEffectiveLookAt()`, the controller's
+    `getZoomScale()` and `isZoomFitting()`), every float in its shortest decimal that reads back as the same float
+    (the family's `CanonicalJson.f32`); QtRocket's exit compares them with the family's tolerances;
+  - `doubleClick` (after a double click): `{"window": <the configuration dialog's panel class>, "component": <path>}`,
+    the dialog it opened (the step's answer closed it);
+  - `newWindow` (after `newWindow`): `{"views": [...]}`, the new window's view combo's items;
+  - `documentPreferences`: the design's 3D document preferences (`DocumentPreferences.PREF_3D_*`, the eleven View
+    settings stores: `RocketPanel.3DBackgroundColor`, `RocketPanel.3DTextColor`, `RocketPanel.3DRenderQuality`,
+    `RocketPanel.3DShadowsEnabled`, `RocketPanel.3DAmbientOcclusionEnabled`, `RocketPanel.3DRoughnessBumpEnabled`,
+    `RocketPanel.3DOriginAxesVisible`, `RocketPanel.3DLightVisualizersVisible`,
+    `RocketPanel.3DCameraPointOfInterestVisible`, `RocketPanel.3DRotateRocketOnDrag`,
+    `RocketPanel.3DCaretScaleWithView`) as stored, by key: a colour `"r,g,b"`, the level of detail the
+    `RenderQuality`'s ordinal (a number), a flag a boolean; a key the design does not hold is left out;
+  - `applicationPreferences`: the application's 3D preferences as OpenRocket reads them, by key: `OpenGLIsEnabled`
+    ("Enable 3D Graphics"), `OpenGLRenderQuality` (the default level of detail, a `RenderQuality` name),
+    `OpenGLAntialiasingIsEnabled`, `OpenGLMultisampleAntialiasingIsEnabled`, `OpenGLShadowsEnabled`,
+    `OpenGLAmbientOcclusionEnabled`, `OpenGLReduceEffectsDuringInteraction`, `OpenGLRoughnessBumpEnabled`,
+    `OpenGLShowOriginAxes`, `OpenGLShowLightVisualizers`, `OpenGLShowCameraPointOfInterest`,
+    `OpenGLRotateRocketOnDrag`, `OpenGLScaleCaretsWithView` (booleans), `OpenGLDragRotationSensitivityFactor` (a
+    float, f32) and the default 3D colours Save as Default stores, `DesignView.default3DBackgroundColor` and
+    `DesignView.default3DTextColor` (`"r,g,b"`, left out while none is stored).
+
+No pixel, no text of the 3D view's overlay and no colour the 3D view shows is recorded.
+
+The questions of version 5, each as it opened, with `answered` as in version 4:
+
+- `displaySettings` (View settings) also has the 3D rows, `background3D` and `text3D` (the colour buttons) and
+  `resetBackground3D` and `resetText3D` (their resets enabled), `rendering` (the "3D Rendering" box: `enabled`, live
+  once the design view's 3D view exists, `quality`, a `RenderQuality` name, `shadows`, `ambientOcclusion`,
+  `roughness`) and `advanced` (the Advanced tab: `enabled`, `originAxes`, `lightVisualizers`,
+  `cameraPointOfInterest`, `rotateRocketOnDrag`, `scaleCarets`);
+- `graphics` (the Graphics page): `title`, `page`: by the page's local variables, `{"checked", "enabled"}` of each
+  check box, `renderQualityCombo`: `{"item": <a RenderQuality name>, "enabled"}`, `dragSensitivitySpinner`:
+  `{"value": <Java's Double.toString of the spinner's value>, "enabled"}`; and `answered` (the page after its edits).
+
+What the save and the reload of the scenario's design change is listed by `guiReloadChanges()` as for versions 2 to
+4; the reload's 3D document preferences are the save's, with the fix of bug 126 (`loaded.toolFixes`).

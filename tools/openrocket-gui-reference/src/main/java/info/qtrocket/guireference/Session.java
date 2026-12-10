@@ -88,7 +88,9 @@ import info.openrocket.swing.gui.util.SwingPreferences;
  * (DesignTab: a RocketPanel), whose frame is the parent of OpenRocket's real configuration dialog, which Edit opens
  * (the headless dialog of versions 1 to 3 is Save as's design information dialog only), and the Design tab's steps
  * (the Appearance tab, a custom material, Scale Fin, Select same colour, Scale, the Materials page, View settings,
- * Save decal images).
+ * Save decal images). A session of a version 5 scenario (Milestone 6) has the design view of version 4 with OpenRocket's
+ * live 3D view (DesignView3D) and its steps, of which those that wait for the 3D view run on the tool's own thread
+ * between beginOffEdtStep and endOffEdtStep (GuiReference.run2).
  */
 final class Session {
 
@@ -136,8 +138,10 @@ final class Session {
 	private final SimulationsTab simulationsTab;
 	/** QtRocket's fix of bug 6 in the undo history of a version 2 or 3 session (null in version 1). */
 	private final DefaultIgnitions defaultIgnitions;
-	/** The design view and the Design tab's steps of a version 4 session (null in versions 1 to 3). */
+	/** The design view and the Design tab's steps of a version 4 or 5 session (null in versions 1 to 3). */
 	private final DesignTab designTab;
+	/** The design view's live 3D view and its steps of a version 5 session (null in versions 1 to 4). */
+	private final DesignView3D designView3D;
 	/** The window's tab in a version 2 or 3 session: "design", "flightConfiguration" or "simulations" (version 3). */
 	private String windowTab = "design";
 	/** Whether the rocket fired an undo change (an undo or a redo loaded a state) since the flag was last cleared. */
@@ -163,9 +167,10 @@ final class Session {
 	}
 
 	/**
-	 * File &gt; Open of @p file for a scenario of version @p version (2, 3 or 4): as {@link #open(File, File)}, and
+	 * File &gt; Open of @p file for a scenario of version @p version (2 to 5): as {@link #open(File, File)}, and
 	 * from version 3 on the window has the Flight simulations tab too, whose answers name files relative to
-	 * @p repository; in version 4 the design view too (DesignTab), whose exports go below @p saveDirectory/exports.
+	 * @p repository; from version 4 on the design view too (DesignTab), whose exports go below
+	 * @p saveDirectory/exports, in version 5 with its live 3D view (DesignView3D).
 	 */
 	static Session open(File saveDirectory, File file, int version, Path repository) throws Exception {
 		GeneralRocketLoader loader = new GeneralRocketLoader(file);
@@ -236,9 +241,12 @@ final class Session {
 		// BasicFrame.java:251: the Motors & Configuration tab, after the design panel.
 		tab = withTab ? new FlightConfigurationTab(document, selectionModel) : null;
 
-		// Version 4, BasicFrame.java:258-260: the design view (a RocketPanel) after the tabs, over the tree's selection.
+		// Version 4, BasicFrame.java:258-260: the design view (a RocketPanel) after the tabs, over the tree's selection;
+		// version 5: with its live 3D view.
 		designTab = version >= 4 ? new DesignTab(document, selectionModel, componentSelectionModel, tab.frame(),
-				repository, saveDirectory.toPath().resolve("exports")) : null;
+				repository, saveDirectory.toPath().resolve("exports"), version) : null;
+		designView3D = version >= 5 ? new DesignView3D(document, designTab.rocketPanel(), componentSelectionModel,
+				designTab) : null;
 
 		// BasicFrame.java:363-372: the sustainer is selected when the window opens.
 		componentSelectionModel.setSelectionPath(new TreePath(rocket.getChild(0)));
@@ -297,9 +305,14 @@ final class Session {
 		}
 	}
 
-	/** The design view and the Design tab's steps of a version 4 session, null in versions 1 to 3. */
+	/** The design view and the Design tab's steps of a version 4 or 5 session, null in versions 1 to 3. */
 	DesignTab designTab() {
 		return designTab;
+	}
+
+	/** The design view's live 3D view and its steps of a version 5 session, null in versions 1 to 4. */
+	DesignView3D designView3D() {
+		return designView3D;
 	}
 
 	/** The Motors &amp; Configuration tab of a version 2 or 3 session, null in version 1. */
@@ -373,6 +386,9 @@ final class Session {
 		if (designTab != null) {
 			designTab.beginStep();
 		}
+		if (designView3D != null) {
+			designView3D.beginStep();
+		}
 		undoChange = false;
 		runStep(step);
 		boolean undoOrRedo = step.kind() == Scenario.Kind.UNDO || step.kind() == Scenario.Kind.REDO;
@@ -380,6 +396,38 @@ final class Session {
 			if (defaultIgnitions.restoreAfterUndoOrRedo()) {
 				simulationsTab.addToolFix(6, "the motor mounts' default ignitions of the state the undo or redo loaded");
 			}
+		}
+		defaultIgnitions.endStep();
+	}
+
+	/**
+	 * Version 5, on the event dispatch thread: what {@link #run} does before a step of the live 3D view that the tool
+	 * runs on its own thread (Scenario.OFF_EDT_KINDS: DesignView3D.run), with runStep's checks (no dialog and no file
+	 * chooser open).
+	 */
+	void beginOffEdtStep(Scenario.Step step) {
+		if (designView3D == null || !Scenario.OFF_EDT_KINDS.contains(step.kind())) {
+			throw new IllegalStateException("the step " + step.kind().name + " is no step of the live 3D view");
+		}
+		defaultIgnitions.beginStep();
+		tab.beginStep();
+		simulationsTab.beginStep();
+		designTab.beginStep();
+		designView3D.beginStep();
+		undoChange = false;
+		if (dialog != null) {
+			throw new IllegalStateException("the dialog " + dialog.panel + " is still open");
+		}
+		if (fileChooserOpen) {
+			throw new IllegalStateException("the file chooser is open");
+		}
+		treeOrUndoChange = false;
+	}
+
+	/** Version 5, on the event dispatch thread: what {@link #run} does after a step that beginOffEdtStep began. */
+	void endOffEdtStep(Scenario.Step step) {
+		if (treeOrUndoChange) {
+			throw new IllegalStateException("the step " + step.kind().name + " changed the component tree");
 		}
 		defaultIgnitions.endStep();
 	}
@@ -464,6 +512,11 @@ final class Session {
 			case MATERIALS -> designTab.materials(step.answer());
 			case VIEW_SETTINGS -> designTab.viewSettings(step.answer());
 			case EXPORT_DECALS -> designTab.exportDecals(step.answer());
+			case PAN_VIEW -> designView3D.panView(step.checked());
+			case GRAPHICS -> designTab.graphics(step.answer());
+			case NEW_WINDOW -> designView3D.newWindow();
+			case SELECT_VIEW, CLICK_3D, ZOOM_LEVEL, ZOOM_TO_FIT, KEY -> throw new IllegalStateException("the step "
+					+ kind.name + " runs off the event dispatch thread (DesignView3D.run)");
 			default -> throw new IllegalStateException("no step of the design: " + kind.name);
 		}
 		if (inDialog && dialog != null && dialog.real != null && !dialog.real.isVisible()) {

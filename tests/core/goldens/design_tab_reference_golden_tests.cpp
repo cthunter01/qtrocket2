@@ -1577,11 +1577,12 @@ constexpr std::array<std::string_view, 25> kRefusedDesignSteps{
 
 TEST(GuiScenarioReaderV4, RefusesWhatTheToolRefuses)
 {
-    // The steps of the Design tab in version 3, the version 4 schema of the reference.
+    // The steps of the Design tab in version 3, a schema version the reader does not know (6:
+    // version 5 is the design view's 3D view, design_view_3d_reference_golden_tests.cpp).
     EXPECT_NE(scenarioErrorV4(R"({"schema": "gui-scenario", "schemaVersion": 3, "title": "t",
         "steps": [{"step": "open", "file": "a.ork"}, {"step": "selectSameColor"}]})"),
               "");
-    EXPECT_NE(scenarioErrorV4(R"({"schema": "gui-scenario", "schemaVersion": 5, "title": "t",
+    EXPECT_NE(scenarioErrorV4(R"({"schema": "gui-scenario", "schemaVersion": 6, "title": "t",
         "steps": [{"step": "open", "file": "a.ork"}]})"),
               "");
     EXPECT_EQ(acceptedDesignSteps(kRefusedDesignSteps), std::vector<std::string_view>{});

@@ -635,6 +635,7 @@ add_executable(QtRocket_core_tests
     goldens/component_scaler_golden_tests.cpp
     goldens/design_tab_pins_golden_tests.cpp
     goldens/design_tab_reference_golden_tests.cpp
+    goldens/design_view_3d_reference_golden_tests.cpp
     goldens/example_design_golden_tests.cpp
     goldens/example_simulation_golden_tests.cpp
     goldens/example_simulation_stable_golden_tests.cpp

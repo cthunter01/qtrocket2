@@ -460,6 +460,22 @@ template <class E>
     return ComponentConfigDialog::isDialogVisible() ? "the dialog stays open" : std::string();
 }
 
+/// What a step of version 5 names besides the members of the earlier versions, for stepText():
+/// the click (its component, or nothing; its key; a double click) and the key.
+[[nodiscard]] std::string view3DStepText(const GuiScenarioStep& step)
+{
+    std::string text;
+    if (step.click3D.has_value())
+    {
+        const QtRocket::Test::GuiClick3D& click = *step.click3D;
+        text += " " + (click.path.has_value() ? QtRocket::Test::guiComponentPathText(*click.path)
+                                              : std::string("nothing"));
+        text += click.with.empty() ? std::string() : " with " + click.with;
+        text += click.doubleClick ? " double" : "";
+    }
+    return text + (step.key.empty() ? std::string() : " " + step.key);
+}
+
 /// The ids of the components of @p rocket and of its flight configurations.
 [[nodiscard]] std::set<Uuid> idsOf(const Rocket& rocket)
 {
@@ -620,7 +636,15 @@ std::string FromScratchScenario::perform(const GuiScenarioStep& step)
         case GuiStepKind::MATERIALS:
         case GuiStepKind::VIEW_SETTINGS:
         case GuiStepKind::EXPORT_DECALS:
-            // The steps of the scenarios of versions 2 to 4 (parseGuiScenario() refuses them in
+        case GuiStepKind::SELECT_VIEW:
+        case GuiStepKind::CLICK_3D:
+        case GuiStepKind::ZOOM_LEVEL:
+        case GuiStepKind::ZOOM_TO_FIT:
+        case GuiStepKind::PAN_VIEW:
+        case GuiStepKind::KEY:
+        case GuiStepKind::GRAPHICS:
+        case GuiStepKind::NEW_WINDOW:
+            // The steps of the scenarios of versions 2 to 5 (parseGuiScenario() refuses them in
             // one of version 1).
             return std::format("\"{}\" is no step of the from-scratch scenario",
                                QtRocket::Test::guiStepName(step.kind));
@@ -1088,11 +1112,12 @@ std::string FromScratchScenario::stepText(const GuiScenarioStep& step)
     {
         text += " " + *step.unit;
     }
-    if (step.kind == GuiStepKind::CHECK || step.kind == GuiStepKind::MOUNT_CHECK)
+    if (step.kind == GuiStepKind::CHECK || step.kind == GuiStepKind::MOUNT_CHECK ||
+        step.kind == GuiStepKind::PAN_VIEW)
     {
         text += step.checked ? " checked" : " unchecked";
     }
-    return text + ")";
+    return text + view3DStepText(step) + ")";
 }
 
 QString FromScratchScenario::shownMenuText(const QString& text)
