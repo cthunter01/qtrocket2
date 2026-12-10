@@ -16,7 +16,7 @@
   },
   "scenario": {
     "file": "scenario.json",
-    "sha256": "dce86ab985235badaec7b5cd4fbbcf1900217e6fd0fb3d1f7ebc9f6e6f0041e3",
+    "sha256": "b5ccdadf800532cdc766fee5cb255bb78828804307fbe6ec7396660a073c1c81",
     "title": "The design view's 3D views, clicks, zoom, pan mode, 3D View settings and Graphics page on the design-tab-edits design",
     "steps": 30
   },

@@ -618,9 +618,9 @@ Besides those of version 3, the recorded run checks every step of the Design tab
 
 Everything runs as in version 4 (the start-up, File > Open, the window with the design tree, the three tabs and the
 design view with the configuration dialog, the three runs, the load; `ComputeFlightInBackground` off), but the tool
-does not set `openrocket.3d.disable` (versions 1 to 4 keep it, so that their references stay what they were): the
-design view's `RocketPanel` offers the three 3D views (its view combo's seven entries with the separator), and
-choosing one makes OpenRocket's own live 3D view (`DesignView3D`):
+does not set `openrocket.3d.disable` (it sets it for version 4 only, so that version 4's references stay what they
+were; versions 1 to 3 make no design view): the design view's `RocketPanel` offers the three 3D views (its view
+combo's seven entries with the separator), and choosing one makes OpenRocket's own live 3D view (`DesignView3D`):
 
 - **The 3D view** is `RocketFigure3d` with its `GLScenePanel` (lwjgl3-awt's `AWTGLCanvas`), made at the first switch
   to 3D: LWJGL loads its natives from the class path (`build.gradle`), and the canvas gets an OpenGL context of the
@@ -701,10 +701,13 @@ or records nothing the bug changes:
 
 Not numbered, refused by the scenario's reader (`Scenario.click3D`): a Shift+click on nothing, which OpenRocket's scene
 reports as no change, so that its click stays pending and the next change of the 3D selection (a click in the tree)
-delivers it to RocketPanel as a click; and a Ctrl+click on nothing, which OpenRocket's scene takes (on Linux and
-Windows: Ctrl is no multi-select key of its scene, which takes Shift and Meta) as a plain click that clears the
-selection, where QtRocket's multi-select click on nothing changes nothing. The 3D view's E and Shift+E (OpenRocket's
-silent PNG export, not ported) are no steps.
+delivers it to RocketPanel as a click (an OpenRocket bug found while porting, which QtRocket does not have; no number:
+it neither crashes, hangs nor loses a change). Refused too, although OpenRocket's result could be recorded: a
+Ctrl+click on nothing, which OpenRocket's scene takes (on Linux and Windows: Ctrl is no multi-select key of its scene,
+which takes Shift and Meta) as a plain click that clears the selection, where QtRocket's multi-select click on nothing
+keeps it. That is a documented deviation of QtRocket, no bug: `docs/gui-differences.md`, section "The design view's 3D
+views", its entry on a click on a 3D view; QtRocket's exit could not give OpenRocket's record there. The 3D view's E
+and Shift+E (OpenRocket's silent PNG export, not ported) are no steps.
 
 #### The checks (version 5)
 
@@ -1179,7 +1182,8 @@ zoom, a key and the pan toggle need a 3D view shown; `graphics` and `newWindow` 
 drag's pixels are the platform's): the camera moves by the zoom and F only.
 
 A Shift or Ctrl click toggles its component in the selection; a plain click selects its component, unless it is
-selected already (then the selection stays: bug 120), and a click on nothing clears the selection; a double click
+selected already (then the selection stays, as in OpenRocket's tree; OpenRocket's 3D outline collapses to the clicked
+component meanwhile: bug 120), and a click on nothing clears the selection; a double click
 selects its component alone and opens its configuration dialog. A click on nothing holds no key (see
 [the fixes](#qtrockets-fixes-of-openrockets-bugs-version-5)); a Shift+click on a selected component of a
 multi-selection is refused (bug 119), and so is any click after which OpenRocket's selection differs from these rules.
@@ -1226,7 +1230,7 @@ Traps of OpenRocket's 3D view that the tool reports, and how to write around the
 The committed scenario of version 5 (its directory's README.md tells it step by step and lists what it leaves out):
 `design-view-3d`, on the design-tab-edits reference (written by Milestone 6's run 5): the three 3D views and back to
 "Side view", clicks on the nose cone, Shift and Ctrl+clicks building a selection of three, a plain click inside it
-(bug 120), a Ctrl+click taking one out, a click on nothing and a double click on the body tube (its dialog closed with
+(which keeps it; OpenRocket's 3D outline meets bug 120 there, in no record), a Ctrl+click taking one out, a click on nothing and a double click on the body tube (its dialog closed with
 OK), the zoom levels 150 % and 50 % with Zoom to fit and F, the pan toggle with Escape, View settings setting all
 eleven 3D document preferences away from their defaults (OK), Save as Default and a Cancel (bug 122's fix), the
 Graphics page's "Enable 3D Graphics" off and on again with a new window's view combo after each, MSAA, the reduce-effects
@@ -1494,7 +1498,9 @@ A record has the members of version 4 (`questions` also the questions of version
     "angleX", "angleY", "distance", "fov", "lookAt": [x, y, z], "zoomScale", "fitting"}`, the camera as the
     figure3d-scene family records it (`Camera.getAngleX()` ..., `getEffectiveLookAt()`, the controller's
     `getZoomScale()` and `isZoomFitting()`), every float in its shortest decimal that reads back as the same float
-    (the family's `CanonicalJson.f32`); QtRocket's exit compares them with the family's tolerances;
+    (the digits of the family's `CanonicalJson.f32`, in Gson's notation of a `BigDecimal`: plain unless the exponent
+    is below -6, as `1.2E-7`, where the family writes plain notation for the exponents -4 to 6 only; the numbers read
+    back alike); QtRocket's exit compares them with the family's tolerances;
   - `doubleClick` (after a double click): `{"window": <the configuration dialog's panel class>, "component": <path>}`,
     the dialog it opened (the step's answer closed it);
   - `newWindow` (after `newWindow`): `{"views": [...]}`, the new window's view combo's items;
@@ -1522,7 +1528,11 @@ The questions of version 5, each as it opened, with `answered` as in version 4:
   `resetBackground3D` and `resetText3D` (their resets enabled), `rendering` (the "3D Rendering" box: `enabled`, live
   once the design view's 3D view exists, `quality`, a `RenderQuality` name, `shadows`, `ambientOcclusion`,
   `roughness`) and `advanced` (the Advanced tab: `enabled`, `originAxes`, `lightVisualizers`,
-  `cameraPointOfInterest`, `rotateRocketOnDrag`, `scaleCarets`);
+  `cameraPointOfInterest`, `rotateRocketOnDrag`, `scaleCarets`); each `enabled` is its group's, as OpenRocket enables
+  each group's controls together (`DisplaySettingsDialog.setRenderingControlsEnabled()`,
+  `setAdvancedControlsEnabled()`): the level of detail's combo box stands for the box, the origin axes' check box for
+  the tab, and the run fails when a control of the group has another state (QtRocket's exit driver checks its own
+  dialog alike);
 - `graphics` (the Graphics page): `title`, `page`: by the page's local variables, `{"checked", "enabled"}` of each
   check box, `renderQualityCombo`: `{"item": <a RenderQuality name>, "enabled"}`, `dragSensitivitySpinner`:
   `{"value": <Java's Double.toString of the spinner's value>, "enabled"}`; and `answered` (the page after its edits).

@@ -192,7 +192,9 @@ protected:
     /// DesignTabScenario's state with the 3D controls: the 3D rows' colours and reset buttons, the
     /// "3D Rendering" box (whether its controls are enabled, the level of detail's RenderQuality
     /// name, its three check boxes) and the Advanced tab (whether its check boxes are enabled, and
-    /// each one's state).
+    /// each one's state). A group's enabled state is its first control's (the level of detail's
+    /// combo box, the origin axes' check box), as the tool records it: a control of the group with
+    /// another state fails the test (ADD_FAILURE()), as OpenRocket enables each group together.
     [[nodiscard]] QtRocket::Test::GuiDisplaySettingsState displaySettingsState(
         const DisplaySettingsDialog& dialog) const override;
 

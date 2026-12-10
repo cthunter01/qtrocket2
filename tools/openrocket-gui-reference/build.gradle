@@ -36,8 +36,8 @@ if (!new File(openrocketCoreDir, 'src/main/java/info/openrocket/core/startup/App
 // variable of that file ("implementation \"group:artifact:$name\"", the variable being one of its
 // "def name = \"value\"" lines or an ext property "name = otherName" set from one), and LWJGL's
 // modules, whose versions come from the LWJGL BOM the Swing build imports. The test dependencies are
-// not needed. The scenarios of versions 1 to 4 never open the 3D view (those of versions 2 to 4 open the
-// tabs, the design view and their dialogs on a virtual display with the property openrocket.3d.disable);
+// not needed. The scenarios of versions 1 to 4 never open the 3D view: those of versions 1 to 3 make no
+// design view, and those of version 4 make theirs with the property openrocket.3d.disable (GuiReference);
 // those of version 5 open OpenRocket's live 3D view, whose LWJGL loads its shared libraries from LWJGL's
 // natives jars for this machine (lwjglNatives below), which the runtime class path holds.
 def implementationLines = { File buildFile ->

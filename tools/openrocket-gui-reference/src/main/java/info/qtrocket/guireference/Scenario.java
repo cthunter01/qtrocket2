@@ -486,7 +486,8 @@ final class Scenario {
 	 * leaves its click pending (the scene reports no change, so GLScenePanel's pending click event is never consumed and
 	 * the next change of the 3D selection delivers it to RocketPanel as a click), and its Ctrl+click on nothing clears
 	 * the selection (the scene takes Ctrl, unlike Shift and Meta, as a plain click: GLScenePanel.java:636-637), where
-	 * QtRocket's multi-select click on nothing changes nothing.
+	 * QtRocket's multi-select click on nothing changes nothing: a documented deviation of QtRocket
+	 * (docs/gui-differences.md, "The design view's 3D views"), no bug.
 	 */
 	private static void click3D(int index, List<PathElement> target, String with, Boolean doubleClick,
 			JsonObject answer) {

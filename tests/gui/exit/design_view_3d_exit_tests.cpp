@@ -38,9 +38,11 @@
 //   recorded in Java's Double.toString of the spinner's value ("1.0", "2.5"), as OpenRocket's tool
 //   records it. The fixes the tool made in OpenRocket's run (OpenRocket bug 122 at View settings'
 //   Cancel: kGuiDesignView3DToolFixes) are in the records as they are, QtRocket's behaviour, and
-//   checked to be exactly those; the bugs the scenario avoids (91, 92, 119, 120, 123 and 124) show
-//   nowhere, and those of what the 3D view draws (104 to 118, 121 and 125) are in no record. Every
-//   failure names its step;
+//   checked to be exactly those; the bugs the scenario avoids (91, 92, 119, 123 and 124) show
+//   nowhere, bug 120 is met at step 5 but in no record (OpenRocket's 3D outline shows the clicked
+//   nose cone alone; no record holds the outline, and the next click is a Ctrl+click, which
+//   OpenRocket's reduced scene selection does not change), and those of what the 3D view draws
+//   (104 to 118, 121 and 125) are in no record. Every failure names its step;
 // - (a) the save, closed (File > Close design) and opened again (File > Open), is the design that
 //   was saved (kGuiDesignView3DReloadChanges: none), with its document preferences, the eleven 3D
 //   ones among them (the level of detail too: QtRocket's loader keeps an integer document

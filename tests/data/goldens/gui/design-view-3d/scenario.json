@@ -8,7 +8,7 @@
     {"step": "click3D", "path": ["Sustainer", "Nose Cone"]},
     {"step": "click3D", "path": ["Sustainer", "Body Tube", "Freeform Fin Set"], "with": "shift"},
     {"step": "click3D", "path": ["Sustainer", "Body Tube"], "with": "ctrl"},
-    {"step": "click3D", "path": ["Sustainer", "Nose Cone"], "note": "a plain click inside the multi-selection keeps it (bug 120)"},
+    {"step": "click3D", "path": ["Sustainer", "Nose Cone"], "note": "a plain click inside the multi-selection keeps it, as in OpenRocket (whose 3D outline shows the nose cone alone: bug 120)"},
     {"step": "click3D", "path": ["Sustainer", "Body Tube", "Launch Lug"], "with": "ctrl"},
     {"step": "click3D", "path": ["Sustainer", "Body Tube", "Freeform Fin Set"], "with": "ctrl", "note": "Ctrl+click on a selected component takes it out"},
     {"step": "click3D", "path": null, "note": "a click on nothing clears the selection"},

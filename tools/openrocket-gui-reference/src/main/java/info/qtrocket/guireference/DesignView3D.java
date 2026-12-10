@@ -740,8 +740,11 @@ final class DesignView3D {
 	}
 
 	/**
-	 * A float in the figure3d-scene family's form (tools/openrocket-gui-pins/shared/probe/CanonicalJson.f32): the
-	 * shortest decimal that reads back as the same float both directly and through a double, 0 for both zeros.
+	 * A float as the shortest decimal that reads back as the same float both directly and through a double (the digits
+	 * of the figure3d-scene family's tools/openrocket-gui-pins/shared/probe/CanonicalJson.f32), 0 for both zeros. Its
+	 * notation is Gson's of a BigDecimal (BigDecimal.toString(): plain unless the adjusted exponent is below -6, as
+	 * 1.2E-7), not CanonicalJson's (plain for the decimal exponents -4 to 6 only, d.ddde&lt;exp&gt; otherwise): the
+	 * numbers read back alike, and the cameras of the committed scenario are all within the plain range of both.
 	 */
 	static JsonPrimitive f32(float value) {
 		if (Float.isNaN(value) || Float.isInfinite(value)) {

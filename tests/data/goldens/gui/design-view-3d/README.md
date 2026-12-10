@@ -13,11 +13,11 @@ QtRocket's GUI on the tests' headless 3D surface.
   - the view combo's "3D Figure" (step 1);
   - clicks on the 3D view, each at a point where the 3D view picks the step's component: the nose
     cone (selected alone), Shift+click on the freeform fin set and Ctrl+click on the body tube (both
-    added), a plain click on the nose cone inside that selection (which keeps it: bug 120),
-    Ctrl+click on the launch lug (added) and on the freeform fin set (taken out: the nose cone, the
-    body tube and the launch lug stay), a click on nothing (the selection cleared), and a double
-    click on the body tube, which selects it alone and opens its configuration dialog, closed with
-    OK (steps 2 to 9);
+    added), a plain click on the nose cone inside that selection (which keeps it, as in OpenRocket's
+    tree; OpenRocket's 3D outline shows the nose cone alone meanwhile: bug 120), Ctrl+click on the
+    launch lug (added) and on the freeform fin set (taken out: the nose cone, the body tube and the
+    launch lug stay), a click on nothing (the selection cleared), and a double click on the body
+    tube, which selects it alone and opens its configuration dialog, closed with OK (steps 2 to 9);
   - "3D Unfinished", the zoom selector's 150 %, Zoom to fit, 50 %, and the key F, which fits the
     rocket again with the angles kept (steps 10 to 14);
   - the pan toggle on, Escape (the pan mode off), the pan toggle on and off again (steps 15 to 18);
@@ -95,10 +95,12 @@ OpenRocket's with the fix made by the tool (its member `toolFixes`; `kGuiDesignV
 - Bug 126: the load of the save keeps the level of detail (`RocketPanel.3DRenderQuality`, saved with
   `type="integer"`), as QtRocket's loader does; OpenRocket's loader drops every document preference
   of the types integer and double. `state.json`'s `loaded` names it.
-- Bugs 119 and 120 are avoided: no Shift+click on a selected component of a multi-selection, and the
-  click after the plain click inside the multi-selection (step 5) is a Ctrl+click (OpenRocket's scene
-  takes Ctrl as a plain click, its RocketPanel rules as a toggle). The tool checks after every click
-  that OpenRocket's selection is the one QtRocket's rules give.
+- Bug 119 is avoided: no Shift+click on a selected component of a multi-selection. Bug 120 is met
+  at step 5 but shows in no record: OpenRocket's 3D outline shows the nose cone alone while the tree
+  keeps the three (no record holds the outline), and the next click (step 6) is a Ctrl+click, which
+  OpenRocket's reduced scene selection does not change (its scene takes Ctrl as a plain click, its
+  RocketPanel rules as a toggle). The tool checks after every click that OpenRocket's selection is
+  the one QtRocket's rules give.
 - Bugs 123 and 124 are avoided: the Graphics page closes with OK, and its drag sensitivity is typed
   within 0.05 to 5.
 - Bugs 91 and 92 are avoided: no 3D colour is reset and no theme colour chosen.
@@ -115,7 +117,10 @@ that would, as the tool does):
   next change of the 3D selection delivers it to RocketPanel as a click (an OpenRocket bug QtRocket
   does not have, unnumbered).
 - A Ctrl+click on nothing: on Linux and Windows OpenRocket's scene takes Ctrl as a plain click and
-  clears the selection, where QtRocket's multi-select click on nothing changes nothing.
+  clears the selection, where QtRocket's multi-select click on nothing changes nothing. OpenRocket's
+  result could be recorded, but QtRocket's differs by a documented deviation (no bug:
+  `docs/gui-differences.md`, section "The design view's 3D views", its entry on a click on a 3D
+  view).
 - The keys E and Shift+E (OpenRocket's silent PNG export of the 3D view, not ported).
 - The 3D view's pixels, its overlay's text and the colours it shows (the GUI exit test is headless;
   the gl suites check frames).

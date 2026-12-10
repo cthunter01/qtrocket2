@@ -1063,7 +1063,8 @@ final class DesignTab {
 	 * version 5 also the 3D rows ("background3D", "text3D", "resetBackground3D", "resetText3D"), the "3D Rendering" box
 	 * ("rendering": its controls' "enabled" state, live once the design view's 3D view exists, and "quality", "shadows",
 	 * "ambientOcclusion", "roughness") and the Advanced tab ("advanced": "enabled", "originAxes", "lightVisualizers",
-	 * "cameraPointOfInterest", "rotateRocketOnDrag", "scaleCarets").
+	 * "cameraPointOfInterest", "rotateRocketOnDrag", "scaleCarets"); each "enabled" is its group's, whose controls must
+	 * agree (groupEnabled()).
 	 */
 	private JsonObject displayState(DisplaySettingsDialog dialog) {
 		JsonObject state = new JsonObject();
@@ -1088,14 +1089,17 @@ final class DesignTab {
 				"reset3DTextButton")).isEnabled());
 		JComboBox<?> quality = (JComboBox<?>) Reflection.get(DisplaySettingsDialog.class, dialog, "renderQualityCombo");
 		JsonObject rendering = new JsonObject();
-		rendering.addProperty("enabled", quality.isEnabled());
+		rendering.addProperty("enabled", groupEnabled(dialog, "3D Rendering box", quality.isEnabled(),
+				"renderShadowsCheckBox", "ambientOcclusionCheckBox", "roughnessCheckBox"));
 		rendering.addProperty("quality", String.valueOf(((Enum<?>) quality.getSelectedItem()).name()));
 		rendering.addProperty("shadows", displayBox(dialog, "renderShadowsCheckBox").isSelected());
 		rendering.addProperty("ambientOcclusion", displayBox(dialog, "ambientOcclusionCheckBox").isSelected());
 		rendering.addProperty("roughness", displayBox(dialog, "roughnessCheckBox").isSelected());
 		state.add("rendering", rendering);
 		JsonObject advanced = new JsonObject();
-		advanced.addProperty("enabled", displayBox(dialog, "originAxesCheckBox").isEnabled());
+		advanced.addProperty("enabled", groupEnabled(dialog, "Advanced tab",
+				displayBox(dialog, "originAxesCheckBox").isEnabled(), "lightVisualizersCheckBox",
+				"cameraPointOfInterestCheckBox", "rotateRocketOnDragCheckBox", "scaleCaretsCheckBox"));
 		advanced.addProperty("originAxes", displayBox(dialog, "originAxesCheckBox").isSelected());
 		advanced.addProperty("lightVisualizers", displayBox(dialog, "lightVisualizersCheckBox").isSelected());
 		advanced.addProperty("cameraPointOfInterest", displayBox(dialog, "cameraPointOfInterestCheckBox").isSelected());
@@ -1107,6 +1111,23 @@ final class DesignTab {
 
 	private static JCheckBox displayBox(DisplaySettingsDialog dialog, String field) {
 		return (JCheckBox) Reflection.get(DisplaySettingsDialog.class, dialog, field);
+	}
+
+	/**
+	 * The enabled state of a group of View settings' 3D controls, which the record holds once per group (rendering's and
+	 * advanced's "enabled"): @p enabled is the first control's (the level of detail's combo box, the origin axes' box),
+	 * and every check box of @p boxes must have the same, as OpenRocket enables each group together
+	 * (DisplaySettingsDialog.setRenderingControlsEnabled(), setAdvancedControlsEnabled()); else the run fails.
+	 */
+	private static boolean groupEnabled(DisplaySettingsDialog dialog, String group, boolean enabled, String... boxes) {
+		for (String box : boxes) {
+			if (displayBox(dialog, box).isEnabled() != enabled) {
+				throw new IllegalStateException("View settings' " + group + " has " + box
+						+ (enabled ? " disabled" : " enabled") + " where its first control is "
+						+ (enabled ? "enabled" : "disabled"));
+			}
+		}
+		return enabled;
 	}
 
 	/** The edits of View settings that version 5 adds (displayEdit3D), by the dialog's field names. */

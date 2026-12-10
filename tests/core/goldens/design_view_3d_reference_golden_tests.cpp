@@ -429,7 +429,8 @@ constexpr std::array kView3DItems{
     View3DItem{.item = "a Shift+click adding to the selection", .kind = "click3D:shift:select"},
     View3DItem{.item = "a Ctrl+click adding to the selection", .kind = "click3D:ctrl:select"},
     View3DItem{.item = "a modifier click taking one out", .kind = "click3D:ctrl:deselect"},
-    View3DItem{.item = "a plain click inside the selection (bug 120)", .kind = "click3D:inside"},
+    View3DItem{.item = "a plain click inside the selection, which keeps it (bug 120's case)",
+               .kind = "click3D:inside"},
     View3DItem{.item = "a double click opening the configuration dialog", .kind = "click3D:double"},
     View3DItem{.item = "a click on nothing clearing the selection", .kind = "click3D:nothing"},
     View3DItem{.item = "a zoom level", .kind = "zoomLevel"},
@@ -471,13 +472,15 @@ constexpr std::array kView3DItems{
     View3DItem{.item = "its file chooser", .kind = "chooseFile"},
 };
 
-/// What the tool cannot record (README.md of the scenario), each as a step the reader refuses as
+/// What the scenario leaves out (README.md of the scenario), each as a step the reader refuses as
 /// the tool does: a Shift+click on nothing (OpenRocket's scene leaves its click pending, delivered
-/// as a click at the next 3D selection change), a Ctrl+click on nothing (OpenRocket's scene takes
-/// Ctrl as a plain click and clears the selection, where QtRocket's multi-select click on nothing
-/// changes nothing), a Shift+click on a selected component of a multi-selection (bug 119), the
-/// Graphics page's Cancel (bug 123), a drag sensitivity above 5 (bug 124), and a drag (a drag's
-/// pixels are the platform's: no step drags; the E key's silent export is not ported either).
+/// as a click at the next 3D selection change: an unnumbered OpenRocket bug), a Ctrl+click on
+/// nothing (recordable, but OpenRocket's scene takes Ctrl as a plain click and clears the
+/// selection, where QtRocket's multi-select click on nothing changes nothing: a documented
+/// deviation, docs/gui-differences.md's entry on a click on a 3D view, which QtRocket's exit could
+/// not match), a Shift+click on a selected component of a multi-selection (bug 119), the Graphics
+/// page's Cancel (bug 123), a drag sensitivity above 5 (bug 124), and a drag (a drag's pixels are
+/// the platform's: no step drags; the E key's silent export is not ported either).
 constexpr std::array<std::string_view, 7> kView3DLeftOut{
     R"({"step": "click3D", "path": null, "with": "shift"})",
     R"({"step": "click3D", "path": null, "with": "ctrl"})",
@@ -636,6 +639,84 @@ constexpr std::array<std::string_view, 7> kView3DLeftOut{
         }
     }
     return changing;
+}
+
+/// Whether the step @p step may change the application's 3D preferences: the Graphics page, and
+/// View settings with Save as Default among its edits (its OK or Cancel alike).
+[[nodiscard]] bool setsApplication3D(const GuiScenarioStep& step)
+{
+    if (step.kind == GuiStepKind::GRAPHICS)
+    {
+        return true;
+    }
+    return step.kind == GuiStepKind::VIEW_SETTINGS && step.viewSettings &&
+           std::ranges::any_of(
+               step.viewSettings->edits, [](const QtRocket::Test::GuiDisplayEdit& edit) {
+                   return edit.kind == QtRocket::Test::GuiDisplayEditKind::SAVE_AS_DEFAULT;
+               });
+}
+
+/// What the record @p after changes from @p before that its step @p step is not for, as the
+/// members' names: the design view's item (a 3D or 2D view chosen only), the zoom selector's text
+/// (a view chosen, a zoom level, Zoom to fit, F), the selection (a click on the 3D view, a
+/// selection in the tree, Save as, whose design information dialog selects the rocket first), the
+/// design's 3D document preferences (View settings) and the application's 3D preferences
+/// (setsApplication3D()).
+[[nodiscard]] std::vector<std::string_view> view3DChangesNotFor(const GuiScenarioStep& step,
+                                                                const GuiStepRecord&   before,
+                                                                const GuiStepRecord&   after)
+{
+    const GuiDesignViewState      was  = designViewOf(before);
+    const GuiDesignViewState      is   = designViewOf(after);
+    const GuiStepKind             kind = step.kind;
+    std::vector<std::string_view> changes;
+    if (was.view != is.view && kind != GuiStepKind::SELECT_VIEW)
+    {
+        changes.emplace_back("view");
+    }
+    const bool zooms = kind == GuiStepKind::SELECT_VIEW || kind == GuiStepKind::ZOOM_LEVEL ||
+                       kind == GuiStepKind::ZOOM_TO_FIT ||
+                       (kind == GuiStepKind::KEY && step.key == "F");
+    if (was.ribbon.zoom != is.ribbon.zoom && !zooms)
+    {
+        changes.emplace_back("ribbon.zoom");
+    }
+    if (before.selection != after.selection && kind != GuiStepKind::CLICK_3D &&
+        kind != GuiStepKind::SELECT && kind != GuiStepKind::SAVE_AS)
+    {
+        changes.emplace_back("selection");
+    }
+    if (was.documentPreferences != is.documentPreferences && kind != GuiStepKind::VIEW_SETTINGS)
+    {
+        changes.emplace_back("documentPreferences");
+    }
+    if (was.applicationPreferences != is.applicationPreferences && !setsApplication3D(step))
+    {
+        changes.emplace_back("applicationPreferences");
+    }
+    return changes;
+}
+
+/// The steps whose record changes what the step is not for (view3DChangesNotFor()), as "step <n>
+/// (<kind>) <member>": a reference whose record of one step shows another step's effect (a
+/// preference lost or set out of turn, a selection or zoom changed by a step that does not change
+/// them) would otherwise pass the checks of what each step changes.
+[[nodiscard]] std::vector<std::string> view3DStepsChangingWhatTheyAreNotFor(
+    const GuiScenario& scenario, const GuiReference& reference)
+{
+    std::vector<std::string> wrong;
+    const std::size_t        steps = std::min(scenario.steps.size(), reference.steps.size());
+    for (std::size_t at = 1; at < steps; ++at)
+    {
+        const GuiScenarioStep& step = scenario.steps[at];
+        for (const std::string_view member :
+             view3DChangesNotFor(step, reference.steps[at - 1], reference.steps[at]))
+        {
+            wrong.push_back(
+                std::format("step {} ({}) {}", at, QtRocket::Test::guiStepName(step.kind), member));
+        }
+    }
+    return wrong;
 }
 
 /// The records with a camera whose step is no discrete action that moves it (a 3D view chosen, a
@@ -1479,6 +1560,15 @@ TEST(DesignView3DReferenceGolden, NoStepOfTheViewChangesTheDesign)
     // The component tree, the simulations and the undo history: a double click's dialog is closed
     // with OK and nothing typed, View settings and the Graphics page change preferences only.
     EXPECT_EQ(view3DStepsChangingTheDesign(view3DScenario(), view3DReference()),
+              std::vector<std::string>{});
+}
+
+TEST(DesignView3DReferenceGolden, NoStepChangesWhatItIsNotFor)
+{
+    // The design view's item, the zoom selector's text, the selection and the 3D preferences change
+    // only at the steps that are for them; together with EveryStepOfTheViewChangesWhatItIsFor this
+    // guards every record of those members against the one before it.
+    EXPECT_EQ(view3DStepsChangingWhatTheyAreNotFor(view3DScenario(), view3DReference()),
               std::vector<std::string>{});
 }
 

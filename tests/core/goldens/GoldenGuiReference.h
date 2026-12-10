@@ -1788,10 +1788,11 @@ struct GuiDesignViewState
     friend bool operator==(const GuiDesignViewState&, const GuiDesignViewState&) = default;
 };
 
-/// The shortest decimal of @p value that reads back as the same float, as the records of version 5
-/// hold a float in canonical JSON (the tool's DesignView3D.f32, the figure3d-scene family's
-/// CanonicalJson.f32): "1" for 1.0F, "2.5", "0.17453292", "0" for both zeros; plain, never with an
-/// exponent, for the values a record holds (a magnitude from 1e-4 to 1e7).
+/// The shortest decimal of @p value that reads back as the same float, the digits the records of
+/// version 5 hold a float in (the tool's DesignView3D.f32: the digits of the figure3d-scene
+/// family's CanonicalJson.f32, in Gson's notation, which the reader takes by value): "1" for 1.0F,
+/// "2.5", "0.17453292", "0" for both zeros; plain, never with an exponent, for the values a record
+/// holds (a magnitude from 1e-4 to 1e7).
 [[nodiscard]] std::string guiFloatText(float value);
 
 /// The design's 3D document preferences of @p preferences (kGuiDesignView3DDocumentKeys) as a
@@ -2348,7 +2349,7 @@ inline constexpr std::array kGuiDesignView3DToolFixes{
 /// HashMap (DocumentPreferences.getPreferencesMap(): unspecified), QtRocket by key
 /// (DocumentPreferences::preferences(), its documented difference): a comparison of the two saves
 /// of a design with several document preferences compares their lines whatever their order through
-/// this normalisation (DesignView3DExitGolden; design_tab_exit_tests.cpp has its own copy of it).
+/// this normalisation (DesignTabExitGolden, DesignView3DExitGolden).
 [[nodiscard]] std::string guiWithSortedDocumentPreferences(std::string_view text);
 
 /// The member @p member of @p question as its text ("scope", "event", "delay", "altitude",

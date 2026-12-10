@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -29,6 +30,8 @@
 #include <QVariant>
 #include <QWidget>
 #include <Qt>
+
+#include <gtest/gtest.h>
 
 #include "HeadlessView3DBackend.h"
 #include "QtRocket/document/OpenRocketDocument.h"
@@ -337,6 +340,30 @@ const std::array<std::pair<std::string_view, FlagGetter>, 12> kApplicationFlags{
         return std::format("the field {} is not shown", name);
     }
     return widget.isEnabled() ? std::string() : std::format("the field {} is disabled", name);
+}
+
+/// The enabled state of a group of View settings' 3D controls in @p dialog, which a record holds
+/// once per group (GuiDisplay3DState::renderingEnabled, advancedEnabled): @p enabled is the first
+/// control's (the level of detail's combo box, the origin axes' check box), and each check box of
+/// @p checks must have the same, as OpenRocket enables each group together
+/// (DisplaySettingsDialog.setRenderingControlsEnabled(), setAdvancedControlsEnabled(); the tool
+/// fails its run otherwise): a check box with another state fails the test, which the record alone
+/// would not show.
+[[nodiscard]] bool groupEnabled(const DisplaySettingsDialog& dialog, std::string_view group,
+                                bool enabled, std::span<const DisplaySettingsDialog::Check> checks)
+{
+    for (const DisplaySettingsDialog::Check check : checks)
+    {
+        const QCheckBox& box = dialog.checkBox(check);
+        if (box.isEnabled() != enabled)
+        {
+            ADD_FAILURE() << std::format(
+                "View settings' {} has {} {} where its first control is {}", group,
+                utf8(box.objectName()), enabled ? "disabled" : "enabled",
+                enabled ? "enabled" : "disabled");
+        }
+    }
+    return enabled;
 }
 
 }  // namespace
@@ -1050,16 +1077,21 @@ GuiDisplaySettingsState DesignView3DScenario::displaySettingsState(
     GuiDisplaySettingsState state = DesignTabScenario::displaySettingsState(dialog);
     const QComboBox&        combo = dialog.renderQualityCombo();
     state.view3D                  = GuiDisplay3DState{
-        .background3D          = rgba(dialog.colorButton(Item::BACKGROUND_3D).selectedColor()),
-        .text3D                = rgba(dialog.colorButton(Item::TEXT_3D).selectedColor()),
-        .resetBackground3D     = dialog.resetButton(Item::BACKGROUND_3D).isEnabled(),
-        .resetText3D           = dialog.resetButton(Item::TEXT_3D).isEnabled(),
-        .renderingEnabled      = combo.isEnabled(),
-        .quality               = qualityItemName(combo, combo.currentIndex()),
-        .shadows               = dialog.isChecked(Check::RENDER_SHADOWS),
-        .ambientOcclusion      = dialog.isChecked(Check::AMBIENT_OCCLUSION),
-        .roughness             = dialog.isChecked(Check::ROUGHNESS),
-        .advancedEnabled       = dialog.checkBox(Check::ORIGIN_AXES).isEnabled(),
+        .background3D      = rgba(dialog.colorButton(Item::BACKGROUND_3D).selectedColor()),
+        .text3D            = rgba(dialog.colorButton(Item::TEXT_3D).selectedColor()),
+        .resetBackground3D = dialog.resetButton(Item::BACKGROUND_3D).isEnabled(),
+        .resetText3D       = dialog.resetButton(Item::TEXT_3D).isEnabled(),
+        .renderingEnabled  = groupEnabled(
+            dialog, "3D Rendering box", combo.isEnabled(),
+            std::array{Check::RENDER_SHADOWS, Check::AMBIENT_OCCLUSION, Check::ROUGHNESS}),
+        .quality          = qualityItemName(combo, combo.currentIndex()),
+        .shadows          = dialog.isChecked(Check::RENDER_SHADOWS),
+        .ambientOcclusion = dialog.isChecked(Check::AMBIENT_OCCLUSION),
+        .roughness        = dialog.isChecked(Check::ROUGHNESS),
+        .advancedEnabled =
+            groupEnabled(dialog, "Advanced tab", dialog.checkBox(Check::ORIGIN_AXES).isEnabled(),
+                         std::array{Check::LIGHT_VISUALIZERS, Check::CAMERA_POINT_OF_INTEREST,
+                                    Check::ROTATE_ROCKET_ON_DRAG, Check::SCALE_CARETS}),
         .originAxes            = dialog.isChecked(Check::ORIGIN_AXES),
         .lightVisualizers      = dialog.isChecked(Check::LIGHT_VISUALIZERS),
         .cameraPointOfInterest = dialog.isChecked(Check::CAMERA_POINT_OF_INTEREST),
