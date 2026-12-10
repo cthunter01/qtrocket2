@@ -10,6 +10,8 @@
 #include <filesystem>
 #include <memory>
 
+#include <QSize>
+
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 
 namespace QtRocket::Gui
@@ -18,6 +20,7 @@ class ConfigDialogRequests;
 class DocumentFileOperations;
 class GuiServices;
 class MainWindow;
+class RocketPanel;
 class WindowManager;
 }  // namespace QtRocket::Gui
 
@@ -28,6 +31,18 @@ class ScriptedUserPrompts;
 
 /// Delivers the posted events until the windows, their layouts and their figures are done.
 void settleWindows();
+
+/// The size of the contents of @p panel's figure holder (RocketPanel::figureHolder()), where the
+/// 3D view shows (go3D: the 3D view at the holder's contents rectangle).
+[[nodiscard]] QSize figureSizeOf(const RocketPanel& panel);
+
+/// Sizes @p window as a user does, so that the figure holder of its design view @p panel is
+/// @p size: the window resized by the difference (twice the height's, of which the window's split
+/// pane gives the design view half, MainWindow::kResizeWeight), then the split pane's divider
+/// moved by what remains of the height, at most three times; whether the holder has the size then.
+/// (OpenDesigns3DExitGolden sizes its windows to the pins' 800 x 400, DesignView3DExitGolden to the
+/// 3D view's size of OpenRocket's reference.)
+[[nodiscard]] bool sizeFigureHolder(MainWindow& window, const RocketPanel& panel, QSize size);
 
 /// The windows of the application without its start-up (the start is tested in tests/gui/app/):
 /// a WindowManager over @p services (the last window's close exits), with a clipboard of its own,

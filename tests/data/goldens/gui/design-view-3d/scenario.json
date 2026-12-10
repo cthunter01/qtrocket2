@@ -1,0 +1,56 @@
+{
+  "schema": "gui-scenario",
+  "schemaVersion": 5,
+  "title": "The design view's 3D views, clicks, zoom, pan mode, 3D View settings and Graphics page on the design-tab-edits design",
+  "steps": [
+    {"step": "open", "file": "tests/data/goldens/gui/design-tab-edits/rocket.ork", "note": "OpenRocket's save of the design-tab-edits scenario: decal images, no 3D document preference"},
+    {"step": "selectView", "item": "3D Figure", "note": "the first 3D view: OpenRocket's live view, fitted"},
+    {"step": "click3D", "path": ["Sustainer", "Nose Cone"]},
+    {"step": "click3D", "path": ["Sustainer", "Body Tube", "Freeform Fin Set"], "with": "shift"},
+    {"step": "click3D", "path": ["Sustainer", "Body Tube"], "with": "ctrl"},
+    {"step": "click3D", "path": ["Sustainer", "Nose Cone"], "note": "a plain click inside the multi-selection keeps it, as in OpenRocket (whose 3D outline shows the nose cone alone: bug 120)"},
+    {"step": "click3D", "path": ["Sustainer", "Body Tube", "Launch Lug"], "with": "ctrl"},
+    {"step": "click3D", "path": ["Sustainer", "Body Tube", "Freeform Fin Set"], "with": "ctrl", "note": "Ctrl+click on a selected component takes it out"},
+    {"step": "click3D", "path": null, "note": "a click on nothing clears the selection"},
+    {"step": "click3D", "path": ["Sustainer", "Body Tube"], "double": true, "answer": {"button": "ok"}, "note": "the body tube's configuration dialog, closed with OK"},
+    {"step": "selectView", "item": "3D Unfinished"},
+    {"step": "zoomLevel", "item": "150%"},
+    {"step": "zoomToFit"},
+    {"step": "zoomLevel", "item": "50%"},
+    {"step": "key", "key": "F"},
+    {"step": "panView", "checked": true},
+    {"step": "key", "key": "Escape"},
+    {"step": "panView", "checked": true},
+    {"step": "panView", "checked": false},
+    {"step": "selectView", "item": "3D Finished"},
+    {"step": "viewSettings", "answer": {"edits": [
+      {"field": "color3DButton", "color": {"rgb": [20, 30, 60], "button": "ok"}},
+      {"field": "textColor3DButton", "color": {"rgb": [250, 240, 200], "button": "ok"}},
+      {"field": "renderQualityCombo", "item": "MEDIUM"},
+      {"field": "renderShadowsCheckBox", "checked": true},
+      {"field": "ambientOcclusionCheckBox", "checked": true},
+      {"field": "roughnessCheckBox", "checked": false},
+      {"field": "originAxesCheckBox", "checked": true},
+      {"field": "lightVisualizersCheckBox", "checked": true},
+      {"field": "cameraPointOfInterestCheckBox", "checked": true},
+      {"field": "rotateRocketOnDragCheckBox", "checked": false},
+      {"field": "scaleCaretsCheckBox", "checked": true}
+    ], "button": "ok"}, "note": "the eleven 3D settings of the design, each away from its default"},
+    {"step": "viewSettings", "answer": {"edits": [
+      {"field": "saveAsDefault", "confirm": {"button": "yes"}, "message": {"button": "ok"}}
+    ], "button": "cancel"}, "note": "Save as Default, then Cancel: OpenRocket's Cancel removes the design's 3D settings now equal to the defaults (bug 122)"},
+    {"step": "graphics", "answer": {"edits": [{"field": "enableGL", "checked": false}], "button": "ok"}},
+    {"step": "newWindow", "note": "a new window's view combo without the 3D views"},
+    {"step": "graphics", "answer": {"edits": [
+      {"field": "enableGL", "checked": true},
+      {"field": "enableMSAA", "checked": false},
+      {"field": "reduceEffectsDuringInteraction", "checked": true},
+      {"field": "dragSensitivitySpinner", "text": "2.5"}
+    ], "button": "ok"}},
+    {"step": "newWindow", "note": "a new window's view combo with the 3D views again"},
+    {"step": "selectView", "item": "Side view"},
+    {"step": "saveAs"},
+    {"step": "ok"},
+    {"step": "chooseFile", "file": "rocket"}
+  ]
+}

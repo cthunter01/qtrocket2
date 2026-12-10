@@ -94,7 +94,6 @@
 #include "QtRocket/util/Sha256.h"
 #include "QtRocket/util/Strings.h"
 #include "ScriptedUserPrompts.h"
-#include "dialogs/PreferencesPageTranscript.h"
 #include "exit/DesignTabPrompts.h"
 #include "exit/FromScratchScenario.h"
 #include "exit/ScenarioInput.h"
@@ -133,9 +132,10 @@ using QtRocket::Test::GuiScenarioStep;
 using QtRocket::Test::GuiStepKind;
 using QtRocket::Test::GuiStepRecord;
 using QtRocket::Test::GuiTypedValue;
-using ScenarioInput::activateWindowOf;
 using ScenarioInput::bringIntoView;
+using ScenarioInput::chooseComboItem;
 using ScenarioInput::click;
+using ScenarioInput::setChecked;
 using ScenarioInput::settle;
 using ScenarioInput::settleAndDelete;
 using ScenarioInput::shortClassName;
@@ -235,43 +235,6 @@ void rejectDialog(QWidget& dialog)
     {
         shown->reject();
     }
-}
-
-/// A click on @p box when it is not in the state @p checked, which must then be its state; a box
-/// in that state already is refused (the edit would check nothing). What went wrong, or "".
-[[nodiscard]] std::string setChecked(QCheckBox& box, bool checked, std::string_view name)
-{
-    if (box.isChecked() == checked)
-    {
-        return std::format("the box {} is {} already", name, checked ? "ticked" : "unticked");
-    }
-    if (std::string problem = click(box, name); !problem.empty())
-    {
-        return problem;
-    }
-    settle();
-    return box.isChecked() == checked ? std::string()
-                                      : std::format("the box {} stays {} after a click", name,
-                                                    box.isChecked() ? "ticked" : "unticked");
-}
-
-/// Chooses the item @p index of @p combo, named @p name, as a user does (Test::chooseItem()); an
-/// item shown already is refused. What went wrong, or "".
-[[nodiscard]] std::string chooseComboItem(QComboBox& combo, int index, std::string_view name)
-{
-    if (combo.currentIndex() == index)
-    {
-        return std::format("the combo box {} shows that item already", name);
-    }
-    if (!activateWindowOf(combo))
-    {
-        return std::format("the window of the combo box {} does not become active", name);
-    }
-    chooseItem(combo, index);
-    settle();
-    return combo.currentIndex() == index
-               ? std::string()
-               : std::format("the combo box {} shows another item after its choice", name);
 }
 
 /// The item of the enum combo box @p combo whose value is named @p item by @p nameOf (after the
@@ -457,16 +420,6 @@ template <class W>
                      {"delete", page.deleteButton().isEnabled()},
                      {"revertAll", page.revertButton().isEnabled()}};
     return state;
-}
-
-/// What the display settings dialog @p dialog shows, as the records hold it.
-[[nodiscard]] GuiDisplaySettingsState displaySettingsState(const DisplaySettingsDialog& dialog)
-{
-    using Item = DesignViewColors::Item;
-    return {.background      = rgba(dialog.colorButton(Item::BACKGROUND_2D).selectedColor()),
-            .text            = rgba(dialog.colorButton(Item::TEXT_2D).selectedColor()),
-            .resetBackground = dialog.resetButton(Item::BACKGROUND_2D).isEnabled(),
-            .resetText       = dialog.resetButton(Item::TEXT_2D).isEnabled()};
 }
 
 /// The decal images the rows of the decal selection's @p list stand for, as their names, in the
@@ -1529,6 +1482,17 @@ void DesignTabScenario::answerDisplaySettings(QWidget&                        sh
     }
 }
 
+GuiDisplaySettingsState DesignTabScenario::displaySettingsState(
+    const DisplaySettingsDialog& dialog) const
+{
+    using Item = DesignViewColors::Item;
+    return {.background      = rgba(dialog.colorButton(Item::BACKGROUND_2D).selectedColor()),
+            .text            = rgba(dialog.colorButton(Item::TEXT_2D).selectedColor()),
+            .resetBackground = dialog.resetButton(Item::BACKGROUND_2D).isEnabled(),
+            .resetText       = dialog.resetButton(Item::TEXT_2D).isEnabled(),
+            .view3D          = std::nullopt};
+}
+
 std::string DesignTabScenario::displayEdit(DisplaySettingsDialog& dialog,
                                            const GuiDisplayEdit&  edit)
 {
@@ -1563,6 +1527,14 @@ std::string DesignTabScenario::displayEdit(DisplaySettingsDialog& dialog,
             QPushButton& button = dialog.saveAsDefaultButton();
             return withAnswers([&button] { return click(button, "Save as Default"); });
         }
+        case GuiDisplayEditKind::ITEM:
+        case GuiDisplayEditKind::CHECK:
+            // The 3D controls of a scenario of version 5 (parseGuiScenario() refuses them in one
+            // of version 4).
+            return std::format(
+                "the display settings' 3D control {} is no edit of the Design "
+                "tab's scenario",
+                edit.field);
     }
     QTROCKET_UNREACHABLE();
 }

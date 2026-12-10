@@ -2,24 +2,31 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
+#include <type_traits>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/preferences/DocumentPreferences.h"
 #include "QtRocket/rocket/FlightConfigurationId.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
@@ -30,6 +37,7 @@
 #include "QtRocket/util/Sha256.h"
 #include "QtRocket/util/Strings.h"
 #include "TestPaths.h"
+#include "figure3d/Figure3DScenePinChecks.h"
 #include "file/openrocket/ConditionsTestSupport.h"
 #include "file/openrocket/DesignFileState.h"
 #include "goldens/GoldenData.h"
@@ -43,7 +51,7 @@ namespace
 using nlohmann::json;
 
 /// The schemas the tool writes, by version (Scenario.SCHEMA_V1 and SCHEMA_V2, GuiReference): the
-/// schema names of version 2 are those of versions 3 and 4 too.
+/// schema names of version 2 are those of versions 3 to 5 too.
 constexpr std::string_view kScenarioSchemaV1  = "gui-from-scratch-scenario";
 constexpr std::string_view kScenarioSchemaV2  = "gui-scenario";
 constexpr std::string_view kReferenceSchemaV1 = "gui-from-scratch-reference";
@@ -54,10 +62,15 @@ constexpr unsigned kV1     = 1U;
 constexpr unsigned kV2     = 2U;
 constexpr unsigned kV3     = 4U;
 constexpr unsigned kV4     = 8U;
-constexpr unsigned kV2On   = kV2 | kV3 | kV4;
-constexpr unsigned kV3On   = kV3 | kV4;
+constexpr unsigned kV5     = 16U;
+constexpr unsigned kV2On   = kV2 | kV3 | kV4 | kV5;
+constexpr unsigned kV3On   = kV3 | kV4 | kV5;
+constexpr unsigned kV4On   = kV4 | kV5;
 constexpr unsigned kV1ToV3 = kV1 | kV2 | kV3;
-constexpr unsigned kAll    = kV1 | kV2 | kV3 | kV4;
+constexpr unsigned kAll    = kV1 | kV2 | kV3 | kV4 | kV5;
+
+/// The newest schema version the tool writes.
+constexpr int kNewestVersion = 5;
 
 /// The bit of version @p version.
 [[nodiscard]] constexpr unsigned versionBit(int version) noexcept
@@ -70,15 +83,17 @@ constexpr unsigned kAll    = kV1 | kV2 | kV3 | kV4;
             return kV2;
         case 3:
             return kV3;
-        default:
+        case 4:
             return kV4;
+        default:
+            return kV5;
     }
 }
 
 /// A step kind, its name, the members it takes besides "step" and "note" (separated by blanks;
-/// every one is required but "unit", New Configuration's "answer" and the answer of Delete and
-/// Cut of simulations), as Scenario.membersOf() of the tool has them, and the versions it
-/// belongs to (Scenario.V1_KINDS, V2_KINDS, V3_KINDS, V4_KINDS).
+/// every one is required but "unit", New Configuration's "answer", the answer of Delete and Cut
+/// of simulations, and click3D's "with", "double" and "answer"), as Scenario.membersOf() of the
+/// tool has them, and the versions it belongs to (Scenario.V1_KINDS to V5_KINDS).
 struct StepSpec
 {
     GuiStepKind      kind{GuiStepKind::NEW};
@@ -206,29 +221,48 @@ constexpr std::array kStepSpecs{
              .name     = "columnVisibility",
              .members  = "column visible",
              .versions = kV3On},
-    StepSpec{
-        .kind = GuiStepKind::APPEARANCE, .name = "appearance", .members = "edit", .versions = kV4},
+    StepSpec{.kind     = GuiStepKind::APPEARANCE,
+             .name     = "appearance",
+             .members  = "edit",
+             .versions = kV4On},
     StepSpec{.kind     = GuiStepKind::ADD_CUSTOM_MATERIAL,
              .name     = "addCustomMaterial",
              .members  = "field answer",
-             .versions = kV4},
+             .versions = kV4On},
     StepSpec{
-        .kind = GuiStepKind::SCALE_FIN, .name = "scaleFin", .members = "answer", .versions = kV4},
+        .kind = GuiStepKind::SCALE_FIN, .name = "scaleFin", .members = "answer", .versions = kV4On},
     StepSpec{.kind     = GuiStepKind::SELECT_SAME_COLOR,
              .name     = "selectSameColor",
              .members  = "",
-             .versions = kV4},
-    StepSpec{.kind = GuiStepKind::SCALE, .name = "scale", .members = "answer", .versions = kV4},
-    StepSpec{
-        .kind = GuiStepKind::MATERIALS, .name = "materials", .members = "answer", .versions = kV4},
+             .versions = kV4On},
+    StepSpec{.kind = GuiStepKind::SCALE, .name = "scale", .members = "answer", .versions = kV4On},
+    StepSpec{.kind     = GuiStepKind::MATERIALS,
+             .name     = "materials",
+             .members  = "answer",
+             .versions = kV4On},
     StepSpec{.kind     = GuiStepKind::VIEW_SETTINGS,
              .name     = "viewSettings",
              .members  = "answer",
-             .versions = kV4},
+             .versions = kV4On},
     StepSpec{.kind     = GuiStepKind::EXPORT_DECALS,
              .name     = "exportDecals",
              .members  = "answer",
-             .versions = kV4},
+             .versions = kV4On},
+    StepSpec{
+        .kind = GuiStepKind::SELECT_VIEW, .name = "selectView", .members = "item", .versions = kV5},
+    StepSpec{.kind     = GuiStepKind::CLICK_3D,
+             .name     = "click3D",
+             .members  = "path with double answer",
+             .versions = kV5},
+    StepSpec{
+        .kind = GuiStepKind::ZOOM_LEVEL, .name = "zoomLevel", .members = "item", .versions = kV5},
+    StepSpec{.kind = GuiStepKind::ZOOM_TO_FIT, .name = "zoomToFit", .members = "", .versions = kV5},
+    StepSpec{
+        .kind = GuiStepKind::PAN_VIEW, .name = "panView", .members = "checked", .versions = kV5},
+    StepSpec{.kind = GuiStepKind::KEY, .name = "key", .members = "key", .versions = kV5},
+    StepSpec{
+        .kind = GuiStepKind::GRAPHICS, .name = "graphics", .members = "answer", .versions = kV5},
+    StepSpec{.kind = GuiStepKind::NEW_WINDOW, .name = "newWindow", .members = "", .versions = kV5},
 };
 
 /// The question kinds by name.
@@ -259,6 +293,7 @@ constexpr std::array kQuestionSpecs{
     QuestionSpec{.kind = GuiQuestionKind::DISPLAY_SETTINGS, .name = "displaySettings"},
     QuestionSpec{.kind = GuiQuestionKind::EXPORT_DECALS, .name = "exportDecals"},
     QuestionSpec{.kind = GuiQuestionKind::SAVE_FILE, .name = "saveFile"},
+    QuestionSpec{.kind = GuiQuestionKind::GRAPHICS, .name = "graphics"},
 };
 
 /// The members an answer may have (README.md of the tool, "Version 2").
@@ -508,18 +543,30 @@ public:
                                 : std::optional<GuiTypedValue>{typed(*value, key, context)};
     }
 
-    /// Fails unless @p object has the "schema" @p v1 of version 1 or @p v2 of version 2, 3 or
-    /// 4; the version (0 after a failure).
+    /// A number (an integer or not), as a double.
+    [[nodiscard]] double number(const json& object, std::string_view key, std::string_view context)
+    {
+        const json* value = member(object, key, context);
+        if (value != nullptr && !value->is_number())
+        {
+            failure(context, std::format(R"("{}" is not a number)", key));
+        }
+        return value != nullptr && value->is_number() ? value->get<double>() : 0.0;
+    }
+
+    /// Fails unless @p object has the "schema" @p v1 of version 1 or @p v2 of version 2 to
+    /// kNewestVersion; the version (0 after a failure).
     int schemaVersion(const json& object, std::string_view v1, std::string_view v2)
     {
         const std::string schema  = string(object, "schema", "the document");
         const int         version = integer(object, "schemaVersion", "the document");
-        if ((schema == v1 && version == 1) || (schema == v2 && version >= 2 && version <= 4))
+        if ((schema == v1 && version == 1) ||
+            (schema == v2 && version >= 2 && version <= kNewestVersion))
         {
             return version;
         }
-        failure("the document",
-                std::format("neither a {} of version 1 nor a {} of version 2, 3 or 4", v1, v2));
+        failure("the document", std::format("neither a {} of version 1 nor a {} of version 2 to {}",
+                                            v1, v2, kNewestVersion));
         return 0;
     }
 
@@ -687,8 +734,10 @@ void checkAnswer(JsonReader& reader, const GuiAnswer& answer,
         case GuiQuestionKind::DISPLAY_SETTINGS:
         case GuiQuestionKind::EXPORT_DECALS:
         case GuiQuestionKind::SAVE_FILE:
-            reader.failure(
-                context, "a question of the simulations or Design tab has no answer of version 2");
+        case GuiQuestionKind::GRAPHICS:
+            reader.failure(context,
+                           "a question of the simulations or Design tab or of the "
+                           "Graphics page has no answer of version 2");
             break;
     }
 }
@@ -1840,10 +1889,49 @@ void readMaterialsActionValue(JsonReader& reader, const json& value, GuiMaterial
     return answer;
 }
 
+/// Whether @p field is a 3D control of View settings (version 5: the 3D rows' colour and reset
+/// buttons, the level of detail and the check boxes of "3D Rendering" and the Advanced tab; the
+/// tool's DesignTab.DISPLAY_3D_FIELDS).
+[[nodiscard]] bool isDisplay3DField(std::string_view field) noexcept
+{
+    return field == "color3DButton" || field == "textColor3DButton" || field == "reset3DBgButton" ||
+           field == "reset3DTextButton" || field == "renderQualityCombo" ||
+           contains(kGuiDisplay3DCheckBoxes, field);
+}
+
+/// A 3D edit of the display settings dialog (version 5, DesignTab.displayEdit3D()) into @p edit:
+/// {"field": "renderQualityCombo", "item": one of kGuiRenderQualities} or {"field": a check box of
+/// kGuiDisplay3DCheckBoxes, "checked"}; false for another field (a colour or a reset button, read
+/// as the 2D rows' are).
+[[nodiscard]] bool readDisplay3DEdit(JsonReader& reader, const json& object, GuiDisplayEdit& edit,
+                                     std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kItem{"field", "item"};
+    constexpr std::array<std::string_view, 2> kChecked{"field", "checked"};
+    if (edit.field == "renderQualityCombo")
+    {
+        edit.kind = GuiDisplayEditKind::ITEM;
+        checkObjectMembers(reader, object, kItem, kItem, "display settings' edit", context);
+        edit.item = reader.string(object, "item", context);
+        checkOneOf(reader, edit.item, kGuiRenderQualities, "item", "level of detail", context);
+        return true;
+    }
+    if (contains(kGuiDisplay3DCheckBoxes, edit.field))
+    {
+        edit.kind = GuiDisplayEditKind::CHECK;
+        checkObjectMembers(reader, object, kChecked, kChecked, "display settings' edit", context);
+        edit.checked = reader.boolean(object, "checked", context);
+        return true;
+    }
+    return false;
+}
+
 /// An edit of the display settings dialog (DesignTab.displayEdit()): {"field": "color2DButton" |
 /// "textColor2DButton", "color"}, {"field": "reset2DBgButton" | "reset2DTextButton", "click":
-/// true} or {"field": "saveAsDefault", "confirm": yes or no, "message": ok (exactly after yes)}.
-[[nodiscard]] GuiDisplayEdit displayEdit(JsonReader& reader, const json& object,
+/// true} or {"field": "saveAsDefault", "confirm": yes or no, "message": ok (exactly after yes)};
+/// in a scenario of version @p version 5 also the 3D controls (isDisplay3DField(): the 3D rows'
+/// colour and reset buttons as the 2D rows', readDisplay3DEdit()).
+[[nodiscard]] GuiDisplayEdit displayEdit(JsonReader& reader, const json& object, int version,
                                          std::string_view context)
 {
     constexpr std::array<std::string_view, 2> kColor{"field", "color"};
@@ -1859,13 +1947,25 @@ void readMaterialsActionValue(JsonReader& reader, const json& value, GuiMaterial
         return edit;
     }
     edit.field = reader.string(object, "field", context);
-    if (edit.field == "color2DButton" || edit.field == "textColor2DButton")
+    if (isDisplay3DField(edit.field) && version < 5)
+    {
+        reader.failure(
+            context, std::format("the display settings' 3D control {} is version 5's", edit.field));
+        return edit;
+    }
+    if (readDisplay3DEdit(reader, object, edit, context))
+    {
+        return edit;
+    }
+    if (edit.field == "color2DButton" || edit.field == "textColor2DButton" ||
+        edit.field == "color3DButton" || edit.field == "textColor3DButton")
     {
         edit.kind = GuiDisplayEditKind::COLOR;
         checkObjectMembers(reader, object, kColor, kColor, "display settings' edit", context);
         edit.color = colorAnswer(reader, reader.object(object, "color", context), context);
     }
-    else if (edit.field == "reset2DBgButton" || edit.field == "reset2DTextButton")
+    else if (edit.field == "reset2DBgButton" || edit.field == "reset2DTextButton" ||
+             edit.field == "reset3DBgButton" || edit.field == "reset3DTextButton")
     {
         edit.kind = GuiDisplayEditKind::RESET;
         checkObjectMembers(reader, object, kReset, kReset, "display settings' edit", context);
@@ -1894,9 +1994,9 @@ void readMaterialsActionValue(JsonReader& reader, const json& value, GuiMaterial
 }
 
 /// The display settings dialog's answer: {"edits": [...], "button": "ok" | "cancel"}
-/// (DesignTab.viewSettings()).
+/// (DesignTab.viewSettings()), in a scenario of version @p version.
 [[nodiscard]] GuiDisplaySettingsAnswer displaySettingsAnswer(JsonReader& reader, const json& object,
-                                                             std::string_view context)
+                                                             int version, std::string_view context)
 {
     constexpr std::array<std::string_view, 2> kMembers{"edits", "button"};
     constexpr std::array<std::string_view, 1> kRequired{"button"};
@@ -1911,7 +2011,7 @@ void readMaterialsActionValue(JsonReader& reader, const json& value, GuiMaterial
     {
         for (const json& edit : reader.array(object, "edits", context))
         {
-            answer.edits.push_back(displayEdit(reader, edit, context));
+            answer.edits.push_back(displayEdit(reader, edit, version, context));
         }
     }
     answer.button = reader.string(object, "button", context);
@@ -2057,8 +2157,9 @@ void checkExportedNames(JsonReader& reader, std::span<const std::string> decals,
     return answer;
 }
 
-/// The answer of the step @p object of kind @p step.kind of the Design tab into @p step.
-void readDesignAnswer(JsonReader& reader, const json& object, std::string_view context,
+/// The answer of the step @p object of kind @p step.kind of the Design tab of a scenario of
+/// version @p version into @p step.
+void readDesignAnswer(JsonReader& reader, const json& object, int version, std::string_view context,
                       GuiScenarioStep& step)
 {
     const json* const answer = reader.member(object, "answer", context);
@@ -2079,7 +2180,7 @@ void readDesignAnswer(JsonReader& reader, const json& object, std::string_view c
             step.materials = materialsAnswer(reader, *answer, context);
             break;
         case GuiStepKind::VIEW_SETTINGS:
-            step.viewSettings = displaySettingsAnswer(reader, *answer, context);
+            step.viewSettings = displaySettingsAnswer(reader, *answer, version, context);
             break;
         case GuiStepKind::EXPORT_DECALS:
             step.exportDecals = exportDecalsAnswer(reader, *answer, context);
@@ -2094,6 +2195,161 @@ void readDesignAnswer(JsonReader& reader, const json& object, std::string_view c
 /// (DesignTab.addCustomMaterial()).
 constexpr std::array<std::string_view, 3> kMaterialComboFields{"Material", "LineMaterial",
                                                                "FilletMaterial"};
+
+// --------------------------------------------------------------- the steps of version 5
+//
+// The steps of the design view's 3D view, as the tool's Scenario (click3D()) and DesignView3D and
+// DesignTab (the Graphics page) take them (README.md of the tool, "Version 5").
+
+/// The keys of a key step (Scenario.step(): F on the 3D view, Escape in the design view).
+constexpr std::array<std::string_view, 2> kViewKeys{"F", "Escape"};
+
+/// An edit of the Graphics page (DesignTab.graphicsEdit()): {"field": a check box of
+/// kGuiGraphicsBoxes, "checked"}, {"field": "renderQualityCombo", "item": one of
+/// kGuiRenderQualities} or {"field": "dragSensitivitySpinner", "text": a number its spinner takes,
+/// kGuiDragSensitivityMinimum to kGuiDragSensitivityMaximum (bug 124: a stored value above 5 stops
+/// OpenRocket's Preferences from opening)}.
+[[nodiscard]] GuiGraphicsEdit graphicsEdit(JsonReader& reader, const json& object,
+                                           std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kChecked{"field", "checked"};
+    constexpr std::array<std::string_view, 2> kItem{"field", "item"};
+    constexpr std::array<std::string_view, 2> kText{"field", "text"};
+    GuiGraphicsEdit                           edit;
+    if (!object.is_object())
+    {
+        reader.failure(context, "an edit of the Graphics page is not an object");
+        return edit;
+    }
+    edit.field = reader.string(object, "field", context);
+    if (contains(kGuiGraphicsBoxes, edit.field))
+    {
+        checkObjectMembers(reader, object, kChecked, kChecked, "Graphics page's edit", context);
+        edit.checked = reader.boolean(object, "checked", context);
+    }
+    else if (edit.field == "renderQualityCombo")
+    {
+        checkObjectMembers(reader, object, kItem, kItem, "Graphics page's edit", context);
+        edit.item = reader.string(object, "item", context);
+        checkOneOf(reader, edit.item, kGuiRenderQualities, "item", "level of detail", context);
+    }
+    else if (edit.field == "dragSensitivitySpinner")
+    {
+        checkObjectMembers(reader, object, kText, kText, "Graphics page's edit", context);
+        edit.text                         = reader.string(object, "text", context);
+        const std::optional<double> value = Strings::javaParseDouble(edit.text);
+        // A NaN is no number the spinner takes either.
+        const bool taken = value.has_value() && *value >= kGuiDragSensitivityMinimum &&
+                           *value <= kGuiDragSensitivityMaximum;
+        if (!taken)
+        {
+            reader.failure(context,
+                           std::format("the drag sensitivity takes 0.05 to 5, not '{}' (a stored "
+                                       "value above 5 stops OpenRocket's Preferences from "
+                                       "opening: bug 124)",
+                                       edit.text));
+        }
+    }
+    else
+    {
+        reader.failure(context, std::format("the Graphics page has no edit {}", edit.field));
+    }
+    return edit;
+}
+
+/// The Graphics page's answer: {"edits": [...], "button": "ok"} (DesignTab.graphics(); bug 123:
+/// OpenRocket's Cancel leaves the open 3D views with the discarded live settings).
+[[nodiscard]] GuiGraphicsAnswer graphicsAnswer(JsonReader& reader, const json& object,
+                                               std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kMembers{"edits", "button"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    GuiGraphicsAnswer                         answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "Graphics page's answer", context))
+    {
+        return answer;
+    }
+    if (JsonReader::optionalMember(object, "edits") != nullptr)
+    {
+        for (const json& edit : reader.array(object, "edits", context))
+        {
+            answer.edits.push_back(graphicsEdit(reader, edit, context));
+        }
+    }
+    answer.button = reader.string(object, "button", context);
+    if (answer.button != "ok")
+    {
+        reader.failure(context,
+                       "the Preferences dialog is closed with ok (bug 123: OpenRocket's Cancel "
+                       "leaves the open 3D views with the discarded live settings)");
+    }
+    return answer;
+}
+
+/// The configuration dialog's answer of a double click: {"button": "ok"}
+/// (DesignView3D.answerDoubleClickDialog()); its button.
+[[nodiscard]] std::string doubleClickAnswer(JsonReader& reader, const json& object,
+                                            std::string_view context)
+{
+    constexpr std::array<std::string_view, 1> kMembers{"button"};
+    constexpr std::array<std::string_view, 1> kOk{"ok"};
+    if (!checkObjectMembers(reader, object, kMembers, kMembers, "configuration dialog's answer",
+                            context))
+    {
+        return {};
+    }
+    std::string button = reader.string(object, "button", context);
+    checkOneOf(reader, button, kOk, "button", "configuration dialog's answer", context);
+    return button;
+}
+
+/// A click on the 3D view (Scenario.click3D()): "path" a component path or null (a click on
+/// nothing), "with" "shift" or "ctrl" (left out: none), "double" true (left out: a single click),
+/// "answer" exactly for a double click; a double click is made on a component without a key
+/// held, and a click on nothing holds no key.
+[[nodiscard]] GuiClick3D click3DOf(JsonReader& reader, const json& object, std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kModifiers{"shift", "ctrl"};
+    GuiClick3D                                click;
+    const json* const                         path = reader.member(object, "path", context);
+    if (path != nullptr && !path->is_null())
+    {
+        click.path = reader.path(*path, context);
+    }
+    if (JsonReader::optionalMember(object, "with") != nullptr)
+    {
+        click.with = reader.string(object, "with", context);
+        checkOneOf(reader, click.with, kModifiers, "with", "click", context);
+    }
+    if (JsonReader::optionalMember(object, "double") != nullptr)
+    {
+        click.doubleClick = trueMember(reader, object, "double", context);
+    }
+    const json* const answer = JsonReader::optionalMember(object, "answer");
+    if (answer != nullptr)
+    {
+        click.dialogButton = doubleClickAnswer(reader, *answer, context);
+    }
+    if (click.doubleClick != (answer != nullptr))
+    {
+        reader.failure(context,
+                       "a double click, and only one, takes the answer that closes the "
+                       "configuration dialog it opens");
+    }
+    if (click.doubleClick && (!click.with.empty() || !click.path))
+    {
+        reader.failure(context, "a double click is made on a component without a key held");
+    }
+    if (!click.path && !click.with.empty())
+    {
+        reader.failure(context,
+                       std::format("a click on nothing holds no key ({}: OpenRocket's Shift+click "
+                                   "on nothing leaves its click pending, its Ctrl+click clears the "
+                                   "selection where QtRocket's changes nothing)",
+                                   click.with));
+    }
+    return click;
+}
 
 // --------------------------------------------------------------------------------- the steps
 
@@ -2127,6 +2383,7 @@ constexpr std::array kStringMembers{
     StringMember{.name = "column", .member = &GuiScenarioStep::column},
     StringMember{.name = "button", .member = &GuiScenarioStep::button},
     StringMember{.name = "file", .member = &GuiScenarioStep::file},
+    StringMember{.name = "key", .member = &GuiScenarioStep::key},
 };
 
 /// A cell of selectCells: {"row", "column" (left out: column 0), "with" ("ctrl" or "shift", left
@@ -2201,9 +2458,9 @@ constexpr std::array kStringMembers{
 }
 
 /// Reads the member @p member, "answer" or "edit" (an appearance step's), of the step @p object
-/// into @p step: the answer of a step of the simulations tab, of the Design tab or of the Motors
-/// & Configuration tab.
-void readAnswerMember(JsonReader& reader, const json& object, std::string_view member,
+/// of a scenario of version @p version into @p step: the answer of a step of the simulations tab,
+/// of the Design tab, of the Graphics page or of the Motors & Configuration tab.
+void readAnswerMember(JsonReader& reader, const json& object, std::string_view member, int version,
                       std::string_view context, GuiScenarioStep& step)
 {
     if (member == "edit")
@@ -2221,7 +2478,15 @@ void readAnswerMember(JsonReader& reader, const json& object, std::string_view m
     }
     if (isGuiDesignStep(step.kind))
     {
-        readDesignAnswer(reader, object, context, step);
+        readDesignAnswer(reader, object, version, context, step);
+        return;
+    }
+    if (step.kind == GuiStepKind::GRAPHICS)
+    {
+        if (const json* const answer = reader.member(object, member, context))
+        {
+            step.graphics = graphicsAnswer(reader, *answer, context);
+        }
         return;
     }
     // New asks nothing on a design without the sub-tab's columns: its answer may be left out.
@@ -2234,11 +2499,39 @@ void readAnswerMember(JsonReader& reader, const json& object, std::string_view m
     }
 }
 
+/// Fails unless the string member @p member of a step of the 3D view is one of its list: a view
+/// combo's entry (kGuiViewTypes), a zoom level (kGuiZoomLevels), a key (F or Escape).
+void checkViewStepMember(JsonReader& reader, const GuiScenarioStep& step, std::string_view member,
+                         std::string_view context)
+{
+    if (step.kind == GuiStepKind::SELECT_VIEW && member == "item")
+    {
+        checkOneOf(reader, step.item, kGuiViewTypes, member, "view combo", context);
+    }
+    if (step.kind == GuiStepKind::ZOOM_LEVEL && member == "item")
+    {
+        checkOneOf(reader, step.item, kGuiZoomLevels, member, "zoom selector", context);
+    }
+    if (step.kind == GuiStepKind::KEY && member == "key")
+    {
+        checkOneOf(reader, step.key, kViewKeys, member, "key step", context);
+    }
+}
+
 /// Reads the member @p member of the step @p object of a scenario of version @p version into
 /// @p step.
 void readStepMember(JsonReader& reader, const json& object, std::string_view member, int version,
                     std::string_view context, GuiScenarioStep& step)
 {
+    if (step.kind == GuiStepKind::CLICK_3D)
+    {
+        // Its members are read together: "with", "double" and "answer" are optional.
+        if (member == "path")
+        {
+            step.click3D = click3DOf(reader, object, context);
+        }
+        return;
+    }
     if (member == "paths")
     {
         step.paths = reader.paths(object, member, context);
@@ -2269,7 +2562,7 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
     }
     else if (member == "answer" || member == "edit")
     {
-        readAnswerMember(reader, object, member, context, step);
+        readAnswerMember(reader, object, member, version, context, step);
     }
     else if (member == "cells")
     {
@@ -2302,6 +2595,7 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
             checkOneOf(reader, step.field, kMaterialComboFields, member, "custom material step",
                        context);
         }
+        checkViewStepMember(reader, step, member, context);
     }
 }
 
@@ -2341,7 +2635,7 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
     return step;
 }
 
-/// Fails unless the scenario starts with File > New (version 1) or File > Open (versions 2 to 4,
+/// Fails unless the scenario starts with File > New (version 1) or File > Open (versions 2 to 5,
 /// and only there).
 void checkFirstStep(JsonReader& reader, const GuiScenario& scenario)
 {
@@ -2362,7 +2656,7 @@ void checkFirstStep(JsonReader& reader, const GuiScenario& scenario)
     }
 }
 
-/// What is open in the window of a scenario of version 4 (the tool's Session): nothing, Edit's
+/// What is open in the window of a scenario of version 4 or 5 (the tool's Session): nothing, Edit's
 /// configuration dialog, Save as's design information dialog, or Save as's file chooser.
 enum class OpenWindow
 {
@@ -2372,12 +2666,13 @@ enum class OpenWindow
     FILE_CHOOSER,
 };
 
-/// What step @p step of a scenario of version 4 leaves open after @p open, and on which tab of
-/// the window (@p tab); a step its window does not take is a failure of @p reader (the tool's
+/// What step @p step of a scenario of version 4 or 5 leaves open after @p open, and on which tab
+/// of the window (@p tab); a step its window does not take is a failure of @p reader (the tool's
 /// Session.runStep()): the steps of the configuration dialog (isGuiConfigDialogStep()) only in
 /// Edit's dialog, type, choose and check only in Save as's design information dialog, OK in
-/// either, chooseFile only in Save as's file chooser, every other step with nothing open; Select
-/// same colour and Scale on the design tab.
+/// either, chooseFile only in Save as's file chooser, every other step with nothing open (a double
+/// click on the 3D view closes the dialog it opens in the same step); Select same colour and Scale
+/// on the design tab.
 [[nodiscard]] OpenWindow afterVersion4Step(JsonReader& reader, const GuiScenarioStep& step,
                                            OpenWindow open, std::string& tab)
 {
@@ -2447,13 +2742,17 @@ enum class OpenWindow
         case GuiStepKind::EXPORT_DECALS:
         case GuiStepKind::TAB:
             return selected;
+        case GuiStepKind::CLICK_3D:
+            // A double click selects its component alone; another click's result depends on the
+            // selection before it (guiSelectionAfterClick()).
+            return step.click3D.has_value() && step.click3D->doubleClick ? 1 : 0;
         default:
-            return isGuiConfigDialogStep(step.kind) ? selected : 0;
+            return isGuiConfigDialogStep(step.kind) || isGuiViewStep(step.kind) ? selected : 0;
     }
 }
 
-/// The rules of the tool's session for a scenario of version 4 (afterVersion4Step()); it ends
-/// with nothing open. An edit of the Appearance tab in the dialog that Edit opened for a
+/// The rules of the tool's session for a scenario of version 4 or 5 (afterVersion4Step()); it
+/// ends with nothing open. An edit of the Appearance tab in the dialog that Edit opened for a
 /// selection of several paths is refused, as the tool refuses it (AppearanceSteps: QtRocket's
 /// multi-component edit keeps each component's own values, the user's decision U3, where
 /// OpenRocket's gives the others the main component's, bug 59 among them).
@@ -2483,6 +2782,153 @@ void checkVersion4Session(JsonReader& reader, const GuiScenario& scenario)
     if (open != OpenWindow::NONE)
     {
         reader.failure("the document", "the scenario ends with a dialog open");
+    }
+}
+
+/// What a scenario of version 5 shows of the design view as its steps go (checkVersion5View()):
+/// the view combo's entry, whether the pan mode is on, and the selection (nullopt where the
+/// scenario does not tell it: after a step that may select other components), with whether one
+/// component is selected whose path the scenario does not tell (the first stage File > Open
+/// selects: BasicFrame.java:363-372).
+struct ViewSession
+{
+    std::string                                  view{kGuiInitialView};
+    bool                                         pan{false};
+    std::optional<std::vector<GuiComponentPath>> selection;
+    bool                                         oneSelected{false};
+};
+
+/// The view and pan rules of step @p step (the tool's DesignView3D at run time): a view that
+/// shows already is refused (it would check nothing), a 2D view turns the pan mode off
+/// (RocketPanel.go2D()); a click, a zoom step, a key and the pan toggle need a 3D view shown (the
+/// toggle is enabled in a 3D view only), the toggle must change its state, and Escape needs the pan
+/// mode on (it would change nothing) and turns it off.
+void checkViewRules(JsonReader& reader, const GuiScenarioStep& step, ViewSession& session,
+                    std::string_view context)
+{
+    const bool shows3D  = isGuiView3D(session.view);
+    const auto require3 = [&reader, &step, shows3D, context] {
+        if (!shows3D)
+        {
+            reader.failure(context, std::format(R"("{}" needs a 3D view shown (selectView))",
+                                                guiStepName(step.kind)));
+        }
+    };
+    switch (step.kind)
+    {
+        case GuiStepKind::SELECT_VIEW:
+            if (step.item == session.view)
+            {
+                reader.failure(context, std::format("the view combo shows {} already: it would "
+                                                    "check nothing",
+                                                    step.item));
+            }
+            session.view = step.item;
+            session.pan  = session.pan && isGuiView3D(session.view);
+            return;
+        case GuiStepKind::CLICK_3D:
+        case GuiStepKind::ZOOM_LEVEL:
+        case GuiStepKind::ZOOM_TO_FIT:
+            require3();
+            return;
+        case GuiStepKind::KEY:
+            require3();
+            if (step.key == "Escape" && !session.pan)
+            {
+                reader.failure(context, "Escape changes nothing while the pan mode is off");
+            }
+            session.pan = session.pan && step.key != "Escape";
+            return;
+        case GuiStepKind::PAN_VIEW:
+            require3();
+            if (step.checked == session.pan)
+            {
+                reader.failure(context, std::format("the pan toggle is {} already",
+                                                    step.checked ? "on" : "off"));
+            }
+            session.pan = step.checked;
+            return;
+        default:
+            return;
+    }
+}
+
+/// The selection after the click @p click of step @p step, after @p session's, into @p session,
+/// with the refusal of bug 119 (a Shift+click on a selected component of a selection of several:
+/// OpenRocket hands RocketPanel's rules the scene's whole selection and takes another component
+/// out of the tree): guiSelectionAfterClick(), which for a plain click on a component after one
+/// component whose path is not told is that component alone; unknown after another click when the
+/// selection before it is.
+void clickSelection(JsonReader& reader, const GuiClick3D& click, ViewSession& session,
+                    std::string_view context)
+{
+    const std::optional<std::vector<GuiComponentPath>>& before = session.selection;
+    if (click.with == "shift" && click.path && before && before->size() > 1 &&
+        std::ranges::find(*before, *click.path) != before->end())
+    {
+        reader.failure(context,
+                       "bug 119: OpenRocket's Shift+click on a selected component of a "
+                       "multi-selection takes another component out of the tree");
+    }
+    const bool alone =
+        click.doubleClick || !click.path || (session.oneSelected && click.with.empty());
+    if (before || alone)
+    {
+        session.selection =
+            guiSelectionAfterClick(before.value_or(std::vector<GuiComponentPath>{}), click);
+    }
+    session.oneSelected = false;
+}
+
+/// The selection after step @p step into @p session (checkVersion5View()): File > Open selects one
+/// component whose path the scenario does not tell, a select step its paths, a click by
+/// clickSelection(); the steps that keep the selection (those of the 3D view, the dialogs of the
+/// Design tab, Edit and OK) keep it; after any other it is unknown.
+void selectionAfterVersion5Step(JsonReader& reader, const GuiScenarioStep& step,
+                                ViewSession& session, std::string_view context)
+{
+    switch (step.kind)
+    {
+        case GuiStepKind::OPEN:
+            session.selection.reset();
+            session.oneSelected = true;
+            return;
+        case GuiStepKind::SELECT:
+            session.selection   = step.paths;
+            session.oneSelected = false;
+            return;
+        case GuiStepKind::CLICK_3D:
+            clickSelection(reader, step.click3D.value_or(GuiClick3D{}), session, context);
+            return;
+        case GuiStepKind::EDIT:
+        case GuiStepKind::OK:
+        case GuiStepKind::SCALE:
+        case GuiStepKind::MATERIALS:
+        case GuiStepKind::VIEW_SETTINGS:
+        case GuiStepKind::EXPORT_DECALS:
+        case GuiStepKind::TAB:
+            return;
+        default:
+            if (!isGuiConfigDialogStep(step.kind) && !isGuiViewStep(step.kind))
+            {
+                session.selection.reset();
+                session.oneSelected = false;
+            }
+            return;
+    }
+}
+
+/// The rules of the design view's 3D view for a scenario of version 5 that the scenario shows
+/// without OpenRocket (checkViewRules(), selectionAfterVersion5Step()); the tool checks the rest
+/// at run time.
+void checkVersion5View(JsonReader& reader, const GuiScenario& scenario)
+{
+    ViewSession session;
+    for (const GuiScenarioStep& step : scenario.steps)
+    {
+        const std::string context = std::format("step {}", step.index);
+        checkViewRules(reader, step, session, context);
+        selectionAfterVersion5Step(reader, step, session, context);
     }
 }
 
@@ -2742,6 +3188,30 @@ void readSimulationQuestion(JsonReader& reader, const json& object, std::string_
     return state;
 }
 
+/// The tool's fixes of @p object's member "toolFixes" (left out: none), each {"bug" (left out: a
+/// fix without a number), "fix"}.
+[[nodiscard]] std::vector<GuiRecordedToolFix> recordedToolFixes(JsonReader&      reader,
+                                                                const json&      object,
+                                                                std::string_view context)
+{
+    std::vector<GuiRecordedToolFix> fixes;
+    if (JsonReader::optionalMember(object, "toolFixes") == nullptr)
+    {
+        return fixes;
+    }
+    for (const json& fix : reader.array(object, "toolFixes", context))
+    {
+        GuiRecordedToolFix recorded;
+        if (JsonReader::optionalMember(fix, "bug") != nullptr)
+        {
+            recorded.bug = reader.integer(fix, "bug", context);
+        }
+        recorded.fix = reader.string(fix, "fix", context);
+        fixes.push_back(std::move(recorded));
+    }
+    return fixes;
+}
+
 /// The members of a record of version 3 (and 4): the simulations tab, the simulations, the tool's
 /// fixes and the clipboard's text (the last two left out when there are none).
 void readSimulationsRecord(JsonReader& reader, const json& object, std::string_view context,
@@ -2758,19 +3228,7 @@ void readSimulationsRecord(JsonReader& reader, const json& object, std::string_v
              .options       = reader.strings(simulation, "options", context),
              .extensions    = reader.strings(simulation, "extensions", context)});
     }
-    if (JsonReader::optionalMember(object, "toolFixes") != nullptr)
-    {
-        for (const json& fix : reader.array(object, "toolFixes", context))
-        {
-            GuiRecordedToolFix recorded;
-            if (JsonReader::optionalMember(fix, "bug") != nullptr)
-            {
-                recorded.bug = reader.integer(fix, "bug", context);
-            }
-            recorded.fix = reader.string(fix, "fix", context);
-            record.toolFixes.push_back(std::move(recorded));
-        }
-    }
+    record.toolFixes     = recordedToolFixes(reader, object, context);
     record.clipboardText = reader.optionalString(object, "clipboardText", context);
 }
 
@@ -2842,19 +3300,75 @@ void readSimulationsRecord(JsonReader& reader, const json& object, std::string_v
     return state;
 }
 
-/// What the display settings dialog showed (DesignTab.displayState()).
-[[nodiscard]] GuiDisplaySettingsState displaySettingsState(JsonReader& reader, const json& object,
-                                                           std::string_view context)
+/// What the display settings dialog showed of its 3D controls (version 5, DesignTab.displayState():
+/// "background3D", "text3D", "resetBackground3D", "resetText3D", "rendering" and "advanced").
+[[nodiscard]] GuiDisplay3DState display3DState(JsonReader& reader, const json& object,
+                                               std::string_view context)
 {
-    return {.background      = reader.integers(object, "background", context),
-            .text            = reader.integers(object, "text", context),
-            .resetBackground = reader.boolean(object, "resetBackground", context),
-            .resetText       = reader.boolean(object, "resetText", context)};
+    const json& rendering = reader.object(object, "rendering", context);
+    const json& advanced  = reader.object(object, "advanced", context);
+    return {.background3D          = reader.integers(object, "background3D", context),
+            .text3D                = reader.integers(object, "text3D", context),
+            .resetBackground3D     = reader.boolean(object, "resetBackground3D", context),
+            .resetText3D           = reader.boolean(object, "resetText3D", context),
+            .renderingEnabled      = reader.boolean(rendering, "enabled", context),
+            .quality               = reader.string(rendering, "quality", context),
+            .shadows               = reader.boolean(rendering, "shadows", context),
+            .ambientOcclusion      = reader.boolean(rendering, "ambientOcclusion", context),
+            .roughness             = reader.boolean(rendering, "roughness", context),
+            .advancedEnabled       = reader.boolean(advanced, "enabled", context),
+            .originAxes            = reader.boolean(advanced, "originAxes", context),
+            .lightVisualizers      = reader.boolean(advanced, "lightVisualizers", context),
+            .cameraPointOfInterest = reader.boolean(advanced, "cameraPointOfInterest", context),
+            .rotateRocketOnDrag    = reader.boolean(advanced, "rotateRocketOnDrag", context),
+            .scaleCarets           = reader.boolean(advanced, "scaleCarets", context)};
 }
 
-/// The members of a question of the Design tab (version 4), of kind @p question.kind.
-void readDesignQuestion(JsonReader& reader, const json& object, std::string_view context,
-                        GuiQuestion& question)
+/// What the display settings dialog showed (DesignTab.displayState()), in a record of version
+/// @p version (its 3D controls from version 5 on).
+[[nodiscard]] GuiDisplaySettingsState displaySettingsState(JsonReader& reader, const json& object,
+                                                           int version, std::string_view context)
+{
+    GuiDisplaySettingsState state{
+        .background      = reader.integers(object, "background", context),
+        .text            = reader.integers(object, "text", context),
+        .resetBackground = reader.boolean(object, "resetBackground", context),
+        .resetText       = reader.boolean(object, "resetText", context),
+        .view3D          = std::nullopt};
+    if (version >= 5)
+    {
+        state.view3D = display3DState(reader, object, context);
+    }
+    return state;
+}
+
+/// What the Graphics page's 3D group showed (version 5, DesignTab.graphicsState()): each check box
+/// of kGuiGraphicsBoxes as {"checked", "enabled"}, "renderQualityCombo" {"item", "enabled"},
+/// "dragSensitivitySpinner" {"value", "enabled"}.
+[[nodiscard]] GuiGraphicsPageState graphicsPageState(JsonReader& reader, const json& object,
+                                                     std::string_view context)
+{
+    GuiGraphicsPageState state;
+    for (const std::string_view box : kGuiGraphicsBoxes)
+    {
+        const json& value = reader.object(object, box, context);
+        state.boxes.emplace(std::string(box),
+                            GuiCheckBoxState{.checked = reader.boolean(value, "checked", context),
+                                             .enabled = reader.boolean(value, "enabled", context)});
+    }
+    const json& quality      = reader.object(object, "renderQualityCombo", context);
+    state.quality            = reader.string(quality, "item", context);
+    state.qualityEnabled     = reader.boolean(quality, "enabled", context);
+    const json& sensitivity  = reader.object(object, "dragSensitivitySpinner", context);
+    state.sensitivity        = reader.string(sensitivity, "value", context);
+    state.sensitivityEnabled = reader.boolean(sensitivity, "enabled", context);
+    return state;
+}
+
+/// The members of a question of the Design tab (version 4; the Graphics page's, version 5), of
+/// kind @p question.kind, in a record of version @p version.
+void readDesignQuestion(JsonReader& reader, const json& object, int version,
+                        std::string_view context, GuiQuestion& question)
 {
     switch (question.kind)
     {
@@ -2881,9 +3395,19 @@ void readDesignQuestion(JsonReader& reader, const json& object, std::string_view
                 materialsPageState(reader, reader.object(object, "answered", context), context);
             break;
         case GuiQuestionKind::DISPLAY_SETTINGS:
-            question.displayShown = displaySettingsState(reader, object, context);
-            question.displayAnswered =
-                displaySettingsState(reader, reader.object(object, "answered", context), context);
+            question.displayShown    = displaySettingsState(reader, object, version, context);
+            question.displayAnswered = displaySettingsState(
+                reader, reader.object(object, "answered", context), version, context);
+            break;
+        case GuiQuestionKind::GRAPHICS:
+            if (version < 5)
+            {
+                reader.failure(context, "a question of the Graphics page before version 5");
+            }
+            question.graphicsShown =
+                graphicsPageState(reader, reader.object(object, "page", context), context);
+            question.graphicsAnswered =
+                graphicsPageState(reader, reader.object(object, "answered", context), context);
             break;
         case GuiQuestionKind::EXPORT_DECALS:
             question.decals         = reader.strings(object, "decals", context);
@@ -2951,6 +3475,145 @@ void readDesignRecord(JsonReader& reader, const json& object, std::string_view c
     record.designTab = std::move(state);
 }
 
+/// A preference's value of a record of version 5 as text (GuiDesignViewState): a flag "true" or
+/// "false", a string as it is, an integral number in decimal, another number in guiFloatText() of
+/// the float it reads as (the tool writes floats only: DesignView3D.f32).
+[[nodiscard]] std::string preferenceText(JsonReader& reader, const json& value,
+                                         std::string_view context)
+{
+    if (value.is_boolean())
+    {
+        return value.get<bool>() ? "true" : "false";
+    }
+    if (value.is_string())
+    {
+        return value.get<std::string>();
+    }
+    if (value.is_number_integer())
+    {
+        return std::to_string(value.get<long long>());
+    }
+    if (value.is_number())
+    {
+        return guiFloatText(static_cast<float>(value.get<double>()));
+    }
+    reader.failure(context, "a preference's value is neither a flag, a text nor a number");
+    return {};
+}
+
+/// The preferences of the member @p key of @p parent by key, each value as preferenceText(); a key
+/// outside @p keys is a failure.
+[[nodiscard]] std::map<std::string, std::string, std::less<>> preferenceTexts(
+    JsonReader& reader, const json& parent, std::string_view key,
+    std::span<const std::string_view> keys, std::string_view context)
+{
+    std::map<std::string, std::string, std::less<>> values;
+    for (const auto& [name, value] : reader.object(parent, key, context).items())
+    {
+        if (!contains(keys, name))
+        {
+            reader.failure(context, std::format(R"("{}" holds no 3D preference "{}")", key, name));
+        }
+        values.emplace(name, preferenceText(reader, value, context));
+    }
+    return values;
+}
+
+/// The design view's ribbon (DesignView3D.record()): {"panView": {"enabled", "selected"},
+/// "rotation": {"enabled"}, "calipers": {"visible", "enabled", "selected"}, "zoom"}.
+[[nodiscard]] GuiDesignViewRibbon designViewRibbon(JsonReader& reader, const json& object,
+                                                   std::string_view context)
+{
+    const json& pan      = reader.object(object, "panView", context);
+    const json& rotation = reader.object(object, "rotation", context);
+    const json& calipers = reader.object(object, "calipers", context);
+    return {.panEnabled       = reader.boolean(pan, "enabled", context),
+            .panSelected      = reader.boolean(pan, "selected", context),
+            .rotationEnabled  = reader.boolean(rotation, "enabled", context),
+            .calipersVisible  = reader.boolean(calipers, "visible", context),
+            .calipersEnabled  = reader.boolean(calipers, "enabled", context),
+            .calipersSelected = reader.boolean(calipers, "selected", context),
+            .zoom             = reader.string(object, "zoom", context)};
+}
+
+/// The 3D view's camera (DesignView3D.cameraOf()): {"viewport": [4 integers], "angleX", "angleY",
+/// "distance", "fov", "lookAt": [3 numbers], "zoomScale", "fitting"}.
+[[nodiscard]] GuiDesignViewCamera designViewCamera(JsonReader& reader, const json& object,
+                                                   std::string_view context)
+{
+    GuiDesignViewCamera    camera;
+    const std::vector<int> viewport = reader.integers(object, "viewport", context);
+    if (viewport.size() == camera.viewport.size())
+    {
+        std::ranges::copy(viewport, camera.viewport.begin());
+    }
+    else
+    {
+        reader.failure(context, "the camera's viewport has four sizes");
+    }
+    camera.angleX    = reader.number(object, "angleX", context);
+    camera.angleY    = reader.number(object, "angleY", context);
+    camera.distance  = reader.number(object, "distance", context);
+    camera.fov       = reader.number(object, "fov", context);
+    const json& look = reader.array(object, "lookAt", context);
+    if (look.size() != camera.lookAt.size() ||
+        !std::ranges::all_of(look, [](const json& value) { return value.is_number(); }))
+    {
+        reader.failure(context, "the camera's look-at is three numbers");
+    }
+    else
+    {
+        for (std::size_t at = 0; at < camera.lookAt.size(); ++at)
+        {
+            camera.lookAt.at(at) = look.at(at).get<double>();
+        }
+    }
+    camera.zoomScale = reader.number(object, "zoomScale", context);
+    camera.fitting   = reader.boolean(object, "fitting", context);
+    return camera;
+}
+
+/// The member "designView" of a record of version 5 (DesignView3D.record()).
+void readDesignViewRecord(JsonReader& reader, const json& object, std::string_view context,
+                          GuiStepRecord& record)
+{
+    const json&        view = reader.object(object, "designView", context);
+    GuiDesignViewState state;
+    state.view   = reader.string(view, "view", context);
+    state.views  = reader.strings(view, "views", context);
+    state.ribbon = designViewRibbon(reader, reader.object(view, "ribbon", context), context);
+    const std::vector<int> canvas = reader.integers(view, "canvas", context);
+    if (canvas.size() == state.canvas.size())
+    {
+        std::ranges::copy(canvas, state.canvas.begin());
+    }
+    else
+    {
+        reader.failure(context, "the 3D view's size is [width, height]");
+    }
+    if (const json* const camera = JsonReader::optionalMember(view, "camera"))
+    {
+        state.camera = designViewCamera(reader, *camera, context);
+    }
+    if (const json* const opened = JsonReader::optionalMember(view, "doubleClick"))
+    {
+        state.doubleClickWindow = reader.string(*opened, "window", context);
+        if (const json* const component = reader.member(*opened, "component", context))
+        {
+            state.doubleClickComponent = reader.path(*component, context);
+        }
+    }
+    if (const json* const window = JsonReader::optionalMember(view, "newWindow"))
+    {
+        state.newWindowViews = reader.strings(*window, "views", context);
+    }
+    state.documentPreferences =
+        preferenceTexts(reader, view, "documentPreferences", kGuiDesignView3DDocumentKeys, context);
+    state.applicationPreferences = preferenceTexts(reader, view, "applicationPreferences",
+                                                   kGuiDesignView3DApplicationKeys, context);
+    record.designView            = std::move(state);
+}
+
 /// A question of a record of version @p version.
 [[nodiscard]] GuiQuestion questionOf(JsonReader& reader, const json& object, int version,
                                      std::string_view context)
@@ -2971,7 +3634,7 @@ void readDesignRecord(JsonReader& reader, const json& object, std::string_view c
         {
             reader.failure(context, "a question of the Design tab before version 4");
         }
-        readDesignQuestion(reader, object, context, question);
+        readDesignQuestion(reader, object, version, context, question);
         return question;
     }
     if (isSimulationQuestion(question.kind))
@@ -3157,6 +3820,10 @@ void readTabRecord(JsonReader& reader, const json& object, int version, std::str
     {
         readDesignRecord(reader, object, context, record);
     }
+    if (version >= 5)
+    {
+        readDesignViewRecord(reader, object, context, record);
+    }
     return record;
 }
 
@@ -3329,6 +3996,98 @@ bool isGuiConfigDialogStep(GuiStepKind kind) noexcept
 {
     return kind == GuiStepKind::APPEARANCE || kind == GuiStepKind::ADD_CUSTOM_MATERIAL ||
            kind == GuiStepKind::SCALE_FIN;
+}
+
+bool isGuiViewStep(GuiStepKind kind) noexcept
+{
+    return kind >= GuiStepKind::SELECT_VIEW && kind <= GuiStepKind::NEW_WINDOW;
+}
+
+bool isGuiView3D(std::string_view view) noexcept
+{
+    return view.starts_with("3D ");
+}
+
+std::vector<GuiComponentPath> guiSelectionAfterClick(const std::vector<GuiComponentPath>& before,
+                                                     const GuiClick3D&                    click)
+{
+    if (!click.path)
+    {
+        return {};
+    }
+    if (click.doubleClick)
+    {
+        return {*click.path};
+    }
+    std::vector<GuiComponentPath> after = before;
+    const auto                    found = std::ranges::find(after, *click.path);
+    if (click.with.empty())
+    {
+        return found != after.end() ? after : std::vector<GuiComponentPath>{*click.path};
+    }
+    if (found != after.end())
+    {
+        after.erase(found);
+    }
+    else
+    {
+        after.push_back(*click.path);
+    }
+    return after;
+}
+
+std::string guiFloatText(float value)
+{
+    if (value == 0.0F)
+    {
+        return "0";
+    }
+    std::array<char, 64> buffer{};
+    const auto [end, error] = std::to_chars(
+        buffer.data(), std::next(buffer.data(), static_cast<std::ptrdiff_t>(buffer.size())), value,
+        std::chars_format::fixed);
+    if (error != std::errc{})
+    {
+        return "?";
+    }
+    return {buffer.data(), end};
+}
+
+std::map<std::string, std::string, std::less<>> guiDesignViewDocumentPreferences(
+    const DocumentPreferences& preferences)
+{
+    std::map<std::string, std::string, std::less<>> values;
+    for (const std::string_view key : kGuiDesignView3DDocumentKeys)
+    {
+        const DocumentPreferences::DocumentPreference* const stored = preferences.find(key);
+        if (stored == nullptr)
+        {
+            continue;
+        }
+        std::string text = std::visit(
+            [](const auto& value) -> std::string {
+                using Value = std::decay_t<decltype(value)>;
+                if constexpr (std::is_same_v<Value, bool>)
+                {
+                    return value ? "true" : "false";
+                }
+                else if constexpr (std::is_same_v<Value, int>)
+                {
+                    return std::to_string(value);
+                }
+                else if constexpr (std::is_same_v<Value, double>)
+                {
+                    return guiFloatText(static_cast<float>(value));
+                }
+                else
+                {
+                    return value;
+                }
+            },
+            stored->value());
+        values.emplace(std::string(key), std::move(text));
+    }
+    return values;
 }
 
 const GuiAppearanceField* guiAppearanceField(std::string_view name) noexcept
@@ -3597,6 +4356,10 @@ std::vector<GuiQuestionKind> guiDesignStepQuestions(const GuiScenarioStep& step)
         questions.insert(questions.end(), step.exportDecals->overwrite.size(),
                          GuiQuestionKind::CONFIRM);
     }
+    if (step.graphics)
+    {
+        questions.push_back(GuiQuestionKind::GRAPHICS);
+    }
     return questions;
 }
 
@@ -3636,6 +4399,29 @@ std::vector<GuiSimulationState> guiSimulationStates(OpenRocketDocument& document
         states.push_back(std::move(state));
     }
     return states;
+}
+
+std::string guiWithSortedDocumentPreferences(std::string_view text)
+{
+    std::vector<std::string> lines        = linesOf(text);
+    const auto               isPreference = [](const std::string& line) {
+        const std::size_t start = line.find_first_not_of(' ');
+        return start != std::string::npos &&
+               std::string_view(line).substr(start).starts_with("<pref ");
+    };
+    const auto docprefs = std::ranges::find_if(
+        lines, [](const std::string& line) { return line.contains("<docprefs>"); });
+    if (docprefs != lines.end())
+    {
+        const auto first = std::next(docprefs);
+        std::sort(first, std::find_if_not(first, lines.end(), isPreference));
+    }
+    std::string sorted;
+    for (const std::string& line : lines)
+    {
+        sorted += line + "\n";
+    }
+    return sorted;
 }
 
 std::string guiSortedLookupColumns(std::string_view text)
@@ -3700,9 +4486,13 @@ Result<GuiScenario> parseGuiScenario(std::string_view text)
             scenarioStep(reader, steps.at(index), index, scenario.schemaVersion));
     }
     checkFirstStep(reader, scenario);
-    if (scenario.schemaVersion == 4)
+    if (scenario.schemaVersion >= 4)
     {
         checkVersion4Session(reader, scenario);
+    }
+    if (scenario.schemaVersion >= 5)
+    {
+        checkVersion5View(reader, scenario);
     }
     if (!reader.ok())
     {
@@ -3756,6 +4546,12 @@ Result<GuiReference> parseGuiReference(std::string_view text)
     {
         reference.loadedLines   = reader.strings(*loaded, "lines", "loaded");
         reference.loadedNumbers = reader.strings(*loaded, "numbers", "loaded");
+        if (reference.schemaVersion >= 5)
+        {
+            reference.loadedDocumentPreferences = preferenceTexts(
+                reader, *loaded, "documentPreferences", kGuiDesignView3DDocumentKeys, "loaded");
+            reference.loadedToolFixes = recordedToolFixes(reader, *loaded, "loaded");
+        }
     }
     if (!reader.ok())
     {
@@ -3792,6 +4588,10 @@ std::span<const GuiReloadChange> guiReloadChanges(std::string_view scenario) noe
     if (scenario == kGuiDesignTabScenario)
     {
         return kGuiDesignTabReloadChanges;
+    }
+    if (scenario == kGuiDesignView3DScenario)
+    {
+        return kGuiDesignView3DReloadChanges;
     }
     return kGuiMultiStageReloadChanges;
 }
@@ -4140,12 +4940,42 @@ void addMaterialsPageLines(std::string_view prefix, const GuiMaterialsPageState&
     }
 }
 
-/// What the display settings dialog showed, in one line.
+/// What the display settings dialog showed of its 3D controls (version 5), in one line.
+[[nodiscard]] std::string display3DText(const GuiDisplay3DState& state)
+{
+    return std::format(
+        "background3D={} text3D={} resetBackground3D={} resetText3D={} rendering: enabled={} "
+        "quality={} shadows={} ambientOcclusion={} roughness={} advanced: enabled={} "
+        "originAxes={} lightVisualizers={} cameraPointOfInterest={} rotateRocketOnDrag={} "
+        "scaleCarets={}",
+        integersText(state.background3D), integersText(state.text3D), state.resetBackground3D,
+        state.resetText3D, state.renderingEnabled, state.quality, state.shadows,
+        state.ambientOcclusion, state.roughness, state.advancedEnabled, state.originAxes,
+        state.lightVisualizers, state.cameraPointOfInterest, state.rotateRocketOnDrag,
+        state.scaleCarets);
+}
+
+/// What the display settings dialog showed, in one line (version 5: with its 3D controls).
 [[nodiscard]] std::string displaySettingsText(const GuiDisplaySettingsState& state)
 {
-    return std::format("background={} text={} resetBackground={} resetText={}",
-                       integersText(state.background), integersText(state.text),
-                       state.resetBackground, state.resetText);
+    return std::format(
+        "background={} text={} resetBackground={} resetText={}{}", integersText(state.background),
+        integersText(state.text), state.resetBackground, state.resetText,
+        state.view3D.has_value() ? " " + display3DText(*state.view3D) : std::string());
+}
+
+/// What the Graphics page showed (version 5), in one line: each check box as
+/// "<field>=<checked>/<enabled>", then the level of detail and the drag sensitivity likewise.
+[[nodiscard]] std::string graphicsPageText(const GuiGraphicsPageState& state)
+{
+    std::string text;
+    for (const auto& [field, box] : state.boxes)
+    {
+        text += std::format("{}={}/{} ", field, box.checked, box.enabled);
+    }
+    return text + std::format("renderQualityCombo={}/{} dragSensitivitySpinner={}/{}",
+                              state.quality, state.qualityEnabled, state.sensitivity,
+                              state.sensitivityEnabled);
 }
 
 /// The lines of a question of the Design tab (version 4), after its first line.
@@ -4189,6 +5019,10 @@ void addDesignQuestionLines(const std::string& prefix, const GuiQuestion& questi
                                         question.saveMode, optionalText(question.proposed),
                                         optionalText(question.file),
                                         optionalText(question.directory)));
+            return;
+        case GuiQuestionKind::GRAPHICS:
+            lines.push_back(prefix + " shown: " + graphicsPageText(question.graphicsShown));
+            lines.push_back(prefix + " answered: " + graphicsPageText(question.graphicsAnswered));
             return;
         default:
             return;
@@ -4287,9 +5121,46 @@ void addQuestionLines(std::size_t at, const GuiQuestion& question, std::vector<s
         case GuiQuestionKind::DISPLAY_SETTINGS:
         case GuiQuestionKind::EXPORT_DECALS:
         case GuiQuestionKind::SAVE_FILE:
+        case GuiQuestionKind::GRAPHICS:
             addDesignQuestionLines(prefix, question, lines);
             return;
     }
+}
+
+/// The design view's ribbon (version 5), in one line.
+[[nodiscard]] std::string designViewRibbonText(const GuiDesignViewRibbon& ribbon)
+{
+    return std::format(
+        "panView enabled={} selected={} rotation enabled={} calipers visible={} "
+        "enabled={} selected={} zoom={}",
+        ribbon.panEnabled, ribbon.panSelected, ribbon.rotationEnabled, ribbon.calipersVisible,
+        ribbon.calipersEnabled, ribbon.calipersSelected, ribbon.zoom);
+}
+
+/// The lines of the design view and its 3D view after a step (version 5): the view, the combo's
+/// items, the ribbon, the 3D view's size, the camera's viewport and fitting (its floats are
+/// compared with a tolerance: cameraDifferences()), the double click's dialog, the new window's
+/// combo, and the 3D preferences.
+void addDesignViewLines(const GuiDesignViewState& state, std::vector<std::string>& lines)
+{
+    lines.push_back("designView view: " + state.view);
+    lines.push_back("designView views: " + joinedTexts(state.views, " | "));
+    lines.push_back("designView ribbon: " + designViewRibbonText(state.ribbon));
+    lines.push_back(std::format("designView canvas: {}x{}", state.canvas[0], state.canvas[1]));
+    lines.push_back(state.camera.has_value()
+                        ? std::format("designView camera: viewport={} fitting={}",
+                                      integersText(state.camera->viewport), state.camera->fitting)
+                        : std::string("designView camera: none"));
+    lines.push_back(std::format(
+        "designView doubleClick: {} {}", optionalText(state.doubleClickWindow),
+        state.doubleClickComponent.has_value() ? guiComponentPathText(*state.doubleClickComponent)
+                                               : std::string("(none)")));
+    lines.push_back(state.newWindowViews.has_value()
+                        ? "designView newWindow: " + joinedTexts(*state.newWindowViews, " | ")
+                        : std::string("designView newWindow: none"));
+    lines.push_back("designView documentPreferences: " + valuesText(state.documentPreferences));
+    lines.push_back("designView applicationPreferences: " +
+                    valuesText(state.applicationPreferences));
 }
 
 /// The lines of the table @p table named @p name ("motors").
@@ -4402,6 +5273,38 @@ void addTabLines(const GuiFlightConfigurationState& state, std::vector<std::stri
         tree += "\n  " + line;
     }
     return tree;
+}
+
+/// The floats of the 3D view's camera in @p found (version 5) outside kSceneValueTolerance
+/// max(1, |v|) of @p expected's, as lines of @p differences ("camera distance: OpenRocket ...,
+/// QtRocket ..."); nothing when either has no camera (the record's line "designView camera" tells
+/// that apart).
+void addCameraDifferences(const GuiStepRecord& expected, const GuiStepRecord& found,
+                          std::vector<std::string>& differences)
+{
+    if (!expected.designView || !found.designView || !expected.designView->camera ||
+        !found.designView->camera)
+    {
+        return;
+    }
+    const GuiDesignViewCamera& wanted = *expected.designView->camera;
+    const GuiDesignViewCamera& got    = *found.designView->camera;
+    const auto compare = [&differences](std::string_view what, double openRocket, double qtRocket) {
+        if (!(std::abs(qtRocket - openRocket) <=
+              kSceneValueTolerance * std::max(1.0, std::abs(openRocket))))
+        {
+            differences.push_back(
+                std::format("camera {}: OpenRocket {}, QtRocket {}", what, openRocket, qtRocket));
+        }
+    };
+    compare("angleX", wanted.angleX, got.angleX);
+    compare("angleY", wanted.angleY, got.angleY);
+    compare("distance", wanted.distance, got.distance);
+    compare("fov", wanted.fov, got.fov);
+    compare("lookAt x", wanted.lookAt[0], got.lookAt[0]);
+    compare("lookAt y", wanted.lookAt[1], got.lookAt[1]);
+    compare("lookAt z", wanted.lookAt[2], got.lookAt[2]);
+    compare("zoomScale", wanted.zoomScale, got.zoomScale);
 }
 
 }  // namespace
@@ -4535,6 +5438,10 @@ std::vector<std::string> guiRecordLines(const GuiStepRecord& record)
     {
         addDesignTabLines(*record.designTab, lines);
     }
+    if (record.designView.has_value())
+    {
+        addDesignViewLines(*record.designView, lines);
+    }
     return lines;
 }
 
@@ -4558,6 +5465,7 @@ std::vector<std::string> guiRecordDifferences(const GuiStepRecord& expected,
     {
         differences.push_back(treeDifference(expected, found));
     }
+    addCameraDifferences(expected, found, differences);
     // The members of versions 2 and 3, line for line.
     const std::vector<std::string> wanted = guiRecordLines(expected);
     const std::vector<std::string> got    = guiRecordLines(found);

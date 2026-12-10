@@ -20,14 +20,17 @@ import com.google.gson.JsonParser;
  * by step, at the level of its actions (see README.md, "The scenarios"). The same file drives QtRocket's
  * GUI in its exit tests; this class only reads it and checks its form.
  * <p>
- * Four schemas: version 1 ({@value #SCHEMA_V1}, the from-scratch scenario of Milestone 2: File &gt; New
+ * Five schemas: version 1 ({@value #SCHEMA_V1}, the from-scratch scenario of Milestone 2: File &gt; New
  * and the design, headless), version 2 ({@value #SCHEMA_V2}, Milestone 3: File &gt; Open of a design
  * file, the design steps of version 1 but for the add buttons, Copy and Paste, and the Motors &amp;
  * Configuration tab, whose panels run under a virtual display), version 3 ({@value #SCHEMA_V2} too,
- * Milestone 4: the steps of version 2 and the Flight simulations tab with its dialogs) and version 4
+ * Milestone 4: the steps of version 2 and the Flight simulations tab with its dialogs), version 4
  * ({@value #SCHEMA_V2} too, Milestone 5: the steps of version 3 with OpenRocket's real configuration dialog, its
  * Appearance tab, the material combo's custom material and Scale Fin, and the Design tab's Edit &gt; Scale,
- * Select &gt; Components of same color, the Materials preference page, View settings and Save decal images).
+ * Select &gt; Components of same color, the Materials preference page, View settings and Save decal images) and
+ * version 5 ({@value #SCHEMA_V2} too, Milestone 6: the steps of version 4 with OpenRocket's live 3D view in the design
+ * view: its view combo, clicks on the 3D view, the zoom, the pan mode, the keys F and Escape, View settings' 3D
+ * controls, the Graphics preference page and the view combo of a new window).
  */
 final class Scenario {
 
@@ -142,7 +145,27 @@ final class Scenario {
 		/** The design view's View settings, the display settings dialog answered with {@code answer} (version 4). */
 		VIEW_SETTINGS("viewSettings"),
 		/** File &gt; Save decal images..., its dialogs answered with {@code answer} (version 4). */
-		EXPORT_DECALS("exportDecals");
+		EXPORT_DECALS("exportDecals"),
+		/** The design view's view combo: the entry {@code item} chosen by its text (version 5). */
+		SELECT_VIEW("selectView"),
+		/**
+		 * A click on the 3D view at a point whose pick is the component {@code target} (its member "path"; a null path:
+		 * a point where nothing is picked), with the key {@code with} held, or a double click ({@code doubleClick}) whose
+		 * configuration dialog {@code answer} closes (version 5).
+		 */
+		CLICK_3D("click3D"),
+		/** The zoom selector's level {@code item} chosen by its text (version 5). */
+		ZOOM_LEVEL("zoomLevel"),
+		/** The zoom selector's Zoom to fit button (version 5). */
+		ZOOM_TO_FIT("zoomToFit"),
+		/** The design view's pan toggle clicked into the state {@code checked} (version 5). */
+		PAN_VIEW("panView"),
+		/** The key {@code key} pressed: "F" on the 3D view, "Escape" in the design view (version 5). */
+		KEY("key"),
+		/** Edit &gt; Preferences on its Graphics tab, the page's edits and OK in {@code answer} (version 5). */
+		GRAPHICS("graphics"),
+		/** File &gt; New: the new window's design view's view combo read, the window closed (version 5). */
+		NEW_WINDOW("newWindow");
 
 		final String name;
 
@@ -191,6 +214,16 @@ final class Scenario {
 	static final Set<Kind> DESIGN_KINDS = Collections.unmodifiableSet(EnumSet.range(Kind.APPEARANCE,
 			Kind.EXPORT_DECALS));
 
+	/** The steps of the design view's live 3D view that version 5 adds (Milestone 6). */
+	static final Set<Kind> VIEW_KINDS = Collections.unmodifiableSet(EnumSet.range(Kind.SELECT_VIEW, Kind.NEW_WINDOW));
+
+	/**
+	 * The steps of version 5 that wait for OpenRocket's live 3D view (its render thread's frames, a pick, the camera):
+	 * the tool runs them on its own thread and their Swing work on the event dispatch thread (DesignView3D).
+	 */
+	static final Set<Kind> OFF_EDT_KINDS = Collections.unmodifiableSet(EnumSet.of(Kind.SELECT_VIEW, Kind.CLICK_3D,
+			Kind.ZOOM_LEVEL, Kind.ZOOM_TO_FIT, Kind.KEY));
+
 	/** The steps of version 4 done in the open configuration dialog (OpenRocket's real ComponentConfigDialog). */
 	static final Set<Kind> CONFIG_DIALOG_KINDS = Collections.unmodifiableSet(EnumSet.of(Kind.APPEARANCE,
 			Kind.ADD_CUSTOM_MATERIAL, Kind.SCALE_FIN));
@@ -203,11 +236,15 @@ final class Scenario {
 	 */
 	static final Set<Kind> V4_KINDS;
 
+	/** The steps of version 5: those of version 4 and the live 3D view's (Milestone 6). */
+	static final Set<Kind> V5_KINDS;
+
 	static {
 		EnumSet<Kind> kinds = EnumSet.allOf(Kind.class);
 		kinds.removeAll(EnumSet.of(Kind.NEW, Kind.ADD, Kind.COPY, Kind.PASTE));
 		kinds.removeAll(SIMULATION_KINDS);
 		kinds.removeAll(DESIGN_KINDS);
+		kinds.removeAll(VIEW_KINDS);
 		V2_KINDS = Collections.unmodifiableSet(kinds);
 		EnumSet<Kind> v3 = EnumSet.copyOf(kinds);
 		v3.addAll(SIMULATION_KINDS);
@@ -216,6 +253,9 @@ final class Scenario {
 		v4.addAll(DESIGN_KINDS);
 		v4.removeAll(EnumSet.of(Kind.EDIT_POINT, Kind.INSERT_POINT, Kind.BUTTON));
 		V4_KINDS = Collections.unmodifiableSet(v4);
+		EnumSet<Kind> v5 = EnumSet.copyOf(v4);
+		v5.addAll(VIEW_KINDS);
+		V5_KINDS = Collections.unmodifiableSet(v5);
 	}
 
 	/** One element of a component path: the name of a child, and which of the children of that name. */
@@ -238,11 +278,17 @@ final class Scenario {
 	record SimulationRow(int row, String with) {
 	}
 
-	/** One step of the scenario, with the members its kind uses (the others are null). */
+	/**
+	 * One step of the scenario, with the members its kind uses (the others are null). Version 5's click3D: {@code target}
+	 * the component path of its member "path" (null for a click on nothing), {@code with} the key held ("shift" or
+	 * "ctrl", null for none), {@code doubleClick} its member "double" (true, or null for a single click); key's
+	 * {@code key} ("F" or "Escape").
+	 */
 	record Step(int index, Kind kind, String note, List<List<PathElement>> paths, String component,
 			String field, String text, String unit, String item, Boolean checked, Integer row, String column,
 			String button, String file, String tab, List<Cell> cells, List<PathElement> mount, JsonObject answer,
-			List<SimulationRow> rows, Boolean visible, JsonObject edit) {
+			List<SimulationRow> rows, Boolean visible, JsonObject edit, List<PathElement> target, String with,
+			Boolean doubleClick, String key) {
 	}
 
 	private final int version;
@@ -255,7 +301,7 @@ final class Scenario {
 		this.steps = steps;
 	}
 
-	/** The schema version: 1, 2, 3 or 4. */
+	/** The schema version: 1, 2, 3, 4 or 5. */
 	int version() {
 		return version;
 	}
@@ -274,16 +320,22 @@ final class Scenario {
 		String schema = string(root, "schema");
 		int version = root.has("schemaVersion") ? root.get("schemaVersion").getAsInt() : 0;
 		if (!(SCHEMA_V1.equals(schema) && version == 1)
-				&& !(SCHEMA_V2.equals(schema) && version >= 2 && version <= 4)) {
+				&& !(SCHEMA_V2.equals(schema) && version >= 2 && version <= 5)) {
 			throw new IllegalArgumentException(file + " is neither a " + SCHEMA_V1 + " of version 1 nor a "
-					+ SCHEMA_V2 + " of version 2, 3 or 4");
+					+ SCHEMA_V2 + " of version 2, 3, 4 or 5");
 		}
 		for (String key : root.keySet()) {
 			if (!Set.of("schema", "schemaVersion", "title", "steps").contains(key)) {
 				throw new IllegalArgumentException(file + " has an unknown member '" + key + "'");
 			}
 		}
-		Set<Kind> allowed = version == 1 ? V1_KINDS : version == 2 ? V2_KINDS : version == 3 ? V3_KINDS : V4_KINDS;
+		Set<Kind> allowed = switch (version) {
+			case 1 -> V1_KINDS;
+			case 2 -> V2_KINDS;
+			case 3 -> V3_KINDS;
+			case 4 -> V4_KINDS;
+			default -> V5_KINDS;
+		};
 		Kind first = version == 1 ? Kind.NEW : Kind.OPEN;
 		List<Step> steps = new ArrayList<>();
 		JsonArray array = root.getAsJsonArray("steps");
@@ -310,7 +362,7 @@ final class Scenario {
 		return switch (kind) {
 			case NEW, EDIT, OK, UNDO, REDO, COPY, PASTE, SAVE_AS, DELETE_CONFIGURATION, DUPLICATE_CONFIGURATION,
 					DELETE_MOTOR, RESET_IGNITION, RESET_DEPLOYMENT, RESET_SEPARATION, DUPLICATE_SIMULATIONS,
-					COPY_SIMULATIONS, PASTE_SIMULATIONS, SELECT_SAME_COLOR -> Set.of();
+					COPY_SIMULATIONS, PASTE_SIMULATIONS, SELECT_SAME_COLOR, ZOOM_TO_FIT, NEW_WINDOW -> Set.of();
 			case OPEN -> Set.of("file");
 			case SELECT -> Set.of("paths");
 			case ADD -> Set.of("component");
@@ -326,22 +378,27 @@ final class Scenario {
 			case MOUNT_CHECK -> Set.of("mount", "checked");
 			case NEW_CONFIGURATION, RENAME_CONFIGURATION, SELECT_MOTOR, SELECT_IGNITION, SELECT_DEPLOYMENT,
 					SELECT_SEPARATION, NEW_SIMULATION, EDIT_SIMULATION, DELETE_SIMULATIONS, CUT_SIMULATIONS, SCALE_FIN,
-					SCALE, MATERIALS, VIEW_SETTINGS, EXPORT_DECALS -> Set.of("answer");
+					SCALE, MATERIALS, VIEW_SETTINGS, EXPORT_DECALS, GRAPHICS -> Set.of("answer");
 			case SELECT_SIMULATIONS -> Set.of("rows");
 			case COLUMN_VISIBILITY -> Set.of("column", "visible");
 			case APPEARANCE -> Set.of("edit");
 			case ADD_CUSTOM_MATERIAL -> Set.of("field", "answer");
+			case SELECT_VIEW, ZOOM_LEVEL -> Set.of("item");
+			case CLICK_3D -> Set.of("path", "with", "double", "answer");
+			case PAN_VIEW -> Set.of("checked");
+			case KEY -> Set.of("key");
 		};
 	}
 
 	/**
 	 * The members a step may leave out: a unit (a field without a unit selector), New Configuration's answer (no
 	 * question), and the answer of Delete and Cut of simulations (no confirmation: its "Do not ask me again" was
-	 * ticked before).
+	 * ticked before), and of version 5's click3D the key held, "double" and the answer (Scenario.click3D).
 	 */
 	private static boolean isOptional(Kind kind, String member) {
 		return member.equals("unit") || (kind == Kind.NEW_CONFIGURATION && member.equals("answer"))
-				|| ((kind == Kind.DELETE_SIMULATIONS || kind == Kind.CUT_SIMULATIONS) && member.equals("answer"));
+				|| ((kind == Kind.DELETE_SIMULATIONS || kind == Kind.CUT_SIMULATIONS) && member.equals("answer"))
+				|| (kind == Kind.CLICK_3D && Set.of("with", "double", "answer").contains(member));
 	}
 
 	private static Step step(int index, JsonObject object, int version) {
@@ -382,6 +439,20 @@ final class Scenario {
 				throw new IllegalArgumentException("step " + index + " (" + kind.name + "): the answer needs 'button'");
 			}
 		}
+		List<PathElement> target = null;
+		String with = null;
+		Boolean doubleClick = null;
+		if (kind == Kind.CLICK_3D) {
+			JsonElement path = object.get("path");
+			target = path.isJsonNull() ? null : path(path.getAsJsonArray());
+			with = string(object, "with");
+			doubleClick = object.has("double") ? object.get("double").getAsBoolean() : null;
+			click3D(index, target, with, doubleClick, answer);
+		}
+		String key = string(object, "key");
+		if (kind == Kind.KEY && !Set.of("F", "Escape").contains(key)) {
+			throw new IllegalArgumentException("step " + index + " (key): the keys are F and Escape, not " + key);
+		}
 		List<SimulationRow> rows = null;
 		if (object.has("rows")) {
 			rows = new ArrayList<>();
@@ -405,7 +476,40 @@ final class Scenario {
 				string(object, "button"), string(object, "file"), tab, cells,
 				object.has("mount") ? path(object.getAsJsonArray("mount")) : null, answer, rows,
 				object.has("visible") ? object.get("visible").getAsBoolean() : null,
-				object.has("edit") ? object.getAsJsonObject("edit") : null);
+				object.has("edit") ? object.getAsJsonObject("edit") : null, target, with, doubleClick, key);
+	}
+
+	/**
+	 * The form of a click on the 3D view (version 5): "with" is "shift" or "ctrl"; "double" is true (a single click
+	 * leaves it out), is made on a component without a key held, and takes exactly the answer that closes the
+	 * configuration dialog it opens. A click on nothing (a null path) holds no key: OpenRocket's Shift+click on nothing
+	 * leaves its click pending (the scene reports no change, so GLScenePanel's pending click event is never consumed and
+	 * the next change of the 3D selection delivers it to RocketPanel as a click), and its Ctrl+click on nothing clears
+	 * the selection (the scene takes Ctrl, unlike Shift and Meta, as a plain click: GLScenePanel.java:636-637), where
+	 * QtRocket's multi-select click on nothing changes nothing: a documented deviation of QtRocket
+	 * (docs/gui-differences.md, "The design view's 3D views"), no bug.
+	 */
+	private static void click3D(int index, List<PathElement> target, String with, Boolean doubleClick,
+			JsonObject answer) {
+		String name = "step " + index + " (click3D)";
+		if (with != null && !with.equals("shift") && !with.equals("ctrl")) {
+			throw new IllegalArgumentException(name + ": a click is made with shift or ctrl, not " + with);
+		}
+		if (doubleClick != null && !doubleClick) {
+			throw new IllegalArgumentException(name + ": \"double\" is true or left out");
+		}
+		boolean isDouble = doubleClick != null;
+		if (isDouble != (answer != null)) {
+			throw new IllegalArgumentException(name + ": a double click, and only one, takes the answer that closes the"
+					+ " configuration dialog it opens");
+		}
+		if (isDouble && (with != null || target == null)) {
+			throw new IllegalArgumentException(name + ": a double click is made on a component without a key held");
+		}
+		if (target == null && with != null) {
+			throw new IllegalArgumentException(name + ": a click on nothing holds no key (" + with
+					+ ": see Scenario.click3D)");
+		}
 	}
 
 	/**

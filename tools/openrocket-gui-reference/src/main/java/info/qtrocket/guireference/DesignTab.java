@@ -19,11 +19,14 @@ import java.util.stream.Stream;
 
 import javax.swing.Action;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
+import javax.swing.JFormattedTextField;
 import javax.swing.JFrame;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.tree.TreeSelectionModel;
@@ -53,7 +56,9 @@ import info.openrocket.swing.gui.configdialog.ComponentConfigDialog;
 import info.openrocket.swing.gui.configdialog.RocketComponentConfig;
 import info.openrocket.swing.gui.dialogs.DisplaySettingsDialog;
 import info.openrocket.swing.gui.dialogs.ScaleDialog;
+import info.openrocket.swing.gui.dialogs.preferences.GraphicsPreferencesPanel;
 import info.openrocket.swing.gui.dialogs.preferences.MaterialEditPanel;
+import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettings;
 import info.openrocket.swing.gui.main.BasicFrame;
 import info.openrocket.swing.gui.main.DocumentSelectionModel;
 import info.openrocket.swing.gui.main.ExportDecalAction;
@@ -84,6 +89,10 @@ import info.openrocket.swing.gui.widgets.GroupableAndSearchableComboBox;
  * material through it).
  * <p>
  * Every method runs on the event dispatch thread. The modal dialogs are answered by {@link DesignQuestions}.
+ * <p>
+ * Version 5 (Milestone 6): the design view is made without openrocket.3d.disable, so that its 3D views are OpenRocket's
+ * live 3D view, whose steps {@link DesignView3D} drives; this class adds View settings' 3D controls (displayEdit3D,
+ * QtRocket's fix of bug 122 after a Cancel) and the Graphics preference page (graphics).
  */
 final class DesignTab {
 
@@ -95,6 +104,8 @@ final class DesignTab {
 	private final RocketPanel rocketPanel;
 	private final JFrame window;
 	private final DesignQuestions questions;
+	/** The scenario's schema version: 4, or 5 (Milestone 6: the live 3D view, View settings' 3D controls). */
+	private final int version;
 	/**
 	 * OpenRocket's state of File &gt; Save decal images..., which BasicFrame sets once when it makes the window (bug 64:
 	 * BasicFrame.java:626-635); QtRocket's follows the document's decal list.
@@ -109,12 +120,14 @@ final class DesignTab {
 	 * The design view of the window of @p document (BasicFrame.java:258-260: made after the Motors &amp;
 	 * Configuration tab, its selection model the component tree's @p treeSelection), registered in the allocated
 	 * BasicFrame @p frame; the files of the texture choosers are relative to @p repository, the export saves below
-	 * @p exportDirectory.
+	 * @p exportDirectory; @p version is the scenario's schema version (4, or 5: the design view's 3D view is live,
+	 * GuiReference sets openrocket.3d.disable for version 4 only).
 	 */
 	DesignTab(OpenRocketDocument document, DocumentSelectionModel selectionModel, TreeSelectionModel treeSelection,
-			BasicFrame frame, Path repository, Path exportDirectory) throws java.io.IOException {
+			BasicFrame frame, Path repository, Path exportDirectory, int version) throws java.io.IOException {
 		// The export's directory, empty, which the save chooser of Save decal images opens.
 		Files.createDirectories(exportDirectory);
+		this.version = version;
 		this.document = document;
 		this.rocket = document.getRocket();
 		this.selectionModel = selectionModel;
@@ -139,6 +152,11 @@ final class DesignTab {
 	/** The frame of the design view: the parent of the configuration dialog. */
 	JFrame window() {
 		return window;
+	}
+
+	/** The design view (version 5: its live 3D view is DesignView3D's). */
+	RocketPanel rocketPanel() {
+		return rocketPanel;
 	}
 
 	/** Closes the frame and the configuration dialog. */
@@ -669,6 +687,199 @@ final class DesignTab {
 		return state;
 	}
 
+	// ------------------------------------------------------------------ Preferences > Graphics (version 5)
+
+	/**
+	 * Edit &gt; Preferences on its Graphics tab (version 5): OpenRocket's real GraphicsPreferencesPanel in a modal
+	 * dialog of the Preferences dialog's title over the design view's frame, as {@link #materials} runs the Materials
+	 * page, answered with @p answer ({"edits": [...], "button": "ok"}); after it closes what PreferencesDialog's OK does
+	 * (storeAndApplyPreferences: the default units stored, the design view refreshed). The page stores each edit as it
+	 * is made. Cancel is no answer (OpenRocket bug 123: Preferences' Cancel leaves the open 3D views with the discarded
+	 * live settings). An edit, by the page's local variable (GraphicsPreferencesPanel.java:161-311): {"field":
+	 * "enableGL" | "enableMSAA" | "enableFXAA" | "enableShadows" | "enableAmbientOcclusion" |
+	 * "reduceEffectsDuringInteraction" | "enableRoughness", "checked": ...} (a check box clicked), {"field":
+	 * "renderQualityCombo", "item": "LOW" | "MEDIUM" | "HIGH"} (the default level of detail chosen in its popup) or
+	 * {"field": "dragSensitivitySpinner", "text": ...} (the 3D drag sensitivity typed and committed: its spinner takes
+	 * 0.05 to 5, OpenRocket bug 124 being a stored value above 5).
+	 */
+	void graphics(JsonObject answer) {
+		JDialog dialog = new JDialog(window, trans.get("pref.dlg.title.Preferences"), Dialog.ModalityType.APPLICATION_MODAL);
+		GraphicsPreferencesPanel page = new GraphicsPreferencesPanel(dialog);
+		JPanel content = new JPanel(new BorderLayout());
+		content.add(page, BorderLayout.CENTER);
+		JButton ok = new JButton(trans.get("dlg.but.ok"));
+		ok.addActionListener(e -> dialog.dispose());
+		JPanel buttons = new JPanel();
+		buttons.add(ok);
+		content.add(buttons, BorderLayout.SOUTH);
+		dialog.setContentPane(content);
+		dialog.setSize(900, 700);
+		questions.operation(() -> {
+			dialog.setVisible(true);
+			// PreferencesDialog.storeAndApplyPreferences(preferences, parentFrame) and refreshParentFrame().
+			((SwingPreferences) Application.getPreferences()).storeDefaultUnits();
+			rocketPanel.updateExtras();
+			rocketPanel.updateFigures();
+			rocketPanel.updateRulers();
+		}, List.of(new DesignQuestions.Pending("the answer to the Graphics page", d -> graphicsPage(d, page,
+				answer))));
+	}
+
+	private void graphicsPage(JDialog dialog, GraphicsPreferencesPanel page, JsonObject answer) throws Exception {
+		Questions.members(answer, Set.of("button"), Set.of("edits", "button"));
+		JsonObject question = new JsonObject();
+		question.addProperty("question", "graphics");
+		question.addProperty("title", dialog.getTitle());
+		question.add("page", graphicsState(page));
+		questions.asked().add(question);
+		if (answer.has("edits")) {
+			JsonArray edits = answer.getAsJsonArray("edits");
+			for (int i = 0; i < edits.size(); i++) {
+				try {
+					graphicsEdit(page, edits.get(i).getAsJsonObject());
+				} catch (RuntimeException e) {
+					throw new IllegalStateException("edit " + i + " of the Graphics page failed: " + edits.get(i), e);
+				}
+				SimulationQuestions.flushQueue();
+			}
+		}
+		question.add("answered", graphicsState(page));
+		if (!"ok".equals(Questions.string(answer, "button"))) {
+			throw new IllegalArgumentException("the Preferences dialog is closed with ok (bug 123: OpenRocket's Cancel"
+					+ " leaves the open 3D views with the discarded live settings)");
+		}
+		Questions.click(dialog, trans.get("dlg.but.ok"));
+	}
+
+	/** The check boxes of the Graphics page's 3D group by the page's local variables, with their texts' keys. */
+	private static final Map<String, String> GRAPHICS_BOXES = graphicsBoxes();
+
+	private static Map<String, String> graphicsBoxes() {
+		Map<String, String> boxes = new java.util.LinkedHashMap<>();
+		boxes.put("enableGL", trans.get("pref.dlg.opengl.but.enableGL"));
+		boxes.put("enableMSAA", trans.get("pref.dlg.opengl.but.enableMSAA"));
+		boxes.put("enableFXAA", trans.get("pref.dlg.opengl.but.enableAA") + " (FXAA)");
+		boxes.put("enableShadows", trans.get("pref.dlg.opengl.but.enableShadows"));
+		boxes.put("enableAmbientOcclusion", trans.get("pref.dlg.opengl.but.enableAO"));
+		boxes.put("reduceEffectsDuringInteraction", trans.get("pref.dlg.opengl.but.reduceEffectsDuringInteraction"));
+		boxes.put("enableRoughness", trans.get("pref.dlg.opengl.but.enableRoughness"));
+		return boxes;
+	}
+
+	/** The check box of the Graphics page whose local variable is @p field (found by its text). */
+	private static JCheckBox graphicsBox(GraphicsPreferencesPanel page, String field) {
+		String text = GRAPHICS_BOXES.get(field);
+		JCheckBox found = null;
+		for (Component c : AppearanceSteps.components(page)) {
+			if (c instanceof JCheckBox box && text.equals(box.getText())) {
+				if (found != null) {
+					throw new IllegalStateException("the Graphics page has two check boxes " + text);
+				}
+				found = box;
+			}
+		}
+		if (found == null) {
+			throw new IllegalStateException("the Graphics page has no check box " + text);
+		}
+		return found;
+	}
+
+	/** The Graphics page's level of detail (the combo box of GraphicsQualitySettings.RenderQuality). */
+	private static JComboBox<?> graphicsQuality(GraphicsPreferencesPanel page) {
+		for (Component c : AppearanceSteps.components(page)) {
+			if (c instanceof JComboBox<?> combo && combo.getItemCount() > 0
+					&& combo.getItemAt(0) instanceof GraphicsQualitySettings.RenderQuality) {
+				return combo;
+			}
+		}
+		throw new IllegalStateException("the Graphics page has no level of detail");
+	}
+
+	/** The Graphics page's 3D drag sensitivity (its only spinner). */
+	private static JSpinner graphicsSensitivity(GraphicsPreferencesPanel page) {
+		JSpinner found = null;
+		for (Component c : AppearanceSteps.components(page)) {
+			if (c instanceof JSpinner spinner) {
+				if (found != null) {
+					throw new IllegalStateException("the Graphics page has two spinners");
+				}
+				found = spinner;
+			}
+		}
+		if (found == null) {
+			throw new IllegalStateException("the Graphics page has no drag sensitivity spinner");
+		}
+		return found;
+	}
+
+	private void graphicsEdit(GraphicsPreferencesPanel page, JsonObject edit) throws Exception {
+		String field = Questions.string(edit, "field");
+		if (GRAPHICS_BOXES.containsKey(field)) {
+			Questions.members(edit, Set.of("field", "checked"), Set.of("field", "checked"));
+			DesignQuestions.check(graphicsBox(page, field), edit.get("checked").getAsBoolean(), field);
+		} else if ("renderQualityCombo".equals(field)) {
+			Questions.members(edit, Set.of("field", "item"), Set.of("field", "item"));
+			JComboBox<?> combo = graphicsQuality(page);
+			if (!combo.isEnabled() || !combo.isShowing()) {
+				throw new IllegalStateException("the level of detail is disabled or not shown");
+			}
+			GraphicsQualitySettings.RenderQuality item = GraphicsQualitySettings.RenderQuality.valueOf(
+					Questions.string(edit, "item"));
+			if (item == combo.getSelectedItem()) {
+				throw new IllegalStateException("the level of detail shows " + item + " already");
+			}
+			combo.setSelectedItem(item);
+		} else if ("dragSensitivitySpinner".equals(field)) {
+			Questions.members(edit, Set.of("field", "text"), Set.of("field", "text"));
+			JSpinner spinner = graphicsSensitivity(page);
+			if (!spinner.isEnabled() || !spinner.isShowing()) {
+				throw new IllegalStateException("the drag sensitivity is disabled or not shown");
+			}
+			JFormattedTextField text = ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
+			Object typed;
+			try {
+				typed = text.getFormatter().stringToValue(Questions.string(edit, "text"));
+			} catch (java.text.ParseException e) {
+				throw new IllegalArgumentException("the drag sensitivity takes 0.05 to 5, not " + edit.get("text")
+						+ " (a stored value above 5 stops OpenRocket's Preferences from opening: bug 124)", e);
+			}
+			if (((Number) typed).doubleValue() == ((Number) spinner.getValue()).doubleValue()) {
+				throw new IllegalStateException("the drag sensitivity shows " + edit.get("text") + " already");
+			}
+			text.setText(Questions.string(edit, "text"));
+			text.commitEdit();
+		} else {
+			throw new IllegalArgumentException("the Graphics page has no edit " + field);
+		}
+	}
+
+	/**
+	 * The Graphics page's 3D group as it shows: each check box's state and whether it is enabled (by the page's local
+	 * variables), the level of detail's item (a RenderQuality constant) and the drag sensitivity's value (Java's
+	 * Double.toString), each with its enabled state.
+	 */
+	private static JsonObject graphicsState(GraphicsPreferencesPanel page) {
+		JsonObject state = new JsonObject();
+		for (String field : GRAPHICS_BOXES.keySet()) {
+			JCheckBox box = graphicsBox(page, field);
+			JsonObject value = new JsonObject();
+			value.addProperty("checked", box.isSelected());
+			value.addProperty("enabled", box.isEnabled());
+			state.add(field, value);
+		}
+		JComboBox<?> quality = graphicsQuality(page);
+		JsonObject item = new JsonObject();
+		item.addProperty("item", ((Enum<?>) quality.getSelectedItem()).name());
+		item.addProperty("enabled", quality.isEnabled());
+		state.add("renderQualityCombo", item);
+		JSpinner sensitivity = graphicsSensitivity(page);
+		JsonObject value = new JsonObject();
+		value.addProperty("value", Double.toString(((Number) sensitivity.getValue()).doubleValue()));
+		value.addProperty("enabled", sensitivity.isEnabled());
+		state.add("dragSensitivitySpinner", value);
+		return state;
+	}
+
 	// ------------------------------------------------------------------ View settings
 
 	/**
@@ -679,6 +890,13 @@ final class DesignTab {
 	 * answer (yes or no), "message": the confirmation's answer (ok; with yes only)}. Refused: a reset while the
 	 * application has a default of that colour (bug 91), the theme's own colour chosen while it has one (bug 92), Save as
 	 * Default with the settings at their defaults (its "already" message weighs the 3D settings, Milestone 6's).
+	 * <p>
+	 * Version 5 (Milestone 6) adds the 3D rows, the "3D Rendering" box and the Advanced tab (displayEdit3D), and
+	 * QtRocket's fix of OpenRocket bug 122 after a Cancel: OpenRocket's Cancel writes the design's 3D settings back
+	 * through Figure3DPreferences.saveToDocument(), which removes every one equal to this computer's default
+	 * (DisplaySettingsDialog.cancelAndDispose, restoreDocument3DPreferences); QtRocket's Cancel leaves them as the design
+	 * held them. The tool puts back the design's 3D document preferences as they were when the dialog opened, and the
+	 * record lists the fix ({"bug": 122}) where they differed.
 	 */
 	void viewSettings(JsonObject answer) {
 		JButton button = null;
@@ -691,8 +909,62 @@ final class DesignTab {
 			throw new IllegalStateException("the design view has no View settings button");
 		}
 		JButton viewSettings = button;
+		Map<String, Object> stored3D = version >= 5 ? stored3DPreferences() : null;
 		questions.operation(() -> viewSettings.doClick(0), List.of(new DesignQuestions.Pending(
 				"the answer to the display settings", d -> displaySettings(d, answer))));
+		if (stored3D != null && "cancel".equals(Questions.string(answer, "button"))) {
+			fixViewSettingsCancel(stored3D);
+		}
+	}
+
+	/** The design's 3D document preferences (DesignView3D.DOCUMENT_KEYS) as stored: their values by key. */
+	private Map<String, Object> stored3DPreferences() {
+		Map<String, Object> stored = new TreeMap<>();
+		Map<String, DocumentPreferences.DocumentPreference> map = document.getDocumentPreferences().getPreferencesMap();
+		for (String key : DesignView3D.DOCUMENT_KEYS) {
+			if (map.containsKey(key)) {
+				stored.put(key, map.get(key).getValue());
+			}
+		}
+		return stored;
+	}
+
+	/**
+	 * QtRocket's fix of OpenRocket bug 122 after View settings' Cancel (see viewSettings): the design's 3D document
+	 * preferences put back as @p stored holds them, the record's fix listed where OpenRocket's Cancel changed them. The
+	 * values go back into the preferences' map as they were (DocumentPreferences.putBoolean, putInt and putString
+	 * store them so; a key the design did not hold is removed), and the design's saved state is the one OpenRocket's
+	 * Cancel left (saved again when it was saved before the dialog opened).
+	 */
+	private void fixViewSettingsCancel(Map<String, Object> stored) {
+		Map<String, Object> after = stored3DPreferences();
+		if (after.equals(stored)) {
+			return;
+		}
+		boolean saved = document.isSaved();
+		DocumentPreferences preferences = document.getDocumentPreferences();
+		List<String> changed = new ArrayList<>();
+		for (String key : DesignView3D.DOCUMENT_KEYS) {
+			Object value = stored.get(key);
+			if (java.util.Objects.equals(value, after.get(key))) {
+				continue;
+			}
+			changed.add(key);
+			if (value == null) {
+				preferences.removePreference(key);
+			} else if (value instanceof Boolean b) {
+				preferences.putBoolean(key, b);
+			} else if (value instanceof Integer i) {
+				preferences.putInt(key, i);
+			} else if (value instanceof Double d) {
+				preferences.putDouble(key, d);
+			} else {
+				preferences.putString(key, (String) value);
+			}
+		}
+		document.setSaved(saved);
+		questions.addToolFix(122, "View settings' Cancel left the design's 3D settings as the design held them: "
+				+ changed + " (OpenRocket's Cancel removes those equal to this computer's defaults)");
 	}
 
 	private void displaySettings(JDialog d, JsonObject answer) {
@@ -706,7 +978,12 @@ final class DesignTab {
 			JsonArray edits = answer.getAsJsonArray("edits");
 			for (int i = 0; i < edits.size(); i++) {
 				try {
-					displayEdit(dialog, edits.get(i).getAsJsonObject());
+					JsonObject edit = edits.get(i).getAsJsonObject();
+					if (version >= 5 && DISPLAY_3D_FIELDS.contains(Questions.string(edit, "field"))) {
+						displayEdit3D(dialog, edit);
+					} else {
+						displayEdit(dialog, edit);
+					}
 				} catch (RuntimeException e) {
 					throw new IllegalStateException("edit " + i + " of the display settings failed: " + edits.get(i), e);
 				}
@@ -781,8 +1058,15 @@ final class DesignTab {
 		}
 	}
 
-	/** The display settings dialog's 2D rows: the colours its buttons show and whether their resets are enabled. */
-	private static JsonObject displayState(DisplaySettingsDialog dialog) {
+	/**
+	 * The display settings dialog's 2D rows: the colours its buttons show and whether their resets are enabled; in
+	 * version 5 also the 3D rows ("background3D", "text3D", "resetBackground3D", "resetText3D"), the "3D Rendering" box
+	 * ("rendering": its controls' "enabled" state, live once the design view's 3D view exists, and "quality", "shadows",
+	 * "ambientOcclusion", "roughness") and the Advanced tab ("advanced": "enabled", "originAxes", "lightVisualizers",
+	 * "cameraPointOfInterest", "rotateRocketOnDrag", "scaleCarets"); each "enabled" is its group's, whose controls must
+	 * agree (groupEnabled()).
+	 */
+	private JsonObject displayState(DisplaySettingsDialog dialog) {
 		JsonObject state = new JsonObject();
 		state.add("background", DesignQuestions.rgba(((ColorChooserButton) Reflection.get(DisplaySettingsDialog.class,
 				dialog, "color2DButton")).getSelectedColor()));
@@ -792,7 +1076,145 @@ final class DesignTab {
 				"reset2DBgButton")).isEnabled());
 		state.addProperty("resetText", ((JButton) Reflection.get(DisplaySettingsDialog.class, dialog,
 				"reset2DTextButton")).isEnabled());
+		if (version < 5) {
+			return state;
+		}
+		state.add("background3D", DesignQuestions.rgba(((ColorChooserButton) Reflection.get(
+				DisplaySettingsDialog.class, dialog, "color3DButton")).getSelectedColor()));
+		state.add("text3D", DesignQuestions.rgba(((ColorChooserButton) Reflection.get(DisplaySettingsDialog.class,
+				dialog, "textColor3DButton")).getSelectedColor()));
+		state.addProperty("resetBackground3D", ((JButton) Reflection.get(DisplaySettingsDialog.class, dialog,
+				"reset3DBgButton")).isEnabled());
+		state.addProperty("resetText3D", ((JButton) Reflection.get(DisplaySettingsDialog.class, dialog,
+				"reset3DTextButton")).isEnabled());
+		JComboBox<?> quality = (JComboBox<?>) Reflection.get(DisplaySettingsDialog.class, dialog, "renderQualityCombo");
+		JsonObject rendering = new JsonObject();
+		rendering.addProperty("enabled", groupEnabled(dialog, "3D Rendering box", quality.isEnabled(),
+				"renderShadowsCheckBox", "ambientOcclusionCheckBox", "roughnessCheckBox"));
+		rendering.addProperty("quality", String.valueOf(((Enum<?>) quality.getSelectedItem()).name()));
+		rendering.addProperty("shadows", displayBox(dialog, "renderShadowsCheckBox").isSelected());
+		rendering.addProperty("ambientOcclusion", displayBox(dialog, "ambientOcclusionCheckBox").isSelected());
+		rendering.addProperty("roughness", displayBox(dialog, "roughnessCheckBox").isSelected());
+		state.add("rendering", rendering);
+		JsonObject advanced = new JsonObject();
+		advanced.addProperty("enabled", groupEnabled(dialog, "Advanced tab",
+				displayBox(dialog, "originAxesCheckBox").isEnabled(), "lightVisualizersCheckBox",
+				"cameraPointOfInterestCheckBox", "rotateRocketOnDragCheckBox", "scaleCaretsCheckBox"));
+		advanced.addProperty("originAxes", displayBox(dialog, "originAxesCheckBox").isSelected());
+		advanced.addProperty("lightVisualizers", displayBox(dialog, "lightVisualizersCheckBox").isSelected());
+		advanced.addProperty("cameraPointOfInterest", displayBox(dialog, "cameraPointOfInterestCheckBox").isSelected());
+		advanced.addProperty("rotateRocketOnDrag", displayBox(dialog, "rotateRocketOnDragCheckBox").isSelected());
+		advanced.addProperty("scaleCarets", displayBox(dialog, "scaleCaretsCheckBox").isSelected());
+		state.add("advanced", advanced);
 		return state;
+	}
+
+	private static JCheckBox displayBox(DisplaySettingsDialog dialog, String field) {
+		return (JCheckBox) Reflection.get(DisplaySettingsDialog.class, dialog, field);
+	}
+
+	/**
+	 * The enabled state of a group of View settings' 3D controls, which the record holds once per group (rendering's and
+	 * advanced's "enabled"): @p enabled is the first control's (the level of detail's combo box, the origin axes' box),
+	 * and every check box of @p boxes must have the same, as OpenRocket enables each group together
+	 * (DisplaySettingsDialog.setRenderingControlsEnabled(), setAdvancedControlsEnabled()); else the run fails.
+	 */
+	private static boolean groupEnabled(DisplaySettingsDialog dialog, String group, boolean enabled, String... boxes) {
+		for (String box : boxes) {
+			if (displayBox(dialog, box).isEnabled() != enabled) {
+				throw new IllegalStateException("View settings' " + group + " has " + box
+						+ (enabled ? " disabled" : " enabled") + " where its first control is "
+						+ (enabled ? "enabled" : "disabled"));
+			}
+		}
+		return enabled;
+	}
+
+	/** The edits of View settings that version 5 adds (displayEdit3D), by the dialog's field names. */
+	private static final Set<String> DISPLAY_3D_FIELDS = Set.of("color3DButton", "textColor3DButton",
+			"reset3DBgButton", "reset3DTextButton", "renderQualityCombo", "renderShadowsCheckBox",
+			"ambientOcclusionCheckBox", "roughnessCheckBox", "originAxesCheckBox", "lightVisualizersCheckBox",
+			"cameraPointOfInterestCheckBox", "rotateRocketOnDragCheckBox", "scaleCaretsCheckBox");
+
+	/**
+	 * An edit of View settings' 3D controls (version 5), each control brought into view first (its tab selected, as a
+	 * user clicks it: General or Advanced): {"field": "color3DButton" | "textColor3DButton", "color": the colour
+	 * chooser's answer} (the 3D background and text colours), {"field": "reset3DBgButton" | "reset3DTextButton",
+	 * "click": true} (their resets to the factory default), {"field": "renderQualityCombo", "item": "LOW" | "MEDIUM" |
+	 * "HIGH"} (the level of detail, a RenderQuality constant chosen in its popup) or {"field": &lt;a check box of the
+	 * "3D Rendering" box or the Advanced tab&gt;, "checked": ...}. A control must be shown and enabled (the "3D
+	 * Rendering" box and the Advanced tab are live once the design view's 3D view exists) and the edit must change it.
+	 * Refused as for the 2D rows: a reset while the application has a default of that colour (bug 91), the theme's own
+	 * colour chosen while it has one (bug 92).
+	 */
+	private void displayEdit3D(DisplaySettingsDialog dialog, JsonObject edit) {
+		String field = Questions.string(edit, "field");
+		SwingPreferences prefs = (SwingPreferences) Application.getPreferences();
+		Component control = (Component) Reflection.get(DisplaySettingsDialog.class, dialog, field);
+		bringIntoView(dialog, control);
+		switch (field) {
+			case "color3DButton", "textColor3DButton" -> {
+				Questions.members(edit, Set.of("field", "color"), Set.of("field", "color"));
+				JsonObject chooser = edit.getAsJsonObject("color");
+				boolean background = field.equals("color3DButton");
+				Color theme = UITheme.getColor(background ? UITheme.Keys.BACKGROUND : UITheme.Keys.TEXT);
+				Color appDefault = background ? prefs.getDefault3DBackgroundColor() : prefs.getDefault3DTextColor();
+				if (chooser.has("rgb") && appDefault != null && DesignQuestions.rgb(chooser).equals(theme)) {
+					throw new IllegalStateException("bug 92: OpenRocket stores nothing for the theme's own colour while the"
+							+ " application has a default");
+				}
+				questions.clickWith((ColorChooserButton) control, List.of(questions.colorChooser(chooser)));
+			}
+			case "reset3DBgButton", "reset3DTextButton" -> {
+				Questions.members(edit, Set.of("field", "click"), Set.of("field", "click"));
+				boolean background = field.equals("reset3DBgButton");
+				Color appDefault = background ? prefs.getDefault3DBackgroundColor() : prefs.getDefault3DTextColor();
+				if (appDefault != null) {
+					throw new IllegalStateException("bug 91: OpenRocket's reset shows the theme's colour until OK while the"
+							+ " application has a default");
+				}
+				questions.clickWith((JButton) control, List.of());
+			}
+			case "renderQualityCombo" -> {
+				Questions.members(edit, Set.of("field", "item"), Set.of("field", "item"));
+				JComboBox<?> combo = (JComboBox<?>) control;
+				if (!combo.isEnabled() || !combo.isShowing()) {
+					throw new IllegalStateException("the level of detail is disabled or not shown");
+				}
+				Object item = null;
+				for (int i = 0; i < combo.getItemCount(); i++) {
+					if (((Enum<?>) combo.getItemAt(i)).name().equals(Questions.string(edit, "item"))) {
+						item = combo.getItemAt(i);
+					}
+				}
+				if (item == null) {
+					throw new IllegalArgumentException("the level of detail has no item " + edit.get("item"));
+				}
+				if (item == combo.getSelectedItem()) {
+					throw new IllegalStateException("the level of detail shows " + edit.get("item") + " already");
+				}
+				combo.setSelectedItem(item);
+			}
+			default -> {
+				Questions.members(edit, Set.of("field", "checked"), Set.of("field", "checked"));
+				DesignQuestions.check((JCheckBox) control, edit.get("checked").getAsBoolean(), field);
+			}
+		}
+	}
+
+	/** The tab of @p dialog that holds @p control selected, as a user clicks it (when another one shows). */
+	private static void bringIntoView(DisplaySettingsDialog dialog, Component control) {
+		for (JTabbedPane tabs : Questions.of(dialog, JTabbedPane.class)) {
+			for (int i = 0; i < tabs.getTabCount(); i++) {
+				if (AppearanceSteps.components(tabs.getComponentAt(i)).contains(control)) {
+					if (tabs.getSelectedIndex() != i) {
+						tabs.setSelectedIndex(i);
+					}
+					return;
+				}
+			}
+		}
+		throw new IllegalStateException("no tab of the display settings holds the control");
 	}
 
 	// ------------------------------------------------------------------ File > Save decal images...
@@ -990,8 +1412,8 @@ final class DesignTab {
 	/**
 	 * The 2D display settings: the document's preferences (DocumentPreferences.PREF_2D_BACKGROUND_COLOR and
 	 * PREF_2D_TEXT_COLOR) and the application's defaults (SwingPreferences.DEFAULT_2D_BACKGROUND_COLOR and
-	 * DEFAULT_2D_TEXT_COLOR), as stored (null when absent). The 3D ones, which Save as Default stores too, are
-	 * Milestone 6's.
+	 * DEFAULT_2D_TEXT_COLOR), as stored (null when absent). The 3D ones, which Save as Default stores too, are version
+	 * 5's (DesignView3D.record: "designView").
 	 */
 	private JsonObject display() {
 		DocumentPreferences docPrefs = document.getDocumentPreferences();

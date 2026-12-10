@@ -53,7 +53,6 @@
 #include <filesystem>
 #include <format>
 #include <functional>
-#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -273,35 +272,6 @@ template <std::size_t N>
         text += line + "\n";
     }
     return text;
-}
-
-/// @p text, the text of an .ork document, with the <pref> lines of its <docprefs> sorted.
-/// OpenRocket writes the document preferences in the order of their HashMap (DocumentPreferences.
-/// getPreferencesMap(): unspecified), QtRocket by key (DocumentPreferences::preferences(), its
-/// documented difference): with two of them (the simulations table's hidden columns, the design
-/// view's background colour) the two orders differ, and this normalisation compares the lines
-/// whatever their order.
-[[nodiscard]] std::string withSortedDocumentPreferences(std::string_view text)
-{
-    std::vector<std::string> lines        = QtRocket::Test::linesOf(text);
-    const auto               isPreference = [](const std::string& line) {
-        const std::size_t start = line.find_first_not_of(' ');
-        return start != std::string::npos &&
-               std::string_view(line).substr(start).starts_with("<pref ");
-    };
-    const auto docprefs = std::ranges::find_if(
-        lines, [](const std::string& line) { return line.contains("<docprefs>"); });
-    if (docprefs != lines.end())
-    {
-        const auto first = std::next(docprefs);
-        std::sort(first, std::find_if_not(first, lines.end(), isPreference));
-    }
-    std::string sorted;
-    for (const std::string& line : lines)
-    {
-        sorted += line + "\n";
-    }
-    return sorted;
 }
 
 /// The number of motors of @p database (in all its sets).
@@ -654,11 +624,13 @@ TEST_F(DesignTabExitGolden, TheSaveIsTheTextOfOpenRocketsSave)
     // goldens: the ids the input does not spell out numbered on both sides
     // (withDrawnIdsNumbered()), the creator set aside and the numbers that read as the same
     // double counted apart (compareOrkTexts()); and the document preferences in one order on
-    // both sides (withSortedDocumentPreferences()). Every other byte is compared, line for line.
+    // both sides (guiWithSortedDocumentPreferences(): OpenRocket writes them in the order of its
+    // HashMap, QtRocket by key, its documented difference). Every other byte is compared, line
+    // for line.
     const QtRocket::Test::OrkTextComparison comparison = QtRocket::Test::compareOrkTexts(
-        withSortedDocumentPreferences(
+        QtRocket::Test::guiWithSortedDocumentPreferences(
             QtRocket::Test::withDrawnIdsNumbered(bytesToString(*document), input)),
-        withSortedDocumentPreferences(QtRocket::Test::withDrawnIdsNumbered(
+        QtRocket::Test::guiWithSortedDocumentPreferences(QtRocket::Test::withDrawnIdsNumbered(
             fileText(QtRocket::Test::guiScenarioDir(kGuiDesignTabScenario) / "rocket.ork"),
             input)));
     EXPECT_EQ(comparison.differing, 0U) << comparison.differences;

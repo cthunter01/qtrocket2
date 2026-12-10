@@ -204,10 +204,11 @@ inline constexpr std::array<GuiDocpref, 11> kGuiDocprefs{
 /// Every input of the GUI's saves, in InteropCheck's order: kGuiFromScratchInput; "gui-<scenario>"
 /// of the scenarios of the tabs (kGuiTabScenarios, the Motors & Configuration tab's, then
 /// kGuiSimulationsScenario, the Flight simulations tab's, then kGuiDesignTabScenario, the Design
-/// tab's: FlightConfigurationsInteropSave of flight_configurations_exit_tests.cpp,
-/// SimulationsInteropSave of simulations_exit_tests.cpp and DesignTabInteropSave of
-/// design_tab_exit_tests.cpp, InteropCheck.GUI_TAB_SCENARIOS); then the inputs of kGuiFlightRuns;
-/// last kGuiDocprefsInput.
+/// tab's, then kGuiDesignView3DScenario, the Design tab's design view in 3D (Milestone 6, plan
+/// section 13.6 E7): FlightConfigurationsInteropSave of flight_configurations_exit_tests.cpp,
+/// SimulationsInteropSave of simulations_exit_tests.cpp, DesignTabInteropSave of
+/// design_tab_exit_tests.cpp and DesignView3DInteropSave of design_view_3d_exit_tests.cpp,
+/// InteropCheck.GUI_TAB_SCENARIOS); then the inputs of kGuiFlightRuns; last kGuiDocprefsInput.
 [[nodiscard]] inline std::vector<std::string> guiInteropInputs()
 {
     std::vector<std::string> inputs{std::string(kGuiFromScratchInput)};
@@ -217,6 +218,7 @@ inline constexpr std::array<GuiDocpref, 11> kGuiDocprefs{
     }
     inputs.push_back(std::format("gui-{}", kGuiSimulationsScenario));
     inputs.push_back(std::format("gui-{}", kGuiDesignTabScenario));
+    inputs.push_back(std::format("gui-{}", kGuiDesignView3DScenario));
     for (const GuiFlightRun& run : kGuiFlightRuns)
     {
         inputs.emplace_back(run.input);

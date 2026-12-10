@@ -35,10 +35,11 @@ if (!new File(openrocketCoreDir, 'src/main/java/info/openrocket/core/startup/App
 // "implementation 'group:artifact:version'" lines, the Swing lines that name a version through a
 // variable of that file ("implementation \"group:artifact:$name\"", the variable being one of its
 // "def name = \"value\"" lines or an ext property "name = otherName" set from one), and LWJGL's
-// modules, whose versions come from the LWJGL BOM the Swing build imports. Neither the LWJGL natives
-// nor the test dependencies are needed: the tool never opens the 3D view (its scenarios of versions 2 and 3
-// open the Motors & Configuration and Flight simulations tabs and their dialogs on a virtual display, nothing
-// else).
+// modules, whose versions come from the LWJGL BOM the Swing build imports. The test dependencies are
+// not needed. The scenarios of versions 1 to 4 never open the 3D view: those of versions 1 to 3 make no
+// design view, and those of version 4 make theirs with the property openrocket.3d.disable (GuiReference);
+// those of version 5 open OpenRocket's live 3D view, whose LWJGL loads its shared libraries from LWJGL's
+// natives jars for this machine (lwjglNatives below), which the runtime class path holds.
 def implementationLines = { File buildFile ->
     def text = buildFile.readLines()
     def variables = [:]
@@ -80,6 +81,24 @@ if (coreDependencies.isEmpty() || swingDependencies.isEmpty()) {
 def lwjglVersion = swingVariables['lwjglVersionValue']
 if (lwjglVersion == null) {
     throw new GradleException('No lwjglVersionValue in swing/build.gradle of the OpenRocket checkout')
+}
+
+// LWJGL's natives for this machine, as swing/build.gradle picks them (its lwjglNatives) for Linux, where
+// generate.sh runs the scenarios of versions 2 to 5 (under xvfb-run): the classifier of the natives jars of
+// lwjgl, lwjgl-opengl and lwjgl-stb, which LWJGL's SharedLibraryLoader extracts into java.io.tmpdir when the
+// 3D view of a scenario of version 5 starts. None elsewhere (version 1, headless, never loads LWJGL).
+def lwjglNatives = null
+if (System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('linux')) {
+    def osArch = System.getProperty('os.arch')
+    if (osArch.startsWith('arm') || osArch.startsWith('aarch64')) {
+        lwjglNatives = osArch.contains('64') || osArch.startsWith('armv8') ? 'natives-linux-arm64' : 'natives-linux-arm32'
+    } else if (osArch.startsWith('ppc')) {
+        lwjglNatives = 'natives-linux-ppc64le'
+    } else if (osArch.startsWith('riscv')) {
+        lwjglNatives = 'natives-linux-riscv64'
+    } else {
+        lwjglNatives = 'natives-linux'
+    }
 }
 
 // OpenRocket's processResources appends the short commit hash to a -SNAPSHOT build.version; the saver
@@ -143,6 +162,11 @@ dependencies {
     openrocketSwingImplementation sourceSets.openrocket.output
     implementation sourceSets.openrocket.output
     implementation sourceSets.openrocketSwing.output
+    if (lwjglNatives != null) {
+        ['lwjgl', 'lwjgl-opengl', 'lwjgl-stb'].each { module ->
+            runtimeOnly "org.lwjgl:${module}:${lwjglVersion}:${lwjglNatives}"
+        }
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -160,9 +184,11 @@ tasks.named('compileOpenrocketSwingJava', JavaCompile) {
     options.compilerArgs += ['-nowarn', '-Xlint:none']
 }
 
-// The tool itself compiles without warnings.
+// The tool itself compiles without warnings, but for javac's "classfile" category: JOML's class files (version 46,
+// with type annotations), which the version 5 code of the tool reads (DesignView3D: the 3D view's camera), give a
+// warning of their own that is not the tool's.
 tasks.named('compileJava', JavaCompile) {
-    options.compilerArgs += ['-Xlint:all', '-Werror']
+    options.compilerArgs += ['-Xlint:all', '-Xlint:-classfile', '-Werror']
 }
 
 // The bundled component presets of OpenRocket's openrocket-database submodule: OpenRocket's own build copies its
