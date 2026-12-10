@@ -1183,8 +1183,8 @@ drag's pixels are the platform's): the camera moves by the zoom and F only.
 
 A Shift or Ctrl click toggles its component in the selection; a plain click selects its component, unless it is
 selected already (then the selection stays, as in OpenRocket's tree; OpenRocket's 3D outline collapses to the clicked
-component meanwhile: bug 120), and a click on nothing clears the selection; a double click
-selects its component alone and opens its configuration dialog. A click on nothing holds no key (see
+component meanwhile: bug 120), and a click on nothing clears the selection; a double click selects its component alone
+and opens its configuration dialog. A click on nothing holds no key (see
 [the fixes](#qtrockets-fixes-of-openrockets-bugs-version-5)); a Shift+click on a selected component of a
 multi-selection is refused (bug 119), and so is any click after which OpenRocket's selection differs from these rules.
 
@@ -1230,11 +1230,12 @@ Traps of OpenRocket's 3D view that the tool reports, and how to write around the
 The committed scenario of version 5 (its directory's README.md tells it step by step and lists what it leaves out):
 `design-view-3d`, on the design-tab-edits reference (written by Milestone 6's run 5): the three 3D views and back to
 "Side view", clicks on the nose cone, Shift and Ctrl+clicks building a selection of three, a plain click inside it
-(which keeps it; OpenRocket's 3D outline meets bug 120 there, in no record), a Ctrl+click taking one out, a click on nothing and a double click on the body tube (its dialog closed with
-OK), the zoom levels 150 % and 50 % with Zoom to fit and F, the pan toggle with Escape, View settings setting all
-eleven 3D document preferences away from their defaults (OK), Save as Default and a Cancel (bug 122's fix), the
-Graphics page's "Enable 3D Graphics" off and on again with a new window's view combo after each, MSAA, the reduce-effects
-box and a drag sensitivity of 2.5, and Save as, whose reload keeps the level of detail (bug 126's fix).
+(which keeps it; OpenRocket's 3D outline meets bug 120 there, in no record), a Ctrl+click taking one out, a click on
+nothing and a double click on the body tube (its dialog closed with OK), the zoom levels 150 % and 50 % with Zoom to
+fit and F, the pan toggle with Escape, View settings setting all eleven 3D document preferences away from their
+defaults (OK), Save as Default and a Cancel (bug 122's fix), the Graphics page's "Enable 3D Graphics" off and on again
+with a new window's view combo after each, MSAA, the reduce-effects box and a drag sensitivity of 2.5, and Save as,
+whose reload keeps the level of detail (bug 126's fix).
 
 ## state.json
 
