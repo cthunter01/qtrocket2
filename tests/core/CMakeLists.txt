@@ -5,6 +5,7 @@
 # (CliRunSupport runs the command-line tool's commands), GoogleTest (the helpers report through ADD_FAILURE() and
 # EXPECT_*), and pugixml and nlohmann_json (the golden data). Listed per subsystem in the same order as src/.
 add_library(QtRocket_test_support STATIC
+    util/Exp4jEngineTranscript.cpp
     util/RandomTextPairs.cpp
     motor/TestMotorDatabase.cpp
     rocket/preset/ExamplePresets.cpp
@@ -79,6 +80,10 @@ add_executable(QtRocket_core_tests
     util/CoordinateTests.cpp
     util/DecimalFormatterTests.cpp
     util/DecimalFormatTests.cpp
+    util/Exp4jCalculableTests.cpp
+    util/Exp4jCustomFunctionTests.cpp
+    util/Exp4jExpressionBuilderTests.cpp
+    util/Exp4jVariableTests.cpp
     util/ExpressionParserTests.cpp
     util/FileIoTests.cpp
     util/FloatingDecimalTests.cpp

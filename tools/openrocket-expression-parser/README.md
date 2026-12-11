@@ -1,19 +1,23 @@
 # OpenRocket's expression parser: character tables and parity data
 
 `tools/openrocket-expression-parser` writes the two generated files of QtRocket's
-`util/ExpressionParser` (the port of OpenRocket's `info.openrocket.core.util.ExpressionParser` and of the
-exp4j copy it evaluates with, the input language of every number field of the GUI). Both files are
-committed; neither CMake nor CI ever needs Java. Never edit them by hand: change the generator or its
-input and regenerate.
+`util/ExpressionParser` (the port of OpenRocket's `info.openrocket.core.util.ExpressionParser`, the input
+language of every number field of the GUI) and of the exp4j engine it evaluates with
+(`util/Exp4jExpressionBuilder`, the port of OpenRocket's own copy of exp4j, which the custom expressions
+share). Both files are committed; neither CMake nor CI ever needs Java. Never edit them by hand: change the
+generator or its input and regenerate.
 
 - `JavaCharacterTables.java` writes `src/util/ExpressionParserTables.h` from the JDK alone (no OpenRocket):
   what `java.lang.Character` and `java.lang.String` of JDK 17 (Unicode 13.0) say about the chars the
-  parser looks at. Java works on UTF-16 chars, so every table is of the Basic Multilingual Plane:
+  parser and the engine look at. Java works on UTF-16 chars, so every table is of the Basic Multilingual
+  Plane:
   - `kJavaDigitRuns`: the 550 chars whose `Character.getNumericValue(char)` is 0 to 9, in 73 runs, which
     `ExpressionParser.modify()` replaces with ASCII digits (the digits of every script, superscript and
     subscript digits, circled and Roman numerals up to nine, ...);
   - `kJavaWhitespace`: the chars of `Character.isWhitespace(char)`, which exp4j's `InfixTranslator`
     removes;
+  - `kJavaDigits`: the 370 chars of `Character.isDigit(char)`, in 37 runs, which exp4j's `Tokenizer` reads
+    as part of a number or a name (a custom expression's text has no `modify()` that replaces them);
   - `kJavaUpperCaseToAscii` and `kJavaLowerCaseToAscii`: the chars beyond ASCII whose
     `String.toUpperCase()` / `toLowerCase()` in en_US is ASCII (in upper case the sharp s, the dotless
     i, the long s and the seven Latin ligatures U+FB00 to U+FB06; in lower case the Kelvin sign), which
@@ -21,8 +25,11 @@ input and regenerate.
 
   It fails when the JDK contradicts what the C++ code takes for granted: that every char of
   `Character.isDigit(char)` has a numeric value of 0 to 9 (so the ASCII digits are the only digits left
-  after `modify()`), and which of `java.util.regex`'s line terminators are whitespace. Letters are not
-  tabulated here: the parser uses `Strings::javaIsLetterOrDigit()`, JDK 17's table of `util/Strings`.
+  after `modify()`), which of `java.util.regex`'s line terminators are whitespace, and that
+  `Character.isLetter(char)` is `Character.isLetterOrDigit(char)` of a char that is not
+  `Character.isDigit(char)`. Letters are not tabulated here: the engine takes
+  `Strings::javaIsLetterOrDigit()`, JDK 17's table of `util/Strings`, of a char that `kJavaDigits` does not
+  list.
 - `ExpressionParserDumper.java` writes `tests/core/util/ExpressionParserParityCases.h` from OpenRocket's
   own `ExpressionParser`, run in en_US (it takes its decimal separator and minus sign from the default
   locale):
