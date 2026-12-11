@@ -113,7 +113,16 @@ the workflow or create a tag only when the user asks.
     the core's generators and the GUI's 3D tests compare with them), `JomlProbeTranscript.h`,
     `Figure3DPreferencesProbeTranscript.h`, `Figure3DMaterialModelProbeTranscript.h` and
     `Figure3DLightProbeTranscript.h` (the transcripts of the probes `joml-math`, `figure3d-preferences`,
-    `figure3d-material-model` and `figure3d-light`), `tests/core/cli/CliRunSupport.h`
+    `figure3d-material-model` and `figure3d-light`), the custom expressions' `tests/core/util/Exp4jEngineTranscript.h`
+    (the probe `exp4j-engine`) and `CustomExpressionParityCases.h` (generated), `CustomExpressionReplayGoldens.h`
+    (`loadCustomExpressionReplay()`) and `CustomExpressionTestSupport.h` (`syntheticFlightTypes()`,
+    `syntheticFlightBranch()`, `newDocumentFlightDataTypes()`) in `tests/core/simulation/customexpression/`, the
+    component analysis' `tests/core/goldens/GoldenComponentAnalysis.h` (its goldens: the tables at three sets of
+    conditions, the sweeps and the export of every input) and `GoldenComponentAnalysisChecks.h`
+    (`compareComponentAnalysis()`, `compareCATables()`, `compareCASweep()`, `checkCAWorstTheta()`; the GUI's
+    component analysis tests too), `tests/core/componentanalysis/ComponentAnalysisTablesPins.h`,
+    `tests/core/util/BigDecimalSweepPins.h` (OpenRocket's own sweep values), `tests/core/file/LimitedBuffer.h`,
+    `tests/core/cli/CliRunSupport.h`
   - GUI (`tests/gui/`, namespace `QtRocket::Gui::Test`): `GuiTestSupport.h` (the fixture `GuiTest`;
     `componentNamed()`, a component found by name in tree order), `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`,
     `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a base for a double that overrides one question),
@@ -194,7 +203,8 @@ the workflow or create a tag only when the user asks.
   reference's scenarios `goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/`, `simulations/`,
   `design-tab-edits/` and `design-view-3d/` (each `scenario.json`, the input, is written by hand;
   `design-tab-edits/decals/` holds copies of the images its textures choose, `design-view-3d/decals/` copies of
-  those, placed by hand)
+  those, placed by hand), `goldens/analysis/` (Milestone 7's analysis goldens, `tools/openrocket-analysis`) and
+  `goldens/custom-expressions/` (the custom expressions' replay goldens)
 - `data/`: the shipped data, installed to `share/QtRocket/`: `motors/initial_motors.db` (OpenRocket's motor
   database) with `metadata.json` (its version), `components/` (the bundled presets, byte for byte: `database/`,
   the Apache-2.0 openrocket-database, and `internal/`, OpenRocket's legacy files) and `examples/*.ork`
@@ -209,7 +219,10 @@ the workflow or create a tag only when the user asks.
   `goldens/gui/design-tab/` is the `design-tab` pins family's), `openrocket-gui-pins/` (the GUI tests'
   pin tables, one subdirectory per family), `openrocket-panel-pins/` (the configuration panels' pins),
   `openrocket-component-factory/` (`tests/data/component-factory/`), `openrocket-expression-parser/`
-  (`src/util/ExpressionParserTables.h` and its parity cases), `openrocket-fin-import/` (`tests/data/fin-images/`),
+  (`src/util/ExpressionParserTables.h` and its parity cases; part `custom`: the custom expressions' parity table and
+  `goldens/custom-expressions/`), `openrocket-analysis/` (`tests/data/goldens/analysis/<family>/`, Milestone 7's
+  analysis goldens, the family `component-analysis` first; outside GoldenDumper, whose UUID sequence stays;
+  `generate.sh [--check] [family]`), `openrocket-fin-import/` (`tests/data/fin-images/`),
   `openrocket-motor-chooser/` (the core's pins of `motor/chooser/` and MotorCorrelation),
   `openrocket-collation/` (`src/util/JavaCollationTables.h`, JDK 17's en_US collator, and its pins),
   `openrocket-plots/` (`tests/data/goldens/plots/`, the core's plot goldens and the M7 chart pins
@@ -261,8 +274,17 @@ packages. The test `lint.layers` (`cmake/CheckLayers.cmake`) checks both orders,
   thread only as a `Simulation::duplicateForIndependentSimulation()` (made on the owning thread; it owns its copy
   of the rocket) and hands its `FlightData` back by value: a `SimulationRun` (made on the owning thread, run on a
   `SimulationRunner`'s worker) and `Simulation::adoptRun()` on the owning thread; a loaded motor database is
-  immutable and shared. After a change to `simulation/` or to the rocket's copies, also run
-  `cmake --workflow --preset tsan`
+  immutable and shared. A custom expression is compiled on the owning thread from value copies
+  (`CompiledCustomExpression`; NaN for every failure) and evaluated const on workers, through a fresh
+  `CustomExpressionSimulationListener` per run (the GUI's runs and `QtRocket_cli simulate`). After a change to
+  `simulation/` or to the rocket's copies, also run `cmake --workflow --preset tsan`
+- Expressions: `util/Exp4jExpressionBuilder` (with `Exp4jCalculable`, `Exp4jVariable`, `Exp4jCustomFunction`) is
+  OpenRocket's exp4j, shared by `util/ExpressionParser` and the custom expressions (the fixes of OpenRocket bugs
+  142, 143 and 156 are its options, which ExpressionParser leaves off); `util/ArrayUtils` is OpenRocket's, bit
+  for bit. The user's edits of a design's custom expressions go through `OpenRocketDocument::
+  setCustomExpressions()` (or `importCustomExpressions()`, `removeCustomExpression()`): a change event of the
+  document, not undoable (OpenRocket bug 151); `getCustomExpressions()` is read-only and `addCustomExpression()`
+  is the loader's (no event)
 - Port OpenRocket faithfully: read the Java source line by line, never work from memory. A ported JUnit test keeps
   its expectations and tolerances and names its Java original in a comment (`Port of ...`); never loosen or drop an
   assertion to make a test pass. A deliberate difference from OpenRocket is documented where it is made; one of the
@@ -273,8 +295,8 @@ packages. The test `lint.layers` (`cmake/CheckLayers.cmake`) checks both orders,
 - Golden tests: a GoogleTest suite whose name contains `Golden` gets the ctest label `golden`, whatever its file
   and in both test executables (the comparisons are mostly in `*_golden_tests.cpp`; the CLI's milestone run
   `cli.milestone` carries it too). Re-run `ctest --preset clang-debug -L golden` after any change to `aero/`,
-  `mass/`, `simulation/`, the geometry of `rocket/`, `file/` or `figure/`. Golden data and generated test tables
-  change only through their generators
+  `mass/`, `simulation/`, `componentanalysis/`, the geometry of `rocket/`, `file/` or `figure/`. Golden data and
+  generated test tables change only through their generators
 - Tests are deterministic and leave no process-wide state behind (default units, the flight data type registry,
   shared preferences, the current directory). An optional measurement or a tool run by hand is a `DISABLED_` test
 - Plots come from rocketplot by FetchContent at tag `v0.8.0` (only with the GUI), with `SYSTEM` and without

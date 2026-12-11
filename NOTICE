@@ -82,10 +82,12 @@ BoxAndWhiskerCalculator and its NumberAxis' automatic range. Copyright (C) 2000-
 Contributors (JFree.org). GNU Lesser General Public License, version 2.1 or later, which permits their use in this
 program under the GNU General Public License version 3 or later.
 
-The core's expression parser (include/QtRocket/util/ExpressionParser.h and src/util/ExpressionParser.cpp) ports
-code of exp4j (https://www.objecthunter.net/exp4j/) as OpenRocket carries it, in a copy it modified (the package
-de.congrace.exp4j of OpenRocket's core): Copyright 2011 frank asseg. Licensed under the Apache License, Version 2.0,
-whose text is data/components/database/LICENSE (installed to share/QtRocket/components/database/LICENSE).
+The core's expression engine (include/QtRocket/util/Exp4jExpressionBuilder.h, Exp4jCalculable.h, Exp4jVariable.h and
+Exp4jCustomFunction.h with their sources in src/util/), which the expression parser (util/ExpressionParser) and the
+custom expressions share, ports code of exp4j (https://www.objecthunter.net/exp4j/) as OpenRocket carries it, in a copy
+it modified (the package de.congrace.exp4j of OpenRocket's core): Copyright 2011 frank asseg. Licensed under the Apache
+License, Version 2.0, whose text is data/components/database/LICENSE (installed to
+share/QtRocket/components/database/LICENSE).
 
 The core's strict logarithm (include/QtRocket/util/GaussianRandom.h, strictLog(), from which the wind turbulence
 draws) is a transcription of __ieee754_log of fdlibm 5.3 (https://www.netlib.org/fdlibm/), the algorithm of Java's
