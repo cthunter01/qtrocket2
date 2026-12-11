@@ -3,9 +3,11 @@
 #include <filesystem>
 
 #include <QCoreApplication>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 
+#include <rocketplot/ExportOptions.h>
 #include <rocketplot/PlotWidget.h>
 
 #include "QtRocket/gui/util/UserPrompts.h"
@@ -34,7 +36,9 @@ class GuiServices;
 /// image. rocketplot's context menu has "Export..." for an image, an SVG or PDF drawing or the
 /// data as CSV, whose own dialog this replaces (install(), the user's decision U-M3-6b) with the
 /// same steps as OpenRocket's buttons over rocketplot's kinds of file (exportPlot()). Milestone
-/// 4's "Export Image" asks with its own request (the PNG filter only) through exportPlot().
+/// 4's "Export Image" asks with its own request (the PNG filter only) through exportPlot();
+/// Milestone 7's Monte Carlo "Export plot..." asks pngRequest() and writes a sharper image with a
+/// message of its own (exportPlot() with an ImageExport).
 ///
 /// install() finds rocketplot's "Export..." and its legend entries' "Color..." by the object
 /// names rocketplot gives them in every language ("rocketplot.export", "rocketplot.color"), plot
@@ -47,6 +51,26 @@ class PlotExport
     Q_DECLARE_TR_FUNCTIONS(PlotExport)
 
 public:
+    /// How an image export to a file writes the plot and what it says when it cannot (exportPlot()
+    /// with it): OpenRocket's Monte Carlo "Export plot..." (LandingDispersionResultsDialog
+    /// .exportPlot(): ChartUtils.writeScaledChartAsPNG() at the chart panel's size, scaled, and
+    /// "Export failed" with LandingDispersionResultsDlg.exportPlot.error).
+    struct ImageExport
+    {
+        /// What rocketplot draws the image with (PlotWidget::exportTo()): the size the plot is laid
+        /// out in (empty: the plot's own) and the pixels per inch (scaledOptions()).
+        rocketplot::ExportOptions options;
+        /// The title of the error message when the file cannot be written.
+        QString errorTitle;
+        /// Its text, in which "%1" is the file's path (Java's message names the exception's, a
+        /// file's path and its reason; rocketplot tells no reason).
+        QString errorText;
+    };
+
+    /// A device-independent pixel's pixels per inch (rocketplot::ExportOptions::dpi): an image at
+    /// it has one pixel per device-independent pixel, as Java2D's at a scale of 1.
+    static constexpr double kDevicePixelsPerInch = 96.0;
+
     PlotExport() = delete;
 
     /// The kinds of file a plot's export offers, as Qt name filters in the dialog's order:
@@ -77,6 +101,29 @@ public:
 
     /// exportPlot() with exportRequest() of @p services' preferences.
     static bool exportPlot(rocketplot::PlotWidget& plot, const GuiServices& services);
+
+    /// exportPlot() writing with @p image's options (PlotWidget::exportTo(), in the kind the
+    /// file's suffix names) and, when that fails, showing @p image's error message (an error
+    /// titled errorTitle, its one line errorText with the file's path for "%1"); the rest as
+    /// exportPlot() above: the question, the suffix, the overwrite question, the default directory
+    /// left as it is. Whether the file was written.
+    static bool exportPlot(rocketplot::PlotWidget& plot, const GuiServices& services,
+                           const UserPrompts::SaveFileRequest& request, const ImageExport& image);
+
+    /// The question of an export to a PNG image as OpenRocket's Monte Carlo "Export plot..." asks
+    /// it (LandingDispersionResultsDialog.exportPlot(): a SaveFileChooser titled @p title, the
+    /// PNG filter only, without the accept-all filter, in @p preferences' default directory (none:
+    /// the user's home directory), proposing @p fileName: the caller's name with ".png"),
+    /// refusing illegal names, no storage option.
+    [[nodiscard]] static UserPrompts::SaveFileRequest pngRequest(const Preferences& preferences,
+                                                                 const QString&     title,
+                                                                 const QString&     fileName);
+
+    /// The options of an image @p scale times as sharp as the plot shown at @p size (an empty
+    /// @p size: the plot's own): laid out at @p size, at kDevicePixelsPerInch times @p scale
+    /// pixels per inch, so @p size times @p scale pixels (Java's writeScaledChartAsPNG(stream,
+    /// chart, width, height, scale, scale)). A @p scale below 1 is a BugError.
+    [[nodiscard]] static rocketplot::ExportOptions scaledOptions(QSize size, int scale);
 
     /// Replaces rocketplot's own dialogs on @p plot for as long as it lives: its context menu's
     /// "Export..." becomes an action that runs exportPlot() (replaceExportAction(), when the

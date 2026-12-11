@@ -10,6 +10,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QByteArray>
 #include <QContextMenuEvent>
 #include <QList>
 #include <QMenu>
@@ -17,6 +18,7 @@
 #include <QPixmap>
 #include <QPoint>
 #include <QRectF>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
@@ -25,6 +27,7 @@
 #include <gtest/gtest.h>
 #include <rocketplot/Annotation.h>
 #include <rocketplot/Axis.h>
+#include <rocketplot/ExportOptions.h>
 #include <rocketplot/Legend.h>
 #include <rocketplot/LineSeries.h>
 #include <rocketplot/PlotWidget.h>
@@ -35,10 +38,12 @@
 #include "ExpectedQtMessage.h"
 #include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
+#include "ImageReadback.h"
 #include "QtRocket/gui/plot/PlotColors.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "ScriptedUserPrompts.h"
@@ -514,6 +519,131 @@ TEST_F(PlotExportTest, GivesANameTheSuffixOfTheKindChosenUnlessItHasOneOfAKind)
     // No filter names a suffix: the name as it is.
     EXPECT_EQ(PlotExport::withSuffix(plot, QStringList{QStringLiteral("All Files (*)")}, QString()),
               plot);
+}
+
+// ------------------------------------------------- Milestone 7: the Monte Carlo "Export plot..."
+
+/// The Monte Carlo charts' export: LandingDispersionResultsDialog.exportPlot()'s title and error
+/// (LandingDispersionResultsDlg.exportPlot.title, .export.error.title, .exportPlot.error), which
+/// its caller gives.
+[[nodiscard]] PlotExport::ImageExport monteCarloImage(QSize size, int scale)
+{
+    return {.options    = PlotExport::scaledOptions(size, scale),
+            .errorTitle = QStringLiteral("Export failed"),
+            .errorText  = QStringLiteral("Could not write the Monte Carlo plot: %1")};
+}
+
+TEST_F(PlotExportTest, AsksForAPngAsTheMonteCarloExportAsks)
+{
+    Gui::Test::TestGuiServices    services;
+    const QtRocket::Test::TempDir directory;
+    services.preferences().setDefaultDirectory(directory.path());
+    const UserPrompts::SaveFileRequest request = PlotExport::pngRequest(
+        services.services().preferences(), QStringLiteral("Export Monte Carlo plot"),
+        QStringLiteral("Simulation-1-landing-dispersion.png"));
+    EXPECT_EQ(request.title, QStringLiteral("Export Monte Carlo plot"));
+    // FileHelper.PNG_FILTER, without the accept-all filter.
+    EXPECT_EQ(request.nameFilters, QStringList{QStringLiteral("PNG image (*.png)")});
+    EXPECT_EQ(request.directory, directory.path());
+    EXPECT_EQ(request.fileName, QStringLiteral("Simulation-1-landing-dispersion.png"));
+    EXPECT_EQ(request.saveSimulationData, std::nullopt);
+    EXPECT_EQ(request.csvOptions, std::nullopt);
+    EXPECT_TRUE(request.refuseIllegalNames);
+
+    const Gui::Test::TestGuiServices other;
+    EXPECT_TRUE(PlotExport::pngRequest(other.services().preferences(), QString(), QString())
+                    .directory.empty());
+}
+
+TEST_F(PlotExportTest, AScaledImageIsLaidOutAtItsSizeAndSharperByTheScale)
+{
+    // LandingDispersionResultsDialog.exportScale(540) = 5: 96 x 5 pixels per inch.
+    const rocketplot::ExportOptions options = PlotExport::scaledOptions(QSize(540, 420), 5);
+    EXPECT_EQ(options.size, QSize(540, 420));
+    EXPECT_EQ(options.dpi, 480.0);
+    EXPECT_FALSE(options.theme.has_value());
+    EXPECT_TRUE(PlotExport::scaledOptions(QSize(), 2).size.isEmpty());
+    EXPECT_THROW(static_cast<void>(PlotExport::scaledOptions(QSize(540, 420), 0)), BugError);
+}
+
+TEST_F(PlotExportTest, AnImageExportWritesThePlotScaled)
+{
+    Gui::Test::TestGuiServices    services;
+    const QtRocket::Test::TempDir directory;
+    const QtRocket::Test::TempDir elsewhere;
+    services.preferences().setDefaultDirectory(elsewhere.path());
+    rocketplot::PlotWidget plot;
+    addThrustCurve(plot);
+    const UserPrompts::SaveFileRequest request = PlotExport::pngRequest(
+        services.services().preferences(), QStringLiteral("Export Monte Carlo plot"),
+        QStringLiteral("landing.png"));
+    // A name without the suffix: FileHelper.forceExtension(file, "png").
+    services.prompts().answerSaveFile(saveAnswer(directory, "landing", QString()));
+    EXPECT_TRUE(PlotExport::exportPlot(plot, services.services(), request,
+                                       monteCarloImage(QSize(120, 90), 3)));
+
+    ASSERT_EQ(services.prompts().saveFileRequests().size(), 1U);
+    const UserPrompts::SaveFileRequest& asked = services.prompts().saveFileRequests().front();
+    EXPECT_EQ(asked.title, request.title);
+    EXPECT_EQ(asked.nameFilters, request.nameFilters);
+    EXPECT_EQ(asked.fileName, request.fileName);
+    // The size given times the scale (ChartUtils.writeScaledChartAsPNG()), whatever the plot's.
+    const Gui::Test::ImageReadback image =
+        Gui::Test::readImageFile(directory.resolve("landing.png"));
+    EXPECT_TRUE(image.valid) << QtStrings::toUtf8(image.error);
+    EXPECT_EQ(image.format, QByteArray("png"));
+    EXPECT_EQ(image.size, QSize(360, 270));
+    // Nothing else asked, and the default directory left as it is.
+    EXPECT_EQ(services.prompts().prompts().size(), 1U);
+    EXPECT_EQ(services.preferences().getDefaultDirectory(), std::optional(elsewhere.path()));
+}
+
+TEST_F(PlotExportTest, AnImageExportAsksBeforeReplacingAFile)
+{
+    Gui::Test::TestGuiServices    services;
+    const QtRocket::Test::TempDir directory;
+    const std::filesystem::path   file = directory.write("landing.png", "old");
+    rocketplot::PlotWidget        plot;
+    addThrustCurve(plot);
+    const UserPrompts::SaveFileRequest request =
+        PlotExport::pngRequest(services.services().preferences(), QString(), QString());
+    services.prompts().answerSaveFile(saveAnswer(directory, "landing.png", filterAt(0)));
+    services.prompts().answerOverwrite(false);
+    EXPECT_FALSE(
+        PlotExport::exportPlot(plot, services.services(), request, monteCarloImage(QSize(), 2)));
+    EXPECT_EQ(headOf(file, 16), "old");
+    ASSERT_EQ(services.prompts().prompts().size(), 2U);
+    EXPECT_EQ(services.prompts().prompts().back().kind, Kind::OVERWRITE);
+}
+
+TEST_F(PlotExportTest, AFailedImageExportShowsTheCallersErrorWithTheFile)
+{
+    Gui::Test::TestGuiServices    services;
+    const QtRocket::Test::TempDir directory;
+    rocketplot::PlotWidget        plot;
+    addThrustCurve(plot);
+    const std::filesystem::path file = directory.resolve("missing") / "landing.png";
+    services.prompts().answerSaveFile(
+        UserPrompts::SaveFileAnswer{.file               = file,
+                                    .directory          = file.parent_path(),
+                                    .saveSimulationData = std::nullopt,
+                                    .selectedNameFilter = filterAt(0)});
+    {
+        // rocketplot's own warning of the failed export.
+        const Gui::Test::ExpectedQtMessage cannotWrite(
+            QStringLiteral("^PlotWidget::exportImage: cannot write "));
+        EXPECT_FALSE(PlotExport::exportPlot(
+            plot, services.services(),
+            PlotExport::pngRequest(services.services().preferences(), QString(), QString()),
+            monteCarloImage(QSize(100, 80), 2)));
+    }
+    ASSERT_EQ(services.prompts().prompts().size(), 2U);
+    const Gui::Test::ScriptedUserPrompts::Prompt& message = services.prompts().prompts().back();
+    EXPECT_EQ(message.kind, Kind::MESSAGE);
+    EXPECT_EQ(message.title, QStringLiteral("Export failed"));
+    EXPECT_EQ(message.texts, (QStringList{QStringLiteral("ERROR"),
+                                          QStringLiteral("Could not write the Monte Carlo plot: ") +
+                                              QtStrings::fromPath(file)}));
 }
 
 }  // namespace

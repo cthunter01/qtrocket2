@@ -1,5 +1,7 @@
 #include "QtRocket/gui/plot/PlotInputBindings.h"
 
+#include <algorithm>
+#include <memory>
 #include <vector>
 
 #include <QApplication>
@@ -24,6 +26,8 @@
 #include <rocketplot/text.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/gui/plot/PlotReadout.h"
+#include "plot/PlotReadback.h"
 
 // OpenRocket has no JUnit test of its charts' mouse handling. The gestures expected are the table
 // of PlotInputBindings.h: JFreeChart's ChartPanel as OpenRocket sets it up
@@ -110,6 +114,30 @@ void turnWheel(QWidget& widget, QPointF position, Qt::KeyboardModifiers modifier
 [[nodiscard]] QPointF pointIn(const QRectF& area, double x, double y)
 {
     return {area.left() + (x * area.width()), area.top() + (y * area.height())};
+}
+
+/// A readout's text of @p target: the point's index, none elsewhere.
+[[nodiscard]] QString pointText(const PlotReadout::Target& target)
+{
+    return target.series != nullptr ? QStringLiteral("point %1").arg(target.point) : QString();
+}
+
+/// A readout hook that keeps the last text it was given.
+struct LastText
+{
+    void operator()(const QPoint& /*position*/, const QString& shown) const { *text = shown; }
+
+    std::shared_ptr<QString> text = std::make_shared<QString>();
+};
+
+/// Whether no binding of @p bindings zooms to a box or takes the right button (which opens the
+/// context menu where there is one).
+[[nodiscard]] bool hasNoBoxZoomNorRightButton(const rocketplot::InputBindings& bindings)
+{
+    return std::ranges::none_of(
+        bindings.bindings(), [](const rocketplot::InputBindings::Binding& binding) {
+            return binding.action == PlotAction::BOX_ZOOM || binding.button == Qt::RightButton;
+        });
 }
 
 /// Whether @p inner lies inside @p outer and is narrower.
@@ -270,6 +298,105 @@ TEST_F(PlotInputBindingsTest, APlotWithoutInteractionTakesNoGestureAndHasNoMenu)
     EXPECT_EQ(plot.xAxis()->range().min, x.min);
     EXPECT_EQ(plot.xAxis()->range().max, x.max);
     EXPECT_TRUE(plot.xAxis()->autoscale());
+
+    const QPoint      middle = area.center().toPoint();
+    QContextMenuEvent event(QContextMenuEvent::Mouse, middle, plot.mapToGlobal(middle));
+    QApplication::sendEvent(&plot, &event);
+    EXPECT_EQ(QApplication::activePopupWidget(), nullptr);
+}
+
+// Port of MonteCarloMetricsPanelTest.testMetricChartsDoNotRetainInteractiveZoomState, adapted:
+// MonteCarloMetricsPanel.configureChartInteraction() on a fresh ChartPanel is setReadoutOnly() on a
+// fresh plot. Its expectations: neither axis zooms (no drag, no box, no reset here either), the
+// wheel does nothing, no popup menu, and the tool tips show at once (initial and reshow delays 0:
+// the readout's text comes with the crosshair's first move onto a point, without a timer).
+TEST_F(PlotInputBindingsTest, AReadoutOnlyPlotTakesNoGestureAndHasNoMenuButFollowsTheData)
+{
+    rocketplot::PlotWidget plot;
+    addLine(plot);
+    plot.setCrosshairEnabled(false);
+    PlotInputBindings::setReadoutOnly(plot);
+    EXPECT_EQ(plot.inputBindings(), PlotInputBindings::none());
+    EXPECT_EQ(plot.contextMenuPolicy(), Qt::NoContextMenu);
+    EXPECT_FALSE(plot.legend()->isInteractive());
+    EXPECT_TRUE(plot.isCrosshairEnabled());
+    EXPECT_EQ(plot.crosshairMode(), rocketplot::CrosshairMode::SNAP);
+
+    const rocketplot::Range x    = plot.xAxis()->range();
+    const rocketplot::Range y    = plot.yAxis()->range();
+    const QRectF            area = plot.plotArea();
+    dragLeft(plot, pointIn(area, 0.25, 0.25), pointIn(area, 0.75, 0.75));
+    dragLeft(plot, pointIn(area, 0.25, 0.25), pointIn(area, 0.75, 0.75), Qt::ShiftModifier);
+    turnWheel(plot, pointIn(area, 0.5, 0.5));
+    doubleClickLeft(plot, pointIn(area, 0.5, 0.5));
+    EXPECT_EQ(plot.xAxis()->range(), x);
+    EXPECT_EQ(plot.yAxis()->range(), y);
+    EXPECT_TRUE(plot.xAxis()->autoscale());
+    EXPECT_FALSE(plot.canGoBack());
+
+    const QPoint      middle = area.center().toPoint();
+    QContextMenuEvent event(QContextMenuEvent::Mouse, middle, plot.mapToGlobal(middle));
+    QApplication::sendEvent(&plot, &event);
+    EXPECT_EQ(QApplication::activePopupWidget(), nullptr);
+
+    // The crosshair goes to the point near the pointer, and the readout shows its text at once.
+    const LastText shown;
+    PlotReadout    readout(plot, pointText, nullptr);
+    readout.setHook(shown);
+    EXPECT_EQ(Gui::Test::moveCrosshairToPoint(plot, 0, 2, QPointF(2.0, 2.0)),
+              (Gui::Test::CrosshairReadback{.series = 0, .point = 2}));
+    EXPECT_EQ(*shown.text, QStringLiteral("point 2"));
+}
+
+// LandingDispersionResultsDialog.installChartMouseControls(): a left drag over the data area pans
+// whatever keys are held, the wheel there zooms both axes; no zoom rectangle, no popup.
+TEST_F(PlotInputBindingsTest, TheLandingChartPansWithTheLeftDragAndZoomsWithTheWheel)
+{
+    const rocketplot::InputBindings bindings = PlotInputBindings::landingChart();
+    EXPECT_EQ(leftAction(bindings, Gesture::DRAG), PlotAction::PAN);
+    EXPECT_EQ(leftAction(bindings, Gesture::DRAG, Qt::ShiftModifier), PlotAction::PAN);
+    EXPECT_EQ(leftAction(bindings, Gesture::DRAG, Qt::ControlModifier), PlotAction::PAN);
+    EXPECT_EQ(leftAction(bindings, Gesture::WHEEL), PlotAction::ZOOM);
+    EXPECT_EQ(leftAction(bindings, Gesture::WHEEL, Qt::ShiftModifier), PlotAction::ZOOM);
+    EXPECT_EQ(leftAction(bindings, Gesture::WHEEL, Qt::ControlModifier), PlotAction::ZOOM);
+    // QtRocket's other charts' gestures besides.
+    EXPECT_EQ(leftAction(bindings, Gesture::DOUBLE_CLICK), PlotAction::RESET);
+    EXPECT_EQ(bindings.action(Gesture::CLICK, Qt::BackButton, Qt::NoModifier), PlotAction::BACK);
+    EXPECT_EQ(bindings.action(Gesture::CLICK, Qt::ForwardButton, Qt::NoModifier),
+              PlotAction::FORWARD);
+    EXPECT_EQ(leftAction(bindings, Gesture::SCROLL), PlotAction::PAN);
+    EXPECT_EQ(leftAction(bindings, Gesture::SCROLL, Qt::ControlModifier), PlotAction::ZOOM);
+    EXPECT_EQ(leftAction(bindings, Gesture::PINCH), PlotAction::ZOOM);
+    EXPECT_TRUE(hasNoBoxZoomNorRightButton(bindings));
+}
+
+TEST_F(PlotInputBindingsTest, ALandingChartPansAndZoomsToScaleWithoutAMenu)
+{
+    rocketplot::PlotWidget plot;
+    addLine(plot);
+    plot.setAspectRatio(1.0);
+    PlotInputBindings::setLandingChart(plot);
+    EXPECT_EQ(plot.inputBindings(), PlotInputBindings::landingChart());
+    EXPECT_EQ(plot.contextMenuPolicy(), Qt::NoContextMenu);
+    EXPECT_TRUE(plot.legend()->isInteractive());
+
+    const rocketplot::Range x    = plot.xAxis()->range();
+    const rocketplot::Range y    = plot.yAxis()->range();
+    const QRectF            area = plot.plotArea();
+    // A Shift drag pans too: no box zoom.
+    dragLeft(plot, pointIn(area, 0.25, 0.25), pointIn(area, 0.75, 0.75), Qt::ShiftModifier);
+    EXPECT_LT(plot.xAxis()->range().min, x.min);
+    EXPECT_NEAR(plot.xAxis()->range().span(), x.span(), x.span() * 1e-9);
+    EXPECT_NEAR(plot.yAxis()->range().span(), y.span(), y.span() * 1e-9);
+
+    // Ctrl and the wheel zoom both axes, to scale.
+    const rocketplot::Range panned = plot.xAxis()->range();
+    const rocketplot::Range height = plot.yAxis()->range();
+    turnWheel(plot, pointIn(plot.plotArea(), 0.5, 0.5), Qt::ControlModifier);
+    EXPECT_LT(plot.xAxis()->range().span(), panned.span());
+    EXPECT_LT(plot.yAxis()->range().span(), height.span());
+    EXPECT_NEAR(plot.xAxis()->range().span() / panned.span(),
+                plot.yAxis()->range().span() / height.span(), 1e-9);
 
     const QPoint      middle = area.center().toPoint();
     QContextMenuEvent event(QContextMenuEvent::Mouse, middle, plot.mapToGlobal(middle));

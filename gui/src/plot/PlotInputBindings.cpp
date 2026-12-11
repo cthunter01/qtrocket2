@@ -47,4 +47,40 @@ void PlotInputBindings::setNoInteraction(rocketplot::PlotWidget& plot)
     plot.setCrosshairEnabled(false);
 }
 
+void PlotInputBindings::setReadoutOnly(rocketplot::PlotWidget& plot)
+{
+    plot.setInputBindings(none());
+    plot.setContextMenuPolicy(Qt::NoContextMenu);
+    plot.legend()->setInteractive(false);
+    // ChartPanel's tool tips: the readout follows the crosshair on the data.
+    plot.setCrosshairMode(rocketplot::CrosshairMode::SNAP);
+    plot.setCrosshairEnabled(true);
+}
+
+rocketplot::InputBindings PlotInputBindings::landingChart()
+{
+    using rocketplot::Gesture;
+    using rocketplot::PlotAction;
+    rocketplot::InputBindings bindings = rocketplot::InputBindings::defaults();
+    // OpenRocket's left drag pans whatever keys are held: no box zoom.
+    for (const Qt::KeyboardModifier modifier :
+         {Qt::NoModifier, Qt::ShiftModifier, Qt::ControlModifier})
+    {
+        bindings.bind(Gesture::DRAG, Qt::LeftButton, modifier, PlotAction::PAN);
+    }
+    // Its wheel zooms both axes whatever keys are held.
+    for (const Qt::KeyboardModifier modifier :
+         {Qt::NoModifier, Qt::ShiftModifier, Qt::ControlModifier})
+    {
+        bindings.bind(Gesture::WHEEL, modifier, PlotAction::ZOOM);
+    }
+    return bindings;
+}
+
+void PlotInputBindings::setLandingChart(rocketplot::PlotWidget& plot)
+{
+    plot.setInputBindings(landingChart());
+    plot.setContextMenuPolicy(Qt::NoContextMenu);
+}
+
 }  // namespace QtRocket::Gui

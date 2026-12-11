@@ -150,7 +150,11 @@ the workflow or create a tag only when the user asks.
     `sampleOffsetsOf()`, `chainedItsPostProcessing()`), `TextureTestSupport.h` (`FakeTextures`: uploads a driver
     refuses), `MainProgramTestSupport.h` (the main program, its uniforms read back), `tree/TreeViewMouse.h`,
     `exit/FromScratchScenario.h`, `plot/PlotReadback.h` (a plot's series, axes and drawn texts, without
-    pixels), `flightconfig/FlightConfigurationTabSupport.h` (the tab in a window of its own),
+    pixels; from Milestone 7 also bars, boxes, a scatter series' sizes, colours and colour values, the colour
+    scale, shaded spans, rectangles, the annotations' legend names, an axis' categories and home range, the
+    aspect ratio and the plot's setup: `readSeriesStyle()`, `readBars()`, `readBox()`, `readScatter()`,
+    `readColorScale()`, `readShadedSpans()`, `readRects()`, `readAxisScale()`, `readPlotSetup()`),
+    `flightconfig/FlightConfigurationTabSupport.h` (the tab in a window of its own),
     `binding/PresetTestSupport.h`, `dialogs/motor/MotorChooserTestSupport.h`,
     `dialogs/preset/PresetTableTestSupport.h`; for the simulations `SimulationRunTestSupport.h`
     (`ExampleDesign`: an example loaded with what its runs need; run requests, listeners that act at a step or
@@ -359,7 +363,14 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   and Apply: `GraphicsPreferencesPanel::commitEdits()`); from Milestone 7 `util/Icons`' Monte Carlo icon
   (`Icons::Id::SIM_DISPERSION`, its ellipses and mean in `ThemeColors`' `ICONS_DISPERSION_*`) and the expression
   builder's LEDs (`Icons::ledPixmap()`, `Icons::Led`), and `util/ThemeColors`' Monte Carlo chart colours
-  (`MONTE_CARLO_*`, OpenRocket's `OR.colors.monteCarlo.*`)
+  (`MONTE_CARLO_*`, OpenRocket's `OR.colors.monteCarlo.*`); the charts' foundation in `plot/`:
+  `plot/PlotReadout` (a chart's tool tips: the text a provider gives for where the snapping crosshair is, a point
+  or another place such as a box's body; `DataPlot`'s readout is one, and a chart that is no `DataPlot` makes its
+  own and stops it in its destructor; a test gives it a hook, `setHook()`, as `DataPlot::setReadoutHook()`),
+  `PlotInputBindings::setReadoutOnly()` (a chart with its tool tips alone: the Monte Carlo metric charts) and
+  `landingChart()`/`setLandingChart()` (the landing chart's pan and zoom, no menu), `PlotExport::exportPlot()` with
+  an `ImageExport` (a sharper PNG, `scaledOptions()`, and the caller's error message; `pngRequest()`, the Monte
+  Carlo "Export plot..." question)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text

@@ -11,12 +11,9 @@
 #include <QColor>
 #include <QList>
 #include <QObject>
-#include <QPoint>
-#include <QPointF>
 #include <QPointer>
 #include <QSize>
 #include <QString>
-#include <QToolTip>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <Qt>
@@ -28,13 +25,12 @@
 #include <rocketplot/PlotWidget.h>
 #include <rocketplot/Range.h>
 #include <rocketplot/ReferenceLine.h>
-#include <rocketplot/Series.h>
 #include <rocketplot/enums.h>
 #include <rocketplot/text.h>
 
 #include "QtRocket/gui/plot/PlotExport.h"
 #include "QtRocket/gui/plot/PlotInputBindings.h"
-#include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/plot/PlotReadout.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/UserPrompts.h"
@@ -89,26 +85,15 @@ constexpr double kMinShowableShare = 1e-13;
     return pattern;
 }
 
-/// The readout's tool tip through QToolTip (DataPlot::ReadoutHook), over @p plot.
-void showToolTip(rocketplot::PlotWidget* plot, const QPoint& globalPosition, const QString& text)
-{
-    if (text.isEmpty())
-    {
-        QToolTip::hideText();
-    }
-    else
-    {
-        QToolTip::showText(globalPosition, text, plot);
-    }
-}
-
 }  // namespace
 
 DataPlot::DataPlot(const GuiServices& services, bool showPoints, QWidget* parent)
   : QWidget(parent),
     m_services(&services),
     m_plot(makeChild<rocketplot::PlotWidget>(this)),
-    m_showPoints(showPoints)
+    m_showPoints(showPoints),
+    m_readout(makeChild<PlotReadout>(
+        this, *m_plot, [this](const PlotReadout::Target& target) { return readoutText(target); }))
 {
     // OpenRocket's names: the ChartPanel "chartPanel", its JFreeChart "chart".
     setObjectName(QStringLiteral("chartPanel"));
@@ -149,20 +134,15 @@ DataPlot::DataPlot(const GuiServices& services, bool showPoints, QWidget* parent
     m_plot->setCrosshairMode(rocketplot::CrosshairMode::SNAP);
     m_plot->setCrosshairEnabled(true);
     PlotExport::install(*m_plot, services);
-    connect(m_plot, &rocketplot::PlotWidget::crosshairMoved, this,
-            guarded([this] { updateReadout(); }));
 }
 
 DataPlot::~DataPlot()
 {
     // The plot, a child, goes after this object's members: nothing it signals while it goes may
-    // reach them.
+    // reach them, through this object or the readout (whose texts are this object's). A tool tip
+    // QToolTip shows for this plot goes with it.
     disconnect(m_plot, nullptr, this, nullptr);
-    // A tool tip QToolTip shows for this plot goes with it.
-    if (!m_readout.isEmpty() && !m_readoutHook)
-    {
-        QToolTip::hideText();
-    }
+    m_readout->stop();
 }
 
 rocketplot::LineSeries* DataPlot::series(std::size_t index) const
@@ -215,7 +195,7 @@ bool DataPlot::exportImage(const UserPrompts::SaveFileRequest& request)
 
 void DataPlot::setReadoutHook(ReadoutHook hook)
 {
-    m_readoutHook = std::move(hook);
+    m_readout->setHook(std::move(hook));
 }
 
 rocketplot::Marker DataPlot::pointShape(std::size_t shape) noexcept
@@ -273,39 +253,20 @@ void DataPlot::setHomeRanges(std::optional<rocketplot::Range> x, std::optional<r
     m_plot->yAxis2()->setHomeRange(showableRange(y2));
 }
 
-void DataPlot::updateReadout()
+QString DataPlot::readoutText(const PlotReadout::Target& target) const
 {
-    const rocketplot::Series* const  snapped = m_plot->crosshairSeries();
-    const std::optional<std::size_t> point   = m_plot->crosshairIndex();
-    QString                          text;
-    QPoint                           position;
-    if (snapped != nullptr && point.has_value())
+    if (target.series == nullptr)
     {
-        for (std::size_t i = 0; i < m_series.size(); ++i)
+        return {};
+    }
+    for (std::size_t i = 0; i < m_series.size(); ++i)
+    {
+        if (m_series[i].data() == target.series)
         {
-            if (m_series[i].data() == snapped && *point < snapped->size())
-            {
-                text             = toolTipText(i, *point);
-                const QPointF at = m_plot->mapFromData(
-                    QPointF(snapped->x(*point), snapped->y(*point)), snapped->yAxis());
-                position = m_plot->mapToGlobal(at.toPoint());
-                break;
-            }
+            return toolTipText(i, target.point);
         }
     }
-    if (text.isEmpty() && m_readout.isEmpty())
-    {
-        return;
-    }
-    m_readout = text;
-    if (m_readoutHook)
-    {
-        m_readoutHook(position, text);
-    }
-    else
-    {
-        showToolTip(m_plot, position, text);
-    }
+    return {};
 }
 
 void DataPlot::applyPoints(rocketplot::LineSeries& series, std::size_t shape) const
