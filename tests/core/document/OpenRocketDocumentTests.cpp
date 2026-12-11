@@ -2442,10 +2442,170 @@ TEST(OpenRocketDocumentTypes, TheFirstEqualCustomExpressionIsRemoved)
     d.removeCustomExpression(CustomExpression("nobody", "qtrDocNb", "", "1"));
     EXPECT_EQ(d.getCustomExpressions().size(), 2U);
 
-    // The list itself is handed out, as in Java.
-    d.getCustomExpressions().clear();
+    // Java hands out the list itself; QtRocket hands it out for reading only (OpenRocket bug
+    // 151), and the list is emptied through the entry point of the user's edits.
+    d.setCustomExpressions({});
     const OpenRocketDocument& c = d;
     EXPECT_TRUE(c.getCustomExpressions().empty());
+}
+
+// ========================================================= custom expressions: the user's edits
+
+// OpenRocket bug 151: the list cannot be changed behind the document's back (Java's
+// getCustomExpressions() hands out the list, which its expressions dialog changes).
+static_assert(std::is_same_v<decltype(std::declval<OpenRocketDocument&>().getCustomExpressions()),
+                             const std::vector<CustomExpression>&>);
+
+/// The custom expressions of @p document by their names, "[a, b]".
+[[nodiscard]] std::string expressionNames(const OpenRocketDocument& document)
+{
+    std::string names;
+    for (const CustomExpression& expression : document.getCustomExpressions())
+    {
+        names += (names.empty() ? "" : ", ") + expression.getName();
+    }
+    return "[" + names + "]";
+}
+
+/// Records what the slots of documentChanged() of a document see of its custom expressions
+/// (expressionNames()), event by event.
+class ExpressionListRecorder
+{
+public:
+    explicit ExpressionListRecorder(OpenRocketDocument& document)
+      : m_connection(
+            document.documentChanged().connect([this, &document](const DocumentChangeEvent&) {
+                m_lists.push_back(expressionNames(document));
+            }))
+    {
+    }
+
+    /// The lists seen, in the order of the events.
+    [[nodiscard]] const std::vector<std::string>& lists() const noexcept { return m_lists; }
+
+private:
+    std::vector<std::string>                                       m_lists;
+    QtRocket::Signal<const DocumentChangeEvent&>::ScopedConnection m_connection;
+};
+
+// Java's paths, which the loader takes (DatatypeHandler: addCustomExpression()), are no change
+// of the document, as in Java: no event, and the document stays saved (OpenRocket's
+// addCustomExpression() and removeCustomExpression() fire nothing either). Java's dialogs take
+// these paths, or change the list they are handed: OpenRocket bug 151.
+TEST(OpenRocketDocumentCustomExpressions, JavasPathsAreNoChangeOfTheDocument)
+{
+    const AlphaDocument alpha;
+    OpenRocketDocument& d = alpha.document();
+    DocumentRecorder    events(d, true);
+
+    d.addCustomExpression(CustomExpression("Kinetic energy qtrDoc", "qtrDocKE", "J", "0.5*m*Vt^2"));
+    d.addCustomExpression(CustomExpression("Fixed qtrDoc", "qtrDocPf", "furlongs", "1"));
+    d.removeCustomExpression(CustomExpression("Fixed qtrDoc", "qtrDocPf", "furlongs", "1"));
+    EXPECT_EQ(expressionNames(d), "[Kinetic energy qtrDoc]");
+    EXPECT_EQ(events.take(), "");
+    EXPECT_TRUE(d.isSaved());
+    EXPECT_FALSE(d.isUndoAvailable());
+}
+
+// OpenRocket bug 151, fixed: every edit of the expressions dialog through setCustomExpressions()
+// (a new expression appended, an edited one replaced, one moved, one deleted) is a change of the
+// document, D(document) after the list changed, and the document is no longer saved; Java's
+// dialog leaves it saved, so that closing the window loses the change without a question. A
+// list that stays the same is no change.
+TEST(OpenRocketDocumentCustomExpressions, AnEditThroughTheEntryPointIsAChangeOfTheDocument)
+{
+    const AlphaDocument    alpha;
+    OpenRocketDocument&    d = alpha.document();
+    const CustomExpression energy("Kinetic energy qtrDoc", "qtrDocKE", "J", "0.5*m*Vt^2");
+    const CustomExpression fixed("Fixed qtrDoc", "qtrDocPf", "furlongs", "1");
+    const CustomExpression edited("Fixed qtrDoc", "qtrDocPf", "furlongs", "2");
+    d.addCustomExpression(energy);
+    DocumentRecorder             events(d, true);
+    const ExpressionListRecorder seen(d);
+
+    // A new expression appended.
+    d.setCustomExpressions({energy, fixed});
+    EXPECT_EQ(events.take(), "D(OpenRocketDocument)");
+    EXPECT_EQ(events.lastEvent().value_or(DocumentChangeEvent{}).getDocument(), &d);
+    EXPECT_FALSE(d.isSaved());
+
+    // The edited copy in its place, after a save.
+    d.setSaved(true);
+    d.setCustomExpressions({energy, edited});
+    EXPECT_EQ(events.take(), "D(OpenRocketDocument)");
+    EXPECT_FALSE(d.isSaved());
+    EXPECT_EQ(d.getCustomExpressions()[1].getExpressionString(), "2");
+
+    // Moved up, then deleted.
+    d.setCustomExpressions({edited, energy});
+    d.setCustomExpressions({edited});
+    EXPECT_EQ(events.take(), "D(OpenRocketDocument) D(OpenRocketDocument)");
+    EXPECT_EQ(seen.lists(),
+              (std::vector<std::string>{
+                  "[Kinetic energy qtrDoc, Fixed qtrDoc]", "[Kinetic energy qtrDoc, Fixed qtrDoc]",
+                  "[Fixed qtrDoc, Kinetic energy qtrDoc]", "[Fixed qtrDoc]"}));
+
+    // The same list again (Java's move of the first expression up changes nothing either).
+    d.setSaved(true);
+    d.setCustomExpressions({edited});
+    EXPECT_EQ(events.take(), "");
+    EXPECT_TRUE(d.isSaved());
+}
+
+// The edits are not undoable, as in Java, whose undo history holds the rocket and the
+// simulations alone: they make no undo step and drop no redo step, and undo and redo leave the
+// expressions as they are.
+TEST(OpenRocketDocumentCustomExpressions, AnEditIsNoUndoStep)
+{
+    const AlphaDocument    alpha;
+    OpenRocketDocument&    d = alpha.document();
+    const CustomExpression energy("Kinetic energy qtrDoc", "qtrDocKE", "J", "0.5*m*Vt^2");
+    d.setCustomExpressions({energy});
+    EXPECT_FALSE(d.isUndoAvailable());
+
+    d.addUndoPosition("Rename");
+    alpha.nose().setName("renamed");
+    d.undo();
+    ASSERT_TRUE(d.isRedoAvailable());
+    d.setCustomExpressions({});
+    // The redo step stays: the edit is not an undoable change.
+    EXPECT_TRUE(d.isRedoAvailable());
+    EXPECT_FALSE(d.isUndoAvailable());
+    d.redo();
+    EXPECT_EQ(alpha.nose().getName(), "renamed");
+    EXPECT_EQ(expressionNames(d), "[]");
+    d.undo();
+    EXPECT_EQ(expressionNames(d), "[]");
+}
+
+// OpenRocket bug 154, its core part, fixed: the import of another design's expressions adds the
+// ones the list does not hold yet, each once; Java's import adds every one through
+// addCustomExpression(), so that an imported expression the design has stands twice in the
+// list. An import that adds something is one change of the document.
+TEST(OpenRocketDocumentCustomExpressions, AnImportSkipsTheEqualExpressions)
+{
+    const AlphaDocument    alpha;
+    OpenRocketDocument&    d = alpha.document();
+    const CustomExpression energy("Kinetic energy qtrDoc", "qtrDocKE", "J", "0.5*m*Vt^2");
+    const CustomExpression fixed("Fixed qtrDoc", "qtrDocPf", "furlongs", "1");
+    // Equal to fixed but for the unit: another expression.
+    const CustomExpression inMetres("Fixed qtrDoc", "qtrDocPf", "m", "1");
+    d.addCustomExpression(energy);
+    DocumentRecorder events(d, true);
+
+    const std::vector<CustomExpression> imported{energy, fixed, fixed, inMetres};
+    EXPECT_EQ(d.importCustomExpressions(imported), 2U);
+    EXPECT_EQ(d.getCustomExpressions(), (std::vector<CustomExpression>{energy, fixed, inMetres}));
+    EXPECT_EQ(events.take(), "D(OpenRocketDocument)");
+    EXPECT_FALSE(d.isSaved());
+
+    // Nothing new: no change.
+    d.setSaved(true);
+    EXPECT_EQ(d.importCustomExpressions(imported), 0U);
+    EXPECT_EQ(d.importCustomExpressions({}), 0U);
+    EXPECT_EQ(d.getCustomExpressions().size(), 3U);
+    EXPECT_EQ(events.take(), "");
+    EXPECT_TRUE(d.isSaved());
 }
 
 // ================================================= photo settings, storage options, the others

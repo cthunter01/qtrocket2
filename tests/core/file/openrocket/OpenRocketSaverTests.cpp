@@ -401,6 +401,8 @@ TEST(OpenRocketSaver, EscapesWhatOpenRocketWritesUnescapedAndTheFileReadsBack)
     const Result<LoadedDocument> loaded = reload(environment, saved.text);
     ASSERT_TRUE(loaded.has_value()) << loaded.error().toString();
     const OpenRocketDocument& back = *loaded->document;
+    // OpenRocket bug 153: the custom expression's name with '&' and unit with '<' and '&', which
+    // OpenRocket's expression builder accepts and its save leaves unreadable.
     ASSERT_EQ(back.getCustomExpressions().size(), 1U);
     EXPECT_EQ(back.getCustomExpressions().front().getName(), "A&B<C>");
     EXPECT_EQ(back.getCustomExpressions().front().getSymbol(), "s&");

@@ -58,7 +58,8 @@ Result<void> CustomExpressionHandler::closeElement(std::string_view  element,
 
     if (element == "expression")
     {
-        // HOOK(custom-expression): the formula is kept as text; nothing parses it.
+        // The formula is kept as text: a run compiles it (CompiledCustomExpression), as Java's
+        // run builds the parser its setExpression() prepares.
         m_expression.setExpression(std::string(content));
     }
     return {};

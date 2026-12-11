@@ -10,11 +10,15 @@
 
 #include "QtRocket/cli/Cli.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -84,6 +88,92 @@ using QtRocket::Test::testDataDir;
         count += set.getMotors().size();
     }
     return count;
+}
+
+/// A CSV file of 'simulate' read back: the names of its columns (its line "# Time (s),...") and
+/// the values of its rows (the lines that are no comment).
+struct CsvTable
+{
+    std::vector<std::string>         columns;
+    std::vector<std::vector<double>> rows;
+};
+
+/// @p text, a CSV file 'simulate' wrote with the default options, as a table; a text that is no
+/// number fails the test.
+[[nodiscard]] CsvTable csvTableOf(std::string_view text)
+{
+    CsvTable table;
+    for (const std::string& line : outputLines(text))
+    {
+        if (line.starts_with("# Time (s),"))
+        {
+            table.columns = QtRocket::Strings::split(line.substr(2), ',');
+        }
+        else if (!line.starts_with('#'))
+        {
+            std::vector<double> row;
+            for (const std::string& value : QtRocket::Strings::split(line, ','))
+            {
+                const std::optional<double> number = QtRocket::Strings::javaParseDouble(value);
+                EXPECT_TRUE(number.has_value()) << value;
+                row.push_back(number.value_or(0.0));
+            }
+            table.rows.push_back(std::move(row));
+        }
+    }
+    return table;
+}
+
+/// Whether @p table has the columns of the custom expressions of tests/data/cli/
+/// custom-expressions.ork, last and in their order, and in every row their values: twice the
+/// altitude (within the three decimals of the file), the highest altitude so far (never falling,
+/// and at the end the highest of the altitude column) and the unparsable expression's NaN
+/// (OpenRocket bug 152: its run ends with an internal error).
+[[nodiscard]] testing::AssertionResult hasTheFixturesExpressionColumns(const CsvTable& table)
+{
+    const std::size_t count = table.columns.size();
+    if (count < 4 || table.columns[1] != "Altitude (m)" ||
+        table.columns[count - 3] != "Altitude doubled (m)" ||
+        table.columns[count - 2] != "Highest altitude so far (m)" ||
+        table.columns[count - 1] != "Unparsable (m)")
+    {
+        return testing::AssertionFailure() << "the columns are not the expected ones";
+    }
+    double highest = 0.0;
+    double before  = 0.0;
+    for (std::size_t i = 0; i < table.rows.size(); i++)
+    {
+        const std::vector<double>& row = table.rows[i];
+        if (row.size() != count)
+        {
+            return testing::AssertionFailure() << "row " << i << " has " << row.size() << " values";
+        }
+        const double altitude = row[1];
+        highest               = std::max(highest, altitude);
+        if (std::abs(row[count - 3] - (2.0 * altitude)) > 0.0015)
+        {
+            return testing::AssertionFailure() << "row " << i << ": " << row[count - 3]
+                                               << " is not twice the altitude " << altitude;
+        }
+        if (row[count - 2] < before)
+        {
+            return testing::AssertionFailure() << "row " << i << ": the highest altitude so far "
+                                               << row[count - 2] << " fell from " << before;
+        }
+        before = row[count - 2];
+        if (!std::isnan(row[count - 1]))
+        {
+            return testing::AssertionFailure() << "row " << i << ": " << row[count - 1];
+        }
+    }
+    // The highest sample of the altitude on the time step's grid, 0.01 s apart: within 0.01 m of
+    // the highest row, where the rocket hardly climbs.
+    if (std::abs(before - highest) > 0.01)
+    {
+        return testing::AssertionFailure() << "the highest altitude so far ends at " << before
+                                           << ", the altitude at " << highest;
+    }
+    return testing::AssertionSuccess();
 }
 
 TEST(Cli, VersionAndHelpNeedNoMotorDatabase)
@@ -448,6 +538,27 @@ TEST(Cli, AnAbortedSimulationIsASimulationError)
     EXPECT_TRUE(text->starts_with("# Without a motor\n")) << text->substr(0, 100);
     EXPECT_NE(text->find("\n# Event SIM_ABORT occurred at t=0 seconds\n"), std::string::npos)
         << *text;
+}
+
+// U-M7-1: 'simulate' runs a design's custom expressions as OpenRocket's run dialog does
+// (tests/data/cli/custom-expressions.ork: a calm flight at 0.01 s and three expressions): each is
+// a column of the flight, after the built-in ones, and so of the CSV file. The flight is fresh,
+// so the values are checked against the altitude of the same file, never pinned.
+TEST(Cli, SimulateWritesTheCustomExpressionsAsColumns)
+{
+    const TempDir               directory;
+    const std::filesystem::path csv = directory.resolve("expressions.csv");
+    const CliRun                run = runCliWithMotors(
+        {"simulate", cliFixtureArgument("custom-expressions.ork"), "--csv", pathToUtf8(csv)});
+    EXPECT_EQ(run.code, ExitCode::OK) << run.err;
+    EXPECT_TRUE(run.out.starts_with("Simulation 1: Calm at 0.01 s\n")) << run.out;
+    EXPECT_TRUE(run.err.empty()) << run.err;
+
+    const QtRocket::Result<std::string> text = QtRocket::readTextFile(csv);
+    ASSERT_TRUE(text.has_value());
+    const CsvTable table = csvTableOf(*text);
+    EXPECT_GT(table.rows.size(), 100U);
+    EXPECT_TRUE(hasTheFixturesExpressionColumns(table));
 }
 
 // 'info' and 'simulate' read the component presets of the data directory when none are handed in

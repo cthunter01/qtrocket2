@@ -36,7 +36,11 @@ struct CliArguments;
 ///   --seed;
 /// - --time-step S sets the time step (CliArguments has checked it against
 ///   SimulationInputRanges::kTimeStep).
-/// It then simulates (Simulation::simulate()) and prints:
+/// It then simulates (Simulation::simulate()) with a listener of the design's custom expressions
+/// made for the run, as OpenRocket's run dialog does (CustomExpressionSimulationListener): the
+/// value of each expression becomes a column of the flight, after the built-in ones, and so a
+/// column of the CSV file (an expression that cannot be evaluated gives NaN, OpenRocket bug 152;
+/// one named like a built-in type gives none, OpenRocket bug 145), and prints:
 ///
 ///     Simulation <number>: <name>
 ///       configuration: <name of the flight configuration>

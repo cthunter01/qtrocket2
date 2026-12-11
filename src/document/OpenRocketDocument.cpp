@@ -12,6 +12,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -274,6 +275,39 @@ void OpenRocketDocument::removeCustomExpression(const CustomExpression& expressi
     {
         m_customExpressions.erase(found);
     }
+}
+
+void OpenRocketDocument::setCustomExpressions(std::vector<CustomExpression> expressions)
+{
+    if (expressions == m_customExpressions)
+    {
+        return;
+    }
+    m_customExpressions = std::move(expressions);
+    // OpenRocket bug 151: Java's dialogs change the list it hands out and tell nobody, so the
+    // document stays saved. Here the change is a change of the document (a new modification id
+    // and an event, as a preference's), and not an undo step, as in Java.
+    m_modId = ModId{};
+    fireDocumentChangeEvent(
+        DocumentChangeEvent{.kind = DocumentChangeEvent::Kind::DOCUMENT, .source = this});
+}
+
+std::size_t OpenRocketDocument::importCustomExpressions(
+    std::span<const CustomExpression> expressions)
+{
+    // OpenRocket bug 154 (its core part): Java's import adds the equal expressions too.
+    std::vector<CustomExpression> list  = m_customExpressions;
+    std::size_t                   added = 0;
+    for (const CustomExpression& expression : expressions)
+    {
+        if (std::ranges::find(list, expression) == list.end())
+        {
+            list.push_back(expression);
+            ++added;
+        }
+    }
+    setCustomExpressions(std::move(list));
+    return added;
 }
 
 std::vector<const FlightDataType*> OpenRocketDocument::getFlightDataTypes() const

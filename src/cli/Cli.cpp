@@ -169,7 +169,8 @@ Commands:
            [--time-step S] [--csv OUT] [--db FILE]
       Run the first simulation of the design FILE, the one --sim names (its
       exact name, else its number from 1), or with --all every simulation, and
-      print the summary, the events and the warnings of each flight.
+      print the summary, the events and the warnings of each flight. The
+      design's custom expressions are columns of the flight data.
         --calm         no turbulence: the standard deviation of the wind is 0
                        (the average wind stays)
         --seed N       the random seed (default: a new one, unless the design
