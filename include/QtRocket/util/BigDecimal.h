@@ -17,15 +17,29 @@ namespace QtRocket
 /// toString(). The scale is part of the value: "1.0" and "1.00" are different BigDecimals, as in
 /// Java.
 ///
-/// Not ported: the arithmetic, rounding and MathContext, compareTo() (which ignores the scale),
-/// hashCode(), and the constructor from a double (the exact binary expansion; valueOfDouble() is
-/// BigDecimal.valueOf(double), the one OpenRocket calls).
+/// The component analysis' parameter sweep (CAParameterSweep.generateSweepValues() and
+/// determineScale()) needs the rounding as well: setScale() with HALF_UP and
+/// stripTrailingZeros(), which round and strip the decimal digits as JDK 17 does
+/// (tools/openrocket-probes/big-decimal).
+///
+/// Not ported: the arithmetic, the rounding modes other than HALF_UP and MathContext,
+/// compareTo() (which ignores the scale), hashCode(), and the constructor from a double (the
+/// exact binary expansion; valueOfDouble() is BigDecimal.valueOf(double), the one OpenRocket
+/// calls).
 ///
 /// Deviation: parse() takes ASCII digits only, where Java also takes the decimal digits of other
 /// scripts (Character.digit, so the Arabic-Indic digit U+0661 is 1).
 class BigDecimal
 {
 public:
+    /// java.math.RoundingMode, of which setScale() takes the one OpenRocket uses.
+    enum class RoundingMode
+    {
+        /// Rounds to the nearest neighbour, a tie away from zero: the first digit dropped
+        /// decides, 5 or more rounding the magnitude up (2.5 gives 3, -2.5 gives -3).
+        HALF_UP,
+    };
+
     /// Zero with scale 0 (BigDecimal.ZERO).
     BigDecimal() = default;
 
@@ -90,6 +104,22 @@ public:
     /// Java's doubleValue(): the nearest double (ties to even), an infinity beyond the double
     /// range and a zero of the value's sign below it. A zero is always 0.0.
     [[nodiscard]] double doubleValue() const;
+
+    /// Java's setScale(newScale, roundingMode): the value with @p newScale digits after the
+    /// point. A larger scale appends zeros to the unscaled value (1.5 at scale 5 is 1.50000); a
+    /// smaller one drops digits and rounds the magnitude by @p mode (9.995 at scale 2 is 10.00,
+    /// 1250 at scale -2 is 1.3E+3). A result whose magnitude rounds to zero is a zero without
+    /// sign (-0.0004 at scale 2 is 0.00). HALF_UP never fails, so where Java throws
+    /// ArithmeticException (RoundingMode.UNNECESSARY, not ported) there is nothing to report.
+    /// A scale far above the current one makes that many digits, as Java's does.
+    [[nodiscard]] BigDecimal setScale(std::int32_t newScale, RoundingMode mode) const;
+
+    /// Java's stripTrailingZeros(): the value with the trailing zeros of the unscaled value
+    /// removed, the scale lowered by their count, so that the scale can become negative (100.0
+    /// is 1E+2, scale -2). Every zero gives BigDecimal.ZERO, scale 0 (Java 8 and later).
+    /// nullopt where Java throws ArithmeticException ("Overflow"): when the scale would go below
+    /// the int range (1000E+2147483646).
+    [[nodiscard]] std::optional<BigDecimal> stripTrailingZeros() const;
 
     /// Java's equals(): the same unscaled value and the same scale, so 1.0 does not equal 1.00.
     [[nodiscard]] bool operator==(const BigDecimal& other) const noexcept = default;

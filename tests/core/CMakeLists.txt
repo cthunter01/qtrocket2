@@ -350,6 +350,12 @@ add_executable(QtRocket_core_tests
     simulation/tumble_detector_simulation_tests.cpp
     simulation/TumbleDetectorTests.cpp
     simulation/wind_model_seed_reproducibility_tests.cpp
+    componentanalysis/CADataBranchTests.cpp
+    componentanalysis/CADataTypeGroupTests.cpp
+    componentanalysis/CADataTypeTests.cpp
+    componentanalysis/CADomainDataTypeTests.cpp
+    componentanalysis/CADomainRangeTests.cpp
+    componentanalysis/CAParametersTests.cpp
     document/attachments/FileSystemAttachmentTests.cpp
     document/AttachmentTests.cpp
     document/decal_transfer_tests.cpp

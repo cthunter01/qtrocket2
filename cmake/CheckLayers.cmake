@@ -56,8 +56,8 @@ if(NOT DEFINED SOURCE_DIR OR NOT IS_DIRECTORY "${SOURCE_DIR}")
 endif()
 include(${CMAKE_CURRENT_LIST_DIR}/LintSupport.cmake)
 
-set(core_order util unit logging preferences material motor rocket models mass aero simulation document file figure
-    figure3d plot cli)
+set(core_order util unit logging preferences material motor rocket models mass aero simulation componentanalysis
+    document optimization file figure figure3d plot cli)
 set(gui_order util settings binding widgets plot tree figure3d figure configdialog dialogs flightconfig simulation main app)
 list(LENGTH gui_order gui_top)   # gui/main.cpp, above every area
 

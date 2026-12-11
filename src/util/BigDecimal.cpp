@@ -348,4 +348,75 @@ double BigDecimal::doubleValue() const
     return *value;
 }
 
+BigDecimal BigDecimal::setScale(std::int32_t newScale, RoundingMode mode) const
+{
+    QTROCKET_ASSERT(mode == RoundingMode::HALF_UP);
+    if (newScale == m_scale)
+    {
+        return *this;
+    }
+    if (signum() == 0)
+    {
+        return {false, "0", newScale};
+    }
+    if (newScale > m_scale)
+    {
+        // Exact: the unscaled value times 10^(newScale - scale).
+        const auto  zeros = static_cast<std::size_t>(static_cast<std::int64_t>(newScale) - m_scale);
+        std::string digits = m_digits;
+        digits.append(zeros, '0');
+        return {m_negative, std::move(digits), newScale};
+    }
+    // The last (scale - newScale) digits are dropped. HALF_UP rounds the magnitude up when what is
+    // dropped is at least half a unit of the last digit kept, which is when the first digit
+    // dropped is 5 or more; a first digit dropped beyond the digits written is a leading zero.
+    const auto         dropped = static_cast<std::int64_t>(m_scale) - newScale;
+    const auto         length  = static_cast<std::int64_t>(m_digits.size());
+    const std::int64_t kept    = length - dropped;
+    const bool         roundUp = kept >= 0 && m_digits[static_cast<std::size_t>(kept)] >= '5';
+    std::string        digits  = kept > 0 ? m_digits.substr(0, static_cast<std::size_t>(kept)) : "";
+    if (roundUp)
+    {
+        // Adds one to the decimal digits, carrying through the nines (9.995 gives 10.00).
+        auto position = digits.size();
+        while (position > 0 && digits[position - 1] == '9')
+        {
+            digits[position - 1] = '0';
+            --position;
+        }
+        if (position == 0)
+        {
+            digits.insert(digits.begin(), '1');
+        }
+        else
+        {
+            ++digits[position - 1];
+        }
+    }
+    if (digits.empty())
+    {
+        return {false, "0", newScale};  // the magnitude rounded to zero, which carries no sign
+    }
+    return {m_negative, std::move(digits), newScale};
+}
+
+std::optional<BigDecimal> BigDecimal::stripTrailingZeros() const
+{
+    if (signum() == 0)
+    {
+        return BigDecimal{};
+    }
+    // The digits of a value that is not zero have no leading zeros and at least one other digit.
+    const std::size_t  lastNonZero = m_digits.find_last_not_of('0');
+    const std::size_t  zeros       = m_digits.size() - 1 - lastNonZero;
+    const std::int64_t scale =
+        static_cast<std::int64_t>(m_scale) - static_cast<std::int64_t>(zeros);
+    if (!fitsInt32(scale))
+    {
+        return std::nullopt;  // Java: ArithmeticException "Overflow"
+    }
+    return BigDecimal(m_negative, m_digits.substr(0, lastNonZero + 1),
+                      static_cast<std::int32_t>(scale));
+}
+
 }  // namespace QtRocket

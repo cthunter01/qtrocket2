@@ -62,9 +62,11 @@ concept BranchDataType = std::derived_from<T, DataType> && requires(const T& a, 
 /// redrawn on every change.
 ///
 /// Subclasses (Java: DataBranch is abstract; FlightDataBranch and CADataBranch extend it): the
-/// destructor is virtual, so a subclass may be deleted through a DataBranch<T> pointer. A
-/// subclass method that changes state of its own (FlightDataBranch::addEvent(),
-/// CADataBranch::setValue(type, component, value)) calls checkMutable() before the change and
+/// destructor is virtual, so a subclass may be deleted through a DataBranch<T> pointer, and so are
+/// addType() and addPoint(), which Java's CADataBranch overrides to keep columns of its own in
+/// step (an override calls this class's first). The constructors add their types without calling
+/// addType(). A subclass method that changes state of its own (FlightDataBranch::addEvent(),
+/// CADataBranch::setValue(type, componentId, value)) calls checkMutable() before the change and
 /// markModified() after it, as the Java subclasses use the protected mutable and modID. Copying
 /// a subclass into a DataBranch<T> keeps only the columns.
 ///
@@ -148,18 +150,21 @@ public:
     }
 
     /// Adds a column for @p type, NaN in every existing row. A refusal is raised at @p where, the
-    /// call site by default, as for addPoint() and setValue().
+    /// call site by default, as for addPoint() and setValue(). Virtual (see the class comment).
     /// @throws BugError when the branch is immutable or already has the type
-    void addType(const T& type, std::source_location where = std::source_location::current())
+    // NOLINTNEXTLINE(portability-template-virtual-member-function): it compiles for every T
+    virtual void addType(const T&             type,
+                         std::source_location where = std::source_location::current())
     {
         checkMutable(where);
         addColumn(type);
         markModified();
     }
 
-    /// Opens a new row: NaN in every column (Java: addPoint()).
+    /// Opens a new row: NaN in every column (Java: addPoint()). Virtual (see the class comment).
     /// @throws BugError when the branch is immutable
-    void addPoint(std::source_location where = std::source_location::current())
+    // NOLINTNEXTLINE(portability-template-virtual-member-function): it compiles for every T
+    virtual void addPoint(std::source_location where = std::source_location::current())
     {
         checkMutable(where);
         for (Column& column : m_columns)
