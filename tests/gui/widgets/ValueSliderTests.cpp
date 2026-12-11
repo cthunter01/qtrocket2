@@ -244,7 +244,7 @@ TEST_F(ValueSliderTest, APressBesideTheThumbSetsTheValueThere)
     slider.resize(300, 24);
     QTest::mousePress(&slider, Qt::LeftButton, Qt::NoModifier,
                       QPoint(slider.width() / 10, slider.height() / 2));
-    EXPECT_LT(slider.value(), SliderMapping::kMaximum / 2 - slider.pageStep());
+    EXPECT_LT(slider.value(), (SliderMapping::kMaximum / 2) - slider.pageStep());
     EXPECT_LT(bean.value, 0.01);
     EXPECT_TRUE(slider.isSliderDown());
     QTest::mouseRelease(&slider, Qt::LeftButton, Qt::NoModifier,

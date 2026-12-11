@@ -138,7 +138,7 @@ TEST_F(HeaderToolTipTableTest, TheUserDragsAColumnAndItsTooltipFollows)
     ColumnsModel             model({QStringLiteral("First"), QStringLiteral("Second")});
     const HeaderToolTipTable table(model.get(), probeToolTip);
     setSectionWidths(table);
-    QHeaderView* const header = table.horizontalHeader();
+    const QHeaderView* const header = table.horizontalHeader();
     EXPECT_TRUE(header->sectionsMovable());
     EXPECT_EQ(header->sectionResizeMode(0), QHeaderView::Interactive);
 
