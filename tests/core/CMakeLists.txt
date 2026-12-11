@@ -356,6 +356,8 @@ add_executable(QtRocket_core_tests
     componentanalysis/CADomainDataTypeTests.cpp
     componentanalysis/CADomainRangeTests.cpp
     componentanalysis/CAParametersTests.cpp
+    componentanalysis/CAParameterSweepTests.cpp
+    componentanalysis/ComponentAnalysisTablesTests.cpp
     document/attachments/FileSystemAttachmentTests.cpp
     document/AttachmentTests.cpp
     document/decal_transfer_tests.cpp

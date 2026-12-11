@@ -5,4 +5,6 @@ target_sources(QtRocket_core PRIVATE
     CADomainDataType.cpp
     CADomainRange.cpp
     CAParameters.cpp
+    CAParameterSweep.cpp
+    ComponentAnalysisTables.cpp
 )
