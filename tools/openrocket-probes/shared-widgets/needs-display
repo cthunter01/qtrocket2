@@ -1,0 +1,3 @@
+SharedWidgetsProbe makes OpenRocket's SelectableComponentTree, whose ComponentTree calls JTree.setDragEnabled(true),
+which headless Swing refuses (HeadlessException): run.sh runs it under xvfb-run with java.awt.headless=false (no
+window is made or shown).

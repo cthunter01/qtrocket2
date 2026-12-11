@@ -13,6 +13,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     DecalPreviewPopupTests.cpp
     DecalTestSupport.cpp
     DescriptionAreaTests.cpp
+    DoubleCellDelegateTests.cpp
     DropdownButtonTests.cpp
     EnumComboBoxTests.cpp
     FieldEnablingTests.cpp
@@ -20,9 +21,11 @@ target_sources(QtRocket_gui_tests PRIVATE
     FieldValidatorTests.cpp
     FlowLayoutTests.cpp
     GroupedSearchPopupTests.cpp
+    HeaderToolTipTableTests.cpp
     HtmlLabelTests.cpp
     IconButtonTests.cpp
     IconToggleButtonTests.cpp
+    IntSliderTests.cpp
     IntSpinBoxTests.cpp
     KebabMenuTests.cpp
     LineStyleComboBoxTests.cpp

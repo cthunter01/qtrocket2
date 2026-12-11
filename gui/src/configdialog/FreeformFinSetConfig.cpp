@@ -19,7 +19,6 @@
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QKeySequence>
-#include <QLineEdit>
 #include <QMenu>
 #include <QModelIndex>
 #include <QMouseEvent>
@@ -31,7 +30,6 @@
 #include <QSplitter>
 #include <QString>
 #include <QStringList>
-#include <QStyledItemDelegate>
 #include <QTableView>
 #include <QTimer>
 #include <QToolButton>
@@ -59,6 +57,7 @@
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/gui/widgets/DoubleCellDelegate.h"
 #include "QtRocket/gui/widgets/DropdownButton.h"
 #include "QtRocket/gui/widgets/StyledLabel.h"
 #include "QtRocket/preferences/Preferences.h"
@@ -122,25 +121,6 @@ void expectSuccess(const Result<void>& result)
         bug("A fin point edit of the editor failed: " + result.error().message);
     }
 }
-
-/// The point table's delegate: Qt's, but an editor the user has typed in keeps its text when the
-/// points change. Qt's view sets the text of every open editor again on dataChanged(), which the
-/// table's refresh() emits for every cell; Java's JTable never sets an open editor's text again.
-class FinPointCellDelegate final : public QStyledItemDelegate
-{
-public:
-    using QStyledItemDelegate::QStyledItemDelegate;
-
-    void setEditorData(QWidget* editor, const QModelIndex& index) const override
-    {
-        if (const auto* edit = qobject_cast<const QLineEdit*>(editor);
-            edit != nullptr && edit->isModified())
-        {
-            return;
-        }
-        QStyledItemDelegate::setEditorData(editor, index);
-    }
-};
 
 /// Whether @p type is an event of a mouse button or of its moves.
 [[nodiscard]] bool isMouseEvent(QEvent::Type type) noexcept
@@ -316,7 +296,11 @@ QWidget& FreeformFinSetConfig::makePointList(QWidget& page)
     m_table      = makeChild<QTableView>(panel);
     m_table->setObjectName(QStringLiteral("FinPoints"));
     m_table->setModel(m_tableModel);
-    m_table->setItemDelegate(makeChild<FinPointCellDelegate>(m_table));
+    // The point table's delegate: Qt's line edit on the coordinate's text, but an editor the user
+    // has typed in keeps its text when the points change (the shared DoubleCellDelegate). Qt's
+    // view sets the text of every open editor again on dataChanged(), which the table's refresh()
+    // emits for every cell; Java's JTable never sets an open editor's text again.
+    m_table->setItemDelegate(makeChild<DoubleCellDelegate>(m_table));
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     // A press of the left button edits an editable cell (Java's changeSelection() override), as

@@ -34,7 +34,17 @@ namespace QtRocket::Gui
 /// ComponentTreeModel::toolTip() for the view's selection: the multi-component tooltip when
 /// the hovered row is one of several selected rows.
 ///
-/// For a model other than a ComponentTreeModel it draws the row as QStyledItemDelegate does.
+/// The selectable tree's rows (SelectableComponentTreeView, a proxy model over a
+/// ComponentTreeModel, drawn as the tree's; SelectableComponentTreeRenderer): a row whose item
+/// is not enabled, a component the tree does not offer, is written in italics in
+/// ThemeColors::TEXT_DISABLED, with its icon greyed (QIcon::Disabled, Java's
+/// Icons.createDisabledIcon()) and its markers as they are (Java's renderer leaves their combined
+/// icon, which is no ImageIcon, unchanged); a row whose model gives a font (Qt::FontRole) is
+/// written in that font, without the italics of an inactive stage (Java's renderer sets the
+/// tree's plain font on an offered component).
+///
+/// For a model other than a ComponentTreeModel, or a proxy model over one, it draws the row as
+/// QStyledItemDelegate does.
 ///
 /// Deviations from OpenRocket: the selection is drawn by the platform's style over the whole
 /// row, where OpenRocket's renderer fills the name's label only; a name that does not fit in
@@ -61,11 +71,18 @@ public:
         QString displayText;
         /// Each marker and its rectangle, left to right.
         std::vector<std::pair<Icons::Id, QRect>> markers;
-        /// The name's font: the row's, in italics for an unselected row in an inactive stage.
+        /// The name's font: the row's, in italics for an unselected row in an inactive stage
+        /// (unless the model gives the font) and for a component not offered.
         QFont font;
         /// The name's colour: the palette's text (highlighted text when selected), or the muted
-        /// colour of a hidden component or one in an inactive stage when not selected.
+        /// colour of a hidden component or one in an inactive stage when not selected, or
+        /// TEXT_DISABLED for a component not offered.
         QColor textColor;
+        /// How the component's icon is drawn: greyed (QIcon::Disabled) when the row is not
+        /// enabled (a component not offered, or a disabled view).
+        QIcon::Mode iconMode = QIcon::Normal;
+        /// How the markers are drawn: greyed only in a disabled view.
+        QIcon::Mode markerMode = QIcon::Normal;
     };
 
     explicit ComponentTreeDelegate(QObject* parent);
@@ -93,7 +110,8 @@ public:
     [[nodiscard]] Cell cell(const QStyleOptionViewItem& option, const QModelIndex& index) const;
 
     /// The tooltip of the row at @p index of @p view: ComponentTreeModel::toolTip() with the
-    /// view's selection, in its order; the model's Qt::ToolTipRole for another model.
+    /// view's selection, in its order (through a proxy model, the indexes of the tree under it);
+    /// the model's Qt::ToolTipRole for another model.
     [[nodiscard]] static QString toolTip(const QAbstractItemView& view, const QModelIndex& index);
 
 private:

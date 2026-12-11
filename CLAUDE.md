@@ -370,7 +370,16 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `PlotInputBindings::setReadoutOnly()` (a chart with its tool tips alone: the Monte Carlo metric charts) and
   `landingChart()`/`setLandingChart()` (the landing chart's pan and zoom, no menu), `PlotExport::exportPlot()` with
   an `ImageExport` (a sharper PNG, `scaledOptions()`, and the caller's error message; `pngRequest()`, the Monte
-  Carlo "Export plot..." question)
+  Carlo "Export plot..." question); the shared widgets of Milestone 7: `widgets/UnitSelector`'s value mode
+  (`UnitSelector::Display::VALUE`, Java's showValue: the binding's value with its unit, the component analysis'
+  reference length and area), `widgets/IntSlider` (a count's slider over an `IntBinding`'s bounds, the counterpart
+  of `ValueSlider`), `widgets/DoubleCellDelegate` (a table's numbers in a unit, Java's DoubleCellEditor: a
+  `UnitSpinBox` over the binding a provider gives for each cell, or Qt's line edit on the model's text; the wind
+  levels', the fin points' and the optimizer's tables; a table that draws its own way derives from it),
+  `widgets/HeaderToolTipTable` (a table whose header's tool tips a provider gives by model column;
+  `headerToolTipAt()`) and `tree/SelectableComponentTreeView` (a component tree to pick components from by id, those
+  not offered disabled, a click toggling a row; no drag and drop, bug 134; the component analysis' chooser and
+  Milestone 8's SVG export; `ComponentTreeDelegate` draws it through its proxy model)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text

@@ -47,9 +47,15 @@ namespace
 }  // namespace
 
 UnitSelector::UnitSelector(std::shared_ptr<DoubleBinding> binding, QWidget* parent)
+  : UnitSelector(std::move(binding), Display::UNIT, parent)
+{
+}
+
+UnitSelector::UnitSelector(std::shared_ptr<DoubleBinding> binding, Display display, QWidget* parent)
   : QToolButton(parent),
     m_binding(checkedBinding(std::move(binding))),
-    m_menu(makeChild<QMenu>(this))
+    m_menu(makeChild<QMenu>(this)),
+    m_display(display)
 {
     setUp();
     connectBinding();
@@ -159,7 +165,16 @@ bool UnitSelector::hasChoice() const
 
 void UnitSelector::refresh()
 {
-    setText(symbolText(getSelectedUnit()));
+    // Java's updateText(): unit.toStringUnit(model.getValue()) when it shows the value.
+    if (m_display == Display::VALUE && m_binding != nullptr)
+    {
+        setText(QtStrings::unitTextWithUnit(getSelectedUnit(), m_binding->value())
+                    .replace(u'&', QStringLiteral("&&")));
+    }
+    else
+    {
+        setText(symbolText(getSelectedUnit()));
+    }
     setEnabled(m_fieldEnabled && (m_binding == nullptr || m_binding->isEnabled()));
     // Without a choice, the mouse goes past the button: no hover, no menu.
     setAttribute(Qt::WA_TransparentForMouseEvents, !hasChoice());

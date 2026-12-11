@@ -12,6 +12,7 @@ target_sources(QtRocket_gui PRIVATE
     DecalListModel.cpp ${gui_include_dir}/widgets/DecalListModel.h
     DecalPreviewPopup.cpp ${gui_include_dir}/widgets/DecalPreviewPopup.h
     DescriptionArea.cpp ${gui_include_dir}/widgets/DescriptionArea.h
+    DoubleCellDelegate.cpp ${gui_include_dir}/widgets/DoubleCellDelegate.h
     DropdownButton.cpp ${gui_include_dir}/widgets/DropdownButton.h
     EnumComboBox.cpp ${gui_include_dir}/widgets/EnumComboBox.h
     FieldEnabling.cpp ${gui_include_dir}/widgets/FieldEnabling.h
@@ -19,9 +20,11 @@ target_sources(QtRocket_gui PRIVATE
     FieldValidator.cpp ${gui_include_dir}/widgets/FieldValidator.h
     FlowLayout.cpp ${gui_include_dir}/widgets/FlowLayout.h
     GroupedSearchPopup.cpp ${gui_include_dir}/widgets/GroupedSearchPopup.h
+    HeaderToolTipTable.cpp ${gui_include_dir}/widgets/HeaderToolTipTable.h
     HtmlLabel.cpp ${gui_include_dir}/widgets/HtmlLabel.h
     IconButton.cpp ${gui_include_dir}/widgets/IconButton.h
     IconToggleButton.cpp ${gui_include_dir}/widgets/IconToggleButton.h
+    IntSlider.cpp ${gui_include_dir}/widgets/IntSlider.h
     IntSpinBox.cpp ${gui_include_dir}/widgets/IntSpinBox.h
     KebabMenu.cpp ${gui_include_dir}/widgets/KebabMenu.h
     LineStyleComboBox.cpp ${gui_include_dir}/widgets/LineStyleComboBox.h

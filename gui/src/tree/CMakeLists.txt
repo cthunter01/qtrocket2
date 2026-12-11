@@ -9,4 +9,5 @@ target_sources(QtRocket_gui PRIVATE
     ComponentTreeModel.cpp ${gui_include_dir}/tree/ComponentTreeModel.h
     ComponentTreeView.cpp ${gui_include_dir}/tree/ComponentTreeView.h
     DocumentSelectionModel.cpp ${gui_include_dir}/tree/DocumentSelectionModel.h
+    SelectableComponentTreeView.cpp ${gui_include_dir}/tree/SelectableComponentTreeView.h
 )
