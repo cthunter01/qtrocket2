@@ -6,7 +6,14 @@ target_sources(QtRocket_core PRIVATE
     BasicEventSimulationEngine.cpp
     BasicLandingStepper.cpp
     BasicTumbleStepper.cpp
+    customexpression/CompiledCustomExpression.cpp
     customexpression/CustomExpression.cpp
+    customexpression/CustomExpressionFlight.cpp
+    customexpression/CustomExpressionFunctions.cpp
+    customexpression/CustomExpressionSimulationListener.cpp
+    customexpression/FlightColumnInterpolator.cpp
+    customexpression/IndexExpression.cpp
+    customexpression/RangeExpression.cpp
     DefaultSimulationOptionFactory.cpp
     EventQueue.cpp
     exception/SimulationCalculationException.cpp

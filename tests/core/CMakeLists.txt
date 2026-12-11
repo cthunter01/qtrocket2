@@ -295,8 +295,16 @@ add_executable(QtRocket_core_tests
     simulation/BasicTumbleStepperTests.cpp
     simulation/CloneableSimulationListenerTests.cpp
     simulation/corrective_moment_coefficient_tests.cpp
+    simulation/customexpression/CompiledCustomExpressionTests.cpp
+    simulation/customexpression/custom_expression_evaluation_golden_tests.cpp
     simulation/customexpression/custom_expression_goldens_tests.cpp
+    simulation/customexpression/CustomExpressionFlightTests.cpp
+    simulation/customexpression/CustomExpressionFunctionsTests.cpp
+    simulation/customexpression/CustomExpressionSimulationListenerTests.cpp
     simulation/customexpression/CustomExpressionTests.cpp
+    simulation/customexpression/FlightColumnInterpolatorTests.cpp
+    simulation/customexpression/IndexExpressionTests.cpp
+    simulation/customexpression/RangeExpressionTests.cpp
     simulation/damping_moment_coefficient_tests.cpp
     simulation/damping_ratio_tests.cpp
     simulation/DataBranchTests.cpp
@@ -691,7 +699,8 @@ include(GoogleTest)
 # The suites that run simulations on threads of their own and hold them at gates carry a TIMEOUT (each takes seconds,
 # about ten under ASan): a defect that breaks the cancel of a held run fails such a test instead of hanging the run.
 # Their safety nets (simulation/SimulationRunnerSupport.h) give up well within it.
-set(QTROCKET_THREADED_SUITES "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*")
+set(QTROCKET_THREADED_SUITES
+    "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
     TEST_FILTER "-*Golden*.*:${QTROCKET_THREADED_SUITES}")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60 TEST_FILTER "*Golden*.*"

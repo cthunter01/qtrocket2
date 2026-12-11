@@ -1,5 +1,6 @@
 #include "QtRocket/util/Exp4jCalculable.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
@@ -347,6 +348,63 @@ TEST(Exp4jCalculable, DrawsRandomNumbersElementByElement)
               "POSTFIX [p random]\nRESULT PLACEHOLDER Invalid");
     EXPECT_EQ(exp4jProgramTranscriptOf(probeProgram("random(0)")),
               "POSTFIX [0 random]\nRESULT DOUBLE 0.0/0");
+}
+
+/// What @p text with the probe's variables gives under Options::arraysKeepStartAndStep, a
+/// placeholder after a failure of the test where it does not build or calculate.
+[[nodiscard]] Exp4jVariable keepingStartAndStep(std::string_view text)
+{
+    const Result<Exp4jCalculable> program =
+        exp4jProbeBuilder(text, {.arraysKeepStartAndStep = true}).build();
+    if (!program)
+    {
+        ADD_FAILURE() << text << ": " << program.error().toString();
+        return Exp4jVariable{"failed"};
+    }
+    Result<Exp4jVariable> value = program->calculate();
+    if (!value)
+    {
+        ADD_FAILURE() << text << ": " << value.error().toString();
+        return Exp4jVariable{"failed"};
+    }
+    return std::move(*value);
+}
+
+/// Whether @p variable is an array of @p values with the start @p start and the step @p step.
+[[nodiscard]] testing::AssertionResult isArray(const Exp4jVariable&    variable,
+                                               std::span<const double> values, double start,
+                                               double step)
+{
+    if (variable.primary() != Exp4jVariable::Primary::ARRAY ||
+        !std::ranges::equal(variable.arrayValue(), values) || variable.start() != start ||
+        variable.step() != step)
+    {
+        return testing::AssertionFailure()
+               << "start " << variable.start() << " step " << variable.step();
+    }
+    return testing::AssertionSuccess();
+}
+
+// OpenRocket bug 156, the option Options::arraysKeepStartAndStep: Java's operators and functions
+// make an array without a start and a step ("a+x" above: start=NaN step=NaN), so trapz() and
+// tnear() of a transformed range are NaN; under the option the result has the start and the step
+// of its first operand that is an array, or of the function's argument. The values are Java's.
+TEST(Exp4jCalculable, ArraysKeepTheirStartAndStepUnderTheOption)
+{
+    // a = {1, 2, 3} from 0 by 0.5, b = {10, 20} from 1 by 0.25, x = 2.
+    EXPECT_TRUE(isArray(keepingStartAndStep("a+x"), std::array{3.0, 4.0, 5.0}, 0.0, 0.5));
+    EXPECT_TRUE(isArray(keepingStartAndStep("x*b"), std::array{20.0, 40.0}, 1.0, 0.25));
+    EXPECT_TRUE(isArray(keepingStartAndStep("b+a"), std::array{11.0, 22.0, 3.0}, 1.0, 0.25));
+    EXPECT_TRUE(isArray(keepingStartAndStep("a+b"), std::array{11.0, 22.0, 3.0}, 0.0, 0.5));
+    EXPECT_TRUE(isArray(keepingStartAndStep("-b"), std::array{-10.0, -20.0}, 1.0, 0.25));
+    EXPECT_TRUE(isArray(keepingStartAndStep("abs(-a)"), std::array{1.0, 2.0, 3.0}, 0.0, 0.5));
+    // A double stays a double, and a placeholder Invalid.
+    EXPECT_EQ(keepingStartAndStep("x*2").primary(), Exp4jVariable::Primary::DOUBLE);
+    EXPECT_EQ(keepingStartAndStep("a+p").name(), "Invalid");
+    // Without the option, Java's: no start and step.
+    EXPECT_EQ(exp4jProgramTranscriptOf(probeProgram("-b")),
+              "POSTFIX [b #]\nRESULT ARRAY [-10.0/c024000000000000, -20.0/c034000000000000] "
+              "start=NaN step=NaN");
 }
 
 }  // namespace

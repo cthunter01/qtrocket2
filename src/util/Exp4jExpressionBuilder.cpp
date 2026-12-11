@@ -842,7 +842,25 @@ Result<Exp4jCalculable> Exp4jExpressionBuilder::build() const
     }
     ProgramParts parts = programParts(*postfix, m_variables, m_customFunctions);
     return Exp4jCalculable(std::move(*postfix), std::move(parts.slotNames),
-                           std::move(parts.slotValues), std::move(parts.customFunctions));
+                           std::move(parts.slotValues), std::move(parts.customFunctions),
+                           m_options.arraysKeepStartAndStep);
+}
+
+bool Exp4jExpressionBuilder::isName(std::string_view text)
+{
+    // The Tokenizer's test of a name's first char, then its loop over the others (the
+    // whitespace the translation removes first is no part of a name).
+    const std::u16string name = Strings::toUtf16(text);
+    if (name.empty())
+    {
+        return false;
+    }
+    const char16_t first = name.front();
+    if (!isJavaLetter(first) && first != u'_' && first != u'$')
+    {
+        return false;
+    }
+    return std::ranges::all_of(std::u16string_view(name).substr(1), isNamePart);
 }
 
 }  // namespace QtRocket

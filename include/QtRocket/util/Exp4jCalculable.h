@@ -29,9 +29,11 @@ namespace QtRocket
 /// - An operator whose operands are doubles gives a double. Where one of them is an array, every
 ///   double becomes an array of that value and every array is padded with 0.0, all to the length
 ///   of the longest array, and the result is the array of the operation on each index: {1, 2, 3}
-///   + {10, 20} is {11, 22, 3}. The result has no start and step (NaN).
+///   + {10, 20} is {11, 22, 3}. The result has no start and step (NaN), unless the builder's
+///   Exp4jExpressionBuilder::Options::arraysKeepStartAndStep was set (OpenRocket bug 156): then
+///   it has those of its first operand that is an array.
 /// - A built-in function of a double gives a double, of an array the array of its values
-///   (without a start and step).
+///   (without a start and step; with the argument's under that option).
 /// - A placeholder gives the placeholder "Invalid": as the first operand, as an operand beside
 ///   an array, or as a function's argument. As the second operand of a double it reads as NaN
 ///   ("x+p" is NaN, "p+x" is Invalid).
@@ -165,7 +167,7 @@ private:
 
     Exp4jCalculable(std::vector<Token> postfix, std::vector<std::string> slotNames,
                     std::vector<std::optional<Exp4jVariable>> slotValues,
-                    std::vector<Exp4jCustomFunction>          customFunctions);
+                    std::vector<Exp4jCustomFunction> customFunctions, bool arraysKeepStartAndStep);
 
     /// The evaluation, with the value of each slot (nullptr: no value).
     [[nodiscard]] Result<Exp4jVariable> evaluate(
@@ -175,6 +177,8 @@ private:
     std::vector<std::string>                  m_slotNames;
     std::vector<std::optional<Exp4jVariable>> m_slotValues;  ///< the program's own, by slot
     std::vector<Exp4jCustomFunction>          m_customFunctions;
+    /// Options::arraysKeepStartAndStep of the builder (OpenRocket bug 156).
+    bool m_arraysKeepStartAndStep{false};
 };
 
 }  // namespace QtRocket

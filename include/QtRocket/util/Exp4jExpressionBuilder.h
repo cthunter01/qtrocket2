@@ -89,7 +89,7 @@ namespace QtRocket
 ///   variable "e=f" turns "2*3" into an unparsable text, "c,d" makes "c" a variable without a
 ///   value). Java also keeps that rewritten text, so that a second build() reads only the
 ///   variables of the first; here every build() reads the builder's variables as they are.
-/// - The two fixes of Options, which ExpressionParser leaves off.
+/// - The three fixes of Options, which ExpressionParser leaves off.
 /// - The limit Options::maxBracketDepth against hostile input, where Java has none (off unless
 ///   set).
 /// - The case mappings of names are en_US's in every locale (Java takes the default locale's: in
@@ -104,8 +104,8 @@ class Exp4jExpressionBuilder
 {
 public:
     /// What build() does beyond Java's copy of exp4j. The fixes are for the custom expressions
-    /// (OpenRocket bugs 142 and 143); util/ExpressionParser leaves them off, and they change
-    /// nothing in a text without ',' and custom functions.
+    /// (OpenRocket bugs 142, 143 and 156); util/ExpressionParser leaves them off, and they change
+    /// nothing in a text without ',', custom functions and array variables.
     struct Options
     {
         /// OpenRocket bug 142: an operator moves a custom function from the top of the operator
@@ -120,6 +120,14 @@ public:
         /// clips at -1. Java's InfixTranslator takes it as a binary operator, so the function
         /// gets one argument too few.
         bool signAfterSeparator{false};
+
+        /// OpenRocket bug 156: an operator or a built-in function whose result is an array gives
+        /// it the start and the step of its first operand that is an array (the argument of a
+        /// function), so that "trapz(abs(Vz[0:t]))" integrates over the range's step. Java's
+        /// OperatorToken and FunctionToken make the result without them (NaN), so trapz() and
+        /// tnear() of a transformed range are NaN. The program keeps the option
+        /// (Exp4jCalculable).
+        bool arraysKeepStartAndStep{false};
 
         /// The most brackets open at once that build() takes; more fail ("BracketDepthLimit:
         /// more than <n> brackets open at once"). No limit by default.
@@ -147,6 +155,14 @@ public:
 
     /// build(): the program, or the failure (class comment). The builder does not change.
     [[nodiscard]] Result<Exp4jCalculable> build() const;
+
+    /// Whether the Tokenizer reads UTF-8 @p text whole as one name: a letter
+    /// (Character.isLetter of each UTF-16 char), '_' or '$', then letters, digits
+    /// (Character.isDigit, of any script), '_' and '$'; no whitespace, which the translation
+    /// removes. An addition: the custom expressions refuse a symbol that is no such name
+    /// (OpenRocket bug 147). It says nothing about whether the name is free (a variable named
+    /// like a function fails the build, see the class comment).
+    [[nodiscard]] static bool isName(std::string_view text);
 
 private:
     std::u16string                   m_expression;

@@ -165,46 +165,17 @@ using Stack = std::vector<std::optional<Exp4jVariable>>;
     QTROCKET_UNREACHABLE();
 }
 
-/// CalculationToken.expandVariables() and OperatorToken.applyOperation(Variable...) of operands
-/// that all have a value. When one of them is an array, every operand becomes an array of the
-/// longest array's length (a double repeated, an array padded with 0.0), and a placeholder among
-/// them makes expandVariables() give the one-element array {Invalid}; then the first operand's
-/// primary decides: a double gives a double (a placeholder after it reads as NaN), an array the
-/// array of results, a placeholder Invalid.
-[[nodiscard]] Exp4jVariable applyOperation(Exp4jCalculable::Operation            operation,
-                                           std::span<const Exp4jVariable* const> operands)
+/// The element-wise results of @p operation over @p operands, of which at least one is an array
+/// and none a placeholder: each operand as an array of @p length values (a double repeated, an
+/// array padded with 0.0), the operation applied at each index.
+[[nodiscard]] std::vector<double> applyElementwise(Exp4jCalculable::Operation            operation,
+                                                   std::span<const Exp4jVariable* const> operands,
+                                                   std::size_t                           length)
 {
-    std::size_t maxLength = 0;
-    for (const Exp4jVariable* const operand : operands)
-    {
-        if (operand->primary() == Exp4jVariable::Primary::ARRAY)
-        {
-            maxLength = std::max(maxLength, operand->arrayValue().size());
-        }
-    }
     std::array<double, 2>   inputs{};
     const std::span<double> in = std::span(inputs).first(operands.size());
-    if (maxLength == 0)
-    {
-        if (operands[0]->primary() != Exp4jVariable::Primary::DOUBLE)
-        {
-            return invalidVariable();
-        }
-        for (std::size_t i = 0; i < operands.size(); ++i)
-        {
-            in[i] = operands[i]->doubleValue();
-        }
-        return Exp4jVariable{std::string{}, applyOperation(operation, in)};
-    }
-    for (const Exp4jVariable* const operand : operands)
-    {
-        if (operand->primary() == Exp4jVariable::Primary::PLACEHOLDER)
-        {
-            return invalidVariable();
-        }
-    }
-    std::vector<double> results(maxLength);
-    for (std::size_t i = 0; i < maxLength; ++i)
+    std::vector<double>     results(length);
+    for (std::size_t i = 0; i < length; ++i)
     {
         for (std::size_t j = 0; j < operands.size(); ++j)
         {
@@ -221,13 +192,67 @@ using Stack = std::vector<std::optional<Exp4jVariable>>;
         }
         results[i] = applyOperation(operation, in);
     }
+    return results;
+}
+
+/// CalculationToken.expandVariables() and OperatorToken.applyOperation(Variable...) of operands
+/// that all have a value. When one of them is an array, every operand becomes an array of the
+/// longest array's length (a double repeated, an array padded with 0.0), and a placeholder among
+/// them makes expandVariables() give the one-element array {Invalid}; then the first operand's
+/// primary decides: a double gives a double (a placeholder after it reads as NaN), an array the
+/// array of results, a placeholder Invalid. Java's array of results has no start and step; with
+/// @p keepStartAndStep (OpenRocket bug 156) it takes those of the first operand that is an array.
+[[nodiscard]] Exp4jVariable applyOperation(Exp4jCalculable::Operation            operation,
+                                           std::span<const Exp4jVariable* const> operands,
+                                           bool                                  keepStartAndStep)
+{
+    std::size_t          maxLength  = 0;
+    const Exp4jVariable* firstArray = nullptr;
+    for (const Exp4jVariable* const operand : operands)
+    {
+        if (operand->primary() == Exp4jVariable::Primary::ARRAY)
+        {
+            maxLength  = std::max(maxLength, operand->arrayValue().size());
+            firstArray = firstArray == nullptr ? operand : firstArray;
+        }
+    }
+    if (maxLength == 0)
+    {
+        if (operands[0]->primary() != Exp4jVariable::Primary::DOUBLE)
+        {
+            return invalidVariable();
+        }
+        std::array<double, 2>   inputs{};
+        const std::span<double> in = std::span(inputs).first(operands.size());
+        for (std::size_t i = 0; i < operands.size(); ++i)
+        {
+            in[i] = operands[i]->doubleValue();
+        }
+        return Exp4jVariable{std::string{}, applyOperation(operation, in)};
+    }
+    for (const Exp4jVariable* const operand : operands)
+    {
+        if (operand->primary() == Exp4jVariable::Primary::PLACEHOLDER)
+        {
+            return invalidVariable();
+        }
+    }
+    std::vector<double> results = applyElementwise(operation, operands, maxLength);
+    if (keepStartAndStep && firstArray != nullptr)
+    {
+        // OpenRocket bug 156: OperatorToken.applyOperation() makes new Variable(name, result),
+        // which drops the range's start and step that trapz() and tnear() need.
+        return Exp4jVariable::array(std::string{}, std::move(results), firstArray->start(),
+                                    firstArray->step());
+    }
     return Exp4jVariable::array(std::string{}, std::move(results));
 }
 
 /// FunctionToken.applyFunction(Variable): a double gives a double, an array the array of its
-/// values, a placeholder Invalid.
+/// values (with the argument's start and step when @p keepStartAndStep: OpenRocket bug 156), a
+/// placeholder Invalid.
 [[nodiscard]] Exp4jVariable applyFunction(Exp4jCalculable::Function function,
-                                          const Exp4jVariable&      argument)
+                                          const Exp4jVariable& argument, bool keepStartAndStep)
 {
     switch (argument.primary())
     {
@@ -239,6 +264,12 @@ using Stack = std::vector<std::optional<Exp4jVariable>>;
             std::vector<double>           results(values.size());
             std::ranges::transform(values, results.begin(),
                                    [function](double x) { return applyFunction(function, x); });
+            if (keepStartAndStep)
+            {
+                // OpenRocket bug 156: FunctionToken drops the start and the step as well.
+                return Exp4jVariable::array(std::string{}, std::move(results), argument.start(),
+                                            argument.step());
+            }
             return Exp4jVariable::array(std::string{}, std::move(results));
         }
         case Exp4jVariable::Primary::PLACEHOLDER:
@@ -250,7 +281,8 @@ using Stack = std::vector<std::optional<Exp4jVariable>>;
 /// OperatorToken.mutateStackForCalculation(): pops the operands (the second first), then
 /// applies the operation; an operand without a value is Java's NullPointerException in
 /// expandVariables().
-[[nodiscard]] Result<void> calculateOperator(Exp4jCalculable::Operation operation, Stack& stack)
+[[nodiscard]] Result<void> calculateOperator(Exp4jCalculable::Operation operation, Stack& stack,
+                                             bool keepStartAndStep)
 {
     const std::size_t count = operation == Exp4jCalculable::Operation::UNARY_MINUS ? 1 : 2;
     if (stack.size() < count)
@@ -269,14 +301,16 @@ using Stack = std::vector<std::optional<Exp4jVariable>>;
         }
         operands.at(i) = &*operand;
     }
-    Exp4jVariable result = applyOperation(operation, std::span(operands).first(count));
+    Exp4jVariable result =
+        applyOperation(operation, std::span(operands).first(count), keepStartAndStep);
     stack.resize(stack.size() - count);
     stack.emplace_back(std::move(result));
     return {};
 }
 
 /// FunctionToken.mutateStackForCalculation().
-[[nodiscard]] Result<void> calculateFunction(Exp4jCalculable::Function function, Stack& stack)
+[[nodiscard]] Result<void> calculateFunction(Exp4jCalculable::Function function, Stack& stack,
+                                             bool keepStartAndStep)
 {
     if (stack.empty())
     {
@@ -287,7 +321,7 @@ using Stack = std::vector<std::optional<Exp4jVariable>>;
     {
         return failure("NullPointerException", "the argument is a variable without a value");
     }
-    Exp4jVariable result = applyFunction(function, *argument);
+    Exp4jVariable result = applyFunction(function, *argument, keepStartAndStep);
     argument             = std::move(result);
     return {};
 }
@@ -314,11 +348,13 @@ using Stack = std::vector<std::optional<Exp4jVariable>>;
 
 Exp4jCalculable::Exp4jCalculable(std::vector<Token> postfix, std::vector<std::string> slotNames,
                                  std::vector<std::optional<Exp4jVariable>> slotValues,
-                                 std::vector<Exp4jCustomFunction>          customFunctions)
+                                 std::vector<Exp4jCustomFunction>          customFunctions,
+                                 bool                                      arraysKeepStartAndStep)
   : m_postfix(std::move(postfix)),
     m_slotNames(std::move(slotNames)),
     m_slotValues(std::move(slotValues)),
-    m_customFunctions(std::move(customFunctions))
+    m_customFunctions(std::move(customFunctions)),
+    m_arraysKeepStartAndStep(arraysKeepStartAndStep)
 {
     QTROCKET_ASSERT(m_slotNames.size() == m_slotValues.size());
 }
@@ -381,10 +417,10 @@ Result<Exp4jVariable> Exp4jCalculable::evaluate(
                 }
                 break;
             case TokenKind::OPERATOR:
-                step = calculateOperator(token.operation, stack);
+                step = calculateOperator(token.operation, stack, m_arraysKeepStartAndStep);
                 break;
             case TokenKind::FUNCTION:
-                step = calculateFunction(token.function, stack);
+                step = calculateFunction(token.function, stack, m_arraysKeepStartAndStep);
                 break;
             case TokenKind::CUSTOM_FUNCTION:
                 step = calculateCustomFunction(m_customFunctions[token.index], stack);

@@ -522,4 +522,20 @@ TEST(Exp4jExpressionBuilder, TakesJavasCharsOrUtf8)
               "BUILD UnparsableExpressionException");
 }
 
+// isName(): what the Tokenizer reads whole as one name, which the custom expressions require of
+// a symbol (OpenRocket bug 147).
+TEST(Exp4jExpressionBuilder, IsNameIsTheTokenizersName)
+{
+    for (const std::string_view name :
+         {"h", "Vz", "_x", "$a", "a$1_b", "x\xD9\xA3", "\xCE\xB1", "Cdm_aero"})
+    {
+        EXPECT_TRUE(Exp4jExpressionBuilder::isName(name)) << name;
+    }
+    for (const std::string_view text :
+         {"", "1x", "\xD9\xA3x", "a b", "a\tb", "a+", "a-b", "?", "a.b", "a(b", " x", "x "})
+    {
+        EXPECT_FALSE(Exp4jExpressionBuilder::isName(text)) << text;
+    }
+}
+
 }  // namespace
