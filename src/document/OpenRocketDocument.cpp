@@ -270,10 +270,14 @@ void OpenRocketDocument::addCustomExpression(CustomExpression expression)
 
 void OpenRocketDocument::removeCustomExpression(const CustomExpression& expression)
 {
-    const auto found = std::ranges::find(m_customExpressions, expression);
-    if (found != m_customExpressions.end())
+    // OpenRocket bug 151: Java's removal (and its dialog's Delete, which removes from the list
+    // it is handed) tells nobody. Here it is a user's edit, through setCustomExpressions().
+    std::vector<CustomExpression> list  = m_customExpressions;
+    const auto                    found = std::ranges::find(list, expression);
+    if (found != list.end())
     {
-        m_customExpressions.erase(found);
+        list.erase(found);
+        setCustomExpressions(std::move(list));
     }
 }
 

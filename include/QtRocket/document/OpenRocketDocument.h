@@ -77,9 +77,10 @@ class Simulation;
 /// - a change of a document preference: D(preferences);
 /// - removeDecal(): the events of the components that lose the image, then D(document);
 /// - a change of a registered decal image: the events of the components that use it;
-/// - setCustomExpressions() and importCustomExpressions() that change the list: D(document);
-/// - clearUndo(): U; addUndoPosition(), startUndo(), stopUndo(), importDecalImage(),
-///   addCustomExpression() and removeCustomExpression(): nothing.
+/// - setCustomExpressions(), importCustomExpressions() and removeCustomExpression() that change
+///   the list: D(document);
+/// - clearUndo(): U; addUndoPosition(), startUndo(), stopUndo(), importDecalImage() and
+///   addCustomExpression(): nothing.
 /// A slot may change the document, with the care a listener needs in Java too. Three things it
 /// must not do:
 /// - destroy the document;
@@ -101,7 +102,8 @@ class Simulation;
 ///
 /// Saved or not: the document has a modification id, drawn anew by every rocket event,
 /// simulation change, preference change, change of the simulation list and change of the custom
-/// expressions through setCustomExpressions() (OpenRocket bug 151, see there), and remembers the
+/// expressions through setCustomExpressions() (OpenRocket bug 151, see there; also through
+/// importCustomExpressions() and removeCustomExpression(), which call it), and remembers the
 /// id it was saved with (setSaved()). Both start invalid, so a new document is saved until
 /// something changes, and setSaved(false) of a document nothing has changed leaves it saved.
 /// Undo never makes a document saved again. Removing a decal image that no component uses,
@@ -236,7 +238,8 @@ class Simulation;
 /// - getPhotoSettings() hands out the document's own map, as Java does; the photo settings are
 ///   kept sorted by key (Java: a HashMap). getCustomExpressions() hands out the list for reading
 ///   only, where Java hands out the list itself, which its expressions dialog changes behind the
-///   document's back (OpenRocket bug 151): the user's edits go through setCustomExpressions().
+///   document's back (OpenRocket bug 151): the user's edits go through setCustomExpressions(),
+///   and removeCustomExpression() is one of them (Java's fires nothing).
 /// - importCustomExpressions() is an addition, Java's import without its duplicates (OpenRocket
 ///   bug 154, its core part).
 /// - getFileNoExtension() works on the UTF-8 form of the path.
@@ -277,9 +280,14 @@ public:
     /// document stays saved. A user's edit goes through setCustomExpressions().
     void addCustomExpression(CustomExpression expression);
 
-    /// Removes the first expression of the list that equals @p expression, if any. As in Java
-    /// (where nothing calls it): no event, and the document stays saved. A user's edit goes
-    /// through setCustomExpressions().
+    /// Removes the first expression of the list that equals @p expression, if any (Java's
+    /// removeCustomExpression(), and its expressions dialog's Delete, which removes the first
+    /// equal expression from the list getCustomExpressions() hands it): a user's edit, made
+    /// through setCustomExpressions(), so that a removal is a change of the document (one event,
+    /// the document not saved) and removing an expression the list does not hold is none.
+    ///
+    /// OpenRocket bug 151, fixed here too: Java's removal fires nothing and leaves the document
+    /// saved.
     void removeCustomExpression(const CustomExpression& expression);
 
     /// The one entry point for the user's edits of the custom expressions: makes @p expressions

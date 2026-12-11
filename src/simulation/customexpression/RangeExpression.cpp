@@ -89,7 +89,8 @@ RangeExpression::RangeExpression(std::string name, std::string symbol, std::stri
     m_startProgram(boundProgram(m_startText, m_symbol, documentTypes, options)),
     m_endProgram(boundProgram(m_endText, m_symbol, documentTypes, options)),
     // Java: FlightDataType.getType(null, getSymbol(), null) at every evaluation.
-    m_type(FlightDataType::findBySymbol(m_symbol))
+    m_type(FlightDataType::findBySymbol(m_symbol)),
+    m_time(&FlightDataType::builtin(FlightDataTypeId::TYPE_TIME))
 {
 }
 
@@ -117,8 +118,7 @@ Result<Exp4jVariable> RangeExpression::evaluate(const CustomExpressionFlight& fl
     // From the given datatype, get the time and function values and make an interpolator
     const FlightDataBranch&    branch = flight.branch();
     const std::vector<double>* data   = branch.getView(*m_type);
-    const std::vector<double>* time =
-        branch.getView(FlightDataType::builtin(FlightDataTypeId::TYPE_TIME));
+    const std::vector<double>* time   = branch.getView(*m_time);
     if (data == nullptr || time == nullptr || time->empty())
     {
         return unknownValue();

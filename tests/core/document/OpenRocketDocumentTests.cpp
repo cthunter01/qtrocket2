@@ -2488,10 +2488,10 @@ private:
     QtRocket::Signal<const DocumentChangeEvent&>::ScopedConnection m_connection;
 };
 
-// Java's paths, which the loader takes (DatatypeHandler: addCustomExpression()), are no change
-// of the document, as in Java: no event, and the document stays saved (OpenRocket's
-// addCustomExpression() and removeCustomExpression() fire nothing either). Java's dialogs take
-// these paths, or change the list they are handed: OpenRocket bug 151.
+// Java's path, which the loader takes (DatatypeHandler: addCustomExpression()), is no change of
+// the document, as in Java: no event, and the document stays saved (OpenRocket's
+// addCustomExpression() fires nothing either). Java's dialogs take this path, or change the list
+// they are handed: OpenRocket bug 151.
 TEST(OpenRocketDocumentCustomExpressions, JavasPathsAreNoChangeOfTheDocument)
 {
     const AlphaDocument alpha;
@@ -2500,11 +2500,41 @@ TEST(OpenRocketDocumentCustomExpressions, JavasPathsAreNoChangeOfTheDocument)
 
     d.addCustomExpression(CustomExpression("Kinetic energy qtrDoc", "qtrDocKE", "J", "0.5*m*Vt^2"));
     d.addCustomExpression(CustomExpression("Fixed qtrDoc", "qtrDocPf", "furlongs", "1"));
-    d.removeCustomExpression(CustomExpression("Fixed qtrDoc", "qtrDocPf", "furlongs", "1"));
-    EXPECT_EQ(expressionNames(d), "[Kinetic energy qtrDoc]");
+    EXPECT_EQ(expressionNames(d), "[Kinetic energy qtrDoc, Fixed qtrDoc]");
     EXPECT_EQ(events.take(), "");
     EXPECT_TRUE(d.isSaved());
     EXPECT_FALSE(d.isUndoAvailable());
+}
+
+// OpenRocket bug 151, fixed: a removal of the first equal expression (Java's
+// removeCustomExpression(), and its expressions dialog's Delete, CustomExpressionPanel.java:152,
+// which removes it from the list it is handed) is a change of the document, D(document) and no
+// longer saved; Java fires nothing and leaves the document saved. Removing an expression the
+// list does not hold is no change, and neither is an undo step.
+TEST(OpenRocketDocumentCustomExpressions, ARemovalIsAChangeOfTheDocument)
+{
+    const AlphaDocument    alpha;
+    OpenRocketDocument&    d = alpha.document();
+    const CustomExpression energy("Kinetic energy qtrDoc", "qtrDocKE", "J", "0.5*m*Vt^2");
+    const CustomExpression fixed("Fixed qtrDoc", "qtrDocPf", "furlongs", "1");
+    d.addCustomExpression(energy);
+    d.addCustomExpression(fixed);
+    d.addCustomExpression(energy);
+    DocumentRecorder             events(d, true);
+    const ExpressionListRecorder seen(d);
+
+    d.removeCustomExpression(energy);
+    EXPECT_EQ(d.getCustomExpressions(), (std::vector<CustomExpression>{fixed, energy}));
+    EXPECT_EQ(events.take(), "D(OpenRocketDocument)");
+    EXPECT_EQ(seen.lists(), (std::vector<std::string>{"[Fixed qtrDoc, Kinetic energy qtrDoc]"}));
+    EXPECT_FALSE(d.isSaved());
+    EXPECT_FALSE(d.isUndoAvailable());
+
+    d.setSaved(true);
+    d.removeCustomExpression(CustomExpression("nobody", "qtrDocNb", "", "1"));
+    EXPECT_EQ(d.getCustomExpressions().size(), 2U);
+    EXPECT_EQ(events.take(), "");
+    EXPECT_TRUE(d.isSaved());
 }
 
 // OpenRocket bug 151, fixed: every edit of the expressions dialog through setCustomExpressions()

@@ -46,6 +46,7 @@
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Strings.h"
 #include "goldens/GoldenExamples.h"
+#include "plot/SimulationPlotGoldens.h"
 #include "rocket/JavaValueDifferences.h"
 #include "simulation/SimulationStatusSupport.h"
 #include "simulation/customexpression/CustomExpressionParityCases.h"

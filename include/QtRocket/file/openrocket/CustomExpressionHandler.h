@@ -33,7 +33,11 @@ class DocumentLoadingContext;
 /// prepares a parser that only a run builds, and QtRocket compiles a document's expressions when
 /// a run starts (CustomExpressionSimulationListener, CompiledCustomExpression::compile()), from
 /// the flight data types the document has then. So an expression that does not parse loads, and
-/// a run gives it NaN (OpenRocket bug 152: Java's run ends with an internal error).
+/// a run gives it NaN, as OpenRocket's does for a text its parser refuses ("foo+1": Java's
+/// buildExpression() catches the UnparsableExpressionException and evaluate() gives "Unknown");
+/// where OpenRocket's build fails past that catch (the EmptyStackException of "h)", a
+/// NumberFormatException of "1.5.2", an IllegalArgumentException), its run ends with an internal
+/// error instead (OpenRocket bug 152; see CompiledCustomExpression).
 ///
 /// Deviations from OpenRocket:
 /// - A <unit> without the attribute unittype is passed over with

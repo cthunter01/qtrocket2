@@ -7,7 +7,6 @@
 
 #include <array>
 #include <bit>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -64,16 +63,6 @@ namespace QtRocket::Test
 {
     const std::span<const FlightDataType* const> all = FlightDataType::allTypes();
     return {all.begin(), all.end()};
-}
-
-/// Whether @p actual is @p expected to the last bit, any NaN matching any NaN.
-[[nodiscard]] inline bool sameDoubleBits(double expected, double actual) noexcept
-{
-    if (std::isnan(expected) || std::isnan(actual))
-    {
-        return std::isnan(expected) && std::isnan(actual);
-    }
-    return std::bit_cast<std::uint64_t>(expected) == std::bit_cast<std::uint64_t>(actual);
 }
 
 /// A simulation status (TestStatus: the Estes Alpha III on default conditions, with a branch of

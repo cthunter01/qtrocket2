@@ -17,6 +17,9 @@ class FlightDataType;
 /// copy when the run starts.
 ///
 /// A value type: a copy is Java's clone(), and operator== is Java's equals(), the four strings.
+/// OpenRocket bug 150, its core part, fixed: a copy shares nothing with its original (Java's
+/// shallow clone() shares the list of sub-expressions that the original's setExpression()
+/// clears; see CompiledCustomExpression).
 /// The setters store what they are given: nothing is parsed, trimmed or checked when the text
 /// changes, so that what a file holds is what a save writes back.
 ///

@@ -43,8 +43,8 @@ class FlightDataType;
 /// NullPointerException), an interpolation that throws. A failure makes the whole expression NaN
 /// (OpenRocket bug 152, CompiledCustomExpression).
 ///
-/// Deviations: the type is looked up when the expression is compiled (Java's at every
-/// evaluation), so that nothing reads the process-wide registry of FlightDataType on a
+/// Deviations: the type, and the time's, are looked up when the expression is compiled (Java's
+/// at every evaluation), so that nothing reads the process-wide registry of FlightDataType on a
 /// simulation's thread; the expression has no hash(), its name is given; and a range of more
 /// than ArrayUtils::kMaxRangeSize samples has none, and so is "Unknown" (Java runs out of
 /// memory).
@@ -95,6 +95,8 @@ private:
     Result<Exp4jCalculable> m_startProgram;
     Result<Exp4jCalculable> m_endProgram;
     const FlightDataType*   m_type{nullptr};
+    /// The built-in time type, looked up with m_type, so that evaluate() reads no registry.
+    const FlightDataType* m_time{nullptr};
 };
 
 }  // namespace QtRocket

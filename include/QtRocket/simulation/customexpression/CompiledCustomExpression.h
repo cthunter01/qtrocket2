@@ -62,6 +62,13 @@ class SimulationStatus;
 /// expression unquoted, so that a symbol such as "?" or "a+" stops every later expression of the
 /// document from being made (PatternSyntaxException) or matches what it does not say.
 ///
+/// OpenRocket bug 150, its core part, fixed by this design: an expression (CustomExpression) and
+/// its compiled program are values. Java's clone() of an expression is shallow
+/// (CustomExpression.java:525-535): the copy shares the list of sub-expressions, which
+/// setExpression() of the original clears (:96), so that an expression the expression builder
+/// dialog restores on Cancel evaluates NaN while it holds an index or a range. Here a copy holds
+/// sub-expressions of its own, and a compiled program never changes.
+///
 /// A race of OpenRocket's, fixed by this design (found by reading its code; it has no number):
 /// Java's listener shares the document's expression objects with the simulation threads, and
 /// rebuilds each from its mutable builder at every step while the expression builder dialog may
