@@ -5,12 +5,14 @@
 # (CliRunSupport runs the command-line tool's commands), GoogleTest (the helpers report through ADD_FAILURE() and
 # EXPECT_*), and pugixml and nlohmann_json (the golden data). Listed per subsystem in the same order as src/.
 add_library(QtRocket_test_support STATIC
+    util/Exp4jEngineTranscript.cpp
     util/RandomTextPairs.cpp
     motor/TestMotorDatabase.cpp
     rocket/preset/ExamplePresets.cpp
     rocket/preset/TestPresetDatabase.cpp
     rocket/TestRockets.cpp
     aero/BarrowmanTestRockets.cpp
+    simulation/customexpression/CustomExpressionReplayGoldens.cpp
     simulation/extension/example/ExtensionFlightSupport.cpp
     simulation/StepperScenarioPins.cpp
     simulation/StepperTestSupport.cpp
@@ -72,6 +74,7 @@ QtRocket_configure_target(QtRocket_test_support)
 add_executable(QtRocket_core_tests
     ThirdPartyTests.cpp
     util/AlphanumComparatorTests.cpp
+    util/ArrayUtilsTests.cpp
     util/BigDecimalTests.cpp
     util/BoundingBoxTests.cpp
     util/BugErrorTests.cpp
@@ -80,6 +83,10 @@ add_executable(QtRocket_core_tests
     util/CoordinateTests.cpp
     util/DecimalFormatterTests.cpp
     util/DecimalFormatTests.cpp
+    util/Exp4jCalculableTests.cpp
+    util/Exp4jCustomFunctionTests.cpp
+    util/Exp4jExpressionBuilderTests.cpp
+    util/Exp4jVariableTests.cpp
     util/ExpressionParserTests.cpp
     util/FileIoTests.cpp
     util/FloatingDecimalTests.cpp
@@ -289,7 +296,16 @@ add_executable(QtRocket_core_tests
     simulation/BasicTumbleStepperTests.cpp
     simulation/CloneableSimulationListenerTests.cpp
     simulation/corrective_moment_coefficient_tests.cpp
+    simulation/customexpression/CompiledCustomExpressionTests.cpp
+    simulation/customexpression/custom_expression_evaluation_golden_tests.cpp
+    simulation/customexpression/custom_expression_goldens_tests.cpp
+    simulation/customexpression/CustomExpressionFlightTests.cpp
+    simulation/customexpression/CustomExpressionFunctionsTests.cpp
+    simulation/customexpression/CustomExpressionSimulationListenerTests.cpp
     simulation/customexpression/CustomExpressionTests.cpp
+    simulation/customexpression/FlightColumnInterpolatorTests.cpp
+    simulation/customexpression/IndexExpressionTests.cpp
+    simulation/customexpression/RangeExpressionTests.cpp
     simulation/damping_moment_coefficient_tests.cpp
     simulation/damping_ratio_tests.cpp
     simulation/DataBranchTests.cpp
@@ -689,7 +705,8 @@ include(GoogleTest)
 # The suites that run simulations on threads of their own and hold them at gates carry a TIMEOUT (each takes seconds,
 # about ten under ASan): a defect that breaks the cancel of a held run fails such a test instead of hanging the run.
 # Their safety nets (simulation/SimulationRunnerSupport.h) give up well within it.
-set(QTROCKET_THREADED_SUITES "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*")
+set(QTROCKET_THREADED_SUITES
+    "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
     TEST_FILTER "-*Golden*.*:${QTROCKET_THREADED_SUITES}")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60 TEST_FILTER "*Golden*.*"

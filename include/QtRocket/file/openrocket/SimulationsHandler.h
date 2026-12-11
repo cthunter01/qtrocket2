@@ -50,11 +50,14 @@ class DocumentLoadingContext;
 ///   make a flight configuration), nothing of it is warned of when it closes, and
 ///   <simulations> closes with its own attributes. OpenRocket has no bound.
 /// - Of Java's rebuilding of the custom expressions when a <simulation> closes, only the
-///   registration of their types is done (see above): expressions are not parsed or evaluated
-///   here ("HOOK(custom-expression)" in the source file). Java builds every expression three
-///   times over and so registers the types several times in a row, which ends as one round
-///   does. And where a symbol of the document is no valid regular expression (see
-///   CustomExpression), Java's rebuild dies of a PatternSyntaxException; here nothing fails.
+///   registration of their types is done (see above), and loading needs no more: Java's
+///   setExpression() prepares a parser that only a run builds, with the flight data types the
+///   document has by then, and QtRocket compiles the expressions when a run starts
+///   (CustomExpressionSimulationListener, CompiledCustomExpression::compile()), with the types
+///   the document has then. Java builds every expression three times over and so registers the
+///   types several times in a row, which ends as one round does. And where a symbol of the
+///   document is no valid regular expression (see CustomExpression), Java's rebuild dies of a
+///   PatternSyntaxException (OpenRocket bug 147); here nothing fails.
 /// - Java removes the status attribute from the map it was given; here a copy of the
 ///   attributes without it is what the warnings are decided on, and the handler's caller keeps
 ///   its attributes.

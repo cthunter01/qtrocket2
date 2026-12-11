@@ -8,13 +8,13 @@
 namespace QtRocket
 {
 
-/// OpenRocket's ExpressionParser (info.openrocket.core.util.ExpressionParser) together with the
-/// scalar path of the copy of exp4j it evaluates with (de.congrace.exp4j: ExpressionBuilder,
-/// PostfixExpression, InfixTranslator, Tokenizer and the number, operator, function, variable and
-/// bracket tokens): what a number field of the GUI makes of the text typed into it, a value in the
-/// field's unit (DoubleModel's spinner). Ported line by line, quirks included. The rest of exp4j
-/// (variables with values, arrays, custom functions) is not ported: OpenRocket's ExpressionParser
-/// never uses it.
+/// OpenRocket's ExpressionParser (info.openrocket.core.util.ExpressionParser): what a number field
+/// of the GUI makes of the text typed into it, a value in the field's unit (DoubleModel's
+/// spinner). It prepares the text (modify()) and evaluates it with OpenRocket's copy of exp4j
+/// (de.congrace.exp4j), whose port util/Exp4jExpressionBuilder the custom expressions share:
+/// without variables or custom functions, and with the engine's fixes of OpenRocket bugs 142 and
+/// 143 off (they change nothing in a text without ',' and custom functions). Ported line by line,
+/// quirks included.
 ///
 /// The language, as OpenRocket has it in the en_US locale (in every locale here: see the first two
 /// deviations):

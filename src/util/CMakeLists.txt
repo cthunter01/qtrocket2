@@ -1,5 +1,6 @@
 target_sources(QtRocket_core PRIVATE
     AlphanumComparator.cpp
+    ArrayUtils.cpp
     BigDecimal.cpp
     BoundingBox.cpp
     BugError.cpp
@@ -9,6 +10,10 @@ target_sources(QtRocket_core PRIVATE
     DecimalFormat.cpp
     DecimalFormatter.cpp
     Error.cpp
+    Exp4jCalculable.cpp
+    Exp4jCustomFunction.cpp
+    Exp4jExpressionBuilder.cpp
+    Exp4jVariable.cpp
     ExpressionParser.cpp
     FileIo.cpp
     FloatingDecimal.cpp

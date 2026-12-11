@@ -20,7 +20,8 @@ class Simulation;
 /// - a Simulation: a change of that simulation (kind DOCUMENT), or the simulation that was added
 ///   to or removed from the document (kind SIMULATION);
 /// - the document: its simulations were reloaded by undo or redo (kind SIMULATION), or a decal
-///   image was removed (kind DOCUMENT);
+///   image was removed (kind DOCUMENT); in QtRocket also: its custom expressions were edited
+///   (kind DOCUMENT, OpenRocketDocument::setCustomExpressions(): OpenRocket bug 151);
 /// - the DocumentPreferences: a preference of the document changed (kind DOCUMENT);
 /// - nothing (std::monostate): a source outside the core. OpenRocket's windows fire events with
 ///   themselves as the source (a simulation dialog, the frame that saves).

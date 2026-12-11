@@ -1,0 +1,577 @@
+java 17.0.20.1
+== plain
+CASE plain.0 [1+2*3]
+  POSTFIX [1 2 3 * +]
+  RESULT DOUBLE 7.0/401c000000000000
+CASE plain.1 [2^3^2]
+  POSTFIX [2 3 2 ^ ^]
+  RESULT DOUBLE 512.0/4080000000000000
+CASE plain.2 [-2^2]
+  POSTFIX [2 # 2 ^]
+  RESULT DOUBLE 4.0/4010000000000000
+CASE plain.3 [2*-3]
+  POSTFIX [2 3 # *]
+  RESULT DOUBLE -6.0/c018000000000000
+CASE plain.4 [2--3]
+  POSTFIX [2 3 # -]
+  RESULT DOUBLE 5.0/4014000000000000
+CASE plain.5 [+5]
+  POSTFIX [5]
+  RESULT DOUBLE 5.0/4014000000000000
+CASE plain.6 [5%3]
+  POSTFIX [5 3 %]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE plain.7 [-5%3]
+  POSTFIX [5 # 3 %]
+  RESULT DOUBLE -2.0/c000000000000000
+CASE plain.8 [1/0]
+  POSTFIX [1 0 /]
+  RESULT DOUBLE Infinity/7ff0000000000000
+CASE plain.9 [0/0]
+  POSTFIX [0 0 /]
+  RESULT DOUBLE NaN
+CASE plain.10 [2(3)]
+  POSTFIX [2 3]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE plain.11 [(2)(3)]
+  POSTFIX [2 3]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE plain.12 [1 2]
+  POSTFIX [12]
+  RESULT DOUBLE 12.0/4028000000000000
+CASE plain.13 [1\u00092]
+  POSTFIX [12]
+  RESULT DOUBLE 12.0/4028000000000000
+CASE plain.14 [ -5]
+  POSTFIX [5 -]
+  CALC EmptyStackException
+CASE plain.15 [[2}]
+  POSTFIX [2]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE plain.16 [#3]
+  POSTFIX [3 #]
+  RESULT DOUBLE -3.0/c008000000000000
+CASE plain.17 [2#3]
+  POSTFIX [2 3 #]
+  RESULT DOUBLE -3.0/c008000000000000
+CASE plain.18 []
+  POSTFIX []
+  CALC EmptyStackException
+CASE plain.19 [ ]
+  POSTFIX []
+  CALC EmptyStackException
+CASE plain.20 [1,2]
+  BUILD EmptyStackException
+CASE plain.21 [(1,2)]
+  POSTFIX [1 2]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE plain.22 [(1,2,3)]
+  POSTFIX [1 2 3]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE plain.23 [sqrt(1,2)]
+  POSTFIX [1 2 sqrt]
+  RESULT DOUBLE 1.4142135623730951/3ff6a09e667f3bcd
+CASE plain.24 [sqrt()]
+  POSTFIX [sqrt]
+  CALC EmptyStackException
+CASE plain.25 [sqrt(16)(4)]
+  POSTFIX [16 4 sqrt]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE plain.26 [1.5.2]
+  BUILD NumberFormatException: multiple points
+CASE plain.27 [.]
+  BUILD NumberFormatException: For input string: "."
+CASE plain.28 [1.]
+  POSTFIX [1.]
+  RESULT DOUBLE 1.0/3ff0000000000000
+CASE plain.29 [.5]
+  POSTFIX [.5]
+  RESULT DOUBLE 0.5/3fe0000000000000
+CASE plain.30 [007]
+  POSTFIX [007]
+  RESULT DOUBLE 7.0/401c000000000000
+CASE plain.31 [\u0663]
+  BUILD NumberFormatException: For input string: "\u0663"
+CASE plain.32 [\u0663\u0664]
+  BUILD NumberFormatException: For input string: "\u0663\u0664"
+CASE plain.33 [1\u0663]
+  BUILD NumberFormatException: For input string: "1\u0663"
+CASE plain.34 [x]
+  BUILD UnparsableExpressionException: Unable to parse character at position 0: 'x'
+CASE plain.35 [f(x)=x+1]
+  POSTFIX [x 1 +]
+  CALC NullPointerException
+CASE plain.36 [f(x)=(x)(2)]
+  POSTFIX [x 2]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE plain.37 [x=5]
+  POSTFIX [5]
+  RESULT DOUBLE 5.0/4014000000000000
+CASE plain.38 [=5]
+  BUILD UnparsableExpressionException: Unable to parse character at position 0: '='
+CASE plain.39 [f)(=1]
+  BUILD StringIndexOutOfBoundsException
+CASE plain.40 [f()=5]
+  POSTFIX [5]
+  RESULT DOUBLE 5.0/4014000000000000
+CASE plain.41 [f(sin)=1]
+  BUILD IllegalArgumentException: Variable 'sin' can not have the same name as a function
+CASE plain.42 [f(SIN)=1]
+  BUILD IllegalArgumentException: Variable 'SIN' can not have the same name as a function
+CASE plain.43 [f(round)=round(2.5)]
+  POSTFIX [round 2.5]
+  RESULT DOUBLE 2.5/4004000000000000
+CASE plain.44 [f(a,sin)=1]
+  BUILD IllegalArgumentException: Variable 'sin' can not have the same name as a function
+CASE plain.45 [f(a,b)=(a)(b)(7)]
+  POSTFIX [a b 7]
+  RESULT DOUBLE 7.0/401c000000000000
+CASE plain.46 [f(a,b,)=7]
+  POSTFIX [7]
+  RESULT DOUBLE 7.0/401c000000000000
+CASE plain.47 [(1]
+  POSTFIX [1 (]
+  CALC ClassCastException
+CASE plain.48 [1)]
+  BUILD EmptyStackException
+CASE plain.49 [1)(]
+  BUILD EmptyStackException
+CASE plain.50 [((1)]
+  POSTFIX [1 (]
+  CALC ClassCastException
+CASE plain.51 [SQRT(16)]
+  POSTFIX [16 SQRT]
+  RESULT DOUBLE 4.0/4010000000000000
+CASE plain.52 [Sqrt(16)]
+  POSTFIX [16 Sqrt]
+  RESULT DOUBLE 4.0/4010000000000000
+CASE plain.53 [\u017Fqrt(16)]
+  POSTFIX [16 \u017Fqrt]
+  RESULT DOUBLE 4.0/4010000000000000
+CASE plain.54 [round(2.5)]
+  POSTFIX [2.5 round]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE plain.55 [round(-2.5)]
+  POSTFIX [2.5 # round]
+  RESULT DOUBLE -2.0/c000000000000000
+CASE plain.56 [abs(-3)]
+  POSTFIX [3 # abs]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE plain.57 [foo(1)]
+  BUILD UnparsableExpressionException: Unable to parse character at position 0: 'f'
+CASE plain.58 [1e3]
+  BUILD UnparsableExpressionException: Unable to parse character at position 1: 'e'
+CASE plain.59 [$]
+  BUILD UnparsableExpressionException: Unable to parse character at position 0: '$'
+CASE plain.60 [1=2]
+  POSTFIX [2]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE plain.61 [1:2]
+  BUILD UnparsableExpressionException: Unable to parse character at position 1: ':'
+CASE plain.62 [1?2]
+  BUILD UnparsableExpressionException: Unable to parse character at position 1: '?'
+CASE plain.63 [(-2)]
+  POSTFIX [2 #]
+  RESULT DOUBLE -2.0/c000000000000000
+CASE plain.64 [[-2]]
+  POSTFIX [2 -]
+  CALC EmptyStackException
+CASE plain.65 [{-2}]
+  POSTFIX [2 -]
+  CALC EmptyStackException
+== values
+CASE values.0 [x+y]
+  POSTFIX [x y +]
+  RESULT DOUBLE -1.5/bff8000000000000
+CASE values.1 [x-y*2]
+  POSTFIX [x y 2 * -]
+  RESULT DOUBLE 9.0/4022000000000000
+CASE values.2 [a]
+  POSTFIX [a]
+  RESULT ARRAY [1.0/3ff0000000000000, 2.0/4000000000000000, 3.0/4008000000000000] start=0.0/0 step=0.5/3fe0000000000000
+CASE values.3 [b]
+  POSTFIX [b]
+  RESULT ARRAY [10.0/4024000000000000, 20.0/4034000000000000] start=1.0/3ff0000000000000 step=0.25/3fd0000000000000
+CASE values.4 [p]
+  POSTFIX [p]
+  RESULT PLACEHOLDER p
+CASE values.5 [a+x]
+  POSTFIX [a x +]
+  RESULT ARRAY [3.0/4008000000000000, 4.0/4010000000000000, 5.0/4014000000000000] start=NaN step=NaN
+CASE values.6 [x+a]
+  POSTFIX [x a +]
+  RESULT ARRAY [3.0/4008000000000000, 4.0/4010000000000000, 5.0/4014000000000000] start=NaN step=NaN
+CASE values.7 [a+b]
+  POSTFIX [a b +]
+  RESULT ARRAY [11.0/4026000000000000, 22.0/4036000000000000, 3.0/4008000000000000] start=NaN step=NaN
+CASE values.8 [b+a]
+  POSTFIX [b a +]
+  RESULT ARRAY [11.0/4026000000000000, 22.0/4036000000000000, 3.0/4008000000000000] start=NaN step=NaN
+CASE values.9 [a-b]
+  POSTFIX [a b -]
+  RESULT ARRAY [-9.0/c022000000000000, -18.0/c032000000000000, 3.0/4008000000000000] start=NaN step=NaN
+CASE values.10 [a*b]
+  POSTFIX [a b *]
+  RESULT ARRAY [10.0/4024000000000000, 40.0/4044000000000000, 0.0/0] start=NaN step=NaN
+CASE values.11 [a/b]
+  POSTFIX [a b /]
+  RESULT ARRAY [0.1/3fb999999999999a, 0.1/3fb999999999999a, Infinity/7ff0000000000000] start=NaN step=NaN
+CASE values.12 [-a]
+  POSTFIX [a #]
+  RESULT ARRAY [-1.0/bff0000000000000, -2.0/c000000000000000, -3.0/c008000000000000] start=NaN step=NaN
+CASE values.13 [a^2]
+  POSTFIX [a 2 ^]
+  RESULT ARRAY [1.0/3ff0000000000000, 4.0/4010000000000000, 9.0/4022000000000000] start=NaN step=NaN
+CASE values.14 [2^a]
+  POSTFIX [2 a ^]
+  RESULT ARRAY [2.0/4000000000000000, 4.0/4010000000000000, 8.0/4020000000000000] start=NaN step=NaN
+CASE values.15 [a%2]
+  POSTFIX [a 2 %]
+  RESULT ARRAY [1.0/3ff0000000000000, 0.0/0, 1.0/3ff0000000000000] start=NaN step=NaN
+CASE values.16 [abs(-a)]
+  POSTFIX [a # abs]
+  RESULT ARRAY [1.0/3ff0000000000000, 2.0/4000000000000000, 3.0/4008000000000000] start=NaN step=NaN
+CASE values.17 [sqrt(a)]
+  POSTFIX [a sqrt]
+  RESULT ARRAY [1.0/3ff0000000000000, 1.4142135623730951/3ff6a09e667f3bcd, 1.7320508075688772/3ffbb67ae8584caa] start=NaN step=NaN
+CASE values.18 [sqrt(b)+a]
+  POSTFIX [b sqrt a +]
+  RESULT ARRAY [4.16227766016838/4010a62c1d6d2daa, 6.47213595499958/4019e3779b97f4a8, 3.0/4008000000000000] start=NaN step=NaN
+CASE values.19 [a+p]
+  POSTFIX [a p +]
+  RESULT PLACEHOLDER Invalid
+CASE values.20 [p+a]
+  POSTFIX [p a +]
+  RESULT PLACEHOLDER Invalid
+CASE values.21 [x+p]
+  POSTFIX [x p +]
+  RESULT DOUBLE NaN
+CASE values.22 [p+x]
+  POSTFIX [p x +]
+  RESULT PLACEHOLDER Invalid
+CASE values.23 [-p]
+  POSTFIX [p #]
+  RESULT PLACEHOLDER Invalid
+CASE values.24 [sqrt(p)]
+  POSTFIX [p sqrt]
+  RESULT PLACEHOLDER Invalid
+CASE values.25 [p+p]
+  POSTFIX [p p +]
+  RESULT PLACEHOLDER Invalid
+CASE values.26 [x\u0663*2]
+  POSTFIX [x\u0663 2 *]
+  RESULT DOUBLE 14.0/402c000000000000
+CASE values.27 [\u03B1*4]
+  POSTFIX [\u03B1 4 *]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE values.28 [_v$1*2]
+  POSTFIX [_v$1 2 *]
+  RESULT DOUBLE 2.5/4004000000000000
+CASE values.29 [SQRT(x)]
+  POSTFIX [x SQRT]
+  RESULT DOUBLE 1.4142135623730951/3ff6a09e667f3bcd
+CASE values.30 [Sqrt(a)]
+  POSTFIX [a Sqrt]
+  RESULT ARRAY [1.0/3ff0000000000000, 1.4142135623730951/3ff6a09e667f3bcd, 1.7320508075688772/3ffbb67ae8584caa] start=NaN step=NaN
+CASE values.31 [f(x)=x*10]
+  POSTFIX [x 10 *]
+  RESULT DOUBLE 20.0/4034000000000000
+CASE values.32 [f(q)=q+1]
+  POSTFIX [q 1 +]
+  CALC NullPointerException
+CASE values.33 [f(q)=(q)(2)]
+  POSTFIX [q 2]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE values.34 [f(q)=q]
+  POSTFIX [q]
+  RESULT null
+CASE values.35 [f(q)=-q]
+  POSTFIX [q #]
+  CALC NullPointerException
+CASE values.36 [f(q)=sqrt(q)]
+  POSTFIX [q sqrt]
+  CALC NullPointerException
+CASE values.37 [f(q)=a+q]
+  BUILD UnparsableExpressionException: Unable to parse character at position 0: 'a'
+CASE values.38 [x y]
+  BUILD UnparsableExpressionException: Unable to parse character at position 0: 'x'
+CASE values.39 [xy]
+  BUILD UnparsableExpressionException: Unable to parse character at position 0: 'x'
+CASE values.40 [x=5]
+  POSTFIX [5]
+  RESULT DOUBLE 5.0/4014000000000000
+CASE values.41 [(x]
+  POSTFIX [x (]
+  CALC ClassCastException
+CASE values.42 [x)]
+  BUILD EmptyStackException
+CASE values.43 [a(1)]
+  POSTFIX [a 1]
+  RESULT DOUBLE 1.0/3ff0000000000000
+CASE values.44 [round(x)]
+  POSTFIX [x round]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE values.45 [a[1]]
+  POSTFIX [a 1]
+  RESULT DOUBLE 1.0/3ff0000000000000
+CASE values.set.0 [x*2]
+  POSTFIX [x 2 *]
+  RESULT DOUBLE 6.0/4018000000000000
+CASE values.set.1 [f(q)=q+1]
+  POSTFIX [q 1 +]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE values.set.2 [a+1]
+  POSTFIX [a 1 +]
+  RESULT DOUBLE 6.0/4018000000000000
+CASE values.set.3 [x+1]
+  POSTFIX [x 1 +]
+  RESULT ARRAY [2.0/4000000000000000, 3.0/4008000000000000] start=NaN step=NaN
+CASE values.twice [x]
+  POSTFIX [x]
+  RESULT DOUBLE 5.0/4014000000000000
+== functions
+CASE functions.0 [sum2(x,y)]
+  POSTFIX [x y sum2]
+  RESULT DOUBLE -1.5/bff8000000000000
+CASE functions.1 [sum2(x,-1)]
+  POSTFIX [x 1 - sum2]
+  CALC EmptyStackException
+CASE functions.2 [sum2(x,(-1))]
+  POSTFIX [x 1 # sum2]
+  RESULT DOUBLE 1.0/3ff0000000000000
+CASE functions.3 [sum2(x,0-1)]
+  POSTFIX [x 0 1 - sum2]
+  RESULT DOUBLE 1.0/3ff0000000000000
+CASE functions.4 [sum2(x,+1)]
+  POSTFIX [x 1 + sum2]
+  CALC EmptyStackException
+CASE functions.5 [sum2(x,y)*2]
+  POSTFIX [x y 2 * sum2]
+  RESULT DOUBLE -5.0/c014000000000000
+CASE functions.6 [(sum2(x,y))*2]
+  POSTFIX [x y sum2 2 *]
+  RESULT DOUBLE -3.0/c008000000000000
+CASE functions.7 [sum2(x,y)^2]
+  POSTFIX [x y 2 ^ sum2]
+  RESULT DOUBLE 14.25/402c800000000000
+CASE functions.8 [1+sum2(x,y)]
+  POSTFIX [1 x y sum2 +]
+  RESULT DOUBLE -0.5/bfe0000000000000
+CASE functions.9 [sum2(x,y)+sum2(1,2)]
+  POSTFIX [x y 1 2 sum2 + sum2]
+  RESULT DOUBLE 1.5/3ff8000000000000
+CASE functions.10 [sum2(x,y)-1]
+  POSTFIX [x y 1 - sum2]
+  RESULT DOUBLE -2.5/c004000000000000
+CASE functions.11 [-sum2(x,y)]
+  POSTFIX [x y sum2 #]
+  RESULT DOUBLE 1.5/3ff8000000000000
+CASE functions.12 [sqrt(16)*2]
+  POSTFIX [16 sqrt 2 *]
+  RESULT DOUBLE 8.0/4020000000000000
+CASE functions.13 [three(1,2,3)]
+  POSTFIX [1 2 3 three]
+  RESULT DOUBLE 123.0/405ec00000000000
+CASE functions.14 [three(1,2)]
+  POSTFIX [1 2 three]
+  CALC EmptyStackException
+CASE functions.15 [three(1,2,3,4)]
+  POSTFIX [1 2 3 4 three]
+  RESULT DOUBLE 234.0/406d400000000000
+CASE functions.16 [three(1,2,three(4,5,6))]
+  POSTFIX [1 2 4 5 6 three three]
+  RESULT DOUBLE 576.0/4082000000000000
+CASE functions.17 [three(1,-2,-3)]
+  POSTFIX [1 2 - 3 - three]
+  CALC EmptyStackException
+CASE functions.18 [zero()]
+  POSTFIX [zero]
+  RESULT DOUBLE 42.0/4045000000000000
+CASE functions.19 [zero()+1]
+  POSTFIX [1 + zero]
+  CALC EmptyStackException
+CASE functions.20 [(zero())+1]
+  POSTFIX [zero 1 +]
+  RESULT DOUBLE 43.0/4045800000000000
+CASE functions.21 [zero]
+  POSTFIX [zero]
+  RESULT DOUBLE 42.0/4045000000000000
+CASE functions.22 [1+zero()]
+  POSTFIX [1 zero +]
+  RESULT DOUBLE 43.0/4045800000000000
+CASE functions.23 [len(a)]
+  POSTFIX [a len]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE functions.24 [len(b)]
+  POSTFIX [b len]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE functions.25 [len(x)]
+  POSTFIX [x len]
+  RESULT DOUBLE 1.0/3ff0000000000000
+CASE functions.26 [len(p)]
+  POSTFIX [p len]
+  RESULT DOUBLE 1.0/3ff0000000000000
+CASE functions.27 [len(a+x)]
+  POSTFIX [a x + len]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE functions.28 [len(a+b)]
+  POSTFIX [a b + len]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE functions.29 [stepof(a)]
+  POSTFIX [a stepof]
+  RESULT DOUBLE 0.5/3fe0000000000000
+CASE functions.30 [startof(a)]
+  POSTFIX [a startof]
+  RESULT DOUBLE 0.0/0
+CASE functions.31 [stepof(a*1)]
+  POSTFIX [a 1 * stepof]
+  RESULT DOUBLE NaN
+CASE functions.32 [stepof(-a)]
+  POSTFIX [a # stepof]
+  RESULT DOUBLE NaN
+CASE functions.33 [stepof(abs(a))]
+  POSTFIX [a abs stepof]
+  RESULT DOUBLE NaN
+CASE functions.34 [stepof(x)]
+  POSTFIX [x stepof]
+  RESULT DOUBLE NaN
+CASE functions.35 [pair(x)]
+  POSTFIX [x pair]
+  RESULT ARRAY [2.0/4000000000000000, 4.0/4010000000000000] start=5.0/4014000000000000 step=0.5/3fe0000000000000
+CASE functions.36 [pair(x)+1]
+  POSTFIX [x 1 + pair]
+  RESULT ARRAY [3.0/4008000000000000, 6.0/4018000000000000] start=5.0/4014000000000000 step=0.5/3fe0000000000000
+CASE functions.37 [(pair(x))+1]
+  POSTFIX [x pair 1 +]
+  RESULT ARRAY [3.0/4008000000000000, 5.0/4014000000000000] start=NaN step=NaN
+CASE functions.38 [stepof(pair(x))]
+  POSTFIX [x pair stepof]
+  RESULT DOUBLE 0.5/3fe0000000000000
+CASE functions.39 [kind(x)]
+  POSTFIX [x kind]
+  RESULT DOUBLE 0.0/0
+CASE functions.40 [kind(a)]
+  POSTFIX [a kind]
+  RESULT DOUBLE 1.0/3ff0000000000000
+CASE functions.41 [kind(p)]
+  POSTFIX [p kind]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE functions.42 [kind(a+p)]
+  POSTFIX [a p + kind]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE functions.43 [kind(p+x)]
+  POSTFIX [p x + kind]
+  RESULT DOUBLE 2.0/4000000000000000
+CASE functions.44 [kind(x+p)]
+  POSTFIX [x p + kind]
+  RESULT DOUBLE 0.0/0
+CASE functions.45 [f(q)=kind(q)]
+  POSTFIX [q kind]
+  RESULT DOUBLE -1.0/bff0000000000000
+CASE functions.46 [f(q)=sum2(q,1)]
+  POSTFIX [q 1 sum2]
+  RESULT PLACEHOLDER Invalid
+CASE functions.47 [sum2(x,y),3]
+  BUILD EmptyStackException
+CASE functions.48 [SUM2(x,y)]
+  BUILD UnparsableExpressionException: Unable to parse character at position 0: 'S'
+CASE functions.49 [sum2 (x , y)]
+  POSTFIX [x y sum2]
+  RESULT DOUBLE -1.5/bff8000000000000
+CASE functions.50 [sum2(x y)]
+  BUILD UnparsableExpressionException: Unable to parse character at position 5: 'x'
+CASE functions.51 [kind(1,2)]
+  POSTFIX [1 2 kind]
+  RESULT DOUBLE 0.0/0
+CASE functions.52 [sum2(len(a),stepof(b))]
+  POSTFIX [a len b stepof sum2]
+  RESULT DOUBLE 3.25/400a000000000000
+CASE functions.53 [sum2(x,y)*sum2(1,2)]
+  POSTFIX [x y 1 2 sum2 * sum2]
+  RESULT DOUBLE -8.5/c021000000000000
+CASE functions.54 [sum2(x,y)%3]
+  POSTFIX [x y 3 % sum2]
+  RESULT DOUBLE 1.5/3ff8000000000000
+CASE functions.55 [sum2[x,y}*2]
+  POSTFIX [x y 2 * sum2]
+  RESULT DOUBLE -5.0/c014000000000000
+CASE functions.56 [(sum2(x,y))^2]
+  POSTFIX [x y sum2 2 ^]
+  RESULT DOUBLE 2.25/4002000000000000
+CASE functions.57 [(sum2(x,y))+sum2(1,2)]
+  POSTFIX [x y sum2 1 2 sum2 +]
+  RESULT DOUBLE 1.5/3ff8000000000000
+CASE functions.58 [(sum2(x,y))-1]
+  POSTFIX [x y sum2 1 -]
+  RESULT DOUBLE -2.5/c004000000000000
+CASE functions.59 [(sum2(x,y))*sum2(1,2)]
+  POSTFIX [x y sum2 1 2 sum2 *]
+  RESULT DOUBLE -4.5/c012000000000000
+CASE functions.60 [(sum2(x,y))%3]
+  POSTFIX [x y sum2 3 %]
+  RESULT DOUBLE -1.5/bff8000000000000
+CASE functions.61 [(sum2[x,y})*2]
+  POSTFIX [x y sum2 2 *]
+  RESULT DOUBLE -3.0/c008000000000000
+CASE functions.62 [sum2(x,(+1))]
+  POSTFIX [x 1 sum2]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE functions.63 [three(1,(-2),(-3))]
+  POSTFIX [1 2 # 3 # three]
+  RESULT DOUBLE 77.0/4053400000000000
+== names
+CASE names.variable.0 sin [round(2.5)]
+  BUILD IllegalArgumentException: Variable 'sin' can not have the same name as a function
+CASE names.variable.1 SIN [round(2.5)]
+  BUILD IllegalArgumentException: Variable 'SIN' can not have the same name as a function
+CASE names.variable.2 Sin [round(2.5)]
+  BUILD IllegalArgumentException: Variable 'Sin' can not have the same name as a function
+CASE names.variable.3 \u017Fin [round(2.5)]
+  POSTFIX [2.5 round]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE names.variable.4 round [round(2.5)]
+  POSTFIX [round 2.5]
+  RESULT DOUBLE 2.5/4004000000000000
+CASE names.variable.5 random [round(2.5)]
+  POSTFIX [2.5 round]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE names.variable.6 log10 [round(2.5)]
+  POSTFIX [2.5 round]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE names.variable.7 sum2 [round(2.5)]
+  BUILD UnparsableExpressionException: variable 'sum2 is double : {9.0}' cannot have the same name as a custom function sum2
+CASE names.variable.8 Sum2 [round(2.5)]
+  BUILD UnparsableExpressionException: variable 'Sum2 is double : {9.0}' cannot have the same name as a custom function sum2
+CASE names.variable.9 \u017Fum2 [round(2.5)]
+  BUILD UnparsableExpressionException: variable '\u017Fum2 is double : {9.0}' cannot have the same name as a custom function sum2
+CASE names.variable.10 SUM\u0662 [round(2.5)]
+  POSTFIX [2.5 round]
+  RESULT DOUBLE 3.0/4008000000000000
+CASE names.variable.11 mean [round(2.5)]
+  POSTFIX [2.5 round]
+  RESULT DOUBLE 3.0/4008000000000000
+FUNCTION Sqrt InvalidCustomFunctionException: Sqrt is already reserved as a function name
+FUNCTION \u017Fqrt InvalidCustomFunctionException: \u017Fqrt is already reserved as a function name
+FUNCTION log10 InvalidCustomFunctionException: log10 is already reserved as a function name
+FUNCTION LOG10 InvalidCustomFunctionException: LOG10 is already reserved as a function name
+FUNCTION random InvalidCustomFunctionException: random is already reserved as a function name
+FUNCTION round InvalidCustomFunctionException: round is already reserved as a function name
+FUNCTION mean made
+FUNCTION expm1 InvalidCustomFunctionException: expm1 is already reserved as a function name
+FUNCTION Expm\u0661 made
+CASE names.prefix.0 [c+1]
+  POSTFIX [c 1 +]
+  CALC NullPointerException
+CASE names.prefix.1 [2*3]
+  BUILD UnparsableExpressionException: Unable to parse character at position 0: 'f'
+CASE names.prefix.2 [g+1]
+  POSTFIX [g 1 +]
+  CALC NullPointerException
+CASE names.prefix.3 [x=5]
+  POSTFIX [5]
+  RESULT DOUBLE 5.0/4014000000000000
+CASE names.prefix.4 [f(x)=x*10]
+  POSTFIX [x 10 *]
+  RESULT DOUBLE 20.0/4034000000000000
+REBUILD 0 BUILD UnparsableExpressionException: Unable to parse character at position 0: 'z'
+REBUILD 1 BUILD UnparsableExpressionException: Unable to parse character at position 0: 'z'

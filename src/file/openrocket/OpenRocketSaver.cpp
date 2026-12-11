@@ -191,7 +191,10 @@ void saveComponents(RocketComponent& rocket, OrkWriter& writer, const Preference
     }
 }
 
-/// Java's saveCustomDatatypes() and saveCustomExpressionDatatype().
+/// Java's saveCustomDatatypes() and saveCustomExpressionDatatype(). OpenRocket bug 153, fixed
+/// here: Java writes the four texts unescaped (OpenRocketSaver.java:164-167), so that a name
+/// with '&' or a unit with '<' or '&', which its expression builder accepts, makes a file that
+/// neither program reads ("Malformed XML in input."); the writer escapes every text (decision E3).
 void saveCustomDatatypes(const OpenRocketDocument& document, OrkWriter& writer)
 {
     const std::vector<CustomExpression>& expressions = document.getCustomExpressions();

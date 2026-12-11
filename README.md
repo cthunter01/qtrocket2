@@ -230,7 +230,8 @@ Commands:
            [--time-step S] [--csv OUT] [--db FILE]
       Run the first simulation of the design FILE, the one --sim names (its
       exact name, else its number from 1), or with --all every simulation, and
-      print the summary, the events and the warnings of each flight.
+      print the summary, the events and the warnings of each flight. The
+      design's custom expressions are columns of the flight data.
         --calm         no turbulence: the standard deviation of the wind is 0
                        (the average wind stays)
         --seed N       the random seed (default: a new one, unless the design
@@ -277,10 +278,12 @@ Exit codes:
 `info` prints, per flight configuration, the length, the masses with and without motors, the CG, the CP and CNα,
 the worst CP and the stability in calibers. `simulate` prints the summary (apogee, velocities, acceleration, Mach
 number, times, ...), the flight events and the warnings of each simulation, and the random seed it used, so that
-`--seed` repeats the flight. A CSV file holds every column of the flight data of the first branch except the
-computation time, as OpenRocket's CSV export writes it with the options its export dialog starts with (each
-column in its default unit, `#` comments, the flight events between the rows). The tool never changes a design
-file; lines always end with `\n`, on Windows too.
+`--seed` repeats the flight. Each flight computes the design's custom expressions, as OpenRocket's run dialog does
+(an expression that cannot be computed gives NaN where OpenRocket's run ends with an error). A CSV file holds every
+column of the flight data of the first branch except the computation time, the custom expressions last, as
+OpenRocket's CSV export writes it with the options its export dialog starts with (each column in its default unit,
+`#` comments, the flight events between the rows). The tool never changes a design file; lines always end with
+`\n`, on Windows too.
 
 ## Data files and the installed layout
 `data/` holds what QtRocket ships, copied unchanged from OpenRocket:

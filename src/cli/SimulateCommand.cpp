@@ -33,6 +33,7 @@
 #include "QtRocket/simulation/FlightEvent.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
+#include "QtRocket/simulation/customexpression/CustomExpressionSimulationListener.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
@@ -256,7 +257,12 @@ struct Outcome
     output.outLine("  random seed: {}", options.getRandomSeed());
     output.outLine("  time step: {} s", options.getTimeStep());
 
-    if (const Result<void> run = simulation.simulate(); !run)
+    // OpenRocket's run dialog gives every run a listener of the design's custom expressions
+    // (SimulationRunDialog.java:331-332, :357-358), made when the run is: their values become
+    // columns of the flight.
+    const auto expressions = std::make_shared<CustomExpressionSimulationListener>(
+        document.getCustomExpressions(), document.getFlightDataTypes());
+    if (const Result<void> run = simulation.simulate({expressions}); !run)
     {
         output.errLine("QtRocket_cli: simulation {} '{}' failed: {}", index + 1,
                        simulation.getName(), run.error().message);

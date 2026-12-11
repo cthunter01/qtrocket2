@@ -5,14 +5,17 @@ import java.util.Locale;
 /**
  * Prints src/util/ExpressionParserTables.h: the facts of java.lang.Character and java.lang.String
  * that OpenRocket's ExpressionParser and its exp4j copy rely on, as JDK 17 (Unicode 13.0) has them,
- * for QtRocket's util/ExpressionParser. Java works on UTF-16 chars, so every table is of the Basic
- * Multilingual Plane (a char), surrogates excluded. Needs nothing but the JDK. See README.md.
+ * for QtRocket's util/ExpressionParser and its port of exp4j (util/Exp4jExpressionBuilder). Java
+ * works on UTF-16 chars, so every table is of the Basic Multilingual Plane (a char), surrogates
+ * excluded. Needs nothing but the JDK. See README.md.
  *
  * The tables:
  * - kJavaDigitRuns: the chars whose Character.getNumericValue(char) is 0 to 9, which
  *   ExpressionParser.modify() replaces with the ASCII digit of that value, as runs in which the
  *   char and its value both rise by one.
  * - kJavaWhitespace: the chars of Character.isWhitespace(char), which InfixTranslator removes.
+ * - kJavaDigits: the chars of Character.isDigit(char), which exp4j's Tokenizer reads as part of a
+ *   number (with '.') and of a name, as runs.
  * - kJavaUpperCaseToAscii: the chars beyond ASCII that can be part of a name of the Tokenizer
  *   (Character.isLetter, Character.isDigit, '_' or '$') and whose String.toUpperCase() in en_US is
  *   ASCII: they spell a function name of FunctionToken.Function as ASCII letters do.
@@ -22,7 +25,9 @@ import java.util.Locale;
  * It also checks what the C++ code takes for granted and fails when the JDK says otherwise: every
  * char of Character.isDigit(char) has a numeric value of 0 to 9 (so that, once modify() has
  * replaced those, the ASCII digits are the only digits left), and of the line terminators of
- * java.util.regex (\n, \r, U+0085, U+2028, U+2029) all but U+0085 are Character.isWhitespace.
+ * java.util.regex (\n, \r, U+0085, U+2028, U+2029) all but U+0085 are Character.isWhitespace, and
+ * Character.isLetter(char) is Character.isLetterOrDigit(char) of a char that is not
+ * Character.isDigit(char) (the C++ code takes isLetterOrDigit from util/Strings' table).
  * String.toUpperCase() and toLowerCase() map a String char by char in en_US (the conditional
  * special casing applies to the Lithuanian, Turkish and Azeri locales and to the final sigma, none
  * of which gives ASCII), so the mappings of single chars decide how a name compares.
@@ -106,6 +111,29 @@ public class JavaCharacterTables {
             }
         }
 
+        // The runs of Character.isDigit(char), and Character.isLetter as the C++ code derives it.
+        List<int[]> digits = new ArrayList<>();
+        int digitCharCount = 0;
+        for (int c = 0; c <= 0xFFFF; c++) {
+            if (isSurrogate(c)) {
+                continue;
+            }
+            char ch = (char) c;
+            if (Character.isLetter(ch) != (Character.isLetterOrDigit(ch) && !Character.isDigit(ch))) {
+                fail("Character.isLetter(U+" + hex(c) + ") is not isLetterOrDigit and not isDigit");
+            }
+            if (!Character.isDigit(ch)) {
+                continue;
+            }
+            digitCharCount++;
+            int[] last = digits.isEmpty() ? null : digits.get(digits.size() - 1);
+            if (last != null && last[1] == c - 1) {
+                last[1] = c;
+            } else {
+                digits.add(new int[] {c, c});
+            }
+        }
+
         List<String[]> upper = new ArrayList<>();
         List<String[]> lower = new ArrayList<>();
         for (int c = 0x80; c <= 0xFFFF; c++) {
@@ -130,9 +158,11 @@ public class JavaCharacterTables {
         out.append("// do not edit by hand; README.md there says how to regenerate it. What java.lang.Character\n");
         out.append("// and java.lang.String of JDK 17 say about the chars (UTF-16 code units of the Basic\n");
         out.append("// Multilingual Plane, surrogates excluded) that OpenRocket's ExpressionParser and its exp4j\n");
-        out.append("// copy look at, for util/ExpressionParser.cpp only. The generator also checked that every\n");
-        out.append("// char of Character.isDigit(char) is in kJavaDigitRuns, so that the ASCII digits are the\n");
-        out.append("// only digits left once ExpressionParser.modify() has replaced those.\n\n");
+        out.append("// copy look at, for util/ExpressionParser.cpp and util/Exp4jExpressionBuilder.cpp only. The\n");
+        out.append("// generator also checked that every char of Character.isDigit(char) is in kJavaDigitRuns, so\n");
+        out.append("// that the ASCII digits are the only digits left once ExpressionParser.modify() has replaced\n");
+        out.append("// those, and that Character.isLetter(char) is Character.isLetterOrDigit(char) of a char that\n");
+        out.append("// is not Character.isDigit(char).\n\n");
         out.append("#include <array>\n#include <cstdint>\n#include <string_view>\n\n");
         out.append("namespace QtRocket::Detail\n{\n\n");
 
@@ -163,6 +193,21 @@ public class JavaCharacterTables {
             }
         }
         out.append("}};\n// clang-format on\n\n");
+
+        out.append("/// A run of chars from first to last, both included.\n");
+        out.append("struct JavaCharRun\n{\n    char16_t first;\n    char16_t last;\n};\n\n");
+        out.append("/// The ").append(digitCharCount).append(" chars of Character.isDigit(char), in ascending order.\n");
+        out.append("// clang-format off\n").append(NOLINT_BEGIN);
+        out.append("inline constexpr std::array<JavaCharRun, ").append(digits.size()).append("> kJavaDigits{{\n");
+        for (int i = 0; i < digits.size(); i++) {
+            int[] r = digits.get(i);
+            out.append(i % 4 == 0 ? "    " : " ");
+            out.append("{").append(hex(r[0])).append(", ").append(hex(r[1])).append("},");
+            if (i % 4 == 3 || i == digits.size() - 1) {
+                out.append("\n");
+            }
+        }
+        out.append("}};\n").append(NOLINT_END).append("// clang-format on\n\n");
 
         out.append("/// A char beyond ASCII and the ASCII text a case mapping of String makes of it.\n");
         out.append("struct JavaCaseMapping\n{\n    char16_t         character;\n    std::string_view ascii;\n};\n\n");

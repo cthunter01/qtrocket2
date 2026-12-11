@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -76,8 +77,10 @@ class Simulation;
 /// - a change of a document preference: D(preferences);
 /// - removeDecal(): the events of the components that lose the image, then D(document);
 /// - a change of a registered decal image: the events of the components that use it;
-/// - clearUndo(): U; addUndoPosition(), startUndo(), stopUndo() and importDecalImage():
-///   nothing.
+/// - setCustomExpressions(), importCustomExpressions() and removeCustomExpression() that change
+///   the list: D(document);
+/// - clearUndo(): U; addUndoPosition(), startUndo(), stopUndo(), importDecalImage() and
+///   addCustomExpression(): nothing.
 /// A slot may change the document, with the care a listener needs in Java too. Three things it
 /// must not do:
 /// - destroy the document;
@@ -98,11 +101,14 @@ class Simulation;
 /// the second emission still name it (Java: the collector keeps it).
 ///
 /// Saved or not: the document has a modification id, drawn anew by every rocket event,
-/// simulation change, preference change and change of the simulation list, and remembers the id
-/// it was saved with (setSaved()). Both start invalid, so a new document is saved until
+/// simulation change, preference change, change of the simulation list and change of the custom
+/// expressions through setCustomExpressions() (OpenRocket bug 151, see there; also through
+/// importCustomExpressions() and removeCustomExpression(), which call it), and remembers the
+/// id it was saved with (setSaved()). Both start invalid, so a new document is saved until
 /// something changes, and setSaved(false) of a document nothing has changed leaves it saved.
-/// Undo never makes a document saved again. Removing a decal image that no component uses and
-/// registering a document material do not make it unsaved, as in Java.
+/// Undo never makes a document saved again. Removing a decal image that no component uses,
+/// registering a document material and addCustomExpression() (the loader's) do not make it
+/// unsaved, as in Java.
 ///
 /// Undo: the history is a list of states (a copy of the rocket, copies of the simulations and
 /// the description of the step that leads away from the state) and a position in it. The
@@ -229,8 +235,13 @@ class Simulation;
 /// - getFlightDataTypes() returns a vector without repeats, in Java's order (Java: a
 ///   LinkedHashSet); "the same type" is FlightDataType::equals(), as there.
 /// - getUndoDetail() is an addition (Java's undo fields are private; its log prints them).
-/// - getCustomExpressions() and getPhotoSettings() hand out the document's own containers, as
-///   Java does; the photo settings are kept sorted by key (Java: a HashMap).
+/// - getPhotoSettings() hands out the document's own map, as Java does; the photo settings are
+///   kept sorted by key (Java: a HashMap). getCustomExpressions() hands out the list for reading
+///   only, where Java hands out the list itself, which its expressions dialog changes behind the
+///   document's back (OpenRocket bug 151): the user's edits go through setCustomExpressions(),
+///   and removeCustomExpression() is one of them (Java's fires nothing).
+/// - importCustomExpressions() is an addition, Java's import without its duplicates (OpenRocket
+///   bug 154, its core part).
 /// - getFileNoExtension() works on the UTF-8 form of the path.
 /// - The constructor is public (Java: package-private, for the factory and the tests).
 /// - Not ported: copy(), which only the optimization dialog uses and which copies neither the
@@ -265,18 +276,54 @@ public:
     // --------------------------------------------------------------- custom expressions
 
     /// Adds @p expression to the list, also when the list already holds an equal one (Java only
-    /// logs that it does).
+    /// logs that it does). The loader's path (DatatypeHandler), as in Java: no event, and the
+    /// document stays saved. A user's edit goes through setCustomExpressions().
     void addCustomExpression(CustomExpression expression);
 
-    /// Removes the first expression of the list that equals @p expression, if any.
+    /// Removes the first expression of the list that equals @p expression, if any (Java's
+    /// removeCustomExpression(), and its expressions dialog's Delete, which removes the first
+    /// equal expression from the list getCustomExpressions() hands it): a user's edit, made
+    /// through setCustomExpressions(), so that a removal is a change of the document (one event,
+    /// the document not saved) and removing an expression the list does not hold is none.
+    ///
+    /// OpenRocket bug 151, fixed here too: Java's removal fires nothing and leaves the document
+    /// saved.
     void removeCustomExpression(const CustomExpression& expression);
 
-    /// The custom expressions: the list itself, which the caller may change (Java hands out its
-    /// list).
-    [[nodiscard]] std::vector<CustomExpression>& getCustomExpressions() noexcept
-    {
-        return m_customExpressions;
-    }
+    /// The one entry point for the user's edits of the custom expressions: makes @p expressions
+    /// the list. Each edit of the expressions dialog is a new list: a new expression appended
+    /// (Java: CustomExpression.addToDocument(), which adds nothing when the list holds an equal
+    /// one), an edited copy in the place of the expression it edits, an expression deleted, one
+    /// moved up or down (Java swaps it with its neighbour), the expressions of another design
+    /// imported (importCustomExpressions()). When the list changes (operator== of the lists, the
+    /// four texts of each expression in order), the document draws a new modification id, so
+    /// that isSaved() becomes false, and then emits documentChanged() of kind DOCUMENT with the
+    /// document as the source (its slots see the new list); when it does not, nothing happens.
+    /// Nothing is checked: the dialog's checks (CustomExpression::checkAll()) are the caller's,
+    /// as a file's expressions are not checked either. Not undoable, as in Java, whose undo
+    /// history holds the rocket and the simulations alone: the history is not touched, and
+    /// undo() and redo() leave the expressions as they are.
+    ///
+    /// OpenRocket bug 151, fixed here: Java's dialogs change the list getCustomExpressions()
+    /// hands them, and its expressions, and tell nobody (CustomExpressionPanel.java:108-109, the
+    /// import; :152, a deletion; :160-166, a move; ExpressionBuilderDialog.java:83-144, the
+    /// builder's edits of the document's own expression; CustomExpression.java:478-494 and
+    /// :500-508, its new and restored expressions): the document stays saved, and closing its
+    /// window loses the change without a question.
+    void setCustomExpressions(std::vector<CustomExpression> expressions);
+
+    /// Appends each of @p expressions that the list does not hold yet (operator==), in order, so
+    /// that an expression @p expressions holds twice is added once: the import of another
+    /// design's expressions. Returns the number of expressions appended; when it is not 0, the
+    /// list changed as through setCustomExpressions() (one event, the document not saved).
+    ///
+    /// OpenRocket bug 154, its core part, fixed here: Java's import (CustomExpressionPanel.java:
+    /// 108-109) adds every expression of the other design through addCustomExpression(), the
+    /// equal ones too, which then stand twice in the list.
+    std::size_t importCustomExpressions(std::span<const CustomExpression> expressions);
+
+    /// The custom expressions, in order. For reading only (Java hands out the list itself): the
+    /// user's edits go through setCustomExpressions() (OpenRocket bug 151).
     [[nodiscard]] const std::vector<CustomExpression>& getCustomExpressions() const noexcept
     {
         return m_customExpressions;

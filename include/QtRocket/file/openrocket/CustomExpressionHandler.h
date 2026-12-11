@@ -15,8 +15,8 @@ class DocumentLoadingContext;
 
 /// Reads a <type source="customexpression"> element of a design file's <datatypes>: one custom
 /// expression, a flight data type the user defined by a formula (OpenRocket's
-/// file/openrocket/importt/CustomExpressionHandler). The expression starts as four empty texts
-/// and is carried opaquely (see CustomExpression): nothing is parsed or checked.
+/// file/openrocket/importt/CustomExpressionHandler). The expression starts as four empty texts,
+/// which the elements set: nothing is parsed or checked (see below).
 ///
 /// The handler handles every element below its own, however deep, and when one closes its
 /// text, which is not trimmed, is taken by its name:
@@ -28,7 +28,16 @@ class DocumentLoadingContext;
 /// element, text and attribute is passed over without a word. DatatypeHandler takes the
 /// expression (getExpression()) when the <type> element closes and adds it to the document.
 ///
-/// HOOK(custom-expression): the milestone that evaluates custom expressions checks them here.
+/// Loading needs nothing more, as in OpenRocket: the expression is neither checked (Java asks
+/// checkAll() in the expression builder only) nor compiled here. Java's setExpression() at load
+/// prepares a parser that only a run builds, and QtRocket compiles a document's expressions when
+/// a run starts (CustomExpressionSimulationListener, CompiledCustomExpression::compile()), from
+/// the flight data types the document has then. So an expression that does not parse loads, and
+/// a run gives it NaN, as OpenRocket's does for a text its parser refuses ("foo+1": Java's
+/// buildExpression() catches the UnparsableExpressionException and evaluate() gives "Unknown");
+/// where OpenRocket's build fails past that catch (the EmptyStackException of "h)", a
+/// NumberFormatException of "1.5.2", an IllegalArgumentException), its run ends with an internal
+/// error instead (OpenRocket bug 152; see CompiledCustomExpression).
 ///
 /// Deviations from OpenRocket:
 /// - A <unit> without the attribute unittype is passed over with
@@ -39,7 +48,8 @@ class DocumentLoadingContext;
 ///   one expression per <type source="customexpression"> element.
 /// - The expression has no document (see CustomExpression), so making it does not register
 ///   the flight data types of the document's other expressions, and no symbol of theirs can
-///   make it fail (in OpenRocket a symbol that is no regular expression, such as "(", does).
+///   make it fail (in OpenRocket a symbol that is no regular expression, such as "(", does:
+///   OpenRocket bug 147, whose fix matches the symbols literally).
 ///   The constructor takes the loading context only (Java: the content handler and the
 ///   context) and does not need it; neither does Java's.
 class CustomExpressionHandler final : public AbstractElementHandler

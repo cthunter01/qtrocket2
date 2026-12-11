@@ -120,6 +120,20 @@ qtrocket_cli_test(milestone EXIT 0
     FILE_LF_ONLY
     LABELS golden)
 
+# 0: the custom expressions of a design are columns of its flight, after the built-in ones, as
+# OpenRocket's run dialog makes them (U-M7-1). tests/data/cli/custom-expressions.ork flies calm at
+# 0.01 s; its first row, at the launch, is the same on every platform: twice the altitude, the
+# highest altitude so far and an unparsable expression, NaN (OpenRocket bug 152). CliTests.cpp
+# checks every row.
+qtrocket_cli_test(custom_expressions EXIT 0
+    ARGS simulate "${cli_fixtures}/custom-expressions.ork" --csv expressions.csv
+    STDOUT "^Simulation 1: Calm at 0\\.01 s\\n" "\\n  CSV: expressions\\.csv\\n"
+    EMPTY_STDERR LF_ONLY
+    FILE expressions.csv CONTENT
+        "\\n# Time \\(s\\),Altitude \\(m\\),[^\\n]*,Altitude doubled \\(m\\),Highest altitude so far \\(m\\),Unparsable \\(m\\)\\n"
+        "\\n0,0,[^\\n]*,0,0,NaN\\n"
+    FILE_LF_ONLY)
+
 # 3: a simulation aborted (an ordinary abort: no motors), its CSV written all the same.
 qtrocket_cli_test(aborted_simulation EXIT 3 ARGS simulate "${cli_fixtures}/no-motors.ork" --csv aborted.csv
     STDOUT " s: SIM_ABORT: No motors defined in the simulation\\n"

@@ -1,36 +1,59 @@
 #include "QtRocket/simulation/customexpression/CustomExpression.h"
 
+#include <bit>
+#include <cstdint>
 #include <cstdlib>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
+#include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightDataTypeGroup.h"
+#include "QtRocket/simulation/customexpression/CompiledCustomExpression.h"
+#include "QtRocket/simulation/customexpression/CustomExpressionFlight.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
+#include "simulation/customexpression/CustomExpressionParityCases.h"
+#include "simulation/customexpression/CustomExpressionTestSupport.h"
 
-// OpenRocket's tests of custom expressions (CustomExpressionSimulationListenerTest,
-// RangeExpressionTest, TestExpressions) are about evaluating them, which is not ported. These
-// tests pin the part that is carried: the four strings, equals(), toString() and getType(), with
-// the values of the probe CustomExpressionProbe.java, sections A to D (probes/tier9a-document-d2).
+// The tests of the value type: the four strings, equals(), toString() and getType(), with the
+// values of the probe CustomExpressionProbe.java, sections A to D (probes/tier9a-document-d2);
+// and the checks of the expression builder dialog (checkName(), checkSymbol(), checkUnit(),
+// checkExpression(), checkAll()), with the port of OpenRocket's TestExpressions and a test of
+// each fix of an OpenRocket bug among them, which fails on OpenRocket's verdict. The table of
+// OpenRocket's verdicts (CustomExpressionParityCases.h) is compared whole in
+// custom_expression_evaluation_golden_tests.cpp; the evaluation is CompiledCustomExpression's.
 //
 // getType() makes its types in the process-wide registry of FlightDataType. Every test here
 // uses symbols of its own (prefix "qtrCx"), and the two cases that would change what a symbol
-// other tests look up finds run in the child process of a death test.
+// other tests look up finds run in the child process of a death test. The checks register
+// nothing (the document's getFlightDataTypes() registers the types of its expressions).
 
 namespace
 {
 
+using QtRocket::CompiledCustomExpression;
 using QtRocket::CustomExpression;
+using QtRocket::CustomExpressionFlight;
+using QtRocket::FlightDataBranch;
 using QtRocket::FlightDataType;
 using QtRocket::FlightDataTypeGroup;
 using QtRocket::FlightDataTypeId;
+using QtRocket::OpenRocketDocument;
+using QtRocket::OpenRocketDocumentFactory;
 using QtRocket::UnitGroupId;
+using QtRocket::Test::kCustomExpressionSyntheticTimeStep;
+using QtRocket::Test::newDocumentFlightDataTypes;
+using QtRocket::Test::syntheticFlightBranch;
 
 // A value type: Java's clone() is the copy.
 static_assert(std::is_default_constructible_v<CustomExpression>);
@@ -123,8 +146,9 @@ TEST(CustomExpression, TheSettersStoreWhatTheyAreGiven)
 
 TEST(CustomExpression, TheTextIsKeptAsItIs)
 {
-    // Nothing is parsed, trimmed or checked: what a file holds is what a save writes back,
-    // whether or not OpenRocket could evaluate it.
+    // Nothing is parsed, trimmed or checked when the strings are set: what a file holds is what
+    // a save writes back, whether or not OpenRocket could evaluate it (the checks are separate
+    // functions the expression builder dialog calls).
     CustomExpression expression(" spaced name ", "s y m", " m ", " h[1:2] + (unbalanced ");
     EXPECT_EQ(expression.getName(), " spaced name ");
     EXPECT_EQ(expression.getSymbol(), "s y m");
@@ -346,6 +370,229 @@ TEST(CustomExpressionDeathTest, ATypeCanReplaceABuiltinTypesSymbol)
     // The replacement was made in the child process only.
     EXPECT_EQ(FlightDataType::findBySymbol("h"),
               &FlightDataType::builtin(FlightDataTypeId::TYPE_ALTITUDE));
+}
+
+// ------------------------------------------------------------------------------------ the checks
+
+/// An expression of the symbol @p symbol (and an unused name and a valid text).
+[[nodiscard]] CustomExpression withSymbol(std::string symbol)
+{
+    return {"QtRocket test checked", std::move(symbol), "", "h"};
+}
+
+/// An expression of the name @p name (and an unused symbol and a valid text).
+[[nodiscard]] CustomExpression withName(std::string name)
+{
+    return {std::move(name), "qtrCxChecked", "", "h"};
+}
+
+/// An expression of the text @p expression (and an unused name and symbol).
+[[nodiscard]] CustomExpression withText(std::string expression)
+{
+    return {"QtRocket test checked", "qtrCxChecked", "", std::move(expression)};
+}
+
+/// The flight data types of a new document that holds the expression Kinetic energy (Ek, J), as
+/// the check cases of the parity tables have it.
+[[nodiscard]] std::vector<const FlightDataType*> typesWithKineticEnergy()
+{
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    document->addCustomExpression(CustomExpression("Kinetic energy", "Ek", "J", ".5*m*Vt^2"));
+    return document->getFlightDataTypes();
+}
+
+// Port of TestExpressions.testExpressions (OpenRocket's core tests): an expression that averages
+// the mass over the flight, made in a new document. Java asserts nothing; it passes every check
+// and averages the synthetic flight's mass as OpenRocket does (the parity case "mean(m[0:t])").
+TEST(CustomExpression, TheAverageMassOfTestExpressions)
+{
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    const std::vector<const FlightDataType*> types = document->getFlightDataTypes();
+    const CustomExpression                   exp("Average mass", "Mavg", "kg", "mean(m[0:t])");
+    EXPECT_TRUE(exp.checkName(types));
+    EXPECT_TRUE(exp.checkSymbol(types));
+    EXPECT_TRUE(exp.checkUnit());
+    EXPECT_TRUE(exp.checkExpression(types));
+    EXPECT_TRUE(exp.checkAll(types));
+
+    const CompiledCustomExpression compiled = CompiledCustomExpression::compile(exp, types);
+    EXPECT_EQ(compiled.substitutedExpression(), "mean($0)");
+    const std::shared_ptr<FlightDataBranch> branch = syntheticFlightBranch();
+    EXPECT_EQ(std::bit_cast<std::uint64_t>(compiled.evaluateDouble(
+                  CustomExpressionFlight(*branch, kCustomExpressionSyntheticTimeStep))),
+              0x3FB70A3D70A3D70BULL);
+}
+
+// OpenRocket's own refusals of a symbol (CustomExpression.java:237-262).
+TEST(CustomExpression, CheckSymbolRefusesWhatOpenRocketRefuses)
+{
+    const std::vector<const FlightDataType*> types = newDocumentFlightDataTypes();
+    EXPECT_FALSE(withSymbol("").checkSymbol(types));
+    EXPECT_FALSE(withSymbol(" \t").checkSymbol(types));
+    for (const char c : std::string_view("0123456789.,()[]{}<>:#@%^&*$ "))
+    {
+        EXPECT_FALSE(withSymbol(std::string("a") + c).checkSymbol(types)) << c;
+    }
+    // The operators' texts without their brackets and colons, exactly.
+    EXPECT_FALSE(withSymbol("+").checkSymbol(types));
+    EXPECT_FALSE(withSymbol("-").checkSymbol(types));
+    EXPECT_FALSE(withSymbol("/").checkSymbol(types));
+    EXPECT_FALSE(withSymbol("sin").checkSymbol(types));
+    EXPECT_FALSE(withSymbol("mean").checkSymbol(types));
+    EXPECT_FALSE(withSymbol("trapz").checkSymbol(types));
+    // Letters, '_' and letters of other scripts make a symbol.
+    EXPECT_TRUE(withSymbol("qtrCxSym").checkSymbol(types));
+    EXPECT_TRUE(withSymbol("_x").checkSymbol(types));
+    EXPECT_TRUE(withSymbol("\xCE\xB2"
+                           "x")
+                    .checkSymbol(types));
+    // A digit of another script is no digit Java refuses here, and is part of a name.
+    EXPECT_TRUE(withSymbol("x\xD9\xA3").checkSymbol(types));
+    // "Fta" (the thrust correction) is no type of a document: ALL_TYPES leaves it out.
+    EXPECT_TRUE(withSymbol("Fta").checkSymbol(types));
+}
+
+// OpenRocket bug 144: Java compares the symbol with getAllSymbols(), which leaves out every type
+// of that symbol, so it accepts a symbol in use, built in or another expression's (Java: true
+// for "h" and "Ek"). The new type then replaces the other in the registry.
+TEST(CustomExpression, CheckSymbolRefusesASymbolInUse)
+{
+    const std::vector<const FlightDataType*> types = typesWithKineticEnergy();
+    EXPECT_FALSE(withSymbol("h").checkSymbol(types));
+    EXPECT_FALSE(withSymbol("Ek").checkSymbol(types));
+    EXPECT_FALSE(withSymbol("\xCE\xB1").checkSymbol(types));  // the angle of attack
+    EXPECT_FALSE(withSymbol("dt").checkSymbol(types));
+    EXPECT_FALSE(withSymbol("h").checkAll(types));
+    // Case matters: another symbol is free.
+    EXPECT_TRUE(withSymbol("H").checkSymbol(types));
+    EXPECT_TRUE(withSymbol("ek").checkSymbol(types));
+}
+
+// OpenRocket bug 146: Java's test against the operators is exact, and keeps the commas of
+// "lclip(,)", so it accepts "Sin", "LOG10", "MEAN" and "lclip" (Java: true for each). Such a
+// symbol makes every expression of the document fail to build.
+TEST(CustomExpression, CheckSymbolRefusesAFunctionsNameInAnyCase)
+{
+    const std::vector<const FlightDataType*> types = newDocumentFlightDataTypes();
+    for (const std::string_view name :
+         {"Sin",   "SIN",  "LOG10", "Expm1", "Random", "Round", "Abs", "MEAN", "Mean", "lclip",
+          "uclip", "binf", "tnear", "Tnear", "Trapz",  "STDEV", "Rms", "Var",  "Min",  "Max"})
+    {
+        EXPECT_FALSE(withSymbol(std::string(name)).checkSymbol(types)) << name;
+    }
+    EXPECT_TRUE(withSymbol("sinus").checkSymbol(types));
+    EXPECT_TRUE(withSymbol("lclips").checkSymbol(types));
+}
+
+// OpenRocket bug 147: Java accepts symbols that are no name of exp4j (Java: true for each of
+// these), which can never be read in an expression, and puts them unquoted into the regular
+// expression of every later expression of the document ("?" breaks it, and the saved file).
+TEST(CustomExpression, CheckSymbolRefusesASymbolThatIsNoName)
+{
+    const std::vector<const FlightDataType*> types = newDocumentFlightDataTypes();
+    for (const std::string_view symbol : {"?", "|", "\\", "a+", "a-b", "a/b", "a=b", "a!b", "a;b",
+                                          "a~b", "a'b", "a\tb", "\xD9\xA3x"})
+    {
+        EXPECT_FALSE(withSymbol(std::string(symbol)).checkSymbol(types)) << symbol;
+    }
+}
+
+// OpenRocket's own refusals of a name (CustomExpression.java:264-282).
+TEST(CustomExpression, CheckNameRefusesWhatOpenRocketRefuses)
+{
+    const std::vector<const FlightDataType*> types = newDocumentFlightDataTypes();
+    EXPECT_FALSE(withName("").checkName(types));
+    EXPECT_FALSE(withName("  ").checkName(types));
+    for (const char c : std::string_view(",()[]{}<>#$"))
+    {
+        EXPECT_FALSE(withName(std::string("a") + c + "b").checkName(types)) << c;
+    }
+    EXPECT_TRUE(withName("a&b").checkName(types));
+    EXPECT_TRUE(withName("a:b").checkName(types));
+    EXPECT_TRUE(withName(" New").checkName(types));
+}
+
+// OpenRocket bug 145: Java's getAllNames() compares the name with itself and is always empty,
+// so it accepts a name in use (Java: true for each refused here); an expression named like a
+// built-in type writes into that type's column (its branch keys the columns by name, ignoring
+// case).
+TEST(CustomExpression, CheckNameRefusesANameInUseIgnoringCase)
+{
+    const std::vector<const FlightDataType*> types = typesWithKineticEnergy();
+    for (const std::string_view name :
+         {"Altitude", "altitude", "ALTITUDE", "Mass", "Vertical velocity", "Kinetic energy",
+          "KINETIC ENERGY", "Time"})
+    {
+        EXPECT_FALSE(withName(std::string(name)).checkName(types)) << name;
+        EXPECT_FALSE(withName(std::string(name)).checkAll(types)) << name;
+    }
+    // A name with a space more is another column.
+    EXPECT_TRUE(withName(" Mass").checkName(types));
+    EXPECT_TRUE(withName("Mass ").checkName(types));
+}
+
+TEST(CustomExpression, CheckUnitAcceptsAnyUnit)
+{
+    EXPECT_TRUE(CustomExpression("N", "x", "", "h").checkUnit());
+    EXPECT_TRUE(CustomExpression("N", "x", "weird <unit> & more", "h").checkUnit());
+}
+
+// The text's checks (CustomExpression.java:314-378), then the build.
+TEST(CustomExpression, CheckExpressionRefusesWhatOpenRocketRefuses)
+{
+    const std::vector<const FlightDataType*> types = newDocumentFlightDataTypes();
+    EXPECT_FALSE(withText("").checkExpression(types));
+    EXPECT_FALSE(withText(" ").checkExpression(types));
+    EXPECT_FALSE(withText("h:1").checkExpression(types));
+    EXPECT_FALSE(withText("h#1").checkExpression(types));
+    EXPECT_FALSE(withText("h$1").checkExpression(types));
+    EXPECT_FALSE(withText("h=1").checkExpression(types));
+    EXPECT_FALSE(withText("(h").checkExpression(types));
+    EXPECT_FALSE(withText("h)").checkExpression(types));
+    EXPECT_FALSE(withText("h[1").checkExpression(types));
+    // Each kind of bracket counted alone, though the engine takes "{3+1]".
+    EXPECT_FALSE(withText("2*{3+1]").checkExpression(types));
+    EXPECT_FALSE(withText("foo(h)").checkExpression(types));
+    EXPECT_FALSE(withText("1.5.2").checkExpression(types));
+    EXPECT_FALSE(withText("MEAN(h[0:1])").checkExpression(types));
+
+    EXPECT_TRUE(withText("h").checkExpression(types));
+    EXPECT_TRUE(withText(".5*m*Vt^2").checkExpression(types));
+    EXPECT_TRUE(withText("mean(h[0:t])").checkExpression(types));
+    EXPECT_TRUE(withText("h[0.5]+h[t-0.5]").checkExpression(types));
+    // A sub-expression is not built: a column the flight lacks checks.
+    EXPECT_TRUE(withText("Cd[0.5]").checkExpression(types));
+    // The own symbol is no variable of the expression.
+    EXPECT_FALSE(CustomExpression("N", "x", "", "x+1").checkExpression(types));
+}
+
+// The checks of a copy that edits an expression of the document compare with the document's
+// other types: the expression's own symbol and name are not "in use" then.
+TEST(CustomExpression, AnEditedCopyIsCheckedAgainstTheOtherTypes)
+{
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    const CustomExpression original("QtRocket test edited", "qtrCxEdited", "J", "h*2");
+    document->addCustomExpression(original);
+    const std::vector<const FlightDataType*> documentTypes = document->getFlightDataTypes();
+    ASSERT_EQ(documentTypes.size(), FlightDataType::allTypes().size() + 1);
+
+    const std::vector<const FlightDataType*> others =
+        CustomExpression::otherTypes(documentTypes, original);
+    EXPECT_EQ(others.size(), FlightDataType::allTypes().size());
+    CustomExpression copy = original;
+    copy.setExpression("h*3");
+    EXPECT_FALSE(copy.checkAll(documentTypes));
+    EXPECT_TRUE(copy.checkAll(others));
+    // Its name may not become another type's.
+    copy.setName("altitude");
+    EXPECT_FALSE(copy.checkAll(others));
+    // A type equal to a built-in one (left out of the document's list) is no type of its own:
+    // nothing is left out.
+    const CustomExpression asBuiltin("Altitude", "h", "m", "1");
+    EXPECT_EQ(CustomExpression::otherTypes(documentTypes, asBuiltin).size(), documentTypes.size());
 }
 
 }  // namespace
