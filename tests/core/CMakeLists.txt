@@ -41,6 +41,8 @@ add_library(QtRocket_test_support STATIC
     goldens/AppearancePanelPins.cpp
     goldens/DesignTabPins.cpp
     goldens/GoldenBodies.cpp
+    goldens/GoldenComponentAnalysis.cpp
+    goldens/GoldenComponentAnalysisChecks.cpp
     goldens/GoldenData.cpp
     goldens/GoldenDesign.cpp
     goldens/GoldenExamples.cpp
@@ -367,6 +369,14 @@ add_executable(QtRocket_core_tests
     simulation/tumble_detector_simulation_tests.cpp
     simulation/TumbleDetectorTests.cpp
     simulation/wind_model_seed_reproducibility_tests.cpp
+    componentanalysis/CADataBranchTests.cpp
+    componentanalysis/CADataTypeGroupTests.cpp
+    componentanalysis/CADataTypeTests.cpp
+    componentanalysis/CADomainDataTypeTests.cpp
+    componentanalysis/CADomainRangeTests.cpp
+    componentanalysis/CAParametersTests.cpp
+    componentanalysis/CAParameterSweepTests.cpp
+    componentanalysis/ComponentAnalysisTablesTests.cpp
     document/attachments/FileSystemAttachmentTests.cpp
     document/AttachmentTests.cpp
     document/decal_transfer_tests.cpp
@@ -386,6 +396,7 @@ add_executable(QtRocket_core_tests
     document/SimulationCopyTests.cpp
     document/StorageOptionsTests.cpp
     document/test_documents_tests.cpp
+    file/component_analysis_csv_export_tests.cpp
     file/csv_export_golden_tests.cpp
     file/CsvExportTests.cpp
     file/DatabaseMotorFinderTests.cpp
@@ -654,6 +665,7 @@ add_executable(QtRocket_core_tests
     goldens/appearance_panel_pins_golden_tests.cpp
     goldens/attachment_geometry_golden_tests.cpp
     goldens/body_geometry_golden_tests.cpp
+    goldens/component_analysis_golden_tests.cpp
     goldens/component_scaler_golden_tests.cpp
     goldens/design_tab_pins_golden_tests.cpp
     goldens/design_tab_reference_golden_tests.cpp

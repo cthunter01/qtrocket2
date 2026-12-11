@@ -8,19 +8,28 @@
 
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Strings.h"
+#include "QtRocket/util/Uuid.h"
 
 namespace QtRocket
 {
 
+class CADataBranch;
+class CADataType;
+class CADomainDataType;
+class CAParameters;
 class FlightDataBranch;
 class FlightDataType;
+class Preferences;
 class Simulation;
 class Unit;
 
-/// Writes one branch of flight data as comma-separated values (OpenRocket's file/CSVExport, the
-/// overload for flight data). The output is what OpenRocket writes, byte for byte, for the same
-/// branch and options (tests/data/csv holds OpenRocket's own files of the examples' stored data;
-/// tools/openrocket-goldens/README.md says how they are made):
+/// Writes one branch of flight data, or the data of a component analysis' parameter sweep, as
+/// comma-separated values (OpenRocket's file/CSVExport; the component analysis overload is
+/// described at the end of this comment).
+///
+/// The flight data overload writes one branch of flight data. The output is what OpenRocket
+/// writes, byte for byte, for the same branch and options (tests/data/csv holds OpenRocket's own
+/// files of the examples' stored data; tools/openrocket-goldens/README.md says how they are made):
 /// - with the simulation comments, a comment line with the simulation's name and a suffix for
 ///   its status (getStatus(): " (Up to date)", " (Data loaded from a file)", " (Out of date)",
 ///   " (Imported data)", " (Not simulated yet)", none for CANT_RUN and ABORTED), then "<rows>
@@ -83,8 +92,74 @@ class Unit;
 /// - A negative number of decimal places counts as 0 (Strings::doubleToString()); Java's
 ///   Formatter throws an UnknownFormatConversionException at the first value that is not 0, NaN
 ///   or infinite. (More than the dialog's 15 decimal places are written as Java writes them.)
-/// - Not ported: the overload for component analysis data (Milestone 7, see the end of the
-///   class).
+///
+/// The component analysis overload (Java: exportCSV(OutputStream, CAParameters, CADataBranch,
+/// CADomainDataType, CADataType[], Map<CADataType, List<RocketComponent>>, Unit[], ...), the
+/// export of the component analysis dialog's Plot / Export tab) writes what a parameter sweep
+/// (CAParameterSweep) gave: a domain type (the swept parameter, CADomainDataType) and fields, each
+/// a type of the analysis (CADataType) with the components chosen for it and the unit its values
+/// are written in. The output is what OpenRocket writes, byte for byte, for the same branch,
+/// parameters, choices and options (tools/openrocket-probes/component-analysis-csv):
+/// - with the analysis comments (ComponentAnalysisOptions::analysisComments), a comment line of
+///   items each followed by the field separator but the last: "Parameters:"; then for each of
+///   the wind direction, the angle of attack, the Mach number and the roll rate of the parameters
+///   (CAParameters) that is not the domain type, its label ("Wind direction:", "Angle of
+///   attack:", "Mach:", "Roll rate:") and its value: Unit::toStringUnit() in the parameters' unit
+///   for it ("6" and U+00B0, "0.300 " and U+200B, "N/A" for NaN), or, when the parameters have
+///   no unit for it (null, as they start), Java's Double.toString()
+///   (Strings::javaDoubleToString(): "0.0", "0.10471975511965977", "NaN"); then "Active
+///   stages:" and the name of every active stage of the parameters' selected configuration
+///   (FlightConfiguration::getActiveStages()); then
+///   "Flight configuration:" and the configuration's name (FlightConfiguration::getName() with the
+///   Preferences given): "# Parameters:,Wind direction:,0.10471975511965977,Angle of
+///   attack:,0.0,Roll rate:,0.0,Active stages:,Sustainer,Flight configuration:,[C6-5]". Then
+///   "<rows> data points written for <columns> variables.", the branch's getLength() and the
+///   number of components written (those of every field);
+/// - with the field descriptions (ComponentAnalysisOptions::fieldDescriptions), a comment line
+///   with the domain type's name, the field separator, and "<type name> (<component name>)
+///   (<unit>)" for every component of every field in order ("Total CD (A simple model rocket)
+///   (" U+200B ")"): the names of the types without their HTML (Strings::removeHtmlTags(): "CN"
+///   and U+03B1), a component's name as it is (commas, quotes and HTML included, as every name of
+///   these comments). The separator follows every component of a field but the last field, and
+///   separates the components of the last field, as in Java: when the last field has no
+///   component, the line ends with a separator, and a line without components ends with the one
+///   after the domain type's name;
+/// - a line per row of the branch: the domain value as it is, in SI units without conversion
+///   (radians for the wind direction and the angle of attack, rad/s for the roll rate, while the
+///   dialog shows degrees: OpenRocket's behaviour, kept), then the field separator, then the value
+///   of every component of every field in the field's unit (Unit::toUnit()), separated by the
+///   field separator; every number written by Strings::doubleToString() with the decimal places
+///   and the exponential notation of the options. A branch without a column of the domain type
+///   gives as many rows as its getLength() and no domain value, nor its separator.
+/// A comment line is the comment starter, a space and the text; every line ends with '\n'.
+///
+/// Components: a field's components are given by id (the analyses keep ids, never pointers: an
+/// undo replaces every component) and their names are those the rocket of the parameters'
+/// selected configuration gives them at the export (Rocket::findComponent()). OpenRocket bug 132
+/// (its core part): a chosen component the branch has no column for (a component of a stage that
+/// is not active, of a type the analysis has no values of for it, or removed from the design), or
+/// that the rocket no longer holds, is left out, as if it had not been chosen: no description, no
+/// column, not counted among the variables; and a field none of whose chosen components is left is
+/// left out as a whole, as the dialog exports no type without components (CAExportPanel), while a
+/// field given without components is written as Java writes it (the separators above). Java
+/// throws a NullPointerException at the first such component (CSVExport.java:233,
+/// values.replaceAll() of the null its getClone() gave), after the comments and the field
+/// descriptions were written.
+///
+/// Deviations of the component analysis overload from OpenRocket, besides bug 132:
+/// - '\n' line ends on every platform, the caller's stream flushed and left open, ErrorCode::IO
+///   for a stream that fails (the export stops there), a file opened in binary mode, valid UTF-8
+///   (the names, the separator and the comment starter) and a negative number of decimal places
+///   counted as 0, as in the flight data overload.
+/// - The components are ids, looked up in the rocket (see above): a component the branch has a
+///   column for but the rocket no longer holds (removed after the sweep) is left out, where Java
+///   writes the removed component's name and values.
+/// - The fields, the components and the units are spans of the same length (Java: arrays and a
+///   map from the type to its components). Fields and units of different lengths, fields and
+///   components of different lengths (Java: the IllegalArgumentExceptions with the same messages),
+///   a null field or unit (Java: a NullPointerException), and a type given twice (which Java's
+///   map cannot hold: its size then differs from the fields') are BugErrors, raised before
+///   anything is written.
 class CsvExport
 {
 public:
@@ -108,6 +183,25 @@ public:
         bool fieldComments{true};
         /// Whether to write the flight events.
         bool eventComments{true};
+    };
+
+    /// The options of OpenRocket's component analysis export (CAExportPanel and its
+    /// CsvOptionPanel), with the dialog's defaults; the first four as in Options.
+    struct ComponentAnalysisOptions
+    {
+        /// Written between two fields (the dialog offers ",", ";", a space and a tab).
+        std::string fieldSeparator{","};
+        /// The decimals of each value (the dialog allows 0 to 15); a negative number counts as 0.
+        int decimalPlaces{Strings::kDefaultDecimalPlaces};
+        /// Whether a value below 0.001 or from 10000 up is written as mantissa + "e" + exponent.
+        bool exponentialNotation{true};
+        /// What starts a comment line (the dialog offers "#", "%" and ";").
+        std::string commentStarter{"#"};
+        /// Whether to write the analysis comments, the parameters and the size ("Include
+        /// component analysis description").
+        bool analysisComments{true};
+        /// Whether to write the line with the field descriptions ("Include field descriptions").
+        bool fieldDescriptions{true};
     };
 
     /// Writes @p branch to @p stream: for each row, the value of each of @p fields in the unit
@@ -146,9 +240,36 @@ public:
     [[nodiscard]] static std::vector<const Unit*> defaultUnits(
         std::span<const FlightDataType* const> fields);
 
-    // HOOK(component-analysis): Java's exportCSV(OutputStream, CAParameters, CADataBranch,
-    // CADomainDataType, CADataType[], Map<CADataType, List<RocketComponent>>, Unit[], ...), the
-    // export of component analysis data, comes with the component analysis (Milestone 7).
+    /// Writes @p branch, the data of a parameter sweep over @p domainType, to @p stream as the
+    /// class comment says: for each row, the domain value and then, for each of @p fields in
+    /// order, the value of each component of the same position of @p components (by id) in the
+    /// unit at the same position of @p units. The comments read the conditions, their units and
+    /// the selected configuration of @p parameters, whose rocket names the components, and the
+    /// configuration's name is made with @p preferences. A component the branch has no column
+    /// for, or the rocket does not hold, is left out, and so is a field none of whose components
+    /// is left (OpenRocket bug 132). Fails with
+    /// ErrorCode::IO when the stream fails (it is in a failed state then, and holds what was
+    /// written before), also when the stream throws on failure (std::ios::exceptions()): the
+    /// exception does not leave the call.
+    /// @throws BugError, before anything is written, when @p fields, @p components and @p units
+    ///         differ in length, @p fields or @p units hold a null pointer, or @p fields holds a
+    ///         type twice
+    [[nodiscard]] static Result<void> exportCsv(
+        std::ostream& stream, const CAParameters& parameters, const CADataBranch& branch,
+        const CADomainDataType& domainType, std::span<const CADataType* const> fields,
+        std::span<const std::vector<Uuid>> components, std::span<const Unit* const> units,
+        const Preferences& preferences, const ComponentAnalysisOptions& options);
+
+    /// The same into the file @p path, opened in binary mode and replaced. Fails with
+    /// ErrorCode::IO when the file cannot be opened or written; a file that could be opened then
+    /// holds what was written before the failure.
+    /// @throws BugError as the stream overload, before the file is opened
+    [[nodiscard]] static Result<void> exportCsv(
+        const std::filesystem::path& path, const CAParameters& parameters,
+        const CADataBranch& branch, const CADomainDataType& domainType,
+        std::span<const CADataType* const> fields, std::span<const std::vector<Uuid>> components,
+        std::span<const Unit* const> units, const Preferences& preferences,
+        const ComponentAnalysisOptions& options);
 };
 
 }  // namespace QtRocket

@@ -1,0 +1,241 @@
+CASE defaults
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 6 variables.
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),CP (3 Fin Set) (cm),CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b),CN\u03b1 (Nose Cone) (\u200b),Total CD (Estes Alpha III / Code Verification Rocket) (\u200b),Total CD (Body Tube) (\u200b)
+CSV|0,33.056,37.46,14.903,NaN,0.638,0.434
+CSV|1.234e-4,0.04,150,0,NaN,-0.001,0.5
+CSV|0.35,NaN,0,1e-7,2,Inf,0
+CSV|1.235e4,-25,1250,1.235e5,0.5,2,0
+END defaults bytes=565
+CASE aoa-domain-units
+CSV|# Parameters:,Wind direction:,6\u00b0,Mach:,0.300 \u200b,Roll rate:,0 rpm,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 6 variables.
+CSV|# Angle of attack,CP (Estes Alpha III / Code Verification Rocket) (mm),CP (3 Fin Set) (mm),CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b),CN\u03b1 (Nose Cone) (\u200b),Total CD (Estes Alpha III / Code Verification Rocket) (\u200b),Total CD (Body Tube) (\u200b)
+CSV|0,330.558,374.6,14.903,NaN,0.638,0.434
+CSV|1.234e-4,0.4,1500,0,NaN,-0.001,0.5
+CSV|0.35,NaN,0,1e-7,2,Inf,0
+CSV|1.235e4,-250,1.25e4,1.235e5,0.5,2,0
+END aoa-domain-units bytes=554
+CASE wind-domain-units
+CSV|# Parameters:,Angle of attack:,0.09 rad,Mach:,0.3,Roll rate:,57.3 \u00b0/s,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 2 variables.
+CSV|# Wind direction,CP (3 Fin Set) (in),Total Cl (3 Fin Set) (\u200b)
+CSV|0,14.748,-0.128
+CSV|1.234e-4,59.055,0
+CSV|0.35,0,0
+CSV|1.235e4,492.126,3e-5
+END wind-domain-units bytes=295
+CASE roll-domain-units
+CSV|# Parameters:,Wind direction:,360 arcmin,Angle of attack:,0\u00b0,Mach:,0.300 \u200b,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 1 variables.
+CSV|# Roll rate,CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b)
+CSV|0,14.903
+CSV|1.234e-4,0
+CSV|0.35,1e-7
+CSV|1.235e4,1.235e5
+END roll-domain-units bytes=288
+CASE separator-semicolon
+CSV|% Parameters:;Wind direction:;0.10471975511965977;Angle of attack:;0.0;Roll rate:;0.0;Active stages:;Stage;Flight configuration:;[No motors]
+CSV|% 4 data points written for 6 variables.
+CSV|% Mach number;CP (Estes Alpha III / Code Verification Rocket) (cm);CP (3 Fin Set) (cm);CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b);CN\u03b1 (Nose Cone) (\u200b);Total CD (Estes Alpha III / Code Verification Rocket) (\u200b);Total CD (Body Tube) (\u200b)
+CSV|0;33.056;37.46;14.903;NaN;0.638;0.434
+CSV|1.234e-4;0.04;150;0;NaN;-0.001;0.5
+CSV|0.35;NaN;0;1e-7;2;Inf;0
+CSV|1.235e4;-25;1250;1.235e5;0.5;2;0
+END separator-semicolon bytes=565
+CASE separator-space
+CSV|; Parameters: Wind direction: 0.10471975511965977 Angle of attack: 0.0 Roll rate: 0.0 Active stages: Stage Flight configuration: [No motors]
+CSV|; 4 data points written for 6 variables.
+CSV|; Mach number CP (Estes Alpha III / Code Verification Rocket) (cm) CP (3 Fin Set) (cm) CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b) CN\u03b1 (Nose Cone) (\u200b) Total CD (Estes Alpha III / Code Verification Rocket) (\u200b) Total CD (Body Tube) (\u200b)
+CSV|0 33.056 37.46 14.903 NaN 0.638 0.434
+CSV|1.234e-4 0.04 150 0 NaN -0.001 0.5
+CSV|0.35 NaN 0 1e-7 2 Inf 0
+CSV|1.235e4 -25 1250 1.235e5 0.5 2 0
+END separator-space bytes=565
+CASE separator-tab
+CSV|// Parameters:\u0009Wind direction:\u00090.10471975511965977\u0009Angle of attack:\u00090.0\u0009Roll rate:\u00090.0\u0009Active stages:\u0009Stage\u0009Flight configuration:\u0009[No motors]
+CSV|// 4 data points written for 6 variables.
+CSV|// Mach number\u0009CP (Estes Alpha III / Code Verification Rocket) (cm)\u0009CP (3 Fin Set) (cm)\u0009CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b)\u0009CN\u03b1 (Nose Cone) (\u200b)\u0009Total CD (Estes Alpha III / Code Verification Rocket) (\u200b)\u0009Total CD (Body Tube) (\u200b)
+CSV|0\u000933.056\u000937.46\u000914.903\u0009NaN\u00090.638\u00090.434
+CSV|1.234e-4\u00090.04\u0009150\u00090\u0009NaN\u0009-0.001\u00090.5
+CSV|0.35\u0009NaN\u00090\u00091e-7\u00092\u0009Inf\u00090
+CSV|1.235e4\u0009-25\u00091250\u00091.235e5\u00090.5\u00092\u00090
+END separator-tab bytes=568
+CASE decimals-0-plain
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 6 variables.
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),CP (3 Fin Set) (cm),CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b),CN\u03b1 (Nose Cone) (\u200b),Total CD (Estes Alpha III / Code Verification Rocket) (\u200b),Total CD (Body Tube) (\u200b)
+CSV|0,33,37,15,NaN,1,0
+CSV|0,0,150,0,NaN,-0,1
+CSV|0,NaN,0,0,2,Inf,0
+CSV|12346,-25,1250,123456,1,2,0
+END decimals-0-plain bytes=519
+CASE decimals-1-exponential
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 6 variables.
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),CP (3 Fin Set) (cm),CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b),CN\u03b1 (Nose Cone) (\u200b),Total CD (Estes Alpha III / Code Verification Rocket) (\u200b),Total CD (Body Tube) (\u200b)
+CSV|0,33.1,37.5,14.9,NaN,0.6,0.4
+CSV|1.2e-4,0,150,0,NaN,-0,0.5
+CSV|0.4,NaN,0,1e-7,2,Inf,0
+CSV|1.2e4,-25,1250,1.2e5,0.5,2,0
+END decimals-1-exponential bytes=542
+CASE decimals-8-exponential
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 6 variables.
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),CP (3 Fin Set) (cm),CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b),CN\u03b1 (Nose Cone) (\u200b),Total CD (Estes Alpha III / Code Verification Rocket) (\u200b),Total CD (Body Tube) (\u200b)
+CSV|0,33.0558027,37.46,14.90257702,NaN,0.63764822,0.43446
+CSV|1.234e-4,0.04,150,0,NaN,-0.0012,0.5
+CSV|0.35,NaN,0,1e-7,2,Inf,0
+CSV|1.2345678e4,-25,1250,1.23456e5,0.5,2,0
+END decimals-8-exponential bytes=588
+CASE decimals-15-plain
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 6 variables.
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),CP (3 Fin Set) (cm),CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b),CN\u03b1 (Nose Cone) (\u200b),Total CD (Estes Alpha III / Code Verification Rocket) (\u200b),Total CD (Body Tube) (\u200b)
+CSV|0,33.055802703513606,37.45999999999999,14.902577021149774,NaN,0.637648220859729,0.43446
+CSV|0.0001234,0.04,150,0,NaN,-0.0012,0.5
+CSV|0.35,NaN,0,0.0000001,2,Inf,0
+CSV|12345.678,-25,1250,123456,0.5,2,0
+END decimals-15-plain bytes=623
+CASE no-analysis-comments
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),CP (3 Fin Set) (cm),CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b),CN\u03b1 (Nose Cone) (\u200b),Total CD (Estes Alpha III / Code Verification Rocket) (\u200b),Total CD (Body Tube) (\u200b)
+CSV|0,33.056,37.46,14.903,NaN,0.638,0.434
+CSV|1.234e-4,0.04,150,0,NaN,-0.001,0.5
+CSV|0.35,NaN,0,1e-7,2,Inf,0
+CSV|1.235e4,-25,1250,1.235e5,0.5,2,0
+END no-analysis-comments bytes=383
+CASE no-field-descriptions
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 6 variables.
+CSV|0,33.056,37.46,14.903,NaN,0.638,0.434
+CSV|1.234e-4,0.04,150,0,NaN,-0.001,0.5
+CSV|0.35,NaN,0,1e-7,2,Inf,0
+CSV|1.235e4,-25,1250,1.235e5,0.5,2,0
+END no-field-descriptions bytes=312
+CASE no-comments
+CSV|0,33.056,37.46,14.903,NaN,0.638,0.434
+CSV|1.234e-4,0.04,150,0,NaN,-0.001,0.5
+CSV|0.35,NaN,0,1e-7,2,Inf,0
+CSV|1.235e4,-25,1250,1.235e5,0.5,2,0
+END no-comments bytes=130
+CASE empty-middle
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 2 variables.
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),Total CD (Estes Alpha III / Code Verification Rocket) (\u200b)
+CSV|0,33.056,0.638
+CSV|1.234e-4,0.04,-0.001
+CSV|0.35,NaN,Inf
+CSV|1.235e4,-25,2
+END empty-middle bytes=372
+CASE empty-last
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 2 variables.
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b),
+CSV|0,33.056,14.903
+CSV|1.234e-4,0.04,0
+CSV|0.35,NaN,1e-7
+CSV|1.235e4,-25,1.235e5
+END empty-last bytes=372
+CASE empty-only
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 0 variables.
+CSV|# Mach number,
+CSV|0,
+CSV|1.234e-4,
+CSV|0.35,
+CSV|1.235e4,
+END empty-only bytes=225
+CASE no-fields
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 0 variables.
+CSV|# Mach number,
+CSV|0,
+CSV|1.234e-4,
+CSV|0.35,
+CSV|1.235e4,
+END no-fields bytes=225
+CASE repeated-component
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 3 variables.
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),CP (3 Fin Set) (cm),CP (Estes Alpha III / Code Verification Rocket) (cm)
+CSV|0,33.056,37.46,33.056
+CSV|1.234e-4,0.04,150,0.04
+CSV|0.35,NaN,0,NaN
+CSV|1.235e4,-25,1250,-25
+END repeated-component bytes=403
+CASE no-domain-column
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 3 data points written for 2 variables.
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),CP (3 Fin Set) (cm)
+CSV|0.04,150
+CSV|NaN,0
+CSV|-25,1250
+END no-domain-column bytes=293
+CASE odd-parameters
+CSV|# Parameters:,Wind direction:,N/A,Angle of attack:,-0.0,Roll rate:,1.0E7,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 1 variables.
+CSV|# Mach number,CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b)
+CSV|0,14.903
+CSV|1.234e-4,0
+CSV|0.35,1e-7
+CSV|1.235e4,1.235e5
+END odd-parameters bytes=285
+CASE small-and-large-parameters
+CSV|# Parameters:,Wind direction:,1.0E-5,Mach:,12345.678 \u200b,Roll rate:,-23.9 rpm,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 1 variables.
+CSV|# Angle of attack,CN\u03b1 (Estes Alpha III / Code Verification Rocket) (\u200b)
+CSV|0,14.903
+CSV|1.234e-4,0
+CSV|0.35,1e-7
+CSV|1.235e4,1.235e5
+END small-and-large-parameters bytes=294
+CASE names
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage <i>one</i>, \u00e9,Flight configuration:,Flight, "one" \u00b0
+CSV|# 4 data points written for 1 variables.
+CSV|# Mach number,Pressure CD (Lug, "the" one \u00d7 2 <b>x</b>) (\u200b)
+CSV|0,0.01
+CSV|1.234e-4,0.02
+CSV|0.35,0.03
+CSV|1.235e4,0.04
+END names bytes=309
+CASE beta-all-stages
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Sustainer Stage,Booster Stage,Flight configuration:,[B4-3; D21-0]
+CSV|# 2 data points written for 3 variables.
+CSV|# Mach number,CN\u03b1 (Kit-bash Beta) (\u200b),CN\u03b1 (Sustainer Stage) (\u200b),CN\u03b1 (Booster Stage) (\u200b)
+CSV|0.1,1.25,2.5,3.75
+CSV|0.2,0.5,0.25,0.125
+END beta-all-stages bytes=342
+CASE beta-booster-only
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Booster Stage,Flight configuration:,[; D21-0]
+CSV|# 2 data points written for 3 variables.
+CSV|# Mach number,CN\u03b1 (Kit-bash Beta) (\u200b),CN\u03b1 (Sustainer Stage) (\u200b),CN\u03b1 (Booster Stage) (\u200b)
+CSV|0.1,1.25,2.5,3.75
+CSV|0.2,0.5,0.25,0.125
+END beta-booster-only bytes=322
+CASE sweep-mach
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Sustainer,Flight configuration:,[C6-5]
+CSV|# 5 data points written for 2 variables.
+CSV|# Mach number,Total CD (A simple model rocket) (\u200b),CP (A simple model rocket) (cm)
+CSV|0,1.336,33.019
+CSV|0.025,0.663,33.02
+CSV|0.05,0.621,33.02
+CSV|0.075,0.621,33.022
+CSV|0.1,0.621,33.023
+END sweep-mach bytes=352
+CASE sweep-aoa
+CSV|% Parameters:;Wind direction:;30\u00b0;Mach:;0.300 \u200b;Roll rate:;0.159 r/s;Active stages:;Sustainer;Flight configuration:;[C6-5]
+CSV|% 6 data points written for 5 variables.
+CSV|% Angle of attack;CN\u03b1 (A simple model rocket) (\u200b);CP (A simple model rocket) (mm);CP (Trapezoidal fin set) (mm);Total CD (A simple model rocket) (\u200b);Roll damping coefficient (Trapezoidal fin set) (\u200b)
+CSV|0;14.90258;330.55803;374.6;0.63765;0.0203
+CSV|0.10472;17.04339;316.18067;374.6;0.63765;0.0203
+CSV|0.20944;19.13006;305.32908;374.6;0.63765;0.0203
+CSV|0.31416;21.11716;297.05084;374.6;0.63765;0.0203
+CSV|0.41888;22.962;290.70974;374.6;0.63765;0.0203
+CSV|0.5236;24.62586;285.87024;374.6;0.63765;0.0203
+END sweep-aoa bytes=653
+CASE bug132
+CSV|# Parameters:,Wind direction:,0.10471975511965977,Angle of attack:,0.0,Roll rate:,0.0,Active stages:,Stage,Flight configuration:,[No motors]
+CSV|# 4 data points written for 2 variables.
+CSV|# Mach number,CP (Estes Alpha III / Code Verification Rocket) (cm),CN\u03b1 (Launch Lugs) (\u200b)
+THROWS NullPointerException at info.openrocket.core.file.CSVExport.writeData:233
+END bug132 bytes=274

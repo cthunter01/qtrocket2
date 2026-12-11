@@ -7,7 +7,6 @@
 
 #include "QtRocket/file/CsvExport.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -19,7 +18,6 @@
 #include <numbers>
 #include <ostream>
 #include <sstream>
-#include <streambuf>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -43,6 +41,7 @@
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "TestTempDir.h"
+#include "file/LimitedBuffer.h"
 #include "rocket/TestRockets.h"
 #include "simulation/SimulationTestSupport.h"
 #include "unit/DefaultUnitsGuard.h"
@@ -872,42 +871,6 @@ constexpr std::string_view kSmall =
     "# Time (s),Altitude (m)\n"
     "0,1\n"
     "1,2\n";
-
-/// A stream buffer that takes @p limit characters and then fails, as a full disk does.
-class LimitedBuffer : public std::streambuf
-{
-public:
-    explicit LimitedBuffer(std::size_t limit) : m_limit(limit) { }
-
-    [[nodiscard]] const std::string& text() const noexcept { return m_text; }
-
-protected:
-    int_type overflow(int_type ch) override
-    {
-        if (traits_type::eq_int_type(ch, traits_type::eof()))
-        {
-            return traits_type::not_eof(ch);
-        }
-        if (m_text.size() >= m_limit)
-        {
-            return traits_type::eof();
-        }
-        m_text.push_back(traits_type::to_char_type(ch));
-        return ch;
-    }
-
-    std::streamsize xsputn(const char_type* chars, std::streamsize count) override
-    {
-        const std::size_t taken =
-            std::min(static_cast<std::size_t>(count), m_limit - m_text.size());
-        m_text.append(chars, taken);
-        return static_cast<std::streamsize>(taken);
-    }
-
-private:
-    std::size_t m_limit;
-    std::string m_text;
-};
 
 // Events whose source is known by an id the simulation's rocket does not hold (a component
 // removed after the load, here one of another rocket) count as events without a source: at the

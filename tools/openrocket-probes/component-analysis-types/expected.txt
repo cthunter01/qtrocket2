@@ -1,0 +1,62 @@
+GROUP name="Domain Parameter" priority=0 toString="Domain Parameter"
+GROUP name="Stability" priority=10 toString="Stability"
+GROUP name="Drag Characteristics" priority=20 toString="Drag Characteristics"
+GROUP name="Roll Dynamics" priority=30 toString="Roll Dynamics"
+TYPE name="CP" symbol="CP" units=UNITS_LENGTH group="Stability" priority=10 hashCode=3181 toString="CP"
+TYPE name="<html>C<sub>N<sub>\u03b1</sub></sub>" symbol="CNa" units=UNITS_NONE group="Stability" priority=11 hashCode=-357023271 toString="<html>C<sub>N<sub>\u03b1</sub></sub>"
+TYPE name="<html>Pressure C<sub>D</sub>" symbol="CD,pressure" units=UNITS_NONE group="Drag Characteristics" priority=20 hashCode=1015264538 toString="<html>Pressure C<sub>D</sub>"
+TYPE name="<html>Base C<sub>D</sub>" symbol="CD,base" units=UNITS_NONE group="Drag Characteristics" priority=21 hashCode=1916949542 toString="<html>Base C<sub>D</sub>"
+TYPE name="<html>Friction C<sub>D</sub>" symbol="CD,friction" units=UNITS_NONE group="Drag Characteristics" priority=22 hashCode=1070089487 toString="<html>Friction C<sub>D</sub>"
+TYPE name="<html>Per instance C<sub>D</sub>" symbol="CD,instance" units=UNITS_NONE group="Drag Characteristics" priority=23 hashCode=-1293837747 toString="<html>Per instance C<sub>D</sub>"
+TYPE name="<html>Total C<sub>D</sub>" symbol="CD,total" units=UNITS_NONE group="Drag Characteristics" priority=24 hashCode=-779523253 toString="<html>Total C<sub>D</sub>"
+TYPE name="Roll forcing coefficient" symbol="Clf" units=UNITS_NONE group="Roll Dynamics" priority=30 hashCode=-1034486310 toString="Roll forcing coefficient"
+TYPE name="Roll damping coefficient" symbol="Cld" units=UNITS_NONE group="Roll Dynamics" priority=31 hashCode=1209977588 toString="Roll damping coefficient"
+TYPE name="<html>Total C<sub>l</sub>" symbol="Cl,tot" units=UNITS_NONE group="Roll Dynamics" priority=32 hashCode=2025538899 toString="<html>Total C<sub>l</sub>"
+DOMAIN name="Wind direction" symbol="d" units=UNITS_ANGLE group="Domain Parameter" priority=0 hashCode=-1722846873 toString="Wind direction"
+DOMAIN "Wind direction" min=0000000000000000 max=401921fb54442d18 delta=3fbacee9f37bebd5 minDelta=3f5c987103b761f5 (0.0, 6.283185307179586, 0.10471975511965977, 0.0017453292519943296)
+DOMAIN name="Mach number" symbol="M" units=UNITS_COEFFICIENT group="Domain Parameter" priority=2 hashCode=-565877680 toString="Mach number"
+DOMAIN "Mach number" min=0000000000000000 max=4014000000000000 delta=3f9999999999999a minDelta=3f50624dd2f1a9fc (0.0, 5.0, 0.025, 0.001)
+DOMAIN name="Angle of attack" symbol="a" units=UNITS_ANGLE group="Domain Parameter" priority=1 hashCode=-1932768860 toString="Angle of attack"
+DOMAIN "Angle of attack" min=0000000000000000 max=400921fb54442d18 delta=3fbacee9f37bebd5 minDelta=3f5c987103b761f5 (0.0, 3.141592653589793, 0.10471975511965977, 0.0017453292519943296)
+DOMAIN name="Roll rate" symbol="r" units=UNITS_ROLL group="Domain Parameter" priority=3 hashCode=478184099 toString="Roll rate"
+DOMAIN "Roll rate" min=c05f6a7a2955385e max=405f6a7a2955385e delta=400921fb54442d18 minDelta=3fd41b2f769cf0e0 (-125.66370614359172, 125.66370614359172, 3.141592653589793, 0.3141592653589793)
+SORTED d a M r CP CNa CD,pressure CD,base CD,friction CD,instance CD,total Clf Cld Cl,tot
+RELEVANT Rocket aerodynamic=false 11111111110000
+RELEVANT AxialStage aerodynamic=false 11111111110000
+RELEVANT ParallelStage aerodynamic=false 11111111110000
+RELEVANT PodSet aerodynamic=false 11111111110000
+RELEVANT NoseCone aerodynamic=true 11111110000000
+RELEVANT BodyTube aerodynamic=true 11111110000000
+RELEVANT Transition aerodynamic=true 11111110000000
+RELEVANT TrapezoidFinSet aerodynamic=true 11111111110000
+RELEVANT EllipticalFinSet aerodynamic=true 11111111110000
+RELEVANT FreeformFinSet aerodynamic=true 11111111110000
+RELEVANT TubeFinSet aerodynamic=true 11111110000000
+RELEVANT LaunchLug aerodynamic=true 11111110000000
+RELEVANT RailButton aerodynamic=true 11111110000000
+RELEVANT InnerTube aerodynamic=false 00000000000000
+RELEVANT TubeCoupler aerodynamic=false 00000000000000
+RELEVANT CenteringRing aerodynamic=false 00000000000000
+RELEVANT Bulkhead aerodynamic=false 00000000000000
+RELEVANT EngineBlock aerodynamic=false 00000000000000
+RELEVANT MassComponent aerodynamic=false 00000000000000
+RELEVANT ShockCord aerodynamic=false 00000000000000
+RELEVANT Parachute aerodynamic=false 00000000000000
+RELEVANT Streamer aerodynamic=false 00000000000000
+COMPONENTS CP: Rocket:Estes Alpha III / Code Verification Rocket, AxialStage:Stage, NoseCone:Nose Cone, BodyTube:Body Tube, TrapezoidFinSet:3 Fin Set, LaunchLug:Launch Lugs
+COMPONENTS CNa: Rocket:Estes Alpha III / Code Verification Rocket, AxialStage:Stage, NoseCone:Nose Cone, BodyTube:Body Tube, TrapezoidFinSet:3 Fin Set, LaunchLug:Launch Lugs
+COMPONENTS CD,pressure: Rocket:Estes Alpha III / Code Verification Rocket, AxialStage:Stage, NoseCone:Nose Cone, BodyTube:Body Tube, TrapezoidFinSet:3 Fin Set, LaunchLug:Launch Lugs
+COMPONENTS CD,base: Rocket:Estes Alpha III / Code Verification Rocket, AxialStage:Stage, NoseCone:Nose Cone, BodyTube:Body Tube, TrapezoidFinSet:3 Fin Set, LaunchLug:Launch Lugs
+COMPONENTS CD,friction: Rocket:Estes Alpha III / Code Verification Rocket, AxialStage:Stage, NoseCone:Nose Cone, BodyTube:Body Tube, TrapezoidFinSet:3 Fin Set, LaunchLug:Launch Lugs
+COMPONENTS CD,instance: Rocket:Estes Alpha III / Code Verification Rocket, AxialStage:Stage, NoseCone:Nose Cone, BodyTube:Body Tube, TrapezoidFinSet:3 Fin Set, LaunchLug:Launch Lugs
+COMPONENTS CD,total: Rocket:Estes Alpha III / Code Verification Rocket, AxialStage:Stage, NoseCone:Nose Cone, BodyTube:Body Tube, TrapezoidFinSet:3 Fin Set, LaunchLug:Launch Lugs
+COMPONENTS Clf: Rocket:Estes Alpha III / Code Verification Rocket, AxialStage:Stage, TrapezoidFinSet:3 Fin Set
+COMPONENTS Cld: Rocket:Estes Alpha III / Code Verification Rocket, AxialStage:Stage, TrapezoidFinSet:3 Fin Set
+COMPONENTS Cl,tot: Rocket:Estes Alpha III / Code Verification Rocket, AxialStage:Stage, TrapezoidFinSet:3 Fin Set
+COMPONENTS d: 
+COMPONENTS M: 
+COMPONENTS a: 
+COMPONENTS r: 
+PARAMETERS theta=0.25 initialTheta=0.25 aoa=0.0 mach=0.0 rollRate=0.0 thetaUnit=null
+CLONE original's listener called 2 times by two setters of the clone; original mach=0.0 clone mach=0.8
+CLONE after clone.immute(): original.isMutable()=false
