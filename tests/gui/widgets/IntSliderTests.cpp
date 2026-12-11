@@ -10,7 +10,9 @@
 #include <limits>
 #include <memory>
 
+#include <QPoint>
 #include <QSlider>
+#include <QTest>
 #include <Qt>
 
 #include <gtest/gtest.h>
@@ -122,6 +124,23 @@ TEST_F(IntSliderTest, ABlockIsATenthOfTheRangeAndAtLeastOne)
                               nullptr);
     EXPECT_EQ(unbounded.pageStep(), 429496729);
     EXPECT_EQ(unbounded.value(), 2);
+}
+
+TEST_F(IntSliderTest, APressBesideTheThumbSetsTheCountThere)
+{
+    // FlatLaf's slider (BasicSlider): the thumb jumps to the press, not by a block, and the count
+    // of its new place is set once; the release sets nothing more.
+    const TwoTubeRocket rocket;
+    IntBeanProperty     bean{.value = 500};
+    IntSlider           slider(countBinding(*rocket.tubeA, bean), nullptr);
+    slider.resize(300, 24);
+    const QPoint nearTheStart(slider.width() / 10, slider.height() / 2);
+    QTest::mousePress(&slider, Qt::LeftButton, Qt::NoModifier, nearTheStart);
+    EXPECT_LT(bean.value, 500 - slider.pageStep());
+    EXPECT_EQ(bean.value, slider.value());
+    EXPECT_EQ(bean.sets, 1);
+    QTest::mouseRelease(&slider, Qt::LeftButton, Qt::NoModifier, nearTheStart);
+    EXPECT_EQ(bean.sets, 1);
 }
 
 TEST_F(IntSliderTest, TakesNoTurnOfTheWheel)

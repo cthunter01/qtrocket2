@@ -14,8 +14,8 @@ import java.util.Locale;
 /**
  * Milestone 7 run 1, part K2: java.text.DecimalFormat's grouping, which QtRocket's util/DecimalFormat ports for
  * the pattern "#,##0.###" (NumberFormat.getNumberInstance(Locale.US): the numbers of the Monte Carlo landing
- * chart's tool tips, JFreeChart's StandardXYToolTipGenerator, and of the Stop Simulation configurator). Plain JDK
- * 17, no OpenRocket class:
+ * chart's tool tips, JFreeChart's StandardXYToolTipGenerator, which formats a double). Plain JDK 17, no
+ * OpenRocket class:
  * <ul>
  * <li>NUMBER_INSTANCE: what NumberFormat.getNumberInstance(Locale.US) is (its class, pattern, digit counts,
  * grouping and rounding mode);</li>

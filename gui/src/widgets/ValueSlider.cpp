@@ -6,13 +6,12 @@
 #include <QPointer>
 #include <QScopedValueRollback>
 #include <QSlider>
-#include <QWheelEvent>
 #include <QWidget>
-#include <Qt>
 
 #include "QtRocket/gui/binding/DoubleBinding.h"
 #include "QtRocket/gui/binding/SliderMapping.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/widgets/BasicSlider.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Signal.h"
 
@@ -42,17 +41,15 @@ ValueSlider::ValueSlider(std::shared_ptr<DoubleBinding> binding, const SliderMap
 
 ValueSlider::ValueSlider(std::shared_ptr<DoubleBinding> binding, const SliderMapping& mapping,
                          DynamicBounds bounds, QWidget* parent)
-  : QSlider(Qt::Horizontal, parent),
+  : BasicSlider(parent),
     m_binding(checkedBinding(std::move(binding))),
     m_mapping(mapping),
     m_bounds(std::move(bounds))
 {
     setRange(0, SliderMapping::kMaximum);
-    // A click on the groove moves a tenth of the range (Swing's BasicSliderUI.scrollByBlock()).
+    // Java's block increment, a tenth of the range (Swing's BasicSliderUI.scrollByBlock()), which
+    // no gesture reaches (BasicSlider).
     setPageStep(SliderMapping::kMaximum / 10);
-    // Java's BasicSlider: not focusable, no labels.
-    setFocusPolicy(Qt::NoFocus);
-    setTickPosition(QSlider::NoTicks);
     connect(this, &QSlider::valueChanged, this, [this](int position) {
         Guard::run([this, position] { moved(position); }, objectName());
     });
@@ -134,11 +131,6 @@ void ValueSlider::boundChanged()
     const double max = m_bounds.max != nullptr ? m_bounds.max->value() : m_mapping.getMax();
     m_mapping.setBounds(min, max);
     refresh();
-}
-
-void ValueSlider::wheelEvent(QWheelEvent* event)
-{
-    event->ignore();  // on to the widgets around it: a scroll area scrolls
 }
 
 }  // namespace QtRocket::Gui

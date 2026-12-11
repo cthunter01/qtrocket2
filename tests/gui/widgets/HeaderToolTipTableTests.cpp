@@ -13,6 +13,7 @@
 #include <QStandardItemModel>
 #include <QString>
 #include <QStringList>
+#include <QTest>
 #include <QToolTip>
 #include <QWidget>
 #include <Qt>
@@ -127,6 +128,29 @@ TEST_F(HeaderToolTipTableTest, AModelSetLaterIsShown)
     EXPECT_EQ(table.headerToolTipAt(10), QStringLiteral("First tooltip"));
     EXPECT_TRUE(table.horizontalHeader()->sectionsClickable());
     EXPECT_TRUE(table.horizontalHeader()->highlightSections());
+}
+
+TEST_F(HeaderToolTipTableTest, TheUserDragsAColumnAndItsTooltipFollows)
+{
+    // probe (OpenRocket's own class): reorderingAllowed=true resizingAllowed=true. Java's
+    // JTableHeader lets the user drag a column into another order, and the column keeps its tool
+    // tip there.
+    ColumnsModel             model({QStringLiteral("First"), QStringLiteral("Second")});
+    const HeaderToolTipTable table(model.get(), probeToolTip);
+    setSectionWidths(table);
+    QHeaderView* const header = table.horizontalHeader();
+    EXPECT_TRUE(header->sectionsMovable());
+    EXPECT_EQ(header->sectionResizeMode(0), QHeaderView::Interactive);
+
+    // The first column dragged past the middle of the second (75 + 37 pixels).
+    QWidget* const viewport = header->viewport();
+    QTest::mousePress(viewport, Qt::LeftButton, Qt::NoModifier, QPoint(10, 5));
+    QTest::mouseMove(viewport, QPoint(60, 5));
+    QTest::mouseMove(viewport, QPoint(140, 5));
+    QTest::mouseRelease(viewport, Qt::LeftButton, Qt::NoModifier, QPoint(140, 5));
+    EXPECT_EQ(header->visualIndex(0), 1);
+    EXPECT_EQ(table.headerToolTipAt(10), QStringLiteral("Second tooltip"));
+    EXPECT_EQ(table.headerToolTipAt(100), QStringLiteral("First tooltip"));
 }
 
 TEST_F(HeaderToolTipTableTest, AToolTipEventWithoutATooltipShowsNone)

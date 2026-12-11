@@ -75,6 +75,17 @@ void checkValues(std::span<const double> values)
     }
 }
 
+/// HistogramBin's constructor: a bin whose start lies above its end is refused (Java's dcmpl, so a
+/// NaN boundary passes).
+[[nodiscard]] HistogramBins::Bin checkedBin(double start, double end)
+{
+    if (start > end)
+    {
+        bug(std::format("HistogramBin(): startBoundary > endBoundary ({} > {})", start, end));
+    }
+    return HistogramBins::Bin{.start = start, .end = end, .count = 0};
+}
+
 }  // namespace
 
 HistogramBins::HistogramBins(std::span<const double> values, int binCount, double minimum,
@@ -91,12 +102,12 @@ HistogramBins::HistogramBins(std::span<const double> values, int binCount, doubl
     {
         if (i == count - 1)
         {
-            m_bins.push_back(Bin{.start = lower, .end = maximum, .count = 0});
+            m_bins.push_back(checkedBin(lower, maximum));
         }
         else
         {
             const double upper = minimum + (static_cast<double>(i + 1) * m_binWidth);
-            m_bins.push_back(Bin{.start = lower, .end = upper, .count = 0});
+            m_bins.push_back(checkedBin(lower, upper));
             lower = upper;
         }
     }

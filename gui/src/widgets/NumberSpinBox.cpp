@@ -182,8 +182,11 @@ std::optional<double> NumberSpinBox::previousValue() const noexcept
 
 QString NumberSpinBox::valueText(double value)
 {
-    // JSpinner.NumberEditor's default pattern of Locale.US, "#,##0.###": the core's DecimalFormat
-    // writes its digits, the grouping is added here (the core's has none).
+    // JSpinner.NumberEditor's default pattern of Locale.US, "#,##0.###", through Swing's
+    // NumberFormatter, which formats a Double as an Object: Java's general path, FloatingDecimal's
+    // digits (5e-4 is "0"). The core's DecimalFormat("#,##0.###") takes the exact path of
+    // DecimalFormat.format(double) (5e-4 is "0.001": DecimalFormat.h), so the digits come from
+    // "0.###", which never takes it, and the grouping is added here.
     static const DecimalFormat kFormat("0.###");
     return QtStrings::fromUtf8(grouped(kFormat.format(value)));
 }

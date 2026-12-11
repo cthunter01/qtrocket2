@@ -3,11 +3,10 @@
 #include <memory>
 
 #include <QObject>
-#include <QSlider>
 
+#include "QtRocket/gui/widgets/BasicSlider.h"
 #include "QtRocket/util/Signal.h"
 
-class QWheelEvent;
 class QWidget;
 
 namespace QtRocket::Gui
@@ -25,19 +24,19 @@ class IntBinding;
 /// slider takes the value's position, and after every move it shows where the value ended up.
 /// QSlider tells of every value set, also the slider's own: a refresh is no move.
 ///
-/// The manners of ValueSlider (Java's BasicSlider): no focus, no ticks or labels, no wheel (a turn
-/// of the wheel over it goes to the widgets around it, so that a scroll area scrolls), and a click
-/// on the groove moves it by a tenth of its range, at least one (Swing's
-/// BasicSliderUI.scrollByBlock(): (maximum - minimum) / 10). Enabled: the binding's isEnabled() and
-/// setFieldEnabled() together, as IntSpinBox.
+/// The manners of ValueSlider, Java's BasicSlider (see BasicSlider): no focus, no ticks or labels,
+/// no wheel (a turn of the wheel over it goes to the widgets around it, so that a scroll area
+/// scrolls), and a press beside the thumb puts the thumb there and drags it, as FlatLaf's slider
+/// does. Its page step is Java's block increment, a tenth of the range, at least one
+/// (BasicSliderUI.scrollByBlock(): (maximum - minimum) / 10, computed without Java's int
+/// overflow), which no gesture reaches. Enabled: the binding's isEnabled() and setFieldEnabled()
+/// together, as IntSpinBox.
 ///
-/// Deviations from OpenRocket: a value beyond the bounds (a file's count, which the extension
-/// does not clamp) puts the slider at the bound it passed, and a move brings it in; Java's
+/// Deviation from OpenRocket: a value beyond the bounds (a file's count, which the extension does
+/// not clamp) puts the slider at the bound it passed, and a move brings it in; Java's
 /// DefaultBoundedRangeModel refuses such a value when the configurator is made (an
-/// IllegalArgumentException, "invalid range properties"). The tenth of the range is computed
-/// without Java's int overflow (the default bounds Integer.MIN_VALUE to MAX_VALUE give Java a step
-/// of 1).
-class IntSlider : public QSlider
+/// IllegalArgumentException, "invalid range properties").
+class IntSlider : public BasicSlider
 {
     Q_OBJECT
 
@@ -56,9 +55,6 @@ public:
     /// Whether the field may be edited as far as the dialog is concerned (see UnitSpinBox).
     [[nodiscard]] bool isFieldEnabled() const noexcept { return m_fieldEnabled; }
     void               setFieldEnabled(bool enabled);
-
-protected:
-    void wheelEvent(QWheelEvent* event) override;
 
 private:
     /// Shows the value's position and the enabled state.

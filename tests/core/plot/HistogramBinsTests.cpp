@@ -172,6 +172,29 @@ TEST(HistogramBins, NoBinsOrNoValuesAreBugs)
     EXPECT_THROW(static_cast<void>(HistogramBins::forMetric({})), BugError);
 }
 
+TEST(HistogramBins, ABinThatStartsAboveItsEndIsABug)
+{
+    // JFreeChart's HistogramBin refuses a start above the end ("HistogramBin():  startBoundary >
+    // endBoundary."): a given minimum above the maximum, and values that are all NaN, whose range
+    // stays at Double.MAX_VALUE and -Double.MAX_VALUE.
+    const std::vector<double> values{1, 2};
+    EXPECT_THROW(static_cast<void>(HistogramBins(values, 3, 5.0, 1.0)), BugError);
+    EXPECT_THROW(static_cast<void>(HistogramBins(values, 1, 5.0, 1.0)), BugError);
+    const std::vector<double> allNaN{kNaN, kNaN, kNaN};
+    EXPECT_THROW(static_cast<void>(HistogramBins::forMetric(allNaN)), BugError);
+    const std::vector<double> oneNaN{kNaN};
+    EXPECT_THROW(static_cast<void>(HistogramBins::overValues(oneNaN, 3)), BugError);
+    // A NaN or infinite boundary is no error (Java's comparison is false for a NaN): a NaN among
+    // the values, an infinite minimum, and an empty range.
+    const std::vector<double> someNaN{kNaN, 1, 2};
+    EXPECT_EQ(HistogramBins::forMetric(someNaN).bins().size(), 5U);
+    const std::vector<double> negativeInfinity{-kInfinity, 1};
+    const HistogramBins       infinite = HistogramBins::forMetric(negativeInfinity);
+    EXPECT_EQ(infinite.minimum(), -kInfinity);
+    EXPECT_EQ(countsOf(infinite), (std::vector<int>{1, 0, 0, 0, 1}));
+    EXPECT_EQ(countsOf(HistogramBins(values, 2, 1.0, 1.0)), (std::vector<int>{0, 2}));
+}
+
 TEST(HistogramBins, TheBinCountGrowsWithTheSquareRootOfTheSampleCount)
 {
     EXPECT_EQ(HistogramBins::binsForSampleCount(-1), 5);

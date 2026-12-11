@@ -1,6 +1,7 @@
 #include "QtRocket/gui/plot/PlotInputBindings.h"
 
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -138,6 +139,33 @@ struct LastText
         bindings.bindings(), [](const rocketplot::InputBindings::Binding& binding) {
             return binding.action == PlotAction::BOX_ZOOM || binding.button == Qt::RightButton;
         });
+}
+
+/// Whether @p bindings pan with the left drag and zoom with the wheel whatever keys are held: every
+/// combination of Shift, Ctrl, Alt and Meta (OpenRocket's landing chart tests none of them).
+[[nodiscard]] testing::AssertionResult pansAndZoomsWithAnyKeys(
+    const rocketplot::InputBindings& bindings)
+{
+    constexpr std::array<Qt::KeyboardModifier, 4> kKeys{Qt::ShiftModifier, Qt::ControlModifier,
+                                                        Qt::AltModifier, Qt::MetaModifier};
+    for (unsigned subset = 0; subset < 16U; ++subset)
+    {
+        Qt::KeyboardModifiers modifiers = Qt::NoModifier;
+        for (unsigned key = 0; key < kKeys.size(); ++key)
+        {
+            if ((subset & (1U << key)) != 0U)
+            {
+                modifiers |= kKeys.at(key);
+            }
+        }
+        if (leftAction(bindings, Gesture::DRAG, modifiers) != PlotAction::PAN ||
+            leftAction(bindings, Gesture::WHEEL, modifiers) != PlotAction::ZOOM)
+        {
+            return testing::AssertionFailure()
+                   << "no pan or zoom with the modifiers " << modifiers.toInt();
+        }
+    }
+    return testing::AssertionSuccess();
 }
 
 /// Whether @p inner lies inside @p outer and is narrower.
@@ -359,6 +387,12 @@ TEST_F(PlotInputBindingsTest, TheLandingChartPansWithTheLeftDragAndZoomsWithTheW
     EXPECT_EQ(leftAction(bindings, Gesture::WHEEL), PlotAction::ZOOM);
     EXPECT_EQ(leftAction(bindings, Gesture::WHEEL, Qt::ShiftModifier), PlotAction::ZOOM);
     EXPECT_EQ(leftAction(bindings, Gesture::WHEEL, Qt::ControlModifier), PlotAction::ZOOM);
+    // Alt (Option on macOS), Meta (the Control key on macOS) and any two keys too.
+    EXPECT_EQ(leftAction(bindings, Gesture::DRAG, Qt::AltModifier), PlotAction::PAN);
+    EXPECT_EQ(leftAction(bindings, Gesture::WHEEL, Qt::MetaModifier), PlotAction::ZOOM);
+    EXPECT_EQ(leftAction(bindings, Gesture::DRAG, Qt::ControlModifier | Qt::ShiftModifier),
+              PlotAction::PAN);
+    EXPECT_TRUE(pansAndZoomsWithAnyKeys(bindings));
     // QtRocket's other charts' gestures besides.
     EXPECT_EQ(leftAction(bindings, Gesture::DOUBLE_CLICK), PlotAction::RESET);
     EXPECT_EQ(bindings.action(Gesture::CLICK, Qt::BackButton, Qt::NoModifier), PlotAction::BACK);

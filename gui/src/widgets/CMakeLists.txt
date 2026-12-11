@@ -1,6 +1,7 @@
 # GUI area 4, widgets: the spin boxes, selectors and other widgets the dialogs are made of.
 # Each source with its header (${gui_include_dir}/widgets/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
+    BasicSlider.cpp ${gui_include_dir}/widgets/BasicSlider.h
     BindingScope.cpp ${gui_include_dir}/widgets/BindingScope.h
     BoolCheckBox.cpp ${gui_include_dir}/widgets/BoolCheckBox.h
     CollapsiblePanel.cpp ${gui_include_dir}/widgets/CollapsiblePanel.h

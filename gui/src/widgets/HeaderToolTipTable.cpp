@@ -69,11 +69,14 @@ HeaderToolTipTable::HeaderToolTipTable(QAbstractItemModel* model, ToolTipProvide
   : QTableView(parent), m_provider(std::move(provider))
 {
     // Java's header keeps the look of JTable's default one: Qt's header with QTableView's
-    // settings (clickable sections, highlighted ones).
+    // settings (clickable sections, highlighted ones), whose columns the user drags into another
+    // order (a JTableHeader's reorderingAllowed, true unless turned off, which neither Monte Carlo
+    // table does) and resizes (resizingAllowed: Qt's interactive sections).
     auto* const header = makeChild<ToolTipHeader>(
         this, ToolTipHeader::ToolTipAt([this](int x) { return headerToolTipAt(x); }));
     header->setSectionsClickable(true);
     header->setHighlightSections(true);
+    header->setSectionsMovable(true);
     setHorizontalHeader(header);
     if (model != nullptr)
     {

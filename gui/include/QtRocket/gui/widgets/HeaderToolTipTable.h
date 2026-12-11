@@ -19,7 +19,9 @@ namespace QtRocket::Gui
 /// tip, Java's getModelIndex()) and shows the provider's text for it; nothing where there is no
 /// section, the provider gives an empty text (Java: null) or there is no provider. The model's own
 /// header tool tips (Qt::ToolTipRole) are not shown: the provider's take their place, as Java's
-/// JTableHeader shows only what getToolTipText() returns.
+/// JTableHeader shows only what getToolTipText() returns. As a JTable's default header, the
+/// user drags the columns into another order (a JTableHeader's reorderingAllowed, which neither
+/// Monte Carlo table turns off) and resizes them.
 class HeaderToolTipTable : public QTableView
 {
     Q_OBJECT

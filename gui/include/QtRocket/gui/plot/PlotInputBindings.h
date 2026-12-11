@@ -84,9 +84,10 @@ public:
     /// its own zoom, wheel or popup (createChartPanel()), whose left drag over the data area pans
     /// (whatever keys are held) and whose wheel there zooms both axes by 1.15 to the power of the
     /// wheel's turn, about the middle of the view. Here:
-    /// - Left drag, with no key, Shift or Ctrl held: PAN (no box zoom, which "can distort a
-    ///   geographic scatter plot").
-    /// - Wheel, with no key, Ctrl or Shift held: ZOOM, both axes (the plot keeps its aspect
+    /// - Left drag, whatever keys are held (every combination of Shift, Ctrl, Alt and Meta, which
+    ///   rocketplot matches exactly): PAN (no box zoom, which "can distort a geographic scatter
+    ///   plot").
+    /// - Wheel, whatever keys are held: ZOOM, both axes (the plot keeps its aspect
     ///   ratio, which makes every zoom zoom both), about the pointer: rocketplot zooms about the
     ///   pointer where OpenRocket zooms about the middle of the view (rocketplot's N25, a gesture
     ///   difference), by rocketplot's step for a notch.

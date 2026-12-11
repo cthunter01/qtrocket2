@@ -3,12 +3,11 @@
 #include <memory>
 
 #include <QObject>
-#include <QSlider>
 
 #include "QtRocket/gui/binding/SliderMapping.h"
+#include "QtRocket/gui/widgets/BasicSlider.h"
 #include "QtRocket/util/Signal.h"
 
-class QWheelEvent;
 class QWidget;
 
 namespace QtRocket::Gui
@@ -36,10 +35,11 @@ class DoubleBinding;
 ///
 /// The slider takes no focus and no wheel (Java's BasicSlider is not focusable, and neither
 /// Swing's BasicSliderUI nor FlatLaf's slider takes the wheel): a turn of the wheel over it goes
-/// to the widgets around it, so that a scroll area scrolls. A click on the groove moves it by a
-/// tenth of its range, as Swing's BasicSliderUI.scrollByBlock(). Enabled: the binding's isEnabled()
-/// and setFieldEnabled() together, as UnitSpinBox.
-class ValueSlider : public QSlider
+/// to the widgets around it, so that a scroll area scrolls. A press beside the thumb puts the
+/// thumb there and drags it, as FlatLaf's slider does (BasicSlider); its page step is Java's block
+/// increment, a tenth of its range (Swing's BasicSliderUI.scrollByBlock()), which no gesture
+/// reaches. Enabled: the binding's isEnabled() and setFieldEnabled() together, as UnitSpinBox.
+class ValueSlider : public BasicSlider
 {
     Q_OBJECT
 
@@ -83,9 +83,6 @@ public:
     /// Whether the field may be edited as far as the dialog is concerned (see UnitSpinBox).
     [[nodiscard]] bool isFieldEnabled() const noexcept { return m_fieldEnabled; }
     void               setFieldEnabled(bool enabled);
-
-protected:
-    void wheelEvent(QWheelEvent* event) override;
 
 private:
     void connectBindings();

@@ -24,7 +24,7 @@ namespace QtRocket
 /// negative subpatterns are not supported.
 ///
 /// Grouping (Milestone 7: "#,##0.###", NumberFormat.getNumberInstance(Locale.US), the numbers of
-/// the Monte Carlo landing chart's tool tips and of the Stop Simulation configurator): a pattern
+/// the Monte Carlo landing chart's tool tips, JFreeChart's StandardXYToolTipGenerator): a pattern
 /// without an exponent may hold ',' among its integer digits. The grouping size is the number of
 /// digits after the last ',' (Java: "#,##,###,####" is "######,####", grouping by 4), from 1 to
 /// 127; the integer digits of a formatted number, the leading zeros of the minimum included, are
@@ -43,6 +43,13 @@ namespace QtRocket
 /// a value of magnitude up to 2^31 - 1 from the exact value of its double rounded half to even,
 /// not from FloatingDecimal's digits: 5e-4, whose double lies above 5e-4, is "0.001" there and
 /// "0" with "0.###" (whose digits "50" make a tie). Elsewhere the two agree but on such ties.
+/// format() reproduces Java's DecimalFormat.format(double) (NumberFormat.format(double), whose
+/// fast path this is), and so JFreeChart's tool tips, which format a double. Java takes the
+/// general path, FloatingDecimal's digits, everywhere else: format(Object) of a Double, a Swing
+/// NumberFormatter (a JSpinner's NumberEditor, a JFormattedTextField) and MessageFormat's
+/// "{0,number}" give "0" for 5e-4 with "#,##0.###" too. A port of those formats with the pattern
+/// without its ',' ("0.###"), which never takes the exact path, and groups the digits itself, as
+/// the GUI's NumberSpinBox::valueText() does.
 class DecimalFormat
 {
 public:

@@ -9,12 +9,11 @@
 #include <QPointer>
 #include <QScopedValueRollback>
 #include <QSlider>
-#include <QWheelEvent>
 #include <QWidget>
-#include <Qt>
 
 #include "QtRocket/gui/binding/IntBinding.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/widgets/BasicSlider.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Signal.h"
 
@@ -34,8 +33,8 @@ namespace
     return binding;
 }
 
-/// What a click on the groove moves a slider from @p minimum to @p maximum: a tenth of the range,
-/// at least 1 (Swing's BasicSliderUI.scrollByBlock()), computed without overflow.
+/// Java's block increment of a slider from @p minimum to @p maximum: a tenth of the range, at
+/// least 1 (Swing's BasicSliderUI.scrollByBlock()), computed without overflow.
 [[nodiscard]] int blockIncrement(int minimum, int maximum)
 {
     const std::int64_t range = static_cast<std::int64_t>(maximum) - minimum;
@@ -46,15 +45,12 @@ namespace
 }  // namespace
 
 IntSlider::IntSlider(std::shared_ptr<IntBinding> binding, QWidget* parent)
-  : QSlider(Qt::Horizontal, parent), m_binding(checkedBinding(std::move(binding)))
+  : BasicSlider(parent), m_binding(checkedBinding(std::move(binding)))
 {
     // Java's slider model: DefaultBoundedRangeModel(value, 0, minValue, maxValue).
     setRange(m_binding->minimum(), m_binding->maximum());
     setSingleStep(1);
     setPageStep(blockIncrement(m_binding->minimum(), m_binding->maximum()));
-    // Java's BasicSlider: not focusable, no labels.
-    setFocusPolicy(Qt::NoFocus);
-    setTickPosition(QSlider::NoTicks);
     connect(this, &QSlider::valueChanged, this, [this](int position) {
         Guard::run([this, position] { moved(position); }, objectName());
     });
@@ -93,11 +89,6 @@ void IntSlider::moved(int position)
     {
         refresh();  // where the value ended up: a write that sets nothing fires nothing
     }
-}
-
-void IntSlider::wheelEvent(QWheelEvent* event)
-{
-    event->ignore();  // on to the widgets around it: a scroll area scrolls
 }
 
 }  // namespace QtRocket::Gui

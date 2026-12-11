@@ -24,8 +24,9 @@ namespace QtRocket
 ///   (int) ((value - minimum) / (maximum - minimum) * bins), its fraction first raised to 0 when
 ///   negative (a value below a given minimum counts in bin 0) and the index lowered to the last
 ///   bin when it reaches the bin count (Java's (int): NaN gives 0, beyond the int range saturates).
-/// - Over the values' own range (overValues()), the minimum and maximum skip the NaNs (all NaN:
-///   Double.MAX_VALUE and -Double.MAX_VALUE, as Java).
+/// - Over the values' own range (overValues()), the minimum and maximum skip the NaNs. When every
+///   value is a NaN they stay at Java's starting values, Double.MAX_VALUE and -Double.MAX_VALUE,
+///   so the first bin starts above its end and is refused, as in Java (below).
 /// - A bin's x value, where its tool tip and readout stand, is (start + end) / 2.
 /// Only + - * / and comparisons are involved, so the bins are JFreeChart's to the last bit on
 /// every platform.
@@ -35,10 +36,14 @@ namespace QtRocket
 /// Math.max, which a NaN makes NaN and so never equal) is padded by max(1e-9, |minimum| * 0.01) on
 /// both sides.
 ///
-/// Errors: a bin count below 1 and no values over the values' own range are programming errors
-/// (BugError; Java: IllegalArgumentException "The 'bins' value must be at least 1." and "Null or
-/// zero length 'values' argument.", and createHistogramDataset() a NoSuchElementException); over a
-/// given range, no values give empty bins, as in Java.
+/// Errors: a bin count below 1, no values over the values' own range, and a bin that starts above
+/// its end (a given minimum above the given maximum, or values that are all NaN; a NaN boundary is
+/// no error) are programming errors (BugError; Java: IllegalArgumentException "The 'bins' value
+/// must be at least 1.", "Null or zero length 'values' argument." and HistogramBin's
+/// "HistogramBin(): startBoundary > endBoundary.", and createHistogramDataset() a
+/// NoSuchElementException); over a given range, no values give empty bins, as in Java. OpenRocket's
+/// metric histogram never meets the bin error: MonteCarloResult.getMetricValues() keeps only finite
+/// values.
 class HistogramBins
 {
 public:
@@ -57,18 +62,19 @@ public:
 
     /// HistogramDataset.addSeries(key, values, bins, minimum, maximum): @p binCount bins over
     /// [@p minimum, @p maximum] holding @p values (see the class comment).
-    /// @throws BugError when @p binCount is below 1
+    /// @throws BugError when @p binCount is below 1 or a bin starts above its end (@p minimum
+    ///         above @p maximum)
     HistogramBins(std::span<const double> values, int binCount, double minimum, double maximum);
 
     /// HistogramDataset.addSeries(key, values, bins): over the values' own range, the NaNs
     /// skipped.
-    /// @throws BugError when @p binCount is below 1 or @p values is empty
+    /// @throws BugError when @p binCount is below 1, @p values is empty or every value is a NaN
     [[nodiscard]] static HistogramBins overValues(std::span<const double> values, int binCount);
 
     /// OpenRocket's histogram of a Monte Carlo metric (MonteCarloMetricsPanel's
     /// createHistogramDataset()) of @p values, already in the unit shown: binsForSampleCount()
     /// bins over the values' range, a zero spread padded (see the class comment).
-    /// @throws BugError when @p values is empty
+    /// @throws BugError when @p values is empty or every value is a NaN
     [[nodiscard]] static HistogramBins forMetric(std::span<const double> values);
 
     /// MonteCarloMetricsPanel.binsForSampleCount(): ceil(sqrt(max(1, n))) within [5, 50].

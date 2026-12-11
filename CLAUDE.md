@@ -376,7 +376,8 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   Carlo "Export plot..." question); the shared widgets of Milestone 7: `widgets/UnitSelector`'s value mode
   (`UnitSelector::Display::VALUE`, Java's showValue: the binding's value with its unit, the component analysis'
   reference length and area), `widgets/IntSlider` (a count's slider over an `IntBinding`'s bounds, the counterpart
-  of `ValueSlider`), `widgets/DoubleCellDelegate` (a table's numbers in a unit, Java's DoubleCellEditor: a
+  of `ValueSlider`; both are `widgets/BasicSlider`s, Java's BasicSlider as FlatLaf moves it: a press beside the
+  thumb jumps there and drags it), `widgets/DoubleCellDelegate` (a table's numbers in a unit, Java's DoubleCellEditor: a
   `UnitSpinBox` over the binding a provider gives for each cell, or Qt's line edit on the model's text; the wind
   levels', the fin points' and the optimizer's tables; a table that draws its own way derives from it),
   `widgets/HeaderToolTipTable` (a table whose header's tool tips a provider gives by model column;
@@ -393,7 +394,9 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   whiskers, filled into rocketplot's `BoxStatistics` by hand), `plot/NumberAxisAutoRange` (JFreeChart's automatic
   ranges, the charts' home ranges with no margins of their own), `plot/PlotToolTip` (Plot.formatTooltip(), every
   plot's point tool tips) and `PlotConfiguration`'s virtual `addPlotDataType()`/`removePlotDataType()` (per-row
-  state of a subclass); `util/DecimalFormat` groups ("#,##0.###", NumberFormat.getNumberInstance())
+  state of a subclass); `util/DecimalFormat` groups ("#,##0.###", NumberFormat.getNumberInstance(), the exact
+  path of Java's format(double); a port of a Swing NumberFormatter or MessageFormat formats "0.###" and groups
+  itself, as `NumberSpinBox::valueText()`)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
