@@ -377,6 +377,7 @@ add_executable(QtRocket_core_tests
     document/SimulationCopyTests.cpp
     document/StorageOptionsTests.cpp
     document/test_documents_tests.cpp
+    file/component_analysis_csv_export_tests.cpp
     file/csv_export_golden_tests.cpp
     file/CsvExportTests.cpp
     file/DatabaseMotorFinderTests.cpp
