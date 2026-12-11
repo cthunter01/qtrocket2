@@ -26,7 +26,7 @@ class RocketComponent;
 /// The three tables of the component analysis' General tab, Stability, Drag characteristics and
 /// Roll dynamics, with the reference length and area and the warnings: what OpenRocket's
 /// ComponentAnalysisGeneralPanel.stateChanged() computes (ComponentAnalysisGeneralPanel.java:
-/// 635-749), without Swing, and its static helpers (isComponentSupportedIn*Table(),
+/// 635-748), without Swing, and its static helpers (isComponentSupportedIn*Table(),
 /// getStabilityTableSources(), getComponentHierarchyDepth(): :754-800). The dialog computes them
 /// whenever the rocket or a parameter changes; the values are copied out at once, and every row
 /// keeps its component by id (RowComponent), never by pointer: the force analysis' map holds

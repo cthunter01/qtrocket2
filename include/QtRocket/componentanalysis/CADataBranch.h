@@ -35,7 +35,7 @@ class CADomainDataType;
 /// the choice of components) gives what Java gives for a type the branch lacks: an empty column
 /// (get()), no copy (getClone()) and NaN (getLast(), getMinimum(), getMaximum()), never a crash.
 /// That is OpenRocket bug 132's core part: Java's plot reads such a column by index and its export
-/// dereferences the missing copy (CAPlot.java:226-233, CSVExport.java:229-233).
+/// dereferences the missing copy (CAPlot.java:57-63, CSVExport.java:229-233).
 ///
 /// The base class' columns: a type that is no domain type also gets a column of the base class
 /// (all NaN, as in Java, where it exists so that getTypes() lists the type); the base class'

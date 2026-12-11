@@ -14,12 +14,14 @@
 //   symmetric design is rounding noise, so QtRocket's own Worst is checked for what an equally bad
 //   direction has to give (the rule of aero_golden_tests.cpp's worst CPs);
 // - the tables at fixed conditions (the wind direction 30 degrees, the angle of attack 5 degrees,
-//   Mach 0.8, the roll rate 1 rad/s, Worst off);
-// and on the selected configuration at the fixed conditions: the sweeps of the four domain
-// parameters over their default ranges (the domain values of every point exactly; the values of
-// the rocket and its assemblies at every stride-th point; every column's minimum and maximum) and
-// over Mach 0 to 2 in steps of 0.25 (every column of every component), and the export of the sweep
-// over the angles of attack, byte for byte. Tolerances: GoldenComponentAnalysisChecks.h.
+//   Mach 0.8, the roll rate 60 degrees per second, Worst off);
+// and on the selected configuration: the tables at supersonic conditions (45 degrees, 10 degrees,
+// Mach 1.5, 120 degrees per second, Worst off), where the force analysis warns; at the fixed
+// conditions, the sweeps of the four domain parameters over their default ranges (the domain
+// values of every point exactly; the values of the rocket at every point and of its other
+// assemblies at every stride-th point; every column's minimum and maximum) and over Mach 0 to 2 in
+// steps of 0.25 (every column of every component), and the export of the sweep over the angles of
+// attack, byte for byte. Tolerances: GoldenComponentAnalysisChecks.h.
 //
 // OpenRocket bugs 128 and 129 are fixed in the goldens by the tool (its README, "Tool fixes"): a
 // sweep runs at the parameters as they are, and its total roll coefficient is the forcing less
@@ -47,12 +49,15 @@
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/AutomaticDimensions.h"
 #include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/unit/Unit.h"
+#include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Error.h"
 #include "goldens/GoldenComponentAnalysis.h"
 #include "goldens/GoldenComponentAnalysisChecks.h"
 #include "goldens/GoldenData.h"
 #include "goldens/GoldenExamples.h"
 #include "rocket/TestRockets.h"
+#include "unit/DefaultUnitsGuard.h"
 
 namespace
 {
@@ -173,11 +178,12 @@ TEST(ComponentAnalysisGoldenTables, TheManifestIsOpenRocketsOfTheGoldensCommit)
     EXPECT_EQ(manifest.toolFixes, (std::vector<int>{128, 129}));
 }
 
-TEST(ComponentAnalysisGoldenTables, TheConditionsAreTheDialogsAndTheFixedOnes)
+TEST(ComponentAnalysisGoldenTables, TheConditionsAreTheDialogsTheFixedAndTheSupersonicOnes)
 {
     // The dialog as it opens: the figure's rotation 0, the angle of attack 0, the default Mach
-    // number 0.3 and the roll rate 0; the fixed conditions: 30 degrees, 5 degrees, Mach 0.8, 1
-    // rad/s.
+    // number 0.3 and the roll rate 0; the fixed conditions: 30 degrees, 5 degrees, Mach 0.8, 60
+    // degrees per second; the supersonic ones: 45 degrees, 10 degrees, Mach 1.5, 120 degrees per
+    // second.
     const GoldenCAManifest& manifest = manifestOrFail();
     EXPECT_EQ(manifest.worst.theta, 0.0);
     EXPECT_EQ(manifest.worst.aoa, 0.0);
@@ -186,7 +192,48 @@ TEST(ComponentAnalysisGoldenTables, TheConditionsAreTheDialogsAndTheFixedOnes)
     EXPECT_DOUBLE_EQ(manifest.fixed.theta, std::numbers::pi / 6);
     EXPECT_DOUBLE_EQ(manifest.fixed.aoa, std::numbers::pi / 36);
     EXPECT_EQ(manifest.fixed.mach, 0.8);
-    EXPECT_EQ(manifest.fixed.rollRate, 1.0);
+    EXPECT_DOUBLE_EQ(manifest.fixed.rollRate, std::numbers::pi / 3);
+    EXPECT_DOUBLE_EQ(manifest.supersonic.theta, std::numbers::pi / 4);
+    EXPECT_DOUBLE_EQ(manifest.supersonic.aoa, std::numbers::pi / 18);
+    EXPECT_EQ(manifest.supersonic.mach, 1.5);
+    EXPECT_DOUBLE_EQ(manifest.supersonic.rollRate, 2 * std::numbers::pi / 3);
+}
+
+/// What differs between @p conditions and what typing @p theta, @p aoa, @p mach and @p rollRate
+/// into the General tab's spinners in their default units gives (degrees, the coefficient's unit,
+/// degrees per second), to the bit.
+[[nodiscard]] std::string typedDifferences(const QtRocket::Test::GoldenCAConditions& conditions,
+                                           double theta, double aoa, double mach, double rollRate)
+{
+    const QtRocket::Unit& angle =
+        QtRocket::unitGroup(QtRocket::UnitGroupId::ANGLE).getDefaultUnit();
+    const QtRocket::Unit& coefficient =
+        QtRocket::unitGroup(QtRocket::UnitGroupId::COEFFICIENT).getDefaultUnit();
+    const QtRocket::Unit& roll = QtRocket::unitGroup(QtRocket::UnitGroupId::ROLL).getDefaultUnit();
+    std::string           report;
+    const auto            check = [&report](std::string_view what, double expected, double typed) {
+        if (expected != typed)
+        {
+            report += std::format("{}: {} where typing gives {}\n", what, expected, typed);
+        }
+    };
+    check("theta", conditions.theta, angle.fromUnit(theta));
+    check("aoa", conditions.aoa, angle.fromUnit(aoa));
+    check("mach", conditions.mach, coefficient.fromUnit(mach));
+    check("rollRate", conditions.rollRate, roll.fromUnit(rollRate));
+    return report;
+}
+
+TEST(ComponentAnalysisGoldenTables, TheFixedAndSupersonicConditionsAreWhatAUserTypes)
+{
+    // The GUI's exit (Milestone 7 run 4) sets these conditions through the General tab's spinners
+    // in their default units and compares with these tables.
+    const QtRocket::Test::DefaultUnitsGuard units;
+    const GoldenCAManifest&                 manifest = manifestOrFail();
+    EXPECT_EQ(QtRocket::unitGroup(QtRocket::UnitGroupId::ROLL).getDefaultUnit().getUnit(),
+              "\xC2\xB0/s");
+    EXPECT_EQ(typedDifferences(manifest.fixed, 30, 5, 0.8, 60), "");
+    EXPECT_EQ(typedDifferences(manifest.supersonic, 45, 10, 1.5, 120), "");
 }
 
 TEST(ComponentAnalysisGoldenTables, TheSweepsAreTheDefaultRangesWithQtRocketsDomainValues)
@@ -297,6 +344,7 @@ TEST(ComponentAnalysisGolden, TheExamplesAreOpenRockets)
     EXPECT_EQ(run.golden.configurations, 66) << "the default configurations included";
     EXPECT_EQ(run.golden.sweeps, 80) << "5 per example";
     EXPECT_EQ(run.golden.exports, 16);
+    EXPECT_EQ(run.golden.warnings, 16) << "the supersonic warning of each example's bodies";
 }
 
 TEST(ComponentAnalysisGolden, TheTestRocketsAreOpenRockets)
@@ -307,13 +355,15 @@ TEST(ComponentAnalysisGolden, TheTestRocketsAreOpenRockets)
     EXPECT_EQ(run.golden.configurations, 47) << "the default configurations included";
     EXPECT_EQ(run.golden.sweeps, 65) << "5 per test rocket";
     EXPECT_EQ(run.golden.exports, 13);
+    EXPECT_EQ(run.golden.warnings, 13) << "the supersonic warning of each test rocket's bodies";
 }
 
 // ================================================================================= mutations
 
 // The comparison is not vacuous: one golden value of the Big Blue (one configuration) changed by
-// four times the relative tolerance, or a domain value by one ulp, or a text by a character, is
-// reported in the one line that names it; a value changed by a quarter of the tolerance is not.
+// four times the relative tolerance, or a domain value by one ulp, or a text by a character, or a
+// warning added or dropped, is reported in the one line that names it; a value changed by a
+// quarter of the tolerance is not.
 
 /// A change to the golden of the Big Blue that the comparison has to report in one line.
 struct CAMutation
@@ -352,13 +402,20 @@ constexpr double kWithinTolerance = 2.5e-10;
              },
          .context = "configuration 0:",
          .line    = "  fixed.roll["},
-        {.name = "AColumnValue",
+        {.name = "ARocketColumnValue",
          .apply =
              [](GoldenCAInput& input, GoldenCAManifest&) {
                  input.sweeps.at(1).columns.at(1).values.at(3) *= 1 + kBeyondTolerance;
              },
          .context = "sweep mach:",
-         .line    = "  / CNA[30]: expected "},
+         .line    = "  / CNA[3]: expected "},
+        {.name = "AStageColumnValue",
+         .apply =
+             [](GoldenCAInput& input, GoldenCAManifest&) {
+                 input.sweeps.at(1).columns.at(11).values.at(3) *= 1 + kBeyondTolerance;
+             },
+         .context = "sweep mach:",
+         .line    = "  /0 CNA[30]: expected "},
         {.name = "AColumnMaximum",
          .apply =
              [](GoldenCAInput& input, GoldenCAManifest&) {
@@ -386,6 +443,23 @@ constexpr double kWithinTolerance = 2.5e-10;
              },
          .context = "configuration 0:",
          .line    = "  fixed.warnings: number: expected 1, got 0"},
+        {.name = "ASupersonicValue",
+         .apply =
+             [](GoldenCAInput& input, GoldenCAManifest&) {
+                 input.supersonic.drag.at(0).pressureCD *= 1 + kBeyondTolerance;
+             },
+         .context = "supersonic:",
+         .line    = "  supersonic.drag[0].pressureCD: expected "},
+        {.name    = "ASupersonicWarningText",
+         .apply   = [](GoldenCAInput& input,
+                       GoldenCAManifest&) { input.supersonic.warnings.at(0) += '!'; },
+         .context = "supersonic:",
+         .line    = "  supersonic.warnings[0]: expected "},
+        {.name    = "AMissingSupersonicWarning",
+         .apply   = [](GoldenCAInput& input,
+                       GoldenCAManifest&) { input.supersonic.warnings.clear(); },
+         .context = "supersonic:",
+         .line    = "  supersonic.warnings: number: expected 0, got 1"},
         {.name    = "TheExport",
          .apply   = [](GoldenCAInput& input,
                        GoldenCAManifest&) { input.csv.at(input.csv.find("\n0,") + 1) = '9'; },

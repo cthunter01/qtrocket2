@@ -40,7 +40,7 @@ inline constexpr double kGoldenCAZeroFloor = 1e-15;
 struct GoldenCACounts
 {
     int configurations{0};  ///< the configurations
-    int tables{0};          ///< the sets of three tables (two per configuration)
+    int tables{0};          ///< the sets of three tables (two per configuration, the supersonic)
     int rows{0};            ///< the rows of the stability, drag and roll tables
     int warnings{0};        ///< the warnings of the tables
     int worstThetas{0};     ///< QtRocket's Worst checked, one per configuration
@@ -60,7 +60,8 @@ struct GoldenCACounts
 /// toText() of @p counts.
 std::ostream& operator<<(std::ostream& out, const GoldenCACounts& counts);
 
-/// What @p input holds, a configuration counted with its two tables and its worst theta.
+/// What @p input holds, a configuration counted with its two tables and its worst theta, and the
+/// supersonic tables.
 [[nodiscard]] GoldenCACounts goldenCACounts(const GoldenCAInput& input);
 
 /// What the comparison of a design with its golden compared and found.
@@ -82,8 +83,9 @@ void compareCATables(GoldenMismatches& m, std::string_view prefix, const GoldenC
 /// Compares the sweep @p actual of @p rocket's selected configuration with the golden sweep
 /// @p expected of @p definition: the number of points, the domain values (exactly), every golden
 /// column (its component by golden path and name, its minimum, maximum and the values at
-/// GoldenCASweepDefinition::storedIndices()), and that QtRocket has a column of a data type and a
-/// component exactly where the golden has one (of every component, or of the assemblies).
+/// GoldenCASweepDefinition::storedIndices() of its path), and that QtRocket has a column of a data
+/// type and a component exactly where the golden has one (of every component, or of the
+/// assemblies).
 void compareCASweep(GoldenMismatches& m, const GoldenCASweepDefinition& definition,
                     const GoldenCASweep& expected, const CADataBranch& actual, const Rocket& rocket,
                     GoldenCACounts& counts);
@@ -101,11 +103,12 @@ void checkCAWorstTheta(GoldenMismatches& m, const GoldenCATables& expected, cons
 /// them: every flight configuration (selected while it is compared, with a BarrowmanCalculator and
 /// FlightConditions of its own): its header (the id unless @p randomConfigurationId, for a
 /// configuration other than the default), the tables at OpenRocket's worst direction and QtRocket's
-/// Worst, and the tables at the fixed conditions; then, on the selected configuration at the fixed
-/// conditions (the parameters in the default units, as the General tab gives them), every sweep
-/// and the export of the manifest's sweep. @p preferences are those the names of the
-/// configurations are made with (the examples' store, or an empty one for the test rockets). The
-/// rocket's automatic dimensions must be settled, and its selection is restored.
+/// Worst, and the tables at the fixed conditions; then, on the selected configuration, the tables
+/// at the supersonic conditions and, at the fixed conditions (the parameters in the default units,
+/// as the General tab gives them), every sweep and the export of the manifest's sweep.
+/// @p preferences are those the names of the configurations are made with (the examples' store,
+/// or an empty one for the test rockets). The rocket's automatic dimensions must be settled, and
+/// its selection is restored.
 [[nodiscard]] GoldenCAComparison compareComponentAnalysis(Rocket&                 rocket,
                                                           const GoldenCAInput&    input,
                                                           const GoldenCAManifest& manifest,

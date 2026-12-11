@@ -199,9 +199,10 @@ void requireRow(const Json& value, std::size_t size, std::string_view what)
                                   .max           = number(value, "max"),
                                   .delta         = number(value, "delta"),
                                   .stride        = count(value, "stride"),
+                                  .rocketStride  = count(value, "rocketStride"),
                                   .allComponents = components == "all",
                                   .values        = numbers(member(value, "values"), "values")};
-    if (sweep.stride == 0)
+    if (sweep.stride == 0 || sweep.rocketStride == 0)
     {
         throw CAGoldenFormatError("a sweep's stride is 0");
     }
@@ -244,6 +245,7 @@ void requireRow(const Json& value, std::size_t size, std::string_view what)
     const Json& conditions     = member(document, "conditions");
     manifest.worst             = conditionsOf(member(conditions, "worst"));
     manifest.fixed             = conditionsOf(member(conditions, "fixed"));
+    manifest.supersonic        = conditionsOf(member(conditions, "supersonic"));
     for (const Json& sweep : array(document, "sweeps"))
     {
         manifest.sweeps.push_back(sweepDefinitionOf(sweep));
@@ -387,6 +389,7 @@ void requireRow(const Json& value, std::size_t size, std::string_view what)
     {
         input.configurations.push_back(configurationOf(configuration));
     }
+    input.supersonic = tablesOf(member(member(document, "supersonic"), "tables"));
     for (const Json& sweep : array(document, "sweeps"))
     {
         input.sweeps.push_back(sweepOf(sweep));
@@ -425,10 +428,16 @@ template <typename T, typename Reader>
 
 }  // namespace
 
-std::vector<std::size_t> GoldenCASweepDefinition::storedIndices() const
+std::size_t GoldenCASweepDefinition::strideOf(std::string_view path) const
 {
+    return path == "/" ? rocketStride : stride;
+}
+
+std::vector<std::size_t> GoldenCASweepDefinition::storedIndices(std::string_view path) const
+{
+    const std::size_t        step = strideOf(path);
     std::vector<std::size_t> indices;
-    for (std::size_t i = 0; i < values.size(); i += stride)
+    for (std::size_t i = 0; i < values.size(); i += step)
     {
         indices.push_back(i);
     }

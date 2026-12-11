@@ -30,11 +30,13 @@ class Unit;
 /// original at the time of the copy, but no connections. OpenRocket bug 128: Java's clone() is
 /// shallow and shares the listener list (CAParameters.java:144-150), so the sweep's clone, made
 /// when the dialog opens, drives the design view at every point of every sweep
-/// (CAParameterSweep.java:28); and as it is made when the dialog opens, later changes of the
-/// General tab never reach the sweeps (fixed in CAParameterSweep, which copies the live
-/// parameters). Java's clone also shares the Mutable, so immute() of a clone made the original
-/// immutable too; a copy here has its own (nothing in OpenRocket immutes these). A CAParameters
-/// is copied, never assigned or moved, so that no connection changes its object.
+/// (CAParameterSweep.java:28); and as it is made when the dialog opens, the sweeps run at the
+/// General tab's conditions of that moment, except that each sweep leaves its swept parameter at
+/// the General tab's value of its end, which the later sweeps of the other parameters use (fixed in
+/// CAParameterSweep, which copies the live parameters at every sweep). Java's clone also shares the
+/// Mutable, so immute() of a clone made the original immutable too; a copy here has its own
+/// (nothing in OpenRocket immutes these). A CAParameters is copied, never assigned or moved, so
+/// that no connection changes its object.
 ///
 /// Immutability (Java: Mutable): after immute() every setter of a value throws BugError (Java:
 /// IllegalStateException), raised at its caller; the unit setters are no changes, as in Java.

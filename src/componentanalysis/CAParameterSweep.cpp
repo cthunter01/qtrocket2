@@ -154,6 +154,13 @@ void addDragData(CADataBranch& branch, const ForceMap& aeroData, const Rocket& r
 }
 
 /// Java's addRollData(): the rocket's roll coefficients, the sums over the fin sets.
+///
+/// Kept from OpenRocket (reported to the user, no bug number yet): a tube fin set is no fin set
+/// (Java's `instanceof FinSet`, isFinSet() here), so the sums leave its roll forcing and damping
+/// out, and they overwrite the rocket's own forces that addComponentData() wrote just before,
+/// which include them (the column's running minimum and maximum keep those): for a design with
+/// tube fins the rocket's roll columns differ from its stage's and from the General tab's Roll
+/// dynamics table. See the class comment.
 void addRollData(CADataBranch& branch, const ForceMap& aeroData, const Rocket& rocket)
 {
     double totalRollForce   = 0;

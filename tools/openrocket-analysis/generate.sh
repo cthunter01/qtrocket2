@@ -34,7 +34,7 @@
 # data/components, OpenRocket's bundled databases byte for byte, which the script checks against the digests the
 # goldens' manifest records, and data/examples) and nothing of the user's: they run headless, with a home
 # directory, a java.util.prefs store and a temporary directory of their own in the work directory (only Linux's
-# java.util.prefs implementation reads that store from there). The component analysis takes about half a minute.
+# java.util.prefs implementation reads that store from there). The component analysis takes about ten seconds.
 set -euo pipefail
 
 all_families=(component-analysis)

@@ -42,10 +42,23 @@ class Rocket;
 ///   (the rocket, a stage, a booster or pod set) the roll forcing, roll damping and total roll
 ///   coefficients;
 /// - for the rocket: its CP and CNa again (without the NaN rule) and its five CDs again; then the
-///   roll coefficients as the sums over the fin sets of the analysis.
+///   roll coefficients as the sums over the fin sets of the analysis (ComponentKind's isFinSet():
+///   a tube fin set is none, as TubeFinSet is no FinSet in Java).
 /// A column is keyed by the component's id (CADataBranch), never by its pointer: the branch stays
 /// good when the rocket changes afterwards. The running minimum and maximum of a column see every
 /// value written to it, those written twice in a row too, as in Java.
+///
+/// Kept from OpenRocket (an inconsistency reported to the user, no bug number yet): the rocket's
+/// roll columns are written twice per point, first with the rocket's own forces of the analysis
+/// (which merge every component's, the tube fin sets' roll forcing and damping included), then
+/// with the sums over the fin sets, which leave the tube fin sets out
+/// (CAParameterSweep.java:151-155 and :178-193). So for a design with tube fins the rocket's roll
+/// forcing, damping and total columns leave them out, unlike the rocket's row of the General tab's
+/// Roll dynamics table and the columns of the stages ("Tube fin rocket", one stage: the rocket's
+/// roll damping is 0 at every point, its stage's is not), and the column's running minimum and
+/// maximum still hold the rocket's own values, which no point of the column shows (Infinity over a
+/// Mach sweep from 0); OpenRocket's plot takes its axis bounds from them
+/// (CAPlotConfiguration.java:91-95).
 ///
 /// The total roll coefficient is the roll forcing coefficient less the roll damping coefficient,
 /// as AerodynamicForces::getCroll() and the General tab's Roll dynamics table give it. OpenRocket
@@ -56,14 +69,20 @@ class Rocket;
 /// OpenRocket's plot.
 ///
 /// The parameters: OpenRocket bug 128. Java's sweep clones the parameters once, when it is made
-/// (CAParameterSweep.java:28), which the Plot / Export tab does when the dialog opens: the
-/// changes the user makes on the General tab afterwards never reach a sweep (while the export's
-/// "# Parameters" line prints the current ones), and as the shallow clone shares the listeners,
-/// every value of every sweep drives the design view (CAParameters.java:144-150). Here every
-/// sweep() copies the parameters it is given, the live ones, at its start (a copy has no
-/// connections, see CAParameters), sets the swept parameter on that copy only and drops it at
-/// its end: the parameters themselves are never changed, nothing connected to them hears of the
-/// sweep, and Java's reset of its clone to the initial value afterwards has nothing to do.
+/// (CAParameterSweep.java:28), which the Plot / Export tab does when the dialog opens
+/// (ComponentAnalysisPlotExportPanel.java:76), and at the end of every sweep sets the swept
+/// parameter of its clone to the initial value it is given (:60-61), the General tab's value of
+/// that moment (ComponentAnalysisPlotExportPanel.java:320, :333-346). So a sweep runs at the
+/// General tab's conditions of when the dialog opened, except for each parameter that an earlier
+/// sweep swept, which is at the General tab's value of the end of that sweep: a change on the
+/// General tab reaches the sweeps of the other parameters only after a sweep of the changed one
+/// (while the export's "# Parameters" line prints the current values). And as the shallow clone
+/// shares the listeners, every value of every sweep drives the design view
+/// (CAParameters.java:144-150). Here every sweep() copies the parameters it is given, the live
+/// ones, at its start (a copy has no connections, see CAParameters), sets the swept parameter on
+/// that copy only and drops it at its end: the parameters themselves are never changed, nothing
+/// connected to them hears of the sweep, and Java's reset of its clone to the initial value
+/// afterwards has nothing to do.
 ///
 /// The parameters, the calculator and the rocket must outlive the sweep; the parameters belong to
 /// the rocket (the selected configuration is the rocket's). Not thread-safe: the rocket's thread.

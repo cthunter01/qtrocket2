@@ -214,7 +214,7 @@ TEST(CADataBranch, ComponentValuesViewForMissingComponentIsEmpty)
 
 // OpenRocket bug 132 (its core part): a component the branch has no column for, removed from the
 // design or made inactive after it was chosen, gives an empty column, no copy and NaN, where
-// Java's plot reads the empty list by index (IndexOutOfBoundsException, CAPlot.java:226-233) and
+// Java's plot reads the empty list by index (IndexOutOfBoundsException, CAPlot.java:57-63) and
 // its export dereferences the missing copy (NullPointerException, CSVExport.java:229-233).
 TEST(CADataBranch, AComponentWithoutAColumnGivesNothingAndNeverCrashes)
 {

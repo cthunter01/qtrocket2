@@ -8,16 +8,18 @@
 // QtRocket's analyses with them; component_analysis_golden_tests.cpp (ComponentAnalysisGolden)
 // compares every input.
 //
-// manifest.json (GoldenCAManifest): OpenRocket's commit, the two sets of conditions (the dialog
-// as it opens, with Worst on; fixed conditions with Worst off), the five sweeps (their ranges,
-// the points whose values are written and the domain values of every point), the export's options,
-// the bugs the tool fixes (128, 129) and the inputs, in the order of the goldens' manifest.
+// manifest.json (GoldenCAManifest): OpenRocket's commit, the three sets of conditions (the dialog
+// as it opens, with Worst on; fixed conditions and supersonic ones with Worst off), the five
+// sweeps (their ranges, the points whose values are written and the domain values of every
+// point), the export's options, the bugs the tool fixes (128, 129) and the inputs, in the order of
+// the goldens' manifest.
 //
 // <input>.json (GoldenCAInput), per flight configuration of the design (in the order of
 // Rocket::getFlightConfigurationByIndex(i, true), the default first): the General tab's three
 // tables at the wind direction OpenRocket's Worst found and at the fixed conditions; for the
-// selected configuration at the fixed conditions, the columns of the five sweeps (a component by
-// its golden path, "/0/1", and its name) and the export of one sweep, byte for byte.
+// selected configuration the tables at the supersonic conditions (where the force analysis warns)
+// and, at the fixed conditions, the columns of the five sweeps (a component by its golden path,
+// "/0/1", and its name) and the export of one sweep, byte for byte.
 //
 // Numbers are OpenRocket's to the last bit (Double.toString(), which reads back as the same
 // double); NaN and the infinities are the strings "NaN", "Infinity" and "-Infinity".
@@ -50,7 +52,8 @@ struct GoldenCAConditions
 };
 
 /// A sweep the inputs hold: its domain and range, the points whose values are written (every
-/// stride-th, from the first, and the last) and which components' columns.
+/// stride-th of a component's column, every rocketStride-th of the rocket's, from the first, and
+/// the last) and which components' columns.
 struct GoldenCASweepDefinition
 {
     std::string  name;
@@ -59,15 +62,22 @@ struct GoldenCASweepDefinition
     double       max{0.0};
     double       delta{0.0};
     std::size_t  stride{1};
+    /// The stride of the rocket's columns (1: every point).
+    std::size_t rocketStride{1};
     /// Every component's columns ("all"), or those of the rocket and its other assemblies (the
     /// stages, booster sets and pod sets: "assemblies").
     bool allComponents{false};
     /// The domain values of every point, OpenRocket's (CAParameterSweep's rounding).
     std::vector<double> values;
 
-    /// The indices of the points whose values the columns hold: 0, stride, 2 stride, ... below
-    /// the number of points, and the last point.
-    [[nodiscard]] std::vector<std::size_t> storedIndices() const;
+    /// The stride of the column of the component at the golden path @p path: rocketStride for
+    /// the rocket ("/"), stride for any other component.
+    [[nodiscard]] std::size_t strideOf(std::string_view path) const;
+
+    /// The indices of the points whose values the column of the component at the golden path
+    /// @p path holds: 0, strideOf(path), 2 strideOf(path), ... below the number of points, and the
+    /// last point.
+    [[nodiscard]] std::vector<std::size_t> storedIndices(std::string_view path) const;
 };
 
 /// The export of the inputs: of which sweep, which fields (each the rocket's, in the default unit
@@ -102,7 +112,9 @@ struct GoldenCAManifest
     /// The conditions as the dialog opens (Worst on; theta the figure's rotation, 0).
     GoldenCAConditions worst;
     /// The fixed conditions (Worst off), also those of every sweep.
-    GoldenCAConditions                   fixed;
+    GoldenCAConditions fixed;
+    /// The supersonic conditions of the selected configuration's third set of tables (Worst off).
+    GoldenCAConditions                   supersonic;
     std::vector<GoldenCASweepDefinition> sweeps;
     GoldenCAExport                       csv;
     /// The OpenRocket bugs whose fixes the tool applies ("toolFixes": 128, 129).
@@ -160,7 +172,8 @@ struct GoldenCATables
     std::vector<GoldenCAStabilityRow> stability;
     std::vector<GoldenCADragRow>      drag;
     std::vector<GoldenCARollRow>      roll;
-    /// The texts of the force analysis' warnings (none: the dialog shows "No warnings.").
+    /// The texts of the force analysis' warnings (none at the dialog's first and the fixed
+    /// conditions: the dialog shows "No warnings."; at the supersonic ones the bodies' warning).
     std::vector<std::string> warnings;
 };
 
@@ -190,7 +203,7 @@ struct GoldenCAColumn
     /// The running minimum and maximum of every value the sweep wrote to the column.
     double minimum{0.0};
     double maximum{0.0};
-    /// The values at GoldenCASweepDefinition::storedIndices().
+    /// The values at GoldenCASweepDefinition::storedIndices(path).
     std::vector<double> values;
 };
 
@@ -209,7 +222,9 @@ struct GoldenCAInput
     std::string                        input;
     int                                selectedIndex{0};
     std::vector<GoldenCAConfiguration> configurations;
-    std::vector<GoldenCASweep>         sweeps;
+    /// The tables of the selected configuration at the manifest's supersonic conditions.
+    GoldenCATables             supersonic;
+    std::vector<GoldenCASweep> sweeps;
     /// The export of the manifest's GoldenCAExport::sweep, the bytes of the file.
     std::string csv;
 

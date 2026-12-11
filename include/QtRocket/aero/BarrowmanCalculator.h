@@ -61,10 +61,12 @@ class WarningSet;
 /// ones above it (unsupportedStageSelectionText()). The stage selection is the user's, not a
 /// programming error of the caller, so this is an ordinary failure: a caller that shows a force
 /// analysis (the component analysis, the override tab through ComponentDrag) reports it, and a
-/// flight that comes to such a selection ends with it (AbstractSimulationStepper). What the
-/// analysis should give for it is left to the milestone that builds the component analysis
-/// dialog. getCP() and getAerodynamicForces() work for such a selection, and the calculator is
-/// as good after the failure as before it.
+/// flight that comes to such a selection ends with it (AbstractSimulationStepper). The component
+/// analysis' General tab shows the masses without aerodynamics and the Error's text as its last
+/// warning (OpenRocket bug 135: ComponentAnalysisTables::compute(), forceAnalysisError()), and a
+/// parameter sweep returns the Error (CAParameterSweep::sweep()). getCP() and
+/// getAerodynamicForces() work for such a selection, and the calculator is as good after the
+/// failure as before it.
 ///
 /// The cache: checkCache() runs first in getCP(), getAerodynamicForces() and getForceAnalysis()
 /// (and so in getWorstCP()), not in checkGeometry() or getStallAngle(), as in Java; when the

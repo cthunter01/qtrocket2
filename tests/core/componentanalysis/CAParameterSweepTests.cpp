@@ -38,6 +38,7 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/rocket/TrapezoidFinSet.h"
+#include "QtRocket/rocket/TubeFinSet.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Coordinate.h"
 #include "QtRocket/util/Error.h"
@@ -488,9 +489,11 @@ private:
 TEST(CAParameterSweep, ASweepUsesTheLiveParametersAndLeavesThemAlone)
 {
     // OpenRocket bug 128: Java's sweep clones the parameters when it is made (when the dialog
-    // opens), so the angle of attack set afterwards on the General tab never reaches it, and the
-    // clone shares the listeners, so every value of the sweep drives the design view. Here every
-    // sweep copies the parameters as they are then, without their connections.
+    // opens), so the angle of attack set afterwards on the General tab does not reach a sweep of
+    // the Mach number (only a sweep of the angle of attack leaves its clone at the General tab's
+    // value, for the sweeps after it), and the clone shares the listeners, so every value of the
+    // sweep drives the design view. Here every sweep copies the parameters as they are then,
+    // without their connections.
     SweepFixture           fixture;
     RecordingCalculator    calculator({ForceMap{}});
     const CAParameterSweep sweep(fixture.parameters, calculator, fixture.rocket());
@@ -521,6 +524,42 @@ TEST(CAParameterSweep, ASweepUsesTheLiveParametersAndLeavesThemAlone)
     EXPECT_NEAR(-2.0, calculator.conditions()[3].getRollRate(), kEpsilon);
     EXPECT_NEAR(0.0, calculator.conditions()[3].getTheta(), kEpsilon);
     EXPECT_NEAR(0.3, calculator.conditions()[3].getMach(), kEpsilon);
+}
+
+TEST(CAParameterSweep, TheRocketsRollSumsLeaveTubeFinSetsOutAsOpenRocketsDo)
+{
+    // Kept from OpenRocket (an inconsistency reported to the user, no bug number yet;
+    // CAParameterSweep.java:151-155, :178-193): the rocket's roll columns get its own forces
+    // first, which merge the tube fin sets' roll damping, then the sums over the fin sets, which
+    // leave a tube fin set out (it is no FinSet); the running extremes keep the first values.
+    const SweepFixture         fixture;
+    const QtRocket::TubeFinSet tubeFins;
+    ForceMap                   analysis;
+    analysis.put(&fixture.rocket(),
+                 finSetForces(fixture.rocket(), 1.2, 4.0, 0.11, 0.02, 0.31, 0.4, 0.5, 0.3));
+    analysis.put(fixture.finSet.get(),
+                 finSetForces(*fixture.finSet, 0.6, 2.5, 0.05, 0.04, 0.03, 0.07, 0.5, 0.1));
+    analysis.put(&tubeFins, finSetForces(tubeFins, 0.7, 1.0, 0.01, 0.0, 0.02, 0.03, 0.0, 0.2));
+    RecordingCalculator    calculator({analysis});
+    const CAParameterSweep sweep(fixture.parameters, calculator, fixture.rocket());
+
+    const CADataBranch branch =
+        succeeded(sweep.sweep(domainType(CADataTypeId::MACH), 0.5, 0.5, 0.1));
+    ASSERT_EQ(branch.getLength(), 1U);
+
+    const Uuid&       rocket  = fixture.rocket().getId();
+    const CADataType& damping = caType(CADataTypeId::ROLL_DAMPING_COEFFICIENT);
+    EXPECT_NEAR(0.5, valueAt(branch, CADataTypeId::ROLL_FORCING_COEFFICIENT, rocket, 0), kEpsilon);
+    EXPECT_NEAR(0.1, valueAt(branch, CADataTypeId::ROLL_DAMPING_COEFFICIENT, rocket, 0), kEpsilon);
+    EXPECT_NEAR(0.4, valueAt(branch, CADataTypeId::TOTAL_ROLL_COEFFICIENT, rocket, 0), kEpsilon);
+    // The rocket's own damping, 0.3, and total, 0.2, written first, stay in the extremes.
+    EXPECT_NEAR(0.1, branch.getMinimum(damping, rocket), kEpsilon);
+    EXPECT_NEAR(0.3, branch.getMaximum(damping, rocket), kEpsilon);
+    EXPECT_NEAR(0.2, branch.getMinimum(caType(CADataTypeId::TOTAL_ROLL_COEFFICIENT), rocket),
+                kEpsilon);
+    // The tube fin set has no roll columns of its own, as in Java.
+    EXPECT_FALSE(branch.getClone(damping, tubeFins.getId()).has_value());
+    EXPECT_TRUE(branch.getClone(caType(CADataTypeId::TOTAL_CD), tubeFins.getId()).has_value());
 }
 
 TEST(CAParameterSweep, TheColumnsAreKeyedByTheComponentsIds)

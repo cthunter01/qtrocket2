@@ -304,10 +304,10 @@ void compareColumns(Mismatches& m, const GoldenCASweepDefinition& definition,
                     const GoldenCASweep& expected, const CADataBranch& actual, const Rocket& rocket,
                     GoldenCACounts& counts)
 {
-    const std::vector<std::size_t> indices = definition.storedIndices();
     for (const GoldenCAColumn& column : expected.columns)
     {
-        const std::string what =
+        const std::vector<std::size_t> indices = definition.storedIndices(column.path);
+        const std::string              what =
             std::format("{} {}", column.path, goldenCADataTypeName(column.type));
         const RocketComponent* const component = componentAtGoldenPath(rocket, column.path);
         if (component == nullptr)
@@ -371,6 +371,24 @@ void compareColumnSet(Mismatches& m, const GoldenCASweepDefinition& definition,
             }
         }
     });
+}
+
+/// The tables of the selected configuration of @p rocket at the manifest's supersonic conditions
+/// (Worst off), with a BarrowmanCalculator and FlightConditions of their own.
+void compareSupersonic(GoldenCAComparison& result, const Rocket& rocket, const GoldenCAInput& input,
+                       const GoldenCAManifest& manifest, const Preferences& preferences)
+{
+    Mismatches                 m("supersonic");
+    const FlightConfiguration& config = rocket.getSelectedConfiguration();
+    BarrowmanCalculator        calculator;
+    FlightConditions           conditions(config);
+    CAParameters               parameters(rocket, manifest.supersonic.theta, preferences);
+    setConditions(parameters, manifest.supersonic);
+    compareCATables(
+        m, "supersonic", input.supersonic,
+        ComponentAnalysisTables::compute(config, calculator, parameters, false, conditions), rocket,
+        result.compared);
+    result.report += m.report();
 }
 
 /// Every sweep of the manifest on the selected configuration at the fixed conditions, and the
@@ -455,6 +473,10 @@ GoldenCACounts goldenCACounts(const GoldenCAInput& input)
             counts.warnings += static_cast<int>(tables->warnings.size());
         }
     }
+    counts.tables++;
+    counts.rows += static_cast<int>(input.supersonic.stability.size() +
+                                    input.supersonic.drag.size() + input.supersonic.roll.size());
+    counts.warnings += static_cast<int>(input.supersonic.warnings.size());
     for (const GoldenCASweep& sweep : input.sweeps)
     {
         counts.sweeps++;
@@ -594,6 +616,7 @@ GoldenCAComparison compareComponentAnalysis(Rocket& rocket, const GoldenCAInput&
     }
     rocket.setSelectedConfiguration(selected);
 
+    compareSupersonic(result, rocket, input, manifest, preferences);
     compareSweeps(result, rocket, input, manifest, preferences);
     return result;
 }

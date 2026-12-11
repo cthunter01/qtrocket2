@@ -55,16 +55,19 @@ import probe.DeterministicUuids;
  * BarrowmanCalculator and new FlightConditions of it): the General tab's tables as the dialog opens (the figure's
  * rotation 0, the Worst toggle on, the angle of attack 0, Mach 0.3, the roll rate 0), with the wind direction Java
  * found, and at fixed conditions (Worst off; the wind direction 30 degrees, the angle of attack 5 degrees, Mach 0.8,
- * the roll rate 1 rad/s). The tables are those of ComponentAnalysisGeneralPanel.stateChanged()
+ * the roll rate 60 degrees per second: values a user types in the General tab's default units, which give these
+ * doubles exactly). The tables are those of ComponentAnalysisGeneralPanel.stateChanged()
  * (ComponentAnalysisGeneralPanel.java:635-748), replayed line for line without Swing on the panel's own static helpers
  * (this class sits in the panel's package to call them); the theta model's DoubleModel (0 to 2 pi) clamps the worst
  * direction and its change computes again, as the dialog's listener does.
  * <p>
- * For the selected configuration, at the fixed conditions: CAParameterSweep over the four domain parameters' default
- * ranges (full resolution; the values of the rocket and its assemblies at every stride-th point, the minimum and the
- * maximum of every column, the domain values at every point), over Mach 0 to 2 in steps of 0.25 (every column of every
- * component), and CSVExport.exportCSV() of the sweep over the angles of attack (the rocket's ten data types in their
- * default units, the export panel's default options and the General tab's default units in the parameters).
+ * For the selected configuration: the tables at supersonic conditions (Worst off; 45 degrees, 10 degrees, Mach 1.5,
+ * 120 degrees per second), where the force analysis warns, so that the warnings are compared too. At the fixed
+ * conditions: CAParameterSweep over the four domain parameters' default ranges (full resolution; the values of the
+ * rocket at every point and of its other assemblies at every stride-th point, the minimum and the maximum of every
+ * column, the domain values at every point), over Mach 0 to 2 in steps of 0.25 (every column of every component), and
+ * CSVExport.exportCSV() of the sweep over the angles of attack (the rocket's ten data types in their default units, the
+ * export panel's default options and the General tab's default units in the parameters).
  * <p>
  * Where QtRocket fixes OpenRocket (the README's "Tool fixes"): bug 128, every sweep is made right before it runs, from
  * the parameters as they are then (no listener); bug 129, the total roll coefficient of every sweep column is the
@@ -80,7 +83,16 @@ public final class ComponentAnalysisGoldens {
 	static final double FIXED_THETA = Math.toRadians(30);
 	static final double FIXED_AOA = Math.toRadians(5);
 	static final double FIXED_MACH = 0.8;
-	static final double FIXED_ROLL_RATE = 1.0;
+	/** 60 degrees per second: what typing 60 in the roll rate's default unit (UNITS_ROLL's degrees per second) gives. */
+	static final double FIXED_ROLL_RATE = Math.toRadians(60);
+	/**
+	 * The supersonic conditions of the selected configuration's third set of tables (Worst off): above Mach 1.1 every
+	 * symmetric body warns (Warning.SUPERSONIC, SymmetricComponentCalc), where the other two sets have no warning.
+	 */
+	static final double SUPERSONIC_THETA = Math.toRadians(45);
+	static final double SUPERSONIC_AOA = Math.toRadians(10);
+	static final double SUPERSONIC_MACH = 1.5;
+	static final double SUPERSONIC_ROLL_RATE = Math.toRadians(120);
 	/**
 	 * The sweep the export writes, and its decimals (the export panel's default). Over the angles of attack no value
 	 * of the 29 designs is written differently anywhere within the tables' tolerance (checkFormatting()); over the
@@ -90,9 +102,12 @@ public final class ComponentAnalysisGoldens {
 	static final String CSV_SWEEP = "angle-of-attack";
 	static final int CSV_DECIMALS = 3;
 
-	/** A sweep the tables hold: its range, the points whose values are written and the components. */
+	/**
+	 * A sweep the tables hold: its range, the points whose values are written (every stride-th of a component's
+	 * column, every rocketStride-th of the rocket's) and the components.
+	 */
 	record SweepDefinition(String name, CADomainDataType type, String typeId, double min, double max, double delta,
-			int stride, boolean allComponents) {
+			int stride, int rocketStride, boolean allComponents) {
 	}
 
 	/** An input of the goldens' manifest. */
@@ -172,12 +187,12 @@ public final class ComponentAnalysisGoldens {
 		CADomainDataType a = CADomainDataType.AOA;
 		CADomainDataType r = CADomainDataType.ROLL_RATE;
 		sweeps = List.of(
-				new SweepDefinition("wind-direction", w, "WIND_DIRECTION", w.getMin(), w.getMax(), w.getDelta(), 5,
+				new SweepDefinition("wind-direction", w, "WIND_DIRECTION", w.getMin(), w.getMax(), w.getDelta(), 5, 1,
 						false),
-				new SweepDefinition("mach", m, "MACH", m.getMin(), m.getMax(), m.getDelta(), 10, false),
-				new SweepDefinition("angle-of-attack", a, "AOA", a.getMin(), a.getMax(), a.getDelta(), 3, false),
-				new SweepDefinition("roll-rate", r, "ROLL_RATE", r.getMin(), r.getMax(), r.getDelta(), 5, false),
-				new SweepDefinition("mach-coarse", m, "MACH", 0.0, 2.0, 0.25, 1, true));
+				new SweepDefinition("mach", m, "MACH", m.getMin(), m.getMax(), m.getDelta(), 10, 1, false),
+				new SweepDefinition("angle-of-attack", a, "AOA", a.getMin(), a.getMax(), a.getDelta(), 3, 1, false),
+				new SweepDefinition("roll-rate", r, "ROLL_RATE", r.getMin(), r.getMax(), r.getDelta(), 5, 1, false),
+				new SweepDefinition("mach-coarse", m, "MACH", 0.0, 2.0, 0.25, 1, 1, true));
 		rocketTotalName = Application.getTranslator().get("ComponentAnalysisGeneralTab.TOTAL");
 	}
 
@@ -220,6 +235,7 @@ public final class ComponentAnalysisGoldens {
 		root.put("configurations", configurations);
 
 		FlightConfiguration configuration = rocket.getSelectedConfiguration();
+		root.put("supersonic", supersonic(rocket, configuration));
 		RecordingCalculator calculator = new RecordingCalculator(new BarrowmanCalculator());
 		CAParameters parameters = new CAParameters(rocket, 0.0);
 		parameters.setTheta(FIXED_THETA);
@@ -284,6 +300,23 @@ public final class ComponentAnalysisGoldens {
 		fixed.put("tables", stateChanged(rocket, calculator, parameters, conditions, false, null));
 		o.put("fixed", fixed);
 		return o;
+	}
+
+	/**
+	 * The tables of the selected configuration at the supersonic conditions (Worst off), with a new calculator and new
+	 * conditions as for a configuration.
+	 */
+	static Map<String, Object> supersonic(Rocket rocket, FlightConfiguration configuration) {
+		AerodynamicCalculator calculator = new BarrowmanCalculator();
+		FlightConditions conditions = new FlightConditions(configuration);
+		CAParameters parameters = new CAParameters(rocket, 0.0);
+		parameters.setTheta(SUPERSONIC_THETA);
+		parameters.setAOA(SUPERSONIC_AOA);
+		parameters.setMach(SUPERSONIC_MACH);
+		parameters.setRollRate(SUPERSONIC_ROLL_RATE);
+		Map<String, Object> supersonic = AnalysisJson.object();
+		supersonic.put("tables", stateChanged(rocket, calculator, parameters, conditions, false, null));
+		return supersonic;
 	}
 
 	/**
@@ -473,7 +506,7 @@ public final class ComponentAnalysisGoldens {
 					continue;
 				}
 				List<Object> stored = AnalysisJson.array();
-				for (int i : strided(n, definition.stride())) {
+				for (int i : strided(n, c == rocket ? definition.rocketStride() : definition.stride())) {
 					stored.add(values.get(i));
 				}
 				columns.add(AnalysisJson.list(AnalysisEnvironment.pathOf(c), c.getName(), typeIds.get(type), min, max,
@@ -665,6 +698,8 @@ public final class ComponentAnalysisGoldens {
 		Map<String, Object> conditions = AnalysisJson.object();
 		conditions.put("worst", conditions(0.0, 0.0, DIALOG_MACH, 0.0));
 		conditions.put("fixed", conditions(FIXED_THETA, FIXED_AOA, FIXED_MACH, FIXED_ROLL_RATE));
+		conditions.put("supersonic", conditions(SUPERSONIC_THETA, SUPERSONIC_AOA, SUPERSONIC_MACH,
+				SUPERSONIC_ROLL_RATE));
 		root.put("conditions", conditions);
 
 		List<Object> sweepList = AnalysisJson.array();
@@ -676,6 +711,7 @@ public final class ComponentAnalysisGoldens {
 			o.put("max", definition.max());
 			o.put("delta", definition.delta());
 			o.put("stride", definition.stride());
+			o.put("rocketStride", definition.rocketStride());
 			o.put("components", definition.allComponents() ? "all" : "assemblies");
 			o.put("values", new ArrayList<Object>(domainValues.get(definition.name())));
 			sweepList.add(o);
@@ -701,7 +737,9 @@ public final class ComponentAnalysisGoldens {
 
 		List<Object> toolFixes = AnalysisJson.array();
 		toolFixes.add(toolFix(128, "every sweep is made right before it runs, from the parameters as they are then "
-				+ "(OpenRocket's dialog makes it when it opens, and it shares the parameters' listeners)"));
+				+ "(OpenRocket's dialog makes its sweep when it opens, from the parameters as they are then, sets the "
+				+ "swept parameter of its copy to the dialog's value of the end of each sweep, and shares the "
+				+ "parameters' listeners)"));
 		toolFixes.add(toolFix(129, "the total roll coefficient of every sweep column is the roll forcing less the roll "
 				+ "damping coefficient (OpenRocket's sweep adds them), with its minimum and maximum over the values "
 				+ "written, and the export is written with it"));
