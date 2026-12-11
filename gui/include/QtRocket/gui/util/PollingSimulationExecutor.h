@@ -82,8 +82,11 @@ public:
     /// Whether the news is being handed over (the poll is paused: a callback runs).
     [[nodiscard]] bool isHandingOver() const override { return m_handingOver; }
 
-    /// The most threads the jobs run on.
-    [[nodiscard]] std::size_t threadCount() const noexcept { return m_runner.getThreadCount(); }
+    /// The most threads the jobs run on: the runner's (SimulationRunner::getThreadCount()).
+    [[nodiscard]] std::size_t threadCount() const noexcept override
+    {
+        return m_runner.getThreadCount();
+    }
 
     /// The time between two polls.
     [[nodiscard]] std::chrono::milliseconds pollInterval() const noexcept

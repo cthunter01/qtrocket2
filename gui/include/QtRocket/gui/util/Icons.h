@@ -22,8 +22,10 @@ namespace QtRocket::Gui
 /// actions and warning levels (Milestone 4: SIM_RUN, SIM_PLOT, SIM_TABLE_EXPORT, FILE_IMPORT,
 /// REFRESH, SET_AS_DEFAULT, WARNING_LOW/NORMAL/HIGH), the Design tab's of Milestone 5 (SAVE_DECAL,
 /// EDIT_SCALE, the configuration dialog's MORE_OPTIONS, the decals' IMAGE_OPEN, IMAGE_EDIT and
-/// IMAGE_NEW, HELP_LICENSE, the design view's SCREENSHOT and CONFIGURE_DISPLAY), the window icon
-/// and the About and License dialogs' logo. Each is one of OpenRocket's SVGs, in the resources at
+/// IMAGE_NEW, HELP_LICENSE, the design view's SCREENSHOT and CONFIGURE_DISPLAY), Milestone 7's
+/// Monte Carlo icon (SIM_DISPERSION, its ellipses and mean in their keys), the window icon, the
+/// About and License dialogs' logo and the expression builder's LEDs (ledPixmap(), raster). Each
+/// of the ids is one of OpenRocket's SVGs, in the resources at
 /// :/icons/actions/ (lower-case names: Icons.java asks for cd-override.svg, the file is
 /// CD-override.svg), drawn by an SvgIconEngine with the same colour mapping as Icons.java's
 /// loadIcon()/loadSvgIcon(): black is OR.icons.default unless the icon names another key for it,
@@ -69,6 +71,7 @@ public:
         IMAGE_NEW,
         SIM_RUN,
         SIM_PLOT,
+        SIM_DISPERSION,
         HELP_ABOUT,
         HELP_LICENSE,
         ZOOM_IN,
@@ -134,6 +137,7 @@ public:
         Id::IMAGE_NEW,
         Id::SIM_RUN,
         Id::SIM_PLOT,
+        Id::SIM_DISPERSION,
         Id::HELP_ABOUT,
         Id::HELP_LICENSE,
         Id::ZOOM_IN,
@@ -210,6 +214,26 @@ public:
 
     /// The resource of applicationLogo(), ":/icons/app/icon-128.png".
     [[nodiscard]] static QString applicationLogoResource();
+
+    /// The LEDs of the expression builder, which show whether a field is valid
+    /// (ExpressionBuilderDialog.java:41-42: Icons.loadImageIcon() of OpenRocket's
+    /// pix/spheres/green-16x16.png, "OK", and red-16x16.png, "Bad").
+    enum class Led
+    {
+        /// green-16x16.png: the field is valid.
+        GREEN,
+        /// red-16x16.png: it is not.
+        RED,
+    };
+
+    /// The LED @p led: OpenRocket's PNG of 16 by 16 pixels, drawn as it is in both themes. A
+    /// missing resource is reported as an error condition (Guard) and gives a null pixmap, as
+    /// applicationLogo().
+    [[nodiscard]] static QPixmap ledPixmap(Led led);
+
+    /// The resource of ledPixmap(), ":/icons/spheres/green-16x16.png" or
+    /// ":/icons/spheres/red-16x16.png".
+    [[nodiscard]] static QString ledResource(Led led);
 };
 
 }  // namespace QtRocket::Gui

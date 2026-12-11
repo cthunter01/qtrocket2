@@ -4,8 +4,9 @@
 # drops its static initialiser). Resource paths are case-sensitive: file names in lower case. List each file, in
 # alphabetical order; the origin and licence of each set go into a README.md beside them and into NOTICE.
 # icons/ (icons/README.md): actions/ the SVG icons of the actions, the tree and the figure (util/Icons), components/
-# the component icons (util/ComponentIcons), app/ the window icons and the About and License dialogs' logo. Each file
-# is at :/<its path here>.
+# the component icons (util/ComponentIcons), app/ the window icons and the About and License dialogs' logo, spheres/
+# the expression builder's LEDs (util/Icons), status/ and events/ the simulations' raster icons (util/SimulationIcons).
+# Each file is at :/<its path here>.
 # shaders/ (shaders/README.md): OpenRocket's GLSL programs of the 3D view (Milestone 6), verbatim but for one
 # attribution comment before '#version', at :/shaders/<its path here> (:/shaders/vertex.glsl,
 # :/shaders/post/fxaa_fragment.glsl, ...).
@@ -39,6 +40,7 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/actions/cog.svg
     icons/actions/copy-plus.svg
     icons/actions/copy.svg
+    icons/actions/dispersion.svg
     icons/actions/ellipsis-vertical.svg
     icons/actions/eye-off.svg
     icons/actions/eye.svg
@@ -168,6 +170,8 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/events/event-simulation-end.png
     icons/events/event-stage-separation.png
     icons/events/event-tumble.png
+    icons/spheres/green-16x16.png
+    icons/spheres/red-16x16.png
     icons/status/refresh.png
     icons/status/sim_cantrun.png
     icons/status/tick.png

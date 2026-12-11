@@ -3,8 +3,10 @@
 target_sources(QtRocket_gui PRIVATE
     ComponentAddButtons.cpp ${gui_include_dir}/main/ComponentAddButtons.h
     ComponentButton.cpp ${gui_include_dir}/main/ComponentButton.h
+    ComponentAnalysisRequests.cpp ${gui_include_dir}/main/ComponentAnalysisRequests.h
     ComponentEditing.cpp ${gui_include_dir}/main/ComponentEditing.h
     ConfigDialogRequests.cpp ${gui_include_dir}/main/ConfigDialogRequests.h
+    CustomExpressionRequests.cpp ${gui_include_dir}/main/CustomExpressionRequests.h
     DecalExport.cpp ${gui_include_dir}/main/DecalExport.h
     DesignPanel.cpp ${gui_include_dir}/main/DesignPanel.h
     DocumentFileOperations.cpp ${gui_include_dir}/main/DocumentFileOperations.h
@@ -13,6 +15,7 @@ target_sources(QtRocket_gui PRIVATE
     MainMenus.cpp ${gui_include_dir}/main/MainMenus.h
     MainWindow.cpp ${gui_include_dir}/main/MainWindow.h
     OpenRocketClipboard.cpp ${gui_include_dir}/main/OpenRocketClipboard.h
+    OptimizationRequests.cpp ${gui_include_dir}/main/OptimizationRequests.h
     RecentFiles.cpp ${gui_include_dir}/main/RecentFiles.h
     RecentFilesMenu.cpp ${gui_include_dir}/main/RecentFilesMenu.h
     RocketActions.cpp ${gui_include_dir}/main/RocketActions.h

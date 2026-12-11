@@ -21,7 +21,10 @@ namespace QtRocket::Gui
 /// util/Icons; ICONS_EXPORT, OR.icons.export, is FILE_EXPORT's, whose icon comes later: the
 /// simulation table's export icon, SIM_TABLE_EXPORT, draws in ICONS_DEFAULT), and from Milestone 5
 /// the image icons' ICONS_IMAGE_MOUNTAIN and ICONS_IMAGE_SUN (SAVE_DECAL, IMAGE_NEW) and the
-/// design view's capture icon's ICONS_CAMERA (SCREENSHOT). OpenRocket takes them from its FlatLaf
+/// design view's capture icon's ICONS_CAMERA (SCREENSHOT), and from Milestone 7 the Monte Carlo
+/// charts' data colours (the MONTE_CARLO_* keys, OR.colors.monteCarlo.*, but the PDF report's
+/// .report.* of Milestone 8) and the Monte Carlo icon's ICONS_DISPERSION_ELLIPSE and
+/// ICONS_DISPERSION_MEAN (SIM_DISPERSION). OpenRocket takes them from its FlatLaf
 /// theme (themes/FlatLightLaf.properties, FlatDarculaLaf.properties); QtRocket follows the
 /// palette of the application's style instead (the platform's light or dark one, or under the UI
 /// theme a palette of QtRocket's), so it takes the light theme's values on a light palette and
@@ -84,6 +87,17 @@ public:
         FIN_SELECTED_POINT,
         FIN_BODY_LINE,
         FIN_SNAP_HIGHLIGHT,
+        MONTE_CARLO_PLOT_BACKGROUND,
+        MONTE_CARLO_GRID,
+        MONTE_CARLO_LANDING,
+        MONTE_CARLO_HISTOGRAM,
+        MONTE_CARLO_INTERVAL,
+        MONTE_CARLO_BOX_FILL,
+        MONTE_CARLO_NOMINAL,
+        MONTE_CARLO_MEAN,
+        MONTE_CARLO_MEDIAN,
+        MONTE_CARLO_LAUNCH_PAD,
+        MONTE_CARLO_ELLIPSE,
         RULER,
         ICONS_DEFAULT,
         ICONS_TINT_COLOR,
@@ -97,6 +111,8 @@ public:
         ICONS_LOCKED,
         ICONS_DELETE,
         ICONS_PLOT,
+        ICONS_DISPERSION_ELLIPSE,
+        ICONS_DISPERSION_MEAN,
         ICONS_PLUS,
         ICONS_DUPLICATE,
         ICONS_PENCIL,
@@ -153,6 +169,17 @@ public:
         Key::FIN_SELECTED_POINT,
         Key::FIN_BODY_LINE,
         Key::FIN_SNAP_HIGHLIGHT,
+        Key::MONTE_CARLO_PLOT_BACKGROUND,
+        Key::MONTE_CARLO_GRID,
+        Key::MONTE_CARLO_LANDING,
+        Key::MONTE_CARLO_HISTOGRAM,
+        Key::MONTE_CARLO_INTERVAL,
+        Key::MONTE_CARLO_BOX_FILL,
+        Key::MONTE_CARLO_NOMINAL,
+        Key::MONTE_CARLO_MEAN,
+        Key::MONTE_CARLO_MEDIAN,
+        Key::MONTE_CARLO_LAUNCH_PAD,
+        Key::MONTE_CARLO_ELLIPSE,
         Key::RULER,
         Key::ICONS_DEFAULT,
         Key::ICONS_TINT_COLOR,
@@ -166,6 +193,8 @@ public:
         Key::ICONS_LOCKED,
         Key::ICONS_DELETE,
         Key::ICONS_PLOT,
+        Key::ICONS_DISPERSION_ELLIPSE,
+        Key::ICONS_DISPERSION_MEAN,
         Key::ICONS_PLUS,
         Key::ICONS_DUPLICATE,
         Key::ICONS_PENCIL,

@@ -111,6 +111,17 @@ lint_plant(clean-tree tests/core/util/TransformationTests.cpp "EXPECT_EQ(t.glMat
 lint_plant(clean-tree tests/gui/OpenGlTestSupport.h "#include <QOffscreenSurface>\n#include <QOpenGLContext>")
 lint_plant(clean-tree tests/gui/figure3d/ShaderProgramOpenGlTests.cpp
     "using ShaderProgramOpenGl = OpenGlTest\nTEST_F(ShaderProgramOpenGl, Builds)\n{\nQOpenGLContext context\nQOffscreenSurface surface\nEXPECT_EQ(functions->glGetError(), GL_NO_ERROR)\n}\nTEST_F(OpenGlEnvironmentTest, MakesAContext)\n// TEST_F(InAComment, X)")
+# The analysis tools (Milestone 7): componentanalysis/ after simulation/ (it computes with aero/ and keeps its values in
+# simulation/'s DataBranch), document/ after it, optimization/ after document/ (the optimizer works on a copy of a
+# document), and file/ and plot/ above both (the component analysis' CSV export and plot).
+lint_plant(clean-tree src/componentanalysis/CAParameterSweep.cpp
+    "#include \"QtRocket/aero/AerodynamicCalculator.h\"\n#include \"QtRocket/simulation/DataBranch.h\"")
+lint_plant(clean-tree src/document/OpenRocketDocument.cpp "#include \"QtRocket/componentanalysis/CAParameters.h\"")
+lint_plant(clean-tree src/optimization/RocketOptimizationFunction.cpp
+    "#include \"QtRocket/document/OpenRocketDocument.h\"\n#include \"QtRocket/componentanalysis/CADataType.h\"")
+lint_plant(clean-tree src/file/CsvExport.cpp
+    "#include \"QtRocket/componentanalysis/CADataBranch.h\"\n#include \"QtRocket/optimization/OptimizationPoint.h\"")
+lint_plant(clean-tree src/plot/CAPlotModel.cpp "#include \"QtRocket/componentanalysis/CADataBranch.h\"")
 lint_plant_test(clean-tree layers)
 lint_plant_test(clean-tree no-qttest-macros)
 
@@ -130,6 +141,22 @@ lint_plant(plot-before-cli include/QtRocket/plot/PlotModel.h "#include \"QtRocke
 lint_plant_test(plot-before-cli layers "include/QtRocket/plot/PlotModel\\.h:1: plot includes cli")
 lint_plant(core-before-cli src/document/Document.cpp "#include \"QtRocket/cli/Cli.h\"")
 lint_plant_test(core-before-cli layers "src/document/Document\\.cpp:1: document includes cli")
+lint_plant(simulation-before-componentanalysis src/simulation/Simulation.cpp
+    "#include \"QtRocket/componentanalysis/CAParameters.h\"")
+lint_plant_test(simulation-before-componentanalysis layers
+    "src/simulation/Simulation\\.cpp:1: simulation includes componentanalysis")
+lint_plant(componentanalysis-before-document include/QtRocket/componentanalysis/CAParameters.h
+    "#include \"QtRocket/document/OpenRocketDocument.h\"")
+lint_plant_test(componentanalysis-before-document layers
+    "include/QtRocket/componentanalysis/CAParameters\\.h:1: componentanalysis includes document")
+lint_plant(document-before-optimization src/document/OpenRocketDocument.cpp
+    "#include \"QtRocket/optimization/OptimizationPoint.h\"")
+lint_plant_test(document-before-optimization layers
+    "src/document/OpenRocketDocument\\.cpp:1: document includes optimization")
+lint_plant(optimization-before-file src/optimization/RocketOptimizationFunction.cpp
+    "#include \"QtRocket/file/CsvExport.h\"")
+lint_plant_test(optimization-before-file layers
+    "src/optimization/RocketOptimizationFunction\\.cpp:1: optimization includes file")
 lint_plant(unknown-subsystem include/QtRocket/widgets/Spinner.h "#include <string>")
 lint_plant_test(unknown-subsystem layers "'widgets' is not a subsystem of the core's layer order")
 lint_plant(qt-in-core include/QtRocket/util/Text.h "#include <string>\n#include <QString>")

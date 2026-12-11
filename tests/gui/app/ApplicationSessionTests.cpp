@@ -692,6 +692,28 @@ TEST_F(ApplicationSessionTest, EveryWindowHasTheRecentFilesAndTheExamples)
     expectExampleMenu(session.windows().windows().back()->menus());
 }
 
+/// Whether the Tools items of @p window are all disabled.
+[[nodiscard]] bool everyToolsItemIsDisabled(const MainWindow& window)
+{
+    const MainMenus& menus = window.menus();
+    return !menus.componentAnalysisAction()->isEnabled() &&
+           !menus.optimizationAction()->isEnabled() &&
+           !menus.customExpressionsAction()->isEnabled();
+}
+
+TEST_F(ApplicationSessionTest, TheToolsMenusRequestFilesKeepItsItemsDisabledUntilTheyServeThem)
+{
+    // BasicFrame's Tools menu: each item answered by its own request file, which the session
+    // makes and owns (the component analysis' holds the application's one dialog); none serves
+    // its item yet, in the first window or in one opened later.
+    const ApplicationSession& session = start();
+    EXPECT_TRUE(everyToolsItemIsDisabled(firstWindow(session)));
+    const MainWindow& second = session.windows().newDesign();
+    EXPECT_TRUE(everyToolsItemIsDisabled(second));
+    ASSERT_NE(firstWindow(session).menus().toolsMenu(), nullptr);
+    EXPECT_TRUE(firstWindow(session).menus().toolsMenu()->menuAction()->isEnabled());
+}
+
 TEST_F(ApplicationSessionTest, FilesOpenedAndSavedAsGoToTheTopOfTheRecentFiles)
 {
     // BasicFrame: MRUDesignFile.addFile() after an open and after a Save as.

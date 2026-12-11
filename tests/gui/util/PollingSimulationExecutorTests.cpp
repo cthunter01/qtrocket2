@@ -28,6 +28,7 @@
 #include "QtRocket/simulation/RunSample.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationRun.h"
+#include "QtRocket/simulation/SimulationRunner.h"
 #include "QtRocket/simulation/SimulationStatus.h"
 #include "QtRocket/simulation/exception/SimulationException.h"
 #include "QtRocket/simulation/listeners/CloneableSimulationListener.h"
@@ -507,6 +508,18 @@ TEST_F(PollingSimulationExecutorTest, ItNeedsAThreadAndAPollInterval)
     EXPECT_THROW(static_cast<void>(
                      std::make_unique<PollingSimulationExecutor>(1, std::chrono::milliseconds(-1))),
                  BugError);
+}
+
+TEST_F(PollingSimulationExecutorTest, ItsThreadCountIsItsRunners)
+{
+    // SimulationExecutor::threadCount(): the jobs that run at once, the core runner's threads.
+    const PollingSimulationExecutor two(2);
+    const SimulationExecutor&       twoThreads = two;
+    EXPECT_EQ(twoThreads.threadCount(), 2U);
+    const PollingSimulationExecutor application;
+    const SimulationExecutor&       defaultThreads = application;
+    EXPECT_EQ(defaultThreads.threadCount(), SimulationRunner::defaultThreadCount());
+    EXPECT_GE(defaultThreads.threadCount(), 1U);
 }
 
 }  // namespace

@@ -90,6 +90,19 @@ constexpr std::array kThemeValues{
     value(Key::FIN_SELECTED_POINT, "#c80000ff", "#e84e4eff"),
     value(Key::FIN_BODY_LINE, "#000000", "#ffffff"),
     value(Key::FIN_SNAP_HIGHLIGHT, "#ff0000", "#ff3a3aff"),
+    // dark: lighten($OR.colors.background, 6%), as FlatLaf computes it
+    // (FlatDarculaLaf.properties:62).
+    value(Key::MONTE_CARLO_PLOT_BACKGROUND, "#ffffff", "#585b5f"),
+    value(Key::MONTE_CARLO_GRID, "#000000", "#858789"),  // light: $OR.colors.border
+    value(Key::MONTE_CARLO_LANDING, "#0072B29B", "#56B4E9B9"),
+    value(Key::MONTE_CARLO_HISTOGRAM, "#0072B2", "#56B4E9"),
+    value(Key::MONTE_CARLO_INTERVAL, "#007D5A37", "#64D7A541"),
+    value(Key::MONTE_CARLO_BOX_FILL, "#0072B255", "#56B4E96E"),
+    value(Key::MONTE_CARLO_NOMINAL, "#E69F00", "#F0E442"),
+    value(Key::MONTE_CARLO_MEAN, "#D55E00", "#FF705B"),
+    value(Key::MONTE_CARLO_MEDIAN, "#3C3C3C", "#E1E1E1"),
+    value(Key::MONTE_CARLO_LAUNCH_PAD, "#AA2891", "#F082D2"),
+    value(Key::MONTE_CARLO_ELLIPSE, "#007D5A", "#64D7A5"),
     value(Key::RULER, "#735a09", "#ffd64a"),          // dark: $OR.colors.yellow
     value(Key::ICONS_DEFAULT, "#000000", "#ffffff"),  // light: $OR.colors.text
     value(Key::ICONS_TINT_COLOR, "#2D7FF9", "#6EA8FE"),
@@ -103,6 +116,8 @@ constexpr std::array kThemeValues{
     value(Key::ICONS_LOCKED, "#f1c066", "#f1c066"),
     value(Key::ICONS_DELETE, "#c80000", "#f68f8f"),  // $OR.colors.darkRed, $OR.colors.red
     value(Key::ICONS_PLOT, "#006CB6", "#6EA8FE"),    // dark: $OR.colors.blue
+    value(Key::ICONS_DISPERSION_ELLIPSE, "#007D5A", "#64D7A5"),  // $OR.colors.monteCarlo.ellipse
+    value(Key::ICONS_DISPERSION_MEAN, "#D55E00", "#FF705B"),     // $OR.colors.monteCarlo.mean
     value(Key::ICONS_PLUS, "#20C968", "#66DE93"),
     value(Key::ICONS_DUPLICATE, "#2D7FF9", "#6EA8FE"),  // $OR.icons.tintColor
     value(Key::ICONS_PENCIL, "#a68002", "#ffd64a"),
@@ -286,6 +301,63 @@ TEST_F(ThemeColorsTest, HiddenTextIsThePalettesTextLightenedOrDarkened)
     EXPECT_LE(channelDistance(ThemeColors::color(Key::VISIBILITY_HIDDEN_FOREGROUND, dark),
                               QColor(0x7b, 0x7b, 0x7b)),
               1);
+}
+
+/// FlatLaf's lighten(@p color, @p percent) as the HSL lightness shift of ThemeColors (FlatLaf's
+/// ColorFunctions.lighten() adds the percentage to the HSL lightness).
+[[nodiscard]] QColor lightenedByHslLightness(const QColor& color, float percent)
+{
+    const QColor hsl = color.toHsl();
+    return QColor::fromHslF(hsl.hslHueF(), hsl.hslSaturationF(),
+                            std::clamp(hsl.lightnessF() + (percent / 100.0F), 0.0F, 1.0F),
+                            hsl.alphaF());
+}
+
+TEST_F(ThemeColorsTest, TheMonteCarloColoursHaveOpenRocketsNamesAndValues)
+{
+    // OR.colors.monteCarlo.* of the theme files (but the PDF report's .report.*, Milestone 8).
+    EXPECT_EQ(ThemeColors::keyName(Key::MONTE_CARLO_PLOT_BACKGROUND),
+              "OR.colors.monteCarlo.plotBackground");
+    EXPECT_EQ(ThemeColors::keyName(Key::MONTE_CARLO_GRID), "OR.colors.monteCarlo.grid");
+    EXPECT_EQ(ThemeColors::keyName(Key::MONTE_CARLO_LANDING), "OR.colors.monteCarlo.landing");
+    EXPECT_EQ(ThemeColors::keyName(Key::MONTE_CARLO_BOX_FILL), "OR.colors.monteCarlo.boxFill");
+    EXPECT_EQ(ThemeColors::keyName(Key::MONTE_CARLO_LAUNCH_PAD), "OR.colors.monteCarlo.launchPad");
+    EXPECT_EQ(ThemeColors::keyName(Key::MONTE_CARLO_ELLIPSE), "OR.colors.monteCarlo.ellipse");
+    // #RRGGBBAA: the landing points, the interval and the box keep their alpha.
+    EXPECT_EQ(ThemeColors::themeColor(Key::MONTE_CARLO_LANDING, Theme::LIGHT),
+              QColor(0x00, 0x72, 0xb2, 0x9b));
+    EXPECT_EQ(ThemeColors::themeColor(Key::MONTE_CARLO_INTERVAL, Theme::DARK),
+              QColor(0x64, 0xd7, 0xa5, 0x41));
+    EXPECT_EQ(ThemeColors::themeColor(Key::MONTE_CARLO_BOX_FILL, Theme::LIGHT),
+              QColor(0x00, 0x72, 0xb2, 0x55));
+    // The light grid is $OR.colors.border.
+    EXPECT_EQ(ThemeColors::themeColor(Key::MONTE_CARLO_GRID, Theme::LIGHT),
+              ThemeColors::themeColor(Key::BORDER, Theme::LIGHT));
+    // The dark plot background is lighten($OR.colors.background, 6%): FlatLaf's #585b5f (its
+    // ColorFunctions.lighten(), probed), which the HSL lightness shift gives too.
+    EXPECT_EQ(ThemeColors::themeColor(Key::MONTE_CARLO_PLOT_BACKGROUND, Theme::DARK).rgba(),
+              lightenedByHslLightness(ThemeColors::themeColor(Key::BACKGROUND, Theme::DARK), 6.0F)
+                  .rgba());
+    // Through a palette, the theme's value.
+    EXPECT_EQ(ThemeColors::color(Key::MONTE_CARLO_MEAN, Palette::light()),
+              QColor(0xd5, 0x5e, 0x00));
+    EXPECT_EQ(ThemeColors::color(Key::MONTE_CARLO_MEAN, Palette::dark()), QColor(0xff, 0x70, 0x5b));
+}
+
+TEST_F(ThemeColorsTest, TheDispersionIconsColoursAreTheMonteCarloEllipseAndMean)
+{
+    // Both theme files: OR.icons.dispersion.ellipse = $OR.colors.monteCarlo.ellipse and
+    // OR.icons.dispersion.mean = $OR.colors.monteCarlo.mean.
+    EXPECT_EQ(ThemeColors::keyName(Key::ICONS_DISPERSION_ELLIPSE), "OR.icons.dispersion.ellipse");
+    EXPECT_EQ(ThemeColors::keyName(Key::ICONS_DISPERSION_MEAN), "OR.icons.dispersion.mean");
+    EXPECT_EQ(ThemeColors::color(Key::ICONS_DISPERSION_ELLIPSE, Palette::light()),
+              ThemeColors::color(Key::MONTE_CARLO_ELLIPSE, Palette::light()));
+    EXPECT_EQ(ThemeColors::color(Key::ICONS_DISPERSION_ELLIPSE, Palette::dark()),
+              ThemeColors::color(Key::MONTE_CARLO_ELLIPSE, Palette::dark()));
+    EXPECT_EQ(ThemeColors::color(Key::ICONS_DISPERSION_MEAN, Palette::light()),
+              ThemeColors::color(Key::MONTE_CARLO_MEAN, Palette::light()));
+    EXPECT_EQ(ThemeColors::color(Key::ICONS_DISPERSION_MEAN, Palette::dark()),
+              ThemeColors::color(Key::MONTE_CARLO_MEAN, Palette::dark()));
 }
 
 TEST_F(ThemeColorsTest, TheLightComponentColoursAreTheCoresDefaults)

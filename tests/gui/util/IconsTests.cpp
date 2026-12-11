@@ -148,6 +148,10 @@ struct IconColors
                               {0x2F6536, Key::ICONS_IMAGE_MOUNTAIN}}},
         single(Id::SIM_RUN, Key::ICONS_PLAY),
         tinted(Id::SIM_PLOT, 0x006CB6, Key::ICONS_PLOT),
+        IconColors{.id     = Id::SIM_DISPERSION,
+                   .colors = {{0x000000, Key::ICONS_DEFAULT},
+                              {0x006CB6, Key::ICONS_DISPERSION_ELLIPSE},
+                              {0xFF0101, Key::ICONS_DISPERSION_MEAN}}},
         single(Id::HELP_ABOUT, Key::ICONS_HELP),
         plain(Id::HELP_LICENSE),
         tinted(Id::ZOOM_IN, 0x499C54, Key::ICONS_ZOOM_IN),
@@ -412,8 +416,10 @@ TEST_F(IconsTest, NamesEachIconAsIconsJava)
     EXPECT_EQ(Icons::name(Id::WARNING_HIGH), QStringLiteral("WARNING_HIGH"));
     EXPECT_EQ(Icons::name(Id::IMAGE_EDIT), QStringLiteral("IMAGE_EDIT"));
     EXPECT_EQ(Icons::name(Id::CONFIGURE_DISPLAY), QStringLiteral("CONFIGURE_DISPLAY"));
-    // Milestones 2 and 3: 43; Milestone 4: the simulations' 9; Milestone 5: the Design tab's 9.
-    EXPECT_EQ(Icons::kAllIds.size(), 61U);
+    EXPECT_EQ(Icons::name(Id::SIM_DISPERSION), QStringLiteral("SIM_DISPERSION"));
+    // Milestones 2 and 3: 43; Milestone 4: the simulations' 9; Milestone 5: the Design tab's 9;
+    // Milestone 7: the Monte Carlo icon.
+    EXPECT_EQ(Icons::kAllIds.size(), 62U);
 }
 
 TEST_F(IconsTest, TheDesignTabsIconsHaveTheFilesOfIconsJava)
@@ -484,6 +490,47 @@ TEST_F(IconsTest, TheScaleCaptureAndDisplayIconsTakeTheirThemeKeys)
     EXPECT_TRUE(display.contains(text));
     EXPECT_TRUE(display.contains(tint));
     EXPECT_FALSE(display.contains(0x2D2DBD));
+}
+
+/// Expects the Monte Carlo icon, drawn in the application's palette @p palette of the theme
+/// @p theme, to show the palette's text (its axes), OR.icons.dispersion.ellipse and
+/// OR.icons.dispersion.mean, and neither placeholder colour (its strokes cross, so their blends
+/// show too).
+void expectDispersionIconColours(const QPalette& palette, Theme theme)
+{
+    const Palette        applied(palette);
+    const std::set<QRgb> colors = opaqueColors(Id::SIM_DISPERSION);
+    EXPECT_TRUE(colors.contains(rgbOf(palette.color(QPalette::WindowText))));
+    EXPECT_TRUE(colors.contains(themeRgb(Key::ICONS_DISPERSION_ELLIPSE, theme)));
+    EXPECT_TRUE(colors.contains(themeRgb(Key::ICONS_DISPERSION_MEAN, theme)));
+    EXPECT_FALSE(colors.contains(0x006CB6));
+    EXPECT_FALSE(colors.contains(0xFF0101));
+}
+
+TEST_F(IconsTest, TheMonteCarloIconDrawsItsEllipsesAndMeanInTheirKeys)
+{
+    // Icons.java's SIM_DISPERSION: dispersion.svg, its axes' black OR.icons.default, its ellipses'
+    // rgb(0,108,182) OR.icons.dispersion.ellipse and its mean's rgb(255,1,1)
+    // OR.icons.dispersion.mean.
+    EXPECT_EQ(Icons::resourcePath(Id::SIM_DISPERSION),
+              QStringLiteral(":/icons/actions/dispersion.svg"));
+    expectDispersionIconColours(Palette::light(), Theme::LIGHT);
+    expectDispersionIconColours(Palette::dark(), Theme::DARK);
+}
+
+TEST_F(IconsTest, TheExpressionBuildersLedsAreOpenRocketsSpheres)
+{
+    // ExpressionBuilderDialog.java:41-42: pix/spheres/green-16x16.png ("OK") and red-16x16.png
+    // ("Bad"), drawn as they are.
+    EXPECT_EQ(Icons::ledResource(Icons::Led::GREEN),
+              QStringLiteral(":/icons/spheres/green-16x16.png"));
+    EXPECT_EQ(Icons::ledResource(Icons::Led::RED), QStringLiteral(":/icons/spheres/red-16x16.png"));
+    const QPixmap green = Icons::ledPixmap(Icons::Led::GREEN);
+    const QPixmap red   = Icons::ledPixmap(Icons::Led::RED);
+    EXPECT_FALSE(green.isNull());
+    EXPECT_FALSE(red.isNull());
+    EXPECT_EQ(green.size(), QSize(16, 16));
+    EXPECT_EQ(red.size(), QSize(16, 16));
 }
 
 TEST_F(IconsTest, TheLogoOfTheAboutAndLicenseDialogsIsOpenRocketsIcon128)

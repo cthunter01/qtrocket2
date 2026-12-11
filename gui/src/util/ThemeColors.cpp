@@ -38,7 +38,9 @@ constexpr Entry colors(Key key, std::string_view name, QRgb light, QRgb dark)
 
 // The values of themes/FlatLightLaf.properties and themes/FlatDarculaLaf.properties, with every
 // reference ($OR.colors.blue, ...) resolved. VISIBILITY_HIDDEN_FOREGROUND is lighten(#000000, 25%)
-// and darken(#bbbbbb, 25%) of FlatLaf's Tree.textForeground in each theme.
+// and darken(#bbbbbb, 25%) of FlatLaf's Tree.textForeground in each theme; the dark
+// MONTE_CARLO_PLOT_BACKGROUND is lighten($OR.colors.background, 6%), #585b5f, as FlatLaf's
+// ColorFunctions.lighten() and shiftLightness() both compute it.
 constexpr std::array<Entry, ThemeColors::kAllKeys.size()> kEntries{{
     colors(Key::BLUE, "OR.colors.blue", 0xff2d7ff9, 0xff6ea8fe),
     colors(Key::PURPLE, "OR.colors.purple", 0xff9f5cf5, 0xffc592ff),
@@ -77,6 +79,18 @@ constexpr std::array<Entry, ThemeColors::kAllKeys.size()> kEntries{{
     colors(Key::FIN_SELECTED_POINT, "OR.colors.fin.selectedPoint", 0xffc80000, 0xffe84e4e),
     colors(Key::FIN_BODY_LINE, "OR.colors.fin.bodyLine", 0xff000000, 0xffffffff),
     colors(Key::FIN_SNAP_HIGHLIGHT, "OR.colors.fin.snapHighlight", 0xffff0000, 0xffff3a3a),
+    colors(Key::MONTE_CARLO_PLOT_BACKGROUND, "OR.colors.monteCarlo.plotBackground", 0xffffffff,
+           0xff585b5f),
+    colors(Key::MONTE_CARLO_GRID, "OR.colors.monteCarlo.grid", 0xff000000, 0xff858789),
+    colors(Key::MONTE_CARLO_LANDING, "OR.colors.monteCarlo.landing", 0x9b0072b2, 0xb956b4e9),
+    colors(Key::MONTE_CARLO_HISTOGRAM, "OR.colors.monteCarlo.histogram", 0xff0072b2, 0xff56b4e9),
+    colors(Key::MONTE_CARLO_INTERVAL, "OR.colors.monteCarlo.interval", 0x37007d5a, 0x4164d7a5),
+    colors(Key::MONTE_CARLO_BOX_FILL, "OR.colors.monteCarlo.boxFill", 0x550072b2, 0x6e56b4e9),
+    colors(Key::MONTE_CARLO_NOMINAL, "OR.colors.monteCarlo.nominal", 0xffe69f00, 0xfff0e442),
+    colors(Key::MONTE_CARLO_MEAN, "OR.colors.monteCarlo.mean", 0xffd55e00, 0xffff705b),
+    colors(Key::MONTE_CARLO_MEDIAN, "OR.colors.monteCarlo.median", 0xff3c3c3c, 0xffe1e1e1),
+    colors(Key::MONTE_CARLO_LAUNCH_PAD, "OR.colors.monteCarlo.launchPad", 0xffaa2891, 0xfff082d2),
+    colors(Key::MONTE_CARLO_ELLIPSE, "OR.colors.monteCarlo.ellipse", 0xff007d5a, 0xff64d7a5),
     colors(Key::RULER, "OR.colors.ruler", 0xff735a09, 0xffffd64a),
     colors(Key::ICONS_DEFAULT, "OR.icons.default", 0xff000000, 0xffffffff),
     colors(Key::ICONS_TINT_COLOR, "OR.icons.tintColor", 0xff2d7ff9, 0xff6ea8fe),
@@ -91,6 +105,8 @@ constexpr std::array<Entry, ThemeColors::kAllKeys.size()> kEntries{{
     colors(Key::ICONS_LOCKED, "OR.icons.locked", 0xfff1c066, 0xfff1c066),
     colors(Key::ICONS_DELETE, "OR.icons.delete", 0xffc80000, 0xfff68f8f),
     colors(Key::ICONS_PLOT, "OR.icons.plot", 0xff006cb6, 0xff6ea8fe),
+    colors(Key::ICONS_DISPERSION_ELLIPSE, "OR.icons.dispersion.ellipse", 0xff007d5a, 0xff64d7a5),
+    colors(Key::ICONS_DISPERSION_MEAN, "OR.icons.dispersion.mean", 0xffd55e00, 0xffff705b),
     colors(Key::ICONS_PLUS, "OR.icons.plus", 0xff20c968, 0xff66de93),
     colors(Key::ICONS_DUPLICATE, "OR.icons.duplicate", 0xff2d7ff9, 0xff6ea8fe),
     colors(Key::ICONS_PENCIL, "OR.icons.pencil", 0xffa68002, 0xffffd64a),

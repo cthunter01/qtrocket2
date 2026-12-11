@@ -59,7 +59,8 @@ QStringList unreadableResources(const QStringList& files)
 }
 
 /// Every resource the code names: the icons, the component icons of both themes, the window
-/// icons, the About and License dialogs' logo, the simulations' status and event icons.
+/// icons, the About and License dialogs' logo, the simulations' status and event icons, the
+/// expression builder's LEDs.
 QStringList namedResources()
 {
     QStringList named;
@@ -87,6 +88,8 @@ QStringList namedResources()
     named.append(Icons::windowIconResources());
     named.append(Icons::applicationLogoResource());
     named.append(SimulationIcons::resourcePaths());
+    named.append(Icons::ledResource(Icons::Led::GREEN));
+    named.append(Icons::ledResource(Icons::Led::RED));
     named.sort();
     named.removeDuplicates();
     return named;
@@ -94,16 +97,18 @@ QStringList namedResources()
 
 TEST_F(IconResources, HoldTheSvgsTheComponentIconsTheWindowIconsAndTheSimulationsPngs)
 {
-    // The SVGs: 39 of Milestones 2 and 3, 9 of Milestone 4, 7 of Milestone 5. The window icons and
-    // the About and License dialogs' logo in app/. The simulations' PNGs: the 3 status icons and
-    // the 3 warnings' images in status/, the 13 event images in events/.
+    // The SVGs: 39 of Milestones 2 and 3, 9 of Milestone 4, 7 of Milestone 5, 1 of Milestone 7
+    // (the Monte Carlo icon). The window icons and the About and License dialogs' logo in app/.
+    // The simulations' PNGs: the 3 status icons and the 3 warnings' images in status/, the 13
+    // event images in events/. The expression builder's 2 LEDs in spheres/.
     const QStringList files = iconResources();
-    EXPECT_EQ(files.size(), 55 + 71 + 5 + 6 + 13);
-    EXPECT_EQ(files.filter(QStringLiteral(":/icons/actions/")).size(), 55);
+    EXPECT_EQ(files.size(), 56 + 71 + 5 + 6 + 13 + 2);
+    EXPECT_EQ(files.filter(QStringLiteral(":/icons/actions/")).size(), 56);
     EXPECT_EQ(files.filter(QStringLiteral(":/icons/components/")).size(), 71);
     EXPECT_EQ(files.filter(QStringLiteral(":/icons/app/")).size(), 5);
     EXPECT_EQ(files.filter(QStringLiteral(":/icons/status/")).size(), 6);
     EXPECT_EQ(files.filter(QStringLiteral(":/icons/events/")).size(), 13);
+    EXPECT_EQ(files.filter(QStringLiteral(":/icons/spheres/")).size(), 2);
 }
 
 TEST_F(IconResources, EveryResourceLoads)

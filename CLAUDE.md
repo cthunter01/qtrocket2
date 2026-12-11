@@ -124,7 +124,8 @@ the workflow or create a tag only when the user asks.
     the same matrices), `HeadlessView3DBackend.h` (the tests' 3D backend) and `HeadlessView3DSurface.h` (its
     surface: the frames' plans, `lastFrame()`, `lastCapture()`, failures on request),
     `TestGuiServices.h`, `ManualSimulationExecutor.h` (the tests' `SimulationExecutor`: a job runs on the GUI
-    thread in the next turn of the event loop, when the test says, or never), `RecordingSimulationDialogs.h`,
+    thread in the next turn of the event loop, when the test says, or never; its `threadCount()` is what the test
+    sets, `setThreadCount()`, 1 by default), `RecordingSimulationDialogs.h`,
     `RecordingGuardHook.h`, `ScopedApplicationPalette.h`, the doubles of Milestone 5's services in
     `TestGuiServices` (`RecordingExternalLauncher.h`, `ManualDecalFileWatcher.h`: it fires a watch when the test
     says, `fire()`, `fireAll()`, and reads no file, `RecordingThemeController.h`, `RecordingPreferencesOpener.h`),
@@ -213,16 +214,20 @@ the workflow or create a tag only when the user asks.
   fast_float; GoogleTest and nlohmann_json for the tests only; with the GUI, Qt's lookup and rocketplot)
 
 ## Layers
-The subsystems of `QtRocket_core`, in the order of `src/CMakeLists.txt`; each includes only those before it:
-`util` → `unit` → `logging` → `preferences` → `material` → `motor` → `rocket` → `models` → `mass` → `aero` →
-`simulation` → `document` → `file` → `figure` (the Qt-free 2D figure geometry) → `figure3d` (the Qt-free part of
-the 3D view: its math, meshes, scene, camera, picking, materials and settings; the GUI area `figure3d` draws them
-with OpenGL) → `plot` (the Qt-free model of the simulation plots: axes, presets, series, events). `cli/` sits on
-top of the core, and so does the GUI (its own order: section GUI). So `rocket/` never includes `aero/`, `mass/` or
-`simulation/`, `simulation/` never includes `document/`, `document/` never includes `file/`, and `figure/` never
-includes `figure3d/`. The comment in `src/CMakeLists.txt` explains where this order differs from OpenRocket's
-packages. The test `lint.layers` (`cmake/CheckLayers.cmake`) checks both orders, that an include names its
-subsystem (never `../`) and the OpenGL boundary (section GUI); a new subsystem or area is added there too.
+The subsystems of `QtRocket_core`, in the order of `src/CMakeLists.txt`; each includes only those before it: `util` →
+`unit` → `logging` → `preferences` → `material` → `motor` → `rocket` → `models` → `mass` → `aero` → `simulation` (its
+subdirectories, `customexpression/` and `montecarlo/` among them, are part of it) → `componentanalysis` (OpenRocket's
+component analysis: its parameters, sweep and tables, on `aero/` and `mass/`, its values in `DataBranch`es keyed by
+component ids) → `document` → `optimization` (OpenRocket's optimizer, which works on a copy of a document) → `file` →
+`figure` (the Qt-free 2D figure geometry) → `figure3d` (the Qt-free part of the 3D view: its math, meshes, scene,
+camera, picking, materials and settings; the GUI area `figure3d` draws them with OpenGL) → `plot` (the Qt-free models
+of the plots and charts: axes, presets, series, events; the component analysis', Monte Carlo's and the optimizer's
+charts too). `cli/` sits on top of the core, and so does the GUI (its own order: section GUI). So `rocket/` never
+includes `aero/`, `mass/` or `simulation/`, `simulation/` never includes `componentanalysis/` or `document/`,
+`componentanalysis/` never includes `document/`, `document/` never includes `optimization/` or `file/`, and `figure/`
+never includes `figure3d/`. The comment in `src/CMakeLists.txt` explains where this order differs from OpenRocket's
+packages. The test `lint.layers` (`cmake/CheckLayers.cmake`) checks both orders, that an include names its subsystem
+(never `../`) and the OpenGL boundary (section GUI); a new subsystem or area is added there too.
 
 ## Conventions
 - Headers are `.h` (never `.hpp`) and use `#pragma once`
@@ -290,9 +295,10 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   is still in the document and the job is current. A worker never touches a Qt object, `Guard`, or a `Simulation`,
   `Rocket` or document it does not own; destructors cancel and join. The GUI submits through
   `util/SimulationExecutor` (`GuiServices`): no callback comes from inside `submit()`, and a window (`abandonAll()`)
-  or an object of shorter life (`abandon()`) abandons its jobs before the objects their callbacks capture go. A
-  listener belongs to one live job (fresh listener objects per job, never a shared instance). Simulations are run
-  for the user through `UserPrompts::runSimulations()` (`util/SimulationBatch`,
+  or an object of shorter life (`abandon()`) abandons its jobs before the objects their callbacks capture go; a
+  caller of many jobs keeps a few times `threadCount()` (the jobs run at once) submitted, never all (Monte Carlo at
+  most `threadCount()*8`). A listener belongs to one live job (fresh listener objects per job, never a shared
+  instance). Simulations are run for the user through `UserPrompts::runSimulations()` (`util/SimulationBatch`,
   `dialogs/simulation/SimulationRunDialog`), never from inside an executor callback or a document listener such a
   callback fires (`SimulationRunDialog::run()` throws while the executor hands over: queue it with a zero-time
   `QTimer` that has a context object). A window's design view estimate pauses while its settings or run dialog is
@@ -350,7 +356,10 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `RocketPanel`'s `viewSelector()`, `figureHolder()`, `panViewButton()` and `designViewType()`,
   `CaliperManager::onSwitchTo3D()`/`onSwitchTo2D()`, `DesignViewImage::previewViewTypeOf()`/
   `filePreviewViewType()`; and `widgets/NumberSpinBox` (a spinner of doubles, which its dialog commits before OK
-  and Apply: `GraphicsPreferencesPanel::commitEdits()`)
+  and Apply: `GraphicsPreferencesPanel::commitEdits()`); from Milestone 7 `util/Icons`' Monte Carlo icon
+  (`Icons::Id::SIM_DISPERSION`, its ellipses and mean in `ThemeColors`' `ICONS_DISPERSION_*`) and the expression
+  builder's LEDs (`Icons::ledPixmap()`, `Icons::Led`), and `util/ThemeColors`' Monte Carlo chart colours
+  (`MONTE_CARLO_*`, OpenRocket's `OR.colors.monteCarlo.*`)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -426,11 +435,19 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   a cache, and rocketplot's light/dark rule (set by `Application`) reads only the palette it is given. A window's
   parts ask for the configuration dialog by signal (`MainWindow::configDialogRequested`), which
   `main/ConfigDialogRequests` answers; `app/ApplicationSession` makes it, with the error hook, the windows, the
-  file operations and the recent files (a `WindowManager` alone answers no request). `gui/main.cpp`'s test hooks:
-  `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`, `QTROCKET_TEST_QUIT_AFTER_START` (the
-  ctests `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a preferences file it writes first
-  (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui` and `lint`: nothing may reach the
-  standard error)
+  file operations and the recent files (a `WindowManager` alone answers no request). So with the Tools menu's
+  items: each comes out of its window as a signal (`MainWindow::componentAnalysisRequested`,
+  `optimizationRequested`, `customExpressionsRequested`; `MainWindow::closed()` for a dialog that closes with its
+  window), answered by its own request file, which `app/ApplicationSession` makes and owns
+  (`main/ComponentAnalysisRequests`, holding the application's one component analysis dialog and its kept
+  settings; `main/OptimizationRequests`; `main/CustomExpressionRequests`). An item stays disabled until its request
+  file serves it; the part that serves it enables and answers it there (its dialog in files of its own), deletes
+  the item's `kChanged` row in `tests/gui/exit/DesignTabChecklistTables.cpp` and edits its words in the Tools line
+  of `docs/gui-differences.md`, and touches neither `MainMenus`, `MainWindow` nor `ApplicationSession`.
+  `gui/main.cpp`'s test hooks: `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`,
+  `QTROCKET_TEST_QUIT_AFTER_START` (the ctests `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a
+  preferences file it writes first (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui`
+  and `lint`: nothing may reach the standard error)
 - External programs and the theme (Milestone 5): programs and links start only through `util/ExternalLauncher`
   (`openUrl()`, `startDetached()`), whose desktop implementation `app/DesktopExternalLauncher` alone uses
   `QDesktopServices` or `QProcess`; no test starts a program or a browser (`TestGuiServices` gives a

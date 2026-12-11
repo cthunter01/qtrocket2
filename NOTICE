@@ -59,8 +59,9 @@ FXAA shader): part of OpenRocket, GNU General Public License version 3 or later,
 from OpenRocket (gui/resources/icons/, whose README.md lists the files):
 
 - OpenRocket's component icons, window icons (also the About and License dialogs' logo), its own icons in
-  Lucide's style and the simulations' status and flight event icons: part of OpenRocket, GNU General Public
-  License version 3 or later, as above.
+  Lucide's style (the Monte Carlo icon dispersion.svg among them), the simulations' status and flight event icons
+  and the expression builder's LEDs (gui/resources/icons/spheres/): part of OpenRocket, GNU General Public License
+  version 3 or later, as above.
 - Icons of Lucide (https://lucide.dev), some of them as OpenRocket edited them: Copyright (c) 2026 Lucide Icons
   and Contributors. ISC License (below). The Lucide icons derived from Feather (https://feathericons.com) are
   also Copyright (c) 2013-present Cole Bemis, MIT License (below).

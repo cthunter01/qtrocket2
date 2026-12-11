@@ -19,6 +19,18 @@ QtRocket_configure_target(QtRocket_core)
 # simulation/ (the engine needs it), the document holds simulations, and the loaders and savers
 # of file/ fill and read a document. So document/ never includes file/ (the attachments that read
 # an archive are in file/), and simulation/ never includes document/.
+# componentanalysis/ (OpenRocket's core package componentanalysis: the parameters of a component
+# analysis, the sweep of one of them over its domain, and the tables of the analysis dialog) comes
+# after simulation/ and before document/: it computes with aero/ and mass/ (the force and mass
+# analyses of a configuration) and keeps its values in simulation/'s DataBranch, keyed by
+# component ids, and needs no document; file/'s CsvExport and plot/'s component analysis plot read
+# it. So simulation/ never includes componentanalysis/, and componentanalysis/ never includes
+# document/.
+# optimization/ (OpenRocket's core package optimization: the general optimizers, the rocket
+# optimization's modifiers, parameters, goals and domains, and its services) comes after
+# document/ and before file/: the optimizer works on a copy of a document (OpenRocketDocument::
+# copy()) and flies its simulations, and plot/'s optimization plot reads its results. So document/
+# never includes optimization/, and optimization/ never includes file/.
 # figure/ (the geometry of the 2D rocket figure: the java.awt.geom shapes, the views and the
 # shapes of each component, which OpenRocket keeps in its swing package) comes after file/. It
 # reads the rocket model and the motors, so it includes only util/, motor/, rocket/ and the
@@ -34,8 +46,9 @@ QtRocket_configure_target(QtRocket_core)
 # 3D goldens build on it.
 # plot/ (the model of the simulation plots: what a plot shows, its automatic axes and ranges and
 # its presets, which OpenRocket keeps in its swing package) comes last: it reads simulations and
-# their flight data (simulation/) and nothing of the core uses it. It needs nothing from figure/
-# either. The GUI's plots and the plot goldens build on it, as M7's component analysis plots will.
+# their flight data (simulation/), the component analysis (componentanalysis/) and the
+# optimizer's results (optimization/), and nothing of the core uses it. It needs nothing from
+# figure/ either. The GUI's plots and the plot goldens build on it.
 add_subdirectory(util)
 add_subdirectory(unit)
 add_subdirectory(logging)
