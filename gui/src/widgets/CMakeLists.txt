@@ -1,6 +1,7 @@
 # GUI area 4, widgets: the spin boxes, selectors and other widgets the dialogs are made of.
 # Each source with its header (${gui_include_dir}/widgets/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
+    BasicSlider.cpp ${gui_include_dir}/widgets/BasicSlider.h
     BindingScope.cpp ${gui_include_dir}/widgets/BindingScope.h
     BoolCheckBox.cpp ${gui_include_dir}/widgets/BoolCheckBox.h
     CollapsiblePanel.cpp ${gui_include_dir}/widgets/CollapsiblePanel.h
@@ -8,20 +9,25 @@ target_sources(QtRocket_gui PRIVATE
     ConfigurationComboBox.cpp ${gui_include_dir}/widgets/ConfigurationComboBox.h
     CsvExportPanel.cpp ${gui_include_dir}/widgets/CsvExportPanel.h
     CsvOptionPanel.cpp ${gui_include_dir}/widgets/CsvOptionPanel.h
+    DataTypeAdapter.cpp ${gui_include_dir}/widgets/DataTypeAdapter.h
     DataTypeComboBox.cpp ${gui_include_dir}/widgets/DataTypeComboBox.h
     DecalListModel.cpp ${gui_include_dir}/widgets/DecalListModel.h
     DecalPreviewPopup.cpp ${gui_include_dir}/widgets/DecalPreviewPopup.h
     DescriptionArea.cpp ${gui_include_dir}/widgets/DescriptionArea.h
+    DoubleCellDelegate.cpp ${gui_include_dir}/widgets/DoubleCellDelegate.h
     DropdownButton.cpp ${gui_include_dir}/widgets/DropdownButton.h
     EnumComboBox.cpp ${gui_include_dir}/widgets/EnumComboBox.h
     FieldEnabling.cpp ${gui_include_dir}/widgets/FieldEnabling.h
     FieldSeparatorComboBox.cpp ${gui_include_dir}/widgets/FieldSeparatorComboBox.h
     FieldValidator.cpp ${gui_include_dir}/widgets/FieldValidator.h
+    FlightDataTypeAdapter.cpp ${gui_include_dir}/widgets/FlightDataTypeAdapter.h
     FlowLayout.cpp ${gui_include_dir}/widgets/FlowLayout.h
     GroupedSearchPopup.cpp ${gui_include_dir}/widgets/GroupedSearchPopup.h
+    HeaderToolTipTable.cpp ${gui_include_dir}/widgets/HeaderToolTipTable.h
     HtmlLabel.cpp ${gui_include_dir}/widgets/HtmlLabel.h
     IconButton.cpp ${gui_include_dir}/widgets/IconButton.h
     IconToggleButton.cpp ${gui_include_dir}/widgets/IconToggleButton.h
+    IntSlider.cpp ${gui_include_dir}/widgets/IntSlider.h
     IntSpinBox.cpp ${gui_include_dir}/widgets/IntSpinBox.h
     KebabMenu.cpp ${gui_include_dir}/widgets/KebabMenu.h
     LineStyleComboBox.cpp ${gui_include_dir}/widgets/LineStyleComboBox.h

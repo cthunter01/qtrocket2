@@ -12,6 +12,7 @@
 
 #include "QtRocket/logging/MessagePriority.h"
 #include "QtRocket/logging/SimulationAbort.h"
+#include "QtRocket/plot/PlotToolTip.h"
 #include "QtRocket/plot/SimulationPlotConfiguration.h"
 #include "QtRocket/simulation/FlightEvent.h"
 #include "QtRocket/util/Color.h"
@@ -196,37 +197,16 @@ public:
         std::string label;
     };
 
-    /// A line of a tool tip: "<name>: <value> <unit>".
-    struct ToolTipValue
-    {
-        std::string name;
-        /// DecimalFormatter::format(value, 2, false).
-        std::string value;
-        std::string unit;
-    };
+    /// A line of a tool tip: "<name>: <value> <unit>", the value DecimalFormatter::format(value,
+    /// 2, false).
+    using ToolTipValue = PlotToolTip::Value;
 
-    /// A tool tip (Java: Plot.formatTooltip()).
-    struct ToolTip
-    {
-        /// The series' name at the point (getSeriesNameAt()).
-        std::string name;
-        /// Message::toString() of the warning of each SIM_WARN event of an icon's group.
-        std::vector<std::string> warnings;
-        /// The names of the types of the other events of an icon's group.
-        std::vector<std::string> events;
-        /// The y value; nullopt when it is NaN.
-        std::optional<ToolTipValue> y;
-        /// The x value.
-        ToolTipValue x;
-        /// The time, when the domain is not the time and the branch has times (see the class
-        /// comment for its unit).
-        std::optional<ToolTipValue> time;
-
-        /// Java's HTML: "<html><b><i>name</i></b><br>", then "<b><i>Warning:  text</b></i><br>"
-        /// for each warning, the events' names joined by ", " and "<br>", the lines
-        /// "name: value unit<br>" of y, x and the time, and "</html>".
-        [[nodiscard]] std::string toHtml() const;
-    };
+    /// A tool tip (Java: Plot.formatTooltip(), PlotToolTip): its name is the series' name at the
+    /// point (getSeriesNameAt()), its warnings Message::toString() of the warning of each SIM_WARN
+    /// event of an icon's group, its events the names of the types of the group's other events,
+    /// and its time line is there when the domain is not the time and the branch has times (see
+    /// the class comment for its unit).
+    using ToolTip = PlotToolTip;
 
     /// An icon marking a group of events on a series (Java: plotIconMarkers()'s
     /// XYImageAnnotation).
@@ -392,10 +372,10 @@ private:
     [[nodiscard]] std::string eventName(FlightEvent::Type type) const;
     /// Plot.getLabel().
     [[nodiscard]] std::string label(const FlightDataType& type, const Unit& unit) const;
-    /// Plot.formatTooltip().
-    [[nodiscard]] ToolTip formatToolTip(std::string name, double time, const ToolTipValue& x,
-                                        const std::string& yName, double y,
-                                        const std::string&            yUnit,
+    /// Plot.formatTooltip() (PlotToolTip::format()) with the warnings and the other events'
+    /// names of @p events (null for a plain point).
+    [[nodiscard]] ToolTip formatToolTip(std::string name, double time, const PlotToolTip::Datum& x,
+                                        const PlotToolTip::Datum&     y,
                                         const std::vector<PlotEvent>* events) const;
 
     void                                  buildSeries();

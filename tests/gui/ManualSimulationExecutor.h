@@ -106,6 +106,13 @@ public:
     [[nodiscard]] bool  isPending(JobId job) const override;
     /// Whether one of its callbacks runs now.
     [[nodiscard]] bool isHandingOver() const override { return m_delivering > 0; }
+    /// The number of jobs the test says run at once (setThreadCount(); 1 by default), for a
+    /// caller that keeps a few times this many submitted (SimulationExecutor::threadCount()). The
+    /// executor itself runs one job at a time on the test's thread, whatever it says.
+    [[nodiscard]] std::size_t threadCount() const noexcept override { return m_threadCount; }
+    /// Sets threadCount() to @p count.
+    /// @throws BugError when @p count is 0
+    void setThreadCount(std::size_t count);
 
     /// The job that has waited longest, to its end, on this thread: the report of a job that was
     /// cancelled while it waited (finished()), or the run of a job and its report (see the class
@@ -191,6 +198,7 @@ private:
     static void record(std::vector<JobId>& jobs, JobId job);
 
     Mode            m_mode;
+    std::size_t     m_threadCount{1};
     JobId           m_lastJob{kNoJob};
     std::deque<Job> m_waiting;
     /// The jobs whose run runs, outermost first (a listener that runs another job nests).

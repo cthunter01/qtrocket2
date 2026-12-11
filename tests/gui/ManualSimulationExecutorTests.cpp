@@ -729,6 +729,19 @@ TEST_F(ManualSimulationExecutorTest, DestroyingItDropsTheWaitingJobsWithoutACall
     EXPECT_TRUE(log.empty());
 }
 
+TEST_F(ManualSimulationExecutorTest, ItsThreadCountIsTheTestsOneByDefault)
+{
+    // What a caller of many jobs reads (SimulationExecutor::threadCount(): Monte Carlo keeps
+    // threadCount() * 8 submitted); the executor still runs one job at a time.
+    ManualSimulationExecutor  executor;
+    const SimulationExecutor& asExecutor = executor;
+    EXPECT_EQ(asExecutor.threadCount(), 1U);
+    executor.setThreadCount(4);
+    EXPECT_EQ(asExecutor.threadCount(), 4U);
+    EXPECT_THROW(executor.setThreadCount(0), BugError);
+    EXPECT_EQ(asExecutor.threadCount(), 4U);
+}
+
 }  // namespace
 
 }  // namespace QtRocket::Gui::Test

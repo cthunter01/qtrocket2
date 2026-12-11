@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <functional>
@@ -165,6 +166,14 @@ public:
     /// meanwhile). Nothing that waits for a job's callback may be done then (see the class
     /// comment).
     [[nodiscard]] virtual bool isHandingOver() const = 0;
+
+    /// How many jobs the executor runs at once (at least 1): the application's, the threads of
+    /// its core runner (SimulationRunner::getThreadCount(): Java's availableProcessors()). A
+    /// caller with many jobs keeps a few times this many submitted and submits the next as one
+    /// finishes, never all at once (Monte Carlo keeps at most threadCount() * 8: decision
+    /// O-M7-22), so that a cancel or an abandon has little to drop and the other windows' jobs
+    /// wait behind few.
+    [[nodiscard]] virtual std::size_t threadCount() const noexcept = 0;
 };
 
 }  // namespace QtRocket::Gui

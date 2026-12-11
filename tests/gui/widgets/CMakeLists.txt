@@ -1,6 +1,7 @@
 # The tests of the GUI area widgets (gui/src/widgets): XTests.cpp for the class X, lower_snake_case_tests.cpp
 # for tests about no one class, in alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
+    BasicSliderTests.cpp
     BindingScopeTests.cpp
     BoolCheckBoxTests.cpp
     CollapsiblePanelTests.cpp
@@ -13,16 +14,23 @@ target_sources(QtRocket_gui_tests PRIVATE
     DecalPreviewPopupTests.cpp
     DecalTestSupport.cpp
     DescriptionAreaTests.cpp
+    DoubleCellDelegateTests.cpp
     DropdownButtonTests.cpp
     EnumComboBoxTests.cpp
+    FakeDataType.cpp
+    FakeDataTypeAdapter.cpp
     FieldEnablingTests.cpp
     FieldSeparatorComboBoxTests.cpp
     FieldValidatorTests.cpp
+    FlightDataTypeAdapterTests.cpp
     FlowLayoutTests.cpp
+    generic_data_type_combo_box_tests.cpp
     GroupedSearchPopupTests.cpp
+    HeaderToolTipTableTests.cpp
     HtmlLabelTests.cpp
     IconButtonTests.cpp
     IconToggleButtonTests.cpp
+    IntSliderTests.cpp
     IntSpinBoxTests.cpp
     KebabMenuTests.cpp
     LineStyleComboBoxTests.cpp

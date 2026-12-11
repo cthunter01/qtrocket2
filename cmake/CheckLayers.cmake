@@ -5,9 +5,10 @@
 #
 # 1. The core (include/QtRocket/<subsystem>/, src/<subsystem>/): a subsystem includes only itself and the subsystems
 #    before it, in the order of CLAUDE.md (src/CMakeLists.txt adds them in that order): util, unit, logging,
-#    preferences, material, motor, rocket, models, mass, aero, simulation, document, file, figure, figure3d, plot,
-#    with cli (the command-line tool's commands) on top. A subsystem the order does not name is a violation too: a new
-#    one is added here and in CLAUDE.md. figure/, figure3d/ and plot/ may be there or not.
+#    preferences, material, motor, rocket, models, mass, aero, simulation, componentanalysis, document, optimization,
+#    file, figure, figure3d, plot, with cli (the command-line tool's commands) on top. A subsystem the order does not
+#    name is a violation too: a new one is added here and in CLAUDE.md. componentanalysis/, optimization/, figure/,
+#    figure3d/ and plot/ may be there or not.
 # 2. The GUI (gui/include/QtRocket/gui/<area>/, gui/src/<area>/): an area includes only itself and the areas before
 #    it, in the order of CLAUDE.md (plan sections 9.2, 10.2, 11.2 and 13.2): util, settings, binding, widgets, plot,
 #    tree, figure3d, figure, configdialog, dialogs, flightconfig, simulation, main, app, with gui/main.cpp on top (the
@@ -56,8 +57,8 @@ if(NOT DEFINED SOURCE_DIR OR NOT IS_DIRECTORY "${SOURCE_DIR}")
 endif()
 include(${CMAKE_CURRENT_LIST_DIR}/LintSupport.cmake)
 
-set(core_order util unit logging preferences material motor rocket models mass aero simulation document file figure
-    figure3d plot cli)
+set(core_order util unit logging preferences material motor rocket models mass aero simulation componentanalysis
+    document optimization file figure figure3d plot cli)
 set(gui_order util settings binding widgets plot tree figure3d figure configdialog dialogs flightconfig simulation main app)
 list(LENGTH gui_order gui_top)   # gui/main.cpp, above every area
 

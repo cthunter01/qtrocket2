@@ -71,7 +71,13 @@ concept PlotDataBranch = std::derived_from<B, DataBranch<T>>;
 ///
 /// For subclasses (Java's protected members): calculateAxisBounds() (Milestone 7's component
 /// analysis plots override it) and getGoodnessValue() are virtual, and axisBounds() gives an axis
-/// to widen.
+/// to widen. The rows' additions and removals are virtual too (Java's public methods, which
+/// CAPlotConfiguration overrides): the two addPlotDataType() and removePlotDataType(), so that a
+/// subclass that keeps something per row (the component analysis configuration's components of
+/// each row) keeps it in step with the rows, also when the configuration is reached through this
+/// base (the plot panel's edits). Neither addPlotDataType() calls the other, as in Java: a subclass
+/// overrides all three, each calling this class's own first (an override of one alone would hide
+/// the other overloads). Their bodies call no virtual function.
 ///
 /// Deviations from OpenRocket:
 /// - Bug 45 of the plan's section 11.4, fixed: when the left range starts or ends at exactly zero
@@ -144,12 +150,15 @@ public:
     //// The rows
 
     /// Adds a row for @p type in its unit group's default unit on an automatic axis, with no
-    /// colour and a solid line.
-    void addPlotDataType(const T& type);
+    /// colour and a solid line. Virtual (see the class comment).
+    // NOLINTNEXTLINE(portability-template-virtual-member-function): valid for every T and B
+    virtual void addPlotDataType(const T& type);
 
-    /// The same on @p axis (0 or 1, or negative for an automatic one).
+    /// The same on @p axis (0 or 1, or negative for an automatic one). Virtual (see the class
+    /// comment).
     /// @throws BugError when @p axis is above 1 ("Axis index too large")
-    void addPlotDataType(const T& type, int axis);
+    // NOLINTNEXTLINE(portability-template-virtual-member-function): valid for every T and B
+    virtual void addPlotDataType(const T& type, int axis);
 
     /// Changes row @p index's type to @p type; its unit becomes the default unit of @p type's unit
     /// group unless both types have the same unit group (the same object).
@@ -169,9 +178,10 @@ public:
     /// @throws BugError when there is no row @p index or @p axis is above 1
     void setPlotDataType(std::size_t index, const T& type, const Unit& unit, int axis);
 
-    /// Removes row @p index; the rows after it move up.
+    /// Removes row @p index; the rows after it move up. Virtual (see the class comment).
     /// @throws BugError when there is no row @p index
-    void removePlotDataType(std::size_t index);
+    // NOLINTNEXTLINE(portability-template-virtual-member-function): valid for every T and B
+    virtual void removePlotDataType(std::size_t index);
 
     /// Row @p index's type, unit, axis, colour and line style.
     /// @throws BugError when there is no row @p index
@@ -251,7 +261,7 @@ public:
     /// super.clone() keeps the class). A subclass overrides it.
     // MSVC instantiates a class template's virtual member functions with the class, GCC and Clang
     // only when they are used (SimulationPlotConfiguration.cpp instantiates them all for the
-    // simulation plots); the bodies of the three are valid for every T and B.
+    // simulation plots); the bodies of the six are valid for every T and B.
     // NOLINTNEXTLINE(portability-template-virtual-member-function): valid for every T and B
     [[nodiscard]] virtual std::unique_ptr<PlotConfiguration> cloneConfiguration() const;
 

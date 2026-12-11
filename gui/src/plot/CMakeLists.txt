@@ -8,6 +8,7 @@ target_sources(QtRocket_gui PRIVATE
     PlotEventGraphics.cpp ${gui_include_dir}/plot/PlotEventGraphics.h
     PlotExport.cpp ${gui_include_dir}/plot/PlotExport.h
     PlotInputBindings.cpp ${gui_include_dir}/plot/PlotInputBindings.h
+    PlotReadout.cpp ${gui_include_dir}/plot/PlotReadout.h
     PlotTheme.cpp ${gui_include_dir}/plot/PlotTheme.h
     SimulationPlot.cpp ${gui_include_dir}/plot/SimulationPlot.h
     ThrustCurvePlot.cpp ${gui_include_dir}/plot/ThrustCurvePlot.h

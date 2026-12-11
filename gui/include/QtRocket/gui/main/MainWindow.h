@@ -81,6 +81,13 @@ class WindowGeometry;
 ///   comes out as one signal, configDialogRequested(), and every request to close it as
 ///   closeConfigDialogRequested(), which the application connects to the dialog (decision O12:
 ///   ConfigDialogRequests).
+/// - The Tools menu's items open nothing of the window either: each comes out as a signal of its
+///   own (Component analysis componentAnalysisRequested(), Rocket optimization
+///   optimizationRequested(), Custom expressions customExpressionsRequested()), which the
+///   application answers through the item's request file (main/ComponentAnalysisRequests,
+///   OptimizationRequests, CustomExpressionRequests, which app/ApplicationSession makes); the
+///   request file also enables its item (MainMenus makes it disabled), and a window's tool dialog
+///   that is to close with it watches closed(). Without them the items stay disabled.
 /// - The simulations of the window run off the GUI thread as jobs of the window
 ///   (GuiServices::simulationExecutor(): the run dialog's, the design view's estimate); as the
 ///   window is destroyed, before the objects it owns go, it abandons them
@@ -243,7 +250,8 @@ public:
     /// images, Scale) asks nothing then, and one that is open applies nothing once it returns.
     [[nodiscard]] bool isClosed() const noexcept { return m_closed; }
     /// Marks the window closed: the WindowManager, as it hides the window to delete it later.
-    void markClosed() noexcept { m_closed = true; }
+    /// The first time, emits closed().
+    void markClosed();
 
 Q_SIGNALS:
     /// The window was asked to close (its close button, the platform); the WindowManager closes
@@ -266,6 +274,27 @@ Q_SIGNALS:
     /// action changes the design (RocketActions), before the question whether to save a design
     /// that is closing and after its window closed (BasicFrame.closeAction()). Connect directly.
     void closeConfigDialogRequested();
+
+    /// Tools > Component analysis was chosen (BasicFrame's item:
+    /// ComponentAnalysisDialog.showDialog(document, rocketpanel)): main/ComponentAnalysisRequests
+    /// answers it with the application's one component analysis dialog. Emitted as the item is
+    /// triggered, while its menu closes: an answer that runs an event loop queues itself to a
+    /// later turn.
+    void componentAnalysisRequested();
+    /// Tools > Rocket optimization was chosen (BasicFrame's item: new
+    /// GeneralOptimizationDialog(document, frame)): main/OptimizationRequests answers it with a new
+    /// dialog. Emitted as componentAnalysisRequested() is.
+    void optimizationRequested();
+    /// Tools > Custom expressions was chosen (BasicFrame's item: new
+    /// CustomExpressionDialog(document, frame)): main/CustomExpressionRequests answers it with the
+    /// window's dialog. Emitted as componentAnalysisRequested() is.
+    void customExpressionsRequested();
+
+    /// The window was closed (markClosed(): the WindowManager, once its design was saved or
+    /// discarded, as it hides the window): a dialog of the window's design that is to close with
+    /// it closes now (BasicFrame.closeAction()'s ComponentAnalysisDialog.hideDialog(): the request
+    /// files). Emitted once.
+    void closed();
 
 protected:
     void closeEvent(QCloseEvent* event) override;

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Regenerates the core's plot goldens (tests/data/goldens/plots/, see README.md) from OpenRocket's own plots: runs
 # SimulationPlotsProbe against OpenRocket's compiled classes over the stored simulations of the example designs and
-# turns its transcript into the two JSON tables.
+# turns its transcript into the two JSON tables of the simulation plots, and runs M7ChartsProbe (JFreeChart's
+# histogram bins, box statistics and automatic axis ranges, with OpenRocket's Monte Carlo metric charts) and turns
+# its transcript into the table of Milestone 7's charts.
 #
 # Usage:
 #   tools/openrocket-plots/generate.sh [--check]
@@ -31,7 +33,7 @@
 # read: OpenRocket's bundled database and examples, byte for byte) and nothing of the user's: it runs with a home
 # directory and a java.util.prefs store of its own in the work directory. Its SwingPreferences live in that store,
 # which only Linux's java.util.prefs implementation reads from there (elsewhere it would use the user's own
-# OpenRocket preferences), so it runs on Linux only, as tools/openrocket-gui-pins does. It takes about fifteen
+# OpenRocket preferences), so it runs on Linux only, as tools/openrocket-gui-pins does. It takes about twenty
 # seconds.
 set -euo pipefail
 
@@ -196,8 +198,24 @@ env -u DISPLAY -u WAYLAND_DISPLAY "${java}" -Xmx2g -Djava.awt.headless=true \
 }
 python3 -I "${here}/gen_simulation_plots.py" "${work}/SimulationPlotsProbe.txt" "${out}" "${commit}" "${dirty}"
 
+echo "running M7ChartsProbe" >&2
+env -u DISPLAY -u WAYLAND_DISPLAY "${java}" -Xmx2g -Djava.awt.headless=true \
+    -Duser.language=en -Duser.country=US -Duser.timezone=UTC -Dfile.encoding=UTF-8 \
+    -Duser.home="${work}/home" \
+    -Djava.util.prefs.userRoot="${work}/prefs" -Djava.util.prefs.systemRoot="${work}/prefs" \
+    -Djava.io.tmpdir="${work}/tmp" \
+    -Dlogback.configurationFile="${repo}/tools/openrocket-gui-pins/logback.xml" -Dqtrocket.repo="${repo}" \
+    -cp "${work}/classes:${classpath}" info.openrocket.swing.gui.simulation.M7ChartsProbe \
+    > "${work}/M7ChartsProbe.txt" 2> "${work}/M7ChartsProbe.log" || {
+    echo "error: M7ChartsProbe failed (its log: ${work}/M7ChartsProbe.log)" >&2
+    tail -n 20 "${work}/M7ChartsProbe.log" >&2
+    exit 1
+}
+python3 -I "${here}/gen_m7_chart_pins.py" "${work}/M7ChartsProbe.txt" "${out}" "${commit}" "${dirty}"
+
 status=0
-for file in tests/data/goldens/plots/simulation-plots.json tests/data/goldens/plots/simulation-plot-details.json; do
+for file in tests/data/goldens/plots/simulation-plots.json tests/data/goldens/plots/simulation-plot-details.json \
+    tests/data/goldens/plots/m7-chart-pins.json; do
     path="${out}/$(basename "${file}")"
     if [[ -f "${repo}/${file}" ]] && cmp -s "${repo}/${file}" "${path}"; then
         echo "same: ${file}" >&2

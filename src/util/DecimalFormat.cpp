@@ -1,8 +1,10 @@
 #include "QtRocket/util/DecimalFormat.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <limits>
 #include <string>
@@ -30,6 +32,18 @@ constexpr int kFractionDigitLimit = 340;
 
 /// DecimalFormatSymbols.getInfinity() of Locale.US: U+221E.
 constexpr std::string_view kInfinitySign = "\xE2\x88\x9E";
+
+/// DecimalFormatSymbols.getGroupingSeparator() of Locale.US.
+constexpr char kGroupingSeparator = ',';
+/// The grouping and fraction digits of the patterns JDK 17 formats exactly ("#,##0.###").
+constexpr int           kExactGroupingSize   = 3;
+constexpr int           kExactFractionDigits = 3;
+constexpr std::uint64_t kExactFractionScale  = 1000;
+constexpr int           kExactIntegerDigits  = 1;
+/// The largest magnitude JDK 17 formats exactly with such a pattern (Integer.MAX_VALUE).
+constexpr double kExactMaximum = 2147483647.0;
+/// The largest grouping size supported: JDK 17 keeps the size in a byte and groups nothing above.
+constexpr int kMaxGroupingSize = 127;
 
 /// A decimal number as its significant digits and the place of the point: the value is
 /// 0.<digits> * 10^pointPosition. Zero has no digits and the point position 0; otherwise the
@@ -176,6 +190,50 @@ void roundToFractionDigits(StartingDigits& start, int maxFraction)
     keepRounded(start, keep);
 }
 
+/// @p magnitude (finite, not negative, at most kExactMaximum) rounded half to even to 3 decimals
+/// exactly, from its binary value: the mantissa times 1000, shifted by the exponent, the bits
+/// shifted out compared with half of the last bit kept.
+[[nodiscard]] DecimalDigits exactlyRounded(double magnitude)
+{
+    constexpr int           kMantissaBits = 52;
+    constexpr int           kBias         = 1075;  // the exponent of the mantissa's lowest bit
+    constexpr int           kWordBits     = 64;
+    constexpr std::uint64_t kFractionMask = (std::uint64_t{1} << kMantissaBits) - 1;
+    const auto              bits          = std::bit_cast<std::uint64_t>(magnitude);
+    const auto biased = static_cast<int>((bits >> static_cast<unsigned>(kMantissaBits)) & 0x7ffU);
+    std::uint64_t mantissa = bits & kFractionMask;
+    int           exponent = 1 - kBias;  // a subnormal's
+    if (biased != 0)
+    {
+        mantissa |= std::uint64_t{1} << kMantissaBits;
+        exponent = biased - kBias;
+    }
+    // Below 2^53 * 1000 < 2^63; the exponent is negative below 2^52.
+    const std::uint64_t scaled = mantissa * kExactFractionScale;
+    const int           shift  = -exponent;
+    std::uint64_t       units  = 0;
+    if (shift < kWordBits)
+    {
+        const auto          places    = static_cast<unsigned>(shift);
+        const std::uint64_t remainder = scaled & ((std::uint64_t{1} << places) - 1);
+        const std::uint64_t half      = std::uint64_t{1} << (places - 1);
+        units                         = scaled >> places;
+        if (remainder > half || (remainder == half && (units & 1U) != 0))
+        {
+            ++units;
+        }
+    }
+    // else: scaled < 2^63 <= half of the last place kept, so the value rounds to 0.
+    DecimalDigits number;
+    if (units != 0)
+    {
+        number.digits        = std::format("{}", units);
+        number.pointPosition = number.count() - kExactFractionDigits;
+        number.dropTrailingZeros();
+    }
+    return number;
+}
+
 /// Rounds the number half to even, as JDK 17 does, to @p maxDigits significant digits.
 void roundToSignificantDigits(StartingDigits& start, int maxDigits)
 {
@@ -199,6 +257,7 @@ struct DigitCounts
     int  maxFraction{0};
     bool pointAlwaysShown{false};
     int  minExponentDigits{0};
+    int  groupingSize{0};
 
     [[nodiscard]] DigitCounts limitedForADouble() const
     {
@@ -212,9 +271,10 @@ struct DigitCounts
 };
 
 /// Plain notation: the integer digits, at least minInteger of them (leading zeros) and no more
-/// than maxInteger (the lowest ones), a zero when there would be none and no fraction follows;
-/// then the fraction digits, at least minFraction of them, more while significant digits remain,
-/// no more than maxFraction.
+/// than maxInteger (the lowest ones), with a grouping separator after every digit of a power of
+/// ten above zero that is a multiple of the grouping size (none without grouping), a zero when
+/// there would be none and no fraction follows; then the fraction digits, at least minFraction of
+/// them, more while significant digits remain, no more than maxFraction.
 void writePlain(std::string& text, const DecimalDigits& number, const DigitCounts& counts)
 {
     const int integerDigits =
@@ -222,6 +282,10 @@ void writePlain(std::string& text, const DecimalDigits& number, const DigitCount
     for (int power = integerDigits - 1; power >= 0; --power)
     {
         text += number.digitOfPower(power);
+        if (counts.groupingSize > 0 && power > 0 && power % counts.groupingSize == 0)
+        {
+            text += kGroupingSeparator;
+        }
     }
     const bool fraction = counts.minFraction > 0 || (number.count() > 0 && number.lastPower() < 0);
     if (integerDigits == 0 && !fraction)
@@ -277,15 +341,18 @@ void writeScientific(std::string& text, const DecimalDigits& number, const Digit
                         counts.minExponentDigits);
 }
 
-/// The parts of a pattern: integer digits '#'* '0'*, then optionally '.' and fraction digits
-/// '0'* '#'*, then optionally 'E' and one or more '0'.
+/// The parts of a pattern: integer digits '#'* '0'* (with grouping separators among them, left
+/// out here), then optionally '.' and fraction digits '0'* '#'*, then optionally 'E' and one or
+/// more '0'.
 struct PatternParts
 {
-    std::string_view integer;
+    std::string      integer;
     std::string_view fraction;
     bool             point{false};
     bool             exponent{false};
     int              exponentDigits{0};
+    /// The number of integer digits after the last grouping separator; 0 without one.
+    int groupingSize{0};
 };
 
 /// Whether @p digits is @p first repeated, then @p second repeated.
@@ -296,10 +363,45 @@ struct PatternParts
            digits.find_first_not_of(second, split) == std::string_view::npos;
 }
 
+/// The integer digits of @p integer (the integer part of a pattern without an exponent) without
+/// its grouping separators into @p parts, with the grouping size: what follows its last separator
+/// (JDK 17's output for "#,##,###,####": grouping by 4). A separator that ends the part is
+/// malformed in Java ("#,", "#,##0,.0").
+void splitGrouping(std::string_view pattern, std::string_view integer, PatternParts& parts)
+{
+    const std::size_t last = integer.rfind(kGroupingSeparator);
+    if (last == std::string_view::npos)
+    {
+        parts.integer = integer;
+        return;
+    }
+    if (last + 1 == integer.size())
+    {
+        bug(std::format("Malformed DecimalFormat pattern \"{}\"", pattern));
+    }
+    const auto size = static_cast<int>(integer.size() - last - 1);
+    if (size > kMaxGroupingSize)
+    {
+        bug(std::format("Unsupported grouping size {} of DecimalFormat pattern \"{}\"", size,
+                        pattern));
+    }
+    parts.groupingSize = size;
+    parts.integer.reserve(integer.size());
+    for (const char c : integer)
+    {
+        if (c != kGroupingSeparator)
+        {
+            parts.integer += c;
+        }
+    }
+}
+
 /// Splits @p pattern into its parts, rejecting what Java rejects (a '0' after an optional
 /// fraction '#', '#' after a required integer '0' without a point between, two points, an
-/// exponent without digits on either side) and what is outside the subset (prefixes, suffixes,
-/// grouping, percent, quotes, negative subpatterns, the empty pattern).
+/// exponent without digits on either side, a grouping separator among the fraction digits or at
+/// the end of the integer ones) and what is outside the subset (prefixes, suffixes, grouping in an
+/// exponential pattern or by more than 127 digits, percent, quotes, negative subpatterns, the
+/// empty pattern).
 [[nodiscard]] PatternParts splitPattern(std::string_view pattern)
 {
     if (pattern.empty())
@@ -313,7 +415,8 @@ struct PatternParts
     {
         const std::string_view digits = pattern.substr(e + 1);
         if (digits.empty() || digits.find_first_not_of('0') != std::string_view::npos ||
-            pattern.substr(0, e).find_first_of("#0") == std::string_view::npos)
+            pattern.substr(0, e).find_first_of("#0") == std::string_view::npos ||
+            pattern.substr(0, e).contains(kGroupingSeparator))
         {
             bug(std::format("Malformed or unsupported exponential pattern \"{}\"", pattern));
         }
@@ -321,14 +424,18 @@ struct PatternParts
         parts.exponentDigits = static_cast<int>(digits.size());
         number               = pattern.substr(0, e);
     }
-    if (number.find_first_not_of("#0.") != std::string_view::npos)
+    if (number.find_first_not_of("#0.,") != std::string_view::npos)
     {
         bug(std::format("Unsupported DecimalFormat pattern \"{}\"", pattern));
     }
     const std::size_t point = number.find('.');
     parts.point             = point != std::string_view::npos;
-    parts.integer           = number.substr(0, point);
     parts.fraction          = parts.point ? number.substr(point + 1) : std::string_view();
+    if (parts.fraction.contains(kGroupingSeparator))
+    {
+        bug(std::format("Malformed DecimalFormat pattern \"{}\"", pattern));
+    }
+    splitGrouping(pattern, number.substr(0, point), parts);
     if (parts.fraction.contains('.') || !isRun(parts.integer, '#', '0') ||
         !isRun(parts.fraction, '0', '#'))
     {
@@ -367,13 +474,16 @@ DecimalFormat::DecimalFormat(std::string_view pattern)
     m_useExponentialNotation = parts.exponent;
     m_minExponentDigits      = parts.exponentDigits;
     m_decimalSeparatorAlwaysShown = parts.point && (integerLength == 0 || fractionLength == 0);
+    m_groupingSize                = parts.groupingSize;
 }
 
 std::string DecimalFormat::toPattern() const
 {
-    // From JDK 17's output for the supported patterns (the probe plot-model of
-    // tools/openrocket-probes): the integer part has one digit more than the required ones, a
-    // '#' first, unless the exponent fixes its length at the most integer digits.
+    // From JDK 17's output for the supported patterns (the probes plot-model and
+    // decimal-format-grouping of tools/openrocket-probes): the integer part has one digit more
+    // than the required ones (than the grouping size, when that is larger), a '#' first, with the
+    // grouping separators where they would be in a number, unless the exponent fixes its length
+    // at the most integer digits.
     std::string pattern;
     if (m_useExponentialNotation)
     {
@@ -384,8 +494,16 @@ std::string DecimalFormat::toPattern() const
     }
     else
     {
-        pattern += '#';
-        pattern.append(static_cast<std::size_t>(m_minIntegerDigits), '0');
+        // The places of the digits from the point: the last integer digit's is 1.
+        const int digits = std::max(m_groupingSize, m_minIntegerDigits) + 1;
+        for (int place = digits; place > 0; --place)
+        {
+            if (m_groupingSize > 0 && place != digits && place % m_groupingSize == 0)
+            {
+                pattern += kGroupingSeparator;
+            }
+            pattern += place <= m_minIntegerDigits ? '0' : '#';
+        }
     }
     if (m_maxFractionDigits > 0 || m_decimalSeparatorAlwaysShown)
     {
@@ -401,6 +519,19 @@ std::string DecimalFormat::toPattern() const
     return pattern;
 }
 
+bool DecimalFormat::formatsExactly(double magnitude) const noexcept
+{
+    // JDK 17's output: "#,##0.###" formats 5e-4 (whose double lies above 5e-4) as "0.001" where
+    // "0.###" and "0,000.###" give "0" (the general path's tie of the digits "50"), and agrees
+    // with the exact value rounded half to even on every double of the probe
+    // decimal-format-grouping; 2^69 keeps its Double.toString digits (the general path), and from
+    // 2^31 to 2^53 the two paths agree.
+    return m_groupingSize == kExactGroupingSize && m_minIntegerDigits == kExactIntegerDigits &&
+           m_minFractionDigits == 0 && m_maxFractionDigits == kExactFractionDigits &&
+           !m_useExponentialNotation && !m_decimalSeparatorAlwaysShown &&
+           magnitude <= kExactMaximum;
+}
+
 std::string DecimalFormat::format(double value) const
 {
     if (std::isnan(value))
@@ -413,14 +544,21 @@ std::string DecimalFormat::format(double value) const
     {
         return text + std::string(kInfinitySign);
     }
-    const DigitCounts counts = DigitCounts{.minInteger        = m_minIntegerDigits,
-                                           .maxInteger        = m_maxIntegerDigits,
-                                           .minFraction       = m_minFractionDigits,
-                                           .maxFraction       = m_maxFractionDigits,
-                                           .pointAlwaysShown  = m_decimalSeparatorAlwaysShown,
-                                           .minExponentDigits = m_minExponentDigits}
-                                   .limitedForADouble();
-    StartingDigits    start  = startingDigits(std::abs(value));
+    const DigitCounts counts    = DigitCounts{.minInteger        = m_minIntegerDigits,
+                                              .maxInteger        = m_maxIntegerDigits,
+                                              .minFraction       = m_minFractionDigits,
+                                              .maxFraction       = m_maxFractionDigits,
+                                              .pointAlwaysShown  = m_decimalSeparatorAlwaysShown,
+                                              .minExponentDigits = m_minExponentDigits,
+                                              .groupingSize      = m_groupingSize}
+                                      .limitedForADouble();
+    const double      magnitude = std::abs(value);
+    if (formatsExactly(magnitude))
+    {
+        writePlain(text, exactlyRounded(magnitude), counts);
+        return text;
+    }
+    StartingDigits start = startingDigits(magnitude);
     if (m_useExponentialNotation)
     {
         roundToSignificantDigits(start, counts.maxInteger + counts.maxFraction);

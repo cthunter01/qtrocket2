@@ -26,9 +26,11 @@ class UndoRedoActions;
 /// enabled state it follows and which it triggers: BasicFrame's createMenuItemFromAction() of
 /// getExportSimulationTableAsCSVAction()); Edit, Cut, Copy, Paste, Duplicate, Delete, the items
 /// of Select, Scale and the items of Visibility by RocketActions, which also sets their enabled
-/// states (and the toggling text and icon of Hide/Show selected); License and About by the
-/// WindowManager, which shows the dialogs (LicenseDialog, AboutDialog). Until then those items are
-/// disabled; Undo and Redo are UndoRedoActions'.
+/// states (and the toggling text and icon of Hide/Show selected); the Tools items by the window
+/// (MainWindow, which turns each into a request signal) and the request file that serves it,
+/// which enables it; License and About by the WindowManager, which shows the dialogs
+/// (LicenseDialog, AboutDialog). Until then those items are disabled; Undo and Redo are
+/// UndoRedoActions'.
 ///
 /// A design window's menus (the same in every window), in OpenRocket's order:
 /// - File: New | Open... | Open recent > | Open example > | --- | Save | Save as... | --- |
@@ -37,6 +39,10 @@ class UndoRedoActions;
 /// - Edit: Undo | Redo | --- | Edit | Cut | Copy | Paste | Duplicate | Delete | --- |
 ///   Select > (Components of same color, Deselect all) | --- | Scale |
 ///   Visibility > (Hide selected, Show all) | --- | Preferences
+/// - Tools: Component analysis | Rocket optimization | Custom expressions (each disabled until the
+///   request file that serves it enables it: main/ComponentAnalysisRequests, OptimizationRequests
+///   and CustomExpressionRequests, through MainWindow's componentAnalysisRequested(),
+///   optimizationRequested() and customExpressionsRequested())
 /// - Help: License | About
 /// The application's menus without a window: File: New | Open... | Open recent > | Open example
 /// > | --- | Quit, and Help: License | About.
@@ -53,13 +59,13 @@ class UndoRedoActions;
 /// application menu (their menu roles: OSXSetup's handlers); every other item keeps its place.
 ///
 /// Deviations: the items of later milestones are left out where OpenRocket has them (File:
-/// Import > (RockSim M8), Export as > (RockSim, SVG M8), Print design info... (M8); Tools (M7);
-/// Help: Bug report (M9)), and OpenRocket's items that QtRocket does not have (RASAero, Wavefront
-/// OBJ, Photo Studio, Guided tours, online Documentation, Debug log, Check for updates, the debug
-/// menu and the banana); a separator that would then stand between nothing is left out too (Help's
-/// two). Standard keys follow the platform where BasicFrame binds the same keys on every
-/// platform (Close is Ctrl+W or Ctrl+F4, Redo see UndoRedoActions); an item whose mnemonic letter
-/// is not in its text (Paste: V, Delete: the Delete key) has no mnemonic.
+/// Import > (RockSim M8), Export as > (RockSim, SVG M8), Print design info... (M8); Help: Bug
+/// report (M9)), and OpenRocket's items that QtRocket does not have (RASAero, Wavefront OBJ, Photo
+/// Studio, Guided tours, online Documentation, Debug log, Check for updates, the debug menu and
+/// the banana); a separator that would then stand between nothing is left out too (Help's two).
+/// Standard keys follow the platform where BasicFrame binds the same keys on every platform (Close
+/// is Ctrl+W or Ctrl+F4, Redo see UndoRedoActions); an item whose mnemonic letter is not in its
+/// text (Paste: V, Delete: the Delete key) has no mnemonic.
 class MainMenus final : public QObject
 {
     Q_OBJECT
@@ -71,7 +77,7 @@ public:
 
     /// Fills @p menuBar (the parent) with the menus of the application without a window: File
     /// with New, Open..., Open recent, Open example and Quit, and Help (DummyFrameMenuOSX). The
-    /// design window's other items are null.
+    /// design window's other items (Edit's and Tools' included) are null.
     explicit MainMenus(QMenuBar* menuBar);
 
     /// Whether these are a design window's menus (not the application's without a window).
@@ -135,6 +141,23 @@ public:
     [[nodiscard]] QAction* showAllComponentsAction() const noexcept { return m_showAll; }
     [[nodiscard]] QAction* preferencesAction() const noexcept { return m_preferences; }
 
+    // ----------------------------------------------------------------------------- Tools
+
+    /// The Tools menu ("toolsMenu"; main.menu.tools, no mnemonic and no description, as
+    /// BasicFrame's); null in the menus of no window.
+    [[nodiscard]] QMenu* toolsMenu() const noexcept { return m_toolsMenu; }
+    /// Tools > Component analysis ("componentAnalysisAction"; main.menu.tools.componentAnalysis,
+    /// mnemonic C, no icon or key): the component analysis dialog (main/ComponentAnalysisRequests,
+    /// which enables it).
+    [[nodiscard]] QAction* componentAnalysisAction() const noexcept { return m_componentAnalysis; }
+    /// Tools > Rocket optimization ("optimizationAction"; main.menu.tools.optimization, mnemonic
+    /// O, no icon or key): the optimizer's dialog (main/OptimizationRequests, which enables it).
+    [[nodiscard]] QAction* optimizationAction() const noexcept { return m_optimization; }
+    /// Tools > Custom expressions ("customExpressionsAction"; main.menu.tools.customExpressions,
+    /// mnemonic E, no icon or key): the custom expressions dialog (main/CustomExpressionRequests,
+    /// which enables it).
+    [[nodiscard]] QAction* customExpressionsAction() const noexcept { return m_customExpressions; }
+
     // ----------------------------------------------------------------------------- Help
 
     [[nodiscard]] QMenu* helpMenu() const noexcept { return m_helpMenu; }
@@ -165,6 +188,8 @@ private:
     void addScaleItem();
     /// Edit's Visibility submenu.
     void addVisibilityMenu();
+    /// The Tools menu.
+    void addToolsMenu();
     /// The Help menu.
     void addHelpMenu();
 
@@ -198,6 +223,10 @@ private:
     QAction*  m_toggleVisibility{nullptr};
     QAction*  m_showAll{nullptr};
     QAction*  m_preferences{nullptr};
+    QMenu*    m_toolsMenu{nullptr};
+    QAction*  m_componentAnalysis{nullptr};
+    QAction*  m_optimization{nullptr};
+    QAction*  m_customExpressions{nullptr};
     QMenu*    m_helpMenu{nullptr};
     QAction*  m_license{nullptr};
     QAction*  m_about{nullptr};

@@ -9,8 +9,11 @@
 
 #include "QtRocket/gui/app/Application.h"
 #include "QtRocket/gui/app/WindowPreferencesOpener.h"
+#include "QtRocket/gui/main/ComponentAnalysisRequests.h"
 #include "QtRocket/gui/main/ConfigDialogRequests.h"
+#include "QtRocket/gui/main/CustomExpressionRequests.h"
 #include "QtRocket/gui/main/DocumentFileOperations.h"
+#include "QtRocket/gui/main/OptimizationRequests.h"
 #include "QtRocket/gui/main/RecentFiles.h"
 #include "QtRocket/gui/main/WindowManager.h"
 #include "QtRocket/gui/util/Guard.h"
@@ -37,7 +40,9 @@ class MainWindow;
 ///    before the first window), and the windows (WindowManager over the context's services, with
 ///    the platform's last-window behaviour); their exit (the last window closed, File > Quit) is
 ///    exitRequested(0); their component configuration dialog (ConfigDialogRequests: every window's
-///    requests for it answered by ComponentConfigDialog); their file operations
+///    requests for it answered by ComponentConfigDialog); their Tools menu (each item answered by
+///    its request file: ComponentAnalysisRequests, which holds the application's one component
+///    analysis dialog, OptimizationRequests and CustomExpressionRequests); their file operations
 ///    (DocumentFileOperations: File > Open, Save, Save as and Properties of every window and of the
 ///    menus of no window, and the Save of the "Design not saved" question); the recent files
 ///    (RecentFiles over the context's store, MRUDesignFile: every file opened and every file saved
@@ -121,6 +126,21 @@ public:
     {
         return *m_configDialogRequests;
     }
+    /// What answers the windows' Tools > Component analysis.
+    [[nodiscard]] ComponentAnalysisRequests& componentAnalysisRequests() const noexcept
+    {
+        return *m_componentAnalysisRequests;
+    }
+    /// What answers the windows' Tools > Rocket optimization.
+    [[nodiscard]] OptimizationRequests& optimizationRequests() const noexcept
+    {
+        return *m_optimizationRequests;
+    }
+    /// What answers the windows' Tools > Custom expressions.
+    [[nodiscard]] CustomExpressionRequests& customExpressionRequests() const noexcept
+    {
+        return *m_customExpressionRequests;
+    }
     /// The opener of the preferences dialog over the windows, which the context's opener forwards
     /// to while the session runs.
     [[nodiscard]] WindowPreferencesOpener& preferencesOpener() const noexcept
@@ -188,6 +208,11 @@ private:
     std::unique_ptr<WindowManager> m_windows;
     /// Declared after the windows: its connections go before them.
     std::unique_ptr<ConfigDialogRequests> m_configDialogRequests;
+    /// The Tools menu's requests, declared after the windows: they (and the dialogs they hold) go
+    /// before them.
+    std::unique_ptr<ComponentAnalysisRequests> m_componentAnalysisRequests;
+    std::unique_ptr<OptimizationRequests>      m_optimizationRequests;
+    std::unique_ptr<CustomExpressionRequests>  m_customExpressionRequests;
     /// Declared after the windows, which it opens the dialog over; the context forwards to it
     /// until restoreHooks().
     std::unique_ptr<WindowPreferencesOpener> m_preferencesOpener;

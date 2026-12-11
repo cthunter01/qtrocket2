@@ -115,7 +115,8 @@ constexpr Entry mapped(Id id, std::string_view name, std::string_view file,
 }
 
 /// The placeholders of the image icons (SAVE_DECAL, IMAGE_NEW): black is OR.icons.default, the
-/// sun's 0xFAC132 OR.icons.imageSun and the mountain's 0x2F6536 OR.icons.imageMountain.
+/// sun's 0xFAC132 OR.icons.imageSun and the mountain's 0x2F6536 OR.icons.imageMountain. The
+/// Monte Carlo icon (SIM_DISPERSION) shares their black.
 constexpr Placeholder kImageBlack{kBlack, Key::ICONS_DEFAULT};
 constexpr Placeholder kImageSun{0xFAC132, Key::ICONS_IMAGE_SUN};
 constexpr Placeholder kImageMountain{0x2F6536, Key::ICONS_IMAGE_MOUNTAIN};
@@ -154,6 +155,11 @@ constexpr std::array<Entry, Icons::kAllIds.size()> kEntries{{
         std::array{kImageBlack, kImageSun, Placeholder{0x499C54, Key::ICONS_PLUS}, kImageMountain}),
     single(Id::SIM_RUN, "SIM_RUN", "play-filled", Key::ICONS_PLAY),
     tinted(Id::SIM_PLOT, "SIM_PLOT", "chart-spline", 0x006cb6, Key::ICONS_PLOT),
+    // loadSvgIcon(svg, name, Map.of(...)): the ellipses' 0x006cb6 in OR.icons.dispersion.ellipse,
+    // the mean's 0xff0101 in OR.icons.dispersion.mean.
+    mapped(Id::SIM_DISPERSION, "SIM_DISPERSION", "dispersion",
+           std::array{kImageBlack, Placeholder{0x006cb6, Key::ICONS_DISPERSION_ELLIPSE},
+                      Placeholder{0xff0101, Key::ICONS_DISPERSION_MEAN}}),
     single(Id::HELP_ABOUT, "HELP_ABOUT", "info", Key::ICONS_HELP),
     plain(Id::HELP_LICENSE, "HELP_LICENSE", "scale"),
     tinted(Id::ZOOM_IN, "ZOOM_IN", "zoom-in", 0x499C54, Key::ICONS_ZOOM_IN),
@@ -291,6 +297,31 @@ QPixmap Icons::applicationLogo()
 QString Icons::applicationLogoResource()
 {
     return QStringLiteral(":/icons/app/icon-128.png");
+}
+
+QPixmap Icons::ledPixmap(Led led)
+{
+    const QString path = ledResource(led);
+    if (!QFile::exists(path))
+    {
+        Guard::reportErrorCondition(QStringLiteral("Image file %1 not found, ignoring.").arg(path));
+        return {};
+    }
+    QPixmap pixmap;
+    pixmap.load(path);
+    return pixmap;
+}
+
+QString Icons::ledResource(Led led)
+{
+    switch (led)
+    {
+        case Led::GREEN:
+            return QStringLiteral(":/icons/spheres/green-16x16.png");
+        case Led::RED:
+            return QStringLiteral(":/icons/spheres/red-16x16.png");
+    }
+    QTROCKET_UNREACHABLE();
 }
 
 }  // namespace QtRocket::Gui

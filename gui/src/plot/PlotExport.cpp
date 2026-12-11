@@ -1,6 +1,7 @@
 #include "QtRocket/gui/plot/PlotExport.h"
 
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <system_error>
 
@@ -10,12 +11,14 @@
 #include <QMenu>
 #include <QObject>
 #include <QPointer>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <Qt>
 #include <QtContainerFwd>
 #include <QtTypes>
 
+#include <rocketplot/ExportOptions.h>
 #include <rocketplot/Legend.h>
 #include <rocketplot/PlotWidget.h>
 
@@ -26,6 +29,7 @@
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/preferences/Preferences.h"
+#include "QtRocket/util/BugError.h"
 #include "QtRocket/util/FileIo.h"
 
 namespace QtRocket::Gui
@@ -69,6 +73,44 @@ namespace
 {
     const qsizetype dot = name.lastIndexOf(QLatin1Char('.'));
     return dot > 0 ? name.mid(dot + 1) : QString();
+}
+
+/// The message an export shows when its file @p file cannot be written.
+using FailureMessage = std::function<UserPrompts::Message(const std::filesystem::path& file)>;
+
+/// Exports @p plot as PlotExport::exportPlot() does: asks @p request through @p services' prompts,
+/// gives the file its suffix, asks before replacing it, writes it with @p options and shows
+/// @p failure's message when that fails. Whether the file was written.
+bool writePlot(rocketplot::PlotWidget& plot, const GuiServices& services,
+               const UserPrompts::SaveFileRequest& request,
+               const rocketplot::ExportOptions& options, const FailureMessage& failure)
+{
+    UserPrompts& prompts = services.prompts();
+    // A modal dialog runs the event loop, in which the plot may go (its window closed): nothing of
+    // it is used once it has gone.
+    const QPointer<rocketplot::PlotWidget>           alive(&plot);
+    const std::optional<UserPrompts::SaveFileAnswer> answer = prompts.askSaveFile(&plot, request);
+    if (alive.isNull() || !answer.has_value())
+    {
+        return false;
+    }
+    const std::filesystem::path file =
+        PlotExport::withSuffix(answer->file, request.nameFilters, answer->selectedNameFilter);
+    std::error_code error;
+    if (std::filesystem::exists(file, error))
+    {
+        const bool overwrite = prompts.askOverwrite(&plot, QtStrings::fromPath(file.filename()));
+        if (alive.isNull() || !overwrite)
+        {
+            return false;
+        }
+    }
+    if (plot.exportTo(QtStrings::fromPath(file), options))
+    {
+        return true;
+    }
+    prompts.showMessage(&plot, failure(file));
+    return false;
 }
 
 /// The first suffix of @p nameFilters' filters, or empty.
@@ -118,42 +160,54 @@ UserPrompts::SaveFileRequest PlotExport::exportRequest(const Preferences& prefer
 bool PlotExport::exportPlot(rocketplot::PlotWidget& plot, const GuiServices& services,
                             const UserPrompts::SaveFileRequest& request)
 {
-    UserPrompts& prompts = services.prompts();
-    // A modal dialog runs the event loop, in which the plot may go (its window closed): nothing of
-    // it is used once it has gone.
-    const QPointer<rocketplot::PlotWidget>           alive(&plot);
-    const std::optional<UserPrompts::SaveFileAnswer> answer = prompts.askSaveFile(&plot, request);
-    if (alive.isNull() || !answer.has_value())
-    {
-        return false;
-    }
-    const std::filesystem::path file =
-        withSuffix(answer->file, request.nameFilters, answer->selectedNameFilter);
-    std::error_code error;
-    if (std::filesystem::exists(file, error))
-    {
-        const bool overwrite = prompts.askOverwrite(&plot, QtStrings::fromPath(file.filename()));
-        if (alive.isNull() || !overwrite)
-        {
-            return false;
-        }
-    }
-    if (plot.exportTo(QtStrings::fromPath(file)))
-    {
-        return true;
-    }
-    prompts.showMessage(&plot, {.severity = UserPrompts::Severity::ERROR,
-                                //: error.writing.title
-                                .title = tr("Error writing file"),
-                                //: error.writing.desc
-                                .lines = {tr("An error occurred while writing to the file:"),
-                                          QtStrings::fromPath(file)}});
-    return false;
+    return writePlot(plot, services, request, {}, [](const std::filesystem::path& file) {
+        return UserPrompts::Message{.severity = UserPrompts::Severity::ERROR,
+                                    //: error.writing.title
+                                    .title = tr("Error writing file"),
+                                    //: error.writing.desc
+                                    .lines = {tr("An error occurred while writing to the file:"),
+                                              QtStrings::fromPath(file)}};
+    });
 }
 
 bool PlotExport::exportPlot(rocketplot::PlotWidget& plot, const GuiServices& services)
 {
     return exportPlot(plot, services, exportRequest(services.preferences()));
+}
+
+bool PlotExport::exportPlot(rocketplot::PlotWidget& plot, const GuiServices& services,
+                            const UserPrompts::SaveFileRequest& request, const ImageExport& image)
+{
+    return writePlot(
+        plot, services, request, image.options, [&image](const std::filesystem::path& file) {
+            return UserPrompts::Message{.severity = UserPrompts::Severity::ERROR,
+                                        .title    = image.errorTitle,
+                                        .lines = {image.errorText.arg(QtStrings::fromPath(file))}};
+        });
+}
+
+UserPrompts::SaveFileRequest PlotExport::pngRequest(const Preferences& preferences,
+                                                    const QString& title, const QString& fileName)
+{
+    UserPrompts::SaveFileRequest request;
+    request.title       = title;
+    request.nameFilters = {FileNames::pngFilter()};
+    if (const std::optional<std::filesystem::path> directory = preferences.getDefaultDirectory())
+    {
+        request.directory = *directory;
+    }
+    request.fileName           = fileName;
+    request.refuseIllegalNames = true;
+    return request;
+}
+
+rocketplot::ExportOptions PlotExport::scaledOptions(QSize size, int scale)
+{
+    QTROCKET_ASSERT(scale >= 1);
+    rocketplot::ExportOptions options;
+    options.size = size;
+    options.dpi  = kDevicePixelsPerInch * scale;
+    return options;
 }
 
 void PlotExport::install(rocketplot::PlotWidget& plot, const GuiServices& services)

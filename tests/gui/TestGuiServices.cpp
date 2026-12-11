@@ -1,12 +1,14 @@
 #include "TestGuiServices.h"
 
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
+#include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 
 namespace QtRocket::Gui::Test
 {
 
 TestGuiServices::TestGuiServices()
   : m_motorFinder(m_motors),
+    m_extensions(SimulationExtensionRegistry::bundled()),
     m_view3DBackend(m_preferences),
     m_services(m_preferences, m_materials, m_motors, m_presets, m_context, m_prompts)
 {
@@ -14,6 +16,7 @@ TestGuiServices::TestGuiServices()
     m_context.setApplicationMaterials(&m_materials);
     m_context.setPreferences(&m_preferences);
     m_context.setComponentPresetDatabase(&m_presets);
+    m_context.setSimulationExtensionRegistry(&m_extensions);
     m_services.setStartupData(m_startupData);
     m_services.setSimulationExecutor(&m_executor);
     m_services.setPlotDefaults(&m_plotDefaults);

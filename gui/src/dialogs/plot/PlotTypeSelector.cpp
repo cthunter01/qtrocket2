@@ -14,25 +14,29 @@
 
 #include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/widgets/DataTypeAdapter.h"
 #include "QtRocket/gui/widgets/DataTypeComboBox.h"
+#include "QtRocket/gui/widgets/FlightDataTypeAdapter.h"
 #include "QtRocket/gui/widgets/UnitSelector.h"
+#include "QtRocket/simulation/DataType.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
+#include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui
 {
 
-PlotTypeSelector::PlotTypeSelector(std::size_t plotIndex, const FlightDataType& type,
-                                   const Unit* unit, int position,
-                                   const std::vector<const FlightDataType*>& availableTypes,
+PlotTypeSelector::PlotTypeSelector(std::size_t plotIndex, const DataType& type, const Unit* unit,
+                                   int position, const DataTypeAdapter& adapter,
+                                   const std::vector<const DataType*>& availableTypes,
                                    bool addRemoveButton, QWidget* parent)
   : QWidget(parent),
     m_index(plotIndex),
     m_lines(makeChild<QVBoxLayout>(this)),
     m_firstLine(makeChild<QWidget>(this)),
     m_firstLineLayout(makeChild<QHBoxLayout>(m_firstLine)),
-    m_typeSelector(makeChild<DataTypeComboBox>(this, availableTypes)),
+    m_typeSelector(makeChild<DataTypeComboBox>(this, adapter, availableTypes)),
     m_unitSelector(makeChild<UnitSelector>(this, type.getUnitGroup())),
     m_axisSelector(makeChild<QComboBox>(this)),
     m_removeButton(makeChild<QPushButton>(this))
@@ -94,6 +98,15 @@ PlotTypeSelector::PlotTypeSelector(std::size_t plotIndex, const FlightDataType& 
 PlotTypeSelector::PlotTypeSelector(std::size_t plotIndex, const FlightDataType& type,
                                    const Unit* unit, int position,
                                    const std::vector<const FlightDataType*>& availableTypes,
+                                   bool addRemoveButton, QWidget* parent)
+  : PlotTypeSelector(plotIndex, type, unit, position, FlightDataTypeAdapter::instance(),
+                     FlightDataTypeAdapter::dataTypes(availableTypes), addRemoveButton, parent)
+{
+}
+
+PlotTypeSelector::PlotTypeSelector(std::size_t plotIndex, const FlightDataType& type,
+                                   const Unit* unit, int position,
+                                   const std::vector<const FlightDataType*>& availableTypes,
                                    QWidget*                                  parent)
   : PlotTypeSelector(plotIndex, type, unit, position, availableTypes, true, parent)
 {
@@ -101,7 +114,12 @@ PlotTypeSelector::PlotTypeSelector(std::size_t plotIndex, const FlightDataType& 
 
 PlotTypeSelector::~PlotTypeSelector() = default;
 
-const FlightDataType* PlotTypeSelector::selectedType() const noexcept
+const DataType* PlotTypeSelector::selectedDataType() const noexcept
+{
+    return m_typeSelector->selectedDataType();
+}
+
+const FlightDataType* PlotTypeSelector::selectedType() const
 {
     return m_typeSelector->selectedType();
 }
@@ -133,14 +151,33 @@ std::vector<QString> PlotTypeSelector::axisNames()
     };
 }
 
+int PlotTypeSelector::firstLineEnd() const
+{
+    // Before the trailing stretch, when there is one (the constructor adds it last).
+    const int last = m_firstLineLayout->count() - 1;
+    return last >= 0 && m_firstLineLayout->itemAt(last)->spacerItem() != nullptr
+               ? last
+               : m_firstLineLayout->count();
+}
+
 void PlotTypeSelector::addRemoveButton()
 {
-    // "gapright 0, top", after the axis box (before the trailing stretch, when there is one).
-    const int  last      = m_firstLineLayout->count() - 1;
-    const bool stretched = last >= 0 && m_firstLineLayout->itemAt(last)->spacerItem() != nullptr;
-    m_firstLineLayout->insertWidget(stretched ? last : m_firstLineLayout->count(), m_removeButton,
-                                    0, Qt::AlignTop);
+    // "gapright 0, top", after the axis box and the widgets added before.
+    m_firstLineLayout->insertWidget(firstLineEnd(), m_removeButton, 0, Qt::AlignTop);
     m_removeButton->setVisible(true);
+    m_removeButtonAdded = true;
+}
+
+void PlotTypeSelector::addFirstLineWidget(QWidget* widget)
+{
+    QTROCKET_ASSERT(widget != nullptr);
+    QTROCKET_ASSERT(!m_removeButtonAdded);
+    // "gapleft para, gapright para": a paragraph gap after the cell before it and before the cell
+    // after it, beyond the line's related gaps.
+    int index = firstLineEnd();
+    m_firstLineLayout->insertSpacing(index++, kParagraphGap);
+    m_firstLineLayout->insertWidget(index++, widget, 0, Qt::AlignTop);
+    m_firstLineLayout->insertSpacing(index, kParagraphGap);
 }
 
 void PlotTypeSelector::addLine(QWidget* line)

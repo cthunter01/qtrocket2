@@ -5,8 +5,10 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
+#include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QList>
@@ -82,6 +84,14 @@ MainWindow::MainWindow(OpenRocketDocument& document, const GuiServices& services
     m_splitter->setStretchFactor(1, 1);
     setCentralWidget(m_splitter);
 
+    // The Tools items: requests for the dialogs the application answers (the class comment).
+    connect(m_menus->componentAnalysisAction(), &QAction::triggered, this,
+            [this] { Q_EMIT componentAnalysisRequested(); });
+    connect(m_menus->optimizationAction(), &QAction::triggered, this,
+            [this] { Q_EMIT optimizationRequested(); });
+    connect(m_menus->customExpressionsAction(), &QAction::triggered, this,
+            [this] { Q_EMIT customExpressionsRequested(); });
+
     setWindowIcon(Icons::windowIcon());
     m_documentChanged = m_document->documentChanged().connect(
         guarded([this] { refreshTitle(); }, QStringLiteral("Window title")));
@@ -101,6 +111,15 @@ MainWindow::~MainWindow()
     {
         executor->abandonAll(this);
     }
+}
+
+void MainWindow::markClosed()
+{
+    if (std::exchange(m_closed, true))
+    {
+        return;
+    }
+    Q_EMIT closed();
 }
 
 QSplitter* MainWindow::splitter() const noexcept

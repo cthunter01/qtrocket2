@@ -1,13 +1,25 @@
 #include "TestGuiServices.h"
 
+#include <cstddef>
+#include <memory>
+#include <vector>
+
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
 #include "ManualSimulationExecutor.h"
+#include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/file/GeneralRocketLoader.h"
+#include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/ThemeController.h"
 #include "QtRocket/gui/util/View3DBackend.h"
 #include "QtRocket/preferences/PreferenceKeys.h"
+#include "QtRocket/simulation/Simulation.h"
+#include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/UnknownSimulationExtension.h"
+#include "QtRocket/util/Error.h"
+#include "TestPaths.h"
 
 // The services of the GUI's tests: what they turn off and what they give the simulations.
 
@@ -66,6 +78,43 @@ TEST_F(TestGuiServicesTest, GiveA3DBackendThatNeedsNoGlAndWasNotAskedYet)
     EXPECT_TRUE(View3DBackend::availabilityOf(services.services().view3DBackend()).available);
     EXPECT_EQ(services.view3DBackend().viewsOfferedCalls(), 1);
     EXPECT_EQ(services.view3DBackend().availabilityCalls(), 1);
+}
+
+/// The extensions of every simulation of @p document that are unknown to the loading context.
+[[nodiscard]] std::size_t unknownExtensionsOf(const OpenRocketDocument& document)
+{
+    std::size_t unknown = 0;
+    for (std::size_t index = 0; index < document.getSimulationCount(); ++index)
+    {
+        for (const std::shared_ptr<SimulationExtension>& extension :
+             document.getSimulation(index)->getSimulationExtensions())
+        {
+            if (dynamic_cast<const UnknownSimulationExtension*>(extension.get()) != nullptr)
+            {
+                ++unknown;
+            }
+        }
+    }
+    return unknown;
+}
+
+TEST_F(TestGuiServicesTest, TheirLoadingContextKnowsTheProgramsExtensions)
+{
+    // As app/ApplicationContext's: the bundled registry, so that AirStart and RollControl load as
+    // the extensions they are.
+    const TestGuiServices services;
+    EXPECT_EQ(services.services().loadingContext().getSimulationExtensionRegistry(),
+              &services.extensions());
+    EXPECT_EQ(services.extensions().size(), SimulationExtensionRegistry::bundled().size());
+    const Result<LoadedDocument> loaded =
+        GeneralRocketLoader(services.services().loadingContext())
+            .load(QtRocket::Test::dataDir() / "examples" / "Simulation extensions.ork");
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+    const OpenRocketDocument& document = *loaded->document;
+    // The third simulation has RollControl and AirStart.
+    ASSERT_EQ(document.getSimulationCount(), 3U);
+    EXPECT_EQ(document.getSimulation(2)->getSimulationExtensions().size(), 2U);
+    EXPECT_EQ(unknownExtensionsOf(document), 0U);
 }
 
 TEST_F(TestGuiServicesTest, TheirPreferenceDecidesWhetherTheViewsAreOffered)

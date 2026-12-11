@@ -250,6 +250,43 @@ protected:
     }
 };
 
+/// A configuration that keeps a tag per row in step with the rows through its overrides of the
+/// rows' additions and removal, as Milestone 7's component analysis configuration keeps the
+/// components of each row (CAPlotConfiguration.addPlotDataType() and removePlotDataType()).
+class TaggedRowsConfiguration final : public SimulationPlotConfiguration
+{
+public:
+    TaggedRowsConfiguration() : SimulationPlotConfiguration("tagged") { }
+
+    void addPlotDataType(const FlightDataType& type) override
+    {
+        SimulationPlotConfiguration::addPlotDataType(type);
+        m_tags.push_back("auto " + type.getName());
+    }
+
+    void addPlotDataType(const FlightDataType& type, int axis) override
+    {
+        SimulationPlotConfiguration::addPlotDataType(type, axis);
+        m_tags.push_back(std::format("axis {} {}", axis, type.getName()));
+    }
+
+    void removePlotDataType(std::size_t index) override
+    {
+        SimulationPlotConfiguration::removePlotDataType(index);
+        m_tags.erase(m_tags.begin() + static_cast<std::ptrdiff_t>(index));
+    }
+
+    [[nodiscard]] std::unique_ptr<Base> cloneConfiguration() const override
+    {
+        return std::make_unique<TaggedRowsConfiguration>(*this);
+    }
+
+    [[nodiscard]] const std::vector<std::string>& tags() const noexcept { return m_tags; }
+
+private:
+    std::vector<std::string> m_tags;
+};
+
 /// The candidates fillAutoAxes() scored for @p rows over @p mainBranch, and the configuration it
 /// chose.
 struct AutoAxes
@@ -999,6 +1036,35 @@ TEST(PlotConfiguration, AConfigurationWithoutRowsGetsNoRanges)
     ASSERT_NE(filled, nullptr);
     EXPECT_EQ(filled->getDataCount(), 0U);
     EXPECT_TRUE(axesAre(*filled, kNaN, kNaN, kNaN, kNaN));
+}
+
+TEST(PlotConfiguration, ASubclassKeepsItsRowsInStepThroughTheBase)
+{
+    // Milestone 7: the rows' additions and removals are virtual (Java's public methods, which
+    // CAPlotConfiguration overrides), so that edits made through the base (the plot panel's) reach
+    // a subclass's own per-row state; CAPlotTypeSelectorTest's
+    // removingAPlotTypeKeepsItsComponentSelectionAligned relies on it in run 2.
+    TaggedRowsConfiguration tagged;
+    Config&                 base = tagged;
+    base.addPlotDataType(builtin(Id::TYPE_ALTITUDE), 0);
+    base.addPlotDataType(builtin(Id::TYPE_VELOCITY_Z));
+    base.addPlotDataType(builtin(Id::TYPE_THRUST_FORCE), 1);
+    ASSERT_EQ(base.getDataCount(), 3U);
+    EXPECT_EQ(tagged.tags(), (std::vector<std::string>{"axis 0 Altitude", "auto Vertical velocity",
+                                                       "axis 1 Thrust"}));
+
+    base.removePlotDataType(1);
+    ASSERT_EQ(base.getDataCount(), 2U);
+    EXPECT_EQ(&base.getType(1), &builtin(Id::TYPE_THRUST_FORCE));
+    EXPECT_EQ(tagged.tags(), (std::vector<std::string>{"axis 0 Altitude", "axis 1 Thrust"}));
+
+    // A copy keeps the tags of its rows; a row beyond the last is still a bug, the tags unchanged.
+    const std::unique_ptr<Config> copy   = base.cloneConfiguration();
+    const auto* const             copied = dynamic_cast<const TaggedRowsConfiguration*>(copy.get());
+    ASSERT_NE(copied, nullptr);
+    EXPECT_EQ(copied->tags(), tagged.tags());
+    EXPECT_THROW(base.removePlotDataType(2), BugError);
+    EXPECT_EQ(tagged.tags().size(), 2U);
 }
 
 }  // namespace

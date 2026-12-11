@@ -74,6 +74,7 @@ MainMenus::MainMenus(UndoRedoActions& undoRedo, QMenuBar* menuBar)
     m_fileMenu->addSeparator();
     addQuitItem();
     addEditMenu(undoRedo);
+    addToolsMenu();
     addHelpMenu();
 }
 
@@ -344,6 +345,38 @@ void MainMenus::addVisibilityMenu()
     m_showAll->setIcon(Icons::icon(Icons::Id::COMPONENT_SHOWING));
     //: RocketActions.VisibilityAct.ttip.ShowAll
     m_showAll->setToolTip(tr("Show all components."));
+}
+
+void MainMenus::addToolsMenu()
+{
+    // BasicFrame's Tools menu has no mnemonic and no description.
+    //: main.menu.tools
+    m_toolsMenu =
+        addMenu(*m_menuBar, QStringLiteral("toolsMenu"), MenuText::escaped(tr("Tools")), QString());
+
+    // The items have no icon and no key, as BasicFrame's. Each is enabled by the request file
+    // that serves it (main/ComponentAnalysisRequests, OptimizationRequests and
+    // CustomExpressionRequests).
+    //: main.menu.tools.componentAnalysis
+    m_componentAnalysis = addAction(*m_toolsMenu, QStringLiteral("componentAnalysisAction"),
+                                    MenuText::withMnemonic(tr("Component analysis"), QChar(u'C')));
+    //: main.menu.tools.componentAnalysis.desc
+    m_componentAnalysis->setStatusTip(tr("Analyze the rocket components separately"));
+
+    //: main.menu.tools.optimization
+    m_optimization = addAction(*m_toolsMenu, QStringLiteral("optimizationAction"),
+                               MenuText::withMnemonic(tr("Rocket optimization"), QChar(u'O')));
+    //: main.menu.tools.optimization.desc
+    m_optimization->setStatusTip(tr("General rocket design optimization"));
+
+    //: main.menu.tools.customExpressions
+    m_customExpressions = addAction(*m_toolsMenu, QStringLiteral("customExpressionsAction"),
+                                    MenuText::withMnemonic(tr("Custom expressions"), QChar(u'E')));
+    m_customExpressions->setStatusTip(
+        //: main.menu.tools.customExpressions.desc
+        tr("Define new flight data types by writing custom mathematical expressions"));
+    // BasicFrame: Photo Studio (not planned) and the "Banana for scale" that Alt shows (not
+    // planned) follow.
 }
 
 void MainMenus::addHelpMenu()

@@ -12,6 +12,14 @@
 // Compare a series' name with rocketplot::literalText(expected), as it was given. An annotation's
 // icon is read back as its image at OpenRocket's 16 pixels (iconImage()), which a test compares
 // with the image of the icon it expects: what the icon is, not how a plot draws it.
+//
+// Milestone 7's charts (rocketplot's other kinds): a series' kind, hollow markers and z value
+// (readSeriesStyle()), the bars of a bar series or a histogram (readBars()), a box and whiskers
+// (readBox()), the sizes, colours and colour values of a scatter series' points (readScatter()),
+// the plot's colour scale (readColorScale()), an axis' scale, categories and home range
+// (readAxisScale()), the plot's aspect ratio, draw order, legend, crosshair and menu
+// (readPlotSetup()), its shaded spans and rectangles (readShadedSpans(), readRects()), and the
+// annotations' legend names (each annotation's legendName; a legend entry's annotation).
 
 #include <cstddef>
 #include <optional>
@@ -19,17 +27,21 @@
 #include <vector>
 
 #include <QColor>
+#include <QGradientStops>
 #include <QIcon>
 #include <QImage>
 #include <QList>
 #include <QPointF>
+#include <QRectF>
 #include <QString>
 #include <QStringList>
 #include <Qt>
 #include <QtTypes>
 
 #include <rocketplot/Axis.h>
+#include <rocketplot/BoxStatistics.h>
 #include <rocketplot/PlotWidget.h>
+#include <rocketplot/Range.h>
 #include <rocketplot/Series.h>
 #include <rocketplot/enums.h>
 
@@ -120,6 +132,9 @@ struct EventMarkerReadback
     /// iconImage() of EventMarker::icon(); null without one.
     QImage icon;
     bool   visible = true;
+    /// Annotation::legendName(): its legend entry's name, as given; empty for none.
+    // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
+    QString legendName = {};
 
     friend bool operator==(const EventMarkerReadback&, const EventMarkerReadback&) = default;
 };
@@ -138,6 +153,9 @@ struct IconReadback
     QString toolTip;
     bool    visible             = true;
     bool    includedInAutoscale = false;
+    /// Annotation::legendName(): its legend entry's name, as given; empty for none.
+    // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
+    QString legendName = {};
 
     friend bool operator==(const IconReadback&, const IconReadback&) = default;
 };
@@ -159,6 +177,12 @@ struct TextReadback
     /// TextAnnotation::frameColor(): the one set, else the theme's legend border.
     QColor frameColor;
     bool   visible = true;
+    /// Annotation::legendName(): its legend entry's name, as given; empty for none.
+    // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
+    QString legendName = {};
+    /// TextAnnotation::offset(): in pixels from the point, which the arrow points at.
+    // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
+    QPointF offset = {};
 
     friend bool operator==(const TextReadback&, const TextReadback&) = default;
 };
@@ -177,6 +201,9 @@ struct ReferenceLineReadback
     Qt::PenStyle    lineStyle      = Qt::DashLine;
     bool            secondaryYAxis = false;
     bool            visible        = true;
+    /// Annotation::legendName(): its legend entry's name, as given; empty for none.
+    // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
+    QString legendName = {};
 
     friend bool operator==(const ReferenceLineReadback&, const ReferenceLineReadback&) = default;
 };
@@ -184,8 +211,58 @@ struct ReferenceLineReadback
 // NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
 void PrintTo(const ReferenceLineReadback& line, std::ostream* out);
 
+/// A shaded span (rocketplot's ShadedSpan getters).
+struct ShadedSpanReadback
+{
+    /// Qt::Vertical between two x values, Qt::Horizontal between two y values.
+    Qt::Orientation orientation = Qt::Vertical;
+    double          min         = 0.0;
+    double          max         = 0.0;
+    /// ShadedSpan::label(), as given.
+    QString label;
+    /// Annotation::color(): with its own alpha, which opacity multiplies.
+    QColor                      color;
+    double                      opacity        = 0.0;
+    rocketplot::AnnotationLayer layer          = rocketplot::AnnotationLayer::BELOW_SERIES;
+    bool                        secondaryYAxis = false;
+    bool                        visible        = true;
+    /// Annotation::legendName(): its legend entry's name, as given; empty for none.
+    // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
+    QString legendName = {};
+
+    friend bool operator==(const ShadedSpanReadback&, const ShadedSpanReadback&) = default;
+};
+
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const ShadedSpanReadback& span, std::ostream* out);
+
+/// A rectangle annotation (rocketplot's RectAnnotation getters).
+struct RectReadback
+{
+    /// RectAnnotation::rect(), in data coordinates (normalized).
+    QRectF rect;
+    /// RectAnnotation::label(), as given.
+    QString                     label;
+    QColor                      color;
+    double                      lineWidth      = 0.0;
+    Qt::PenStyle                lineStyle      = Qt::SolidLine;
+    double                      fillOpacity    = 0.0;
+    rocketplot::AnnotationLayer layer          = rocketplot::AnnotationLayer::BELOW_SERIES;
+    bool                        secondaryYAxis = false;
+    bool                        visible        = true;
+    /// Annotation::legendName(): its legend entry's name, as given; empty for none.
+    // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
+    QString legendName = {};
+
+    friend bool operator==(const RectReadback&, const RectReadback&) = default;
+};
+
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const RectReadback& rect, std::ostream* out);
+
 /// The annotations of a plot by kind, each kind in the plot's order (PlotWidget::annotations(),
-/// the order added), and how many are of another kind.
+/// the order added), and how many are of another kind (shaded spans and rectangles among them:
+/// readShadedSpans(), readRects()).
 struct AnnotationsReadback
 {
     std::vector<EventMarkerReadback>   events;
@@ -204,6 +281,10 @@ struct LegendEntryReadback
     /// The series it stands for, as their indices in PlotWidget::series().
     std::vector<std::size_t> series;
     bool                     visible = true;
+    /// The annotation it stands for (Annotation::setLegendName()), as its index in
+    /// PlotWidget::annotations(); nullopt for an entry of series.
+    // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
+    std::optional<std::size_t> annotation = {};
 
     friend bool operator==(const LegendEntryReadback&, const LegendEntryReadback&) = default;
 };
@@ -224,8 +305,169 @@ struct CrosshairReadback
 // NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
 void PrintTo(const CrosshairReadback& crosshair, std::ostream* out);
 
+/// How a series of any kind is drawn besides SeriesReadback (rocketplot's Series getters).
+struct SeriesStyleReadback
+{
+    /// Series::kind(): which of rocketplot's series classes it is.
+    rocketplot::SeriesKind kind = rocketplot::SeriesKind::LINE;
+    /// Series::isMarkerFilled(): filled in the series' colour, or hollow (an outline).
+    bool   markerFilled = true;
+    double zValue       = 0.0;
+
+    friend bool operator==(const SeriesStyleReadback&, const SeriesStyleReadback&) = default;
+};
+
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const SeriesStyleReadback& style, std::ostream* out);
+
+/// The bars of a bar series or a histogram (rocketplot's BarSeries getters).
+struct BarsReadback
+{
+    /// BarSeries::edges(): one more than there are bars, increasing.
+    std::vector<double> edges;
+    /// Each bar's height (its point's y; NaN for a bar left out).
+    std::vector<double> heights;
+    double              fillOpacity    = 1.0;
+    bool                outlineVisible = false;
+    double              barGap         = 0.0;
+    /// Whether the bars are counted from values (a HistogramSeries) rather than given.
+    bool histogram = false;
+
+    friend bool operator==(const BarsReadback&, const BarsReadback&) = default;
+};
+
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const BarsReadback& bars, std::ostream* out);
+
+/// A box and whiskers (rocketplot's BoxSeries getters; its outliers' marker is its
+/// SeriesReadback's).
+struct BoxReadback
+{
+    rocketplot::BoxStatistics statistics;
+    /// Where it stands along the other axis (a category's index on a CATEGORY axis).
+    double          position      = 0.0;
+    Qt::Orientation orientation   = Qt::Vertical;
+    double          width         = 0.0;
+    double          fillOpacity   = 0.0;
+    double          lineWidth     = 0.0;
+    bool            medianVisible = true;
+    /// BoxSeries::medianColor(): the one set, else the series' colour.
+    QColor             medianColor;
+    bool               meanVisible     = false;
+    double             whiskerCapRatio = 0.0;
+    rocketplot::Marker farOutMarker    = rocketplot::Marker::CROSS;
+    /// What each of its points stands for (BoxSeries::partAt()), in their order: where its
+    /// crosshair can snap to.
+    std::vector<rocketplot::BoxPart> parts;
+
+    friend bool operator==(const BoxReadback&, const BoxReadback&) = default;
+};
+
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const BoxReadback& box, std::ostream* out);
+
+/// The points of a scatter series (rocketplot's ScatterSeries getters).
+struct ScatterReadback
+{
+    /// Each point's own size (ScatterSeries::pointSize()) where the points have their own
+    /// (hasSizes()); empty where they all have the series' markerSize().
+    std::vector<double> sizes;
+    /// Each point's own colour where the points have their own (hasColors()); else empty.
+    std::vector<QColor> colors;
+    /// Each point's colour value (colorValue(): NaN for none) where the points have them
+    /// (hasColorValues()); else empty.
+    std::vector<double> colorValues;
+    /// The colour each point is drawn in (pointColor()): its own, its value's on the plot's colour
+    /// scale, or the series' colour.
+    std::vector<QColor> pointColors;
+
+    friend bool operator==(const ScatterReadback&, const ScatterReadback&) = default;
+};
+
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const ScatterReadback& scatter, std::ostream* out);
+
+/// A plot's colour scale and its key (rocketplot's ColorScale getters).
+struct ColorScaleReadback
+{
+    /// ColorScale::isVisible(): as set, or whether a visible series has colour values.
+    bool                 visible = false;
+    rocketplot::Range    range;
+    bool                 autoscale = true;
+    rocketplot::ColorMap colorMap  = rocketplot::ColorMap::VIRIDIS;
+    /// ColorScale::gradient(): the stops of a CUSTOM map, or of the built-in one.
+    QGradientStops gradient;
+    QColor         nanColor;
+    /// ColorScale::label(), as given.
+    QString                  label;
+    rocketplot::NumberFormat numberFormat = rocketplot::NumberFormat::AUTO;
+
+    friend bool operator==(const ColorScaleReadback&, const ColorScaleReadback&) = default;
+};
+
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const ColorScaleReadback& scale, std::ostream* out);
+
+/// What an axis is besides AxisReadback (rocketplot's Axis getters).
+struct AxisScaleReadback
+{
+    rocketplot::ScaleType scaleType = rocketplot::ScaleType::LINEAR;
+    /// Axis::categories(): the names of a CATEGORY axis.
+    QStringList categories;
+    /// Axis::homeRange(): what it shows at first and after a reset; nullopt for none.
+    std::optional<rocketplot::Range> homeRange;
+    rocketplot::NumberFormat         numberFormat = rocketplot::NumberFormat::AUTO;
+    /// Axis::isVisible(): as set, or by default (the secondary axis: once a series is on it).
+    bool visible = true;
+
+    friend bool operator==(const AxisScaleReadback&, const AxisScaleReadback&) = default;
+};
+
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const AxisScaleReadback& axis, std::ostream* out);
+
+/// How a plot is set up to show and take its data (rocketplot's PlotWidget and Legend getters,
+/// and the widget's context menu policy).
+struct PlotSetupReadback
+{
+    /// PlotWidget::aspectRatio(): y pixels per x pixel of a unit, 0 for none.
+    double                      aspectRatio         = 0.0;
+    rocketplot::SeriesDrawOrder seriesDrawOrder     = rocketplot::SeriesDrawOrder::FORWARD;
+    bool                        legendVisible       = true;
+    rocketplot::LegendAnchor    legendAnchor        = rocketplot::LegendAnchor::BEST;
+    bool                        legendInteractive   = true;
+    bool                        legendValuesVisible = true;
+    bool                        crosshairEnabled    = false;
+    rocketplot::CrosshairMode   crosshairMode       = rocketplot::CrosshairMode::FREE;
+    /// QWidget::contextMenuPolicy(): Qt::NoContextMenu for a plot without a menu.
+    Qt::ContextMenuPolicy contextMenuPolicy = Qt::DefaultContextMenu;
+
+    friend bool operator==(const PlotSetupReadback&, const PlotSetupReadback&) = default;
+};
+
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const PlotSetupReadback& setup, std::ostream* out);
+
 /// @p series as it is now.
 [[nodiscard]] SeriesReadback readSeries(const rocketplot::Series& series);
+/// How @p series is drawn besides readSeries().
+[[nodiscard]] SeriesStyleReadback readSeriesStyle(const rocketplot::Series& series);
+/// The bars of @p series; nullopt for a series that is no bar series.
+[[nodiscard]] std::optional<BarsReadback> readBars(const rocketplot::Series& series);
+/// The box and whiskers of @p series; nullopt for a series that is no box.
+[[nodiscard]] std::optional<BoxReadback> readBox(const rocketplot::Series& series);
+/// The points of @p series; nullopt for a series that is no scatter series.
+[[nodiscard]] std::optional<ScatterReadback> readScatter(const rocketplot::Series& series);
+/// @p plot's colour scale as it is now.
+[[nodiscard]] ColorScaleReadback readColorScale(const rocketplot::PlotWidget& plot);
+/// What @p axis is besides readAxis().
+[[nodiscard]] AxisScaleReadback readAxisScale(const rocketplot::Axis& axis);
+/// How @p plot is set up as it is now.
+[[nodiscard]] PlotSetupReadback readPlotSetup(const rocketplot::PlotWidget& plot);
+/// The shaded spans of @p plot, in its order (PlotWidget::annotations()).
+[[nodiscard]] std::vector<ShadedSpanReadback> readShadedSpans(const rocketplot::PlotWidget& plot);
+/// The rectangles of @p plot, in its order.
+[[nodiscard]] std::vector<RectReadback> readRects(const rocketplot::PlotWidget& plot);
 /// Every series of @p plot as it is now, in the plot's order (PlotWidget::series(): the order
 /// added, the later drawn on top).
 [[nodiscard]] std::vector<SeriesReadback> readAllSeries(const rocketplot::PlotWidget& plot);

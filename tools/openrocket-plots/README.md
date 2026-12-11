@@ -1,13 +1,15 @@
 # What OpenRocket's simulation plots show: the core's plot goldens
 
-`tools/openrocket-plots` runs a Java probe against OpenRocket's compiled classes and turns what it prints into
-the two JSON tables QtRocket's core plot model is compared with (Milestone 4, run 1, part P3). The tables are
-committed; neither CMake nor CI ever needs Java. They change only through this tool.
+`tools/openrocket-plots` runs Java probes against OpenRocket's compiled classes and turns what they print into
+the JSON tables QtRocket's core plot model is compared with: the two of the simulation plots (Milestone 4, run 1,
+part P3) and the one of Milestone 7's charts (run 1, part K2). The tables are committed; neither CMake nor CI ever
+needs Java. They change only through this tool.
 
 | Table | What it holds | Read by |
 |---|---|---|
 | `tests/data/goldens/plots/simulation-plots.json` (about 1.2 MB) | every stored simulation of the 16 examples (54) with each of the 9 preset plot configurations: 486 plots, compact | `tests/core/plot/simulation_plot_golden_tests.cpp` (`SimulationPlotGolden`, `SimulationPlotGoldenTables`) through `tests/core/plot/SimulationPlotGoldens.h` |
 | `tests/data/goldens/plots/simulation-plot-details.json` (about 0.85 MB) | ten of those simulations, all 9 plots each, in detail | the same |
+| `tests/data/goldens/plots/m7-chart-pins.json` (about 0.2 MB) | JFreeChart 1.5.6's histogram bins, box statistics and automatic axis ranges, with OpenRocket's Monte Carlo metric charts over 29 value sets (`M7ChartsProbe`, below) | `tests/core/plot/m7_chart_pins_golden_tests.cpp` (`M7ChartPinsGolden`, `HistogramBinsGolden`, `BoxAndWhiskerStatisticsGolden`, `NumberAxisAutoRangeGolden`) through `tests/core/plot/M7ChartPins.h` |
 
 `SimulationPlotGoldens.h` (in `QtRocket_test_support`, so that the GUI's tests of the plot dialog can read the
 same tables) reads both into structs; `simulation_plot_golden_tests.cpp` loads each example as the goldens'
@@ -123,6 +125,42 @@ is one bug 46 changes, every panel colour is a palette index, and no tool tip de
 escapes a backslash, tab, line feed and carriage return in what it prints, so a name with a line break stays one
 record.
 
+## Milestone 7's charts: M7ChartsProbe
+
+The Monte Carlo metric charts (Milestone 7) draw with JFreeChart 1.5.6 (the jar of OpenRocket's Gradle build, whose
+Maven artifact carries a pom naming the GNU Lesser General Public Licence and no sources). QtRocket ports what they
+compute into the Qt-free core (`plot/HistogramBins`, `plot/BoxAndWhiskerStatistics`, `plot/NumberAxisAutoRange`,
+from the jar's bytecode) and compares the ports with JFreeChart itself. `probe/M7ChartsProbe.java` sits in
+OpenRocket's package `info.openrocket.swing.gui.simulation`, so that it reaches `MonteCarloMetricsPanel`'s
+package-private statics (`binsForSampleCount()`, `createHistogramDataset()`, `createBoxDataset()`,
+`configureBoxPlot()`, `configureBoxRenderer()`), and runs headless on the core's `ServicesForTesting` with
+`SwingPreferences`. It prints
+
+- `BINS_FOR_SAMPLE_COUNT`: OpenRocket's bin count for 54 sample counts;
+- `AUTO_RANGE`: `NumberAxis.autoAdjustRange()` (through `configure()`, on a plot whose `getDataRange()` answers a
+  given range, or null) for 28 data ranges (flat, tiny, huge, infinite, at and around zero) under 15 settings of
+  the axis (zero included or not, sticky or not, the three range types, a fixed auto range, a minimum size of 2,
+  other margins);
+- `SERIES`: `HistogramDataset.addSeries()` with a bin count, over the values' range or a given one (values on the
+  edges, outside a given range, NaN, a zero spread, no bins, no values);
+- `SET`, `SET_HISTOGRAM` and `SET_BOX`: 29 value sets (fixed ones, and some drawn from `java.util.Random` with fixed
+  seeds: 100 and 2500 normal values, 500 uniform ones), in the SI unit of distance: OpenRocket's
+  `createHistogramDataset()` (its bin count, its zero-spread padding, JFreeChart's bins), the x and y ranges of the
+  histogram chart `MonteCarloMetricsPanel` draws (`ChartFactory.createHistogram()`), `createBoxDataset()`
+  (JFreeChart's `BoxAndWhiskerCalculator`), and the value axis of its box chart (`createBoxAndWhiskerChart()`,
+  `configureBoxPlot()`, `configureBoxRenderer()`). Each chart carries the markers OpenRocket's do (a 5 % to 95 %
+  band, a nominal value far beyond the data, the mean), which JFreeChart leaves out of the ranges, and is drawn
+  once into an image before its axes are read.
+
+`gen_m7_chart_pins.py` writes the transcript as the table, one record per line, every double as in the simulation
+plots' tables. It refuses an error of JFreeChart where none is expected: only a fixed auto range lost in the last
+place of the upper bound (`setRange()`: "A positive range length is required"), `addSeries()` without bins or
+values, and the charts of the value set with an infinity (JFreeChart refuses to draw it: "Must be finite.") fail.
+The tests compare everything exactly: the ports throw `BugError` where JFreeChart throws, and leave the axes of the
+undrawable set uncompared. What the table showed that the scouting had not: the box chart's value axis spans the
+regular extremes (where the whiskers end), not the outliers (`DatasetUtils.iterateToFindRangeBounds()`' case of a
+`BoxAndWhiskerCategoryDataset`).
+
 ## Running
 
 Requirements: Linux, JDK 17, python3 and an OpenRocket checkout at the commit of
@@ -137,11 +175,11 @@ OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-plo
 task of a temporary init script that prints the class path; OpenRocket's build files are not changed). The
 classes must be built from the checkout's HEAD (the script reads the commit OpenRocket's build stamps into
 `build.properties`). The head of `generate.sh` lists the rest of the environment (`JAVA`, `JAVAC`, `ALLOW_DIRTY`,
-`ALLOW_OTHER_COMMIT`, `PLOTS_WORK`).
+`ALLOW_OTHER_COMMIT`, `PLOTS_WORK`). The script runs both probes.
 
 Each table is written into the work directory and compared with the committed one byte for byte: an equal table
-leaves the committed file alone, another replaces it (`--check` only compares and exits with status 1). The probe
-prints the same on every run: it uses no random number and no clock (the UUIDs are seeded), and runs with a fixed
-locale, time zone and encoding, a fresh home directory and `java.util.prefs` store in the work directory (its
-`SwingPreferences` live there, which only Linux's implementation reads from that place: elsewhere it would use the
-user's own OpenRocket preferences). It takes about fifteen seconds.
+leaves the committed file alone, another replaces it (`--check` only compares and exits with status 1). The probes
+print the same on every run: they use no clock and no random number but seeded ones (the UUIDs; M7ChartsProbe's
+value sets), and run with a fixed locale, time zone and encoding, a fresh home directory and `java.util.prefs` store
+in the work directory (their `SwingPreferences` live there, which only Linux's implementation reads from that place:
+elsewhere it would use the user's own OpenRocket preferences). It takes about twenty seconds.

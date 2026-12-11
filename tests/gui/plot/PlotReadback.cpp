@@ -15,6 +15,7 @@
 #include <QColor>
 #include <QEvent>
 #include <QFile>
+#include <QGradientStops>
 #include <QIODevice>
 #include <QIcon>
 #include <QImage>
@@ -39,14 +40,24 @@
 #include <gtest/gtest.h>
 #include <rocketplot/Annotation.h>
 #include <rocketplot/Axis.h>
+#include <rocketplot/BarSeries.h>
+#include <rocketplot/BoxSeries.h>
+#include <rocketplot/BoxStatistics.h>
+#include <rocketplot/ColorScale.h>
 #include <rocketplot/EventMarker.h>
+#include <rocketplot/HistogramSeries.h>
 #include <rocketplot/IconAnnotation.h>
 #include <rocketplot/Legend.h>
 #include <rocketplot/LineSeries.h>
 #include <rocketplot/PlotWidget.h>
+#include <rocketplot/Range.h>
+#include <rocketplot/RectAnnotation.h>
 #include <rocketplot/ReferenceLine.h>
+#include <rocketplot/ScatterSeries.h>
 #include <rocketplot/Series.h>
+#include <rocketplot/ShadedSpan.h>
 #include <rocketplot/TextAnnotation.h>
+#include <rocketplot/enums.h>
 
 #include "QtRocket/gui/util/QtStrings.h"
 #include "TestTempDir.h"
@@ -79,10 +90,53 @@ constexpr QSize kIconSize(16, 16);
     return std::nullopt;
 }
 
+/// The index of @p annotation in @p plot's annotations(), nullopt for none.
+[[nodiscard]] std::optional<std::size_t> annotationIndexOf(const rocketplot::PlotWidget& plot,
+                                                           const rocketplot::Annotation* annotation)
+{
+    const QList<rocketplot::Annotation*> all = plot.annotations();
+    for (qsizetype i = 0; i < all.size(); ++i)
+    {
+        if (all.at(i) == annotation)
+        {
+            return static_cast<std::size_t>(i);
+        }
+    }
+    return std::nullopt;
+}
+
 /// "#aarrggbb" of @p color.
 [[nodiscard]] std::string colorText(const QColor& color)
 {
     return QtStrings::toUtf8(color.name(QColor::HexArgb));
+}
+
+/// @p values as "a b c" (each as written by std::format).
+[[nodiscard]] std::string numbersText(const std::vector<double>& values)
+{
+    std::string text;
+    for (const double value : values)
+    {
+        text += std::format("{}{}", text.empty() ? "" : " ", value);
+    }
+    return text;
+}
+
+/// @p colors as "#aarrggbb #aarrggbb ...".
+[[nodiscard]] std::string colorsText(const std::vector<QColor>& colors)
+{
+    std::string text;
+    for (const QColor& color : colors)
+    {
+        text += std::format("{}{}", text.empty() ? "" : " ", colorText(color));
+    }
+    return text;
+}
+
+/// @p range as "[min, max]" in hexadecimal floating point.
+[[nodiscard]] std::string rangeText(const rocketplot::Range& range)
+{
+    return std::format("[{:a}, {:a}]", range.min, range.max);
 }
 
 /// Adds the read-back of @p annotation to @p read, by its kind.
@@ -90,11 +144,12 @@ void readAnnotation(const rocketplot::Annotation& annotation, AnnotationsReadbac
 {
     if (const auto* const event = qobject_cast<const rocketplot::EventMarker*>(&annotation))
     {
-        read.events.push_back({.x       = event->x(),
-                               .label   = event->label(),
-                               .color   = event->color(),
-                               .icon    = iconImage(event->icon()),
-                               .visible = event->isVisible()});
+        read.events.push_back({.x          = event->x(),
+                               .label      = event->label(),
+                               .color      = event->color(),
+                               .icon       = iconImage(event->icon()),
+                               .visible    = event->isVisible(),
+                               .legendName = event->legendName()});
     }
     else if (const auto* const icon = qobject_cast<const rocketplot::IconAnnotation*>(&annotation))
     {
@@ -103,7 +158,8 @@ void readAnnotation(const rocketplot::Annotation& annotation, AnnotationsReadbac
                               .icon                = iconImage(icon->icon()),
                               .toolTip             = icon->toolTip(),
                               .visible             = icon->isVisible(),
-                              .includedInAutoscale = icon->isIncludedInAutoscale()});
+                              .includedInAutoscale = icon->isIncludedInAutoscale(),
+                              .legendName          = icon->legendName()});
     }
     else if (const auto* const text = qobject_cast<const rocketplot::TextAnnotation*>(&annotation))
     {
@@ -115,7 +171,9 @@ void readAnnotation(const rocketplot::Annotation& annotation, AnnotationsReadbac
                               .arrowVisible = text->isArrowVisible(),
                               .frameVisible = text->isFrameVisible(),
                               .frameColor   = text->frameColor(),
-                              .visible      = text->isVisible()});
+                              .visible      = text->isVisible(),
+                              .legendName   = text->legendName(),
+                              .offset       = text->offset()});
     }
     else if (const auto* const line = qobject_cast<const rocketplot::ReferenceLine*>(&annotation))
     {
@@ -126,7 +184,8 @@ void readAnnotation(const rocketplot::Annotation& annotation, AnnotationsReadbac
                               .lineWidth      = line->lineWidth(),
                               .lineStyle      = line->lineStyle(),
                               .secondaryYAxis = line->isOnSecondaryYAxis(),
-                              .visible        = line->isVisible()});
+                              .visible        = line->isVisible(),
+                              .legendName     = line->legendName()});
     }
     else
     {
@@ -386,37 +445,41 @@ void PrintTo(const SeriesLineReadback& line, std::ostream* out)
 
 void PrintTo(const EventMarkerReadback& marker, std::ostream* out)
 {
-    *out << std::format("{{x {:a}, label \"{}\", color {}, icon {}, visible {}}}", marker.x,
-                        QtStrings::toUtf8(marker.label), colorText(marker.color),
-                        !marker.icon.isNull(), marker.visible);
+    *out << std::format(R"({{x {:a}, label "{}", color {}, icon {}, visible {}, legend "{}"}})",
+                        marker.x, QtStrings::toUtf8(marker.label), colorText(marker.color),
+                        !marker.icon.isNull(), marker.visible,
+                        QtStrings::toUtf8(marker.legendName));
 }
 
 void PrintTo(const IconReadback& icon, std::ostream* out)
 {
     *out << std::format(
-        "{{({:a}, {:a}), secondary {}, icon {}, tool tip \"{}\", visible {}, autoscale {}}}",
+        "{{({:a}, {:a}), secondary {}, icon {}, tool tip \"{}\", visible {}, autoscale {}, "
+        "legend \"{}\"}}",
         icon.position.x(), icon.position.y(), icon.secondaryYAxis, !icon.icon.isNull(),
-        QtStrings::toUtf8(icon.toolTip), icon.visible, icon.includedInAutoscale);
+        QtStrings::toUtf8(icon.toolTip), icon.visible, icon.includedInAutoscale,
+        QtStrings::toUtf8(icon.legendName));
 }
 
 void PrintTo(const TextReadback& text, std::ostream* out)
 {
     *out << std::format(
         "{{({:a}, {:a}), \"{}\", color {}, coordinates {}, alignment {}, arrow {}, frame {} in {}, "
-        "visible {}}}",
+        "visible {}, legend \"{}\", offset ({}, {})}}",
         text.position.x(), text.position.y(), QtStrings::toUtf8(text.text), colorText(text.color),
         static_cast<int>(text.coordinates), static_cast<int>(text.alignment.toInt()),
-        text.arrowVisible, text.frameVisible, colorText(text.frameColor), text.visible);
+        text.arrowVisible, text.frameVisible, colorText(text.frameColor), text.visible,
+        QtStrings::toUtf8(text.legendName), text.offset.x(), text.offset.y());
 }
 
 void PrintTo(const ReferenceLineReadback& line, std::ostream* out)
 {
     *out << std::format(
         "{{orientation {}, value {:a}, label \"{}\", color {}, width {}, style {}, secondary "
-        "{}, visible {}}}",
+        "{}, visible {}, legend \"{}\"}}",
         static_cast<int>(line.orientation), line.value, QtStrings::toUtf8(line.label),
         colorText(line.color), line.lineWidth, static_cast<int>(line.lineStyle),
-        line.secondaryYAxis, line.visible);
+        line.secondaryYAxis, line.visible, QtStrings::toUtf8(line.legendName));
 }
 
 void PrintTo(const LegendEntryReadback& entry, std::ostream* out)
@@ -426,9 +489,10 @@ void PrintTo(const LegendEntryReadback& entry, std::ostream* out)
     {
         indices += std::format("{}{}", indices.empty() ? "" : " ", index);
     }
-    *out << std::format(R"({{"{}", group "{}", series [{}], visible {}}})",
-                        QtStrings::toUtf8(entry.name), QtStrings::toUtf8(entry.group), indices,
-                        entry.visible);
+    *out << std::format(
+        R"({{"{}", group "{}", series [{}], visible {}, annotation {}}})",
+        QtStrings::toUtf8(entry.name), QtStrings::toUtf8(entry.group), indices, entry.visible,
+        entry.annotation.has_value() ? std::format("{}", *entry.annotation) : std::string("none"));
 }
 
 void PrintTo(const CrosshairReadback& crosshair, std::ostream* out)
@@ -437,6 +501,104 @@ void PrintTo(const CrosshairReadback& crosshair, std::ostream* out)
         "{{series {}, point {}}}",
         crosshair.series.has_value() ? std::format("{}", *crosshair.series) : std::string("none"),
         crosshair.point.has_value() ? std::format("{}", *crosshair.point) : std::string("none"));
+}
+
+void PrintTo(const ShadedSpanReadback& span, std::ostream* out)
+{
+    *out << std::format(
+        "{{orientation {}, [{:a}, {:a}], label \"{}\", color {}, opacity {}, layer {}, secondary "
+        "{}, visible {}, legend \"{}\"}}",
+        static_cast<int>(span.orientation), span.min, span.max, QtStrings::toUtf8(span.label),
+        colorText(span.color), span.opacity, static_cast<int>(span.layer), span.secondaryYAxis,
+        span.visible, QtStrings::toUtf8(span.legendName));
+}
+
+void PrintTo(const RectReadback& rect, std::ostream* out)
+{
+    *out << std::format(
+        "{{x [{:a}, {:a}], y [{:a}, {:a}], label \"{}\", color {}, width {}, style {}, fill {}, "
+        "layer {}, secondary {}, visible {}, legend \"{}\"}}",
+        rect.rect.left(), rect.rect.right(), rect.rect.top(), rect.rect.bottom(),
+        QtStrings::toUtf8(rect.label), colorText(rect.color), rect.lineWidth,
+        static_cast<int>(rect.lineStyle), rect.fillOpacity, static_cast<int>(rect.layer),
+        rect.secondaryYAxis, rect.visible, QtStrings::toUtf8(rect.legendName));
+}
+
+void PrintTo(const SeriesStyleReadback& style, std::ostream* out)
+{
+    *out << std::format("{{kind {}, filled {}, z {}}}", static_cast<int>(style.kind),
+                        style.markerFilled, style.zValue);
+}
+
+void PrintTo(const BarsReadback& bars, std::ostream* out)
+{
+    *out << std::format("{{edges [{}], heights [{}], fill {}, outline {}, gap {}, histogram {}}}",
+                        numbersText(bars.edges), numbersText(bars.heights), bars.fillOpacity,
+                        bars.outlineVisible, bars.barGap, bars.histogram);
+}
+
+void PrintTo(const BoxReadback& box, std::ostream* out)
+{
+    const rocketplot::BoxStatistics& statistics = box.statistics;
+    std::string                      parts;
+    for (const rocketplot::BoxPart part : box.parts)
+    {
+        parts += std::format("{}{}", parts.empty() ? "" : " ", static_cast<int>(part));
+    }
+    *out << std::format(
+        "{{[{} {} {} {} {}], mean {}, outliers [{}], far-outs [{}], at {} {}, width {}, fill {}, "
+        "line {}, median {} {}, mean shown {}, cap {}, far-out marker {}, parts [{}]}}",
+        statistics.lowerWhisker, statistics.q1, statistics.median, statistics.q3,
+        statistics.upperWhisker,
+        statistics.mean.has_value() ? std::format("{}", *statistics.mean) : std::string("none"),
+        numbersText(statistics.outliers), numbersText(statistics.farOuts), box.position,
+        box.orientation == Qt::Horizontal ? "lying" : "upright", box.width, box.fillOpacity,
+        box.lineWidth, box.medianVisible, colorText(box.medianColor), box.meanVisible,
+        box.whiskerCapRatio, static_cast<int>(box.farOutMarker), parts);
+}
+
+void PrintTo(const ScatterReadback& scatter, std::ostream* out)
+{
+    *out << std::format("{{sizes [{}], colors [{}], color values [{}], drawn in [{}]}}",
+                        numbersText(scatter.sizes), colorsText(scatter.colors),
+                        numbersText(scatter.colorValues), colorsText(scatter.pointColors));
+}
+
+void PrintTo(const ColorScaleReadback& scale, std::ostream* out)
+{
+    std::string stops;
+    for (const QGradientStop& stop : scale.gradient)
+    {
+        stops +=
+            std::format("{}{} {}", stops.empty() ? "" : ", ", stop.first, colorText(stop.second));
+    }
+    *out << std::format(
+        "{{visible {}, {}, autoscale {}, map {}, gradient [{}], NaN {}, label \"{}\", format "
+        "{}}}",
+        scale.visible, rangeText(scale.range), scale.autoscale, static_cast<int>(scale.colorMap),
+        stops, colorText(scale.nanColor), QtStrings::toUtf8(scale.label),
+        static_cast<int>(scale.numberFormat));
+}
+
+void PrintTo(const AxisScaleReadback& axis, std::ostream* out)
+{
+    *out << std::format(
+        "{{scale {}, categories [{}], home {}, format {}, visible {}}}",
+        static_cast<int>(axis.scaleType),
+        QtStrings::toUtf8(axis.categories.join(QStringLiteral(" | "))),
+        axis.homeRange.has_value() ? rangeText(*axis.homeRange) : std::string("none"),
+        static_cast<int>(axis.numberFormat), axis.visible);
+}
+
+void PrintTo(const PlotSetupReadback& setup, std::ostream* out)
+{
+    *out << std::format(
+        "{{aspect {}, draw order {}, legend {} at {} interactive {} values {}, crosshair {} mode "
+        "{}, context menu {}}}",
+        setup.aspectRatio, static_cast<int>(setup.seriesDrawOrder), setup.legendVisible,
+        static_cast<int>(setup.legendAnchor), setup.legendInteractive, setup.legendValuesVisible,
+        setup.crosshairEnabled, static_cast<int>(setup.crosshairMode),
+        static_cast<int>(setup.contextMenuPolicy));
 }
 
 SeriesReadback readSeries(const rocketplot::Series& series)
@@ -465,6 +627,168 @@ SeriesReadback readSeries(const rocketplot::Series& series)
         result.y.push_back(series.y(index));
     }
     return result;
+}
+
+SeriesStyleReadback readSeriesStyle(const rocketplot::Series& series)
+{
+    return {
+        .kind = series.kind(), .markerFilled = series.isMarkerFilled(), .zValue = series.zValue()};
+}
+
+std::optional<BarsReadback> readBars(const rocketplot::Series& series)
+{
+    const auto* const bars = qobject_cast<const rocketplot::BarSeries*>(&series);
+    if (bars == nullptr)
+    {
+        return std::nullopt;
+    }
+    BarsReadback result{
+        .edges          = {bars->edges().begin(), bars->edges().end()},
+        .heights        = {},
+        .fillOpacity    = bars->fillOpacity(),
+        .outlineVisible = bars->isOutlineVisible(),
+        .barGap         = bars->barGap(),
+        .histogram      = qobject_cast<const rocketplot::HistogramSeries*>(bars) != nullptr};
+    for (std::size_t index = 0; index < bars->size(); ++index)
+    {
+        result.heights.push_back(bars->y(index));
+    }
+    return result;
+}
+
+std::optional<BoxReadback> readBox(const rocketplot::Series& series)
+{
+    const auto* const box = qobject_cast<const rocketplot::BoxSeries*>(&series);
+    if (box == nullptr)
+    {
+        return std::nullopt;
+    }
+    BoxReadback result{.statistics      = box->statistics(),
+                       .position        = box->position(),
+                       .orientation     = box->orientation(),
+                       .width           = box->width(),
+                       .fillOpacity     = box->fillOpacity(),
+                       .lineWidth       = box->lineWidth(),
+                       .medianVisible   = box->isMedianVisible(),
+                       .medianColor     = box->medianColor(),
+                       .meanVisible     = box->isMeanVisible(),
+                       .whiskerCapRatio = box->whiskerCapRatio(),
+                       .farOutMarker    = box->farOutMarker(),
+                       .parts           = {}};
+    for (std::size_t index = 0; index < box->size(); ++index)
+    {
+        result.parts.push_back(box->partAt(index));
+    }
+    return result;
+}
+
+std::optional<ScatterReadback> readScatter(const rocketplot::Series& series)
+{
+    const auto* const scatter = qobject_cast<const rocketplot::ScatterSeries*>(&series);
+    if (scatter == nullptr)
+    {
+        return std::nullopt;
+    }
+    ScatterReadback result;
+    for (std::size_t index = 0; index < scatter->size(); ++index)
+    {
+        if (scatter->hasSizes())
+        {
+            result.sizes.push_back(scatter->pointSize(index));
+        }
+        if (scatter->hasColors())
+        {
+            result.colors.push_back(scatter->pointColor(index));
+        }
+        if (scatter->hasColorValues())
+        {
+            result.colorValues.push_back(scatter->colorValue(index));
+        }
+        result.pointColors.push_back(scatter->pointColor(index));
+    }
+    return result;
+}
+
+ColorScaleReadback readColorScale(const rocketplot::PlotWidget& plot)
+{
+    const rocketplot::ColorScale& scale = *plot.colorScale();
+    return {.visible      = scale.isVisible(),
+            .range        = scale.range(),
+            .autoscale    = scale.autoscale(),
+            .colorMap     = scale.colorMap(),
+            .gradient     = scale.gradient(),
+            .nanColor     = scale.nanColor(),
+            .label        = scale.label(),
+            .numberFormat = scale.numberFormat()};
+}
+
+AxisScaleReadback readAxisScale(const rocketplot::Axis& axis)
+{
+    return {.scaleType    = axis.scaleType(),
+            .categories   = axis.categories(),
+            .homeRange    = axis.homeRange(),
+            .numberFormat = axis.numberFormat(),
+            .visible      = axis.isVisible()};
+}
+
+PlotSetupReadback readPlotSetup(const rocketplot::PlotWidget& plot)
+{
+    const rocketplot::Legend& legend = *plot.legend();
+    return {.aspectRatio         = plot.aspectRatio(),
+            .seriesDrawOrder     = plot.seriesDrawOrder(),
+            .legendVisible       = legend.isVisible(),
+            .legendAnchor        = legend.anchor(),
+            .legendInteractive   = legend.isInteractive(),
+            .legendValuesVisible = legend.areValuesVisible(),
+            .crosshairEnabled    = plot.isCrosshairEnabled(),
+            .crosshairMode       = plot.crosshairMode(),
+            .contextMenuPolicy   = plot.contextMenuPolicy()};
+}
+
+std::vector<ShadedSpanReadback> readShadedSpans(const rocketplot::PlotWidget& plot)
+{
+    std::vector<ShadedSpanReadback>      spans;
+    const QList<rocketplot::Annotation*> all = plot.annotations();
+    for (const rocketplot::Annotation* const annotation : all)
+    {
+        if (const auto* const span = qobject_cast<const rocketplot::ShadedSpan*>(annotation))
+        {
+            spans.push_back({.orientation    = span->orientation(),
+                             .min            = span->min(),
+                             .max            = span->max(),
+                             .label          = span->label(),
+                             .color          = span->color(),
+                             .opacity        = span->opacity(),
+                             .layer          = span->layer(),
+                             .secondaryYAxis = span->isOnSecondaryYAxis(),
+                             .visible        = span->isVisible(),
+                             .legendName     = span->legendName()});
+        }
+    }
+    return spans;
+}
+
+std::vector<RectReadback> readRects(const rocketplot::PlotWidget& plot)
+{
+    std::vector<RectReadback>            rects;
+    const QList<rocketplot::Annotation*> all = plot.annotations();
+    for (const rocketplot::Annotation* const annotation : all)
+    {
+        if (const auto* const rect = qobject_cast<const rocketplot::RectAnnotation*>(annotation))
+        {
+            rects.push_back({.rect           = rect->rect(),
+                             .label          = rect->label(),
+                             .color          = rect->color(),
+                             .lineWidth      = rect->lineWidth(),
+                             .lineStyle      = rect->lineStyle(),
+                             .fillOpacity    = rect->fillOpacity(),
+                             .layer          = rect->layer(),
+                             .secondaryYAxis = rect->isOnSecondaryYAxis(),
+                             .visible        = rect->isVisible(),
+                             .legendName     = rect->legendName()});
+        }
+    }
+    return rects;
 }
 
 std::vector<SeriesReadback> readAllSeries(const rocketplot::PlotWidget& plot)
@@ -553,8 +877,13 @@ std::vector<LegendEntryReadback> readLegend(const rocketplot::PlotWidget& plot)
     const QList<rocketplot::Legend::Entry> all = plot.legend()->entries();
     for (const rocketplot::Legend::Entry& entry : all)
     {
-        LegendEntryReadback read{
-            .name = entry.name, .group = entry.group, .series = {}, .visible = entry.visible};
+        LegendEntryReadback read{.name       = entry.name,
+                                 .group      = entry.group,
+                                 .series     = {},
+                                 .visible    = entry.visible,
+                                 .annotation = entry.annotation != nullptr
+                                                   ? annotationIndexOf(plot, entry.annotation)
+                                                   : std::nullopt};
         for (const rocketplot::Series* const series : entry.series)
         {
             if (const std::optional<std::size_t> index = seriesIndexOf(plot, series))

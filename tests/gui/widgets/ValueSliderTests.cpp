@@ -11,7 +11,9 @@
 #include <limits>
 #include <memory>
 
+#include <QPoint>
 #include <QSlider>
+#include <QTest>
 #include <Qt>
 
 #include <gtest/gtest.h>
@@ -229,6 +231,25 @@ TEST_F(ValueSliderTest, BoundBindingsOutliveTheSlider)
     bean.value = 0.02;
     rocket.tubeA->fireComponentChangeEvent(ComponentChangeEvent::kNonFunctionalChange);
     EXPECT_EQ(binding->value(), 0.02);
+}
+
+TEST_F(ValueSliderTest, APressBesideTheThumbSetsTheValueThere)
+{
+    // FlatLaf's slider (BasicSlider): the thumb jumps to the press, not by a block (Swing's
+    // BasicSliderUI.scrollByBlock() would give the position 400), and the binding takes the value
+    // of the new position.
+    const TwoTubeRocket rocket;
+    BeanProperty        bean{.value = 0.02};
+    ValueSlider slider(probeBinding(*rocket.tubeA, bean), SliderMapping::linear(0, 0.04), nullptr);
+    slider.resize(300, 24);
+    QTest::mousePress(&slider, Qt::LeftButton, Qt::NoModifier,
+                      QPoint(slider.width() / 10, slider.height() / 2));
+    EXPECT_LT(slider.value(), (SliderMapping::kMaximum / 2) - slider.pageStep());
+    EXPECT_LT(bean.value, 0.01);
+    EXPECT_TRUE(slider.isSliderDown());
+    QTest::mouseRelease(&slider, Qt::LeftButton, Qt::NoModifier,
+                        QPoint(slider.width() / 10, slider.height() / 2));
+    EXPECT_FALSE(slider.isSliderDown());
 }
 
 }  // namespace

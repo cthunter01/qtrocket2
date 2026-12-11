@@ -2,13 +2,11 @@
 
 #include <array>
 #include <cstddef>
-#include <functional>
 #include <optional>
 #include <vector>
 
 #include <QColor>
 #include <QObject>
-#include <QPoint>
 #include <QPointer>
 #include <QSize>
 #include <QString>
@@ -19,6 +17,7 @@
 #include <rocketplot/Range.h>
 #include <rocketplot/enums.h>
 
+#include "QtRocket/gui/plot/PlotReadout.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/util/LineStyle.h"
 
@@ -63,12 +62,12 @@ class GuiServices;
 ///   always calls it (setShowEvents()). Milestone 7's CAPlot has no events: it adds its own.
 ///
 /// SimulationChart's part: the gestures of PlotInputBindings::simulationChart(), rocketplot's
-/// context menu with QtRocket's export (PlotExport::install()) and the readout: OpenRocket's chart
-/// shows the tool tip of the data point under the pointer (its renderers' tool tip generators);
-/// here the crosshair snaps to the data point nearest the pointer (CrosshairMode::SNAP, on from
-/// the start) and a tool tip shows that point's text (toolTipText(), the subclass's), until the
-/// crosshair leaves the data (the readout hook: QToolTip, or a test's recorder, which keeps the
-/// tests' QToolTip windows away, the critic's G7).
+/// context menu with QtRocket's export (PlotExport::install()) and the readout (PlotReadout):
+/// OpenRocket's chart shows the tool tip of the data point under the pointer (its renderers' tool
+/// tip generators); here the crosshair snaps to the data point nearest the pointer
+/// (CrosshairMode::SNAP, on from the start) and a tool tip shows that point's text (toolTipText(),
+/// the subclass's), until the crosshair leaves the data (the readout hook: QToolTip, or a test's
+/// recorder, which keeps the tests' QToolTip windows away, the critic's G7).
 ///
 /// Deliberate differences (the user's decisions U-M3-6a and U-M4-6): the look is rocketplot's
 /// (fonts, the light or dark palette, the plot area's background, the legend's swatches); a
@@ -103,8 +102,8 @@ public:
     };
 
     /// Shows @p text at @p globalPosition as the readout's tool tip, or hides the tool tip when
-    /// @p text is empty.
-    using ReadoutHook = std::function<void(const QPoint& globalPosition, const QString& text)>;
+    /// @p text is empty (PlotReadout::Hook).
+    using ReadoutHook = PlotReadout::Hook;
 
     /// The width of every series' line (Plot.PLOT_STROKE_WIDTH).
     static constexpr double kLineWidth = 1.5;
@@ -184,7 +183,7 @@ public:
     void setReadoutHook(ReadoutHook hook);
     /// The readout's text now: the tool tip of the data point the crosshair is on, empty while it
     /// is on none.
-    [[nodiscard]] const QString& readout() const noexcept { return m_readout; }
+    [[nodiscard]] const QString& readout() const noexcept { return m_readout->text(); }
 
     /// The point shape of a series of the branch @p shape (JFreeChart's DEFAULT_SHAPE_SEQUENCE[
     /// branch % 10]): kPointShapes[@p shape % 10], so that an eleventh branch has the first shape
@@ -231,8 +230,9 @@ protected:
     [[nodiscard]] const GuiServices& services() const noexcept { return *m_services; }
 
 private:
-    /// Shows or hides the readout for where the crosshair is now.
-    void updateReadout();
+    /// The readout's text of @p target: the subclass's tool tip of the point the crosshair is on,
+    /// found among the series added; none elsewhere.
+    [[nodiscard]] QString readoutText(const PlotReadout::Target& target) const;
     /// Marks the points of @p series of the branch @p shape, or none.
     void applyPoints(rocketplot::LineSeries& series, std::size_t shape) const;
 
@@ -241,8 +241,7 @@ private:
     std::vector<QPointer<rocketplot::LineSeries>> m_series;
     std::vector<std::size_t>                      m_shapes;
     bool                                          m_showPoints;
-    ReadoutHook                                   m_readoutHook;
-    QString                                       m_readout;
+    PlotReadout*                                  m_readout;
 };
 
 }  // namespace QtRocket::Gui

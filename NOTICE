@@ -59,8 +59,9 @@ FXAA shader): part of OpenRocket, GNU General Public License version 3 or later,
 from OpenRocket (gui/resources/icons/, whose README.md lists the files):
 
 - OpenRocket's component icons, window icons (also the About and License dialogs' logo), its own icons in
-  Lucide's style and the simulations' status and flight event icons: part of OpenRocket, GNU General Public
-  License version 3 or later, as above.
+  Lucide's style (the Monte Carlo icon dispersion.svg among them), the simulations' status and flight event icons
+  and the expression builder's LEDs (gui/resources/icons/spheres/): part of OpenRocket, GNU General Public License
+  version 3 or later, as above.
 - Icons of Lucide (https://lucide.dev), some of them as OpenRocket edited them: Copyright (c) 2026 Lucide Icons
   and Contributors. ISC License (below). The Lucide icons derived from Feather (https://feathericons.com) are
   also Copyright (c) 2013-present Cole Bemis, MIT License (below).
@@ -73,6 +74,24 @@ The 3D view's mathematics in the core (include/QtRocket/figure3d/, src/figure3d/
 1.10.9 (https://github.com/JOML-CI/JOML), the Java OpenGL math library that OpenRocket's 3D view uses (its matrix
 and vector operations: lookAt, perspective, invert, normal, rotateAxis, ...): Copyright (c) 2015-2026 JOML. MIT
 License (below).
+
+The core's chart computations (include/QtRocket/plot/HistogramBins.h, BoxAndWhiskerStatistics.h and
+NumberAxisAutoRange.h, with their sources in src/plot/) contain algorithms ported from JFreeChart 1.5.6
+(https://www.jfree.org/jfreechart/), the chart library of OpenRocket's plots: its HistogramDataset's bins, its
+BoxAndWhiskerCalculator and its NumberAxis' automatic range. Copyright (C) 2000-present David Gilbert and
+Contributors (JFree.org). GNU Lesser General Public License, version 2.1 or later, which permits their use in this
+program under the GNU General Public License version 3 or later.
+
+The core's expression parser (include/QtRocket/util/ExpressionParser.h and src/util/ExpressionParser.cpp) ports
+code of exp4j (https://www.objecthunter.net/exp4j/) as OpenRocket carries it, in a copy it modified (the package
+de.congrace.exp4j of OpenRocket's core): Copyright 2011 frank asseg. Licensed under the Apache License, Version 2.0,
+whose text is data/components/database/LICENSE (installed to share/QtRocket/components/database/LICENSE).
+
+The core's strict logarithm (include/QtRocket/util/GaussianRandom.h, strictLog(), from which the wind turbulence
+draws) is a transcription of __ieee754_log of fdlibm 5.3 (https://www.netlib.org/fdlibm/), the algorithm of Java's
+StrictMath.log: Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved. Developed at SunSoft, a Sun
+Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted,
+provided that this notice is preserved.
 
 MIT License (pugixml, fast_float, rocketplot, Feather, JOML; the copyright lines are above):
 

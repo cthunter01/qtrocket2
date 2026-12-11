@@ -27,11 +27,14 @@
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/DataPaths.h"
 #include "QtRocket/gui/app/WindowPreferencesOpener.h"
+#include "QtRocket/gui/main/ComponentAnalysisRequests.h"
 #include "QtRocket/gui/main/ConfigDialogRequests.h"
+#include "QtRocket/gui/main/CustomExpressionRequests.h"
 #include "QtRocket/gui/main/DocumentFileOperations.h"
 #include "QtRocket/gui/main/ExampleDesignsMenu.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
+#include "QtRocket/gui/main/OptimizationRequests.h"
 #include "QtRocket/gui/main/RecentFiles.h"
 #include "QtRocket/gui/main/RecentFilesMenu.h"
 #include "QtRocket/gui/main/WindowManager.h"
@@ -80,6 +83,10 @@ ApplicationSession::ApplicationSession(Application&                        appli
         connect(m_windows.get(), &WindowManager::exitRequested, this,
                 [this] { Q_EMIT exitRequested(0); });
         m_configDialogRequests = std::make_unique<ConfigDialogRequests>(*m_windows);
+        // BasicFrame's Tools menu: each item's request file serves it (and enables it).
+        m_componentAnalysisRequests = std::make_unique<ComponentAnalysisRequests>(*m_windows);
+        m_optimizationRequests      = std::make_unique<OptimizationRequests>(*m_windows);
+        m_customExpressionRequests  = std::make_unique<CustomExpressionRequests>(*m_windows);
         // The services' opener of the preferences dialog (the context's) opens it over the
         // windows from now on.
         m_preferencesOpener = std::make_unique<WindowPreferencesOpener>(*m_windows);

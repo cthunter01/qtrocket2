@@ -41,7 +41,9 @@ namespace QtRocket::Gui
 /// - A minimum above the maximum, and a source without a setter, are BugErrors (Java clamps with
 ///   such bounds; it refuses a source without "set" + name). A source whose getChecked gives an
 ///   Error is a BugError when it does: only a DoubleBinding shows a problem text.
-/// - Not ported: the slider model (getSliderModel()), which no dialog uses.
+///
+/// The slider (Java: getSliderModel(), its ValueSliderModel over [minValue, maxValue]) is
+/// widgets/IntSlider over the bounds; it writes through setSpinnerValue() too.
 class IntBinding final : public Binding
 {
 public:
@@ -85,8 +87,10 @@ public:
     /// selection is invalid.
     [[nodiscard]] std::optional<int> previousValue() const noexcept;
 
-    /// Sets @p value from the spin box (Java: the spinner model's setValue(Object)): a widget
-    /// write; false, with nothing set, while firing and once the selection is invalid.
+    /// Sets @p value from the spin box or the slider (Java: the spinner model's setValue(Object),
+    /// the slider model's setValue(int)): a widget write; false, with nothing set, while firing and
+    /// once the selection is invalid. (Java's slider model is not held back while firing; IntSlider
+    /// writes nothing while it refreshes itself.)
     bool setSpinnerValue(int value);
 
     /// setSpinnerValue(nextValue()); false when there is no next value or nothing was set.

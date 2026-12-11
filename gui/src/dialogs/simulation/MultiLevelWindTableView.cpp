@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <functional>
 #include <memory>
 #include <string>
 #include <utility>
@@ -12,7 +11,6 @@
 #include <QAbstractItemView>
 #include <QAction>
 #include <QContextMenuEvent>
-#include <QEvent>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
@@ -28,19 +26,17 @@
 #include <QString>
 #include <QStyle>
 #include <QStyleOptionViewItem>
-#include <QStyledItemDelegate>
 #include <QTableView>
 #include <QWidget>
 #include <Qt>
 
-#include "QtRocket/gui/binding/DoubleBinding.h"
 #include "QtRocket/gui/dialogs/simulation/MultiLevelWindTableModel.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/ThemeColors.h"
+#include "QtRocket/gui/widgets/DoubleCellDelegate.h"
 #include "QtRocket/gui/widgets/UnitSelector.h"
-#include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui
@@ -80,73 +76,26 @@ constexpr int kCellPadding = 8;
 
 /// The cells' delegate: a number cell is edited in a UnitSpinBox over its binding
 /// (MultiLevelWindTableModel::makeCellBinding()), which shows the level's value and commits into
-/// it (Java: the row's JSpinner over its DoubleModel); the selected row is drawn in
-/// OR.colors.table.selection (unless it flashes), and the Delete column's icon in the middle.
-class LevelCellDelegate final : public QStyledItemDelegate
+/// it (Java: the row's JSpinner over its DoubleModel; the shared DoubleCellDelegate); the selected
+/// row is drawn in OR.colors.table.selection (unless it flashes), and the Delete column's icon in
+/// the middle.
+class LevelCellDelegate final : public DoubleCellDelegate
 {
 public:
-    /// Told of every editor the delegate opens, with its cell.
-    using Opened = std::function<void(QWidget&, const QModelIndex&)>;
-
     LevelCellDelegate(Model& model, Opened opened, QObject* parent)
-      : QStyledItemDelegate(parent), m_model(&model), m_opened(std::move(opened))
-    {
-    }
-
-    QWidget* createEditor(QWidget*           parent, const QStyleOptionViewItem& /*option*/,
-                          const QModelIndex& index) const override
-    {
-        UnitSpinBox* editor = nullptr;
-        Guard::run(
-            [&] {
-                std::shared_ptr<DoubleBinding> binding =
-                    m_model->makeCellBinding(index.row(), index.column());
-                if (binding != nullptr)
-                {
-                    editor = makeChild<UnitSpinBox>(parent, std::move(binding));
-                    editor->setObjectName(QStringLiteral("cellEditor"));
-                    editor->setFrame(false);
-                    m_opened(*editor, index);
-                }
+      : DoubleCellDelegate(
+            [&model](const QModelIndex& index) {
+                return model.makeCellBinding(index.row(), index.column());
             },
-            context());
-        return editor;
-    }
-
-    void setEditorData(QWidget* /*editor*/, const QModelIndex& /*index*/) const override
+            std::move(opened), context(), parent),
+        m_model(&model)
     {
-        // The editor shows its binding, which follows the level (Java's spinner its DoubleModel).
-    }
-
-    void setModelData(QWidget* editor, QAbstractItemModel* /*model*/,
-                      const QModelIndex& /*index*/) const override
-    {
-        if (auto* const spinBox = qobject_cast<UnitSpinBox*>(editor); spinBox != nullptr)
-        {
-            Guard::run([spinBox] { spinBox->commitEdit(); }, context());
-        }
     }
 
 protected:
-    /// Escape drops the editor's edit before it closes (Qt's delegate closes it, and the spin
-    /// box would commit its edited text when it loses the focus then).
-    bool eventFilter(QObject* object, QEvent* event) override
-    {
-        auto* const       spinBox = qobject_cast<UnitSpinBox*>(object);
-        const auto* const key     = dynamic_cast<const QKeyEvent*>(event);
-        if (spinBox != nullptr && event->type() == QEvent::KeyPress && key != nullptr &&
-            key->key() == Qt::Key_Escape)
-        {
-            spinBox->setBinding(spinBox->binding());
-            Q_EMIT closeEditor(spinBox, QAbstractItemDelegate::RevertModelCache);
-            return true;
-        }
-        return QStyledItemDelegate::eventFilter(object, event);
-    }
-
     void initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const override
     {
-        QStyledItemDelegate::initStyleOption(option, index);
+        DoubleCellDelegate::initStyleOption(option, index);
         if (option->state.testFlag(QStyle::State_Selected))
         {
             // Java: the selected row's background is OR.colors.table.selection (a flash's colour
@@ -167,7 +116,6 @@ protected:
 
 private:
     Model* m_model;
-    Opened m_opened;
 };
 
 }  // namespace
@@ -178,7 +126,7 @@ MultiLevelWindTableView::MultiLevelWindTableView(MultiLevelWindTableModel& model
     setObjectName(QStringLiteral("windTable"));
     setModel(&model);
     setItemDelegate(makeChild<LevelCellDelegate>(
-        this, model, LevelCellDelegate::Opened([this](QWidget& editor, const QModelIndex& index) {
+        this, model, DoubleCellDelegate::Opened([this](QWidget& editor, const QModelIndex& index) {
             editorOpened(editor, index);
         })));
     setSelectionBehavior(QAbstractItemView::SelectRows);

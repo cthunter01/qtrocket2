@@ -45,20 +45,39 @@ class DoubleBinding;
 /// Enabled: setFieldEnabled() and, over a binding, the binding's isEnabled() together, as
 /// UnitSpinBox (the follower of an "override" check box disables the selector as well).
 ///
+/// Over a binding, the selector may show the binding's value with the unit in place of the unit
+/// alone (Java: UnitSelector(DoubleModel, true), its showValue: the component analysis' "Reference
+/// length:" and "Reference area:"): the text is Unit::toStringUnit() of the value in the selected
+/// unit ("2.5 cm", "N/A" for NaN), and it follows every change the binding tells of (its value,
+/// its unit). The menu is the same. A selector over a bare unit group shows the unit alone (Java's
+/// showValue needs a model).
+///
 /// Deviations from OpenRocket: the menu opens on the press (Qt's menus), where Java's opens on
 /// the click; a disabled selector opens none. A unit chosen in the menu is taken only while it is
 /// one of the group's (the menu may outlive a change of the group). Over a binding, the selector
 /// follows a unit the binding gets from elsewhere (Java's keeps the unit it had unless it shows the
-/// value). Not ported: the selector showing the value (Java's showValue: the component analysis,
-/// Milestone 7) and the extra actions no caller passes.
+/// value). Not ported: the extra actions no caller passes.
 class UnitSelector : public QToolButton
 {
     Q_OBJECT
 
 public:
-    /// A selector of the current unit of @p binding.
+    /// What the button shows over a binding.
+    enum class Display
+    {
+        /// The symbol of the selected unit ("cm").
+        UNIT,
+        /// The binding's value in the selected unit, with the unit ("2.5 cm"; Java's showValue).
+        VALUE
+    };
+
+    /// A selector of the current unit of @p binding, showing the unit.
     /// @throws BugError when @p binding is null
     UnitSelector(std::shared_ptr<DoubleBinding> binding, QWidget* parent);
+    /// A selector of the current unit of @p binding, showing what @p display says (Java:
+    /// UnitSelector(DoubleModel, showValue)).
+    /// @throws BugError when @p binding is null
+    UnitSelector(std::shared_ptr<DoubleBinding> binding, Display display, QWidget* parent);
     /// A selector of a unit of @p group, its default unit selected (Java: UnitSelector(UnitGroup)).
     UnitSelector(const UnitGroup& group, QWidget* parent);
     ~UnitSelector() override;
@@ -74,9 +93,13 @@ public:
     }
 
     /// Shows and sets the unit of @p binding from now on (Java: setModel()), also when the selector
-    /// was made over a bare unit group; an open menu closes.
+    /// was made over a bare unit group; an open menu closes. A selector that shows the value shows
+    /// @p binding's.
     /// @throws BugError when @p binding is null
     void setBinding(std::shared_ptr<DoubleBinding> binding);
+
+    /// What the button shows; always UNIT over a bare unit group.
+    [[nodiscard]] Display display() const noexcept { return m_display; }
 
     /// The unit group: the binding's, or the bare one (Java: getUnitGroup()).
     [[nodiscard]] const UnitGroup& getUnitGroup() const noexcept;
@@ -118,7 +141,7 @@ private:
     /// The button's look and manners, the same in both modes.
     void setUp();
     void connectBinding();
-    /// Shows the selected unit and the enabled state.
+    /// Shows the selected unit (or the value with it) and the enabled state.
     void refresh();
     /// Whether the group has more than one unit to choose from.
     [[nodiscard]] bool hasChoice() const;
@@ -131,6 +154,7 @@ private:
     const UnitGroup* m_group{nullptr};
     const Unit*      m_unit{nullptr};
     QMenu*           m_menu{nullptr};
+    Display          m_display{Display::UNIT};
     bool             m_fieldEnabled{true};
 };
 

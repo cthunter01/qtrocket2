@@ -111,6 +111,12 @@ template <class Job>
 
 ManualSimulationExecutor::~ManualSimulationExecutor() = default;
 
+void ManualSimulationExecutor::setThreadCount(std::size_t count)
+{
+    QTROCKET_ASSERT(count > 0);
+    m_threadCount = count;
+}
+
 SimulationExecutor::JobId ManualSimulationExecutor::submit(
     const QObject* window, std::shared_ptr<SimulationRun> run,
     std::shared_ptr<RunSampleListener>               sampler,

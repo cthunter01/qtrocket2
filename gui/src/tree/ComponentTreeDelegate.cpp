@@ -6,6 +6,7 @@
 #include <vector>
 
 #include <QAbstractItemView>
+#include <QAbstractProxyModel>
 #include <QApplication>
 #include <QEvent>
 #include <QFontMetrics>
@@ -50,10 +51,23 @@ constexpr std::array kMarkers{
     Icons::Id::COMPONENT_HIDDEN, Icons::Id::COMPONENT_DISABLED,
 };
 
-/// Whether @p index is a row of a component tree.
+/// @p index as an index of the component tree under it: itself for a ComponentTreeModel's, its
+/// source's for a proxy's over one (SelectableComponentTreeView's), else an invalid index.
+QModelIndex treeIndexOf(const QModelIndex& index)
+{
+    QModelIndex source = index;
+    while (const auto* proxy = qobject_cast<const QAbstractProxyModel*>(source.model()))
+    {
+        source = proxy->mapToSource(source);
+    }
+    return qobject_cast<const ComponentTreeModel*>(source.model()) != nullptr ? source
+                                                                              : QModelIndex();
+}
+
+/// Whether @p index is a row of a component tree, or of a proxy model over one.
 bool isComponentTree(const QModelIndex& index)
 {
-    return qobject_cast<const ComponentTreeModel*>(index.model()) != nullptr;
+    return treeIndexOf(index).isValid();
 }
 
 /// The style that draws the view of @p option.
@@ -87,9 +101,13 @@ ComponentTreeDelegate::Cell layOut(const QStyleOptionViewItem& option, const QMo
     const bool                  selected = option.state.testFlag(QStyle::State_Selected);
     const bool                  inactive = index.data(ComponentTreeModel::kInactiveRole).toBool();
     const bool                  hidden   = index.data(ComponentTreeModel::kHiddenRole).toBool();
+    // SelectableComponentTreeRenderer: a component not offered (its item not enabled) is italic,
+    // in TEXT_DISABLED; one offered is in the tree's plain font (the model's Qt::FontRole).
+    const bool offered   = index.flags().testFlag(Qt::ItemIsEnabled);
+    const bool fontGiven = index.data(Qt::FontRole).isValid();
 
-    cell.font = option.font;
-    if (inactive && !selected)
+    cell.font = option.font;  // the model's Qt::FontRole, when it gives one (initStyleOption())
+    if (!offered || (inactive && !selected && !fontGiven))
     {
         cell.font.setItalic(true);
     }
@@ -101,6 +119,18 @@ ComponentTreeDelegate::Cell layOut(const QStyleOptionViewItem& option, const QMo
         cell.textColor =
             ThemeColors::color(ThemeColors::Key::VISIBILITY_HIDDEN_FOREGROUND, option.palette);
     }
+    if (!offered)
+    {
+        cell.textColor = ThemeColors::color(ThemeColors::Key::TEXT_DISABLED, option.palette);
+    }
+    // The component's icon greys with the row (Icons.createDisabledIcon()); the markers grey only
+    // with the whole view: Java's renderer leaves their combined icon, which is no ImageIcon, as
+    // it is.
+    const bool viewEnabled = option.widget != nullptr
+                                 ? option.widget->isEnabled()
+                                 : option.state.testFlag(QStyle::State_Enabled) || !offered;
+    cell.iconMode = option.state.testFlag(QStyle::State_Enabled) ? QIcon::Normal : QIcon::Disabled;
+    cell.markerMode = viewEnabled ? QIcon::Normal : QIcon::Disabled;
 
     const QRect& rect   = option.rect;
     const int    margin = marginOf(option);
@@ -182,11 +212,9 @@ void ComponentTreeDelegate::paint(QPainter* painter, const QStyleOptionViewItem&
     styleOf(opt).drawControl(QStyle::CE_ItemViewItem, &background, painter, opt.widget);
 
     painter->save();
-    const QIcon::Mode mode =
-        opt.state.testFlag(QStyle::State_Enabled) ? QIcon::Normal : QIcon::Disabled;
     if (!opt.icon.isNull())
     {
-        opt.icon.paint(painter, parts.icon, Qt::AlignCenter, mode, QIcon::Off);
+        opt.icon.paint(painter, parts.icon, Qt::AlignCenter, parts.iconMode, QIcon::Off);
     }
     painter->setFont(parts.font);
     painter->setPen(parts.textColor);
@@ -194,7 +222,7 @@ void ComponentTreeDelegate::paint(QPainter* painter, const QStyleOptionViewItem&
                       parts.displayText);
     for (const auto& [marker, rect] : parts.markers)
     {
-        markerIcon(marker).paint(painter, rect, Qt::AlignCenter, mode, QIcon::Off);
+        markerIcon(marker).paint(painter, rect, Qt::AlignCenter, parts.markerMode, QIcon::Off);
     }
     painter->restore();
 }
@@ -255,14 +283,22 @@ ComponentTreeDelegate::Cell ComponentTreeDelegate::cell(const QStyleOptionViewIt
 
 QString ComponentTreeDelegate::toolTip(const QAbstractItemView& view, const QModelIndex& index)
 {
-    const auto* model = qobject_cast<const ComponentTreeModel*>(index.model());
-    if (model == nullptr)
+    const QModelIndex hovered = treeIndexOf(index);
+    if (!hovered.isValid())
     {
         return index.data(Qt::ToolTipRole).toString();
     }
+    const auto*                model     = qobject_cast<const ComponentTreeModel*>(hovered.model());
     const QItemSelectionModel* selection = view.selectionModel();
-    return model->toolTip(index,
-                          selection != nullptr ? selection->selectedIndexes() : QModelIndexList());
+    QModelIndexList            selected;
+    if (selection != nullptr)
+    {
+        for (const QModelIndex& row : selection->selectedIndexes())
+        {
+            selected.append(treeIndexOf(row));
+        }
+    }
+    return model->toolTip(hovered, selected);
 }
 
 const QIcon& ComponentTreeDelegate::markerIcon(Icons::Id marker) const

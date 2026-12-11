@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include <QAction>
 #include <QCoreApplication>
 #include <QDir>
 #include <QEvent>
@@ -416,6 +417,58 @@ TEST_F(MainWindowTest, RequestsTheConfigurationDialogOfItsOwnComponentsOnly)
     const std::vector<RocketComponent*> none{nullptr};
     EXPECT_THROW(window().requestConfigDialog(stage, none), BugError);
     EXPECT_TRUE(requests.texts().empty());
+}
+
+/// Triggers each of the Tools items of @p menus once.
+void triggerEveryToolsItem(const MainMenus& menus)
+{
+    menus.componentAnalysisAction()->trigger();
+    menus.optimizationAction()->trigger();
+    menus.customExpressionsAction()->trigger();
+}
+
+/// Enables the Tools items of @p menus, as their request files do.
+void enableEveryToolsItem(const MainMenus& menus)
+{
+    menus.componentAnalysisAction()->setEnabled(true);
+    menus.optimizationAction()->setEnabled(true);
+    menus.customExpressionsAction()->setEnabled(true);
+}
+
+TEST_F(MainWindowTest, TheToolsItemsComeOutAsRequestsTheirRequestFilesAnswer)
+{
+    // Disabled, as nothing serves them here: a trigger does nothing.
+    const MainMenus& menus = window().menus();
+    const QSignalSpy componentAnalysis(&window(), &MainWindow::componentAnalysisRequested);
+    const QSignalSpy optimization(&window(), &MainWindow::optimizationRequested);
+    const QSignalSpy customExpressions(&window(), &MainWindow::customExpressionsRequested);
+    triggerEveryToolsItem(menus);
+    EXPECT_EQ(componentAnalysis.count() + optimization.count() + customExpressions.count(), 0);
+    // Enabled, as a request file does: each item its own request.
+    enableEveryToolsItem(menus);
+    QAction* const analysisItem    = menus.componentAnalysisAction();
+    QAction* const optimizerItem   = menus.optimizationAction();
+    QAction* const expressionsItem = menus.customExpressionsAction();
+    analysisItem->trigger();
+    EXPECT_EQ(componentAnalysis.count(), 1);
+    EXPECT_EQ(optimization.count() + customExpressions.count(), 0);
+    optimizerItem->trigger();
+    expressionsItem->trigger();
+    expressionsItem->trigger();
+    EXPECT_EQ(componentAnalysis.count(), 1);
+    EXPECT_EQ(optimization.count(), 1);
+    EXPECT_EQ(customExpressions.count(), 2);
+}
+
+TEST_F(MainWindowTest, MarkedClosedItTellsItOnce)
+{
+    const QSignalSpy closed(&window(), &MainWindow::closed);
+    EXPECT_FALSE(window().isClosed());
+    window().markClosed();
+    EXPECT_TRUE(window().isClosed());
+    EXPECT_EQ(closed.count(), 1);
+    window().markClosed();
+    EXPECT_EQ(closed.count(), 1);
 }
 
 TEST_F(MainWindowTest, HasNoComponentDesignPanelOfItsOwn)

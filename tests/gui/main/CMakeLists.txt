@@ -2,8 +2,10 @@
 # for tests about no one class, in alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
     ComponentAddButtonsTests.cpp
+    ComponentAnalysisRequestsTests.cpp
     ComponentEditingTests.cpp
     ConfigDialogRequestsTests.cpp
+    CustomExpressionRequestsTests.cpp
     DecalExportTests.cpp
     DesignPanelTests.cpp
     display_settings_window_tests.cpp
@@ -16,6 +18,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     MainWindowTests.cpp
     motor_chooser_prompt_tests.cpp
     OpenRocketClipboardTests.cpp
+    OptimizationRequestsTests.cpp
     preferences_dialog_golden_tests.cpp
     preferences_window_tests.cpp
     RecentFilesMenuTests.cpp

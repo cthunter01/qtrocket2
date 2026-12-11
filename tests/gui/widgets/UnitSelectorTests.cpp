@@ -4,10 +4,13 @@
 // Expectations marked "probe" are OpenRocket's own results, printed by the Java probe
 // tools/openrocket-gui-pins/plot-widgets/probe/PlotWidgetsProbe.java (OpenRocket 5f164fd0e, JDK 17;
 // its transcript is plot-widgets/hand-pinned.txt): a UnitSelector(UnitGroup.UNITS_LENGTH), its
-// texts, selected units and item events.
+// texts, selected units and item events. Those marked "probe SELECTOR" come from
+// tools/openrocket-probes/shared-widgets (SharedWidgetsProbe, its expected.txt): a
+// UnitSelector(DoubleModel, true) showing the model's value (Java's showValue).
 
 #include "QtRocket/gui/widgets/UnitSelector.h"
 
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -440,6 +443,88 @@ TEST_F(UnitSelectorTest, ABindingTakesThePlaceOfTheBareGroup)
     EXPECT_EQ(selector.binding(), binding);
     EXPECT_EQ(&selector.getUnitGroup(), &unitGroup(UnitGroupId::LENGTH));
     EXPECT_EQ(selector.text(), QStringLiteral("cm"));
+}
+
+// ============================================================== the value shown (showValue)
+
+TEST_F(UnitSelectorTest, ShowsTheValueWithItsUnitAndFollowsIt)
+{
+    // probe SELECTOR: length 0.3: '30 cm'; model unit mm: '300 mm'; value 0.025: '25 mm';
+    // setSelectedUnit(in): '0.984 in' model unit=in; NaN: 'N/A'.
+    const auto   length = std::make_shared<DoubleBinding>(0.3, unitGroup(UnitGroupId::LENGTH));
+    UnitSelector selector(length, UnitSelector::Display::VALUE, nullptr);
+    EXPECT_EQ(selector.display(), UnitSelector::Display::VALUE);
+    EXPECT_EQ(selector.text(), QStringLiteral("30 cm"));
+    length->setCurrentUnit(*unitGroup(UnitGroupId::LENGTH).getUnit("mm"));
+    EXPECT_EQ(selector.text(), QStringLiteral("300 mm"));
+    length->setValue(0.025);
+    EXPECT_EQ(selector.text(), QStringLiteral("25 mm"));
+    selector.setSelectedUnit(*unitGroup(UnitGroupId::LENGTH).getUnit("in"));
+    EXPECT_EQ(selector.text(), QStringLiteral("0.984 in"));
+    EXPECT_EQ(length->getCurrentUnit().getUnit(), "in");
+    length->setValue(std::numeric_limits<double>::quiet_NaN());
+    EXPECT_EQ(selector.text(), QStringLiteral("N/A"));
+}
+
+TEST_F(UnitSelectorTest, ShowsAnAreaWithItsUnit)
+{
+    // probe SELECTOR: area 0.00125: '12.5 cm\u00b2'; without showValue: 'cm'.
+    const UnitSelector area(std::make_shared<DoubleBinding>(0.00125, unitGroup(UnitGroupId::AREA)),
+                            UnitSelector::Display::VALUE, nullptr);
+    EXPECT_EQ(area.text(), QStringLiteral("12.5 cm\u00b2"));
+    const UnitSelector plain(std::make_shared<DoubleBinding>(0.3, unitGroup(UnitGroupId::LENGTH)),
+                             nullptr);
+    EXPECT_EQ(plain.display(), UnitSelector::Display::UNIT);
+    EXPECT_EQ(plain.text(), QStringLiteral("cm"));
+}
+
+TEST_F(UnitSelectorTest, ShowsTheValueOfAComponentAsItChanges)
+{
+    // The component analysis' "Reference length:" follows the conditions it shows (Java: the
+    // selector is a listener of its model when it shows the value).
+    const TwoTubeRocket rocket;
+    const UnitSelector  selector(lengthBinding(*rocket.tubeA), UnitSelector::Display::VALUE,
+                                 nullptr);
+    EXPECT_EQ(selector.text(), QStringLiteral("30 cm"));
+    rocket.tubeA->setLength(0.45);
+    EXPECT_EQ(selector.text(), QStringLiteral("45 cm"));
+}
+
+TEST_F(UnitSelectorTest, ShowingTheValueKeepsTheMenuOfUnits)
+{
+    QWidget window;
+    auto*   selector = makeChild<UnitSelector>(
+        &window, std::make_shared<DoubleBinding>(0.3, unitGroup(UnitGroupId::LENGTH)),
+        UnitSelector::Display::VALUE);
+    ASSERT_TRUE(showActiveWith(window, {selector}));
+    const OffscreenPopupWarnings popup;
+    EXPECT_TRUE(opensMenu(*selector, Qt::LeftButton));
+    ASSERT_NE(selector->unitMenu(), nullptr);
+    EXPECT_EQ(itemTexts(*selector->unitMenu()), unitSymbols(unitGroup(UnitGroupId::LENGTH)));
+    QAction* const metre = menuItem(*selector->unitMenu(), QStringLiteral("m"));
+    ASSERT_NE(metre, nullptr);
+    metre->trigger();
+    EXPECT_EQ(selector->text(), QStringLiteral("0.3 m"));
+}
+
+TEST_F(UnitSelectorTest, AnotherBindingShowsItsValue)
+{
+    // Java's setModel() of a selector that shows the value: the new model's value.
+    UnitSelector selector(std::make_shared<DoubleBinding>(0.3, unitGroup(UnitGroupId::LENGTH)),
+                          UnitSelector::Display::VALUE, nullptr);
+    const auto   first = selector.binding();
+    selector.setBinding(std::make_shared<DoubleBinding>(0.00125, unitGroup(UnitGroupId::AREA)));
+    EXPECT_EQ(selector.display(), UnitSelector::Display::VALUE);
+    EXPECT_EQ(selector.text(), QStringLiteral("12.5 cm\u00b2"));
+    first->setValue(0.5);
+    EXPECT_EQ(selector.text(), QStringLiteral("12.5 cm\u00b2"));
+}
+
+TEST_F(UnitSelectorTest, ABareGroupShowsTheUnitAlone)
+{
+    // Java's showValue needs a model.
+    const UnitSelector selector(unitGroup(UnitGroupId::LENGTH), nullptr);
+    EXPECT_EQ(selector.display(), UnitSelector::Display::UNIT);
 }
 
 TEST_F(UnitSelectorTest, TheFieldEnablesABareSelector)

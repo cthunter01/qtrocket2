@@ -32,7 +32,9 @@ namespace QtRocket::Gui
 /// menu, as it opens a ChartPanel's popup: rocketplot's menu (Back, Forward, Reset view, the
 /// crosshair, Copy image) with QtRocket's Export... (PlotExport) instead of JFreeChart's Copy,
 /// Save as PNG and Zoom In / Zoom Out / Auto Range submenus. Where OpenRocket's chart has none of
-/// this (MotorInformationPanel's preview: no zoom, no wheel, no popup), setNoInteraction().
+/// this (MotorInformationPanel's preview: no zoom, no wheel, no popup), setNoInteraction(); where
+/// it has only its tool tips (Milestone 7's Monte Carlo metric charts), setReadoutOnly(); the
+/// Monte Carlo landing chart, which OpenRocket pans and zooms itself, setLandingChart().
 class PlotInputBindings
 {
 public:
@@ -66,6 +68,44 @@ public:
     /// context menu (Qt::NoContextMenu), a legend that takes no clicks (Legend::setInteractive())
     /// and no crosshair.
     static void setNoInteraction(rocketplot::PlotWidget& plot);
+
+    /// Makes @p plot one the pointer only reads (OpenRocket's ChartPanel with its tool tips and
+    /// nothing else: MonteCarloMetricsPanel.configureChartInteraction() turns off the mouse zoom,
+    /// the wheel and the popup menu, and a ChartPanel takes no other gesture): none(), no context
+    /// menu (Qt::NoContextMenu), a legend that takes no clicks, and the crosshair on and snapping
+    /// to the data (CrosshairMode::SNAP), which a readout (PlotReadout) follows for the tool
+    /// tips. setNoInteraction() turns the crosshair, and with it the tool tips, off. The view
+    /// stays at its ranges: no gesture zooms, pans or resets it, so a chart shown anew shows its
+    /// home ranges (OpenRocket's charts keep no zoom).
+    static void setReadoutOnly(rocketplot::PlotWidget& plot);
+
+    /// The gestures of the Monte Carlo landing chart (LandingDispersionResultsDialog
+    /// .installChartMouseControls(), "simple map-like chart interaction"): a ChartPanel without
+    /// its own zoom, wheel or popup (createChartPanel()), whose left drag over the data area pans
+    /// (whatever keys are held) and whose wheel there zooms both axes by 1.15 to the power of the
+    /// wheel's turn, about the middle of the view. Here:
+    /// - Left drag, whatever keys are held (every combination of Shift, Ctrl, Alt and Meta, which
+    ///   rocketplot matches exactly): PAN (no box zoom, which "can distort a geographic scatter
+    ///   plot").
+    /// - Wheel, whatever keys are held: ZOOM, both axes (the plot keeps its aspect
+    ///   ratio, which makes every zoom zoom both), about the pointer: rocketplot zooms about the
+    ///   pointer where OpenRocket zooms about the middle of the view (rocketplot's N25, a gesture
+    ///   difference), by rocketplot's step for a notch.
+    /// - Double-click (left): RESET, the home ranges (the chart's "Fit all landings"); OpenRocket:
+    ///   nothing.
+    /// - Back / forward mouse button: BACK / FORWARD; OpenRocket: nothing.
+    /// - Trackpad scroll: PAN, Ctrl + trackpad scroll and a pinch: ZOOM, as in the other charts
+    ///   (Java delivers a trackpad's scroll as the wheel: a zoom).
+    /// Over an axis a gesture acts on that axis alone, where OpenRocket's acts only over the data
+    /// area; with a fixed aspect ratio rocketplot zooms both axes either way.
+    [[nodiscard]] static rocketplot::InputBindings landingChart();
+
+    /// Makes @p plot the landing chart's: landingChart() and no context menu (the chart's popup
+    /// menu is null: no rocketplot menu, nor a legend entry's, whose own menu goes with it). The
+    /// legend stays interactive (a click hides or shows an entry's series, pointing at it brings
+    /// them forward: rocketplot's, in place of OpenRocket's highlight of the series under the
+    /// pointer's legend entry), and the crosshair is left as the plot has it (the readout's).
+    static void setLandingChart(rocketplot::PlotWidget& plot);
 };
 
 }  // namespace QtRocket::Gui

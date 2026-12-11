@@ -93,7 +93,8 @@ the workflow or create a tag only when the user asks.
     `estesA8Database()`), `tests/core/rocket/preset/TestPresetDatabase.h` (the bundled presets,
     `smallPresetDatabase()`) and `ExamplePresets.h`, `tests/core/simulation/FlightDifferences.h`,
     `SimulationRunnerSupport.h` (held runs with safety nets, polling a runner) and `SimulationRunSupport.h`,
-    `tests/core/plot/SimulationPlotGoldens.h` (the plot goldens' reader, the GUI's plot tests too),
+    `tests/core/plot/SimulationPlotGoldens.h` (the plot goldens' reader, the GUI's plot tests too) and
+    `M7ChartPins.h` (the M7 chart pins' reader: JFreeChart's bins, box statistics and automatic ranges),
     `tests/core/file/DesignFileEnvironment.h`, `DesignFileState.h`, `ExampleOrkFiles.h`, `RecordedOrkFiles.h` and
     `OpenRocketSaverTestMotors.h` in `tests/core/file/openrocket/`, `tests/core/goldens/Golden*.h` (with
     `GoldenGuiReference.h`, the GUI reference's scenarios and records of versions 1 to 5, `guiSimulationStates()`,
@@ -124,7 +125,8 @@ the workflow or create a tag only when the user asks.
     the same matrices), `HeadlessView3DBackend.h` (the tests' 3D backend) and `HeadlessView3DSurface.h` (its
     surface: the frames' plans, `lastFrame()`, `lastCapture()`, failures on request),
     `TestGuiServices.h`, `ManualSimulationExecutor.h` (the tests' `SimulationExecutor`: a job runs on the GUI
-    thread in the next turn of the event loop, when the test says, or never), `RecordingSimulationDialogs.h`,
+    thread in the next turn of the event loop, when the test says, or never; its `threadCount()` is what the test
+    sets, `setThreadCount()`, 1 by default), `RecordingSimulationDialogs.h`,
     `RecordingGuardHook.h`, `ScopedApplicationPalette.h`, the doubles of Milestone 5's services in
     `TestGuiServices` (`RecordingExternalLauncher.h`, `ManualDecalFileWatcher.h`: it fires a watch when the test
     says, `fire()`, `fireAll()`, and reads no file, `RecordingThemeController.h`, `RecordingPreferencesOpener.h`),
@@ -139,7 +141,8 @@ the workflow or create a tag only when the user asks.
     `preferences` pins), `UIPreferencesPanelTestSupport.h`, `DisplaySettingsTestSupport.h` (View settings' walk),
     `HelpDialogTestSupport.h` (closing About and License, their links), `DesignTabSurfaceLines.h` (a `design-tab`
     surface line by line, with QtRocket's changes), `main/FileMenusTestSupport.h`, `widgets/WidgetTestSupport.h`
-    (focus, typing, the wheel), `figure/RecordingPaintDevice.h` (what is painted, without pixels),
+    (focus, typing, the wheel), `FakeDataType.h` and `FakeDataTypeAdapter.h` (a kind of data type of the
+    tests' own, for the widgets generic over it), `figure/RecordingPaintDevice.h` (what is painted, no pixels),
     `FigureMouse.h`, `FigureElementTestSupport.h` (a figure element painted, the caliper probes' projection),
     `CaliperManagerTestSupport.h` (`CaliperTestFigure`, `CaliperMouseRouter`), `RocketPanel3DTestSupport.h`
     (`scenePointOf()`, `emptyScenePointOf()`: where a click on a 3D view, `FigureMouse.h`'s `clickAt()`, picks a
@@ -149,7 +152,11 @@ the workflow or create a tag only when the user asks.
     `sampleOffsetsOf()`, `chainedItsPostProcessing()`), `TextureTestSupport.h` (`FakeTextures`: uploads a driver
     refuses), `MainProgramTestSupport.h` (the main program, its uniforms read back), `tree/TreeViewMouse.h`,
     `exit/FromScratchScenario.h`, `plot/PlotReadback.h` (a plot's series, axes and drawn texts, without
-    pixels), `flightconfig/FlightConfigurationTabSupport.h` (the tab in a window of its own),
+    pixels; from Milestone 7 also bars, boxes, a scatter series' sizes, colours and colour values, the colour
+    scale, shaded spans, rectangles, the annotations' legend names, an axis' categories and home range, the
+    aspect ratio and the plot's setup: `readSeriesStyle()`, `readBars()`, `readBox()`, `readScatter()`,
+    `readColorScale()`, `readShadedSpans()`, `readRects()`, `readAxisScale()`, `readPlotSetup()`),
+    `flightconfig/FlightConfigurationTabSupport.h` (the tab in a window of its own),
     `binding/PresetTestSupport.h`, `dialogs/motor/MotorChooserTestSupport.h`,
     `dialogs/preset/PresetTableTestSupport.h`; for the simulations `SimulationRunTestSupport.h`
     (`ExampleDesign`: an example loaded with what its runs need; run requests, listeners that act at a step or
@@ -205,7 +212,8 @@ the workflow or create a tag only when the user asks.
   (`src/util/ExpressionParserTables.h` and its parity cases), `openrocket-fin-import/` (`tests/data/fin-images/`),
   `openrocket-motor-chooser/` (the core's pins of `motor/chooser/` and MotorCorrelation),
   `openrocket-collation/` (`src/util/JavaCollationTables.h`, JDK 17's en_US collator, and its pins),
-  `openrocket-plots/` (`tests/data/goldens/plots/`, the core's plot goldens; `generate.sh --check` compares),
+  `openrocket-plots/` (`tests/data/goldens/plots/`, the core's plot goldens and the M7 chart pins
+  `m7-chart-pins.json`, JFreeChart's; `generate.sh --check` compares),
   `openrocket-probes/` (probes whose output tests pin by hand, with what they printed; `run.sh <probe>` compares)
 - `cmake/ProjectOptions.cmake`: `QtRocket_configure_target()` (warnings, sanitizers, coverage, tidy),
   `QtRocket_configure_qt_target()` and `QtRocket_automoc_follows_sources()`;
@@ -213,16 +221,20 @@ the workflow or create a tag only when the user asks.
   fast_float; GoogleTest and nlohmann_json for the tests only; with the GUI, Qt's lookup and rocketplot)
 
 ## Layers
-The subsystems of `QtRocket_core`, in the order of `src/CMakeLists.txt`; each includes only those before it:
-`util` → `unit` → `logging` → `preferences` → `material` → `motor` → `rocket` → `models` → `mass` → `aero` →
-`simulation` → `document` → `file` → `figure` (the Qt-free 2D figure geometry) → `figure3d` (the Qt-free part of
-the 3D view: its math, meshes, scene, camera, picking, materials and settings; the GUI area `figure3d` draws them
-with OpenGL) → `plot` (the Qt-free model of the simulation plots: axes, presets, series, events). `cli/` sits on
-top of the core, and so does the GUI (its own order: section GUI). So `rocket/` never includes `aero/`, `mass/` or
-`simulation/`, `simulation/` never includes `document/`, `document/` never includes `file/`, and `figure/` never
-includes `figure3d/`. The comment in `src/CMakeLists.txt` explains where this order differs from OpenRocket's
-packages. The test `lint.layers` (`cmake/CheckLayers.cmake`) checks both orders, that an include names its
-subsystem (never `../`) and the OpenGL boundary (section GUI); a new subsystem or area is added there too.
+The subsystems of `QtRocket_core`, in the order of `src/CMakeLists.txt`; each includes only those before it: `util` →
+`unit` → `logging` → `preferences` → `material` → `motor` → `rocket` → `models` → `mass` → `aero` → `simulation` (its
+subdirectories, `customexpression/` and `montecarlo/` among them, are part of it) → `componentanalysis` (OpenRocket's
+component analysis: its parameters, sweep and tables, on `aero/` and `mass/`, its values in `DataBranch`es keyed by
+component ids) → `document` → `optimization` (OpenRocket's optimizer, which works on a copy of a document) → `file` →
+`figure` (the Qt-free 2D figure geometry) → `figure3d` (the Qt-free part of the 3D view: its math, meshes, scene,
+camera, picking, materials and settings; the GUI area `figure3d` draws them with OpenGL) → `plot` (the Qt-free models
+of the plots and charts: axes, presets, series, events; the component analysis', Monte Carlo's and the optimizer's
+charts too). `cli/` sits on top of the core, and so does the GUI (its own order: section GUI). So `rocket/` never
+includes `aero/`, `mass/` or `simulation/`, `simulation/` never includes `componentanalysis/` or `document/`,
+`componentanalysis/` never includes `document/`, `document/` never includes `optimization/` or `file/`, and `figure/`
+never includes `figure3d/`. The comment in `src/CMakeLists.txt` explains where this order differs from OpenRocket's
+packages. The test `lint.layers` (`cmake/CheckLayers.cmake`) checks both orders, that an include names its subsystem
+(never `../`) and the OpenGL boundary (section GUI); a new subsystem or area is added there too.
 
 ## Conventions
 - Headers are `.h` (never `.hpp`) and use `#pragma once`
@@ -290,9 +302,10 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   is still in the document and the job is current. A worker never touches a Qt object, `Guard`, or a `Simulation`,
   `Rocket` or document it does not own; destructors cancel and join. The GUI submits through
   `util/SimulationExecutor` (`GuiServices`): no callback comes from inside `submit()`, and a window (`abandonAll()`)
-  or an object of shorter life (`abandon()`) abandons its jobs before the objects their callbacks capture go. A
-  listener belongs to one live job (fresh listener objects per job, never a shared instance). Simulations are run
-  for the user through `UserPrompts::runSimulations()` (`util/SimulationBatch`,
+  or an object of shorter life (`abandon()`) abandons its jobs before the objects their callbacks capture go; a
+  caller of many jobs keeps a few times `threadCount()` (the jobs run at once) submitted, never all (Monte Carlo at
+  most `threadCount()*8`). A listener belongs to one live job (fresh listener objects per job, never a shared
+  instance). Simulations are run for the user through `UserPrompts::runSimulations()` (`util/SimulationBatch`,
   `dialogs/simulation/SimulationRunDialog`), never from inside an executor callback or a document listener such a
   callback fires (`SimulationRunDialog::run()` throws while the executor hands over: queue it with a zero-time
   `QTimer` that has a context object). A window's design view estimate pauses while its settings or run dialog is
@@ -350,7 +363,40 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `RocketPanel`'s `viewSelector()`, `figureHolder()`, `panViewButton()` and `designViewType()`,
   `CaliperManager::onSwitchTo3D()`/`onSwitchTo2D()`, `DesignViewImage::previewViewTypeOf()`/
   `filePreviewViewType()`; and `widgets/NumberSpinBox` (a spinner of doubles, which its dialog commits before OK
-  and Apply: `GraphicsPreferencesPanel::commitEdits()`)
+  and Apply: `GraphicsPreferencesPanel::commitEdits()`); from Milestone 7 `util/Icons`' Monte Carlo icon
+  (`Icons::Id::SIM_DISPERSION`, its ellipses and mean in `ThemeColors`' `ICONS_DISPERSION_*`) and the expression
+  builder's LEDs (`Icons::ledPixmap()`, `Icons::Led`), and `util/ThemeColors`' Monte Carlo chart colours
+  (`MONTE_CARLO_*`, OpenRocket's `OR.colors.monteCarlo.*`); the charts' foundation in `plot/`:
+  `plot/PlotReadout` (a chart's tool tips: the text a provider gives for where the snapping crosshair is, a point
+  or another place such as a box's body; `DataPlot`'s readout is one, and a chart that is no `DataPlot` makes its
+  own and stops it in its destructor; a test gives it a hook, `setHook()`, as `DataPlot::setReadoutHook()`),
+  `PlotInputBindings::setReadoutOnly()` (a chart with its tool tips alone: the Monte Carlo metric charts) and
+  `landingChart()`/`setLandingChart()` (the landing chart's pan and zoom, no menu), `PlotExport::exportPlot()` with
+  an `ImageExport` (a sharper PNG, `scaledOptions()`, and the caller's error message; `pngRequest()`, the Monte
+  Carlo "Export plot..." question); the shared widgets of Milestone 7: `widgets/UnitSelector`'s value mode
+  (`UnitSelector::Display::VALUE`, Java's showValue: the binding's value with its unit, the component analysis'
+  reference length and area), `widgets/IntSlider` (a count's slider over an `IntBinding`'s bounds, the counterpart
+  of `ValueSlider`; both are `widgets/BasicSlider`s, Java's BasicSlider as FlatLaf moves it: a press beside the
+  thumb jumps there and drags it), `widgets/DoubleCellDelegate` (a table's numbers in a unit, Java's DoubleCellEditor: a
+  `UnitSpinBox` over the binding a provider gives for each cell, or Qt's line edit on the model's text; the wind
+  levels', the fin points' and the optimizer's tables; a table that draws its own way derives from it),
+  `widgets/HeaderToolTipTable` (a table whose header's tool tips a provider gives by model column;
+  `headerToolTipAt()`) and `tree/SelectableComponentTreeView` (a component tree to pick components from by id, those
+  not offered disabled, a click toggling a row; no drag and drop, bug 134; the component analysis' chooser and
+  Milestone 8's SVG export; `ComponentTreeDelegate` draws it through its proxy model); the plot configuration's
+  editing, generic over the kind of data type (O-M7-6): `widgets/DataTypeAdapter` (what a kind's types show, how
+  they group, compare and hash; `FlightDataTypeAdapter` the flight data types'), `DataTypeComboBox`,
+  `dialogs/plot/PlotTypeSelector` (`addFirstLineWidget()`) and `GenericPlotPanel` (the non-template base with the
+  signal and the edits, over a `TypedPlotPanel<C>` that holds the configuration `C`; `PlotPanel` the flight data
+  types', `XAxisLine::NONE` the component analysis'); and the core's chart computations, which the charts take
+  rather than rocketplot's own (exact against JFreeChart 1.5.6, the M7 chart pins): `plot/HistogramBins` (the
+  metric histogram's bins, drawn with `addBars()`), `plot/BoxAndWhiskerStatistics` (the box plot's Tukey hinges and
+  whiskers, filled into rocketplot's `BoxStatistics` by hand), `plot/NumberAxisAutoRange` (JFreeChart's automatic
+  ranges, the charts' home ranges with no margins of their own), `plot/PlotToolTip` (Plot.formatTooltip(), every
+  plot's point tool tips) and `PlotConfiguration`'s virtual `addPlotDataType()`/`removePlotDataType()` (per-row
+  state of a subclass); `util/DecimalFormat` groups ("#,##0.###", NumberFormat.getNumberInstance(), the exact
+  path of Java's format(double); a port of a Swing NumberFormatter or MessageFormat formats "0.###" and groups
+  itself, as `NumberSpinBox::valueText()`)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -415,8 +461,9 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
 - Services: `util/GuiServices` (preferences, materials, motors, presets, loading context, `UserPrompts`, the
   start's data, by reference, and the one `SimulationExecutor`, `PlotDefaults`, `SimulationDialogs`,
   `ExternalLauncher`, `DecalFileWatcher`, `ThemeController`, `PreferencesOpener`, `TemporaryFiles` and
-  `View3DBackend` as pointers; keep it trivially copyable; `TestGuiServices` holds a real `TemporaryFiles` and a
-  `View3DBackend` that needs no OpenGL), built for the program only by `app/ApplicationContext`, whose
+  `View3DBackend` as pointers; keep it trivially copyable; `TestGuiServices` holds a real `TemporaryFiles`, a
+  `View3DBackend` that needs no OpenGL and the bundled `SimulationExtensionRegistry` in its loading context), built
+  for the program only by `app/ApplicationContext`, whose
   `PreferencesOpener` forwards to the `app/WindowPreferencesOpener` that `app/ApplicationSession` installs (the
   Preferences of the design's window). Every modal question goes through `UserPrompts` (widgets:
   `main/WidgetUserPrompts`). The only process-wide state: `main/OpenRocketClipboard::instance()`, the configuration
@@ -426,11 +473,19 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   a cache, and rocketplot's light/dark rule (set by `Application`) reads only the palette it is given. A window's
   parts ask for the configuration dialog by signal (`MainWindow::configDialogRequested`), which
   `main/ConfigDialogRequests` answers; `app/ApplicationSession` makes it, with the error hook, the windows, the
-  file operations and the recent files (a `WindowManager` alone answers no request). `gui/main.cpp`'s test hooks:
-  `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`, `QTROCKET_TEST_QUIT_AFTER_START` (the
-  ctests `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a preferences file it writes first
-  (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui` and `lint`: nothing may reach the
-  standard error)
+  file operations and the recent files (a `WindowManager` alone answers no request). So with the Tools menu's
+  items: each comes out of its window as a signal (`MainWindow::componentAnalysisRequested`,
+  `optimizationRequested`, `customExpressionsRequested`; `MainWindow::closed()` for a dialog that closes with its
+  window), answered by its own request file, which `app/ApplicationSession` makes and owns
+  (`main/ComponentAnalysisRequests`, holding the application's one component analysis dialog and its kept
+  settings; `main/OptimizationRequests`; `main/CustomExpressionRequests`). An item stays disabled until its request
+  file serves it; the part that serves it enables and answers it there (its dialog in files of its own), deletes
+  the item's `kChanged` row in `tests/gui/exit/DesignTabChecklistTables.cpp` and edits its words in the Tools line
+  of `docs/gui-differences.md`, and touches neither `MainMenus`, `MainWindow` nor `ApplicationSession`.
+  `gui/main.cpp`'s test hooks: `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`,
+  `QTROCKET_TEST_QUIT_AFTER_START` (the ctests `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a
+  preferences file it writes first (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui`
+  and `lint`: nothing may reach the standard error)
 - External programs and the theme (Milestone 5): programs and links start only through `util/ExternalLauncher`
   (`openUrl()`, `startDetached()`), whose desktop implementation `app/DesktopExternalLauncher` alone uses
   `QDesktopServices` or `QProcess`; no test starts a program or a browser (`TestGuiServices` gives a
@@ -485,7 +540,9 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   component would ask for a preset; `GuiTestSupport.h`) and the design view's flight estimate off
   (`backgroundFlight`), runs through a `ManualSimulationExecutor` (a test that wants a run or the estimate opts
   in) and answers 3D through a `HeadlessView3DBackend` (the views offered by the store's "Enable 3D Graphics", on;
-  available, no OpenGL; `setUnavailable()`); a fresh run flies only "A simple model rocket" #1, "Clustered motors" #1
+  available, no OpenGL; `setUnavailable()`); its loading context knows the program's simulation extensions
+  (`SimulationExtensionRegistry::bundled()`, `extensions()`: a test whose subject is an extension the program does
+  not know loads through its own context); a fresh run flies only "A simple model rocket" #1, "Clustered motors" #1
   or "3D printable nose cone and fins" #1 (except the flight-block exit's estimates of four test rockets' re-saves,
   plan 11.6 E5, which pin none of their values). Never show a window on the desktop; every modal question is answered
   by a scripted double; no pixel or font assertions (compare geometry and texts), except on the images QtRocket

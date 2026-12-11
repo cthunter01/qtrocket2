@@ -11,6 +11,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     ComponentTreeViewTests.cpp
     DocumentSelectionModelTests.cpp
     ProbeDesign.cpp
+    SelectableComponentTreeViewTests.cpp
     TreeEditingSupport.cpp
     TreeViewMouse.cpp
     undo_redo_selection_tests.cpp

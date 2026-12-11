@@ -831,6 +831,9 @@ component's wall, mass or sweep. Also:
 - On macOS, Preferences is in the application menu only while a design window is open.
 - The Help menu holds License and About; on macOS, About is in the application menu alone, where OpenRocket
   shows it in both menus (the user's decision U-M5-7).
+- The Tools menu holds Component analysis, Rocket optimization and Custom expressions, without OpenRocket's Photo
+  Studio and the "Banana for scale" that Alt shows (neither is planned). Not there yet, and disabled until Milestone
+  7 brings them: Component analysis, Rocket optimization, Custom expressions.
 - Left out until later milestones, or for good: the menu items listed in the last section, with the separators
   that would then stand between nothing (Help's two, and the one before the exports in the components' popup
   menu and in the configuration dialog's menu).
@@ -1496,10 +1499,10 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 
 These come with later milestones of QtRocket:
 
-- Milestone 7: component analysis, optimization, custom expressions and the Tools menu; Monte Carlo analysis
-  (the Monte Carlo button and the "Monte Carlo analysis..." item of the "Flight simulations" tab); adding,
-  copying and configuring a simulation's extensions, which the Simulation options tab lists with their Help and
-  Delete only.
+- Milestone 7: component analysis, optimization and custom expressions (the Tools menu's items, disabled until
+  then); Monte Carlo analysis (the Monte Carlo button and the "Monte Carlo analysis..." item of the "Flight
+  simulations" tab); adding, copying and configuring a simulation's extensions, which the Simulation options tab
+  lists with their Help and Delete only.
 - Milestone 8: RockSim import and export (File > Import and Export as), SVG export (also in the components'
   popup menu and the configuration dialog's menu), printing (File > Print design info).
 - Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.
