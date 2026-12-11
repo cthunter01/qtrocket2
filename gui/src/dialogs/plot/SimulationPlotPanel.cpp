@@ -43,10 +43,12 @@
 #include "QtRocket/gui/widgets/ColorChooserButton.h"
 #include "QtRocket/gui/widgets/DataTypeComboBox.h"
 #include "QtRocket/gui/widgets/DescriptionArea.h"
+#include "QtRocket/gui/widgets/FlightDataTypeAdapter.h"
 #include "QtRocket/gui/widgets/LineStyleComboBox.h"
 #include "QtRocket/plot/PlotPreferences.h"
 #include "QtRocket/plot/SimulationPlotConfiguration.h"
 #include "QtRocket/plot/SimulationPlotModel.h"
+#include "QtRocket/simulation/DataType.h"
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
@@ -75,7 +77,7 @@ constexpr int kParagraphGap = PlotTypeSelector::kParagraphGap;
     QTROCKET_ASSERT(simulation != nullptr);
     const std::shared_ptr<FlightData>& data = simulation->getSimulatedData();
     QTROCKET_ASSERT(data != nullptr && data->getBranchCount() > 0);
-    return data->getBranch(0).getTypes();
+    return FlightDataTypeAdapter::dataTypes(data->getBranch(0).getTypes());
 }
 
 /// The events table: its size to begin with is SimulationPlotPanel's (the scroll pane's
@@ -318,16 +320,17 @@ QColor SimulationPlotPanel::defaultPlotColor(std::size_t index) const
                                               : PlotColors::plotColor(static_cast<int>(index));
 }
 
-PlotTypeSelector* SimulationPlotPanel::createSelector(std::size_t index, const FlightDataType& type,
+PlotTypeSelector* SimulationPlotPanel::createSelector(std::size_t index, const DataType& dataType,
                                                       const Unit& unit, int axis, QWidget* parent)
 {
+    const FlightDataType& type = *FlightDataTypeAdapter::flightDataType(&dataType);
     if (const std::optional<PlotAppearance> stored = effectiveAppearance(type); stored.has_value())
     {
         applyStoredAppearance(index, *stored);
     }
     const std::optional<Color>& color    = getConfiguration().getPlotDataColor(index);
     auto*                       selector = makeChild<SimulationPlotTypeSelector>(
-        parent, index, type, &unit, axis, typesY(),
+        parent, index, type, &unit, axis, FlightDataTypeAdapter::flightDataTypes(typesY()),
         color.has_value() ? ColorConversion::toQColor(*color) : defaultPlotColor(index),
         getConfiguration().getPlotDataLineStyle(index), services().prompts());
     QTROCKET_ASSERT(m_plotTypeSelectors.size() == index);

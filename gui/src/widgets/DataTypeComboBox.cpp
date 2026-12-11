@@ -21,11 +21,12 @@
 #include <QWidget>
 #include <Qt>
 
-#include "QtRocket/gui/util/EnumText.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
-#include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/widgets/DataTypeAdapter.h"
+#include "QtRocket/gui/widgets/FlightDataTypeAdapter.h"
 #include "QtRocket/gui/widgets/GroupedSearchPopup.h"
+#include "QtRocket/simulation/DataType.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightDataTypeGroup.h"
 #include "QtRocket/util/BugError.h"
@@ -37,29 +38,34 @@ namespace
 {
 
 /// @p types grouped as GroupableAndSearchableComboBox.constructItemGroupMapFromList() groups them:
-/// group by group in priority order (a TreeMap by Group.getPriority()), each group's types sorted
-/// by FlightDataType::compareTo() in a stable sort (List.sort()).
+/// group by group in priority order (a TreeMap by Group.getPriority(): the order of @p adapter's
+/// groupTitles()), each group's types sorted by DataTypeAdapter::compare() in a stable sort
+/// (List.sort()).
 /// @throws BugError when one is null
-[[nodiscard]] std::vector<const FlightDataType*> groupedTypes(
-    const std::vector<const FlightDataType*>& types)
+[[nodiscard]] std::vector<const DataType*> groupedTypes(const DataTypeAdapter&              adapter,
+                                                        const std::vector<const DataType*>& types)
 {
-    if (std::ranges::any_of(types, [](const FlightDataType* type) { return type == nullptr; }))
+    if (std::ranges::any_of(types, [](const DataType* type) { return type == nullptr; }))
     {
         bug("A data type combo box takes no null type");
     }
-    std::vector<const FlightDataType*> grouped;
+    std::vector<const DataType*> grouped;
     grouped.reserve(types.size());
-    for (const FlightDataTypeGroup group : kAllFlightDataTypeGroups)
+    const std::size_t groupCount = adapter.groupTitles().size();
+    for (std::size_t group = 0; group < groupCount; ++group)
     {
-        std::vector<const FlightDataType*> members;
+        std::vector<const DataType*> members;
         std::ranges::copy_if(
             types, std::back_inserter(members),
-            [group](const FlightDataType* type) { return type->getGroup() == group; });
-        std::ranges::stable_sort(members,
-                                 [](const FlightDataType* left, const FlightDataType* right) {
-                                     return left->compareTo(*right) < 0;
-                                 });
+            [&adapter, group](const DataType* type) { return adapter.groupOf(*type) == group; });
+        std::ranges::stable_sort(members, [&adapter](const DataType* left, const DataType* right) {
+            return adapter.compare(*left, *right) < 0;
+        });
         grouped.insert(grouped.end(), members.begin(), members.end());
+    }
+    if (grouped.size() != types.size())
+    {
+        bug("A data type's group is none of its adapter's groups");
     }
     return grouped;
 }
@@ -76,50 +82,40 @@ namespace
     return capacity;
 }
 
-/// The bucket of @p type in a java.util.HashMap of @p capacity: HashMap.hash(), the hash code with
-/// its high half folded into its low half, masked by the capacity.
-[[nodiscard]] std::uint32_t javaHashSetBucket(const FlightDataType& type, std::uint32_t capacity)
+/// The bucket of the hash code @p hashCode in a java.util.HashMap of @p capacity: HashMap.hash(),
+/// the hash code with its high half folded into its low half, masked by the capacity.
+[[nodiscard]] std::uint32_t javaHashSetBucket(int hashCode, std::uint32_t capacity)
 {
-    const auto hash = static_cast<std::uint32_t>(type.hashCode());
+    const auto hash = static_cast<std::uint32_t>(hashCode);
     return (hash ^ (hash >> 16U)) & (capacity - 1);
 }
 
 /// The types of the combo box's model, in its order: GroupableAndSearchableComboBox.
 /// extractItemsFromMap() adds @p types group by group (groupedTypes()) to a new HashSet, which
-/// keeps the first of equal types (FlightDataType.equals(): the names ignoring case) and iterates
-/// in the order of its buckets, the types of a bucket in the order they were added.
+/// keeps the first of equal types (T.equals(): DataTypeAdapter::equals()) and iterates in the
+/// order of its buckets (T.hashCode(): DataTypeAdapter::hashCode()), the types of a bucket in the
+/// order they were added.
 /// @throws BugError when one is null
-[[nodiscard]] std::vector<const FlightDataType*> modelTypes(
-    const std::vector<const FlightDataType*>& types)
+[[nodiscard]] std::vector<const DataType*> modelTypes(const DataTypeAdapter&              adapter,
+                                                      const std::vector<const DataType*>& types)
 {
-    std::vector<const FlightDataType*> distinct;
-    for (const FlightDataType* const type : groupedTypes(types))
+    std::vector<const DataType*> distinct;
+    for (const DataType* const type : groupedTypes(adapter, types))
     {
-        if (std::ranges::none_of(
-                distinct, [type](const FlightDataType* other) { return other->equals(*type); }))
+        if (std::ranges::none_of(distinct, [&adapter, type](const DataType* other) {
+                return adapter.equals(*other, *type);
+            }))
         {
             distinct.push_back(type);
         }
     }
     const std::uint32_t capacity = javaHashSetCapacity(distinct.size());
-    std::ranges::stable_sort(
-        distinct, [capacity](const FlightDataType* left, const FlightDataType* right) {
-            return javaHashSetBucket(*left, capacity) < javaHashSetBucket(*right, capacity);
-        });
+    std::ranges::stable_sort(distinct,
+                             [&adapter, capacity](const DataType* left, const DataType* right) {
+                                 return javaHashSetBucket(adapter.hashCode(*left), capacity) <
+                                        javaHashSetBucket(adapter.hashCode(*right), capacity);
+                             });
     return distinct;
-}
-
-/// The index of @p group in kAllFlightDataTypeGroups.
-[[nodiscard]] std::size_t groupIndex(FlightDataTypeGroup group)
-{
-    for (std::size_t index = 0; index < kAllFlightDataTypeGroups.size(); ++index)
-    {
-        if (kAllFlightDataTypeGroups.at(index) == group)
-        {
-            return index;
-        }
-    }
-    QTROCKET_UNREACHABLE();
 }
 
 /// @p text as a tooltip shows it as plain text, as Swing shows a tooltip that does not start with
@@ -133,42 +129,46 @@ namespace
 
 }  // namespace
 
-DataTypeComboBox::DataTypeComboBox(const std::vector<const FlightDataType*>& types, QWidget* parent)
-  : QComboBox(parent), m_types(modelTypes(types)), m_popup(makePopup())
+DataTypeComboBox::DataTypeComboBox(const DataTypeAdapter&              adapter,
+                                   const std::vector<const DataType*>& types, QWidget* parent)
+  : QComboBox(parent),
+    m_adapter(&adapter),
+    m_groupCount(adapter.groupTitles().size()),
+    m_types(modelTypes(adapter, types)),
+    m_popup(makePopup())
 {
     // Not Qt::WheelFocus (QComboBox's): the wheel must not take the focus.
     setFocusPolicy(Qt::StrongFocus);
     setFixedWidth(kFixedWidth);
-    for (const FlightDataType* const type : m_types)
+    for (const DataType* const type : m_types)
     {
-        addItem(flightDataTypeText(*type));
+        addItem(m_adapter->text(*type));
     }
     connect(this, &QComboBox::activated, this,
             [this](int index) { Guard::run([this, index] { choose(index); }, objectName()); });
     showSelection();
 }
 
+DataTypeComboBox::DataTypeComboBox(const std::vector<const FlightDataType*>& types, QWidget* parent)
+  : DataTypeComboBox(FlightDataTypeAdapter::instance(), FlightDataTypeAdapter::dataTypes(types),
+                     parent)
+{
+}
+
 DataTypeComboBox::~DataTypeComboBox() = default;
 
 GroupedSearchPopup* DataTypeComboBox::makePopup()
 {
-    std::vector<QString> titles;
-    titles.reserve(kAllFlightDataTypeGroups.size());
-    for (const FlightDataTypeGroup group : kAllFlightDataTypeGroups)
-    {
-        titles.push_back(enumText(group));
-    }
     GroupedSearchPopup::Content content{
         .itemCount = [this] { return static_cast<int>(m_types.size()); },
         .text =
             [this](int index) {
-                return flightDataTypeText(*m_types.at(static_cast<std::size_t>(index)));
+                return m_adapter->text(*m_types.at(static_cast<std::size_t>(index)));
             },
-        // Java's SortedListModel compares toString(), the name.
+        // Java's SortedListModel compares toString().
         .sortKey =
             [this](int index) {
-                return QtStrings::toUtf8(
-                    flightDataTypeText(*m_types.at(static_cast<std::size_t>(index))));
+                return m_adapter->sortKey(*m_types.at(static_cast<std::size_t>(index)));
             },
         .groups = [this] { return groups(); },
         // Java: the check mark of the item that is the selected object.
@@ -183,24 +183,25 @@ GroupedSearchPopup* DataTypeComboBox::makePopup()
             [this] {
                 return m_selected == nullptr
                            ? std::optional<std::size_t>()
-                           : std::optional<std::size_t>(groupIndex(m_selected->getGroup()));
+                           : std::optional<std::size_t>(m_adapter->groupOf(*m_selected));
             },
         .choose = [this](int index) { choose(index); },
     };
     //: FlightDataComboBox.placeholder
     const QString placeholder = tr("Enter the data type");
-    return makeChild<GroupedSearchPopup>(this, placeholder, titles, std::move(content));
+    return makeChild<GroupedSearchPopup>(this, placeholder, m_adapter->groupTitles(),
+                                         std::move(content));
 }
 
 std::vector<GroupedSearchPopup::Group> DataTypeComboBox::groups() const
 {
     std::vector<GroupedSearchPopup::Group> groups;
-    for (std::size_t group = 0; group < kAllFlightDataTypeGroups.size(); ++group)
+    for (std::size_t group = 0; group < m_groupCount; ++group)
     {
         std::vector<int> items;
         for (std::size_t index = 0; index < m_types.size(); ++index)
         {
-            if (m_types.at(index)->getGroup() == kAllFlightDataTypeGroups.at(group))
+            if (m_adapter->groupOf(*m_types.at(index)) == group)
             {
                 items.push_back(static_cast<int>(index));
             }
@@ -209,20 +210,29 @@ std::vector<GroupedSearchPopup::Group> DataTypeComboBox::groups() const
         {
             continue;
         }
-        // Java's ItemComparator: FlightDataType.compareTo(), in a stable List.sort() of the model's
-        // types (contentsChanged() groups them again from the model once a type is selected).
+        // Java's ItemComparator: T.compareTo(), in a stable List.sort() of the model's types
+        // (contentsChanged() groups them again from the model once a type is selected).
         std::ranges::stable_sort(items, [this](int left, int right) {
-            return m_types.at(static_cast<std::size_t>(left))
-                       ->compareTo(*m_types.at(static_cast<std::size_t>(right))) < 0;
+            return m_adapter->compare(*m_types.at(static_cast<std::size_t>(left)),
+                                      *m_types.at(static_cast<std::size_t>(right))) < 0;
         });
         groups.push_back({.group = group, .items = std::move(items)});
     }
     return groups;
 }
 
+QMenu& DataTypeComboBox::groupMenu(std::size_t group) const
+{
+    return m_popup->groupMenu(group);
+}
+
 QMenu& DataTypeComboBox::groupMenu(FlightDataTypeGroup group) const
 {
-    return m_popup->groupMenu(groupIndex(group));
+    if (dynamic_cast<const FlightDataTypeAdapter*>(m_adapter) == nullptr)
+    {
+        bug("A flight data type group of a combo box of another kind of data type");
+    }
+    return m_popup->groupMenu(FlightDataTypeAdapter::groupIndex(group));
 }
 
 int DataTypeComboBox::selectedIndex() const
@@ -233,7 +243,7 @@ int DataTypeComboBox::selectedIndex() const
     }
     for (std::size_t index = 0; index < m_types.size(); ++index)
     {
-        if (m_types.at(index)->equals(*m_selected))
+        if (m_adapter->equals(*m_types.at(index), *m_selected))
         {
             return static_cast<int>(index);
         }
@@ -241,12 +251,18 @@ int DataTypeComboBox::selectedIndex() const
     return -1;
 }
 
-void DataTypeComboBox::setSelectedType(const FlightDataType* type)
+const FlightDataType* DataTypeComboBox::selectedType() const
+{
+    return FlightDataTypeAdapter::flightDataType(m_selected);
+}
+
+void DataTypeComboBox::setSelectedType(const DataType* type)
 {
     hidePopup();  // Java: setSelectedItem() hides the popups first
     // Java's DefaultComboBoxModel.setSelectedItem(): nothing when the new one equals the old.
-    const bool same =
-        m_selected == nullptr ? type == nullptr : type != nullptr && m_selected->equals(*type);
+    const bool same = m_selected == nullptr
+                          ? type == nullptr
+                          : type != nullptr && m_adapter->equals(*m_selected, *type);
     if (same)
     {
         return;
@@ -260,13 +276,13 @@ void DataTypeComboBox::showSelection()
 {
     setCurrentIndex(selectedIndex());
     // Java: updateTypeSelectorTooltip(), the whole name of the selected type.
-    setToolTip(m_selected == nullptr ? QString() : plainToolTip(flightDataTypeText(*m_selected)));
+    setToolTip(m_selected == nullptr ? QString() : plainToolTip(m_adapter->text(*m_selected)));
     update();
 }
 
 QString DataTypeComboBox::shownText() const
 {
-    return m_selected == nullptr ? QString() : flightDataTypeText(*m_selected);
+    return m_selected == nullptr ? QString() : m_adapter->text(*m_selected);
 }
 
 void DataTypeComboBox::choose(int index)

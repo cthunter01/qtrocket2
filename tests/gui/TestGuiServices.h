@@ -12,6 +12,7 @@
 #include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/preset/ComponentPresetDatabase.h"
+#include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "RecordingExternalLauncher.h"
 #include "RecordingPreferencesOpener.h"
 #include "RecordingSimulationDialogs.h"
@@ -23,11 +24,15 @@ namespace QtRocket::Gui::Test
 
 /// The application's services (GuiServices) for a test, made of test objects it owns: a
 /// preference store in memory, no materials, no motors, no component presets, a loading context
-/// over these (no simulation extensions), the simulations' services (below) and the scripted
-/// questions (ScriptedUserPrompts), which the test answers through prompts(); no motor database
-/// version and no default directories of the user's files (startupData()). A test may fill the
-/// motor and preset databases (motors(), presets()) and the start's data before anything reads
-/// them. Declare it before the windows and documents that use it.
+/// over these and over the simulation extensions the program knows (extensions(): its own
+/// SimulationExtensionRegistry::bundled(), as app/ApplicationContext owns the program's, so that a
+/// design's AirStart or RollControl loads as the extension it is, and the extension menus have
+/// their providers), the simulations' services (below) and the scripted questions
+/// (ScriptedUserPrompts), which the test answers through prompts(); no motor database version and
+/// no default directories of the user's files (startupData()). A test may fill the motor and
+/// preset databases (motors(), presets()) and the start's data before anything reads them. A test
+/// whose subject is an extension the program does not know loads its file through a loading
+/// context of its own without a registry. Declare it before the windows and documents that use it.
 ///
 /// The store holds two preferences from the start: "Automatically open the Parts Library dialog"
 /// (GuiPreferenceKeys::kAutoOpenPartsLibrary) is off, so that the configuration dialog of a new
@@ -69,10 +74,15 @@ public:
     [[nodiscard]] const GuiServices& services() const noexcept { return m_services; }
     /// What the services' start found (GuiServices::startupData()): nothing, until the test sets
     /// some.
-    [[nodiscard]] GuiServices::StartupData&       startupData() noexcept { return m_startupData; }
-    [[nodiscard]] InMemoryPreferences&            preferences() noexcept { return m_preferences; }
-    [[nodiscard]] ThrustCurveMotorSetDatabase&    motors() noexcept { return m_motors; }
-    [[nodiscard]] ComponentPresetDatabase&        presets() noexcept { return m_presets; }
+    [[nodiscard]] GuiServices::StartupData&    startupData() noexcept { return m_startupData; }
+    [[nodiscard]] InMemoryPreferences&         preferences() noexcept { return m_preferences; }
+    [[nodiscard]] ThrustCurveMotorSetDatabase& motors() noexcept { return m_motors; }
+    [[nodiscard]] ComponentPresetDatabase&     presets() noexcept { return m_presets; }
+    /// The simulation extensions the loading context knows (the bundled ones).
+    [[nodiscard]] const SimulationExtensionRegistry& extensions() const noexcept
+    {
+        return m_extensions;
+    }
     [[nodiscard]] ScriptedUserPrompts&            prompts() noexcept { return m_prompts; }
     [[nodiscard]] const ScriptedUserPrompts&      prompts() const noexcept { return m_prompts; }
     [[nodiscard]] ManualSimulationExecutor&       executor() noexcept { return m_executor; }
@@ -125,6 +135,7 @@ private:
     ThrustCurveMotorSetDatabase m_motors;
     ComponentPresetDatabase     m_presets;
     DatabaseMotorFinder         m_motorFinder;
+    SimulationExtensionRegistry m_extensions;
     DocumentLoadingContext      m_context;
     ScriptedUserPrompts         m_prompts;
     ManualSimulationExecutor    m_executor;

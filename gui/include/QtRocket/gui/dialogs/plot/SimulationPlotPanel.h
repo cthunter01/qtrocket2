@@ -23,6 +23,7 @@ class QWidget;
 
 namespace QtRocket
 {
+class DataType;
 class FlightDataType;
 class Simulation;
 class Unit;
@@ -168,7 +169,7 @@ public:
     [[nodiscard]] QRadioButton& iconMarkerButton() const noexcept { return *m_radioIcon; }
 
 protected:
-    [[nodiscard]] PlotTypeSelector* createSelector(std::size_t index, const FlightDataType& type,
+    [[nodiscard]] PlotTypeSelector* createSelector(std::size_t index, const DataType& dataType,
                                                    const Unit& unit, int axis,
                                                    QWidget* parent) override;
     void addSelectionListeners(PlotTypeSelector& selector, std::size_t index) override;

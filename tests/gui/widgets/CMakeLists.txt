@@ -16,10 +16,14 @@ target_sources(QtRocket_gui_tests PRIVATE
     DoubleCellDelegateTests.cpp
     DropdownButtonTests.cpp
     EnumComboBoxTests.cpp
+    FakeDataType.cpp
+    FakeDataTypeAdapter.cpp
     FieldEnablingTests.cpp
     FieldSeparatorComboBoxTests.cpp
     FieldValidatorTests.cpp
+    FlightDataTypeAdapterTests.cpp
     FlowLayoutTests.cpp
+    generic_data_type_combo_box_tests.cpp
     GroupedSearchPopupTests.cpp
     HeaderToolTipTableTests.cpp
     HtmlLabelTests.cpp

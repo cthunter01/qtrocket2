@@ -8,6 +8,7 @@ target_sources(QtRocket_gui PRIVATE
     ConfigurationComboBox.cpp ${gui_include_dir}/widgets/ConfigurationComboBox.h
     CsvExportPanel.cpp ${gui_include_dir}/widgets/CsvExportPanel.h
     CsvOptionPanel.cpp ${gui_include_dir}/widgets/CsvOptionPanel.h
+    DataTypeAdapter.cpp ${gui_include_dir}/widgets/DataTypeAdapter.h
     DataTypeComboBox.cpp ${gui_include_dir}/widgets/DataTypeComboBox.h
     DecalListModel.cpp ${gui_include_dir}/widgets/DecalListModel.h
     DecalPreviewPopup.cpp ${gui_include_dir}/widgets/DecalPreviewPopup.h
@@ -18,6 +19,7 @@ target_sources(QtRocket_gui PRIVATE
     FieldEnabling.cpp ${gui_include_dir}/widgets/FieldEnabling.h
     FieldSeparatorComboBox.cpp ${gui_include_dir}/widgets/FieldSeparatorComboBox.h
     FieldValidator.cpp ${gui_include_dir}/widgets/FieldValidator.h
+    FlightDataTypeAdapter.cpp ${gui_include_dir}/widgets/FlightDataTypeAdapter.h
     FlowLayout.cpp ${gui_include_dir}/widgets/FlowLayout.h
     GroupedSearchPopup.cpp ${gui_include_dir}/widgets/GroupedSearchPopup.h
     HeaderToolTipTable.cpp ${gui_include_dir}/widgets/HeaderToolTipTable.h

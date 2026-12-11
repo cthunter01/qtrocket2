@@ -140,7 +140,8 @@ the workflow or create a tag only when the user asks.
     `preferences` pins), `UIPreferencesPanelTestSupport.h`, `DisplaySettingsTestSupport.h` (View settings' walk),
     `HelpDialogTestSupport.h` (closing About and License, their links), `DesignTabSurfaceLines.h` (a `design-tab`
     surface line by line, with QtRocket's changes), `main/FileMenusTestSupport.h`, `widgets/WidgetTestSupport.h`
-    (focus, typing, the wheel), `figure/RecordingPaintDevice.h` (what is painted, without pixels),
+    (focus, typing, the wheel), `FakeDataType.h` and `FakeDataTypeAdapter.h` (a kind of data type of the
+    tests' own, for the widgets generic over it), `figure/RecordingPaintDevice.h` (what is painted, no pixels),
     `FigureMouse.h`, `FigureElementTestSupport.h` (a figure element painted, the caliper probes' projection),
     `CaliperManagerTestSupport.h` (`CaliperTestFigure`, `CaliperMouseRouter`), `RocketPanel3DTestSupport.h`
     (`scenePointOf()`, `emptyScenePointOf()`: where a click on a 3D view, `FigureMouse.h`'s `clickAt()`, picks a
@@ -379,7 +380,12 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `widgets/HeaderToolTipTable` (a table whose header's tool tips a provider gives by model column;
   `headerToolTipAt()`) and `tree/SelectableComponentTreeView` (a component tree to pick components from by id, those
   not offered disabled, a click toggling a row; no drag and drop, bug 134; the component analysis' chooser and
-  Milestone 8's SVG export; `ComponentTreeDelegate` draws it through its proxy model)
+  Milestone 8's SVG export; `ComponentTreeDelegate` draws it through its proxy model); the plot configuration's
+  editing, generic over the kind of data type (O-M7-6): `widgets/DataTypeAdapter` (what a kind's types show, how
+  they group, compare and hash; `FlightDataTypeAdapter` the flight data types'), `DataTypeComboBox`,
+  `dialogs/plot/PlotTypeSelector` (`addFirstLineWidget()`) and `GenericPlotPanel` (the non-template base with the
+  signal and the edits, over a `TypedPlotPanel<C>` that holds the configuration `C`; `PlotPanel` the flight data
+  types', `XAxisLine::NONE` the component analysis')
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -444,8 +450,9 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
 - Services: `util/GuiServices` (preferences, materials, motors, presets, loading context, `UserPrompts`, the
   start's data, by reference, and the one `SimulationExecutor`, `PlotDefaults`, `SimulationDialogs`,
   `ExternalLauncher`, `DecalFileWatcher`, `ThemeController`, `PreferencesOpener`, `TemporaryFiles` and
-  `View3DBackend` as pointers; keep it trivially copyable; `TestGuiServices` holds a real `TemporaryFiles` and a
-  `View3DBackend` that needs no OpenGL), built for the program only by `app/ApplicationContext`, whose
+  `View3DBackend` as pointers; keep it trivially copyable; `TestGuiServices` holds a real `TemporaryFiles`, a
+  `View3DBackend` that needs no OpenGL and the bundled `SimulationExtensionRegistry` in its loading context), built
+  for the program only by `app/ApplicationContext`, whose
   `PreferencesOpener` forwards to the `app/WindowPreferencesOpener` that `app/ApplicationSession` installs (the
   Preferences of the design's window). Every modal question goes through `UserPrompts` (widgets:
   `main/WidgetUserPrompts`). The only process-wide state: `main/OpenRocketClipboard::instance()`, the configuration
@@ -522,7 +529,9 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   component would ask for a preset; `GuiTestSupport.h`) and the design view's flight estimate off
   (`backgroundFlight`), runs through a `ManualSimulationExecutor` (a test that wants a run or the estimate opts
   in) and answers 3D through a `HeadlessView3DBackend` (the views offered by the store's "Enable 3D Graphics", on;
-  available, no OpenGL; `setUnavailable()`); a fresh run flies only "A simple model rocket" #1, "Clustered motors" #1
+  available, no OpenGL; `setUnavailable()`); its loading context knows the program's simulation extensions
+  (`SimulationExtensionRegistry::bundled()`, `extensions()`: a test whose subject is an extension the program does
+  not know loads through its own context); a fresh run flies only "A simple model rocket" #1, "Clustered motors" #1
   or "3D printable nose cone and fins" #1 (except the flight-block exit's estimates of four test rockets' re-saves,
   plan 11.6 E5, which pin none of their values). Never show a window on the desktop; every modal question is answered
   by a scripted double; no pixel or font assertions (compare geometry and texts), except on the images QtRocket
