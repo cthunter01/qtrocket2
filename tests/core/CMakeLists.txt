@@ -12,6 +12,7 @@ add_library(QtRocket_test_support STATIC
     rocket/preset/TestPresetDatabase.cpp
     rocket/TestRockets.cpp
     aero/BarrowmanTestRockets.cpp
+    simulation/customexpression/CustomExpressionReplayGoldens.cpp
     simulation/extension/example/ExtensionFlightSupport.cpp
     simulation/StepperScenarioPins.cpp
     simulation/StepperTestSupport.cpp
@@ -294,6 +295,7 @@ add_executable(QtRocket_core_tests
     simulation/BasicTumbleStepperTests.cpp
     simulation/CloneableSimulationListenerTests.cpp
     simulation/corrective_moment_coefficient_tests.cpp
+    simulation/customexpression/custom_expression_goldens_tests.cpp
     simulation/customexpression/CustomExpressionTests.cpp
     simulation/damping_moment_coefficient_tests.cpp
     simulation/damping_ratio_tests.cpp
