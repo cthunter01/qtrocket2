@@ -72,6 +72,7 @@ QtRocket_configure_target(QtRocket_test_support)
 add_executable(QtRocket_core_tests
     ThirdPartyTests.cpp
     util/AlphanumComparatorTests.cpp
+    util/ArrayUtilsTests.cpp
     util/BigDecimalTests.cpp
     util/BoundingBoxTests.cpp
     util/BugErrorTests.cpp

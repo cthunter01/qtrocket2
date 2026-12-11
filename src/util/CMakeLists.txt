@@ -1,5 +1,6 @@
 target_sources(QtRocket_core PRIVATE
     AlphanumComparator.cpp
+    ArrayUtils.cpp
     BigDecimal.cpp
     BoundingBox.cpp
     BugError.cpp
