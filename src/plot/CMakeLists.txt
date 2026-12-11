@@ -1,6 +1,10 @@
 target_sources(QtRocket_core PRIVATE
+    BoxAndWhiskerStatistics.cpp
+    HistogramBins.cpp
+    NumberAxisAutoRange.cpp
     PlotAxisBounds.cpp
     PlotPreferences.cpp
+    PlotToolTip.cpp
     PlotUtil.cpp
     SimulationPlotConfiguration.cpp
     SimulationPlotModel.cpp

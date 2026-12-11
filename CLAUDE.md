@@ -93,7 +93,8 @@ the workflow or create a tag only when the user asks.
     `estesA8Database()`), `tests/core/rocket/preset/TestPresetDatabase.h` (the bundled presets,
     `smallPresetDatabase()`) and `ExamplePresets.h`, `tests/core/simulation/FlightDifferences.h`,
     `SimulationRunnerSupport.h` (held runs with safety nets, polling a runner) and `SimulationRunSupport.h`,
-    `tests/core/plot/SimulationPlotGoldens.h` (the plot goldens' reader, the GUI's plot tests too),
+    `tests/core/plot/SimulationPlotGoldens.h` (the plot goldens' reader, the GUI's plot tests too) and
+    `M7ChartPins.h` (the M7 chart pins' reader: JFreeChart's bins, box statistics and automatic ranges),
     `tests/core/file/DesignFileEnvironment.h`, `DesignFileState.h`, `ExampleOrkFiles.h`, `RecordedOrkFiles.h` and
     `OpenRocketSaverTestMotors.h` in `tests/core/file/openrocket/`, `tests/core/goldens/Golden*.h` (with
     `GoldenGuiReference.h`, the GUI reference's scenarios and records of versions 1 to 5, `guiSimulationStates()`,
@@ -211,7 +212,8 @@ the workflow or create a tag only when the user asks.
   (`src/util/ExpressionParserTables.h` and its parity cases), `openrocket-fin-import/` (`tests/data/fin-images/`),
   `openrocket-motor-chooser/` (the core's pins of `motor/chooser/` and MotorCorrelation),
   `openrocket-collation/` (`src/util/JavaCollationTables.h`, JDK 17's en_US collator, and its pins),
-  `openrocket-plots/` (`tests/data/goldens/plots/`, the core's plot goldens; `generate.sh --check` compares),
+  `openrocket-plots/` (`tests/data/goldens/plots/`, the core's plot goldens and the M7 chart pins
+  `m7-chart-pins.json`, JFreeChart's; `generate.sh --check` compares),
   `openrocket-probes/` (probes whose output tests pin by hand, with what they printed; `run.sh <probe>` compares)
 - `cmake/ProjectOptions.cmake`: `QtRocket_configure_target()` (warnings, sanitizers, coverage, tidy),
   `QtRocket_configure_qt_target()` and `QtRocket_automoc_follows_sources()`;
@@ -385,7 +387,13 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   they group, compare and hash; `FlightDataTypeAdapter` the flight data types'), `DataTypeComboBox`,
   `dialogs/plot/PlotTypeSelector` (`addFirstLineWidget()`) and `GenericPlotPanel` (the non-template base with the
   signal and the edits, over a `TypedPlotPanel<C>` that holds the configuration `C`; `PlotPanel` the flight data
-  types', `XAxisLine::NONE` the component analysis')
+  types', `XAxisLine::NONE` the component analysis'); and the core's chart computations, which the charts take
+  rather than rocketplot's own (exact against JFreeChart 1.5.6, the M7 chart pins): `plot/HistogramBins` (the
+  metric histogram's bins, drawn with `addBars()`), `plot/BoxAndWhiskerStatistics` (the box plot's Tukey hinges and
+  whiskers, filled into rocketplot's `BoxStatistics` by hand), `plot/NumberAxisAutoRange` (JFreeChart's automatic
+  ranges, the charts' home ranges with no margins of their own), `plot/PlotToolTip` (Plot.formatTooltip(), every
+  plot's point tool tips) and `PlotConfiguration`'s virtual `addPlotDataType()`/`removePlotDataType()` (per-row
+  state of a subclass); `util/DecimalFormat` groups ("#,##0.###", NumberFormat.getNumberInstance())
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text

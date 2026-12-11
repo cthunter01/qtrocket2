@@ -33,6 +33,7 @@ add_library(QtRocket_test_support STATIC
     figure3d/Figure3DScenePins.cpp
     figure3d/Figure3DSceneSupport.cpp
     figure3d/Figure3DSnapshotSupport.cpp
+    plot/M7ChartPins.cpp
     plot/SimulationPlotGoldens.cpp
     cli/CliRunSupport.cpp
     goldens/AppearancePanelPins.cpp
@@ -613,9 +614,14 @@ add_executable(QtRocket_core_tests
     figure3d/View3DPreferencesTests.cpp
     figure3d/ViewportDimensionsTests.cpp
     figure3d/VisualEffectsSettingsTests.cpp
+    plot/BoxAndWhiskerStatisticsTests.cpp
+    plot/HistogramBinsTests.cpp
+    plot/m7_chart_pins_golden_tests.cpp
+    plot/NumberAxisAutoRangeTests.cpp
     plot/PlotAxisBoundsTests.cpp
     plot/PlotConfigurationTests.cpp
     plot/PlotPreferencesTests.cpp
+    plot/PlotToolTipTests.cpp
     plot/PlotUtilTests.cpp
     plot/simulation_plot_golden_tests.cpp
     plot/SimulationPlotConfigurationTests.cpp

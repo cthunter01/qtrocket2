@@ -16,6 +16,7 @@
 #include "QtRocket/logging/SimulationAbort.h"
 #include "QtRocket/logging/Warning.h"
 #include "QtRocket/plot/PlotAxisBounds.h"
+#include "QtRocket/plot/PlotToolTip.h"
 #include "QtRocket/plot/PlotUtil.h"
 #include "QtRocket/plot/SimulationPlotConfiguration.h"
 #include "QtRocket/simulation/FlightData.h"
@@ -25,7 +26,6 @@
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/BugError.h"
-#include "QtRocket/util/DecimalFormatter.h"
 #include "QtRocket/util/LinearInterpolator.h"
 #include "QtRocket/util/MathUtil.h"
 #include "QtRocket/util/Strings.h"
@@ -44,8 +44,6 @@ constexpr double kDomainIntervalHalfWidth = 0.5;
 /// The room the event lines get at the domain's upper end, as a fraction of the upper bound
 /// (plotVerticalLineMarkers()'s markerWidth).
 constexpr double kEventLineMargin = 0.01;
-/// The decimals of the numbers of a tool tip (formatTooltip()).
-constexpr int kToolTipDecimals = 2;
 
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 
@@ -127,35 +125,7 @@ constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
     return best;
 }
 
-[[nodiscard]] std::string toolTipNumber(double value)
-{
-    return DecimalFormatter::format(value, kToolTipDecimals, false);
-}
-
 }  // namespace
-
-std::string SimulationPlotModel::ToolTip::toHtml() const
-{
-    std::string html = "<html>";
-    html += std::format("<b><i>{}</i></b><br>", name);
-    for (const std::string& warning : warnings)
-    {
-        html += "<b><i>Warning:  " + warning + "</b></i><br>";
-    }
-    if (!events.empty())
-    {
-        html += Strings::join(", ", events) + "<br>";
-    }
-    for (const std::optional<ToolTipValue>& line : {y, std::optional<ToolTipValue>(x), time})
-    {
-        if (line.has_value())
-        {
-            html += std::format("{}: {} {}<br>", line->name, line->value, line->unit);
-        }
-    }
-    html += "</html>";
-    return html;
-}
 
 SimulationPlotModel::SimulationPlotModel(std::string                       simulationName,
                                          std::shared_ptr<const FlightData> data,
@@ -558,19 +528,20 @@ void SimulationPlotModel::buildBranchIcons(std::size_t             branchIndex,
                     .lookWarningPriority = events.lookWarningPriority,
                     .toolTip             = formatToolTip(
                         getSeriesNameAt(seriesIndex, sampleIdx), t,
-                        ToolTipValue{.name = xName, .value = toolTipNumber(xcoord), .unit = unitX},
-                        yName, ycoord, series.unit, &events.events)});
+                        PlotToolTip::Datum{.name = xName, .value = xcoord, .unit = unitX},
+                        PlotToolTip::Datum{.name = yName, .value = ycoord, .unit = series.unit},
+                        &events.events)});
             }
         }
     }
 }
 
 SimulationPlotModel::ToolTip SimulationPlotModel::formatToolTip(
-    std::string name, double time, const ToolTipValue& x, const std::string& yName, double y,
-    const std::string& yUnit, const std::vector<PlotEvent>* events) const
+    std::string name, double time, const PlotToolTip::Datum& x, const PlotToolTip::Datum& y,
+    const std::vector<PlotEvent>* events) const
 {
-    ToolTip toolTip;
-    toolTip.name = std::move(name);
+    std::vector<std::string> warnings;
+    std::vector<std::string> eventNames;
 
     // Any events?
     if (events != nullptr)
@@ -581,7 +552,7 @@ SimulationPlotModel::ToolTip SimulationPlotModel::formatToolTip(
             if (info.event.getType() == FlightEvent::Type::SIM_WARN)
             {
                 const Warning* warning = eventWarning(*m_data, info.event);
-                toolTip.warnings.push_back(warning != nullptr ? warning->toString() : "null");
+                warnings.push_back(warning != nullptr ? warning->toString() : "null");
             }
         }
         // Now pass through and collect the other events
@@ -589,29 +560,17 @@ SimulationPlotModel::ToolTip SimulationPlotModel::formatToolTip(
         {
             if (info.event.getType() != FlightEvent::Type::SIM_WARN)
             {
-                toolTip.events.push_back(eventName(info.event.getType()));
+                eventNames.push_back(eventName(info.event.getType()));
             }
         }
     }
 
-    // Valid Y data?
-    if (!std::isnan(y))
-    {
-        toolTip.y = ToolTipValue{.name = yName, .value = toolTipNumber(y), .unit = yUnit};
-    }
-
-    // Assuming X data is valid
-    toolTip.x = x;
-
-    // If I've got time data, and my domain isn't time, add time to tooltip
-    const std::string timeName = typeName(timeType());
-    if (!std::isnan(time) && x.name != timeName)
-    {
-        toolTip.time = ToolTipValue{.name  = timeName,
-                                    .value = toolTipNumber(time),
-                                    .unit  = timeType().getUnitGroup().getDefaultUnit().getUnit()};
-    }
-    return toolTip;
+    return PlotToolTip::format(
+        std::move(name),
+        PlotToolTip::Datum{.name  = typeName(timeType()),
+                           .value = time,
+                           .unit  = timeType().getUnitGroup().getDefaultUnit().getUnit()},
+        x, y, std::move(warnings), std::move(eventNames));
 }
 
 std::string SimulationPlotModel::getSeriesNameAt(std::size_t series, std::size_t point) const
@@ -658,10 +617,12 @@ SimulationPlotModel::ToolTip SimulationPlotModel::getToolTip(std::size_t series,
     const std::vector<double>* time  = m_data->getBranch(ser.branch).getView(timeType());
     const double               dataT = time != nullptr ? time->at(point) : kNaN;
     return formatToolTip(getSeriesNameAt(series, point), dataT,
-                         ToolTipValue{.name  = typeName(m_configuration.getDomainAxisType()),
-                                      .value = toolTipNumber(ser.x[point]),
-                                      .unit  = m_filled->getDomainAxisUnit().getUnit()},
-                         typeName(m_configuration.getType(ser.row)), ser.y[point], ser.unit,
+                         PlotToolTip::Datum{.name  = typeName(m_configuration.getDomainAxisType()),
+                                            .value = ser.x[point],
+                                            .unit  = m_filled->getDomainAxisUnit().getUnit()},
+                         PlotToolTip::Datum{.name  = typeName(m_configuration.getType(ser.row)),
+                                            .value = ser.y[point],
+                                            .unit  = ser.unit},
                          nullptr);
 }
 
