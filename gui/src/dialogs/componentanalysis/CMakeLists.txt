@@ -5,4 +5,8 @@
 # listed here.
 target_sources(QtRocket_gui PRIVATE
     CAPlotDialog.cpp ${gui_include_dir}/dialogs/componentanalysis/CAPlotDialog.h
+    ComponentAnalysisDialog.cpp ${gui_include_dir}/dialogs/componentanalysis/ComponentAnalysisDialog.h
+    ComponentAnalysisGeneralPanel.cpp ${gui_include_dir}/dialogs/componentanalysis/ComponentAnalysisGeneralPanel.h
+    ComponentAnalysisTableDelegate.cpp ${gui_include_dir}/dialogs/componentanalysis/ComponentAnalysisTableDelegate.h
+    ComponentAnalysisTableModel.cpp ${gui_include_dir}/dialogs/componentanalysis/ComponentAnalysisTableModel.h
 )

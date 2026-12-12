@@ -35,6 +35,7 @@ target_sources(QtRocket_gui PRIVATE
     NumberSpinBox.cpp ${gui_include_dir}/widgets/NumberSpinBox.h
     PresetComboBox.cpp ${gui_include_dir}/widgets/PresetComboBox.h
     RangeSlider.cpp ${gui_include_dir}/widgets/RangeSlider.h
+    RichTextHeaderView.cpp ${gui_include_dir}/widgets/RichTextHeaderView.h
     SelectionKeyFilter.cpp ${gui_include_dir}/widgets/SelectionKeyFilter.h
     SingleRowScrollArea.cpp ${gui_include_dir}/widgets/SingleRowScrollArea.h
     SpinBoxEditing.cpp ${gui_include_dir}/widgets/SpinBoxEditing.h

@@ -41,6 +41,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     RangeSliderTests.cpp
     ribbon_golden_tests.cpp
     RibbonTestSupport.cpp
+    RichTextHeaderViewTests.cpp
     SelectionKeyFilterTests.cpp
     SingleRowScrollAreaTests.cpp
     SpinBoxEditingTests.cpp

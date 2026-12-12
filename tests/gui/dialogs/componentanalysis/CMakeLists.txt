@@ -3,4 +3,8 @@
 # alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
     CAPlotDialogTests.cpp
+    ComponentAnalysisDialogTests.cpp
+    ComponentAnalysisGeneralPanelTests.cpp
+    ComponentAnalysisTableModelTests.cpp
+    ComponentAnalysisTestSupport.cpp
 )
