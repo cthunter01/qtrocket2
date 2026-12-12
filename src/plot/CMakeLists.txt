@@ -1,5 +1,7 @@
 target_sources(QtRocket_core PRIVATE
     BoxAndWhiskerStatistics.cpp
+    CAPlotConfiguration.cpp
+    CAPlotModel.cpp
     HistogramBins.cpp
     NumberAxisAutoRange.cpp
     PlotAxisBounds.cpp

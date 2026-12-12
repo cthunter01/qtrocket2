@@ -3,7 +3,9 @@
 # SimulationPlotsProbe against OpenRocket's compiled classes over the stored simulations of the example designs and
 # turns its transcript into the two JSON tables of the simulation plots, and runs M7ChartsProbe (JFreeChart's
 # histogram bins, box statistics and automatic axis ranges, with OpenRocket's Monte Carlo metric charts) and turns
-# its transcript into the table of Milestone 7's charts.
+# its transcript into the table of Milestone 7's charts, and runs CAPlotsProbe (OpenRocket's component analysis plots
+# of the example designs, with QtRocket's fixes of bugs 129 and 131 and of the infinite extremes) and turns its
+# transcript into the table of the component analysis plots.
 #
 # Usage:
 #   tools/openrocket-plots/generate.sh [--check]
@@ -29,11 +31,12 @@
 #   PLOTS_WORK            keep the work files (the probe's transcript and log, the classes) in this directory
 #                         instead of a temporary one (a temporary one is also kept when the script fails)
 #
-# Requires Linux and python3. The probe reads data/motors/initial_motors.db and data/examples (the files the tests
-# read: OpenRocket's bundled database and examples, byte for byte) and nothing of the user's: it runs with a home
+# Requires Linux and python3. The probes read data/motors/initial_motors.db, data/examples and (CAPlotsProbe)
+# data/components (the files the tests read: OpenRocket's bundled databases and examples, byte for byte), and
+# gen_ca_plots.py the component analysis goldens, and nothing of the user's: each probe runs with a home
 # directory and a java.util.prefs store of its own in the work directory. Its SwingPreferences live in that store,
 # which only Linux's java.util.prefs implementation reads from there (elsewhere it would use the user's own
-# OpenRocket preferences), so it runs on Linux only, as tools/openrocket-gui-pins does. It takes about twenty
+# OpenRocket preferences), so it runs on Linux only, as tools/openrocket-gui-pins does. It takes about forty
 # seconds.
 set -euo pipefail
 
@@ -61,6 +64,7 @@ java="${JAVA:-java}"
 javac="${JAVAC:-javac}"
 services="${openrocket}/core/src/test/java/info/openrocket/core/ServicesForTesting.java"
 uuids="${repo}/tools/openrocket-gui-pins/shared/probe/DeterministicUuids.java"
+analysis_environment="${repo}/tools/openrocket-analysis/shared/AnalysisEnvironment.java"
 manifest="${repo}/tests/data/goldens/manifest.json"
 
 if [[ ! -f "${openrocket}/swing/src/main/java/info/openrocket/swing/gui/plot/SimulationPlot.java" ]]; then
@@ -156,16 +160,19 @@ if [[ "${build_hash}" == "${build_version}" || ! "${build_hash}" =~ ^[0-9a-f]{7,
     fi
 fi
 
-# The examples, in the order of the goldens' manifest (the inputs of kind "example").
+# The examples, in the order of the goldens' manifest (the inputs of kind "example"): their files, and for
+# CAPlotsProbe each as <golden input name>=<file>.
 examples=()
-while IFS= read -r example; do
+named_examples=()
+while IFS=$'\t' read -r name example; do
     examples+=("${repo}/${example}")
+    named_examples+=("${name}=${repo}/${example}")
 done < <(python3 -I -c '
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as f:
     for i in json.load(f)["inputs"]:
         if i["kind"] == "example":
-            print(i["source"])
+            print(i["name"] + "\t" + i["source"])
 ' "${manifest}")
 if ((${#examples[@]} != 16)); then
     echo "error: the manifest lists ${#examples[@]} examples, not 16" >&2
@@ -180,7 +187,7 @@ echo "running SimulationPlotsProbe" >&2
 rm -rf "${work}/classes" "${work}/tmp" "${work}/prefs" "${work}/home"
 mkdir -p "${work}/classes" "${work}/tmp" "${work}/prefs" "${work}/home"
 "${javac}" --release 17 -encoding UTF-8 -nowarn -proc:none -cp "${classpath}" -d "${work}/classes" \
-    "${services}" "${uuids}" "${here}"/probe/*.java 2> "${work}/javac.log" || {
+    "${services}" "${uuids}" "${analysis_environment}" "${here}"/probe/*.java 2> "${work}/javac.log" || {
     cat "${work}/javac.log" >&2
     exit 1
 }
@@ -213,9 +220,24 @@ env -u DISPLAY -u WAYLAND_DISPLAY "${java}" -Xmx2g -Djava.awt.headless=true \
 }
 python3 -I "${here}/gen_m7_chart_pins.py" "${work}/M7ChartsProbe.txt" "${out}" "${commit}" "${dirty}"
 
+echo "running CAPlotsProbe" >&2
+env -u DISPLAY -u WAYLAND_DISPLAY "${java}" -Xmx2g -Djava.awt.headless=true \
+    -Duser.language=en -Duser.country=US -Duser.timezone=UTC -Dfile.encoding=UTF-8 \
+    -Duser.home="${work}/home" \
+    -Djava.util.prefs.userRoot="${work}/prefs" -Djava.util.prefs.systemRoot="${work}/prefs" \
+    -Djava.io.tmpdir="${work}/tmp" -Dorg.sqlite.tmpdir="${work}/tmp" \
+    -Dlogback.configurationFile="${repo}/tools/openrocket-gui-pins/logback.xml" -Dqtrocket.repo="${repo}" \
+    -cp "${work}/classes:${classpath}" info.openrocket.swing.gui.plot.CAPlotsProbe "${named_examples[@]}" \
+    > "${work}/CAPlotsProbe.txt" 2> "${work}/CAPlotsProbe.log" || {
+    echo "error: CAPlotsProbe failed (its log: ${work}/CAPlotsProbe.log)" >&2
+    tail -n 20 "${work}/CAPlotsProbe.log" >&2
+    exit 1
+}
+python3 -I "${here}/gen_ca_plots.py" "${work}/CAPlotsProbe.txt" "${out}" "${commit}" "${dirty}" "${repo}"
+
 status=0
 for file in tests/data/goldens/plots/simulation-plots.json tests/data/goldens/plots/simulation-plot-details.json \
-    tests/data/goldens/plots/m7-chart-pins.json; do
+    tests/data/goldens/plots/m7-chart-pins.json tests/data/goldens/plots/ca-plots.json; do
     path="${out}/$(basename "${file}")"
     if [[ -f "${repo}/${file}" ]] && cmp -s "${repo}/${file}" "${path}"; then
         echo "same: ${file}" >&2

@@ -2,14 +2,16 @@
 
 `tools/openrocket-plots` runs Java probes against OpenRocket's compiled classes and turns what they print into
 the JSON tables QtRocket's core plot model is compared with: the two of the simulation plots (Milestone 4, run 1,
-part P3) and the one of Milestone 7's charts (run 1, part K2). The tables are committed; neither CMake nor CI ever
-needs Java. They change only through this tool.
+part P3), the one of Milestone 7's charts (run 1, part K2) and the one of the component analysis plots (Milestone 7,
+run 2, part G1). The tables are committed; neither CMake nor CI ever needs Java. They change only through this
+tool.
 
 | Table | What it holds | Read by |
 |---|---|---|
 | `tests/data/goldens/plots/simulation-plots.json` (about 1.2 MB) | every stored simulation of the 16 examples (54) with each of the 9 preset plot configurations: 486 plots, compact | `tests/core/plot/simulation_plot_golden_tests.cpp` (`SimulationPlotGolden`, `SimulationPlotGoldenTables`) through `tests/core/plot/SimulationPlotGoldens.h` |
 | `tests/data/goldens/plots/simulation-plot-details.json` (about 0.85 MB) | ten of those simulations, all 9 plots each, in detail | the same |
 | `tests/data/goldens/plots/m7-chart-pins.json` (about 0.2 MB) | JFreeChart 1.5.6's histogram bins, box statistics and automatic axis ranges, with OpenRocket's Monte Carlo metric charts over 29 value sets (`M7ChartsProbe`, below) | `tests/core/plot/m7_chart_pins_golden_tests.cpp` (`M7ChartPinsGolden`, `HistogramBinsGolden`, `BoxAndWhiskerStatisticsGolden`, `NumberAxisAutoRangeGolden`) through `tests/core/plot/M7ChartPins.h` |
+| `tests/data/goldens/plots/ca-plots.json` (about 0.55 MB) | OpenRocket's component analysis plots of the 16 examples, five each over a parameter sweep (`CAPlotsProbe`, below) | `tests/core/plot/ca_plot_golden_tests.cpp` (`CAPlotGolden`, `CAPlotGoldenTable`, `CAPlotGoldenMutation`) through `tests/core/plot/CAPlotGoldens.h` |
 
 `SimulationPlotGoldens.h` (in `QtRocket_test_support`, so that the GUI's tests of the plot dialog can read the
 same tables) reads both into structs; `simulation_plot_golden_tests.cpp` loads each example as the goldens'
@@ -161,6 +163,76 @@ undrawable set uncompared. What the table showed that the scouting had not: the 
 regular extremes (where the whiskers end), not the outliers (`DatasetUtils.iterateToFindRangeBounds()`' case of a
 `BoxAndWhiskerCategoryDataset`).
 
+## Milestone 7's component analysis plots: CAPlotsProbe
+
+The component analysis dialog's Plot / Export tab plots a parameter sweep (`CAParameterSweep`) with OpenRocket's
+`CAPlot` over a `CAPlotConfiguration` (Milestone 7, run 2, part G1: QtRocket's `plot/CAPlotModel` and
+`plot/CAPlotConfiguration`). `probe/CAPlotsProbe.java` sits in OpenRocket's package `info.openrocket.swing.gui.plot`,
+so that it reaches `Plot`'s protected members (`filledConfig`, `data`, the legend items), and runs headless on the
+core's `ServicesForTesting` with `SwingPreferences` (which `Plot` needs), the bundled motor database and the bundled
+component presets: each example is loaded, its UUIDs reseeded from its golden input's name, and its automatic
+dimensions settled (`tools/openrocket-analysis`' `AnalysisEnvironment.settle()`, compiled with the probe), so that the
+designs are those of the component analysis goldens. For every example (in the order of the goldens' manifest) it
+makes five plots, each over one sweep of the selected flight configuration at the component analysis goldens' fixed
+conditions (30 degrees, 5 degrees, Mach 0.8, 60 degrees per second), the sweeps those goldens hold:
+
+| Plot | Sweep | Rows (the first components `CADataType.calculateComponentsForType()` offers, kept by the row selector's `retainValidComponentsOrRocket()`) |
+|---|---|---|
+| `preset` | `mach` (0 to 5, 201 points) | the plot panel's preset "Total CD vs. Mach number": the total CD of the rocket (the row selector's choice without one) |
+| `two-axes` | `angle-of-attack` (31 points, in degrees) | the CP in mm (3 components) on the left axis, CNa (3) on the right one, the pressure CD (1) on an automatic axis |
+| `negative` | `angle-of-attack` (in rad) | the total roll coefficient (3): all negative at the roll rate of 60 degrees per second |
+| `roll-damping-over-mach` | `mach-coarse` (0 to 2, 9 points) | the roll damping coefficient (3) on an automatic axis: infinite at Mach 0 for "Tube fin rocket" |
+| `roll-rate` | `roll-rate` (81 points, in degrees per second) | the roll forcing coefficient (3) on the left axis, the total roll coefficient of the rocket on the right one |
+
+For each it prints what `new CAPlot(...)` makes: the configuration (the components by golden path), the automatic
+axes and the filled ranges, the titles, the domain axis, the y axes, the series (their y values in the rows' units,
+the x values once, the swept values in SI, the palette index of each colour, checked against the renderer's), the
+legend, three readout tool tips of each series (its first, middle and last point) and whether the chart draws into an
+image; and, for the generator's checks, each chosen component's running extremes and the finite extremes of its
+column.
+
+### Where QtRocket's answers are not OpenRocket's
+
+The table holds QtRocket's answers, derived with OpenRocket's own code (plan section 14.4):
+
+- Bug 129: `CAParameterSweep` writes the total roll coefficient as the forcing plus the damping (CAParameterSweep.java:154
+  and :192). The probe makes the sweep a second time with its own copy of `CAParameterSweep.sweep()` (`FixedSweep`,
+  line for line), whose total roll coefficient is the forcing less the damping, and checks every other column, every
+  minimum and maximum, and OpenRocket's sums, against OpenRocket's own sweep, bit for bit.
+- Bug 131: `CAPlotConfiguration.calculateAxisBounds()` starts a row's maximum at `Double.MIN_VALUE`
+  (CAPlotConfiguration.java:91-92), so an all-negative row's axis reaches 0; and a chosen component with NaN extremes
+  makes its axis NaN (as M4's bug 46). The probe's configurations are a `FixedConfiguration` (`CAPlotConfiguration`
+  with QtRocket's `calculateAxisBounds()`: no start value, a NaN extreme ignored), whose clones fit their axes the same
+  way.
+- Infinite extremes (an OpenRocket crash found while porting, unnumbered): a column's running minimum or maximum can be
+  infinite (the roll damping at Mach 0 of a design with tube fins, kept by the rocket's columns even where no value
+  shows it: tools/openrocket-analysis' README), which gives OpenRocket's axis an infinite bound; JFreeChart then
+  refuses to draw the chart ("Must be finite."). The `FixedConfiguration` replaces such an extreme by the column's
+  smallest or largest finite value (none: ignored), as QtRocket does.
+
+Where OpenRocket's own plot (its sweep with its configuration) has other ranges or does not draw, the table also
+holds them (`"openRocket"`), and every plot names the fixes that change it (`"fixes"`: `"129"`, `"131"`,
+`"131-nan"`, `"infinite-extreme"`); the generator refuses a plot whose OpenRocket answer differs where no fix
+applies. Over the 80 plots: bug 129 changes the 32 with a total roll row, bug 131 the all-negative rows of 11
+designs, and "Tube fin rocket"'s roll damping over the Mach numbers is the one OpenRocket cannot draw.
+
+`gen_ca_plots.py` writes the table, one plot per line, every double as in the other tables. It checks what the tests
+rely on: 16 examples of five plots, every chart drawn, the filled axes the automatic ones, no infinite range, the
+series' points, colour indices (their places) and legend keys (`<row>:<component>`), one legend entry per series;
+the conditions those of the component analysis goldens' manifest; and every swept value the component analysis goldens
+hold for the same design and sweep (the rocket's columns at every point, the other assemblies' at their strides,
+every component's over `mach-coarse`), with the column's minimum and maximum, equal to the probe's, bit for bit: the
+two tables describe the same analysis. It marks a tool tip "risky" when a value within a relative 1e-11 of one it
+shows, or a libm's last bit (`SimulationPlotsProbe`'s rule), could change its text; the C++ test leaves those out,
+and the table has none.
+
+`tests/core/plot/ca_plot_golden_tests.cpp` loads each example settled (`loadSettledGoldenExample()`), sweeps with
+QtRocket's `CAParameterSweep` at the table's conditions, builds each plot's configuration (the preset from QtRocket's
+own with the rocket its row selector chooses; the others from the table, their components checked to be the first
+QtRocket offers) and compares `CAPlotModel` with the table (`compareCAPlotModel()`): the automatic axes, the titles,
+the labels, the series' names, rows, components, legend keys, units and colour indices, the legend and the tool tips
+exactly; the ranges and the data within a relative 1e-9 (an absolute 1e-15 for a value zero but for rounding).
+
 ## Running
 
 Requirements: Linux, JDK 17, python3 and an OpenRocket checkout at the commit of
@@ -175,11 +247,13 @@ OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-plo
 task of a temporary init script that prints the class path; OpenRocket's build files are not changed). The
 classes must be built from the checkout's HEAD (the script reads the commit OpenRocket's build stamps into
 `build.properties`). The head of `generate.sh` lists the rest of the environment (`JAVA`, `JAVAC`, `ALLOW_DIRTY`,
-`ALLOW_OTHER_COMMIT`, `PLOTS_WORK`). The script runs both probes.
+`ALLOW_OTHER_COMMIT`, `PLOTS_WORK`). The script runs the three probes; CAPlotsProbe also reads the bundled
+component presets (`data/components`) and compiles `tools/openrocket-analysis/shared/AnalysisEnvironment.java`, and
+`gen_ca_plots.py` reads the component analysis goldens (`tests/data/goldens/analysis/component-analysis/`).
 
 Each table is written into the work directory and compared with the committed one byte for byte: an equal table
 leaves the committed file alone, another replaces it (`--check` only compares and exits with status 1). The probes
 print the same on every run: they use no clock and no random number but seeded ones (the UUIDs; M7ChartsProbe's
 value sets), and run with a fixed locale, time zone and encoding, a fresh home directory and `java.util.prefs` store
 in the work directory (their `SwingPreferences` live there, which only Linux's implementation reads from that place:
-elsewhere it would use the user's own OpenRocket preferences). It takes about twenty seconds.
+elsewhere it would use the user's own OpenRocket preferences). It takes about forty seconds.
