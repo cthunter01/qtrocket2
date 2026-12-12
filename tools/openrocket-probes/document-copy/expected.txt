@@ -1,0 +1,29 @@
+== a document of the Estes Alpha III with three simulations, saved
+base: pos=0 hist=1 desc=[null] next=null stored=null undoAvail=false undoDesc=null redoAvail=false redoDesc=null saved=true sims=3 configs=5
+base statuses: A=UPTODATE B=NOT_SIMULATED C=NOT_SIMULATED
+== copy()
+base events: [D(Simulation) D(Simulation) D(Simulation) D(Simulation) D(Simulation) D(Simulation) D(Simulation) D(Simulation) D(Simulation)]
+base: pos=0 hist=1 desc=[null] next=null stored=null undoAvail=false undoDesc=null redoAvail=false redoDesc=null saved=false sims=3 configs=5
+copy: pos=0 hist=1 desc=[null] next=null stored=null undoAvail=true undoDesc=null redoAvail=false redoDesc=null saved=false sims=3 configs=5
+copy: file=null expressions=0 docpref=none photo=0 decals=0
+copy rocket: sameObject=false documentIsCopy=true ids=same(10) name=Estes Alpha III / Code Verification Rocket selected=f41bee5b configIdsEqual=true
+  A status=NOT_SIMULATED config=d010716e sameConfig=true document=base rocketIsCopys=true rod=2.5 data=false
+  B status=NOT_SIMULATED config=f41bee5b sameConfig=true document=base rocketIsCopys=true rod=0.0 data=false ext0=info.openrocket.core.simulation.extension.example.AirStart/clone
+  C status=NOT_SIMULATED config=3e8d1280 sameConfig=true document=base rocketIsCopys=true rod=0.0 data=false
+== a change of the copy's simulation A
+setName: base events=[D(Simulation)] copy events=[] base saved=false copy saved=false
+setLaunchRodLength: base events=[D(Simulation)] copy events=[] base rod=2.5
+simulate: base events=[D(Simulation)] copy events=[] copy A=UPTODATE base A=UPTODATE
+base: pos=0 hist=1 desc=[null] next=null stored=null undoAvail=false undoDesc=null redoAvail=false redoDesc=null saved=false sims=3 configs=5
+copy: pos=0 hist=1 desc=[null] next=null stored=null undoAvail=true undoDesc=null redoAvail=false redoDesc=null saved=false sims=3 configs=5
+== an edit of either rocket
+copy nose: base events=[] copy events=[U D(NoseCone) D(NoseCone)] base length=0.07 copy A=OUTDATED base A=UPTODATE
+base nose: base events=[U D(NoseCone) D(NoseCone)] copy events=[] copy length=0.12
+== a copy of the copy
+base events: [D(Simulation) D(Simulation) D(Simulation) D(Simulation) D(Simulation) D(Simulation) D(Simulation) D(Simulation) D(Simulation)] copy events: []
+copy2: pos=0 hist=1 desc=[null] next=null stored=null undoAvail=true undoDesc=null redoAvail=false redoDesc=null saved=false sims=3 configs=5
+  A2 status=NOT_SIMULATED config=d010716e sameConfig=true document=base rocketIsCopys=true rod=1.0 data=false
+  B status=NOT_SIMULATED config=f41bee5b sameConfig=true document=base rocketIsCopys=true rod=0.0 data=false ext0=info.openrocket.core.simulation.extension.example.AirStart/clone
+  C status=NOT_SIMULATED config=3e8d1280 sameConfig=true document=base rocketIsCopys=true rod=0.0 data=false
+== a copy of a document without simulations
+empty copy: pos=0 hist=1 desc=[null] next=null stored=null undoAvail=false undoDesc=null redoAvail=false redoDesc=null saved=true sims=0 configs=5

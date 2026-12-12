@@ -35,6 +35,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `figure3d-materials` | `tests/data/goldens/gui/figure3d-materials/` (`index.json`, a `<design>.json` per design, `cases.json`) | `MaterialPinsProbe` | `fixes.py` (QtRocket's fixes, as edits of OpenRocket's binder sources), `gen_figure3d_material_pins.py` (and `open-designs/designs.py`) | `tests/core/figure3d/Figure3DMaterialPins.h` (with `Figure3DMaterialPinChecks.h`; `QtRocket_test_support`): `figure3d_material_pins_golden_tests.cpp` (`Figure3DMaterialPinsGolden`, the family's own consistency and the binder's rules); Milestone 6's run 2: `Figure3DMaterialGolden` (QtRocket's material model, its bindings and the frame plan's draws against every design and case) |
 | `figure3d-scene` | `tests/data/goldens/gui/figure3d-scene/` (`index.json`, a `<design>.json` per design, `cases.json`) | `ScenePinsProbe` (with `figure3d-meshes`' `MeshFixes`, `MeshCases` and `MeshPinsProbe.settle()`) | `gen_figure3d_scene_pins.py` (and `open-designs/designs.py`, `figure3d-meshes/fixes.py`) | `tests/core/figure3d/Figure3DScenePins.h` (with `Figure3DScenePinChecks.h`; `QtRocket_test_support`): `figure3d_scene_pins_golden_tests.cpp` (`Figure3DScenePinsGolden`, the family's own consistency and the camera's rules); Milestone 6's run 2: `Figure3DSceneGolden` (QtRocket's camera, controller, rocket rotation, input and picker against every design and case) and the ports of `CameraTest`, `CameraControllerTest`, `DefaultRaycasterTest` and `CameraPointOfInterestPassTest` |
 | `materials` | `tests/data/goldens/gui/materials/materials.json` | `MaterialsProbe` | `gen_materials_pins.py` | `tests/core/goldens/MaterialsPins.h` (with `SwingEntryPin.h`; `MaterialsPinChecks.h`): `materials_pins_golden_tests.cpp`; `tests/gui/binding/MaterialBindingTests.cpp`, `tests/gui/dialogs/custom_material_dialog_golden_tests.cpp`, `tests/gui/configdialog/material_combo_actions_golden_tests.cpp`, `tests/gui/dialogs/material_edit_panel_golden_tests.cpp` (the Materials page, and the scenarios `preferences-cancel` and `preferences-reset` through the real preferences dialog) |
+| `optimizer` | `tests/data/goldens/gui/optimizer/optimizer.json` | `OptimizerModifiersProbe`, `OptimizerDialogProbe` (with `OptimizerEnvironment`) | `gen_optimizer_pins.py` | `tests/core/optimization/OptimizerPins.h` (`QtRocket_test_support`): `optimizer_pins_golden_tests.cpp` (`OptimizerModifiersGolden`: `DefaultSimulationModifierService` over the 16 examples; `OptimizerParametersGolden`: `DefaultOptimizableParameterService`; `OptimizerDialogsGolden`: the dialog's part against QtRocket's services); Milestone 7's run 3 (the optimizer dialog) and run 4 (`OptimizerExitGolden`) |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -1343,6 +1344,50 @@ Kept (no bug number): the wheel's fixed step of one world unit (5 cm) per notch 
 orientation and the rocket's rotation where F keeps them; right and Alt drags turn the light, which nothing saves; a
 pick never sees through the nearest surface.
 
+## optimizer
+
+Milestone 7's run 2, part O4: what OpenRocket's optimization services give and what its Rocket optimization dialog
+(`GeneralOptimizationDialog`) shows of them, for QtRocket's services (`optimization/DefaultSimulationModifierService`,
+`DefaultOptimizableParameterService`), run 3's dialog and run 4's `OptimizerExitGolden`. One JSON document,
+`tests/data/goldens/gui/optimizer/optimizer.json`, written whole, from two probes that share
+`optimizer/probe/OptimizerEnvironment.java` (the examples' environment of QtRocket's goldens, `GoldenExamples.h`: the
+bundled motors, the six presets of the example designs, `MotorNameColumn` false, the recording translator; and
+tools/openrocket-goldens' `AutomaticDimensions.settle()`).
+
+`OptimizerModifiersProbe` (headless) loads and settles each of the 16 examples of `data/examples` and asks
+`OptimizationServiceHelper` for the modifiers of its copy (`OpenRocketDocument.copy()`, settled), as the dialog does.
+"designs" holds, per example in name order, its modifiers in the services' order: the component's tree path (child
+indices from the rocket), name and Java class, the translation keys of the name and description (the keys the
+translator was asked for, checked to be the key and the key followed by ".desc"), the English texts, the unit group
+(`UnitGroup`'s field without `UNITS_`), the minimum and maximum, "rangeBase" (the current value in a new simulation
+of the copy's rocket, which the default range is made from: the rocket's selected configuration) and "current" (in
+the copy's first simulation, what the dialog shows first). 781 modifiers. "parameters" holds the nine parameters of
+the services in their order: Java class, the key of the name, the name with the default units ("Stability (cm)") and
+the unit group; "units" the default length unit.
+
+`OptimizerDialogProbe` (under `xvfb-run`: a JDialog, made and never shown) makes the dialog over "A simple model
+rocket", "Two stage high power rocket" and "Pods--airframes and winglets": "dialogs" holds, before and after the
+first, the second and the last modifier node of the tree (pre-order) are selected and added with "Add" and the
+table's first row selected, the dialog's walk (`SwingFacts`' format: `SwingEntryPin`) and its modifier tree (every
+node of the tree's model in pre-order, shown or not: depth, kind (component, group, modifier), the renderer's text,
+tooltip and font style, a component's class, whether it is visible, expanded, selected, and a modifier whether it is
+among the chosen ones), and after, the table's rows (the four cells as their renderers show them and the model's
+values) and the added modifiers.
+
+QtRocket's fix of OpenRocket bug 167: OpenRocket's default range of a modifier (`setDefaultMinMax()`: the minimum v / 2,
+then the maximum v * 2, with `AbstractSimulationModifier`'s setters, which lower the minimum to a maximum below it) is
+the singular [2v, 2v] for a negative current value v; QtRocket sets the smaller end first, [2v, v / 2]. The generator
+applies the fix: for every modifier with a default range (all but the keys of `FIXED_RANGE_KEYS`) it replays
+OpenRocket's setters (`MathUtil.equals()` included) on the probe's texts of v / 2 and v * 2 and checks that the replay
+gives the probe's range, then replays QtRocket's order for a negative v; a modifier whose range changes holds
+QtRocket's minimum and maximum, with OpenRocket's beside them (`"java": {"min", "max"}`, as "Java's values beside
+QtRocket's" under "figure3d-meshes"), and "toolFixes" lists the JSON pointers of the changed values. One modifier
+changes: the cant angle of "Simulation extensions"' CONTROL fin set (its maximum). A current value of zero keeps
+OpenRocket's [0, 0] (plan 14.4).
+
+The tests compare kinds, keys, texts and unit groups exactly and the numbers within a relative 1e-9 (an absolute
+1e-15 near zero); on Linux every number is the same to the bit.
+
 ## Regenerating
 
 Requirements:
@@ -1514,6 +1559,8 @@ cannot on xvfb (the tables hold Show Prompt and Command Line alone).
 same table, and so did a run in a KDE session (it prints no size). Its answers come from a timer, but what it
 prints does not depend on when the timer fires: each answer runs inside the dialog's modal loop, and the
 transcript holds no time. The in-use messages' design order, a `HashMap`'s of documents, is sorted away.
+`optimizer` (Milestone 7) reseeds from the design's file name before each load (the table shows no UUID); its
+transcripts hold no size and no time, and two runs gave the same table.
 `figure3d-meshes` (Milestone 6) reseeds from the design's name before each design and from "case <name>" before each
 case (a case builds its design, which draws UUIDs; nothing it prints depends on them: the components are printed in
 tree order); it runs headless, outside any desktop session as the other families, and prints nothing that depends on
@@ -1722,6 +1769,12 @@ set's separate inside appearance and a hidden component (the steps `setSeparateI
 Milestone 6's run 3, part S2 (the Graphics page's 3D group shown): `preferences` marks the group's walk lines `""`
 but for the level of detail's combo, `items` (`kGraphicsPageWalkMarks`; the generator no longer accepts `M6`); the
 walk's and the steps' lines stayed byte for byte the same. Two runs of `--check` gave the same table.
+
+Milestone 7's run 2, part O4, added `optimizer` (from the M7 optimizer scout's `OptimizerProbe` part "modifiers" and
+its `OptimizerDialogProbe`: the examples settled and their copies' modifiers with their keys, the current values in
+the services' own simulation and the first one, the parameters with their keys, and the dialog's walk and modifier
+tree before and after adding three modifiers); its generator applies QtRocket's fix of OpenRocket bug 167 (the default
+range of a negative value) to OpenRocket's values. Two runs of `--check` gave the same table.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

@@ -7,6 +7,7 @@
 #
 # The families (all of them when none is named), one directory each beside this script:
 #   component-analysis   the component analysis (ComponentAnalysisGoldens)
+#   optimizer            the rocket optimizer's paths (OptimizerGoldens)
 #
 # Every table is written into the work directory first and compared with the committed file byte for byte: an
 # equal table leaves the committed file as it is, another one replaces it, and a committed file the family no
@@ -34,10 +35,11 @@
 # data/components, OpenRocket's bundled databases byte for byte, which the script checks against the digests the
 # goldens' manifest records, and data/examples) and nothing of the user's: they run headless, with a home
 # directory, a java.util.prefs store and a temporary directory of their own in the work directory (only Linux's
-# java.util.prefs implementation reads that store from there). The component analysis takes about ten seconds.
+# java.util.prefs implementation reads that store from there). The component analysis takes about ten seconds, the
+# optimizer about as long.
 set -euo pipefail
 
-all_families=(component-analysis)
+all_families=(component-analysis optimizer)
 
 check=false
 families=()
@@ -276,6 +278,9 @@ for family in "${families[@]}"; do
             run_family component-analysis \
                 info.openrocket.swing.gui.dialogs.componentanalysis.ComponentAnalysisGoldens \
                 "${commit}" "${build_version}" "${dirty}" "${inputs[@]}"
+            ;;
+        optimizer)
+            run_family optimizer analysis.OptimizerGoldens "${commit}" "${build_version}" "${dirty}" "${inputs[@]}"
             ;;
     esac
     compare_tables "tests/data/goldens/analysis/${family}" "${work}/${family}/out"

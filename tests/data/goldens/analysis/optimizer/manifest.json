@@ -1,0 +1,20 @@
+{
+ "schema": "optimizer-manifest",
+ "schemaVersion": 1,
+ "generator": "tools/openrocket-analysis/generate.sh optimizer (OptimizerGoldens)",
+ "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf","version":"26.xx-SNAPSHOT-5f164fd0e","dirty":false,"javaVersion":"17.0.20.1"},
+ "mach": 0.3,
+ "stepSizeLimit": 0.005,
+ "margins": {"stability":1.0E-7,"flight":1.0E-4},
+ "toolFixes": [],
+ "cases": [
+  {"name":"seek-2-cal-fin-height","file":"seek-2-cal-fin-height.json"},
+  {"name":"seek-2-cal-fin-height-nose-length","file":"seek-2-cal-fin-height-nose-length.json"},
+  {"name":"maximize-cal-fins-tube-3d","file":"maximize-cal-fins-tube-3d.json"},
+  {"name":"minimize-cm-two-stage","file":"minimize-cm-two-stage.json"},
+  {"name":"maximize-cal-pods","file":"maximize-cal-pods.json"},
+  {"name":"seek-15-cm-boosters","file":"seek-15-cm-boosters.json"},
+  {"name":"minimize-cal-clustered","file":"minimize-cal-clustered.json"},
+  {"name":"maximize-apogee-nose-tube","file":"maximize-apogee-nose-tube.json"}
+ ]
+}

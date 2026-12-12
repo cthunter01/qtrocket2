@@ -1,0 +1,172 @@
+java 17.0.20.1
+== PARAMETERS
+PARAM MaximumAltitudeParameter | Apogee altitude | UNITS_DISTANCE | m
+PARAM MaximumVelocityParameter | Maximum velocity | UNITS_VELOCITY | m/s
+PARAM MaximumAccelerationParameter | Maximum acceleration | UNITS_ACCELERATION | m/s²
+PARAM StabilityParameter | Stability (cal) | UNITS_STABILITY_CALIBERS | cal
+PARAM StabilityParameter | Stability (cm) | UNITS_LENGTH | cm
+PARAM GroundHitVelocityParameter | Ground hit speed | UNITS_VELOCITY | m/s
+PARAM LandingDistanceParameter | Landing distance | UNITS_DISTANCE | m
+PARAM TotalFlightTimeParameter | Total flight time | UNITS_LONG_TIME | s
+PARAM DeploymentVelocityParameter | Velocity at parachute deployment | UNITS_VELOCITY | m/s
+== STABILITY A simple model rocket.ork simulation 'Simulation 1' mach=0.3
+MODIFIER Trapezoidal fin set: Height min=0.015 max=0.06 current=0.03 scaled=0.3333333333333333
+MODIFIER Nose cone: Length min=0.05 max=0.2 current=0.1 scaled=0.3333333333333333
+POINT (0.3333333333333333, 0.3333333333333333) state=[0.03, 0.1]
+  PARAM relative=3.303570447461426 absolute=0.08258926118653565
+  DOMAIN min 1 cal distance=0.0 reference=3.303570447461426 cal
+  DOMAIN max 3 cal distance=0.3035704474614258 reference=3.303570447461426 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.0025892611865356435 reference=0.08258926118653565 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.0025892611865356435 reference=3.303570447461426 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.3035704474614258 reference=3.303570447461426 cal
+  DOMAIN min 4 cal max 5 cal distance=0.6964295525385742 reference=3.303570447461426 cal
+  DOMAIN none relative distance=0.0 reference=3.303570447461426 cal
+  DOMAIN none absolute distance=0.0 reference=0.08258926118653565 cm
+  DOMAIN identity distance=-1.0 reference=null
+POINT (0.0, 0.0) state=[0.015, 0.05]
+  PARAM relative=0.8300316438672728 absolute=0.02075079109668182
+  DOMAIN min 1 cal distance=0.1699683561327272 reference=0.8300316438672728 cal
+  DOMAIN max 3 cal distance=0.0 reference=0.8300316438672728 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.0 reference=0.02075079109668182 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.1699683561327272 reference=0.8300316438672728 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.0 reference=0.8300316438672728 cal
+  DOMAIN min 4 cal max 5 cal distance=3.169968356132727 reference=0.8300316438672728 cal
+  DOMAIN none relative distance=0.0 reference=0.8300316438672728 cal
+  DOMAIN none absolute distance=0.0 reference=0.02075079109668182 cm
+  DOMAIN identity distance=-1.0 reference=null
+POINT (1.0, 1.0) state=[0.06, 0.2]
+  PARAM relative=5.087568473129744 absolute=0.1271892118282436
+  DOMAIN min 1 cal distance=0.0 reference=5.087568473129744 cal
+  DOMAIN max 3 cal distance=2.0875684731297444 reference=5.087568473129744 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.04718921182824361 reference=0.1271892118282436 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.04718921182824361 reference=5.087568473129744 cal
+  DOMAIN min 0.02 m max 3 cal distance=2.0875684731297444 reference=5.087568473129744 cal
+  DOMAIN min 4 cal max 5 cal distance=0.08756847312974436 reference=5.087568473129744 cal
+  DOMAIN none relative distance=0.0 reference=5.087568473129744 cal
+  DOMAIN none absolute distance=0.0 reference=0.1271892118282436 cm
+  DOMAIN identity distance=-1.0 reference=null
+POINT (0.0, 1.0) state=[0.015, 0.2]
+  PARAM relative=1.8318599097630828 absolute=0.04579649774407707
+  DOMAIN min 1 cal distance=0.0 reference=1.8318599097630828 cal
+  DOMAIN max 3 cal distance=0.0 reference=1.8318599097630828 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.0 reference=0.04579649774407707 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.0 reference=1.8318599097630828 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.0 reference=1.8318599097630828 cal
+  DOMAIN min 4 cal max 5 cal distance=2.1681400902369172 reference=1.8318599097630828 cal
+  DOMAIN none relative distance=0.0 reference=1.8318599097630828 cal
+  DOMAIN none absolute distance=0.0 reference=0.04579649774407707 cm
+  DOMAIN identity distance=-1.0 reference=null
+POINT (1.0, 0.0) state=[0.06, 0.05]
+  PARAM relative=3.33392451110045 absolute=0.08334811277751125
+  DOMAIN min 1 cal distance=0.0 reference=3.33392451110045 cal
+  DOMAIN max 3 cal distance=0.33392451110045007 reference=3.33392451110045 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.00334811277751125 reference=0.08334811277751125 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.00334811277751125 reference=3.33392451110045 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.33392451110045007 reference=3.33392451110045 cal
+  DOMAIN min 4 cal max 5 cal distance=0.6660754888995499 reference=3.33392451110045 cal
+  DOMAIN none relative distance=0.0 reference=3.33392451110045 cal
+  DOMAIN none absolute distance=0.0 reference=0.08334811277751125 cm
+  DOMAIN identity distance=-1.0 reference=null
+POINT (0.08333333333333337, 0.3333333333333333) state=[0.018750000000000003, 0.1]
+  PARAM relative=2.038028435665886 absolute=0.050950710891647155
+  DOMAIN min 1 cal distance=0.0 reference=2.038028435665886 cal
+  DOMAIN max 3 cal distance=0.0 reference=2.038028435665886 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.0 reference=0.050950710891647155 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.0 reference=2.038028435665886 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.0 reference=2.038028435665886 cal
+  DOMAIN min 4 cal max 5 cal distance=1.9619715643341138 reference=2.038028435665886 cal
+  DOMAIN none relative distance=0.0 reference=2.038028435665886 cal
+  DOMAIN none absolute distance=0.0 reference=0.050950710891647155 cm
+  DOMAIN identity distance=-1.0 reference=null
+POINT (0.5, 0.25) state=[0.0375, 0.08750000000000001]
+  PARAM relative=3.50176148339797 absolute=0.08754403708494926
+  DOMAIN min 1 cal distance=0.0 reference=3.50176148339797 cal
+  DOMAIN max 3 cal distance=0.5017614833979702 reference=3.50176148339797 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.007544037084949259 reference=0.08754403708494926 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.007544037084949259 reference=3.50176148339797 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.5017614833979702 reference=3.50176148339797 cal
+  DOMAIN min 4 cal max 5 cal distance=0.4982385166020298 reference=3.50176148339797 cal
+  DOMAIN none relative distance=0.0 reference=3.50176148339797 cal
+  DOMAIN none absolute distance=0.0 reference=0.08754403708494926 cm
+  DOMAIN identity distance=-1.0 reference=null
+POINT (-0.25, 0.5) state=[0.00375, 0.125]
+  PARAM relative=-5.466340561007641 absolute=-0.13665851402519102
+  DOMAIN min 1 cal distance=6.466340561007641 reference=-5.466340561007641 cal
+  DOMAIN max 3 cal distance=0.0 reference=-5.466340561007641 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.15665851402519101 reference=-0.13665851402519102 cm
+  DOMAIN min 1 cal max 0.08 m distance=6.466340561007641 reference=-5.466340561007641 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.15665851402519101 reference=-5.466340561007641 cal
+  DOMAIN min 4 cal max 5 cal distance=9.466340561007641 reference=-5.466340561007641 cal
+  DOMAIN none relative distance=0.0 reference=-5.466340561007641 cal
+  DOMAIN none absolute distance=0.0 reference=-0.13665851402519102 cm
+  DOMAIN identity distance=-1.0 reference=null
+== STABILITY Pods--airframes and winglets.ork simulation 'Simulation 1'
+  PARAM relative=2.0294648001445537 absolute=0.06830163784886495
+  DOMAIN min 1 cal distance=0.0 reference=2.0294648001445537 cal
+  DOMAIN max 3 cal distance=0.0 reference=2.0294648001445537 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.0 reference=0.06830163784886495 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.0 reference=2.0294648001445537 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.0 reference=2.0294648001445537 cal
+  DOMAIN min 4 cal max 5 cal distance=1.9705351998554463 reference=2.0294648001445537 cal
+  DOMAIN none relative distance=0.0 reference=2.0294648001445537 cal
+  DOMAIN none absolute distance=0.0 reference=0.06830163784886495 cm
+  DOMAIN identity distance=-1.0 reference=null
+== STABILITY Parallel booster staging.ork simulation 'Simulation 1'
+  PARAM relative=2.7943829068280537 absolute=0.16040875638355756
+  DOMAIN min 1 cal distance=0.0 reference=2.7943829068280537 cal
+  DOMAIN max 3 cal distance=0.0 reference=2.7943829068280537 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.08040875638355756 reference=0.16040875638355756 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.08040875638355756 reference=2.7943829068280537 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.0 reference=2.7943829068280537 cal
+  DOMAIN min 4 cal max 5 cal distance=1.2056170931719463 reference=2.7943829068280537 cal
+  DOMAIN none relative distance=0.0 reference=2.7943829068280537 cal
+  DOMAIN none absolute distance=0.0 reference=0.16040875638355756 cm
+  DOMAIN identity distance=-1.0 reference=null
+== STABILITY Clustered motors.ork simulation 'Simulation 1'
+  PARAM relative=1.989812171866859 absolute=0.10943966945267725
+  DOMAIN min 1 cal distance=0.0 reference=1.989812171866859 cal
+  DOMAIN max 3 cal distance=0.0 reference=1.989812171866859 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.029439669452677245 reference=0.10943966945267725 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.029439669452677245 reference=1.989812171866859 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.0 reference=1.989812171866859 cal
+  DOMAIN min 4 cal max 5 cal distance=2.010187828133141 reference=1.989812171866859 cal
+  DOMAIN none relative distance=0.0 reference=1.989812171866859 cal
+  DOMAIN none absolute distance=0.0 reference=0.10943966945267725 cm
+  DOMAIN identity distance=-1.0 reference=null
+== STABILITY Two stage high power rocket.ork simulation 'Simulation 1'
+  PARAM relative=2.2440622042207217 absolute=0.2279967199488253
+  DOMAIN min 1 cal distance=0.0 reference=2.2440622042207217 cal
+  DOMAIN max 3 cal distance=0.0 reference=2.2440622042207217 cal
+  DOMAIN min 0.02 m max 0.08 m distance=0.1479967199488253 reference=0.2279967199488253 cm
+  DOMAIN min 1 cal max 0.08 m distance=0.1479967199488253 reference=2.2440622042207217 cal
+  DOMAIN min 0.02 m max 3 cal distance=0.0 reference=2.2440622042207217 cal
+  DOMAIN min 4 cal max 5 cal distance=1.7559377957792783 reference=2.2440622042207217 cal
+  DOMAIN none relative distance=0.0 reference=2.2440622042207217 cal
+  DOMAIN none absolute distance=0.0 reference=0.2279967199488253 cm
+  DOMAIN identity distance=-1.0 reference=null
+== FUNCTION seek 2 cal, min 1 cal parameter 'Stability (cal)'
+  EVAL (0.0) state=[0.015 cm] domain=1.1537254256935492 cal parameter=1.1537254256935492 cal goal=0.8462745743064508
+  VALUE (0.0) = 0.8462745743064508
+  EVAL (0.5) state=[0.0375 cm] domain=3.6383474289314877 cal parameter=3.6383474289314877 cal goal=1.6383474289314877
+  VALUE (0.5) = 1.6383474289314877
+  EVAL (1.0) state=[0.06 cm] domain=3.9035126298578193 cal parameter=3.9035126298578193 cal goal=1.9035126298578193
+  VALUE (1.0) = 1.9035126298578193
+  EVAL (0.07893370497854901) state=[0.018552016724034705 cm] domain=2.0000164759578443 cal parameter=2.0000164759578443 cal goal=1.6475957844264144E-5
+  VALUE (0.07893370497854901) = 1.6475957844264144E-5
+== FUNCTION maximize absolute, identity parameter 'Stability (cm)'
+  EVAL (0.25, 0.75) state=[0.02625 cm, 0.16250000000000003 cm] domain=null parameter=0.09118644627883388 cm goal=-0.09118644627883388
+  VALUE (0.25, 0.75) = -0.09118644627883388
+  EVAL (1.0, 0.0) state=[0.06 cm, 0.05 cm] domain=null parameter=0.08334811277751125 cm goal=-0.08334811277751125
+  VALUE (1.0, 0.0) = -0.08334811277751125
+== FUNCTION minimize relative, min 0.02 m max 0.08 m parameter 'Stability (cal)'
+  EVAL (0.5, 0.5) state=[0.0375 cm, 0.125 cm] domain=0.0978494840244114 cm parameter=null goal=1.0178494840244114E200
+  VALUE (0.5, 0.5) = 1.0178494840244114E200
+  EVAL (0.0, 0.0) state=[0.015 cm, 0.05 cm] domain=0.02075079109668182 cm parameter=0.8300316438672728 cal goal=0.8300316438672728
+  VALUE (0.0, 0.0) = 0.8300316438672728
+  EVAL (1.0, 1.0) state=[0.06 cm, 0.2 cm] domain=0.1271892118282436 cm parameter=null goal=1.0471892118282435E200
+  VALUE (1.0, 1.0) = 1.0471892118282435E200
+== FUNCTION seek 3 cal, min 4 cal max 5 cal parameter 'Stability (cal)'
+  EVAL (0.0) state=[0.015 cm] domain=1.1537254256935492 cal parameter=null goal=3.84627457430645E200
+  VALUE (0.0) = 3.84627457430645E200
+  EVAL (1.0) state=[0.06 cm] domain=3.9035126298578193 cal parameter=null goal=1.0964873701421806E200
+  VALUE (1.0) = 1.0964873701421806E200

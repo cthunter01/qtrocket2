@@ -244,11 +244,11 @@ class Simulation;
 ///   bug 154, its core part).
 /// - getFileNoExtension() works on the UTF-8 form of the path.
 /// - The constructor is public (Java: package-private, for the factory and the tests).
-/// - Not ported: copy(), which only the optimization dialog uses and which copies neither the
-///   custom expressions, the document preferences nor the decals (it comes with the optimizer);
-///   getDefaultOBJOptions() and the OBJ export options (OBJ export is not part of Milestone
-///   1); the static logger and the static application preferences, which the constructor reads
-///   for those options only.
+/// - copy() changes nothing of the document it copies (OpenRocket bug 162), and its components
+///   name decal images the copy's registry does not hold (see there).
+/// - Not ported: getDefaultOBJOptions() and the OBJ export options (OBJ export is not part of
+///   Milestone 1); the static logger and the static application preferences, which the
+///   constructor reads for those options only.
 /// - Not copyable and not movable: the rocket, the simulations and the listeners point at it.
 class OpenRocketDocument
 {
@@ -702,7 +702,51 @@ public:
     ///         IllegalArgumentException); nothing is changed then
     bool replaceMaterial(const Material& old, const Material& replacement);
 
-    // HOOK(optimizer): Java's copy() comes with the optimizer, its only user.
+    /// A copy of this document, for the optimizer, its only user (Java: copy(), "used from the
+    /// Optimization routine to store alternatives of the same rocket"; the optimization dialog's
+    /// working copy, made again by its Reset). As Java builds it:
+    /// - a new document (OpenRocketDocumentFactory::createDocumentFromRocket()) of a copy of the
+    ///   rocket with the original ids (Rocket::copyRocketWithOriginalId(): the same component ids,
+    ///   the same flight configurations, the same selected configuration), which belongs to the
+    ///   copy (Rocket::getDocument());
+    /// - for each simulation, in order, Simulation::duplicateSimulation() of the copy's rocket (the
+    ///   name, the configuration id, the conditions, the landing dispersion settings, clones of the
+    ///   extensions, copies of the plot appearances; not simulated) added to the copy with
+    ///   addSimulation(). So the copy hears its simulations (see the class comment), and holding
+    ///   one it is not saved and its undo history is dirty (isUndoAvailable(): the state the
+    ///   constructor made has no simulation), as Java's copy is.
+    /// Nothing else is copied, as in Java: the copy has no file, its storage options, document
+    /// preferences and photo settings are new ones, its document materials and decal images none,
+    /// and it has no custom expressions (Java's copy() copies none either, so a copy's
+    /// getFlightDataTypes() lacks theirs). An edit of either document, its rocket or a simulation,
+    /// leaves the other as it is.
+    ///
+    /// The duplicates' getDocument() stays this document, as in Java's duplicateSimulation()
+    /// (also for a copy of a copy: the simulations of both name the first document). A Simulation
+    /// only remembers it (see there), and the copy refers to this document nowhere else, so the
+    /// copy may outlive it; whoever reads getDocument() of a copy's simulation must know that the
+    /// document it names is alive. The duplicates share the simulations' preference store
+    /// (Simulation::getPreferences()), which must outlive the copy. copy() reads the rocket and
+    /// the simulations: it belongs to the thread that owns this document, and so does the copy.
+    ///
+    /// OpenRocket bug 162, fixed here (its first half; the second is RocketOptimizationFunction's,
+    /// whose evaluation copies have no document): Java's duplicates keep the copied document as
+    /// their change listener (Simulation.java:185-197, :813-818), so copy() itself tells it of a
+    /// change for every simulation whose conditions are not the default ones (the duplicate's
+    /// copyConditionsFrom(): up to three events each) and makes it unsaved, and every later
+    /// change of a copy's simulation, the optimizer's own and those of its worker thread, reaches
+    /// it: an opened optimization dialog marks the user's design modified. Here a document hears
+    /// only the simulations of its own list: copy() emits nothing in this document and leaves its
+    /// saved state, its modification id and its undo history as they were, and so does every
+    /// change of the copy and its simulations.
+    ///
+    /// Deviation from OpenRocket: the copy's components name the decal images of this document
+    /// (Decal::getImageName()), which the copy's registry does not hold, so the copy's
+    /// findDecalImage() finds none of them; Java's copy lists no image either
+    /// (getDecalList()), but its components hold the image objects themselves. Nothing that works
+    /// on a copy (the optimizer's evaluations and its 2D figure) reads an image.
+    [[nodiscard]] std::unique_ptr<OpenRocketDocument> copy() const;
+
     // HOOK(obj-export): Java's getDefaultOBJOptions() comes with the OBJ export.
 
 private:

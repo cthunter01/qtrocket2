@@ -84,6 +84,11 @@
 #                      OpenDesignsExitGolden and the cases of figure3d-scene/cases.txt, the picks on the meshes of
 #                      figure3d-meshes' copies with QtRocket's fixes; a directory of JSON documents; the probe runs
 #                      headless)
+#   optimizer          tests/data/goldens/gui/optimizer/optimizer.json (the simulation modifiers OpenRocket's optimization
+#                      services give each example design, with QtRocket's fix of OpenRocket's bug 167 applied by the
+#                      generator, the optimizable parameters, and the Rocket optimization dialog over three examples: its
+#                      walk and modifier tree before and after three modifiers are added; the dialog's probe runs under
+#                      xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -118,14 +123,14 @@
 # Linux's preferences implementation reads: elsewhere the probes would clear the user's own OpenRocket
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
-# simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel and materials,
-# xvfb-run.
+# simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials and
+# optimizer, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
-    design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene)
+    design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene optimizer)
 
 check=false
 families=()
@@ -190,8 +195,8 @@ for family in rocket-panel thrust-curves flight-config preset-chooser open-desig
         exit 1
     fi
 done
-# The families of Milestone 5, run 1, group N, that need a display.
-for family in design-tab appearance-panel materials; do
+# The families of Milestone 5, run 1, group N, and of Milestone 7 that need a display.
+for family in design-tab appearance-panel materials optimizer; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -754,6 +759,18 @@ for family in "${families[@]}"; do
             "${out}/figure3d-scene" "${commit}"
         finish_directory tests/data/goldens/gui/figure3d-scene "${out}/figure3d-scene"
         continue
+        ;;
+    optimizer)
+        # OpenRocket's optimization services over the example designs, headless (no widget is made); then its Rocket
+        # optimization dialog over three examples, a JDialog, which a headless AWT refuses to make (it is never shown).
+        # The six presets of the example designs come from the bundled presets' directory. A JSON document, written
+        # whole (nothing to copy first).
+        run_probe "${family}" OptimizerModifiersProbe headless "${repo}" "${repo}/data/components"
+        run_probe "${family}" OptimizerDialogProbe xvfb "${repo}" "${repo}/data/components" \
+            "A simple model rocket.ork" "Two stage high power rocket.ork" "Pods--airframes and winglets.ork"
+        file=tests/data/goldens/gui/optimizer/optimizer.json
+        python3 -I "${here}/${family}/gen_optimizer_pins.py" "${work}/OptimizerModifiersProbe.txt" \
+            "${work}/OptimizerDialogProbe.txt" "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac
     finish "${file}"
