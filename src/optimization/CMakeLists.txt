@@ -1,6 +1,8 @@
 target_sources(QtRocket_core PRIVATE
     AbstractSimulationModifier.cpp
     ComponentModifier.cpp
+    DefaultOptimizableParameterService.cpp
+    DefaultSimulationModifierService.cpp
     DeploymentVelocityParameter.cpp
     FlightConfigurationModifier.cpp
     FunctionOptimizer.cpp
@@ -17,6 +19,7 @@ target_sources(QtRocket_core PRIVATE
     RocketOptimizationFunction.cpp
     SearchPattern.cpp
     SimulationBasedParameter.cpp
+    SimulationModifierDefinitions.cpp
     StabilityDomain.cpp
     StabilityParameter.cpp
     SynchronousOptimizationDriver.cpp

@@ -18,6 +18,7 @@ add_library(QtRocket_test_support STATIC
     simulation/StepperTestSupport.cpp
     document/TestDocuments.cpp
     optimization/OptimizerPathTranscript.cpp
+    optimization/OptimizerPins.cpp
     optimization/RocketOptimizationTestSupport.cpp
     file/openrocket/ComponentHandlerTestSupport.cpp
     file/openrocket/DesignFileState.cpp
@@ -400,6 +401,8 @@ add_executable(QtRocket_core_tests
     document/test_documents_tests.cpp
     optimization/AbstractSimulationModifierTests.cpp
     optimization/ComponentModifierTests.cpp
+    optimization/DefaultOptimizableParameterServiceTests.cpp
+    optimization/DefaultSimulationModifierServiceTests.cpp
     optimization/FlightConfigurationModifierTests.cpp
     optimization/FunctionOptimizerTests.cpp
     optimization/GenericModifierTests.cpp
@@ -408,9 +411,11 @@ add_executable(QtRocket_core_tests
     optimization/optimization_goal_tests.cpp
     optimization/OptimizationCacheTests.cpp
     optimization/OptimizationPointTests.cpp
+    optimization/optimizer_pins_golden_tests.cpp
     optimization/RocketOptimizationFunctionTests.cpp
     optimization/SearchPatternTests.cpp
     optimization/SimulationBasedParameterTests.cpp
+    optimization/SimulationModifierDefinitionsTests.cpp
     optimization/StabilityDomainTests.cpp
     optimization/StabilityParameterTests.cpp
     optimization/StepSizeLimitControllerTests.cpp
