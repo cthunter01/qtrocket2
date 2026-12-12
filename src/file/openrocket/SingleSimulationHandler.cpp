@@ -131,7 +131,7 @@ Result<ElementHandler*> SingleSimulationHandler::openElement(std::string_view  e
     if (element == "landingdispersion")
     {
         m_landingDispersionSettingsHandler =
-            std::make_unique<LandingDispersionSettingsHandler>(attributes);
+            std::make_unique<LandingDispersionSettingsHandler>(attributes, warnings);
         return m_landingDispersionSettingsHandler.get();
     }
     warnings.add("Unknown element '" + std::string(element) + "', ignoring.");

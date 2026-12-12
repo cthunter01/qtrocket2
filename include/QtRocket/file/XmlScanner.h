@@ -98,8 +98,9 @@ public:
     /// well-formed UTF-8, an NCName by the name tables scan() applies to an XML 1.0 document
     /// (Xerces's XMLChar: a name start character, then name characters, and no colon, which would
     /// make a prefix), at most kMaxNameLength UTF-16 code units long, and not "xmlns", which
-    /// declares a namespace. For a writer that takes attribute names from data
-    /// (SimulationSaver): a name it passes keeps the document well-formed, given at most
+    /// declares a namespace. For a writer that takes attribute names from data (SimulationSaver
+    /// did for the landing dispersion settings while QtRocket kept them as text; none does
+    /// since they are typed): a name it passes keeps the document well-formed, given at most
     /// kMaxAttributes of them to an element and no name twice.
     [[nodiscard]] static bool isPlainAttributeName(std::string_view name);
 };

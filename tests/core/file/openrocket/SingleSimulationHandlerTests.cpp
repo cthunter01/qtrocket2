@@ -65,6 +65,10 @@ using QtRocket::Test::warningTexts;
 
 using Texts = std::vector<std::string>;
 
+// The name of the case "r3" is historical (the input of tier 9's SimProbe, which names the case):
+// since Milestone 7 every one of its four extensions (CSVSave, DampingMoment, PrintSimulation,
+// StopSimulation) has a provider, and QtRocket loads them as OpenRocket does (the case states no
+// difference). The generated block is left as the generator wrote it.
 constexpr auto kSimulationCases = std::to_array<SimulationCase>({
     // BEGIN GENERATED: simulation
     {.name     = "sim: no configid in conditions",
@@ -2400,28 +2404,8 @@ line two&#9;tab</name>
     ext StopSimulation id=info.openrocket.core.simulation.extension.example.StopSimulation name='Stop Simulation' config={reportRate = Integer 50; stopStep = Integer 2000; stopTime = Double 3.5; }
     data: branches=0 maxAlt=1.5 maxVel=NaN maxAcc=NaN maxMach=NaN tApogee=NaN tFlight=NaN vGround=NaN vRod=NaN vDeploy=NaN optDelay=NaN
 )out",
-     .qtrocket = R"out(
-  W[Other,NORMAL] Simulation extension with id 'info.openrocket.core.simulation.extension.example.CSVSave' not found.
-  W[Other,NORMAL] Simulation extension with id 'info.openrocket.core.simulation.extension.example.DampingMoment' not found.
-  W[Other,NORMAL] Simulation extension with id 'info.openrocket.core.simulation.extension.example.PrintSimulation' not found.
-  W[Other,NORMAL] Simulation extension with id 'info.openrocket.core.simulation.extension.example.StopSimulation' not found.
-  closed=simulations {} []
-  configs: 11111111-1111-1111-1111-111111111111
-  sims: 1
-  sim[0] name='Sim' stored=LOADED presync=OUTDATED status=LOADED fcid=11111111-1111-1111-1111-111111111111 simulated=equal
-    ext UnknownSimulationExtension id=info.openrocket.core.simulation.extension.example.CSVSave name='CSVSave' config={}
-    ext UnknownSimulationExtension id=info.openrocket.core.simulation.extension.example.DampingMoment name='DampingMoment' config={a = Integer 5; }
-    ext UnknownSimulationExtension id=info.openrocket.core.simulation.extension.example.PrintSimulation name='PrintSimulation' config={}
-    ext UnknownSimulationExtension id=info.openrocket.core.simulation.extension.example.StopSimulation name='StopSimulation' config={reportRate = Integer 50; stopStep = Integer 2000; stopTime = Double 3.5; }
-    data: branches=0 maxAlt=1.5 maxVel=NaN maxAcc=NaN maxMach=NaN tApogee=NaN tFlight=NaN vGround=NaN vRod=NaN vDeploy=NaN optDelay=NaN
-)out",
-     .why =
-         "QtRocket ships providers for four of OpenRocket's eight extensions: AirStart, "
-         "RollControl, JavaCode and ScriptingExtension (decision U1; see "
-         "SimulationExtensionRegistry::bundled()). CSVSave, DampingMoment, PrintSimulation and "
-         "StopSimulation have none yet, so a file that uses one of them loads with the warning for "
-         "an extension nobody knows and keeps it as an UnknownSimulationExtension with its id and "
-         "entries (decision D11), where OpenRocket loads the extension without a warning."},
+     .qtrocket = "",
+     .why      = ""},
     // END GENERATED: simulation
 });
 

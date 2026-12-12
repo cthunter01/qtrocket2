@@ -1,0 +1,1033 @@
+SCENARIO haisu-plain dt=0.01
+  extensions=
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=1564 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=623.612822351241 maxVelocity=119.27883750768981 maxAcceleration=132.0479886463001 maxMach=0.3508482812552055 timeToApogee=11.620051990285784 flightTime=43.40905478790515 groundHitVelocity=20.1888576397014 launchRodVelocity=15.752030012900233 deploymentVelocity=NaN optimumDelay=9.660051990285783
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=1564 types=71 optimumAltitude=623.612822351241 timeToOptimumAltitude=11.660051990285783 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.17600000000000013
+    event LAUNCHROD t=0.5640000000000004
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.000270740285987
+    event APOGEE t=11.660051990285783
+    event TUMBLE t=12.580051990285764
+    event GROUND_HIT t=43.40905478790515
+    event SIMULATION_END t=43.40905478790515
+    column time min=0.0 max=43.40905478790515 last=43.40905478790515 nan=0 first=0 at150=0.3000000000000002 at300=0.7195855374321913 at600=3.630051990285953 symbol=t
+    column altitude min=0.0 max=623.612822351241 last=0.0 nan=0 first=0 at150=0.23716029596100316 at300=5.869476835503037 at600=288.08577685574164 symbol=h
+    column velocity min=0.0 max=119.27883750768981 last=20.1888576397014 nan=0 first=0 at150=3.2158242077267025 at300=27.817312050826843 at600=90.56799990305949 symbol=Vt
+    column rollRate min=0.0 max=3.499112477846138 last=NaN nan=69 first=0 at150=0.0 at300=0.5739887464014363 at600=2.730925164421979 symbol=d\u03A6
+SCENARIO haisu-roll dt=0.01
+  extensions=Roll Control
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=1558 cantStart=0.0 cantLast=-0.17783267015847815 cantMaxAbs=0.17783267015847815 cantEnd=0.0 ends=1
+  summary maxAltitude=623.6119804308988 maxVelocity=119.2802840011361 maxAcceleration=132.04798743735105 maxMach=0.35084928723593933 timeToApogee=11.619999999999795 flightTime=43.409122251970594 groundHitVelocity=20.18877789960724 launchRodVelocity=15.752030012900233 deploymentVelocity=NaN optimumDelay=9.659999999999794
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=1558 types=72 optimumAltitude=623.6119804308988 timeToOptimumAltitude=11.659999999999794 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.17600000000000013
+    event LAUNCHROD t=0.5640000000000004
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.659999999999794
+    event TUMBLE t=12.579999999999774
+    event GROUND_HIT t=43.409122251970594
+    event SIMULATION_END t=43.409122251970594
+    column time min=0.0 max=43.409122251970594 last=43.409122251970594 nan=0 first=0 at150=0.3000000000000002 at300=0.7244233731867645 at600=3.689999999999964 symbol=t
+    column altitude min=0.0 max=623.6119804308988 last=0.0 nan=0 first=0 at150=0.23716029596100316 at300=6.005097432623179 at600=293.4879603054361 symbol=h
+    column velocity min=0.0 max=119.2802840011361 last=20.18877789960724 nan=0 first=0 at150=3.2158242077267025 at300=28.249911486030154 at600=89.66518351897464 symbol=Vt
+    column rollRate min=-0.03975219921996995 max=1.2062356379261134 last=NaN nan=69 first=0 at150=0.0 at300=0.5650053767529161 at600=0.004089607925264145 symbol=d\u03A6
+    column finCant min=-0.17783267015847815 max=0.0 last=-0.17783267015847815 nan=249 first=249 at150=NaN at300=-0.015214682138902974 at600=-0.1734828013306399 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-roll-airstart dt=0.01
+  extensions=Roll Control|Air-start (100 m, 50 m/s)
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=1657 cantStart=0.0 cantLast=-0.17924188637539792 cantMaxAbs=0.21936481178861883 cantEnd=0.0 ends=1
+  summary maxAltitude=1072.5461730978927 maxVelocity=160.98610308377974 maxAcceleration=127.63781372044748 maxMach=0.47451848499136257 timeToApogee=13.505997920347527 flightTime=66.68065921402442 groundHitVelocity=20.188776479758143 launchRodVelocity=49.61961360283116 deploymentVelocity=NaN optimumDelay=11.545997920347526
+  warning HIGH No recovery device defined in the simulation.
+  warning LOW Listeners modified the flight simulation
+  branch 0 rows=1657 types=72 optimumAltitude=1072.5461730978927 timeToOptimumAltitude=13.545997920347526 name=Stage1
+    event SIM_WARN t=0.0
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.002
+    event LAUNCHROD t=0.05200000000000003
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=13.545997920347526
+    event TUMBLE t=14.475997920347506
+    event GROUND_HIT t=66.68065921402442
+    event SIMULATION_END t=66.68065921402442
+    column time min=0.0 max=66.68065921402442 last=66.68065921402442 nan=0 first=0 at150=0.9900172585644784 at300=2.0299999999999994 at600=5.025997920347707 symbol=t
+    column altitude min=0.0 max=1072.5461730978927 last=0.0 nan=0 first=0 at150=165.51056137793634 at300=316.76109574749773 at600=691.5859540176158 symbol=h
+    column velocity min=0.037635860283068014 max=160.98610308377974 last=20.188776479758143 nan=0 first=0 at150=104.99766851881907 at300=157.99205705622293 at600=97.5249583981925 symbol=Vt
+    column rollRate min=-1.3355269544751855 max=1.8339049325097014 last=NaN nan=112 first=0 at150=1.5884693515168609 at300=-0.3663997707521611 at600=0.004636037924950642 symbol=d\u03A6
+    column finCant min=-0.21936481178861883 max=-0.0017453292519943214 last=-0.17924188637539792 nan=100 first=100 at150=-0.08900877966396775 at300=-0.18037875240111523 at600=-0.1730201956327238 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-airstart-250-20 dt=0.01
+  extensions=Air-start (250 m, 20 m/s)
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=1514 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=1021.2859198351676 maxVelocity=136.40607784751964 maxAcceleration=130.657639161422 maxMach=0.4025450141297087 timeToApogee=12.516257009617279 flightTime=63.26523897269535 groundHitVelocity=20.188858818572687 launchRodVelocity=19.776505985908063 deploymentVelocity=NaN optimumDelay=10.556257009617278
+  warning HIGH No recovery device defined in the simulation.
+  warning LOW Listeners modified the flight simulation
+  branch 0 rows=1514 types=71 optimumAltitude=1021.2859198351676 timeToOptimumAltitude=12.556257009617278 name=Stage1
+    event SIM_WARN t=0.0
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.002
+    event LAUNCHROD t=0.12800000000000009
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=12.556257009617278
+    event TUMBLE t=13.476257009617258
+    event GROUND_HIT t=63.26523897269535
+    event SIMULATION_END t=63.26523897269535
+    column time min=0.0 max=63.26523897269535 last=63.26523897269535 nan=0 first=0 at150=0.9609688374973553 at300=2.4062570096174936 at600=5.40625700961743 symbol=t
+    column altitude min=0.0 max=1021.2859198351676 last=0.0 nan=0 first=0 at150=284.2614075924907 at300=459.4439368963172 at600=760.5158263933939 symbol=h
+    column velocity min=0.044958394970636306 max=136.40607784751964 last=20.188858818572687 nan=0 first=0 at150=72.88447803981134 at300=126.4560727565429 at600=77.54117908923642 symbol=Vt
+    column rollRate min=0.0 max=3.926479090474582 last=NaN nan=107 first=0 at150=2.103838546918496 at300=3.6892667141769375 at600=2.3597351017699975 symbol=d\u03A6
+SCENARIO haisu-roll-custom dt=0.01
+  extensions=Roll Control
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=1567 cantStart=0.0 cantLast=0.05 cantMaxAbs=0.05 cantEnd=0.0 ends=1
+  summary maxAltitude=623.6126843360535 maxVelocity=119.28018930526278 maxAcceleration=132.04798848265594 maxMach=0.3508511172588966 timeToApogee=11.62155356124266 flightTime=43.41022076381623 groundHitVelocity=20.18885202691307 launchRodVelocity=15.752030010370063 deploymentVelocity=NaN optimumDelay=9.661553561242659
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=1567 types=72 optimumAltitude=623.6126843360535 timeToOptimumAltitude=11.661553561242659 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.17600000000000013
+    event LAUNCHROD t=0.5640000000000004
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.661553561242659
+    event TUMBLE t=12.57155356124264
+    event GROUND_HIT t=43.41022076381623
+    event SIMULATION_END t=43.41022076381623
+    column time min=0.0 max=43.41022076381623 last=43.41022076381623 nan=0 first=0 at150=0.3000000000000002 at300=0.692103957657845 at600=3.59155356124283 symbol=t
+    column altitude min=0.0 max=623.6126843360535 last=0.0 nan=0 first=0 at150=0.23716029596092242 at300=5.138126411655768 at600=284.5878234373228 symbol=h
+    column velocity min=0.0 max=119.28018930526278 last=20.18885202691307 nan=0 first=0 at150=3.21582420772109 at300=25.426237319903603 at600=91.1512449107989 symbol=Vt
+    column rollRate min=0.0 max=2.4799006009196165 last=NaN nan=69 first=0 at150=0.0 at300=0.5904038361757769 at600=1.955150482704651 symbol=d\u03A6
+    column finCant min=-0.05 max=0.05 last=0.05 nan=124 first=124 at150=0.015400000000000002 at300=0.04444416127393741 at600=-0.05 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-roll-nojitter dt=0.01
+  extensions=Roll Control
+  jitterReplacements=5956
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=1558 cantStart=0.0 cantLast=-0.17783225097523997 cantMaxAbs=0.17783225097523997 cantEnd=0.0 ends=1
+  summary maxAltitude=623.6119804738923 maxVelocity=119.28028400254355 maxAcceleration=132.04798743735012 maxMach=0.3508492872400802 timeToApogee=11.619999999999795 flightTime=43.40912165286819 groundHitVelocity=20.1887778998587 launchRodVelocity=15.752030012900233 deploymentVelocity=NaN optimumDelay=9.659999999999794
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=1558 types=72 optimumAltitude=623.6119804738923 timeToOptimumAltitude=11.659999999999794 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.17600000000000013
+    event LAUNCHROD t=0.5640000000000004
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.659999999999794
+    event TUMBLE t=12.579999999999774
+    event GROUND_HIT t=43.40912165286819
+    event SIMULATION_END t=43.40912165286819
+    column time min=0.0 max=43.40912165286819 last=43.40912165286819 nan=0 first=0 at150=0.3000000000000002 at300=0.7244233731867645 at600=3.689999999999964 symbol=t
+    column altitude min=0.0 max=623.6119804738923 last=0.0 nan=0 first=0 at150=0.23716029596100316 at300=6.005097432623179 at600=293.487960309927 symbol=h
+    column velocity min=0.0 max=119.28028400254355 last=20.1887778998587 nan=0 first=0 at150=3.2158242077267025 at300=28.249911486030154 at600=89.66518352223174 symbol=Vt
+    column rollRate min=-0.03975219922106886 max=1.2062356379261288 last=NaN nan=69 first=0 at150=0.0 at300=0.5650053767529161 at600=0.004089607924234072 symbol=d\u03A6
+    column finCant min=-0.17783225097523997 max=0.0 last=-0.17783225097523997 nan=249 first=249 at150=NaN at300=-0.015214682138902955 at600=-0.17348280133048097 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-plain-nojitter dt=0.01
+  extensions=
+  jitterReplacements=5980
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=1564 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=623.6128223778694 maxVelocity=119.27883750869643 maxAcceleration=132.04798864629964 maxMach=0.3508482812581695 timeToApogee=11.620051990285745 flightTime=43.40905363892521 groundHitVelocity=20.188857639861943 launchRodVelocity=15.752030012900233 deploymentVelocity=NaN optimumDelay=9.660051990285744
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=1564 types=71 optimumAltitude=623.6128223778694 timeToOptimumAltitude=11.660051990285744 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.17600000000000013
+    event LAUNCHROD t=0.5640000000000004
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0002707402859485
+    event APOGEE t=11.660051990285744
+    event TUMBLE t=12.580051990285725
+    event GROUND_HIT t=43.40905363892521
+    event SIMULATION_END t=43.40905363892521
+    column time min=0.0 max=43.40905363892521 last=43.40905363892521 nan=0 first=0 at150=0.3000000000000002 at300=0.7195855374321916 at600=3.6300519902859145 symbol=t
+    column altitude min=0.0 max=623.6128223778694 last=0.0 nan=0 first=0 at150=0.23716029596100316 at300=5.869476835503037 at600=288.08577685891413 symbol=h
+    column velocity min=0.0 max=119.27883750869643 last=20.188857639861943 nan=0 first=0 at150=3.2158242077267025 at300=27.817312050826843 at600=90.56799990532782 symbol=Vt
+    column rollRate min=0.0 max=3.4991124778724227 last=NaN nan=69 first=0 at150=0.0 at300=0.5739887464014365 at600=2.7309251644851606 symbol=d\u03A6
+SCENARIO haisu-roll-missing dt=0.01
+  extensions=Roll Control
+  result=error:A fin set with name 'NOPE' was not found
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=0 cantStart=NaN cantLast=NaN cantMaxAbs=0.0 cantEnd=NaN ends=0
+  summary maxAltitude=NaN maxVelocity=NaN maxAcceleration=NaN maxMach=NaN timeToApogee=NaN flightTime=NaN groundHitVelocity=NaN launchRodVelocity=NaN deploymentVelocity=NaN optimumDelay=NaN
+  warning HIGH No recovery device defined in the simulation.
+SCENARIO alpha-plain dt=0.01
+  extensions=
+  result=ok
+  caller cantBefore=0.02 cantAfter=0.02
+  spy steps=1787 cantStart=0.02 cantLast=0.02 cantMaxAbs=0.02 cantEnd=0.02 ends=1
+  summary maxAltitude=273.5389965417856 maxVelocity=102.92169339089519 maxAcceleration=271.11724783599675 maxMach=0.3029091152567987 timeToApogee=5.463862807945391 flightTime=89.32561493093137 groundHitVelocity=3.248399842472286 launchRodVelocity=18.707017127791758 deploymentVelocity=8.773067359535919 optimumDelay=3.870781249999989
+  branch 0 rows=1787 types=71 optimumAltitude=276.27594341205764 timeToOptimumAltitude=5.970781249999989 name=Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.054000000000000034
+    event LAUNCHROD t=0.17400000000000013
+    event BURNOUT t=2.1
+    event EJECTION_CHARGE t=5.1
+    event RECOVERY_DEVICE_DEPLOYMENT t=5.101
+    event APOGEE t=5.463862807945391
+    event GROUND_HIT t=89.32561493093137
+    event SIMULATION_END t=89.32561493093137
+    column time min=0.0 max=89.32561493093137 last=89.32561493093137 nan=0 first=0 at150=0.20550000000000015 at300=0.29152740773273395 at600=1.161290800239844 symbol=t
+    column altitude min=0.0 max=273.5389965417856 last=0.0 nan=0 first=0 at150=1.7316803522157942 at300=4.908493773858576 at600=71.70744549359767 symbol=h
+    column velocity min=0.0 max=102.92169339089519 last=3.248399842472286 nan=0 first=0 at150=26.723181705191074 at300=45.896650003639415 at600=93.87505127529701 symbol=Vt
+    column rollRate min=0.0 max=21.536298329407664 last=NaN nan=512 first=0 at150=3.5980294473687975 at300=9.28529971544527 at600=19.723223254561752 symbol=d\u03A6
+SCENARIO alpha-roll dt=0.01
+  extensions=Roll Control
+  result=ok
+  caller cantBefore=0.02 cantAfter=0.02
+  spy steps=2411 cantStart=0.02 cantLast=3.180484209149025E-6 cantMaxAbs=0.02 cantEnd=0.02 ends=1
+  summary maxAltitude=273.5439304920599 maxVelocity=102.92999406878668 maxAcceleration=271.11724783599675 maxMach=0.3029349351399133 timeToApogee=5.463867317673524 flightTime=89.32763271742127 groundHitVelocity=3.248379839967153 launchRodVelocity=18.707017127791758 deploymentVelocity=8.773774779737499 optimumDelay=3.870781249999989
+  branch 0 rows=2411 types=72 optimumAltitude=276.275943413697 timeToOptimumAltitude=5.970781249999989 name=Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.054000000000000034
+    event LAUNCHROD t=0.17400000000000013
+    event BURNOUT t=2.1
+    event EJECTION_CHARGE t=5.1
+    event RECOVERY_DEVICE_DEPLOYMENT t=5.101
+    event APOGEE t=5.463867317673524
+    event GROUND_HIT t=89.32763271742127
+    event SIMULATION_END t=89.32763271742127
+    column time min=0.0 max=89.32763271742127 last=89.32763271742127 nan=0 first=0 at150=0.20550000000000015 at300=0.29152740773273395 at600=0.7036235608763926 symbol=t
+    column altitude min=0.0 max=273.5439304920599 last=0.0 nan=0 first=0 at150=1.7316803522157942 at300=4.908493773858576 at600=31.85057726864863 symbol=h
+    column velocity min=0.0 max=102.92999406878668 last=3.248379839967153 nan=0 first=0 at150=26.723181705191074 at300=45.896650003639415 at600=78.23318747721984 symbol=Vt
+    column rollRate min=-3.025136940813158 max=14.088226881862854 last=NaN nan=512 first=0 at150=3.5980294473687975 at300=9.28529971544527 at600=-0.016640931658252443 symbol=d\u03A6
+    column finCant min=-0.00541087219083443 max=2.1868205178956338E-4 last=3.180484209149025E-6 nan=437 first=437 at150=NaN at300=NaN at600=1.4982833706134917E-4 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO beta-plain-boostercant dt=0.01
+  extensions=
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=2651 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=539.1504279748543 maxVelocity=166.58431486983875 maxAcceleration=211.09337266597282 maxMach=0.48995552277057924 timeToApogee=7.376349684116643 flightTime=169.28316378198622 groundHitVelocity=3.291674583238895 launchRodVelocity=11.921156802936135 deploymentVelocity=9.20793030192356 optimumDelay=3.9107812499999888
+  branch 0 rows=2250 types=71 optimumAltitude=542.1831964993822 timeToOptimumAltitude=7.910781249999989 name=Sustainer Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.09600000000000007
+    event LAUNCHROD t=0.2780000000000002
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event IGNITION t=2.0
+    event BURNOUT t=4.0
+    event EJECTION_CHARGE t=7.0
+    event RECOVERY_DEVICE_DEPLOYMENT t=7.001
+    event APOGEE t=7.376349684116643
+    event GROUND_HIT t=169.28316378198622
+    event SIMULATION_END t=169.28316378198622
+    column time min=0.0 max=169.28316378198622 last=169.28316378198622 nan=0 first=0 at150=0.2928172266237593 at300=0.5741420615347355 at600=1.1554066638745133 symbol=t
+    column altitude min=0.0 max=539.1504279748543 last=0.0 nan=0 first=0 at150=1.187698458500192 at300=10.15681060613055 at600=75.49715191217976 symbol=h
+    column velocity min=0.0 max=166.58431486983875 last=3.291674583238895 nan=0 first=0 at150=13.360603769809604 at300=54.45335804797172 at600=161.70276642417463 symbol=Vt
+    column rollRate min=0.0 max=16.43731595016015 last=NaN nan=963 first=0 at150=0.3835327595498491 at300=5.615935273268898 at600=16.0409168972243 symbol=d\u03A6
+  branch 1 rows=1143 types=71 optimumAltitude=231.3365526065191 timeToOptimumAltitude=3.456067968655664 name=Booster Stage
+    event IGNITION t=0.0
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event TUMBLE t=2.192675319638465
+    event APOGEE t=3.456067968655664
+    event GROUND_HIT t=26.81518711608375
+    event SIMULATION_END t=26.81518711608375
+    column time min=0.0 max=26.81518711608375 last=26.81518711608375 nan=0 first=0 at150=0.2928172266237593 at300=0.5741420615347355 at600=1.1554066638745133 symbol=t
+    column altitude min=0.0 max=231.3365526065191 last=0.0 nan=0 first=0 at150=1.187698458500192 at300=10.15681060613055 at600=75.49715191217976 symbol=h
+    column velocity min=0.0 max=166.58431486983875 last=10.151269807898816 nan=0 first=0 at150=13.360603769809604 at300=54.45335804797172 at600=161.70276642417463 symbol=Vt
+    column rollRate min=0.0 max=22.225284872226137 last=NaN nan=103 first=0 at150=0.3835327595498491 at300=5.615935273268898 at600=16.0409168972243 symbol=d\u03A6
+SCENARIO beta-roll-sustainer dt=0.01
+  extensions=Roll Control
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=5064 cantStart=0.0 cantLast=-0.2617993877991494 cantMaxAbs=0.2617993877991494 cantEnd=0.0 ends=1
+  summary maxAltitude=539.1532381190431 maxVelocity=166.5835495430933 maxAcceleration=211.0874168132875 maxMach=0.48995505551779456 timeToApogee=7.376768883550624 flightTime=169.28441488923676 groundHitVelocity=3.291674583172459 launchRodVelocity=11.921156802936135 deploymentVelocity=9.202945526920656 optimumDelay=3.9107812499999888
+  branch 0 rows=4702 types=72 optimumAltitude=542.1831964993818 timeToOptimumAltitude=7.910781249999989 name=Sustainer Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.09600000000000007
+    event LAUNCHROD t=0.2780000000000002
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event IGNITION t=2.0
+    event BURNOUT t=4.0
+    event EJECTION_CHARGE t=7.000486709909645
+    event RECOVERY_DEVICE_DEPLOYMENT t=7.001486709909646
+    event APOGEE t=7.376768883550624
+    event GROUND_HIT t=169.28441488923676
+    event SIMULATION_END t=169.28441488923676
+    column time min=0.0 max=169.28441488923676 last=169.28441488923676 nan=0 first=0 at150=0.2928172266237593 at300=0.5593956091988331 at600=0.8230144309750237 symbol=t
+    column altitude min=0.0 max=539.1532381190431 last=0.0 nan=0 first=0 at150=1.187698458500192 at300=9.373858030392 at600=29.863750223636327 symbol=h
+    column velocity min=0.0 max=166.5835495430933 last=3.291674583172459 nan=0 first=0 at150=13.360603769809604 at300=51.74328599142284 at600=104.98132078830821 symbol=Vt
+    column rollRate min=-19.580374578752462 max=14.572698824429196 last=NaN nan=963 first=0 at150=0.3835327595498491 at300=3.092316416114248 at600=-0.2865466076021403 symbol=d\u03A6
+    column finCant min=-0.029865758463486203 max=0.015333227682167326 last=1.9850024583134358E-5 nan=259 first=259 at150=NaN at300=-0.010527057184955998 at600=-0.02109144858942323 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+  branch 1 rows=1728 types=72 optimumAltitude=232.96306629444544 timeToOptimumAltitude=3.562530266068162 name=Booster Stage
+    event IGNITION t=0.0
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event TUMBLE t=2.1361704383693954
+    event APOGEE t=3.562530266068162
+    event GROUND_HIT t=27.04772881666349
+    event SIMULATION_END t=27.04772881666349
+    column time min=0.0 max=27.04772881666349 last=27.04772881666349 nan=0 first=0 at150=0.2928172266237593 at300=0.5593956091988331 at600=0.8230144309750237 symbol=t
+    column altitude min=0.0 max=232.96306629444544 last=0.0 nan=0 first=0 at150=1.187698458500192 at300=9.373858030392 at600=29.863750223636327 symbol=h
+    column velocity min=0.0 max=166.5835495430933 last=10.151269828533653 nan=0 first=0 at150=13.360603769809604 at300=51.74328599142284 at600=104.98132078830821 symbol=Vt
+    column rollRate min=-3.489540674966128 max=22.065056475288877 last=NaN nan=119 first=0 at150=0.3835327595498491 at300=3.092316416114248 at600=-0.2865466076021403 symbol=d\u03A6
+    column finCant min=-0.2617993877991494 max=-3.291711261527146E-4 last=-0.2617993877991494 nan=259 first=259 at150=NaN at300=-0.010527057184955998 at600=-0.02109144858942323 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO beta-plain-sustainercant dt=0.01
+  extensions=
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=3246 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=539.1448003377074 maxVelocity=166.58431486983747 maxAcceleration=211.09337266596907 maxMach=0.4899555227705739 timeToApogee=7.376344406464045 flightTime=169.2805240566696 groundHitVelocity=3.2916943227666238 launchRodVelocity=11.921156802936133 deploymentVelocity=9.207405523969182 optimumDelay=3.9107812499999888
+  branch 0 rows=2901 types=71 optimumAltitude=542.1771595573967 timeToOptimumAltitude=7.910781249999989 name=Sustainer Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.09600000000000007
+    event LAUNCHROD t=0.2780000000000002
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event IGNITION t=2.0
+    event BURNOUT t=4.0
+    event EJECTION_CHARGE t=7.0
+    event RECOVERY_DEVICE_DEPLOYMENT t=7.001
+    event APOGEE t=7.376344406464045
+    event GROUND_HIT t=169.2805240566696
+    event SIMULATION_END t=169.2805240566696
+    column time min=0.0 max=169.2805240566696 last=169.2805240566696 nan=0 first=0 at150=0.2928172266237593 at300=0.5741420615347357 at600=1.1554066638745428 symbol=t
+    column altitude min=0.0 max=539.1448003377074 last=0.0 nan=0 first=0 at150=1.1876984585001915 at300=10.156810606130545 at600=75.4971519121845 symbol=h
+    column velocity min=0.0 max=166.58431486983747 last=3.2916943227666238 nan=0 first=0 at150=13.360603769809602 at300=54.453358047971705 at600=161.7027664241763 symbol=Vt
+    column rollRate min=0.0 max=28.527149004861766 last=NaN nan=963 first=0 at150=0.3835327595498491 at300=5.615935273268893 at600=16.040916897224378 symbol=d\u03A6
+  branch 1 rows=1087 types=71 optimumAltitude=231.00979279712365 timeToOptimumAltitude=3.467430842956391 name=Booster Stage
+    event IGNITION t=0.0
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event TUMBLE t=2.173906343249424
+    event APOGEE t=3.467430842956391
+    event GROUND_HIT t=26.79015019245951
+    event SIMULATION_END t=26.79015019245951
+    column time min=0.0 max=26.79015019245951 last=26.79015019245951 nan=0 first=0 at150=0.2928172266237593 at300=0.5741420615347357 at600=1.1554066638745428 symbol=t
+    column altitude min=0.0 max=231.00979279712365 last=0.0 nan=0 first=0 at150=1.1876984585001915 at300=10.156810606130545 at600=75.4971519121845 symbol=h
+    column velocity min=0.0 max=166.58431486983747 last=10.151342101186911 nan=0 first=0 at150=13.360603769809602 at300=54.453358047971705 at600=161.7027664241763 symbol=Vt
+    column rollRate min=0.0 max=16.437315950157586 last=NaN nan=106 first=0 at150=0.3835327595498491 at300=5.615935273268893 at600=16.040916897224378 symbol=d\u03A6
+SCENARIO beta-roll-booster dt=0.01
+  extensions=Roll Control
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=3938 cantStart=0.0 cantLast=0.2617993877991494 cantMaxAbs=0.2617993877991494 cantEnd=0.0 ends=1
+  summary maxAltitude=539.1432282325128 maxVelocity=166.58356280406284 maxAcceleration=211.08741681329536 maxMach=0.4899550120907969 timeToApogee=7.376384038916222 flightTime=169.28009828837506 groundHitVelocity=3.2916943228039384 launchRodVelocity=11.921156802936133 deploymentVelocity=9.206903108067586 optimumDelay=3.9107812499999888
+  branch 0 rows=3523 types=72 optimumAltitude=542.1771595573964 timeToOptimumAltitude=7.910781249999989 name=Sustainer Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.09600000000000007
+    event LAUNCHROD t=0.2780000000000002
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event IGNITION t=2.0
+    event BURNOUT t=4.0
+    event EJECTION_CHARGE t=7.000046467414866
+    event RECOVERY_DEVICE_DEPLOYMENT t=7.0010464674148665
+    event APOGEE t=7.376384038916222
+    event GROUND_HIT t=169.28009828837506
+    event SIMULATION_END t=169.28009828837506
+    column time min=0.0 max=169.28009828837506 last=169.28009828837506 nan=0 first=0 at150=0.2928172266237593 at300=0.5593956091988334 at600=0.823014430972789 symbol=t
+    column altitude min=0.0 max=539.1432282325128 last=0.0 nan=0 first=0 at150=1.1876984585001915 at300=9.373858030392013 at600=29.86375022340175 symbol=h
+    column velocity min=0.0 max=166.58356280406284 last=3.2916943228039384 nan=0 first=0 at150=13.360603769809602 at300=51.74328599142289 at600=104.98132078783692 symbol=Vt
+    column rollRate min=-3.489540674966134 max=28.52708580368429 last=NaN nan=963 first=0 at150=0.3835327595498491 at300=3.092316416114243 at600=-0.2865466075007237 symbol=d\u03A6
+    column finCant min=-0.2617993877991494 max=-3.2917112615270494E-4 last=-0.2617993877991494 nan=259 first=259 at150=NaN at300=-0.010527057184956008 at600=-0.021091448588614774 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+  branch 1 rows=1774 types=72 optimumAltitude=232.26097826973262 timeToOptimumAltitude=3.5197762460337847 name=Booster Stage
+    event IGNITION t=0.0
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event TUMBLE t=2.1690556197859765
+    event APOGEE t=3.5197762460337847
+    event GROUND_HIT t=27.004454264428865
+    event SIMULATION_END t=27.004454264428865
+    column time min=0.0 max=27.004454264428865 last=27.004454264428865 nan=0 first=0 at150=0.2928172266237593 at300=0.5593956091988334 at600=0.823014430972789 symbol=t
+    column altitude min=0.0 max=232.26097826973262 last=0.0 nan=0 first=0 at150=1.1876984585001915 at300=9.373858030392013 at600=29.86375022340175 symbol=h
+    column velocity min=0.0 max=166.58356280406284 last=10.126969958104315 nan=0 first=0 at150=13.360603769809602 at300=51.74328599142289 at600=104.98132078783692 symbol=Vt
+    column rollRate min=-29.877662243630787 max=4.292239350708315 last=NaN nan=108 first=0 at150=0.3835327595498491 at300=3.092316416114243 at600=-0.2865466075007237 symbol=d\u03A6
+    column finCant min=-0.029865758463486214 max=0.2617993877991494 last=0.2617993877991494 nan=259 first=259 at150=NaN at300=-0.010527057184956008 at600=-0.021091448588614774 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-airstart-tilted dt=0.01
+  extensions=Air-start (250 m, 20 m/s)
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=2788 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=944.8855871538922 maxVelocity=137.28232612418472 maxAcceleration=131.15253469862827 maxMach=0.40509904700725935 timeToApogee=11.88999999999979 flightTime=27.300000000001468 groundHitVelocity=103.88047923214741 launchRodVelocity=19.831621781654707 deploymentVelocity=NaN optimumDelay=9.929999999999788
+  warning HIGH No recovery device defined in the simulation.
+  warning LOW Listeners modified the flight simulation
+  branch 0 rows=2788 types=71 optimumAltitude=944.8855871538922 timeToOptimumAltitude=11.929999999999788 name=Stage1
+    event SIM_WARN t=0.0
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.002
+    event LAUNCHROD t=0.12800000000000009
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.929999999999788
+    event GROUND_HIT t=27.300000000001468
+    event SIMULATION_END t=27.300000000001468
+    column time min=0.0 max=27.300000000001468 last=27.300000000001468 nan=0 first=0 at150=0.960467066668624 at300=2.429999999999991 at600=5.429999999999927 symbol=t
+    column altitude min=-0.8306900619897462 max=944.8855871538922 last=-0.8306900619897462 nan=0 first=0 at150=282.6156782381301 at300=450.6665878439398 at600=729.1271797530998 symbol=h
+    column velocity min=19.65626733515709 max=137.28232612418472 last=103.88047923214741 nan=0 first=0 at150=73.2664929734946 at300=127.11433427910369 at600=80.25934615666897 symbol=Vt
+    column rollRate min=0.0 max=3.947662977563723 last=3.089377939259701 nan=0 first=0 at150=2.115326055573913 at300=3.7055661352706997 at600=2.4369602549905975 symbol=d\u03A6
+SCENARIO haisu-plain-windy dt=0.01
+  extensions=
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=2673 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=626.6643474058617 maxVelocity=119.6043105939646 maxAcceleration=132.21917944380291 maxMach=0.349449404881277 timeToApogee=11.775543163414207 flightTime=24.375543163415426 groundHitVelocity=92.04592537423252 launchRodVelocity=15.647416657157656 deploymentVelocity=NaN optimumDelay=9.815543163414207
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=2673 types=71 optimumAltitude=626.6643474058617 timeToOptimumAltitude=11.815543163414207 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.17600000000000013
+    event LAUNCHROD t=0.5620000000000004
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.815543163414207
+    event GROUND_HIT t=24.375543163415426
+    event SIMULATION_END t=24.375543163415426
+    column time min=0.0 max=24.375543163415426 last=24.375543163415426 nan=0 first=0 at150=0.3000000000000002 at300=0.7299315754841348 at600=3.65554316341438 symbol=t
+    column altitude min=-0.45495838113462495 max=626.6643474058617 last=-0.45495838113462495 nan=0 first=0 at150=0.23592038407575466 at300=6.136988449960833 at600=289.4333837999413 symbol=h
+    column velocity min=0.0 max=119.6043105939646 last=92.04592537423252 nan=0 first=0 at150=3.231386860078442 at300=28.782546081224538 at600=91.21000008966628 symbol=Vt
+    column rollRate min=0.0 max=3.5173170327858108 last=2.7653955820893668 nan=0 first=0 at150=0.0 at300=0.60733055676385 at600=2.7587358463622635 symbol=d\u03A6
+SCENARIO haisu-roll-airstart-windy dt=0.01
+  extensions=Roll Control|Air-start (250 m, 20 m/s)
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=2933 cantStart=0.0 cantLast=-0.17253025836920788 cantMaxAbs=0.18172565588558273 cantEnd=0.0 ends=1
+  summary maxAltitude=1024.0381856906545 maxVelocity=136.83537210111237 maxAcceleration=130.94209782219252 maxMach=0.401253169038833 timeToApogee=12.629999999999773 flightTime=28.66000000000168 groundHitVelocity=106.96047130761309 launchRodVelocity=19.781723651379835 deploymentVelocity=NaN optimumDelay=10.669999999999773
+  warning HIGH No recovery device defined in the simulation.
+  warning LOW Listeners modified the flight simulation
+  branch 0 rows=2933 types=72 optimumAltitude=1024.0381856906545 timeToOptimumAltitude=12.669999999999773 name=Stage1
+    event SIM_WARN t=0.0
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.002
+    event LAUNCHROD t=0.12800000000000009
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=12.669999999999773
+    event GROUND_HIT t=28.66000000000168
+    event SIMULATION_END t=28.66000000000168
+    column time min=0.0 max=28.66000000000168 last=28.66000000000168 nan=0 first=0 at150=0.9638241660318712 at300=2.3399999999999928 at600=5.339999999999929 symbol=t
+    column altitude min=-0.44904079851976797 max=1024.0381856906545 last=-0.44904079851976797 nan=0 first=0 at150=284.29878699712594 at300=449.84117345520036 at600=754.231352406682 symbol=h
+    column velocity min=11.28656458645071 max=136.83537210111237 last=106.96047130761309 nan=0 first=0 at150=73.2997829667519 at300=128.5240634384016 at600=80.12111300554102 symbol=Vt
+    column rollRate min=-0.20936353453954837 max=1.1997296397901918 last=-7.584431387361858E-4 nan=0 first=0 at150=1.1981170644106918 at300=0.006230441136617366 at600=0.003133788233341383 symbol=d\u03A6
+    column finCant min=-0.18172565588558273 max=-0.0017453292519943214 last=-0.17253025836920788 nan=103 first=103 at150=-0.08377580409572792 at300=-0.17113895181288297 at600=-0.17394638190889206 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-plain dt=0.05
+  extensions=
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=443 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=623.6106969818493 maxVelocity=119.26775742594975 maxAcceleration=132.04797950443802 maxMach=0.3508073147724727 timeToApogee=11.592012608909583 flightTime=43.401635921479674 groundHitVelocity=20.188859219844066 launchRodVelocity=16.15177859702644 deploymentVelocity=NaN optimumDelay=9.642012608909583
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=443 types=71 optimumAltitude=623.6106969818493 timeToOptimumAltitude=11.642012608909583 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.18000000000000002
+    event LAUNCHROD t=0.5700000000000003
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.642012608909583
+    event TUMBLE t=12.642012608909598
+    event GROUND_HIT t=43.401635921479674
+    event SIMULATION_END t=43.401635921479674
+    column time min=0.0 max=43.401635921479674 last=43.401635921479674 nan=0 first=0 at150=1.5502156374200593 at300=8.892012608909544 at600=none symbol=t
+    column altitude min=0.0 max=623.6106969818493 last=0.0 nan=0 first=0 at150=66.23355362931567 at300=586.9388822054573 at600=none symbol=h
+    column velocity min=0.0 max=119.26775742594975 last=20.188859219844066 nan=0 first=0 at150=110.29771105742104 at300=27.122718120190342 at600=none symbol=Vt
+    column rollRate min=0.0 max=3.4979071426153916 last=NaN nan=68 first=0 at150=3.2358357971176206 at300=0.8626628151921996 at600=none symbol=d\u03A6
+SCENARIO haisu-roll dt=0.05
+  extensions=Roll Control
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=431 cantStart=0.0 cantLast=-0.17783189138123462 cantMaxAbs=0.17783189138123462 cantEnd=0.0 ends=1
+  summary maxAltitude=623.6125477404939 maxVelocity=119.28073652141711 maxAcceleration=132.04797832008825 maxMach=0.3508514972630304 timeToApogee=11.608571307860823 flightTime=43.405768859228736 groundHitVelocity=20.18877809138743 launchRodVelocity=16.15177859702644 deploymentVelocity=NaN optimumDelay=9.658571307860823
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=431 types=72 optimumAltitude=623.6125477404939 timeToOptimumAltitude=11.658571307860823 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.18000000000000002
+    event LAUNCHROD t=0.5700000000000003
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.658571307860823
+    event TUMBLE t=12.608571307860837
+    event GROUND_HIT t=43.405768859228736
+    event SIMULATION_END t=43.405768859228736
+    column time min=0.0 max=43.405768859228736 last=43.405768859228736 nan=0 first=0 at150=2.0 at300=9.458571307860792 at600=none symbol=t
+    column altitude min=0.0 max=623.6125477404939 last=0.0 nan=0 first=0 at150=118.83547654313513 at300=600.6684077993573 at600=none symbol=h
+    column velocity min=0.0 max=119.28073652141711 last=20.18877809138743 nan=0 first=0 at150=118.1804422039979 at300=21.362078868667417 at600=none symbol=Vt
+    column rollRate min=-0.049441648385483955 max=1.2621064713993848 last=NaN nan=68 first=0 at150=0.006658412351382729 at300=6.471373010479052E-4 at600=none symbol=d\u03A6
+    column finCant min=-0.17783189138123462 max=0.0 last=-0.17783189138123462 nan=49 first=49 at150=-0.17156030467821037 at300=-0.17566876992390051 at600=none symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-roll-airstart dt=0.05
+  extensions=Roll Control|Air-start (100 m, 50 m/s)
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=605 cantStart=0.0 cantLast=-0.17921763702963425 cantMaxAbs=0.21884402593109029 cantEnd=0.0 ends=1
+  summary maxAltitude=1072.7525229211385 maxVelocity=161.01173641544392 maxAcceleration=127.63420019000668 maxMach=0.47459317122945527 timeToApogee=13.525799312761315 flightTime=66.68490878796467 groundHitVelocity=20.188777611213148 launchRodVelocity=49.637685859410546 deploymentVelocity=NaN optimumDelay=11.525799312761315
+  warning HIGH No recovery device defined in the simulation.
+  warning LOW Listeners modified the flight simulation
+  branch 0 rows=605 types=72 optimumAltitude=1072.7525229211385 timeToOptimumAltitude=13.525799312761315 name=Stage1
+    event SIM_WARN t=0.0
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.0049999999999999975
+    event LAUNCHROD t=0.055189991995073934
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=13.525799312761315
+    event TUMBLE t=14.525799312761329
+    event GROUND_HIT t=66.68490878796467
+    event SIMULATION_END t=66.68490878796467
+    column time min=0.0 max=66.68490878796467 last=66.68490878796467 nan=0 first=0 at150=1.5403852571246233 at300=4.825799312761248 at600=64.85810282858213 symbol=t
+    column altitude min=0.0 max=1072.7525229211385 last=0.0 nan=0 first=0 at150=238.87880524063894 at300=671.8547444344957 at600=36.912803732149584 symbol=h
+    column velocity min=0.14707451123897408 max=161.01173641544392 last=20.188777611213148 nan=0 first=0 at150=153.97978136911345 at300=100.73383588593134 at600=20.22366812941715 symbol=Vt
+    column rollRate min=-1.327999273357647 max=1.8540717303398528 last=NaN nan=111 first=0 at150=-0.34992847622826145 at300=0.00493289342917438 at600=NaN symbol=d\u03A6
+    column finCant min=-0.21884402593109029 max=-0.004195490723267946 last=-0.17921763702963425 nan=53 first=53 at150=-0.18610717954234118 at300=-0.1728883849074747 at600=-0.17913347771155677 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-airstart-250-20 dt=0.05
+  extensions=Air-start (250 m, 20 m/s)
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=470 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=1021.8128384188075 maxVelocity=136.4532984634544 maxAcceleration=130.65150135448542 maxMach=0.4026764264192655 timeToApogee=12.530757566223258 flightTime=63.28635833406356 groundHitVelocity=20.188858137165976 launchRodVelocity=19.863092427998065 deploymentVelocity=NaN optimumDelay=10.530757566223258
+  warning HIGH No recovery device defined in the simulation.
+  warning LOW Listeners modified the flight simulation
+  branch 0 rows=470 types=71 optimumAltitude=1021.8128384188075 timeToOptimumAltitude=12.530757566223258 name=Stage1
+    event SIM_WARN t=0.0
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.01
+    event LAUNCHROD t=0.12999999999999998
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=12.530757566223258
+    event TUMBLE t=13.530757566223272
+    event GROUND_HIT t=63.28635833406356
+    event SIMULATION_END t=63.28635833406356
+    column time min=0.0 max=63.28635833406356 last=63.28635833406356 nan=0 first=0 at150=2.830757566223212 at300=10.330757566223227 at600=none symbol=t
+    column altitude min=0.0 max=1021.8128384188075 last=0.0 nan=0 first=0 at150=511.5351366173755 at300=998.3268648227837 at600=none symbol=h
+    column velocity min=0.15852825658655825 max=136.4532984634544 last=20.188858137165976 nan=0 first=0 at150=118.24147651833762 at300=21.60958547306528 at600=none symbol=Vt
+    column rollRate min=0.0 max=3.924538524606525 last=NaN nan=106 first=0 at150=3.466238152889834 at300=0.6996761661199664 at600=none symbol=d\u03A6
+SCENARIO haisu-roll-custom dt=0.05
+  extensions=Roll Control
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=433 cantStart=0.0 cantLast=0.05 cantMaxAbs=0.05 cantEnd=0.0 ends=1
+  summary maxAltitude=623.6111285170871 maxVelocity=119.28043527302391 maxAcceleration=132.04797932879268 maxMach=0.35084975234638843 timeToApogee=11.639431018369285 flightTime=43.40199638011114 groundHitVelocity=20.18885285810517 launchRodVelocity=16.15177859419369 deploymentVelocity=NaN optimumDelay=9.639431018369285
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=433 types=72 optimumAltitude=623.6111285170871 timeToOptimumAltitude=11.639431018369285 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.18000000000000002
+    event LAUNCHROD t=0.5700000000000003
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.639431018369285
+    event TUMBLE t=12.639431018369299
+    event GROUND_HIT t=43.40199638011114
+    event SIMULATION_END t=43.40199638011114
+    column time min=0.0 max=43.40199638011114 last=43.40199638011114 nan=0 first=0 at150=1.923712654420497 at300=9.389431018369253 at600=none symbol=t
+    column altitude min=0.0 max=623.6111285170871 last=0.0 nan=0 first=0 at150=109.77648364340759 at300=599.1678673882832 at600=none symbol=h
+    column velocity min=0.0 max=119.28043527302391 last=20.18885285810517 nan=0 first=0 at150=119.15490585317556 at300=22.060087308258495 at600=none symbol=Vt
+    column rollRate min=0.0 max=2.4943968480425913 last=NaN nan=68 first=0 at150=2.48859337283724 at300=0.509271879004859 at600=none symbol=d\u03A6
+    column finCant min=-0.05 max=0.05 last=0.05 nan=24 first=24 at150=-0.05 at300=-0.05 at600=none symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-roll-nojitter dt=0.05
+  extensions=Roll Control
+  jitterReplacements=1452
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=431 cantStart=0.0 cantLast=-0.17783341982090037 cantMaxAbs=0.17783341982090037 cantEnd=0.0 ends=1
+  summary maxAltitude=623.6125480417772 maxVelocity=119.28073652232817 maxAcceleration=132.0479783200876 maxMach=0.3508514972657184 timeToApogee=11.608571307798238 flightTime=43.405768963223025 groundHitVelocity=20.188778089618182 launchRodVelocity=16.15177859702644 deploymentVelocity=NaN optimumDelay=9.658571307798239
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=431 types=72 optimumAltitude=623.6125480417772 timeToOptimumAltitude=11.658571307798239 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.18000000000000002
+    event LAUNCHROD t=0.5700000000000003
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.658571307798239
+    event TUMBLE t=12.608571307798252
+    event GROUND_HIT t=43.405768963223025
+    event SIMULATION_END t=43.405768963223025
+    column time min=0.0 max=43.405768963223025 last=43.405768963223025 nan=0 first=0 at150=2.0 at300=9.458571307798207 at600=none symbol=t
+    column altitude min=0.0 max=623.6125480417772 last=0.0 nan=0 first=0 at150=118.83547654365937 at300=600.6684080206306 at600=none symbol=h
+    column velocity min=0.0 max=119.28073652232817 last=20.188778089618182 nan=0 first=0 at150=118.18044220725339 at300=21.36207890505965 at600=none symbol=Vt
+    column rollRate min=-0.04944164837221005 max=1.2621064713901837 last=NaN nan=68 first=0 at150=0.006658412529460901 at300=6.471373073060874E-4 at600=none symbol=d\u03A6
+    column finCant min=-0.17783341982090037 max=0.0 last=-0.17783341982090037 nan=49 first=49 at150=-0.17156030468159866 at300=-0.17566876992349803 at600=none symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-plain-nojitter dt=0.05
+  extensions=
+  jitterReplacements=1500
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=443 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=623.6106972558215 maxVelocity=119.26775742838987 maxAcceleration=132.04797950443708 maxMach=0.35080731477955673 timeToApogee=11.592012609215658 flightTime=43.4016310545281 groundHitVelocity=20.188859220557823 launchRodVelocity=16.15177859702644 deploymentVelocity=NaN optimumDelay=9.642012609215659
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=443 types=71 optimumAltitude=623.6106972558215 timeToOptimumAltitude=11.642012609215659 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.18000000000000002
+    event LAUNCHROD t=0.5700000000000003
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.642012609215659
+    event TUMBLE t=12.642012609215673
+    event GROUND_HIT t=43.4016310545281
+    event SIMULATION_END t=43.4016310545281
+    column time min=0.0 max=43.4016310545281 last=43.4016310545281 nan=0 first=0 at150=1.5502156374054579 at300=8.89201260921562 at600=none symbol=t
+    column altitude min=0.0 max=623.6106972558215 last=0.0 nan=0 first=0 at150=66.23355362799718 at300=586.9388824035591 at600=none symbol=h
+    column velocity min=0.0 max=119.26775742838987 last=20.188859220557823 nan=0 first=0 at150=110.29771105777907 at300=27.122718146101242 at600=none symbol=Vt
+    column rollRate min=0.0 max=3.4979071425317265 last=NaN nan=68 first=0 at150=3.2358357971236873 at300=0.8626628159668426 at600=none symbol=d\u03A6
+SCENARIO haisu-roll-missing dt=0.05
+  extensions=Roll Control
+  result=error:A fin set with name 'NOPE' was not found
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=0 cantStart=NaN cantLast=NaN cantMaxAbs=0.0 cantEnd=NaN ends=0
+  summary maxAltitude=NaN maxVelocity=NaN maxAcceleration=NaN maxMach=NaN timeToApogee=NaN flightTime=NaN groundHitVelocity=NaN launchRodVelocity=NaN deploymentVelocity=NaN optimumDelay=NaN
+  warning HIGH No recovery device defined in the simulation.
+SCENARIO alpha-plain dt=0.05
+  extensions=
+  result=ok
+  caller cantBefore=0.02 cantAfter=0.02
+  spy steps=1412 cantStart=0.02 cantLast=0.02 cantMaxAbs=0.02 cantEnd=0.02 ends=1
+  summary maxAltitude=273.5518322596258 maxVelocity=102.92175211283511 maxAcceleration=271.1165041203389 maxMach=0.30290929246142434 timeToApogee=5.465217524781111 flightTime=89.33087033705603 groundHitVelocity=3.2483998419489613 launchRodVelocity=18.871876316401984 deploymentVelocity=8.773075553128693 optimumDelay=3.8715447656221538
+  branch 0 rows=1412 types=71 optimumAltitude=276.277235571625 timeToOptimumAltitude=5.971544765622154 name=Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.060000000000000005
+    event LAUNCHROD t=0.17470265509774352
+    event BURNOUT t=2.1
+    event EJECTION_CHARGE t=5.1
+    event RECOVERY_DEVICE_DEPLOYMENT t=5.101
+    event APOGEE t=5.465217524781111
+    event GROUND_HIT t=89.33087033705603
+    event SIMULATION_END t=89.33087033705603
+    column time min=0.0 max=89.33087033705603 last=89.33087033705603 nan=0 first=0 at150=0.5025054380756176 at300=1.0777651101518113 at600=2.641125821306315 symbol=t
+    column altitude min=0.0 max=273.5518322596258 last=0.0 nan=0 first=0 at150=17.216745010104272 at300=63.948420265153715 at600=205.61427502250845 symbol=h
+    column velocity min=0.0 max=102.92175211283511 last=3.2483998419489613 nan=0 first=0 at150=66.74885391687043 at300=91.88681866828173 at600=57.66363048383785 symbol=Vt
+    column rollRate min=0.0 max=21.535528307336612 last=NaN nan=512 first=0 at150=14.10179136614668 at300=19.3207408242586 at600=12.421719233128506 symbol=d\u03A6
+SCENARIO alpha-roll dt=0.05
+  extensions=Roll Control
+  result=ok
+  caller cantBefore=0.02 cantAfter=0.02
+  spy steps=1629 cantStart=0.02 cantLast=1.2529480164467436E-4 cantMaxAbs=0.02 cantEnd=0.02 ends=1
+  summary maxAltitude=273.5569397108099 maxVelocity=102.93028951055808 maxAcceleration=271.1165041203389 maxMach=0.302935812425859 timeToApogee=5.465222385765122 flightTime=89.33294122334101 groundHitVelocity=3.2483798394216996 launchRodVelocity=18.871876316401984 deploymentVelocity=8.773796082049078 optimumDelay=3.8715447655973194
+  branch 0 rows=1629 types=72 optimumAltitude=276.2772355714119 timeToOptimumAltitude=5.9715447655973195 name=Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.060000000000000005
+    event LAUNCHROD t=0.17470265509774352
+    event BURNOUT t=2.1
+    event EJECTION_CHARGE t=5.1
+    event RECOVERY_DEVICE_DEPLOYMENT t=5.101
+    event APOGEE t=5.465222385765122
+    event GROUND_HIT t=89.33294122334101
+    event SIMULATION_END t=89.33294122334101
+    column time min=0.0 max=89.33294122334101 last=89.33294122334101 nan=0 first=0 at150=0.5025000000000002 at300=0.8908085492156116 at600=1.6526745782668428 symbol=t
+    column altitude min=0.0 max=273.5569397108099 last=0.0 nan=0 first=0 at150=17.21638203064218 at300=47.27531476079516 at600=119.81558626831348 symbol=h
+    column velocity min=0.0 max=102.93028951055808 last=3.2483798394216996 nan=0 first=0 at150=66.74850190096666 at300=86.15747327948723 at600=100.8205734442061 symbol=Vt
+    column rollRate min=-2.8800072410261017 max=14.06694620447989 last=NaN nan=512 first=0 at150=10.427806498888044 at300=-0.012435917573944459 at600=-0.0799064992513817 symbol=d\u03A6
+    column finCant min=-0.005235987755982878 max=5.329080673260017E-4 last=1.2529480164467436E-4 nan=148 first=148 at150=-0.0013089969389957193 at300=-1.888149779290666E-4 at600=4.991949726765776E-5 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO beta-plain-boostercant dt=0.05
+  extensions=
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=1882 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=539.1574033161081 maxVelocity=166.5846473819054 maxAcceleration=211.09238589786804 maxMach=0.4899586424217739 timeToApogee=7.377628634074502 flightTime=169.28650770122002 groundHitVelocity=3.2916745830543643 launchRodVelocity=11.987244976696376 deploymentVelocity=9.207679567377161 optimumDelay=3.9231445312499975
+  branch 0 rows=1703 types=71 optimumAltitude=542.1771963651494 timeToOptimumAltitude=7.9231445312499975 name=Sustainer Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.09999999999999999
+    event LAUNCHROD t=0.2786925815285967
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event IGNITION t=2.0
+    event BURNOUT t=4.0
+    event EJECTION_CHARGE t=7.0
+    event RECOVERY_DEVICE_DEPLOYMENT t=7.001
+    event APOGEE t=7.377628634074502
+    event GROUND_HIT t=169.28650770122002
+    event SIMULATION_END t=169.28650770122002
+    column time min=0.0 max=169.28650770122002 last=169.28650770122002 nan=0 first=0 at150=0.5836925815285952 at300=0.9586925815285872 at600=3.0777347991807837 symbol=t
+    column altitude min=0.0 max=539.1574033161081 last=0.0 nan=0 first=0 at150=10.685663109318119 at300=46.03220774374974 at600=315.2934715388395 symbol=h
+    column velocity min=0.0 max=166.5846473819054 last=3.2916745830543643 nan=0 first=0 at150=56.234262649714104 at300=133.13272339084418 at600=136.44256043064667 symbol=Vt
+    column rollRate min=0.0 max=16.44165874835417 last=NaN nan=963 first=0 at150=5.8082912248596745 at300=13.546327034693176 at600=0.09870950575481735 symbol=d\u03A6
+  branch 1 rows=706 types=71 optimumAltitude=231.62693599691207 timeToOptimumAltitude=3.47031257488476 name=Booster Stage
+    event IGNITION t=0.0
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event TUMBLE t=2.188749999999996
+    event APOGEE t=3.47031257488476
+    event GROUND_HIT t=26.854499214984077
+    event SIMULATION_END t=26.854499214984077
+    column time min=0.0 max=26.854499214984077 last=26.854499214984077 nan=0 first=0 at150=0.5836925815285952 at300=0.9586925815285872 at600=2.1837499999999963 symbol=t
+    column altitude min=0.0 max=231.62693599691207 last=0.0 nan=0 first=0 at150=10.685663109318119 at300=46.03220774374974 at600=216.7795962349148 symbol=h
+    column velocity min=0.0 max=166.5846473819054 last=10.151269798243248 nan=0 first=0 at150=56.234262649714104 at300=133.13272339084418 at600=50.94138990906863 symbol=Vt
+    column rollRate min=0.0 max=22.224134135048175 last=NaN nan=104 first=0 at150=5.8082912248596745 at300=13.546327034693176 at600=0.09820392431581437 symbol=d\u03A6
+SCENARIO beta-roll-sustainer dt=0.05
+  extensions=Roll Control
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=2957 cantStart=0.0 cantLast=-0.2617993877991494 cantMaxAbs=0.2617993877991494 cantEnd=0.0 ends=1
+  summary maxAltitude=539.1931634557029 maxVelocity=166.58343701213363 maxAcceleration=211.0909044913037 maxMach=0.48995524307182486 timeToApogee=7.379047629200116 flightTime=169.29851307923232 groundHitVelocity=3.2916745819472286 launchRodVelocity=11.987244976696376 deploymentVelocity=9.196200622850155 optimumDelay=3.9226862805115035
+  branch 0 rows=2784 types=72 optimumAltitude=542.1739850018246 timeToOptimumAltitude=7.9231445312499975 name=Sustainer Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.09999999999999999
+    event LAUNCHROD t=0.2786925815285967
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.000458250738494
+    event STAGE_SEPARATION t=2.000458250738494
+    event IGNITION t=2.000458250738494
+    event BURNOUT t=4.000458250738494
+    event EJECTION_CHARGE t=7.0015740994681614
+    event RECOVERY_DEVICE_DEPLOYMENT t=7.002574099468162
+    event APOGEE t=7.379047629200116
+    event GROUND_HIT t=169.29851307923232
+    event SIMULATION_END t=169.29851307923232
+    column time min=0.0 max=169.29851307923232 last=169.29851307923232 nan=0 first=0 at150=0.5896316955122092 at300=0.985825176927934 at600=1.7544014022440853 symbol=t
+    column altitude min=0.0 max=539.1931634557029 last=0.0 nan=0 first=0 at150=11.02295739055206 at300=49.71814018530861 at600=170.54958930081466 symbol=h
+    column velocity min=0.0 max=166.58343701213363 last=3.2916745819472286 nan=0 first=0 at150=57.35103938130862 at300=138.55655901751928 at600=139.53834842074176 symbol=Vt
+    column rollRate min=-19.657598186777385 max=14.37838720189921 last=NaN nan=963 first=0 at150=1.8010274258072476 at300=0.036419742431497024 at600=-0.054372830672688055 symbol=d\u03A6
+    column finCant min=-0.029834503594558824 max=0.015127148765843264 last=1.8856843176564167E-4 nan=116 first=116 at150=-0.016308201891603074 at300=-0.01978271126079802 at600=-0.02020283718903285 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+  branch 1 rows=869 types=72 optimumAltitude=231.96519129764295 timeToOptimumAltitude=3.5146707872279146 name=Booster Stage
+    event IGNITION t=0.0
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.000458250738494
+    event STAGE_SEPARATION t=2.000458250738494
+    event TUMBLE t=2.159208250738491
+    event APOGEE t=3.5146707872279146
+    event GROUND_HIT t=26.918370429658125
+    event SIMULATION_END t=26.918370429658125
+    column time min=0.0 max=26.918370429658125 last=26.918370429658125 nan=0 first=0 at150=0.5896316955122092 at300=0.985825176927934 at600=1.7544014022440853 symbol=t
+    column altitude min=0.0 max=231.96519129764295 last=0.0 nan=0 first=0 at150=11.02295739055206 at300=49.71814018530861 at600=170.54958930081466 symbol=h
+    column velocity min=0.0 max=166.58343701213363 last=10.151269798601582 nan=0 first=0 at150=57.35103938130862 at300=138.55655901751928 at600=139.53834842074176 symbol=Vt
+    column rollRate min=-3.4637337957520664 max=22.053987342625707 last=NaN nan=110 first=0 at150=1.8010274258072476 at300=0.036419742431497024 at600=-0.054372830672688055 symbol=d\u03A6
+    column finCant min=-0.2617993877991494 max=-4.363323129985828E-4 last=-0.2617993877991494 nan=116 first=116 at150=-0.016308201891603074 at300=-0.01978271126079802 at600=-0.02020283718903285 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO beta-plain-sustainercant dt=0.05
+  extensions=
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=2718 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=539.157516689632 maxVelocity=166.58464738190327 maxAcceleration=211.09238589787267 maxMach=0.4899586424217671 timeToApogee=7.377626857111224 flightTime=169.28557102218426 groundHitVelocity=3.2916943223786137 launchRodVelocity=11.987244976696372 deploymentVelocity=9.207407640599063 optimumDelay=3.895285226171043
+  branch 0 rows=2550 types=71 optimumAltitude=542.1763463777326 timeToOptimumAltitude=7.895285226171043 name=Sustainer Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.09999999999999999
+    event LAUNCHROD t=0.2786925815285967
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event IGNITION t=2.0
+    event BURNOUT t=4.0
+    event EJECTION_CHARGE t=7.0
+    event RECOVERY_DEVICE_DEPLOYMENT t=7.001
+    event APOGEE t=7.377626857111224
+    event GROUND_HIT t=169.28557102218426
+    event SIMULATION_END t=169.28557102218426
+    column time min=0.0 max=169.28557102218426 last=169.28557102218426 nan=0 first=0 at150=0.5836925815285952 at300=0.9586925815285872 at600=2.1856833241843994 symbol=t
+    column altitude min=0.0 max=539.157516689632 last=0.0 nan=0 first=0 at150=10.685663109318117 at300=46.032207743749574 at600=220.47632795005 symbol=h
+    column velocity min=0.0 max=166.58464738190327 last=3.2916943223786137 nan=0 first=0 at150=56.2342626497141 at300=133.13272339084364 at600=95.53227803089058 symbol=Vt
+    column rollRate min=0.0 max=28.520525686188662 last=NaN nan=963 first=0 at150=5.808291224859671 at300=13.546327034693125 at600=20.1374831755065 symbol=d\u03A6
+  branch 1 rows=698 types=71 optimumAltitude=231.53877508403434 timeToOptimumAltitude=3.5335903392667705 name=Booster Stage
+    event IGNITION t=0.0
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event TUMBLE t=2.149084924530474
+    event APOGEE t=3.5335903392667705
+    event GROUND_HIT t=26.885380977576727
+    event SIMULATION_END t=26.885380977576727
+    column time min=0.0 max=26.885380977576727 last=26.885380977576727 nan=0 first=0 at150=0.5836925815285952 at300=0.9586925815285872 at600=2.201335137568258 symbol=t
+    column altitude min=0.0 max=231.53877508403434 last=0.0 nan=0 first=0 at150=10.685663109318117 at300=46.032207743749574 at600=216.81411903613403 symbol=h
+    column velocity min=0.0 max=166.58464738190327 last=10.151342096387038 nan=0 first=0 at150=56.2342626497141 at300=133.13272339084364 at600=42.404258537816894 symbol=Vt
+    column rollRate min=-0.04450483095149593 max=16.441658748357952 last=NaN nan=110 first=0 at150=5.808291224859671 at300=13.546327034693125 at600=NaN symbol=d\u03A6
+SCENARIO beta-roll-booster dt=0.05
+  extensions=Roll Control
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=2894 cantStart=0.0 cantLast=0.06265235050509942 cantMaxAbs=0.2617993877991494 cantEnd=0.0 ends=1
+  summary maxAltitude=539.1555765551893 maxVelocity=166.58362333918794 maxAcceleration=211.09090449128996 maxMach=0.48995446042777885 timeToApogee=7.37762675594835 flightTime=169.28499657069997 groundHitVelocity=3.291694322449324 launchRodVelocity=11.987244976696372 deploymentVelocity=9.207402850100626 optimumDelay=3.895285226171115
+  branch 0 rows=2717 types=72 optimumAltitude=542.1763463777319 timeToOptimumAltitude=7.895285226171115 name=Sustainer Stage
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.09999999999999999
+    event LAUNCHROD t=0.2786925815285967
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event IGNITION t=2.0
+    event BURNOUT t=4.0
+    event EJECTION_CHARGE t=7.0
+    event RECOVERY_DEVICE_DEPLOYMENT t=7.001
+    event APOGEE t=7.37762675594835
+    event GROUND_HIT t=169.28499657069997
+    event SIMULATION_END t=169.28499657069997
+    column time min=0.0 max=169.28499657069997 last=169.28499657069997 nan=0 first=0 at150=0.5896316955122095 at300=0.9858251769279255 at600=1.7457682032310058 symbol=t
+    column altitude min=0.0 max=539.1555765551893 last=0.0 nan=0 first=0 at150=11.022957390552074 at300=49.71814018530781 at600=169.34122923627987 symbol=h
+    column velocity min=0.0 max=166.58362333918794 last=3.291694322449324 nan=0 first=0 at150=57.35103938130866 at300=138.55655901752544 at600=140.3933879921792 symbol=Vt
+    column rollRate min=-3.463733795752088 max=28.516727246941983 last=NaN nan=963 first=0 at150=1.8010274258072305 at300=0.036423648058928206 at600=-0.040713057136112465 symbol=d\u03A6
+    column finCant min=-0.2617993877991494 max=-4.363323129985828E-4 last=-0.2617993877991494 nan=116 first=116 at150=-0.016308201891603133 at300=-0.01978271095383763 at600=-0.0202244826366734 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+  branch 1 rows=876 types=72 optimumAltitude=233.41685671579734 timeToOptimumAltitude=3.563651829998369 name=Booster Stage
+    event IGNITION t=0.0
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event STAGE_SEPARATION t=2.0
+    event TUMBLE t=2.147499999999997
+    event APOGEE t=3.563651829998369
+    event GROUND_HIT t=27.127043291174072
+    event SIMULATION_END t=27.127043291174072
+    column time min=0.0 max=27.127043291174072 last=27.127043291174072 nan=0 first=0 at150=0.5896316955122095 at300=0.9858251769279255 at600=1.7457682032310058 symbol=t
+    column altitude min=0.0 max=233.41685671579734 last=0.0 nan=0 first=0 at150=11.022957390552074 at300=49.71814018530781 at600=169.34122923627987 symbol=h
+    column velocity min=0.0 max=166.58362333918794 last=10.14960879137868 nan=0 first=0 at150=57.35103938130866 at300=138.55655901752544 at600=140.3933879921792 symbol=Vt
+    column rollRate min=-122.35776745899707 max=4.270169229033705 last=NaN nan=118 first=0 at150=1.8010274258072305 at300=0.036423648058928206 at600=-0.040713057136112465 symbol=d\u03A6
+    column finCant min=-0.029834503594558883 max=0.2617993877991494 last=0.06265235050509942 nan=116 first=116 at150=-0.016308201891603133 at300=-0.01978271095383763 at600=-0.0202244826366734 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO haisu-airstart-tilted dt=0.05
+  extensions=Air-start (250 m, 20 m/s)
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=644 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=945.381244419459 maxVelocity=137.29358432187956 maxAcceleration=131.1464774814304 maxMach=0.4051467779303606 timeToApogee=11.87821501177075 flightTime=27.32821501177097 groundHitVelocity=103.94392357905633 launchRodVelocity=19.915586351591614 deploymentVelocity=NaN optimumDelay=9.928215011770751
+  warning HIGH No recovery device defined in the simulation.
+  warning LOW Listeners modified the flight simulation
+  branch 0 rows=644 types=71 optimumAltitude=945.381244419459 timeToOptimumAltitude=11.928215011770751 name=Stage1
+    event SIM_WARN t=0.0
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.01
+    event LAUNCHROD t=0.12999999999999998
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.928215011770751
+    event GROUND_HIT t=27.32821501177097
+    event SIMULATION_END t=27.32821501177097
+    column time min=0.0 max=27.32821501177097 last=27.32821501177097 nan=0 first=0 at150=2.6986742657127336 at300=10.178215011770726 at600=25.178215011770938 symbol=t
+    column altitude min=-2.9333139855363806 max=945.381244419459 last=-2.9333139855363806 nan=0 first=0 at150=481.9108010987442 at300=931.044657845504 at600=211.07038188629522 symbol=h
+    column velocity min=19.72780372475136 max=137.29358432187956 last=103.94392357905633 nan=0 first=0 at150=122.01504693151979 at300=36.52985263752409 at600=97.68996393393171 symbol=Vt
+    column rollRate min=0.0 max=3.943987313666292 last=3.0911104670024385 nan=0 first=0 at150=3.5538457544764324 at300=1.1361564871736431 at600=2.918217643640958 symbol=d\u03A6
+SCENARIO haisu-plain-windy dt=0.05
+  extensions=
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=644 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=626.6900177464689 maxVelocity=119.59631089699164 maxAcceleration=132.21901089188637 maxMach=0.34942981880953033 timeToApogee=11.750000000000032 flightTime=24.424096518106616 groundHitVelocity=92.16769181417308 launchRodVelocity=16.179226033280013 deploymentVelocity=NaN optimumDelay=9.800000000000033
+  warning HIGH No recovery device defined in the simulation.
+  branch 0 rows=644 types=71 optimumAltitude=626.6900177464689 timeToOptimumAltitude=11.800000000000033 name=Stage1
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.18000000000000002
+    event LAUNCHROD t=0.5700000000000003
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=11.800000000000033
+    event GROUND_HIT t=24.424096518106616
+    event SIMULATION_END t=24.424096518106616
+    column time min=0.0 max=24.424096518106616 last=24.424096518106616 nan=0 first=0 at150=1.5418315458745948 at300=8.899999999999991 at600=22.274096518106585 symbol=t
+    column altitude min=-3.312893942672761 max=626.6900177464689 last=-3.312893942672761 nan=0 first=0 at150=64.97994923242949 at300=588.123362953683 at600=183.4777454636973 symbol=h
+    column velocity min=0.0 max=119.59631089699164 last=92.16769181417308 nan=0 first=0 at150=109.98899759342889 at300=29.399471107600085 at600=81.2376291834738 symbol=Vt
+    column rollRate min=0.0 max=3.517100827592642 last=2.7688252359877596 nan=0 first=0 at150=3.2338065889164413 at300=0.9521247283642169 at600=2.457175750340584 symbol=d\u03A6
+SCENARIO haisu-roll-airstart-windy dt=0.05
+  extensions=Roll Control|Air-start (250 m, 20 m/s)
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=676 cantStart=0.0 cantLast=-0.1725242424394357 cantMaxAbs=0.18196664517010827 cantEnd=0.0 ends=1
+  summary maxAltitude=1024.6075719112928 maxVelocity=136.8980733250293 maxAcceleration=130.93638293931835 maxMach=0.40144036869473393 timeToApogee=12.63861548825747 flightTime=28.688615488257696 groundHitVelocity=107.01129055868607 launchRodVelocity=19.868062391025177 deploymentVelocity=NaN optimumDelay=10.63861548825747
+  warning HIGH No recovery device defined in the simulation.
+  warning LOW Listeners modified the flight simulation
+  branch 0 rows=676 types=72 optimumAltitude=1024.6075719112928 timeToOptimumAltitude=12.63861548825747 name=Stage1
+    event SIM_WARN t=0.0
+    event SIM_WARN t=0.0
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.01
+    event LAUNCHROD t=0.12999999999999998
+    event BURNOUT t=2.0
+    event EJECTION_CHARGE t=2.0
+    event APOGEE t=12.63861548825747
+    event GROUND_HIT t=28.688615488257696
+    event SIMULATION_END t=28.688615488257696
+    column time min=0.0 max=28.688615488257696 last=28.688615488257696 nan=0 first=0 at150=2.4386154882574242 at300=9.938615488257431 at600=24.938615488257643 symbol=t
+    column altitude min=-1.990799251642171 max=1024.6075719112928 last=-1.990799251642171 nan=0 first=0 at150=462.4611222043732 at300=990.0919061984547 at600=376.8389328423836 symbol=h
+    column velocity min=11.265189755779787 max=136.8980733250293 last=107.01129055868607 nan=0 first=0 at150=126.6372189598597 at300=28.79863258022843 at600=94.15984864951724 symbol=Vt
+    column rollRate min=-0.21860707951711983 max=1.2109835583338506 last=-7.564590418792353E-4 nan=0 first=0 at150=-0.0027828706712730595 at300=7.841360786682537E-4 at600=-0.0011769616720163874 symbol=d\u03A6
+    column finCant min=-0.18196664517010827 max=-0.0036709089755014943 last=-0.1725242424394357 nan=37 first=37 at150=-0.1711043453482419 at300=-0.17554934327825028 at600=-0.17323712823072498 symbol=\u03B1fc
+    finCantRows nanAtOrAfterStart=0 valueBeforeStart=1
+SCENARIO simple-stop-time dt=0.01
+  extensions=Stop Simulation
+  result=ok
+  output Simulation starting.
+  output Stopping simulation, step=443 time=3.007
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=443 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=49.43861003457075 maxVelocity=29.22906575971 maxAcceleration=143.64549036507202 maxMach=0.08639800791659076 timeToApogee=2.997153193701139 flightTime=2.997153193701139 groundHitVelocity=NaN launchRodVelocity=15.260113848356509 deploymentVelocity=NaN optimumDelay=NaN
+  branch 0 rows=443 types=71 optimumAltitude=NaN timeToOptimumAltitude=NaN name=Sustainer
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.10400000000000002
+    event LAUNCHROD t=0.246
+    event BURNOUT t=0.73
+    event SIMULATION_END t=3.007153193701139
+    column time min=0.0 max=2.997153193701139 last=2.997153193701139 nan=0 first=0 at150=0.3852141577538045 at300=1.57715319370116 at600=none symbol=t
+    column altitude min=0.0 max=49.43861003457075 last=49.43861003457075 nan=0 first=0 at150=3.6492053970506144 at300=32.883900323583966 at600=none symbol=h
+    column velocity min=0.0 max=29.22906575971 last=4.633958241600053 nan=0 first=0 at150=21.64538806454426 at300=19.140001699701152 at600=none symbol=Vt
+    column rollRate min=-1.0253584462327848E-8 max=0.0 last=-9.674854749643308E-9 nan=0 first=0 at150=0.0 at300=-8.43607106373423E-9 at600=none symbol=d\u03A6
+SCENARIO simple-stop-step dt=0.01
+  extensions=Stop Simulation
+  result=ok
+  output Simulation starting.
+  output Stopping simulation, step=100 time=0.196
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=100 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=0.38512528885629854 maxVelocity=8.33767945255372 maxAcceleration=126.52783344135803 maxMach=0.025184147719724385 timeToApogee=0.194 flightTime=0.194 groundHitVelocity=NaN launchRodVelocity=NaN deploymentVelocity=NaN optimumDelay=NaN
+  branch 0 rows=100 types=60 optimumAltitude=NaN timeToOptimumAltitude=NaN name=Sustainer
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.10400000000000002
+    event SIMULATION_END t=0.196
+    column time min=0.0 max=0.194 last=0.194 nan=0 first=0 at150=none at300=none at600=none symbol=t
+    column altitude min=0.0 max=0.38512528885629854 last=0.38512528885629854 nan=0 first=0 at150=none at300=none at600=none symbol=h
+    column velocity min=0.0 max=8.33767945255372 last=8.33767945255372 nan=0 first=0 at150=none at300=none at600=none symbol=Vt
+    column rollRate min=0.0 max=0.0 last=0.0 nan=0 first=0 at150=none at300=none at600=none symbol=d\u03A6
+SCENARIO simple-damping dt=0.01
+  extensions=Damping moment coefficient (Cdm) (built-in)
+  result=ok
+  caller cantBefore=0.0 cantAfter=0.0
+  spy steps=575 cantStart=0.0 cantLast=0.0 cantMaxAbs=0.0 cantEnd=0.0 ends=1
+  summary maxAltitude=50.48279814900187 maxVelocity=29.22906575971 maxAcceleration=143.64549036507202 maxMach=0.08639800791659076 timeToApogee=3.467153193701129 flightTime=15.859193448539541 groundHitVelocity=4.618552407573909 launchRodVelocity=15.260113848356509 deploymentVelocity=2.677810276124698 optimumDelay=2.7771531937011282
+  branch 0 rows=575 types=71 optimumAltitude=50.48279814900187 timeToOptimumAltitude=3.507153193701128 name=Sustainer
+    event LAUNCH t=0.0
+    event IGNITION t=0.0
+    event LIFTOFF t=0.10400000000000002
+    event LAUNCHROD t=0.246
+    event BURNOUT t=0.73
+    event APOGEE t=3.507153193701128
+    event EJECTION_CHARGE t=3.73
+    event RECOVERY_DEVICE_DEPLOYMENT t=3.731
+    event GROUND_HIT t=15.859193448539541
+    event SIMULATION_END t=15.859193448539541
+    column time min=0.0 max=15.859193448539541 last=15.859193448539541 nan=0 first=0 at150=0.3852141577538045 at300=1.57715319370116 at600=none symbol=t
+    column altitude min=0.0 max=50.48279814900187 last=0.0 nan=0 first=0 at150=3.6492053970506144 at300=32.883900323583966 at600=none symbol=h
+    column velocity min=0.0 max=29.22906575971 last=4.618552407573909 nan=0 first=0 at150=21.64538806454426 at300=19.140001699701152 at600=none symbol=Vt
+    column rollRate min=-1.0253584462327848E-8 max=0.0 last=NaN nan=58 first=0 at150=0.0 at300=-8.43607106373423E-9 at600=none symbol=d\u03A6
+CSVSAVE simple-csvsave dt=0.01 lines=586 events=10 rows=575 columns=30
+  line 0 # TIME,POSITION_X,POSITION_Y,ALTITUDE,VELOCITY_X,VELOCITY_Y,VELOCITY_Z,THETA,PHI,AOA,ROLLRATE,PITCHRATE,PITCHMOMENT,YAWMOMENT,ROLLMOMENT,NORMALFORCE,SIDEFORCE,AXIALFORCE,WINDSPEED,WINDDIRECTION,PITCHDAMPING,CA,CD,CDpressure,CDfriction,CDbase,MACH,RE,CONTROL_ANGLE,MASS
+  line 1 # Event FlightEvent[type=LAUNCH,time=0.0,source=A simple model rocket,data=null]
+  line 2 # Event FlightEvent[type=IGNITION,time=0.0,source=Inner Tube,data=A8]
+  line 3 0.002,0.0,0.0,0.0,0.0,0.0,0.0,1.5707963267948966,0.0,1.5707963267948966,0.0,0.0,NaN,NaN,NaN,NaN,NaN,0.0,2.0,1.5707963267948966,NaN,0.0,0.8788241453507489,0.05003816640806423,0.6867790887540599,0.14200689018862475,0.0058756322547533135,57516.71515827319,0.0,0.06450913050521777
+  line 50 0.09400000000000001,-1.5705357225557587E-4,-9.616757727872429E-21,0.011932996683387221,-0.006390691938610462,-3.9131702134780476E-19,0.7286811468989548,1.5707963267948966,0.0,1.24752518265139,0.0,0.0,NaN,NaN,NaN,NaN,NaN,7.945065673564669E-5,2.0,1.5707963267948966,NaN,0.05976167029279966,0.8689455537375435,0.04958857277889284,0.6773495307348991,0.14200745022375147,0.006177665060895925,60473.266724942776,0.0,0.06437704411502798
+  line 56 # Event FlightEvent[type=LIFTOFF,time=0.10400000000000002,source=null,data=null]
+  line 57 0.10600000000000002,-2.4388364344036942E-4,-1.493356616518214E-20,0.02315453185755606,-0.007859361575454617,-4.812470998361098E-19,1.1611034778113372,1.5707963267948966,0.0,1.0736679947731458,0.0,0.0,NaN,NaN,NaN,NaN,NaN,2.883863117157193E-4,2.0,1.5707963267948966,NaN,0.18672121474395326,0.8545613557893169,0.0489458024620687,0.6636071535802476,0.14200839974700066,0.006658520289302423,65180.30787414596,0.0,0.06432180502726205
+  line 100 0.19000000000000003,-9.040700157785568E-4,-5.535832255141536E-20,0.3527777508813101,-0.007859361575454617,-4.812470998361098E-19,7.8386451250296645,1.5707963267948966,0.0,0.25650338215243396,0.0,0.0,NaN,NaN,NaN,NaN,NaN,0.01595256857952433,2.0,1.5707963267948966,NaN,0.860535997006477,0.66969385864143,0.042046362099853296,0.4855640505015119,0.14208344604006487,0.023068854004460897,225814.98911918534,0.0,0.06366597704477438
+  line 129 # Event FlightEvent[type=LAUNCHROD,time=0.246,source=null,data=null]
+  line 130 0.247,-0.0013533355196329532,-1.1819478444306327E-16,1.0168781620625227,-0.010424884651087997,9.270664342288566E-12,15.364809838421817,1.5707963267948966,0.0,0.12981151104612518,0.0,0.0,6.159204726292941,-1.18137366055312E-5,0.0,2.2626567691361004,0.0,0.04960681992129861,2.0,1.5707963267948966,0.0,0.696709503048738,0.6209391335407901,0.040305656799354835,0.4383174348412013,0.142316041900234,0.04521232464428069,442546.11180580675,0.0,0.06292755995551373
+  line 150 0.351,-0.01255413385320778,4.243025889879928E-8,2.927586148036816,-0.12758196411491549,1.5603772883955836E-6,20.51348746572529,1.5146768266567117,1.5707875132362998,0.035209416209204196,0.0,1.003685584139497,1.5843531868447167,9.27760206193854E-5,0.0,0.5460242562006764,0.0,0.07904924614346064,2.0,1.5707963267948966,0.1886332042203997,0.6279503423516649,0.6207059758473403,0.03989973185492861,0.438248574587283,0.14255766940512865,0.06012359357764088,588405.7201040683,0.0,0.062373181422032346
+  line 200 0.6587375548034151,0.2382326494238482,6.83037775919882E-6,10.566046132965276,1.6088880916013932,3.272558384895242E-5,28.78775660055791,1.4858242357061238,1.5708012543386793,0.04011083345195617,0.0,-0.2847684349759185,2.080027461905413,-4.3811946463895627E-4,0.0,0.6262588265960033,0.0,0.15836740713741101,2.0,1.5707963267948966,-0.007601413420748766,0.630215536203917,0.6209230287882931,0.039719980143210876,0.4380904192135972,0.14311262943148498,0.08498439375293405,831159.230933608,0.0,0.061311094252314215
+  line 216 # Event FlightEvent[type=BURNOUT,time=0.73,source=Inner Tube,data=A8]
+  line 217 0.74,0.36531494406039133,9.058727704429723E-6,12.92662915236176,1.503191027651464,2.275709110199725E-5,28.811806721529294,1.469582644073963,1.5708037430120845,0.01971626415605458,0.0,0.6248191629029044,0.9940140309165786,-3.1123183109582354E-4,0.0,0.299588283789195,0.0,0.159021436730275,2.0,1.5707963267948966,0.036036706644736155,0.6232946793808998,0.6209363324661473,0.03972094005603635,0.43808549932982654,0.14312989308028445,0.08564209830763454,837432.2650277705,0.0,0.06120913050521777
+  line 250 1.0307812749197693,0.8247545934623638,1.2495370727442744E-5,20.784658338742958,1.5380555830867944,1.6324128796679375E-5,25.280298494078057,1.462184948382991,1.5707786300918993,0.03047029231046344,-8.220512114468517E-9,-0.06893861493947272,1.5850012226029442,-4.2429476498994755E-4,0.0,0.46965270644271,0.0,0.1234345091950859,2.0,1.5707963267948966,-5.674411082194994E-4,0.6262607557699638,0.6207719841662174,0.03973952412046213,0.4381584111171486,0.14287404892860667,0.07530910914367059,735885.3692059827,0.0,0.06120913050521777
+  line 300 1.52715319370116,1.5488822396455095,1.8222779045623712E-5,31.91561756773226,1.3686086357983895,1.9153198574452344E-5,19.63874428397891,1.4196609847130204,1.5708018320908081,0.018155124755257254,-8.108287188413656E-9,0.25417421319680755,0.9363391445189935,-3.1576367973610144E-4,0.0,0.2751907956331716,0.0,0.07492726727958654,2.0,1.5707963267948966,0.01262240686125285,0.6227231248375532,0.6207168314754298,0.03992687628511111,0.4382550668538544,0.14253488833646427,0.058879188722646726,574780.7782022853,0.0,0.06120913050521777
+  line 350 2.0271531937011598,2.225367761168824,2.123643013147935E-5,40.38204446567933,1.3066440586279295,8.527004296497372E-6,14.280741208139595,1.3663424113384972,1.5707865717715057,0.021812111098305876,-9.893869031954527E-9,0.11120746338818,1.133012673516685,-2.2035255265016206E-4,0.0,0.3322139753695932,0.0,0.040715624154444005,2.0,1.5707963267948966,0.004451263783937218,0.6238770149709114,0.6210045397346349,0.04038887358390315,0.4383245336506767,0.14229113250005504,0.04338469206731561,423208.03750332113,0.0,0.06120913050521777
+  line 400 2.527153193701149,2.849852248915474,2.2143909035296897E-5,46.236426718981264,1.2303866809037944,-5.853671147524485E-6,9.157695026020193,1.2299756700054525,1.570804592347998,0.005054527817595224,-9.5694278311706E-9,0.22294715877574414,0.22436839187634594,4.804301111646837E-4,0.0,0.0752371749018916,0.0,0.018579822560743267,2.0,1.5707963267948966,0.04053485955155595,0.6454003709929359,0.6452337584482498,0.0413599267209763,0.46174443840859547,0.14212939331867805,0.02882448445892244,281031.36424744036,0.0,0.06120913050521777
+  line 450 3.0271531937011384,3.442882078939732,1.948860142911252E-5,49.569020267992165,1.123090583822927,-3.243794727664875E-6,4.200541811535707,1.0603878584723458,1.5707901082397333,0.11841215082603379,-9.68215009040905E-9,0.5643743912925204,5.057069273050214,-5.374525849140466E-5,0.0,2.0364717947911353,0.0,0.006717648820047849,2.0,1.5707963267948966,0.88430707012497,0.794669311366112,0.7190232570853338,0.0436172341381358,0.5333668971816261,0.14203912576557184,0.015622721797231646,152272.50277869287,0.0,0.06120913050521777
+  line 500 # Event FlightEvent[type=APOGEE,time=3.507153193701128,source=A simple model rocket,data=null]
+  line 501 3.527153193701128,3.9611254328047187,1.8498329982954564E-5,50.46478432873659,0.9455999448347853,-1.3327109658931308E-6,-0.585851611927498,0.6577181051794976,1.5707947565745837,0.8224115248868138,-9.677232900484626E-9,0.9213657604418436,4.57648153537253,5.512527642460008E-5,0.0,6.267262226023293,0.0,0.001269340174870935,2.0,1.5707963267948966,7.45721224904308,0.4751486423455315,0.8059042073960575,0.046877731269909365,0.6170130299745891,0.14201344615155911,0.008782931795357532,85598.9516990376,0.0,0.06120913050521777
+  line 523 # Event FlightEvent[type=EJECTION_CHARGE,time=3.73,source=Sustainer,data=A8]
+  line 524 3.731,4.1498419189122675,1.8233898952781378E-5,50.147298209664946,0.9041635061023134,-1.2682426470391647E-6,-2.52054681153717,0.4550922668909259,1.5707960772287466,1.1680137379020437,-9.680249098007133E-9,0.9854895575725453,3.395935122662152,4.499774356149535E-4,0.0,7.18742873399618,0.0,4.233490678933825E-4,2.0,1.5707963267948966,5.166448522898357,0.09596496440507918,0.7656502297407104,0.04529497328511134,0.5783340816657376,0.14202117478986145,0.01128626013396842,109999.6145136557,0.0,0.06120913050521777
+  line 525 # Event FlightEvent[type=RECOVERY_DEVICE_DEPLOYMENT,time=3.731,source=Parachute,data=null]
+  line 526 3.861789937278219,4.214300159512478,1.809151873164725E-5,49.780455974048635,0.08151233321080775,-9.0899245372023E-7,-3.089093245647965,0.45410658325916553,1.5707960830248258,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,0.5097782472130242,2.0,1.5707963267948966,NaN,115.2,115.2,115.2,0.0,0.0,0.011303721574025028,110169.82371671371,0.0,0.06120913050521777
+  line 550 8.967731817548998,-5.270075727449632,1.777381743448599E-5,28.708690045480285,-1.9999998577872027,-6.222652121135152E-14,-4.1686206489556845,0.45410658325916553,1.5707960830248258,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,0.6002729544443527,2.0,1.5707963267948966,NaN,115.2,115.2,115.2,0.0,0.0,0.012251342407622079,119620.21047255436,0.0,0.06120913050521777
+  line 583 # Event FlightEvent[type=GROUND_HIT,time=15.859193448539541,source=null,data=null]
+  line 584 15.859193448539541,-19.052998944094888,1.7773817413843973E-5,0.0,0.0,0.0,0.0,0.45410658325916553,1.5707960830248258,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,0.6002781880243678,2.0,1.5707963267948966,NaN,115.2,115.2,115.2,0.0,0.0,0.012230289909442478,119722.6222685102,0.0,0.06120913050521777
+  line 585 # Event FlightEvent[type=SIMULATION_END,time=15.859193448539541,source=null,data=null]
+  sums TIME nan=0 sum=1314.0059649056368 magnitudes=1314.0059649056368 largest=15.859193448539541
+  sums POSITION_X nan=0 sum=324.5589562537093 magnitudes=1220.321447344288 largest=19.052998944094888
+  sums POSITION_Y nan=0 sum=0.006909599373285358 magnitudes=0.006909599373285602 largest=2.284927510009904E-5
+  sums ALTITUDE nan=0 sum=13948.07042615766 magnitudes=13948.07042615766 largest=50.48279814900187
+  sums VELOCITY_X nan=0 sum=344.9100038837336 magnitudes=569.6713941922409 largest=2.0
+  sums VELOCITY_Y nan=0 sum=0.002600009521762198 magnitudes=0.0035324820285503556 largest=3.626149338039808E-5
+  sums VELOCITY_Z nan=0 sum=6195.0307324179 magnitudes=6744.581308328182 largest=29.186395405949746
+  sums THETA nan=0 sum=716.3198471460954 magnitudes=716.3198471460954 largest=1.5707963267948966
+  sums PHI nan=0 sum=705.2868770957904 magnitudes=705.2868770957904 largest=1.5708170461049535
+  sums AOA nan=58 sum=160.43025262991566 magnitudes=160.43025262991566 largest=1.5707963267948966
+  sums ROLLRATE nan=58 sum=-2.4755036281135853E-6 magnitudes=2.4755036281135853E-6 largest=1.0253584462327848E-8
+  sums PITCHRATE nan=58 sum=115.22192951237821 magnitudes=166.50397196520848 largest=1.0797565342737525
+  sums PITCHMOMENT nan=183 sum=824.8762887257922 magnitudes=864.3217311051917 largest=11.310905910385287
+  sums YAWMOMENT nan=183 sum=-0.007318346770206578 magnitudes=0.09786077048501597 largest=4.99969900539691E-4
+  sums ROLLMOMENT nan=183 sum=0.0 magnitudes=0.0 largest=0.0
+  sums NORMALFORCE nan=183 sum=673.0324871867364 magnitudes=673.0324871867364 largest=15.962708371986277
+  sums SIDEFORCE nan=183 sum=0.0 magnitudes=0.0 largest=0.0
+  sums AXIALFORCE nan=0 sum=60.14743242664576 magnitudes=60.14743242664576 largest=0.6002781880243678
+  sums WINDSPEED nan=0 sum=1150.0 magnitudes=1150.0 largest=2.0
+  sums WINDDIRECTION nan=0 sum=903.207887907077 magnitudes=903.207887907077 largest=1.5707963267948966
+  sums PITCHDAMPING nan=183 sum=383.1357117777584 magnitudes=385.93673394268177 largest=7.616017030504515
+  sums CA nan=0 sum=6987.720030886729 magnitudes=6987.720030886729 largest=115.2
+  sums CD nan=0 sum=7037.151680066492 magnitudes=7037.151680066492 largest=115.2
+  sums CDpressure nan=0 sum=6703.612338081929 magnitudes=6703.612338081929 largest=115.2
+  sums CDfriction nan=0 sum=259.94549760735975 magnitudes=259.94549760735975 largest=0.6868813273083835
+  sums CDbase nan=0 sum=73.59384437720432 magnitudes=73.59384437720432 largest=0.14314989883081644
+  sums MACH nan=0 sum=20.916833621114204 magnitudes=20.916833621114204 largest=0.08639800791659076
+  sums RE nan=0 sum=2.043686514236003E8 magnitudes=2.043686514236003E8 largest=844903.3584546372
+  sums CONTROL_ANGLE nan=0 sum=0.0 magnitudes=0.0 largest=0.0
+  sums MASS nan=0 sum=35.610934655044254 magnitudes=35.610934655044254 largest=0.06450913050521777

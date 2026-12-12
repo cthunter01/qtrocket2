@@ -22,13 +22,23 @@ target_sources(QtRocket_core PRIVATE
     extension/AbstractSimulationExtensionProvider.cpp
     extension/example/AirStart.cpp
     extension/example/AirStartProvider.cpp
+    extension/example/CSVSave.cpp
+    extension/example/CSVSaveProvider.cpp
+    extension/example/DampingMoment.cpp
+    extension/example/DampingMomentProvider.cpp
+    extension/example/PrintSimulation.cpp
+    extension/example/PrintSimulationProvider.cpp
     extension/example/RollControl.cpp
     extension/example/RollControlProvider.cpp
+    extension/example/StopSimulation.cpp
+    extension/example/StopSimulationProvider.cpp
     extension/impl/JavaCode.cpp
     extension/impl/JavaCodeProvider.cpp
     extension/impl/ScriptingExtension.cpp
     extension/impl/ScriptingProvider.cpp
+    extension/SimulationExtensionOutput.cpp
     extension/SimulationExtensionRegistry.cpp
+    extension/SimulationExtensionSnapshot.cpp
     extension/UnknownSimulationExtension.cpp
     FlightData.cpp
     FlightDataBranch.cpp
@@ -37,7 +47,6 @@ target_sources(QtRocket_core PRIVATE
     FlightEvent.cpp
     FlightEventActivation.cpp
     GroundStepper.cpp
-    LandingDispersionSettings.cpp
     LaunchPreferences.cpp
     listeners/AbstractSimulationListener.cpp
     listeners/ProgressListener.cpp
@@ -48,6 +57,12 @@ target_sources(QtRocket_core PRIVATE
     listeners/system/InterruptListener.cpp
     listeners/system/OptimumCoastListener.cpp
     listeners/system/RecoveryDeviceDeploymentEndListener.cpp
+    montecarlo/MonteCarloDistribution.cpp
+    montecarlo/MonteCarloParameter.cpp
+    montecarlo/MonteCarloSample.cpp
+    montecarlo/MonteCarloSampler.cpp
+    montecarlo/MonteCarloSettings.cpp
+    montecarlo/UncertaintySpec.cpp
     Rk4SimulationStepper.cpp
     Rk6SimulationStepper.cpp
     RunSample.cpp

@@ -22,7 +22,6 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/StorageOptions.h"
 #include "QtRocket/file/GeneralRocketLoader.h"
-#include "QtRocket/file/XmlScanner.h"
 #include "QtRocket/file/openrocket/ComponentHandler.h"
 #include "QtRocket/file/openrocket/ComponentSaver.h"
 #include "QtRocket/file/openrocket/ConfigHandler.h"
@@ -53,7 +52,6 @@
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationInputRanges.h"
 #include "QtRocket/simulation/SimulationOptions.h"
@@ -301,19 +299,6 @@ void addSaveWarnings(const OpenRocketDocument& document, const OrkWriter& writer
     if (writer.droppedCharacters() > 0)
     {
         warnings.add(OpenRocketSaver::kDroppedCharacters);
-    }
-    std::size_t attributesLeftOut = 0;
-    for (const std::shared_ptr<Simulation>& simulation : document.getSimulations())
-    {
-        if (const std::optional<LandingDispersionSettings>& settings =
-                simulation->getLandingDispersionSettings())
-        {
-            attributesLeftOut += SimulationSaver::attributesLeftOut(*settings);
-        }
-    }
-    if (attributesLeftOut > 0)
-    {
-        warnings.add(OpenRocketSaver::dispersionAttributesLeftOut(attributesLeftOut));
     }
     if (writer.size() > GeneralRocketLoader::kMaxDocumentBytes)
     {
@@ -742,15 +727,6 @@ std::string OpenRocketSaver::documentBeyondLoaderBound(std::size_t bytes)
         "The saved design is {} bytes long; QtRocket loads a design of at most {} bytes and will "
         "not open this file.",
         bytes, GeneralRocketLoader::kMaxDocumentBytes);
-}
-
-std::string OpenRocketSaver::dispersionAttributesLeftOut(std::size_t count)
-{
-    return std::format(
-        "{} attributes of landing dispersion settings were left out of the saved design: a "
-        "design file holds at most {} attributes to an element, each named by an XML 1.0 name "
-        "without a colon of at most {} characters, other than \"xmlns\".",
-        count, XmlScanner::kMaxAttributes, XmlScanner::kMaxNameLength);
 }
 
 std::string OpenRocketSaver::componentsBeyondLoaderBound(std::size_t components)

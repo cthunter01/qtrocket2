@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionProvider.h"
 
 namespace QtRocket
@@ -40,11 +41,22 @@ public:
     SimulationExtensionRegistry& operator=(SimulationExtensionRegistry&&) noexcept = default;
     ~SimulationExtensionRegistry()                                                 = default;
 
-    /// The registry of the extensions QtRocket ships, in the order OpenRocket's plugin system
-    /// lists the same four: AirStartProvider, RollControlProvider, JavaCodeProvider and
-    /// ScriptingProvider. (The last two make extensions that never execute anything: see
-    /// JavaCode and ScriptingExtension.)
+    /// The registry of the extensions QtRocket ships, whose extensions that report print to the
+    /// standard output and write their files into the current directory, as OpenRocket's do:
+    /// bundled(SimulationExtensionOutput::standard()). The program's registry
+    /// (app/ApplicationContext, QtRocket_cli's CliEnvironment).
     [[nodiscard]] static SimulationExtensionRegistry bundled();
+
+    /// The registry of the extensions QtRocket ships: OpenRocket's eight, in the order its
+    /// plugin system lists them (by the full names of their provider classes): AirStartProvider,
+    /// CSVSaveProvider, DampingMomentProvider, PrintSimulationProvider, RollControlProvider,
+    /// StopSimulationProvider, JavaCodeProvider and ScriptingProvider. (JavaCode and
+    /// ScriptingExtension never execute anything: see there.) The extensions that report,
+    /// CSVSave, PrintSimulation and StopSimulation, write to @p output, which their providers
+    /// are given (a test's registry takes SimulationExtensionOutput::quiet(), so that no run of
+    /// a test writes anything).
+    [[nodiscard]] static SimulationExtensionRegistry bundled(
+        const SimulationExtensionOutput& output);
 
     /// Adds @p provider after the ones the registry has.
     /// @throws BugError when @p provider is null

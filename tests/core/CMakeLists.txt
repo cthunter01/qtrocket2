@@ -317,11 +317,17 @@ add_executable(QtRocket_core_tests
     simulation/engine_stable_run_tests.cpp
     simulation/EventQueueTests.cpp
     simulation/extension/example/AirStartTests.cpp
+    simulation/extension/example/CSVSaveTests.cpp
+    simulation/extension/example/DampingMomentTests.cpp
     simulation/extension/example/extension_flight_tests.cpp
+    simulation/extension/example/PrintSimulationTests.cpp
     simulation/extension/example/RollControlTests.cpp
+    simulation/extension/example/StopSimulationTests.cpp
     simulation/extension/impl/JavaCodeTests.cpp
     simulation/extension/impl/ScriptingExtensionTests.cpp
+    simulation/extension/SimulationExtensionOutputTests.cpp
     simulation/extension/SimulationExtensionRegistryTests.cpp
+    simulation/extension/SimulationExtensionSnapshotTests.cpp
     simulation/extension/UnknownSimulationExtensionTests.cpp
     simulation/flight_event_activation_tests.cpp
     simulation/flight_events_tests.cpp
@@ -332,9 +338,14 @@ add_executable(QtRocket_core_tests
     simulation/FlightEventTests.cpp
     simulation/golden_simulation_inputs_tests.cpp
     simulation/GroundStepperTests.cpp
-    simulation/LandingDispersionSettingsTests.cpp
     simulation/launch_site_air_tests.cpp
     simulation/LaunchPreferencesTests.cpp
+    simulation/montecarlo/MonteCarloDistributionTests.cpp
+    simulation/montecarlo/MonteCarloParameterTests.cpp
+    simulation/montecarlo/MonteCarloSampleTests.cpp
+    simulation/montecarlo/MonteCarloSamplerTests.cpp
+    simulation/montecarlo/MonteCarloSettingsTests.cpp
+    simulation/montecarlo/UncertaintySpecTests.cpp
     simulation/motor_cluster_pods_tests.cpp
     simulation/motor_pressure_correction_tests.cpp
     simulation/nan_flight_tests.cpp
@@ -347,6 +358,7 @@ add_executable(QtRocket_core_tests
     simulation/RunSampleListenerTests.cpp
     simulation/RunSampleTests.cpp
     simulation/simulation_branch_listener_tests.cpp
+    simulation/simulation_extension_change_tests.cpp
     simulation/simulation_input_validation_tests.cpp
     simulation/simulation_lookup_invalidation_tests.cpp
     simulation/simulation_row_bound_tests.cpp
@@ -718,7 +730,7 @@ include(GoogleTest)
 # about ten under ASan): a defect that breaks the cancel of a held run fails such a test instead of hanging the run.
 # Their safety nets (simulation/SimulationRunnerSupport.h) give up well within it.
 set(QTROCKET_THREADED_SUITES
-    "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*")
+    "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*:CSVSaveThreading.*")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
     TEST_FILTER "-*Golden*.*:${QTROCKET_THREADED_SUITES}")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60 TEST_FILTER "*Golden*.*"

@@ -13,9 +13,10 @@
 #include <vector>
 
 #include "QtRocket/rocket/FlightConfigurationId.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/SimulationOptions.h"
+#include "QtRocket/simulation/extension/SimulationExtensionSnapshot.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/ModId.h"
 #include "QtRocket/util/Signal.h"
@@ -81,14 +82,18 @@ class WarningSet;
 ///
 /// The status: getStatus() works the status out from what it finds (see there); it is not a
 /// plain getter. The options may be changed freely (getOptions()): a change emits changed(),
-/// and the next getStatus() of a simulation whose data was up to date finds it OUTDATED.
+/// and the next getStatus() of a simulation whose data was up to date finds it OUTDATED. So may
+/// the extensions (getSimulationExtensions()), which the record of a run keeps a snapshot of
+/// (OpenRocket bug 136): whoever changes the list or configures an extension calls
+/// notifyExtensionsChanged(), which emits changed(), and the next getStatus() finds the data
+/// OUTDATED.
 ///
 /// Change events (Java: ChangeSource; addChangeListener()/removeChangeListener() are
 /// changed().connect()/disconnect()): changed() is emitted by setFlightConfigurationId(),
 /// setName() and setLandingDispersionSettings() when they change something, by syncModId(),
-/// setPlotAppearance(), setPlotAppearances(), simulate() and adoptRun() always, and whenever the
-/// options emit theirs (Java: the ConditionListener), except for the options of a copy() or a
-/// cloneForUndo(), which Java leaves without that listener.
+/// notifyExtensionsChanged(), setPlotAppearance(), setPlotAppearances(), simulate() and
+/// adoptRun() always, and whenever the options emit theirs (Java: the ConditionListener), except
+/// for the options of a copy() or a cloneForUndo(), which Java leaves without that listener.
 ///
 /// Copies, with exactly what Java's Object.clone() shares: a copy(), a clone() and a
 /// cloneForUndo() refer to the same rocket and document, share the plot appearances with the
@@ -116,15 +121,24 @@ class WarningSet;
 ///   and the configuration description are null/nullopt while the simulation has not run.
 /// - Java's fields simulationEngineClass, simulationStepperClass, aerodynamicCalculatorClass and
 ///   massCalculatorClass, which nothing ever changes, are not ported; equals() compared them.
-/// - The landing dispersion settings are what a design file states for them, kept as text
-///   (LandingDispersionSettings), where Java holds a MonteCarloSettings: they are compared,
-///   copied and loaded wherever Java compares, copies and loads its settings, and nothing
-///   reads them yet (HOOK(monte-carlo)).
 /// - hasErrors(branch) throws BugError without simulated data (Java: NullPointerException).
 /// - The plot appearances are kept in a std::map, so getPlotAppearances() is ordered by symbol
 ///   (Java: a HashMap).
 /// - Not copyable and not movable: the simulation conditions of a run and the options' change
 ///   listener point at it. The copying methods return a std::unique_ptr.
+/// - OpenRocket bug 136, fixed: the record of a run keeps a snapshot of the extensions it ran with
+///   (getSimulatedExtensions()), and getStatus() finds the data OUTDATED when they differ; an
+///   extension changed after the run is announced through notifyExtensionsChanged(). In
+///   OpenRocket the status ignores the extensions, and nothing announces their changes: adding,
+///   copying, configuring or deleting an extension leaves stale data "Up to date", OK runs
+///   nothing, and the document is not modified (the probe of the M7 scouting: ADD, CONFIGURE and
+///   DELETE with no event and the status unchanged; a run, then RECONFIGURE and CLEAR, still
+///   "Up To Date").
+/// - OpenRocket bug 137, fixed: loadFrom() takes clones of the extensions, where Java's takes
+///   the very objects of the simulation it loads, an undo state of the document's history, so
+///   that configuring an extension after an undo changed that state too (the scouting's
+///   UndoProbe: configured to 777 m after an undo, a redo and an undo gave 777 m back instead of
+///   the 100 m the state held).
 class Simulation
 {
     /// The key of the constructor the copying methods call through std::make_unique; only
@@ -169,10 +183,11 @@ public:
     /// A simulation as a file describes it (Java: the constructor OpenRocket's loader uses, as
     /// does the .ork reader here, SingleSimulationHandler):
     /// with @p status, @p name, @p options (moved in, with their connections; a copy of them
-    /// becomes the simulated conditions), @p extensions (the same objects, in order), the
-    /// simulated @p data (null: none) and, of @p plotAppearances, those that are not empty. The
-    /// flight configuration is the rocket's selected one, whose modification id becomes the
-    /// simulated one. @p preferences as in the class comment (null: the built-in defaults).
+    /// becomes the simulated conditions), @p extensions (the same objects, in order; their
+    /// snapshot becomes the simulated extensions), the simulated @p data (null: none) and, of
+    /// @p plotAppearances, those that are not empty. The flight configuration is the rocket's
+    /// selected one, whose modification id becomes the simulated one. @p preferences as in the
+    /// class comment (null: the built-in defaults).
     Simulation(OpenRocketDocument* document, Rocket& rocket, Status status, std::string name,
                SimulationOptions                                 options,
                std::vector<std::shared_ptr<SimulationExtension>> extensions,
@@ -231,7 +246,10 @@ public:
     [[nodiscard]] const SimulationOptions& getOptions() const noexcept { return m_options; }
 
     /// The simulation extensions: the list itself, which the caller changes (Java hands out its
-    /// list). simulate() initialises them in the order of the list.
+    /// list). simulate() initialises them in the order of the list. A caller that adds, removes
+    /// or replaces an extension of the list, or configures one, then calls
+    /// notifyExtensionsChanged() (OpenRocket bug 136: Java's callers tell nobody); getStatus()
+    /// compares the list with the record of the last run whether or not it was told.
     [[nodiscard]] std::vector<std::shared_ptr<SimulationExtension>>&
     getSimulationExtensions() noexcept
     {
@@ -248,20 +266,31 @@ public:
     /// ends up empty, as in Java (it is cleared before it is read).
     void copyExtensionsFrom(const std::vector<std::shared_ptr<SimulationExtension>>& extensions);
 
+    /// Tells the simulation's listeners that its extensions changed: an extension was added to
+    /// getSimulationExtensions(), copied into it, removed from it or configured. Emits changed()
+    /// (always). An addition, the fix of OpenRocket bug 136, where such a change is no change of
+    /// the simulation: with the event the document is modified, its undo history takes the
+    /// change, and the settings dialog counts it as an edit (its Cancel discards it through the
+    /// undo). The status does not need it: getStatus() compares the extensions with the record
+    /// of the last run (getSimulatedExtensions()) at every call.
+    void notifyExtensionsChanged();
+
     // ----------------------------------------------------------------- landing dispersion
 
-    /// The landing dispersion settings saved for this simulation, or nullopt when it has none
-    /// (Java: getLandingDispersionSettings(), null for none). See LandingDispersionSettings
-    /// for what they are until the Monte Carlo analysis exists.
-    [[nodiscard]] const std::optional<LandingDispersionSettings>& getLandingDispersionSettings()
+    /// The landing-dispersion (Monte Carlo) settings saved for this simulation, or nullopt when
+    /// the user has not configured landing dispersion for it (Java: getLandingDispersionSettings(),
+    /// null for none). The .ork reader gives a simulation the settings of its <landingdispersion>
+    /// element (LandingDispersionSettingsHandler), and the saver writes them back.
+    [[nodiscard]] const std::optional<MonteCarloSettings>& getLandingDispersionSettings()
         const noexcept
     {
         return m_landingDispersionSettings;
     }
 
-    /// Saves landing dispersion settings for this simulation; nullopt removes them. Emits
-    /// changed() when the settings change (LandingDispersionSettings::operator==).
-    void setLandingDispersionSettings(std::optional<LandingDispersionSettings> settings);
+    /// Saves landing-dispersion settings for this simulation; nullopt removes them. Emits
+    /// changed() when the settings change (Objects.equals(): MonteCarloSettings::operator==), and
+    /// nothing otherwise.
+    void setLandingDispersionSettings(std::optional<MonteCarloSettings> settings);
 
     // ----------------------------------------------------------------------------- name
 
@@ -277,7 +306,10 @@ public:
     ///   modification id of the simulated flight configuration (a clone of the rocket's
     ///   configuration of getId(), as in Java) is not the simulated one, or the options are
     ///   not equal to the simulated conditions (SimulationOptions::operator==; never equal
-    ///   without simulated conditions);
+    ///   without simulated conditions), or the extensions do not match the simulated extensions
+    ///   (SimulationExtensionSnapshot::matches(): the same ids and configurations in the same
+    ///   order; never without simulated extensions; OpenRocket bug 136, where Java does not
+    ///   compare them);
     /// - with the error id as the configuration id the status becomes CANT_RUN and is
     ///   returned;
     /// - a configuration without motors makes it CANT_RUN;
@@ -310,6 +342,14 @@ public:
     /// Takes the modification id of the flight configuration as the simulated one, and emits
     /// changed() (Java: syncModID()).
     void syncModId();
+
+    /// Takes the extensions as they are now as the simulated ones (a new snapshot), when the
+    /// simulation has a record of a run (simulated conditions); nothing otherwise. Emits nothing.
+    /// An addition, with the fix of OpenRocket bug 136, for OpenRocketLoader: it calls it after
+    /// every extension's documentLoaded(), which may configure the extension (the scripting
+    /// extension disables an untrusted script there), so that a design opens with the statuses
+    /// it was saved with, as in OpenRocket, whose status ignores the extensions.
+    void syncSimulatedExtensions();
 
     // ------------------------------------------------------------------------- simulate
 
@@ -444,10 +484,11 @@ public:
     /// runs.
     ///
     /// Whatever happens after the data was dropped, also on a failure (Java: the finally block):
-    /// the simulated conditions become a copy of the options, the configuration description
-    /// the name of the flight configuration, the simulated modification id that of the flight
-    /// configuration, the simulated data what the engine produced (null when it did not get to
-    /// run), the status UPTODATE, and changed() is emitted. So a failed run leaves the
+    /// the simulated conditions become a copy of the options, the simulated extensions a
+    /// snapshot of the extensions (not in Java: OpenRocket bug 136), the configuration
+    /// description the name of the flight configuration, the simulated modification id that of
+    /// the flight configuration, the simulated data what the engine produced (null when it did
+    /// not get to run), the status UPTODATE, and changed() is emitted. So a failed run leaves the
     /// simulation UPTODATE with the data it got to, as in Java; getStatus() makes that ABORTED
     /// when the data holds a SIM_ABORT event.
     ///
@@ -518,7 +559,9 @@ public:
     /// What is recorded is what simulate() records (Java's finally block, Simulation.java:
     /// 557-570), in its order:
     /// - the simulated conditions become a copy of @p run's (the options the duplicate ran
-    ///   with, Java's options.clone() at the end of the run);
+    ///   with, Java's options.clone() at the end of the run), and the simulated extensions
+    ///   @p run's (the snapshot of the clones of this simulation's extensions the duplicate ran
+    ///   with; not in Java, OpenRocket bug 136);
     /// - the configuration description becomes @p run's (the name of the flight configuration
     ///   as the duplicate's copy of the rocket had it);
     /// - the simulated modification id becomes @p modIdAtDuplication: the modification id that
@@ -531,9 +574,10 @@ public:
     /// - the simulated data become @p run's (shared, not copied: the duplicate is done with
     ///   them; null when its run got no data);
     /// - the status becomes UPTODATE, and changed() is emitted.
-    /// So a change of the design or of the options made while the duplicate ran leaves this
-    /// simulation OUTDATED (getStatus()): the record is that of the design and the options as
-    /// they were when the run started, and getStatus() compares them with the current ones.
+    /// So a change of the design, of the options or of the extensions made while the duplicate
+    /// ran leaves this simulation OUTDATED (getStatus()): the record is that of the design, the
+    /// options and the extensions as they were when the run started, and getStatus() compares
+    /// them with the current ones.
     /// Java, which reads the modification id when its run ends, calls the data of such a run up
     /// to date. Nothing else changes: the name, the configuration id, the options, the
     /// extensions and the plot appearances stay this simulation's.
@@ -552,6 +596,14 @@ public:
     [[nodiscard]] const SimulationOptions* getSimulatedConditions() const noexcept
     {
         return m_simulatedConditions.has_value() ? &*m_simulatedConditions : nullptr;
+    }
+
+    /// The snapshot of the extensions used in the previous simulation, or null if the
+    /// simulation has not been run: there is one exactly when there are simulated conditions.
+    /// An addition, the fix of OpenRocket bug 136 (see getStatus()).
+    [[nodiscard]] const SimulationExtensionSnapshot* getSimulatedExtensions() const noexcept
+    {
+        return m_simulatedExtensions.has_value() ? &*m_simulatedExtensions : nullptr;
     }
 
     /// The warnings of the previous simulation: the warning set of the simulated data; null
@@ -591,8 +643,8 @@ public:
     /// A copy for cut, copy and paste: the same rocket, document, name, configuration id and
     /// plot appearances (shared, see the class comment), copies of the options and of the
     /// landing dispersion settings and clones of the extensions, and nothing simulated: the
-    /// status NOT_SIMULATED, no simulated conditions, description or data. As in Java, a
-    /// change of the copy's options does not emit the copy's changed(). The application's
+    /// status NOT_SIMULATED, no simulated conditions, extensions, description or data. As in
+    /// Java, a change of the copy's options does not emit the copy's changed(). The application's
     /// clipboard keeps a document/SimulationCopy instead, which refers to neither the rocket nor
     /// the document.
     [[nodiscard]] std::unique_ptr<Simulation> copy() const;
@@ -601,9 +653,10 @@ public:
     [[nodiscard]] std::unique_ptr<Simulation> clone() const;
 
     /// A copy with everything: as copy(), plus the status, the simulated conditions (a copy),
-    /// the description, the simulated modification id and, with @p includeSimulatedData, a
-    /// clone of the simulated data (FlightData::clone(); null otherwise). A change of the
-    /// clone's options emits the clone's changed().
+    /// the simulated extensions (a copy of the snapshot, which the clones of the extensions
+    /// match), the description, the simulated modification id and, with
+    /// @p includeSimulatedData, a clone of the simulated data (FlightData::clone(); null
+    /// otherwise). A change of the clone's options emits the clone's changed().
     [[nodiscard]] std::unique_ptr<Simulation> clone(bool includeSimulatedData) const;
 
     /// A copy for the undo history of a document: as clone(), but the simulated data is shared
@@ -615,10 +668,16 @@ public:
     /// simulated modification id; the conditions of its options (copyConditionsFrom(), which
     /// emits changed() when they differ); its landing dispersion settings (without an event,
     /// as in Java); its simulated conditions (none, a copy, or their
-    /// conditions when this simulation has some already); its extensions (the same objects);
+    /// conditions when this simulation has some already) and its simulated extensions (a copy of
+    /// the snapshot, or none); clones of its extensions (OpenRocket bug 137: Java takes the very
+    /// objects, which the document's undo history then shares with the live simulation);
     /// its status and its simulated data (shared). When the loaded status says that the data
     /// is up to date and the configuration id is valid, the simulated modification id becomes
     /// that of this simulation's flight configuration. The plot appearances stay, as in Java.
+    /// Loaded from itself, the simulation ends up without extensions, as in Java (whose
+    /// copyExtensionsFrom() clears the list it then reads; kept, as nothing loads a simulation
+    /// from itself).
+    /// @throws BugError when @p simulation holds a null extension (it cannot be cloned)
     void loadFrom(const Simulation& simulation);
 
     /// A new simulation of @p newRocket in non-simulated state with this simulation's document,
@@ -655,7 +714,7 @@ public:
     /// Java's equals(): the same simulation, or the same name, the same configuration id, equal
     /// options (SimulationOptions::operator==, so never for two independently made simulations,
     /// whose wind models differ in their seeds), equal landing dispersion settings (both none,
-    /// or LandingDispersionSettings::operator==), equal plot appearances, and extension lists of
+    /// or MonteCarloSettings::operator==), equal plot appearances, and extension lists of
     /// the same length whose extensions are pairwise the same object or have the same id and the
     /// same configuration entries (Config::sameEntries()). The status and everything simulated
     /// do not count.
@@ -761,17 +820,19 @@ private:
     /** The conditions to use */
     SimulationOptions m_options;
 
-    /// Optional user configuration for a landing-dispersion analysis, as a file states it.
-    // HOOK(monte-carlo): Java's MonteCarloSettings, which the analysis reads, takes this place.
-    std::optional<LandingDispersionSettings> m_landingDispersionSettings;
+    /// Optional user configuration for a landing-dispersion analysis (Java: null for none).
+    std::optional<MonteCarloSettings> m_landingDispersionSettings;
 
     std::vector<std::shared_ptr<SimulationExtension>> m_simulationExtensions;
 
     /** The conditions actually used in the previous simulation, or nullopt */
     std::optional<SimulationOptions> m_simulatedConditions;
-    std::optional<std::string>       m_simulatedConfigurationDescription;
-    std::shared_ptr<FlightData>      m_simulatedData;
-    ModId                            m_simulatedConfigurationModId{ModId::invalid()};
+    /// The extensions used in the previous simulation (OpenRocket bug 136), or nullopt: set and
+    /// reset wherever m_simulatedConditions is.
+    std::optional<SimulationExtensionSnapshot> m_simulatedExtensions;
+    std::optional<std::string>                 m_simulatedConfigurationDescription;
+    std::shared_ptr<FlightData>                m_simulatedData;
+    ModId                                      m_simulatedConfigurationModId{ModId::invalid()};
     /// Optional per-series plot overrides, stored by FlightDataType symbol for stable
     /// persistence. Shared with the copies Java makes with Object.clone() (see the class
     /// comment).

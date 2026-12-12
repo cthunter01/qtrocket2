@@ -49,6 +49,7 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/Simulation.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
@@ -2185,7 +2186,8 @@ constexpr std::string_view kWholeDesign =
     auto materials = std::make_unique<QtRocket::MaterialStorage>();
     QtRocket::addBuiltinMaterials(*materials);
     auto registry = std::make_unique<QtRocket::SimulationExtensionRegistry>(
-        QtRocket::SimulationExtensionRegistry::bundled());
+        QtRocket::SimulationExtensionRegistry::bundled(
+            QtRocket::SimulationExtensionOutput::quiet()));
     auto context = std::make_unique<DocumentLoadingContext>();
     context->setMotorFinder(finder.get());
     context->setApplicationMaterials(materials.get());

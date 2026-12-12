@@ -30,17 +30,25 @@
 #include "QtRocket/file/openrocket/SingleSimulationHandler.h"
 #include "QtRocket/rocket/FlightConfigurationId.h"
 #include "QtRocket/rocket/Rocket.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "QtRocket/simulation/extension/UnknownSimulationExtension.h"
 #include "QtRocket/simulation/extension/example/AirStart.h"
+#include "QtRocket/simulation/extension/example/CSVSave.h"
+#include "QtRocket/simulation/extension/example/DampingMoment.h"
+#include "QtRocket/simulation/extension/example/PrintSimulation.h"
 #include "QtRocket/simulation/extension/example/RollControl.h"
+#include "QtRocket/simulation/extension/example/StopSimulation.h"
 #include "QtRocket/simulation/extension/impl/JavaCode.h"
 #include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
+#include "QtRocket/simulation/montecarlo/UncertaintySpec.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/LineStyle.h"
 #include "QtRocket/util/Strings.h"
@@ -64,9 +72,25 @@ inline constexpr std::string_view kSimulationMotorFcid = "11111111-1111-1111-111
     {
         return "AirStart";
     }
+    if (dynamic_cast<const CSVSave*>(&extension) != nullptr)
+    {
+        return "CSVSave";
+    }
+    if (dynamic_cast<const DampingMoment*>(&extension) != nullptr)
+    {
+        return "DampingMoment";
+    }
+    if (dynamic_cast<const PrintSimulation*>(&extension) != nullptr)
+    {
+        return "PrintSimulation";
+    }
     if (dynamic_cast<const RollControl*>(&extension) != nullptr)
     {
         return "RollControl";
+    }
+    if (dynamic_cast<const StopSimulation*>(&extension) != nullptr)
+    {
+        return "StopSimulation";
     }
     if (dynamic_cast<const JavaCode*>(&extension) != nullptr)
     {
@@ -113,6 +137,33 @@ inline constexpr std::string_view kSimulationMotorFcid = "11111111-1111-1111-111
     return text;
 }
 
+/// Landing dispersion settings as SimProbe prints them (its dispersion()): "{runs=<number of
+/// runs>, seed=<seed>} [" and every uncertainty in the order of the parameters as
+/// "{distribution=<.ork name>, parameter=<.ork name>, spread=<Double.toString()>}", separated by
+/// ", ", then "]". (While QtRocket kept the element as text, decision L9 of tier 9, the tests
+/// printed what it kept in the same form; since the user's decision U-M7-3 of 2026-12-10 the
+/// settings are typed as OpenRocket's.)
+[[nodiscard]] inline std::string describeDispersion(const MonteCarloSettings& settings)
+{
+    std::string text =
+        std::format("{{runs={}, seed={}}} [", settings.getRunCount(), settings.getSeed());
+    bool first = true;
+    for (const MonteCarloParameter parameter : kAllMonteCarloParameters)
+    {
+        const auto found = settings.getUncertainties().find(parameter);
+        if (found == settings.getUncertainties().end())
+        {
+            continue;
+        }
+        const UncertaintySpec& uncertainty = found->second;
+        text += std::format("{}{{distribution={}, parameter={}, spread={}}}", first ? "" : ", ",
+                            orkName(uncertainty.distribution()), orkName(parameter),
+                            Strings::javaDoubleToString(uncertainty.spread()));
+        first = false;
+    }
+    return text + "]";
+}
+
 /// The plot appearances of @p simulation as SimProbe prints them, in the order of their
 /// symbols, one line each, indented by four spaces: "plot '<symbol>': color=<red>,<green>,
 /// <blue>,<alpha> style=<LineStyle constant>", with "null" for what is not overridden.
@@ -146,9 +197,8 @@ inline constexpr std::string_view kSimulationMotorFcid = "11111111-1111-1111-111
 ///   kBaselineOptions, the options of a <conditions> element that has nothing but a
 ///   <configid>;
 /// - describeExtensions() and describePlotAppearances();
-/// - "    dispersion: <LandingDispersionSettings::toString()>" when the simulation has landing
-///   dispersion settings (SimProbe prints OpenRocket's settings in the same form: the number
-///   of runs and the seed, and the uncertainties in the order of OpenRocket's parameters);
+/// - "    dispersion: <describeDispersion()>" when the simulation has landing dispersion
+///   settings;
 /// - describeFlightData() of the simulated data, indented by two more spaces.
 /// Calling this changes the simulation as the loader's next step does (syncModId() and
 /// getStatus()).
@@ -181,10 +231,10 @@ inline constexpr std::string_view kSimulationMotorFcid = "11111111-1111-1111-111
     }
     text += describeExtensions(simulation);
     text += describePlotAppearances(simulation);
-    if (const std::optional<LandingDispersionSettings>& settings =
+    if (const std::optional<MonteCarloSettings>& settings =
             simulation.getLandingDispersionSettings())
     {
-        text += ascii("    dispersion: " + settings->toString()) + "\n";
+        text += ascii("    dispersion: " + describeDispersion(*settings)) + "\n";
     }
     text += indented(describeFlightData(simulation.getSimulatedData().get(), rocket, how));
     return text;
@@ -198,8 +248,8 @@ inline constexpr std::string_view kSimulationMotorFcid = "11111111-1111-1111-111
 ///   holds a motor, so that a simulation of that configuration can be run and one of any other
 ///   configuration cannot (Simulation::getStatus() is CANT_RUN);
 /// - the context has the registry of the extensions QtRocket ships
-///   (SimulationExtensionRegistry::bundled()); OpenRocket's own providers know the same four
-///   ids and four more.
+///   (SimulationExtensionRegistry::bundled(), with SimulationExtensionOutput::quiet()):
+///   OpenRocket's own providers know the same eight ids.
 class SimulationFixture : public FlightDataFixture
 {
 public:
@@ -213,7 +263,8 @@ public:
     }
 
 private:
-    SimulationExtensionRegistry m_registry{SimulationExtensionRegistry::bundled()};
+    SimulationExtensionRegistry m_registry{
+        SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet())};
 };
 
 /// What the rocket and the document of @p fixture hold after a run, as SimProbe prints it,

@@ -63,7 +63,9 @@ class SimulationExtension;
 /// - <flightdata>: a FlightDataHandler, new for every such element: the stored results. A
 ///   second <flightdata> replaces the first.
 /// - <plotappearance>: a SimulationPlotAppearanceHandler, new for every such element.
-/// - <landingdispersion>: a LandingDispersionSettingsHandler, new for every such element.
+/// - <landingdispersion>: a LandingDispersionSettingsHandler, new for every such element, given
+///   the element's attributes and the warning set (it reads the number of runs and the seed
+///   there).
 /// - any other child: "Unknown element '<name>', ignoring.", and it is ignored with
 ///   everything in it.
 /// The attributes and the text of the children are otherwise not looked at, and there is no
@@ -92,8 +94,9 @@ class SimulationExtension;
 ///    loading context. It then gets the flight configuration id of <configid>
 ///    (Simulation::setFlightConfigurationId(), which creates the configuration in the rocket
 ///    when the rocket lacks it; an empty <configid/> is a new, random id), the landing
-///    dispersion settings when there was a <landingdispersion> element, and is added to the
-///    document (OpenRocketDocument::addSimulation()).
+///    dispersion settings of the last <landingdispersion> element when there was one (none when
+///    that element's settings were refused: LandingDispersionSettingsHandler::getSettings()),
+///    and is added to the document (OpenRocketDocument::addSimulation()).
 /// One thing reaches outside the document: a <simulationsteppermethod> in the conditions
 /// writes the stepper it names into the preference store of the loading context, as
 /// OpenRocket's loader writes it into the application's preferences (decision L8; see
@@ -139,9 +142,6 @@ class SimulationExtension;
 ///   configuration the rocket has is never refused. OpenRocket has no bound: every such
 ///   simulation costs time in proportion to the configurations there are, so the time to read
 ///   N of them grew with N squared (8000 took 140 s).
-/// - Without a <landingdispersion> element the simulation has no landing dispersion settings,
-///   as in OpenRocket; with one it always has what the element holds, where OpenRocket has
-///   none when it refuses the element (see LandingDispersionSettingsHandler).
 /// - The constructor takes the loading context only (Java: the document and the context; the
 ///   document is the context's), and getWarningSet(), through which Java's flight data branch
 ///   handler reaches the flight data handler's warnings, is not needed (see

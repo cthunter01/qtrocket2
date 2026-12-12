@@ -228,13 +228,24 @@ void SimulationExtensionList::deleteExtensionObject(const SimulationExtension& e
     std::vector<std::shared_ptr<SimulationExtension>>& extensions =
         m_simulation->getSimulationExtensions();
     // Compare with identity (Java: iter.next() == extension).
+    bool removed = false;
     for (auto it = extensions.begin(); it != extensions.end(); ++it)
     {
         if (it->get() == &extension)
         {
             extensions.erase(it);
+            removed = true;
             break;
         }
+    }
+    // OpenRocket bug 136: Java tells nobody, so the deletion is no change of the simulation (the
+    // settings dialog's Cancel keeps it, the document stays saved, the data "Up to date"). Only a
+    // deletion is a change: a row listed before an undo or a redo holds an extension that the
+    // simulation no longer has (Simulation::loadFrom() clones them, OpenRocket bug 137), whose
+    // Delete changes nothing but the rows, listed again.
+    if (removed)
+    {
+        m_simulation->notifyExtensionsChanged();
     }
     refresh();
     Q_EMIT extensionsChanged();

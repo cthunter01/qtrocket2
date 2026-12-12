@@ -12,6 +12,7 @@
 #include "QtRocket/motor/MotorDatabase.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/preset/ComponentPresetDatabase.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "motor/TestMotorDatabase.h"
 #include "rocket/preset/ExamplePresets.h"
@@ -39,7 +40,10 @@ namespace QtRocket::Test
 ///   component whose element has no <material> keeps the built-in default;
 /// - the application's materials are OpenRocket's own (addBuiltinMaterials()), so that a
 ///   material of a file that is one of them is no document material;
-/// - the extension providers are the bundled ones (SimulationExtensionRegistry::bundled()).
+/// - the extension providers are the bundled ones (SimulationExtensionRegistry::bundled()), with
+///   an output that discards what the extensions that report write
+///   (SimulationExtensionOutput::quiet(): a test writes nothing to the standard output or to the
+///   current directory).
 ///
 /// The members are declared so that the preference store outlives everything, the documents a
 /// test loads into its own variables excepted: declare those after the environment (the
@@ -68,7 +72,7 @@ public:
     DesignFileEnvironment(Presets presets, const MotorDatabase& motors)
       : m_presets(presetDatabase(presets)),
         m_motorFinder(motors),
-        m_extensions(SimulationExtensionRegistry::bundled())
+        m_extensions(SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet()))
     {
         storeJavaTestPreferences(m_preferences);
         m_preferences.setMotorNameColumn(false);

@@ -48,15 +48,21 @@
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightEvent.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/SimulationStepperMethod.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/UnknownSimulationExtension.h"
+#include "QtRocket/simulation/extension/example/DampingMoment.h"
+#include "QtRocket/simulation/extension/example/PrintSimulation.h"
+#include "QtRocket/simulation/extension/example/StopSimulation.h"
 #include "QtRocket/simulation/extension/impl/JavaCode.h"
 #include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/BigDecimal.h"
 #include "QtRocket/util/Color.h"
@@ -92,11 +98,13 @@ using QtRocket::FlightDataType;
 using QtRocket::FlightDataTypeId;
 using QtRocket::FlightEvent;
 using QtRocket::GeneralRocketLoader;
-using QtRocket::LandingDispersionSettings;
 using QtRocket::LineStyle;
 using QtRocket::LoadedDocument;
 using QtRocket::MachAoALookup;
 using QtRocket::MessageSource;
+using QtRocket::MonteCarloDistribution;
+using QtRocket::MonteCarloParameter;
+using QtRocket::MonteCarloSettings;
 using QtRocket::OpenRocketDocument;
 using QtRocket::OpenRocketDocumentFactory;
 using QtRocket::OpenRocketSaver;
@@ -1319,15 +1327,18 @@ void ProbeDocument::addReadAgain()
 void ProbeDocument::addDispersion()
 {
     Simulation& simulation = addSimulation("Dispersion");
-    using Attributes       = LandingDispersionSettings::Attributes;
-    simulation.setLandingDispersionSettings(LandingDispersionSettings(
-        Attributes{{"runs", "750"}, {"seed", "-123456789"}},
-        {Attributes{{"parameter", "windspeed"}, {"distribution", "uniform"}, {"spread", "1.25"}},
-         Attributes{
-             {"parameter", "airdensity"}, {"distribution", "lognormal"}, {"spread", "0.015"}},
-         Attributes{{"parameter", "launchguidedirection"},
-                    {"distribution", "normal"},
-                    {"spread", "0.07853981633974483"}}}));
+    // OpenRocketSaverTest's settings, typed since the user's decision U-M7-3 of 2026-12-10 (the
+    // texts of the file before): Math.toRadians(4.5) is 0.07853981633974483.
+    simulation.setLandingDispersionSettings(
+        MonteCarloSettings::builder(-123456789)
+            .runCount(750)
+            .uncertainty(MonteCarloParameter::WIND_SPEED, MonteCarloDistribution::UNIFORM, 1.25)
+            .uncertainty(MonteCarloParameter::AIR_DENSITY, MonteCarloDistribution::LOG_NORMAL,
+                         0.015)
+            .uncertainty(MonteCarloParameter::LAUNCH_GUIDE_DIRECTION,
+                         MonteCarloDistribution::NORMAL, QtRocket::MathUtil::javaToRadians(4.5))
+            .build()
+            .value());
 }
 
 void ProbeDocument::addPlot()
@@ -1761,41 +1772,24 @@ TEST(SimulationSaver, WarnsWhenTheFileOfATableCannotBeReadAgain)
     EXPECT_TRUE(directory.starts_with(kNotReadAgain)) << directory;
 }
 
-// Decision E3 of tier 10: the keys of an extension's configuration and the attributes of the
-// landing dispersion settings, which OpenRocket writes unescaped, are escaped, and the file reads
-// back with every text as it was. The attributes beyond runs and seed (and beyond parameter,
-// distribution and spread) follow by name; one whose name is no XML name is left out, with the
-// save warning OpenRocketSaver::dispersionAttributesLeftOut() (save_bound_warnings_tests.cpp has
-// the rule).
-TEST(SimulationSaver, EscapesTheKeysAndAttributesOpenRocketWritesUnescaped)
+// Decision E3 of tier 10: the keys of an extension's configuration, which OpenRocket writes
+// unescaped, are escaped, and the file reads back with every text as it was. (The attributes of
+// the landing dispersion settings were escaped too while QtRocket kept them as the texts of the
+// file; since the user's decision U-M7-3 of 2026-12-10 the settings are typed, and the saver
+// writes OpenRocket's numbers and names only: WritesTheLandingDispersionSettingsAsOpenRocket.)
+TEST(SimulationSaver, EscapesTheKeysOpenRocketWritesUnescaped)
 {
     OneSimulation design;
     Config        config;
     config.put("k<&\"", Config::Value("v<&"));
     design.simulation->getSimulationExtensions().push_back(
         std::make_shared<QtRocket::UnknownSimulationExtension>("x.y.Z", config));
-    using Attributes = LandingDispersionSettings::Attributes;
-    design.simulation->setLandingDispersionSettings(LandingDispersionSettings(
-        Attributes{{"zeta", "z&"},
-                   {"seed", "<1>"},
-                   {"alpha", "a"},
-                   {"runs", "\"5\""},
-                   {"bad name", "x"},
-                   {"1st", "y"}},
-        {Attributes{{"spread", "0.1"}, {"extra", "'e'"}, {"parameter", "p&"}}}));
     const Saved saved = saveOf(*design.document, false);
     EXPECT_EQ(elementOf(saved.text, "<extension ", "</extension>"),
               "      <extension extensionid=\"x.y.Z\">\n"
               "        <entry key=\"k&lt;&amp;&quot;\" type=\"string\">v&lt;&amp;</entry>\n"
               "      </extension>\n");
-    EXPECT_EQ(elementOf(saved.text, "<landingdispersion", "</landingdispersion>"),
-              "      <landingdispersion runs=\"&quot;5&quot;\" seed=\"&lt;1&gt;\" alpha=\"a\" "
-              "zeta=\"z&amp;\">\n"
-              "        <uncertainty parameter=\"p&amp;\" spread=\"0.1\" extra=\"&#39;e&#39;\"/>\n"
-              "      </landingdispersion>\n");
-    EXPECT_EQ(saved.warnings.size(), 1U);
-    EXPECT_TRUE(saved.warnings.contains(
-        QtRocket::Warning::fromString(OpenRocketSaver::dispersionAttributesLeftOut(2))));
+    EXPECT_TRUE(saved.warnings.empty());
 
     LoaderEnvironment            environment;
     const Result<LoadedDocument> loaded = reload(environment, saved.text);
@@ -1804,21 +1798,55 @@ TEST(SimulationSaver, EscapesTheKeysAndAttributesOpenRocketWritesUnescaped)
     ASSERT_EQ(back.getSimulationExtensions().size(), 1U);
     EXPECT_EQ(back.getSimulationExtensions().front()->getConfig().getString("k<&\"", "none"),
               "v<&");
-    EXPECT_EQ(back.getLandingDispersionSettings(),
-              LandingDispersionSettings(
-                  Attributes{{"zeta", "z&"}, {"seed", "<1>"}, {"alpha", "a"}, {"runs", "\"5\""}},
-                  {Attributes{{"spread", "0.1"}, {"extra", "'e'"}, {"parameter", "p&"}}}));
 }
 
-// Settings without attributes and uncertainties are an element with nothing in it (OpenRocket's
-// settings always have their runs and seed).
-TEST(SimulationSaver, WritesEmptyLandingDispersionSettings)
+// OpenRocketSaver.saveLandingDispersionSettings(): the number of runs and the seed, then the
+// uncertainties in the order of the parameters, whatever the order they were given in, each
+// spread as Double.toString() prints it.
+TEST(SimulationSaver, WritesTheLandingDispersionSettingsAsOpenRocket)
 {
     OneSimulation design;
-    design.simulation->setLandingDispersionSettings(LandingDispersionSettings());
+    design.simulation->setLandingDispersionSettings(
+        MonteCarloSettings::builder(std::numeric_limits<std::int32_t>::min())
+            .runCount(100000)
+            .uncertainty(MonteCarloParameter::DEPLOYMENT_DELAY, MonteCarloDistribution::UNIFORM,
+                         100)
+            .uncertainty(MonteCarloParameter::THRUST, MonteCarloDistribution::LOG_NORMAL, 1e-4)
+            .uncertainty(MonteCarloParameter::WIND_SPEED, MonteCarloDistribution::NORMAL, 0.1 + 0.2)
+            .uncertainty(MonteCarloParameter::CG_AXIAL, MonteCarloDistribution::NORMAL, 1e-3)
+            .build()
+            .value());
+    const Saved saved = saveOf(*design.document, false);
+    EXPECT_EQ(
+        elementOf(saved.text, "<landingdispersion", "</landingdispersion>"),
+        "      <landingdispersion runs=\"100000\" seed=\"-2147483648\">\n"
+        "        <uncertainty parameter=\"windspeed\" distribution=\"normal\" "
+        "spread=\"0.30000000000000004\"/>\n"
+        "        <uncertainty parameter=\"cgaxial\" distribution=\"normal\" spread=\"0.001\"/>\n"
+        "        <uncertainty parameter=\"thrust\" distribution=\"lognormal\" spread=\"1.0E-4\"/>\n"
+        "        <uncertainty parameter=\"deploymentdelay\" distribution=\"uniform\" "
+        "spread=\"100.0\"/>\n"
+        "      </landingdispersion>\n");
+    EXPECT_TRUE(saved.warnings.empty());
+    EXPECT_TRUE(saved.text.contains("      </conditions>\n      <landingdispersion "));
+
+    LoaderEnvironment            environment;
+    const Result<LoadedDocument> loaded = reload(environment, saved.text);
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().toString();
+    EXPECT_TRUE(loaded->document->getSimulation(0)->getLandingDispersionSettings() ==
+                design.simulation->getLandingDispersionSettings());
+}
+
+// Settings without uncertainties are an element with the number of runs and the seed and nothing
+// in it, as OpenRocket writes them (no empty element: typed settings always have both numbers).
+TEST(SimulationSaver, WritesLandingDispersionSettingsWithoutUncertainties)
+{
+    OneSimulation design;
+    design.simulation->setLandingDispersionSettings(
+        MonteCarloSettings::builder(-7).runCount(2).build().value());
     EXPECT_EQ(elementOf(saveOf(*design.document, false).text, "<landingdispersion",
                         "</landingdispersion>"),
-              "      <landingdispersion>\n"
+              "      <landingdispersion runs=\"2\" seed=\"-7\">\n"
               "      </landingdispersion>\n");
 }
 
@@ -1957,6 +1985,68 @@ TEST(SimulationSaver, LeavesOutANullExtension)
               "      <extension extensionid=\"x.y.Z\">\n"
               "      </extension>\n"
               "    </simulation>\n");
+}
+
+/// The warnings of @p warnings about a simulation extension (one nobody knows, say), one per line.
+[[nodiscard]] std::string extensionWarningsOf(const WarningSet& warnings)
+{
+    std::string texts;
+    for (const Warning& warning : warnings)
+    {
+        if (warning.toString().contains("Simulation extension"))
+        {
+            texts += warning.toString() + "\n";
+        }
+    }
+    return texts;
+}
+
+// The extensions of OpenRocket that QtRocket has since M7 (StopSimulation, DampingMoment and
+// PrintSimulation) are saved under their ids with their configuration, as OpenRocket's saver
+// writes an extension (an Integer as a number without a point), and read back as the same
+// extensions with the same configuration.
+TEST(SimulationSaver, RoundTripsStopSimulationDampingMomentAndPrintSimulation)
+{
+    using QtRocket::SimulationExtensionOutput;
+    OneSimulation design;
+    const auto    stop =
+        std::make_shared<QtRocket::StopSimulation>(SimulationExtensionOutput::quiet());
+    stop->setStopTime(3);
+    design.simulation->getSimulationExtensions().push_back(stop);
+    design.simulation->getSimulationExtensions().push_back(
+        std::make_shared<QtRocket::DampingMoment>());
+    design.simulation->getSimulationExtensions().push_back(
+        std::make_shared<QtRocket::PrintSimulation>(SimulationExtensionOutput::quiet()));
+    const Saved saved = saveOf(*design.document, false);
+    EXPECT_EQ(elementOf(saved.text, "<extension ", "</simulation>"),
+              "      <extension "
+              "extensionid=\"info.openrocket.core.simulation.extension.example.StopSimulation\">\n"
+              "        <entry key=\"stopTime\" type=\"number\">3</entry>\n"
+              "      </extension>\n"
+              "      <extension "
+              "extensionid=\"info.openrocket.core.simulation.extension.example.DampingMoment\">\n"
+              "      </extension>\n"
+              "      <extension "
+              "extensionid=\"info.openrocket.core.simulation.extension.example.PrintSimulation\">\n"
+              "      </extension>\n"
+              "    </simulation>\n");
+
+    LoaderEnvironment            environment;
+    const Result<LoadedDocument> loaded = reload(environment, saved.text);
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().toString();
+    EXPECT_EQ(extensionWarningsOf(loaded->warnings), "");
+    ASSERT_EQ(loaded->document->getSimulationCount(), 1U);
+    const std::vector<std::shared_ptr<QtRocket::SimulationExtension>>& extensions =
+        loaded->document->getSimulation(0)->getSimulationExtensions();
+    ASSERT_EQ(extensions.size(), 3U);
+    const auto* const stopBack = dynamic_cast<const QtRocket::StopSimulation*>(extensions[0].get());
+    ASSERT_NE(stopBack, nullptr);
+    EXPECT_EQ(stopBack->getStopTime(), 3);
+    EXPECT_EQ(stopBack->getReportRate(), 500);
+    EXPECT_EQ(stopBack->getConfig().keySet(), (std::vector<std::string>{"stopTime"}));
+    EXPECT_TRUE(stopBack->getConfig().get("stopTime") == QtRocket::Config::Value{3});
+    EXPECT_NE(dynamic_cast<const QtRocket::DampingMoment*>(extensions[1].get()), nullptr);
+    EXPECT_NE(dynamic_cast<const QtRocket::PrintSimulation*>(extensions[2].get()), nullptr);
 }
 
 /// A warning set that reached its cap as the loader's set of a flight's stored warnings does:

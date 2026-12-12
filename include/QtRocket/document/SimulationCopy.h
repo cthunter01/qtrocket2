@@ -9,10 +9,10 @@
 #include <vector>
 
 #include "QtRocket/rocket/FlightConfigurationId.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 
 namespace QtRocket
 {
@@ -90,7 +90,7 @@ public:
         /// Clones of Simulation::getSimulationExtensions(), in order.
         std::vector<std::unique_ptr<const SimulationExtension>> extensions;
         /// Simulation::getLandingDispersionSettings().
-        std::optional<LandingDispersionSettings> landingDispersionSettings;
+        std::optional<MonteCarloSettings> landingDispersionSettings;
         /// Simulation::getPlotAppearances().
         std::map<std::string, PlotAppearance> plotAppearances;
         /// Simulation::getPreferences(), or null.

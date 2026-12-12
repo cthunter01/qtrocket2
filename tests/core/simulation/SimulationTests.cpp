@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <functional>
 #include <initializer_list>
@@ -36,7 +37,6 @@
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightEvent.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/SimulationConditions.h"
 #include "QtRocket/simulation/SimulationOptions.h"
@@ -45,8 +45,12 @@
 #include "QtRocket/simulation/exception/SimulationException.h"
 #include "QtRocket/simulation/extension/AbstractSimulationExtension.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionSnapshot.h"
 #include "QtRocket/simulation/listeners/CloneableSimulationListener.h"
 #include "QtRocket/simulation/listeners/SimulationListener.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Error.h"
@@ -77,9 +81,11 @@ using QtRocket::FlightDataTypeId;
 using QtRocket::FlightEvent;
 using QtRocket::GeodeticComputationStrategy;
 using QtRocket::InMemoryPreferences;
-using QtRocket::LandingDispersionSettings;
 using QtRocket::LineStyle;
 using QtRocket::ModId;
+using QtRocket::MonteCarloDistribution;
+using QtRocket::MonteCarloParameter;
+using QtRocket::MonteCarloSettings;
 using QtRocket::MotorClusterState;
 using QtRocket::PlotAppearance;
 using QtRocket::Result;
@@ -89,6 +95,7 @@ using QtRocket::SimulationAbort;
 using QtRocket::SimulationConditions;
 using QtRocket::SimulationException;
 using QtRocket::SimulationExtension;
+using QtRocket::SimulationExtensionSnapshot;
 using QtRocket::SimulationListener;
 using QtRocket::SimulationOptions;
 using QtRocket::SimulationStatus;
@@ -184,23 +191,26 @@ TEST_F(SimulationTest, SimulationCopy)
 }
 
 /// What Java's test builds with MonteCarloSettings.builder(): 250 runs, the seed @p seed and a
-/// uniform uncertainty of the wind speed of 1.5, as a file states such settings. (Java's
-/// settings also have a number of threads, 2, which a file does not store.)
-[[nodiscard]] LandingDispersionSettings landingDispersionSettings(std::string_view seed)
+/// uniform uncertainty of the wind speed of 1.5. (Java's settings also have a number of threads,
+/// 2, which QtRocket's settings do not have: see MonteCarloSettings.)
+[[nodiscard]] MonteCarloSettings landingDispersionSettings(std::int32_t seed)
 {
-    return LandingDispersionSettings(
-        {{"runs", "250"}, {"seed", std::string(seed)}},
-        {{{"parameter", "windspeed"}, {"distribution", "uniform"}, {"spread", "1.5"}}});
+    return MonteCarloSettings::builder(seed)
+        .runCount(250)
+        .uncertainty(MonteCarloParameter::WIND_SPEED, MonteCarloDistribution::UNIFORM, 1.5)
+        .build()
+        .value();
 }
 
-// SimulationTest.testLandingDispersionSettingsAreOptionalAndCopied, with the settings as a
-// design file states them (LandingDispersionSettings) in place of Java's MonteCarloSettings,
-// which the Monte Carlo milestone ports.
+// Port of SimulationTest.testLandingDispersionSettingsAreOptionalAndCopied. Since the user's
+// decision U-M7-3 of 2026-12-10 the settings are Java's typed MonteCarloSettings (they were the
+// texts of the file before, decision L9 of tier 9), so the test is Java's but for the number of
+// threads.
 TEST_F(SimulationTest, LandingDispersionSettingsAreOptionalAndCopied)
 {
     EXPECT_FALSE(simulation().getLandingDispersionSettings().has_value());
 
-    const LandingDispersionSettings settings = landingDispersionSettings("12345");
+    const MonteCarloSettings settings = landingDispersionSettings(12345);
     simulation().setLandingDispersionSettings(settings);
 
     // Java: assertSame; the settings are a value here.
@@ -218,7 +228,7 @@ TEST_F(SimulationTest, LandingDispersionSettingsAreOptionalAndCopied)
     EXPECT_TRUE(loaded.getLandingDispersionSettings() == settings);
 
     const std::unique_ptr<Simulation> different = simulation().copy();
-    different->setLandingDispersionSettings(landingDispersionSettings("54321"));
+    different->setLandingDispersionSettings(landingDispersionSettings(54321));
     EXPECT_FALSE(simulation() == *different);
 
     simulation().setLandingDispersionSettings(std::nullopt);
@@ -234,15 +244,15 @@ TEST_F(SimulationTest, LandingDispersionSettingsChangeTheSimulationOnlyWhenTheyD
     simulation().setLandingDispersionSettings(std::nullopt);
     EXPECT_EQ(changes.count(), 0);
 
-    simulation().setLandingDispersionSettings(landingDispersionSettings("12345"));
+    simulation().setLandingDispersionSettings(landingDispersionSettings(12345));
     EXPECT_EQ(changes.count(), 1);
-    simulation().setLandingDispersionSettings(landingDispersionSettings("12345"));
+    simulation().setLandingDispersionSettings(landingDispersionSettings(12345));
     EXPECT_EQ(changes.count(), 1);
     EXPECT_TRUE(simulation().cloneForUndo()->getLandingDispersionSettings() ==
-                landingDispersionSettings("12345"));
+                landingDispersionSettings(12345));
     EXPECT_TRUE(simulation() == *simulation().copy());
 
-    simulation().setLandingDispersionSettings(landingDispersionSettings("54321"));
+    simulation().setLandingDispersionSettings(landingDispersionSettings(54321));
     EXPECT_EQ(changes.count(), 2);
     simulation().setLandingDispersionSettings(std::nullopt);
     EXPECT_EQ(changes.count(), 3);
@@ -250,7 +260,7 @@ TEST_F(SimulationTest, LandingDispersionSettingsChangeTheSimulationOnlyWhenTheyD
     // loadFrom() takes the settings without an event of its own, as in Java; a simulation
     // without settings takes them away.
     Simulation source(rocket());
-    simulation().setLandingDispersionSettings(landingDispersionSettings("1"));
+    simulation().setLandingDispersionSettings(landingDispersionSettings(1));
     simulation().loadFrom(source);
     EXPECT_FALSE(simulation().getLandingDispersionSettings().has_value());
 }
@@ -769,6 +779,153 @@ TEST_P(SimulationUpToDateStatus, TheStagesOfTheConfigurationCount)
     EXPECT_EQ(l->getStatus(), Status::OUTDATED);
     s.rocket().getFlightConfiguration(testFcid(0)).clearAllStages();
     EXPECT_EQ(l->getStatus(), Status::CANT_RUN);
+}
+
+// ------------------------------------------------- the extensions of the record (bug 136)
+//
+// OpenRocket bug 136: OpenRocket's status ignores the extensions, so data simulated before an
+// extension was added, configured or deleted stay up to date there. The probe of the M7 scouting
+// (the extensions scout's java-gui-transcript.txt, "== status", on "Simulation extensions" #1):
+// "ADD status=Loaded From File", "CONFIGURE status=Loaded From File", "DELETE status=Loaded From
+// File", and after a run "RECONFIGURE status=Up To Date (stored data still from 300 m)" and
+// "CLEAR status=Up To Date".
+
+/// A simulation as a file describes it (loaded()) with @p extensions, the very objects.
+[[nodiscard]] std::unique_ptr<Simulation> loadedWith(
+    Rocket& rocket, Status status, std::vector<std::shared_ptr<SimulationExtension>> extensions)
+{
+    return std::make_unique<Simulation>(nullptr, rocket, status, "Loaded", SimulationOptions(),
+                                        std::move(extensions), nullptr);
+}
+
+/// An Ext whose configuration holds "k" = @p value.
+[[nodiscard]] std::shared_ptr<Ext> extWith(std::string_view value)
+{
+    auto ext = std::make_shared<Ext>();
+    ext->set("k", value);
+    return ext;
+}
+
+/// The number of extensions the record of @p simulation's last run holds; 0, with a test
+/// failure, when it has no record. (A helper, not an access in a test's body after an ASSERT:
+/// GCC's -O3 -Wnull-dereference does not see the ASSERT's return.)
+[[nodiscard]] std::size_t recordedExtensionCount(const Simulation& simulation)
+{
+    const SimulationExtensionSnapshot* const record = simulation.getSimulatedExtensions();
+    if (record == nullptr)
+    {
+        ADD_FAILURE() << "no record of the extensions";
+        return 0;
+    }
+    return record->size();
+}
+
+TEST_P(SimulationUpToDateStatus, AnAddedExtensionMakesItOutdated)
+{
+    // Java: "ADD status=Loaded From File".
+    const SelectedAlpha               s;
+    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam());
+    l->getSimulationExtensions().push_back(extWith("v"));
+    EXPECT_EQ(l->getStatus(), Status::OUTDATED);
+}
+
+TEST_P(SimulationUpToDateStatus, AReconfiguredExtensionMakesItOutdatedForGood)
+{
+    // Java: "CONFIGURE status=Loaded From File".
+    const SelectedAlpha               s;
+    const std::shared_ptr<Ext>        ext = extWith("v");
+    const std::unique_ptr<Simulation> l   = loadedWith(s.rocket(), GetParam(), {ext});
+    EXPECT_EQ(l->getStatus(), GetParam()) << "the extensions the data were saved with";
+    ext->set("k", "w");
+    EXPECT_EQ(l->getStatus(), Status::OUTDATED);
+    ext->set("k", "v");
+    EXPECT_EQ(l->getStatus(), Status::OUTDATED) << "the status found is where the next call starts";
+}
+
+TEST_P(SimulationUpToDateStatus, ADeletedExtensionMakesItOutdated)
+{
+    // Java: "DELETE status=Loaded From File".
+    const SelectedAlpha               s;
+    const std::unique_ptr<Simulation> l =
+        loadedWith(s.rocket(), GetParam(), {extWith("v"), extWith("w")});
+    l->getSimulationExtensions().erase(l->getSimulationExtensions().begin());
+    EXPECT_EQ(l->getStatus(), Status::OUTDATED);
+}
+
+TEST_P(SimulationUpToDateStatus, AnotherOrderOfTheExtensionsMakesItOutdated)
+{
+    // The extensions run in the order of the list.
+    const SelectedAlpha               s;
+    const std::unique_ptr<Simulation> l =
+        loadedWith(s.rocket(), GetParam(), {extWith("v"), extWith("w")});
+    std::vector<std::shared_ptr<SimulationExtension>>& extensions = l->getSimulationExtensions();
+    std::swap(extensions[0], extensions[1]);
+    EXPECT_EQ(l->getStatus(), Status::OUTDATED);
+}
+
+TEST_P(SimulationUpToDateStatus, AnExtensionOfTheSameIdAndConfigurationChangesNothing)
+{
+    // As OpenRocket compares two simulations' extensions (simulationExtensionsEqual()): a clone,
+    // or another object of the same id and configuration, is the same extension.
+    const SelectedAlpha               s;
+    const std::shared_ptr<Ext>        ext = extWith("v");
+    const std::unique_ptr<Simulation> l   = loadedWith(s.rocket(), GetParam(), {ext});
+    l->getSimulationExtensions()[0]       = ext->clone();
+    EXPECT_EQ(l->getStatus(), GetParam());
+    l->getSimulationExtensions()[0] = extWith("v");
+    EXPECT_EQ(l->getStatus(), GetParam());
+}
+
+TEST(SimulationExtensionRecord, NotifyExtensionsChangedEmitsChangedAlways)
+{
+    // Not in Java (bug 136): the call the settings dialog's Add, Copy, Configure and Delete
+    // make. The status follows the extensions, told or not.
+    const SelectedAlpha               s;
+    const std::unique_ptr<Simulation> l = loadedWith(s.rocket(), Status::LOADED, {extWith("v")});
+    const ChangeCounter               events(l->changed());
+    l->notifyExtensionsChanged();
+    EXPECT_EQ(events.count(), 1);
+    EXPECT_EQ(l->getStatus(), Status::LOADED) << "the extensions are those of the record";
+    l->getSimulationExtensions().clear();
+    l->notifyExtensionsChanged();
+    EXPECT_EQ(events.count(), 2);
+    EXPECT_EQ(l->getStatus(), Status::OUTDATED);
+}
+
+TEST(SimulationExtensionRecord, TheLoadingConstructorRecordsTheExtensionsItIsGiven)
+{
+    const SelectedAlpha               s;
+    const std::shared_ptr<Ext>        ext = extWith("v");
+    const std::unique_ptr<Simulation> l   = loadedWith(s.rocket(), Status::NOT_SIMULATED, {ext});
+    ASSERT_NE(l->getSimulatedExtensions(), nullptr);
+    EXPECT_EQ(recordedExtensionCount(*l), 1U);
+    EXPECT_TRUE(l->getSimulatedExtensions()->matches({ext}));
+
+    // A new simulation has no record of a run, and so no record of its extensions.
+    const Simulation fresh(s.rocket());
+    EXPECT_EQ(fresh.getSimulatedConditions(), nullptr);
+    EXPECT_EQ(fresh.getSimulatedExtensions(), nullptr);
+}
+
+TEST(SimulationExtensionRecord, SyncSimulatedExtensionsTakesTheExtensionsAsTheyAre)
+{
+    // What OpenRocketLoader calls after documentLoaded(), which may configure an extension.
+    const SelectedAlpha               s;
+    const std::shared_ptr<Ext>        ext = extWith("v");
+    const std::unique_ptr<Simulation> l   = loadedWith(s.rocket(), Status::LOADED, {ext});
+    ext->set("k", "w");
+    const ChangeCounter events(l->changed());
+    l->syncSimulatedExtensions();
+    EXPECT_EQ(events.count(), 0);
+    ASSERT_NE(l->getSimulatedExtensions(), nullptr);
+    EXPECT_TRUE(l->getSimulatedExtensions()->matches(l->getSimulationExtensions()));
+    EXPECT_EQ(l->getStatus(), Status::LOADED);
+
+    // Without a record of a run there is nothing to take.
+    Simulation fresh(s.rocket());
+    fresh.getSimulationExtensions().push_back(ext);
+    fresh.syncSimulatedExtensions();
+    EXPECT_EQ(fresh.getSimulatedExtensions(), nullptr);
 }
 
 TEST(SimulationGetStatus, CannotRunIsKeptWhenTheMotorsComeBack)
@@ -1776,6 +1933,49 @@ TEST(SimulationAdoptRun, OnlyARunThatWasSimulatedIsAdopted)
     EXPECT_EQ(events.count(), 0);
 }
 
+TEST(SimulationAdoptRun, TheRecordOfTheExtensionsIsTheRuns)
+{
+    // OpenRocket bug 136: an extension configured while the duplicate flew leaves the data out of
+    // date, as a changed option does.
+    Adopter     a;
+    const ModId atDuplication             = a.simulation.getActiveConfiguration().getModId();
+    const std::unique_ptr<Simulation> run = a.simulation.duplicateForIndependentSimulation();
+    simulateOrFail(*run);
+    a.ext->set("k", "w");
+
+    a.simulation.adoptRun(*run, atDuplication);
+
+    ASSERT_NE(a.simulation.getSimulatedExtensions(), nullptr);
+    ASSERT_NE(run->getSimulatedExtensions(), nullptr);
+    EXPECT_TRUE(*a.simulation.getSimulatedExtensions() == *run->getSimulatedExtensions());
+    EXPECT_FALSE(
+        a.simulation.getSimulatedExtensions()->matches(a.simulation.getSimulationExtensions()));
+    EXPECT_EQ(a.simulation.getStatus(), Status::OUTDATED);
+}
+
+// ------------------------------------------------------- a run's extensions (bug 136)
+
+TEST(SimulationExtensionRecord, ARunRecordsItsExtensionsAndAChangeOfThemOutdatesIt)
+{
+    // OpenRocket bug 136: Java's "RUN status=Up To Date", then "RECONFIGURE status=Up To Date
+    // (stored data still from 300 m)" and "CLEAR status=Up To Date".
+    Adopter a;
+    simulateOrFail(a.simulation);
+    EXPECT_EQ(a.simulation.getStatus(), Status::UPTODATE);
+    ASSERT_NE(a.simulation.getSimulatedExtensions(), nullptr);
+    ASSERT_EQ(recordedExtensionCount(a.simulation), 1U);
+    EXPECT_TRUE(
+        a.simulation.getSimulatedExtensions()->matches(a.simulation.getSimulationExtensions()));
+
+    a.ext->set("k", "reconfigured");
+    EXPECT_EQ(a.simulation.getStatus(), Status::OUTDATED);
+
+    simulateOrFail(a.simulation);
+    EXPECT_EQ(a.simulation.getStatus(), Status::UPTODATE) << "the run records the new one";
+    a.simulation.getSimulationExtensions().clear();
+    EXPECT_EQ(a.simulation.getStatus(), Status::OUTDATED);
+}
+
 // ============================================================================ the copies
 
 /// A simulation that is up to date, with a name, an extension, a plot appearance and data
@@ -2039,13 +2239,41 @@ TEST(SimulationCopies, TheIndependentDuplicateOwnsACopyOfTheRocket)
     EXPECT_EQ(copy->getStatus(), Status::NOT_SIMULATED);
 }
 
+TEST(SimulationCopies, TheRecordOfTheExtensionsGoesWhereTheSimulatedConditionsGo)
+{
+    // OpenRocket bug 136: a clone keeps the record, and its clones of the extensions match it;
+    // the copies made without what was simulated have none.
+    const SelectedAlpha               s;
+    const std::unique_ptr<Simulation> l = loadedWith(s.rocket(), Status::UPTODATE, {extWith("v")});
+    ASSERT_NE(l->getSimulatedExtensions(), nullptr);
+    const SimulationExtensionSnapshot& record = *l->getSimulatedExtensions();
+
+    const std::unique_ptr<Simulation> clone = l->clone();
+    ASSERT_NE(clone->getSimulatedExtensions(), nullptr);
+    EXPECT_NE(clone->getSimulatedExtensions(), &record) << "a copy";
+    EXPECT_TRUE(*clone->getSimulatedExtensions() == record);
+    EXPECT_EQ(clone->getStatus(), Status::UPTODATE);
+    const std::unique_ptr<Simulation> withoutData = l->clone(false);
+    ASSERT_NE(withoutData->getSimulatedExtensions(), nullptr);
+    EXPECT_TRUE(*withoutData->getSimulatedExtensions() == record);
+    const std::unique_ptr<Simulation> forUndo = l->cloneForUndo();
+    ASSERT_NE(forUndo->getSimulatedExtensions(), nullptr);
+    EXPECT_TRUE(*forUndo->getSimulatedExtensions() == record);
+    EXPECT_EQ(forUndo->getStatus(), Status::UPTODATE);
+
+    EXPECT_EQ(l->copy()->getSimulatedExtensions(), nullptr);
+    EXPECT_EQ(l->duplicateSimulation(s.rocket())->getSimulatedExtensions(), nullptr);
+    EXPECT_EQ(l->duplicateForIndependentSimulation()->getSimulatedExtensions(), nullptr);
+}
+
 // ============================================================================ loadFrom()
 
 TEST(SimulationLoadFrom, TakesTheSettingsAndSharesWhatWasSimulated)
 {
     // "target: name Source fcid3 true step 0.011 conditions copy equal true data same true
     // extension same true lists same false appearances 0 events 3 status OUTDATED source status
-    // OUTDATED equals false", "again: events 2 status OUTDATED"
+    // OUTDATED equals false", "again: events 2 status OUTDATED", but for the extension: since
+    // OpenRocket bug 137 was fixed it is a clone (Java: "extension same true").
     const SelectedAlpha               s;
     const std::shared_ptr<FlightData> data   = abortedData({std::nullopt});
     const std::unique_ptr<Simulation> source = loaded(s.rocket(), Status::UPTODATE, data);
@@ -2070,7 +2298,11 @@ TEST(SimulationLoadFrom, TakesTheSettingsAndSharesWhatWasSimulated)
     EXPECT_TRUE(*target.getSimulatedConditions() == *source->getSimulatedConditions());
     EXPECT_EQ(target.getSimulatedData(), data);
     ASSERT_EQ(target.getSimulationExtensions().size(), 1U);
-    EXPECT_EQ(target.getSimulationExtensions()[0], ext) << "the same extension object";
+    // OpenRocket bug 137: Java takes the same extension object, which an undo state of the
+    // document's history then shares with the live simulation.
+    EXPECT_NE(target.getSimulationExtensions()[0], ext) << "a clone of the extension";
+    EXPECT_EQ(target.getSimulationExtensions()[0]->getId(), ext->getId());
+    EXPECT_TRUE(target.getSimulationExtensions()[0]->getConfig().sameEntries(ext->getConfig()));
     EXPECT_TRUE(target.getPlotAppearances().empty()) << "the plot appearances stay";
     // The average wind model, the multi-level wind model, and the options themselves.
     EXPECT_EQ(events.count(), 3);
@@ -2141,6 +2373,60 @@ TEST(SimulationLoadFrom, TheSimulatedConditionsAreCopiedIntoTheOnesThereAre)
     // copyConditionsFrom() takes the seed together with a change.
     EXPECT_EQ(conditions->getRandomSeed(), simulated->getRandomSeed());
     EXPECT_EQ(target->getOptions().getRandomSeed(), source.getOptions().getRandomSeed());
+}
+
+TEST(SimulationLoadFrom, ConfiguringALoadedExtensionLeavesTheSourceAsItIs)
+{
+    // OpenRocket bug 137 (the M7 scouting's UndoProbe on "Simulation extensions" #3: "UNDONE ...
+    // shared with the history state=true", "CONFIGURED alt=777.0 history's alt=777.0",
+    // "REDO+UNDO alt=777.0"): in Java the simulation loaded and the one it was loaded from, an
+    // undo state, share the extension, so a configuration after an undo changes the state too.
+    const SelectedAlpha               s;
+    const std::shared_ptr<Ext>        ext    = extWith("v");
+    const std::unique_ptr<Simulation> source = loadedWith(s.rocket(), Status::LOADED, {ext});
+    Simulation                        target(s.rocket());
+    target.loadFrom(*source);
+    ASSERT_EQ(target.getSimulationExtensions().size(), 1U);
+    auto* const loadedExt = dynamic_cast<Ext*>(target.getSimulationExtensions()[0].get());
+    ASSERT_NE(loadedExt, nullptr);
+    EXPECT_NE(loadedExt, ext.get());
+
+    loadedExt->set("k", "w");
+    EXPECT_EQ(ext->getConfig().getString("k", "?"), "v") << "the source keeps its configuration";
+    // Loaded again (an undo and a redo), the source's configuration comes back.
+    target.loadFrom(*source);
+    ASSERT_EQ(target.getSimulationExtensions().size(), 1U);
+    EXPECT_EQ(target.getSimulationExtensions()[0]->getConfig().getString("k", "?"), "v");
+}
+
+TEST(SimulationLoadFrom, TheRecordOfTheExtensionsComesWithTheSimulatedConditions)
+{
+    // OpenRocket bug 136: the record is the source's, which the clones of its extensions match.
+    const SelectedAlpha               s;
+    const std::unique_ptr<Simulation> source =
+        loadedWith(s.rocket(), Status::LOADED, {extWith("v")});
+    Simulation target(s.rocket());
+    target.loadFrom(*source);
+    ASSERT_NE(target.getSimulatedExtensions(), nullptr);
+    ASSERT_NE(source->getSimulatedExtensions(), nullptr);
+    EXPECT_TRUE(*target.getSimulatedExtensions() == *source->getSimulatedExtensions());
+    EXPECT_TRUE(target.getSimulatedExtensions()->matches(target.getSimulationExtensions()));
+
+    // From a simulation without a record of a run: none.
+    const Simulation empty(s.rocket());
+    target.loadFrom(empty);
+    EXPECT_EQ(target.getSimulatedConditions(), nullptr);
+    EXPECT_EQ(target.getSimulatedExtensions(), nullptr);
+}
+
+TEST(SimulationLoadFrom, ANullExtensionCannotBeLoaded)
+{
+    // The clones of bug 137's fix: a null extension is a bug, as in the other copies.
+    const SelectedAlpha               s;
+    const std::unique_ptr<Simulation> source = loaded(s.rocket(), Status::LOADED);
+    source->getSimulationExtensions().push_back(nullptr);
+    Simulation target(s.rocket());
+    EXPECT_EQ(bugText([&] { target.loadFrom(*source); }), "The simulation holds a null extension");
 }
 
 // ============================================================================ equality

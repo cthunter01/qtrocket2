@@ -36,7 +36,8 @@
 //   (storeJavaTestPreferences()), shows a motor by its common name (setMotorNameColumn(false):
 //   the names of the goldens, "[G40-7]" and not "[G40W-7]") and names no default material;
 // - the application's materials are OpenRocket's own, the extension providers the bundled
-//   ones (RollControl, AirStart, the script and the Java code that never run).
+//   ones (OpenRocket's eight, the script and the Java code among them, which never run; those
+//   that report write nothing: SimulationExtensionOutput::quiet()).
 // There is one environment for each of the three preset choices in a test process, made when it
 // is first asked for and alive until the process ends: it outlives every document a test
 // loads, so a test keeps a loaded document as long as it likes. The motor database is read

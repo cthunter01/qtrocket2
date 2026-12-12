@@ -39,6 +39,7 @@
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "QtRocket/simulation/extension/UnknownSimulationExtension.h"
 #include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
@@ -98,14 +99,16 @@ namespace QtRocket::Test
 ///   default material;
 /// - OpenRocket's own materials as the application's;
 /// - a ScriptedMotorFinder, which finds no motor until a test gives it one;
-/// - the bundled extension providers;
+/// - the bundled extension providers, whose extensions that report write nothing
+///   (SimulationExtensionOutput::quiet());
 /// - no component presets.
 /// The members are declared so that the preference store outlives everything, the documents a
 /// test loads into its own variables excepted: declare those after the environment.
 class LoaderEnvironment
 {
 public:
-    LoaderEnvironment() : m_extensions(SimulationExtensionRegistry::bundled())
+    LoaderEnvironment()
+      : m_extensions(SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet()))
     {
         storeJavaTestPreferences(m_preferences);
         addBuiltinMaterials(m_materials);

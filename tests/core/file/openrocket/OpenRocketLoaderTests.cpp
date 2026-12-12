@@ -31,7 +31,9 @@
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
+#include "QtRocket/simulation/extension/SimulationExtensionSnapshot.h"
 #include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
@@ -50,6 +52,7 @@ using QtRocket::OpenRocketLoader;
 using QtRocket::Result;
 using QtRocket::ScriptingExtension;
 using QtRocket::Simulation;
+using QtRocket::SimulationExtensionOutput;
 using QtRocket::SimulationExtensionRegistry;
 using QtRocket::StorageOptions;
 using QtRocket::stringToBytes;
@@ -66,10 +69,11 @@ using ::testing::IsEmpty;
 /// alone, which is the loader without the steps that follow the reading.
 struct Reading
 {
-    SimulationExtensionRegistry registry = SimulationExtensionRegistry::bundled();
-    HandlerFixture              fixture;
-    WarningSet                  warnings;
-    Result<void>                result;
+    SimulationExtensionRegistry registry =
+        SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet());
+    HandlerFixture fixture;
+    WarningSet     warnings;
+    Result<void>   result;
 
     Reading(std::string_view document, bool withTheSteps)
     {
@@ -515,6 +519,30 @@ TEST(OpenRocketLoader, TheWarningsOfTheExtensionsFollowThoseOfTheHandlers)
     ASSERT_TRUE(load.result.has_value());
     EXPECT_THAT(load.texts(), ElementsAre("Unknown element foo, ignoring.",
                                           std::string(ScriptingExtension::kDisabledWarning)));
+}
+
+// Step 4, not OpenRocket's: with the fix of OpenRocket bug 136 the status compares the
+// extensions with the record of the stored data, which the reading takes of the extensions as
+// the file has them. The scripting extension the load disables would then make the simulation
+// OUTDATED (an "uptodate" simulation of "Simulation scripting" would open out of date); the
+// record is taken again after documentLoaded(), and the design opens with the status OpenRocket
+// gives it, whose status ignores the extensions.
+TEST(OpenRocketLoader, TakesTheExtensionsAsSimulatedAfterTellingThemOfTheLoad)
+{
+    Reading read = onlyRead("m-ext-script-enabled");
+    ASSERT_TRUE(read.result.has_value());
+    const Simulation& readSimulation = *read.document().getSimulation(0);
+    ASSERT_NE(readSimulation.getSimulatedExtensions(), nullptr);
+    EXPECT_TRUE(
+        readSimulation.getSimulatedExtensions()->matches(readSimulation.getSimulationExtensions()));
+
+    Reading load = loaded("m-ext-script-enabled");
+    ASSERT_TRUE(load.result.has_value());
+    Simulation& simulation = *load.document().getSimulation(0);
+    EXPECT_FALSE(scriptOf(load.document(), 0).isEnabled());
+    ASSERT_NE(simulation.getSimulatedExtensions(), nullptr);
+    EXPECT_TRUE(simulation.getSimulatedExtensions()->matches(simulation.getSimulationExtensions()));
+    EXPECT_EQ(simulation.getStatus(), Simulation::Status::LOADED);
 }
 
 // Step 5: the undo history is cleared. While the file is read every change of the rocket is a
