@@ -65,8 +65,15 @@ class SliderMapping;
 ///   component (the user's decision U3, see ComponentSelection), so that the user's typo there
 ///   overwrote the others with the main component's value.
 /// - A dynamic bound that moves past the value does not set the value again (Java's stateChanged()
-///   of a bound calls setValue(getValue()), which calls the setter; only OpenRocket's component
-///   analysis, Milestone 7, gives a value a dynamic bound: the dialogs give them to sliders).
+///   of a bound given to the constructor calls setValue(getValue()), which calls the setter). No
+///   value of OpenRocket meets it: its dialogs give such bounds to sliders, and the one pair of
+///   values that bound each other, the component analysis' Minimum and Maximum of a sweep
+///   (ComponentAnalysisPlotExportPanel.java:265-266), does so through setMinModel() and
+///   setMaxModel() (here setMinBinding() and setMaxBinding()), which add no listener: each value
+///   is clamped by the other's when it is set, so that neither bound moves past the value there.
+/// - setMinBinding() and setMaxBinding() listen to their bound as a bound of Options does, and the
+///   listeners hear of its moves (Java's setMinModel() and setMaxModel() add no listener: Java's
+///   spinner reads the bound only when a value is set).
 /// - The listeners hear of a change of the enabled state, the problem text and a dynamic bound as
 ///   well, and a NaN value is the same NaN on the next event (Java's lastValue == v is false for
 ///   NaN, so it fires on every event).
@@ -128,6 +135,20 @@ public:
     /// one, otherwise the constant.
     [[nodiscard]] double minimum() const noexcept;
     [[nodiscard]] double maximum() const noexcept;
+
+    /// Bounds the value by @p bound's value from now on, in place of the minimum given before (the
+    /// constant, or Options::minBinding): Java's setMinModel(), with which the component analysis'
+    /// Minimum and Maximum of a sweep bound each other (ComponentAnalysisPlotExportPanel.java:
+    /// 265-266: minModel.setMaxModel(maxModel), maxModel.setMinModel(minModel)). @p bound is held
+    /// weakly, so that two bindings can bound each other without owning each other: once it has
+    /// gone, the constant minimum bounds again; null puts the constant back at once. The binding
+    /// listens to @p bound as to a bound binding of its Options (see the class comment) and tells
+    /// its listeners when the bound moves.
+    /// @throws BugError when @p bound is this binding
+    void setMinBinding(const std::shared_ptr<DoubleBinding>& bound);
+    /// The same for the maximum (Java: setMaxModel()).
+    /// @throws BugError when @p bound is this binding
+    void setMaxBinding(const std::shared_ptr<DoubleBinding>& bound);
 
     /// The source's problem text in place of the value (getChecked's Error), or nullopt.
     [[nodiscard]] const std::optional<std::string>& getProblem() const noexcept
@@ -213,16 +234,21 @@ private:
                       Signal<>::ScopedConnection&           connection);
     void boundChanged();
 
-    std::optional<DoubleSource>    m_source;
-    const UnitGroup*               m_units;
-    const Unit*                    m_unit;
-    double                         m_multiplier;
-    double                         m_min;
-    double                         m_max;
+    std::optional<DoubleSource> m_source;
+    const UnitGroup*            m_units;
+    const Unit*                 m_unit;
+    double                      m_multiplier;
+    double                      m_min;
+    double                      m_max;
+    /// The bound bindings of Options, owned (null after setMinBinding() and setMaxBinding()).
     std::shared_ptr<DoubleBinding> m_minBinding;
     std::shared_ptr<DoubleBinding> m_maxBinding;
-    Signal<>::ScopedConnection     m_minConnection;
-    Signal<>::ScopedConnection     m_maxConnection;
+    /// The bindings that bound the value: those of Options, or of setMinBinding() and
+    /// setMaxBinding(), held weakly; expired (or empty) for the constants.
+    std::weak_ptr<DoubleBinding> m_minBound;
+    std::weak_ptr<DoubleBinding> m_maxBound;
+    Signal<>::ScopedConnection   m_minConnection;
+    Signal<>::ScopedConnection   m_maxConnection;
 
     double                     m_value;
     bool                       m_automatic{false};

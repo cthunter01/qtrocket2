@@ -14,6 +14,7 @@
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/dialogs/componentanalysis/ComponentAnalysisGeneralPanel.h"
+#include "QtRocket/gui/dialogs/componentanalysis/ComponentAnalysisPlotExportPanel.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -39,6 +40,15 @@ ComponentAnalysisDialog::ComponentAnalysisDialog(OpenRocketDocument&            
                                                  const GuiServices&             services,
                                                  const std::optional<Settings>& initialSettings,
                                                  QWidget*                       parent)
+  : ComponentAnalysisDialog(document, rocketPanel, services, initialSettings,
+                            ComponentAnalysisPlotExportPanel::Ranges(), parent)
+{
+}
+
+ComponentAnalysisDialog::ComponentAnalysisDialog(
+    OpenRocketDocument& document, RocketPanel& rocketPanel, const GuiServices& services,
+    const std::optional<Settings>&                  initialSettings,
+    const ComponentAnalysisPlotExportPanel::Ranges& ranges, QWidget* parent)
   : QDialog(parent),
     m_document(&document),
     m_rocketPanel(&rocketPanel),
@@ -62,7 +72,7 @@ ComponentAnalysisDialog::ComponentAnalysisDialog(OpenRocketDocument&            
         initialSettings.has_value() ? std::optional(initialSettings->general) : std::nullopt);
     //: ComponentAnalysisDialog.tab.General
     m_tabs->addTab(m_general, tr("General"));
-    m_plotExport = makePlotExportTab();
+    m_plotExport = makePlotExportTab(initialSettings, ranges);
     //: ComponentAnalysisDialog.tab.PlotExport
     const int plotExportIndex = m_tabs->addTab(m_plotExport, tr("Plot / Export"));
     if (initialSettings.has_value() && initialSettings->selectedTab >= 0 &&
@@ -105,14 +115,19 @@ ComponentAnalysisDialog::ComponentAnalysisDialog(OpenRocketDocument&            
 
 ComponentAnalysisDialog::~ComponentAnalysisDialog() = default;
 
-QWidget* ComponentAnalysisDialog::makePlotExportTab()
+ComponentAnalysisPlotExportPanel* ComponentAnalysisDialog::makePlotExportTab(
+    const std::optional<Settings>&                  initialSettings,
+    const ComponentAnalysisPlotExportPanel::Ranges& ranges)
 {
-    // The Plot / Export tab (Java's ComponentAnalysisPlotExportPanel over the General tab's
-    // parameters, calculator and rocket, which gives the dialog its OK button: m_okButton): an
-    // empty page until it is built.
-    auto* page = makeChild<QWidget>(m_tabs);
-    page->setObjectName(QStringLiteral("plotExportTab"));
-    return page;
+    // Java's ComponentAnalysisPlotExportPanel over the General tab's parameters, calculator and
+    // rocket, which gives the dialog its OK button.
+    auto* panel = makeChild<ComponentAnalysisPlotExportPanel>(
+        m_tabs, *m_document, m_general->parameters(), m_general->aerodynamicCalculator(),
+        m_general->rocket(), m_services,
+        initialSettings.has_value() ? std::optional(initialSettings->plotExport) : std::nullopt,
+        ranges);
+    m_okButton = &panel->okButton();
+    return panel;
 }
 
 void ComponentAnalysisDialog::showOkButton(bool visible)
@@ -125,7 +140,18 @@ void ComponentAnalysisDialog::showOkButton(bool visible)
 
 ComponentAnalysisDialog::Settings ComponentAnalysisDialog::captureSettings() const
 {
-    return Settings{.selectedTab = m_tabs->currentIndex(), .general = m_general->settings()};
+    return Settings{.selectedTab = m_tabs->currentIndex(),
+                    .general     = m_general->settings(),
+                    .plotExport  = m_plotExport->settings()};
+}
+
+ComponentAnalysisPlotExportPanel::Ranges ComponentAnalysisDialog::ranges() const
+{
+    if (m_closedRanges.has_value())
+    {
+        return *m_closedRanges;
+    }
+    return m_plotExport->ranges();
 }
 
 ComponentAnalysisDialog::Settings ComponentAnalysisDialog::settings() const
@@ -148,6 +174,12 @@ void ComponentAnalysisDialog::end()
     m_closed = true;
     m_general->stop();
     m_closedSettings = captureSettings();
+    m_closedRanges   = m_plotExport->ranges();
+    if (m_retainSettingsOnClose)
+    {
+        // The Plot / Export tab's getSettings(): the export's CSV options and ticks stored.
+        m_plotExport->storePreferences();
+    }
 }
 
 void ComponentAnalysisDialog::done(int result)

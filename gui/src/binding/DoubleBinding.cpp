@@ -56,6 +56,8 @@ DoubleBinding::DoubleBinding(std::shared_ptr<BindingContext> context, DoubleSour
     m_max(options.max),
     m_minBinding(std::move(options.minBinding)),
     m_maxBinding(std::move(options.maxBinding)),
+    m_minBound(m_minBinding),
+    m_maxBound(m_maxBinding),
     m_value(std::numeric_limits<double>::quiet_NaN()),
     m_lastMin(0),
     m_lastMax(0)
@@ -181,12 +183,40 @@ bool DoubleBinding::isWritable() const noexcept
 
 double DoubleBinding::minimum() const noexcept
 {
-    return m_minBinding != nullptr ? m_minBinding->value() : m_min;
+    const std::shared_ptr<const DoubleBinding> bound = m_minBound.lock();
+    return bound != nullptr ? bound->value() : m_min;
 }
 
 double DoubleBinding::maximum() const noexcept
 {
-    return m_maxBinding != nullptr ? m_maxBinding->value() : m_max;
+    const std::shared_ptr<const DoubleBinding> bound = m_maxBound.lock();
+    return bound != nullptr ? bound->value() : m_max;
+}
+
+void DoubleBinding::setMinBinding(const std::shared_ptr<DoubleBinding>& bound)
+{
+    if (bound.get() == this)
+    {
+        bug("A binding cannot bound itself");
+    }
+    m_minConnection.disconnect();
+    m_minBinding.reset();
+    m_minBound = bound;
+    connectBound(bound, m_minConnection);
+    boundChanged();
+}
+
+void DoubleBinding::setMaxBinding(const std::shared_ptr<DoubleBinding>& bound)
+{
+    if (bound.get() == this)
+    {
+        bug("A binding cannot bound itself");
+    }
+    m_maxConnection.disconnect();
+    m_maxBinding.reset();
+    m_maxBound = bound;
+    connectBound(bound, m_maxConnection);
+    boundChanged();
 }
 
 // -------------------------------------------------------------------------------- automatic

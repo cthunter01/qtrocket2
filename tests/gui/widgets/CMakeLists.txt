@@ -4,6 +4,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     BasicSliderTests.cpp
     BindingScopeTests.cpp
     BoolCheckBoxTests.cpp
+    CADataTypeAdapterTests.cpp
     CollapsiblePanelTests.cpp
     ColorChooserButtonTests.cpp
     ConfigurationComboBoxTests.cpp

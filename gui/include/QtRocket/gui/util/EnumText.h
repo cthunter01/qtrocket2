@@ -8,6 +8,7 @@
 
 namespace QtRocket
 {
+class CADataType;
 class FlightDataType;
 }  // namespace QtRocket
 
@@ -49,5 +50,13 @@ template <DisplayedEnum Enum>
 /// translated, and the name as it was given of any other type (a custom expression's, a
 /// simulation extension's, a type a design file named), which no translator knows.
 [[nodiscard]] QString flightDataTypeText(const FlightDataType& type);
+
+/// The name of the component analysis' data type @p type as OpenRocket's CADataType.getName() and
+/// toString() give it (its messages.properties text, translated when the class is loaded): the
+/// English name (getName(), with its HTML: "<html>Total C<sub>D</sub>") through the
+/// application's translators with its key (getDisplayKey()) as an enum's text is translated; CNa's,
+/// which has no key (Java's literal), as it is. Where Java removes the HTML (the plot's combo
+/// boxes, labels and legends, the CSV), the caller removes it (Strings::removeHtmlTags()).
+[[nodiscard]] QString caDataTypeText(const CADataType& type);
 
 }  // namespace QtRocket::Gui

@@ -652,6 +652,51 @@ TEST_F(DoubleBindingTest, ABoundBindingIsADynamicBound)
     EXPECT_TRUE(inner.nextValue().has_value());
 }
 
+TEST_F(DoubleBindingTest, TwoBindingsCanBoundEachOtherThroughTheSetters)
+{
+    // Java: minModel.setMaxModel(maxModel) and maxModel.setMinModel(minModel), the component
+    // analysis' Minimum and Maximum of a sweep (ComponentAnalysisPlotExportPanel.java:265-266):
+    // each value is clamped by the other's. Bindings of their own values, held only here: the
+    // bounds are weak (ASan's leak check sees a cycle of owners).
+    const auto min = std::make_shared<DoubleBinding>(1.0, lengthUnits(), 0.0, 10.0);
+    const auto max = std::make_shared<DoubleBinding>(4.0, lengthUnits(), 0.0, 10.0);
+    min->setMaxBinding(max);
+    max->setMinBinding(min);
+    const ChangeCounter minChanges(*min);
+    EXPECT_EQ(min->maximum(), 4.0);
+    EXPECT_EQ(max->minimum(), 1.0);
+    min->setValue(7.0);
+    EXPECT_EQ(min->value(), 4.0);
+    max->setValue(0.5);
+    EXPECT_EQ(max->value(), 4.0);
+    EXPECT_EQ(min->nextValue(), std::nullopt);
+
+    // The maximum moves: the minimum's bound follows and its listeners hear of it.
+    const int before = minChanges.count();
+    max->setValue(8.0);
+    EXPECT_EQ(min->maximum(), 8.0);
+    EXPECT_GT(minChanges.count(), before);
+    min->setValue(7.0);
+    EXPECT_EQ(min->value(), 7.0);
+    EXPECT_EQ(max->minimum(), 7.0);
+
+    // Null puts the constant back; a bound that has gone leaves the constant too.
+    min->setMaxBinding(nullptr);
+    EXPECT_EQ(min->maximum(), 10.0);
+    {
+        const auto shortLived = std::make_shared<DoubleBinding>(2.0, lengthUnits());
+        max->setMinBinding(shortLived);
+        EXPECT_EQ(max->minimum(), 2.0);
+    }
+    EXPECT_EQ(max->minimum(), 0.0);
+    max->setValue(-1.0);
+    EXPECT_EQ(max->value(), 0.0);
+
+    // A binding bounds no binding by itself.
+    EXPECT_THROW(min->setMinBinding(min), BugError);
+    EXPECT_THROW(min->setMaxBinding(min), BugError);
+}
+
 TEST_F(DoubleBindingTest, TheAutomaticStateIsTheSourcesAndTypingSwitchesItOff)
 {
     // Probe: the automatic action of a bean with isValueAutomatic/setValueAutomatic is enabled,

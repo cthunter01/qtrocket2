@@ -14,6 +14,7 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/componentanalysis/CADataType.h"
 #include "QtRocket/file/CsvExport.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
@@ -256,6 +257,55 @@ TEST_F(CsvOptionPreferencesTest, TheExportTabsTicksAreInTheNodeExports)
     EXPECT_TRUE(CsvOptionPreferences::isFlightDataTypeExportSelected(preferences, altitude));
     EXPECT_TRUE(CsvOptionPreferences::isFlightDataTypeExportSelected(preferences, "Altitude"));
     EXPECT_FALSE(CsvOptionPreferences::isFlightDataTypeExportSelected(preferences, "altitude"));
+}
+
+TEST_F(CsvOptionPreferencesTest, TheComponentAnalysisExportsTicksAndOptionsAreOpenRockets)
+{
+    // SwingPreferences.isComponentAnalysisDataTypeExportSelected(): node
+    // "exportsComponentAnalysis", the type's name with its HTML, false by default; the panel's
+    // options under "csvOptions.CAExportPanel.<i>" (CAExportPanel.class).
+    InMemoryPreferences preferences;
+    const CADataType&   totalCD = CADataType::get(CADataTypeId::TOTAL_CD);
+    EXPECT_FALSE(
+        CsvOptionPreferences::isComponentAnalysisDataTypeExportSelected(preferences, totalCD));
+    EXPECT_EQ(preferences.findNode("exportsComponentAnalysis"), nullptr);
+    CsvOptionPreferences::setComponentAnalysisExportSelected(preferences, totalCD, true);
+    CsvOptionPreferences::setComponentAnalysisExportSelected(
+        preferences, CADataType::get(CADataTypeId::CP_X), false);
+    const Preferences* const exports = preferences.findNode("exportsComponentAnalysis");
+    ASSERT_NE(exports, nullptr);
+    EXPECT_EQ(exports->keys(), (std::vector<std::string>{"<html>Total C<sub>D</sub>", "CP"}));
+    EXPECT_EQ(stored(*exports, "<html>Total C<sub>D</sub>"), "true");
+    EXPECT_TRUE(
+        CsvOptionPreferences::isComponentAnalysisDataTypeExportSelected(preferences, totalCD));
+    EXPECT_EQ(preferences.findNode("exports"), nullptr);
+
+    EXPECT_EQ(CsvOptionPreferences::kCAExportPanel, "CAExportPanel");
+    CsvOptionValues values;
+    values.fieldSeparator      = QStringLiteral(" ");
+    values.decimalPlaces       = 7;
+    values.exponentialNotation = false;
+    values.commentCharacter    = QStringLiteral("%");
+    values.commentOptions      = {false, true};
+    CsvOptionPreferences::store(preferences, CsvOptionPreferences::kCAExportPanel, values);
+    EXPECT_EQ(stored(preferences, "csvOptions.CAExportPanel.0"), "false");
+    EXPECT_EQ(stored(preferences, "csvOptions.CAExportPanel.1"), "true");
+    EXPECT_EQ(CsvOptionPreferences::load(preferences, CsvOptionPreferences::kCAExportPanel,
+                                         CsvOptionPreferences::kCAExportOptionCount),
+              values);
+
+    // CAExportPanel.doExport(): its panel's values and options 0 and 1.
+    const CsvExport::ComponentAnalysisOptions options =
+        CsvOptionPreferences::toComponentAnalysisOptions(values);
+    EXPECT_EQ(options.fieldSeparator, " ");
+    EXPECT_EQ(options.decimalPlaces, 7);
+    EXPECT_FALSE(options.exponentialNotation);
+    EXPECT_EQ(options.commentStarter, "%");
+    EXPECT_FALSE(options.analysisComments);
+    EXPECT_TRUE(options.fieldDescriptions);
+    EXPECT_THROW(
+        static_cast<void>(CsvOptionPreferences::toComponentAnalysisOptions(exportDefaults())),
+        BugError);
 }
 
 TEST_F(CsvOptionPreferencesTest, AKeyLongerThanJavasLimitIsStoredAndRead)

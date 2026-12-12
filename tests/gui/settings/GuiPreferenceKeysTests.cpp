@@ -40,6 +40,8 @@ TEST_F(GuiPreferenceKeysTest, KeysMatchOpenRocket)
     // APP_PREF_KEY_SIMULATION_TABLE_HIDDEN_COLUMNS.
     EXPECT_EQ(Keys::kBackgroundFlight, "backgroundFlight");
     EXPECT_EQ(Keys::kExportsNode, "exports");
+    // SwingPreferences' node of the component analysis export's ticks (Milestone 7).
+    EXPECT_EQ(Keys::kExportsComponentAnalysisNode, "exportsComponentAnalysis");
     EXPECT_EQ(Keys::kCsvOptionsPrefix, "csvOptions.");
     EXPECT_EQ(Keys::kSimulationTableHiddenColumns, "simulation.table.hiddenColumns");
     EXPECT_EQ(Keys::kSimulationTableHiddenColumnsDefault, "simulation.table.hiddenColumns.default");

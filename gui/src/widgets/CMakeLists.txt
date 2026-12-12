@@ -4,6 +4,7 @@ target_sources(QtRocket_gui PRIVATE
     BasicSlider.cpp ${gui_include_dir}/widgets/BasicSlider.h
     BindingScope.cpp ${gui_include_dir}/widgets/BindingScope.h
     BoolCheckBox.cpp ${gui_include_dir}/widgets/BoolCheckBox.h
+    CADataTypeAdapter.cpp ${gui_include_dir}/widgets/CADataTypeAdapter.h
     CollapsiblePanel.cpp ${gui_include_dir}/widgets/CollapsiblePanel.h
     ColorChooserButton.cpp ${gui_include_dir}/widgets/ColorChooserButton.h
     ConfigurationComboBox.cpp ${gui_include_dir}/widgets/ConfigurationComboBox.h

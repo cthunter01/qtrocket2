@@ -5,6 +5,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     CAPlotDialogTests.cpp
     ComponentAnalysisDialogTests.cpp
     ComponentAnalysisGeneralPanelTests.cpp
+    ComponentAnalysisPlotExportPanelTests.cpp
     ComponentAnalysisTableModelTests.cpp
     ComponentAnalysisTestSupport.cpp
+    ComponentSelectionDialogTests.cpp
 )

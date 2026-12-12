@@ -25,13 +25,19 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/componentanalysis/CADataType.h"
+#include "QtRocket/componentanalysis/CADomainDataType.h"
+#include "QtRocket/componentanalysis/CADomainRange.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/binding/DoubleBinding.h"
+#include "QtRocket/gui/dialogs/componentanalysis/CAExportPanel.h"
 #include "QtRocket/gui/dialogs/componentanalysis/ComponentAnalysisGeneralPanel.h"
+#include "QtRocket/gui/dialogs/componentanalysis/ComponentAnalysisPlotExportPanel.h"
 #include "QtRocket/gui/figure/DesignPhysics.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
+#include "QtRocket/gui/settings/CsvOptionPreferences.h"
 #include "QtRocket/gui/widgets/UnitSelector.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/BugError.h"
@@ -79,15 +85,24 @@ TEST_F(ComponentAnalysisDialogTest, TheDialogIsOpenRockets)
               (QStringList{QStringLiteral("General"), QStringLiteral("Plot / Export")}));
     EXPECT_EQ(dialog->tabs().widget(0), &dialog->generalPanel());
     EXPECT_EQ(dialog->tabs().widget(1), &dialog->plotExportTab());
+    EXPECT_EQ(&dialog->plotExportTab(), &dialog->plotExportPanel());
     EXPECT_EQ(dialog->plotExportTab().objectName(), QStringLiteral("plotExportTab"));
     EXPECT_EQ(dialog->tabs().currentIndex(), 0);
 
     EXPECT_EQ(dialog->closeButton().text(), QStringLiteral("Close"));
     EXPECT_EQ(dialog->closeButton().objectName(), QStringLiteral("closeButton"));
     EXPECT_FALSE(hasADefaultButton(*dialog));
-    // The Plot / Export tab's OK button comes with the tab; without one there is nothing to show.
-    EXPECT_EQ(dialog->okButton(), nullptr);
-    dialog->showOkButton(true);
+    // The Plot / Export tab's OK button ("tag cancel", after Close), shown on that tab only (the
+    // Plot / Export tab of run 2's part G4 gives it: before it there was none).
+    const QPushButton* const ok = dialog->okButton();
+    ASSERT_NE(ok, nullptr);
+    EXPECT_EQ(ok->text(), QStringLiteral("Plot"));
+    EXPECT_EQ(ok->parentWidget(), dialog->closeButton().parentWidget());
+    EXPECT_FALSE(ok->isVisibleTo(dialog.get()));
+    dialog->tabs().setCurrentIndex(1);
+    EXPECT_TRUE(ok->isVisibleTo(dialog.get()));
+    dialog->showOkButton(false);
+    EXPECT_FALSE(ok->isVisibleTo(dialog.get()));
     EXPECT_FALSE(dialog->isClosed());
 }
 
@@ -150,7 +165,7 @@ TEST_F(ComponentAnalysisDialogTest, AClosedDialogKeepsItsSettingsForTheNextOne)
     panel.analysisTabs().setCurrentIndex(2);
     first->tabs().setCurrentIndex(1);
 
-    const ComponentAnalysisDialog::Settings expected{
+    ComponentAnalysisDialog::Settings expected{
         .selectedTab = 1,
         .general     = {.theta         = 1.0,
                         .aoa           = 0.1,
@@ -161,7 +176,11 @@ TEST_F(ComponentAnalysisDialogTest, AClosedDialogKeepsItsSettingsForTheNextOne)
                         .machUnit      = &unitGroup(UnitGroupId::COEFFICIENT).getDefaultUnit(),
                         .rollRateUnit  = &roll.getSIUnit(),
                         .worstSelected = false,
-                        .selectedTab   = 2}};
+                        .selectedTab   = 2},
+        .plotExport  = {}};
+    // The Plot / Export tab's own, as they are (run 2's part G4 added them; its kept settings are
+    // tested in ComponentAnalysisPlotExportPanelTests.cpp).
+    expected.plotExport = first->plotExportPanel().settings();
     EXPECT_EQ(first->settings(), expected);
     first->close();
     // What it closed with, whatever comes after.
@@ -173,7 +192,12 @@ TEST_F(ComponentAnalysisDialogTest, AClosedDialogKeepsItsSettingsForTheNextOne)
     // its design view hears none of them (Java sets them before its listener).
     Gui::Test::CADesignView                        other(Gui::Test::caEstesAlphaIIIDocument());
     const std::unique_ptr<ComponentAnalysisDialog> next = other.makeDialog(expected);
-    EXPECT_EQ(next->settings(), expected);
+    // The outer tab and the General tab's settings as they were. (The Plot / Export tab's, which
+    // run 2's part G4 added, keep chosen components by id, which this other document's components
+    // do not have, so that its rows take its rocket: its kept settings are compared within one
+    // design in ComponentAnalysisPlotExportPanelTests.cpp.)
+    EXPECT_EQ(next->settings().selectedTab, expected.selectedTab);
+    EXPECT_EQ(next->settings().general, expected.general);
     EXPECT_EQ(next->tabs().currentIndex(), 1);
     const ComponentAnalysisGeneralPanel& kept = next->generalPanel();
     EXPECT_FALSE(kept.worstToggle().isChecked());
@@ -183,6 +207,32 @@ TEST_F(ComponentAnalysisDialogTest, AClosedDialogKeepsItsSettingsForTheNextOne)
     EXPECT_EQ(kept.tables().theta(), 1.0);
     EXPECT_TRUE(std::isnan(other.panel().physics().cpAOA()));
     EXPECT_TRUE(std::isnan(other.panel().physics().cpTheta()));
+}
+
+TEST_F(ComponentAnalysisDialogTest, ClosingStoresTheExportsChoicesUnlessItsWindowCloses)
+{
+    // Java's windowClosed listener: getSettings() of the Plot / Export tab stores the export's
+    // ticks and CSV options, unless hideDialog() (the window closes) set retainSettingsOnClose
+    // false. The sweep ranges outlive the dialog either way (Java's statics).
+    Gui::Test::CADesignView                        design(Gui::Test::caEstesAlphaIIIDocument());
+    const std::unique_ptr<ComponentAnalysisDialog> kept = design.makeDialog();
+    EXPECT_TRUE(kept->retainsSettingsOnClose());
+    kept->plotExportPanel().exportTab().setSelected(1, true);
+    kept->plotExportPanel().maxBinding()->setValue(2.0);
+    kept->close();
+    const CADataType& cna = CADataType::get(CADataTypeId::CNA);
+    EXPECT_TRUE(CsvOptionPreferences::isComponentAnalysisDataTypeExportSelected(
+        design.services().preferences(), cna));
+    EXPECT_EQ(design.services().preferences().getString("csvOptions.CAExportPanel.1", ""), "true");
+    EXPECT_EQ(kept->ranges().of(CADomainDataType::get(CADataTypeId::MACH)).getMax(), 2.0);
+
+    const std::unique_ptr<ComponentAnalysisDialog> hidden = design.makeDialog();
+    EXPECT_TRUE(hidden->plotExportPanel().exportTab().isSelected(1));
+    hidden->plotExportPanel().exportTab().setSelected(1, false);
+    hidden->setRetainSettingsOnClose(false);
+    hidden->close();
+    EXPECT_TRUE(CsvOptionPreferences::isComponentAnalysisDataTypeExportSelected(
+        design.services().preferences(), cna));
 }
 
 TEST_F(ComponentAnalysisDialogTest, TheDesignViewMustShowTheDesign)
