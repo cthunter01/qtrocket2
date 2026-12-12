@@ -46,7 +46,10 @@ class StyledLabel;
 ///   changed(): the settings dialog counts the deletion as an edit, which its Cancel discards
 ///   through the undo, the document is modified, and the simulation's data become OUTDATED),
 ///   lists the rest and emits extensionsChanged(). OpenRocket bug 136: Java tells nobody, so
-///   there the deletion is no change of the simulation.
+///   there the deletion is no change of the simulation. A row listed before an undo or a redo
+///   holds an extension the simulation no longer has (Simulation::loadFrom() clones them,
+///   OpenRocket bug 137): its Delete removes nothing and tells the simulation nothing, but lists
+///   the simulation's extensions again and emits extensionsChanged().
 ///
 /// Milestone 4 shows the extensions with Help and Delete only (the user's decision U-M4-3):
 /// Java's "Configure" button of an extension that has a configurator (Air-start, Roll control,

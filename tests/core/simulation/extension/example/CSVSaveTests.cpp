@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <latch>
 #include <memory>
 #include <optional>
 #include <span>
@@ -12,6 +13,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -812,6 +814,79 @@ TEST(CSVSaveThreading, TwoRunsStartedAtOnceWriteTwoFiles)
     EXPECT_EQ(fileLines(dir.resolve("simulation-001.csv")).size(), 586U);
     EXPECT_EQ(fileText(dir.resolve("simulation-002.csv")),
               fileText(dir.resolve("simulation-001.csv")));
+}
+
+/// Starts the listener of each of @p runs on a thread of its own, all released at once by a
+/// latch (so that their creations of a file overlap), and ends them once every thread is done.
+void startAllAtOnce(const std::vector<std::unique_ptr<Hooked>>& runs)
+{
+    std::latch start(static_cast<std::ptrdiff_t>(runs.size()));
+    {
+        std::vector<std::jthread> threads;
+        threads.reserve(runs.size());
+        for (const std::unique_ptr<Hooked>& run : runs)
+        {
+            threads.emplace_back([&start, &hooked = *run] {
+                start.arrive_and_wait();
+                hooked.listener->startSimulation(hooked.s.status);
+            });
+        }
+    }
+    for (const std::unique_ptr<Hooked>& run : runs)
+    {
+        run->listener->endSimulation(run->s.status, nullptr);
+    }
+}
+
+/// What differs from one file per run of @p runs in @p directory, "simulation-001.csv" onwards,
+/// each holding the header line alone, and from runs without warnings; "" when nothing does.
+[[nodiscard]] std::string headerOnlyFileProblems(const std::filesystem::path& directory,
+                                                 const std::vector<std::unique_ptr<Hooked>>& runs)
+{
+    std::vector<std::string> expected;
+    for (std::size_t number = 1; number <= runs.size(); ++number)
+    {
+        expected.push_back(CSVSave::fileName(static_cast<int>(number)));
+    }
+    if (entriesOf(directory) != expected)
+    {
+        return "the files: " + QtRocket::Strings::join(", ", entriesOf(directory));
+    }
+    std::string problems;
+    for (const std::string& name : expected)
+    {
+        if (fileText(directory / name) != std::string(CSVSave::kHeader) + "\n")
+        {
+            problems += name + " is not the header alone\n";
+        }
+    }
+    for (const std::unique_ptr<Hooked>& run : runs)
+    {
+        for (const std::string& warning : run->warnings())
+        {
+            problems += "a warning: " + warning + "\n";
+        }
+    }
+    return problems;
+}
+
+// The exclusive creation itself (Java's File.createNewFile()), forced to overlap: eight runs'
+// listeners, each started on a thread of its own at the same moment, take eight names, one file
+// each; a creation that checked the name before it created the file would let two take one.
+TEST(CSVSaveThreading, ListenersStartedAtOnceCreateAFileEach)
+{
+    constexpr std::size_t                kRuns = 8;
+    const TempDir                        dir;
+    const CapturingExtensionOutput       captured(dir.path());
+    CSVSave                              csv(captured.output());
+    std::vector<std::unique_ptr<Hooked>> runs;
+    runs.reserve(kRuns);
+    for (std::size_t run = 0; run < kRuns; ++run)
+    {
+        runs.push_back(std::make_unique<Hooked>(csv));
+    }
+    startAllAtOnce(runs);
+    EXPECT_EQ(headerOnlyFileProblems(dir.path(), runs), "");
 }
 
 }  // namespace

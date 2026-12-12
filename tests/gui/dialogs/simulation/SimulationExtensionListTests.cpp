@@ -323,6 +323,43 @@ TEST_F(SimulationExtensionListTest, DeletingAnExtensionTellsItsObservers)
     EXPECT_THROW(static_cast<void>(list.nameLabel(0)), BugError);
 }
 
+// A row listed before an undo holds an extension that the simulation no longer has (the undo
+// loads clones: OpenRocket bug 137). Its Delete removes nothing and so tells the simulation
+// nothing (no change, the document stays saved), but lists the simulation's extensions again,
+// whose Delete is a change.
+TEST_F(SimulationExtensionListTest, DeletingAnExtensionAnUndoReplacedChangesNothing)
+{
+    const Example example("Simulation extensions");
+    const auto    simulations = example.simulations();
+    ASSERT_EQ(simulations.size(), 3U);
+    OpenRocketDocument* const document = example.document();
+    ASSERT_NE(document, nullptr);
+    SimulationExtensionList                    list(simulations[2], nullptr);
+    const std::shared_ptr<SimulationExtension> listed =
+        simulations[2]->getSimulationExtensions().at(0);
+    simulations[2]->setName("Renamed");
+    ASSERT_TRUE(document->isUndoAvailable());
+    document->undo();
+    ASSERT_EQ(simulations[2]->getSimulationExtensions().size(), 2U);
+    ASSERT_NE(simulations[2]->getSimulationExtensions().front(), listed);
+    document->setSaved(true);
+    const QSignalSpy              changed(&list, &SimulationExtensionList::extensionsChanged);
+    const SimulationChangeCounter simulationChanged(*simulations[2]);
+
+    list.deleteExtension(0);
+    EXPECT_EQ(simulationChanged.count(), 0);
+    EXPECT_TRUE(document->isSaved());
+    EXPECT_EQ(simulations[2]->getSimulationExtensions().size(), 2U);
+    EXPECT_EQ(changed.count(), 1);
+    ASSERT_EQ(list.extensionCount(), 2U);
+
+    list.deleteExtension(0);
+    EXPECT_EQ(simulationChanged.count(), 1);
+    EXPECT_FALSE(document->isSaved());
+    EXPECT_EQ(simulations[2]->getSimulationExtensions().size(), 1U);
+    EXPECT_EQ(changed.count(), 2);
+}
+
 /// Escape pressed in a help dialog, and whether it closed it.
 struct EscapeAnswer
 {

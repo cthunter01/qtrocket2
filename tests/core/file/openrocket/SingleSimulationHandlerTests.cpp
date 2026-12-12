@@ -65,6 +65,10 @@ using QtRocket::Test::warningTexts;
 
 using Texts = std::vector<std::string>;
 
+// The name of the case "r3" is historical (the input of tier 9's SimProbe, which names the case):
+// since Milestone 7 every one of its four extensions (CSVSave, DampingMoment, PrintSimulation,
+// StopSimulation) has a provider, and QtRocket loads them as OpenRocket does (the case states no
+// difference). The generated block is left as the generator wrote it.
 constexpr auto kSimulationCases = std::to_array<SimulationCase>({
     // BEGIN GENERATED: simulation
     {.name     = "sim: no configid in conditions",

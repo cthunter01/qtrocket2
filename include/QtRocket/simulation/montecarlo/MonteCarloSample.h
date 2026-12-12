@@ -28,8 +28,9 @@ public:
     using Variations = std::array<double, kMonteCarloParameterCount>;
 
     /// A sample of run @p runNumber whose simulation seed is @p simulationSeed, with the
-    /// variations @p variations (0 for a parameter not in it): Java's constructor, which the
-    /// sampler and tests use (package-private in Java, public here).
+    /// variations @p variations (0 for a parameter not in it): Java's constructor (package-private
+    /// there, used by its sampler and tests), public here for the ported tests. QtRocket's
+    /// MonteCarloSampler makes its samples with ofVariations().
     MonteCarloSample(int runNumber, std::int32_t simulationSeed,
                      const std::map<MonteCarloParameter, double>& variations);
 

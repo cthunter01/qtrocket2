@@ -43,7 +43,9 @@ class SimulationConditions;
 ///   MACH TYPE_MACH_NUMBER, RE TYPE_REYNOLDS_NUMBER and MASS TYPE_MASS;
 /// - when the simulation ends (endSimulation(), also after an exception), closes the file.
 /// Every line is flushed when it is written, as Java's println() and flush() do. The listener
-/// handles every event (handleFlightEvent() returns true) and changes nothing in the simulation.
+/// handles every event (handleFlightEvent() returns true) and changes nothing in the simulation
+/// but, when its file cannot be created or opened, the flight's warnings (and the SIM_WARN event
+/// that the warning queues; see below).
 ///
 /// The file belongs to one run: the listener that initialize() makes opens its own, and the
 /// clones of that listener (those of the branches of a separated stage) write into the same one,
