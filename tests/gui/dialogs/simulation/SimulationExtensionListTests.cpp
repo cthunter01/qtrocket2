@@ -25,6 +25,7 @@
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QString>
+#include <QTabWidget>
 #include <QTest>
 #include <QWidget>
 #include <Qt>
@@ -36,7 +37,11 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/GeneralRocketLoader.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
+#include "QtRocket/gui/dialogs/simulation/SimulationOptionsPanel.h"
+#include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/ThemeColors.h"
 #include "QtRocket/gui/widgets/DescriptionArea.h"
 #include "QtRocket/gui/widgets/StyledLabel.h"
@@ -45,6 +50,10 @@
 #include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/Signal.h"
+#include "ScriptedUserPrompts.h"
+#include "SimulationRunTestSupport.h"
+#include "TestGuiServices.h"
 #include "TestPaths.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
 #include "dialogs/simulation/SimulationOptionsPins.h"
@@ -78,6 +87,9 @@ public:
             ADD_FAILURE() << loaded.error().message;
         }
     }
+
+    /// The design (null when it cannot be loaded).
+    [[nodiscard]] OpenRocketDocument* document() const noexcept { return m_document.get(); }
 
     /// The design's simulations; none, with a test failure, when it cannot be loaded.
     [[nodiscard]] std::vector<std::shared_ptr<Simulation>> simulations() const
@@ -263,17 +275,40 @@ TEST_F(SimulationExtensionListTest, TheScriptingExtensionsAreListedAsJavaListsTh
               withoutConfigure(Pins::kScriptingExample));
 }
 
+/// Counts the emissions of a simulation's changed().
+class SimulationChangeCounter
+{
+public:
+    explicit SimulationChangeCounter(Simulation& simulation)
+      : m_connection(simulation.changed().connect([this] { ++m_count; }))
+    {
+    }
+
+    [[nodiscard]] int count() const noexcept { return m_count; }
+
+private:
+    int                        m_count{0};
+    Signal<>::ScopedConnection m_connection;
+};
+
 TEST_F(SimulationExtensionListTest, DeletingAnExtensionTellsItsObservers)
 {
     const Example example("Simulation extensions");
     const auto    simulations = example.simulations();
     ASSERT_EQ(simulations.size(), 3U);
-    SimulationExtensionList list(simulations[2], nullptr);
-    const QSignalSpy        changed(&list, &SimulationExtensionList::extensionsChanged);
+    ASSERT_NE(example.document(), nullptr);
+    example.document()->setSaved(true);
+    SimulationExtensionList       list(simulations[2], nullptr);
+    const QSignalSpy              changed(&list, &SimulationExtensionList::extensionsChanged);
+    const SimulationChangeCounter simulationChanged(*simulations[2]);
     const std::shared_ptr<SimulationExtension> second =
         simulations[2]->getSimulationExtensions().at(1);
     list.deleteExtension(0);
     EXPECT_EQ(changed.count(), 1);
+    // OpenRocket bug 136: Java tells nobody, so the document is not modified (and the data stay
+    // "Up to date": the status is the settings dialog's test below, whose design has its motors).
+    EXPECT_EQ(simulationChanged.count(), 1);
+    EXPECT_FALSE(example.document()->isSaved());
     // The other extension stays, the same object.
     ASSERT_EQ(simulations[2]->getSimulationExtensions().size(), 1U);
     EXPECT_EQ(simulations[2]->getSimulationExtensions().front(), second);
@@ -282,6 +317,7 @@ TEST_F(SimulationExtensionListTest, DeletingAnExtensionTellsItsObservers)
     EXPECT_EQ(list.noExtensionsLabel(), nullptr);
     list.deleteExtension(0);
     EXPECT_EQ(changed.count(), 2);
+    EXPECT_EQ(simulationChanged.count(), 2);
     EXPECT_TRUE(simulations[2]->getSimulationExtensions().empty());
     ASSERT_NE(list.noExtensionsLabel(), nullptr);
     EXPECT_THROW(static_cast<void>(list.nameLabel(0)), BugError);
@@ -333,6 +369,62 @@ TEST_F(SimulationExtensionListTest, ThePanelsHaveJavasBorderAndHeight)
 TEST_F(SimulationExtensionListTest, TheListNeedsASimulation)
 {
     EXPECT_THROW(SimulationExtensionList(nullptr, nullptr), BugError);
+}
+
+/// The names of @p simulation's extensions, each in brackets.
+[[nodiscard]] std::string extensionNamesOf(const Simulation& simulation)
+{
+    std::string names;
+    for (const std::shared_ptr<SimulationExtension>& extension :
+         simulation.getSimulationExtensions())
+    {
+        names += "[" + extension->getName() + "]";
+    }
+    return names;
+}
+
+// OpenRocket bug 136: in the settings dialog a deletion is an edit, which Cancel discards
+// through the undo (Java's Cancel keeps it: nothing tells the dialog of the deletion, so it
+// closes without a question and without the undo).
+TEST_F(SimulationExtensionListTest, CancelOfTheSettingsDialogBringsADeletedExtensionBack)
+{
+    Gui::Test::TestGuiServices        services;
+    const Gui::Test::ExampleDesign    design("Simulation extensions.ork");
+    const std::shared_ptr<Simulation> simulation = design.simulation(2);
+    ASSERT_NE(simulation, nullptr);
+    EXPECT_EQ(simulation->getStatus(), Simulation::Status::LOADED);
+    const std::string names = extensionNamesOf(*simulation);
+    ASSERT_EQ(simulation->getSimulationExtensions().size(), 2U);
+    design.document().setSaved(true);
+    QWidget                       window;
+    const SimulationConfigDialog& dialog = *makeChild<SimulationConfigDialog>(
+        &window, services.services(), design.document(),
+        SimulationDialogs::EditRequest{.simulations   = {simulation},
+                                       .tab           = SimulationDialogs::Tab::LAUNCH_CONDITIONS,
+                                       .newSimulation = false,
+                                       .cancelBackgroundRuns = {},
+                                       .pauseBackgroundRuns  = {}});
+    dialog.tabs().setCurrentIndex(SimulationConfigDialog::kSimulationOptionsTab);
+    const QString title = dialog.windowTitle();
+
+    dialog.optionsPanel().extensionList().deleteButton(0).click();
+    EXPECT_TRUE(dialog.isModified());
+    EXPECT_EQ(dialog.windowTitle(), QStringLiteral("* ") + title);
+    EXPECT_EQ(simulation->getSimulationExtensions().size(), 1U);
+    EXPECT_EQ(simulation->getStatus(), Simulation::Status::OUTDATED);
+    EXPECT_FALSE(design.document().isSaved());
+
+    services.prompts().answerDiscardChanges({.discard = true, .doNotAskAgain = false});
+    dialog.cancelButton().click();
+    ASSERT_EQ(services.prompts().prompts().size(), 1U);
+    EXPECT_EQ(services.prompts().prompts().front().kind,
+              Gui::Test::ScriptedUserPrompts::Kind::DISCARD_CHANGES);
+    EXPECT_TRUE(dialog.isClosed());
+    // The extensions as they were (clones from the undo history: OpenRocket bug 137), the data
+    // up to date again, the document saved again.
+    EXPECT_EQ(extensionNamesOf(*simulation), names);
+    EXPECT_EQ(simulation->getStatus(), Simulation::Status::LOADED);
+    EXPECT_TRUE(design.document().isSaved());
 }
 
 }  // namespace

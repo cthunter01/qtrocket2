@@ -53,6 +53,7 @@
 #include "QtRocket/simulation/exception/SimulationCancelledException.h"
 #include "QtRocket/simulation/exception/SimulationException.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionSnapshot.h"
 #include "QtRocket/simulation/listeners/SimulationListener.h"
 #include "QtRocket/simulation/listeners/system/InterruptListener.h"
 #include "QtRocket/util/BugError.h"
@@ -403,6 +404,24 @@ void checkExtensions(const std::vector<std::shared_ptr<SimulationExtension>>& ex
     }
 }
 
+/// Clones of @p extensions, in order.
+/// @throws BugError for a null extension
+[[nodiscard]] std::vector<std::shared_ptr<SimulationExtension>> cloneEach(
+    const std::vector<std::shared_ptr<SimulationExtension>>& extensions)
+{
+    std::vector<std::shared_ptr<SimulationExtension>> clones;
+    clones.reserve(extensions.size());
+    for (const std::shared_ptr<SimulationExtension>& extension : extensions)
+    {
+        if (extension == nullptr)
+        {
+            bug("The simulation holds a null extension");
+        }
+        clones.push_back(extension->clone());
+    }
+    return clones;
+}
+
 }  // namespace
 
 Simulation::Simulation(Rocket& rocket) : Simulation(nullptr, rocket) { }
@@ -449,6 +468,8 @@ Simulation::Simulation(OpenRocketDocument* document, Rocket& rocket, Status stat
     m_simulatedData(std::move(data))
 {
     m_simulatedConditions.emplace(m_options);
+    // Not in Java (OpenRocket bug 136): the extensions the file's data were simulated with.
+    m_simulatedExtensions.emplace(m_simulationExtensions);
     // Java adds the document as a change listener here (addChangeListener(this.document)). The
     // document connects itself to changed() when the simulation enters its list (see the class
     // comment).
@@ -474,6 +495,7 @@ Simulation::Simulation(CloneKey /*key*/, const Simulation& other)
     // Java: Object.clone() copies the reference to the settings, which are immutable there.
     m_landingDispersionSettings(other.m_landingDispersionSettings),
     m_simulatedConditions(other.m_simulatedConditions),
+    m_simulatedExtensions(other.m_simulatedExtensions),
     m_simulatedConfigurationDescription(other.m_simulatedConfigurationDescription),
     m_simulatedData(other.m_simulatedData),
     m_simulatedConfigurationModId(other.m_simulatedConfigurationModId),
@@ -568,6 +590,13 @@ void Simulation::copyExtensionsFrom(
     m_simulationExtensions = extensions;
 }
 
+void Simulation::notifyExtensionsChanged()
+{
+    // OpenRocket bug 136: Java has no such call, and a change of the extensions is no change of
+    // the simulation there.
+    fireChangeEvent();
+}
+
 void Simulation::setName(std::string_view name)
 {
     if (m_name == name)
@@ -584,9 +613,13 @@ Simulation::Status Simulation::getStatus()
 {
     const FlightConfiguration config = m_rocket->getFlightConfiguration(getId()).clone();
 
+    // OpenRocket bug 136: Java does not compare the extensions with those of the run, so data
+    // simulated before an extension was added, configured or deleted stay "Up to date" there.
     if (isStatusUpToDate(m_status) &&
         (config.getModId() != m_simulatedConfigurationModId ||
-         !(m_simulatedConditions.has_value() && m_options == *m_simulatedConditions)))
+         !(m_simulatedConditions.has_value() && m_options == *m_simulatedConditions) ||
+         !(m_simulatedExtensions.has_value() &&
+           m_simulatedExtensions->matches(m_simulationExtensions))))
     {
         m_status = Status::OUTDATED;
     }
@@ -649,6 +682,15 @@ void Simulation::syncModId()
 {
     m_simulatedConfigurationModId = getActiveConfiguration().getModId();
     fireChangeEvent();
+}
+
+void Simulation::syncSimulatedExtensions()
+{
+    // With the fix of OpenRocket bug 136: what documentLoaded() configured is what was simulated.
+    if (m_simulatedConditions.has_value())
+    {
+        m_simulatedExtensions.emplace(m_simulationExtensions);
+    }
 }
 
 Result<void> Simulation::validateInputs() const
@@ -808,6 +850,8 @@ void Simulation::recordSimulation(std::shared_ptr<FlightData> flightData)
 {
     // Set simulated info after simulation
     m_simulatedConditions.emplace(m_options);
+    // Not in Java (OpenRocket bug 136): the extensions the run was made with.
+    m_simulatedExtensions.emplace(m_simulationExtensions);
     m_simulatedConfigurationDescription = describeConfiguration();
     m_simulatedConfigurationModId       = getActiveConfiguration().getModId();
     // Java: simulator.getFlightData() when there is a simulator; the data was dropped before.
@@ -829,6 +873,8 @@ void Simulation::adoptRun(const Simulation& run, ModId modIdAtDuplication)
     }
     // Java's finally block of simulate() (recordSimulation()), with what the run recorded.
     m_simulatedConditions.emplace(*run.m_simulatedConditions);
+    // OpenRocket bug 136: the extensions the duplicate ran with, clones of this simulation's.
+    m_simulatedExtensions               = run.m_simulatedExtensions;
     m_simulatedConfigurationDescription = run.m_simulatedConfigurationDescription;
     // The id the configuration had when the run started; one that matches no configuration
     // when the run flew another configuration than this simulation's now (see the header).
@@ -888,6 +934,7 @@ std::unique_ptr<Simulation> Simulation::copy() const
 
     copy->m_status = Status::NOT_SIMULATED;
     copy->m_simulatedConditions.reset();
+    copy->m_simulatedExtensions.reset();
     copy->m_simulatedConfigurationDescription.reset();
     copy->m_simulatedData               = nullptr;
     copy->m_simulatedConfigurationModId = ModId::invalid();
@@ -945,7 +992,23 @@ void Simulation::loadFrom(const Simulation& simulation)
     {
         m_simulatedConditions->copyConditionsFrom(*simulation.m_simulatedConditions);
     }
-    copyExtensionsFrom(simulation.getSimulationExtensions());
+    if (&simulation == this)
+    {
+        // Java's copyExtensionsFrom() clears the list it then reads: kept (nothing loads a
+        // simulation from itself). The record of the extensions stays this simulation's own.
+        m_simulationExtensions.clear();
+    }
+    else
+    {
+        // Not in Java (OpenRocket bug 136): the record of the extensions comes with the
+        // conditions.
+        m_simulatedExtensions = simulation.m_simulatedExtensions;
+        // OpenRocket bug 137: Java's copyExtensionsFrom() takes the very extension objects of
+        // the simulation it loads, an undo state of the document's history, which a change of
+        // an extension after an undo then changes too (an undo and a redo no longer bring an
+        // earlier configuration back). Clones, as every other copy of a simulation has.
+        m_simulationExtensions = cloneEach(simulation.m_simulationExtensions);
+    }
     m_status        = simulation.m_status;
     m_simulatedData = simulation.m_simulatedData;
     if (isStatusUpToDate(m_status) && !m_configId.hasError())

@@ -236,6 +236,9 @@ void SimulationExtensionList::deleteExtensionObject(const SimulationExtension& e
             break;
         }
     }
+    // OpenRocket bug 136: Java tells nobody, so the deletion is no change of the simulation (the
+    // settings dialog's Cancel keeps it, the document stays saved, the data "Up to date").
+    m_simulation->notifyExtensionsChanged();
     refresh();
     Q_EMIT extensionsChanged();
 }

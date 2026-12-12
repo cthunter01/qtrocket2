@@ -134,6 +134,11 @@ Result<void> OpenRocketLoader::load(DocumentLoadingContext&    context,
         {
             ext->documentLoaded(doc, *sim, warnings);
         }
+        // Not in Java: with the fix of OpenRocket bug 136 the status compares the extensions with
+        // those of the stored data, so what documentLoaded() configured (the scripting extension
+        // disables an untrusted script) is taken as simulated, and the design opens with the
+        // statuses it was saved with.
+        sim->syncSimulatedExtensions();
     }
 
     doc.clearUndo();

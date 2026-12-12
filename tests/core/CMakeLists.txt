@@ -326,6 +326,7 @@ add_executable(QtRocket_core_tests
     simulation/extension/impl/ScriptingExtensionTests.cpp
     simulation/extension/SimulationExtensionOutputTests.cpp
     simulation/extension/SimulationExtensionRegistryTests.cpp
+    simulation/extension/SimulationExtensionSnapshotTests.cpp
     simulation/extension/UnknownSimulationExtensionTests.cpp
     simulation/flight_event_activation_tests.cpp
     simulation/flight_events_tests.cpp
@@ -351,6 +352,7 @@ add_executable(QtRocket_core_tests
     simulation/RunSampleListenerTests.cpp
     simulation/RunSampleTests.cpp
     simulation/simulation_branch_listener_tests.cpp
+    simulation/simulation_extension_change_tests.cpp
     simulation/simulation_input_validation_tests.cpp
     simulation/simulation_lookup_invalidation_tests.cpp
     simulation/simulation_row_bound_tests.cpp

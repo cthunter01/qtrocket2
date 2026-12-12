@@ -36,6 +36,7 @@ target_sources(QtRocket_core PRIVATE
     extension/impl/ScriptingProvider.cpp
     extension/SimulationExtensionOutput.cpp
     extension/SimulationExtensionRegistry.cpp
+    extension/SimulationExtensionSnapshot.cpp
     extension/UnknownSimulationExtension.cpp
     FlightData.cpp
     FlightDataBranch.cpp
