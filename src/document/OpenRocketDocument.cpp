@@ -21,6 +21,7 @@
 
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/DecalRegistry.h"
+#include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/document/events/DocumentChangeEvent.h"
 #include "QtRocket/material/Material.h"
 #include "QtRocket/preferences/Preferences.h"
@@ -1305,6 +1306,23 @@ bool OpenRocketDocument::replaceMaterial(const Material& old, const Material& re
         m_rocket->fireComponentChangeEvent(ComponentChangeEvent::kMassChange);
     }
     return replacedInRocket;
+}
+
+// ------------------------------------------------------------------------------- the copy
+
+std::unique_ptr<OpenRocketDocument> OpenRocketDocument::copy() const
+{
+    std::unique_ptr<OpenRocketDocument> documentCopy =
+        OpenRocketDocumentFactory::createDocumentFromRocket(m_rocket->copyRocketWithOriginalId());
+    Rocket& rocketCopy = documentCopy->getRocket();
+    for (const std::shared_ptr<Simulation>& s : m_simulations)
+    {
+        // OpenRocket bug 162: Java's duplicate tells this document of its changes (its
+        // copyConditionsFrom() among them, so copy() makes this document unsaved). Here only the
+        // copy, whose list it joins, hears it; getDocument() stays this document, as in Java.
+        documentCopy->addSimulation(s->duplicateSimulation(rocketCopy));
+    }
+    return documentCopy;
 }
 
 }  // namespace QtRocket

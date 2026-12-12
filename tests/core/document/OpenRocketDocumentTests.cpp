@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <initializer_list>
 #include <map>
 #include <memory>
 #include <optional>
@@ -43,11 +44,14 @@
 #include "QtRocket/simulation/customexpression/CustomExpression.h"
 #include "QtRocket/simulation/extension/AbstractSimulationExtension.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/example/AirStart.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/FileIo.h"
+#include "QtRocket/util/FloatingDecimal.h"
 #include "QtRocket/util/Signal.h"
+#include "QtRocket/util/Uuid.h"
 #include "TestTempDir.h"
 #include "document/DocumentTestSupport.h"
 #include "document/TestAttachments.h"
@@ -79,6 +83,7 @@ namespace
 
 using QtRocket::absolutePath;
 using QtRocket::AbstractSimulationExtension;
+using QtRocket::AirStart;
 using QtRocket::Appearance;
 using QtRocket::AppearanceBuilder;
 using QtRocket::Attachment;
@@ -98,9 +103,11 @@ using QtRocket::DocumentPreferences;
 using QtRocket::FileSystemAttachment;
 using QtRocket::FlightConfigurationId;
 using QtRocket::FlightDataType;
+using QtRocket::NoseCone;
 using QtRocket::OpenRocketDocument;
 using QtRocket::OpenRocketDocumentFactory;
 using QtRocket::Rocket;
+using QtRocket::RocketComponent;
 using QtRocket::Simulation;
 using QtRocket::SimulationConditions;
 using QtRocket::SimulationExtension;
@@ -109,12 +116,14 @@ using QtRocket::StorageOptions;
 using QtRocket::UnitGroupId;
 using QtRocket::Test::AlphaDocument;
 using QtRocket::Test::DocumentRecorder;
+using QtRocket::Test::JavaTestPreferences;
 using QtRocket::Test::MemoryAttachment;
 using QtRocket::Test::RocketEventRecorder;
 using QtRocket::Test::simulateOrFail;
 using QtRocket::Test::state;
 using QtRocket::Test::stateWithConfigs;
 using QtRocket::Test::TempDir;
+using QtRocket::Test::TestEstesAlphaIII;
 using QtRocket::Test::testFcid;
 using QtRocket::Test::undoState;
 
@@ -3295,6 +3304,381 @@ TEST(OpenRocketDocumentSlots, ASlotThatChangesTheTreeEndsTheWalkOfAChangedImage)
     EXPECT_EQ(alpha.stage().getChildCount(), 1U);
     // The nose cone's texture change, the removal the slot made, and no event of the body tube.
     EXPECT_FALSE(rocketEvents.take().contains("BodyTube,texture"));
+}
+
+// ==================================================================================== copy()
+
+// What copy() makes and what it does to the document it copies are pinned against the probe
+// document-copy (tools/openrocket-probes/document-copy: probe/DocumentCopyProbe.java, its output
+// expected.txt), whose lines the comments quote. Where Java's lines differ (OpenRocket bug 162,
+// and that a document hears the simulations of its list), the test says what Java printed.
+
+/// A document's name in the probe's lines: the first of @p names whose document is @p document,
+/// else "unnamed".
+[[nodiscard]] std::string probeDocumentName(
+    const OpenRocketDocument*                                                     document,
+    std::initializer_list<std::pair<const OpenRocketDocument*, std::string_view>> names)
+{
+    for (const auto& [named, label] : names)
+    {
+        if (named == document)
+        {
+            return std::string(label);
+        }
+    }
+    return document == nullptr ? "null" : "unnamed";
+}
+
+/// The probe's line of each simulation of @p copy against the simulation at its index in
+/// @p source, the document copied: "A status=NOT_SIMULATED config=d010716e sameConfig=true
+/// document=base rocketIsCopys=true rod=2.5 data=false" and " ext<i>=<id>/clone" (or "/shared")
+/// for each extension, every line ended by a newline. The document is named by @p names.
+[[nodiscard]] std::string probeSimulationLines(
+    const OpenRocketDocument& copy, const OpenRocketDocument& source,
+    std::initializer_list<std::pair<const OpenRocketDocument*, std::string_view>> names)
+{
+    std::string text;
+    for (std::size_t i = 0; i < copy.getSimulationCount(); i++)
+    {
+        // Not const: getStatus() works the status out.
+        Simulation&             s = *copy.getSimulation(i);
+        const Simulation* const original =
+            i < source.getSimulationCount() ? source.getSimulation(i).get() : nullptr;
+        text += std::format(
+            "  {} status={} config={} sameConfig={} document={} rocketIsCopys={} rod={} data={}",
+            s.getName(), name(s.getStatus()), s.getFlightConfigurationId().toShortKey(),
+            original != nullptr &&
+                s.getFlightConfigurationId() == original->getFlightConfigurationId(),
+            probeDocumentName(s.getDocument(), names), &s.getRocket() == &copy.getRocket(),
+            QtRocket::FloatingDecimal::toJavaFormatString(s.getOptions().getLaunchRodLength()),
+            s.getSimulatedData() != nullptr);
+        const auto& extensions = s.getSimulationExtensions();
+        for (std::size_t e = 0; e < extensions.size(); e++)
+        {
+            const bool shared = original != nullptr &&
+                                e < original->getSimulationExtensions().size() &&
+                                extensions[e] == original->getSimulationExtensions()[e];
+            text +=
+                std::format(" ext{}={}/{}", e, extensions[e]->getId(), shared ? "shared" : "clone");
+        }
+        text += '\n';
+    }
+    return text;
+}
+
+/// The ids of the components of @p first and @p second in pre-order, as the probe prints them:
+/// "same(<count>)" when they are equal, else both lists.
+[[nodiscard]] std::string probeComponentIds(const Rocket& first, const Rocket& second)
+{
+    std::vector<std::string> firstIds;
+    std::vector<std::string> secondIds;
+    for (const RocketComponent& component : first.subtree())
+    {
+        firstIds.push_back(component.getId().toString());
+    }
+    for (const RocketComponent& component : second.subtree())
+    {
+        secondIds.push_back(component.getId().toString());
+    }
+    if (firstIds == secondIds)
+    {
+        return std::format("same({})", firstIds.size());
+    }
+    return std::format("[{}] vs [{}]", QtRocket::Test::joined(firstIds, ", "),
+                       QtRocket::Test::joined(secondIds, ", "));
+}
+
+/// The probe's line of @p copy's rocket against @p base's.
+[[nodiscard]] std::string probeCopyRocketLine(const OpenRocketDocument& copy,
+                                              const OpenRocketDocument& base)
+{
+    const Rocket& rocket = copy.getRocket();
+    return std::format(
+        "sameObject={} documentIsCopy={} ids={} name={} selected={} configIdsEqual={}",
+        &rocket == &base.getRocket(), rocket.getDocument() == &copy,
+        probeComponentIds(base.getRocket(), rocket), rocket.getName(),
+        rocket.getSelectedConfiguration().getId().toShortKey(),
+        rocket.getIds() == base.getRocket().getIds());
+}
+
+/// The probe's line of what @p copy did not take over.
+[[nodiscard]] std::string probeCopyContentLine(const OpenRocketDocument& copy)
+{
+    const std::optional<std::filesystem::path>& file = copy.getFile();
+    return std::format("file={} expressions={} docpref={} photo={} decals={}",
+                       file.has_value() ? QtRocket::pathToUtf8(*file) : std::string("null"),
+                       copy.getCustomExpressions().size(),
+                       copy.getDocumentPreferences().getString("probe.key", "none"),
+                       copy.getPhotoSettings().size(), copy.getDecalList().size());
+}
+
+/// The nose cone of a document of the Alpha III: rocket.getChild(0).getChild(0).
+[[nodiscard]] NoseCone& probeNose(OpenRocketDocument& document)
+{
+    return dynamic_cast<NoseCone&>(document.getRocket().getChild(0).getChild(0));
+}
+
+/// The name of the image of @p component's decal, or "none".
+[[nodiscard]] std::string probeImageName(const RocketComponent& component)
+{
+    const std::optional<Appearance>& appearance = component.getAppearance();
+    if (!appearance.has_value())
+    {
+        return "none";
+    }
+    const std::optional<Decal>& texture = appearance->getTexture();
+    return texture.has_value() ? std::string(texture->getImageName()) : std::string("none");
+}
+
+/// The base document of the probe document-copy ("a document of the Estes Alpha III with three
+/// simulations, saved"): the Alpha III with the configuration testFcid(1) selected and the
+/// simulations A (testFcid(0), a launch rod of 2.5 m, run), B (testFcid(1), an air start at
+/// 100 m) and C (testFcid(2)), a custom expression, a document preference and a photo setting;
+/// the undo history cleared, the document saved. A copy made in a test must go before the
+/// fixture: its simulations use the fixture's preferences.
+class OpenRocketDocumentCopy : public ::testing::Test
+{
+protected:
+    /// The probe's state of the base after the setup, and after copy() here (Java: "saved=false"
+    /// after copy()).
+    static constexpr std::string_view kBaseState =
+        "pos=0 hist=1 desc=[null] next=null stored=null undoAvail=false undoDesc=null "
+        "redoAvail=false redoDesc=null saved=true sims=3 configs=5";
+    /// "copy: ...": the copy's state, also after its simulation A changed.
+    static constexpr std::string_view kCopyState =
+        "pos=0 hist=1 desc=[null] next=null stored=null undoAvail=true undoDesc=null "
+        "redoAvail=false redoDesc=null saved=false sims=3 configs=5";
+
+    OpenRocketDocumentCopy()
+    {
+        OpenRocketDocument& d = base();
+        m_alpha.rocket().setSelectedConfiguration(testFcid(1));
+        const std::shared_ptr<Simulation> a = m_alpha.newSimulation("A", testFcid(0));
+        a->getOptions().setLaunchRodLength(2.5);
+        const std::shared_ptr<Simulation> b        = m_alpha.newSimulation("B", testFcid(1));
+        const std::shared_ptr<AirStart>   airStart = std::make_shared<AirStart>();
+        airStart->setLaunchAltitude(100.0);
+        b->getSimulationExtensions().push_back(airStart);
+        const std::shared_ptr<Simulation> c = m_alpha.newSimulation("C", testFcid(2));
+        d.addSimulation(a);
+        d.addSimulation(b);
+        d.addSimulation(c);
+        simulateOrFail(*a);
+        d.addCustomExpression(CustomExpression("Doubled qtrDoc", "qtrDocDBL", "m", "2*h"));
+        d.getDocumentPreferences().putString("probe.key", "probe value");
+        d.setPhotoSettings({{"probe.photo", "1"}});
+        d.clearUndo();
+        d.setSaved(true);
+    }
+
+    [[nodiscard]] OpenRocketDocument& base() const noexcept { return m_alpha.document(); }
+
+    /// The simulation at @p n of the base.
+    [[nodiscard]] Simulation& baseSimulation(std::size_t n) const
+    {
+        return *base().getSimulation(n);
+    }
+
+private:
+    AlphaDocument m_alpha;
+};
+
+// "== copy()": a new document of a copy of the rocket, with duplicates of the simulations.
+TEST_F(OpenRocketDocumentCopy, IsANewDocumentOfTheRocketWithDuplicatesOfTheSimulations)
+{
+    // "base: ...", "base statuses: A=UPTODATE B=NOT_SIMULATED C=NOT_SIMULATED"
+    EXPECT_EQ(stateWithConfigs(base()), kBaseState);
+    EXPECT_EQ(baseSimulation(0).getStatus(), Status::UPTODATE);
+
+    const std::unique_ptr<OpenRocketDocument> copy = base().copy();
+    ASSERT_NE(copy, nullptr);
+    EXPECT_NE(copy.get(), &base());
+
+    // "copy: pos=0 hist=1 desc=[null] ... undoAvail=true ... saved=false sims=3 configs=5": the
+    // simulations, added after the undo history began, make the copy dirty and unsaved.
+    EXPECT_EQ(stateWithConfigs(*copy), kCopyState);
+    // "copy: file=null expressions=0 docpref=none photo=0 decals=0"
+    EXPECT_EQ(probeCopyContentLine(*copy), "file=null expressions=0 docpref=none photo=0 decals=0");
+    // "copy rocket: sameObject=false documentIsCopy=true ids=same(10) name=Estes Alpha III /
+    // Code Verification Rocket selected=f41bee5b configIdsEqual=true"
+    EXPECT_EQ(probeCopyRocketLine(*copy, base()),
+              "sameObject=false documentIsCopy=true ids=same(10) name=Estes Alpha III / Code "
+              "Verification Rocket selected=f41bee5b configIdsEqual=true");
+    // The three duplicates, not simulated, of the copy's rocket, naming the base as their
+    // document; B's air start a clone.
+    EXPECT_EQ(probeSimulationLines(*copy, base(), {{&base(), "base"}, {copy.get(), "copy"}}),
+              "  A status=NOT_SIMULATED config=d010716e sameConfig=true document=base "
+              "rocketIsCopys=true rod=2.5 data=false\n"
+              "  B status=NOT_SIMULATED config=f41bee5b sameConfig=true document=base "
+              "rocketIsCopys=true rod=0.0 data=false "
+              "ext0=info.openrocket.core.simulation.extension.example.AirStart/clone\n"
+              "  C status=NOT_SIMULATED config=3e8d1280 sameConfig=true document=base "
+              "rocketIsCopys=true rod=0.0 data=false\n");
+    const auto& copiedAirStart =
+        dynamic_cast<const AirStart&>(*copy->getSimulation(1)->getSimulationExtensions().at(0));
+    EXPECT_EQ(copiedAirStart.getLaunchAltitude(), 100.0);
+    // The base's own simulations keep their results.
+    EXPECT_EQ(baseSimulation(0).getStatus(), Status::UPTODATE);
+    EXPECT_NE(baseSimulation(0).getSimulatedData(), nullptr);
+}
+
+// OpenRocket bug 162. "== copy()", "base events: [D(Simulation) x 9]" and "base: ... saved=false
+// sims=3 configs=5": Java's duplicates tell the base of their copied conditions, three events
+// each, which make it unsaved. "== a change of the copy's simulation A": Java's "setName: base
+// events=[D(Simulation)] copy events=[] base saved=false copy saved=false", the same for
+// setLaunchRodLength and simulate, then "base: ... saved=false" and "copy: ..." as kCopyState.
+// Here the base hears nothing and stays saved, and the copy hears its simulations.
+TEST_F(OpenRocketDocumentCopy, LeavesTheDocumentItCopiesAsItWas)
+{
+    DocumentRecorder baseEvents(base());
+
+    const std::unique_ptr<OpenRocketDocument> copy = base().copy();
+    EXPECT_EQ(baseEvents.take(), "");
+    EXPECT_EQ(stateWithConfigs(base()), kBaseState);
+    DocumentRecorder copyEvents(*copy);
+
+    Simulation& copyA = *copy->getSimulation(0);
+    copyA.setName("A2");
+    EXPECT_EQ(baseEvents.take(), "");
+    EXPECT_EQ(copyEvents.take(), "U D(Simulation)");
+    EXPECT_TRUE(base().isSaved());
+    EXPECT_FALSE(copy->isSaved());
+    EXPECT_EQ(baseSimulation(0).getName(), "A");
+
+    // "setLaunchRodLength: ... base rod=2.5"
+    copyA.getOptions().setLaunchRodLength(1.0);
+    EXPECT_EQ(baseEvents.take(), "");
+    EXPECT_EQ(copyEvents.take(), "U D(Simulation)");
+    EXPECT_EQ(baseSimulation(0).getOptions().getLaunchRodLength(), 2.5);
+
+    // "simulate: ... copy A=UPTODATE base A=UPTODATE"
+    simulateOrFail(copyA);
+    EXPECT_EQ(baseEvents.take(), "");
+    EXPECT_EQ(copyEvents.take(), "U D(Simulation)");
+    EXPECT_EQ(copyA.getStatus(), Status::UPTODATE);
+    EXPECT_EQ(baseSimulation(0).getStatus(), Status::UPTODATE);
+    EXPECT_NE(copyA.getSimulatedData(), baseSimulation(0).getSimulatedData());
+
+    EXPECT_EQ(stateWithConfigs(base()), kBaseState);
+    EXPECT_EQ(stateWithConfigs(*copy), kCopyState);
+}
+
+// "== an edit of either rocket": "copy nose: base events=[] copy events=[U D(NoseCone)
+// D(NoseCone)] base length=0.07 copy A=OUTDATED base A=UPTODATE", "base nose: base events=[U
+// D(NoseCone) D(NoseCone)] copy events=[] copy length=0.12".
+TEST_F(OpenRocketDocumentCopy, AnEditOfEitherRocketLeavesTheOther)
+{
+    const std::unique_ptr<OpenRocketDocument> copy  = base().copy();
+    Simulation&                               copyA = *copy->getSimulation(0);
+    simulateOrFail(copyA);
+    DocumentRecorder baseEvents(base());
+    DocumentRecorder copyEvents(*copy);
+
+    probeNose(*copy).setLength(0.12);
+    EXPECT_EQ(baseEvents.take(), "");
+    EXPECT_EQ(copyEvents.take(), "U D(NoseCone) D(NoseCone)");
+    EXPECT_EQ(probeNose(base()).getLength(), 0.07);
+    EXPECT_EQ(copyA.getStatus(), Status::OUTDATED);
+    EXPECT_EQ(baseSimulation(0).getStatus(), Status::UPTODATE);
+
+    probeNose(base()).setLength(0.08);
+    EXPECT_EQ(baseEvents.take(), "U D(NoseCone) D(NoseCone)");
+    EXPECT_EQ(copyEvents.take(), "");
+    EXPECT_EQ(probeNose(*copy).getLength(), 0.12);
+}
+
+// "== a copy of the copy": "base events: [D(Simulation) x 9] copy events: []" in Java (OpenRocket
+// bug 162 again: the copy's duplicates name the base), here nothing; "copy2: ..." as kCopyState;
+// the duplicates of the copy's simulations still name the base as their document.
+TEST_F(OpenRocketDocumentCopy, ACopyOfACopyNamesTheFirstDocument)
+{
+    const std::unique_ptr<OpenRocketDocument> copy  = base().copy();
+    Simulation&                               copyA = *copy->getSimulation(0);
+    copyA.setName("A2");
+    copyA.getOptions().setLaunchRodLength(1.0);
+    DocumentRecorder baseEvents(base());
+    DocumentRecorder copyEvents(*copy);
+
+    const std::unique_ptr<OpenRocketDocument> copy2 = copy->copy();
+    EXPECT_EQ(baseEvents.take(), "");
+    EXPECT_EQ(copyEvents.take(), "");
+    EXPECT_EQ(stateWithConfigs(*copy2), kCopyState);
+    EXPECT_EQ(copy2->getRocket().getDocument(), copy2.get());
+    EXPECT_EQ(probeSimulationLines(
+                  *copy2, *copy, {{&base(), "base"}, {copy.get(), "copy"}, {copy2.get(), "copy2"}}),
+              "  A2 status=NOT_SIMULATED config=d010716e sameConfig=true document=base "
+              "rocketIsCopys=true rod=1.0 data=false\n"
+              "  B status=NOT_SIMULATED config=f41bee5b sameConfig=true document=base "
+              "rocketIsCopys=true rod=0.0 data=false "
+              "ext0=info.openrocket.core.simulation.extension.example.AirStart/clone\n"
+              "  C status=NOT_SIMULATED config=3e8d1280 sameConfig=true document=base "
+              "rocketIsCopys=true rod=0.0 data=false\n");
+}
+
+// "== a copy of a document without simulations": "empty copy: pos=0 hist=1 desc=[null]
+// next=null stored=null undoAvail=false undoDesc=null redoAvail=false redoDesc=null saved=true
+// sims=0 configs=5".
+TEST(OpenRocketDocumentCopyEdges, ACopyWithoutSimulationsIsSaved)
+{
+    const AlphaDocument                       alpha;
+    const std::unique_ptr<OpenRocketDocument> copy = alpha.document().copy();
+    EXPECT_EQ(stateWithConfigs(*copy),
+              "pos=0 hist=1 desc=[null] next=null stored=null undoAvail=false undoDesc=null "
+              "redoAvail=false redoDesc=null saved=true sims=0 configs=5");
+}
+
+// The deviation of the header: the copy's components name the images of the document copied,
+// which the copy's registry lacks (Java's copy lists none either: "decals=0", but its components
+// hold the image objects).
+TEST(OpenRocketDocumentCopyEdges, ItsComponentsNameImagesItsRegistryDoesNotHold)
+{
+    const AlphaDocument               alpha;
+    OpenRocketDocument&               d   = alpha.document();
+    const std::shared_ptr<DecalImage> img = d.getDecalImage(entry("decals/a.png"));
+    alpha.nose().setAppearance(appearanceWith(*img));
+
+    const std::unique_ptr<OpenRocketDocument> copy = d.copy();
+    EXPECT_EQ(decalList(*copy), "[]");
+    EXPECT_EQ(copy->findDecalImage("decals/a.png"), nullptr);
+    EXPECT_EQ(copy->countDecalUsage(*img), 1);
+    EXPECT_EQ(probeImageName(probeNose(*copy)), "decals/a.png");
+    EXPECT_EQ(decalList(d), "[decals/a.png]");
+    EXPECT_EQ(d.findDecalImage("decals/a.png"), img);
+}
+
+// The copy refers to the document it copies only through its simulations' getDocument(), which
+// nothing follows: it works on after that document is gone (under ASan a use of the freed
+// document fails the test).
+TEST(OpenRocketDocumentCopyEdges, MayOutliveTheDocumentItCopies)
+{
+    // The preferences of the simulations outlive both documents.
+    JavaTestPreferences                 preferences;
+    std::unique_ptr<OpenRocketDocument> copy;
+    {
+        TestEstesAlphaIII                         alpha;
+        const std::unique_ptr<OpenRocketDocument> d =
+            OpenRocketDocumentFactory::createDocumentFromRocket(std::move(alpha.rocket));
+        const std::shared_ptr<Simulation> s =
+            std::make_shared<Simulation>(d.get(), d->getRocket(), preferences.store);
+        s->getOptions().setIsaAtmosphere(true);
+        s->getOptions().setTimeStep(0.05);
+        s->getOptions().setRandomSeed(0);
+        s->setFlightConfigurationId(testFcid(0));
+        d->addSimulation(s);
+        copy = d->copy();
+    }
+    DocumentRecorder events(*copy);
+    Simulation&      s = *copy->getSimulation(0);
+    simulateOrFail(s);
+    EXPECT_EQ(s.getStatus(), Status::UPTODATE);
+    copy->addUndoPosition("Lengthen");
+    probeNose(*copy).setLength(0.12);
+    EXPECT_EQ(s.getStatus(), Status::OUTDATED);
+    copy->undo();
+    EXPECT_EQ(probeNose(*copy).getLength(), 0.07);
+    EXPECT_EQ(events.take(),
+              "U D(Simulation) U D(NoseCone) D(NoseCone) U D(Rocket) D(Rocket) "
+              "S(OpenRocketDocument) U");
 }
 
 }  // namespace
