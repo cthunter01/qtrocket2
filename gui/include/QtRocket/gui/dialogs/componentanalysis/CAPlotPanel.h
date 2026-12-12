@@ -47,7 +47,10 @@ class PlotTypeSelector;
 ///
 /// Deviations from OpenRocket: as GenericPlotPanel's; doPlot() is the Plot / Export tab's
 /// (ComponentAnalysisPlotExportPanel::doPlot(): it owns the sweep), which takes the configuration
-/// with retainValidComponents() first (OpenRocket bug 132).
+/// with retainValidComponents() first (OpenRocket bug 132); the presets' names are shown without
+/// their HTML ("Total CD vs. Mach number", decision O-M7-18), where Java's combo box renders the
+/// subscript (the rows' type boxes show their names without it in both: CADataTypeAdapter, Java's
+/// CAPlotTypeSelector.getDisplayString()).
 class CAPlotPanel final : public TypedPlotPanel<CAPlotConfiguration>
 {
     Q_OBJECT

@@ -106,7 +106,7 @@ public:
     /// The design analysed.
     [[nodiscard]] OpenRocketDocument& document() const noexcept { return *m_document; }
     /// The design view the dialog was made for; null once it is gone.
-    [[nodiscard]] RocketPanel*       rocketPanel() const noexcept { return m_rocketPanel.data(); }
+    [[nodiscard]] RocketPanel*       rocketPanel() const noexcept;
     [[nodiscard]] const GuiServices& services() const noexcept { return m_services; }
 
     /// The outer tabs ("tabbedPane").

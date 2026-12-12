@@ -127,15 +127,8 @@ constexpr std::array kAbsent{
 // What QtRocket shows otherwise.
 constexpr std::array kChanged{
     // The Tools menu's items, disabled until Milestone 7 serves them: each row goes with the part
-    // that enables its item (its request file's class comment, main/*Requests.h).
-    // Deleted by run 2's G5 as it enables Tools > Component analysis
-    // (main/ComponentAnalysisRequests).
-    ChecklistChange{.pattern = "*/menubar/menu:main.menu.tools/"
-                               "item:main.menu.tools.componentAnalysis",
-                    .field   = F::ENABLED,
-                    .shown   = "false",
-                    .reason  = "the Tools items are disabled until Milestone 7 brings them (the "
-                               "Tools line of docs/gui-differences.md)"},
+    // that enables its item (its request file's class comment, main/*Requests.h). Tools >
+    // Component analysis is served (main/ComponentAnalysisRequests, run 2's G5): its row is gone.
     // Deleted by run 3's P4 as it enables Tools > Rocket optimization (main/OptimizationRequests).
     ChecklistChange{.pattern = "*/menubar/menu:main.menu.tools/item:main.menu.tools.optimization",
                     .field   = F::ENABLED,

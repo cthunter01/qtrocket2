@@ -775,6 +775,61 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
   its 3D view stops drawing. QtRocket draws them in their own colours there (`figure3d/MaterialBinding.h` in the
   core).
 
+### Component analysis
+
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 127"). The
+user decided to fix them (U-M7-4). The dialog itself (Tools > Component analysis), and QtRocket's other
+differences there, are in the section Component analysis.
+
+127. **"No components selected" at every export.** OpenRocket's check of the Export tab's variables is the wrong
+     way round: every export with a ticked variable asks "No components selected" and lists every ticked
+     variable as having none. QtRocket asks only about ticked variables left without components, which does not
+     happen, as the rocket takes the place of a choice left empty (bug 132)
+     (`dialogs/componentanalysis/CAExportPanel.h`).
+128. **The conditions of a sweep.** QtRocket's Plot / Export tab sweeps at the conditions the General tab shows
+     now. OpenRocket sweeps at the General tab's conditions of when the dialog was opened, except that each sweep
+     leaves its swept condition at the General tab's value of that moment, which later sweeps of the other
+     conditions use (while the CSV file's header prints the current conditions); and its design view turns and
+     recomputes at every point of a sweep (`componentanalysis/CAParameterSweep.h` in the core,
+     `dialogs/componentanalysis/ComponentAnalysisPlotExportPanel.h`).
+129. **Total Cl in plots and exports.** The Total Cl that a component analysis plot or export shows is the roll
+     forcing coefficient less the roll damping coefficient, as the Roll dynamics table shows it. OpenRocket's
+     plots and exports add the damping (`componentanalysis/CAParameterSweep.h` in the core).
+130. **A narrowed sweep range.** A sweep range narrowed in the Plot / Export tab can be widened again, up to the
+     condition's default range. In OpenRocket the narrowed range bounds every later range until OpenRocket is
+     started again (`dialogs/componentanalysis/ComponentAnalysisPlotExportPanel.h`;
+     `componentanalysis/CADomainRange.h` in the core).
+131. **An axis of negative values.** The axis of a component analysis plot whose values are all negative spans
+     those values. OpenRocket stretches it up to zero (`plot/CAPlotConfiguration.h` in the core).
+132. **A component removed or made inactive after it was chosen.** When a plot or an export is made, a component
+     chosen for it that has been removed since, or that is in a stage turned off, is dropped, and the rocket takes
+     the place of a choice left empty; the row shows the change. OpenRocket's Plot fails with its internal error
+     dialog, and so does its export, after writing the file's comments. The plot rows' "Select components" offers
+     the components there are now; OpenRocket's offers those there were when the row was made or its quantity
+     last chosen (`dialogs/componentanalysis/CAComponentChooser.h`, `CAPlotPanel.h`, `CAExportPanel.h`;
+     `file/CsvExport.h` and `plot/CAPlotModel.h` in the core).
+133. **Closing another window.** Closing a design window closes OpenRocket's component analysis dialog also when
+     it shows another window's design, and forgets the settings kept for another design. QtRocket closes the
+     dialog, and forgets the settings kept for a design, only with that design's own window
+     (`main/ComponentAnalysisRequests.h`).
+134. **Dragging in "Select Components".** A drag in OpenRocket's component chooser moves the design's
+     components, as in the design window's tree. QtRocket's chooser takes no drag or drop
+     (`tree/SelectableComponentTreeView.h`).
+135. **A stage selection the force analysis cannot handle.** With such a selection (an active stage below two
+     inactive ones), QtRocket's General tab shows the masses and CGs with empty CP and CNa cells, no drag or roll
+     rows, and the reason among the warnings; a plot or an export shows the reason and stops. OpenRocket shows its
+     internal error dialog when the dialog opens and at every change, and at every plot or export
+     (`componentanalysis/ComponentAnalysisTables.h` in the core,
+     `dialogs/componentanalysis/ComponentAnalysisGeneralPanel.h`, `ComponentAnalysisPlotExportPanel.h`).
+
+More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
+
+- **A component analysis plot that reaches infinity.** Some values of a sweep can be infinite (the roll damping
+  coefficient at Mach 0 of a design with tube fins, "Tube fin rocket"); OpenRocket's plot then gets an infinite
+  axis, refuses to draw and fails with an internal error. QtRocket draws the plot: a curve breaks where its
+  value is infinite, and the axis spans the finite values (`plot/CAPlotConfiguration.h` in the core,
+  `plot/CAPlot.h`).
+
 ## Editing several components at once
 
 In OpenRocket, a dialog for several selected components forwards each edit to the other components. Values
@@ -833,7 +888,7 @@ component's wall, mass or sweep. Also:
   shows it in both menus (the user's decision U-M5-7).
 - The Tools menu holds Component analysis, Rocket optimization and Custom expressions, without OpenRocket's Photo
   Studio and the "Banana for scale" that Alt shows (neither is planned). Not there yet, and disabled until Milestone
-  7 brings them: Component analysis, Rocket optimization, Custom expressions.
+  7 brings them: Rocket optimization, Custom expressions. Component analysis is there (see Component analysis).
 - Left out until later milestones, or for good: the menu items listed in the last section, with the separators
   that would then stand between nothing (Help's two, and the one before the exports in the components' popup
   menu and in the configuration dialog's menu).
@@ -1386,6 +1441,51 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
   (the user's decision U-M4-6). OpenRocket drops them when the run starts (`simulation/SimulationRun.h` in the
   core).
 
+## Component analysis
+
+Tools > Component analysis shows OpenRocket's component analysis dialog for the window's design: the General tab
+(the conditions, the warnings, and the Stability, Drag characteristics and Roll dynamics tables) and the Plot /
+Export tab (a sweep of one condition, plotted or written to a CSV file). The OpenRocket bugs QtRocket fixes there
+are 127 to 135 (see Component analysis among the bugs above).
+
+- The application has one component analysis dialog, as OpenRocket has. Choosing the item in another window
+  closes it and shows it for that window's design. The settings it closed with (its conditions with their
+  units, Worst, its tabs, the plot and export choices) come back in the next dialog of the same design, unless
+  a dialog of another design was closed in between, and its sweep ranges come back in the next dialog of any
+  design, as in OpenRocket. Choosing the item again in the dialog's own window closes it and shows it anew with
+  the settings it had. OpenRocket's new dialog starts from the settings kept at an earlier close (or the
+  defaults) instead, and OpenRocket then loses track of it: the next choice of the item leaves it open beside
+  the dialog that choice shows, and only its own window's close closes it (`main/ComponentAnalysisRequests.h`).
+- As in OpenRocket, the design view keeps the General tab's last conditions after the dialog closes: the figure
+  stays turned to the wind direction, and the CP and the overlay's Mach number stay those of the conditions.
+- The tables' Component column keeps its width (200 pixels in Stability and Drag characteristics), and the other
+  columns share the rest equally. OpenRocket widens all the columns in proportion. When a table loses rows (a
+  stage turned off), the selection of the rows that are gone is dropped; OpenRocket keeps it beyond the last
+  row (`dialogs/componentanalysis/ComponentAnalysisGeneralPanel.h`).
+- The Plot tab's preset list shows "Total CD vs. Mach number" without the subscript, as its rows' quantity
+  lists show their names in both programs; OpenRocket draws the subscript in the preset list. The tables'
+  headers and the Export tab's names keep their subscripts, as in OpenRocket
+  (`dialogs/componentanalysis/CAPlotPanel.h`).
+- In "Select Components" (the rows' "Select components"), a click on a component selects or unselects it, as in
+  OpenRocket, anywhere in its row (OpenRocket counts a click on its name only), and Shift with a click does the
+  same: OpenRocket's selects the rows from the last one clicked. The arrow keys move without selecting, and Space
+  selects or unselects; OpenRocket's arrow keys select the row they reach in place of the others. Ctrl+A (Cmd+A)
+  selects the components offered; OpenRocket's selects every row but the Rocket's, of which the analysis then
+  drops those not offered (`tree/SelectableComponentTreeView.h`).
+- The export writes its file at once, under a wait cursor, without the progress dialog OpenRocket shows when an
+  export takes a while ("Exporting component analysis data", with a Cancel). It says "Error writing file" ("An
+  error occurred while writing to the file:" and the reason) when the file cannot be written, where OpenRocket
+  shows its internal error dialog, as for the simulation's Export data tab (bug 53)
+  (`dialogs/componentanalysis/CAExportPanel.h`). As in OpenRocket, the file's first column, the condition
+  swept, is in SI units (radians for the angles, rad/s for the roll rate) without a unit in its header
+  (`file/CsvExport.h` in the core).
+- The plot dialog is drawn by rocketplot and works as the simulation plot dialog does (see Plots): its mouse,
+  its menu, its readout, its zoom buttons and Export Image. Each curve has a legend entry of its own, also two
+  components of the same name: a click on an entry hides or shows its curve, and pointing at it brings the curve
+  forward, where OpenRocket draws the curve three times as wide while the pointer is over its entry or after a
+  click on it. As in OpenRocket, "Show events" does nothing there, and the plot keeps the component analysis
+  dialog and the design window waiting (`plot/CAPlot.h`, `dialogs/componentanalysis/CAPlotDialog.h`).
+
 ## Preferences
 
 - The preferences are kept in an INI file of QtRocket's own (`~/.config/QtRocket/QtRocket.ini` on Linux and
@@ -1499,10 +1599,10 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 
 These come with later milestones of QtRocket:
 
-- Milestone 7: component analysis, optimization and custom expressions (the Tools menu's items, disabled until
-  then); Monte Carlo analysis (the Monte Carlo button and the "Monte Carlo analysis..." item of the "Flight
-  simulations" tab); adding, copying and configuring a simulation's extensions, which the Simulation options tab
-  lists with their Help and Delete only.
+- Milestone 7: optimization and custom expressions (the Tools menu's items Rocket optimization and Custom
+  expressions, disabled until then); Monte Carlo analysis (the Monte Carlo button and the "Monte Carlo
+  analysis..." item of the "Flight simulations" tab); adding, copying and configuring a simulation's extensions,
+  which the Simulation options tab lists with their Help and Delete only.
 - Milestone 8: RockSim import and export (File > Import and Export as), SVG export (also in the components'
   popup menu and the configuration dialog's menu), printing (File > Print design info).
 - Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.

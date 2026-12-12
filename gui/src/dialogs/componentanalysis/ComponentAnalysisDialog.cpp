@@ -115,6 +115,14 @@ ComponentAnalysisDialog::ComponentAnalysisDialog(
 
 ComponentAnalysisDialog::~ComponentAnalysisDialog() = default;
 
+RocketPanel* ComponentAnalysisDialog::rocketPanel() const noexcept
+{
+    // Out of line: QPointer::data() needs the complete RocketPanel, which the header does not
+    // include (its users, such as app/ApplicationSession.h through main/ComponentAnalysisRequests,
+    // need not).
+    return m_rocketPanel.data();
+}
+
 ComponentAnalysisPlotExportPanel* ComponentAnalysisDialog::makePlotExportTab(
     const std::optional<Settings>&                  initialSettings,
     const ComponentAnalysisPlotExportPanel::Ranges& ranges)
