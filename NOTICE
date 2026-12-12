@@ -89,11 +89,14 @@ it modified (the package de.congrace.exp4j of OpenRocket's core): Copyright 2011
 License, Version 2.0, whose text is data/components/database/LICENSE (installed to
 share/QtRocket/components/database/LICENSE).
 
-The core's strict logarithm (include/QtRocket/util/GaussianRandom.h, strictLog(), from which the wind turbulence
-draws) is a transcription of __ieee754_log of fdlibm 5.3 (https://www.netlib.org/fdlibm/), the algorithm of Java's
-StrictMath.log: Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved. Developed at SunSoft, a Sun
-Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted,
-provided that this notice is preserved.
+The core's strict logarithm and exponential minus one (include/QtRocket/util/GaussianRandom.h: strictLog(), from
+which the wind turbulence draws, and strictExpm1(), from which the Monte Carlo sampler's log-normal variations come)
+are transcriptions of __ieee754_log (e_log.c) and expm1 (s_expm1.c) of fdlibm 5.3 (https://www.netlib.org/fdlibm/),
+the algorithms of Java's StrictMath.log and StrictMath.expm1. e_log.c: Copyright (C) 1993 by Sun Microsystems, Inc.
+All rights reserved. Developed at SunSoft, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and
+distribute this software is freely granted, provided that this notice is preserved. s_expm1.c: Copyright (C) 2004 by
+Sun Microsystems, Inc. All rights reserved. Permission to use, copy, modify, and distribute this software is freely
+granted, provided that this notice is preserved.
 
 MIT License (pugixml, fast_float, rocketplot, Feather, JOML; the copyright lines are above):
 

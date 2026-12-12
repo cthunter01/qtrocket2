@@ -5,6 +5,8 @@
 
 #include <QAbstractItemModel>
 #include <QAbstractTextDocumentLayout>
+#include <QFont>
+#include <QFontMetrics>
 #include <QHeaderView>
 #include <QPainter>
 #include <QPalette>
@@ -74,10 +76,10 @@ QString RichTextHeaderView::sectionText(int logicalIndex) const
     return itemModel->headerData(logicalIndex, orientation(), Qt::DisplayRole).toString();
 }
 
-void RichTextHeaderView::layOut(QTextDocument& document, const QString& text) const
+void RichTextHeaderView::layOut(QTextDocument& document, const QString& text, const QFont& font)
 {
     document.setDocumentMargin(0);
-    document.setDefaultFont(font());
+    document.setDefaultFont(font);
     document.setHtml(text);
 }
 
@@ -103,7 +105,7 @@ void RichTextHeaderView::paintSection(QPainter* painter, const QRect& rect, int 
 
     // ... and the text laid out in the label's place, aligned as the style aligns a label.
     QTextDocument document;
-    layOut(document, text);
+    layOut(document, text, font());
     const QRect label = style()->subElementRect(QStyle::SE_HeaderLabel, &option, this);
     const QSize size  = ceiled(document.size());
     const QRect place = QStyle::alignedRect(layoutDirection(), option.textAlignment,
@@ -127,12 +129,20 @@ QSize RichTextHeaderView::sectionSizeFromContents(int logicalIndex) const
         return QHeaderView::sectionSizeFromContents(logicalIndex);
     }
     // The style's size of the section for the text without its tags, then the difference the
-    // laid-out text makes.
+    // laid-out text makes, both in the font QHeaderView::sectionSizeFromContents() measures with:
+    // the model's or the header's, in bold, with the sort indicator's room while indicators show.
     QStyleOptionHeader option;
     initStyleOption(&option);
     initStyleOptionForIndex(&option, logicalIndex);
+    const QVariant fontData = model()->headerData(logicalIndex, orientation(), Qt::FontRole);
+    QFont          measuringFont =
+        fontData.isValid() && fontData.canConvert<QFont>() ? fontData.value<QFont>() : font();
+    measuringFont.setBold(true);
+    option.fontMetrics = QFontMetrics(measuringFont);
+    option.sortIndicator =
+        isSortIndicatorShown() ? QStyleOptionHeader::SortDown : QStyleOptionHeader::None;
     QTextDocument document;
-    layOut(document, text);
+    layOut(document, text, measuringFont);
     option.text       = document.toPlainText();
     QSize       size  = style()->sizeFromContents(QStyle::CT_HeaderSection, &option, QSize(), this);
     const QSize plain = option.fontMetrics.size(Qt::TextSingleLine, option.text);

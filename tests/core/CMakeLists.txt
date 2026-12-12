@@ -347,8 +347,8 @@ add_executable(QtRocket_core_tests
     simulation/LaunchPreferencesTests.cpp
     simulation/montecarlo/MonteCarloDistributionTests.cpp
     simulation/montecarlo/MonteCarloParameterTests.cpp
-    simulation/montecarlo/MonteCarloSampleTests.cpp
     simulation/montecarlo/MonteCarloSamplerTests.cpp
+    simulation/montecarlo/MonteCarloSampleTests.cpp
     simulation/montecarlo/MonteCarloSettingsTests.cpp
     simulation/montecarlo/UncertaintySpecTests.cpp
     simulation/motor_cluster_pods_tests.cpp

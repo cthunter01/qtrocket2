@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QFont>
 #include <QHeaderView>
 #include <QObject>
 #include <QSize>
@@ -25,7 +26,11 @@ namespace QtRocket::Gui
 /// by a QTextDocument in the header's font and its section text colour (the palette's
 /// ButtonText), centred in the style's label rectangle as the style centres a label (the
 /// section's text alignment); its size is the style's size of the section for the text without
-/// its tags, widened and heightened to the laid-out text's. Everything else is QHeaderView's:
+/// its tags, widened and heightened to the laid-out text's, both measured as QHeaderView measures
+/// a section (the model's Qt::FontRole or the header's font, in bold; the sort indicator's room
+/// while indicators are shown), so that a rich section is as wide as a plain one of its text
+/// without the tags (in a font whose bold is much wider, measuring in the regular weight made it
+/// narrower than that). Everything else is QHeaderView's:
 /// the clicks, the moves and resizes, the tool tips (the model's Qt::ToolTipRole header data).
 ///
 /// Deviation from Swing: the text is laid out by Qt's HTML subset (QTextDocument), whose
@@ -59,8 +64,8 @@ protected:
 private:
     /// The model's text of the section @p logicalIndex (empty without a model).
     [[nodiscard]] QString sectionText(int logicalIndex) const;
-    /// Lays @p text out in @p document in the header's font, without margins.
-    void layOut(QTextDocument& document, const QString& text) const;
+    /// Lays @p text out in @p document in @p font, without margins.
+    static void layOut(QTextDocument& document, const QString& text, const QFont& font);
 };
 
 }  // namespace QtRocket::Gui
