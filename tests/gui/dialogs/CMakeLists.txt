@@ -64,3 +64,6 @@ add_subdirectory(simulation)
 
 # The plot dialog and the plot tab's panels (dialogs/plot/).
 add_subdirectory(plot)
+
+# The component analysis' dialogs (dialogs/componentanalysis/).
+add_subdirectory(componentanalysis)
