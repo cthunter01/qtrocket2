@@ -10,14 +10,12 @@
 #include <memory>
 #include <numbers>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include "QtRocket/aero/lookup/CsvMachAoALookup.h"
-#include "QtRocket/file/XmlScanner.h"
 #include "QtRocket/file/openrocket/OrkWriter.h"
 #include "QtRocket/logging/Message.h"
 #include "QtRocket/logging/MessagePriority.h"
@@ -33,12 +31,15 @@
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightEvent.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/SimulationStepperMethod.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
+#include "QtRocket/simulation/montecarlo/UncertaintySpec.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Config.h"
@@ -247,90 +248,32 @@ void writeConditions(const Simulation& simulation, OrkWriter& writer, WarningSet
 
 // ---------------------------------------------------------------------- landing dispersion
 
-/// The attributes of the <landingdispersion> element that are written first, in this order.
-constexpr std::array<std::string_view, 2> kSettingsFirst{"runs", "seed"};
-/// The attributes of an <uncertainty> element that are written first, in this order.
-constexpr std::array<std::string_view, 3> kUncertaintyFirst{"parameter", "distribution", "spread"};
-
-/// The attributes of one element of the landing dispersion settings that the saver writes, and
-/// how many it leaves out.
-struct WrittenAttributes
-{
-    /// The names and values, in the order they are written.
-    std::vector<std::pair<std::string_view, std::string_view>> attributes;
-    std::size_t                                                leftOut{0};
-};
-
-/// The attributes of @p attributes that the saver writes: those named in @p first first, in that
-/// order, then the others by name; of them those whose names a design file can hold
-/// (XmlScanner::isPlainAttributeName(), the loader's rule for an XML 1.0 document), and of
-/// those the first XmlScanner::kMaxAttributes, the most the loader takes of an element. The
-/// others are left out, and counted.
-[[nodiscard]] WrittenAttributes writtenAttributes(
-    const LandingDispersionSettings::Attributes& attributes,
-    std::span<const std::string_view>            first)
-{
-    WrittenAttributes written;
-    const auto        take = [&written](std::string_view name, std::string_view value) {
-        if (XmlScanner::isPlainAttributeName(name) &&
-            written.attributes.size() < XmlScanner::kMaxAttributes)
-        {
-            written.attributes.emplace_back(name, value);
-        }
-        else
-        {
-            ++written.leftOut;
-        }
-    };
-    for (const std::string_view name : first)
-    {
-        const auto found = attributes.find(name);
-        if (found != attributes.end())
-        {
-            take(name, found->second);
-        }
-    }
-    for (const auto& [name, value] : attributes)
-    {
-        if (std::ranges::find(first, std::string_view{name}) == first.end())
-        {
-            take(name, value);
-        }
-    }
-    return written;
-}
-
-/// The attributes writtenAttributes() gives as XML text, each with a space before it.
-[[nodiscard]] std::string attributesText(const LandingDispersionSettings::Attributes& attributes,
-                                         std::span<const std::string_view> first, OrkWriter& writer)
-{
-    std::string text;
-    for (const auto& [name, value] : writtenAttributes(attributes, first).attributes)
-    {
-        text += std::format(R"( {}="{}")", name, writer.escape(value));
-    }
-    return text;
-}
-
-/// Java's saveLandingDispersionSettings(): nothing without settings (see the header for what
-/// is written of them).
-void saveLandingDispersionSettings(const std::optional<LandingDispersionSettings>& settings,
-                                   OrkWriter&                                      writer)
+/// Java's saveLandingDispersionSettings(): nothing without settings; else <landingdispersion> with
+/// the number of runs and the seed, and one <uncertainty> per parameter that has one, in the
+/// order of the parameters (kAllMonteCarloParameters), with the .ork names of the parameter and
+/// the distribution and Double.toString() of the spread.
+void saveLandingDispersionSettings(const std::optional<MonteCarloSettings>& settings,
+                                   OrkWriter&                               writer)
 {
     if (!settings.has_value())
     {
         return;
     }
 
-    // HOOK(monte-carlo): Java writes its MonteCarloSettings: the run count and the seed, then
-    // per MonteCarloParameter in its order the uncertainty with Double.toString() of the spread.
-    writer.line(std::format("<landingdispersion{}>",
-                            attributesText(settings->getAttributes(), kSettingsFirst, writer)));
+    writer.line(std::format(R"(<landingdispersion runs="{}" seed="{}">)", settings->getRunCount(),
+                            settings->getSeed()));
     writer.indent();
-    for (const LandingDispersionSettings::Attributes& uncertainty : settings->getUncertainties())
+    for (const MonteCarloParameter parameter : kAllMonteCarloParameters)
     {
-        writer.line(std::format("<uncertainty{}/>",
-                                attributesText(uncertainty, kUncertaintyFirst, writer)));
+        const auto found = settings->getUncertainties().find(parameter);
+        if (found == settings->getUncertainties().end())
+        {
+            continue;
+        }
+        const UncertaintySpec& uncertainty = found->second;
+        writer.line(std::format(R"(<uncertainty parameter="{}" distribution="{}" spread="{}"/>)",
+                                orkName(parameter), orkName(uncertainty.distribution()),
+                                Strings::javaDoubleToString(uncertainty.spread())));
     }
     writer.outdent();
     writer.line("</landingdispersion>");
@@ -586,16 +529,6 @@ void SimulationSaver::saveSimulation(Simulation& simulation, bool saveSimulation
 
     writer.outdent();
     writer.line("</simulation>");
-}
-
-std::size_t SimulationSaver::attributesLeftOut(const LandingDispersionSettings& settings)
-{
-    std::size_t leftOut = writtenAttributes(settings.getAttributes(), kSettingsFirst).leftOut;
-    for (const LandingDispersionSettings::Attributes& uncertainty : settings.getUncertainties())
-    {
-        leftOut += writtenAttributes(uncertainty, kUncertaintyFirst).leftOut;
-    }
-    return leftOut;
 }
 
 void SimulationSaver::saveFlightDataBranch(const FlightDataBranch& branch, OrkWriter& writer)

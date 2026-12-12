@@ -44,7 +44,6 @@
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightEvent.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/SimulationConditions.h"
 #include "QtRocket/simulation/SimulationInputRanges.h"
@@ -56,6 +55,7 @@
 #include "QtRocket/simulation/extension/SimulationExtensionSnapshot.h"
 #include "QtRocket/simulation/listeners/SimulationListener.h"
 #include "QtRocket/simulation/listeners/system/InterruptListener.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/ModId.h"
@@ -568,7 +568,7 @@ void Simulation::copySimulationOptionsFrom(const SimulationOptions& options)
     m_options.copyConditionsFrom(options);
 }
 
-void Simulation::setLandingDispersionSettings(std::optional<LandingDispersionSettings> settings)
+void Simulation::setLandingDispersionSettings(std::optional<MonteCarloSettings> settings)
 {
     if (m_landingDispersionSettings == settings)
     {

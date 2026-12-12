@@ -7,6 +7,7 @@
 
 #include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
 
+#include <algorithm>
 #include <bit>
 #include <cstdint>
 #include <string>
@@ -16,6 +17,7 @@
 
 #include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
 #include "QtRocket/util/GaussianRandom.h"
+#include "QtRocket/util/Strings.h"
 
 namespace
 {
@@ -117,12 +119,33 @@ using QtRocket::MonteCarloParameter;
     return names;
 }
 
+/// Whether orkName() of every distribution is Strings::toOrkEnumName() of its name.
+[[nodiscard]] bool orkNamesAreTheOrkSpellingsOfTheNames()
+{
+    return std::ranges::all_of(kAllMonteCarloDistributions,
+                               [](MonteCarloDistribution distribution) {
+                                   return QtRocket::orkName(distribution) ==
+                                          QtRocket::Strings::toOrkEnumName(
+                                              QtRocket::monteCarloDistributionName(distribution));
+                               });
+}
+
 TEST(MonteCarloDistribution, TheThreeAreInJavasOrder)
 {
     EXPECT_EQ(kAllMonteCarloDistributions.size(), 3U);
     EXPECT_EQ(QtRocket::monteCarloDistributionName(kAllMonteCarloDistributions[0]), "NORMAL");
     EXPECT_EQ(QtRocket::monteCarloDistributionName(kAllMonteCarloDistributions[1]), "UNIFORM");
     EXPECT_EQ(QtRocket::monteCarloDistributionName(kAllMonteCarloDistributions[2]), "LOG_NORMAL");
+}
+
+// OpenRocketSaver.enumToXMLName(): the name in lower case without '_' (the Monte Carlo scout's
+// probe ork.txt, "SAVED").
+TEST(MonteCarloDistribution, TheOrkNamesAreTheNamesInLowerCaseWithoutUnderscores)
+{
+    EXPECT_EQ(QtRocket::orkName(MonteCarloDistribution::NORMAL), "normal");
+    EXPECT_EQ(QtRocket::orkName(MonteCarloDistribution::UNIFORM), "uniform");
+    EXPECT_EQ(QtRocket::orkName(MonteCarloDistribution::LOG_NORMAL), "lognormal");
+    EXPECT_TRUE(orkNamesAreTheOrkSpellingsOfTheNames());
 }
 
 TEST(MonteCarloDistribution, NormalIsAGaussianTimesTheSpread)

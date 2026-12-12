@@ -17,12 +17,12 @@
 #include "QtRocket/rocket/FlightConfigurationId.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/simulation/FlightDataType.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/simulation/extension/example/AirStart.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/LineStyle.h"
@@ -47,8 +47,8 @@ using QtRocket::FlightConfigurationId;
 using QtRocket::FlightDataType;
 using QtRocket::FlightDataTypeId;
 using QtRocket::InMemoryPreferences;
-using QtRocket::LandingDispersionSettings;
 using QtRocket::LineStyle;
+using QtRocket::MonteCarloSettings;
 using QtRocket::OpenRocketDocument;
 using QtRocket::OpenRocketDocumentFactory;
 using QtRocket::PlotAppearance;
@@ -91,8 +91,10 @@ public:
         const auto airStart = std::make_shared<AirStart>();
         airStart->setLaunchAltitude(100);
         m_simulation->getSimulationExtensions().push_back(airStart);
+        // Typed settings since the user's decision U-M7-3 of 2026-12-10 (the texts of a file
+        // before).
         m_simulation->setLandingDispersionSettings(
-            LandingDispersionSettings({{"runs", "500"}, {"seed", "12345"}}));
+            MonteCarloSettings::builder(12345).runCount(500).build().value());
         m_simulation->setPlotAppearance(altitudeType(), kAltitudeAppearance);
         m_document->addSimulation(m_simulation);
     }

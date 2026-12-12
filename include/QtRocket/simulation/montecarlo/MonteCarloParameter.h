@@ -15,10 +15,10 @@ namespace QtRocket
 /// Java's enum has one field, relative; here it is the free function isRelative(), as for the
 /// other ported enums. The declaration order is Java's (values() and ordinal()): the sampler
 /// gives each parameter a random stream of its own in this order (MonteCarloSampler), and the
-/// .ork saver writes the uncertainties in it. The .ork spelling (OpenRocketSaver's
-/// enumToXMLName(): the constant name in lower case without '_', "windspeed") belongs to the
-/// reader and the saver of <landingdispersion>; the units, the default spreads and the texts of
-/// the rows belong to the Swing dialog (LandingDispersionDialog), not to this enum.
+/// .ork saver writes the uncertainties in it. The .ork spelling is orkName() (OpenRocketSaver's
+/// enumToXMLName(): the constant name in lower case without '_', "windspeed"); the units, the
+/// default spreads and the texts of the rows belong to the Swing dialog
+/// (LandingDispersionDialog), not to this enum.
 enum class MonteCarloParameter
 {
     WIND_SPEED,
@@ -72,5 +72,11 @@ inline constexpr std::array<MonteCarloParameter, kMonteCarloParameterCount>
 /// Java's Enum.name(): "WIND_SPEED", "WIND_DIRECTION", ... (the texts of Java's exception
 /// messages, which name the constants).
 [[nodiscard]] std::string_view monteCarloParameterName(MonteCarloParameter parameter) noexcept;
+
+/// The .ork spelling, the attribute "parameter" of an <uncertainty> of <landingdispersion>
+/// (OpenRocketSaver.enumToXMLName(): the name in lower case without '_'): "windspeed",
+/// "winddirection", "airdensity", ... The reader matches it as DocumentConfig.findEnum() does
+/// (DocumentConfig::findEnum() over kAllMonteCarloParameters and monteCarloParameterName()).
+[[nodiscard]] std::string_view orkName(MonteCarloParameter parameter) noexcept;
 
 }  // namespace QtRocket

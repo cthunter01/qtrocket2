@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <functional>
 #include <initializer_list>
@@ -36,7 +37,6 @@
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightEvent.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/SimulationConditions.h"
 #include "QtRocket/simulation/SimulationOptions.h"
@@ -48,6 +48,9 @@
 #include "QtRocket/simulation/extension/SimulationExtensionSnapshot.h"
 #include "QtRocket/simulation/listeners/CloneableSimulationListener.h"
 #include "QtRocket/simulation/listeners/SimulationListener.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Error.h"
@@ -78,9 +81,11 @@ using QtRocket::FlightDataTypeId;
 using QtRocket::FlightEvent;
 using QtRocket::GeodeticComputationStrategy;
 using QtRocket::InMemoryPreferences;
-using QtRocket::LandingDispersionSettings;
 using QtRocket::LineStyle;
 using QtRocket::ModId;
+using QtRocket::MonteCarloDistribution;
+using QtRocket::MonteCarloParameter;
+using QtRocket::MonteCarloSettings;
 using QtRocket::MotorClusterState;
 using QtRocket::PlotAppearance;
 using QtRocket::Result;
@@ -186,23 +191,26 @@ TEST_F(SimulationTest, SimulationCopy)
 }
 
 /// What Java's test builds with MonteCarloSettings.builder(): 250 runs, the seed @p seed and a
-/// uniform uncertainty of the wind speed of 1.5, as a file states such settings. (Java's
-/// settings also have a number of threads, 2, which a file does not store.)
-[[nodiscard]] LandingDispersionSettings landingDispersionSettings(std::string_view seed)
+/// uniform uncertainty of the wind speed of 1.5. (Java's settings also have a number of threads,
+/// 2, which QtRocket's settings do not have: see MonteCarloSettings.)
+[[nodiscard]] MonteCarloSettings landingDispersionSettings(std::int32_t seed)
 {
-    return LandingDispersionSettings(
-        {{"runs", "250"}, {"seed", std::string(seed)}},
-        {{{"parameter", "windspeed"}, {"distribution", "uniform"}, {"spread", "1.5"}}});
+    return MonteCarloSettings::builder(seed)
+        .runCount(250)
+        .uncertainty(MonteCarloParameter::WIND_SPEED, MonteCarloDistribution::UNIFORM, 1.5)
+        .build()
+        .value();
 }
 
-// SimulationTest.testLandingDispersionSettingsAreOptionalAndCopied, with the settings as a
-// design file states them (LandingDispersionSettings) in place of Java's MonteCarloSettings,
-// which the Monte Carlo milestone ports.
+// Port of SimulationTest.testLandingDispersionSettingsAreOptionalAndCopied. Since the user's
+// decision U-M7-3 of 2026-12-10 the settings are Java's typed MonteCarloSettings (they were the
+// texts of the file before, decision L9 of tier 9), so the test is Java's but for the number of
+// threads.
 TEST_F(SimulationTest, LandingDispersionSettingsAreOptionalAndCopied)
 {
     EXPECT_FALSE(simulation().getLandingDispersionSettings().has_value());
 
-    const LandingDispersionSettings settings = landingDispersionSettings("12345");
+    const MonteCarloSettings settings = landingDispersionSettings(12345);
     simulation().setLandingDispersionSettings(settings);
 
     // Java: assertSame; the settings are a value here.
@@ -220,7 +228,7 @@ TEST_F(SimulationTest, LandingDispersionSettingsAreOptionalAndCopied)
     EXPECT_TRUE(loaded.getLandingDispersionSettings() == settings);
 
     const std::unique_ptr<Simulation> different = simulation().copy();
-    different->setLandingDispersionSettings(landingDispersionSettings("54321"));
+    different->setLandingDispersionSettings(landingDispersionSettings(54321));
     EXPECT_FALSE(simulation() == *different);
 
     simulation().setLandingDispersionSettings(std::nullopt);
@@ -236,15 +244,15 @@ TEST_F(SimulationTest, LandingDispersionSettingsChangeTheSimulationOnlyWhenTheyD
     simulation().setLandingDispersionSettings(std::nullopt);
     EXPECT_EQ(changes.count(), 0);
 
-    simulation().setLandingDispersionSettings(landingDispersionSettings("12345"));
+    simulation().setLandingDispersionSettings(landingDispersionSettings(12345));
     EXPECT_EQ(changes.count(), 1);
-    simulation().setLandingDispersionSettings(landingDispersionSettings("12345"));
+    simulation().setLandingDispersionSettings(landingDispersionSettings(12345));
     EXPECT_EQ(changes.count(), 1);
     EXPECT_TRUE(simulation().cloneForUndo()->getLandingDispersionSettings() ==
-                landingDispersionSettings("12345"));
+                landingDispersionSettings(12345));
     EXPECT_TRUE(simulation() == *simulation().copy());
 
-    simulation().setLandingDispersionSettings(landingDispersionSettings("54321"));
+    simulation().setLandingDispersionSettings(landingDispersionSettings(54321));
     EXPECT_EQ(changes.count(), 2);
     simulation().setLandingDispersionSettings(std::nullopt);
     EXPECT_EQ(changes.count(), 3);
@@ -252,7 +260,7 @@ TEST_F(SimulationTest, LandingDispersionSettingsChangeTheSimulationOnlyWhenTheyD
     // loadFrom() takes the settings without an event of its own, as in Java; a simulation
     // without settings takes them away.
     Simulation source(rocket());
-    simulation().setLandingDispersionSettings(landingDispersionSettings("1"));
+    simulation().setLandingDispersionSettings(landingDispersionSettings(1));
     simulation().loadFrom(source);
     EXPECT_FALSE(simulation().getLandingDispersionSettings().has_value());
 }

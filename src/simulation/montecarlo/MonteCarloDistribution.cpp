@@ -57,4 +57,18 @@ std::string_view monteCarloDistributionName(MonteCarloDistribution distribution)
     return "";  // not reached
 }
 
+std::string_view orkName(MonteCarloDistribution distribution) noexcept
+{
+    switch (distribution)
+    {
+        case MonteCarloDistribution::NORMAL:
+            return "normal";
+        case MonteCarloDistribution::UNIFORM:
+            return "uniform";
+        case MonteCarloDistribution::LOG_NORMAL:
+            return "lognormal";
+    }
+    return "";  // not reached
+}
+
 }  // namespace QtRocket

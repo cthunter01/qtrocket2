@@ -10,6 +10,8 @@
 
 #include <gtest/gtest.h>
 
+#include "QtRocket/util/Strings.h"
+
 namespace
 {
 
@@ -67,6 +69,43 @@ TEST(MonteCarloParameter, TheThirteenAreInJavasOrder)
     EXPECT_TRUE(ordinalsArePositions());
     EXPECT_EQ(QtRocket::ordinal(MonteCarloParameter::WIND_SPEED), 0U);
     EXPECT_EQ(QtRocket::ordinal(MonteCarloParameter::DEPLOYMENT_DELAY), 12U);
+}
+
+/// orkName() of every parameter in kAllMonteCarloParameters' order.
+[[nodiscard]] std::vector<std::string> parameterOrkNames()
+{
+    std::vector<std::string> names;
+    names.reserve(kAllMonteCarloParameters.size());
+    for (const MonteCarloParameter parameter : kAllMonteCarloParameters)
+    {
+        names.emplace_back(QtRocket::orkName(parameter));
+    }
+    return names;
+}
+
+/// Strings::toOrkEnumName() of the name of every parameter in kAllMonteCarloParameters' order.
+[[nodiscard]] std::vector<std::string> parameterNamesInOrkSpelling()
+{
+    std::vector<std::string> names;
+    names.reserve(kAllMonteCarloParameters.size());
+    for (const MonteCarloParameter parameter : kAllMonteCarloParameters)
+    {
+        names.push_back(
+            QtRocket::Strings::toOrkEnumName(QtRocket::monteCarloParameterName(parameter)));
+    }
+    return names;
+}
+
+// OpenRocketSaver.enumToXMLName(): the name in lower case without '_' (the Monte Carlo scout's
+// probe ork.txt, "SAVED", which saved an uncertainty of every parameter).
+TEST(MonteCarloParameter, TheOrkNamesAreTheNamesInLowerCaseWithoutUnderscores)
+{
+    EXPECT_EQ(parameterOrkNames(),
+              (std::vector<std::string>{"windspeed", "winddirection", "airdensity",
+                                        "launchguideangle", "launchguidedirection", "totalmass",
+                                        "cgaxial", "axialdrag", "normalforce", "thrust",
+                                        "ignitiondelay", "recoverydrag", "deploymentdelay"}));
+    EXPECT_EQ(parameterOrkNames(), parameterNamesInOrkSpelling());
 }
 
 TEST(MonteCarloParameter, TheSixMultipliersAreRelative)

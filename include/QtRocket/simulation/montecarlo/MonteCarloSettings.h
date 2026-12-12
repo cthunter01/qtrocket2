@@ -108,8 +108,8 @@ public:
     }
 
     /// Whether the run counts, the seeds and the uncertainties are equal (see the class
-    /// comment). (Defined in the source file, as LandingDispersionSettings' is: inlined, the
-    /// comparison of the maps trips GCC's -Wnull-dereference.)
+    /// comment). (Defined in the source file: inlined, the comparison of the maps trips GCC's
+    /// -Wnull-dereference.)
     [[nodiscard]] bool operator==(const MonteCarloSettings& other) const;
 
 private:

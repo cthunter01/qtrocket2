@@ -337,7 +337,6 @@ add_executable(QtRocket_core_tests
     simulation/FlightEventTests.cpp
     simulation/golden_simulation_inputs_tests.cpp
     simulation/GroundStepperTests.cpp
-    simulation/LandingDispersionSettingsTests.cpp
     simulation/launch_site_air_tests.cpp
     simulation/LaunchPreferencesTests.cpp
     simulation/montecarlo/MonteCarloDistributionTests.cpp

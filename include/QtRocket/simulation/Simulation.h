@@ -13,10 +13,10 @@
 #include <vector>
 
 #include "QtRocket/rocket/FlightConfigurationId.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/extension/SimulationExtensionSnapshot.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/ModId.h"
 #include "QtRocket/util/Signal.h"
@@ -121,10 +121,6 @@ class WarningSet;
 ///   and the configuration description are null/nullopt while the simulation has not run.
 /// - Java's fields simulationEngineClass, simulationStepperClass, aerodynamicCalculatorClass and
 ///   massCalculatorClass, which nothing ever changes, are not ported; equals() compared them.
-/// - The landing dispersion settings are what a design file states for them, kept as text
-///   (LandingDispersionSettings), where Java holds a MonteCarloSettings: they are compared,
-///   copied and loaded wherever Java compares, copies and loads its settings, and nothing
-///   reads them yet (HOOK(monte-carlo)).
 /// - hasErrors(branch) throws BugError without simulated data (Java: NullPointerException).
 /// - The plot appearances are kept in a std::map, so getPlotAppearances() is ordered by symbol
 ///   (Java: a HashMap).
@@ -281,18 +277,20 @@ public:
 
     // ----------------------------------------------------------------- landing dispersion
 
-    /// The landing dispersion settings saved for this simulation, or nullopt when it has none
-    /// (Java: getLandingDispersionSettings(), null for none). See LandingDispersionSettings
-    /// for what they are until the Monte Carlo analysis exists.
-    [[nodiscard]] const std::optional<LandingDispersionSettings>& getLandingDispersionSettings()
+    /// The landing-dispersion (Monte Carlo) settings saved for this simulation, or nullopt when
+    /// the user has not configured landing dispersion for it (Java: getLandingDispersionSettings(),
+    /// null for none). The .ork reader gives a simulation the settings of its <landingdispersion>
+    /// element (LandingDispersionSettingsHandler), and the saver writes them back.
+    [[nodiscard]] const std::optional<MonteCarloSettings>& getLandingDispersionSettings()
         const noexcept
     {
         return m_landingDispersionSettings;
     }
 
-    /// Saves landing dispersion settings for this simulation; nullopt removes them. Emits
-    /// changed() when the settings change (LandingDispersionSettings::operator==).
-    void setLandingDispersionSettings(std::optional<LandingDispersionSettings> settings);
+    /// Saves landing-dispersion settings for this simulation; nullopt removes them. Emits
+    /// changed() when the settings change (Objects.equals(): MonteCarloSettings::operator==), and
+    /// nothing otherwise.
+    void setLandingDispersionSettings(std::optional<MonteCarloSettings> settings);
 
     // ----------------------------------------------------------------------------- name
 
@@ -716,7 +714,7 @@ public:
     /// Java's equals(): the same simulation, or the same name, the same configuration id, equal
     /// options (SimulationOptions::operator==, so never for two independently made simulations,
     /// whose wind models differ in their seeds), equal landing dispersion settings (both none,
-    /// or LandingDispersionSettings::operator==), equal plot appearances, and extension lists of
+    /// or MonteCarloSettings::operator==), equal plot appearances, and extension lists of
     /// the same length whose extensions are pairwise the same object or have the same id and the
     /// same configuration entries (Config::sameEntries()). The status and everything simulated
     /// do not count.
@@ -822,9 +820,8 @@ private:
     /** The conditions to use */
     SimulationOptions m_options;
 
-    /// Optional user configuration for a landing-dispersion analysis, as a file states it.
-    // HOOK(monte-carlo): Java's MonteCarloSettings, which the analysis reads, takes this place.
-    std::optional<LandingDispersionSettings> m_landingDispersionSettings;
+    /// Optional user configuration for a landing-dispersion analysis (Java: null for none).
+    std::optional<MonteCarloSettings> m_landingDispersionSettings;
 
     std::vector<std::shared_ptr<SimulationExtension>> m_simulationExtensions;
 

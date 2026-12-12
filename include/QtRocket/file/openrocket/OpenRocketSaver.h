@@ -50,10 +50,8 @@ class Rocket;
 ///
 /// After the text is complete save() adds QtRocket's save warnings (decision U7 of tier 9: the
 /// texts are here, but for SimulationSaver::lookupRowsNotSaved(), which SimulationSaver adds while
-/// it writes): kDroppedCharacters once when OrkWriter::escape() dropped any character,
-/// dispersionAttributesLeftOut() once when SimulationSaver left out attributes of landing
-/// dispersion settings that the loader could not read back (SimulationSaver::attributesLeftOut()
-/// of every simulation), and a warning for each of the bounds of QtRocket's loader that the saved
+/// it writes): kDroppedCharacters once when OrkWriter::escape() dropped any character, and a
+/// warning for each of the bounds of QtRocket's loader that the saved
 /// design exceeds, so that QtRocket would not read it back in full (decision O12 of tier 10, and
 /// the user's answer of 2026-10-16: a save warning for every bound the design exceeds). The file
 /// is written all the same.
@@ -121,12 +119,10 @@ class Rocket;
 ///   element, which the saver cannot count without loading the file;
 /// - the XML scanner's limits (XmlScanner::kMaxNameLength UTF-16 units of an element or
 ///   attribute name, XmlScanner::kMaxAttributes attributes of an element) and its names: the
-///   saver writes the names of its own vocabulary, a dozen attributes to an element at most,
-///   but in one place, the landing dispersion settings, whose attributes are named by the design.
-///   There SimulationSaver writes no attribute the loader could not read back (a name that
-///   XmlScanner::isPlainAttributeName() refuses, an attribute beyond kMaxAttributes of one
-///   element) and save() warns of what it left out (dispersionAttributesLeftOut()): the loader
-///   would refuse the whole file, which is never written (decision 3 of tier 10);
+///   saver writes the names of its own vocabulary only, a dozen attributes to an element at
+///   most (the landing dispersion settings, whose attributes a design named while QtRocket kept
+///   them as text, are typed since the user's decision U-M7-3 of 2026-12-10, and their saver
+///   writes OpenRocket's attributes alone);
 /// - the file version (always one the loader knows, see kFileVersion) and the document type
 ///   declaration the loader refuses (the saver writes none);
 /// - ConfigHandler::kMaxListDepth for a <pref> of the document preferences, which the loader
@@ -160,8 +156,6 @@ class Rocket;
 /// - The document preferences are written sorted by key (DocumentPreferences::preferences(), a
 ///   std::map; Java iterates a HashMap, whose order is unspecified).
 /// - The save warnings above are QtRocket's own; Java gives none.
-/// - Attributes of landing dispersion settings that the loader could not read back are left out
-///   (see SimulationSaver; Java writes the attributes of its own MonteCarloSettings).
 /// - The creator is QtRocket's.
 /// - estimateFileSize() counts in 64 bits (Java multiplies ints, which wrap beyond about 21
 ///   million data points).
@@ -190,13 +184,6 @@ public:
     static constexpr std::string_view kDroppedCharacters =
         "Characters that a design file cannot hold (control characters other than tab, line feed "
         "and carriage return, U+FFFE, U+FFFF) were left out of the saved texts.";
-
-    /// The save warning for @p count attributes of landing dispersion settings that the saver
-    /// left out (SimulationSaver::attributesLeftOut(); QtRocket's text): "<count> attributes of
-    /// landing dispersion settings were left out of the saved design: a design file holds at
-    /// most <kMaxAttributes> attributes to an element, each named by an XML 1.0 name without a
-    /// colon of at most <kMaxNameLength> characters, other than "xmlns"."
-    [[nodiscard]] static std::string dispersionAttributesLeftOut(std::size_t count);
 
     /// The save warning for a document text of @p bytes bytes, beyond
     /// GeneralRocketLoader::kMaxDocumentBytes: "The saved design is <bytes> bytes long; QtRocket

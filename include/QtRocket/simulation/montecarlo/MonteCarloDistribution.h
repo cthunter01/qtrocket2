@@ -63,4 +63,11 @@ inline constexpr std::array<MonteCarloDistribution, 3> kAllMonteCarloDistributio
 [[nodiscard]] std::string_view monteCarloDistributionName(
     MonteCarloDistribution distribution) noexcept;
 
+/// The .ork spelling, the attribute "distribution" of an <uncertainty> of <landingdispersion>
+/// (OpenRocketSaver.enumToXMLName(): the name in lower case without '_'): "normal", "uniform"
+/// or "lognormal". The reader matches it as DocumentConfig.findEnum() does
+/// (DocumentConfig::findEnum() over kAllMonteCarloDistributions and
+/// monteCarloDistributionName()).
+[[nodiscard]] std::string_view orkName(MonteCarloDistribution distribution) noexcept;
+
 }  // namespace QtRocket

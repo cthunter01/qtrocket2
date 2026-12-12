@@ -36,12 +36,12 @@ concept OrkInteger = std::integral<T> && !std::same_as<T, bool> && !std::same_as
 /// Texts (decision E3 of tier 10, "never write a file that neither program can read"): every
 /// text and attribute value a saver writes goes through escape(), also where OpenRocket writes it
 /// without TextUtil.escapeXML() (custom expressions, a <pref> key, the photo-studio values, the
-/// document materials, the keys of an extension's configuration, the attributes of a landing
-/// dispersion and of a wind level). escape() makes any text safe, in this order: a byte sequence
-/// that is not well-formed UTF-8 becomes U+FFFD (Strings::toValidUtf8(), as Java's decoder would
-/// have read it); a character that XML 1.0 does not allow in a document, a C0 control character
-/// other than tab, line feed and carriage return or one of the noncharacters U+FFFE and U+FFFF,
-/// is dropped and counted (droppedCharacters()); then Strings::escapeXml() escapes the rest
+/// document materials, the keys of an extension's configuration, the attributes of a wind
+/// level). escape() makes any text safe, in this order: a byte sequence that is not well-formed
+/// UTF-8 becomes U+FFFD (Strings::toValidUtf8(), as Java's decoder would have read it); a
+/// character that XML 1.0 does not allow in a document, a C0 control character other than tab,
+/// line feed and carriage return or one of the noncharacters U+FFFE and U+FFFF, is dropped and
+/// counted (droppedCharacters()); then Strings::escapeXml() escapes the rest
 /// (&, <, >, " as entities, ' and DEL as numeric references), as TextUtil.escapeXML() does. The
 /// saver gives one warning for a save that dropped anything. For every text that OpenRocket's
 /// own save can read back the result is OpenRocket's text, except where OpenRocket writes a text

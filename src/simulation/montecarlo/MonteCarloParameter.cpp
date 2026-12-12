@@ -62,4 +62,38 @@ std::string_view monteCarloParameterName(MonteCarloParameter parameter) noexcept
     return "";  // not reached
 }
 
+std::string_view orkName(MonteCarloParameter parameter) noexcept
+{
+    switch (parameter)
+    {
+        case MonteCarloParameter::WIND_SPEED:
+            return "windspeed";
+        case MonteCarloParameter::WIND_DIRECTION:
+            return "winddirection";
+        case MonteCarloParameter::AIR_DENSITY:
+            return "airdensity";
+        case MonteCarloParameter::LAUNCH_GUIDE_ANGLE:
+            return "launchguideangle";
+        case MonteCarloParameter::LAUNCH_GUIDE_DIRECTION:
+            return "launchguidedirection";
+        case MonteCarloParameter::TOTAL_MASS:
+            return "totalmass";
+        case MonteCarloParameter::CG_AXIAL:
+            return "cgaxial";
+        case MonteCarloParameter::AXIAL_DRAG:
+            return "axialdrag";
+        case MonteCarloParameter::NORMAL_FORCE:
+            return "normalforce";
+        case MonteCarloParameter::THRUST:
+            return "thrust";
+        case MonteCarloParameter::IGNITION_DELAY:
+            return "ignitiondelay";
+        case MonteCarloParameter::RECOVERY_DRAG:
+            return "recoverydrag";
+        case MonteCarloParameter::DEPLOYMENT_DELAY:
+            return "deploymentdelay";
+    }
+    return "";  // not reached
+}
+
 }  // namespace QtRocket

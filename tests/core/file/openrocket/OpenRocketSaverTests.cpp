@@ -40,17 +40,20 @@
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/customexpression/CustomExpression.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/LineStyle.h"
+#include "QtRocket/util/MathUtil.h"
 #include "QtRocket/util/Version.h"
 #include "document/TestDocuments.h"
 #include "file/DesignFileEnvironment.h"
@@ -1203,25 +1206,28 @@ TEST(OpenRocketSaver, TestLandingDispersionSettingsRemainAbsentUntilConfigured)
     EXPECT_FALSE(loaded.document->getSimulation(0)->getLandingDispersionSettings().has_value());
 }
 
-// Port of OpenRocketSaverTest.testLandingDispersionSettingsSavedAndLoaded, on the settings as
-// QtRocket keeps them until the Monte Carlo analysis exists (LandingDispersionSettings, the texts
-// of the file; HOOK(monte-carlo)): Java's MonteCarloSettings of 750 runs, the seed -123456789 and
-// three uncertainties (its builder and its number of threads, which a file does not store, are
-// Milestone 7's). The texts are those OpenRocket writes for the same settings.
+// Port of OpenRocketSaverTest.testLandingDispersionSettingsSavedAndLoaded. Since the user's
+// decision U-M7-3 of 2026-12-10 the settings are Java's typed MonteCarloSettings (they were the
+// texts of the file before, decision L9 of tier 9), so the test is Java's but for the number of
+// threads, which QtRocket's settings do not have.
 TEST(OpenRocketSaver, TestLandingDispersionSettingsSavedAndLoaded)
 {
+    using QtRocket::MonteCarloDistribution;
+    using QtRocket::MonteCarloParameter;
+    using QtRocket::MonteCarloSettings;
     AlphaDocument                     alpha;
     const std::shared_ptr<Simulation> simulation = alpha.newSimulation();
     simulation->setFlightConfigurationId(QtRocket::Test::testFcid(0));
-    using Attributes = QtRocket::LandingDispersionSettings::Attributes;
-    const QtRocket::LandingDispersionSettings settings(
-        Attributes{{"runs", "750"}, {"seed", "-123456789"}},
-        {Attributes{{"parameter", "windspeed"}, {"distribution", "uniform"}, {"spread", "1.25"}},
-         Attributes{
-             {"parameter", "airdensity"}, {"distribution", "lognormal"}, {"spread", "0.015"}},
-         Attributes{{"parameter", "launchguidedirection"},
-                    {"distribution", "normal"},
-                    {"spread", "0.07853981633974483"}}});
+    const MonteCarloSettings settings =
+        MonteCarloSettings::builder(-123456789)
+            .runCount(750)
+            .uncertainty(MonteCarloParameter::WIND_SPEED, MonteCarloDistribution::UNIFORM, 1.25)
+            .uncertainty(MonteCarloParameter::AIR_DENSITY, MonteCarloDistribution::LOG_NORMAL,
+                         0.015)
+            .uncertainty(MonteCarloParameter::LAUNCH_GUIDE_DIRECTION,
+                         MonteCarloDistribution::NORMAL, QtRocket::MathUtil::javaToRadians(4.5))
+            .build()
+            .value();
     simulation->setLandingDispersionSettings(settings);
     alpha.document->addSimulation(simulation);
 
@@ -1234,13 +1240,13 @@ TEST(OpenRocketSaver, TestLandingDispersionSettingsSavedAndLoaded)
 
     const Reloaded loaded = saveAndReload(*alpha.document, StorageOptions{}, false);
     ASSERT_EQ(loaded.document->getSimulationCount(), 1U);
-    const std::optional<QtRocket::LandingDispersionSettings>& back =
+    const std::optional<MonteCarloSettings>& back =
         loaded.document->getSimulation(0)->getLandingDispersionSettings();
     ASSERT_TRUE(back.has_value());
-    const QtRocket::LandingDispersionSettings none;
-    EXPECT_EQ(back.value_or(none).getAttribute("runs"), settings.getAttribute("runs"));
-    EXPECT_EQ(back.value_or(none).getAttribute("seed"), settings.getAttribute("seed"));
-    EXPECT_EQ(back.value_or(none).getUncertainties(), settings.getUncertainties());
+    EXPECT_EQ(back.value_or(settings).getRunCount(), settings.getRunCount());
+    EXPECT_EQ(back.value_or(settings).getSeed(), settings.getSeed());
+    EXPECT_TRUE(back.value_or(settings).getUncertainties() == settings.getUncertainties());
+    EXPECT_EQ(back.value_or(settings).getUncertainties().size(), 3U);
 }
 
 /// The flight data type @p id.

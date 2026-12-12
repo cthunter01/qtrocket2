@@ -5,7 +5,6 @@
 #include <limits>
 #include <map>
 #include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -19,7 +18,6 @@
 #include "QtRocket/file/GeneralRocketLoader.h"
 #include "QtRocket/file/GeneralRocketSaver.h"
 #include "QtRocket/file/LoadedDocument.h"
-#include "QtRocket/file/XmlScanner.h"
 #include "QtRocket/file/openrocket/ComponentHandler.h"
 #include "QtRocket/file/openrocket/ConfigHandler.h"
 #include "QtRocket/file/openrocket/DocumentConfig.h"
@@ -48,12 +46,14 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/FlightData.h"
-#include "QtRocket/simulation/LandingDispersionSettings.h"
 #include "QtRocket/simulation/PlotAppearance.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/simulation/extension/UnknownSimulationExtension.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Config.h"
 #include "QtRocket/util/Coordinate.h"
@@ -965,172 +965,48 @@ TEST(SaveBoundWarnings, WarnsOfListsNestedDeeperThanTheLoaderReads)
 
 // ------------------------------------------------------- the landing dispersion settings
 
-using DispersionAttributes = QtRocket::LandingDispersionSettings::Attributes;
-
-/// The attributes "runs" and "seed", then @p others attributes "a0", "a1", ... of the value "1".
-[[nodiscard]] DispersionAttributes settingsAttributes(std::size_t others)
-{
-    DispersionAttributes attributes{{"runs", "500"}, {"seed", "12345"}};
-    for (std::size_t i = 0; i < others; ++i)
-    {
-        attributes.emplace(std::format("a{}", i), "1");
-    }
-    return attributes;
-}
-
-/// The attributes "parameter", "distribution" and "spread" of an uncertainty, then @p others
-/// attributes "a0", "a1", ... of the value "1".
-[[nodiscard]] DispersionAttributes uncertaintyAttributes(std::size_t others)
-{
-    DispersionAttributes attributes{
-        {"parameter", "windspeed"}, {"distribution", "normal"}, {"spread", "0.5"}};
-    for (std::size_t i = 0; i < others; ++i)
-    {
-        attributes.emplace(std::format("a{}", i), "1");
-    }
-    return attributes;
-}
-
-/// A design of one simulation with landing dispersion settings of the attributes @p attributes
-/// and of one uncertainty of the attributes @p uncertainty.
-[[nodiscard]] std::unique_ptr<Design> designOfDispersion(DispersionAttributes attributes,
-                                                         DispersionAttributes uncertainty)
+// The landing dispersion settings were the one place where a design named attributes while
+// QtRocket kept them as the texts of the file (decision L9 of tier 9), and the saver left out,
+// with a save warning of its own, an attribute the loader could not read back. Since the user's
+// decision U-M7-3 of 2026-12-10 they are typed, as OpenRocket's: the loader reads the numbers and
+// names it knows and passes over every other attribute, and the saver writes OpenRocket's
+// attributes only, so no attribute of a design's naming reaches a save and no warning is needed.
+// Here a design file of XML 1.1, whose names are wider, gives the element an attribute that XML
+// 1.0 cannot name: the file loads, and its save, of XML 1.0, has no such attribute and no warning.
+TEST(SaveBoundWarnings, WritesNoAttributeOfLandingDispersionSettingsThatADesignNamed)
 {
     auto design = std::make_unique<Design>();
     design->addSimulation().setLandingDispersionSettings(
-        QtRocket::LandingDispersionSettings(std::move(attributes), {std::move(uncertainty)}));
-    return design;
-}
-
-/// The landing dispersion settings of the one simulation of a loaded design; none when it has
-/// none, or not one simulation.
-[[nodiscard]] std::optional<QtRocket::LandingDispersionSettings> dispersionOf(
-    const OpenRocketDocument& document)
-{
-    if (document.getSimulationCount() != 1)
-    {
-        return std::nullopt;
-    }
-    return document.getSimulation(0)->getLandingDispersionSettings();
-}
-
-/// The <landingdispersion> element of the saved text @p text, its children included; empty when
-/// it has none.
-[[nodiscard]] std::string_view dispersionElementOf(std::string_view text)
-{
-    constexpr std::string_view kEnd   = "</landingdispersion>";
-    const std::size_t          start  = text.find("<landingdispersion");
-    const std::size_t          finish = text.find(kEnd, start);
-    return start == std::string_view::npos || finish == std::string_view::npos
-               ? std::string_view{}
-               : text.substr(start, finish + kEnd.size() - start);
-}
-
-// The landing dispersion settings are the one place where the design names attributes. An
-// element may have kMaxAttributes of them, the most the loader's XML scanner reads; the first
-// ones written ("runs" and "seed", "parameter", "distribution" and "spread") count first. An
-// attribute beyond them, which would make the loader refuse the whole file, is left out with
-// the warning dispersionAttributesLeftOut(): of the element and of an uncertainty the one
-// written last ("a9998" and "a9997", the others being written by name), so that the design
-// beyond the bound is written as the design at the bound. That file loads.
-TEST(SaveBoundWarnings, WritesTheMostAttributesOfLandingDispersionSettingsTheLoaderReads)
-{
-    constexpr std::size_t         kBound = QtRocket::XmlScanner::kMaxAttributes;
-    const std::unique_ptr<Design> atTheBound =
-        designOfDispersion(settingsAttributes(kBound - 2), uncertaintyAttributes(kBound - 3));
-    const Saved kept = saveOf(*atTheBound);
-    EXPECT_TRUE(kept.warnings.empty());
-    ASSERT_FALSE(dispersionElementOf(kept.text).empty());
-
-    const Saved beyond = saveOf(
-        *designOfDispersion(settingsAttributes(kBound - 1), uncertaintyAttributes(kBound - 2)));
-    EXPECT_EQ(beyond.warnings,
-              std::vector<std::string>{OpenRocketSaver::dispersionAttributesLeftOut(2)});
-    EXPECT_EQ(dispersionElementOf(beyond.text), dispersionElementOf(kept.text));
-    const Reloaded reloaded(beyond.text);
-    ASSERT_TRUE(reloaded.loaded.has_value());
-    EXPECT_EQ(dispersionOf(reloaded.document()),
-              atTheBound->document->getSimulation(0)->getLandingDispersionSettings());
-}
-
-// An attribute whose name the loader cannot read back is left out with the warning
-// dispersionAttributesLeftOut(), which counts them all: a name longer than kMaxNameLength, one
-// with a colon (a namespace prefix), "xmlns" (a namespace declaration), one that is no name of
-// XML 1.0 (U+00D7, and U+2070, a name character of XML 1.1 only) and one that is not UTF-8.
-// The file loads, with the others.
-TEST(SaveBoundWarnings, LeavesOutTheAttributesOfLandingDispersionSettingsTheLoaderCannotRead)
-{
-    const std::string    longest(QtRocket::XmlScanner::kMaxNameLength, 'n');
-    DispersionAttributes attributes = settingsAttributes(0);
-    attributes.emplace(longest, "1");
-    attributes.emplace(longest + "n", "1");
-    attributes.emplace("a:b", "1");
-    attributes.emplace("xmlns", "1");
-    attributes.emplace("\xC3\x97", "1");
-    attributes.emplace("x\xFF", "1");
-    DispersionAttributes uncertainty = uncertaintyAttributes(0);
-    uncertainty.emplace("\xE2\x81\xB0", "1");
-    const Saved saved = saveOf(*designOfDispersion(attributes, uncertainty));
-    EXPECT_EQ(saved.warnings,
-              std::vector<std::string>{OpenRocketSaver::dispersionAttributesLeftOut(6)});
-    const Reloaded reloaded(saved.text);
-    ASSERT_TRUE(reloaded.loaded.has_value());
-    DispersionAttributes kept = settingsAttributes(0);
-    kept.emplace(longest, "1");
-    EXPECT_EQ(dispersionOf(reloaded.document()),
-              QtRocket::LandingDispersionSettings(kept, {uncertaintyAttributes(0)}));
-}
-
-/// @p text, a saved design whose <landingdispersion> has the attribute x="1", as a design file of
-/// XML 1.1 in which that attribute is named U+2070, a name character of XML 1.1 only; empty
-/// when the text is not of that form.
-[[nodiscard]] std::string asXml11WithAWiderName(std::string text)
-{
+        QtRocket::MonteCarloSettings::builder(12345)
+            .runCount(500)
+            .uncertainty(QtRocket::MonteCarloParameter::WIND_SPEED,
+                         QtRocket::MonteCarloDistribution::NORMAL, 0.5)
+            .build()
+            .value());
+    const Saved saved = saveOf(*design);
+    EXPECT_TRUE(saved.warnings.empty());
     constexpr std::string_view kDeclaration = "<?xml version='1.0'";
-    const std::size_t          element      = text.find("<landingdispersion ");
-    const std::size_t          attribute    = text.find(R"( x="1")", element);
-    if (!text.starts_with(kDeclaration) || element == std::string::npos ||
-        attribute == std::string::npos)
-    {
-        return {};
-    }
-    text.replace(attribute, std::string_view(R"( x="1")").size(), " \xE2\x81\xB0=\"1\"");
-    text.replace(0, kDeclaration.size(), "<?xml version='1.1'");
-    return text;
-}
+    constexpr std::string_view kElement     = R"(<landingdispersion runs="500" seed="12345")";
+    std::string                xml11        = saved.text;
+    const std::size_t          element      = xml11.find(kElement);
+    ASSERT_TRUE(xml11.starts_with(kDeclaration));
+    ASSERT_NE(element, std::string::npos);
+    xml11.insert(element + kElement.size(), " \xE2\x81\xB0=\"1\" a=\"2\"");
+    xml11.replace(0, kDeclaration.size(), "<?xml version='1.1'");
 
-// A design file of XML 1.1, whose names are wider, can give landing dispersion settings an
-// attribute that XML 1.0 cannot name, and the loader keeps it. The saver, which writes XML 1.0,
-// leaves it out with the warning dispersionAttributesLeftOut(), so that the file it writes
-// loads.
-TEST(SaveBoundWarnings, LeavesOutAnAttributeOfAnXml11FileThatXml10CannotName)
-{
-    DispersionAttributes attributes = settingsAttributes(0);
-    attributes.emplace("x", "1");
-    const Saved saved = saveOf(*designOfDispersion(attributes, uncertaintyAttributes(0)));
-    ASSERT_TRUE(saved.warnings.empty());
-    const std::string xml11 = asXml11WithAWiderName(saved.text);
-    ASSERT_FALSE(xml11.empty());
     Reloaded loaded(xml11);
     ASSERT_TRUE(loaded.loaded.has_value());
-    DispersionAttributes wider = settingsAttributes(0);
-    wider.emplace("\xE2\x81\xB0", "1");
-    EXPECT_EQ(dispersionOf(loaded.document()),
-              QtRocket::LandingDispersionSettings(wider, {uncertaintyAttributes(0)}));
+    EXPECT_EQ(loaded.warnings, std::vector<std::string>{});
+    EXPECT_TRUE(loaded.document().getSimulation(0)->getLandingDispersionSettings() ==
+                design->document->getSimulation(0)->getLandingDispersionSettings());
 
     WarningSet                warnings;
     QtRocket::ErrorSet        errors;
     const Result<std::string> resaved = OpenRocketSaver::save(
         *loaded.loaded->document, loaded.environment.preferences(), warnings, errors);
     ASSERT_TRUE(resaved.has_value()) << resaved.error().toString();
-    EXPECT_EQ(warnings.size(), 1U);
-    EXPECT_TRUE(warnings.contains(
-        QtRocket::Warning::fromString(OpenRocketSaver::dispersionAttributesLeftOut(1))));
-    const Reloaded again(*resaved);
-    ASSERT_TRUE(again.loaded.has_value());
-    EXPECT_EQ(
-        dispersionOf(again.document()),
-        QtRocket::LandingDispersionSettings(settingsAttributes(0), {uncertaintyAttributes(0)}));
+    EXPECT_TRUE(warnings.empty());
+    EXPECT_TRUE(resaved->contains(std::string(kElement) + ">\n"));
 }
 
 }  // namespace

@@ -494,19 +494,27 @@ TEST_P(SimulationValueSweep, NoValueBreaksALoad)
 /// four more: the spellings of the infinities that OpenRocket's own flight data use ("Inf"
 /// and "-Inf"), a number of kLongLength digits, and a finite number that no input of a
 /// simulation has in its range.
+///
+/// Since the user's decision U-M7-3 of 2026-12-10 the five values of <landingdispersion> (the
+/// number of runs, the seed, and an uncertainty's parameter, distribution and spread) are read as
+/// OpenRocket reads them, each with its warning, where QtRocket kept them as text without one
+/// before: a value moved from the silent loads to the warned ones for each of them it is refused
+/// in, five for most values; four for "-1" (a seed of -1 is taken) and "1e300" (a spread of
+/// 1e300 is taken), three for "0" (a seed of 0 is taken, and a spread of 0 drops the uncertainty
+/// without a warning, as in OpenRocket).
 constexpr auto kSweepCases = std::to_array<SweepCase>({
     {.value = "NaN",
-     .tally = {.failed = 7, .warned = 54, .silent = 68, .refusedForAnExtension = 0}},
+     .tally = {.failed = 7, .warned = 59, .silent = 63, .refusedForAnExtension = 0}},
     {.value = "Infinity",
-     .tally = {.failed = 7, .warned = 60, .silent = 62, .refusedForAnExtension = 0}},
+     .tally = {.failed = 7, .warned = 65, .silent = 57, .refusedForAnExtension = 0}},
     {.value = "-Infinity",
-     .tally = {.failed = 7, .warned = 56, .silent = 66, .refusedForAnExtension = 0}},
-    {.value = "", .tally = {.failed = 17, .warned = 46, .silent = 66, .refusedForAnExtension = 0}},
-    {.value = " ", .tally = {.failed = 17, .warned = 46, .silent = 66, .refusedForAnExtension = 0}},
+     .tally = {.failed = 7, .warned = 61, .silent = 61, .refusedForAnExtension = 0}},
+    {.value = "", .tally = {.failed = 17, .warned = 51, .silent = 61, .refusedForAnExtension = 0}},
+    {.value = " ", .tally = {.failed = 17, .warned = 51, .silent = 61, .refusedForAnExtension = 0}},
     {.value = "abc",
-     .tally = {.failed = 17, .warned = 49, .silent = 63, .refusedForAnExtension = 0}},
+     .tally = {.failed = 17, .warned = 54, .silent = 58, .refusedForAnExtension = 0}},
     {.value = "1e999",
-     .tally = {.failed = 7, .warned = 60, .silent = 62, .refusedForAnExtension = 0}},
+     .tally = {.failed = 7, .warned = 65, .silent = 57, .refusedForAnExtension = 0}},
     // Outside its range, and refused with a warning since decision U9 of tier 9: the rod
     // length, the temperature, the gravity and the Mach number of either lookup table; and of
     // the eight numbers of the two extensions all but the setpoint, which the validation then
@@ -514,25 +522,25 @@ constexpr auto kSweepCases = std::to_array<SweepCase>({
     // the humid air of the document has no density then.
     {.value = "-1",
      .tally = {.failed                = 7,
-               .warned                = 31,
-               .silent                = 91,
+               .warned                = 35,
+               .silent                = 87,
                .refusedForAnExtension = 7,
                .refusedForTheAir      = 1}},
     // Outside its range: a temperature of 0 K. A pressure of 0 Pa: as one of -1 Pa.
     {.value = "0",
      .tally = {.failed                = 8,
-               .warned                = 26,
-               .silent                = 95,
+               .warned                = 29,
+               .silent                = 92,
                .refusedForAnExtension = 0,
                .refusedForTheAir      = 1}},
     {.value = "<long text>",
-     .tally = {.failed = 17, .warned = 49, .silent = 63, .refusedForAnExtension = 0}},
+     .tally = {.failed = 17, .warned = 54, .silent = 58, .refusedForAnExtension = 0}},
     {.value = "Inf",
-     .tally = {.failed = 17, .warned = 45, .silent = 67, .refusedForAnExtension = 0}},
+     .tally = {.failed = 17, .warned = 50, .silent = 62, .refusedForAnExtension = 0}},
     {.value = "-Inf",
-     .tally = {.failed = 17, .warned = 45, .silent = 67, .refusedForAnExtension = 0}},
+     .tally = {.failed = 17, .warned = 50, .silent = 62, .refusedForAnExtension = 0}},
     {.value = "<long number>",
-     .tally = {.failed = 7, .warned = 60, .silent = 62, .refusedForAnExtension = 8}},
+     .tally = {.failed = 7, .warned = 65, .silent = 57, .refusedForAnExtension = 8}},
     // A finite number far outside every range (decision U9 of tier 9). Where it passes
     // silently an option's setter clamps it (the rod angle, the latitude, the longitude), it is
     // a direction, which is reduced to one turn (to 0, as it happens), or it is no number of a
@@ -542,8 +550,8 @@ constexpr auto kSweepCases = std::to_array<SweepCase>({
     // air of the document has no density there in the model.
     {.value = "1e300",
      .tally = {.failed                = 7,
-               .warned                = 53,
-               .silent                = 69,
+               .warned                = 57,
+               .silent                = 65,
                .refusedForAnExtension = 8,
                .refusedForTheAir      = 1}},
 });
