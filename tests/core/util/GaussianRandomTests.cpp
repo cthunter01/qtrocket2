@@ -279,4 +279,184 @@ TEST(GaussianRandom, StrictLogEqualsStrictMathLogOnAHundredThousandArguments)
     EXPECT_EQ(digests.subnormal, 24);
 }
 
+/// An expm1 pinned against Java's StrictMath.expm1: the bits of the argument and of the result.
+struct PinnedExpm1
+{
+    std::uint64_t x;
+    std::uint64_t result;
+};
+
+// fdlibm 5.3's expm1, as JDK 17's StrictMath.expm1 computes it (and Math.expm1, which delegates
+// to it): tools/openrocket-probes/strict-expm1 (StrictExpm1Probe, Milestone 7 run 2, part S4),
+// its EXPM1 lines. Every branch: |x| below 2^-54 (the argument itself, subnormal numbers too),
+// the primary range (k = 0, either side of the 0.5 ln 2 threshold of the upper word), k = -1,
+// k = 1 on both sides of the reduced -0.25, k from -56 to 56 (2^-k made below k = 20 and above),
+// k above 56, x below -56 ln 2 (-1), the overflow threshold 709.78... and infinities.
+TEST(GaussianRandom, StrictExpm1IsJavasStrictMathExpm1)
+{
+    constexpr std::array<PinnedExpm1, 74> kExpm1s{{
+        {.x = 0x0000000000000000ULL, .result = 0x0000000000000000ULL},  // 0.0
+        {.x = 0x8000000000000000ULL, .result = 0x8000000000000000ULL},  // -0.0
+        {.x = 0x0000000000000001ULL, .result = 0x0000000000000001ULL},  // 4.9E-324
+        {.x = 0x8000000000000001ULL, .result = 0x8000000000000001ULL},  // -4.9E-324
+        {.x = 0x0010000000000000ULL, .result = 0x0010000000000000ULL},  // 2.2250738585072014E-308
+        {.x = 0x8010000000000000ULL, .result = 0x8010000000000000ULL},  // -2.2250738585072014E-308
+        {.x = 0x3c8fffffffffffffULL, .result = 0x3c8fffffffffffffULL},  // 5.551115123125782E-17
+        {.x = 0x3c90000000000000ULL, .result = 0x3c90000000000000ULL},  // 2^-54
+        {.x = 0xbc90000000000000ULL, .result = 0xbc90000000000000ULL},  // -2^-54
+        {.x = 0x3e10000000000000ULL, .result = 0x3e10000000200000ULL},  // 2^-30
+        {.x = 0x3ddb7cdfd9d7bdbbULL, .result = 0x3ddb7cdfd9dda4e3ULL},  // 1.0E-10
+        {.x = 0xbddb7cdfd9d7bdbbULL, .result = 0xbddb7cdfd9d1d693ULL},  // -1.0E-10
+        {.x = 0x3fb999999999999aULL, .result = 0x3fbaec7b35a00d3aULL},  // 0.1
+        {.x = 0xbfb999999999999aULL, .result = 0xbfb85c933156a62cULL},  // -0.1
+        {.x = 0x3fd0000000000000ULL, .result = 0x3fd22d78f0fa061aULL},  // 0.25
+        {.x = 0xbfd0000000000000ULL, .result = 0xbfcc5041854df7d4ULL},  // -0.25
+        {.x = 0x3fd62e42fefa39efULL, .result = 0x3fda827999fcef32ULL},  // 0.5 ln 2
+        {.x = 0x3fd62e42ffffffffULL, .result = 0x3fda82799b6f2364ULL},  // 0.34657359123229975
+        {.x = 0x3fd62e4300000000ULL, .result = 0x3fda82799b6f2366ULL},  // 0.3465735912322998
+        {.x = 0xbfd62e4300000000ULL, .result = 0xbfd2bec333baa280ULL},  // -0.3465735912322998
+        {.x = 0x3fd999999999999aULL, .result = 0x3fdf7a0e4beeff80ULL},  // 0.4
+        {.x = 0xbfd999999999999aULL, .result = 0xbfd51979f31b1e25ULL},  // -0.4
+        {.x = 0x3fe0000000000000ULL, .result = 0x3fe4c2531c3c0d38ULL},  // 0.5
+        {.x = 0xbfe0000000000000ULL, .result = 0xbfd92e9a0720d3ecULL},  // -0.5
+        {.x = 0x3fe3333333333333ULL, .result = 0x3fea4ecc162353deULL},  // 0.6
+        {.x = 0xbfe3333333333333ULL, .result = 0xbfdce04528d3f639ULL},  // -0.6
+        {.x = 0x3ff0000000000000ULL, .result = 0x3ffb7e151628aed2ULL},  // 1.0
+        {.x = 0xbff0000000000000ULL, .result = 0xbfe43a54e4e98864ULL},  // -1.0
+        {.x = 0x3ff0a2b1ffffffffULL, .result = 0x3ffd413c1a24d411ULL},  // 1.03972053527832
+        {.x = 0x3ff0a2b200000000ULL, .result = 0x3ffd413c1a24d414ULL},  // 1.0397205352783203
+        {.x = 0xbff0a2b200000000ULL, .result = 0xbfe4afb0a009f888ULL},  // -1.0397205352783203
+        {.x = 0x3ff8000000000000ULL, .result = 0x400bda7fcc9f8a83ULL},  // 1.5
+        {.x = 0xbff8000000000000ULL, .result = 0xbfe8dc1e236d28f9ULL},  // -1.5
+        {.x = 0x4000000000000000ULL, .result = 0x40198e64b8d4ddaeULL},  // 2.0
+        {.x = 0xc000000000000000ULL, .result = 0xbfebab5557101f8dULL},  // -2.0
+        {.x = 0x4014000000000000ULL, .result = 0x40626d389970338fULL},  // 5.0
+        {.x = 0xc014000000000000ULL, .result = 0xbfefc8cd803fe559ULL},  // -5.0
+        {.x = 0x4024000000000000ULL, .result = 0x40d5825dcf950560ULL},  // 10.0
+        {.x = 0xc024000000000000ULL, .result = 0xbfefffa0ca192a6eULL},  // -10.0
+        {.x = 0x402b000000000000ULL, .result = 0x4126428ebd5cad8cULL},  // 13.5 (k = 19)
+        {.x = 0x402c000000000000ULL, .result = 0x413259ab48bf05d7ULL},  // 14.0 (k = 20)
+        {.x = 0x4034000000000000ULL, .result = 0x41bceb088a68e804ULL},  // 20.0
+        {.x = 0xc034000000000000ULL, .result = 0xbfeffffffee4b79bULL},  // -20.0
+        {.x = 0x403e000000000000ULL, .result = 0x42a370470aec26edULL},  // 30.0
+        {.x = 0xc03e000000000000ULL, .result = 0xbfeffffffffffcb5ULL},  // -30.0
+        {.x = 0x4043000000000000ULL, .result = 0x435c4b334617cc67ULL},  // 38.0
+        {.x = 0xc043000000000000ULL, .result = 0xbff0000000000000ULL},  // -38.0
+        {.x = 0x4043666666666666ULL, .result = 0x436f7c04f3f3e069ULL},  // 38.8
+        {.x = 0xc043666666666666ULL, .result = 0xbff0000000000000ULL},  // -38.8
+        {.x = 0x4043687a00000000ULL, .result = 0x436fffd8395c0c41ULL},  // 56 ln 2 (upper word)
+        {.x = 0xc043687a00000000ULL, .result = 0xbff0000000000000ULL},  // -56 ln 2
+        {.x = 0x404368799fffffffULL, .result = 0x436fffc03982e0efULL},  // 38.816211700439446
+        {.x = 0xc04368799fffffffULL, .result = 0xbff0000000000000ULL},  // -38.816211700439446
+        {.x = 0x4043800000000000ULL, .result = 0x43733a43d282a519ULL},  // 39.0
+        {.x = 0x4043c00000000000ULL, .result = 0x437fb37161577eddULL},  // 39.5 (k = 57)
+        {.x = 0x4044000000000000ULL, .result = 0x438a220d397972eaULL},  // 40.0
+        {.x = 0xc044000000000000ULL, .result = 0xbff0000000000000ULL},  // -40.0
+        {.x = 0x4059000000000000ULL, .result = 0x48f3494a9b171bf5ULL},  // 100.0
+        {.x = 0xc059000000000000ULL, .result = 0xbff0000000000000ULL},  // -100.0
+        {.x = 0x4085e00000000000ULL, .result = 0x7f0d945df4f8ec8eULL},  // 700.0
+        {.x = 0xc085e00000000000ULL, .result = 0xbff0000000000000ULL},  // -700.0
+        {.x = 0x4086280000000000ULL, .result = 0x7fdd422d2be5dc9bULL},  // 709.0
+        {.x = 0x40862c0000000000ULL, .result = 0x7fe81e9b4b52d0c9ULL},  // 709.5 (k = 1024)
+        {.x = 0x40862e3d70a3d70aULL, .result = 0x7fefe9ce5c4c52b4ULL},  // 709.78
+        {.x = 0x40862e42fefa39efULL, .result = 0x7fefffffffffff2aULL},  // the threshold
+        {.x = 0x40862e42fefa39f0ULL, .result = 0x7ff0000000000000ULL},  // just above it
+        {.x = 0x4086300000000000ULL, .result = 0x7ff0000000000000ULL},  // 710.0
+        {.x = 0xc087480000000000ULL, .result = 0xbff0000000000000ULL},  // -745.0
+        {.x = 0x7e37e43c8800759cULL, .result = 0x7ff0000000000000ULL},  // 1.0E300
+        {.x = 0xfe37e43c8800759cULL, .result = 0xbff0000000000000ULL},  // -1.0E300
+        {.x = 0x7fefffffffffffffULL, .result = 0x7ff0000000000000ULL},  // the largest double
+        {.x = 0xffefffffffffffffULL, .result = 0xbff0000000000000ULL},  // its negative
+        {.x = 0x7ff0000000000000ULL, .result = 0x7ff0000000000000ULL},  // +infinity
+        {.x = 0xfff0000000000000ULL, .result = 0xbff0000000000000ULL},  // -infinity
+    }};
+    for (const PinnedExpm1& pinned : kExpm1s)
+    {
+        EXPECT_EQ(bitsOf(GaussianRandom::strictExpm1(std::bit_cast<double>(pinned.x))),
+                  pinned.result)
+            << std::bit_cast<double>(pinned.x);
+    }
+    EXPECT_TRUE(std::isnan(GaussianRandom::strictExpm1(std::numeric_limits<double>::quiet_NaN())));
+}
+
+/// The digests of the arguments and of their expm1 that the test below makes.
+struct Expm1Digests
+{
+    std::string arguments;
+    std::string results;
+};
+
+/// The 100,000 arguments of the expm1 digest, as StrictExpm1Probe's arguments() makes them from a
+/// SplitMix64 of the seed 20261212 (u: a nextDouble()), by the index i modulo 5: (2u - 1) * 40;
+/// (2u - 1) * 0.75; the 64 bits of a nextBits() as a double, drawn again while they are an
+/// infinity or a NaN; (2u - 1) * 2^e, e the upper six bits of a nextBits() minus 60, the power
+/// of two made of its bits (u first); 700 + 20u.
+[[nodiscard]] double expm1Argument(GaussianRandom& random, int index)
+{
+    constexpr std::uint64_t kExponentMask = 0x7ffU;
+    switch (index % 5)
+    {
+        case 0:
+        {
+            const double centered = (2 * random.nextDouble()) - 1;
+            return centered * 40;
+        }
+        case 1:
+        {
+            const double centered = (2 * random.nextDouble()) - 1;
+            return centered * 0.75;
+        }
+        case 2:
+        {
+            std::uint64_t bits = random.nextBits();
+            while (((bits >> 52U) & kExponentMask) == kExponentMask)
+            {
+                bits = random.nextBits();
+            }
+            return std::bit_cast<double>(bits);
+        }
+        case 3:
+        {
+            const double centered = (2 * random.nextDouble()) - 1;
+            const auto   exponent = static_cast<std::int64_t>(random.nextBits() >> 58U) - 60;
+            const auto   power =
+                std::bit_cast<double>(static_cast<std::uint64_t>(exponent + 1023) << 52U);
+            return centered * power;
+        }
+        default:
+        {
+            const double twenty = 20 * random.nextDouble();
+            return 700 + twenty;
+        }
+    }
+}
+
+/// The digests of StrictExpm1Probe's DIGEST line, made the same way.
+[[nodiscard]] Expm1Digests expm1Digests()
+{
+    GaussianRandom         random(20261212);
+    std::vector<std::byte> arguments;
+    std::vector<std::byte> results;
+    arguments.reserve(800'000);
+    results.reserve(800'000);
+    for (int i = 0; i < 100'000; ++i)
+    {
+        const double x = expm1Argument(random, i);
+        appendLittleEndian(arguments, x);
+        appendLittleEndian(results, GaussianRandom::strictExpm1(x));
+    }
+    return {.arguments = QtRocket::sha256Hex(arguments), .results = QtRocket::sha256Hex(results)};
+}
+
+// The expm1 of 100,000 arguments of every exponent and of the ranges the branches have are
+// StrictMath.expm1's, bit for bit (StrictExpm1Probe's DIGEST line: Math.expm1 gave the same for
+// all of them). CI checks this on Linux, macOS and Windows, which std::expm1 would fail.
+TEST(GaussianRandom, StrictExpm1EqualsStrictMathExpm1OnAHundredThousandArguments)
+{
+    const Expm1Digests digests = expm1Digests();
+    EXPECT_EQ(digests.arguments,
+              "7cf4e607927d360b660dd1204ca13e0afb84561a082293d963f8e13732a04e04");
+    EXPECT_EQ(digests.results, "43507cc009bb81c92125645ab234621c07f14aad21f2de4892b059c51cf74498");
+}
+
 }  // namespace

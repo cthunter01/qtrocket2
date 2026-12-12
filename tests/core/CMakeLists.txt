@@ -340,6 +340,12 @@ add_executable(QtRocket_core_tests
     simulation/LandingDispersionSettingsTests.cpp
     simulation/launch_site_air_tests.cpp
     simulation/LaunchPreferencesTests.cpp
+    simulation/montecarlo/MonteCarloDistributionTests.cpp
+    simulation/montecarlo/MonteCarloParameterTests.cpp
+    simulation/montecarlo/MonteCarloSampleTests.cpp
+    simulation/montecarlo/MonteCarloSamplerTests.cpp
+    simulation/montecarlo/MonteCarloSettingsTests.cpp
+    simulation/montecarlo/UncertaintySpecTests.cpp
     simulation/motor_cluster_pods_tests.cpp
     simulation/motor_pressure_correction_tests.cpp
     simulation/nan_flight_tests.cpp

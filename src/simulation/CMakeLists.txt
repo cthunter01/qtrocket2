@@ -56,6 +56,12 @@ target_sources(QtRocket_core PRIVATE
     listeners/system/InterruptListener.cpp
     listeners/system/OptimumCoastListener.cpp
     listeners/system/RecoveryDeviceDeploymentEndListener.cpp
+    montecarlo/MonteCarloDistribution.cpp
+    montecarlo/MonteCarloParameter.cpp
+    montecarlo/MonteCarloSample.cpp
+    montecarlo/MonteCarloSampler.cpp
+    montecarlo/MonteCarloSettings.cpp
+    montecarlo/UncertaintySpec.cpp
     Rk4SimulationStepper.cpp
     Rk6SimulationStepper.cpp
     RunSample.cpp

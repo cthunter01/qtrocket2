@@ -151,6 +151,193 @@ constexpr double kOneThird = 0.33333333333333333;
     return high - withF;
 }
 
+// fdlibm 5.3, s_expm1.c (1.5 04/04/22): its thresholds, ln 2 in the two parts of e_log.c, 1/ln 2,
+// and the scaled coefficients Q1 to Q5 of its rational function, each with its bits as fdlibm
+// gives them.
+constexpr double kHuge       = 1.0e+300;
+constexpr double kTiny       = 1.0e-300;
+constexpr double kOThreshold = 7.09782712893383973096e+02;  // 0x40862E42 0xFEFA39EF
+// NOLINTNEXTLINE(modernize-use-std-numbers): fdlibm's invln2, written as fdlibm writes it
+constexpr double kInvLn2 = 1.44269504088896338700e+00;   // 0x3ff71547 0x652b82fe
+constexpr double kQ1     = -3.33333333333331316428e-02;  // BFA11111 111110F4
+constexpr double kQ2     = 1.58730158725481460165e-03;   // 3F5A01A0 19FE5585
+constexpr double kQ3     = -7.93650757867487942473e-05;  // BF14CE19 9EAADBB7
+constexpr double kQ4     = 4.00821782732936239552e-06;   // 3ED0CFCA 86E65239
+constexpr double kQ5     = -2.01099218183624371326e-07;  // BE8AFDB7 6E09C32D
+
+/// @p y with @p k added to its exponent (fdlibm: __HI(y) += (k<<20), an int addition to the
+/// upper word, which wraps as two's complement here).
+[[nodiscard]] double withExponentAdded(double y, std::int32_t k) noexcept
+{
+    const auto high = static_cast<std::uint32_t>(std::bit_cast<std::uint64_t>(y) >> 32U);
+    return withHighWord(y, high + (static_cast<std::uint32_t>(k) << 20U));
+}
+
+/// The double whose upper word is @p high and whose lower word is 0 (fdlibm: t = one;
+/// __HI(t) = high).
+[[nodiscard]] double fromHighWord(std::uint32_t high) noexcept
+{
+    return std::bit_cast<double>(static_cast<std::uint64_t>(high) << 32U);
+}
+
+/// expm1 of the reduced argument @p x (|x| <= 0.5 ln 2 about, the reduction's correction @p c)
+/// scaled back by 2^k: the part of fdlibm after "x is now in primary range".
+[[nodiscard]] double expm1OfReduced(double x, double c, std::int32_t k) noexcept
+{
+    const double hfx = 0.5 * x;
+    const double hxs = x * hfx;
+    // r1 = one+hxs*(Q1+hxs*(Q2+hxs*(Q3+hxs*(Q4+hxs*Q5))))
+    const double q5 = hxs * kQ5;
+    const double p4 = kQ4 + q5;
+    const double q4 = hxs * p4;
+    const double p3 = kQ3 + q4;
+    const double q3 = hxs * p3;
+    const double p2 = kQ2 + q3;
+    const double q2 = hxs * p2;
+    const double p1 = kQ1 + q2;
+    const double q1 = hxs * p1;
+    const double r1 = 1.0 + q1;
+    // t = 3.0-r1*hfx
+    const double r1Hfx = r1 * hfx;
+    const double t     = 3.0 - r1Hfx;
+    // e = hxs*((r1-t)/(6.0 - x*t))
+    const double numerator   = r1 - t;
+    const double xt          = x * t;
+    const double denominator = 6.0 - xt;
+    const double quotient    = numerator / denominator;
+    double       e           = hxs * quotient;
+    if (k == 0)
+    {
+        // x - (x*e-hxs): c is 0
+        const double xe   = x * e;
+        const double rest = xe - hxs;
+        return x - rest;
+    }
+    // e = (x*(e-c)-c); e -= hxs
+    const double eMinusC = e - c;
+    const double xeMinus = x * eMinusC;
+    e                    = xeMinus - c;
+    e -= hxs;
+    if (k == -1)
+    {
+        // 0.5*(x-e)-0.5
+        const double difference = x - e;
+        const double half       = 0.5 * difference;
+        return half - 0.5;
+    }
+    if (k == 1)
+    {
+        if (x < -0.25)
+        {
+            // -2.0*(e-(x+0.5))
+            const double xHalf      = x + 0.5;
+            const double difference = e - xHalf;
+            return -2.0 * difference;
+        }
+        // one+2.0*(x-e)
+        const double difference = x - e;
+        const double twice      = 2.0 * difference;
+        return 1.0 + twice;
+    }
+    if (k <= -2 || k > 56)
+    {
+        // Suffices to return exp(x)-1: y = one-(e-x), k added to y's exponent, y-one.
+        const double difference = e - x;
+        const double y          = 1.0 - difference;
+        return withExponentAdded(y, k) - 1.0;
+    }
+    if (k < 20)
+    {
+        // t = 1-2^-k; y = t-(e-x), k added to y's exponent.
+        const double oneMinus = fromHighWord(0x3ff00000U - (0x200000U >> static_cast<unsigned>(k)));
+        const double difference = e - x;
+        const double y          = oneMinus - difference;
+        return withExponentAdded(y, k);
+    }
+    // t = 2^-k; y = x-(e+t); y += one, k added to y's exponent.
+    const double power = fromHighWord(static_cast<std::uint32_t>(0x3ff - k) << 20U);
+    const double sum   = e + power;
+    double       y     = x - sum;
+    y += 1.0;
+    return withExponentAdded(y, k);
+}
+
+/// The argument x of fdlibm's expm1 reduced to r with x = k ln 2 + r, |r| <= 0.5 ln 2 about, and
+/// c the rounding error of r.
+struct Expm1Reduction
+{
+    double       r;
+    double       c;
+    std::int32_t k;
+};
+
+/// fdlibm's argument reduction of @p x, |x| > 0.5 ln 2, whose upper word of |x| is @p hx.
+[[nodiscard]] Expm1Reduction reducedExpm1Argument(double x, std::uint32_t hx,
+                                                  bool negative) noexcept
+{
+    double       hi = 0;
+    double       lo = 0;
+    std::int32_t k  = 0;
+    if (hx < 0x3ff0a2b2U)
+    {
+        // and |x| < 1.5 ln 2
+        if (!negative)
+        {
+            hi = x - kLn2Hi;
+            lo = kLn2Lo;
+            k  = 1;
+        }
+        else
+        {
+            hi = x + kLn2Hi;
+            lo = -kLn2Lo;
+            k  = -1;
+        }
+    }
+    else
+    {
+        // k = invln2*x+((xsb==0)?0.5:-0.5), truncated toward zero as C converts to int.
+        const double scaled  = kInvLn2 * x;
+        const double half    = negative ? -0.5 : 0.5;
+        const double rounded = scaled + half;
+        k                    = static_cast<std::int32_t>(rounded);
+        const auto   t       = static_cast<double>(k);
+        const double tHigh   = t * kLn2Hi;  // exact here
+        hi                   = x - tHigh;
+        lo                   = t * kLn2Lo;
+    }
+    const double r        = hi - lo;
+    const double hiMinusR = hi - r;
+    return {.r = r, .c = hiMinusR - lo, .k = k};
+}
+
+/// fdlibm's expm1 of @p x, |x| >= 56 ln 2, whose upper word of |x| is @p hx: NaN for NaN,
+/// +infinity for +infinity and above the overflow threshold, -1 for -infinity and every
+/// negative x, else the reduced argument's result.
+[[nodiscard]] double expm1OfHuge(double x, std::uint32_t hx, bool negative) noexcept
+{
+    if (hx >= 0x7ff00000U)
+    {
+        if (((hx & 0xfffffU) | lowWord(x)) != 0)
+        {
+            return x + x;  // NaN
+        }
+        return negative ? -1.0 : x;  // exp(+-inf) - 1 = {inf, -1}
+    }
+    if (hx >= 0x40862e42U && x > kOThreshold)
+    {
+        // |x| >= 709.78... and x above the threshold: huge*huge, an overflow.
+        return std::numeric_limits<double>::infinity();
+    }
+    if (negative && x + kTiny < 0.0)
+    {
+        // x < -56 ln 2: tiny - one, -1.0 with the inexact flag.
+        return kTiny - 1.0;
+    }
+    const Expm1Reduction reduced = reducedExpm1Argument(x, hx, negative);
+    return expm1OfReduced(reduced.r, reduced.c, reduced.k);
+}
+
 }  // namespace
 
 std::uint64_t GaussianRandom::nextBits() noexcept
@@ -237,6 +424,33 @@ double GaussianRandom::strictLog(double x) noexcept
         return logNearAPowerOfTwo(f, k);
     }
     return logOfReduced(f, hx, k);
+}
+
+double GaussianRandom::strictExpm1(double x) noexcept
+{
+    auto       hx       = static_cast<std::uint32_t>(std::bit_cast<std::uint64_t>(x) >> 32U);
+    const bool negative = (hx & 0x80000000U) != 0;  // xsb, the sign bit of x
+    hx &= 0x7fffffffU;                              // the upper word of |x|
+
+    // Filter out huge and non-finite arguments.
+    if (hx >= 0x4043687aU)
+    {
+        // |x| >= 56 ln 2
+        return expm1OfHuge(x, hx, negative);
+    }
+    if (hx > 0x3fd62e42U)
+    {
+        // |x| > 0.5 ln 2: reduce the argument.
+        const Expm1Reduction reduced = reducedExpm1Argument(x, hx, negative);
+        return expm1OfReduced(reduced.r, reduced.c, reduced.k);
+    }
+    if (hx < 0x3c900000U)
+    {
+        // |x| < 2^-54: x, inexact when x != 0.
+        const double t = kHuge + x;
+        return x - (t - (kHuge + x));
+    }
+    return expm1OfReduced(x, 0.0, 0);
 }
 
 }  // namespace QtRocket

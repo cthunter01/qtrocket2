@@ -22,6 +22,9 @@ namespace QtRocket
 /// - the logarithm is strictLog(), a transcription of fdlibm's __ieee754_log (the algorithm of
 ///   Java's StrictMath.log), not std::log, whose last bit differs between glibc, Apple's libm and
 ///   the UCRT; sqrt is correctly rounded everywhere.
+/// strictExpm1(), a transcription of fdlibm's expm1 (Java's StrictMath.expm1) made the same way,
+/// gives the Monte Carlo sampler's log-normal draws (simulation/montecarlo/MonteCarloSampler, the
+/// user's decision U-M7-2 of 2026-12-10, which draws its other values from this generator too).
 /// A product that a compiler contracted with an addition into a fused multiply-add would change
 /// the last bit. The values are bit-identical because the project compiles every target with
 /// -ffp-contract=off (QtRocket_configure_target(), GCC and Clang; GCC's default,
@@ -55,6 +58,16 @@ public:
     /// StrictMath.log), with its error below one ulp: -infinity for +-0, NaN for a negative
     /// number and for NaN, +infinity for +infinity.
     [[nodiscard]] static double strictLog(double x) noexcept;
+
+    /// e^x - 1 as fdlibm 5.3's expm1 (s_expm1.c) computes it, the algorithm of Java's
+    /// StrictMath.expm1, to which Math.expm1 delegates; its error is below one ulp, and it is
+    /// made of the operations of the class comment only, never std::expm1, whose last bit
+    /// differs between glibc, Apple's libm and the UCRT. The Monte Carlo sampler's log-normal
+    /// draws go through it (MonteCarloDistribution, the user's decision U-M7-2 of 2026-12-10).
+    /// Special cases as fdlibm's: +-0 and every |x| < 2^-54 give x itself (a subnormal number
+    /// too), NaN gives NaN, +infinity gives +infinity, -infinity and every x < -56 ln 2 give -1,
+    /// and x above 709.782712893384 (the largest x whose e^x is finite) gives +infinity.
+    [[nodiscard]] static double strictExpm1(double x) noexcept;
 
 private:
     std::uint64_t m_state;
