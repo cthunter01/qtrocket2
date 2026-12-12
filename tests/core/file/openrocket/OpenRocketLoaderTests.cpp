@@ -31,6 +31,7 @@
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
 #include "QtRocket/util/BugError.h"
@@ -50,6 +51,7 @@ using QtRocket::OpenRocketLoader;
 using QtRocket::Result;
 using QtRocket::ScriptingExtension;
 using QtRocket::Simulation;
+using QtRocket::SimulationExtensionOutput;
 using QtRocket::SimulationExtensionRegistry;
 using QtRocket::StorageOptions;
 using QtRocket::stringToBytes;
@@ -66,10 +68,11 @@ using ::testing::IsEmpty;
 /// alone, which is the loader without the steps that follow the reading.
 struct Reading
 {
-    SimulationExtensionRegistry registry = SimulationExtensionRegistry::bundled();
-    HandlerFixture              fixture;
-    WarningSet                  warnings;
-    Result<void>                result;
+    SimulationExtensionRegistry registry =
+        SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet());
+    HandlerFixture fixture;
+    WarningSet     warnings;
+    Result<void>   result;
 
     Reading(std::string_view document, bool withTheSteps)
     {

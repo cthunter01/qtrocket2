@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -17,7 +18,10 @@
 #include "QtRocket/preferences/PreferenceKeys.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
+#include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "QtRocket/simulation/extension/UnknownSimulationExtension.h"
+#include "QtRocket/simulation/extension/example/StopSimulation.h"
 #include "QtRocket/util/Error.h"
 #include "TestPaths.h"
 
@@ -105,7 +109,15 @@ TEST_F(TestGuiServicesTest, TheirLoadingContextKnowsTheProgramsExtensions)
     const TestGuiServices services;
     EXPECT_EQ(services.services().loadingContext().getSimulationExtensionRegistry(),
               &services.extensions());
-    EXPECT_EQ(services.extensions().size(), SimulationExtensionRegistry::bundled().size());
+    EXPECT_EQ(services.extensions().size(),
+              SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet()).size());
+    // With the quiet output, so that no test writes to the standard output or the current
+    // directory: no CSV directory (the program's output has the current directory).
+    const std::unique_ptr<SimulationExtension> stop =
+        services.extensions().create(StopSimulation::kId);
+    const auto* const stopSimulation = dynamic_cast<const StopSimulation*>(stop.get());
+    ASSERT_NE(stopSimulation, nullptr);
+    EXPECT_EQ(stopSimulation->getOutput().csvDirectory(), std::nullopt);
     const Result<LoadedDocument> loaded =
         GeneralRocketLoader(services.services().loadingContext())
             .load(QtRocket::Test::dataDir() / "examples" / "Simulation extensions.ork");

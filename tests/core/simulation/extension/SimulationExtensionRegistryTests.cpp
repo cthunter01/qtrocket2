@@ -1,5 +1,6 @@
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -11,33 +12,44 @@
 #include <gtest/gtest.h>
 
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionProvider.h"
 #include "QtRocket/simulation/extension/UnknownSimulationExtension.h"
 #include "QtRocket/simulation/extension/example/AirStart.h"
 #include "QtRocket/simulation/extension/example/AirStartProvider.h"
+#include "QtRocket/simulation/extension/example/DampingMoment.h"
+#include "QtRocket/simulation/extension/example/PrintSimulation.h"
 #include "QtRocket/simulation/extension/example/RollControl.h"
 #include "QtRocket/simulation/extension/example/RollControlProvider.h"
+#include "QtRocket/simulation/extension/example/StopSimulation.h"
 #include "QtRocket/simulation/extension/impl/JavaCode.h"
 #include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Strings.h"
+#include "simulation/extension/CapturingExtensionOutput.h"
 
 namespace
 {
 
 using QtRocket::AirStart;
+using QtRocket::DampingMoment;
 using QtRocket::JavaCode;
+using QtRocket::PrintSimulation;
 using QtRocket::RollControl;
 using QtRocket::ScriptingExtension;
 using QtRocket::SimulationExtension;
+using QtRocket::SimulationExtensionOutput;
 using QtRocket::SimulationExtensionProvider;
 using QtRocket::SimulationExtensionRegistry;
+using QtRocket::StopSimulation;
 using QtRocket::UnknownSimulationExtension;
+using QtRocket::Test::CapturingExtensionOutput;
 
 // The registry has no counterpart in OpenRocket, which asks its injector for the set of
 // providers. What is OpenRocket's is the loop that picks the provider of an id (importt/
-// SingleSimulationHandler.closeElement()), and the ids and menu names of the four providers
-// QtRocket ships (probes/tier9a-extensions/java: ExtPins2.java, the "provider" lines).
+// SingleSimulationHandler.closeElement()), and the ids, menu names and order of the providers
+// QtRocket ships (first probes/tier9a-extensions/java: ExtPins2.java, the "provider" lines; for
+// the seven of M7 the extensions scout's probe, see bundledProviders()).
 
 // The providers are owned: the registry moves and does not copy.
 static_assert(!std::is_copy_constructible_v<SimulationExtensionRegistry>);
@@ -150,52 +162,109 @@ TEST(SimulationExtensionRegistry, ANullProviderIsABug)
     EXPECT_TRUE(registry.empty());
 }
 
-// The ids and the menu names of OpenRocket's own providers of the four extensions (ExtPins2,
-// "provider" lines), in the order OpenRocket's plugin system lists them.
-TEST(SimulationExtensionRegistry, TheBundledRegistryHasTheFourExtensionsQtRocketShips)
+/// "<the ids> | <the menu name of the first id>" of each provider of the bundled registry, in
+/// OpenRocket's order (the M7 extensions scout's probe of OpenRocket's injector,
+/// handoff/m7-scout/evidence/m7-scout-extensions/evidence/java-gui-transcript.txt, "== providers",
+/// its ID lines, without CSVSave's, which QtRocket does not have yet).
+// NOLINTBEGIN(bugprone-suspicious-missing-comma): a provider's line is cut in two
+[[nodiscard]] std::vector<std::string> bundledProviders()
 {
-    const SimulationExtensionRegistry registry = SimulationExtensionRegistry::bundled();
-    const std::vector<const SimulationExtensionProvider*> providers = registry.getProviders();
-    ASSERT_EQ(providers.size(), 4U);
+    return {
+        "info.openrocket.core.simulation.extension.example.AirStart | Launch conditions > "
+        "Air-start",
+        "info.openrocket.core.simulation.extension.example.DampingMoment | "
+        "Deprecated > Damping moment coefficient (Cdm) (built-in)",
+        "info.openrocket.core.simulation.extension.example.PrintSimulation | "
+        "Reports > Print Simulation",
+        "info.openrocket.core.simulation.extension.example.RollControl | "
+        "Control Enhancements > Roll Control",
+        "info.openrocket.core.simulation.extension.example.StopSimulation | "
+        "Simulation Conditions > Stop Simulation",
+        "info.openrocket.core.simulation.extension.impl.JavaCode | Scripts > Java listeners",
+        "info.openrocket.core.simulation.extension.impl.ScriptingExtension | Scripts > JavaScript"};
+}
+// NOLINTEND(bugprone-suspicious-missing-comma)
 
-    // "<the ids> | <the menu name of the first id>" of each provider.
-    EXPECT_EQ(described(providers),
-              (std::vector<std::string>{
-                  "info.openrocket.core.simulation.extension.example.AirStart | "
-                  "Launch conditions > Air-start",
-                  "info.openrocket.core.simulation.extension.example.RollControl | "
-                  "Control Enhancements > Roll Control",
-                  "info.openrocket.core.simulation.extension.impl.JavaCode | "
-                  "Scripts > Java listeners",
-                  "info.openrocket.core.simulation.extension.impl.ScriptingExtension | "
-                  "Scripts > JavaScript"}));
+// The ids and the menu names of OpenRocket's own providers of the seven extensions QtRocket
+// ships, in the order OpenRocket's plugin system lists them.
+TEST(SimulationExtensionRegistry, TheBundledRegistryHasTheSevenExtensionsQtRocketShips)
+{
+    const SimulationExtensionRegistry registry =
+        SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet());
+    const std::vector<const SimulationExtensionProvider*> providers = registry.getProviders();
+    ASSERT_EQ(providers.size(), 7U);
+    EXPECT_EQ(described(providers), bundledProviders());
 
     // Each id gives a new extension of its class, with that id.
-    const std::unique_ptr<SimulationExtension> air    = registry.create(AirStart::kId);
-    const std::unique_ptr<SimulationExtension> roll   = registry.create(RollControl::kId);
-    const std::unique_ptr<SimulationExtension> java   = registry.create(JavaCode::kId);
-    const std::unique_ptr<SimulationExtension> script = registry.create(ScriptingExtension::kId);
+    const std::unique_ptr<SimulationExtension> air     = registry.create(AirStart::kId);
+    const std::unique_ptr<SimulationExtension> damping = registry.create(DampingMoment::kId);
+    const std::unique_ptr<SimulationExtension> print   = registry.create(PrintSimulation::kId);
+    const std::unique_ptr<SimulationExtension> roll    = registry.create(RollControl::kId);
+    const std::unique_ptr<SimulationExtension> stop    = registry.create(StopSimulation::kId);
+    const std::unique_ptr<SimulationExtension> java    = registry.create(JavaCode::kId);
+    const std::unique_ptr<SimulationExtension> script  = registry.create(ScriptingExtension::kId);
     EXPECT_NE(dynamic_cast<AirStart*>(air.get()), nullptr);
+    EXPECT_NE(dynamic_cast<DampingMoment*>(damping.get()), nullptr);
+    EXPECT_NE(dynamic_cast<PrintSimulation*>(print.get()), nullptr);
     EXPECT_NE(dynamic_cast<RollControl*>(roll.get()), nullptr);
+    EXPECT_NE(dynamic_cast<StopSimulation*>(stop.get()), nullptr);
     EXPECT_NE(dynamic_cast<JavaCode*>(java.get()), nullptr);
     EXPECT_NE(dynamic_cast<ScriptingExtension*>(script.get()), nullptr);
     EXPECT_EQ(madeFor(registry, AirStart::kId), AirStart::kId);
+    EXPECT_EQ(madeFor(registry, DampingMoment::kId), DampingMoment::kId);
+    EXPECT_EQ(madeFor(registry, PrintSimulation::kId), PrintSimulation::kId);
     EXPECT_EQ(madeFor(registry, RollControl::kId), RollControl::kId);
+    EXPECT_EQ(madeFor(registry, StopSimulation::kId), StopSimulation::kId);
     EXPECT_NE(registry.create(AirStart::kId), air);
 
     // Two bundled registries are two sets of providers: there is no global one.
-    const SimulationExtensionRegistry other = SimulationExtensionRegistry::bundled();
+    const SimulationExtensionRegistry other =
+        SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet());
     EXPECT_NE(other.getProviders(), providers);
+}
+
+// The program's registry has the same providers, and its extensions that report print to the
+// standard output and write into the current directory (SimulationExtensionOutput::standard()).
+TEST(SimulationExtensionRegistry, TheProgramsRegistryHasTheStandardOutput)
+{
+    const SimulationExtensionRegistry registry = SimulationExtensionRegistry::bundled();
+    EXPECT_EQ(described(registry.getProviders()), bundledProviders());
+    const std::unique_ptr<SimulationExtension> stop  = registry.create(StopSimulation::kId);
+    const std::unique_ptr<SimulationExtension> print = registry.create(PrintSimulation::kId);
+    const auto* const stopSimulation  = dynamic_cast<const StopSimulation*>(stop.get());
+    const auto* const printSimulation = dynamic_cast<const PrintSimulation*>(print.get());
+    ASSERT_NE(stopSimulation, nullptr);
+    ASSERT_NE(printSimulation, nullptr);
+    EXPECT_EQ(stopSimulation->getOutput().csvDirectory(), std::filesystem::current_path());
+    EXPECT_EQ(printSimulation->getOutput().csvDirectory(), std::filesystem::current_path());
+}
+
+// The output a registry is made with reaches every extension that reports it makes.
+TEST(SimulationExtensionRegistry, TheExtensionsThatReportPrintToTheRegistrysOutput)
+{
+    const CapturingExtensionOutput    captured;
+    const SimulationExtensionRegistry registry =
+        SimulationExtensionRegistry::bundled(captured.output());
+    const std::unique_ptr<SimulationExtension> stop  = registry.create(StopSimulation::kId);
+    const std::unique_ptr<SimulationExtension> print = registry.create(PrintSimulation::kId);
+    const auto* const stopSimulation  = dynamic_cast<const StopSimulation*>(stop.get());
+    const auto* const printSimulation = dynamic_cast<const PrintSimulation*>(print.get());
+    ASSERT_NE(stopSimulation, nullptr);
+    ASSERT_NE(printSimulation, nullptr);
+    stopSimulation->getOutput().printLine("stop");
+    printSimulation->getOutput().printLine("print");
+    EXPECT_EQ(captured.lines(), (std::vector<std::string>{"stop", "print"}));
 }
 
 TEST(SimulationExtensionRegistry, AnIdNoProviderKnowsMakesNothing)
 {
-    const SimulationExtensionRegistry registry = SimulationExtensionRegistry::bundled();
-    // The other extensions of OpenRocket, which QtRocket does not have.
-    EXPECT_EQ(registry.create("info.openrocket.core.simulation.extension.example.StopSimulation"),
+    const SimulationExtensionRegistry registry =
+        SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet());
+    // Ids of extensions nobody has. (StopSimulation and DampingMoment, which this test named
+    // before QtRocket had them, are known now: M7 run 2, decision O-M7-13.)
+    EXPECT_EQ(registry.create("info.openrocket.core.simulation.extension.example.Unknown"),
               nullptr);
-    EXPECT_EQ(registry.create("info.openrocket.core.simulation.extension.example.DampingMoment"),
-              nullptr);
+    EXPECT_EQ(registry.create("com.example.StopSimulation"), nullptr);
     EXPECT_EQ(registry.create(""), nullptr);
     // The id is compared as it is: exactly, and without the renaming of old files, which the
     // .ork reader does before it asks.
@@ -259,11 +328,12 @@ TEST(SimulationExtensionRegistry, AProviderThatMakesNothingStillHasTheLastWord)
 // A provider added later overrides a bundled one for the same id (the last one wins).
 TEST(SimulationExtensionRegistry, AProviderAddedToTheBundledOnesCanReplaceAnExtension)
 {
-    const std::shared_ptr<Calls> calls    = std::make_shared<Calls>();
-    SimulationExtensionRegistry  registry = SimulationExtensionRegistry::bundled();
+    const std::shared_ptr<Calls> calls = std::make_shared<Calls>();
+    SimulationExtensionRegistry  registry =
+        SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet());
     registry.add(std::make_unique<CountingProvider>(
         std::vector<std::string>{std::string(AirStart::kId)}, "another air start", calls));
-    EXPECT_EQ(registry.size(), 5U);
+    EXPECT_EQ(registry.size(), 8U);
     EXPECT_EQ(madeFor(registry, AirStart::kId), "another air start");
     EXPECT_EQ(madeFor(registry, RollControl::kId), RollControl::kId);
 }

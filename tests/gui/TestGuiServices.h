@@ -27,7 +27,8 @@ namespace QtRocket::Gui::Test
 /// over these and over the simulation extensions the program knows (extensions(): its own
 /// SimulationExtensionRegistry::bundled(), as app/ApplicationContext owns the program's, so that a
 /// design's AirStart or RollControl loads as the extension it is, and the extension menus have
-/// their providers), the simulations' services (below) and the scripted questions
+/// their providers; with SimulationExtensionOutput::quiet(), so that a run of PrintSimulation or
+/// StopSimulation writes nothing), the simulations' services (below) and the scripted questions
 /// (ScriptedUserPrompts), which the test answers through prompts(); no motor database version and
 /// no default directories of the user's files (startupData()). A test may fill the motor and
 /// preset databases (motors(), presets()) and the start's data before anything reads them. A test
@@ -78,7 +79,7 @@ public:
     [[nodiscard]] InMemoryPreferences&         preferences() noexcept { return m_preferences; }
     [[nodiscard]] ThrustCurveMotorSetDatabase& motors() noexcept { return m_motors; }
     [[nodiscard]] ComponentPresetDatabase&     presets() noexcept { return m_presets; }
-    /// The simulation extensions the loading context knows (the bundled ones).
+    /// The simulation extensions the loading context knows (the bundled ones, quiet).
     [[nodiscard]] const SimulationExtensionRegistry& extensions() const noexcept
     {
         return m_extensions;

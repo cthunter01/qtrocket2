@@ -35,10 +35,14 @@
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "QtRocket/simulation/extension/UnknownSimulationExtension.h"
 #include "QtRocket/simulation/extension/example/AirStart.h"
+#include "QtRocket/simulation/extension/example/DampingMoment.h"
+#include "QtRocket/simulation/extension/example/PrintSimulation.h"
 #include "QtRocket/simulation/extension/example/RollControl.h"
+#include "QtRocket/simulation/extension/example/StopSimulation.h"
 #include "QtRocket/simulation/extension/impl/JavaCode.h"
 #include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
 #include "QtRocket/util/Color.h"
@@ -64,9 +68,21 @@ inline constexpr std::string_view kSimulationMotorFcid = "11111111-1111-1111-111
     {
         return "AirStart";
     }
+    if (dynamic_cast<const DampingMoment*>(&extension) != nullptr)
+    {
+        return "DampingMoment";
+    }
+    if (dynamic_cast<const PrintSimulation*>(&extension) != nullptr)
+    {
+        return "PrintSimulation";
+    }
     if (dynamic_cast<const RollControl*>(&extension) != nullptr)
     {
         return "RollControl";
+    }
+    if (dynamic_cast<const StopSimulation*>(&extension) != nullptr)
+    {
+        return "StopSimulation";
     }
     if (dynamic_cast<const JavaCode*>(&extension) != nullptr)
     {
@@ -198,8 +214,8 @@ inline constexpr std::string_view kSimulationMotorFcid = "11111111-1111-1111-111
 ///   holds a motor, so that a simulation of that configuration can be run and one of any other
 ///   configuration cannot (Simulation::getStatus() is CANT_RUN);
 /// - the context has the registry of the extensions QtRocket ships
-///   (SimulationExtensionRegistry::bundled()); OpenRocket's own providers know the same four
-///   ids and four more.
+///   (SimulationExtensionRegistry::bundled(), with SimulationExtensionOutput::quiet());
+///   OpenRocket's own providers know the same seven ids and CSVSave's.
 class SimulationFixture : public FlightDataFixture
 {
 public:
@@ -213,7 +229,8 @@ public:
     }
 
 private:
-    SimulationExtensionRegistry m_registry{SimulationExtensionRegistry::bundled()};
+    SimulationExtensionRegistry m_registry{
+        SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet())};
 };
 
 /// What the rocket and the document of @p fixture hold after a run, as SimProbe prints it,

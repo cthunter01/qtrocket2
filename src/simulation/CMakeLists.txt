@@ -22,12 +22,19 @@ target_sources(QtRocket_core PRIVATE
     extension/AbstractSimulationExtensionProvider.cpp
     extension/example/AirStart.cpp
     extension/example/AirStartProvider.cpp
+    extension/example/DampingMoment.cpp
+    extension/example/DampingMomentProvider.cpp
+    extension/example/PrintSimulation.cpp
+    extension/example/PrintSimulationProvider.cpp
     extension/example/RollControl.cpp
     extension/example/RollControlProvider.cpp
+    extension/example/StopSimulation.cpp
+    extension/example/StopSimulationProvider.cpp
     extension/impl/JavaCode.cpp
     extension/impl/JavaCodeProvider.cpp
     extension/impl/ScriptingExtension.cpp
     extension/impl/ScriptingProvider.cpp
+    extension/SimulationExtensionOutput.cpp
     extension/SimulationExtensionRegistry.cpp
     extension/UnknownSimulationExtension.cpp
     FlightData.cpp

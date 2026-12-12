@@ -54,7 +54,11 @@
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/SimulationStepperMethod.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/UnknownSimulationExtension.h"
+#include "QtRocket/simulation/extension/example/DampingMoment.h"
+#include "QtRocket/simulation/extension/example/PrintSimulation.h"
+#include "QtRocket/simulation/extension/example/StopSimulation.h"
 #include "QtRocket/simulation/extension/impl/JavaCode.h"
 #include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
 #include "QtRocket/unit/UnitGroup.h"
@@ -1957,6 +1961,68 @@ TEST(SimulationSaver, LeavesOutANullExtension)
               "      <extension extensionid=\"x.y.Z\">\n"
               "      </extension>\n"
               "    </simulation>\n");
+}
+
+/// The warnings of @p warnings about a simulation extension (one nobody knows, say), one per line.
+[[nodiscard]] std::string extensionWarningsOf(const WarningSet& warnings)
+{
+    std::string texts;
+    for (const Warning& warning : warnings)
+    {
+        if (warning.toString().contains("Simulation extension"))
+        {
+            texts += warning.toString() + "\n";
+        }
+    }
+    return texts;
+}
+
+// The extensions of OpenRocket that QtRocket has since M7 (StopSimulation, DampingMoment and
+// PrintSimulation) are saved under their ids with their configuration, as OpenRocket's saver
+// writes an extension (an Integer as a number without a point), and read back as the same
+// extensions with the same configuration.
+TEST(SimulationSaver, RoundTripsStopSimulationDampingMomentAndPrintSimulation)
+{
+    using QtRocket::SimulationExtensionOutput;
+    OneSimulation design;
+    const auto    stop =
+        std::make_shared<QtRocket::StopSimulation>(SimulationExtensionOutput::quiet());
+    stop->setStopTime(3);
+    design.simulation->getSimulationExtensions().push_back(stop);
+    design.simulation->getSimulationExtensions().push_back(
+        std::make_shared<QtRocket::DampingMoment>());
+    design.simulation->getSimulationExtensions().push_back(
+        std::make_shared<QtRocket::PrintSimulation>(SimulationExtensionOutput::quiet()));
+    const Saved saved = saveOf(*design.document, false);
+    EXPECT_EQ(elementOf(saved.text, "<extension ", "</simulation>"),
+              "      <extension "
+              "extensionid=\"info.openrocket.core.simulation.extension.example.StopSimulation\">\n"
+              "        <entry key=\"stopTime\" type=\"number\">3</entry>\n"
+              "      </extension>\n"
+              "      <extension "
+              "extensionid=\"info.openrocket.core.simulation.extension.example.DampingMoment\">\n"
+              "      </extension>\n"
+              "      <extension "
+              "extensionid=\"info.openrocket.core.simulation.extension.example.PrintSimulation\">\n"
+              "      </extension>\n"
+              "    </simulation>\n");
+
+    LoaderEnvironment            environment;
+    const Result<LoadedDocument> loaded = reload(environment, saved.text);
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().toString();
+    EXPECT_EQ(extensionWarningsOf(loaded->warnings), "");
+    ASSERT_EQ(loaded->document->getSimulationCount(), 1U);
+    const std::vector<std::shared_ptr<QtRocket::SimulationExtension>>& extensions =
+        loaded->document->getSimulation(0)->getSimulationExtensions();
+    ASSERT_EQ(extensions.size(), 3U);
+    const auto* const stopBack = dynamic_cast<const QtRocket::StopSimulation*>(extensions[0].get());
+    ASSERT_NE(stopBack, nullptr);
+    EXPECT_EQ(stopBack->getStopTime(), 3);
+    EXPECT_EQ(stopBack->getReportRate(), 500);
+    EXPECT_EQ(stopBack->getConfig().keySet(), (std::vector<std::string>{"stopTime"}));
+    EXPECT_TRUE(stopBack->getConfig().get("stopTime") == QtRocket::Config::Value{3});
+    EXPECT_NE(dynamic_cast<const QtRocket::DampingMoment*>(extensions[1].get()), nullptr);
+    EXPECT_NE(dynamic_cast<const QtRocket::PrintSimulation*>(extensions[2].get()), nullptr);
 }
 
 /// A warning set that reached its cap as the loader's set of a flight's stored warnings does:

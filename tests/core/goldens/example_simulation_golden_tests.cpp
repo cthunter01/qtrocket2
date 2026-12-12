@@ -251,6 +251,7 @@
 #include "QtRocket/simulation/FlightEvent.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "QtRocket/simulation/extension/example/AirStart.h"
 #include "QtRocket/simulation/extension/example/RollControl.h"
@@ -284,6 +285,7 @@ using QtRocket::RollControl;
 using QtRocket::ScriptingExtension;
 using QtRocket::Simulation;
 using QtRocket::SimulationExtension;
+using QtRocket::SimulationExtensionOutput;
 using QtRocket::SimulationExtensionRegistry;
 using QtRocket::Test::addComparedRun;
 using QtRocket::Test::compareSimulation;
@@ -1659,7 +1661,8 @@ TEST(ExampleSimulationGoldenMutations, ADroppedStageWithoutARecoveryDeviceIsTold
 /// The names of the extensions @p ids of the bundled registry, as their golden forms have them.
 [[nodiscard]] json bundledForm(std::string_view id)
 {
-    const SimulationExtensionRegistry          registry  = SimulationExtensionRegistry::bundled();
+    const SimulationExtensionRegistry registry =
+        SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet());
     const std::unique_ptr<SimulationExtension> extension = registry.create(id);
     return extension == nullptr ? json{} : goldenFormOf(*extension);
 }

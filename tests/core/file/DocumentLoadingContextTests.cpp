@@ -17,6 +17,7 @@
 #include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/preset/ComponentPresetDatabase.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 
 namespace
@@ -71,7 +72,8 @@ TEST(DocumentLoadingContext, KeepsWhatItIsGiven)
     const std::unique_ptr<QtRocket::OpenRocketDocument> document =
         QtRocket::OpenRocketDocumentFactory::createEmptyRocket();
     const QtRocket::SimulationExtensionRegistry extensions =
-        QtRocket::SimulationExtensionRegistry::bundled();
+        QtRocket::SimulationExtensionRegistry::bundled(
+            QtRocket::SimulationExtensionOutput::quiet());
 
     DocumentLoadingContext context;
     context.setFileVersion(110);

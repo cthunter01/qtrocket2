@@ -1,6 +1,7 @@
 #include "TestGuiServices.h"
 
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 
 namespace QtRocket::Gui::Test
@@ -8,7 +9,7 @@ namespace QtRocket::Gui::Test
 
 TestGuiServices::TestGuiServices()
   : m_motorFinder(m_motors),
-    m_extensions(SimulationExtensionRegistry::bundled()),
+    m_extensions(SimulationExtensionRegistry::bundled(SimulationExtensionOutput::quiet())),
     m_view3DBackend(m_preferences),
     m_services(m_preferences, m_materials, m_motors, m_presets, m_context, m_prompts)
 {
