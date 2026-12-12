@@ -55,7 +55,7 @@ TEST_F(ComponentModifierTest, IsTheDefinitionForTheComponent)
     EXPECT_EQ(modifier.getDefinition().texts.nameKey, "optimization.modifier.nosecone.length");
 }
 
-// GenericModifier.java:286-305: the getter times the multiplier; the setter gets the SI value the
+// GenericModifier.java:75-94: the getter times the multiplier; the setter gets the SI value the
 // scaled value stands for, divided by the multiplier (a radius optimized as a diameter).
 TEST_F(ComponentModifierTest, ReadsAndWritesTheComponentTimesItsMultiplier)
 {

@@ -17,7 +17,7 @@ using QtRocket::MaximizationGoal;
 using QtRocket::MinimizationGoal;
 using QtRocket::ValueSeekGoal;
 
-// MaximizationGoal.java:17-19: the opposite of the value.
+// MaximizationGoal.java:13-16: the opposite of the value.
 TEST(OptimizationGoals, MaximizationMinimizesTheOpposite)
 {
     const MaximizationGoal goal;
@@ -27,7 +27,7 @@ TEST(OptimizationGoals, MaximizationMinimizesTheOpposite)
     EXPECT_TRUE(std::isnan(goal.getMinimizationParameter(std::nan(""))));
 }
 
-// MinimizationGoal.java:17-19: the value itself.
+// MinimizationGoal.java:13-16: the value itself.
 TEST(OptimizationGoals, MinimizationMinimizesTheValue)
 {
     const MinimizationGoal goal;

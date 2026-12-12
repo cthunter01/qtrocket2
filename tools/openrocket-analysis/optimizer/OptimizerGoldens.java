@@ -15,12 +15,15 @@ import com.google.inject.Module;
 import com.google.inject.util.Modules;
 
 import info.openrocket.core.ServicesForTesting;
+import info.openrocket.core.aerodynamics.BarrowmanCalculator;
+import info.openrocket.core.aerodynamics.FlightConditions;
 import info.openrocket.core.database.ComponentPresetDao;
 import info.openrocket.core.database.motor.MotorDatabase;
 import info.openrocket.core.database.motor.ThrustCurveMotorSetDatabase;
 import info.openrocket.core.document.OpenRocketDocument;
 import info.openrocket.core.document.Simulation;
 import info.openrocket.core.file.GeneralRocketLoader;
+import info.openrocket.core.masscalc.MassCalculator;
 import info.openrocket.core.models.wind.WindModelType;
 import info.openrocket.core.optimization.general.Function;
 import info.openrocket.core.optimization.general.FunctionOptimizer;
@@ -47,12 +50,16 @@ import info.openrocket.core.optimization.rocketoptimization.parameters.Stability
 import info.openrocket.core.optimization.services.OptimizationServiceHelper;
 import info.openrocket.core.plugin.PluginModule;
 import info.openrocket.core.preferences.ApplicationPreferences;
+import info.openrocket.core.rocketcomponent.FlightConfiguration;
 import info.openrocket.core.rocketcomponent.RocketComponent;
+import info.openrocket.core.rocketcomponent.SymmetricComponent;
 import info.openrocket.core.simulation.SimulationOptions;
 import info.openrocket.core.startup.Application;
 import info.openrocket.core.unit.UnitGroup;
 import info.openrocket.core.unit.Value;
+import info.openrocket.core.util.CoordinateIF;
 import info.openrocket.core.util.MathUtil;
+import info.openrocket.core.util.Pair;
 import probe.DeterministicUuids;
 
 /**
@@ -82,7 +89,10 @@ import probe.DeterministicUuids;
  * path. Every case is replayed from its recorded values with the optimizer's own decisions (the golden section
  * search's region and guess order, the multidirectional search's sorts and acceptance), the replay checked to give the
  * recorded steps, and refused when a decision's two values lie within {@link #STABILITY_MARGIN} (a flight:
- * {@link #FLIGHT_MARGIN}) of each other, relative to their scale.
+ * {@link #FLIGHT_MARGIN}) of each other, relative to their scale. The stability domain's decisions (in or out: a
+ * last-bit difference of the stability there turns a value into (d + 1) 1e200) are checked too: a case is refused when
+ * the stability of an evaluation in the lazy list lies within {@link #STABILITY_MARGIN} of a limit that is set,
+ * relative to the larger magnitude of the two ({@link MarginRecordingDomain}).
  * <p>
  * The preferences are the goldens' (ServicesForTesting's, as AnalysisEnvironment sets them up) but for the default
  * Mach number, which StabilityParameter and StabilityDomain read: 0.3, a real installation's (its test preferences
@@ -339,19 +349,23 @@ public final class OptimizerGoldens {
 			case "seek" -> new ValueSeekGoal(c.seek());
 			default -> throw new IllegalArgumentException(c.goal());
 		};
-		SimulationDomain domain = c.domain() == null ? new IdentitySimulationDomain()
-				: new StabilityDomain(c.domain().minimum(), c.domain().minAbsolute(), c.domain().maximum(),
-						c.domain().maxAbsolute());
+		MarginRecordingDomain recordingDomain = c.domain() == null ? null : new MarginRecordingDomain(c.domain());
+		SimulationDomain domain = recordingDomain == null ? new IdentitySimulationDomain() : recordingDomain;
 
 		RocketOptimizationFunction function = new RocketOptimizationFunction(simulation, parameter, goal, domain,
 				modifiers);
 		List<Heard> heard = Collections.synchronizedList(new ArrayList<>());
+		Map<List<Long>, Double> domainMargins = Collections.synchronizedMap(new HashMap<>());
 		function.addRocketOptimizationListener((point, state, domainReference, parameterValue, goalValue) -> {
 			double[] values = new double[state.length];
 			for (int i = 0; i < state.length; i++) {
 				values[i] = state[i].getValue();
 			}
 			heard.add(new Heard(point.asArray(), values, domainReference, parameterValue, goalValue));
+			if (recordingDomain != null) {
+				// The evaluation's domain margin, computed on this thread right before (one evaluation thread).
+				domainMargins.putIfAbsent(bits(point.asArray()), recordingDomain.lastMargin());
+			}
 		});
 
 		LazyRecordingCache cache = new LazyRecordingCache();
@@ -406,6 +420,22 @@ public final class OptimizerGoldens {
 		if (!(replay.margin >= limit)) {
 			throw new IllegalStateException(c.name() + ": a near tie, a margin of " + replay.margin + " at step "
 					+ replay.marginStep + " (" + replay.marginValues + "): choose another case");
+		}
+		if (recordingDomain != null) {
+			// The domain's decisions: how close each evaluation of the lazy list lies to a limit that is set.
+			double domainMargin = Double.POSITIVE_INFINITY;
+			for (Point point : lazy) {
+				Double m = domainMargins.get(bits(point.asArray()));
+				if (m == null) {
+					throw new IllegalStateException(c.name() + ": no domain margin of " + point);
+				}
+				domainMargin = Math.min(domainMargin, m);
+			}
+			System.err.println("  smallest domain margin " + domainMargin);
+			if (!(domainMargin >= STABILITY_MARGIN)) {
+				throw new IllegalStateException(c.name() + ": an evaluation within " + domainMargin
+						+ " of a limit of the required stability: choose another case");
+			}
 		}
 
 		Map<String, Object> root = AnalysisJson.object();
@@ -528,6 +558,80 @@ public final class OptimizerGoldens {
 			}
 		}
 		throw new IllegalArgumentException("an unknown unit group");
+	}
+
+	/**
+	 * The case's {@link StabilityDomain}, which also computes how close each evaluation's stability lies to the limits
+	 * that are set: the domain's in-or-out decisions are near ties of their own. The stability is computed as
+	 * StabilityDomain.getDistanceToDomain() computes it (StabilityDomain.java:65-98: the worst CP at the default Mach,
+	 * AOA 0, roll 0, minus the launch CG; relative to the largest diameter of the active symmetric components), and a
+	 * limit's margin is |limit - stability| relative to the larger magnitude of the two (the absolute or the relative
+	 * stability, as the limit is). Every limit that is set counts, even one Java does not reach because an earlier
+	 * one decided. A NaN stability (no CP or CG weight) gives no margin. The executor has ONE evaluation thread, so the
+	 * function's listener reads the margin of the evaluation it hears right after the domain computed it on that
+	 * thread ({@link #lastMargin()}).
+	 */
+	static final class MarginRecordingDomain implements SimulationDomain {
+		private final Limits limits;
+		private final StabilityDomain domain;
+		private final ThreadLocal<Double> last = new ThreadLocal<>();
+
+		MarginRecordingDomain(Limits limits) {
+			this.limits = limits;
+			this.domain = new StabilityDomain(limits.minimum(), limits.minAbsolute(), limits.maximum(),
+					limits.maxAbsolute());
+		}
+
+		@Override
+		public Pair<Double, Value> getDistanceToDomain(Simulation simulation) {
+			Pair<Double, Value> distance = domain.getDistanceToDomain(simulation);
+			last.set(margin(simulation));
+			return distance;
+		}
+
+		/** The margin of the last evaluation on this thread. */
+		double lastMargin() {
+			Double margin = last.get();
+			if (margin == null) {
+				throw new IllegalStateException("no domain decision on this thread");
+			}
+			return margin;
+		}
+
+		private double margin(Simulation simulation) {
+			FlightConfiguration configuration = simulation.getActiveConfiguration();
+			FlightConditions conditions = new FlightConditions(configuration);
+			conditions.setMach(Application.getPreferences().getDefaultMach());
+			conditions.setAOA(0);
+			conditions.setRollRate(0);
+			CoordinateIF cp = new BarrowmanCalculator().getWorstCP(configuration, conditions, null);
+			CoordinateIF cg = MassCalculator.calculateLaunch(configuration).getCM();
+			double cpx = cp.getWeight() > 0.000001 ? cp.getX() : Double.NaN;
+			double cgx = cg.getWeight() > 0.000001 ? cg.getX() : Double.NaN;
+			double absolute = cpx - cgx;
+			double diameter = 0;
+			for (RocketComponent component : configuration.getActiveComponents()) {
+				if (component instanceof SymmetricComponent symmetric) {
+					diameter = MathUtil.max(diameter, symmetric.getForeRadius() * 2, symmetric.getAftRadius() * 2);
+				}
+			}
+			double relative = absolute / diameter;
+			double margin = Double.POSITIVE_INFINITY;
+			if (!Double.isNaN(limits.minimum())) {
+				margin = Math.min(margin, limitMargin(limits.minimum(), limits.minAbsolute() ? absolute : relative));
+			}
+			if (!Double.isNaN(limits.maximum())) {
+				margin = Math.min(margin, limitMargin(limits.maximum(), limits.maxAbsolute() ? absolute : relative));
+			}
+			return margin;
+		}
+
+		private static double limitMargin(double limit, double stability) {
+			if (Double.isNaN(stability)) {
+				return Double.POSITIVE_INFINITY;
+			}
+			return Math.abs(limit - stability) / Math.max(Math.abs(limit), Math.abs(stability));
+		}
 	}
 
 	// ---------------------------------------------------------------------------------------------- the replays

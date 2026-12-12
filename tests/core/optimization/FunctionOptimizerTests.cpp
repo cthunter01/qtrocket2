@@ -1,7 +1,10 @@
 #include "QtRocket/optimization/FunctionOptimizer.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -92,6 +95,66 @@ void runSupplyingInOrder(FunctionOptimizer& optimizer, RecordingOptimizationCont
 {
     optimizer.start(initial());
     supplyUntilTheEnd(optimizer, controller);
+}
+
+/// What a controller does to its optimizer from inside stepTaken().
+enum class InsideStep : std::uint8_t
+{
+    END,   ///< nothing; it returns false
+    STOP,  ///< stop(), and returns true
+    FAIL,  ///< fail(), and returns true
+};
+
+/// The message of the failure InsideStep::FAIL gives.
+constexpr std::string_view kFailureInsideStep = "the controller failed the run";
+
+/// A controller that does @p inside to @p optimizer at step @p atStep (from 1), goes on before it
+/// and ends the run at the step after it (so that a stop or failure the optimizer lost ends the
+/// run FINISHED, not never). Run 3's dialog worker is a controller that may stop or fail the run
+/// as it hears a step.
+[[nodiscard]] RecordingOptimizationController::Decision actingAtStep(FunctionOptimizer& optimizer,
+                                                                     int atStep, InsideStep inside)
+{
+    return [&optimizer, atStep, inside](const QtRocket::OptimizationStepData&) {
+        if (optimizer.stepCount() != atStep)
+        {
+            return optimizer.stepCount() < atStep;
+        }
+        switch (inside)
+        {
+            case InsideStep::END:
+                return false;
+            case InsideStep::STOP:
+                optimizer.stop();
+                return true;
+            case InsideStep::FAIL:
+                optimizer.fail(
+                    QtRocket::fail(QtRocket::ErrorCode::UNKNOWN, std::string(kFailureInsideStep))
+                        .error());
+                return true;
+        }
+        return true;
+    };
+}
+
+/// Runs @p optimizer from @p start, on the quadratic with its minimum at @p minimum, with a
+/// controller that does @p inside at step @p atStep, supplying the needed points in order; returns
+/// the record of the run.
+[[nodiscard]] OptimizerPathRecord runActingAtStep(FunctionOptimizer&       optimizer,
+                                                  const OptimizationPoint& start,
+                                                  const OptimizationPoint& minimum, int atStep,
+                                                  InsideStep inside)
+{
+    RecordingOptimizationController controller(actingAtStep(optimizer, atStep, inside));
+    optimizer.start(start);
+    while (optimizer.advance(controller) == Status::WAITING)
+    {
+        for (const OptimizationPoint& point : optimizer.neededPoints())
+        {
+            optimizer.supplyValue(point, point.sub(minimum).length2());
+        }
+    }
+    return recordOf(controller, optimizer);
 }
 
 }  // namespace
@@ -238,4 +301,69 @@ TEST(FunctionOptimizer, EndsWhenTheControllerSaysSo)
     EXPECT_EQ(optimizer.status(), Status::FINISHED);
     EXPECT_EQ(optimizer.stepCount(), 1);
     EXPECT_EQ(optimizer.cache().evaluations().size(), 5U);
+}
+
+// The controller may stop the run from inside stepTaken() (Java: the worker interrupted while its
+// controller hears a step; the search checks Thread.interrupted() right after the call). The step
+// is the last, and the run ends as when the controller says so: here the golden section search
+// aborts the guess it kept, where a stop applied in the middle of the step would abort it from the
+// queue and fail the next wait for it.
+TEST(FunctionOptimizer, StopsAGoldenSectionSearchFromInsideTheController)
+{
+    GoldenSectionSearchOptimizer ended;
+    const OptimizerPathRecord    expected =
+        runActingAtStep(ended, OptimizationPoint{0.5}, OptimizationPoint{0.3}, 1, InsideStep::END);
+    ASSERT_EQ(ended.status(), Status::FINISHED);
+
+    GoldenSectionSearchOptimizer stopped;
+    OptimizerPathRecord          actual;
+    EXPECT_NO_THROW(actual = runActingAtStep(stopped, OptimizationPoint{0.5},
+                                             OptimizationPoint{0.3}, 1, InsideStep::STOP));
+    EXPECT_EQ(stopped.status(), Status::STOPPED);
+    EXPECT_EQ(stopped.stepCount(), 1);
+    EXPECT_TRUE(sameOptimizerPath(expected, actual));
+    EXPECT_EQ(stopped.cache().evaluations().size(), 4U);
+    EXPECT_TRUE(stopped.cache().queuedPoints().empty());
+    EXPECT_TRUE(stopped.neededPoints().empty());
+    EXPECT_FALSE(stopped.error().has_value());
+}
+
+TEST(FunctionOptimizer, StopsAMultidirectionalSearchFromInsideTheController)
+{
+    MultidirectionalSearchOptimizer ended;
+    const OptimizerPathRecord       expected =
+        runActingAtStep(ended, initial(), optimum(), 3, InsideStep::END);
+    ASSERT_EQ(ended.status(), Status::FINISHED);
+
+    MultidirectionalSearchOptimizer stopped;
+    const OptimizerPathRecord       actual =
+        runActingAtStep(stopped, initial(), optimum(), 3, InsideStep::STOP);
+    EXPECT_EQ(stopped.status(), Status::STOPPED);
+    EXPECT_EQ(stopped.stepCount(), 3);
+    EXPECT_TRUE(sameOptimizerPath(expected, actual));
+    EXPECT_TRUE(stopped.neededPoints().empty());
+
+    // Ended: nothing happens any more.
+    RecordingOptimizationController controller;
+    EXPECT_EQ(stopped.advance(controller), Status::STOPPED);
+    stopped.stop();
+    EXPECT_EQ(stopped.status(), Status::STOPPED);
+}
+
+TEST(FunctionOptimizer, FailsFromInsideTheController)
+{
+    GoldenSectionSearchOptimizer ended;
+    const OptimizerPathRecord    expected =
+        runActingAtStep(ended, OptimizationPoint{0.5}, OptimizationPoint{0.3}, 2, InsideStep::END);
+
+    GoldenSectionSearchOptimizer failed;
+    OptimizerPathRecord          actual;
+    EXPECT_NO_THROW(actual = runActingAtStep(failed, OptimizationPoint{0.5}, OptimizationPoint{0.3},
+                                             2, InsideStep::FAIL));
+    EXPECT_EQ(failed.status(), Status::FAILED);
+    EXPECT_EQ(failed.stepCount(), 2);
+    EXPECT_EQ(failed.error().value_or(QtRocket::Error{}).message, kFailureInsideStep);
+    EXPECT_TRUE(failed.cache().queuedPoints().empty());
+    EXPECT_TRUE(failed.neededPoints().empty());
+    EXPECT_TRUE(sameOptimizerPath(expected, actual));
 }

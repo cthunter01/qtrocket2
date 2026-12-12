@@ -142,7 +142,7 @@ TEST(SynchronousOptimizationDriver, FailsWithTheFunctionsError)
     EXPECT_EQ(optimizer.cache().evaluations().size(), 3U);
 }
 
-// SimulationBasedParameter.java:273-275: a cancelled flight is Java's InterruptedException, which
+// SimulationBasedParameter.java:44-46: a cancelled flight is Java's InterruptedException, which
 // stops the optimization rather than failing it (RocketOptimizationFunction's
 // ErrorCode::CANCELLED).
 TEST(SynchronousOptimizationDriver, StopsOnACancelledEvaluation)

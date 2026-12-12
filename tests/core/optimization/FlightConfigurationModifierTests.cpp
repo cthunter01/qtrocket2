@@ -95,7 +95,7 @@ TEST_F(FlightConfigurationModifierTest, HasOpenRocketsTexts)
     EXPECT_EQ(altitude.getUnitGroup(), UnitGroupId::DISTANCE);
 }
 
-// FlightConfigurationModifier.java:463-464: the motor mount's MotorConfiguration of the
+// FlightConfigurationModifier.java:78-79: the motor mount's MotorConfiguration of the
 // simulation's configuration.
 TEST_F(FlightConfigurationModifierTest, ModifiesTheIgnitionDelayOfTheSimulationsConfiguration)
 {
@@ -156,7 +156,7 @@ TEST_F(FlightConfigurationModifierTest, InitializesTheDeploymentAltitudesEventTo
     EXPECT_EQ(deployments().getDefault().getDeployEvent(), DeployEvent::APOGEE);
 }
 
-// FlightConfigurationModifier.java:457-461.
+// FlightConfigurationModifier.java:72-76.
 TEST_F(FlightConfigurationModifierTest, FailsForAComponentNotInTheRocket)
 {
     const FlightConfigurationModifier altitude(Parameter::DEPLOYMENT_ALTITUDE,

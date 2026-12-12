@@ -17,7 +17,7 @@ namespace QtRocket::ModifierSupport
 {
 
 /// Java's OptimizationException "Could not find component of type <class> with correct ID"
-/// (GenericComponentModifier.java:56-57, FlightConfigurationModifier.java:69-70), with the Java
+/// (GenericComponentModifier.java:56-57, FlightConfigurationModifier.java:74-75), with the Java
 /// class name of @p kind.
 [[nodiscard]] inline std::unexpected<Error> componentNotFound(ComponentKind kind)
 {

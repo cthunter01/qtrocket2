@@ -32,8 +32,10 @@ class OptimizationController;
 ///   from (0) with the value NaN) to the current point and min, with the step size c - a.
 /// - the end: the outstanding guess is aborted (never evaluated: FunctionOptimizer's lazy
 ///   evaluation; Java's executor evaluated it or not as its thread went).
-/// With OpenRocket's dialog's controller (StepSizeLimitController) a run takes 11 steps
-/// (0.618^11 < 0.005) and evaluates 14 points: a, d, b, c and one guess per step but the last.
+/// With OpenRocket's dialog's controller (StepSizeLimitController) a run takes 11 steps (the step
+/// size of step k is c - a = kAlpha^(k + 1): step 10's 0.618^11 = 0.005025 goes on, step 11's
+/// 0.618^12 = 0.0031 < 0.005 ends it) and evaluates 14 points: a, d, b, c and one guess per step
+/// but the last.
 ///
 /// Kept from OpenRocket: a guess that equals another point within OptimizationPoint's tolerance
 /// shares its queued entry, so aborting it drops the other's (Java then throws an

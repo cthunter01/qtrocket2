@@ -229,7 +229,7 @@ TEST(StabilityParameter, TheProbesMachIsTheDefault)
     EXPECT_EQ(defaultMach(), 0.3);
 }
 
-// The probe's PARAMETERS lines (StabilityParameter.java:344-346, 395-401): "Stability (" and the
+// The probe's PARAMETERS lines (StabilityParameter.java:40-42, 90-97): "Stability (" and the
 // default unit of the group and ")".
 TEST(StabilityParameter, IsNamedWithTheDefaultUnit)
 {

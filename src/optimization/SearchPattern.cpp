@@ -26,7 +26,7 @@ std::vector<OptimizationPoint> square(std::size_t dimensionality)
 
 std::vector<OptimizationPoint> regularSimplex(std::size_t dimensionality)
 {
-    // SearchPattern.java:69-93.
+    // SearchPattern.java:37-92.
     if (dimensionality == 0)
     {
         bug("Illegal dimensionality 0");

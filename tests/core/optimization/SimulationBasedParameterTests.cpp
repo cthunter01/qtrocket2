@@ -286,7 +286,7 @@ TEST(SimulationBasedParameter, IsTheValueOfASuccessfulFlight)
     EXPECT_EQ(flight.simulation.getSimulatedData(), nullptr);
 }
 
-// SimulationBasedParameter.java:270-272: "Calculation errors result in illegal value".
+// SimulationBasedParameter.java:41-43: "Calculation errors result in illegal value".
 TEST(SimulationBasedParameter, IsNaNForAFailedCalculation)
 {
     const Result<double> value = failingValue(FlightFailure::CALCULATION_WITH_BRANCH);
@@ -304,7 +304,7 @@ TEST(SimulationBasedParameter, FailsForACalculationThatNamesNoBranch)
     EXPECT_EQ(value.error().message, "the numbers went wrong");
 }
 
-// SimulationBasedParameter.java:276-279: "Other exceptions fail" (an OptimizationException).
+// SimulationBasedParameter.java:47-50: "Other exceptions fail" (an OptimizationException).
 TEST(SimulationBasedParameter, FailsForAnotherSimulationException)
 {
     const Result<double> value = failingValue(FlightFailure::SIMULATION_EXCEPTION);
@@ -313,7 +313,7 @@ TEST(SimulationBasedParameter, FailsForAnotherSimulationException)
     EXPECT_EQ(value.error().message, "the listener gave up");
 }
 
-// SimulationBasedParameter.java:273-275: "Simulation cancellation stops the optimization".
+// SimulationBasedParameter.java:44-46: "Simulation cancellation stops the optimization".
 TEST(SimulationBasedParameter, IsCancelledByACancelledFlight)
 {
     const Result<double> value = failingValue(FlightFailure::CANCELLATION);

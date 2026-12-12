@@ -40,7 +40,10 @@ class OptimizationController;
 /// a quadratic, as its threads go, where QtRocket always counts the 14 the search waits for.
 ///
 /// Stopping: stop() ends the optimizer where it is (Java: the worker thread is interrupted, which
-/// ends optimize() with an InterruptedException caught by the optimizer). OpenRocket bug 161
+/// ends optimize() with an InterruptedException caught by the optimizer). The controller may call
+/// stop() or fail() from stepTaken() (run 3's dialog worker is the controller): as Java, which
+/// checks Thread.interrupted() right after the controller's call, the step is then the run's last,
+/// and advance() returns STOPPED or FAILED once stepTaken() has returned. OpenRocket bug 161
 /// (its core part): Java's optimizers then log the value at their optimum point through the
 /// cache's getValue(), which throws an IllegalStateException when that point was never evaluated
 /// (a stop during the first evaluations: "Point[0.0] is not in function cache." for the golden
@@ -114,11 +117,17 @@ public:
     /// Ends the optimization where it is (Java's interrupt): the status becomes STOPPED, no value
     /// is read (OpenRocket bug 161, see the class comment) and no point will be needed. Nothing
     /// happens once the optimizer has ended; before start(), the optimizer can no longer start.
+    /// Called from the controller's stepTaken() during advance(), it takes effect when stepTaken()
+    /// returns: the step heard is the last, and advance() returns STOPPED (Java: the interrupt
+    /// seen right after the controller's call ends the run as the controller's false would).
     void stop();
 
     /// Ends the optimization with @p error (Java: the function's OptimizationException out of
-    /// optimize()): the status becomes FAILED and error() holds it.
-    /// @throws BugError unless the status is RUNNING or WAITING
+    /// optimize()): the status becomes FAILED and error() holds it. Called from the controller's
+    /// stepTaken() during advance(), it takes effect as stop() does there: advance() returns
+    /// FAILED.
+    /// @throws BugError unless the status is RUNNING or WAITING, or when stop() or fail() was
+    ///         called already during the same controller call
     void fail(Error error);
 
     /// The error the optimization FAILED with.
@@ -152,7 +161,9 @@ protected:
     /// The run's cache, for the algorithm.
     [[nodiscard]] OptimizationCache& mutableCache() noexcept { return m_cache; }
 
-    /// Records @p step and asks @p controller whether to go on.
+    /// Records @p step and asks @p controller whether to go on: false when the controller says
+    /// so, or when it called stop() or fail() during its stepTaken() (the algorithm then ends as
+    /// after the controller's false, and advance() applies the stop or the failure).
     [[nodiscard]] bool takeStep(OptimizationController& controller, OptimizationStepData step);
 
     /// Records @p error for the algorithm's own failure; returns FAILED for resume().
@@ -174,9 +185,21 @@ private:
     /// value it logs: the golden section search aborts its outstanding guesses).
     virtual void stopped() = 0;
 
-    OptimizationCache                   m_cache;
-    Status                              m_status = Status::NOT_STARTED;
-    std::optional<Error>                m_error;
+    /// Ends the run as stopped (stop()).
+    void endStopped();
+
+    /// Ends the run as failed with @p error (fail()).
+    void endFailed(Error error);
+
+    OptimizationCache    m_cache;
+    Status               m_status = Status::NOT_STARTED;
+    std::optional<Error> m_error;
+    /// Whether advance() runs: a stop() or fail() then comes from the controller's stepTaken().
+    bool m_advancing = false;
+    /// A stop() during advance(), applied when it returns.
+    bool m_stopRequested = false;
+    /// A fail() during advance(), applied when it returns.
+    std::optional<Error>                m_requestedError;
     int                                 m_stepCount = 0;
     std::optional<OptimizationStepData> m_lastStep;
 };

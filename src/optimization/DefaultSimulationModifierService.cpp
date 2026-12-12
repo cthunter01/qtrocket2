@@ -231,7 +231,10 @@ void DefaultSimulationModifierService::setDefaultMinMax(SimulationModifier& modi
     {
         // OpenRocket bug 167: Java sets the minimum v / 2 and then the maximum v * 2, which for a
         // negative v lies below the minimum and pulls it down: the singular range [2v, 2v]. The
-        // smaller end first, then the larger: [2v, v / 2].
+        // smaller end first, then the larger: [2v, v / 2]. A v within MathUtil::equals()' zero
+        // tolerance (|v| < 2.5e-9, a zero but for rounding) stays singular, as zero's [0, 0]:
+        // setMinValue(2v) is a no-op from 0, and setMaxValue(v / 2) pulls the minimum to v / 2
+        // (either order gives [v / 2, v / 2]).
         modifier.setMinValue(twice);
         modifier.setMaxValue(half);
         return;

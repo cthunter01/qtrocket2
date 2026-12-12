@@ -245,6 +245,14 @@ summary value), relative to the larger magnitude of the two or, for a seek goal,
 `Double.MAX_VALUE`s (points outside the unit cube) are the same in both implementations. The smallest margin of each
 case is in its file; the smallest of all is 5.3e-5 (`seek-15-cm-boosters`).
 
+The stability domain's decisions are near ties of their own: a last-bit difference of the stability at a limit turns
+a value into `(d + 1) * 1e200`, which no replay of the recorded values sees. So the program's domain
+(`MarginRecordingDomain`, around OpenRocket's `StabilityDomain`) computes the stability of every evaluation as
+`StabilityDomain` does, and the program refuses a case in which an evaluation of the lazy list lies within 1e-7 of a
+limit that is set (the absolute or the relative stability, as the limit is; relative to the larger magnitude of the
+two; every limit that is set, even one Java does not reach). It prints the smallest of these margins of each case
+(not in the tables); the smallest of all is 4.6e-4 (`minimize-cal-clustered`).
+
 ### Tool fixes
 
 None (`toolFixes` is empty): the cases avoid OpenRocket bug 167, and the run without the dialog is that of the fix

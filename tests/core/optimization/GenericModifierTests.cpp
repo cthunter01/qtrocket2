@@ -163,7 +163,7 @@ TEST_F(GenericModifierTest, KeepsItsMultiplier)
     EXPECT_EQ(m_gm.getMultiplier(), 2.0);
 }
 
-// GenericModifier.java:273-275: a multiplier of zero (within MathUtil.equals()) is refused.
+// GenericModifier.java:62-64: a multiplier of zero (within MathUtil.equals()) is refused.
 TEST(GenericModifier, RefusesAMultiplierOfZero)
 {
     TestValue        value;

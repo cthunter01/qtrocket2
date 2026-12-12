@@ -48,7 +48,11 @@ class SimulationRun;
 /// simulationListeners(), which makes fresh objects at each call (a listener belongs to one live
 /// run). SimulationCalculationExceptions that QtRocket throws without a branch (where Java throws
 /// a BugException: the NaN checks of AbstractSimulationStepper, decision D3) are not calculation
-/// failures here but the run's Error, as their BugException fails Java's optimization.
+/// failures here but the run's Error, which fails the optimization (run 3's dialog: "The
+/// optimization failed to run:" with its message). Java's BugException, a RuntimeException,
+/// escapes the optimizer (ParallelExecutorCache.java:145-146) and OptimizationWorker.run(), which
+/// catches only OptimizationExceptions (OptimizationWorker.java:112-120): OpenRocket's dialog then
+/// ends as if the run had finished, and its bug report dialog shows the exception.
 class SimulationBasedParameter : public OptimizableParameter
 {
 public:

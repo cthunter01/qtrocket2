@@ -43,7 +43,10 @@ class SimulationModifier;
 /// it down, so the range is [2v, 2v], a singular range whose modifier changes nothing (a negative
 /// cant angle of "Simulation extensions"). QtRocket's range is made of the smaller and the larger
 /// of v / 2 and v * 2: [2v, v / 2]. A zero v keeps OpenRocket's [0, 0] (no sensible default: the
-/// user edits it), and a positive one, a NaN and -0.0 keep OpenRocket's range.
+/// user edits it), and a positive one, a NaN and -0.0 keep OpenRocket's range. A negative v within
+/// MathUtil::equals()' zero tolerance (|v| < 2.5e-9: a zero but for rounding) gets the singular
+/// [v / 2, v / 2], as zero keeps [0, 0]: the setters' tolerance takes 2v and v / 2 for the same
+/// value (OpenRocket's range there: [2v, 2v]).
 ///
 /// Kept as OpenRocket has it: a position's range [0, the parent's length] assumes the component is
 /// placed from the top of its parent, so the current value of a component placed otherwise can lie

@@ -2,7 +2,7 @@
 
 // What StabilityParameter and StabilityDomain share: the absolute stability margin of a flight
 // configuration and the largest diameter of a set of components, as both compute them
-// (StabilityParameter.java:349-391, StabilityDomain.java:74-118). Private to src/optimization.
+// (StabilityParameter.java:53-86, StabilityDomain.java:65-98). Private to src/optimization.
 
 #include <limits>
 #include <vector>

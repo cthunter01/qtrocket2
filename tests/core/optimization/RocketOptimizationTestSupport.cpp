@@ -14,78 +14,55 @@
 #include "QtRocket/models/WindModelType.h"
 #include "QtRocket/optimization/ComponentModifier.h"
 #include "QtRocket/optimization/ComponentModifierDefinition.h"
-#include "QtRocket/rocket/BodyTube.h"
+#include "QtRocket/optimization/SimulationModifierDefinitions.h"
 #include "QtRocket/rocket/ComponentKind.h"
-#include "QtRocket/rocket/NoseCone.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
-#include "QtRocket/rocket/TrapezoidFinSet.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
-#include "QtRocket/unit/UnitGroup.h"
+#include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "goldens/GoldenExamples.h"
 
 namespace QtRocket::Test
 {
 
+namespace
+{
+
+/// The row of OpenRocket's table (SimulationModifierDefinitions::forKind()) for @p kind with the
+/// name key @p nameKey.
+[[nodiscard]] ComponentModifierDefinition optimizationTableRow(ComponentKind    kind,
+                                                               std::string_view nameKey)
+{
+    for (const ComponentModifierDefinition& definition :
+         SimulationModifierDefinitions::forKind(kind))
+    {
+        if (definition.texts.nameKey == nameKey)
+        {
+            return definition;
+        }
+    }
+    bug(std::format("no row {} in the modifier table", nameKey));
+}
+
+}  // namespace
+
 ComponentModifierDefinition trapezoidFinSetHeightDefinition()
 {
-    return ComponentModifierDefinition{
-        .texts         = {.nameKey        = "optimization.modifier.trapezoidfinset.height",
-                          .name           = "Height",
-                          .descriptionKey = "optimization.modifier.trapezoidfinset.height.desc",
-                          .description    = "Optimize the height (semi-span) of the fin set."},
-        .unitGroup     = UnitGroupId::LENGTH,
-        .multiplier    = 1.0,
-        .componentKind = ComponentKind::TRAPEZOID_FIN_SET,
-        .getter =
-            [](const RocketComponent& c) {
-                return dynamic_cast<const TrapezoidFinSet&>(c).getHeight();
-            },
-        .setter    = [](RocketComponent& c,
-                        double value) { dynamic_cast<TrapezoidFinSet&>(c).setHeight(value); },
-        .automatic = nullptr};
+    return optimizationTableRow(ComponentKind::TRAPEZOID_FIN_SET,
+                                "optimization.modifier.trapezoidfinset.height");
 }
 
 ComponentModifierDefinition noseConeLengthDefinition()
 {
-    return ComponentModifierDefinition{
-        .texts         = {.nameKey        = "optimization.modifier.nosecone.length",
-                          .name           = "Length",
-                          .descriptionKey = "optimization.modifier.nosecone.length.desc",
-                          .description    = "Optimize the nose cone length."},
-        .unitGroup     = UnitGroupId::LENGTH,
-        .multiplier    = 1.0,
-        .componentKind = ComponentKind::NOSE_CONE,
-        .getter =
-            [](const RocketComponent& c) { return dynamic_cast<const NoseCone&>(c).getLength(); },
-        .setter    = [](RocketComponent& c,
-                        double           value) { dynamic_cast<NoseCone&>(c).setLength(value); },
-        .automatic = nullptr};
+    return optimizationTableRow(ComponentKind::NOSE_CONE, "optimization.modifier.nosecone.length");
 }
 
 ComponentModifierDefinition bodyTubeOuterDiameterDefinition()
 {
-    return ComponentModifierDefinition{
-        .texts         = {.nameKey        = "optimization.modifier.bodytube.outerDiameter",
-                          .name           = "Outer diameter",
-                          .descriptionKey = "optimization.modifier.bodytube.outerDiameter.desc",
-                          .description    = "Optimize the body tube outer diameter while "
-                                            "maintaining the wall thickness."},
-        .unitGroup     = UnitGroupId::LENGTH,
-        .multiplier    = 2.0,
-        .componentKind = ComponentKind::BODY_TUBE,
-        .getter =
-            [](const RocketComponent& c) {
-                return dynamic_cast<const BodyTube&>(c).getOuterRadius();
-            },
-        .setter = [](RocketComponent& c,
-                     double           value) { dynamic_cast<BodyTube&>(c).setOuterRadius(value); },
-        .automatic =
-            [](const RocketComponent& c) {
-                return dynamic_cast<const BodyTube&>(c).isOuterRadiusAutomatic();
-            }};
+    return optimizationTableRow(ComponentKind::BODY_TUBE,
+                                "optimization.modifier.bodytube.outerDiameter");
 }
 
 RocketComponent* optimizationComponentNamed(Rocket& rocket, std::string_view name)

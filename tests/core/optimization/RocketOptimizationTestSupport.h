@@ -1,7 +1,7 @@
 #pragma once
 
-// What the tests of the rocket optimization layer (tests/core/optimization) share: two rows of
-// OpenRocket's modifier table as ComponentModifierDefinitions, components found by name, modifiers
+// What the tests of the rocket optimization layer (tests/core/optimization) share: three rows of
+// OpenRocket's modifier table (SimulationModifierDefinitions'), components found by name, modifiers
 // with the service's default range, the example "A simple model rocket" as the probe
 // rocket-optimization loads it, and a relative comparison of doubles. Test-only.
 
@@ -25,16 +25,17 @@ namespace QtRocket::Test
 {
 
 /// OpenRocket's row "optimization.modifier.trapezoidfinset.height" (UNITS_LENGTH, multiplier 1,
-/// TrapezoidFinSet's Height): DefaultSimulationModifierService.java:75.
+/// TrapezoidFinSet's Height; DefaultSimulationModifierService.java:75), looked up in the
+/// production table SimulationModifierDefinitions::forKind() (a BugError when it is missing).
 [[nodiscard]] ComponentModifierDefinition trapezoidFinSetHeightDefinition();
 
 /// OpenRocket's row "optimization.modifier.nosecone.length" (UNITS_LENGTH, multiplier 1,
-/// NoseCone's Length): DefaultSimulationModifierService.java:59.
+/// NoseCone's Length; DefaultSimulationModifierService.java:59), from forKind() as above.
 [[nodiscard]] ComponentModifierDefinition noseConeLengthDefinition();
 
 /// OpenRocket's row "optimization.modifier.bodytube.outerDiameter" (UNITS_LENGTH, multiplier 2,
-/// BodyTube's OuterRadius, gated by isOuterRadiusAutomatic):
-/// DefaultSimulationModifierService.java:69.
+/// BodyTube's OuterRadius, gated by isOuterRadiusAutomatic;
+/// DefaultSimulationModifierService.java:69), from forKind() as above.
 [[nodiscard]] ComponentModifierDefinition bodyTubeOuterDiameterDefinition();
 
 /// The first component named @p name in @p rocket, in tree order; null when there is none.

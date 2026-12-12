@@ -443,7 +443,7 @@ TEST(OptimizerParametersGolden, AreOpenRockets)
 }
 
 // The dialog's combo of the optimized value lists QtRocket's parameters sorted by name
-// (GeneralOptimizationDialog.java:1010, Comparator.comparing(getName)), "Apogee altitude" first.
+// (GeneralOptimizationDialog.java:1011, Comparator.comparing(getName)), "Apogee altitude" first.
 /// The names of QtRocket's parameters sorted by name (Java's String.compareTo, a stable sort).
 [[nodiscard]] std::vector<std::string> sortedParameterNames()
 {

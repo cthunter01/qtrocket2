@@ -410,6 +410,19 @@ TEST(DefaultSimulationModifierService, DefaultRangeOfANegativeValueIsNotSingular
     EXPECT_EQ(defaultRangeOf(-5.0), std::make_pair(-10.0, -2.5));
 }
 
+// A negative value so close to zero that MathUtil::equals() takes both v / 2 and 2v for zero
+// (|v| < 2.5e-9: a zero but for rounding, as -2.47e-17 of an example) keeps a singular range, as
+// zero keeps [0, 0]: the tolerant setters ignore the second near-zero end, whatever their order, so
+// the range is [v / 2, v / 2] (OpenRocket's: [2v, 2v]). From 2.5e-9 on, bug 167's [2v, v / 2].
+TEST(DefaultSimulationModifierService, DefaultRangeOfANegativeValueWithinZerosToleranceIsSingular)
+{
+    EXPECT_EQ(defaultRangeOf(-1e-12), std::make_pair(-5e-13, -5e-13));
+    EXPECT_EQ(defaultRangeOf(-2.47e-17), std::make_pair(-1.235e-17, -1.235e-17));
+    EXPECT_EQ(defaultRangeOf(-2e-9), std::make_pair(-1e-9, -1e-9));
+    EXPECT_EQ(defaultRangeOf(-2.5e-9), std::make_pair(-5e-9, -1.25e-9));
+    EXPECT_EQ(defaultRangeOf(-1e-8), std::make_pair(-2e-8, -5e-9));
+}
+
 // -0.0 and NaN take OpenRocket's order: -0.0 changes nothing of the minimum 0 (MathUtil.equals())
 // and becomes the maximum; NaN becomes both ends.
 TEST(DefaultSimulationModifierService, DefaultRangeOfMinusZeroAndNaNIsOpenRockets)

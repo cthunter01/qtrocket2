@@ -43,7 +43,42 @@ FunctionOptimizer::Status FunctionOptimizer::advance(OptimizationController& con
         m_status = Status::WAITING;
         return m_status;
     }
-    m_status = resume(controller);
+    m_advancing = true;
+    Status status{};
+    try
+    {
+        status = resume(controller);
+    }
+    catch (...)
+    {
+        // A BugError (the algorithm's, or the controller's own): the run stays where it was.
+        m_advancing     = false;
+        m_stopRequested = false;
+        m_requestedError.reset();
+        throw;
+    }
+    m_advancing = false;
+    if (m_requestedError.has_value())
+    {
+        // The controller failed the run during its stepTaken(); takeStep() ended the algorithm.
+        QTROCKET_ASSERT(status == Status::FINISHED);
+        Error error = std::move(*m_requestedError);
+        m_requestedError.reset();
+        endFailed(std::move(error));
+        return m_status;
+    }
+    if (m_stopRequested)
+    {
+        // The controller stopped the run during its stepTaken(): Java's interrupt, seen right
+        // after the controller's call (GoldenSectionSearchOptimizer.java:186-188,
+        // MultidirectionalSearchOptimizer.java:211-213). takeStep() ended the algorithm, as after
+        // the controller's false (the golden section search aborted its outstanding guess).
+        QTROCKET_ASSERT(status == Status::FINISHED);
+        m_stopRequested = false;
+        endStopped();
+        return m_status;
+    }
+    m_status = status;
     QTROCKET_ASSERT(m_status != Status::WAITING || m_cache.isWaiting());
     return m_status;
 }
@@ -77,6 +112,40 @@ void FunctionOptimizer::stop()
         case Status::WAITING:
             break;
     }
+    if (m_advancing)
+    {
+        // From the controller's stepTaken(): advance() applies it once the call has returned (a
+        // stop after a requested failure changes nothing, as a stop of a FAILED run).
+        if (!m_requestedError.has_value())
+        {
+            m_stopRequested = true;
+        }
+        return;
+    }
+    endStopped();
+}
+
+void FunctionOptimizer::fail(Error error)
+{
+    if (m_status != Status::RUNNING && m_status != Status::WAITING)
+    {
+        bug("fail() of an optimizer that does not run");
+    }
+    if (m_advancing)
+    {
+        // From the controller's stepTaken(): advance() applies it once the call has returned.
+        if (m_stopRequested || m_requestedError.has_value())
+        {
+            bug("fail() of an optimizer that does not run");
+        }
+        m_requestedError = std::move(error);
+        return;
+    }
+    endFailed(std::move(error));
+}
+
+void FunctionOptimizer::endStopped()
+{
     // OpenRocket bug 161: Java's optimizers end an interrupted run by logging the value at their
     // optimum point, which throws an IllegalStateException when that point was never evaluated
     // (MultidirectionalSearchOptimizer.java:221-222, GoldenSectionSearchOptimizer.java:203). Here
@@ -86,12 +155,8 @@ void FunctionOptimizer::stop()
     m_status = Status::STOPPED;
 }
 
-void FunctionOptimizer::fail(Error error)
+void FunctionOptimizer::endFailed(Error error)
 {
-    if (m_status != Status::RUNNING && m_status != Status::WAITING)
-    {
-        bug("fail() of an optimizer that does not run");
-    }
     m_cache.stopWaiting();
     m_error  = std::move(error);
     m_status = Status::FAILED;
@@ -112,7 +177,10 @@ bool FunctionOptimizer::takeStep(OptimizationController& controller, Optimizatio
 {
     ++m_stepCount;
     const OptimizationStepData& recorded = m_lastStep.emplace(std::move(step));
-    return controller.stepTaken(recorded);
+    const bool                  goOn     = controller.stepTaken(recorded);
+    // Java checks Thread.interrupted() right after the controller's call: a stop() or fail() of
+    // the controller's ends the run here, as the controller's false does.
+    return goOn && !m_stopRequested && !m_requestedError.has_value();
 }
 
 FunctionOptimizer::Status FunctionOptimizer::failWith(Error error)
