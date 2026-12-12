@@ -53,6 +53,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenGeometry.cpp
     goldens/GoldenGuiReference.cpp
     goldens/GoldenMismatches.cpp
+    goldens/GoldenOptimizer.cpp
     goldens/GoldenPresets.cpp
     goldens/GoldenResaves.cpp
     goldens/GoldenScaleDialog.cpp
@@ -706,6 +707,7 @@ add_executable(QtRocket_core_tests
     goldens/gui_interop_inputs_tests.cpp
     goldens/materials_pins_golden_tests.cpp
     goldens/motors_golden_tests.cpp
+    goldens/optimizer_golden_tests.cpp
     goldens/ork_interop_saves_tests.cpp
     goldens/ork_resave_diff_golden_tests.cpp
     goldens/ork_roundtrip_golden_tests.cpp

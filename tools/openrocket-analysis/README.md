@@ -1,7 +1,7 @@
 # What OpenRocket's analyses compute: the analysis goldens
 
 `tools/openrocket-analysis` runs Java programs against OpenRocket's compiled classes and writes what OpenRocket's
-analysis features (Milestone 7: the component analysis, and later Monte Carlo and the optimizer) compute for the
+analysis features (Milestone 7: the component analysis and the optimizer, and later Monte Carlo) compute for the
 designs of the goldens, as the JSON tables QtRocket's core is compared with. The tables are committed; neither CMake
 nor CI ever needs Java. They change only through this tool.
 
@@ -13,8 +13,10 @@ databases) and never writes it: each family records OpenRocket's commit in a man
 | Family | Table | Read by |
 |---|---|---|
 | `component-analysis` | `tests/data/goldens/analysis/component-analysis/`: `manifest.json` and one `<input>.json` per example design and test rocket (29 files, about 4 MB) | `tests/core/goldens/component_analysis_golden_tests.cpp` (`ComponentAnalysisGolden`, `ComponentAnalysisGoldenTables`, `ComponentAnalysisGoldenMutation`) through `tests/core/goldens/GoldenComponentAnalysis.h` and `GoldenComponentAnalysisChecks.h` (in `QtRocket_test_support`, so that the GUI's tests of the component analysis dialog can compare with the same tables) |
+| `optimizer` | `tests/data/goldens/analysis/optimizer/`: `manifest.json` and one `<case>.json` per case (9 files, about 60 KB) | `tests/core/goldens/optimizer_golden_tests.cpp` (`OptimizerGolden`, `OptimizerGoldenTables`, `OptimizerGoldenMutation`) through `tests/core/goldens/GoldenOptimizer.h` (in `QtRocket_test_support`, so that the GUI's tests of the optimization dialog can compare with the same paths) |
 
-Each family is a directory beside this README with its program (`component-analysis/ComponentAnalysisGoldens.java`);
+Each family is a directory beside this README with its program (`component-analysis/ComponentAnalysisGoldens.java`,
+`optimizer/OptimizerGoldens.java`);
 `shared/` holds what every family uses: `AnalysisEnvironment` (OpenRocket set up as the goldens' harness sets it
 up) and `AnalysisJson` (the writer).
 
@@ -168,10 +170,127 @@ The worst wind direction of a symmetric design is rounding noise (QtRocket finds
 configurations), so QtRocket's own Worst is checked for what any of several equally bad directions gives: one of
 `getWorstCP()`'s 360 directions, the rocket's CP that of the golden, and the same direction when computed again.
 
+## The family optimizer
+
+`OptimizerGoldens` runs OpenRocket's rocket optimizer (Tools > Rocket optimization) as its dialog runs it and records
+its path. A case is what a user sets up in the dialog: an example design, settled (`AnalysisEnvironment.settle()`)
+and copied as the dialog copies it (`document.copy()`), one of its simulations, the modifiers chosen in the tree
+(`OptimizationServiceHelper.getSimulationModifiers()` of the copy, each `initialize()`d on that simulation, as
+`GeneralOptimizationDialog.startOptimization()` does), the parameter, the goal and the required stability. The run
+is `OptimizationWorker`'s: a `RocketOptimizationFunction` over the simulation, a `ParallelExecutorCache` of one
+thread, the `GoldenSectionSearchOptimizer` for one modifier and the `MultidirectionalSearchOptimizer` for more,
+started at the modifiers' current scaled values, and a controller that ends the run once the step size is below
+`OptimizationWorker.STEP_SIZE_LIMIT` (0.005; a NaN goes on, as the dialog's `stepSize < STEP_SIZE_LIMIT`).
+
+The stability (StabilityParameter and StabilityDomain read `Application.getPreferences().getDefaultMach()`) is at
+Mach 0.3, a real installation's default: the program binds test preferences that answer it over
+`AnalysisEnvironment`'s injector (whose test preferences answer 0), with the same databases.
+
+### The cases
+
+| Case | Example, simulation | Parameter, goal | Required stability | Modifiers | Optimizer |
+|---|---|---|---|---|---|
+| `seek-2-cal-fin-height` | A simple model rocket, 1 | Stability (cal), seek 2 | at least 1 cal | the fin set's height | golden section |
+| `seek-2-cal-fin-height-nose-length` | A simple model rocket, 1 | Stability (cal), seek 2 | at least 1 cal | the fin set's height, the nose cone's length | multidirectional, 2 |
+| `maximize-cal-fins-tube-3d` | A simple model rocket, 1 | Stability (cal), maximize | at most 4 cal | the fin set's root chord and sweep, the body tube's length | multidirectional, 3 |
+| `minimize-cm-two-stage` | Two stage high power rocket, 1 | Stability (cm), minimize | 20 to 50 cm | the sustainer's fin height | golden section |
+| `maximize-cal-pods` | Pods--airframes and winglets, 1 | Stability (cal), maximize | none (the identity domain) | the vertical stabilizer's height, the airframe's length | multidirectional, 2 |
+| `seek-15-cm-boosters` | Parallel booster staging, 1 | Stability (cm), seek 15 cm | at least 2 cal, at most 20 cm | the booster fins' height, the boosters' length, the nose cone's length | multidirectional, 3 |
+| `minimize-cal-clustered` | Clustered motors, 1 | Stability (cal), minimize | at least 2 cal | the nose cone's length | golden section |
+| `maximize-apogee-nose-tube` | A simple model rocket, 1 | Apogee altitude, maximize | at least 1 cal | the nose cone's length, the body tube's length | multidirectional, 2: the first 10 steps |
+
+Together they cover both optimizers (the multidirectional search in two and three dimensions), the three goals, both
+stability parameters, a flight, and every kind of required stability: none, relative, absolute and mixed (a
+relative minimum with an absolute maximum, whose reference is relative). The optimum lies inside the range
+(`seek-*`), on the domain's edge (`maximize-cal-fins-tube-3d`, `minimize-cm-two-stage`, `minimize-cal-clustered`)
+or in a corner of the unit cube, where the multidirectional search reaches points outside it
+(`maximize-cal-pods`, `seek-15-cm-boosters`). No case changes a modifier with a singular range (OpenRocket bug 167:
+a negative or zero current value): the program refuses one.
+
+The flight goal flies the simulation at the stable step without wind, as tools/openrocket-goldens'
+`SimulationDumper` makes a flight reproducible: a time step of 0.01 s, the average wind model with a speed and a
+standard deviation of 0, and the fixed random seed 0 (so every evaluation flies with the pitch and yaw jitter of that
+seed, which QtRocket's stepper draws from the same `java.util.Random` sequence). At the default step of 0.05 s, or
+with turbulence, a flight is not reproducible to the last bit, and neither is a path that compares flights. Its
+controller also ends the run after 10 steps (20 evaluations, of which 19 fly; the last is outside the domain): enough
+for the search's reflections and halvings, at a few seconds of flights in a debug build.
+
+Without the dialog: the dialog writes each step's point into the simulation the function copies (OpenRocket bug 163,
+which QtRocket fixes by giving the function a frozen copy of it); nothing here changes that simulation, which is the
+path of the fix (it differs from the dialog's only where a modifier clamps another's value).
+
+### The lazy evaluation list
+
+OpenRocket's own count of evaluations depends on timing: its evaluation thread evaluates the guesses the golden
+section search aborts and the points the multidirectional search queues after its last step, or not, as the threads
+go. The cache is wrapped to record the LAZY evaluation list, as `tools/openrocket-probes/optimizer-paths` does: every
+point the optimizer waits for that is inside the unit cube and was not waited for before (by `Point`'s own
+`equals()` and `hashCode()`, as the cache's `HashMap` compares them), in the order of the waits, with the cache's
+value of it. QtRocket's optimizers evaluate exactly these points, in this order. Each point is recorded with what the
+function's listener heard of its evaluation (the evaluation of the point with the same coordinates, bit for bit; two
+evaluations of one point must have heard the same), and the program checks that the listener's goal value is the
+cache's.
+
+### Near ties
+
+QtRocket's stability values differ from OpenRocket's in the last bits (a relative 1e-15 measured; a seek goal's
+|v - g| keeps that error of v, about 1e-10 of itself near the sought value), and a flight at the stable step within
+the stable-step tolerances, so a decision of the optimizer between two values that close could go the other way and
+change the path. The program replays every case from its recorded values with the optimizer's own decisions (the
+golden section search's guess order `fa < fd` and its minimum of the four values; the multidirectional search's sorts
+of the simplex, every pair, and its acceptance of each reflection against the current value), checks that the replay
+ends every step at the recorded point, and refuses a case in which two compared values lie within 1e-7 of each other
+(100 times the tolerance of the C++ comparison; a case with flights: 1e-4, 100 times the stable-step tolerance of a
+summary value), relative to the larger magnitude of the two or, for a seek goal, of the sought value. Two
+`Double.MAX_VALUE`s (points outside the unit cube) are the same in both implementations. The smallest margin of each
+case is in its file; the smallest of all is 5.3e-5 (`seek-15-cm-boosters`).
+
+### Tool fixes
+
+None (`toolFixes` is empty): the cases avoid OpenRocket bug 167, and the run without the dialog is that of the fix
+of bug 163 (above). OpenRocket bugs 161 and 162 change nothing a case records, and the timing-dependent evaluation
+count and the leaked evaluation thread (fixed by design in QtRocket) are what the lazy list leaves out.
+
+### The tables
+
+Every double as in the family component-analysis (Java 17's `Double.toString()`, NaN as `"NaN"`).
+
+`manifest.json`: `schema` (`"optimizer-manifest"`), `schemaVersion`, `generator`, `openrocket` (commit, version,
+dirty, Java version), `mach` (0.3), `stepSizeLimit` (0.005), `margins` (the smallest decision margins accepted,
+`stability` and `flight`), `toolFixes` and `cases` (name, file).
+
+`<case>.json`: `schema` (`"optimizer"`), `schemaVersion`, `case`, `description`, `input` (the goldens' input of the
+example), `example` (its file in `data/examples`), `simulation` (`index`, `name`), `flightOptions` (null, or the
+stable flight's `timeStep`, `windModel`, `windAverage`, `windStandardDeviation`, `randomSeed`, `randomSeedFixed`),
+`parameter` (`id`: `stability-relative`, `stability-absolute` or `apogee-altitude`; `name`, `unitGroup`), `goal`
+(`kind`: `maximize`, `minimize` or `seek`, and the sought `value` in SI units), `domain` (`kind`: `identity` or
+`stability` with `minimum`, `minAbsolute`, `maximum`, `maxAbsolute`, NaN for a limit not ticked), `optimizer`
+(`golden-section` or `multidirectional`), `maxSteps` (null or the flight's 10), `modifiers` (each: the component's
+golden `path`, its name `component` and Java class `componentClass`, the modifier's `name`, `unitGroup` (the
+UnitGroup field without `UNITS_`, as tools/openrocket-gui-pins' family optimizer), `min`, `max`, the `current` SI
+value and its `scaled` value), `initial` (the initial point), `steps` (each `[old point, old value, new point, new
+value, step size]` as the controller heard it), `evaluations` (the lazy list, each `[point, value, state, domain
+reference, parameter value]`: the state the modifiers' SI values read back from the evaluation's copy, a Value as
+`[SI value, unit]` or null; the parameter is null outside the domain, the reference null for the identity domain),
+`result` (`optimum`, `value`, `steps`, `evaluations`) and `margin` (`smallest`, at `step`, and its `limit`).
+
+### What the C++ tests compare
+
+`setUpGoldenOptimizerCase()` (GoldenOptimizer.h) sets each case up on QtRocket's classes as the dialog does (the
+example loaded with `loadSettledGoldenExample()`, `OpenRocketDocument::copy()`, the case's modifiers of
+`DefaultSimulationModifierService` found by component path and name, `initialize()`, the stability at the manifest's
+Mach number, and the frozen base: a `duplicateForIndependentSimulation()` of the simulation), and
+`runGoldenOptimizerCase()` runs it through `SynchronousOptimizationDriver` (every evaluation and flight on the test
+thread). Compared (`goldenOptimizerSetupDifferences()`, `goldenOptimizerDifferences()`; tolerances O-M7-10): the
+modifiers' ranges, current and scaled values and the initial point exactly; every step's points and step size, the
+lazy list's points, the states and the counts exactly; every value within a relative 1e-9 (the flight goal: 1e-6),
+a seek goal's value relative to itself plus the sought value; the units of the references and parameter values
+exactly. `OptimizerGoldenMutation` changes the golden one thing at a time and expects the one line that reports it.
+
 ## Running
 
 Requirements: Linux, JDK 17, python3 and an OpenRocket checkout at the commit of `tests/data/goldens/manifest.json`
-(5f164fd0e), which the tables record and `ComponentAnalysisGoldenTables` requires.
+(5f164fd0e), which the tables record and `ComponentAnalysisGoldenTables` and `OptimizerGoldenTables` require.
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-analysis/generate.sh [--check] [family...]
@@ -185,7 +304,8 @@ the rest of the environment (`JAVA`, `JAVAC`, `ALLOW_DIRTY`, `ALLOW_OTHER_COMMIT
 
 Each table is written into the work directory and compared with the committed one byte for byte: an equal table
 leaves the committed file alone, another replaces it, and a committed file the family no longer writes is removed
-(`--check` only compares and exits with status 1). The component analysis takes about ten seconds.
+(`--check` only compares and exits with status 1). The component analysis takes about ten seconds, the optimizer
+about as long.
 
 A new family is a directory with its program, an entry in `all_families` and in the `case` of `generate.sh`, a row in
 the table above, a section here and its table under `tests/data/goldens/analysis/<family>/`.
