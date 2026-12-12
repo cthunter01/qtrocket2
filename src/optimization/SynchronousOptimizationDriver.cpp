@@ -34,6 +34,13 @@ FunctionOptimizer::Status SynchronousOptimizationDriver::run(FunctionOptimizer& 
                 optimizer.stop();
                 return optimizer.status();
             }
+            if (!value.has_value() && value.error().code == ErrorCode::CANCELLED)
+            {
+                // A flight that cancelled itself (Java: SimulationBasedParameter's
+                // InterruptedException, which ends the optimization as an interrupt does).
+                optimizer.stop();
+                return optimizer.status();
+            }
             if (!value.has_value())
             {
                 optimizer.fail(value.error());

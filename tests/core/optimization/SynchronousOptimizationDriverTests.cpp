@@ -64,6 +64,21 @@ using Status = QtRocket::FunctionOptimizer::Status;
         });
 }
 
+/// The quadratic with its minimum at (0.2, 0.4), whose fourth evaluation is cancelled without a
+/// stop of the caller (a flight that cancels itself).
+[[nodiscard]] CallableOptimizationFunction cancelledAtTheFourthEvaluation()
+{
+    return CallableOptimizationFunction(
+        [calls = std::size_t{0}](const OptimizationPoint& point,
+                                 const std::stop_token& /*token*/) mutable -> Result<double> {
+            if (++calls == 4)
+            {
+                return QtRocket::fail(QtRocket::ErrorCode::CANCELLED, "cancelled at evaluation 4");
+            }
+            return point.sub(OptimizationPoint{0.2, 0.4}).length2();
+        });
+}
+
 }  // namespace
 
 TEST(SynchronousOptimizationDriver, RunsToTheEnd)
@@ -124,5 +139,20 @@ TEST(SynchronousOptimizationDriver, FailsWithTheFunctionsError)
               Status::FAILED);
     EXPECT_EQ(optimizer.error().value_or(QtRocket::Error{}).message,
               "probe failure at evaluation 4");
+    EXPECT_EQ(optimizer.cache().evaluations().size(), 3U);
+}
+
+// SimulationBasedParameter.java:273-275: a cancelled flight is Java's InterruptedException, which
+// stops the optimization rather than failing it (RocketOptimizationFunction's
+// ErrorCode::CANCELLED).
+TEST(SynchronousOptimizationDriver, StopsOnACancelledEvaluation)
+{
+    CallableOptimizationFunction    function = cancelledAtTheFourthEvaluation();
+    MultidirectionalSearchOptimizer optimizer;
+    RecordingOptimizationController controller;
+    EXPECT_EQ(SynchronousOptimizationDriver::run(optimizer, OptimizationPoint{0.5, 0.5}, function,
+                                                 controller),
+              Status::STOPPED);
+    EXPECT_FALSE(optimizer.error().has_value());
     EXPECT_EQ(optimizer.cache().evaluations().size(), 3U);
 }
