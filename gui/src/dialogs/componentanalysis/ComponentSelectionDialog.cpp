@@ -29,7 +29,8 @@ ComponentSelectionDialog::ComponentSelectionDialog(OpenRocketDocument&      docu
                                                   initialSelection))
 {
     setObjectName(QStringLiteral("componentSelectionDialog"));
-    //: Hard-coded English in OpenRocket (ComponentSelectionDialog's title)
+    //: Not translated in OpenRocket (ComponentSelectionDialog.java): the title of the component
+    //: chooser
     setWindowTitle(tr("Select Components"));
     setModal(true);
 

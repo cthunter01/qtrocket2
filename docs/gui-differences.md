@@ -1449,19 +1449,20 @@ Export tab (a sweep of one condition, plotted or written to a CSV file). The Ope
 are 127 to 135 (see Component analysis among the bugs above).
 
 - The application has one component analysis dialog, as OpenRocket has. Choosing the item in another window
-  closes it and shows it for that window's design. The settings it closed with (its conditions with their
-  units, Worst, its tabs, the plot and export choices) come back in the next dialog of the same design, unless
-  a dialog of another design was closed in between, and its sweep ranges come back in the next dialog of any
-  design, as in OpenRocket. Choosing the item again in the dialog's own window closes it and shows it anew with
-  the settings it had. OpenRocket's new dialog starts from the settings kept at an earlier close (or the
-  defaults) instead, and OpenRocket then loses track of it: the next choice of the item leaves it open beside
-  the dialog that choice shows, and only its own window's close closes it (`main/ComponentAnalysisRequests.h`).
+  closes it and shows it for that window's design. The settings a dialog closed with (its conditions with their
+  units, Worst, its tabs, the plot and export choices) come back in the next dialog of the same design, and its
+  sweep ranges in the next dialog of any design, as in OpenRocket. The settings are kept for one design at a
+  time: a dialog of another design that closes in between keeps its own in their place, unless its window's
+  close closed it (bug 133) or choosing the item for the first design did. Choosing the item again in the
+  dialog's own window closes it and shows it anew with the settings it had. OpenRocket's new dialog starts from
+  the settings kept at an earlier close (or the defaults) instead, and OpenRocket then loses track of it: the
+  next choice of the item leaves it open beside the dialog that choice shows, and only its own window's close
+  closes it (`main/ComponentAnalysisRequests.h`).
 - As in OpenRocket, the design view keeps the General tab's last conditions after the dialog closes: the figure
   stays turned to the wind direction, and the CP and the overlay's Mach number stay those of the conditions.
 - The tables' Component column keeps its width (200 pixels in Stability and Drag characteristics), and the other
-  columns share the rest equally. OpenRocket widens all the columns in proportion. When a table loses rows (a
-  stage turned off), the selection of the rows that are gone is dropped; OpenRocket keeps it beyond the last
-  row (`dialogs/componentanalysis/ComponentAnalysisGeneralPanel.h`).
+  columns share the rest equally. OpenRocket widens all the columns in proportion
+  (`dialogs/componentanalysis/ComponentAnalysisGeneralPanel.h`).
 - The Plot tab's preset list shows "Total CD vs. Mach number" without the subscript, as its rows' quantity
   lists show their names in both programs; OpenRocket draws the subscript in the preset list. The tables'
   headers and the Export tab's names keep their subscripts, as in OpenRocket
@@ -1471,7 +1472,8 @@ are 127 to 135 (see Component analysis among the bugs above).
   same: OpenRocket's selects the rows from the last one clicked. The arrow keys move without selecting, and Space
   selects or unselects; OpenRocket's arrow keys select the row they reach in place of the others. Ctrl+A (Cmd+A)
   selects the components offered; OpenRocket's selects every row but the Rocket's, of which the analysis then
-  drops those not offered (`tree/SelectableComponentTreeView.h`).
+  drops those not offered (`tree/SelectableComponentTreeView.h`). Escape closes "Select Components" as Cancel
+  does; OpenRocket's has no key for it (`dialogs/componentanalysis/ComponentSelectionDialog.h`).
 - The export writes its file at once, under a wait cursor, without the progress dialog OpenRocket shows when an
   export takes a while ("Exporting component analysis data", with a Cancel). It says "Error writing file" ("An
   error occurred while writing to the file:" and the reason) when the file cannot be written, where OpenRocket

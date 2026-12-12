@@ -192,7 +192,9 @@ void ComponentAnalysisDialog::end()
 
 void ComponentAnalysisDialog::done(int result)
 {
-    end();
+    // Inside an event handler (Close, Escape, the window's close): a BugError is reported, and the
+    // dialog closes all the same.
+    Guard::run([this] { end(); }, context());
     QDialog::done(result);
 }
 
@@ -201,7 +203,7 @@ void ComponentAnalysisDialog::closeEvent(QCloseEvent* event)
     QDialog::closeEvent(event);
     if (event->isAccepted())
     {
-        end();
+        Guard::run([this] { end(); }, context());
     }
 }
 

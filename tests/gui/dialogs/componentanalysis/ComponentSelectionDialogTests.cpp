@@ -151,7 +151,8 @@ TEST_F(ComponentSelectionDialogTest, ChooseGivesTheConfirmedComponentsAndNothing
     EXPECT_EQ(choiceText(chooseAnswered(*document, services.preferences(), offered, {offered.at(2)},
                                         cancel)),
               "none");
-    // Escape, as the window's close button: Java's null.
+    // Escape, QtRocket's (OpenRocket's chooser has no key for it), as the window's close button:
+    // Java's null.
     EXPECT_EQ(choiceText(chooseAnswered(*document, services.preferences(), offered, {}, escape)),
               "none");
 }

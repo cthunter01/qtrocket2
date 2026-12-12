@@ -119,8 +119,9 @@ ComponentAnalysisTableModel::ComponentAnalysisTableModel(Table table, QObject* p
                 withUnit(tr("Aggregate CG Location"), *m_lengthUnit),
                 //: ComponentAnalysisGeneralTab.TabStability.Col.CP
                 withUnit(tr("CP"), *m_lengthUnit),
-                // Hard-coded in OpenRocket (no key): CN with the subscript alpha.
-                QStringLiteral("<html>C<sub>N<sub>\u03B1</sub></sub>"),
+                //: Not translated in OpenRocket (ComponentAnalysisGeneralPanel.java): the
+                //: Stability table's CNa column, CN with the subscript alpha
+                tr("<html>C<sub>N<sub>\u03B1</sub></sub>"),
             };
             m_headerToolTips = {
                 //: ComponentAnalysisGeneralTab.TabStability.Col.Component.ttip
@@ -288,7 +289,7 @@ void ComponentAnalysisTableModel::setTables(const ComponentAnalysisTables& table
     const int        newCount = static_cast<int>(rows.size());
     const int        kept     = std::min(oldCount, newCount);
 
-    // The rows both have first (Java's fireTableDataChanged(): the selection stays on them) ...
+    // The rows both have first (changed in place: the panel clears the views' selection) ...
     for (int row = 0; row < kept; ++row)
     {
         m_rows[static_cast<std::size_t>(row)] = rows[static_cast<std::size_t>(row)];

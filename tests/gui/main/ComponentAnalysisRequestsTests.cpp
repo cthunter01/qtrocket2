@@ -337,6 +337,34 @@ TEST_F(ComponentAnalysisRequestsTest, ARequestWhileItsDialogIsOpenShowsItAgainWi
     EXPECT_EQ(visibleComponentAnalysisDialogs(), 1U);
 }
 
+TEST_F(ComponentAnalysisRequestsTest, ARequestReadsItsDesignsSettingsBeforeTheOpenDialogKeepsItsOwn)
+{
+    // Java's new dialog reads `document == retainedDocument ? retainedSettings : null` in its
+    // constructor, before the windowClosed listener of the dialog showDialog() disposed keeps
+    // that dialog's settings (dispose() posts WINDOW_CLOSED): the second design's kept settings
+    // come back although the first design's dialog was open, and only then are the first
+    // design's kept in their place.
+    const ComponentAnalysisDialog* const closed = request(second());
+    ASSERT_NE(closed, nullptr);
+    changeTheSettingsOf(*closed);
+    const ComponentAnalysisDialog::Settings kept = closed->settings();
+    closed->closeButton().click();
+    ASSERT_EQ(requests().retainedDocument(), &second().document());
+    const QPointer<ComponentAnalysisDialog> replaced = request(first());
+    ASSERT_FALSE(replaced.isNull());
+    const ComponentAnalysisDialog::Settings replacedSettings = stillThere(replaced).settings();
+
+    const ComponentAnalysisDialog* const dialog = request(second());
+    ASSERT_NE(dialog, nullptr);
+    ASSERT_FALSE(replaced.isNull());
+    EXPECT_TRUE(stillThere(replaced).isClosed());
+    EXPECT_EQ(dialog->settings(), kept);
+    EXPECT_FALSE(dialog->generalPanel().worstToggle().isChecked());
+    EXPECT_EQ(dialog->tabs().currentIndex(), 1);
+    EXPECT_EQ(requests().retainedDocument(), &first().document());
+    EXPECT_EQ(requests().retainedSettings(), std::optional(replacedSettings));
+}
+
 TEST_F(ComponentAnalysisRequestsTest, TheEndOfTheApplicationClosesTheDialogBeforeTheWindows)
 {
     // The requests go before the windows (ApplicationSession): the dialog closes then, keeping

@@ -63,10 +63,11 @@ namespace QtRocket::Gui
 /// componentIdAt() the id itself: a click on a row selects its component in the design window
 /// (CAListSelectionListener), by id, as the rows keep no component pointer.
 ///
-/// setTables() keeps the rows where they are, as Java's fireTableDataChanged() does (a JTable keeps
-/// its selected rows over it): the rows both computations have change their data
-/// (dataChanged()), the others are inserted at or removed from the end. A table's selection
-/// stays on its rows.
+/// setTables() keeps the rows where they are: the rows both computations have change their data
+/// (dataChanged()), the others are inserted at or removed from the end, so that a view keeps its
+/// scroll position and column widths, as a JTable does over fireTableDataChanged(). A view's
+/// selection of a kept row is left to the view's owner, which clears it as Java's JTable does over
+/// fireTableDataChanged() (ComponentAnalysisGeneralPanel); that of a removed row goes with it.
 ///
 /// Deviations from OpenRocket:
 /// - The heat map's colour is Qt's conversion of Java's hue, saturation and brightness
@@ -74,6 +75,7 @@ namespace QtRocket::Gui
 ///   a CD that is not finite (or too large for a float) has no heat colour (the table's
 ///   background; Java's turns NaN and an infinity red, a negative infinity green).
 /// - The stripes are those of the delegate (ComponentAnalysisTableDelegate).
+/// - The CNa column's header, a literal Java does not translate, goes through tr().
 class ComponentAnalysisTableModel final : public QAbstractTableModel
 {
     Q_OBJECT

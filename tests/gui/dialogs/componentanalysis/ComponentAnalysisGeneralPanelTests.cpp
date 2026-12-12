@@ -27,6 +27,7 @@
 #include <QGroupBox>
 #include <QItemSelectionModel>
 #include <QLabel>
+#include <QLatin1Char>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QListWidgetItem>
@@ -68,6 +69,7 @@
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/rocket/SymmetricComponent.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Strings.h"
@@ -538,6 +540,18 @@ void selectRows(const QTableView& table, std::initializer_list<int> rows)
     }
 }
 
+/// Expects none of @p panel's tables to have a selected row or a current row.
+void expectNoTableSelection(const ComponentAnalysisGeneralPanel& panel)
+{
+    for (const QTableView* const table :
+         {&panel.stabilityTable(), &panel.dragTable(), &panel.rollTable()})
+    {
+        EXPECT_FALSE(table->selectionModel()->hasSelection()) << table->objectName().toStdString();
+        EXPECT_FALSE(table->selectionModel()->currentIndex().isValid())
+            << table->objectName().toStdString();
+    }
+}
+
 TEST_F(ComponentAnalysisGeneralPanelTest, ARowSelectsItsComponentInTheWindow)
 {
     // CAListSelectionListener: the first selected row's component (RocketPanel.
@@ -576,13 +590,62 @@ TEST_F(ComponentAnalysisGeneralPanelTest, ARowSelectsItsComponentInTheWindow)
     panel.dragTable().selectionModel()->clearSelection();
     EXPECT_TRUE(selection.selectedComponentIds().empty());
 
-    // A computation keeps the table's selected rows and leaves the window alone.
+    // A computation clears every table's selection, and then the window's (Java's
+    // fireTableDataChanged(): the JTable clears its selection, and CAListSelectionListener selects
+    // getComponentForRow(-1), null). Until the review of run 2 this block asserted that the table
+    // kept its rows and the window its selection, citing Java for it.
     selectRows(panel.stabilityTable(), {bodyRow});
-    selection.clearComponentSelection();
+    selectRows(panel.rollTable(), {0});
+    EXPECT_EQ(selection.selectedComponentIds(), std::vector<Uuid>{rocket.getId()});
     panel.machBinding()->setValue(0.5);
     runPendingComputations();
-    EXPECT_TRUE(panel.stabilityTable().selectionModel()->isRowSelected(bodyRow, QModelIndex()));
+    expectNoTableSelection(panel);
     EXPECT_TRUE(selection.selectedComponentIds().empty());
+
+    // Without a table's selection, a computation leaves the window's alone (no table tells it).
+    selection.setSelectedComponent(fins);
+    panel.machBinding()->setValue(0.6);
+    runPendingComputations();
+    expectNoTableSelection(panel);
+    EXPECT_EQ(selection.selectedComponentIds(), std::vector<Uuid>{fins.getId()});
+}
+
+/// Every cell of @p model as a line per row, read in every role a view reads (a cell that still
+/// referred to a component an undo replaced would read freed memory: ASan).
+[[nodiscard]] QStringList everyCellOf(const ComponentAnalysisTableModel& model)
+{
+    QStringList lines;
+    for (int row = 0; row < model.rowCount(); ++row)
+    {
+        QStringList cells;
+        for (int column = 0; column < model.columnCount(); ++column)
+        {
+            const QModelIndex index = model.index(row, column);
+            cells.append(model.data(index, Qt::DisplayRole).toString());
+            cells.append(model.data(index, Qt::ToolTipRole).toString());
+            cells.append(model.data(index, Qt::DecorationRole).isValid() ? QStringLiteral("icon")
+                                                                         : QString());
+            cells.append(
+                model.data(index, ComponentAnalysisTableModel::kComponentIdRole).toString());
+        }
+        lines.append(cells.join(QLatin1Char('|')));
+    }
+    return lines;
+}
+
+/// Whether every row of @p model but a motor's is of a component of @p rocket.
+[[nodiscard]] testing::AssertionResult everyRowIsOf(const ComponentAnalysisTableModel& model,
+                                                    const Rocket&                      rocket)
+{
+    for (int row = 0; row < model.rowCount(); ++row)
+    {
+        const std::optional<Uuid> id = model.componentIdAt(row);
+        if (id.has_value() && rocket.findComponent(*id) == nullptr)
+        {
+            return testing::AssertionFailure() << "row " << row << " is of no component";
+        }
+    }
+    return testing::AssertionSuccess();
 }
 
 TEST_F(ComponentAnalysisGeneralPanelTest, AnUnsupportedStageSelectionShowsTheMassesAndTheReason)
@@ -610,6 +673,36 @@ TEST_F(ComponentAnalysisGeneralPanelTest, AnUnsupportedStageSelectionShowsTheMas
     EXPECT_EQ(panel.warningTexts().last(),
               QtStrings::fromUtf8(BarrowmanCalculator::unsupportedStageSelectionText(
                   "Inner Boosters", "Booster Stage", "Core Stage")));
+}
+
+TEST_F(ComponentAnalysisGeneralPanelTest, AnUndoWhileItIsOpenShowsTheDesignItRestores)
+{
+    // The dialog is modeless: an undo (Rocket::loadFrom(), every component replaced, with the
+    // same ids) reaches it as a change of the rocket, and the rows, which keep component ids,
+    // show the restored components. Worst off, so that the wind direction stays.
+    Gui::Test::CADesignView                        design(Gui::Test::caEstesAlphaIIIDocument());
+    const std::unique_ptr<ComponentAnalysisDialog> dialog = design.makeDialog();
+    const ComponentAnalysisGeneralPanel&           panel  = dialog->generalPanel();
+    panel.worstToggle().setChecked(false);
+    panel.machBinding()->setValue(0.4);
+    runPendingComputations();
+    const QStringList stability = everyCellOf(panel.stabilityModel());
+    const QStringList drag      = everyCellOf(panel.dragModel());
+
+    design.document().addUndoPosition("Lengthen");
+    auto& body =
+        dynamic_cast<SymmetricComponent&>(Gui::Test::componentNamed(design.rocket(), "Body Tube"));
+    body.setLength(2.0 * body.getLength());
+    runPendingComputations();
+    EXPECT_NE(everyCellOf(panel.stabilityModel()), stability);
+
+    design.document().undo();
+    runPendingComputations();
+    EXPECT_EQ(everyCellOf(panel.stabilityModel()), stability);
+    EXPECT_EQ(everyCellOf(panel.dragModel()), drag);
+    EXPECT_TRUE(everyRowIsOf(panel.stabilityModel(), design.rocket()));
+    EXPECT_TRUE(everyRowIsOf(panel.dragModel(), design.rocket()));
+    EXPECT_TRUE(everyRowIsOf(panel.rollModel(), design.rocket()));
 }
 
 }  // namespace

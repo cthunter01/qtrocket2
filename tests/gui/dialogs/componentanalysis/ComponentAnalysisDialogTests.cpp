@@ -10,6 +10,9 @@
 #include <cmath>
 #include <memory>
 #include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 
 #include <QDialog>
 #include <QList>
@@ -38,9 +41,14 @@
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/settings/CsvOptionPreferences.h"
+#include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/widgets/UnitSelector.h"
+#include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/BugError.h"
+#include "RecordingGuardHook.h"
 #include "dialogs/componentanalysis/ComponentAnalysisTestSupport.h"
 
 namespace QtRocket::Gui
@@ -235,6 +243,68 @@ TEST_F(ComponentAnalysisDialogTest, ClosingStoresTheExportsChoicesUnlessItsWindo
         design.services().preferences(), cna));
 }
 
+/// Preferences over an InMemoryPreferences whose writes are a BugError once armed: a bug in the
+/// close of a dialog that stores its choices.
+class FailingWritesPreferences final : public Preferences
+{
+public:
+    FailingWritesPreferences()                                           = default;
+    ~FailingWritesPreferences() override                                 = default;
+    FailingWritesPreferences(const FailingWritesPreferences&)            = delete;
+    FailingWritesPreferences& operator=(const FailingWritesPreferences&) = delete;
+    FailingWritesPreferences(FailingWritesPreferences&&)                 = delete;
+    FailingWritesPreferences& operator=(FailingWritesPreferences&&)      = delete;
+
+    /// Makes every write from now on a BugError (@p fail), or a write again.
+    void failWrites(bool fail) noexcept { m_failing = fail; }
+
+    [[nodiscard]] std::optional<std::string> get(std::string_view key) const override
+    {
+        return m_store.get(key);
+    }
+    void put(std::string_view key, std::string_view value) override
+    {
+        failIfAsked();
+        m_store.put(key, value);
+    }
+    void remove(std::string_view key) override
+    {
+        failIfAsked();
+        m_store.remove(key);
+    }
+    void clear() override
+    {
+        failIfAsked();
+        m_store.clear();
+    }
+    [[nodiscard]] std::vector<std::string> keys() const override { return m_store.keys(); }
+    [[nodiscard]] std::vector<std::string> childrenNames() const override
+    {
+        return m_store.childrenNames();
+    }
+    [[nodiscard]] Preferences& getNode(std::string_view name) override
+    {
+        failIfAsked();
+        return m_store.getNode(name);
+    }
+    [[nodiscard]] const Preferences* findNode(std::string_view name) const noexcept override
+    {
+        return m_store.findNode(name);
+    }
+
+private:
+    void failIfAsked() const
+    {
+        if (m_failing)
+        {
+            bug("A write the test fails");
+        }
+    }
+
+    InMemoryPreferences m_store;
+    bool                m_failing{false};
+};
+
 TEST_F(ComponentAnalysisDialogTest, TheDesignViewMustShowTheDesign)
 {
     Gui::Test::CADesignView                   design(Gui::Test::caEstesAlphaIIIDocument());
@@ -242,6 +312,33 @@ TEST_F(ComponentAnalysisDialogTest, TheDesignViewMustShowTheDesign)
     EXPECT_THROW(static_cast<void>(std::make_unique<ComponentAnalysisDialog>(
                      *other, design.panel(), design.services().services(), std::nullopt, nullptr)),
                  BugError);
+}
+
+TEST_F(ComponentAnalysisDialogTest, ABugAsItClosesIsReportedAndItClosesAllTheSame)
+{
+    // The close runs in an event handler (Close, Escape, the window's close), where a BugError
+    // would reach neither Guard nor, on macOS, the notify backstop: the dialog reports it through
+    // Guard and closes. Here storing the export's choices fails.
+    const Gui::Test::RecordingGuardHook hook;
+    Gui::Test::CADesignView             design(Gui::Test::caEstesAlphaIIIDocument());
+    FailingWritesPreferences            preferences;
+    const GuiServices&                  base = design.services().services();
+    const GuiServices services(preferences, base.materials(), base.motors(), base.presets(),
+                               base.loadingContext(), base.prompts());
+    const std::unique_ptr<ComponentAnalysisDialog> dialog =
+        std::make_unique<ComponentAnalysisDialog>(design.document(), design.panel(), services,
+                                                  std::nullopt, nullptr);
+    const QSignalSpy finished(dialog.get(), &QDialog::finished);
+    preferences.failWrites(true);
+
+    dialog->closeButton().click();
+    preferences.failWrites(false);
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(hook.failures().front().kind, Guard::Failure::Kind::BUG);
+    EXPECT_TRUE(hook.failures().front().message.contains(QStringLiteral("A write the test fails")));
+    EXPECT_TRUE(dialog->isClosed());
+    EXPECT_TRUE(dialog->generalPanel().isStopped());
+    EXPECT_EQ(finished.count(), 1);
 }
 
 }  // namespace

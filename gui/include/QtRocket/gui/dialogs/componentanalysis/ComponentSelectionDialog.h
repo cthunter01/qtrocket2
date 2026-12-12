@@ -32,11 +32,12 @@ class SelectableComponentTreeView;
 ///
 /// Confirm selection closes it with the components selected, in the order they were selected
 /// (none selected is an empty list, which its caller turns into the rocket:
-/// CAPlotConfiguration::retainValidComponentsOrRocket()); Cancel, Escape and the window's close
-/// button close it without (Java's showDialog() returns null).
+/// CAPlotConfiguration::retainValidComponentsOrRocket()); Cancel and the window's close button
+/// close it without (Java's showDialog() returns null), and so does Escape (QDialog's).
 ///
 /// Deviations from OpenRocket:
 /// - The title, "Select Components", a literal Java does not translate, goes through tr().
+/// - Escape closes it as Cancel does; OpenRocket's chooser has no key for it.
 /// - It is modal to its window (Qt's application-modal QDialog::exec(); Java: APPLICATION_MODAL,
 ///   the same), placed by Qt over its parent (Java: setLocationRelativeTo(owner)).
 /// - The components are given and given back by id (Java: RocketComponents), so that a chooser

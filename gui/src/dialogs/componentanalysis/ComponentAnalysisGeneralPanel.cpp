@@ -1,6 +1,7 @@
 #include "QtRocket/gui/dialogs/componentanalysis/ComponentAnalysisGeneralPanel.h"
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <memory>
 #include <numbers>
@@ -520,11 +521,26 @@ void ComponentAnalysisGeneralPanel::compute()
 
 void ComponentAnalysisGeneralPanel::showTables()
 {
+    // Java's fireTableDataChanged() on the three models: each JTable clears its selection (its
+    // lead and anchor too: JTable.tableChanged()'s clearSelectionAndLeadAnchor()), and a table
+    // that had selected rows tells the window through CAListSelectionListener, whose
+    // getComponentForRow(-1) is null: RocketPanel.setSelectedComponent(null).
+    const std::array<const QTableView*, 3> tables{m_stabilityTable, m_dragTable, m_rollTable};
+    const bool                             hadSelection = std::ranges::any_of(
+        tables, [](const QTableView* table) { return table->selectionModel()->hasSelection(); });
     {
         const QScopedValueRollback<bool> updating(m_updatingTables, true);
         m_stabilityModel->setTables(m_tables);
         m_dragModel->setTables(m_tables);
         m_rollModel->setTables(m_tables);
+        for (const QTableView* const table : tables)
+        {
+            table->selectionModel()->clear();
+        }
+    }
+    if (hadSelection)
+    {
+        selectInWindow(std::nullopt);
     }
 
     m_warningList->clear();
@@ -565,13 +581,17 @@ void ComponentAnalysisGeneralPanel::tableSelectionChanged(const QTableView&     
     {
         return;
     }
+    selectInWindow(model.componentIdAt(firstSelectedRow(table)));
+}
+
+void ComponentAnalysisGeneralPanel::selectInWindow(const std::optional<Uuid>& id) const
+{
     const RocketPanel* const panel = m_rocketPanel.data();
     if (panel == nullptr || panel->selectionModel() == nullptr)
     {
         return;
     }
     DocumentSelectionModel&      selection = *panel->selectionModel();
-    const std::optional<Uuid>    id        = model.componentIdAt(firstSelectedRow(table));
     const RocketComponent* const component =
         id.has_value() ? m_rocket->findComponent(*id) : nullptr;
     // RocketPanel.setSelectedComponent(): the component alone, or nothing.

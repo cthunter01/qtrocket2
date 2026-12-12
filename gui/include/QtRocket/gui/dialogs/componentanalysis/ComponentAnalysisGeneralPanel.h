@@ -14,6 +14,7 @@
 #include "QtRocket/componentanalysis/CAParameters.h"
 #include "QtRocket/componentanalysis/ComponentAnalysisTables.h"
 #include "QtRocket/gui/widgets/BindingScope.h"
+#include "QtRocket/util/Uuid.h"
 
 class QListWidget;
 class QPushButton;
@@ -89,8 +90,10 @@ class UnitSelector;
 /// RichTextHeaderView, several rows selectable. The first selected row's component is selected
 /// in the window (its RocketPanel's DocumentSelectionModel, by id), a motor's row and no row
 /// clear the window's selection (CAListSelectionListener with RocketPanel.setSelectedComponent()),
-/// whenever the user changes the selection; a computation keeps a table's selected rows and tells
-/// the window nothing (Java's fireTableDataChanged()).
+/// whenever the user changes the selection. A computation clears every table's selection and
+/// current row, and, when a table had selected rows, the window's selection too (Java's
+/// fireTableDataChanged(): JTable.tableChanged() clears the table's selection, and
+/// CAListSelectionListener then selects getComponentForRow(-1), null, in the window).
 ///
 /// Below: "Reference length:" and "Reference area:" (labels a point smaller), each the
 /// conditions' value in its unit (UnitSelector's VALUE display, a point smaller).
@@ -111,8 +114,9 @@ class UnitSelector;
 /// - Worst is turned off when the wind direction's binding changes its value or unit; Java's slider
 ///   listener hears every setValue(), also of the value it has (a typed number equal to the shown
 ///   one).
-/// - A computation that leaves fewer rows drops the selection of the rows it removes, and the
-///   window hears nothing of it; Java's JTable keeps a selection beyond its last row.
+/// - A computation clears the window's selection when a table had selected rows; Java's also when
+///   a table had only a lead row left (a Ctrl+click that unselected its last selected row, after
+///   which the user selected a component in the window).
 /// - The Component column keeps its default width (200 pixels in Stability and Drag
 ///   characteristics), the other columns share the rest equally; Java's JTable shares the width in
 ///   proportion to the default widths (200 and 100; 75 each in Roll dynamics).
@@ -260,6 +264,10 @@ private:
     /// The user's selection in @p table of @p model: its first row's component selected in the
     /// window.
     void tableSelectionChanged(const QTableView& table, const ComponentAnalysisTableModel& model);
+    /// Selects the component with the id @p id alone in the window, or nothing for nullopt and a
+    /// component that is not there (RocketPanel.setSelectedComponent()); nothing without the
+    /// window's design view or selection.
+    void selectInWindow(const std::optional<Uuid>& id) const;
     /// The settings now (captureSettings()).
     [[nodiscard]] Settings captureSettings() const;
 

@@ -1,8 +1,8 @@
 // The models of the component analysis' General tab tables (ComponentAnalysisGeneralPanel.java's
 // CAColumnTableModels and their renderers): the columns, what each cell shows (texts, tool tips,
-// icons, indents, bold, the drag table's heat map and stripes) and how a new computation keeps
-// the rows. The tables are the core's (ComponentAnalysisTables, golden-checked by the core's
-// ComponentAnalysisGolden); here, the model shows them as OpenRocket's renderers do.
+// icons, indents, bold, the drag table's heat map and stripes) and how a new computation changes
+// the rows in place. The tables are the core's (ComponentAnalysisTables, golden-checked by the
+// core's ComponentAnalysisGolden); here, the model shows them as OpenRocket's renderers do.
 
 #include "QtRocket/gui/dialogs/componentanalysis/ComponentAnalysisTableModel.h"
 
@@ -12,15 +12,16 @@
 #include <optional>
 #include <string>
 
+#include <QAbstractItemModel>
 #include <QAbstractItemModelTester>
 #include <QColor>
 #include <QFont>
 #include <QIcon>
-#include <QItemSelectionModel>
 #include <QModelIndex>
+#include <QPersistentModelIndex>
+#include <QSignalSpy>
 #include <QString>
 #include <QStringList>
-#include <QTableView>
 #include <QVariant>
 #include <Qt>
 #include <QtContainerFwd>
@@ -393,32 +394,37 @@ TEST_F(ComponentAnalysisTableModelTest, TheRollTableIsTheRenderersText)
     EXPECT_EQ(model.rowCount(), 3);
 }
 
-TEST_F(ComponentAnalysisTableModelTest, ANewComputationKeepsTheRowsAndTheirSelection)
+TEST_F(ComponentAnalysisTableModelTest, ANewComputationChangesTheRowsInPlace)
 {
-    // Java's fireTableDataChanged(): the JTable keeps its selected rows. The rows both
-    // computations have change their data, the others come and go at the end.
+    // The rows both computations have change their data, the others come and go at the end: no
+    // reset, so that a view keeps its scroll position (a JTable over fireTableDataChanged()).
+    // This test asserted until the review of run 2 that a view's selected rows stay, citing Java,
+    // whose JTable clears its selection there: the General tab now clears it
+    // (ComponentAnalysisGeneralPanelTest.ARowSelectsItsComponentInTheWindow), and a row kept in
+    // place is checked through a persistent index instead.
     const EstesTables              estes;
     ComponentAnalysisTableModel    model(Table::STABILITY);
     const QAbstractItemModelTester tester(&model,
                                           QAbstractItemModelTester::FailureReportingMode::Warning);
-    QTableView                     view;
-    view.setModel(&model);
     model.setTables(estes.tables());
-    const int rows = model.rowCount();
-    view.selectionModel()->select(model.index(2, 0),
-                                  QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    const int                   rows = model.rowCount();
+    const QPersistentModelIndex third(model.index(2, 0));
+    const QSignalSpy            resets(&model, &QAbstractItemModel::modelReset);
 
     model.setTables(estes.tables());
     EXPECT_EQ(model.rowCount(), rows);
-    EXPECT_TRUE(view.selectionModel()->isRowSelected(2, QModelIndex()));
+    EXPECT_TRUE(third.isValid());
+    EXPECT_EQ(third.row(), 2);
+    EXPECT_EQ(resets.count(), 0);
 
     // No rows (the tables before the first computation), then the rows again.
     model.setTables(ComponentAnalysisTables());
     EXPECT_EQ(model.rowCount(), 0);
-    EXPECT_FALSE(view.selectionModel()->hasSelection());
+    EXPECT_FALSE(third.isValid());
     model.setTables(estes.tables());
     EXPECT_EQ(model.rowCount(), rows);
     EXPECT_EQ(modelLines(model), expectedStabilityLines(estes.tables()));
+    EXPECT_EQ(resets.count(), 0);
 }
 
 TEST_F(ComponentAnalysisTableModelTest, NumbersAreDecimalFormats)

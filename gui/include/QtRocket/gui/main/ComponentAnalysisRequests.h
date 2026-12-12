@@ -37,7 +37,11 @@ class WindowManager;
 ///   window-modal, keeps the window waiting (Java: owned by the window, its plot DOCUMENT_MODAL).
 ///   It starts from the settings kept for that design (retainedSettings(), when
 ///   retainedDocument() is the window's document: Java's `document == retainedDocument ?
-///   retainedSettings : null`) and from the sweep ranges kept for every design (ranges()).
+///   retainedSettings : null`), read before the dialog open now is closed, as Java's new dialog
+///   reads them before the dialog it replaces keeps its own (so that the dialog of another design
+///   that this request closes does not take the place of the settings kept for this one), and
+///   from the sweep ranges kept for every design (ranges(): those of the dialog it replaces,
+///   when there is one).
 /// - The dialog closed (its Close, Escape, its window button, or a request's close): the dialog
 ///   ends (ComponentAnalysisDialog::done()) and is deleted later, and its sweep ranges are kept
 ///   for the next dialog of any design (Java's statics are written as the user edits them, also
@@ -65,8 +69,9 @@ class WindowManager;
 ///   OpenRocket loses track of the new dialog: the next request leaves it open beside the next
 ///   one, and a window's close (hideDialog()) no longer closes it (an OpenRocket bug found while
 ///   porting, unnumbered; tools/openrocket-probes/component-analysis-requests prints the
-///   sequence). Here the dialog a request replaces is closed first, keeping its settings, and the
-///   new one starts from what was kept then: from those settings when it is of the same design.
+///   sequence). Here the dialog a request replaces is closed first, keeping its settings; the new
+///   one starts from the settings kept before for its design, as in OpenRocket, except when it is
+///   of the same design as the dialog it replaces: it then starts from that dialog's settings.
 /// - OpenRocket bug 133 (above).
 class ComponentAnalysisRequests final : public QObject
 {
@@ -83,9 +88,10 @@ public:
     ComponentAnalysisRequests(ComponentAnalysisRequests&&)                 = delete;
     ComponentAnalysisRequests& operator=(ComponentAnalysisRequests&&)      = delete;
 
-    /// The request of @p window (the item's answer, Java's showDialog()): closes the dialog open
-    /// now, then shows the dialog of @p window's design over it, which it returns; null for a
-    /// window without a design view (MainWindow::componentRocketPanel()), which is not answered.
+    /// The request of @p window (the item's answer, Java's showDialog()): reads the settings kept
+    /// for @p window's design, closes the dialog open now, then shows the dialog of @p window's
+    /// design over it, which it returns (see the class comment); null for a window without a
+    /// design view (MainWindow::componentRocketPanel()), which is not answered.
     ComponentAnalysisDialog* showDialog(MainWindow& window);
 
     /// The dialog open now, or null (Java's singletonDialog).

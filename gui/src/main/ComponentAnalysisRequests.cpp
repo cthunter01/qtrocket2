@@ -78,15 +78,24 @@ ComponentAnalysisDialog* ComponentAnalysisRequests::showDialog(MainWindow& windo
     {
         return nullptr;
     }
-    // Java's showDialog(): the dialog open now disposed first (keeping its settings and ranges,
-    // here before the new one reads them: see the class comment), whichever window it is of.
+    // Java's new dialog reads `document == retainedDocument ? retainedSettings : null` before the
+    // dialog it replaces keeps its own (its windowClosed listener runs later): read first.
+    OpenRocketDocument&                              document = window.document();
+    std::optional<ComponentAnalysisDialog::Settings> initialSettings =
+        m_retainedDocument == &document ? m_retainedSettings : std::nullopt;
+    // Java's showDialog(): the dialog open now disposed, whichever window it is of, keeping its
+    // settings for its design and its ranges for the new one (Java's statics, written live).
     if (ComponentAnalysisDialog* const open = m_dialog.data(); open != nullptr)
     {
+        const bool sameDesign = &open->document() == &document;
         closeDialog(*open, true);
+        if (sameDesign)
+        {
+            // The dialog of the same design continues the one it replaces (see the class
+            // comment: Java's starts from the settings kept before, losing the open dialog's).
+            initialSettings = m_retainedSettings;
+        }
     }
-    OpenRocketDocument&                                    document = window.document();
-    const std::optional<ComponentAnalysisDialog::Settings> initialSettings =
-        m_retainedDocument == &document ? m_retainedSettings : std::nullopt;
     auto* const dialog = makeChild<ComponentAnalysisDialog>(
         &window, document, *rocketPanel, window.services(), initialSettings, m_ranges);
     m_dialog = dialog;
