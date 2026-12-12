@@ -249,9 +249,13 @@ struct View3DClick;
 /// The document and the preferences must outlive the panel; the selection model may go first.
 ///
 /// Deviations from OpenRocket:
-/// - The CP conditions of the component analysis (Milestone 7) are not here. "View settings" and
-///   "Capture" are asked for by signals (displaySettingsRequested(), captureRequested(): figure/
-///   cannot reach the dialogs), which the design window answers.
+/// - The CP conditions of the component analysis are set on physics() by the component analysis
+///   dialog (dialogs/componentanalysis/ComponentAnalysisGeneralPanel: every change of its
+///   parameters, DesignPhysics::setCPTheta() and the others); Java's RocketPanel is the listener
+///   of the analysis' CAParameters (onThetaChanged(), RocketPanel.java:2400-2417, and the
+///   setCP*() of :1113-1166). The conditions stay after the dialog closes, as in Java. "View
+///   settings" and "Capture" are asked for by signals (displaySettingsRequested(),
+///   captureRequested(): figure/ cannot reach the dialogs), which the design window answers.
 /// - The view combo box's separator is Qt's separator item (Java's SEPARATOR entry with its
 ///   SeparatorComboBoxRenderer); it cannot be chosen.
 /// - The pan mode's toggle is a checkable QToolButton like the zoom buttons beside it, its move

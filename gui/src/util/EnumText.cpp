@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 #include <QString>
 
+#include "QtRocket/componentanalysis/CADataType.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/simulation/FlightDataType.h"
 
@@ -23,6 +24,15 @@ QString translatedEnumText(std::string_view key, std::string_view englishText)
 QString flightDataTypeText(const FlightDataType& type)
 {
     if (!type.isBuiltin())
+    {
+        return QtStrings::fromUtf8(type.getName());
+    }
+    return translatedEnumText(type.getDisplayKey(), type.getName());
+}
+
+QString caDataTypeText(const CADataType& type)
+{
+    if (type.getDisplayKey().empty())
     {
         return QtStrings::fromUtf8(type.getName());
     }

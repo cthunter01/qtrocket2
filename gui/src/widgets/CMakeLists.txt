@@ -4,6 +4,7 @@ target_sources(QtRocket_gui PRIVATE
     BasicSlider.cpp ${gui_include_dir}/widgets/BasicSlider.h
     BindingScope.cpp ${gui_include_dir}/widgets/BindingScope.h
     BoolCheckBox.cpp ${gui_include_dir}/widgets/BoolCheckBox.h
+    CADataTypeAdapter.cpp ${gui_include_dir}/widgets/CADataTypeAdapter.h
     CollapsiblePanel.cpp ${gui_include_dir}/widgets/CollapsiblePanel.h
     ColorChooserButton.cpp ${gui_include_dir}/widgets/ColorChooserButton.h
     ConfigurationComboBox.cpp ${gui_include_dir}/widgets/ConfigurationComboBox.h
@@ -35,6 +36,7 @@ target_sources(QtRocket_gui PRIVATE
     NumberSpinBox.cpp ${gui_include_dir}/widgets/NumberSpinBox.h
     PresetComboBox.cpp ${gui_include_dir}/widgets/PresetComboBox.h
     RangeSlider.cpp ${gui_include_dir}/widgets/RangeSlider.h
+    RichTextHeaderView.cpp ${gui_include_dir}/widgets/RichTextHeaderView.h
     SelectionKeyFilter.cpp ${gui_include_dir}/widgets/SelectionKeyFilter.h
     SingleRowScrollArea.cpp ${gui_include_dir}/widgets/SingleRowScrollArea.h
     SpinBoxEditing.cpp ${gui_include_dir}/widgets/SpinBoxEditing.h

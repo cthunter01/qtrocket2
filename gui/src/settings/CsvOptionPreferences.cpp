@@ -7,6 +7,7 @@
 
 #include <QString>
 
+#include "QtRocket/componentanalysis/CADataType.h"
 #include "QtRocket/file/CsvExport.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
@@ -90,6 +91,23 @@ CsvExport::Options CsvOptionPreferences::toCsvExportOptions(const CsvOptionValue
     };
 }
 
+CsvExport::ComponentAnalysisOptions CsvOptionPreferences::toComponentAnalysisOptions(
+    const CsvOptionValues& values)
+{
+    if (values.commentOptions.size() != kCAExportOptionCount)
+    {
+        bug("The component analysis export has two comment options");
+    }
+    return CsvExport::ComponentAnalysisOptions{
+        .fieldSeparator      = QtStrings::toUtf8(values.fieldSeparator),
+        .decimalPlaces       = values.decimalPlaces,
+        .exponentialNotation = values.exponentialNotation,
+        .commentStarter      = QtStrings::toUtf8(values.commentCharacter),
+        .analysisComments    = values.commentOptions[kComponentAnalysisCommentsOption],
+        .fieldDescriptions   = values.commentOptions[kComponentAnalysisFieldDescriptionsOption],
+    };
+}
+
 bool CsvOptionPreferences::isFlightDataTypeExportSelected(const Preferences& preferences,
                                                           std::string_view   typeName)
 {
@@ -116,6 +134,23 @@ void CsvOptionPreferences::setFlightDataTypeExportSelected(Preferences&         
                                                            bool                  selected)
 {
     setFlightDataTypeExportSelected(preferences, type.getName(), selected);
+}
+
+bool CsvOptionPreferences::isComponentAnalysisDataTypeExportSelected(const Preferences& preferences,
+                                                                     const CADataType&  type)
+{
+    const Preferences* const exports =
+        preferences.findNode(GuiPreferenceKeys::kExportsComponentAnalysisNode);
+    return exports != nullptr
+               ? exports->getBoolean(type.getName(), GuiPreferenceKeys::kExportSelectedDefault)
+               : GuiPreferenceKeys::kExportSelectedDefault;
+}
+
+void CsvOptionPreferences::setComponentAnalysisExportSelected(Preferences&      preferences,
+                                                              const CADataType& type, bool selected)
+{
+    preferences.getNode(GuiPreferenceKeys::kExportsComponentAnalysisNode)
+        .putBoolean(type.getName(), selected);
 }
 
 }  // namespace QtRocket::Gui

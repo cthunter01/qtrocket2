@@ -1,6 +1,7 @@
 #include "QtRocket/gui/app/ApplicationSession.h"
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -692,24 +693,27 @@ TEST_F(ApplicationSessionTest, EveryWindowHasTheRecentFilesAndTheExamples)
     expectExampleMenu(session.windows().windows().back()->menus());
 }
 
-/// Whether the Tools items of @p window are all disabled.
-[[nodiscard]] bool everyToolsItemIsDisabled(const MainWindow& window)
+/// Whether the Tools items of @p window are enabled: Component analysis, Rocket optimization and
+/// Custom expressions, in the menu's order.
+[[nodiscard]] std::array<bool, 3> toolsItemsEnabled(const MainWindow& window)
 {
     const MainMenus& menus = window.menus();
-    return !menus.componentAnalysisAction()->isEnabled() &&
-           !menus.optimizationAction()->isEnabled() &&
-           !menus.customExpressionsAction()->isEnabled();
+    return {menus.componentAnalysisAction()->isEnabled(), menus.optimizationAction()->isEnabled(),
+            menus.customExpressionsAction()->isEnabled()};
 }
 
 TEST_F(ApplicationSessionTest, TheToolsMenusRequestFilesKeepItsItemsDisabledUntilTheyServeThem)
 {
     // BasicFrame's Tools menu: each item answered by its own request file, which the session
-    // makes and owns (the component analysis' holds the application's one dialog); none serves
-    // its item yet, in the first window or in one opened later.
+    // makes and owns (the component analysis' holds the application's one dialog), in the first
+    // window and in one opened later. Component analysis is served (run 2's G5:
+    // main/ComponentAnalysisRequests enables it; this test asserted every item disabled before);
+    // Rocket optimization and Custom expressions are not yet: their items stay disabled.
+    constexpr std::array      kServed{true, false, false};
     const ApplicationSession& session = start();
-    EXPECT_TRUE(everyToolsItemIsDisabled(firstWindow(session)));
+    EXPECT_EQ(toolsItemsEnabled(firstWindow(session)), kServed);
     const MainWindow& second = session.windows().newDesign();
-    EXPECT_TRUE(everyToolsItemIsDisabled(second));
+    EXPECT_EQ(toolsItemsEnabled(second), kServed);
     ASSERT_NE(firstWindow(session).menus().toolsMenu(), nullptr);
     EXPECT_TRUE(firstWindow(session).menus().toolsMenu()->menuAction()->isEnabled());
 }

@@ -19,7 +19,8 @@ simulations' settings, running them with progress and cancel, the design view's 
 their flight data and its CSV export. Milestone 5 completes the Design tab: the components' appearance with
 their decal images, the scale of a design's parts, custom materials, the design view's calipers, view settings
 and capture, the preview image in saved designs, the choice of theme, About and License; Milestone 6 adds the
-design view's 3D views, drawn with OpenGL. The analysis tools come later ([The GUI](#the-gui)).
+design view's 3D views, drawn with OpenGL. Milestone 7 brings the analysis tools, so far the component analysis
+([The GUI](#the-gui)).
 
 <a id="requirements"></a>
 
@@ -104,8 +105,8 @@ API docs: `cmake --build --preset clang-debug --target docs`, then open `build/c
 ## The GUI
 `QtRocket` is the graphical program. It follows OpenRocket's GUI: its windows, dialogs, texts and rules.
 Milestones 2 to 6 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations"
-tabs offer but the analysis tools (Monte Carlo, component analysis, optimization), custom expressions and the
-configuration of simulation extensions
+tabs offer but the analysis tools (Monte Carlo, optimization), custom expressions and the configuration of
+simulation extensions, and Milestone 7 adds the component analysis
 ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
 
 - A window per design: the component tree beside the buttons that add components, and below them the design view,
@@ -174,6 +175,10 @@ configuration of simulation extensions
   automatic Parts Library, the user's own materials (the Materials page), the graphics editor of decal images
   and the 3D views' defaults (the Graphics page: "Enable 3D Graphics", the level of detail, the effects and the
   drag sensitivity).
+- Tools > Component analysis: the design's components at chosen conditions (wind direction, angle of attack, Mach
+  number, roll rate, or the worst wind direction), in tables of their stability (masses, CG, CP, CNa), drag and roll
+  coefficients, and a sweep of one condition over a range, plotted (OpenRocket's plot of the total drag
+  coefficient over the Mach number, or the quantities and components chosen) or written to a CSV file.
 - Help: License (the licence texts QtRocket ships) and About.
 
 `QtRocket [file...]` opens the design files it is given, each in a window of its own; without one it opens the most

@@ -8,6 +8,7 @@
 
 namespace QtRocket
 {
+class CADataType;
 class FlightDataType;
 class Preferences;
 }  // namespace QtRocket
@@ -29,10 +30,13 @@ namespace QtRocket::Gui
 ///   name: "SimulationExportPanel", "SimulationTableCSVExport") under "csvOptions.B.<index>"
 ///   (GuiPreferenceKeys::csvOptionKey()), a boolean, true by default;
 /// - each flight data type's tick in the node "exports" (GuiPreferenceKeys::kExportsNode) under
-///   the type's English name (FlightDataType::getName(), Java's getName()), false by default.
+///   the type's English name (FlightDataType::getName(), Java's getName()), false by default;
+/// - each component analysis data type's tick in the node "exportsComponentAnalysis"
+///   (GuiPreferenceKeys::kExportsComponentAnalysisNode) under the type's English name with its
+///   HTML (CADataType::getName(); SwingPreferences.java:856-864), false by default.
 /// The first four are shared by every panel: the simulation data's export, the simulation
-/// table's, and the field separator of the wind levels' CSV import (Java:
-/// FieldSeparatorComboBox.loadFromExportPreferences()).
+/// table's, the component analysis' export ("CAExportPanel") and the field separator of the wind
+/// levels' CSV import (Java: FieldSeparatorComboBox.loadFromExportPreferences()).
 ///
 /// Reading is as the panel's constructor reads (load()): every value is the stored one, or the
 /// default when the key is absent or does not parse (Java's getInt() and getBoolean()), with the
@@ -70,6 +74,10 @@ public:
     /// The base class name of the simulation table's CSV export (SimulationTableCSVExport.class),
     /// which has no comment options.
     static constexpr std::string_view kSimulationTableCsvExport = "SimulationTableCSVExport";
+    /// The base class name of the component analysis export's panel (CAExportPanel.class), whose
+    /// two comment options are kComponentAnalysisCommentsOption and
+    /// kComponentAnalysisFieldDescriptionsOption.
+    static constexpr std::string_view kCAExportPanel = "CAExportPanel";
 
     /// SimulationExportPanel.OPTION_SIMULATION_COMMENTS: "Include simulation description".
     static constexpr std::size_t kSimulationCommentsOption = 0;
@@ -79,6 +87,13 @@ public:
     static constexpr std::size_t kFlightEventsOption = 2;
     /// The number of the simulation data export's comment options.
     static constexpr std::size_t kSimulationExportOptionCount = 3;
+
+    /// CAExportPanel.OPTION_COMPONENT_ANALYSIS_COMMENTS: "Include component analysis description".
+    static constexpr std::size_t kComponentAnalysisCommentsOption = 0;
+    /// CAExportPanel.OPTION_FIELD_DESCRIPTIONS: "Include field descriptions".
+    static constexpr std::size_t kComponentAnalysisFieldDescriptionsOption = 1;
+    /// The number of the component analysis export's comment options.
+    static constexpr std::size_t kCAExportOptionCount = 2;
 
     /// The range of the decimal places (the panel's SpinnerNumberModel(value, 0, 15, 1)).
     static constexpr int kMinDecimalPlaces = 0;
@@ -102,6 +117,14 @@ public:
     /// @throws BugError when @p values does not have kSimulationExportOptionCount comment options
     [[nodiscard]] static CsvExport::Options toCsvExportOptions(const CsvOptionValues& values);
 
+    /// The core export's options for @p values of the component analysis export (Java:
+    /// CAExportPanel.doExport()'s reading of its panel): the separator (the space or the tab
+    /// itself, never "SPACE" or "TAB"), the decimal places, the notation, the comment starter and
+    /// the two comment options.
+    /// @throws BugError when @p values does not have kCAExportOptionCount comment options
+    [[nodiscard]] static CsvExport::ComponentAnalysisOptions toComponentAnalysisOptions(
+        const CsvOptionValues& values);
+
     /// SwingPreferences.isFlightDataTypeExportSelected(): whether the type named @p typeName
     /// (FlightDataType::getName()) is ticked in the export tab, from the node "exports" (unticked
     /// when the node or the key is absent; never creates the node). Deviation: the key is the
@@ -119,6 +142,19 @@ public:
                                                 bool selected);
     static void setFlightDataTypeExportSelected(Preferences&          preferences,
                                                 const FlightDataType& type, bool selected);
+
+    /// SwingPreferences.isComponentAnalysisDataTypeExportSelected(): whether @p type is ticked in
+    /// the component analysis export, from the node "exportsComponentAnalysis" under its name
+    /// (unticked when the node or the key is absent; never creates the node). Deviation as the
+    /// flight data types': the key is the core's English name (with its HTML), where Java's
+    /// getName() is the translated one (the same in en_US).
+    [[nodiscard]] static bool isComponentAnalysisDataTypeExportSelected(
+        const Preferences& preferences, const CADataType& type);
+
+    /// SwingPreferences.setComponentAnalysisExportSelected(): stores whether @p type is ticked, in
+    /// the node "exportsComponentAnalysis" (created).
+    static void setComponentAnalysisExportSelected(Preferences& preferences, const CADataType& type,
+                                                   bool selected);
 };
 
 }  // namespace QtRocket::Gui

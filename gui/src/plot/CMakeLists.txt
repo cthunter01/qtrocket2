@@ -3,6 +3,7 @@
 # (<rocketplot/X.h>, lint.layers); the areas after it use rocketplot through its classes.
 # Each source with its header (${gui_include_dir}/plot/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
+    CAPlot.cpp ${gui_include_dir}/plot/CAPlot.h
     DataPlot.cpp ${gui_include_dir}/plot/DataPlot.h
     PlotColors.cpp ${gui_include_dir}/plot/PlotColors.h
     PlotEventGraphics.cpp ${gui_include_dir}/plot/PlotEventGraphics.h

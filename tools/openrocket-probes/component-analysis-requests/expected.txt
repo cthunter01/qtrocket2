@@ -1,0 +1,27 @@
+STEP setup
+  now:   singleton=null retainedDocument=null
+  later: singleton=null retainedDocument=null
+STEP 1 showDialog(A)
+  now:   singleton=D1 retainedDocument=null | D1 open theta=0.10471975511965977 worst=true
+  later: singleton=D1 retainedDocument=null | D1 open theta=0.10471975511965977 worst=true
+STEP 2 D1: Worst off, theta 1.0
+  now:   singleton=D1 retainedDocument=null | D1 open theta=1.0 worst=false
+  later: singleton=D1 retainedDocument=null | D1 open theta=1.0 worst=false
+STEP 3 showDialog(A) again
+  now:   singleton=D2 retainedDocument=null | D1 disposed | D2 open theta=0.10471975511965977 worst=true
+  later: singleton=null retainedDocument=A retained(theta=1.0 worst=false) | D1 disposed | D2 open theta=0.10471975511965977 worst=true
+STEP 4 showDialog(A) a third time
+  now:   singleton=D3 retainedDocument=A retained(theta=1.0 worst=false) | D1 disposed | D2 open theta=0.10471975511965977 worst=true | D3 open theta=1.0 worst=false
+  later: singleton=D3 retainedDocument=A retained(theta=1.0 worst=false) | D1 disposed | D2 open theta=0.10471975511965977 worst=true | D3 open theta=1.0 worst=false
+STEP 5 showDialog(B)
+  now:   singleton=D4 retainedDocument=A retained(theta=1.0 worst=false) | D1 disposed | D2 open theta=0.10471975511965977 worst=true | D3 disposed | D4 open theta=0.10471975511965977 worst=true
+  later: singleton=null retainedDocument=A retained(theta=1.0 worst=false) | D1 disposed | D2 open theta=0.10471975511965977 worst=true | D3 disposed | D4 open theta=0.10471975511965977 worst=true
+STEP 6 hideDialog() (a window closes)
+  now:   singleton=null retainedDocument=null | D1 disposed | D2 open theta=0.10471975511965977 worst=true | D3 disposed | D4 open theta=0.10471975511965977 worst=true
+  later: singleton=null retainedDocument=null | D1 disposed | D2 open theta=0.10471975511965977 worst=true | D3 disposed | D4 open theta=0.10471975511965977 worst=true
+STEP 7 frame A disposed
+  now:   singleton=null retainedDocument=null | D1 disposed | D2 disposed | D3 disposed | D4 open theta=0.10471975511965977 worst=true
+  later: singleton=null retainedDocument=A retained(theta=0.10471975511965977 worst=true) | D1 disposed | D2 disposed | D3 disposed | D4 open theta=0.10471975511965977 worst=true
+STEP 8 frame B disposed
+  now:   singleton=null retainedDocument=A retained(theta=0.10471975511965977 worst=true) | D1 disposed | D2 disposed | D3 disposed | D4 disposed
+  later: singleton=null retainedDocument=B retained(theta=0.10471975511965977 worst=true) | D1 disposed | D2 disposed | D3 disposed | D4 disposed

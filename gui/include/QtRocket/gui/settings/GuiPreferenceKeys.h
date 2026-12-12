@@ -19,11 +19,11 @@
 ///
 /// Not here, with the milestone of the code that would read them: SwingPreferences'
 /// UI_FONT_STYLE and UI_FONT_TRACKING (the UI page's "Font Style" and "Character Spacing", which
-/// QtRocket leaves out: the user's decision U-M5-4), UPDATE_PLATFORM (update checks, not ported),
-/// "exportsComponentAnalysis" (the component analysis export, M7); never: getTableColumnWidth()'s
-/// "cw.<key>.<index>" in NODE_TABLES, which no code of OpenRocket calls. The UI theme's key is the
-/// core's (PreferenceKeys::kUiTheme, "UITheme": ApplicationPreferences.UI_THEME), as are the
-/// texture creation's (PreferenceKeys::kTextureGenerationDpi, ...). SwingPreferences'
+/// QtRocket leaves out: the user's decision U-M5-4), UPDATE_PLATFORM (update checks, not ported);
+/// never: getTableColumnWidth()'s "cw.<key>.<index>" in NODE_TABLES, which no code of OpenRocket
+/// calls. The UI theme's key is the core's (PreferenceKeys::kUiTheme, "UITheme":
+/// ApplicationPreferences.UI_THEME), as are the texture creation's
+/// (PreferenceKeys::kTextureGenerationDpi, ...). SwingPreferences'
 /// NODE_PLOT_DEFAULT_APPEARANCES ("PlotDefaultAppearances", the default colour and line style of
 /// each flight data type's plot) is not here: the core's preferences read the default plot
 /// appearances (Milestone 4), so its key is the core's.
@@ -176,6 +176,13 @@ inline constexpr std::string_view kSimulationTableHiddenColumnsDefault =
 /// name), unticked by default.
 inline constexpr std::string_view kExportsNode           = "exports";
 inline constexpr bool             kExportSelectedDefault = false;
+
+/// SwingPreferences' node "exportsComponentAnalysis" (isComponentAnalysisDataTypeExportSelected(),
+/// setComponentAnalysisExportSelected(), Milestone 7): whether a data type of the component
+/// analysis is ticked in its Plot / Export tab's export, under the key of the type's name
+/// (CADataType.getName(): its English name with its HTML, "<html>Total C<sub>D</sub>"), unticked
+/// by default (kExportSelectedDefault).
+inline constexpr std::string_view kExportsComponentAnalysisNode = "exportsComponentAnalysis";
 
 /// The comment options of OpenRocket's CSV option panel (CsvOptionPanel: "Include simulation
 /// description", ...): each under "csvOptions." + the panel's class name (getSimpleName():
