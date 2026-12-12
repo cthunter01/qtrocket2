@@ -17,6 +17,7 @@ add_library(QtRocket_test_support STATIC
     simulation/StepperScenarioPins.cpp
     simulation/StepperTestSupport.cpp
     document/TestDocuments.cpp
+    optimization/OptimizerPathTranscript.cpp
     file/openrocket/ComponentHandlerTestSupport.cpp
     file/openrocket/DesignFileState.cpp
     file/openrocket/DocumentHandlerTestSupport.cpp
@@ -396,6 +397,14 @@ add_executable(QtRocket_core_tests
     document/SimulationCopyTests.cpp
     document/StorageOptionsTests.cpp
     document/test_documents_tests.cpp
+    optimization/FunctionOptimizerTests.cpp
+    optimization/GoldenSectionSearchOptimizerTests.cpp
+    optimization/MultidirectionalSearchOptimizerTests.cpp
+    optimization/OptimizationCacheTests.cpp
+    optimization/OptimizationPointTests.cpp
+    optimization/SearchPatternTests.cpp
+    optimization/StepSizeLimitControllerTests.cpp
+    optimization/SynchronousOptimizationDriverTests.cpp
     file/component_analysis_csv_export_tests.cpp
     file/csv_export_golden_tests.cpp
     file/CsvExportTests.cpp
