@@ -319,10 +319,11 @@ TEST(GoldenExamples, LoadFromBothSourcesAndSettleIntoTheStateOfTheGoldens)
 // The environment of the loads is one object per choice of presets for the whole process, with
 // what the golden harness loads the examples with: a motor finder, the preference store of
 // OpenRocket's tests with the common names of the motors, OpenRocket's materials, the six
-// presets of the examples or none, and the bundled extension providers: seven since M7 run 2,
-// which gave QtRocket DampingMoment, PrintSimulation and StopSimulation besides the four of before
-// (SimulationExtensionRegistry::bundled(); this test pinned 4 until then). A document loaded with
-// the settling done at once (loadSettledGoldenExample()) is in the settled state.
+// presets of the examples or none, and the bundled extension providers: OpenRocket's eight since
+// M7 run 2, which gave QtRocket CSVSave, DampingMoment, PrintSimulation and StopSimulation besides
+// the four of before (SimulationExtensionRegistry::bundled(); this test pinned 4 until then). A
+// document loaded with the settling done at once (loadSettledGoldenExample()) is in the settled
+// state.
 TEST(GoldenExamples, ShareOneEnvironmentPerChoiceOfPresets)
 {
     const DesignFileEnvironment& withPresets = goldenExampleEnvironment(Presets::EXAMPLES);
@@ -331,9 +332,9 @@ TEST(GoldenExamples, ShareOneEnvironmentPerChoiceOfPresets)
     EXPECT_EQ(&withoutAny, &goldenExampleEnvironment(Presets::NONE));
     EXPECT_NE(&withPresets, &withoutAny);
     EXPECT_EQ(contextOf(withPresets),
-              "motor finder, its preferences, materials, 6 presets, 7 extension providers");
+              "motor finder, its preferences, materials, 6 presets, 8 extension providers");
     EXPECT_EQ(contextOf(withoutAny),
-              "motor finder, its preferences, materials, 0 presets, 7 extension providers");
+              "motor finder, its preferences, materials, 0 presets, 8 extension providers");
     EXPECT_FALSE(withPresets.preferences().getMotorNameColumn());
     EXPECT_TRUE(isAsTheFixtureMadeIt(withoutAny.preferences()));
 

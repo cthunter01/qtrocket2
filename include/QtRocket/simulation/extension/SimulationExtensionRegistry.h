@@ -47,14 +47,14 @@ public:
     /// (app/ApplicationContext, QtRocket_cli's CliEnvironment).
     [[nodiscard]] static SimulationExtensionRegistry bundled();
 
-    /// The registry of the extensions QtRocket ships, in the order OpenRocket's plugin system
-    /// lists them (by the full names of their provider classes): AirStartProvider,
-    /// DampingMomentProvider, PrintSimulationProvider, RollControlProvider,
-    /// StopSimulationProvider, JavaCodeProvider and ScriptingProvider. (OpenRocket has CSVSave's
-    /// provider second, which QtRocket does not have yet. JavaCode and ScriptingExtension never
-    /// execute anything: see there.) The extensions that report, PrintSimulation and
-    /// StopSimulation, print to @p output, which their providers are given (a test's registry
-    /// takes SimulationExtensionOutput::quiet(), so that no run of a test writes anything).
+    /// The registry of the extensions QtRocket ships: OpenRocket's eight, in the order its
+    /// plugin system lists them (by the full names of their provider classes): AirStartProvider,
+    /// CSVSaveProvider, DampingMomentProvider, PrintSimulationProvider, RollControlProvider,
+    /// StopSimulationProvider, JavaCodeProvider and ScriptingProvider. (JavaCode and
+    /// ScriptingExtension never execute anything: see there.) The extensions that report,
+    /// CSVSave, PrintSimulation and StopSimulation, write to @p output, which their providers
+    /// are given (a test's registry takes SimulationExtensionOutput::quiet(), so that no run of
+    /// a test writes anything).
     [[nodiscard]] static SimulationExtensionRegistry bundled(
         const SimulationExtensionOutput& output);
 

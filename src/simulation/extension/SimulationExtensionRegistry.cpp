@@ -11,6 +11,7 @@
 #include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionProvider.h"
 #include "QtRocket/simulation/extension/example/AirStartProvider.h"
+#include "QtRocket/simulation/extension/example/CSVSaveProvider.h"
 #include "QtRocket/simulation/extension/example/DampingMomentProvider.h"
 #include "QtRocket/simulation/extension/example/PrintSimulationProvider.h"
 #include "QtRocket/simulation/extension/example/RollControlProvider.h"
@@ -33,6 +34,7 @@ SimulationExtensionRegistry SimulationExtensionRegistry::bundled(
     // OpenRocket's order: plugin/PluginModule lists the providers by their full class names.
     SimulationExtensionRegistry registry;
     registry.add(std::make_unique<AirStartProvider>());
+    registry.add(std::make_unique<CSVSaveProvider>(output));
     registry.add(std::make_unique<DampingMomentProvider>());
     registry.add(std::make_unique<PrintSimulationProvider>(output));
     registry.add(std::make_unique<RollControlProvider>());

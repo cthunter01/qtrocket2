@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/logging/MessagePriority.h"
 #include "QtRocket/logging/Warning.h"
 #include "QtRocket/models/GravityModelType.h"
@@ -36,7 +38,9 @@
 #include "QtRocket/simulation/exception/SimulationException.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/simulation/extension/example/AirStart.h"
+#include "QtRocket/simulation/extension/example/DampingMoment.h"
 #include "QtRocket/simulation/extension/example/RollControl.h"
+#include "QtRocket/simulation/extension/example/StopSimulation.h"
 #include "QtRocket/simulation/listeners/CloneableSimulationListener.h"
 #include "QtRocket/simulation/listeners/SimulationListener.h"
 #include "QtRocket/util/BugError.h"
@@ -44,6 +48,7 @@
 #include "QtRocket/util/GeodeticComputationStrategy.h"
 #include "QtRocket/util/MathUtil.h"
 #include "QtRocket/util/Strings.h"
+#include "goldens/GoldenExamples.h"
 #include "rocket/TestRockets.h"
 #include "simulation/JitterRemoval.h"
 #include "simulation/SimulationRunSupport.h"
@@ -337,6 +342,54 @@ private:
     return std::nullopt;
 }
 
+/// The scenarios of Milestone 7 on the first simulation of the example "A simple model rocket"
+/// (ExtensionFlightsProbe.exampleScenario()).
+[[nodiscard]] std::optional<ExtensionFlightScenario> makeExampleScenario(std::string_view id)
+{
+    if (!id.starts_with("simple-"))
+    {
+        return std::nullopt;
+    }
+    const GoldenExample* const example = findGoldenExample("A simple model rocket.ork");
+    if (example == nullptr)
+    {
+        bug("the example \"A simple model rocket\" is not there");
+    }
+    Result<LoadedDocument> loaded = loadGoldenExample(*example);
+    if (!loaded.has_value() || loaded->document->getSimulationCount() == 0)
+    {
+        bug("the example \"A simple model rocket\" did not load");
+    }
+    ExtensionFlightScenario s;
+    s.id            = std::string(id);
+    s.document      = std::move(loaded->document);
+    s.watchedFinSet = "Trapezoidal fin set";
+    if (id == "simple-stop-time")
+    {
+        const std::shared_ptr<StopSimulation> stop =
+            std::make_shared<StopSimulation>(s.output.output());
+        stop->setStopTime(3);
+        s.extensions.push_back(stop);
+    }
+    else if (id == "simple-stop-step")
+    {
+        const std::shared_ptr<StopSimulation> stop =
+            std::make_shared<StopSimulation>(s.output.output());
+        stop->setStopStep(100);
+        stop->setStopTime(1000);
+        s.extensions.push_back(stop);
+    }
+    else if (id == "simple-damping")
+    {
+        s.extensions.push_back(std::make_shared<DampingMoment>());
+    }
+    else
+    {
+        return std::nullopt;
+    }
+    return s;
+}
+
 /// The options of a "windy" scenario that differ from the probe's (ExtPins3.windyOptions()).
 /// The wind is steady: its turbulence is a random sequence, and QtRocket's is drawn from another
 /// generator than Java's (a documented deviation of PinkNoise), so a turbulent flight cannot be
@@ -382,6 +435,16 @@ void setProbeOptions(SimulationOptions& o, const ExtensionFlightScenario& scenar
     {
         setWindyOptions(o);
     }
+}
+
+/// The options of the example's simulation at the stable step with the time step @p timeStep,
+/// as flyStableSimpleRocket() and the probe's setStableExampleOptions() set them.
+void setStableExampleOptions(SimulationOptions& o, double timeStep)
+{
+    o.setRandomSeedFixed(true);
+    o.setRandomSeed(0);
+    o.getAverageWindModel().setStandardDeviation(0);
+    o.setTimeStep(timeStep);
 }
 
 /// The cant of the fin set named @p name in @p rocket (the last one of that name, as the
@@ -609,8 +672,19 @@ const std::vector<std::string>& extensionFlightScenarioIds()
     return kIds;
 }
 
+const std::vector<std::string>& exampleExtensionFlightScenarioIds()
+{
+    static const std::vector<std::string> kIds{"simple-stop-time", "simple-stop-step",
+                                               "simple-damping"};
+    return kIds;
+}
+
 ExtensionFlightScenario makeExtensionFlightScenario(std::string_view id)
 {
+    if (std::optional<ExtensionFlightScenario> scenario = makeExampleScenario(id))
+    {
+        return std::move(*scenario);
+    }
     if (std::optional<ExtensionFlightScenario> scenario = makeReviewScenario(id))
     {
         return std::move(*scenario);
@@ -630,11 +704,23 @@ std::vector<std::string> runExtensionFlightScenario(
     ExtensionFlightScenario& scenario, double timeStep,
     const std::shared_ptr<SimulationListener>& lastListener)
 {
-    Rocket&             rocket = *scenario.rocket;
-    JavaTestPreferences preferences;
-    Simulation          sim(rocket, preferences.store);
-    sim.setFlightConfigurationId(scenario.fcid);
-    setProbeOptions(sim.getOptions(), scenario, timeStep);
+    JavaTestPreferences         preferences;
+    std::unique_ptr<Simulation> own;
+    Simulation*                 simulation = nullptr;
+    if (scenario.document != nullptr)
+    {
+        simulation = scenario.document->getSimulation(0).get();
+        setStableExampleOptions(simulation->getOptions(), timeStep);
+    }
+    else
+    {
+        own        = std::make_unique<Simulation>(*scenario.rocket, preferences.store);
+        simulation = own.get();
+        simulation->setFlightConfigurationId(scenario.fcid);
+        setProbeOptions(simulation->getOptions(), scenario, timeStep);
+    }
+    Simulation&   sim    = *simulation;
+    const Rocket& rocket = sim.getRocket();
     for (const std::shared_ptr<SimulationExtension>& extension : scenario.extensions)
     {
         sim.getSimulationExtensions().push_back(extension);
@@ -665,6 +751,10 @@ std::vector<std::string> runExtensionFlightScenario(
         lines.push_back(std::format("  jitterReplacements={}", *run.jitterReplacements));
     }
     lines.push_back("  result=" + run.result);
+    for (const std::string& line : scenario.output.lines())
+    {
+        lines.push_back("  output " + line);
+    }
     lines.push_back(std::format("  caller cantBefore={} cantAfter={}", javaDouble(cantBefore),
                                 javaDouble(cantOf(rocket, scenario.watchedFinSet))));
     lines.push_back(

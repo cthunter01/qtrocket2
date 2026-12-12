@@ -22,6 +22,8 @@ target_sources(QtRocket_core PRIVATE
     extension/AbstractSimulationExtensionProvider.cpp
     extension/example/AirStart.cpp
     extension/example/AirStartProvider.cpp
+    extension/example/CSVSave.cpp
+    extension/example/CSVSaveProvider.cpp
     extension/example/DampingMoment.cpp
     extension/example/DampingMomentProvider.cpp
     extension/example/PrintSimulation.cpp

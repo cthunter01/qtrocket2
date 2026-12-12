@@ -2400,25 +2400,8 @@ line two&#9;tab</name>
     ext StopSimulation id=info.openrocket.core.simulation.extension.example.StopSimulation name='Stop Simulation' config={reportRate = Integer 50; stopStep = Integer 2000; stopTime = Double 3.5; }
     data: branches=0 maxAlt=1.5 maxVel=NaN maxAcc=NaN maxMach=NaN tApogee=NaN tFlight=NaN vGround=NaN vRod=NaN vDeploy=NaN optDelay=NaN
 )out",
-     .qtrocket = R"out(
-  W[Other,NORMAL] Simulation extension with id 'info.openrocket.core.simulation.extension.example.CSVSave' not found.
-  closed=simulations {} []
-  configs: 11111111-1111-1111-1111-111111111111
-  sims: 1
-  sim[0] name='Sim' stored=LOADED presync=OUTDATED status=LOADED fcid=11111111-1111-1111-1111-111111111111 simulated=equal
-    ext UnknownSimulationExtension id=info.openrocket.core.simulation.extension.example.CSVSave name='CSVSave' config={}
-    ext DampingMoment id=info.openrocket.core.simulation.extension.example.DampingMoment name='Damping moment coefficient (Cdm) (built-in)' config={a = Integer 5; }
-    ext PrintSimulation id=info.openrocket.core.simulation.extension.example.PrintSimulation name='Print Simulation Values' config={}
-    ext StopSimulation id=info.openrocket.core.simulation.extension.example.StopSimulation name='Stop Simulation' config={reportRate = Integer 50; stopStep = Integer 2000; stopTime = Double 3.5; }
-    data: branches=0 maxAlt=1.5 maxVel=NaN maxAcc=NaN maxMach=NaN tApogee=NaN tFlight=NaN vGround=NaN vRod=NaN vDeploy=NaN optDelay=NaN
-)out",
-     .why = "QtRocket ships providers for seven of OpenRocket's eight extensions: AirStart, "
-            "DampingMoment, PrintSimulation, RollControl, StopSimulation, JavaCode and "
-            "ScriptingExtension (see SimulationExtensionRegistry::bundled(); DampingMoment, "
-            "PrintSimulation and StopSimulation since M7, which loads them as OpenRocket does). "
-            "CSVSave has none yet, so a file that uses it loads with the warning for an extension "
-            "nobody knows and keeps it as an UnknownSimulationExtension with its id and entries "
-            "(decision D11), where OpenRocket loads the extension without a warning."},
+     .qtrocket = "",
+     .why      = ""},
     // END GENERATED: simulation
 });
 

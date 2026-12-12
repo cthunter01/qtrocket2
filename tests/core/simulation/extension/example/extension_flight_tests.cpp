@@ -1,10 +1,18 @@
-// Flights with OpenRocket's example extensions RollControl and AirStart against OpenRocket's own.
+// Flights with OpenRocket's example extensions against OpenRocket's own: RollControl and AirStart
+// (tier 9a), StopSimulation and DampingMoment (Milestone 7).
 //
-// OpenRocket has no test of the two extensions. The pins are the output of a Java probe on
-// OpenRocket's compiled core (probes/tier9a-extensions/java: ExtPins2.java, './run.sh ExtPins2
-// 0.01' and '... 0.05'; for the last three scenarios probes/tier9a-fix-extensions/java:
-// ExtPins3.java, the same program with those scenarios), turned into ExtensionFlightPins.h by
-// gen_flight_pins.py. The probe and ExtensionFlightSupport.cpp build the same seventeen
+// OpenRocket has no test of the extensions. The pins are the output of a Java probe on
+// OpenRocket's compiled core: for the seventeen scenarios of tier 9a, ExtensionFlightPins.h,
+// which tier 9a's ExtPins2.java (probes/tier9a-extensions/java, './run.sh ExtPins2 0.01' and
+// '... 0.05'; for the last three scenarios ExtPins3.java, the same program with those scenarios)
+// printed and gen_flight_pins.py turned into the header; both were lost, and the probe is rebuilt
+// as tools/openrocket-probes/extension-flights (ExtensionFlightsProbe, decision O-M7-11), which
+// prints the same lines for the same scenarios and agrees with the frozen header within the rules
+// below (see the header's comment for why it is frozen). The rebuilt probe also flies the
+// scenarios of Milestone 7, on the first simulation of the example "A simple model rocket" at the
+// stable step: a StopSimulation by time and one by step, and a DampingMoment, with what the
+// extensions printed ("output" lines); its gen_flight_pins.py turns them into
+// SimpleRocketExtensionFlightPins.h. The probe and ExtensionFlightSupport.cpp build the same
 // scenarios, run them the same way and print the same lines, so a flight here is compared with
 // OpenRocket's line by line and number by number:
 // - the Iso-Haisu test rocket (a heavy single stage with two "CONTROL" fins and no recovery
@@ -28,10 +36,14 @@
 //   computation and the RK6 stepper: without an extension, and with RollControl and that
 //   AirStart. The wind has no turbulence: that is a random sequence, of which this port draws
 //   another than OpenRocket (a stated deviation of PinkNoise), so that a turbulent flight
-//   differs from OpenRocket's in the fourth digit.
-// Every simulation but those two is in calm air with the options of the probe; all have the
-// random seed 0 and a listener after those of the extensions that watches the cant of the
-// controlled fin set in the rocket the engine simulates.
+//   differs from OpenRocket's in the fourth digit;
+// - "A simple model rocket" #1 with its own options at the stable step (Milestone 7, at 0.01 s
+//   only: the chaotic-flight rule): with a StopSimulation that ends the flight at 3 s (before the
+//   apogee) and one that ends it after 100 steps (on the launch rod), and with a DampingMoment,
+//   which changes nothing.
+// Every simulation of tier 9a but those two is in calm air with the options of the probe; all
+// have the random seed 0 and a listener after those of the extensions that watches the cant of
+// the controlled fin set (or of the simple rocket's fin set) in the rocket the engine simulates.
 //
 // WHAT THE PINS SHOW (and the comparison checks):
 // - The caller's rocket is never touched: the cant before and after a run is the design's.
@@ -80,6 +92,10 @@
 //   simulation_golden_tests.cpp). The extremes of the Iso-Haisu's fin cant are those of the
 //   end of its flight, when it tumbles (J 2.2e-5, and up to 3.1e-7 under a small kick): at
 //   5e-3 (COARSE); what the controller does in flight is compared at 1e-6 in three rows.
+// - "A simple model rocket" at this step is as reproducible as the Iso-Haisu (its flight from
+//   its file has the ids of the file, and run 2 of Milestone 7 found QtRocket's flight 1.3e-12 from
+//   OpenRocket's), and it is compared by the Iso-Haisu's rules; what StopSimulation printed is
+//   compared exactly (the step and the time, %.3f, at which it stopped).
 // - The three scenarios of ExtPins3 end without tumbling (the Iso-Haisu comes down nose
 //   first from a tilted rod) and are the most reproducible of all: J at most 4.8e-10 of a
 //   value (the altitude of the last row, below the ground) and 2e-12 elsewhere, C the same
@@ -171,6 +187,7 @@
 #include "simulation/SimulationRunSupport.h"
 #include "simulation/extension/example/ExtensionFlightPins.h"
 #include "simulation/extension/example/ExtensionFlightSupport.h"
+#include "simulation/extension/example/SimpleRocketExtensionFlightPins.h"
 #include "unit/DefaultUnitsGuard.h"
 
 namespace
@@ -190,11 +207,13 @@ using QtRocket::SimulationListener;
 using QtRocket::SimulationStatus;
 using QtRocket::Warning;
 using QtRocket::Test::DefaultUnitsGuard;
+using QtRocket::Test::exampleExtensionFlightScenarioIds;
 using QtRocket::Test::ExtensionFlightPin;
 using QtRocket::Test::ExtensionFlightScenario;
 using QtRocket::Test::extensionFlightScenarioIds;
 using QtRocket::Test::kExtensionFlightDefaultPins;
 using QtRocket::Test::kExtensionFlightStablePins;
+using QtRocket::Test::kSimpleRocketExtensionFlightPins;
 using QtRocket::Test::makeExtensionFlightScenario;
 using QtRocket::Test::probeLineKind;
 using QtRocket::Test::probeTokens;
@@ -247,7 +266,9 @@ enum class Rule
 /// branch of the flight data the line is (-1 before the first branch).
 struct Context
 {
-    char family{'h'};  ///< 'h' the Iso-Haisu, 'a' the Alpha III, 'b' the Beta
+    /// 'h' the Iso-Haisu (and "A simple model rocket", compared by its rules), 'a' the Alpha III,
+    /// 'b' the Beta
+    char family{'h'};
     bool roll{false};
     bool boosterControlled{false};  ///< the RollControl turns the fins of the dropped stage
     int  branch{-1};
@@ -256,8 +277,10 @@ struct Context
 [[nodiscard]] Context contextOf(std::string_view scenario)
 {
     Context context;
-    context.family            = scenario.empty() ? 'h' : scenario.front();
-    context.roll              = scenario.contains("roll");
+    // "A simple model rocket", a light single stage at the stable step whose flight is as
+    // reproducible as the Iso-Haisu's (see "TOLERANCES"), is compared by the Iso-Haisu's rules.
+    context.family = scenario.empty() || scenario.starts_with("simple-") ? 'h' : scenario.front();
+    context.roll   = scenario.contains("roll");
     context.boosterControlled = scenario == "beta-roll-booster";
     return context;
 }
@@ -808,14 +831,34 @@ TEST_P(ExtensionFlightDefault, TheFlightHasOpenRocketsStructure)
 INSTANTIATE_TEST_SUITE_P(Scenarios, ExtensionFlightDefault,
                          ::testing::ValuesIn(kExtensionFlightDefaultPins), pinTestName);
 
-/// The scenarios of @p pins whose name or first line is not that of the probe's scenario at
-/// the same place with the time step @p timeStep ("0.01"), by name; "<count>" when the number
-/// of pins is not the number of scenarios.
+class ExtensionFlightExample : public ::testing::TestWithParam<ExtensionFlightPin>
+{ };
+
+// The flights of Milestone 7 on "A simple model rocket" at 0.01 s: every number by its rule (the
+// Iso-Haisu's), and what the extension printed exactly.
+TEST_P(ExtensionFlightExample, TheFlightIsOpenRockets)
+{
+    const DefaultUnitsGuard        units;
+    const ExtensionFlightPin&      pin      = GetParam();
+    ExtensionFlightScenario        scenario = makeExtensionFlightScenario(pin.scenario);
+    const std::vector<std::string> lines    = runExtensionFlightScenario(scenario, 0.01);
+
+    const std::vector<std::string> differences =
+        differencesFrom(pin.scenario, pin.lines, lines, Mode::VALUES);
+    EXPECT_TRUE(differences.empty()) << joined(differences);
+}
+
+INSTANTIATE_TEST_SUITE_P(Scenarios, ExtensionFlightExample,
+                         ::testing::ValuesIn(kSimpleRocketExtensionFlightPins), pinTestName);
+
+/// The scenarios of @p pins whose name or first line is not that of the probe's scenario of
+/// @p ids at the same place with the time step @p timeStep ("0.01"), by name; "<count>" when the
+/// number of pins is not the number of scenarios.
 [[nodiscard]] std::vector<std::string> misplacedPins(std::span<const ExtensionFlightPin> pins,
+                                                     const std::vector<std::string>&     ids,
                                                      std::string_view                    timeStep)
 {
-    const std::vector<std::string>& ids = extensionFlightScenarioIds();
-    std::vector<std::string>        misplaced;
+    std::vector<std::string> misplaced;
     if (pins.size() != ids.size())
     {
         misplaced.emplace_back("<count>");
@@ -836,8 +879,27 @@ INSTANTIATE_TEST_SUITE_P(Scenarios, ExtensionFlightDefault,
 TEST(ExtensionFlightPins, HoldEveryScenarioOfTheProbeAtBothTimeSteps)
 {
     EXPECT_EQ(extensionFlightScenarioIds().size(), 17U);
-    EXPECT_EQ(misplacedPins(kExtensionFlightStablePins, "0.01"), std::vector<std::string>{});
-    EXPECT_EQ(misplacedPins(kExtensionFlightDefaultPins, "0.05"), std::vector<std::string>{});
+    EXPECT_EQ(misplacedPins(kExtensionFlightStablePins, extensionFlightScenarioIds(), "0.01"),
+              std::vector<std::string>{});
+    EXPECT_EQ(misplacedPins(kExtensionFlightDefaultPins, extensionFlightScenarioIds(), "0.05"),
+              std::vector<std::string>{});
+}
+
+// The scenarios of Milestone 7 are pinned at the stable step only (the chaotic-flight rule).
+TEST(ExtensionFlightPins, HoldEveryScenarioOfTheExampleAtTheStableStep)
+{
+    EXPECT_EQ(exampleExtensionFlightScenarioIds().size(), 3U);
+    EXPECT_EQ(misplacedPins(kSimpleRocketExtensionFlightPins, exampleExtensionFlightScenarioIds(),
+                            "0.01"),
+              std::vector<std::string>{});
+}
+
+// What GoogleTest prints for a pin, and so ctest's name of a test of this file: the scenario
+// (decision O-M7-12; before, the bytes of the object, which changed from build to build).
+TEST(ExtensionFlightPins, PrintAsTheirScenario)
+{
+    EXPECT_EQ(::testing::PrintToString(kExtensionFlightStablePins.front()), "haisu-plain");
+    EXPECT_EQ(::testing::PrintToString(kSimpleRocketExtensionFlightPins.back()), "simple-damping");
 }
 
 // ----------------------------------------------------------------- what the pins have to show
@@ -923,6 +985,68 @@ TEST(ExtensionFlightPins, ShowWhatRollControlDoesInOpenRocket)
     EXPECT_EQ(pinnedLine(missing, "result"),
               "  result=error:A fin set with name 'NOPE' was not found");
     EXPECT_EQ(pinnedLine(missing, "branch"), "");
+}
+
+/// The pin of the example's scenario @p scenario.
+[[nodiscard]] const ExtensionFlightPin& examplePin(std::string_view scenario)
+{
+    for (const ExtensionFlightPin& pin : kSimpleRocketExtensionFlightPins)
+    {
+        if (pin.scenario == scenario)
+        {
+            return pin;
+        }
+    }
+    ADD_FAILURE() << "no pin for " << scenario;
+    return kSimpleRocketExtensionFlightPins.front();
+}
+
+/// The lines of @p pin that start (after their indentation) with @p start, in order.
+[[nodiscard]] std::vector<std::string> pinnedLines(const ExtensionFlightPin& pin,
+                                                   std::string_view          start)
+{
+    std::vector<std::string> lines;
+    for (const std::string_view line : pin.lines)
+    {
+        const std::size_t text = line.find_first_not_of(' ');
+        if (text != std::string_view::npos && line.substr(text).starts_with(start))
+        {
+            lines.emplace_back(line.substr(text));
+        }
+    }
+    return lines;
+}
+
+// The facts of OpenRocket's runs of Milestone 7's scenarios that the header of this file states,
+// read from the pins themselves.
+TEST(ExtensionFlightPins, ShowWhatStopSimulationDoesInOpenRocket)
+{
+    // Stopped at 3 s: the step that reaches the stop time is the last, its row is not written,
+    // the flight ends without an apogee or a ground hit, and the extension says where it stopped.
+    const ExtensionFlightPin& byTime = examplePin("simple-stop-time");
+    EXPECT_EQ(pinnedLines(byTime, "output"),
+              (std::vector<std::string>{"output Simulation starting.",
+                                        "output Stopping simulation, step=443 time=3.007"}));
+    EXPECT_EQ(pinned(pinnedLine(byTime, "branch"), "rows"), 443);
+    EXPECT_EQ(pinned(pinnedLine(byTime, "spy"), "steps"), 443);
+    EXPECT_EQ(pinnedLine(byTime, "event APOGEE"), "");
+    EXPECT_EQ(pinnedLine(byTime, "event GROUND_HIT"), "");
+    EXPECT_EQ(pinnedLines(byTime, "event").back(), "event SIMULATION_END t=3.007153193701139");
+    EXPECT_TRUE(std::isnan(pinned(pinnedLine(byTime, "summary"), "groundHitVelocity")));
+
+    // Stopped after 100 steps, still on the launch rod.
+    const ExtensionFlightPin& byStep = examplePin("simple-stop-step");
+    EXPECT_EQ(pinnedLines(byStep, "output").back(),
+              "output Stopping simulation, step=100 time=0.196");
+    EXPECT_EQ(pinned(pinnedLine(byStep, "branch"), "rows"), 100);
+    EXPECT_EQ(pinnedLine(byStep, "event LAUNCHROD"), "");
+    EXPECT_TRUE(std::isnan(pinned(pinnedLine(byStep, "summary"), "launchRodVelocity")));
+
+    // DampingMoment does nothing: the whole flight, without a word.
+    const ExtensionFlightPin& damping = examplePin("simple-damping");
+    EXPECT_EQ(pinnedLines(damping, "output"), std::vector<std::string>{});
+    EXPECT_EQ(pinned(pinnedLine(damping, "branch"), "rows"), 575);
+    EXPECT_EQ(pinnedLines(damping, "event").back(), "event SIMULATION_END t=15.859193448539541");
 }
 
 // ------------------------------------------------------------------- the comparison itself

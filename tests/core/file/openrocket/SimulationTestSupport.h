@@ -38,6 +38,7 @@
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "QtRocket/simulation/extension/UnknownSimulationExtension.h"
 #include "QtRocket/simulation/extension/example/AirStart.h"
+#include "QtRocket/simulation/extension/example/CSVSave.h"
 #include "QtRocket/simulation/extension/example/DampingMoment.h"
 #include "QtRocket/simulation/extension/example/PrintSimulation.h"
 #include "QtRocket/simulation/extension/example/RollControl.h"
@@ -70,6 +71,10 @@ inline constexpr std::string_view kSimulationMotorFcid = "11111111-1111-1111-111
     if (dynamic_cast<const AirStart*>(&extension) != nullptr)
     {
         return "AirStart";
+    }
+    if (dynamic_cast<const CSVSave*>(&extension) != nullptr)
+    {
+        return "CSVSave";
     }
     if (dynamic_cast<const DampingMoment*>(&extension) != nullptr)
     {
@@ -243,8 +248,8 @@ inline constexpr std::string_view kSimulationMotorFcid = "11111111-1111-1111-111
 ///   holds a motor, so that a simulation of that configuration can be run and one of any other
 ///   configuration cannot (Simulation::getStatus() is CANT_RUN);
 /// - the context has the registry of the extensions QtRocket ships
-///   (SimulationExtensionRegistry::bundled(), with SimulationExtensionOutput::quiet());
-///   OpenRocket's own providers know the same seven ids and CSVSave's.
+///   (SimulationExtensionRegistry::bundled(), with SimulationExtensionOutput::quiet()):
+///   OpenRocket's own providers know the same eight ids.
 class SimulationFixture : public FlightDataFixture
 {
 public:

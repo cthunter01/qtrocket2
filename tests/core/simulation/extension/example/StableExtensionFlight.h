@@ -55,9 +55,10 @@ struct StableExtensionFlight
 };
 
 /// Loads "A simple model rocket" (the shared environment of the examples, whose extensions write
-/// nothing), gives its first simulation the stable options and the extensions @p extensions, in
-/// their order, and flies it. ADD_FAILURE() when the example does not load (no document then).
-[[nodiscard]] inline StableExtensionFlight flyStableSimpleRocket(
+/// nothing) and gives its first simulation the stable options and the extensions @p extensions,
+/// in their order, without flying it (flew is false). ADD_FAILURE() when the example does not
+/// load (no document then).
+[[nodiscard]] inline StableExtensionFlight prepareStableSimpleRocket(
     const std::vector<std::shared_ptr<SimulationExtension>>& extensions)
 {
     StableExtensionFlight flight;
@@ -84,12 +85,28 @@ struct StableExtensionFlight
     {
         flight.simulation->getSimulationExtensions().push_back(extension);
     }
+    return flight;
+}
+
+/// Flies the simulation of @p flight (again) and records how simulate() ended in it.
+inline void flyStableFlight(StableExtensionFlight& flight)
+{
+    if (flight.simulation == nullptr)
+    {
+        return;
+    }
     const Result<void> result = flight.simulation->simulate();
     flight.flew               = result.has_value();
-    if (!result.has_value())
-    {
-        flight.error = result.error().message;
-    }
+    flight.error              = result.has_value() ? std::string() : result.error().message;
+}
+
+/// prepareStableSimpleRocket() and flyStableFlight(): "A simple model rocket" #1 flown at the
+/// stable step with the extensions @p extensions.
+[[nodiscard]] inline StableExtensionFlight flyStableSimpleRocket(
+    const std::vector<std::shared_ptr<SimulationExtension>>& extensions)
+{
+    StableExtensionFlight flight = prepareStableSimpleRocket(extensions);
+    flyStableFlight(flight);
     return flight;
 }
 

@@ -27,8 +27,9 @@ namespace QtRocket::Gui::Test
 /// over these and over the simulation extensions the program knows (extensions(): its own
 /// SimulationExtensionRegistry::bundled(), as app/ApplicationContext owns the program's, so that a
 /// design's AirStart or RollControl loads as the extension it is, and the extension menus have
-/// their providers; with SimulationExtensionOutput::quiet(), so that a run of PrintSimulation or
-/// StopSimulation writes nothing), the simulations' services (below) and the scripted questions
+/// their providers; with SimulationExtensionOutput::quiet(), so that a run of PrintSimulation,
+/// StopSimulation or CSVSave writes nothing: CSVSave's run gets the warning of a file it cannot
+/// create), the simulations' services (below) and the scripted questions
 /// (ScriptedUserPrompts), which the test answers through prompts(); no motor database version and
 /// no default directories of the user's files (startupData()). A test may fill the motor and
 /// preset databases (motors(), presets()) and the start's data before anything reads them. A test

@@ -317,6 +317,7 @@ add_executable(QtRocket_core_tests
     simulation/engine_stable_run_tests.cpp
     simulation/EventQueueTests.cpp
     simulation/extension/example/AirStartTests.cpp
+    simulation/extension/example/CSVSaveTests.cpp
     simulation/extension/example/DampingMomentTests.cpp
     simulation/extension/example/extension_flight_tests.cpp
     simulation/extension/example/PrintSimulationTests.cpp
@@ -729,7 +730,7 @@ include(GoogleTest)
 # about ten under ASan): a defect that breaks the cancel of a held run fails such a test instead of hanging the run.
 # Their safety nets (simulation/SimulationRunnerSupport.h) give up well within it.
 set(QTROCKET_THREADED_SUITES
-    "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*")
+    "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*:CSVSaveThreading.*")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
     TEST_FILTER "-*Golden*.*:${QTROCKET_THREADED_SUITES}")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60 TEST_FILTER "*Golden*.*"
