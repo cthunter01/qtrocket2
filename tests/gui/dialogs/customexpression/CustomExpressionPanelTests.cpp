@@ -92,7 +92,7 @@ constexpr int kWideRowsPanel = 1600;
 
 /// Lays out @p widget's layout, @p widget unshown (a hidden widget's child layouts lay out only
 /// when shown).
-void layOutUnshown(QWidget& widget)
+void layOutUnshown(const QWidget& widget)
 {
     QLayout* const layout = widget.layout();
     ASSERT_NE(layout, nullptr) << widget.objectName().toStdString();
