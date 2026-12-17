@@ -37,8 +37,10 @@ struct SimulationDialogPinSimulation;
 ///   in QtRocket's colour of the status (SimulationStatusColors, the application's palette), its
 ///   text OpenRocket's; OpenRocket's colour must be the theme's colour of the status's key
 ///   (@p pins' colors: a test failure otherwise);
-/// - no "Add extension" button (U-M4-3: Milestone 7), and no Configure button in an extension's
-///   panel (the first of its icon buttons where the pins name CONFIGURE first);
+/// - no Configure button in the panel of an extension that has a configurator in OpenRocket but
+///   none in QtRocket, the Java code and scripting extensions (U-M7-1, O-M7-9: the first of its
+///   icon buttons where the pins name CONFIGURE first; such an extension is known by its name in
+///   the walk, "Java code: <class>" or "<language> script");
 /// - the Warnings tab's collapsible sections' headers without an icon (CollapsiblePanel: the
 ///   style's arrow) and their descriptions as word-wrapped labels (TEXTAREA); each of these
 ///   edits must apply to exactly one line of the walk (a test failure otherwise), so that it
@@ -55,7 +57,9 @@ struct SimulationDialogPinSimulation;
     const SimulationConfigDialog& dialog);
 
 /// The pinned buttons of @p simulation's extensions' panels (its EXT lines) without a first
-/// CONFIGURE (U-M4-3: the Configure button comes with Milestone 7).
+/// CONFIGURE for the Java code and scripting extensions, which have no configurator in QtRocket
+/// (U-M7-1, O-M7-9; known by their names in the walk, as expectedSettingsDialogWalk() knows
+/// them); a test failure when the walk does not name as many extensions as the pins list.
 [[nodiscard]] std::vector<std::string> expectedSettingsDialogExtensionButtons(
     const SimulationDialogPinSimulation& simulation);
 

@@ -81,6 +81,11 @@
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationRun.h"
 #include "QtRocket/simulation/SimulationRunner.h"
+#include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
+#include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
+#include "QtRocket/simulation/extension/example/CSVSave.h"
+#include "QtRocket/simulation/extension/example/StopSimulation.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
@@ -90,6 +95,7 @@
 #include "TestPaths.h"
 #include "TestTempDir.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
+#include "simulation/extension/CapturingExtensionOutput.h"
 #include "unit/DefaultUnitsGuard.h"
 
 namespace QtRocket::Gui
@@ -131,14 +137,17 @@ protected:
         return QtStrings::fromPath(m_directory.resolve("QtRocket.ini"));
     }
 
-    /// The context, made with @p dataPaths.
-    ApplicationContext& makeContext(const DataPaths& dataPaths = DataPaths::forApplication())
+    /// The context, made with @p dataPaths and the simulation extensions' @p extensionOutput
+    /// (the program's by default).
+    ApplicationContext& makeContext(
+        const DataPaths&                 dataPaths       = DataPaths::forApplication(),
+        const SimulationExtensionOutput& extensionOutput = SimulationExtensionOutput::standard())
     {
         auto prompts = std::make_unique<Gui::Test::ScriptedUserPrompts>();
         m_prompts    = prompts.get();
         m_context    = std::make_unique<ApplicationContext>(
-            std::make_unique<SettingsPreferences>(preferencesFile()), dataPaths,
-            std::move(prompts));
+            std::make_unique<SettingsPreferences>(preferencesFile()), dataPaths, std::move(prompts),
+            extensionOutput);
         return *m_context;
     }
 
@@ -449,6 +458,41 @@ TEST_F(ApplicationContextTest, DesignsLoadWithTheContextsObjects)
     EXPECT_EQ(loading.getComponentPresetDatabase(), &context.services().presets());
     EXPECT_TRUE(context.presets().empty());
     EXPECT_NE(loading.getSimulationExtensionRegistry(), nullptr);
+}
+
+// Step 8: the bundled extensions that report write to the output the context is given (the
+// program's: the standard output and the current directory). Given another output, the
+// registry's Stop Simulation prints there and its CSV Save writes into the output's directory: a
+// flight of "A simple model rocket" #1 stopped at its first step (Stop Time 0) prints Stop
+// Simulation's last line there and writes simulation-001.csv there, and nothing goes to the
+// standard output (structure only: no value of the fresh flight is pinned).
+TEST_F(ApplicationContextTest, TheExtensionsReportToTheOutputTheContextIsGiven)
+{
+    const QtRocket::Test::TempDir                  csvDirectory;
+    const QtRocket::Test::CapturingExtensionOutput captured(csvDirectory.path());
+    const ApplicationContext& context = makeContext(DataPaths::forApplication(), captured.output());
+    const SimulationExtensionRegistry* const registry =
+        context.loadingContext().getSimulationExtensionRegistry();
+    ASSERT_NE(registry, nullptr);
+    EXPECT_EQ(registry->size(), 8U);
+    const Gui::Test::ExampleDesign    design(Gui::Test::ExampleDesign::kSimpleModelRocket);
+    const std::shared_ptr<Simulation> simulation = design.simulation(0);
+    ASSERT_NE(simulation, nullptr);
+    const std::shared_ptr<SimulationExtension> stop = registry->create(StopSimulation::kId);
+    auto* const stopSimulation                      = dynamic_cast<StopSimulation*>(stop.get());
+    ASSERT_NE(stopSimulation, nullptr);
+    stopSimulation->setStopTime(0);
+    simulation->getSimulationExtensions().push_back(stop);
+    simulation->getSimulationExtensions().push_back(registry->create(CSVSave::kId));
+
+    testing::internal::CaptureStdout();
+    const Result<void> flown = simulation->simulate();
+    EXPECT_EQ(testing::internal::GetCapturedStdout(), "");
+    ASSERT_TRUE(flown.has_value()) << flown.error().message;
+    const std::vector<std::string> lines = captured.lines();
+    ASSERT_FALSE(lines.empty());
+    EXPECT_TRUE(lines.back().starts_with("Stopping simulation, step=1 ")) << lines.back();
+    EXPECT_TRUE(std::filesystem::exists(csvDirectory.resolve(CSVSave::fileName(1))));
 }
 
 TEST_F(ApplicationContextTest, LoadsTheBundledMotorDatabase)

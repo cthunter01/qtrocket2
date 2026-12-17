@@ -14,8 +14,10 @@ namespace QtRocket::Gui
 /// (main/DocumentFileOperations), the fin points' CSV export and their import from an image
 /// (configdialog/FreeformFinSetConfig), from Milestone 4 the simulation data's and the simulation
 /// table's CSV exports, the wind levels' and the aerodynamic lookup's CSV files and the plots'
-/// images (plot/PlotExport, dialogs/plot/PlotDialog), and from Milestone 5 the decals'
-/// (decalImageFilter()) and the design view's images.
+/// images (plot/PlotExport, dialogs/plot/PlotDialog), from Milestone 5 the decals'
+/// (decalImageFilter()) and the design view's images, and from Milestone 7 the custom
+/// expressions' Import; and whether a chosen file can be opened for reading
+/// (canOpenForReading()).
 class FileNames final
 {
     Q_DECLARE_TR_FUNCTIONS(FileNames)
@@ -30,6 +32,13 @@ public:
     /// '/', and the same file from the command line are one recent file); @p file with the
     /// platform's separators when the current directory is unknown.
     [[nodiscard]] static std::filesystem::path absoluteFile(const std::filesystem::path& file);
+
+    /// Whether @p file can be opened for reading: it exists, is no directory and opens (Java's
+    /// FileInputStream, whose FileNotFoundException BasicFrame.open() reports as "File not
+    /// found"). The one rule of File > Open's "File not found" (main/DocumentFileOperations) and
+    /// of the custom expressions' Import (dialogs/customexpression/CustomExpressionPanel), which
+    /// shows a design it cannot load as File > Open shows it (OpenRocket bug 154, its GUI part).
+    [[nodiscard]] static bool canOpenForReading(const std::filesystem::path& file);
 
     /// FileHelper.forceExtension(@p file, @p extension): @p file as it is when the text after the
     /// last dot of its name (a dot that is not its first character) is @p extension, ignoring

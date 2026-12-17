@@ -742,6 +742,8 @@ void SimulationConfigDialog::copyChangesToAllSimulations()
         {
             extensions.push_back(extension->clone());
         }
+        // OpenRocket bug 136: Java tells nobody that the list was replaced.
+        other.notifyExtensionsChanged();
     }
 }
 

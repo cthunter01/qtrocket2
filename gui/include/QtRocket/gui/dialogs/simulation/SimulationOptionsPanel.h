@@ -32,6 +32,7 @@ class EnumComboBox;
 class ObjectSelection;
 class RandomSeedControls;
 class SimulationExtensionList;
+class SimulationExtensionMenu;
 
 /// The "Simulation options" tab of the simulation settings dialog (OpenRocket's
 /// SimulationOptionsPanel, swing gui/simulation/), over the simulation's SimulationOptions, which
@@ -61,9 +62,13 @@ class SimulationExtensionList;
 ///     computation and the seed from or to the preferences (resetToDefault(), saveAsDefault()),
 ///     not the gravity or the stepper, as Java;
 /// - "Simulation extensions" (simulationExtensionsPanel): the description of extensions
-///   (DescriptionArea, 3 rows) and the simulation's extensions (SimulationExtensionList: Help and
-///   Delete only, the user's decision U-M4-3: Java's "Add extension" button and its menu with
-///   "Copy extension" come with Milestone 7).
+///   (DescriptionArea, 3 rows), "Add extension" (addExtensionButton) as wide as the box, which
+///   shows its menu (SimulationExtensionMenu over GuiServices::loadingContext()'s registry: the
+///   providers' extensions and "Copy extension") 5 pixels right of its left edge, below it
+///   (showExtensionMenu()), and the simulation's extensions right below the button
+///   (SimulationExtensionList: Configure, Help and Delete). An item of the menu adds its new
+///   extension through the list (SimulationExtensionList::addExtension(): added, then
+///   configured), and every change of the list makes the menu's "Copy extension" again.
 ///
 /// The bounds: Java's minima, its maxima where it has them (the time step's 1 s), and where its
 /// are open those of the simulation's input ranges (SimulationInputRanges, the user's decision
@@ -86,6 +91,10 @@ class SimulationExtensionList;
 ///   once on a change of the options, where Java writes it in a later turn of the event loop
 ///   (invokeLater).
 /// - The extension names and descriptions are the core's English texts (SimulationExtensionList).
+/// - The Java code and scripting extensions are not offered, and have no Configure button
+///   (SimulationExtensionMenu, SimulationExtensionList: the user's decision U-M7-1, O-M7-9).
+/// - Adding, configuring or deleting an extension is a change of the simulation (OpenRocket bug
+///   136: SimulationExtensionList).
 /// - Layout approximations: QGroupBoxes for the titled panels, a QGridLayout for MigLayout's
 ///   "[grow][min!][]" (the labels' column takes the width left; the combo boxes span the field
 ///   columns; the gravity value's spin box, unit selector and slider sit in the time step's
@@ -116,6 +125,9 @@ public:
     static constexpr int kExtensionDescriptionMinHeight = 60;
     /// The minimum width of the extensions' box (Java: "wmin 300lp").
     static constexpr int kExtensionsMinimumWidth = 300;
+    /// Where "Add extension" shows its menu: this many pixels right of the button's left edge,
+    /// right below it (Java: extensionMenu.show(addExtension, 5, height)).
+    static constexpr int kExtensionMenuOffset = 5;
 
     /// The simulation whose options are shown.
     [[nodiscard]] const std::shared_ptr<Simulation>& simulation() const noexcept
@@ -165,6 +177,13 @@ public:
     {
         return *m_extensionsDescription;
     }
+    /// "Add extension" (addExtensionButton).
+    [[nodiscard]] QPushButton& addExtensionButton() const noexcept { return *m_addExtensionButton; }
+    /// Its menu (extensionMenu).
+    [[nodiscard]] SimulationExtensionMenu& extensionMenu() const noexcept
+    {
+        return *m_extensionMenu;
+    }
     [[nodiscard]] SimulationExtensionList& extensionList() const noexcept
     {
         return *m_extensionList;
@@ -194,6 +213,11 @@ public:
     /// (AerodynamicLookupDialog), a ModalDialog child of the panel's window; returns when it is
     /// closed, then writes the summary again. Nothing once the options have gone.
     void openLookupDialog();
+
+    /// "Add extension" (Java: its ActionListener): shows the extension menu at kExtensionMenuOffset
+    /// pixels right of the button's left edge, right below the button (a popup: it returns at
+    /// once).
+    void showExtensionMenu();
 
     /// The tooltip of the lookup summary's icon (Java: buildLookupSummaryTooltip()):
     /// "<html>Drag: <summary><br>Stability: <summary></html>", each line escaped.
@@ -248,6 +272,8 @@ private:
 
     QGroupBox*               m_extensionsBox{nullptr};
     DescriptionArea*         m_extensionsDescription{nullptr};
+    QPushButton*             m_addExtensionButton{nullptr};
+    SimulationExtensionMenu* m_extensionMenu{nullptr};
     SimulationExtensionList* m_extensionList{nullptr};
 
     /// The combo boxes' tooltips and the gravity row follow their bindings, the lookup summary

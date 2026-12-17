@@ -33,6 +33,7 @@
 
 #include <gtest/gtest.h>
 
+#include "CustomExpressionColumnChecks.h"
 #include "GuiTestSupport.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/document/OpenRocketDocument.h"
@@ -55,9 +56,11 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
+#include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightEvent.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
+#include "QtRocket/simulation/customexpression/CustomExpression.h"
 #include "QtRocket/simulation/listeners/SimulationListener.h"
 #include "QtRocket/simulation/listeners/system/GroundHitListener.h"
 #include "QtRocket/util/Error.h"
@@ -327,6 +330,51 @@ struct CancelTheEstimate
         background->cancelFor(simulations);
     }
 };
+
+/// What the first run of a view's estimate does at its step 3 (RestartDuringTheFirstRun): the
+/// estimate is paused and resumed, which abandons the run while it runs (its listeners stay its
+/// own until it has ended: SimulationExecutor::submit()), and the next run is waited for, which
+/// starts (the debounce over) while the first still runs.
+struct RestartTheEstimate
+{
+    EstimateView* view;
+    bool*         restarted;
+
+    void operator()() const
+    {
+        view->background().setPaused(true);
+        view->background().setPaused(false);
+        *restarted = view->waitForStart();
+    }
+};
+
+/// The extra listeners of a view's estimate: for its first run, RestartTheEstimate at step 3;
+/// none for the later runs.
+struct RestartDuringTheFirstRun
+{
+    EstimateView*        view;
+    bool*                restarted;
+    std::shared_ptr<int> runs;
+
+    [[nodiscard]] std::vector<std::shared_ptr<SimulationListener>> operator()(
+        const std::stop_token& /*stop*/) const
+    {
+        if ((*runs)++ > 0)
+        {
+            return {};
+        }
+        return {actionAtStep(3, RestartTheEstimate{.view = view, .restarted = restarted})};
+    }
+};
+
+/// altitudeExpressionProblem() of @p simulation's flight data of the custom expression of
+/// @p type; "no flight data" without them.
+[[nodiscard]] std::string estimatedAltitudeExpressionProblem(const Simulation&     simulation,
+                                                             const FlightDataType& type)
+{
+    const std::shared_ptr<FlightData>& data = simulation.getSimulatedData();
+    return data == nullptr ? std::string("no flight data") : altitudeExpressionProblem(*data, type);
+}
 
 TEST_F(BackgroundSimulationTest, IsOffWithoutAnExecutor)
 {
@@ -797,6 +845,58 @@ TEST_F(BackgroundSimulationTest, ANewExecutorEstimatesAgain)
     EXPECT_FALSE(view.info().flightData().has_value());
 }
 
+TEST_F(BackgroundSimulationTest, TheRunEvaluatesTheDocumentsCustomExpressions)
+{
+    // RocketPanel's BackgroundSimulationWorker: a listener of the document's custom expressions
+    // (RocketPanel.java:1737-1738), after the GroundHitListener (:1781-1785): the adopted flight
+    // has the expression's column (an expression of the altitude: the altitude, row by row; the
+    // flight at 0.05 s is chaotic, so no value is pinned). The edit of the expressions starts no
+    // estimate, as in OpenRocket, whose RocketPanel does not hear the document.
+    EstimateView           view(simpleModelRocket());
+    const CustomExpression altitude =
+        altitudeExpression("QtRocket E3 estimate column", "qtrE3EstimateColumn");
+    view.document().setCustomExpressions({altitude});
+    view.deliverRocketChanges();
+    QCoreApplication::processEvents();
+    EXPECT_FALSE(view.background().isCalculating());
+    EXPECT_FALSE(view.background().isStartPending());
+    EXPECT_TRUE(view.executor().submittedJobs().empty());
+
+    const std::shared_ptr<Simulation> first = view.selectOutdatedFirstSimulation();
+    ASSERT_TRUE(view.waitForStart());
+    ASSERT_TRUE(view.executor().runNext());
+    EXPECT_EQ(first->getStatus(), Simulation::Status::UPTODATE);
+    EXPECT_EQ(estimatedAltitudeExpressionProblem(*first, altitude.getType()), "");
+}
+
+TEST_F(BackgroundSimulationTest, ARunStartedWhileTheAbandonedOneRunsHasListenersOfItsOwn)
+{
+    // A listener belongs to one live job: the run that starts while the abandoned one still runs
+    // (both live at once) gets a custom expressions' listener of its own, which the executor
+    // accepts, and its flight has the expression's column.
+    EstimateView           view(simpleModelRocket());
+    const CustomExpression altitude =
+        altitudeExpression("QtRocket E3 estimate restart", "qtrE3EstimateRestart");
+    view.document().setCustomExpressions({altitude});
+    bool restarted = false;
+    view.background().setExtraListeners(RestartDuringTheFirstRun{
+        .view = &view, .restarted = &restarted, .runs = std::make_shared<int>(0)});
+    const std::shared_ptr<Simulation> first = view.selectOutdatedFirstSimulation();
+    ASSERT_TRUE(view.waitForStart());
+    const SimulationExecutor::JobId abandoned = view.background().job();
+    ASSERT_TRUE(view.executor().runNext());
+    EXPECT_TRUE(restarted);
+    EXPECT_EQ(view.executor().abandonedJobs(), (std::vector<SimulationExecutor::JobId>{abandoned}));
+    EXPECT_EQ(view.executor().submittedJobs().size(), 2U);
+    EXPECT_EQ(view.executor().waitingJobs().size(), 1U);
+    EXPECT_NE(view.background().job(), abandoned);
+    EXPECT_EQ(view.background().runningSimulation(), first);
+    ASSERT_TRUE(view.executor().runNext());
+    EXPECT_EQ(first->getStatus(), Simulation::Status::UPTODATE);
+    EXPECT_EQ(estimatedAltitudeExpressionProblem(*first, altitude.getType()), "");
+    EXPECT_FALSE(view.background().isCalculating());
+}
+
 TEST_F(BackgroundSimulationThreadsTest, TheEstimateRunsOnTheApplicationsExecutor)
 {
     // The application's executor (a worker thread, the GUI thread polling its mailbox): the run
@@ -836,6 +936,36 @@ TEST_F(BackgroundSimulationThreadsTest, TwoDesignViewsEstimateAtTheSameTime)
     EXPECT_EQ(second->getStatus(), Simulation::Status::UPTODATE);
     EXPECT_TRUE(isSummaryOf(one.info().flightData(), *first->getSimulatedData()));
     EXPECT_TRUE(isSummaryOf(other.info().flightData(), *second->getSimulatedData()));
+    EXPECT_FALSE(executor.isPolling());
+}
+
+TEST_F(BackgroundSimulationThreadsTest, TwoDesignViewsEvaluateTheirCustomExpressionsAtTheSameTime)
+{
+    // The custom expressions' listeners, compiled on this thread, evaluated on two workers at once
+    // (the runs meet at step 3), each flight with its design's expression's column.
+    const QtRocket::Test::StepMeeting meeting(2, 3);
+    EstimateView                      one(simpleModelRocket());
+    EstimateView                      other(simpleModelRocket());
+    const CustomExpression            oneAltitude =
+        altitudeExpression("QtRocket E3 threads one", "qtrE3ThreadsOne");
+    const CustomExpression otherAltitude =
+        altitudeExpression("QtRocket E3 threads other", "qtrE3ThreadsOther");
+    one.document().setCustomExpressions({oneAltitude});
+    other.document().setCustomExpressions({otherAltitude});
+    one.background().setExtraListeners(MeetTheOtherView{.meeting = &meeting});
+    other.background().setExtraListeners(MeetTheOtherView{.meeting = &meeting});
+    PollingSimulationExecutor         executor(2);
+    const ViewOnTheExecutor           oneOnTheExecutor(one, executor);
+    const ViewOnTheExecutor           otherOnTheExecutor(other, executor);
+    const std::shared_ptr<Simulation> first  = one.selectOutdatedFirstSimulation();
+    const std::shared_ptr<Simulation> second = other.selectOutdatedFirstSimulation();
+    ASSERT_TRUE(one.waitUntilCalculated(kThreadsSafetyNetMilliseconds));
+    ASSERT_TRUE(other.waitUntilCalculated(kThreadsSafetyNetMilliseconds));
+    EXPECT_TRUE(meeting.allMet());
+    EXPECT_EQ(first->getStatus(), Simulation::Status::UPTODATE);
+    EXPECT_EQ(second->getStatus(), Simulation::Status::UPTODATE);
+    EXPECT_EQ(estimatedAltitudeExpressionProblem(*first, oneAltitude.getType()), "");
+    EXPECT_EQ(estimatedAltitudeExpressionProblem(*second, otherAltitude.getType()), "");
     EXPECT_FALSE(executor.isPolling());
 }
 

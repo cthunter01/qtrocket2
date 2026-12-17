@@ -1,0 +1,154 @@
+== configurators
+  CONFIGURATOR AirStartConfigurator
+  CONFIGURATOR RollControlConfigurator
+  CONFIGURATOR StopSimulationConfigurator
+  CONFIGURATOR JavaCodeConfigurator
+  CONFIGURATOR ScriptingConfigurator
+  EXTENSION info.openrocket.core.simulation.extension.example.AirStart configurator=AirStartConfigurator
+  EXTENSION info.openrocket.core.simulation.extension.example.CSVSave configurator=none
+  EXTENSION info.openrocket.core.simulation.extension.example.DampingMoment configurator=none
+  EXTENSION info.openrocket.core.simulation.extension.example.PrintSimulation configurator=none
+  EXTENSION info.openrocket.core.simulation.extension.example.RollControl configurator=RollControlConfigurator
+  EXTENSION info.openrocket.core.simulation.extension.example.StopSimulation configurator=StopSimulationConfigurator
+  EXTENSION info.openrocket.core.simulation.extension.impl.JavaCode configurator=JavaCodeConfigurator
+  EXTENSION info.openrocket.core.simulation.extension.impl.ScriptingExtension configurator=ScriptingConfigurator
+== panel AirStart
+  LABEL [Launch altitude:]
+  SPINNER text=[100] value=100 next=101.0 previous=99.0
+  UNIT [m]
+  SLIDER 0..1000 at 100
+  LABEL [Launch velocity:]
+  SPINNER text=[50] value=50 next=51.0 previous=49.0
+  UNIT [m/s]
+  SLIDER 0..1000 at 333
+== panel RollControl
+  LABEL [Control FinSet Name:]
+  TEXT [CONTROL]
+  LABEL [Start Time:]
+  SPINNER text=[0.5] value=0.5 next=1.5 previous=0.0
+  UNIT [s]
+  SLIDER 0..1000 at 0
+  LABEL [Desired Roll Rate:]
+  SPINNER text=[0] value=0 next=1.0 previous=-1.0
+  UNIT [\u00B0/s]
+  SLIDER 0..1000 at 0
+  LABEL [Max Fin Turn Rate:]
+  SPINNER text=[10] value=10 next=11.0 previous=9.0
+  UNIT [\u00B0/s]
+  SLIDER 0..1000 at 0
+  LABEL [Max Fin Angle:]
+  SPINNER text=[15] value=15 next=14.32394487827058 previous=13.999999999999998
+  UNIT [\u00B0]
+  SLIDER 0..1000 at 0
+  LABEL [PID parameters:]
+  LABEL [At M=0.3 KP oscillation threshold between 0.35 and 0.4.    Good KI=3]
+  LABEL [At M=0.6 KP oscillation threshold between 0.07 and 0.08    Good KI=2]
+  LABEL [At M=0.9 KP oscillation threshold between 0.013 and 0.014  Good KI=0.5]
+  LABEL [KP (Proportional):]
+  SPINNER text=[0.007] value=0.007 next=0.008 previous=0.006
+  UNIT [\u200B]
+  SLIDER 0..1000 at 0
+  LABEL [KI (Integrated):]
+  SPINNER text=[0.200] value=0.200 next=0.201 previous=0.199
+  UNIT [\u200B]
+  SLIDER 0..1000 at 0
+== panel StopSimulation
+  LABEL [Report Rate:]
+  SPINNER text=[500] value=500 next=501 previous=499
+  SLIDER 0..1000 at 500
+  LABEL [Stop Step:]
+  SPINNER text=[5,000] value=5000 next=5001 previous=4999
+  SLIDER 0..50000 at 5000
+  LABEL [Stop Time:]
+  SPINNER text=[10] value=10 next=11 previous=9
+  SLIDER 0..1000 at 10
+== dialog AirStart
+  DIALOG title=[Air-start (100 m, 50 m/s)] modality=APPLICATION_MODAL default=Close escape=true resizable=true
+    LABEL [Launch altitude:]
+    SPINNER text=[100] value=100 next=101.0 previous=99.0
+    UNIT [m]
+    SLIDER 0..1000 at 100
+    LABEL [Launch velocity:]
+    SPINNER text=[50] value=50 next=51.0 previous=49.0
+    UNIT [m/s]
+    SLIDER 0..1000 at 333
+    BUTTON [Close]
+  DIALOG closed: visible=false
+  config after Close { }
+== dialog RollControl
+  DIALOG title=[Roll Control] modality=APPLICATION_MODAL default=Close escape=true resizable=true
+    LABEL [Control FinSet Name:]
+    TEXT [CONTROL]
+    LABEL [Start Time:]
+    SPINNER text=[0.5] value=0.5 next=1.5 previous=0.0
+    UNIT [s]
+    SLIDER 0..1000 at 0
+    LABEL [Desired Roll Rate:]
+    SPINNER text=[0] value=0 next=1.0 previous=-1.0
+    UNIT [\u00B0/s]
+    SLIDER 0..1000 at 0
+    LABEL [Max Fin Turn Rate:]
+    SPINNER text=[10] value=10 next=11.0 previous=9.0
+    UNIT [\u00B0/s]
+    SLIDER 0..1000 at 0
+    LABEL [Max Fin Angle:]
+    SPINNER text=[15] value=15 next=14.32394487827058 previous=13.999999999999998
+    UNIT [\u00B0]
+    SLIDER 0..1000 at 0
+    LABEL [PID parameters:]
+    LABEL [At M=0.3 KP oscillation threshold between 0.35 and 0.4.    Good KI=3]
+    LABEL [At M=0.6 KP oscillation threshold between 0.07 and 0.08    Good KI=2]
+    LABEL [At M=0.9 KP oscillation threshold between 0.013 and 0.014  Good KI=0.5]
+    LABEL [KP (Proportional):]
+    SPINNER text=[0.007] value=0.007 next=0.008 previous=0.006
+    UNIT [\u200B]
+    SLIDER 0..1000 at 0
+    LABEL [KI (Integrated):]
+    SPINNER text=[0.200] value=0.200 next=0.201 previous=0.199
+    UNIT [\u200B]
+    SLIDER 0..1000 at 0
+    BUTTON [Close]
+  DIALOG closed: visible=false
+  config after Close { }
+== dialog StopSimulation
+  DIALOG title=[Stop Simulation] modality=APPLICATION_MODAL default=Close escape=true resizable=true
+    LABEL [Report Rate:]
+    SPINNER text=[500] value=500 next=501 previous=499
+    SLIDER 0..1000 at 500
+    LABEL [Stop Step:]
+    SPINNER text=[5,000] value=5000 next=5001 previous=4999
+    SLIDER 0..50000 at 5000
+    LABEL [Stop Time:]
+    SPINNER text=[10] value=10 next=11 previous=9
+    SLIDER 0..1000 at 10
+    BUTTON [Close]
+  DIALOG closed: visible=false
+  config after Close { }
+== edits AirStart
+  STEP altitude 250, velocity 0.005 | name=[Air-start (250 m)] config={ launchAltitude=250.0 (Double) launchVelocity=0.005 (Double) }
+  STEP velocity -5 | name=[Air-start (250 m)] config={ launchAltitude=250.0 (Double) launchVelocity=0.0 (Double) }
+  STEP sliders 500, 1000 | name=[Air-start (500 m, 150 m/s)] config={ launchAltitude=500.0 (Double) launchVelocity=150.0 (Double) }
+  STEP altitude 5000 | slider=1000 name=[Air-start (5000 m, 150 m/s)]
+  STEP altitude 2000000 | launchAltitude=2000000.0 slider=1000
+== edits RollControl
+  STEP max fin angle slider 0 -> 1 | maxFinAngle=0.25
+  STEP set point slider -> 0 | setPoint=0.0
+  STEP set point spinner -20 (display unit) | setPoint=-0.3490658503988659
+  STEP KP spinner 0.5 | KP=0.02
+  STEP typed CANARDS (no focus change) | controlFinName=CONTROL
+  STEP focus lost | controlFinName=CANARDS config={ maxFinAngle=0.25 (Double) setPoint=-0.3490658503988659 (Double) KP=0.02 (Double) controlFinName=CANARDS (String) }
+== edits StopSimulation
+  STEP report rate 0, stop time 3 | config={ reportRate=0 (Integer) stopTime=3 (Integer) } extension change events=0
+  STEP stop step slider 25000 | stopStep=25000 spinner=[25,000]
+  STEP stop step spinner 60000 | stopStep=50000 slider=50000
+== slider ends RollControl
+  SLIDER StartTime at 1000: 1000.0 at 0: 0.0
+  SLIDER SetPoint at 1000: 10.0 at 0: 0.0
+  SLIDER FinRate at 1000: 10.0 at 0: 0.0
+  SLIDER MaxFinAngle at 1000: 0.25 at 0: 0.25
+  SLIDER KP at 1000: 0.02 at 0: 0.02
+  SLIDER KI at 1000: 1.0 at 0: 0.0
+== beyond StopSimulation
+  reportRate=1001: IllegalArgumentException: invalid range properties
+  stopStep=60000: IllegalArgumentException: invalid range properties
+  stopTime=-1: IllegalArgumentException: invalid range properties

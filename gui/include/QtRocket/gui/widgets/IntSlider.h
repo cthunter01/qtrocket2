@@ -32,10 +32,11 @@ class IntBinding;
 /// overflow), which no gesture reaches. Enabled: the binding's isEnabled() and setFieldEnabled()
 /// together, as IntSpinBox.
 ///
-/// Deviation from OpenRocket: a value beyond the bounds (a file's count, which the extension does
-/// not clamp) puts the slider at the bound it passed, and a move brings it in; Java's
-/// DefaultBoundedRangeModel refuses such a value when the configurator is made (an
-/// IllegalArgumentException, "invalid range properties").
+/// Deviation from OpenRocket (OpenRocket bug 170): a value beyond the bounds (a file's count, which
+/// the extension does not clamp) puts the slider at the bound it passed, and a move brings it in;
+/// Java's DefaultBoundedRangeModel refuses such a value when the configurator is made (an
+/// IllegalArgumentException, "invalid range properties"), so that OpenRocket's Stop Simulation
+/// configurator cannot be opened (StopSimulationConfigurator).
 class IntSlider : public BasicSlider
 {
     Q_OBJECT

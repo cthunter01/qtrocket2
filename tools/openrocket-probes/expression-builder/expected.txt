@@ -1,0 +1,231 @@
+== operators
+rows 37
+OP 0 [%] [Modulo]
+  tip [Modulo]
+OP 1 [*] [Multiplication]
+  tip [Multiplication]
+OP 2 [+] [Addition]
+  tip [Addition]
+OP 3 [-] [Subtraction]
+  tip [Subtraction]
+OP 4 [/] [Division]
+  tip [Division]
+OP 5 [^] [Exponentiation]
+  tip [Exponentiation]
+OP 6 [abs()] [Absolute value]
+  tip [Absolute value]
+OP 7 [acos()] [Arc cosine]
+  tip [Arc cosine]
+OP 8 [asin()] [Arc sine]
+  tip [Arc sine]
+OP 9 [atan()] [Arc tangent]
+  tip [Arc tangent]
+OP 10 [binf([:],,)] [Gives the fraction of values in a given range (1st parameter) inside a bin with given lower (2nd parameter) and upper (3rd parameter) bounds]
+  tip [<html>Gives the fraction of values in a given range (1st<br><html>parameter) inside a bin with given lower (2nd parameter) and<br>upper (3rd parameter) bounds]
+OP 11 [cbrt()] [Cubic root]
+  tip [Cubic root]
+OP 12 [ceil()] [Ceiling (next integer value)]
+  tip [Ceiling (next integer value)]
+OP 13 [cos()] [Cosine]
+  tip [Cosine]
+OP 14 [cosh()] [Hyperbolic cosine]
+  tip [Hyperbolic cosine]
+OP 15 [exp()] [Euler's number raised to the value (e^x)]
+  tip [Euler's number raised to the value (e^x)]
+OP 16 [expm1()] [The same as exp(x)-1, but more accurate for small x]
+  tip [The same as exp(x)-1, but more accurate for small x]
+OP 17 [floor()] [Floor (previous integer value)]
+  tip [Floor (previous integer value)]
+OP 18 [lclip(,)] [Clips a value (1st parameter) to be no less than a given value (2nd parameter)]
+  tip [<html>Clips a value (1st parameter) to be no less than a given<br>value (2nd parameter)]
+OP 19 [log()] [Natural logarithm]
+  tip [Natural logarithm]
+OP 20 [log10()] [Base 10 logarithm]
+  tip [Base 10 logarithm]
+OP 21 [max([:])] [The maximum value in a given range]
+  tip [The maximum value in a given range]
+OP 22 [mean([:])] [The arithmetic mean of a given range]
+  tip [The arithmetic mean of a given range]
+OP 23 [min([:])] [The minimum value in a given range]
+  tip [The minimum value in a given range]
+OP 24 [random()] [Random number between zero and given value]
+  tip [Random number between zero and given value]
+OP 25 [rms([:])] [The root-mean-squared value of a given range]
+  tip [The root-mean-squared value of a given range]
+OP 26 [round()] [Round to nearest integer value]
+  tip [Round to nearest integer value]
+OP 27 [sin()] [Sine]
+  tip [Sine]
+OP 28 [sinh()] [Hyperbolic sine]
+  tip [Hyperbolic sine]
+OP 29 [sqrt()] [Square root]
+  tip [Square root]
+OP 30 [stdev([:])] [The standard deviation of a given range]
+  tip [The standard deviation of a given range]
+OP 31 [tan()] [Tangent]
+  tip [Tangent]
+OP 32 [tanh()] [Hyperbolic tangent]
+  tip [Hyperbolic tangent]
+OP 33 [tnear([:],)] [Find the time corresponding to the point in a range (1st parameter) nearest to a given value (2nd parameter)]
+  tip [<html>Find the time corresponding to the point in a range (1st<br>parameter) nearest to a given value (2nd parameter)]
+OP 34 [trapz([:])] [Integrates the given range using trapezoidal integration]
+  tip [Integrates the given range using trapezoidal integration]
+OP 35 [uclip(,)] [Clips a value (1st parameter) to be no greater than a given value (2nd parameter)]
+  tip [<html>Clips a value (1st parameter) to be no greater than a given<br>value (2nd parameter)]
+OP 36 [var([:])] [The variance of a given range]
+  tip [The variance of a given range]
+WRAP [] []
+WRAP [short] [short]
+WRAP [   padded and short   ] [padded and short]
+WRAP [exactly sixty characters long, which is not less than sixty] [exactly sixty characters long, which is not less than sixty]
+WRAP [exactly sixty characters long, which is not less than sixty!] [<html>exactly sixty characters long, which is not less than<br>sixty!]
+WRAP [a first line\nand a second one that is long enough to be wrapped somewhere after sixty] [a first line\n\n<html>and a second one that is long enough to be wrapped somewhere<br>after sixty]
+WRAP [a text whose last break before sixty is a\ttab, followed by enough words to wrap it] [<html>a text whose last break before sixty is a\ttab, followed by<br>enough words to wrap it]
+WRAP [a text whose last break before the sixtieth character is a-hyphen and more words] [<html>a text whose last break before the sixtieth character is a<br>-hyphen and more words]
+WRAP [abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz] throws StringIndexOutOfBoundsException
+WRAP [-abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz] throws StackOverflowError
+WRAP [Gives the fraction of values in a given range (1st parameter) inside a bin with given lower] [<html>Gives the fraction of values in a given range (1st<br>parameter) inside a bin with given lower]
+== operator selector
+title [Operator Selector] modality DOCUMENT_MODAL defaultClose 1
+  column 0 [Operator] preferred width 15
+  column 1 [Description] preferred width 135
+  viewport 450x400 autoResize 2 selectionMode 0
+  insert [Insert Operator] enabled false
+OP order: % * + - / ^ abs() acos() asin() atan() binf([:],,) cbrt() ceil() cos() cosh() exp() expm1() floor() lclip(,) log() log10() max([:]) mean([:]) min([:]) random() rms([:]) round() sin() sinh() sqrt() stdev([:]) tan() tanh() tnear([:],) trapz([:]) uclip(,) var([:])
+OP after click 0: - / ^ * % + abs() acos() asin() atan() binf([:],,) cbrt() ceil() cos() cosh() exp() expm1() floor() lclip(,) log() log10() max([:]) mean([:]) min([:]) random() rms([:]) round() sin() sinh() sqrt() stdev([:]) tan() tanh() tnear([:],) trapz([:]) uclip(,) var([:])
+OP after click 0 again: var([:]) uclip(,) trapz([:]) tnear([:],) tanh() tan() stdev([:]) sqrt() sinh() sin() round() rms([:]) random() min([:]) mean([:]) max([:]) log10() log() lclip(,) floor() expm1() exp() cosh() cos() ceil() cbrt() binf([:],,) atan() asin() acos() abs() + % * ^ / -
+OP after click 1: abs() + acos() asin() atan() log10() ceil() uclip(,) lclip(,) cos() cbrt() / exp() ^ tnear([:],) floor() binf([:],,) cosh() sinh() tanh() trapz([:]) % * log() random() round() sin() sqrt() - tan() mean([:]) max([:]) min([:]) rms([:]) expm1() stdev([:]) var([:])
+OP after click 1 again: var([:]) stdev([:]) expm1() rms([:]) min([:]) max([:]) mean([:]) tan() - sqrt() sin() round() random() log() * % trapz([:]) tanh() sinh() cosh() binf([:],,) floor() tnear([:],) ^ exp() / cbrt() cos() lclip(,) uclip(,) ceil() log10() atan() asin() acos() + abs()
+OP Enter with selected row -1: IndexOutOfBoundsException Invalid index
+OP insert enabled with row 1 selected: true
+OP Enter with selected row 1: no exception
+OP pasted [h * ] caret 4
+== variables
+rows 73 columns 3 [Name] [Symbol] [Units]
+VAR 0 [Time] [t] [s]
+VAR 1 [Altitude] [h] [m]
+VAR 2 [Altitude above sea level] [ha] [m]
+VAR 3 [Vertical velocity] [Vz] [m/s]
+VAR 4 [Vertical acceleration] [Az] [m/s\u00B2]
+VAR 5 [Z body acceleration] [Abz] [m/s\u00B2]
+VAR 6 [Total velocity] [Vt] [m/s]
+VAR 7 [Total acceleration] [At] [m/s\u00B2]
+VAR 8 [Position East of launch] [Px] [m]
+VAR 9 [Acceleration to the East] [Ax] [m/s\u00B2]
+VAR 10 [X body acceleration] [Abx] [m/s\u00B2]
+VAR 11 [Position North of launch] [Py] [m]
+VAR 12 [Acceleration to the North] [Ay] [m/s\u00B2]
+VAR 13 [Y body acceleration] [Aby] [m/s\u00B2]
+VAR 14 [Lateral distance] [Pl] [m]
+VAR 15 [Lateral direction] [\u03B8l] [rad]
+VAR 16 [Lateral velocity] [Vl] [m/s]
+VAR 17 [Lateral acceleration] [Al] [m/s\u00B2]
+VAR 18 [Latitude] [\u03C6] [\u00B0 N]
+VAR 19 [Longitude] [\u03BB] [\u00B0 E]
+VAR 20 [Gravitational acceleration] [g] [m/s\u00B2]
+VAR 21 [Angle of attack] [\u03B1] [rad]
+VAR 22 [Roll rate (Z)] [d\u03A6] [rad/s]
+VAR 23 [Pitch rate (Y)] [d\u03B8] [rad/s]
+VAR 24 [Yaw rate (X)] [d\u03A8] [rad/s]
+VAR 25 [Mass] [m] [kg]
+VAR 26 [Motor mass] [mp] [kg]
+VAR 27 [Longitudinal moment of inertia] [Il] [kg\u00B7m\u00B2]
+VAR 28 [Rotational moment of inertia] [Ir] [kg\u00B7m\u00B2]
+VAR 29 [CP location] [Cp] [m]
+VAR 30 [CG location] [Cg] [m]
+VAR 31 [Stability margin calibers] [S] [\u200B]
+VAR 32 [Mach number] [M] [\u200B]
+VAR 33 [Reynolds number] [R] [\u200B]
+VAR 34 [Thrust] [Ft] [N]
+VAR 35 [Thrust-to-weight ratio] [Twr] [\u200B]
+VAR 36 [Drag force] [Fd] [N]
+VAR 37 [Drag coefficient (CD)] [Cd] [\u200B]
+VAR 38 [Axial drag coefficient (CA)] [Cda] [\u200B]
+VAR 39 [Friction drag coefficient (CD_friction)] [Cdf] [\u200B]
+VAR 40 [Pressure drag coefficient (CD_pressure)] [Cdp] [\u200B]
+VAR 41 [Base drag coefficient (CD_base)] [Cdb] [\u200B]
+VAR 42 [Normal force coefficient (CN)] [Cn] [\u200B]
+VAR 43 [Normal force coefficient derivative (CN\u03B1)] [CN\u03B1] [\u200B]
+VAR 44 [Pitch moment coefficient (Cm)] [C\u03B8] [\u200B]
+VAR 45 [Yaw moment coefficient] [C\u03C4\u03A8] [\u200B]
+VAR 46 [Side force coefficient] [C\u03C4s] [\u200B]
+VAR 47 [Roll moment coefficient] [C\u03C4\u03A6] [\u200B]
+VAR 48 [Roll forcing coefficient] [Cf\u03A6] [\u200B]
+VAR 49 [Roll damping coefficient] [C\u03B6\u03A6] [\u200B]
+VAR 50 [Pitch damping coefficient] [C\u03B6\u03B8] [\u200B]
+VAR 51 [Yaw damping coefficient] [C\u03B6\u03A8] [\u200B]
+VAR 52 [Damping moment coefficient] [Cdm] [kg\u00B7m\u00B2/s]
+VAR 53 [Damping moment coefficient (aerodynamic)] [Cdm_aero] [kg\u00B7m\u00B2/s]
+VAR 54 [Damping moment coefficient (propulsive)] [Cdm_prop] [kg\u00B7m\u00B2/s]
+VAR 55 [Corrective moment coefficient] [Ccm] [N\u00B7m]
+VAR 56 [Damping ratio] [\u03B6] [\u200B]
+VAR 57 [Natural frequency] [\u03C9n] [rad/s]
+VAR 58 [Coriolis acceleration] [Ac] [m/s\u00B2]
+VAR 59 [Reference length] [Lr] [m]
+VAR 60 [Reference area] [Ar] [m\u00B2]
+VAR 61 [Vertical orientation (zenith)] [\u0398] [rad]
+VAR 62 [Lateral orientation (azimuth)] [\u03A6] [rad]
+VAR 63 [Wind velocity] [Vw] [m/s]
+VAR 64 [Wind direction] [\u03B8w] [rad]
+VAR 65 [Air temperature] [T] [K]
+VAR 66 [Air pressure] [P] [Pa]
+VAR 67 [Air density] [\u03C1] [kg/m\u00B3]
+VAR 68 [Speed of sound] [Vs] [m/s]
+VAR 69 [Simulation time step] [dt] [s]
+VAR 70 [Computation time] [tc] [s]
+VAR 71 [Builder probe energy] [qtrProbeEk] [J]
+VAR 72 [Builder probe odd] [qtrProbeOdd] [furlongs]
+getSymbolAt(-1) [] getSymbolAt(rows) [] getSymbolAt(0) [t]
+== variable selector
+title [Variable Selector] modality DOCUMENT_MODAL defaultClose 1
+  column 0 [Name] preferred width 157
+  column 1 [Symbol] preferred width 33
+  column 2 [Units] preferred width 33
+  viewport 450x400 autoResize 4 selectionMode 0
+  insert [Insert Variable] enabled false
+VAR order: t h ha Vz Az Abz Vt At Px Ax Abx Py Ay Aby Pl \u03B8l Vl Al \u03C6 \u03BB g \u03B1 d\u03A6 d\u03B8 d\u03A8 m mp Il Ir Cp Cg S M R Ft Twr Fd Cd Cda Cdf Cdp Cdb Cn CN\u03B1 C\u03B8 C\u03C4\u03A8 C\u03C4s C\u03C4\u03A6 Cf\u03A6 C\u03B6\u03A6 C\u03B6\u03B8 C\u03B6\u03A8 Cdm Cdm_aero Cdm_prop Ccm \u03B6 \u03C9n Ac Lr Ar \u0398 \u03A6 Vw \u03B8w T P \u03C1 Vs dt tc qtrProbeEk qtrProbeOdd
+VAR after click 0: Ax Ay \u03C1 P T h ha \u03B1 Cda Cdb qtrProbeEk qtrProbeOdd Cg tc Ac Ccm Cp Cdm Cdm_aero Cdm_prop \u03B6 Cd Fd Cdf g Al \u03B8l Pl \u03A6 Vl \u03C6 \u03BB Il M m mp \u03C9n Cn CN\u03B1 C\u03B6\u03B8 C\u03B8 d\u03B8 Px Py Cdp Ar Lr R C\u03B6\u03A6 Cf\u03A6 C\u03C4\u03A6 d\u03A6 Ir C\u03C4s dt Vs S Ft Twr t At Vt Az \u0398 Vz \u03B8w Vw Abx C\u03B6\u03A8 C\u03C4\u03A8 d\u03A8 Aby Abz
+VAR after click 0 again: Abz Aby d\u03A8 C\u03C4\u03A8 C\u03B6\u03A8 Abx Vw \u03B8w Vz \u0398 Az Vt At t Twr Ft S Vs dt C\u03C4s Ir d\u03A6 C\u03C4\u03A6 Cf\u03A6 C\u03B6\u03A6 R Lr Ar Cdp Py Px d\u03B8 C\u03B8 C\u03B6\u03B8 CN\u03B1 Cn \u03C9n mp m M Il \u03BB \u03C6 Vl \u03A6 Pl \u03B8l Al g Cdf Fd Cd \u03B6 Cdm_prop Cdm_aero Cdm Cp Ccm Ac tc Cg qtrProbeOdd qtrProbeEk Cdb Cda \u03B1 ha h T P \u03C1 Ay Ax
+VAR after click 1: Abx Aby Abz Ac Al Ar At Ax Ay Az Ccm Cd Cda Cdb Cdf Cdm Cdm_aero Cdm_prop Cdp Cf\u03A6 Cg Cn CN\u03B1 Cp C\u03B6\u03A6 C\u03B6\u03A8 C\u03B6\u03B8 C\u03B8 C\u03C4s C\u03C4\u03A6 C\u03C4\u03A8 dt d\u03A6 d\u03A8 d\u03B8 Fd Ft g h ha Il Ir Lr m M mp P Pl Px Py qtrProbeEk qtrProbeOdd R S t T tc Twr Vl Vs Vt Vw Vz \u0398 \u03A6 \u03B1 \u03B6 \u03B8l \u03B8w \u03BB \u03C1 \u03C6 \u03C9n
+VAR after click 2: Cd Cda Cdb Cdf Cdp Cf\u03A6 Cn CN\u03B1 C\u03B6\u03A6 C\u03B6\u03A8 C\u03B6\u03B8 C\u03B8 C\u03C4s C\u03C4\u03A6 C\u03C4\u03A8 M R S Twr \u03B6 \u03BB \u03C6 qtrProbeOdd qtrProbeEk T m mp \u03C1 Il Ir Cdm Cdm_aero Cdm_prop Cg Cp h ha Lr Pl Px Py Vl Vs Vt Vw Vz Abx Aby Abz Ac Al At Ax Ay Az g Ar Fd Ft Ccm P \u0398 \u03A6 \u03B1 \u03B8l \u03B8w d\u03A6 d\u03A8 d\u03B8 \u03C9n dt t tc
+VAR Enter with selected row -1: IndexOutOfBoundsException Invalid index
+VAR Enter with selected row 1: no exception
+VAR pasted [2* h ] caret 5
+== builder
+title [Expression Builder] modality DOCUMENT_MODAL defaultClose 1
+  LABEL [Name] icon - tip [null]
+  FIELD [] columns 20
+  LABEL [null] icon Bad tip [Name must not have already been used]
+  LABEL [Symbol] icon - tip [null]
+  FIELD [] columns 5
+  LABEL [Units] icon - tip [null]
+  FIELD [] columns 5
+  LABEL [null] icon Bad tip [Symbol must not have already been used]
+  LABEL [Expression] icon - tip [null]
+  FIELD [] columns 20
+  LABEL [null] icon Bad tip [Expression must use only known symbols and operators]
+  BUTTON [Insert Operator] enabled true
+  BUTTON [Insert Variable] enabled true
+  BUTTON [Cancel] enabled true
+  BUTTON [OK] enabled false
+after name Average mass: name OK unit Bad expression Bad ok false
+after symbol Mavg: name OK unit OK expression Bad ok false
+after unit kg: name OK unit OK expression Bad ok false
+after expression mean(m[0:t]): name OK unit OK expression OK ok true
+after name with (: name Bad unit OK expression OK ok false
+after name Average mass: name OK unit OK expression OK ok true
+after symbol with 1: name OK unit Bad expression OK ok false
+after symbol empty: name OK unit Bad expression OK ok false
+after symbol Mavg: name OK unit OK expression OK ok true
+after unit empty: name OK unit OK expression OK ok true
+after expression h)(: name OK unit OK expression Bad ok false
+after expression mean(m[0:t]): name OK unit OK expression OK ok true
+PASTE [h] caret 1 [*] -> [h * ] caret 4
+PASTE [h] caret 0 [*] -> [ * h] caret 3
+PASTE [h] caret 1 [mean([:])] -> [h mean([:]) ] caret 7
+PASTE [] caret 0 [lclip(,)] -> [ lclip(,) ] caret 7
+PASTE [2*] caret 2 [h] -> [2* h ] caret 5
+PASTE [ab] caret 1 [Vz] -> [a Vz b] caret 5
+== builder of an existing expression
+fields [Builder probe energy] [qtrProbeEk] [J] [.5*m*Vt^2]
+  name OK unit OK expression OK ok true

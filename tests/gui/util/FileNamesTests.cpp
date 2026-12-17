@@ -1,9 +1,11 @@
 // The file names of OpenRocket's file questions (FileHelper): the forced extension, Java's
-// absolute path and the questions' name filters.
+// absolute path, the questions' name filters and whether a chosen file can be read.
 
 #include "QtRocket/gui/util/FileNames.h"
 
 #include <filesystem>
+#include <fstream>
+#include <ios>
 
 #include <QChar>
 #include <QString>
@@ -138,6 +140,21 @@ TEST_F(FileNamesTest, MakesAFileAbsoluteAsJavasFileDoes)
     const QtRocket::Test::TempDir directory;
     const std::filesystem::path   absolute = directory.path() / "x.ork";
     EXPECT_EQ(FileNames::absoluteFile(absolute), std::filesystem::path(absolute).make_preferred());
+}
+
+TEST_F(FileNamesTest, AFileCanBeOpenedForReadingWhenItIsAFileThatOpens)
+{
+    // Java's FileInputStream (BasicFrame.open()'s "File not found"): File > Open's rule and the
+    // custom expressions' Import's (OpenRocket bug 154, its GUI part).
+    const QtRocket::Test::TempDir directory;
+    const std::filesystem::path   file = directory.path() / "design.ork";
+    {
+        std::ofstream stream(file, std::ios::binary);
+        stream << "not a design";
+    }
+    EXPECT_TRUE(FileNames::canOpenForReading(file));
+    EXPECT_FALSE(FileNames::canOpenForReading(directory.path() / "missing.ork"));
+    EXPECT_FALSE(FileNames::canOpenForReading(directory.path()));
 }
 
 TEST_F(FileNamesTest, TheCsvQuestionsFiltersAreFileHelpersAndSwingsAcceptAllFilter)

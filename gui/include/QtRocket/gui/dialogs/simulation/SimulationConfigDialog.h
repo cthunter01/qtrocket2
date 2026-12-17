@@ -303,7 +303,8 @@ private:
     void cancelSimulationEdit();
     /// Java's discardChanges(): the dialog closed, then the undo, the saved state and the event.
     void discardChanges();
-    /// Java's copyChangesToAllSims().
+    /// Java's copyChangesToAllSims(); each other simulation is told of its new extensions
+    /// (Simulation::notifyExtensionsChanged(), OpenRocket bug 136: Java tells nobody).
     void copyChangesToAllSimulations();
     /// Java's getOutdatedSimulations().
     [[nodiscard]] std::vector<std::shared_ptr<Simulation>> outdatedSimulations() const;

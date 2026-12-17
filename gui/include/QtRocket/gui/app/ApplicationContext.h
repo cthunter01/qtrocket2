@@ -26,6 +26,7 @@
 #include "QtRocket/material/MaterialStorage.h"
 #include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/rocket/preset/ComponentPresetDatabase.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "QtRocket/util/Signal.h"
 
@@ -68,9 +69,14 @@ class SettingsPreferences;
 /// 7. the bundled motor database's version (MotorDatabaseMetadataIO::readDatabaseVersion() of
 ///    DataPaths::motorMetadata()) and the default directories of step 4, for the motor chooser
 ///    and the preferences page (GuiServices::startupData());
-/// 8. the bundled simulation extensions, and the loading context of the designs over the motors,
-///    materials, preferences, presets and extensions, as the command-line tool's
-///    (CliEnvironment);
+/// 8. the bundled simulation extensions (SimulationExtensionRegistry::bundled() of the output it is
+///    given, SimulationExtensionOutput::standard() by default: the extensions that report print to
+///    the standard output, and CSV Save writes into the current directory, as OpenRocket's; the
+///    program and every test whose windows fly no reporting extension keep that default, and a
+///    test whose windows fly CSV Save, Print Simulation or Stop Simulation gives
+///    SimulationExtensionOutput::quiet() or a CapturingExtensionOutput's output()), and the loading
+///    context of the designs over the motors, materials, preferences, presets and extensions, as
+///    the command-line tool's (CliEnvironment);
 /// 9. the questions and messages (the UserPrompts it is given: the dialogs of the application,
 ///    a scripted double in a test);
 /// 10. the simulations' services (Milestone 4): the executor that runs them for every window
@@ -119,18 +125,25 @@ class ApplicationContext
 {
 public:
     /// Makes the services ready (see the class comment) from the store @p preferences, the data
-    /// in @p dataPaths and the questions of @p prompts (neither null). Changes the process-wide
-    /// default units, so for the GUI thread only.
-    ApplicationContext(std::unique_ptr<SettingsPreferences> preferences, DataPaths dataPaths,
-                       std::unique_ptr<UserPrompts> prompts);
+    /// in @p dataPaths and the questions of @p prompts (neither null), with the simulation
+    /// extensions' @p extensionOutput (step 8: the standard output and the current directory by
+    /// default, the program's and that of every test whose windows fly no reporting extension; a
+    /// test whose windows fly one gives SimulationExtensionOutput::quiet() or a capturing output
+    /// of its own). Changes the process-wide default units, so for the GUI thread only.
+    ApplicationContext(
+        std::unique_ptr<SettingsPreferences> preferences, DataPaths dataPaths,
+        std::unique_ptr<UserPrompts>     prompts,
+        const SimulationExtensionOutput& extensionOutput = SimulationExtensionOutput::standard());
     /// As the constructor above, with @p simulationExecutor (not null) as the executor of the
     /// simulations of step 10 in place of a PollingSimulationExecutor: a test's (one that runs
     /// every job on the GUI thread when the test says), so that the whole application runs
     /// without threads. It goes before the preference store and the databases, which its jobs
     /// read.
-    ApplicationContext(std::unique_ptr<SettingsPreferences> preferences, DataPaths dataPaths,
-                       std::unique_ptr<UserPrompts>        prompts,
-                       std::unique_ptr<SimulationExecutor> simulationExecutor);
+    ApplicationContext(
+        std::unique_ptr<SettingsPreferences> preferences, DataPaths dataPaths,
+        std::unique_ptr<UserPrompts>        prompts,
+        std::unique_ptr<SimulationExecutor> simulationExecutor,
+        const SimulationExtensionOutput& extensionOutput = SimulationExtensionOutput::standard());
     ~ApplicationContext();
 
     ApplicationContext(const ApplicationContext&)            = delete;

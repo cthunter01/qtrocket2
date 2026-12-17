@@ -69,9 +69,13 @@ class DesignPhysics;
 /// debounceInterval(), kDebounceInterval by default, 0 in the tests): a SimulationRun of the
 /// document's simulation made on the GUI thread then (a duplicate, as the run dialog runs; no seed
 /// is drawn, as Java's background run draws none), with a GroundHitListener of its own (each branch
-/// ends at its ground hit; Java shares its INSTANCE, which the executor refuses for two live jobs)
-/// and the extra listeners (setExtraListeners(): Milestone 7's custom
-/// expressions, a test's holds and failures). When a run ends (the executor's finished()):
+/// ends at its ground hit; Java shares its INSTANCE, which the executor refuses for two live jobs),
+/// a listener of the document's custom expressions of its own (a CustomExpressionSimulationListener
+/// made then, on the GUI thread, from copies of the document's expressions and flight data types as
+/// they are then: Java's BackgroundSimulationWorker makes one as it is made,
+/// RocketPanel.java:1737-1738, and runs it after the GroundHitListener, :1781-1785; so the adopted
+/// flight has the expressions' columns) and the extra listeners (setExtraListeners(): a test's
+/// holds and failures). When a run ends (the executor's finished()):
 /// - it is adopted by its simulation (SimulationRun::adoptInto(): never a run that was stopped)
 ///   while the simulation is still in the document: Java's simulate() records the run in the
 ///   document's simulation, also one that failed;
@@ -84,7 +88,12 @@ class DesignPhysics;
 ///   stops (kept as Java: (c) of the scout report). An exception that is no simulation's failure
 ///   (a defect: a BugError) is also reported through Guard.
 /// The overlay follows the document's changes of its simulations (a change of a simulation, of
-/// the list, an undo; Java's change listener of every simulation) and is repainted.
+/// the list, an undo; Java's change listener of every simulation) and is repainted. An edit of the
+/// custom expressions (OpenRocketDocument::setCustomExpressions(): a change event whose source is
+/// the document) starts no estimate, as in OpenRocket, whose RocketPanel does not listen to the
+/// document (only the rocket's functional modification id and the selected configuration do,
+/// update()): the simulations keep their flights, without a new expression's column, until they
+/// run again, and a run made later evaluates the expressions as they are then.
 ///
 /// Pausing (setPaused(): the window's simulation dialogs, the critic's G4): while a simulation
 /// dialog or the run dialog of the window is open, no run starts and none is adopted (the
@@ -140,9 +149,9 @@ public:
     /// Java's Thread.sleep(300) of the worker before it simulates.
     static constexpr std::chrono::milliseconds kDebounceInterval{300};
 
-    /// The extra listeners of a run, after the GroundHitListener, which @p stopToken (the token
-    /// of the job's stop source) stops: Milestone 7's custom expressions, a test's holds and
-    /// failures.
+    /// The extra listeners of a run, after the GroundHitListener and the custom expressions'
+    /// listener, which @p stopToken (the token of the job's stop source) stops: a test's holds
+    /// and failures.
     using ExtraListeners =
         std::function<std::vector<std::shared_ptr<SimulationListener>>(const std::stop_token&)>;
 

@@ -23,11 +23,14 @@
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/RunSample.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/SimulationProgressEstimator.h"
 #include "QtRocket/simulation/SimulationRun.h"
+#include "QtRocket/simulation/customexpression/CustomExpression.h"
+#include "QtRocket/simulation/customexpression/CustomExpressionSimulationListener.h"
 #include "QtRocket/simulation/listeners/RunSampleListener.h"
 #include "QtRocket/simulation/listeners/SimulationListener.h"
 #include "QtRocket/util/BugError.h"
@@ -52,6 +55,21 @@ namespace
                                               : QtStrings::fromUtf8(simulation->getName()));
     }
     return names;
+}
+
+/// The listeners of a run after its sample listener: @p expressions, then @p extra.
+[[nodiscard]] std::vector<std::shared_ptr<SimulationListener>> runListeners(
+    std::shared_ptr<SimulationListener>              expressions,
+    std::vector<std::shared_ptr<SimulationListener>> extra)
+{
+    std::vector<std::shared_ptr<SimulationListener>> listeners;
+    listeners.reserve(extra.size() + 1);
+    listeners.push_back(std::move(expressions));
+    for (std::shared_ptr<SimulationListener>& listener : extra)
+    {
+        listeners.push_back(std::move(listener));
+    }
+    return listeners;
 }
 
 }  // namespace
@@ -141,6 +159,11 @@ void SimulationBatch::prepareRuns()
     // All runs are prepared before the first is submitted: one that cannot be prepared (a
     // BugError) leaves nothing running.
     std::vector<Entry> prepared = m_entries;
+    // The document's custom expressions and flight data types as the workers are made (each of
+    // Java's InteractiveSimulationWorkers makes its listener of the document's expressions in its
+    // constructor), read here on the GUI thread, which owns the document.
+    const std::vector<CustomExpression>&     expressions = m_document->getCustomExpressions();
+    const std::vector<const FlightDataType*> types       = m_document->getFlightDataTypes();
     for (Entry& entry : prepared)
     {
         entry.run = std::make_shared<SimulationRun>(*entry.simulation);
@@ -150,6 +173,10 @@ void SimulationBatch::prepareRuns()
         entry.sampler = m_options.sampleClock
                             ? std::make_shared<RunSampleListener>(m_options.sampleClock)
                             : std::make_shared<RunSampleListener>();
+        // A listener of the run's own (a listener belongs to one live job), compiled now from
+        // copies: the run's thread only evaluates it.
+        entry.expressions =
+            std::make_shared<CustomExpressionSimulationListener>(expressions, types);
     }
     m_entries = std::move(prepared);
 }
@@ -158,13 +185,14 @@ void SimulationBatch::submitRuns()
 {
     for (std::size_t index = 0; index < m_entries.size(); ++index)
     {
-        Entry&                                           entry = m_entries[index];
-        std::stop_source                                 stop;
-        std::vector<std::shared_ptr<SimulationListener>> extraListeners;
-        if (m_options.extraListeners)
-        {
-            extraListeners = m_options.extraListeners(index, stop.get_token());
-        }
+        Entry&           entry = m_entries[index];
+        std::stop_source stop;
+        // Java's getExtraListeners(): the progress listener (the sample listener, submitted on
+        // its own), then the custom expressions'; then the options' (a test's).
+        std::vector<std::shared_ptr<SimulationListener>> extraListeners = runListeners(
+            entry.expressions, m_options.extraListeners
+                                   ? m_options.extraListeners(index, stop.get_token())
+                                   : std::vector<std::shared_ptr<SimulationListener>>{});
         SimulationExecutor::Callbacks callbacks{
             .progressed =
                 [this, index](std::span<const RunSample> samples) {
@@ -232,6 +260,12 @@ const SimulationProgressEstimator* SimulationBatch::estimator(std::size_t index)
 std::shared_ptr<const SimulationRun> SimulationBatch::run(std::size_t index) const
 {
     return entry(index).run;
+}
+
+std::shared_ptr<const CustomExpressionSimulationListener> SimulationBatch::expressionListener(
+    std::size_t index) const
+{
+    return entry(index).expressions;
 }
 
 bool SimulationBatch::isSimulationDone(std::size_t index) const

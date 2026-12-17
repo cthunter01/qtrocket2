@@ -5,8 +5,6 @@
 #include <cstddef>
 #include <expected>
 #include <filesystem>
-#include <fstream>
-#include <ios>
 #include <memory>
 #include <optional>
 #include <string>
@@ -75,20 +73,6 @@ namespace
     }
     return FileNames::absoluteFile(first).lexically_normal() ==
            FileNames::absoluteFile(second).lexically_normal();
-}
-
-/// Whether @p file can be opened for reading (Java's FileInputStream, whose
-/// FileNotFoundException BasicFrame.open() reports as "File not found"): it exists, is no
-/// directory and opens.
-[[nodiscard]] bool canOpenForReading(const std::filesystem::path& file)
-{
-    std::error_code error;
-    if (std::filesystem::is_directory(file, error))
-    {
-        return false;
-    }
-    const std::ifstream stream(file, std::ios::binary);
-    return stream.is_open();
 }
 
 /// Whether @p file exists (Java: File.exists()).
@@ -421,7 +405,7 @@ std::unique_ptr<OpenRocketDocument> DocumentFileOperations::load(const std::file
 {
     UserPrompts& prompts = m_services.prompts();
     // BasicFrame.open(): the hard-coded texts of its errors.
-    if (!canOpenForReading(file))
+    if (!FileNames::canOpenForReading(file))
     {
         prompts.showMessage(parent, {.severity = UserPrompts::Severity::ERROR,
                                      //: BasicFrame's text (not in messages.properties)
