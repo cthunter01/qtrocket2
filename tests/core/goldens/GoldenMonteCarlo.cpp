@@ -890,8 +890,64 @@ void compareMetricStatistics(std::vector<std::string>&               lines,
     return lines;
 }
 
-/// The difference of one field of a data line, or "": the same text, or the same double (the
-/// column range_from_pad_m within kGoldenMonteCarloStatisticsRelative).
+/// The columns of the export that are not Double.toString() values: the integers
+/// (Integer.toString()) and the texts (LandingDispersionCsvExporter.java:82-104). Every other
+/// column (the landing point's, the metrics' and the variations') holds doubles.
+constexpr std::array<std::string_view, 10> kCsvExactColumns{"analysis_seed",
+                                                            "configured_run_count",
+                                                            "uncertainty_settings_si",
+                                                            "run",
+                                                            "simulation_seed",
+                                                            "status",
+                                                            "failure_message",
+                                                            "branch_id",
+                                                            "branch_index",
+                                                            "branch_name"};
+
+/// Removes the decimal digits at the front of @p rest; whether there was at least one.
+[[nodiscard]] bool takeDigits(std::string_view& rest)
+{
+    const std::size_t end   = rest.find_first_not_of("0123456789");
+    const std::size_t count = end == std::string_view::npos ? rest.size() : end;
+    rest.remove_prefix(count);
+    return count > 0;
+}
+
+/// Whether @p text has the form of Double.toString() of a finite double: an optional '-',
+/// digits, '.', digits, and an optional exponent of 'E', an optional '-' and digits; so no white
+/// space, no '+' and no suffix (which Double.parseDouble() would accept).
+[[nodiscard]] bool hasDoubleToStringForm(std::string_view text)
+{
+    std::string_view rest = text;
+    if (rest.starts_with('-'))
+    {
+        rest.remove_prefix(1);
+    }
+    if (!takeDigits(rest) || !rest.starts_with('.'))
+    {
+        return false;
+    }
+    rest.remove_prefix(1);
+    if (!takeDigits(rest))
+    {
+        return false;
+    }
+    if (rest.starts_with('E'))
+    {
+        rest.remove_prefix(rest.starts_with("E-") ? 2 : 1);
+        if (!takeDigits(rest))
+        {
+            return false;
+        }
+    }
+    return rest.empty();
+}
+
+/// The difference of one field of a data line, or "": the same text; in a column of doubles
+/// also two texts in Double.toString()'s form of the same double (JDK 17's longer digits of a few
+/// doubles, see Strings::javaDoubleToString()), in the column range_from_pad_m within
+/// kGoldenMonteCarloStatisticsRelative (it goes through hypot). An integer or a text compares
+/// exactly.
 [[nodiscard]] std::string csvFieldDifference(std::string_view column, const std::string& expected,
                                              const std::string& actual)
 {
@@ -899,8 +955,12 @@ void compareMetricStatistics(std::vector<std::string>&               lines,
     {
         return {};
     }
-    const std::optional<double> e = Strings::javaParseDouble(expected);
-    const std::optional<double> a = Strings::javaParseDouble(actual);
+    const bool doubles = std::ranges::find(kCsvExactColumns, column) == kCsvExactColumns.end() &&
+                         hasDoubleToStringForm(expected) && hasDoubleToStringForm(actual);
+    const std::optional<double> e =
+        doubles ? Strings::javaParseDouble(expected) : std::optional<double>();
+    const std::optional<double> a =
+        doubles ? Strings::javaParseDouble(actual) : std::optional<double>();
     const bool same = e.has_value() && a.has_value() &&
                       (column == "range_from_pad_m" ? within(*e, *a, statisticTolerance(*e))
                                                     : sameDouble(*e, *a));

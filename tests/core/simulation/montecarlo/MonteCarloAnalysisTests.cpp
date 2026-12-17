@@ -818,9 +818,11 @@ TEST(MonteCarloAnalysis, ExtensionsWithPossibleSideEffectsAreRefused)
 }
 
 // A trajectory that FAILED (Java: a SimulationException) is that trajectory's failure only: its
-// message, or Java's class name when it is blank; the analysis goes on and succeeds, and the
-// failed runs land nowhere (getFailureCount()). 'A simple model rocket' #1 at the stable step:
-// the nominal run and run 1 fly, runs 2 and 3 fail before they fly.
+// message, or Java's class name when it is blank (String.isBlank(): Unicode's white space too, a
+// line separator and an ideographic space); the analysis goes on and succeeds, and the failed
+// runs land nowhere (getFailureCount()). takeResult() moves out what result() copies, once.
+// 'A simple model rocket' #1 at the stable step: the nominal run and run 1 fly, runs 2 to 4 fail
+// before they fly.
 TEST(MonteCarloAnalysis, AFailedTrajectoryIsThatTrajectorysFailureOnly)
 {
     const QtRocket::Test::StableExampleSimulation example =
@@ -829,22 +831,29 @@ TEST(MonteCarloAnalysis, AFailedTrajectoryIsThatTrajectorysFailureOnly)
     example.simulation->getSimulationExtensions().push_back(
         std::make_shared<TrajectoryEndingExtension>(std::map<int, TrajectoryEndingExtension::End>{
             {202, {.ending = Ending::FAILURE, .message = "the trajectory cannot fly"}},
-            {303, {.ending = Ending::FAILURE, .message = " \t"}}}));
+            {303, {.ending = Ending::FAILURE, .message = " \t"}},
+            {404, {.ending = Ending::FAILURE, .message = "\xE2\x80\xA8\xE3\x80\x80"}}}));
     Result<MonteCarloAnalysis> analysis = MonteCarloAnalysis::create(
-        *example.simulation, plainSettings(7, 3), samplesWithSeeds({101, 202, 303}));
+        *example.simulation, plainSettings(7, 4), samplesWithSeeds({101, 202, 303, 404}));
     ASSERT_TRUE(analysis.has_value()) << analysis.error().toString();
 
     Progress progress;
     EXPECT_EQ(flyInReverseOrder(*analysis, progress), "");
-    EXPECT_EQ(progress, (Progress{{1, 4}, {2, 4}, {3, 4}, {4, 4}}));
+    EXPECT_EQ(progress, (Progress{{1, 5}, {2, 5}, {3, 5}, {4, 5}, {5, 5}}));
     ASSERT_EQ(analysis->getState(), State::SUCCEEDED);
     const MonteCarloResult result = analysis->result(0);
     EXPECT_EQ(result.getNominalResult().failureMessage(), std::nullopt);
-    EXPECT_EQ(runFailures(result),
-              (std::vector<std::optional<std::string>>{std::nullopt, "the trajectory cannot fly",
-                                                       "SimulationException"}));
+    EXPECT_EQ(runFailures(result), (std::vector<std::optional<std::string>>{
+                                       std::nullopt, "the trajectory cannot fly",
+                                       "SimulationException", "SimulationException"}));
     EXPECT_EQ(rangesOfTheFirstBody(result).size(), 1U);
-    EXPECT_EQ(result.getFailureCount(firstBodyId(result)), 2);
+    EXPECT_EQ(result.getFailureCount(firstBodyId(result)), 3);
+
+    const MonteCarloResult taken = analysis->takeResult(5);
+    EXPECT_EQ(resultDifference(taken, result), "");
+    EXPECT_EQ(taken.getElapsedMillis(), 5);
+    EXPECT_THROW(static_cast<void>(analysis->result(0)), BugError);
+    EXPECT_THROW(static_cast<void>(analysis->takeResult(0)), BugError);
 }
 
 /// Hands out the nominal run and run 1 of @p analysis, runs run 1 on the test's thread, which
@@ -895,6 +904,7 @@ TEST(MonteCarloAnalysis, ATrajectoryThatCancelsItselfCancelsTheAnalysis)
     EXPECT_EQ(analysis->jobsInFlight(), 0U);
     EXPECT_EQ(analysis->completedTrajectories(), 0);
     EXPECT_THROW(static_cast<void>(analysis->result(0)), BugError);
+    EXPECT_THROW(static_cast<void>(analysis->takeResult(0)), BugError);
 }
 
 // cancel() ends the analysis with Java's text: nothing more is handed out, the jobs out come

@@ -47,8 +47,9 @@ public:
 
     /// The names of the extensions of @p simulation that are not safe for an analysis
     /// (SimulationExtension::isMonteCarloSafe() false: they may have external side effects),
-    /// each its getName(), or its getId() when the name is empty or blank (white space only), in
-    /// the order of the simulation's extensions.
+    /// each its getName(), or its getId() when the name is empty or blank (white space only,
+    /// Java's String.isBlank(): Strings::javaIsBlank()), in the order of the simulation's
+    /// extensions.
     [[nodiscard]] static std::vector<std::string> unsafeExtensionNames(
         const Simulation& simulation);
 
@@ -119,13 +120,16 @@ public:
     /// SimulationException, Java's; or one of QtRocket's own refusals: an input that is not
     /// finite or out of its range, an atmosphere that refuses the launch conditions) the message
     /// of its Error, or the name of Java's exception class when the message is empty or blank
-    /// (white space only): "SimulationCalculationException" when the run names the branch whose
-    /// calculation went wrong (SimulationRun::getCalculationBranchName()), else
-    /// "SimulationException". nullopt for any other outcome: a run that SUCCEEDED (an aborted
-    /// flight included) did not fail, and a CANCELLED or EXCEPTION run (or one NOT_RUN) is not a
-    /// failure of its trajectory but ends the whole analysis (MonteCarloAnalysis::complete()).
-    /// Deviation: a SimulationCalculationException that names no branch, whose message is blank,
-    /// is called "SimulationException" here (the run does not keep the exception's class).
+    /// (white space only, Strings::javaIsBlank()): "SimulationCalculationException" when the run
+    /// names the branch whose calculation went wrong (SimulationRun::getCalculationBranchName()),
+    /// else "SimulationException". nullopt for any other outcome: a run that SUCCEEDED (an
+    /// aborted flight included) did not fail, and a CANCELLED or EXCEPTION run (or one NOT_RUN)
+    /// is not a failure of its trajectory but ends the whole analysis
+    /// (MonteCarloAnalysis::complete()).
+    /// Deviation: the run does not keep the exception's class, so two of Java's names are not
+    /// given: a SimulationCalculationException that names no branch, and a
+    /// SimulationListenerException (a listener's or an extension's failure), whose message is
+    /// blank, are called "SimulationException" here.
     [[nodiscard]] static std::optional<std::string> failureMessageOf(const SimulationRun& run);
 
     /// Java's bodyId(): the id of @p branch's source component (Uuid::toString()), or

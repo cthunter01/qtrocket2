@@ -52,7 +52,12 @@ class SimulationStatus;
 /// scouting's IgnitionProbe: every simulation of "Airstart timing.ork" has the same ignition
 /// times with an offset of +0.5 s). Here an IGNITION is also moved when it is queued for a later
 /// time than now (an ignition with a delay); the pad ignition at the launch time stays. This
-/// changes the trajectories of designs with a delayed ignition when IGNITION_DELAY varies.
+/// changes the trajectories of designs with a delayed ignition when IGNITION_DELAY varies. The
+/// rule moves every motor whose ignition is set to a delay after the launch, also one that
+/// ignites first or alone (a booster motor of "Launch" plus a delay, with no motor ignited at
+/// the launch time): then the lift-off itself moves by the offset, and with it TIME_TO_APOGEE and
+/// FLIGHT_TIME, which count from the launch: the shift in time that Java's rule meant to leave
+/// out for the pad ignition.
 ///
 /// Threads: the listener is made on the thread that draws the samples and holds copies of the
 /// values it needs; a fresh one belongs to each trajectory (each job), whose worker runs it and

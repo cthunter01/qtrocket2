@@ -38,9 +38,10 @@
 //   within kGoldenMonteCarloStatisticsRelative what goes through hypot, atan2, cos or sin (the
 //   ranges, the bearings, the containment radii, the ellipses' axes and angle).
 // - The CSV export of OpenRocket's result (goldenMonteCarloCsvDifferences()): the same lines and
-//   fields; a field that is a number the same double (Java 17 prints a few doubles with more
-//   digits than QtRocket: Strings::javaDoubleToString()), the range from the pad, a Math.hypot,
-//   within kGoldenMonteCarloStatisticsRelative.
+//   fields; an integer or a text exactly; a double (the landing point's, the metrics' and the
+//   variations' columns) in Double.toString()'s form, the same double (Java 17 prints a few
+//   doubles with more digits than QtRocket: Strings::javaDoubleToString()), the range from the
+//   pad, a Math.hypot, within kGoldenMonteCarloStatisticsRelative.
 
 #include <cstddef>
 #include <filesystem>

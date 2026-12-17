@@ -255,6 +255,17 @@ std::string_view trim(const String&& text) = delete;
 /// combining acute accent U+0301.
 [[nodiscard]] bool javaIsNonSpacingMark(char32_t codePoint) noexcept;
 
+/// Character.isWhitespace(codePoint) of JDK 17 (Unicode 13.0): the separators of Unicode (the
+/// general categories Zs, Zl and Zp) but the no-break spaces U+00A0, U+2007 and U+202F, and the
+/// controls tab, line feed, U+000B, form feed, carriage return and U+001C to U+001F. The zero
+/// width space U+200B and U+0085 are no white space.
+[[nodiscard]] bool javaIsWhitespace(char32_t codePoint) noexcept;
+
+/// String.isBlank(): whether @p text is empty or only white space, javaIsWhitespace() of every
+/// code point as nextCodePoint() reads it (a malformed byte reads as U+FFFD, no white space).
+/// So a text of em spaces (U+2003) is blank, one with a no-break space is not.
+[[nodiscard]] bool javaIsBlank(std::string_view text) noexcept;
+
 /// Whether Java's regex boundary \b matches at @p index (0 to size()) of the text whose code
 /// points are @p codePoints, as JDK 17's Pattern (without UNICODE_CHARACTER_CLASS) decides it for
 /// a matcher over the whole text: exactly one of the code points before and at @p index is a

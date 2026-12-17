@@ -312,8 +312,8 @@ other samples from a seed: decision U-M7-2; the replay takes OpenRocket's).
 
 | Case | Example, simulation | Runs, seed | Uncertainties |
 |---|---|---|---|
-| `simple-default-spreads` | A simple model rocket, 1 | 20, 13579 (the M7 scouting's) | the 13 parameters at the dialog's default spreads (`LandingDispersionDialog.createParameterRows()`, in SI units), all normal |
-| `simple-mixed-distributions` | A simple model rocket, 1 | 20, 22222 | the same spreads, uniform and log-normal where OpenRocket allows them (log-normal on relative parameters only): wind direction, launch guide direction, normal force and deployment timing uniform, air density, axial drag and recovery drag log-normal |
+| `simple-default-spreads` | A simple model rocket, 1 | 20, 13579 (the M7 scouting's seed; its case had the mixed distributions) | the 13 parameters at the dialog's default spreads (`LandingDispersionDialog.createParameterRows()`, in SI units), all normal |
+| `simple-mixed-distributions` | A simple model rocket, 1 | 20, 22222 | the same spreads, uniform and log-normal where OpenRocket allows them (log-normal on relative parameters only): wind direction, launch guide direction, normal force and deployment timing uniform, air density, axial drag and recovery drag log-normal (the M7 scouting's distributions; its seed 13579 meets rule E here) |
 | `two-stage-high-power` | Two stage high power rocket, 1 | 10, 13579 | the default spreads, all normal: two landing bodies (the sustainer and the separated booster) |
 | `dual-parachute-deployment` | Dual parachute deployment, 1 | 10, 24680 | the default spreads, all normal: a drogue at the apogee and the main parachute at 152.4 m |
 

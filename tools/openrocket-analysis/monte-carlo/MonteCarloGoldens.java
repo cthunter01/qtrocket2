@@ -135,8 +135,9 @@ public final class MonteCarloGoldens {
 
 	/**
 	 * The default spreads with UNIFORM and LOG_NORMAL distributions where OpenRocket allows them (LOG_NORMAL on
-	 * relative parameters only): the M7 scouting's case, whose 21 trajectories QtRocket's variation listener
-	 * reproduced to 2.25e-12 m.
+	 * relative parameters only): the distributions of the M7 scouting's case (MonteCarloScoutProbe, with the seed
+	 * 13579, whose 21 trajectories QtRocket's variation listener reproduced to 2.25e-12 m). With that seed the case
+	 * meets rule E here, so its golden flies the seed 22222 (cases()).
 	 */
 	static List<Uncertainty> mixedDistributions() {
 		MonteCarloDistribution n = MonteCarloDistribution.NORMAL;

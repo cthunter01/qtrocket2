@@ -21,8 +21,10 @@
 //
 // The cases (each compared run by run, PER_RUN):
 // - 'A simple model rocket' #1, the 13 parameters at the dialog's default spreads, all normal, 20
-//   runs of the seed 13579 (the M7 scouting's), and once more with uniform and log-normal
-//   distributions where OpenRocket allows them, 20 runs of the seed 22222;
+//   runs of the seed 13579 (the M7 scouting's seed; its case had the mixed distributions that
+//   follow), and once more with uniform and log-normal distributions where OpenRocket allows them
+//   (the M7 scouting's distributions, whose 21 trajectories of the seed 13579 QtRocket reproduced
+//   to 2.25e-12 m; that seed meets rule E, below), 20 runs of the seed 22222;
 // - the designs O-M7-16 names: 'Two stage high power rocket' #1 (two landing bodies, the
 //   separated booster and the sustainer), 10 runs of the seed 13579, and 'Dual parachute
 //   deployment' #1 (a drogue at the apogee, the main parachute at 152.4 m), 10 runs of the seed
@@ -748,9 +750,10 @@ TEST(MonteCarloGoldenMutation, EveryChangeOfTheStatisticsIsReported)
     return QtRocket::Test::goldenMonteCarloCsvDifferences(golden, actual).size();
 }
 
-// The CSV: a field that is a number compares as its double (Java 17's longer digits of a few
-// doubles are the same double), the range from the pad within a relative 1e-12; another text
-// exactly; a line more or less, a field more and the last line's end are reported.
+// The CSV: a field of a column of doubles in Double.toString()'s form compares as its double
+// (Java 17's longer digits of a few doubles are the same double), the range from the pad within a
+// relative 1e-12; an integer and another text exactly; a line more or less, a field more and the
+// last line's end are reported.
 TEST(MonteCarloGoldenMutation, TheCsvComparisonReadsNumbersAsDoubles)
 {
     const std::string expected =
@@ -784,6 +787,33 @@ TEST(MonteCarloGoldenMutation, TheCsvComparisonReadsNumbersAsDoubles)
                          "\"run\",\"range_from_pad_m\",\"east_m\",\"status\"\n"
                          "\"0\",\"1.0\",\"2.0E-4\",\"nominal\""),
               1U);
+}
+
+/// The lines in which a data line of the CSV with the columns run, range_from_pad_m, east_m and
+/// status differs from "0", "1.0", "2.0E-4", "nominal" when it is @p line.
+[[nodiscard]] std::size_t csvLinesOfTheLine(std::string_view line)
+{
+    const std::string header = "\"run\",\"range_from_pad_m\",\"east_m\",\"status\"\n";
+    return csvLinesOf(header + "\"0\",\"1.0\",\"2.0E-4\",\"nominal\"\n",
+                      header + std::string(line) + "\n");
+}
+
+// The CSV: only a double in Double.toString()'s form compares as its double. An integer column
+// (Integer.toString()) compares exactly, so the run 0 written as a double is reported; so is a
+// double that Double.parseDouble() reads but Double.toString() never writes (white space, a
+// suffix, a sign '+'), in the range from the pad too.
+TEST(MonteCarloGoldenMutation, TheCsvComparisonReadsOnlyDoublesAsDoubles)
+{
+    EXPECT_EQ(csvLinesOfTheLine(R"("0","1.0","2.0E-4","nominal")"), 0U);
+    EXPECT_EQ(csvLinesOfTheLine(R"("0.0","1.0","2.0E-4","nominal")"), 1U);
+    EXPECT_EQ(csvLinesOfTheLine(R"(" 0","1.0","2.0E-4","nominal")"), 1U);
+    EXPECT_EQ(csvLinesOfTheLine(R"("0","1.0","2.0E-4d","nominal")"), 1U);
+    EXPECT_EQ(csvLinesOfTheLine(R"("0","1.0"," 2.0E-4","nominal")"), 1U);
+    EXPECT_EQ(csvLinesOfTheLine(R"("0","1.0","2.0E-4F","nominal")"), 1U);
+    EXPECT_EQ(csvLinesOfTheLine(R"("0","+1.0","2.0E-4","nominal")"), 1U);
+    EXPECT_EQ(csvLinesOfTheLine(R"("0","1.0 ","2.0E-4","nominal")"), 1U);
+    EXPECT_EQ(csvLinesOfTheLine(R"("0","1.","2.0E-4","nominal")"), 1U);
+    EXPECT_EQ(csvLinesOfTheLine(R"("0","1.0","2.0e-4","nominal")"), 1U);
 }
 
 }  // namespace

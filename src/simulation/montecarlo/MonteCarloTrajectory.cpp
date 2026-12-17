@@ -8,7 +8,6 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -34,6 +33,7 @@
 #include "QtRocket/simulation/montecarlo/MonteCarloSample.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/MathUtil.h"
+#include "QtRocket/util/Strings.h"
 #include "QtRocket/util/Uuid.h"
 
 namespace QtRocket
@@ -43,17 +43,6 @@ namespace
 {
 
 using Type = FlightEvent::Type;
-
-/// Java's String.isBlank() for the white space of ASCII (Character.isWhitespace(): tab, line
-/// feed, vertical tab, form feed, carriage return, the four separators 0x1C-0x1F and space).
-/// Deviation: a name of other Unicode white space only (U+2000 and the like) is not blank here.
-[[nodiscard]] bool isBlank(std::string_view text) noexcept
-{
-    return std::ranges::all_of(text, [](char c) {
-        const auto code = static_cast<unsigned char>(c);
-        return (code >= 0x09 && code <= 0x0D) || (code >= 0x1C && code <= 0x20);
-    });
-}
 
 /// The built-in flight data type @p id.
 [[nodiscard]] const FlightDataType& type(FlightDataTypeId id)
@@ -129,7 +118,7 @@ std::vector<std::string> MonteCarloTrajectory::unsafeExtensionNames(const Simula
         if (!extension->isMonteCarloSafe())
         {
             const std::string name = extension->getName();
-            names.push_back(isBlank(name) ? extension->getId() : name);
+            names.push_back(Strings::javaIsBlank(name) ? extension->getId() : name);
         }
     }
     return names;
@@ -305,7 +294,7 @@ std::optional<std::string> MonteCarloTrajectory::failureMessageOf(const Simulati
     // null or blank.
     const std::optional<Error>& error   = run.getError();
     std::string                 message = error.has_value() ? error->message : std::string();
-    if (isBlank(message))
+    if (Strings::javaIsBlank(message))
     {
         message = run.getCalculationBranchName().has_value() ? "SimulationCalculationException"
                                                              : "SimulationException";

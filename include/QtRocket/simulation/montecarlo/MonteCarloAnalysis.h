@@ -65,7 +65,8 @@ class SimulationRunner;
 ///
 /// The endings (getState(): RUNNING until one of these):
 /// - SUCCEEDED: every trajectory completed (a trajectory that FAILED among them, see below):
-///   result() gives the MonteCarloResult, the runs in run order whatever the completion order.
+///   result() gives the MonteCarloResult, the runs in run order whatever the completion order
+///   (or takeResult(), which moves it out instead of copying it).
 /// - CANCELLED: cancel(), or a trajectory that ended CANCELLED (its stop requested by someone
 ///   else: a window that closes, a runner destroyed; or a listener's or an extension's
 ///   SimulationCancelledException): Java's CancellationException, which cancels the whole
@@ -100,16 +101,23 @@ class SimulationRunner;
 ///             jobIds.push_back(executor.submit(window, job->run, nullptr, job->extraListeners(),
 ///                 std::stop_source(), {.progressed = {}, .finished =
 ///                     [this, index = job->index, run = job->run](const std::exception_ptr& e) {
+///                         const bool wasRunning = !analysis.isFinished();
 ///                         analysis.complete(index, *run, e);
 ///                         // progress: completedTrajectories() of trajectoryCount()
 ///                         if (!analysis.isFinished()) { submitMore(); return; }
-///                         // SUCCEEDED: result(elapsed); CANCELLED: close; FAILED: cancel the
-///                         // other jobs and report getException() through Guard::failureOf()
+///                         if (!wasRunning) { return; }  // a job after the end: counted back
+///                         // The end, once: SUCCEEDED: takeResult(elapsed); CANCELLED: close;
+///                         // FAILED: cancel the other jobs and report getException() through
+///                         // Guard::failureOf()
 ///                     }}));
 ///         }
 ///     }
 /// with cancel() and a cancel (or an abandon) of the jobs still out for the dialog's Cancel. The
-/// runs are never adopted, and run outside UserPrompts::runSimulations().
+/// end is handled where it happens, once: in the callback whose complete() ended the analysis
+/// (wasRunning), or by the caller of cancel(); every job still out comes back later through its
+/// finished() (cancelled) and is only counted back, jobsInFlight() reaching 0 with the last one
+/// (Java's shutdownNow() drops them silently). The runs are never adopted, and run outside
+/// UserPrompts::runSimulations().
 ///
 /// Threads: the analysis belongs to the owning thread: every member function is called there.
 /// A job's run and listener are the driver's to run on a worker from nextJob() to complete();
@@ -123,8 +131,10 @@ class SimulationRunner;
 /// - Java's run() is a blocking call that runs the nominal trajectory on the calling thread
 ///   first, then the others on a pool of the settings' thread count; here the nominal run is a
 ///   job like the others (handed out first), and the threads are the driver's (the settings
-///   have no thread count: MonteCarloSettings). Java's results are the same on any number of
-///   threads, and so are these.
+///   have no thread count: MonteCarloSettings). Java draws the same samples on any number of
+///   threads (its test allows 0.5 m between the landing points of a turbulent descent); here
+///   the trajectories are the same to the last bit on any number of threads
+///   (MonteCarloAnalysisThreading.ResultsAreIndependentOfThreadCount).
 /// - Java duplicates the live simulation for each trajectory (on the worker threads, while its
 ///   modal dialog keeps the user from changing it); here one template is taken when the
 ///   analysis is made.
@@ -268,8 +278,15 @@ public:
     /// The analysis' result, which took @p elapsedMillis ms (the driver measures it, Java from
     /// before its nominal run to the end): the settings, the nominal run's result and the runs'
     /// in run order.
-    /// @throws BugError when the analysis has not SUCCEEDED
+    /// @throws BugError when the analysis has not SUCCEEDED, or its result was taken
     [[nodiscard]] MonteCarloResult result(std::int64_t elapsedMillis) const;
+
+    /// result(), with the trajectories' results moved out of the analysis instead of copied
+    /// (Java's List.copyOf() copies only references; a copy would hold up to
+    /// MonteCarloSettings::kMaxRunCount runs twice): afterwards the analysis holds no result,
+    /// and result() and takeResult() throw. runOn() returns it; the GUI's driver takes it so too.
+    /// @throws BugError when the analysis has not SUCCEEDED, or its result was taken
+    [[nodiscard]] MonteCarloResult takeResult(std::int64_t elapsedMillis);
 
     /// Runs the whole analysis on @p runner, on the owning thread (the runner's), and returns
     /// when it has ended and every job it submitted has ended: the driver of the class comment,
@@ -277,9 +294,9 @@ public:
     /// in a loop (with a pause of a millisecond after a poll that brings no ended job), and
     /// @p progress called after each trajectory that counts (Java's run(simulation, settings,
     /// progressListener)). When the analysis is cancelled (by @p progress) or fails, its jobs
-    /// on the runner are cancelled and waited for. Returns the result (its elapsed time measured
-    /// from the call), or the cancellation (getCancellation()); rethrows the exception of a
-    /// FAILED analysis (Java: the RuntimeException of a trajectory). An exception of
+    /// on the runner are cancelled and waited for. Returns the result (takeResult(), its elapsed
+    /// time measured from the call), or the cancellation (getCancellation()); rethrows the
+    /// exception of a FAILED analysis (Java: the RuntimeException of a trajectory). An exception of
     /// @p progress cancels the analysis and its jobs, which are waited for, and passes on.
     /// The runner must have no other job (runOn() reads every news of the runner).
     /// @throws BugError when the analysis has handed out a job before, or @p runner has a job
@@ -304,6 +321,9 @@ private:
     /// The result of the trajectory @p slot (its index), which has completed and counted.
     [[nodiscard]] const MonteCarloRunResult& resultOf(std::size_t slot) const;
 
+    /// @throws BugError unless the analysis SUCCEEDED and its result was not taken
+    void checkResultAvailable() const;
+
     /// Keeps @p result as the trajectory @p index's; SUCCEEDED with the last one.
     void record(int index, MonteCarloRunResult result);
 
@@ -323,6 +343,8 @@ private:
     State                                           m_state{State::RUNNING};
     std::optional<Error>                            m_cancellation;
     std::exception_ptr                              m_exception;
+    /// Whether takeResult() has moved the results out.
+    bool m_resultTaken{false};
 };
 
 /// The constant's name, e.g. "CANCELLED".

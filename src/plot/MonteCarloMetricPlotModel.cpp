@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -49,99 +48,11 @@ constexpr std::string_view kCountPattern = "0";
 constexpr double kZeroSpreadPadding  = 1.0e-9;
 constexpr double kZeroSpreadFraction = 0.01;
 
-/// The replacement character U+FFFD.
-constexpr char32_t kReplacement = 0xFFFDU;
-
-/// The code point of the UTF-8 sequence at @p index of @p text and its length; a malformed byte
-/// counts as itself (U+FFFD, which is no white space).
-struct CodePoint
-{
-    char32_t    value{0};
-    std::size_t length{1};
-};
-
-[[nodiscard]] CodePoint codePointAt(std::string_view text, std::size_t index)
-{
-    const auto  lead   = static_cast<unsigned char>(text[index]);
-    std::size_t length = 0;
-    char32_t    value  = 0;
-    if (lead < 0x80U)
-    {
-        return {.value = lead, .length = 1};
-    }
-    if ((lead & 0xE0U) == 0xC0U)
-    {
-        length = 2;
-        value  = lead & 0x1FU;
-    }
-    else if ((lead & 0xF0U) == 0xE0U)
-    {
-        length = 3;
-        value  = lead & 0x0FU;
-    }
-    else if ((lead & 0xF8U) == 0xF0U)
-    {
-        length = 4;
-        value  = lead & 0x07U;
-    }
-    else
-    {
-        return {.value = kReplacement, .length = 1};
-    }
-    if (index + length > text.size())
-    {
-        return {.value = kReplacement, .length = 1};
-    }
-    for (std::size_t i = 1; i < length; ++i)
-    {
-        const auto next = static_cast<unsigned char>(text[index + i]);
-        if ((next & 0xC0U) != 0x80U)
-        {
-            return {.value = kReplacement, .length = 1};
-        }
-        value = (value << 6U) | (next & 0x3FU);
-    }
-    return {.value = value, .length = length};
-}
-
-/// Java's Character.isWhitespace(): the separators of Unicode (Zs, Zl, Zp) but the no-break
-/// spaces U+00A0, U+2007 and U+202F, and the ASCII controls tab, line feed, U+000B, form feed,
-/// carriage return and U+001C to U+001F.
-[[nodiscard]] bool isJavaWhitespace(char32_t c) noexcept
-{
-    if (c == U' ' || (c >= U'\t' && c <= U'\r') || (c >= U'\x1C' && c <= U'\x1F'))
-    {
-        return true;
-    }
-    return c == 0x1680U || (c >= 0x2000U && c <= 0x2006U) || (c >= 0x2008U && c <= 0x200AU) ||
-           c == 0x2028U || c == 0x2029U || c == 0x205FU || c == 0x3000U;
-}
-
-/// Java's String.isBlank(): empty or white space only (Character.isWhitespace()).
-[[nodiscard]] bool isJavaBlank(std::string_view text)
-{
-    std::size_t index = 0;
-    while (index < text.size())
-    {
-        const CodePoint point = codePointAt(text, index);
-        if (!isJavaWhitespace(point.value))
-        {
-            return false;
-        }
-        index += point.length;
-    }
-    return true;
-}
-
-/// Java's name().toLowerCase(Locale.ROOT) of a metric (ASCII).
+/// Java's name().toLowerCase(Locale.ROOT) of a metric (ASCII: Strings::toLower(), which reads no
+/// C locale).
 [[nodiscard]] std::string lowerCaseName(MonteCarloMetric metric)
 {
-    std::string name(monteCarloMetricName(metric));
-    for (char& c : name)
-    {
-        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    }
-    return name;
+    return Strings::toLower(monteCarloMetricName(metric));
 }
 
 /// @p bounds widened to hold @p value (OpenRocket bug 159), as Java's Math.min and Math.max;
@@ -369,9 +280,10 @@ std::string MonteCarloMetricPlotModel::boxToolTip() const
 {
     QTROCKET_ASSERT(m_box.has_value());
     const DecimalFormat format(kValuePattern);
-    const std::string   suffix =
-        isJavaBlank(m_unitSymbol) ? std::string() : " " + Strings::escapeHtml(m_unitSymbol);
-    std::string tooltip = "<html><b>";
+    const std::string   suffix  = Strings::javaIsBlank(m_unitSymbol)
+                                      ? std::string()
+                                      : " " + Strings::escapeHtml(m_unitSymbol);
+    std::string         tooltip = "<html><b>";
     tooltip += Strings::escapeHtml(metricLabel());
     tooltip += ' ';
     tooltip += Chars::kEmDash;

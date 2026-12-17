@@ -50,6 +50,16 @@ struct SubmittedJob
 /// The jobs runOn() has submitted and not seen end, by the runner's id.
 using SubmittedJobs = std::map<SimulationRunner::JobId, SubmittedJob>;
 
+/// The result @p slot holds (a trajectory that completed and counted), moved out of it.
+[[nodiscard]] MonteCarloRunResult takeFrom(std::optional<MonteCarloRunResult>& slot)
+{
+    if (!slot.has_value())
+    {
+        bug("A trajectory of a landing-dispersion analysis has no result");
+    }
+    return std::move(*slot);
+}
+
 /// The error of a cancelled analysis whose message is @p message.
 [[nodiscard]] Error cancellationOf(std::string message)
 {
@@ -355,10 +365,7 @@ void MonteCarloAnalysis::cancel()
 
 MonteCarloResult MonteCarloAnalysis::result(std::int64_t elapsedMillis) const
 {
-    if (m_state != State::SUCCEEDED)
-    {
-        bug("MonteCarloAnalysis::result() of an analysis that has not succeeded");
-    }
+    checkResultAvailable();
     std::vector<MonteCarloRunResult> runResults;
     runResults.reserve(m_samples.size());
     for (std::size_t slot = 1; slot < m_results.size(); ++slot)
@@ -366,6 +373,33 @@ MonteCarloResult MonteCarloAnalysis::result(std::int64_t elapsedMillis) const
         runResults.push_back(resultOf(slot));
     }
     return {m_settings, resultOf(0), std::move(runResults), elapsedMillis};
+}
+
+MonteCarloResult MonteCarloAnalysis::takeResult(std::int64_t elapsedMillis)
+{
+    checkResultAvailable();
+    std::vector<MonteCarloRunResult> runResults;
+    runResults.reserve(m_samples.size());
+    for (std::size_t slot = 1; slot < m_results.size(); ++slot)
+    {
+        runResults.push_back(takeFrom(m_results.at(slot)));
+    }
+    MonteCarloRunResult nominal = takeFrom(m_results.at(0));
+    m_results.clear();
+    m_resultTaken = true;
+    return {m_settings, std::move(nominal), std::move(runResults), elapsedMillis};
+}
+
+void MonteCarloAnalysis::checkResultAvailable() const
+{
+    if (m_state != State::SUCCEEDED)
+    {
+        bug("The result of a landing-dispersion analysis that has not succeeded");
+    }
+    if (m_resultTaken)
+    {
+        bug("The result of a landing-dispersion analysis was taken");
+    }
 }
 
 Result<MonteCarloResult> MonteCarloAnalysis::runOn(SimulationRunner&       runner,
@@ -400,9 +434,9 @@ Result<MonteCarloResult> MonteCarloAnalysis::runOn(SimulationRunner&       runne
     switch (m_state)
     {
         case State::SUCCEEDED:
-            return result(std::chrono::duration_cast<std::chrono::milliseconds>(
-                              std::chrono::steady_clock::now() - start)
-                              .count());
+            return takeResult(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                  std::chrono::steady_clock::now() - start)
+                                  .count());
         case State::CANCELLED:
             return std::unexpected(m_cancellation.has_value()
                                        ? *m_cancellation

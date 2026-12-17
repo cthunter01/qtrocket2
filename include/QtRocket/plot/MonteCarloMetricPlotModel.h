@@ -260,7 +260,8 @@ public:
     /// The tool tip of the histogram's bin @p bin.
     /// @throws BugError without a chart or for a bin out of range
     [[nodiscard]] std::string histogramToolTip(std::size_t bin) const;
-    /// The box plot's tool tip (HTML).
+    /// The box plot's tool tip (HTML); its values carry the unit's symbol unless that is blank
+    /// (Java's String.isBlank(): Strings::javaIsBlank()).
     /// @throws BugError without a chart
     [[nodiscard]] std::string boxToolTip() const;
 

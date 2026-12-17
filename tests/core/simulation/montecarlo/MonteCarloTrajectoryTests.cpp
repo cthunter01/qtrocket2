@@ -97,9 +97,10 @@ private:
 };
 
 // Java's validateExtensions(): every unsafe extension by its name, or its id when the name is
-// blank, in the simulation's order, and UnsafeSimulationExtensionException's text. CSVSave,
-// PrintSimulation, StopSimulation and RollControl are unsafe, AirStart and DampingMoment safe, as
-// in Java.
+// blank (String.isBlank(): Unicode's white space too, an em space and an ideographic space; a
+// no-break space is no white space), in the simulation's order, and
+// UnsafeSimulationExtensionException's text. CSVSave, PrintSimulation, StopSimulation and
+// RollControl are unsafe, AirStart and DampingMoment safe, as in Java.
 TEST(MonteCarloTrajectory, UnsafeExtensionsAreNamedAndRefused)
 {
     QtRocket::Test::TestEstesAlphaIII alpha;
@@ -110,16 +111,21 @@ TEST(MonteCarloTrajectory, UnsafeExtensionsAreNamedAndRefused)
 
     extensions.push_back(std::make_shared<QtRocket::RollControl>());
     extensions.push_back(std::make_shared<NamedExtension>("test.Blank", " \t\n", false));
+    extensions.push_back(
+        std::make_shared<NamedExtension>("test.Spaces", "\xE2\x80\x83\xE3\x80\x80", false));
+    extensions.push_back(std::make_shared<NamedExtension>("test.NoBreak", "\xC2\xA0", false));
     extensions.push_back(std::make_shared<QtRocket::DampingMoment>());
     extensions.push_back(
         std::make_shared<QtRocket::StopSimulation>(QtRocket::SimulationExtensionOutput::quiet()));
     extensions.push_back(std::make_shared<NamedExtension>("test.Safe", "Safe", true));
 
     const std::vector<std::string> names = MonteCarloTrajectory::unsafeExtensionNames(simulation);
-    EXPECT_EQ(names, (std::vector<std::string>{"Roll Control", "test.Blank", "Stop Simulation"}));
+    EXPECT_EQ(names, (std::vector<std::string>{"Roll Control", "test.Blank", "test.Spaces",
+                                               "\xC2\xA0", "Stop Simulation"}));
     const std::string expected =
         "Landing-dispersion analysis cannot run extensions with possible external side effects: "
-        "Roll Control, test.Blank, Stop Simulation. Disable them before starting the analysis.";
+        "Roll Control, test.Blank, test.Spaces, \xC2\xA0, Stop Simulation. Disable them before "
+        "starting the analysis.";
     EXPECT_EQ(MonteCarloTrajectory::unsafeExtensionMessage(names), expected);
     const QtRocket::Result<void> refused = MonteCarloTrajectory::validateExtensions(simulation);
     ASSERT_FALSE(refused.has_value());
