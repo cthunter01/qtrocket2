@@ -883,7 +883,7 @@ TEST_F(GeneralOptimizationDialogTest, StartWithoutAModifierShowsOpenRocketsError
 
 TEST_F(GeneralOptimizationDialogTest, ADialogClosedDuringTheMessageOfStartIsLeftAlone)
 {
-    Gui::Test::TestGuiServices                services;
+    const Gui::Test::TestGuiServices          services;
     Gui::Test::HookedUserPrompts              prompts;
     const GuiServices                         hooked = services.services().withPrompts(prompts);
     const std::unique_ptr<OpenRocketDocument> design =
@@ -1089,7 +1089,7 @@ TEST_F(GeneralOptimizationDialogTest, AStoppedRunsLastHandOverStaysOutOfTheNextR
     // A stopped worker done only after the toggle started a new run (Stop, then the toggle twice
     // before its end): what it held back and hands over at its end is not the new run's (Java's
     // dialog added it to the new run's history and path).
-    DialogSetup setup(kSimpleModelRocket);
+    const DialogSetup setup(kSimpleModelRocket);
     ASSERT_TRUE(setup.ready());
     GeneralOptimizationDialog& dialog = setup.dialog();
     // Every hand-over but the first of a run waits for its end.
