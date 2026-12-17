@@ -135,14 +135,6 @@ constexpr std::array kChanged{
                     .shown   = "false",
                     .reason  = "the Tools items are disabled until Milestone 7 brings them (the "
                                "Tools line of docs/gui-differences.md)"},
-    // Deleted by run 3's E3 as it enables Tools > Custom expressions
-    // (main/CustomExpressionRequests).
-    ChecklistChange{.pattern = "*/menubar/menu:main.menu.tools/"
-                               "item:main.menu.tools.customExpressions",
-                    .field   = F::ENABLED,
-                    .shown   = "false",
-                    .reason  = "the Tools items are disabled until Milestone 7 brings them (the "
-                               "Tools line of docs/gui-differences.md)"},
     // The Appearance tab (docs/gui-differences.md, "The Appearance tab and decals").
     ChecklistChange{
         .pattern = "new/config/*/border:AppearanceCfg.TitledBorder.3DAppearance/unit:Rotation",

@@ -6,6 +6,7 @@
 # area are in <area>/, added by <area>/CMakeLists.txt, the exit suites of Milestone 2 (plan section 9.5) in exit/;
 # the test support of the GUI tests is here.
 add_executable(QtRocket_gui_tests
+    CustomExpressionColumnChecks.cpp
     ExpectedQtMessage.cpp
     ExpectedQtMessageTests.cpp
     ForwardingUserPromptsTests.cpp

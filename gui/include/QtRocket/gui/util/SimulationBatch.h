@@ -23,6 +23,7 @@
 
 namespace QtRocket
 {
+class CustomExpressionSimulationListener;
 class OpenRocketDocument;
 class Simulation;
 class SimulationListener;
@@ -48,9 +49,17 @@ namespace QtRocket::Gui
 ///    estimate of them is cancelled: the critic's G4);
 /// 3. each simulation gets its run (a SimulationRun: a duplicate, prepared now, with the
 ///    modification id its configuration has now), a progress estimator of the duplicate's flight
-///    configuration (SimulationProgressEstimator: Java's burn-out estimate) and a sample listener
-///    (RunSampleListener: Java's SimulationProgressListener), then the extra listeners of the
-///    options (M7: the custom expressions);
+///    configuration (SimulationProgressEstimator: Java's burn-out estimate), a sample listener
+///    (RunSampleListener: Java's SimulationProgressListener) and a listener of the document's
+///    custom expressions of its own (expressionListener(): a CustomExpressionSimulationListener
+///    made now, on the GUI thread, from copies of the document's expressions and flight data
+///    types as they are now, as each of Java's InteractiveSimulationWorkers makes one in its
+///    constructor, SimulationRunDialog.java:329-332), then the extra listeners of the options;
+///    the run's listeners are the sample listener, the custom expressions' and the extra ones, in
+///    that order (Java's getExtraListeners(), :354-358: the progress listener, then the
+///    expressions'), so that the values of the expressions become columns of the flight (the
+///    first branch's types, which the plot dialog and the CSV export offer) and an extra
+///    listener sees each step's values;
 /// 4. every run is submitted to the executor, as a job of the request's window, in the order of
 ///    the simulations (Java executes the workers in that order).
 /// Then, as the executor hands over the news of a job (Java's process(chunks) and done()):
@@ -95,14 +104,17 @@ namespace QtRocket::Gui
 ///   simulate() records the partial flight as up to date.
 /// - isAllSuccessful() is false for a cancelled batch, also for a simulation whose queued job was
 ///   purged (Java's purged worker never runs, keeps no throwable, and counts as successful).
+/// - The custom expressions' listener of a run evaluates copies of the expressions, compiled when
+///   the batch starts (CustomExpressionSimulationListener); Java's worker shares the document's
+///   expression objects, so that an edit of the custom expressions during a run reaches it.
 class SimulationBatch final : public QObject
 {
     Q_OBJECT
 
 public:
-    /// The extra listeners of the run of the simulation @p index, after its sample listener
-    /// (Java: the worker's CustomExpressionSimulationListener, which Milestone 7 adds; a test's
-    /// holds and failures), which @p stopToken, the token of the job's stop source, stops.
+    /// The extra listeners of the run of the simulation @p index, after its sample listener and
+    /// its listener of the custom expressions (a test's holds and failures), which @p stopToken,
+    /// the token of the job's stop source, stops.
     using ExtraListeners = std::function<std::vector<std::shared_ptr<SimulationListener>>(
         std::size_t index, const std::stop_token& stopToken)>;
 
@@ -176,6 +188,11 @@ public:
     /// has ended (isSimulationDone()).
     /// @throws BugError when @p index is not below size()
     [[nodiscard]] std::shared_ptr<const SimulationRun> run(std::size_t index) const;
+    /// The listener of the custom expressions of the run of simulation @p index (its own: no
+    /// other run has it), null before start(); the run's job holds it until its end.
+    /// @throws BugError when @p index is not below size()
+    [[nodiscard]] std::shared_ptr<const CustomExpressionSimulationListener> expressionListener(
+        std::size_t index) const;
     /// Whether the job of simulation @p index has ended.
     /// @throws BugError when @p index is not below size()
     [[nodiscard]] bool isSimulationDone(std::size_t index) const;
@@ -200,11 +217,12 @@ private:
     /// A simulation of the batch and its run.
     struct Entry
     {
-        std::shared_ptr<Simulation>                simulation;
-        QString                                    name;
-        std::shared_ptr<SimulationRun>             run;
-        std::shared_ptr<RunSampleListener>         sampler;
-        std::optional<SimulationProgressEstimator> estimator;
+        std::shared_ptr<Simulation>                         simulation;
+        QString                                             name;
+        std::shared_ptr<SimulationRun>                      run;
+        std::shared_ptr<RunSampleListener>                  sampler;
+        std::shared_ptr<CustomExpressionSimulationListener> expressions;
+        std::optional<SimulationProgressEstimator>          estimator;
         /// The job, until it has ended.
         SimulationExecutor::JobId job{SimulationExecutor::kNoJob};
     };

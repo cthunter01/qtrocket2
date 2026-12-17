@@ -32,6 +32,7 @@
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationRun.h"
+#include "QtRocket/simulation/customexpression/CustomExpressionSimulationListener.h"
 #include "QtRocket/simulation/listeners/SimulationListener.h"
 #include "QtRocket/simulation/listeners/system/GroundHitListener.h"
 #include "QtRocket/util/ModId.h"
@@ -301,7 +302,7 @@ void BackgroundSimulation::startNext()
     }
     // Java's worker simulates the document's simulation with its own options (no seed is drawn),
     // with the InterruptListener (SimulationRun's, for the stop), the GroundHitListener and the
-    // custom expressions.
+    // custom expressions' listener (getExtraListeners(), RocketPanel.java:1781-1785).
     const std::shared_ptr<Simulation>& simulation = m_chain.front();
     std::shared_ptr<SimulationRun>     run;
     SimulationExecutor::JobId          job = SimulationExecutor::kNoJob;
@@ -312,8 +313,13 @@ void BackgroundSimulation::startNext()
         // A GroundHitListener of the run's own (Java shares its INSTANCE): a listener is the
         // listener of one live job (SimulationExecutor::submit()), and another window's estimate,
         // or this one's run abandoned a moment ago and still running, may hold one.
+        // The custom expressions' listener of the run's own too, made as Java's worker makes its
+        // own (RocketPanel.java:1737-1738): compiled here, on the GUI thread, from copies of the
+        // document's expressions and types as they are now; the run's thread only evaluates it.
         std::vector<std::shared_ptr<SimulationListener>> listeners{
-            std::make_shared<GroundHitListener>()};
+            std::make_shared<GroundHitListener>(),
+            std::make_shared<CustomExpressionSimulationListener>(m_document->getCustomExpressions(),
+                                                                 m_document->getFlightDataTypes())};
         if (m_extraListeners)
         {
             std::vector<std::shared_ptr<SimulationListener>> extra =
@@ -423,7 +429,9 @@ void BackgroundSimulation::runFinished(const SimulationRun*      finished,
 void BackgroundSimulation::documentChanged(const DocumentChangeEvent& event)
 {
     // The overlay follows the simulations: a change of one (its source), of the list or of all
-    // of them (an undo: kind SIMULATION).
+    // of them (an undo: kind SIMULATION). An edit of the custom expressions (an event whose source
+    // is the document) is none of these, and starts no estimate, as in OpenRocket (see the class
+    // comment).
     const Simulation* changed = event.getSimulation();
     if (!event.isSimulationChange() && changed == nullptr)
     {

@@ -1,5 +1,7 @@
 #include "QtRocket/gui/util/SimulationBatch.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <functional>
 #include <memory>
@@ -18,21 +20,31 @@
 
 #include <gtest/gtest.h>
 
+#include "CustomExpressionColumnChecks.h"
 #include "GuiTestSupport.h"
 #include "HookedUserPrompts.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/events/DocumentChangeEvent.h"
+#include "QtRocket/gui/dialogs/plot/SimulationPlotPanel.h"
+#include "QtRocket/gui/dialogs/simulation/SimulationExportPanel.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/simulation/FlightData.h"
+#include "QtRocket/simulation/FlightDataBranch.h"
+#include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/SimulationProgressEstimator.h"
 #include "QtRocket/simulation/SimulationRun.h"
+#include "QtRocket/simulation/SimulationStatus.h"
+#include "QtRocket/simulation/customexpression/CompiledCustomExpression.h"
+#include "QtRocket/simulation/customexpression/CustomExpression.h"
+#include "QtRocket/simulation/customexpression/CustomExpressionSimulationListener.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
+#include "QtRocket/simulation/listeners/ProgressListener.h"
 #include "QtRocket/simulation/listeners/SimulationListener.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Signal.h"
@@ -245,6 +257,47 @@ struct NoteTheBackgroundCancel
     }
     return std::dynamic_pointer_cast<ScriptingExtension>(
         simulation.getSimulationExtensions().front());
+}
+
+/// The batch's extra listeners: one for each run that counts, after each step, the steps it saw
+/// and those in which the custom expression of @p type had its value set by then (the custom
+/// expressions' listener comes before the extra listeners).
+struct CountTheExpressionsValues
+{
+    const FlightDataType* type;
+    std::shared_ptr<int>  steps;
+    std::shared_ptr<int>  stepsWithTheValue;
+
+    [[nodiscard]] std::vector<std::shared_ptr<SimulationListener>> operator()(
+        std::size_t /*run*/, const std::stop_token& /*stop*/) const
+    {
+        return {std::make_shared<ProgressListener>(
+            [expressionType = type, seen = steps,
+             withTheValue = stepsWithTheValue](const SimulationStatus& status) {
+                ++*seen;
+                const FlightDataBranch& branch = *status.getFlightDataBranch();
+                if (!std::isnan(branch.getLast(*expressionType)))
+                {
+                    ++*withTheValue;
+                }
+            })};
+    }
+};
+
+/// Whether @p types holds @p type.
+template <class Type>
+[[nodiscard]] bool holdsType(const std::vector<const Type*>& types, const FlightDataType& type)
+{
+    return std::ranges::find(types, static_cast<const Type*>(&type)) != types.end();
+}
+
+/// altitudeExpressionProblem() of @p simulation's flight data of the custom expression of
+/// @p type; "no flight data" without them.
+[[nodiscard]] std::string simulatedAltitudeExpressionProblem(const Simulation&     simulation,
+                                                             const FlightDataType& type)
+{
+    const std::shared_ptr<FlightData>& data = simulation.getSimulatedData();
+    return data == nullptr ? std::string("no flight data") : altitudeExpressionProblem(*data, type);
 }
 
 TEST_F(SimulationBatchTest, StartDrawsTheSeedsAndSubmitsARunOfEachSimulation)
@@ -591,6 +644,92 @@ TEST_F(SimulationBatchTest, ABatchThatGoesAbandonsItsJobs)
     EXPECT_EQ(executor.abandonedJobs().size(), 1U);
     EXPECT_EQ(executor.runAll(), 0U);
     QCoreApplication::processEvents();
+}
+
+TEST_F(SimulationBatchTest, EveryRunHasAListenerOfItsOwnOfTheDocumentsCustomExpressions)
+{
+    // Java's InteractiveSimulationWorker: a CustomExpressionSimulationListener of the document's
+    // expressions for each worker, made with it (SimulationRunDialog.java:329-332): here made as
+    // the batch starts, on this thread. Both runs wait at once (STEPPED): two live jobs, which the
+    // executor would refuse one listener (SimulationExecutor::submit()).
+    TestGuiServices           services;
+    ManualSimulationExecutor& executor = services.executor();
+    executor.setMode(Mode::STEPPED);
+    const TwoSimpleRuns    runs;
+    const CustomExpression altitude =
+        altitudeExpression("QtRocket E3 batch listener", "qtrE3BatchListener");
+    runs.document().setCustomExpressions({altitude});
+    SimulationBatch batch(services.prompts(), runs.request(executor));
+    EXPECT_EQ(batch.expressionListener(0), nullptr);
+    batch.start();
+    EXPECT_EQ(executor.waitingJobs().size(), 2U);
+    const std::shared_ptr<const CustomExpressionSimulationListener> first =
+        batch.expressionListener(0);
+    const std::shared_ptr<const CustomExpressionSimulationListener> second =
+        batch.expressionListener(1);
+    ASSERT_NE(first, nullptr);
+    ASSERT_NE(second, nullptr);
+    EXPECT_NE(first, second);
+    ASSERT_EQ(first->size(), 1U);
+    ASSERT_EQ(second->size(), 1U);
+    const FlightDataType& type = altitude.getType();
+    EXPECT_EQ(first->storedType(0), &type);
+    EXPECT_EQ(first->expression(0).substitutedExpression(), "h");
+    EXPECT_THROW(static_cast<void>(batch.expressionListener(2)), BugError);
+    EXPECT_EQ(executor.runAll(), 2U);
+    EXPECT_TRUE(batch.isAllSuccessful());
+}
+
+TEST_F(SimulationBatchTest, TheExpressionsValuesAreAColumnOfTheFlightThatThePlotAndTheExportOffer)
+{
+    // The listener sets each step's value (an expression of the altitude: the altitude, row by
+    // row; the flight at 0.05 s is chaotic, so no value is pinned) before the extra listeners see
+    // the step (Java's getExtraListeners(), :354-358, before the CancelListener). The column is a
+    // type of the flight's first branch, which the plot dialog's combos (SimulationPlotPanel) and
+    // the CSV export (SimulationExportPanel) offer.
+    TestGuiServices           services;
+    ManualSimulationExecutor& executor = services.executor();
+    executor.setMode(Mode::STEPPED);
+    const TwoSimpleRuns    runs;
+    const CustomExpression altitude =
+        altitudeExpression("QtRocket E3 batch column", "qtrE3BatchColumn");
+    runs.document().setCustomExpressions({altitude});
+    const FlightDataType&           type = altitude.getType();
+    const CountTheExpressionsValues counts{.type              = &type,
+                                           .steps             = std::make_shared<int>(0),
+                                           .stepsWithTheValue = std::make_shared<int>(0)};
+    SimulationBatch                 batch(services.prompts(), runs.request(executor),
+                                          {.extraListeners = counts, .sampleClock = {}});
+    batch.start();
+    EXPECT_EQ(executor.runAll(), 2U);
+    EXPECT_TRUE(batch.isAllSuccessful());
+    EXPECT_EQ(simulatedAltitudeExpressionProblem(*runs.first(), type), "");
+    EXPECT_EQ(simulatedAltitudeExpressionProblem(*runs.second(), type), "");
+    EXPECT_GT(*counts.steps, 0);
+    EXPECT_EQ(*counts.stepsWithTheValue, *counts.steps);
+
+    const SimulationPlotPanel plot(services.services(), runs.first());
+    EXPECT_TRUE(holdsType(plot.typesY(), type));
+    EXPECT_TRUE(holdsType(plot.typesX(), type));
+    const SimulationExportPanel exported(services.services(), runs.first());
+    EXPECT_TRUE(holdsType(exported.types(), type));
+}
+
+TEST_F(SimulationBatchTest, ADesignWithoutCustomExpressionsRunsWithAListenerOfNone)
+{
+    // Java's worker makes its listener whatever the document holds: here one of no expressions.
+    TestGuiServices           services;
+    ManualSimulationExecutor& executor = services.executor();
+    executor.setMode(Mode::STEPPED);
+    const ExampleDesign design(ExampleDesign::kSimpleModelRocket);
+    EXPECT_TRUE(design.document().getCustomExpressions().empty());
+    SimulationBatch batch(services.prompts(),
+                          runRequestOf(design.document(), {design.simulation(0)}, executor));
+    batch.start();
+    ASSERT_NE(batch.expressionListener(0), nullptr);
+    EXPECT_EQ(batch.expressionListener(0)->size(), 0U);
+    EXPECT_EQ(executor.runAll(), 1U);
+    EXPECT_TRUE(batch.isAllSuccessful());
 }
 
 }  // namespace
