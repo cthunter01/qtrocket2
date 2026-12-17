@@ -57,3 +57,6 @@ add_subdirectory(plot)
 
 # The component analysis' dialogs (dialogs/componentanalysis/).
 add_subdirectory(componentanalysis)
+
+# The custom expressions' dialogs (dialogs/customexpression/).
+add_subdirectory(customexpression)
