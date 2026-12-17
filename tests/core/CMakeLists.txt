@@ -54,6 +54,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenGeometry.cpp
     goldens/GoldenGuiReference.cpp
     goldens/GoldenMismatches.cpp
+    goldens/GoldenMonteCarlo.cpp
     goldens/GoldenOptimizer.cpp
     goldens/GoldenPresets.cpp
     goldens/GoldenResaves.cpp
@@ -345,11 +346,19 @@ add_executable(QtRocket_core_tests
     simulation/GroundStepperTests.cpp
     simulation/launch_site_air_tests.cpp
     simulation/LaunchPreferencesTests.cpp
+    simulation/montecarlo/DispersionStatisticsTests.cpp
+    simulation/montecarlo/MetricStatisticsTests.cpp
+    simulation/montecarlo/monte_carlo_result_types_tests.cpp
+    simulation/montecarlo/MonteCarloAnalysisTests.cpp
     simulation/montecarlo/MonteCarloDistributionTests.cpp
     simulation/montecarlo/MonteCarloParameterTests.cpp
+    simulation/montecarlo/MonteCarloResultTests.cpp
+    simulation/montecarlo/MonteCarloRunResultTests.cpp
     simulation/montecarlo/MonteCarloSamplerTests.cpp
     simulation/montecarlo/MonteCarloSampleTests.cpp
     simulation/montecarlo/MonteCarloSettingsTests.cpp
+    simulation/montecarlo/MonteCarloTrajectoryTests.cpp
+    simulation/montecarlo/MonteCarloVariationListenerTests.cpp
     simulation/montecarlo/UncertaintySpecTests.cpp
     simulation/motor_cluster_pods_tests.cpp
     simulation/motor_pressure_correction_tests.cpp
@@ -445,6 +454,7 @@ add_executable(QtRocket_core_tests
     file/GeneralRocketLoaderTests.cpp
     file/GeneralRocketSaverTests.cpp
     file/GzipStreamTests.cpp
+    file/LandingDispersionCsvExportTests.cpp
     file/loader_hostile_input_tests.cpp
     file/material_replacement_load_tests.cpp
     file/motor/GeneralMotorLoaderTests.cpp
@@ -684,7 +694,11 @@ add_executable(QtRocket_core_tests
     plot/CAPlotConfigurationTests.cpp
     plot/CAPlotModelTests.cpp
     plot/HistogramBinsTests.cpp
+    plot/LandingDispersionPlotModelTests.cpp
     plot/m7_chart_pins_golden_tests.cpp
+    plot/monte_carlo_charts_probe_tests.cpp
+    plot/MonteCarloChartTextTests.cpp
+    plot/MonteCarloMetricPlotModelTests.cpp
     plot/NumberAxisAutoRangeTests.cpp
     plot/PlotAxisBoundsTests.cpp
     plot/PlotConfigurationTests.cpp
@@ -722,6 +736,7 @@ add_executable(QtRocket_core_tests
     goldens/goldens_schema_tests.cpp
     goldens/gui_interop_inputs_tests.cpp
     goldens/materials_pins_golden_tests.cpp
+    goldens/monte_carlo_golden_tests.cpp
     goldens/motors_golden_tests.cpp
     goldens/optimizer_golden_tests.cpp
     goldens/ork_interop_saves_tests.cpp
@@ -760,11 +775,22 @@ include(GoogleTest)
 # about ten under ASan): a defect that breaks the cancel of a held run fails such a test instead of hanging the run.
 # Their safety nets (simulation/SimulationRunnerSupport.h) give up well within it.
 set(QTROCKET_THREADED_SUITES
-    "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*:CSVSaveThreading.*")
+    "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*:CSVSaveThreading.*:MonteCarloVariationListenerThreading.*:MonteCarloAnalysisThreading.*:LandingDispersionCsvExportThreading.*")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
     TEST_FILTER "-*Golden*.*:${QTROCKET_THREADED_SUITES}")
-gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60 TEST_FILTER "*Golden*.*"
-    PROPERTIES LABELS golden)
+# The golden suite MonteCarloGolden (goldens/monte_carlo_golden_tests.cpp: OpenRocket's landing-dispersion analyses
+# replayed, 67 trajectories, most on a SimulationRunner of its own) runs as one test of ctest, in one process (decision
+# O-M7-19), as the GUI's QTROCKET_GUI_ONE_PROCESS_SUITE: a process per case would read the motor database and its
+# example again for each. It fails when its filter selects no test (the suite renamed, say): GoogleTest then prints
+# "Running 0 tests" and exits 0, which FAIL_REGULAR_EXPRESSION turns into a failure (tests/gui/CMakeLists.txt says why
+# not --gtest_fail_if_no_test_selected). Its runner's threads end before its tests do: it is no threaded suite.
+set(QTROCKET_ONE_PROCESS_SUITE "MonteCarloGolden")
+gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
+    TEST_FILTER "*Golden*.*-${QTROCKET_ONE_PROCESS_SUITE}.*" PROPERTIES LABELS golden)
+add_test(NAME ${QTROCKET_ONE_PROCESS_SUITE}
+    COMMAND QtRocket_core_tests "--gtest_filter=${QTROCKET_ONE_PROCESS_SUITE}.*")
+set_tests_properties(${QTROCKET_ONE_PROCESS_SUITE} PROPERTIES LABELS golden TIMEOUT 1500
+    FAIL_REGULAR_EXPRESSION "Running 0 tests")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
     TEST_FILTER "${QTROCKET_THREADED_SUITES}" PROPERTIES TIMEOUT 600)
 

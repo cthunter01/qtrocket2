@@ -1,0 +1,823 @@
+== LABELS
+METRIC_LABEL APOGEE_ALTITUDE key=simpanel.col.Apogee label=Apogee
+METRIC_LABEL MAXIMUM_VELOCITY key=MaximumVelocityParameter.name label=Maximum velocity
+METRIC_LABEL MAXIMUM_MACH key=LandingDispersionResultsDlg.metric.maximum_mach label=Maximum Mach number
+METRIC_LABEL MAXIMUM_ACCELERATION key=MaximumAccelerationParameter.name label=Maximum acceleration
+METRIC_LABEL TIME_TO_APOGEE key=simpanel.col.Timetoapogee label=Time to apogee
+METRIC_LABEL FLIGHT_TIME key=simpanel.col.Flighttime label=Flight time
+METRIC_LABEL LANDING_VELOCITY key=LandingDispersionResultsDlg.metric.landing_velocity label=Landing velocity
+== PASS metric
+UNIT APOGEE_ALTITUDE m
+UNIT MAXIMUM_VELOCITY m/s
+UNIT MAXIMUM_MACH ​
+UNIT MAXIMUM_ACCELERATION m/s²
+UNIT TIME_TO_APOGEE s
+UNIT FLIGHT_TIME s
+UNIT LANDING_VELOCITY m/s
+TABLE Sustainer rows=7 Apogee (m) valid=10 / 12|Maximum velocity (m/s) valid=10 / 12|Maximum Mach number (​) valid=10 / 12|Maximum acceleration (m/s²) valid=10 / 12|Time to apogee (s) valid=10 / 12|Flight time (s) valid=8 / 12|Landing velocity (m/s) valid=0 / 12
+CHART Sustainer|Apogee (m)|histogram
+TITLE Monte Carlo histogram — Apogee
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES Apogee (m)|Runs
+RANGES 408ae5387210a846,40918a148fc7b9a1|0000000000000000,4019333333333333
+MARKERS band=408b4471ee509a3a,40915a77d1a7c0a7 value=408f4c0000000000 value=408f7b09c1c335f5
+LEGEND Nominal|Mean
+BIN 0 408b4471ee509a3a,408cc157df50620b 1 872.556–920.168 m: 1 runs
+BIN 1 408cc157df50620b,408e3e3dd05029dc 0 920.168–967.78 m: 0 runs
+BIN 2 408e3e3dd05029dc,408fbb23c14ff1ac 6 967.78–1015.392 m: 6 runs
+BIN 3 408fbb23c14ff1ac,40909c04d927dcbf 2 1015.392–1063.005 m: 2 runs
+BIN 4 40909c04d927dcbf,40915a77d1a7c0a7 1 1063.005–1110.617 m: 1 runs
+EXPORT Sim 1/Main <x>-Sustainer-apogee_altitude|Sim-1-Main-x--Sustainer-apogee_altitude.png
+CHART Sustainer|Apogee (m)|boxPlot
+TITLE Monte Carlo box plot — Apogee
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES |Apogee (m)
+CATEGORIES [Sustainer] ROWS [Apogee]
+RANGES 408ec2b333333333,409077a666666666
+MARKERS value=408f4c0000000000 value=408f7b09c1c335f5
+LEGEND Nominal|Mean
+BOX <html><b>Apogee — Sustainer</b><br>Mean: 1007.38 m<br>Median: 1008.25 m<br>First quartile: 999 m<br>Third quartile: 1021.5 m<br>Lower whisker: 987.5 m<br>Upper whisker: 1050.75 m</html>
+EXPORT Sim 1/Main <x>-Sustainer-apogee_altitude|Sim-1-Main-x--Sustainer-apogee_altitude.png
+CHART Sustainer|Maximum velocity (m/s)|histogram
+TITLE Monte Carlo histogram — Maximum velocity
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES Maximum velocity (m/s)|Runs
+RANGES 4057a26666666666,405b8d999999999a|0000000000000000,4010cccccccccccd
+MARKERS band=4057d00000000000,405b600000000000 value=4061800000000000 value=405934cccccccccd
+LEGEND Nominal|Mean
+BIN 0 4057d00000000000,4058866666666666 2 95.25–98.1 m/s: 2 runs
+BIN 1 4058866666666666,40593ccccccccccd 4 98.1–100.95 m/s: 4 runs
+BIN 2 40593ccccccccccd,4059f33333333333 2 100.95–103.8 m/s: 2 runs
+BIN 3 4059f33333333333,405aa9999999999a 1 103.8–106.65 m/s: 1 runs
+BIN 4 405aa9999999999a,405b600000000000 1 106.65–109.5 m/s: 1 runs
+EXPORT Sim 1/Main <x>-Sustainer-maximum_velocity|Sim-1-Main-x--Sustainer-maximum_velocity.png
+CHART Sustainer|Maximum velocity (m/s)|boxPlot
+TITLE Monte Carlo box plot — Maximum velocity
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES |Maximum velocity (m/s)
+CATEGORIES [Sustainer] ROWS [Maximum velocity]
+RANGES 4057a26666666666,405b8d999999999a
+MARKERS value=4061800000000000 value=405934cccccccccd
+LEGEND Nominal|Mean
+BOX <html><b>Maximum velocity — Sustainer</b><br>Mean: 100.825 m/s<br>Median: 100.25 m/s<br>First quartile: 98.25 m/s<br>Third quartile: 102.75 m/s<br>Lower whisker: 95.25 m/s<br>Upper whisker: 109.5 m/s</html>
+EXPORT Sim 1/Main <x>-Sustainer-maximum_velocity|Sim-1-Main-x--Sustainer-maximum_velocity.png
+CHART Sustainer|Maximum Mach number (​)|histogram
+TITLE Monte Carlo histogram — Maximum Mach number
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES Maximum Mach number (​)|Runs
+RANGES 3fd1c28f5c28f5c3,3fd547ae147ae148|0000000000000000,4009333333333333
+MARKERS band=3fd1eb851eb851ec,3fd51eb851eb851f value=3fd3333333333333 value=3fd35dcc63f14121
+LEGEND Nominal|Mean
+BIN 0 3fd1eb851eb851ec,3fd28f5c28f5c290 2 0.28–0.29 ​: 2 runs
+BIN 1 3fd28f5c28f5c290,3fd3333333333334 3 0.29–0.3 ​: 3 runs
+BIN 2 3fd3333333333334,3fd3d70a3d70a3d7 3 0.3–0.31 ​: 3 runs
+BIN 3 3fd3d70a3d70a3d7,3fd47ae147ae147b 1 0.31–0.32 ​: 1 runs
+BIN 4 3fd47ae147ae147b,3fd51eb851eb851f 1 0.32–0.33 ​: 1 runs
+EXPORT Sim 1/Main <x>-Sustainer-maximum_mach|Sim-1-Main-x--Sustainer-maximum_mach.png
+CHART Sustainer|Maximum Mach number (​)|boxPlot
+TITLE Monte Carlo box plot — Maximum Mach number
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES |Maximum Mach number (​)
+CATEGORIES [Sustainer] ROWS [Maximum Mach number]
+RANGES 3fd1c28f5c28f5c3,3fd547ae147ae148
+MARKERS value=3fd3333333333333 value=3fd35dcc63f14121
+LEGEND Nominal|Mean
+BOX <html><b>Maximum Mach number — Sustainer</b><br>Mean: 0.303 ​<br>Median: 0.3 ​<br>First quartile: 0.295 ​<br>Third quartile: 0.31 ​<br>Lower whisker: 0.28 ​<br>Upper whisker: 0.33 ​</html>
+EXPORT Sim 1/Main <x>-Sustainer-maximum_mach|Sim-1-Main-x--Sustainer-maximum_mach.png
+CHART Sustainer|Maximum acceleration (m/s²)|histogram
+TITLE Monte Carlo histogram — Maximum acceleration
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES Maximum acceleration (m/s²)|Runs
+RANGES 4023c7ae147ae148,40243851eb851eb8|0000000000000000,4025000000000000
+MARKERS band=4024000000000000,4024000000000000 value=4022000000000000 value=4024000000000000
+LEGEND Nominal|Mean
+BIN 0 4023cccccccccccd,4023e147ae147ae1 0 9.9–9.94 m/s²: 0 runs
+BIN 1 4023e147ae147ae1,4023f5c28f5c28f6 0 9.94–9.98 m/s²: 0 runs
+BIN 2 4023f5c28f5c28f6,40240a3d70a3d70a 10 9.98–10.02 m/s²: 10 runs
+BIN 3 40240a3d70a3d70a,40241eb851eb851f 0 10.02–10.06 m/s²: 0 runs
+BIN 4 40241eb851eb851f,4024333333333333 0 10.06–10.1 m/s²: 0 runs
+EXPORT Sim 1/Main <x>-Sustainer-maximum_acceleration|Sim-1-Main-x--Sustainer-maximum_acceleration.png
+CHART Sustainer|Maximum acceleration (m/s²)|boxPlot
+TITLE Monte Carlo box plot — Maximum acceleration
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES |Maximum acceleration (m/s²)
+CATEGORIES [Sustainer] ROWS [Maximum acceleration]
+RANGES 4023ffffffd50ce2,40240000002af31e
+MARKERS value=4022000000000000 value=4024000000000000
+LEGEND Nominal|Mean
+BOX <html><b>Maximum acceleration — Sustainer</b><br>Mean: 10 m/s²<br>Median: 10 m/s²<br>First quartile: 10 m/s²<br>Third quartile: 10 m/s²<br>Lower whisker: 10 m/s²<br>Upper whisker: 10 m/s²</html>
+EXPORT Sim 1/Main <x>-Sustainer-maximum_acceleration|Sim-1-Main-x--Sustainer-maximum_acceleration.png
+CHART Sustainer|Time to apogee (s)|histogram
+TITLE Monte Carlo histogram — Time to apogee
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES Time to apogee (s)|Runs
+RANGES 40216ccccccccccd,4023133333333333|0000000000000000,4009333333333333
+MARKERS band=4021800000000000,4023000000000000 value=4022501a36e2eb1d
+LEGEND Mean
+BIN 0 4021800000000000,4021cccccccccccd 1 8.75–8.9 s: 1 runs
+BIN 1 4021cccccccccccd,402219999999999a 2 8.9–9.05 s: 2 runs
+BIN 2 402219999999999a,4022666666666666 3 9.05–9.2 s: 3 runs
+BIN 3 4022666666666666,4022b33333333333 2 9.2–9.35 s: 2 runs
+BIN 4 4022b33333333333,4023000000000000 2 9.35–9.5 s: 2 runs
+EXPORT Sim 1/Main <x>-Sustainer-time_to_apogee|Sim-1-Main-x--Sustainer-time_to_apogee.png
+CHART Sustainer|Time to apogee (s)|boxPlot
+TITLE Monte Carlo box plot — Time to apogee
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES |Time to apogee (s)
+CATEGORIES [Sustainer] ROWS [Time to apogee]
+RANGES 40216ccccccccccd,4023133333333333
+MARKERS value=4022501a36e2eb1d
+LEGEND Mean
+BOX <html><b>Time to apogee — Sustainer</b><br>Mean: 9.156 s<br>Median: 9.156 s<br>First quartile: 9.002 s<br>Third quartile: 9.312 s<br>Lower whisker: 8.75 s<br>Upper whisker: 9.5 s</html>
+EXPORT Sim 1/Main <x>-Sustainer-time_to_apogee|Sim-1-Main-x--Sustainer-time_to_apogee.png
+CHART Sustainer|Flight time (s)|histogram
+TITLE Monte Carlo histogram — Flight time
+SUBTITLE Sustainer · 8 of 12 dispersed runs valid · seed -24680
+AXES Flight time (s)|Runs
+RANGES 404dc1999999999a,40502f3333333333|0000000000000000,4009333333333333
+MARKERS band=404de00000000000,4050200000000000 value=404e800000000000 value=404ed80000000000
+LEGEND Nominal|Mean
+BIN 0 404de00000000000,404e59999999999a 3 59.75–60.7 s: 3 runs
+BIN 1 404e59999999999a,404ed33333333333 1 60.7–61.65 s: 1 runs
+BIN 2 404ed33333333333,404f4ccccccccccd 2 61.65–62.6 s: 2 runs
+BIN 3 404f4ccccccccccd,404fc66666666666 1 62.6–63.55 s: 1 runs
+BIN 4 404fc66666666666,4050200000000000 1 63.55–64.5 s: 1 runs
+EXPORT Sim 1/Main <x>-Sustainer-flight_time|Sim-1-Main-x--Sustainer-flight_time.png
+CHART Sustainer|Flight time (s)|boxPlot
+TITLE Monte Carlo box plot — Flight time
+SUBTITLE Sustainer · 8 of 12 dispersed runs valid · seed -24680
+AXES |Flight time (s)
+CATEGORIES [Sustainer] ROWS [Flight time]
+RANGES 404dc1999999999a,40502f3333333333
+MARKERS value=404e800000000000 value=404ed80000000000
+LEGEND Nominal|Mean
+BOX <html><b>Flight time — Sustainer</b><br>Mean: 61.688 s<br>Median: 61.625 s<br>First quartile: 60.25 s<br>Third quartile: 62.75 s<br>Lower whisker: 59.75 s<br>Upper whisker: 64.5 s</html>
+EXPORT Sim 1/Main <x>-Sustainer-flight_time|Sim-1-Main-x--Sustainer-flight_time.png
+CHART Sustainer|Landing velocity (m/s)|histogram
+TITLE No flight metric available
+AXES |Runs
+PLACEHOLDER
+EXPORT Sim 1/Main <x>-Sustainer-landing_velocity|Sim-1-Main-x--Sustainer-landing_velocity.png
+CHART Sustainer|Landing velocity (m/s)|boxPlot
+TITLE No flight metric available
+AXES |Runs
+PLACEHOLDER
+EXPORT Sim 1/Main <x>-Sustainer-landing_velocity|Sim-1-Main-x--Sustainer-landing_velocity.png
+TABLE Booster <B> & "C" rows=2 Apogee (m) valid=3 / 12|Maximum velocity (m/s) valid=1 / 12
+CHART Booster <B> & "C"|Apogee (m)|histogram
+TITLE Monte Carlo histogram — Apogee
+SUBTITLE Booster <B> & "C" · 3 of 12 dispersed runs valid · seed -24680
+AXES Apogee (m)|Runs
+RANGES 406df06666666666,407053cccccccccd|0000000000000000,3ff0cccccccccccd
+MARKERS band=406e100000000000,4070440000000000 value=406f480000000000
+LEGEND Mean
+BIN 0 406e100000000000,406e8e6666666666 1 240.5–244.45 m: 1 runs
+BIN 1 406e8e6666666666,406f0ccccccccccd 0 244.45–248.4 m: 0 runs
+BIN 2 406f0ccccccccccd,406f8b3333333333 1 248.4–252.35 m: 1 runs
+BIN 3 406f8b3333333333,407004cccccccccd 0 252.35–256.3 m: 0 runs
+BIN 4 407004cccccccccd,4070440000000000 1 256.3–260.25 m: 1 runs
+EXPORT Sim 1/Main <x>-Booster <B> & "C"-apogee_altitude|Sim-1-Main-x--Booster-B-C--apogee_altitude.png
+CHART Booster <B> & "C"|Apogee (m)|boxPlot
+TITLE Monte Carlo box plot — Apogee
+SUBTITLE Booster <B> & "C" · 3 of 12 dispersed runs valid · seed -24680
+AXES |Apogee (m)
+CATEGORIES [Booster <B> & "C"] ROWS [Apogee]
+RANGES 406df06666666666,407053cccccccccd
+MARKERS value=406f480000000000
+LEGEND Mean
+BOX <html><b>Apogee — Booster &lt;B&gt; &amp; &quot;C&quot;</b><br>Mean: 250.25 m<br>Median: 250 m<br>First quartile: 245.25 m<br>Third quartile: 255.125 m<br>Lower whisker: 240.5 m<br>Upper whisker: 260.25 m</html>
+EXPORT Sim 1/Main <x>-Booster <B> & "C"-apogee_altitude|Sim-1-Main-x--Booster-B-C--apogee_altitude.png
+CHART Booster <B> & "C"|Maximum velocity (m/s)|histogram
+TITLE Monte Carlo histogram — Maximum velocity
+SUBTITLE Booster <B> & "C" · 1 of 12 dispersed runs valid · seed -24680
+AXES Maximum velocity (m/s)|Runs
+RANGES 404090d4fdf3b646,4040ef2b020c49ba|0000000000000000,3ff0cccccccccccd
+MARKERS band=4040c00000000000,4040c00000000000 value=4040c00000000000
+LEGEND Mean
+BIN 0 4040951eb851eb85,4040a645a1cac083 0 33.165–33.299 m/s: 0 runs
+BIN 1 4040a645a1cac083,4040b76c8b439581 0 33.299–33.433 m/s: 0 runs
+BIN 2 4040b76c8b439581,4040c89374bc6a7f 1 33.433–33.567 m/s: 1 runs
+BIN 3 4040c89374bc6a7f,4040d9ba5e353f7d 0 33.567–33.701 m/s: 0 runs
+BIN 4 4040d9ba5e353f7d,4040eae147ae147b 0 33.701–33.835 m/s: 0 runs
+EXPORT Sim 1/Main <x>-Booster <B> & "C"-maximum_velocity|Sim-1-Main-x--Booster-B-C--maximum_velocity.png
+CHART Booster <B> & "C"|Maximum velocity (m/s)|boxPlot
+TITLE Monte Carlo box plot — Maximum velocity
+SUBTITLE Booster <B> & "C" · 1 of 12 dispersed runs valid · seed -24680
+AXES |Maximum velocity (m/s)
+CATEGORIES [Booster <B> & "C"] ROWS [Maximum velocity]
+RANGES 4040bffffff54339,4040c000000abcc7
+MARKERS value=4040c00000000000
+LEGEND Mean
+BOX <html><b>Maximum velocity — Booster &lt;B&gt; &amp; &quot;C&quot;</b><br>Mean: 33.5 m/s<br>Median: 33.5 m/s<br>First quartile: 33.5 m/s<br>Third quartile: 33.5 m/s<br>Lower whisker: 33.5 m/s<br>Upper whisker: 33.5 m/s</html>
+EXPORT Sim 1/Main <x>-Booster <B> & "C"-maximum_velocity|Sim-1-Main-x--Booster-B-C--maximum_velocity.png
+BODY stage-a|Sustainer
+TITLE Landing dispersion — Sim 1/Main <x>
+SUBTITLE Sustainer · 10 of 12 dispersed runs landed · seed -24680
+AXES East displacement (m)|North displacement (m)
+SERIES 0 Dispersed landings legend=true count=10
+POINT 0 0 c02f000000000000,c04e000000000000 Dispersed landings: (-15.5, -60)
+POINT 0 1 4058800000000000,c044600000000000 Dispersed landings: (98, -40.75)
+POINT 0 2 4059400000000000,c046c00000000000 Dispersed landings: (101, -45.5)
+POINT 0 3 405b880000000000,4029000000000000 Dispersed landings: (110.125, 12.5)
+POINT 0 4 405da00000000000,c036000000000000 Dispersed landings: (118.5, -22)
+POINT 0 5 405e800000000000,c03f800000000000 Dispersed landings: (122, -31.5)
+POINT 0 6 405f700000000000,c03c000000000000 Dispersed landings: (125.75, -28)
+POINT 0 7 4060480000000000,c039800000000000 Dispersed landings: (130.25, -25.5)
+POINT 0 8 4061800000000000,c041a00000000000 Dispersed landings: (140, -35.25)
+POINT 0 9 40934a456d5cfaad,bf3a36e2eb1c432d Dispersed landings: (1,234.568, -0)
+SERIES 1 Nominal landing legend=true count=1
+POINT 1 0 405e200000000000,c03e400000000000 Nominal landing: (120.5, -30.25)
+SERIES 2 Mean landing legend=true count=1
+POINT 2 0 406b0f04577d9556,c03b999c38b04ab6 Mean landing: (216.469, -27.6)
+SERIES 3 Launch pad legend=true count=1
+POINT 3 0 0000000000000000,0000000000000000 Launch pad: (0, 0)
+SERIES 4 1σ covariance ellipse legend=true count=97
+POINT 4 0 40820703ce5cb268,c030b5afffa4a75d 1σ covariance ellipse: (576.877, -16.71)
+POINT 4 12 407d6edc2fbfe7eb,c01c587fb2a01350 1σ covariance ellipse: (470.929, -7.086)
+POINT 4 24 406afd7eedd00226,c022f59f30c6e760 1σ covariance ellipse: (215.922, -9.48)
+POINT 4 36 c04361dc15a722d3,c0367cd7c5d2c8e3 1σ covariance ellipse: (-38.765, -22.488)
+POINT 4 48 c061fe068a779ef2,c0433ec438ddf708 1σ covariance ellipse: (-143.938, -38.49)
+POINT 4 60 c042febec21294b9,c0480e8c425c484c 1σ covariance ellipse: (-37.99, -48.114)
+POINT 4 72 406b2089c12b2885,c046dc346c7e90de 1σ covariance ellipse: (217.017, -45.72)
+POINT 4 84 407d7b3fda3279af,c0405b3055c6e645 1σ covariance ellipse: (471.703, -32.712)
+POINT 4 96 40820703ce5cb268,c030b5afffa4a75e 1σ covariance ellipse: (576.877, -16.71)
+SERIES 5 2σ covariance ellipse legend=true count=97
+POINT 5 0 408d4a4686d9ff7a,c017470f1a641010 2σ covariance ellipse: (937.284, -5.819)
+POINT 5 12 4086ab1b19e08295,402adab8bec0821e 2σ covariance ellipse: (725.388, 13.427)
+POINT 5 24 406aebf984226ef6,402147fa0fd2c6ac 2σ covariance ellipse: (215.374, 8.641)
+POINT 5 36 c0725ff931289360,c031601352f54710 2σ covariance ellipse: (-293.998, -17.375)
+POINT 5 48 c07f8588b636699d,c048b0ba5563c8b3 2σ covariance ellipse: (-504.346, -49.381)
+POINT 5 60 c0724731dc436fd9,c05128253430359e 2σ covariance ellipse: (-292.45, -68.627)
+POINT 5 72 406b320f2ad8bbb3,c04feb9abca4fc62 2σ covariance ellipse: (217.564, -63.841)
+POINT 5 84 4086b77ec453145a,c042e9928f35a72e 2σ covariance ellipse: (726.937, -37.825)
+POINT 5 96 408d4a4686d9ff7a,c017470f1a64101a 2σ covariance ellipse: (937.284, -5.819)
+SERIES 6 3σ covariance ellipse legend=true count=97
+POINT 6 0 409446c49faba646,401448a1c9ca7d50 3σ covariance ellipse: (1,297.692, 5.071)
+POINT 6 12 408e9ec81be11136,4040f86c55b44379 3σ covariance ellipse: (979.848, 33.941)
+POINT 6 24 406ada741a74dbc5,403ac2c9a8363a5f 3σ covariance ellipse: (214.827, 26.761)
+POINT 6 36 c08129db6fce2132,c028869dc02f8a80 3σ covariance ellipse: (-549.232, -12.263)
+POINT 6 48 c08b0607139881e0,c04e22b071e99a5f 3σ covariance ellipse: (-864.753, -60.271)
+POINT 6 60 c0811745f022468e,c056490447324718 3σ covariance ellipse: (-546.909, -89.141)
+POINT 6 72 406b439494864ee2,c0547d808665b3f3 3σ covariance ellipse: (218.112, -81.961)
+POINT 6 84 408eb15d9b8cebdc,c04577f4c8a46818 3σ covariance ellipse: (982.171, -42.937)
+POINT 6 96 409446c49faba646,401448a1c9ca7d41 3σ covariance ellipse: (1,297.692, 5.071)
+FIT 3ff4924924924925 c0900bbf59b53f14,4096cf806f94a46a|c08f158cb737ddf0,408d5bf2f3acd944
+FIT 3ff0000000000000 c0900bbf59b53f14,4096cf806f94a46a|c093dc065587b2ea,4092ff3973c23094
+FIT 4008000000000000 c0900bbf59b53f14,4096cf806f94a46a|c07ba1199f119c54,40782de617fb92fe
+FIT 3fd0000000000000 c0900bbf59b53f14,4096cf806f94a46a|c0b3893980dda20a,40b35206486c4174
+EXPORT Sim 1/Main <x>-Sustainer-landing-dispersion|Sim-1-Main-x--Sustainer-landing-dispersion.png
+BODY stage-b|Booster <B> & "C"
+TITLE Landing dispersion — Sim 1/Main <x>
+SUBTITLE Booster <B> & "C" · 3 of 12 dispersed runs landed · seed -24680
+AXES East displacement (m)|North displacement (m)
+SERIES 0 Dispersed landings legend=true count=3
+POINT 0 0 c036000000000000,4032000000000000 Dispersed landings: (-22, 18)
+POINT 0 1 c034800000000000,402e800000000000 Dispersed landings: (-20.5, 15.25)
+POINT 0 2 c033c00000000000,402d000000000000 Dispersed landings: (-19.75, 14.5)
+SERIES 1 Nominal landing legend=false count=0
+SERIES 2 Mean landing legend=true count=1
+POINT 2 0 c034c00000000000,402fd55555555555 Mean landing: (-20.75, 15.917)
+SERIES 3 Launch pad legend=true count=1
+POINT 3 0 0000000000000000,0000000000000000 Launch pad: (0, 0)
+SERIES 4 1σ covariance ellipse legend=true count=97
+POINT 4 0 c0339bfa67bfd0cc,402c266e9a758ca4 1σ covariance ellipse: (-19.609, 14.075)
+POINT 4 12 c033de48ae29a192,402d526b1a5980c1 1σ covariance ellipse: (-19.868, 14.661)
+POINT 4 24 c034a4cfa3eed1f4,402ff703fbed6f39 1σ covariance ellipse: (-20.644, 15.982)
+POINT 4 36 c0357b43e27a59a6,403143f0eaac5870 1σ covariance ellipse: (-21.482, 17.265)
+POINT 4 48 c035e40598402f34,4031c21e081a8f03 1σ covariance ellipse: (-21.891, 17.758)
+POINT 4 60 c035a1b751d65e6e,40312c1fc82894f4 1σ covariance ellipse: (-21.632, 17.172)
+POINT 4 72 c034db305c112e0c,402fb3a6aebd3b71 1σ covariance ellipse: (-20.856, 15.851)
+POINT 4 84 c03404bc1d85a65a,402d22c8d551f9ca 1σ covariance ellipse: (-20.018, 14.568)
+POINT 4 96 c0339bfa67bfd0cc,402c266e9a758ca4 1σ covariance ellipse: (-19.609, 14.075)
+SERIES 5 2σ covariance ellipse legend=true count=97
+POINT 5 0 c03277f4cf7fa199,40287787df95c3f3 2σ covariance ellipse: (-18.469, 12.233)
+POINT 5 12 c032fc915c534326,402acf80df5dac2f 2σ covariance ellipse: (-18.987, 13.405)
+POINT 5 24 c034899f47dda3e7,40300c595142c48f 2σ covariance ellipse: (-20.538, 16.048)
+POINT 5 36 c0363687c4f4b34c,40329d372aae0636 2σ covariance ellipse: (-22.213, 18.614)
+POINT 5 48 c037080b30805e67,40339991658a735c 2σ covariance ellipse: (-23.031, 19.6)
+POINT 5 60 c036836ea3acbcda,40326d94e5a67f3e 2σ covariance ellipse: (-22.513, 18.428)
+POINT 5 72 c034f660b8225c19,402f91f80825218d 2σ covariance ellipse: (-20.962, 15.785)
+POINT 5 84 c03349783b0b4cb4,402a703c554e9e3d 2σ covariance ellipse: (-19.287, 13.219)
+POINT 5 96 c03277f4cf7fa199,40287787df95c3f3 2σ covariance ellipse: (-18.469, 12.233)
+SERIES 6 3σ covariance ellipse legend=true count=97
+POINT 6 0 c03153ef373f7265,4024c8a124b5fb42 3σ covariance ellipse: (-17.328, 10.392)
+POINT 6 12 c0321ada0a7ce4b8,40284c96a461d79b 3σ covariance ellipse: (-18.105, 12.15)
+POINT 6 24 c0346e6eebcc75db,40301d30a48ed181 3σ covariance ellipse: (-20.431, 16.114)
+POINT 6 36 c036f1cba76f0cf1,4033f67d6aafb3fd 3σ covariance ellipse: (-22.945, 19.963)
+POINT 6 48 c0382c10c8c08d9b,40357104c2fa57b4 3σ covariance ellipse: (-24.172, 21.441)
+POINT 6 60 c0376525f5831b48,4033af0a03246987 3σ covariance ellipse: (-23.395, 19.684)
+POINT 6 72 c035119114338a25,402f7049618d07aa 3σ covariance ellipse: (-21.069, 15.719)
+POINT 6 84 c0328e345890f30f,4027bdafd54b42b2 3σ covariance ellipse: (-18.555, 11.87)
+POINT 6 96 c03153ef373f7265,4024c8a124b5fb42 3σ covariance ellipse: (-17.328, 10.392)
+FIT 3ff4924924924925 c03bf1eb62470f94,400e1328c6c38414|bff9bb2758cba700,40370cfdea36704c
+FIT 3ff0000000000000 c039ffe38ef0849a,3ffd05d4581e5878|c0097bd57f22d114,4038a0c6248e0ffe
+FIT 4008000000000000 c0488a65da2e07d2,4038e5456aed7091|bff9bb2758cba700,40370cfdea36704c
+FIT 3fd0000000000000 c039ffe38ef0849a,3ffd05d4581e5878|c04673edf747fcaa,40509649d8ce6bcc
+EXPORT Sim 1/Main <x>-Booster <B> & "C"-landing-dispersion|Sim-1-Main-x--Booster-B-C--landing-dispersion.png
+BODY stage-d|Pod
+TITLE Landing dispersion — Sim 1/Main <x>
+SUBTITLE Pod · 1 of 12 dispersed runs landed · seed -24680
+AXES East displacement (m)|North displacement (m)
+SERIES 0 Dispersed landings legend=true count=1
+POINT 0 0 401e000000000000,c00a000000000000 Dispersed landings: (7.5, -3.25)
+SERIES 1 Nominal landing legend=true count=1
+POINT 1 0 4018000000000000,c000000000000000 Nominal landing: (6, -2)
+SERIES 2 Mean landing legend=true count=1
+POINT 2 0 401e000000000000,c00a000000000000 Mean landing: (7.5, -3.25)
+SERIES 3 Launch pad legend=true count=1
+POINT 3 0 0000000000000000,0000000000000000 Launch pad: (0, 0)
+SERIES 4 1σ covariance ellipse legend=true count=97
+POINT 4 0 401e000000000000,c00a000000000000 1σ covariance ellipse: (7.5, -3.25)
+POINT 4 12 401e000000000000,c00a000000000000 1σ covariance ellipse: (7.5, -3.25)
+POINT 4 24 401e000000000000,c00a000000000000 1σ covariance ellipse: (7.5, -3.25)
+POINT 4 36 401e000000000000,c00a000000000000 1σ covariance ellipse: (7.5, -3.25)
+POINT 4 48 401e000000000000,c00a000000000000 1σ covariance ellipse: (7.5, -3.25)
+POINT 4 60 401e000000000000,c00a000000000000 1σ covariance ellipse: (7.5, -3.25)
+POINT 4 72 401e000000000000,c00a000000000000 1σ covariance ellipse: (7.5, -3.25)
+POINT 4 84 401e000000000000,c00a000000000000 1σ covariance ellipse: (7.5, -3.25)
+POINT 4 96 401e000000000000,c00a000000000000 1σ covariance ellipse: (7.5, -3.25)
+SERIES 5 2σ covariance ellipse legend=true count=97
+POINT 5 0 401e000000000000,c00a000000000000 2σ covariance ellipse: (7.5, -3.25)
+POINT 5 12 401e000000000000,c00a000000000000 2σ covariance ellipse: (7.5, -3.25)
+POINT 5 24 401e000000000000,c00a000000000000 2σ covariance ellipse: (7.5, -3.25)
+POINT 5 36 401e000000000000,c00a000000000000 2σ covariance ellipse: (7.5, -3.25)
+POINT 5 48 401e000000000000,c00a000000000000 2σ covariance ellipse: (7.5, -3.25)
+POINT 5 60 401e000000000000,c00a000000000000 2σ covariance ellipse: (7.5, -3.25)
+POINT 5 72 401e000000000000,c00a000000000000 2σ covariance ellipse: (7.5, -3.25)
+POINT 5 84 401e000000000000,c00a000000000000 2σ covariance ellipse: (7.5, -3.25)
+POINT 5 96 401e000000000000,c00a000000000000 2σ covariance ellipse: (7.5, -3.25)
+SERIES 6 3σ covariance ellipse legend=true count=97
+POINT 6 0 401e000000000000,c00a000000000000 3σ covariance ellipse: (7.5, -3.25)
+POINT 6 12 401e000000000000,c00a000000000000 3σ covariance ellipse: (7.5, -3.25)
+POINT 6 24 401e000000000000,c00a000000000000 3σ covariance ellipse: (7.5, -3.25)
+POINT 6 36 401e000000000000,c00a000000000000 3σ covariance ellipse: (7.5, -3.25)
+POINT 6 48 401e000000000000,c00a000000000000 3σ covariance ellipse: (7.5, -3.25)
+POINT 6 60 401e000000000000,c00a000000000000 3σ covariance ellipse: (7.5, -3.25)
+POINT 6 72 401e000000000000,c00a000000000000 3σ covariance ellipse: (7.5, -3.25)
+POINT 6 84 401e000000000000,c00a000000000000 3σ covariance ellipse: (7.5, -3.25)
+POINT 6 96 401e000000000000,c00a000000000000 3σ covariance ellipse: (7.5, -3.25)
+FIT 3ff4924924924925 c0056db6db6db6dc,40245b6db6db6db7|c01a800000000000,400b000000000000
+FIT 3ff0000000000000 bff4000000000000,4021800000000000|c01a800000000000,400b000000000000
+FIT 4008000000000000 c026800000000000,4032c00000000000|c01a800000000000,400b000000000000
+FIT 3fd0000000000000 bff4000000000000,4021800000000000|c035a00000000000,4032600000000000
+EXPORT Sim 1/Main <x>-Pod-landing-dispersion|Sim-1-Main-x--Pod-landing-dispersion.png
+BODY stage-c|Side
+TITLE Landing dispersion — Sim 1/Main <x>
+SUBTITLE Side · 0 of 12 dispersed runs landed · seed -24680
+AXES East displacement (m)|North displacement (m)
+SERIES 0 Dispersed landings legend=true count=0
+SERIES 1 Nominal landing legend=false count=0
+SERIES 2 Mean landing legend=false count=0
+SERIES 3 Launch pad legend=true count=1
+POINT 3 0 0000000000000000,0000000000000000 Launch pad: (0, 0)
+SERIES 4 1σ covariance ellipse legend=false count=0
+SERIES 5 2σ covariance ellipse legend=false count=0
+SERIES 6 3σ covariance ellipse legend=false count=0
+FIT 3ff4924924924925 c019b6db6db6db6e,4019b6db6db6db6e|c014000000000000,4014000000000000
+FIT 3ff0000000000000 c014000000000000,4014000000000000|c014000000000000,4014000000000000
+FIT 4008000000000000 c02e000000000000,402e000000000000|c014000000000000,4014000000000000
+FIT 3fd0000000000000 c014000000000000,4014000000000000|c034000000000000,4034000000000000
+EXPORT Sim 1/Main <x>-Side-landing-dispersion|Sim-1-Main-x--Side-landing-dispersion.png
+BODY none
+TITLE Landing dispersion — Sim 1/Main <x>
+SUBTITLE 
+AXES East displacement (m)|North displacement (m)
+SERIES 0 Dispersed landings legend=true count=0
+SERIES 1 Nominal landing legend=false count=0
+SERIES 2 Mean landing legend=false count=0
+SERIES 3 Launch pad legend=true count=1
+POINT 3 0 0000000000000000,0000000000000000 Launch pad: (0, 0)
+SERIES 4 1σ covariance ellipse legend=false count=0
+SERIES 5 2σ covariance ellipse legend=false count=0
+SERIES 6 3σ covariance ellipse legend=false count=0
+FIT 3ff4924924924925 c019b6db6db6db6e,4019b6db6db6db6e|c014000000000000,4014000000000000
+FIT 3ff0000000000000 c014000000000000,4014000000000000|c014000000000000,4014000000000000
+FIT 4008000000000000 c02e000000000000,402e000000000000|c014000000000000,4014000000000000
+FIT 3fd0000000000000 c014000000000000,4014000000000000|c034000000000000,4034000000000000
+EXPORT Sim 1/Main <x>-landing-dispersion|Sim-1-Main-x--landing-dispersion.png
+== PASS imperial
+UNIT APOGEE_ALTITUDE ft
+UNIT MAXIMUM_VELOCITY ft/s
+UNIT MAXIMUM_MACH ​
+UNIT MAXIMUM_ACCELERATION ft/s²
+UNIT TIME_TO_APOGEE s
+UNIT FLIGHT_TIME s
+UNIT LANDING_VELOCITY ft/s
+TABLE Sustainer rows=7 Apogee (ft) valid=10 / 12|Maximum velocity (ft/s) valid=10 / 12|Maximum Mach number (​) valid=10 / 12|Maximum acceleration (ft/s²) valid=10 / 12|Time to apogee (s) valid=10 / 12|Flight time (s) valid=8 / 12|Landing velocity (ft/s) valid=0 / 12
+CHART Sustainer|Apogee (ft)|histogram
+TITLE Monte Carlo histogram — Apogee
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES Apogee (ft)|Runs
+RANGES 40a60f5396ab9010,40acc59e08c093f4|0000000000000000,4019333333333333
+MARKERS band=40a65d6e3ec3ca6c,40ac778360a85998 value=40a9ab85b616d85b value=40a9d21a7afa7c8c
+LEGEND Nominal|Mean
+BIN 0 40a65d6e3ec3ca6c,40a795d8df24b3db 1 2862.715–3018.924 ft: 1 runs
+BIN 1 40a795d8df24b3db,40a8ce437f859d4a 0 3018.924–3175.132 ft: 0 runs
+BIN 2 40a8ce437f859d4a,40aa06ae1fe686ba 6 3175.132–3331.34 ft: 6 runs
+BIN 3 40aa06ae1fe686ba,40ab3f18c0477029 2 3331.34–3487.548 ft: 2 runs
+BIN 4 40ab3f18c0477029,40ac778360a85998 1 3487.548–3643.757 ft: 1 runs
+EXPORT Sim 1/Main <x>-Sustainer-apogee_altitude|Sim-1-Main-x--Sustainer-apogee_altitude.png
+CHART Sustainer|Apogee (ft)|boxPlot
+TITLE Monte Carlo box plot — Apogee
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES |Apogee (ft)
+CATEGORIES [Sustainer] ROWS [Apogee]
+RANGES 40a93ae850a14285,40ab036fb4bed2fb
+MARKERS value=40a9ab85b616d85b value=40a9d21a7afa7c8c
+LEGEND Nominal|Mean
+BOX <html><b>Apogee — Sustainer</b><br>Mean: 3305.052 ft<br>Median: 3307.907 ft<br>First quartile: 3277.559 ft<br>Third quartile: 3351.378 ft<br>Lower whisker: 3239.829 ft<br>Upper whisker: 3447.343 ft</html>
+EXPORT Sim 1/Main <x>-Sustainer-apogee_altitude|Sim-1-Main-x--Sustainer-apogee_altitude.png
+CHART Sustainer|Maximum velocity (ft/s)|histogram
+TITLE Monte Carlo histogram — Maximum velocity
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES Maximum velocity (ft/s)|Runs
+RANGES 407362993264c993,4076996eddbb76ee|0000000000000000,4010cccccccccccd
+MARKERS band=4073880000000000,4076740810204081 value=407cb514d453514d value=4074aca6a29a8a6a
+LEGEND Nominal|Mean
+BIN 0 4073880000000000,40741d9b366cd9b3 2 312.5–321.85 ft/s: 2 runs
+BIN 1 40741d9b366cd9b3,4074b3366cd9b367 4 321.85–331.201 ft/s: 4 runs
+BIN 2 4074b3366cd9b367,407548d1a3468d1a 2 331.201–340.551 ft/s: 2 runs
+BIN 3 407548d1a3468d1a,4075de6cd9b366ce 1 340.551–349.902 ft/s: 1 runs
+BIN 4 4075de6cd9b366ce,4076740810204081 1 349.902–359.252 ft/s: 1 runs
+EXPORT Sim 1/Main <x>-Sustainer-maximum_velocity|Sim-1-Main-x--Sustainer-maximum_velocity.png
+CHART Sustainer|Maximum velocity (ft/s)|boxPlot
+TITLE Monte Carlo box plot — Maximum velocity
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES |Maximum velocity (ft/s)
+CATEGORIES [Sustainer] ROWS [Maximum velocity]
+RANGES 40737108bc22f08c,40756a4891224489
+MARKERS value=407cb514d453514d value=4074aca6a29a8a6a
+LEGEND Nominal|Mean
+BOX <html><b>Maximum velocity — Sustainer</b><br>Mean: 330.791 ft/s<br>Median: 328.904 ft/s<br>First quartile: 322.343 ft/s<br>Third quartile: 337.106 ft/s<br>Lower whisker: 312.5 ft/s<br>Upper whisker: 341.207 ft/s</html>
+EXPORT Sim 1/Main <x>-Sustainer-maximum_velocity|Sim-1-Main-x--Sustainer-maximum_velocity.png
+CHART Sustainer|Maximum Mach number (​)|histogram
+TITLE Monte Carlo histogram — Maximum Mach number
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES Maximum Mach number (​)|Runs
+RANGES 3fd1c28f5c28f5c3,3fd547ae147ae148|0000000000000000,4009333333333333
+MARKERS band=3fd1eb851eb851ec,3fd51eb851eb851f value=3fd3333333333333 value=3fd35dcc63f14121
+LEGEND Nominal|Mean
+BIN 0 3fd1eb851eb851ec,3fd28f5c28f5c290 2 0.28–0.29 ​: 2 runs
+BIN 1 3fd28f5c28f5c290,3fd3333333333334 3 0.29–0.3 ​: 3 runs
+BIN 2 3fd3333333333334,3fd3d70a3d70a3d7 3 0.3–0.31 ​: 3 runs
+BIN 3 3fd3d70a3d70a3d7,3fd47ae147ae147b 1 0.31–0.32 ​: 1 runs
+BIN 4 3fd47ae147ae147b,3fd51eb851eb851f 1 0.32–0.33 ​: 1 runs
+EXPORT Sim 1/Main <x>-Sustainer-maximum_mach|Sim-1-Main-x--Sustainer-maximum_mach.png
+CHART Sustainer|Maximum Mach number (​)|boxPlot
+TITLE Monte Carlo box plot — Maximum Mach number
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES |Maximum Mach number (​)
+CATEGORIES [Sustainer] ROWS [Maximum Mach number]
+RANGES 3fd1c28f5c28f5c3,3fd547ae147ae148
+MARKERS value=3fd3333333333333 value=3fd35dcc63f14121
+LEGEND Nominal|Mean
+BOX <html><b>Maximum Mach number — Sustainer</b><br>Mean: 0.303 ​<br>Median: 0.3 ​<br>First quartile: 0.295 ​<br>Third quartile: 0.31 ​<br>Lower whisker: 0.28 ​<br>Upper whisker: 0.33 ​</html>
+EXPORT Sim 1/Main <x>-Sustainer-maximum_mach|Sim-1-Main-x--Sustainer-maximum_mach.png
+CHART Sustainer|Maximum acceleration (ft/s²)|histogram
+TITLE Monte Carlo histogram — Maximum acceleration
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES Maximum acceleration (ft/s²)|Runs
+RANGES 40403947e51f947f,404095ab56ad5ab5|0000000000000000,4025000000000000
+MARKERS band=404067799de6779a,404067799de6779a value=403d870e1c3870e1 value=404067799de6779a
+LEGEND Nominal|Mean
+BIN 0 40403d7af5ebd7b0,40404e47391ce474 0 32.48–32.612 ft/s²: 0 runs
+BIN 1 40404e47391ce474,40405f137c4df138 0 32.612–32.743 ft/s²: 0 runs
+BIN 2 40405f137c4df138,40406fdfbf7efdfc 10 32.743–32.874 ft/s²: 10 runs
+BIN 3 40406fdfbf7efdfc,404080ac02b00ac0 0 32.874–33.005 ft/s²: 0 runs
+BIN 4 404080ac02b00ac0,4040917845e11784 0 33.005–33.136 ft/s²: 0 runs
+EXPORT Sim 1/Main <x>-Sustainer-maximum_acceleration|Sim-1-Main-x--Sustainer-maximum_acceleration.png
+CHART Sustainer|Maximum acceleration (ft/s²)|boxPlot
+TITLE Monte Carlo box plot — Maximum acceleration
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES |Maximum acceleration (ft/s²)
+CATEGORIES [Sustainer] ROWS [Maximum acceleration]
+RANGES 404067799ddbbad3,404067799df13461
+MARKERS value=403d870e1c3870e1 value=404067799de6779a
+LEGEND Nominal|Mean
+BOX <html><b>Maximum acceleration — Sustainer</b><br>Mean: 32.808 ft/s²<br>Median: 32.808 ft/s²<br>First quartile: 32.808 ft/s²<br>Third quartile: 32.808 ft/s²<br>Lower whisker: 32.808 ft/s²<br>Upper whisker: 32.808 ft/s²</html>
+EXPORT Sim 1/Main <x>-Sustainer-maximum_acceleration|Sim-1-Main-x--Sustainer-maximum_acceleration.png
+CHART Sustainer|Time to apogee (s)|histogram
+TITLE Monte Carlo histogram — Time to apogee
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES Time to apogee (s)|Runs
+RANGES 40216ccccccccccd,4023133333333333|0000000000000000,4009333333333333
+MARKERS band=4021800000000000,4023000000000000 value=4022501a36e2eb1d
+LEGEND Mean
+BIN 0 4021800000000000,4021cccccccccccd 1 8.75–8.9 s: 1 runs
+BIN 1 4021cccccccccccd,402219999999999a 2 8.9–9.05 s: 2 runs
+BIN 2 402219999999999a,4022666666666666 3 9.05–9.2 s: 3 runs
+BIN 3 4022666666666666,4022b33333333333 2 9.2–9.35 s: 2 runs
+BIN 4 4022b33333333333,4023000000000000 2 9.35–9.5 s: 2 runs
+EXPORT Sim 1/Main <x>-Sustainer-time_to_apogee|Sim-1-Main-x--Sustainer-time_to_apogee.png
+CHART Sustainer|Time to apogee (s)|boxPlot
+TITLE Monte Carlo box plot — Time to apogee
+SUBTITLE Sustainer · 10 of 12 dispersed runs valid · seed -24680
+AXES |Time to apogee (s)
+CATEGORIES [Sustainer] ROWS [Time to apogee]
+RANGES 40216ccccccccccd,4023133333333333
+MARKERS value=4022501a36e2eb1d
+LEGEND Mean
+BOX <html><b>Time to apogee — Sustainer</b><br>Mean: 9.156 s<br>Median: 9.156 s<br>First quartile: 9.002 s<br>Third quartile: 9.312 s<br>Lower whisker: 8.75 s<br>Upper whisker: 9.5 s</html>
+EXPORT Sim 1/Main <x>-Sustainer-time_to_apogee|Sim-1-Main-x--Sustainer-time_to_apogee.png
+CHART Sustainer|Flight time (s)|histogram
+TITLE Monte Carlo histogram — Flight time
+SUBTITLE Sustainer · 8 of 12 dispersed runs valid · seed -24680
+AXES Flight time (s)|Runs
+RANGES 404dc1999999999a,40502f3333333333|0000000000000000,4009333333333333
+MARKERS band=404de00000000000,4050200000000000 value=404e800000000000 value=404ed80000000000
+LEGEND Nominal|Mean
+BIN 0 404de00000000000,404e59999999999a 3 59.75–60.7 s: 3 runs
+BIN 1 404e59999999999a,404ed33333333333 1 60.7–61.65 s: 1 runs
+BIN 2 404ed33333333333,404f4ccccccccccd 2 61.65–62.6 s: 2 runs
+BIN 3 404f4ccccccccccd,404fc66666666666 1 62.6–63.55 s: 1 runs
+BIN 4 404fc66666666666,4050200000000000 1 63.55–64.5 s: 1 runs
+EXPORT Sim 1/Main <x>-Sustainer-flight_time|Sim-1-Main-x--Sustainer-flight_time.png
+CHART Sustainer|Flight time (s)|boxPlot
+TITLE Monte Carlo box plot — Flight time
+SUBTITLE Sustainer · 8 of 12 dispersed runs valid · seed -24680
+AXES |Flight time (s)
+CATEGORIES [Sustainer] ROWS [Flight time]
+RANGES 404dc1999999999a,40502f3333333333
+MARKERS value=404e800000000000 value=404ed80000000000
+LEGEND Nominal|Mean
+BOX <html><b>Flight time — Sustainer</b><br>Mean: 61.688 s<br>Median: 61.625 s<br>First quartile: 60.25 s<br>Third quartile: 62.75 s<br>Lower whisker: 59.75 s<br>Upper whisker: 64.5 s</html>
+EXPORT Sim 1/Main <x>-Sustainer-flight_time|Sim-1-Main-x--Sustainer-flight_time.png
+CHART Sustainer|Landing velocity (ft/s)|histogram
+TITLE No flight metric available
+AXES |Runs
+PLACEHOLDER
+EXPORT Sim 1/Main <x>-Sustainer-landing_velocity|Sim-1-Main-x--Sustainer-landing_velocity.png
+CHART Sustainer|Landing velocity (ft/s)|boxPlot
+TITLE No flight metric available
+AXES |Runs
+PLACEHOLDER
+EXPORT Sim 1/Main <x>-Sustainer-landing_velocity|Sim-1-Main-x--Sustainer-landing_velocity.png
+TABLE Booster <B> & "C" rows=2 Apogee (ft) valid=3 / 12|Maximum velocity (ft/s) valid=1 / 12
+CHART Booster <B> & "C"|Apogee (ft)|histogram
+TITLE Monte Carlo histogram — Apogee
+SUBTITLE Booster <B> & "C" · 3 of 12 dispersed runs valid · seed -24680
+AXES Apogee (ft)|Runs
+RANGES 40888e6ad5ab56ad,408ac8a096825a09|0000000000000000,3ff0cccccccccccd
+MARKERS band=4088a85601580560,408aaeb56ad5ab56 value=4089a83dd0f743dd
+LEGEND Mean
+BIN 0 4088a85601580560,40891002b00ac02b 1 789.042–802.001 ft: 1 runs
+BIN 1 40891002b00ac02b,408977af5ebd7af6 0 802.001–814.961 ft: 0 runs
+BIN 2 408977af5ebd7af6,4089df5c0d7035c0 1 814.961–827.92 ft: 1 runs
+BIN 3 4089df5c0d7035c0,408a4708bc22f08b 0 827.92–840.879 ft: 0 runs
+BIN 4 408a4708bc22f08b,408aaeb56ad5ab56 1 840.879–853.839 ft: 1 runs
+EXPORT Sim 1/Main <x>-Booster <B> & "C"-apogee_altitude|Sim-1-Main-x--Booster-B-C--apogee_altitude.png
+CHART Booster <B> & "C"|Apogee (ft)|boxPlot
+TITLE Monte Carlo box plot — Apogee
+SUBTITLE Booster <B> & "C" · 3 of 12 dispersed runs valid · seed -24680
+AXES |Apogee (ft)
+CATEGORIES [Booster <B> & "C"] ROWS [Apogee]
+RANGES 40888e6ad5ab56ad,408ac8a096825a09
+MARKERS value=4089a83dd0f743dd
+LEGEND Mean
+BOX <html><b>Apogee — Booster &lt;B&gt; &amp; &quot;C&quot;</b><br>Mean: 821.03 ft<br>Median: 820.21 ft<br>First quartile: 804.626 ft<br>Third quartile: 837.024 ft<br>Lower whisker: 789.042 ft<br>Upper whisker: 853.839 ft</html>
+EXPORT Sim 1/Main <x>-Booster <B> & "C"-apogee_altitude|Sim-1-Main-x--Booster-B-C--apogee_altitude.png
+CHART Booster <B> & "C"|Maximum velocity (ft/s)|histogram
+TITLE Monte Carlo histogram — Maximum velocity
+SUBTITLE Booster <B> & "C" · 1 of 12 dispersed runs valid · seed -24680
+AXES Maximum velocity (ft/s)|Runs
+RANGES 405b2cbed2fb4bec,405bc77efdfbf7f0|0000000000000000,3ff0cccccccccccd
+MARKERS band=405b7a1ee87ba1ee,405b7a1ee87ba1ee value=405b7a1ee87ba1ee
+LEGEND Mean
+BIN 0 405b33c78f1e3c78,405b4fea7fa9fea7 0 108.809–109.249 ft/s: 0 runs
+BIN 1 405b4fea7fa9fea7,405b6c0d7035c0d6 0 109.249–109.688 ft/s: 0 runs
+BIN 2 405b6c0d7035c0d6,405b883060c18306 1 109.688–110.128 ft/s: 1 runs
+BIN 3 405b883060c18306,405ba453514d4535 0 110.128–110.568 ft/s: 0 runs
+BIN 4 405ba453514d4535,405bc07641d90764 0 110.568–111.007 ft/s: 0 runs
+EXPORT Sim 1/Main <x>-Booster <B> & "C"-maximum_velocity|Sim-1-Main-x--Booster-B-C--maximum_velocity.png
+CHART Booster <B> & "C"|Maximum velocity (ft/s)|boxPlot
+TITLE Monte Carlo box plot — Maximum velocity
+SUBTITLE Booster <B> & "C" · 1 of 12 dispersed runs valid · seed -24680
+AXES |Maximum velocity (ft/s)
+CATEGORIES [Booster <B> & "C"] ROWS [Maximum velocity]
+RANGES 405b7a1ee876438a,405b7a1ee8810052
+MARKERS value=405b7a1ee87ba1ee
+LEGEND Mean
+BOX <html><b>Maximum velocity — Booster &lt;B&gt; &amp; &quot;C&quot;</b><br>Mean: 109.908 ft/s<br>Median: 109.908 ft/s<br>First quartile: 109.908 ft/s<br>Third quartile: 109.908 ft/s<br>Lower whisker: 109.908 ft/s<br>Upper whisker: 109.908 ft/s</html>
+EXPORT Sim 1/Main <x>-Booster <B> & "C"-maximum_velocity|Sim-1-Main-x--Booster-B-C--maximum_velocity.png
+BODY stage-a|Sustainer
+TITLE Landing dispersion — Sim 1/Main <x>
+SUBTITLE Sustainer · 10 of 12 dispersed runs landed · seed -24680
+AXES East displacement (ft)|North displacement (ft)
+SERIES 0 Dispersed landings legend=true count=10
+POINT 0 0 c0496d2fb4bed2fb,c0689b366cd9b366 Dispersed landings: (-50.853, -196.85)
+POINT 0 1 4074185b616d85b6,c060b63718dc6371 Dispersed landings: (321.522, -133.694)
+POINT 0 2 4074b5d657595d65,c062a8e7239c8e72 Dispersed landings: (331.365, -149.278)
+POINT 0 3 407694d7035c0d70,4044815805601580 Dispersed landings: (361.302, 41.01)
+POINT 0 4 40784c78f1e3c78f,c0520b6c2db0b6c3 Dispersed landings: (388.78, -72.178)
+POINT 0 5 4079043310cc4331,c059d62c58b162c5 Dispersed landings: (400.262, -103.346)
+POINT 0 6 4079c90cc43310cc,c056f743dd0f743d Dispersed landings: (412.566, -91.864)
+POINT 0 7 407ab5453514d453,c054ea54a952a54a Dispersed landings: (427.329, -83.661)
+POINT 0 8 407cb514d453514d,c05ce993264c9932 Dispersed landings: (459.318, -115.65)
+POINT 0 9 40afa4d6ad5ab56b,bf55805601580560 Dispersed landings: (4,050.419, -0.001)
+SERIES 1 Nominal landing legend=true count=1
+POINT 1 0 4078b57595d65759,c058cfb4bed2fb4c Nominal landing: (395.341, -99.245)
+SERIES 2 Mean landing legend=true count=1
+POINT 2 0 4086319bc00899bb,c056a348b389348b Mean landing: (710.201, -90.551)
+SERIES 3 Launch pad legend=true count=1
+POINT 3 0 0000000000000000,0000000000000000 Launch pad: (0, 0)
+SERIES 4 1σ covariance ellipse legend=true count=97
+POINT 4 0 409d928ffc83e784,c04b6934327af3a3 1σ covariance ellipse: (1,892.641, -54.822)
+POINT 4 12 4098242adb3cfbb3,c0373fda4af38165 1σ covariance ellipse: (1,545.042, -23.249)
+POINT 4 24 4086233cc5126bec,c03f19fa6380120f 1σ covariance ellipse: (708.405, -31.101)
+POINT 4 36 c05fcb889c76f5ef,c05271d1e720cb11 1σ covariance ellipse: (-127.18, -73.778)
+POINT 4 48 c07d83d0f1ed3721,c05f91f74dd4ef45 1σ covariance ellipse: (-472.239, -126.281)
+POINT 4 60 c05f28f1b3461fa4,c063bb4d6a2ac45e 1σ covariance ellipse: (-124.64, -157.853)
+POINT 4 72 40863ffabafec788,c062c00967193249 1σ covariance ellipse: (711.997, -150.001)
+POINT 4 84 40982e5449d00919,c05ad4bf7ff19e05 1σ covariance ellipse: (1,547.582, -107.324)
+POINT 4 96 409d928ffc83e784,c04b6934327af3a5 1σ covariance ellipse: (1,892.641, -54.822)
+SERIES 5 2σ covariance ellipse legend=true count=97
+POINT 5 0 40a806290c81c115,c03317adfbc6fc60 2σ covariance ellipse: (3,075.08, -19.092)
+POINT 5 12 40a297c3eb3ad544,404606b71c1ee7b3 2σ covariance ellipse: (2,379.883, 44.052)
+POINT 5 24 408614ddca1c3e1e,403c592e0724ae0d 2σ covariance ellipse: (706.608, 28.348)
+POINT 5 36 c08e247de7265737,c04c80b63570c32f 2σ covariance ellipse: (-964.561, -57.006)
+POINT 5 48 c099dab658fae86e,c0644052f41054fe 2σ covariance ellipse: (-1,654.678, -162.01)
+POINT 5 60 c08dfbd82cda21a3,c06c24f67a90ee76 2σ covariance ellipse: (-959.481, -225.155)
+POINT 5 72 40864e59b5f4f555,c06a2e6e746dca4d 2σ covariance ellipse: (713.794, -209.451)
+POINT 5 84 40a2a1ed59cde2aa,c05f06364c5a077e 2σ covariance ellipse: (2,384.964, -124.097)
+POINT 5 96 40a806290c81c115,c03317adfbc6fc68 2σ covariance ellipse: (3,075.08, -19.092)
+SERIES 6 3σ covariance ellipse legend=true count=97
+POINT 6 0 40b0a1850d60c734,4030a30c6d67ee82 3σ covariance ellipse: (4,257.52, 16.637)
+POINT 6 12 40a91d7268d72cb0,405bd6adaedbc80c 3σ covariance ellipse: (3,214.723, 111.354)
+POINT 6 24 4086067ecf26104f,4055f3159c725b8d 3σ covariance ellipse: (704.812, 87.798)
+POINT 6 36 c09c27c55d5ee7d7,c0441dc89c9ff041 3σ covariance ellipse: (-1,801.943, -40.233)
+POINT 6 48 c0a62a3c3abd4189,c068b7aa4136325a 3σ covariance ellipse: (-2,837.118, -197.74)
+POINT 6 60 c09c094911a5bfaa,c072474fc57b8c49 3σ covariance ellipse: (-1,794.321, -292.457)
+POINT 6 72 40865cb8b0eb2323,c070ce69c0e13129 3σ covariance ellipse: (715.59, -268.901)
+POINT 6 84 40a92cb08eb3c0c8,c0619bd68c61387c 3σ covariance ellipse: (3,222.345, -140.87)
+POINT 6 96 40b0a1850d60c734,4030a30c6d67ee76 3σ covariance ellipse: (4,257.52, 16.637)
+FIT 3ff4924924924925 c0aa526e4df39120,40b2b59e16fbef00|c0a97edc923ef4db,40a814a807066193
+FIT 3ff0000000000000 c0aa526e4df39120,40b2b59e16fbef00|c0b049f7c1c9009a,40af29baf8596dec
+FIT 4008000000000000 c0aa526e4df39120,40b2b59e16fbef00|c096a96d5f31b854,4093d50448c091c2
+FIT 3fd0000000000000 c0aa526e4df39120,40b2b59e16fbef00|c0d0060de7ae64fd,40cfb18eac8ea527
+EXPORT Sim 1/Main <x>-Sustainer-landing-dispersion|Sim-1-Main-x--Sustainer-landing-dispersion.png
+BODY stage-b|Booster <B> & "C"
+TITLE Landing dispersion — Sim 1/Main <x>
+SUBTITLE Booster <B> & "C" · 3 of 12 dispersed runs landed · seed -24680
+AXES East displacement (ft)|North displacement (ft)
+SERIES 0 Dispersed landings legend=true count=3
+POINT 0 0 c0520b6c2db0b6c3,404d870e1c3870e1 Dispersed landings: (-72.178, 59.055)
+POINT 0 1 c050d07641d90764,4049043310cc4331 Dispersed landings: (-67.257, 50.033)
+POINT 0 2 c05032fb4bed2fb5,4047c93d24f493d2 Dispersed landings: (-64.797, 47.572)
+SERIES 1 Nominal landing legend=false count=0
+SERIES 2 Mean landing legend=true count=1
+POINT 2 0 c05104f493d24f49,404a1c2a1b5317f6 Mean landing: (-68.077, 52.22)
+SERIES 3 Launch pad legend=true count=1
+POINT 3 0 0000000000000000,0000000000000000 Launch pad: (0, 0)
+SERIES 4 1σ covariance ellipse legend=true count=97
+POINT 4 0 c050156fa711e811,404716c99588baea 1σ covariance ellipse: (-64.335, 46.178)
+POINT 4 12 c0504bd21f4fd629,40480cd6d6c9bf46 1σ covariance ellipse: (-65.185, 48.1)
+POINT 4 24 c050eea79efbfcd6,404a37ca7daae4a2 1σ covariance ellipse: (-67.729, 52.436)
+POINT 4 36 c0519e8d5956ea1e,404c528f3c6d5d56 1σ covariance ellipse: (-70.477, 56.645)
+POINT 4 48 c051f4798092b681,404d218aa11d7503 1σ covariance ellipse: (-71.82, 58.262)
+POINT 4 60 c051be170854c869,404c2b7d5fdc70a6 1σ covariance ellipse: (-70.97, 56.34)
+POINT 4 72 c0511b4188a8a1bc,404a0089b8fb4b4b 1σ covariance ellipse: (-68.426, 52.004)
+POINT 4 84 c0506b5bce4db474,4047e5c4fa38d297 1σ covariance ellipse: (-65.677, 47.795)
+POINT 4 96 c050156fa711e811,404716c99588baea 1σ covariance ellipse: (-64.335, 46.178)
+SERIES 5 2σ covariance ellipse legend=true count=97
+POINT 5 0 c04e4bd574a301b2,404411690fbe5ddd 2σ covariance ellipse: (-60.592, 40.136)
+POINT 5 12 c04f255f559aba14,4045fd8392406697 2σ covariance ellipse: (-62.292, 43.981)
+POINT 5 24 c050d85aaa25aa62,404a536ae002b14e 2σ covariance ellipse: (-67.381, 52.652)
+POINT 5 36 c05238261edb84f3,404e88f45d87a2b6 2σ covariance ellipse: (-72.877, 61.07)
+POINT 5 48 c052e3fe6d531db9,405013759373e908 2σ covariance ellipse: (-75.562, 64.304)
+POINT 5 60 c05277397cd74188,404e3ad0a465c956 2σ covariance ellipse: (-73.863, 60.459)
+POINT 5 72 c051318e7d7ef430,4049e4e956a37ea0 2σ covariance ellipse: (-68.774, 51.788)
+POINT 5 84 c04fa3861192333e,4045af5fd91e8d36 2σ covariance ellipse: (-63.278, 43.37)
+POINT 5 96 c04e4bd574a301b2,404411690fbe5ddd 2σ covariance ellipse: (-60.592, 40.136)
+SERIES 6 3σ covariance ellipse legend=true count=97
+POINT 6 0 c04c6ccb9b223341,40410c0889f400d0 3σ covariance ellipse: (-56.85, 34.094)
+POINT 6 12 c04db31a6c95c7d3,4043ee304db70de7 3σ covariance ellipse: (-59.399, 39.861)
+POINT 6 24 c050c20db54f57ee,404a6f0b425a7df9 3σ covariance ellipse: (-67.032, 52.868)
+POINT 6 36 c052d1bee4601fc7,40505facbf50f40c 3σ covariance ellipse: (-75.277, 65.495)
+POINT 6 48 c053d3835a1384f1,40519625d659178e 3σ covariance ellipse: (-79.305, 70.346)
+POINT 6 60 c053305bf159baa9,40502511f4779103 3σ covariance ellipse: (-76.756, 64.579)
+POINT 6 72 c05147db725546a4,4049c948f44bb1f6 3σ covariance ellipse: (-69.123, 51.573)
+POINT 6 84 c04e70548688fd95,404378fab80447d6 3σ covariance ellipse: (-60.878, 38.945)
+POINT 6 96 c04c6ccb9b223341,40410c0889f400d0 3σ covariance ellipse: (-56.85, 34.094)
+FIT 3ff4924924924925 c056ebb75249bd28,4028aaed5f2a1b60|c0151ad962b321d8,4052e80d686b23aa
+FIT 3ff0000000000000 c0555339f9459c76,4017ce052e122ba8|c024e6e9e79b3690,4054333d0f33585f
+FIT 4008000000000000 c06420e2a889dec5,40546b6baaaf43ce|c0151ad962b321d8,4052e80d686b23aa
+FIT 3fd0000000000000 c0555339f9459c76,4017ce052e122ba8|c0626a825796c2ce,406b35b240b6bb94
+EXPORT Sim 1/Main <x>-Booster <B> & "C"-landing-dispersion|Sim-1-Main-x--Booster-B-C--landing-dispersion.png
+BODY stage-d|Pod
+TITLE Landing dispersion — Sim 1/Main <x>
+SUBTITLE Pod · 1 of 12 dispersed runs landed · seed -24680
+AXES East displacement (ft)|North displacement (ft)
+SERIES 0 Dispersed landings legend=true count=1
+POINT 0 0 40389b366cd9b366,c02553514d453515 Dispersed landings: (24.606, -10.663)
+SERIES 1 Nominal landing legend=true count=1
+POINT 1 0 4033af5ebd7af5ec,c01a3f28fca3f28f Nominal landing: (19.685, -6.562)
+SERIES 2 Mean landing legend=true count=1
+POINT 2 0 40389b366cd9b366,c02553514d453515 Mean landing: (24.606, -10.663)
+SERIES 3 Launch pad legend=true count=1
+POINT 3 0 0000000000000000,0000000000000000 Launch pad: (0, 0)
+SERIES 4 1σ covariance ellipse legend=true count=97
+POINT 4 0 40389b366cd9b366,c02553514d453515 1σ covariance ellipse: (24.606, -10.663)
+POINT 4 12 40389b366cd9b366,c02553514d453515 1σ covariance ellipse: (24.606, -10.663)
+POINT 4 24 40389b366cd9b366,c02553514d453515 1σ covariance ellipse: (24.606, -10.663)
+POINT 4 36 40389b366cd9b366,c02553514d453515 1σ covariance ellipse: (24.606, -10.663)
+POINT 4 48 40389b366cd9b366,c02553514d453515 1σ covariance ellipse: (24.606, -10.663)
+POINT 4 60 40389b366cd9b366,c02553514d453515 1σ covariance ellipse: (24.606, -10.663)
+POINT 4 72 40389b366cd9b366,c02553514d453515 1σ covariance ellipse: (24.606, -10.663)
+POINT 4 84 40389b366cd9b366,c02553514d453515 1σ covariance ellipse: (24.606, -10.663)
+POINT 4 96 40389b366cd9b366,c02553514d453515 1σ covariance ellipse: (24.606, -10.663)
+SERIES 5 2σ covariance ellipse legend=true count=97
+POINT 5 0 40389b366cd9b366,c02553514d453515 2σ covariance ellipse: (24.606, -10.663)
+POINT 5 12 40389b366cd9b366,c02553514d453515 2σ covariance ellipse: (24.606, -10.663)
+POINT 5 24 40389b366cd9b366,c02553514d453515 2σ covariance ellipse: (24.606, -10.663)
+POINT 5 36 40389b366cd9b366,c02553514d453515 2σ covariance ellipse: (24.606, -10.663)
+POINT 5 48 40389b366cd9b366,c02553514d453515 2σ covariance ellipse: (24.606, -10.663)
+POINT 5 60 40389b366cd9b366,c02553514d453515 2σ covariance ellipse: (24.606, -10.663)
+POINT 5 72 40389b366cd9b366,c02553514d453515 2σ covariance ellipse: (24.606, -10.663)
+POINT 5 84 40389b366cd9b366,c02553514d453515 2σ covariance ellipse: (24.606, -10.663)
+POINT 5 96 40389b366cd9b366,c02553514d453515 2σ covariance ellipse: (24.606, -10.663)
+SERIES 6 3σ covariance ellipse legend=true count=97
+POINT 6 0 40389b366cd9b366,c02553514d453515 3σ covariance ellipse: (24.606, -10.663)
+POINT 6 12 40389b366cd9b366,c02553514d453515 3σ covariance ellipse: (24.606, -10.663)
+POINT 6 24 40389b366cd9b366,c02553514d453515 3σ covariance ellipse: (24.606, -10.663)
+POINT 6 36 40389b366cd9b366,c02553514d453515 3σ covariance ellipse: (24.606, -10.663)
+POINT 6 48 40389b366cd9b366,c02553514d453515 3σ covariance ellipse: (24.606, -10.663)
+POINT 6 60 40389b366cd9b366,c02553514d453515 3σ covariance ellipse: (24.606, -10.663)
+POINT 6 72 40389b366cd9b366,c02553514d453515 3σ covariance ellipse: (24.606, -10.663)
+POINT 6 84 40389b366cd9b366,c02553514d453515 3σ covariance ellipse: (24.606, -10.663)
+POINT 6 96 40389b366cd9b366,c02553514d453515 3σ covariance ellipse: (24.606, -10.663)
+FIT 3ff4924924924925 c0219370049b8026,4040b2773793b9bc|c035bc4df137c4df,4026254a952a54aa
+FIT 3ff0000000000000 c01067799de6779c,403cb514d453514d|c035bc4df137c4df,4026254a952a54aa
+FIT 4008000000000000 c0427468d1a3468e,404ec20408102040|c035bc4df137c4df,4026254a952a54aa
+FIT 3fd0000000000000 c01067799de6779c,403cb514d453514d|c051bcaeb2bacaeb,404e248912244891
+EXPORT Sim 1/Main <x>-Pod-landing-dispersion|Sim-1-Main-x--Pod-landing-dispersion.png
+BODY stage-c|Side
+TITLE Landing dispersion — Sim 1/Main <x>
+SUBTITLE Side · 0 of 12 dispersed runs landed · seed -24680
+AXES East displacement (ft)|North displacement (ft)
+SERIES 0 Dispersed landings legend=true count=0
+SERIES 1 Nominal landing legend=false count=0
+SERIES 2 Mean landing legend=false count=0
+SERIES 3 Launch pad legend=true count=1
+POINT 3 0 0000000000000000,0000000000000000 Launch pad: (0, 0)
+SERIES 4 1σ covariance ellipse legend=false count=0
+SERIES 5 2σ covariance ellipse legend=false count=0
+SERIES 6 3σ covariance ellipse legend=false count=0
+FIT 3ff4924924924925 c035175338ba99c6,4035175338ba99c6|c03067799de6779a,403067799de6779a
+FIT 3ff0000000000000 c03067799de6779a,403067799de6779a|c03067799de6779a,403067799de6779a
+FIT 4008000000000000 c0489b366cd9b367,40489b366cd9b367|c03067799de6779a,403067799de6779a
+FIT 3fd0000000000000 c03067799de6779a,403067799de6779a|c05067799de6779a,405067799de6779a
+EXPORT Sim 1/Main <x>-Side-landing-dispersion|Sim-1-Main-x--Side-landing-dispersion.png
+BODY none
+TITLE Landing dispersion — Sim 1/Main <x>
+SUBTITLE 
+AXES East displacement (ft)|North displacement (ft)
+SERIES 0 Dispersed landings legend=true count=0
+SERIES 1 Nominal landing legend=false count=0
+SERIES 2 Mean landing legend=false count=0
+SERIES 3 Launch pad legend=true count=1
+POINT 3 0 0000000000000000,0000000000000000 Launch pad: (0, 0)
+SERIES 4 1σ covariance ellipse legend=false count=0
+SERIES 5 2σ covariance ellipse legend=false count=0
+SERIES 6 3σ covariance ellipse legend=false count=0
+FIT 3ff4924924924925 c035175338ba99c6,4035175338ba99c6|c03067799de6779a,403067799de6779a
+FIT 3ff0000000000000 c03067799de6779a,403067799de6779a|c03067799de6779a,403067799de6779a
+FIT 4008000000000000 c0489b366cd9b367,40489b366cd9b367|c03067799de6779a,403067799de6779a
+FIT 3fd0000000000000 c03067799de6779a,403067799de6779a|c05067799de6779a,405067799de6779a
+EXPORT Sim 1/Main <x>-landing-dispersion|Sim-1-Main-x--landing-dispersion.png
+== EXPORT_SCALE
+EXPORT_SCALE -2147483648 6
+EXPORT_SCALE -5 6
+EXPORT_SCALE 0 6
+EXPORT_SCALE 1 6
+EXPORT_SCALE 100 6
+EXPORT_SCALE 399 6
+EXPORT_SCALE 400 6
+EXPORT_SCALE 401 6
+EXPORT_SCALE 479 6
+EXPORT_SCALE 480 5
+EXPORT_SCALE 481 5
+EXPORT_SCALE 540 5
+EXPORT_SCALE 599 5
+EXPORT_SCALE 600 4
+EXPORT_SCALE 800 3
+EXPORT_SCALE 900 3
+EXPORT_SCALE 1199 3
+EXPORT_SCALE 1200 2
+EXPORT_SCALE 1201 2
+EXPORT_SCALE 2399 2
+EXPORT_SCALE 2400 2
+EXPORT_SCALE 3000 2
+EXPORT_SCALE 2147483647 2
+== SAFE_FILE_NAME
+SAFE_FILE_NAME [Simulation 1-Main/body-dispersion] [Simulation-1-Main-body-dispersion]
+SAFE_FILE_NAME [] []
+SAFE_FILE_NAME [plain_name-1.2] [plain_name-1.2]
+SAFE_FILE_NAME [  two  spaces  ] [-two-spaces-]
+SAFE_FILE_NAME [a//b\\c] [a-b-c]
+SAFE_FILE_NAME [café über] [caf-ber]
+SAFE_FILE_NAME [rocket 🚀 launch] [rocket-launch]
+SAFE_FILE_NAME [tab	here] [tab-here]
+SAFE_FILE_NAME [---] [---]
+SAFE_FILE_NAME [Sim 1/Main <x>-Booster <B> & "C"-landing-dispersion] [Sim-1-Main-x--Booster-B-C--landing-dispersion]
+SAFE_FILE_NAME [..] [..]
+SAFE_FILE_NAME [é] [-]

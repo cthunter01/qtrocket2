@@ -8,6 +8,7 @@
 # The families (all of them when none is named), one directory each beside this script:
 #   component-analysis   the component analysis (ComponentAnalysisGoldens)
 #   optimizer            the rocket optimizer's paths (OptimizerGoldens)
+#   monte-carlo          the landing-dispersion (Monte Carlo) analysis (MonteCarloGoldens)
 #
 # Every table is written into the work directory first and compared with the committed file byte for byte: an
 # equal table leaves the committed file as it is, another one replaces it, and a committed file the family no
@@ -36,10 +37,10 @@
 # goldens' manifest records, and data/examples) and nothing of the user's: they run headless, with a home
 # directory, a java.util.prefs store and a temporary directory of their own in the work directory (only Linux's
 # java.util.prefs implementation reads that store from there). The component analysis takes about ten seconds, the
-# optimizer about as long.
+# optimizer about as long, the Monte Carlo analysis about fifteen seconds.
 set -euo pipefail
 
-all_families=(component-analysis optimizer)
+all_families=(component-analysis optimizer monte-carlo)
 
 check=false
 families=()
@@ -281,6 +282,9 @@ for family in "${families[@]}"; do
             ;;
         optimizer)
             run_family optimizer analysis.OptimizerGoldens "${commit}" "${build_version}" "${dirty}" "${inputs[@]}"
+            ;;
+        monte-carlo)
+            run_family monte-carlo analysis.MonteCarloGoldens "${commit}" "${build_version}" "${dirty}" "${inputs[@]}"
             ;;
     esac
     compare_tables "tests/data/goldens/analysis/${family}" "${work}/${family}/out"

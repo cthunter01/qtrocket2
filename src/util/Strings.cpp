@@ -1872,6 +1872,33 @@ bool javaIsNonSpacingMark(char32_t codePoint) noexcept
     return inRanges(kNonSpacingMarks, codePoint);
 }
 
+bool javaIsWhitespace(char32_t codePoint) noexcept
+{
+    if (codePoint == 0x20U || (codePoint >= 0x09U && codePoint <= 0x0DU) ||
+        (codePoint >= 0x1CU && codePoint <= 0x1FU))
+    {
+        return true;
+    }
+    // The separators above U+00FF: Zs (U+1680, U+2000 to U+200A, U+205F, U+3000, without the
+    // no-break U+2007 and U+202F), Zl (U+2028) and Zp (U+2029).
+    return codePoint == 0x1680U || (codePoint >= 0x2000U && codePoint <= 0x2006U) ||
+           (codePoint >= 0x2008U && codePoint <= 0x200AU) || codePoint == 0x2028U ||
+           codePoint == 0x2029U || codePoint == 0x205FU || codePoint == 0x3000U;
+}
+
+bool javaIsBlank(std::string_view text) noexcept
+{
+    std::size_t position = 0;
+    while (position < text.size())
+    {
+        if (!javaIsWhitespace(nextCodePoint(text, position)))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 namespace
 {
 

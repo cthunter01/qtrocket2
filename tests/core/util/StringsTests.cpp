@@ -1071,6 +1071,55 @@ TEST(Strings, JavaIsNonSpacingMarkMatchesJdk17)
     }
 }
 
+/// How many code points (U+0000 to U+10FFFF) Strings::javaIsWhitespace() takes for white space.
+[[nodiscard]] int javaWhitespaceCount()
+{
+    int count = 0;
+    for (char32_t c = 0; c <= 0x10FFFFU; ++c)
+    {
+        count += Strings::javaIsWhitespace(c) ? 1 : 0;
+    }
+    return count;
+}
+
+TEST(Strings, JavaIsWhitespaceMatchesJdk17)
+{
+    // Character.isWhitespace() of JDK 17: these 25 code points and no other (the chars of
+    // ExpressionParserTables.h's kJavaWhitespace, which its generator takes from JDK 17).
+    for (const char32_t c :
+         {U'\t',     U'\n',     U'\v',     U'\f',     U'\r',     U'\x1C',   U'\x1D',
+          U'\x1E',   U'\x1F',   U' ',      U'\u1680', U'\u2000', U'\u2001', U'\u2002',
+          U'\u2003', U'\u2004', U'\u2005', U'\u2006', U'\u2008', U'\u2009', U'\u200A',
+          U'\u2028', U'\u2029', U'\u205F', U'\u3000'})
+    {
+        EXPECT_TRUE(Strings::javaIsWhitespace(c)) << static_cast<std::uint32_t>(c);
+    }
+    EXPECT_EQ(javaWhitespaceCount(), 25);
+    // The no-break spaces, the zero width space, NEL, the byte order mark and U+FFFD are not.
+    for (const char32_t c : {U'\0', U'\x08', U'\x0E', U'\x1B', U'!', U'\u0085', U'\u00A0',
+                             U'\u2007', U'\u200B', U'\u202F', U'\u2060', U'\uFEFF', U'\uFFFD'})
+    {
+        EXPECT_FALSE(Strings::javaIsWhitespace(c)) << static_cast<std::uint32_t>(c);
+    }
+}
+
+TEST(Strings, JavaIsBlankIsStringIsBlank)
+{
+    EXPECT_TRUE(Strings::javaIsBlank(""));
+    EXPECT_TRUE(Strings::javaIsBlank(" \t\n\v\f\r\x1C\x1F"));
+    // U+2003, U+3000 and U+2028.
+    EXPECT_TRUE(Strings::javaIsBlank("\xE2\x80\x83\xE3\x80\x80\xE2\x80\xA8"));
+    EXPECT_FALSE(Strings::javaIsBlank(" a "));
+    // U+00A0 and U+200B.
+    EXPECT_FALSE(Strings::javaIsBlank("\xC2\xA0"));
+    EXPECT_FALSE(Strings::javaIsBlank(" \xE2\x80\x8B"));
+    // A malformed byte reads as U+FFFD, as Java's decoder makes it: an encoded surrogate, an
+    // overlong space, a sequence cut short.
+    EXPECT_FALSE(Strings::javaIsBlank(" \xED\xA0\x80"));
+    EXPECT_FALSE(Strings::javaIsBlank("\xC0\xA0"));
+    EXPECT_FALSE(Strings::javaIsBlank(" \xE2\x80"));
+}
+
 /// The indices at which Java's \b matches in @p text.
 std::vector<std::size_t> wordBoundaries(std::u32string_view text)
 {

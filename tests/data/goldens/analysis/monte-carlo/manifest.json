@@ -1,0 +1,16 @@
+{
+ "schema": "monte-carlo-manifest",
+ "schemaVersion": 1,
+ "generator": "tools/openrocket-analysis/generate.sh monte-carlo (MonteCarloGoldens)",
+ "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf","version":"26.xx-SNAPSHOT-5f164fd0e","dirty":false,"javaVersion":"17.0.20.1"},
+ "timeStep": 0.01,
+ "parameters": ["WIND_SPEED","WIND_DIRECTION","AIR_DENSITY","LAUNCH_GUIDE_ANGLE","LAUNCH_GUIDE_DIRECTION","TOTAL_MASS","CG_AXIAL","AXIAL_DRAG","NORMAL_FORCE","THRUST","IGNITION_DELAY","RECOVERY_DRAG","DEPLOYMENT_DELAY"],
+ "metrics": ["APOGEE_ALTITUDE","MAXIMUM_VELOCITY","MAXIMUM_MACH","MAXIMUM_ACCELERATION","TIME_TO_APOGEE","FLIGHT_TIME","LANDING_VELOCITY"],
+ "toolFixes": [],
+ "cases": [
+  {"name":"simple-default-spreads","file":"simple-default-spreads.json"},
+  {"name":"simple-mixed-distributions","file":"simple-mixed-distributions.json"},
+  {"name":"two-stage-high-power","file":"two-stage-high-power.json"},
+  {"name":"dual-parachute-deployment","file":"dual-parachute-deployment.json"}
+ ]
+}
