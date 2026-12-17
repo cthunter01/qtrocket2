@@ -1,0 +1,2 @@
+ExtensionConfiguratorsProbe opens OpenRocket's configurator dialogs (configure(): a JDialog, which headless Swing
+refuses): run.sh runs it under xvfb-run with java.awt.headless=false (the dialogs show on the virtual display only).
