@@ -196,6 +196,15 @@ public:
     /// ELLIPSE_WIDE's width, and the corners of a DIAMOND and of the triangles lie on it.
     [[nodiscard]] static double pointSize(rocketplot::Marker shape) noexcept;
 
+    /// @p range if rocketplot can show it as a home range (Axis::setHomeRange()) or as a colour
+    /// scale's range (ColorScale::setRange()), else nullopt: finite, its minimum at most its
+    /// maximum (rocketplot::Range::isValid()), and of a span within rocketplot's bounds and above
+    /// the least normal double, as rocketplot checks it (its core::isUsableRange() on a linear
+    /// scale); any other range rocketplot would ignore with a warning. Also for Milestone 7's
+    /// charts that are no DataPlot (OptimizationPlot).
+    [[nodiscard]] static std::optional<rocketplot::Range> showableRange(
+        std::optional<rocketplot::Range> range);
+
 protected:
     /// A plot without series, asking its questions through @p services (which must outlive it),
     /// its points marked as @p showPoints says (the preference "Show data points").

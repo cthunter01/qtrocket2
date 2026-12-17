@@ -4,6 +4,7 @@
 # Each source with its header (${gui_include_dir}/dialogs/optimization/X.h): AUTOMOC reads only the headers listed
 # here.
 target_sources(QtRocket_gui PRIVATE
+    OptimizationPlotDialog.cpp ${gui_include_dir}/dialogs/optimization/OptimizationPlotDialog.h
     ParameterSelectionTable.cpp ${gui_include_dir}/dialogs/optimization/ParameterSelectionTable.h
     ParameterSelectionTableModel.cpp ${gui_include_dir}/dialogs/optimization/ParameterSelectionTableModel.h
     SimulationModifierTree.cpp ${gui_include_dir}/dialogs/optimization/SimulationModifierTree.h

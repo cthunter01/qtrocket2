@@ -4,6 +4,7 @@ target_sources(QtRocket_core PRIVATE
     CAPlotModel.cpp
     HistogramBins.cpp
     NumberAxisAutoRange.cpp
+    OptimizationPlotModel.cpp
     PlotAxisBounds.cpp
     PlotPreferences.cpp
     PlotToolTip.cpp

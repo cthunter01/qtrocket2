@@ -1,0 +1,291 @@
+CASE 1d-sorted-tooltips
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization result legend=false
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Apogee altitude / m range=Range[0.0,126.0] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization result items=5
+    item 0 x=5.0 y=90.0 ttip=<html>Apogee altitude: 90 m<br>Stability: 1.1 cal
+    item 1 x=8.819659999999999 y=110.0 ttip=<html>Apogee altitude: 120 m<br>Stability: 2.25 cal
+    item 2 x=9.0 y=110.0 ttip=<html>Apogee altitude: 110 m<br>Stability: 1.5 cal
+    item 3 x=11.18034 y=115.5 ttip=<html>Apogee altitude: 116 m<br>Stability: 1.75 cal
+    item 4 x=15.0 y=120.0 ttip=<html>Apogee altitude: 110 m<br>Stability: 1.52 cal
+  line x1=5.0 y1=-1.0E19 x2=5.0 y2=1.0E19
+  line x1=15.0 y1=-1.0E19 x2=15.0 y2=1.0E19
+  pointer text=Optimum x=11.18034 y=115.5 angle=1.5707963267948966 anchor=TextAnchor.TOP_LEFT
+  legend item 0 label=Optimization result
+CASE 1d-feet-optimum-outside-domain
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization result legend=false
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Apogee altitude / ft range=Range[0.0,413.3858267716535] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization result items=4
+    item 0 x=5.0 y=295.2755905511811 ttip=<html>Apogee altitude: 90 m<br>Stability: 1.1 cal
+    item 1 x=8.819659999999999 y=360.89238845144354 ttip=<html>Apogee altitude: 120 m<br>Stability: 2.25 cal
+    item 2 x=11.18034 y=378.9370078740157 ttip=<html>Apogee altitude: 110 m<br>Stability: 1.5 cal
+    item 3 x=15.0 y=393.70078740157476 ttip=<html>Apogee altitude: 116 m<br>Stability: 1.75 cal
+  line x1=5.0 y1=-1.0E19 x2=5.0 y2=1.0E19
+  line x1=15.0 y1=-1.0E19 x2=15.0 y2=1.0E19
+  legend item 0 label=Optimization result
+CASE 1d-optimum-not-evaluated
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization result legend=false
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Apogee altitude / m range=Range[0.0,126.0] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization result items=2
+    item 0 x=5.0 y=90.0 ttip=<html>Apogee altitude: 90 m<br>Stability: 1.1 cal
+    item 1 x=15.0 y=120.0 ttip=<html>Apogee altitude: 120 m<br>Stability: 2.25 cal
+  line x1=5.0 y1=-1.0E19 x2=5.0 y2=1.0E19
+  line x1=15.0 y1=-1.0E19 x2=15.0 y2=1.0E19
+  legend item 0 label=Optimization result
+CASE 1d-no-value
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization result legend=false
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Apogee altitude / m range=Range[0.0,1.05] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization result items=0
+  line x1=5.0 y1=-1.0E19 x2=5.0 y2=1.0E19
+  line x1=15.0 y1=-1.0E19 x2=15.0 y2=1.0E19
+  legend item 0 label=Optimization result
+CASE 1d-singular
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization result legend=false
+  x label=Nose cone: Length / cm range=Range[9.999999995,10.000000005] auto=true
+  y label=Apogee altitude / m range=Range[0.0,106.05] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization result items=2
+    item 0 x=10.0 y=100.0 ttip=<html>Apogee altitude: 100 m<br>Stability: 1 cal
+    item 1 x=10.0 y=101.0 ttip=<html>Apogee altitude: 101 m<br>Stability: 1 cal
+  line x1=10.0 y1=-1.0E19 x2=10.0 y2=1.0E19
+  line x1=10.0 y1=-1.0E19 x2=10.0 y2=1.0E19
+  pointer text=Optimum x=10.0 y=100.0 angle=1.5707963267948966 anchor=TextAnchor.TOP_LEFT
+  legend item 0 label=Optimization result
+CASE 1d-nearly-singular
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization result legend=false
+  x label=Nose cone: Length / cm range=Range[9.9999975,10.0000525] auto=true
+  y label=Apogee altitude / m range=Range[0.0,106.05] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization result items=2
+    item 0 x=10.0 y=100.0 ttip=<html>Apogee altitude: 100 m<br>Stability: 1 cal
+    item 1 x=10.00005 y=101.0 ttip=<html>Apogee altitude: 101 m<br>Stability: 1 cal
+  line x1=10.0 y1=-1.0E19 x2=10.0 y2=1.0E19
+  line x1=10.00005 y1=-1.0E19 x2=10.00005 y2=1.0E19
+  pointer text=Optimum x=10.0 y=100.0 angle=1.5707963267948966 anchor=TextAnchor.TOP_LEFT
+  legend item 0 label=Optimization result
+CASE 1d-zero-range
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization result legend=false
+  x label=Nose cone: Length / cm range=Range[-5.0E-9,5.0E-9] auto=true
+  y label=Apogee altitude / m range=Range[0.0,105.0] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization result items=1
+    item 0 x=0.0 y=100.0 ttip=<html>Apogee altitude: 100 m<br>Stability: 1 cal
+  line x1=0.0 y1=-1.0E19 x2=0.0 y2=1.0E19
+  line x1=0.0 y1=-1.0E19 x2=0.0 y2=1.0E19
+  pointer text=Optimum x=0.0 y=100.0 angle=1.5707963267948966 anchor=TextAnchor.TOP_LEFT
+  legend item 0 label=Optimization result
+CASE 1d-outside-x
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization result legend=false
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Apogee altitude / m range=Range[-26.0,106.0] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization result items=3
+    item 0 x=7.000000000000001 y=100.0 ttip=<html>Apogee altitude: 100 m<br>Stability: 1 cal
+    item 1 x=10.0 y=-20.0 ttip=<html>Apogee altitude: 500 m<br>Stability: 1 cal
+    item 2 x=30.0 y=500.0 ttip=<html>Apogee altitude: -20 m<br>Stability: 1 cal
+  line x1=5.0 y1=-1.0E19 x2=5.0 y2=1.0E19
+  line x1=15.0 y1=-1.0E19 x2=15.0 y2=1.0E19
+  pointer text=Optimum x=7.000000000000001 y=100.0 angle=1.5707963267948966 anchor=TextAnchor.TOP_LEFT
+  legend item 0 label=Optimization result
+CASE 1d-duplicate-x
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization result legend=false
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Apogee altitude / m range=Range[0.0,108.15] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization result items=5
+    item 0 x=6.0 y=NaN ttip=<html>Apogee altitude: 100 m<br>Stability: 1 cal
+    item 1 x=7.000000000000001 y=101.0 ttip=<html>Apogee altitude: 101 m<br>Stability: 1.1 cal
+    item 2 x=10.0 y=100.0 ttip=<html>Apogee altitude: 102 m<br>Stability: 1.2 cal
+    item 3 x=10.0 y=102.0 ttip=<html>Apogee altitude: N/A<br>Stability: 1.3 cal
+    item 4 x=10.0 y=103.0 ttip=<html>Apogee altitude: 103 m<br>Stability: 1.4 cal
+  line x1=5.0 y1=-1.0E19 x2=5.0 y2=1.0E19
+  line x1=15.0 y1=-1.0E19 x2=15.0 y2=1.0E19
+  pointer text=Optimum x=10.0 y=100.0 angle=1.5707963267948966 anchor=TextAnchor.TOP_LEFT
+  legend item 0 label=Optimization result
+CASE 1d-no-reference
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization result legend=false
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Apogee altitude / m range=Range[-9.45,0.0] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization result items=2
+    item 0 x=10.0 y=-5.0 ttip=<html>Apogee altitude: -5 m<br>
+    item 1 x=12.0 y=-9.0 ttip=<html>Apogee altitude: -9 m<br>
+  line x1=5.0 y1=-1.0E19 x2=5.0 y2=1.0E19
+  line x1=15.0 y1=-1.0E19 x2=15.0 y2=1.0E19
+  pointer text=Optimum x=10.0 y=-5.0 angle=1.5707963267948966 anchor=TextAnchor.TOP_LEFT
+  legend item 0 label=Optimization result
+CASE 2d-path
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization path legend=true
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Body tube: Length / cm range=Range[20.0,40.0] auto=false
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization path items=4
+    item 0 x=10.0 y=30.0 ttip=<html>Stability (cal): 1.5 cal<br>Stability: 1.5 cal
+    item 1 x=15.0 y=30.0 ttip=<html>Stability (cal): 2 cal<br>Stability: 2 cal
+    item 2 x=15.0 y=40.0 ttip=<html>Stability (cal): 3 cal<br>Stability: 3 cal
+    item 3 x=12.5 y=35.0 ttip=<html>Stability (cal): 2.25 cal<br>Stability: 2.25 cal
+  dataset 1 DefaultXYZDataset renderer XYShapeRenderer
+   series 0 key=Evaluations items=6
+    item 0 x=10.0 y=30.0 z=1.5 paint=#0000ffff ttip=<html>Stability (cal): 1.5 cal<br>Stability: 1.5 cal
+    item 1 x=15.0 y=30.0 z=2.0 paint=#5500aaff ttip=<html>Stability (cal): 2 cal<br>Stability: 2 cal
+    item 2 x=10.0 y=40.0 z=2.5 paint=#aa0055ff ttip=<html>Stability (cal): 2.5 cal<br>Stability: 2.5 cal
+    item 3 x=5.0 y=30.0 z=NaN paint=#000000ff ttip=<html>Stability: 0.5 cal
+    item 4 x=15.0 y=40.0 z=3.0 paint=#ff0000ff ttip=<html>Stability (cal): 3 cal<br>Stability: 3 cal
+    item 5 x=12.5 y=35.0 z=2.25 paint=#800080ff ttip=<html>Stability (cal): 2.25 cal<br>Stability: 2.25 cal
+   paintScale lower=1.5 upper=3.0
+    paint(-0.5)=#0000ffff
+    paint(0.0)=#0000ffff
+    paint(0.25)=#4000bfff
+    paint(0.5)=#800080ff
+    paint(1.0)=#ff0000ff
+    paint(1.5)=#ff0000ff
+    paint(NaN)=#000000ff
+  box x0=5.0 y0=20.0 x1=15.0 y1=40.0
+  pointer text=Optimum x=12.5 y=35.0 angle=-0.6283185307179586 anchor=TextAnchor.BASELINE_LEFT
+  scale legend label=Stability (cal) / cal position=RectangleEdge.RIGHT lower=1.5 upper=3.0
+  legend item 0 label=Optimization path
+  legend item 1 label=Evaluations
+CASE 2d-path-partly-evaluated
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization path legend=true
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Body tube: Length / cm range=Range[20.0,40.0] auto=false
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization path items=2
+    item 0 x=10.0 y=30.0 ttip=<html>Stability (cal): 1.5 cal<br>Stability: 1.5 cal
+    item 1 x=15.0 y=30.0 ttip=<html>Stability (cal): 2 cal<br>Stability: 2 cal
+  dataset 1 DefaultXYZDataset renderer XYShapeRenderer
+   series 0 key=Evaluations items=4
+    item 0 x=10.0 y=30.0 z=1.5 paint=#0000ffff ttip=<html>Stability (cal): 1.5 cal<br>Stability: 1.5 cal
+    item 1 x=15.0 y=30.0 z=2.0 paint=#800080ff ttip=<html>Stability (cal): 2 cal<br>Stability: 2 cal
+    item 2 x=10.0 y=40.0 z=2.5 paint=#ff0000ff ttip=<html>Stability (cal): 2.5 cal<br>Stability: 2.5 cal
+    item 3 x=5.0 y=30.0 z=NaN paint=#000000ff ttip=<html>Stability: 0.5 cal
+   paintScale lower=1.5 upper=2.5
+    paint(-0.5)=#0000ffff
+    paint(0.0)=#0000ffff
+    paint(0.25)=#4000bfff
+    paint(0.5)=#800080ff
+    paint(1.0)=#ff0000ff
+    paint(1.5)=#ff0000ff
+    paint(NaN)=#000000ff
+  box x0=5.0 y0=20.0 x1=15.0 y1=40.0
+  pointer text=Optimum x=15.0 y=30.0 angle=-0.6283185307179586 anchor=TextAnchor.BASELINE_LEFT
+  scale legend label=Stability (cal) / cal position=RectangleEdge.RIGHT lower=1.5 upper=2.5
+  legend item 0 label=Optimization path
+  legend item 1 label=Evaluations
+CASE 2d-path-not-evaluated
+  FAILED java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 0
+CASE 2d-path-not-evaluated-no-evaluations
+  FAILED java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 0
+CASE 2d-singular
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization path legend=true
+  x label=Nose cone: Length / cm range=Range[9.999999995,10.000000005] auto=true
+  y label=Body tube: Length / cm range=Range[0.0,31.5] auto=true
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization path items=1
+    item 0 x=10.0 y=30.0 ttip=<html>Stability (cal): 1.5 cal<br>Stability: 1.5 cal
+  dataset 1 DefaultXYZDataset renderer XYShapeRenderer
+   series 0 key=Evaluations items=2
+    item 0 x=10.0 y=30.0 z=1.5 paint=#ff0000ff ttip=<html>Stability (cal): 1.5 cal<br>Stability: 1.5 cal
+    item 1 x=10.0 y=30.0 z=1.50001 paint=#ff0000ff ttip=<html>Stability (cal): 1.5 cal<br>Stability: 1.5 cal
+   paintScale lower=0.0 upper=1.0
+    paint(-0.5)=#0000ffff
+    paint(0.0)=#0000ffff
+    paint(0.25)=#4000bfff
+    paint(0.5)=#800080ff
+    paint(1.0)=#ff0000ff
+    paint(1.5)=#ff0000ff
+    paint(NaN)=#000000ff
+  box x0=10.0 y0=30.0 x1=10.0 y1=30.0
+  pointer text=Optimum x=10.0 y=30.0 angle=-0.6283185307179586 anchor=TextAnchor.BASELINE_LEFT
+  scale legend label=Stability (cal) / cal position=RectangleEdge.RIGHT lower=0.0 upper=1.0
+  legend item 0 label=Optimization path
+  legend item 1 label=Evaluations
+CASE 2d-no-value
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization path legend=true
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Body tube: Length / cm range=Range[20.0,40.0] auto=false
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization path items=1
+    item 0 x=10.0 y=30.0 ttip=<html>Stability: 0.5 cal
+  dataset 1 DefaultXYZDataset renderer XYShapeRenderer
+   series 0 key=Evaluations items=2
+    item 0 x=10.0 y=30.0 z=NaN paint=#000000ff ttip=<html>Stability: 0.5 cal
+    item 1 x=7.5 y=30.0 z=NaN paint=#000000ff ttip=<html>Stability (cal): N/A<br>Stability: 0.6 cal
+   paintScale lower=0.0 upper=1.0
+    paint(-0.5)=#0000ffff
+    paint(0.0)=#0000ffff
+    paint(0.25)=#4000bfff
+    paint(0.5)=#800080ff
+    paint(1.0)=#ff0000ff
+    paint(1.5)=#ff0000ff
+    paint(NaN)=#000000ff
+  box x0=5.0 y0=20.0 x1=15.0 y1=40.0
+  pointer text=Optimum x=10.0 y=30.0 angle=-0.6283185307179586 anchor=TextAnchor.BASELINE_LEFT
+  scale legend label=Stability (cal) / cal position=RectangleEdge.RIGHT lower=0.0 upper=1.0
+  legend item 0 label=Optimization path
+  legend item 1 label=Evaluations
+CASE 2d-feet
+  dialog title=Optimization results modality=APPLICATION_MODAL
+  title=Optimization path legend=true
+  x label=Nose cone: Length / cm range=Range[5.0,15.0] auto=false
+  y label=Body tube: Length / cm range=Range[20.0,40.0] auto=false
+  renderingOrder=DatasetRenderingOrder.REVERSE seriesRenderingOrder=SeriesRenderingOrder.REVERSE
+  dataset 0 XYSeriesCollection renderer XYLineAndShapeRenderer
+   series 0 key=Optimization path items=2
+    item 0 x=10.0 y=30.0 ttip=<html>Apogee altitude: 100 m<br>Stability: 1.5 cal
+    item 1 x=7.5 y=30.0 ttip=<html>Apogee altitude: 200 m<br>Stability: 1.6 cal
+  dataset 1 DefaultXYZDataset renderer XYShapeRenderer
+   series 0 key=Evaluations items=2
+    item 0 x=10.0 y=30.0 z=328.0839895013123 paint=#0000ffff ttip=<html>Apogee altitude: 100 m<br>Stability: 1.5 cal
+    item 1 x=7.5 y=30.0 z=656.1679790026246 paint=#ff0000ff ttip=<html>Apogee altitude: 200 m<br>Stability: 1.6 cal
+   paintScale lower=328.0839895013123 upper=656.1679790026246
+    paint(-0.5)=#0000ffff
+    paint(0.0)=#0000ffff
+    paint(0.25)=#4000bfff
+    paint(0.5)=#800080ff
+    paint(1.0)=#ff0000ff
+    paint(1.5)=#ff0000ff
+    paint(NaN)=#000000ff
+  box x0=5.0 y0=20.0 x1=15.0 y1=40.0
+  pointer text=Optimum x=7.5 y=30.0 angle=-0.6283185307179586 anchor=TextAnchor.BASELINE_LEFT
+  scale legend label=Apogee altitude / ft position=RectangleEdge.RIGHT lower=328.0839895013123 upper=656.1679790026246
+  legend item 0 label=Optimization path
+  legend item 1 label=Evaluations
+REAL RUN start=Point[-0.9999999999999998, -1.0000000000000002] stats=MultidirectionalSearchOptimizer[stepCount=7, reflectionAcceptance=0, expansionAcceptance=0, coordinateAcceptance=0, reductionFallback=7 path=8 first=Point[-0.9999999999999998, -1.0000000000000002] last=Point[-0.9999999999999998, -1.0000000000000002] evaluations=0 pathEvaluated=0
+CASE 2d-real-run-start-outside
+  FAILED java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 0

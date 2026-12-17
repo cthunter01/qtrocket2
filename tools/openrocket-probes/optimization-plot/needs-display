@@ -1,0 +1,2 @@
+OptimizationPlotProbe makes OpenRocket's OptimizationPlotDialog (a JDialog), which headless Swing refuses
+(HeadlessException): run.sh runs it under xvfb-run with java.awt.headless=false (no window is shown).

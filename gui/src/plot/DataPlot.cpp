@@ -49,26 +49,6 @@ namespace
 constexpr double kMaxShowableSpan  = 1e300;
 constexpr double kMinShowableShare = 1e-13;
 
-/// @p range if rocketplot can show it as a home range, else nullopt (DataPlot::setHomeRanges()):
-/// finite, its minimum at most its maximum (rocketplot::Range::isValid()), and of a span within
-/// rocketplot's bounds and above the least normal double, as rocketplot checks it; any other
-/// range Axis::setHomeRange() would ignore with a warning.
-[[nodiscard]] std::optional<rocketplot::Range> showableRange(std::optional<rocketplot::Range> range)
-{
-    if (!range.has_value() || !range->isValid())
-    {
-        return std::nullopt;
-    }
-    const double span      = range->span();
-    const double magnitude = std::max(std::abs(range->min), std::abs(range->max));
-    if (span <= kMaxShowableSpan && span > magnitude * kMinShowableShare &&
-        span > std::numeric_limits<double>::min())
-    {
-        return range;
-    }
-    return std::nullopt;
-}
-
 /// The dashes of @p style as a pen's pattern in pixels (Plot.createPlotStroke(): none for SOLID,
 /// else LineStyle.getDashes()).
 [[nodiscard]] QList<qreal> dashPatternOf(LineStyle style)
@@ -251,6 +231,22 @@ void DataPlot::setHomeRanges(std::optional<rocketplot::Range> x, std::optional<r
     m_plot->xAxis()->setHomeRange(showableRange(x));
     m_plot->yAxis()->setHomeRange(showableRange(y));
     m_plot->yAxis2()->setHomeRange(showableRange(y2));
+}
+
+std::optional<rocketplot::Range> DataPlot::showableRange(std::optional<rocketplot::Range> range)
+{
+    if (!range.has_value() || !range->isValid())
+    {
+        return std::nullopt;
+    }
+    const double span      = range->span();
+    const double magnitude = std::max(std::abs(range->min), std::abs(range->max));
+    if (span <= kMaxShowableSpan && span > magnitude * kMinShowableShare &&
+        span > std::numeric_limits<double>::min())
+    {
+        return range;
+    }
+    return std::nullopt;
 }
 
 QString DataPlot::readoutText(const PlotReadout::Target& target) const
