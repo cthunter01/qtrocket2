@@ -345,6 +345,8 @@ add_executable(QtRocket_core_tests
     simulation/GroundStepperTests.cpp
     simulation/launch_site_air_tests.cpp
     simulation/LaunchPreferencesTests.cpp
+    simulation/montecarlo/DispersionStatisticsTests.cpp
+    simulation/montecarlo/MetricStatisticsTests.cpp
     simulation/montecarlo/monte_carlo_result_types_tests.cpp
     simulation/montecarlo/MonteCarloAnalysisTests.cpp
     simulation/montecarlo/MonteCarloDistributionTests.cpp
@@ -451,6 +453,7 @@ add_executable(QtRocket_core_tests
     file/GeneralRocketLoaderTests.cpp
     file/GeneralRocketSaverTests.cpp
     file/GzipStreamTests.cpp
+    file/LandingDispersionCsvExportTests.cpp
     file/loader_hostile_input_tests.cpp
     file/material_replacement_load_tests.cpp
     file/motor/GeneralMotorLoaderTests.cpp
@@ -766,7 +769,7 @@ include(GoogleTest)
 # about ten under ASan): a defect that breaks the cancel of a held run fails such a test instead of hanging the run.
 # Their safety nets (simulation/SimulationRunnerSupport.h) give up well within it.
 set(QTROCKET_THREADED_SUITES
-    "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*:CSVSaveThreading.*:MonteCarloVariationListenerThreading.*:MonteCarloAnalysisThreading.*")
+    "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*:CSVSaveThreading.*:MonteCarloVariationListenerThreading.*:MonteCarloAnalysisThreading.*:LandingDispersionCsvExportThreading.*")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
     TEST_FILTER "-*Golden*.*:${QTROCKET_THREADED_SUITES}")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60 TEST_FILTER "*Golden*.*"

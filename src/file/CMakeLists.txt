@@ -7,6 +7,7 @@ target_sources(QtRocket_core PRIVATE
     GeneralRocketLoader.cpp
     GeneralRocketSaver.cpp
     GzipStream.cpp
+    LandingDispersionCsvExport.cpp
     motor/AbstractMotorLoader.cpp
     motor/GeneralMotorLoader.cpp
     motor/MotorDatabaseLoader.cpp

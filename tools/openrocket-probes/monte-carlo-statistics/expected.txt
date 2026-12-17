@@ -1,0 +1,156 @@
+== DISPERSION
+DISPERSION scout count=7
+  meanEast=14.892857142857142 [402dc92492492492] meanNorth=5.785714285714286 [4017249249249249]
+  covEE=231.74702380952385 [406cf7e79e79e7a0] covNN=161.38392857142858 [40642c4924924925] covEN=9.910714285714276 [4023d2492492491f]
+  meanRange=15.977223903841034 [402ff456b107bbbf] meanBearing=1.2002522601905028 [3ff3343bb6c77e20] majorAxisBearing=1.4335031666472506 [3ff6efa1043765e8]
+  R(0.5)=12.9032901989835 [4029ce7c0d8edce9]
+  R(0.9)=26.526507728023642 [403a86c935e0f3eb]
+  R(0.95)=26.526507728023642 [403a86c935e0f3eb]
+  R(1.0)=26.526507728023642 [403a86c935e0f3eb]
+  R(0.01)=7.5913652613092095 [401e5d8edae54113]
+  ellipse(0.0) centre=(14.892857142857142 [402dc92492492492], 5.785714285714286 [4017249249249249]) a=0.0 [0] b=0.0 [0] angle=0.13729316014764634 [3fc192d28066398f]
+  ellipse(1.0) centre=(14.892857142857142 [402dc92492492492], 5.785714285714286 [4017249249249249]) a=15.268146951920095 [402e894a8eaa09ac] b=12.649689365179112 [40294ca415a001af] angle=0.13729316014764634 [3fc192d28066398f]
+  ellipse(2.0) centre=(14.892857142857142 [402dc92492492492], 5.785714285714286 [4017249249249249]) a=30.53629390384019 [403e894a8eaa09ac] b=25.299378730358224 [40394ca415a001af] angle=0.13729316014764634 [3fc192d28066398f]
+  ellipse(3.0) centre=(14.892857142857142 [402dc92492492492], 5.785714285714286 [4017249249249249]) a=45.804440855760284 [4046e6f7eaff8741] b=37.949068095537335 [4042f97b10380143] angle=0.13729316014764634 [3fc192d28066398f]
+  ellipse(-0.0) centre=(14.892857142857142 [402dc92492492492], 5.785714285714286 [4017249249249249]) a=-0.0 [8000000000000000] b=-0.0 [8000000000000000] angle=0.13729316014764634 [3fc192d28066398f]
+DISPERSION single count=1
+  meanEast=3.0 [4008000000000000] meanNorth=4.0 [4010000000000000]
+  covEE=0.0 [0] covNN=0.0 [0] covEN=0.0 [0]
+  meanRange=5.0 [4014000000000000] meanBearing=0.6435011087932843 [3fe4978fa3269ee0] majorAxisBearing=1.5707963267948966 [3ff921fb54442d18]
+  R(0.5)=0.0 [0]
+  R(1.0)=0.0 [0]
+  ellipse(0.0) centre=(3.0 [4008000000000000], 4.0 [4010000000000000]) a=0.0 [0] b=0.0 [0] angle=0.0 [0]
+  ellipse(1.0) centre=(3.0 [4008000000000000], 4.0 [4010000000000000]) a=0.0 [0] b=0.0 [0] angle=0.0 [0]
+  ellipse(2.0) centre=(3.0 [4008000000000000], 4.0 [4010000000000000]) a=0.0 [0] b=0.0 [0] angle=0.0 [0]
+  ellipse(3.0) centre=(3.0 [4008000000000000], 4.0 [4010000000000000]) a=0.0 [0] b=0.0 [0] angle=0.0 [0]
+  ellipse(-0.0) centre=(3.0 [4008000000000000], 4.0 [4010000000000000]) a=-0.0 [8000000000000000] b=-0.0 [8000000000000000] angle=0.0 [0]
+DISPERSION northLine count=2
+  meanEast=0.0 [0] meanNorth=5.0 [4014000000000000]
+  covEE=0.0 [0] covNN=50.0 [4049000000000000] covEN=0.0 [0]
+  meanRange=5.0 [4014000000000000] meanBearing=0.0 [0] majorAxisBearing=0.0 [0]
+  R(0.5)=5.0 [4014000000000000]
+  R(1.0)=5.0 [4014000000000000]
+  ellipse(0.0) centre=(0.0 [0], 5.0 [4014000000000000]) a=0.0 [0] b=0.0 [0] angle=1.5707963267948966 [3ff921fb54442d18]
+  ellipse(1.0) centre=(0.0 [0], 5.0 [4014000000000000]) a=7.0710678118654755 [401c48c6001f0ac0] b=0.0 [0] angle=1.5707963267948966 [3ff921fb54442d18]
+  ellipse(2.0) centre=(0.0 [0], 5.0 [4014000000000000]) a=14.142135623730951 [402c48c6001f0ac0] b=0.0 [0] angle=1.5707963267948966 [3ff921fb54442d18]
+  ellipse(3.0) centre=(0.0 [0], 5.0 [4014000000000000]) a=21.213203435596427 [4035369480174810] b=0.0 [0] angle=1.5707963267948966 [3ff921fb54442d18]
+  ellipse(-0.0) centre=(0.0 [0], 5.0 [4014000000000000]) a=-0.0 [8000000000000000] b=-0.0 [8000000000000000] angle=1.5707963267948966 [3ff921fb54442d18]
+DISPERSION diamond count=4
+  meanEast=0.0 [0] meanNorth=0.0 [0]
+  covEE=0.6666666666666666 [3fe5555555555555] covNN=2.6666666666666665 [4005555555555555] covEN=0.0 [0]
+  meanRange=0.0 [0] meanBearing=0.0 [0] majorAxisBearing=0.0 [0]
+  R(0.5)=1.0 [3ff0000000000000]
+  R(0.9)=2.0 [4000000000000000]
+  ellipse(0.0) centre=(0.0 [0], 0.0 [0]) a=0.0 [0] b=0.0 [0] angle=1.5707963267948966 [3ff921fb54442d18]
+  ellipse(1.0) centre=(0.0 [0], 0.0 [0]) a=1.632993161855452 [3ffa20bd700c2c3e] b=0.8164965809277259 [3fea20bd700c2c3d] angle=1.5707963267948966 [3ff921fb54442d18]
+  ellipse(2.0) centre=(0.0 [0], 0.0 [0]) a=3.265986323710904 [400a20bd700c2c3e] b=1.6329931618554518 [3ffa20bd700c2c3d] angle=1.5707963267948966 [3ff921fb54442d18]
+  ellipse(3.0) centre=(0.0 [0], 0.0 [0]) a=4.898979485566356 [4013988e1409212e] b=2.449489742783178 [4003988e1409212e] angle=1.5707963267948966 [3ff921fb54442d18]
+  ellipse(-0.0) centre=(0.0 [0], 0.0 [0]) a=-0.0 [8000000000000000] b=-0.0 [8000000000000000] angle=1.5707963267948966 [3ff921fb54442d18]
+DISPERSION eastLine count=5
+  meanEast=2.0 [4000000000000000] meanNorth=0.0 [0]
+  covEE=2.5 [4004000000000000] covNN=0.0 [0] covEN=0.0 [0]
+  meanRange=2.0 [4000000000000000] meanBearing=1.5707963267948966 [3ff921fb54442d18] majorAxisBearing=1.5707963267948966 [3ff921fb54442d18]
+  R(0.8)=2.0 [4000000000000000]
+  R(0.2)=0.0 [0]
+  R(0.6000000000000001)=2.0 [4000000000000000]
+  ellipse(0.0) centre=(2.0 [4000000000000000], 0.0 [0]) a=0.0 [0] b=0.0 [0] angle=0.0 [0]
+  ellipse(1.0) centre=(2.0 [4000000000000000], 0.0 [0]) a=1.5811388300841898 [3ff94c583ada5b53] b=0.0 [0] angle=0.0 [0]
+  ellipse(2.0) centre=(2.0 [4000000000000000], 0.0 [0]) a=3.1622776601683795 [40094c583ada5b53] b=0.0 [0] angle=0.0 [0]
+  ellipse(3.0) centre=(2.0 [4000000000000000], 0.0 [0]) a=4.743416490252569 [4012f9422c23c47e] b=0.0 [0] angle=0.0 [0]
+  ellipse(-0.0) centre=(2.0 [4000000000000000], 0.0 [0]) a=-0.0 [8000000000000000] b=-0.0 [8000000000000000] angle=0.0 [0]
+DISPERSION ten count=10
+  meanEast=2.075 [400099999999999a] meanNorth=1.075 [3ff1333333333333]
+  covEE=31.37569444444445 [403f602d82d82d84] covNN=22.08402777777778 [40361582d82d82d9] covEN=11.174305555555556 [4026593e93e93e94]
+  meanRange=2.3369317491103585 [4002b20945db4df6] meanBearing=1.09279563652027 [3ff17c1747010e98] majorAxisBearing=0.9824074814793775 [3fef6fe1d08996c0]
+  R(0.1)=1.6766782637107218 [3ffad3ac9648d369]
+  R(0.3)=4.0045286863749645 [401004a32aff7f4c]
+  R(0.7)=6.456488983960245 [4019d371d9245fc4]
+  R(1.0E-300)=1.6766782637107218 [3ffad3ac9648d369]
+  R(0.30000000000000004)=5.187605420615566 [4014c01ba2a8627d]
+  ellipse(0.0) centre=(2.075 [400099999999999a], 1.075 [3ff1333333333333]) a=0.0 [0] b=0.0 [0] angle=0.5883888453155194 [3fe2d414d7fec373]
+  ellipse(1.0) centre=(2.075 [400099999999999a], 1.075 [3ff1333333333333]) a=6.2314899731857185 [4018ed0bb520bd02] b=3.8246901752047946 [400e98f7299eb263] angle=0.5883888453155194 [3fe2d414d7fec373]
+  ellipse(2.0) centre=(2.075 [400099999999999a], 1.075 [3ff1333333333333]) a=12.462979946371437 [4028ed0bb520bd02] b=7.649380350409589 [401e98f7299eb263] angle=0.5883888453155194 [3fe2d414d7fec373]
+  ellipse(3.0) centre=(2.075 [400099999999999a], 1.075 [3ff1333333333333]) a=18.694469919557157 [4032b1c8c7d88dc2] b=11.474070525614383 [4026f2b95f3705ca] angle=0.5883888453155194 [3fe2d414d7fec373]
+  ellipse(-0.0) centre=(2.075 [400099999999999a], 1.075 [3ff1333333333333]) a=-0.0 [8000000000000000] b=-0.0 [8000000000000000] angle=0.5883888453155194 [3fe2d414d7fec373]
+DISPERSION zeros count=2
+  meanEast=0.0 [0] meanNorth=0.0 [0]
+  covEE=0.0 [0] covNN=0.0 [0] covEN=0.0 [0]
+  meanRange=0.0 [0] meanBearing=0.0 [0] majorAxisBearing=1.5707963267948966 [3ff921fb54442d18]
+  R(0.5)=0.0 [0]
+  R(1.0)=0.0 [0]
+  ellipse(0.0) centre=(0.0 [0], 0.0 [0]) a=0.0 [0] b=0.0 [0] angle=0.0 [0]
+  ellipse(1.0) centre=(0.0 [0], 0.0 [0]) a=0.0 [0] b=0.0 [0] angle=0.0 [0]
+  ellipse(2.0) centre=(0.0 [0], 0.0 [0]) a=0.0 [0] b=0.0 [0] angle=0.0 [0]
+  ellipse(3.0) centre=(0.0 [0], 0.0 [0]) a=0.0 [0] b=0.0 [0] angle=0.0 [0]
+  ellipse(-0.0) centre=(0.0 [0], 0.0 [0]) a=-0.0 [8000000000000000] b=-0.0 [8000000000000000] angle=0.0 [0]
+  from(empty): IllegalArgumentException: At least one landing point is required
+  R(0): IllegalArgumentException: Probability must be in the range (0, 1]
+  R(-0.0): IllegalArgumentException: Probability must be in the range (0, 1]
+  R(NaN): IllegalArgumentException: Probability must be in the range (0, 1]
+  R(1.0000000000000002): IllegalArgumentException: Probability must be in the range (0, 1]
+  ellipse(-1): IllegalArgumentException: Sigma must be finite and non-negative
+  ellipse(NaN): IllegalArgumentException: Sigma must be finite and non-negative
+  ellipse(Infinity): IllegalArgumentException: Sigma must be finite and non-negative
+== METRIC
+METRIC scout count=7 min=298.25 [4072a40000000000] max=312.0 [4073800000000000]
+  mean=303.85714285714283 [4072fdb6db6db6db] median=301.75 [4072dc0000000000] sd=5.499729430574181 [4015ffb91264a8c4]
+  Q(0.05)=298.25 [4072a40000000000]
+  Q(0.95)=312.0 [4073800000000000]
+  Q(0.5)=301.75 [4072dc0000000000]
+  Q(1.0)=312.0 [4073800000000000]
+METRIC five count=5 min=1.0 [3ff0000000000000] max=5.0 [4014000000000000]
+  mean=3.0 [4008000000000000] median=3.0 [4008000000000000] sd=1.5811388300841898 [3ff94c583ada5b53]
+  Q(0.05)=1.0 [3ff0000000000000]
+  Q(0.95)=5.0 [4014000000000000]
+METRIC finite count=2 min=2.0 [4000000000000000] max=4.0 [4010000000000000]
+  mean=3.0 [4008000000000000] median=3.0 [4008000000000000] sd=1.4142135623730951 [3ff6a09e667f3bcd]
+  Q(0.5)=2.0 [4000000000000000]
+METRIC even count=4 min=1.0 [3ff0000000000000] max=8.0 [4020000000000000]
+  mean=3.75 [400e000000000000] median=3.0 [4008000000000000] sd=3.095695936834452 [4008c3fc3b38832e]
+  Q(0.5)=2.0 [4000000000000000]
+METRIC zeros count=4 min=-0.0 [8000000000000000] max=0.0 [0]
+  mean=0.0 [0] median=0.0 [0] sd=0.0 [0]
+  Q(0.25)=-0.0 [8000000000000000]
+  Q(0.5)=-0.0 [8000000000000000]
+  Q(0.75)=0.0 [0]
+  Q(1.0)=0.0 [0]
+METRIC single count=1 min=7.5 [401e000000000000] max=7.5 [401e000000000000]
+  mean=7.5 [401e000000000000] median=7.5 [401e000000000000] sd=0.0 [0]
+  Q(0.01)=7.5 [401e000000000000]
+  Q(1.0)=7.5 [401e000000000000]
+METRIC order count=4 min=-1.0E16 [c341c37937e08000] max=1.0E16 [4341c37937e08000]
+  mean=0.0 [0] median=1.0 [3ff0000000000000] sd=8.16496580927726E15 [433d01fe3eaa494c]
+  Q(0.5)=1.0 [3ff0000000000000]
+METRIC ten count=10 min=-4.0 [c010000000000000] max=9.0 [4022000000000000]
+  mean=3.63 [400d0a3d70a3d70a] median=4.375 [4011800000000000] sd=4.40587990959556 [40119f9efba743f6]
+  Q(0.1)=-4.0 [c010000000000000]
+  Q(0.3)=0.1 [3fb999999999999a]
+  Q(0.7)=6.0 [4018000000000000]
+  Q(1.0E-300)=-4.0 [c010000000000000]
+  Q(0.30000000000000004)=2.2 [400199999999999a]
+  from(empty): IllegalArgumentException: At least one finite value is required
+  from(NaN): IllegalArgumentException: At least one finite value is required
+  Q(0): IllegalArgumentException: Probability must be in the range (0, 1]
+  Q(NaN): IllegalArgumentException: Probability must be in the range (0, 1]
+  Q(1.0000000000000002): IllegalArgumentException: Probability must be in the range (0, 1]
+== CSV branches
+"analysis_seed","configured_run_count","uncertainty_settings_si","run","simulation_seed","status","failure_message","branch_id","branch_index","branch_name","east_m","north_m","range_from_pad_m","apogee_altitude_m","maximum_velocity_m_per_s","maximum_mach_coefficient","maximum_acceleration_m_per_s2","time_to_apogee_s","flight_time_s","landing_velocity_m_per_s","wind_speed_delta_m_per_s","wind_direction_delta_rad","air_density_delta_relative","launch_guide_angle_delta_rad","launch_guide_direction_delta_rad","total_mass_delta_relative","cg_axial_delta_m","axial_drag_delta_relative","normal_force_delta_relative","thrust_delta_relative","ignition_delay_delta_s","recovery_drag_delta_relative","deployment_delay_delta_s"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","0","-7","nominal","","stage-a","0","Sustainer","12.0","-5.0","13.0","1234.5","1.0E7","0.75","3.0E-4","9.25","61.0","4.5","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","0","-7","nominal","","stage-b","1","Booster ""one"", left","-0.75","1.0","1.25","250.0","","","","","12.125","","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","0","-7","missing_branch","","stage-c","","Side ° boosters","","","","","","","","","","","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","1","123456","success","","stage-a","0","Sustainer","2.5","-6.0","6.5","1200.0","99.5","0.3","120.0","9.0","60.0","","0.5","-0.012","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.031","0.0","0.0","-0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","1","123456","success","","stage-b","1","Booster ""one"", left","-40.0","9.0","41.0","240.0","","","","","12.0","","0.5","-0.012","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.031","0.0","0.0","-0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","1","123456","missing_branch","","stage-c","","Side ° boosters","","","","","","","","","","","0.5","-0.012","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.031","0.0","0.0","-0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","2","-2147483648","failed","Motor ""C6-5"" failed, no thrust","stage-a","0","Sustainer","","","","15.0","","","","","","","-1.5","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","2","-2147483648","failed","Motor ""C6-5"" failed, no thrust","stage-b","","Booster ""one"", left","","","","","","","","","","","-1.5","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","2","-2147483648","failed","Motor ""C6-5"" failed, no thrust","stage-c","","Side ° boosters","","","","","","","","","","","-1.5","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","3","2147483647","failed","Stage began to tumble under thrust.","stage-a","0","Sustainer","","","","800.0","","","","7.5","","","0.0","1.0E-5","0.0","0.0","0.0","0.0","0.0","0.0","0.0","-0.04","0.0","0.0","0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","3","2147483647","missing_branch","","stage-b","","Booster ""one"", left","","","","","","","","","","","0.0","1.0E-5","0.0","0.0","0.0","0.0","0.0","0.0","0.0","-0.04","0.0","0.0","0.0"
+"-7","3","WIND_SPEED:NORMAL:1.0;WIND_DIRECTION:UNIFORM:0.08726646259971647;THRUST:LOG_NORMAL:0.05;DEPLOYMENT_DELAY:NORMAL:0.25","3","2147483647","success","","stage-c","2","Side ° boosters","0.0","-0.0","0.0","","","","","","30.0","5.25","0.0","1.0E-5","0.0","0.0","0.0","0.0","0.0","0.0","0.0","-0.04","0.0","0.0","0.0"
+== END
+== CSV noBranches
+"analysis_seed","configured_run_count","uncertainty_settings_si","run","simulation_seed","status","failure_message","branch_id","branch_index","branch_name","east_m","north_m","range_from_pad_m","apogee_altitude_m","maximum_velocity_m_per_s","maximum_mach_coefficient","maximum_acceleration_m_per_s2","time_to_apogee_s","flight_time_s","landing_velocity_m_per_s","wind_speed_delta_m_per_s","wind_direction_delta_rad","air_density_delta_relative","launch_guide_angle_delta_rad","launch_guide_direction_delta_rad","total_mass_delta_relative","cg_axial_delta_m","axial_drag_delta_relative","normal_force_delta_relative","thrust_delta_relative","ignition_delay_delta_s","recovery_drag_delta_relative","deployment_delay_delta_s"
+"0","2","","0","0","missing_branch","","","","","","","","","","","","","","","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0"
+"0","2","","1","42","missing_branch","","","","","","","","","","","","","","","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0"
+"0","2","","2","-42","failed","SimulationException","","","","","","","","","","","","","","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0","0.0"
+== END
