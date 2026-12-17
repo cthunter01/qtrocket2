@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <QCheckBox>
 #include <QColor>
@@ -57,6 +58,7 @@
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/simulation/Simulation.h"
+#include "QtRocket/simulation/customexpression/CustomExpression.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Signal.h"
@@ -759,6 +761,9 @@ enum class OutsideChange
 {
     COMPONENT,
     SIMULATION,
+    /// An edit of the custom expressions (OpenRocketDocument::setCustomExpressions(): an event of
+    /// the document itself).
+    CUSTOM_EXPRESSIONS,
 };
 
 /// Opens the dialog over a saved design, chooses a colour, makes @p change from outside the
@@ -781,6 +786,10 @@ void expectCancelKeepsTheChangeUnsaved(OutsideChange change)
                 std::make_shared<Simulation>(design.document.get(), design.document->getRocket(),
                                              design.services.preferences()));
             break;
+        case OutsideChange::CUSTOM_EXPRESSIONS:
+            design.document->setCustomExpressions(std::vector{
+                CustomExpression("Display settings doubled", "qtrDisplayTwiceH", "m", "h*2")});
+            break;
     }
     EXPECT_FALSE(dialog.isOriginallySaved());
     dialog.cancelButton().click();
@@ -796,6 +805,15 @@ TEST_F(DisplaySettingsDialogTest, CancelLeavesADesignChangedFromOutsideUnsaved)
     // colours back.
     expectCancelKeepsTheChangeUnsaved(OutsideChange::COMPONENT);
     expectCancelKeepsTheChangeUnsaved(OutsideChange::SIMULATION);
+}
+
+TEST_F(DisplaySettingsDialogTest, CancelLeavesADesignWhoseCustomExpressionsChangedUnsaved)
+{
+    // Run 1's open point (OpenRocket bug 151: an edit of the custom expressions is a change of the
+    // design, an event of the document itself): an edit while the dialog is open stays unsaved
+    // after Cancel, as a component's. The custom expressions dialog is modeless, and this one is
+    // modal to the application; the edit here comes from outside both.
+    expectCancelKeepsTheChangeUnsaved(OutsideChange::CUSTOM_EXPRESSIONS);
 }
 
 TEST_F(DisplaySettingsDialogTest, ChangesOfTheColoursOrOfTheDocumentAloneAreThePreviews)

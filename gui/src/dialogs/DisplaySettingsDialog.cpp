@@ -8,6 +8,7 @@
 #include <string_view>
 #include <type_traits>
 #include <variant>
+#include <vector>
 
 #include <QCheckBox>
 #include <QColor>
@@ -484,7 +485,8 @@ DisplaySettingsDialog::DisplaySettingsDialog(RocketPanel& panel, const GuiServic
         }
     }
     // What Cancel does not put back (a lost change found while porting, below).
-    m_otherPreferences = otherPreferencesOf(documentPreferences());
+    m_otherPreferences  = otherPreferencesOf(documentPreferences());
+    m_customExpressions = m_document->getCustomExpressions();
     // A change found while porting that OpenRocket loses: a change from outside the dialog while
     // it is open (the decal file watcher polls on during its event loop: a decal image saved in
     // its editor changes the components that show it) leaves the design unsaved after a Cancel.
@@ -1071,10 +1073,17 @@ void DisplaySettingsDialog::documentChanged(const DocumentChangeEvent& event)
     // A change of a component (a decal image's change is one of each component that shows it) or
     // of a simulation stays after a Cancel: OpenRocket's originalDocumentWasSaved ignored it, a
     // lost change (class comment). The document's preferences are compared when Cancel asks
-    // (isOriginallySaved()); an event of the document itself changes nothing of the design (an
-    // unused decal image removed) or comes with the components' events (undo, redo, a used decal
-    // image removed).
-    if (event.getComponent() != nullptr || event.getSimulation() != nullptr)
+    // (isOriginallySaved()). An event of the document itself is a change of the design when the
+    // custom expressions differ from those of the dialog's start (OpenRocketDocument::
+    // setCustomExpressions(), OpenRocket bug 151: an edit marks the design modified, and Cancel
+    // must not mark it saved again); the modeless custom expressions dialog is blocked while this
+    // one, modal to the application, is open, but nothing else keeps an edit from coming
+    // meanwhile. Any other event of the document itself changes nothing of the design (an unused
+    // decal image removed) or comes with the components' events (undo, redo, a used decal image
+    // removed).
+    if (event.getComponent() != nullptr || event.getSimulation() != nullptr ||
+        (event.getDocument() != nullptr &&
+         m_document->getCustomExpressions() != m_customExpressions))
     {
         m_originallySaved = false;
     }

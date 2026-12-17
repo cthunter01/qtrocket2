@@ -4,9 +4,12 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <QAbstractItemModel>
+#include <QCoreApplication>
+#include <QEvent>
 #include <QItemSelectionModel>
 #include <QModelIndex>
 #include <QString>
@@ -16,9 +19,15 @@
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/document/events/DocumentChangeEvent.h"
+#include "QtRocket/gui/dialogs/customexpression/CustomExpressionDialog.h"
 #include "QtRocket/gui/dialogs/customexpression/ExpressionSelectorDialog.h"
+#include "QtRocket/gui/main/MainWindow.h"
+#include "QtRocket/gui/util/GuiServices.h"
+#include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/simulation/customexpression/CustomExpression.h"
+#include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui::Test
 {
@@ -65,6 +74,56 @@ bool selectSelectorRow(const ExpressionSelectorDialog& selector, const QString& 
         }
     }
     return false;
+}
+
+std::unique_ptr<OpenRocketDocument> designWithExpressions(
+    std::span<const CustomExpression> expressions)
+{
+    std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
+    for (const CustomExpression& expression : expressions)
+    {
+        document->addCustomExpression(expression);
+    }
+    return document;
+}
+
+CustomExpressionsWindow::CustomExpressionsWindow(std::unique_ptr<OpenRocketDocument> document)
+  : m_document(std::move(document)),
+    m_window(std::make_unique<MainWindow>(*m_document, m_services.services()))
+{
+    static_cast<void>(openDialog(m_services.services()));
+    m_eventCount = m_document->documentChanged().connect(
+        [this](const DocumentChangeEvent& /*event*/) { ++m_events; });
+}
+
+CustomExpressionsWindow::~CustomExpressionsWindow()
+{
+    m_window.reset();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+CustomExpressionPanel& CustomExpressionsWindow::panel() const
+{
+    const CustomExpressionDialog* const shown = dialog();
+    if (shown == nullptr)
+    {
+        bug("The custom expressions dialog is gone");
+    }
+    return shown->panel();
+}
+
+CustomExpressionDialog& CustomExpressionsWindow::openDialog(const GuiServices& services)
+{
+    QTROCKET_ASSERT(m_window != nullptr);
+    m_made   = makeChild<CustomExpressionDialog>(m_window.get(), *m_document, services);
+    m_dialog = m_made;
+    return *m_made;
+}
+
+void CustomExpressionsWindow::closeWindow()
+{
+    m_window.reset();
+    m_made = nullptr;
 }
 
 }  // namespace QtRocket::Gui::Test

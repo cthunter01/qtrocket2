@@ -5,6 +5,7 @@
 #include <functional>
 #include <optional>
 #include <string_view>
+#include <vector>
 
 #include <QColor>
 #include <QDialog>
@@ -17,6 +18,7 @@
 #include "QtRocket/gui/figure/DesignViewColors.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
+#include "QtRocket/simulation/customexpression/CustomExpression.h"
 #include "QtRocket/util/Signal.h"
 
 class QCheckBox;
@@ -381,9 +383,9 @@ private:
     void revertLiveSettings();
     /// The document's preferences.
     [[nodiscard]] DocumentPreferences& documentPreferences() const;
-    /// A change of the document while the dialog is open (@p event): a component's or a
-    /// simulation's means the design is no longer what was saved, which Cancel then does not mark
-    /// saved again.
+    /// A change of the document while the dialog is open (@p event): a component's, a
+    /// simulation's or one of its custom expressions (an event of the document itself) means the
+    /// design is no longer what was saved, which Cancel then does not mark saved again.
     void documentChanged(const DocumentChangeEvent& event);
 
     /// The number of the document's keys Cancel puts back: the colours and the 3D values.
@@ -393,7 +395,7 @@ private:
     OpenRocketDocument*   m_document;
     QPointer<RocketPanel> m_panel;
     /// Whether the document was saved when the dialog was made (originalDocumentWasSaved), and
-    /// no component and no simulation of it changed since.
+    /// no component, no simulation and none of its custom expressions changed since.
     bool m_originallySaved;
     /// Whether the 3D settings are live (isLive()).
     bool m_live;
@@ -424,6 +426,8 @@ private:
     int m_defaultStateClicks{0};
     /// Whether Cancel ran (cancelling).
     bool m_cancelling{false};
+    /// The document's custom expressions when the dialog was made (documentChanged()).
+    std::vector<CustomExpression> m_customExpressions;
     /// The document's changes while the dialog lives (documentChanged()).
     Signal<const DocumentChangeEvent&>::ScopedConnection m_documentChanges;
 };

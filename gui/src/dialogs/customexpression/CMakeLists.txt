@@ -4,6 +4,8 @@
 # Each source with its header (${gui_include_dir}/dialogs/customexpression/X.h): AUTOMOC reads only the headers listed
 # here.
 target_sources(QtRocket_gui PRIVATE
+    CustomExpressionDialog.cpp ${gui_include_dir}/dialogs/customexpression/CustomExpressionDialog.h
+    CustomExpressionPanel.cpp ${gui_include_dir}/dialogs/customexpression/CustomExpressionPanel.h
     ExpressionBuilderDialog.cpp ${gui_include_dir}/dialogs/customexpression/ExpressionBuilderDialog.h
     ExpressionSelectorDialog.cpp ${gui_include_dir}/dialogs/customexpression/ExpressionSelectorDialog.h
     OperatorSelector.cpp ${gui_include_dir}/dialogs/customexpression/OperatorSelector.h
