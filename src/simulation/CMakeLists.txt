@@ -60,6 +60,7 @@ target_sources(QtRocket_core PRIVATE
     montecarlo/LandingBody.cpp
     montecarlo/LandingBodyFailure.cpp
     montecarlo/LandingPoint.cpp
+    montecarlo/MonteCarloAnalysis.cpp
     montecarlo/MonteCarloBranchResult.cpp
     montecarlo/MonteCarloDistribution.cpp
     montecarlo/MonteCarloFlightBranch.cpp

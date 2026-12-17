@@ -22,6 +22,7 @@
 #include "QtRocket/simulation/FlightEvent.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
+#include "QtRocket/simulation/SimulationRun.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/simulation/montecarlo/LandingBody.h"
 #include "QtRocket/simulation/montecarlo/LandingBodyFailure.h"
@@ -292,6 +293,24 @@ MonteCarloRunResult MonteCarloTrajectory::extractRunResult(
             maximumAltitude,
             flightTime,
             std::move(failureMessage)};
+}
+
+std::optional<std::string> MonteCarloTrajectory::failureMessageOf(const SimulationRun& run)
+{
+    if (run.getOutcome() != SimulationRun::Outcome::FAILED)
+    {
+        return std::nullopt;
+    }
+    // Java: exception.getLocalizedMessage(), or the exception's class's simple name when that is
+    // null or blank.
+    const std::optional<Error>& error   = run.getError();
+    std::string                 message = error.has_value() ? error->message : std::string();
+    if (isBlank(message))
+    {
+        message = run.getCalculationBranchName().has_value() ? "SimulationCalculationException"
+                                                             : "SimulationException";
+    }
+    return message;
 }
 
 std::string MonteCarloTrajectory::bodyId(const FlightDataBranch& branch, int branchIndex)

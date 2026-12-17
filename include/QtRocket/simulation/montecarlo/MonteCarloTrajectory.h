@@ -19,6 +19,7 @@ class FlightDataBranch;
 class MonteCarloSample;
 class Simulation;
 class SimulationOptions;
+class SimulationRun;
 
 /// What one trajectory of a landing-dispersion (Monte Carlo) analysis does before and after its
 /// flight: the per-trajectory part of OpenRocket's simulation/montecarlo/
@@ -107,11 +108,25 @@ public:
     /// none) and whose simulation failed with @p failureMessage (nullopt: it succeeded): the
     /// three extractions, and the flight's maximum altitude and flight time (NaN without flight
     /// data). Java's runTrajectory() after the simulation; MonteCarloAnalysis gives the
-    /// failure's text (Java: the SimulationException's localized message, or its class's simple
-    /// name when that is blank).
+    /// failure's text, failureMessageOf() its run (Java: the SimulationException's localized
+    /// message, or its class's simple name when that is blank).
     [[nodiscard]] static MonteCarloRunResult extractRunResult(
         const MonteCarloSample& sample, const FlightData* data,
         std::optional<std::string> failureMessage);
+
+    /// The failure of the trajectory whose SimulationRun is @p run, as Java's runTrajectory()
+    /// words it (MonteCarloSimulationRunner.java:170-175): for a FAILED run (a
+    /// SimulationException, Java's; or one of QtRocket's own refusals: an input that is not
+    /// finite or out of its range, an atmosphere that refuses the launch conditions) the message
+    /// of its Error, or the name of Java's exception class when the message is empty or blank
+    /// (white space only): "SimulationCalculationException" when the run names the branch whose
+    /// calculation went wrong (SimulationRun::getCalculationBranchName()), else
+    /// "SimulationException". nullopt for any other outcome: a run that SUCCEEDED (an aborted
+    /// flight included) did not fail, and a CANCELLED or EXCEPTION run (or one NOT_RUN) is not a
+    /// failure of its trajectory but ends the whole analysis (MonteCarloAnalysis::complete()).
+    /// Deviation: a SimulationCalculationException that names no branch, whose message is blank,
+    /// is called "SimulationException" here (the run does not keep the exception's class).
+    [[nodiscard]] static std::optional<std::string> failureMessageOf(const SimulationRun& run);
 
     /// Java's bodyId(): the id of @p branch's source component (Uuid::toString()), or
     /// LandingBody::legacyBodyId(@p branchIndex) when it has none.
