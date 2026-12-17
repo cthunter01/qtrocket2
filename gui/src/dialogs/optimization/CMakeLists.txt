@@ -5,6 +5,7 @@
 # here.
 target_sources(QtRocket_gui PRIVATE
     OptimizationPlotDialog.cpp ${gui_include_dir}/dialogs/optimization/OptimizationPlotDialog.h
+    OptimizationWorker.cpp ${gui_include_dir}/dialogs/optimization/OptimizationWorker.h
     ParameterSelectionTable.cpp ${gui_include_dir}/dialogs/optimization/ParameterSelectionTable.h
     ParameterSelectionTableModel.cpp ${gui_include_dir}/dialogs/optimization/ParameterSelectionTableModel.h
     SimulationModifierTree.cpp ${gui_include_dir}/dialogs/optimization/SimulationModifierTree.h

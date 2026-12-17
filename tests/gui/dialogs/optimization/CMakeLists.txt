@@ -4,6 +4,7 @@
 target_sources(QtRocket_gui_tests PRIVATE
     OptimizationPlotDialogTests.cpp
     OptimizationTestSupport.cpp
+    OptimizationWorkerTests.cpp
     ParameterSelectionTableModelTests.cpp
     ParameterSelectionTableTests.cpp
     simulation_modifier_tree_golden_tests.cpp
