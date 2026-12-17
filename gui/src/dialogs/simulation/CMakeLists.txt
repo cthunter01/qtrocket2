@@ -15,6 +15,7 @@ target_sources(QtRocket_gui PRIVATE
     SimulationConfigDialog.cpp ${gui_include_dir}/dialogs/simulation/SimulationConfigDialog.h
     SimulationExportPanel.cpp ${gui_include_dir}/dialogs/simulation/SimulationExportPanel.h
     SimulationExtensionList.cpp ${gui_include_dir}/dialogs/simulation/SimulationExtensionList.h
+    SimulationExtensionMenu.cpp ${gui_include_dir}/dialogs/simulation/SimulationExtensionMenu.h
     SimulationOptionsPanel.cpp ${gui_include_dir}/dialogs/simulation/SimulationOptionsPanel.h
     SimulationRunDialog.cpp ${gui_include_dir}/dialogs/simulation/SimulationRunDialog.h
     SimulationWarningsPanel.cpp ${gui_include_dir}/dialogs/simulation/SimulationWarningsPanel.h

@@ -799,6 +799,31 @@ TEST_F(SimulationConfigDialogTest, OkOfAMultiSimulationEditCopiesTheConditionsAn
     EXPECT_TRUE(dialog.isClosed());
 }
 
+// OpenRocket bug 136: OK tells each other simulation of the extensions it copied to it, after
+// they are there, so that whoever listens to the simulation sees them (Java tells nobody: its
+// listeners heard only the conditions copied before, with the old extensions).
+TEST_F(SimulationConfigDialogTest, OkOfAMultiSimulationEditTellsTheOthersOfTheirExtensions)
+{
+    Session                           session("Simulation extensions.ork");
+    const std::shared_ptr<Simulation> first  = session.simulation(2);
+    const std::shared_ptr<Simulation> second = session.simulation(0);
+    ASSERT_EQ(first->getSimulationExtensions().size(), 2U);
+    ASSERT_TRUE(second->getSimulationExtensions().empty());
+    std::vector<std::size_t>         heard;
+    const Signal<>::ScopedConnection listening(second->changed().connect(
+        [&heard, &second] { heard.push_back(second->getSimulationExtensions().size()); }));
+    const SimulationConfigDialog&    dialog = session.open(editRequest({first, second}));
+    session.prompts().answerRunSimulations({.cancelled = false, .allSuccessful = true});
+    dialog.okButton().click();
+
+    EXPECT_TRUE(dialog.isClosed());
+    EXPECT_EQ(second->getSimulationExtensions().size(), 2U);
+    ASSERT_FALSE(heard.empty());
+    EXPECT_EQ(heard.back(), 2U);
+    EXPECT_FALSE(session.document().isSaved());
+    EXPECT_EQ(second->getStatus(), Status::OUTDATED);
+}
+
 // ----------------------------------------------------------------------------------- Cancel
 
 TEST_F(SimulationConfigDialogTest, CancelOfAnUnchangedSimulationClosesWithoutAQuestion)

@@ -15,6 +15,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QObject>
+#include <QPoint>
 #include <QPointer>
 #include <QPushButton>
 #include <QSize>
@@ -23,6 +24,7 @@
 #include <QWidget>
 #include <Qt>
 
+#include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/gui/binding/BindingContext.h"
 #include "QtRocket/gui/binding/DoubleBinding.h"
 #include "QtRocket/gui/binding/EnumBinding.h"
@@ -34,6 +36,7 @@
 #include "QtRocket/gui/dialogs/simulation/AerodynamicLookupDialog.h"
 #include "QtRocket/gui/dialogs/simulation/RandomSeedControls.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationExtensionList.h"
+#include "QtRocket/gui/dialogs/simulation/SimulationExtensionMenu.h"
 #include "QtRocket/gui/util/EnumText.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -55,6 +58,7 @@
 #include "QtRocket/simulation/SimulationInputRanges.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/SimulationStepperMethod.h"
+#include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/GeodeticComputationStrategy.h"
@@ -504,7 +508,10 @@ void SimulationOptionsPanel::buildExtensions()
     m_extensionsBox = makeChild<QGroupBox>(this, tr("Simulation extensions"));
     m_extensionsBox->setObjectName(QStringLiteral("simulationExtensionsPanel"));
     m_extensionsBox->setMinimumWidth(kExtensionsMinimumWidth);
-    auto* column            = makeChild<QVBoxLayout>(m_extensionsBox);
+    // Java: MigLayout("fillx, gap 0 0"): the description, a related gap ("wrap rel"), the button
+    // and right below it ("wrap 0") the list.
+    auto* column = makeChild<QVBoxLayout>(m_extensionsBox);
+    column->setSpacing(0);
     m_extensionsDescription = makeChild<DescriptionArea>(
         m_extensionsBox,
         //: simedtdlg.SimExt.desc
@@ -516,10 +523,38 @@ void SimulationOptionsPanel::buildExtensions()
     m_extensionsDescription->setExternalLauncher(m_services.externalLauncher());
     m_extensionsDescription->setMinimumHeight(kExtensionDescriptionMinHeight);
     column->addWidget(m_extensionsDescription);
-    // Java's "Add extension" button with its menu (and "Copy extension") comes with Milestone 7.
+    column->addSpacing(kRelatedGap);
+
+    //: simedtdlg.SimExt.add
+    m_addExtensionButton = makeChild<QPushButton>(m_extensionsBox, tr("Add extension"));
+    m_addExtensionButton->setObjectName(QStringLiteral("addExtensionButton"));
+    m_addExtensionButton->setAutoDefault(false);
+    m_extensionMenu = makeChild<SimulationExtensionMenu>(
+        this, m_simulation, m_services.loadingContext().getSimulationExtensionRegistry());
+    connect(m_addExtensionButton, &QPushButton::clicked, this,
+            guarded([this] { showExtensionMenu(); }, context()));
+    column->addWidget(m_addExtensionButton);
+
     m_extensionList = makeChild<SimulationExtensionList>(m_extensionsBox, m_simulation);
     m_extensionList->setExternalLauncher(m_services.externalLauncher());
     column->addWidget(m_extensionList, 1);
+    // Java: each item adds its extension, then updateCurrentExtensions(), which makes "Copy
+    // extension" again.
+    connect(m_extensionMenu, &SimulationExtensionMenu::extensionChosen, this,
+            guarded(
+                [this](const std::shared_ptr<SimulationExtension>& extension) {
+                    m_extensionList->addExtension(extension);
+                },
+                context()));
+    connect(m_extensionList, &SimulationExtensionList::extensionsChanged, this,
+            guarded([this] { m_extensionMenu->updateCopyExtension(); }, context()));
+}
+
+void SimulationOptionsPanel::showExtensionMenu()
+{
+    // Java: extensionMenu.show(addExtension, 5, addExtension.getBounds().height)
+    m_extensionMenu->popup(m_addExtensionButton->mapToGlobal(
+        QPoint(kExtensionMenuOffset, m_addExtensionButton->height())));
 }
 
 // ----------------------------------------------------------------------------- the layout

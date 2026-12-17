@@ -125,9 +125,19 @@ constexpr std::string_view kIconButtonLine    = "    BUTTON  icon";
     return line.starts_with(kExtensionNameLine) && line != kNoExtensionsLine;
 }
 
+/// Whether the extension named @p name has a configurator in OpenRocket but none in QtRocket: the
+/// Java code extension (JavaCode::getName(): "Java code: <class>") and a scripting extension
+/// (ScriptingExtension::getName(): "<language> script"), which QtRocket keeps and saves but never
+/// runs (U-M7-1, O-M7-9: SimulationExtensionConfigurators has no configurator of them).
+[[nodiscard]] bool hasNoConfiguratorInQtRocket(std::string_view name)
+{
+    return name.starts_with("Java code: ") || name.ends_with(" script");
+}
+
 /// The walk of the extensions' panels, which @p extensions describe in order (their buttons by
-/// their icons), without the Configure buttons: the first icon button after an extension's name
-/// where its panel's first button is CONFIGURE.
+/// their icons), without the Configure buttons QtRocket does not have: the first icon button
+/// after the name of an extension that has no configurator in QtRocket
+/// (hasNoConfiguratorInQtRocket()) where its panel's first button is CONFIGURE.
 class ConfigureButtonsRemoval
 {
 public:
@@ -159,8 +169,10 @@ public:
         }
         if (isExtensionName(line))
         {
-            m_dropNextButton =
-                m_named < m_extensions->size() && (*m_extensions)[m_named].starts_with("CONFIGURE");
+            m_dropNextButton = m_named < m_extensions->size() &&
+                               (*m_extensions)[m_named].starts_with("CONFIGURE") &&
+                               hasNoConfiguratorInQtRocket(
+                                   std::string_view(line).substr(kExtensionNameLine.size()));
             ++m_named;
         }
         return true;
@@ -176,7 +188,7 @@ private:
     std::size_t                     m_named          = 0;
 };
 
-/// @p lines without the extensions' Configure buttons (Milestone 7, U-M4-3).
+/// @p lines without the Configure buttons QtRocket does not have (ConfigureButtonsRemoval).
 [[nodiscard]] std::vector<std::string> withoutConfigureButtons(
     const std::vector<std::string>& lines, const std::vector<std::string>& extensions)
 {
@@ -191,6 +203,30 @@ private:
     }
     EXPECT_EQ(removal.named(), extensions.size()) << "extensions' names in the walk";
     return kept;
+}
+
+/// The names of the extensions in the extensions' box of @p walk, in order.
+[[nodiscard]] std::vector<std::string> extensionNamesIn(const std::vector<std::string>& walk)
+{
+    std::vector<std::string> names;
+    bool                     inExtensions = false;
+    for (const std::string& line : walk)
+    {
+        if (line == kExtensionsBorder)
+        {
+            inExtensions = true;
+            continue;
+        }
+        if (!line.starts_with(kExtensionIndent))
+        {
+            inExtensions = false;
+        }
+        if (inExtensions && isExtensionName(line))
+        {
+            names.push_back(line.substr(kExtensionNameLine.size()));
+        }
+    }
+    return names;
 }
 
 /// The probe's names of the extensions' buttons' icons, by Icons::Id.
@@ -302,7 +338,6 @@ std::vector<std::string> expectedSettingsDialogWalk(const SimulationDialogPins& 
                                                     Simulation::Status                   status)
 {
     std::vector<std::string> lines = withStatusColor(simulation.walk, status, pins);
-    lines                          = without(std::move(lines), "    BUTTON Add extension");
     lines                          = withoutConfigureButtons(lines, simulation.extensions);
     // Each in one line of every walk: the Warnings tab's two sections and its description.
     lines = replacedIn(std::move(lines), "BUTTON Single Deployment Warnings icon",
@@ -332,11 +367,14 @@ std::vector<std::string> settingsDialogExtensionButtons(const SimulationConfigDi
 std::vector<std::string> expectedSettingsDialogExtensionButtons(
     const SimulationDialogPinSimulation& simulation)
 {
+    const std::vector<std::string> names = extensionNamesIn(simulation.walk);
+    EXPECT_EQ(names.size(), simulation.extensions.size()) << "extensions' names in the walk";
     std::vector<std::string> panels;
-    for (const std::string& buttons : simulation.extensions)
+    for (std::size_t index = 0; index < simulation.extensions.size(); ++index)
     {
-        std::string_view shown = buttons;
-        if (shown.starts_with(kConfigureButton))
+        std::string_view shown = simulation.extensions[index];
+        if (shown.starts_with(kConfigureButton) && index < names.size() &&
+            hasNoConfiguratorInQtRocket(names[index]))
         {
             shown.remove_prefix(kConfigureButton.size());
             if (shown.starts_with(' '))

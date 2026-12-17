@@ -19,6 +19,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     SimulationDialogWalk.cpp
     SimulationExportPanelTests.cpp
     SimulationExtensionListTests.cpp
+    SimulationExtensionMenuTests.cpp
+    SimulationExtensionMenuTestSupport.cpp
     SimulationOptionsPanelTests.cpp
     SimulationRunDialogTests.cpp
     SimulationWarningsPanelTests.cpp

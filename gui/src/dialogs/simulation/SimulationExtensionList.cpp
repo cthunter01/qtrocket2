@@ -1,5 +1,6 @@
 #include "QtRocket/gui/dialogs/simulation/SimulationExtensionList.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -13,6 +14,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPalette>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSize>
@@ -22,6 +24,8 @@
 #include <Qt>
 
 #include "QtRocket/gui/dialogs/ModalDialog.h"
+#include "QtRocket/gui/dialogs/extension/SimulationExtensionConfigurator.h"
+#include "QtRocket/gui/dialogs/extension/SimulationExtensionConfigurators.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
@@ -144,7 +148,26 @@ void SimulationExtensionList::addRow(const std::shared_ptr<SimulationExtension>&
     buttons->setSpacing(0);
     buttons->addStretch(1);
     const std::weak_ptr<SimulationExtension> weak = extension;
-    // Java's Configure button, for an extension with a configurator, comes with Milestone 7.
+    // Configure (Java: findConfigurator(extension) != null; none for the scripting and Java code
+    // extensions, see the class comment)
+    if (SimulationExtensionConfigurators::find(*extension) != nullptr)
+    {
+        row.configure =
+            makeChild<QPushButton>(buttonRow, Icons::icon(Icons::Id::CONFIGURE), QString());
+        row.configure->setObjectName(QStringLiteral("configureButton"));
+        row.configure->setAutoDefault(false);
+        buttons->addWidget(row.configure);
+        connect(row.configure, &QPushButton::clicked, this,
+                guarded(
+                    [this, weak] {
+                        if (const auto configured = weak.lock())
+                        {
+                            configureExtensionObject(configured);
+                        }
+                    },
+                    context()));
+    }
+    // Help
     if (extension->getDescription().has_value())
     {
         row.help = makeChild<QPushButton>(buttonRow, Icons::icon(Icons::Id::HELP), QString());
@@ -251,6 +274,71 @@ void SimulationExtensionList::deleteExtensionObject(const SimulationExtension& e
     Q_EMIT extensionsChanged();
 }
 
+void SimulationExtensionList::configureExtension(std::size_t index)
+{
+    // A copy: the row goes with the list.
+    const std::shared_ptr<SimulationExtension> extension = rowAt(index).extension;
+    configureExtensionObject(extension);
+}
+
+void SimulationExtensionList::configureExtensionObject(
+    const std::shared_ptr<SimulationExtension>& extension)
+{
+    const std::vector<std::shared_ptr<SimulationExtension>>& extensions =
+        m_simulation->getSimulationExtensions();
+    // Only an extension of the simulation: a row listed before an undo or a redo holds one that
+    // the simulation no longer has (OpenRocket bug 137), which is listed again instead.
+    if (std::ranges::find(extensions, extension) != extensions.end() && !configureListed(extension))
+    {
+        return;
+    }
+    refresh();
+    Q_EMIT extensionsChanged();
+}
+
+bool SimulationExtensionList::configureListed(const std::shared_ptr<SimulationExtension>& extension)
+{
+    const std::unique_ptr<SimulationExtensionConfigurator> configurator =
+        SimulationExtensionConfigurators::find(*extension);
+    if (configurator == nullptr)
+    {
+        return true;
+    }
+    // The list may go while the dialog is open (its window closed in the dialog's event loop):
+    // the simulation is held here.
+    const std::shared_ptr<Simulation>       simulation = m_simulation;
+    const QPointer<SimulationExtensionList> alive(this);
+    // OpenRocket bug 136: Java's configurator tells nobody of the edits.
+    if (configurator->configure(extension, *simulation, window()))
+    {
+        simulation->notifyExtensionsChanged();
+    }
+    return !alive.isNull();
+}
+
+void SimulationExtensionList::addExtension(const std::shared_ptr<SimulationExtension>& extension)
+{
+    if (extension == nullptr)
+    {
+        bug("No extension to add to the simulation");
+    }
+    // Java: simulation.getSimulationExtensions().add(e); updateCurrentExtensions(); then the
+    // configurator, if one supports it, and updateCurrentExtensions() again.
+    m_simulation->getSimulationExtensions().push_back(extension);
+    // OpenRocket bug 136: Java tells nobody, so the addition is no change of the simulation.
+    m_simulation->notifyExtensionsChanged();
+    refresh();
+    if (SimulationExtensionConfigurators::find(*extension) != nullptr)
+    {
+        if (!configureListed(extension))
+        {
+            return;
+        }
+        refresh();
+    }
+    Q_EMIT extensionsChanged();
+}
+
 QFrame& SimulationExtensionList::extensionPanel(std::size_t index) const
 {
     return *rowAt(index).panel;
@@ -259,6 +347,11 @@ QFrame& SimulationExtensionList::extensionPanel(std::size_t index) const
 QLabel& SimulationExtensionList::nameLabel(std::size_t index) const
 {
     return *rowAt(index).name;
+}
+
+QPushButton* SimulationExtensionList::configureButton(std::size_t index) const
+{
+    return rowAt(index).configure;
 }
 
 QPushButton* SimulationExtensionList::helpButton(std::size_t index) const

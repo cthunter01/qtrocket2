@@ -77,29 +77,51 @@ using Status                    = Simulation::Status;
 
 TEST_F(SimulationDialogPinChecks, TheExpectedWalkTakesQtRocketsDeliberateDifferences)
 {
-    // The status in QtRocket's colour; no "Add extension" (U-M4-3); no Configure button where an
-    // extension's panel has one first (the second extension's panel has none); the collapsible
-    // sections' headers without their icon, the description a word-wrapped label.
+    // The status in QtRocket's colour; "Add extension" as OpenRocket's; the Configure buttons of
+    // the extensions QtRocket configures (Roll Control) as OpenRocket's, but none for those it
+    // never runs (the scripting and Java code extensions, U-M7-1 and O-M7-9: the first icon button
+    // where their panel has CONFIGURE first; the last panel has none); the collapsible sections'
+    // headers without their icon, the description a word-wrapped label.
     const Gui::Test::SimulationDialogPinSimulation simulation = simulationPins(
         {"LABEL Status:",
          R"(LABEL <html><font color="#000000"><i>Loaded from file</i></font></html>)",
-         "TAB Simulation options", "  BORDER Simulation extensions", "    BUTTON Add extension",
-         "    LABEL Roll Control", "    BUTTON  icon", "    BUTTON  icon", "    BUTTON  icon",
-         "    LABEL Java code: Listener", "    BUTTON  icon", "    BUTTON  icon", "TAB Warnings",
+         "TAB Simulation options",
+         "  BORDER Simulation extensions",
+         "    BUTTON Add extension",
+         "    LABEL Roll Control",
+         "    BUTTON  icon",
+         "    BUTTON  icon",
+         "    BUTTON  icon",
+         "    LABEL JavaScript script",
+         "    BUTTON  icon",
+         "    BUTTON  icon",
+         "    BUTTON  icon",
+         "    LABEL Java code: Listener",
+         "    BUTTON  icon",
+         "    BUTTON  icon",
+         "    LABEL Java code: Other",
+         "    BUTTON  icon",
+         "TAB Warnings",
          "    BUTTON Single Deployment Warnings icon",
          "    LABEL <html><body style='margin:0;'>Warn</body></html>",
          "    BUTTON Dual Deployment Warnings icon"},
-        {"CONFIGURE HELP DELETE", "HELP DELETE"});
+        {"CONFIGURE HELP DELETE", "CONFIGURE HELP DELETE", "CONFIGURE DELETE", "DELETE"});
     const std::vector<std::string> expected{
         "LABEL Status:",
         qtStatusLine(Status::LOADED, "<i>Loaded from file</i>"),
         "TAB Simulation options",
         "  BORDER Simulation extensions",
+        "    BUTTON Add extension",
         "    LABEL Roll Control",
+        "    BUTTON  icon",
+        "    BUTTON  icon",
+        "    BUTTON  icon",
+        "    LABEL JavaScript script",
         "    BUTTON  icon",
         "    BUTTON  icon",
         "    LABEL Java code: Listener",
         "    BUTTON  icon",
+        "    LABEL Java code: Other",
         "    BUTTON  icon",
         "TAB Warnings",
         "    BUTTON Single Deployment Warnings",
@@ -115,7 +137,8 @@ TEST_F(SimulationDialogPinChecks, AnErrorStatusTakesQtRocketsErrorColour)
         {"LABEL Status:", R"(LABEL <html><font color="#ff0000"><b>Cannot run</b></font></html>)",
          "    BUTTON Add extension"}));
     const std::vector<std::string>                 expected =
-        withQtWarningsTab({"LABEL Status:", qtStatusLine(Status::CANT_RUN, "<b>Cannot run</b>")});
+        withQtWarningsTab({"LABEL Status:", qtStatusLine(Status::CANT_RUN, "<b>Cannot run</b>"),
+                           "    BUTTON Add extension"});
     EXPECT_EQ(Gui::Test::expectedSettingsDialogWalk(lightThemePins(), simulation, Status::CANT_RUN),
               expected);
 }
@@ -145,6 +168,9 @@ TEST_F(SimulationDialogPinChecks, AnExtensionOfThePinsMissingFromTheWalkFails)
     EXPECT_NONFATAL_FAILURE(
         static_cast<void>(Gui::Test::expectedSettingsDialogWalk(pins, simulation, Status::LOADED)),
         "extensions' names in the walk");
+    EXPECT_NONFATAL_FAILURE(
+        static_cast<void>(Gui::Test::expectedSettingsDialogExtensionButtons(simulation)),
+        "extensions' names in the walk");
 }
 
 TEST_F(SimulationDialogPinChecks, AWarningsLineMissingFromTheWalkFails)
@@ -162,15 +188,22 @@ TEST_F(SimulationDialogPinChecks, AWarningsLineMissingFromTheWalkFails)
         "BUTTON Dual Deployment Warnings icon");
 }
 
-TEST_F(SimulationDialogPinChecks, TheExpectedExtensionButtonsHaveNoConfigureButton)
+TEST_F(SimulationDialogPinChecks, OnlyTheScriptsExpectedExtensionButtonsHaveNoConfigureButton)
 {
-    // U-M4-3: an extension's panel shows Help (when the extension has a description) and Delete;
-    // OpenRocket's Configure button, first where an extension has a configurator, comes with
-    // Milestone 7.
-    const Gui::Test::SimulationDialogPinSimulation simulation =
-        simulationPins({}, {"CONFIGURE HELP DELETE", "CONFIGURE DELETE", "HELP DELETE"});
+    // An extension's panel shows Configure where QtRocket has a configurator of the extension (Air-
+    // start, Roll Control, Stop Simulation: OpenRocket's buttons), Help where it has a description
+    // and Delete; the Java code and scripting extensions, which QtRocket never runs, have no
+    // Configure (U-M7-1, O-M7-9), which their names in the walk tell.
+    const Gui::Test::SimulationDialogPinSimulation simulation = simulationPins(
+        {"TAB Simulation options", "  BORDER Simulation extensions", "    BUTTON Add extension",
+         "    LABEL Air-start (100 m, 50 m/s)", "    BUTTON  icon", "    BUTTON  icon",
+         "    BUTTON  icon", "    LABEL Java code: Listener", "    BUTTON  icon",
+         "    BUTTON  icon", "    LABEL JavaScript script", "    BUTTON  icon", "    BUTTON  icon",
+         "    BUTTON  icon", "    LABEL CSVSave", "    BUTTON  icon", "    BUTTON  icon"},
+        {"CONFIGURE HELP DELETE", "CONFIGURE DELETE", "CONFIGURE HELP DELETE", "HELP DELETE"});
     EXPECT_EQ(Gui::Test::expectedSettingsDialogExtensionButtons(simulation),
-              (std::vector<std::string>{"HELP DELETE", "DELETE", "HELP DELETE"}));
+              (std::vector<std::string>{"CONFIGURE HELP DELETE", "DELETE", "HELP DELETE",
+                                        "HELP DELETE"}));
     EXPECT_EQ(Gui::Test::expectedSettingsDialogExtensionButtons(simulationPins({})),
               std::vector<std::string>{});
 }

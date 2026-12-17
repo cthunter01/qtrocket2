@@ -27,6 +27,7 @@
 #include "QtRocket/material/MaterialPreferences.h"
 #include "QtRocket/preferences/PreferenceKeys.h"
 #include "QtRocket/preferences/Preferences.h"
+#include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
@@ -135,20 +136,23 @@ private:
 };
 
 ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> preferences,
-                                       DataPaths dataPaths, std::unique_ptr<UserPrompts> prompts)
+                                       DataPaths dataPaths, std::unique_ptr<UserPrompts> prompts,
+                                       const SimulationExtensionOutput& extensionOutput)
   : ApplicationContext(std::move(preferences), std::move(dataPaths), std::move(prompts),
-                       std::make_unique<PollingSimulationExecutor>())
+                       std::make_unique<PollingSimulationExecutor>(), extensionOutput)
 {
 }
 
 ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> preferences,
                                        DataPaths dataPaths, std::unique_ptr<UserPrompts> prompts,
-                                       std::unique_ptr<SimulationExecutor> simulationExecutor)
+                                       std::unique_ptr<SimulationExecutor> simulationExecutor,
+                                       const SimulationExtensionOutput&    extensionOutput)
   : m_preferences(nonNull(std::move(preferences))),
     m_dataPaths(std::move(dataPaths)),
     m_prompts(nonNull(std::move(prompts))),
     m_motorFinder(m_motors),
-    m_extensions(SimulationExtensionRegistry::bundled()),
+    // Step 8: the program's output is the standard output and the current directory.
+    m_extensions(SimulationExtensionRegistry::bundled(extensionOutput)),
     m_simulationExecutor(nonNull(std::move(simulationExecutor))),
     m_view3DBackend(*m_preferences),
     m_services(*m_preferences, m_materials, m_motors, m_presets, m_loadingContext, *m_prompts)

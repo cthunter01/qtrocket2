@@ -6,8 +6,9 @@
 // sets it on a spinner model (DoubleBinding::commitText()), an item chosen as its
 // setSelectedItem() (Test::chooseItem()), a click as doClick(). Where QtRocket differs on purpose,
 // the pinned line is edited here, with the reason: the maxima of the user's decision U-M4-7, the
-// combo boxes that follow the options (the scout's decision D16), the Add extension button of
-// Milestone 7 (U-M4-3) and the stability columns' order.
+// combo boxes that follow the options (the scout's decision D16) and the stability columns' order.
+// The "Add extension" button with its menu: the probe tools/openrocket-probes/extension-menu
+// (SimulationExtensionMenuTests.cpp pins its menus; the popup's place here).
 
 #include "QtRocket/gui/dialogs/simulation/SimulationOptionsPanel.h"
 
@@ -31,6 +32,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QObject>
+#include <QPoint>
 #include <QPushButton>
 #include <QRect>
 #include <QSignalSpy>
@@ -54,6 +56,7 @@
 #include "QtRocket/gui/dialogs/simulation/AerodynamicLookupDialog.h"
 #include "QtRocket/gui/dialogs/simulation/RandomSeedControls.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationExtensionList.h"
+#include "QtRocket/gui/dialogs/simulation/SimulationExtensionMenu.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/widgets/BindingScope.h"
@@ -79,6 +82,7 @@
 #include "TestPaths.h"
 #include "dialogs/PreferencesPageTranscript.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
+#include "dialogs/simulation/SimulationExtensionMenuPins.h"
 #include "dialogs/simulation/SimulationOptionsPins.h"
 #include "file/DesignFileEnvironment.h"
 #include "motor/TestMotorDatabase.h"
@@ -539,22 +543,19 @@ void focusOut(QLineEdit& field)
 
 // ---------------------------------------------------------------------------- the expectations
 
-/// The probe's walk of the tab: Java's "Add extension" comes with Milestone 7 (U-M4-3).
+/// The probe's walk of the tab.
 [[nodiscard]] std::vector<std::string> tabWalkExpectation()
 {
-    return Gui::Test::without(Gui::Test::linesWithPrefix(Pins::kTab, "WALK "),
-                              "  BUTTON Add extension");
+    return Gui::Test::linesWithPrefix(Pins::kTab, "WALK ");
 }
 
 /// The probe's gravity steps: 150 m/s^2 is beyond SimulationInputRanges' 100 (U-M4-7; Java has
-/// no maximum); the walk with the constant gravity lacks "Add extension" (U-M4-3).
+/// no maximum).
 [[nodiscard]] std::vector<std::string> gravityExpectation()
 {
-    std::vector<std::string> lines =
-        Gui::Test::without(pinnedSteps(Pins::kGravity), "WALK   BUTTON Add extension");
-    lines = Gui::Test::replacedIn(std::move(lines),
-                                  "typed=[150] | gravity=[150] at 1000 | options=150.0",
-                                  "typed=[150] | gravity=[100] at 1000 | options=100.0", 1);
+    std::vector<std::string> lines = Gui::Test::replacedIn(
+        pinnedSteps(Pins::kGravity), "typed=[150] | gravity=[150] at 1000 | options=150.0",
+        "typed=[150] | gravity=[100] at 1000 | options=100.0", 1);
     return Gui::Test::replacedIn(std::move(lines), "label visible=false gravity=[150]",
                                  "label visible=false gravity=[100]", 1);
 }
@@ -645,7 +646,10 @@ struct Relation
 /// boxes and the seed's field in the next (x=223), the help icon right of Configure (x=340), a
 /// unit right of its spin box and the slider right of the unit ("SPINNER 0.05 x=223", "LABEL s
 /// x=295", "SLIDER x=334"), the rows from top to bottom in Java's order, and Reset left of Save
-/// below them ("BUTTON Reset to default x=17 y=328", "Save as default x=158 y=328").
+/// below them ("BUTTON Reset to default x=17 y=328", "Save as default x=158 y=328"); in the
+/// extensions' box "Add extension" below the description, as wide as the list ("BUTTON Add
+/// extension x=462 y=98 w=278", the list's line inside it "x=468 w=276"), the list right below it
+/// (Java's "wrap 0": "y=128" is the line's, 5 pixels into the list).
 [[nodiscard]] std::string unmetTabRelations(const SimulationOptionsPanel& panel)
 {
     const QRect options    = rectIn(panel.simulatorOptionsBox(), panel);
@@ -664,6 +668,9 @@ struct Relation
     const QRect check      = rectIn(panel.randomSeed().checkBox(), panel);
     const QRect reset      = rectIn(panel.resetButton(), panel);
     const QRect save       = rectIn(panel.saveButton(), panel);
+    const QRect describe   = rectIn(panel.extensionsDescription(), panel);
+    const QRect add        = rectIn(panel.addExtensionButton(), panel);
+    const QRect list       = rectIn(panel.extensionList(), panel);
     return unmet({
         {.name  = "the extensions right of the options",
          .holds = extensions.left() > options.right()},
@@ -686,6 +693,10 @@ struct Relation
         {.name = "the buttons on one line", .holds = reset.top() == save.top()},
         {.name = "Reset left of Save", .holds = reset.right() < save.left()},
         {.name = "the buttons on the left", .holds = reset.left() == method.left()},
+        {.name = "Add extension below the description", .holds = add.top() > describe.bottom()},
+        {.name  = "Add extension as wide as the list",
+         .holds = add.left() == list.left() && add.right() == list.right()},
+        {.name = "the list right below Add extension", .holds = list.top() == add.bottom() + 1},
     });
 }
 
@@ -917,6 +928,32 @@ TEST_F(SimulationOptionsPanelTest, TheExtensionsBoxListsTheSimulationsExtensions
               QStringLiteral("<html><i>Simulation extensions</i> enable advanced features and "
                              "custom functionality during flight simulations.  You can for "
                              "example do hardware-in-the-loop testing with them."));
+}
+
+// The probe tools/openrocket-probes/extension-menu's "== popup": "Add extension" (Java: an unnamed
+// JButton without a tooltip) shows its menu 5 pixels right of its left edge, right below it (Java:
+// extensionMenu.show(addExtension, 5, addExtension.getBounds().height)).
+TEST_F(SimulationOptionsPanelTest, AddExtensionShowsItsMenuRightBelowIt)
+{
+    OptionsTab         tab;
+    const QPushButton& add = tab.panel().addExtensionButton();
+    EXPECT_EQ(add.text(), QStringLiteral("Add extension"));
+    EXPECT_EQ(add.objectName(), QStringLiteral("addExtensionButton"));
+    EXPECT_FALSE(add.autoDefault());
+    EXPECT_TRUE(add.toolTip().isEmpty());
+    EXPECT_EQ(tab.panel().extensionMenu().simulation().get(), &tab.simulation());
+    ASSERT_TRUE(Gui::Test::showActiveWith(tab.window(), {&tab.panel()}));
+    const Gui::Test::OffscreenPopupWarnings warnings;
+    tab.panel().addExtensionButton().click();
+    SimulationExtensionMenu& menu  = tab.panel().extensionMenu();
+    const QPoint             shown = menu.geometry().topLeft() - add.mapToGlobal(QPoint(0, 0));
+    EXPECT_EQ(Gui::Test::SimulationExtensionMenuPins::kPopup.front(),
+              "  POPUP visible=true at x=5 y=24 button height=24");
+    EXPECT_EQ(std::format("  POPUP visible={} at x={} y={} button height={}", menu.isVisible(),
+                          shown.x(), shown.y(), add.height()),
+              std::format("  POPUP visible=true at x=5 y={} button height={}", add.height(),
+                          add.height()));
+    menu.hide();
 }
 
 TEST_F(SimulationOptionsPanelTest, ThePanelNeedsASimulation)
