@@ -707,9 +707,10 @@ TEST_F(ApplicationSessionTest, TheToolsMenusRequestFilesKeepItsItemsDisabledUnti
     // BasicFrame's Tools menu: each item answered by its own request file, which the session
     // makes and owns (the component analysis' holds the application's one dialog), in the first
     // window and in one opened later. Component analysis is served (run 2's G5:
-    // main/ComponentAnalysisRequests enables it; this test asserted every item disabled before);
-    // Rocket optimization and Custom expressions are not yet: their items stay disabled.
-    constexpr std::array      kServed{true, false, false};
+    // main/ComponentAnalysisRequests enables it; this test asserted every item disabled before),
+    // and so is Rocket optimization (run 3's P4: main/OptimizationRequests); Custom expressions
+    // is not yet: its item stays disabled.
+    constexpr std::array      kServed{true, true, false};
     const ApplicationSession& session = start();
     EXPECT_EQ(toolsItemsEnabled(firstWindow(session)), kServed);
     const MainWindow& second = session.windows().newDesign();

@@ -1,15 +1,38 @@
 #include "dialogs/optimization/OptimizationTestSupport.h"
 
+#include <cstddef>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include <QAbstractItemModel>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QGroupBox>
+#include <QLabel>
+#include <QLayout>
+#include <QLayoutItem>
+#include <QObject>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QString>
+#include <QTableView>
+#include <QTreeView>
+#include <QWidget>
+#include <Qt>
 
 #include <gtest/gtest.h>
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/gui/binding/DoubleBinding.h"
+#include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/widgets/DescriptionArea.h"
+#include "QtRocket/gui/widgets/UnitSelector.h"
+#include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/optimization/DefaultSimulationModifierService.h"
 #include "QtRocket/optimization/SimulationModifier.h"
 #include "QtRocket/rocket/AutomaticDimensions.h"
@@ -17,10 +40,206 @@
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/Strings.h"
 #include "goldens/GoldenExamples.h"
+#include "goldens/SwingEntryPin.h"
 
 namespace QtRocket::Gui::Test
 {
+
+namespace
+{
+
+using QtRocket::Test::SwingEntryKind;
+using QtRocket::Test::SwingEntryPin;
+
+/// @p items joined by '|'.
+[[nodiscard]] std::string joinedItems(const std::vector<std::string>& items)
+{
+    std::string joined;
+    for (std::size_t i = 0; i < items.size(); ++i)
+    {
+        joined += (i > 0 ? "|" : "") + items[i];
+    }
+    return joined;
+}
+
+/// " disabled", " hidden" and " tip=<tip>", as the widget's state says.
+[[nodiscard]] std::string stateSuffix(bool enabled, bool visible, const std::string& tip)
+{
+    std::string suffix;
+    if (!enabled)
+    {
+        suffix += " disabled";
+    }
+    if (!visible)
+    {
+        suffix += " hidden";
+    }
+    if (!tip.empty())
+    {
+        suffix += " tip=" + tip;
+    }
+    return suffix;
+}
+
+/// The line of @p widget without its state; nullopt for a container the walk enters.
+[[nodiscard]] std::optional<std::string> describeOptimizationWidget(const QWidget& widget)
+{
+    if (qobject_cast<const DescriptionArea*>(&widget) != nullptr)
+    {
+        return "DESCRIPTION";
+    }
+    if (const auto* const table = qobject_cast<const QTableView*>(&widget))
+    {
+        const QAbstractItemModel& model = *table->model();
+        std::vector<std::string>  columns;
+        columns.reserve(static_cast<std::size_t>(model.columnCount()));
+        for (int column = 0; column < model.columnCount(); ++column)
+        {
+            columns.push_back(
+                QtStrings::toUtf8(model.headerData(column, Qt::Horizontal).toString()));
+        }
+        return "TABLE columns=" + joinedItems(columns) +
+               " rows=" + std::to_string(model.rowCount());
+    }
+    if (qobject_cast<const QTreeView*>(&widget) != nullptr)
+    {
+        return "TREE";
+    }
+    if (const auto* const spinBox = qobject_cast<const UnitSpinBox*>(&widget))
+    {
+        const DoubleBinding& binding = *spinBox->binding();
+        return "SPINNER " + QtStrings::toUtf8(spinBox->text()) +
+               " value=" + Strings::javaDoubleToString(binding.value()) +
+               " unit=" + QtStrings::toUtf8(QtStrings::unitSymbol(binding.getCurrentUnit()));
+    }
+    if (const auto* const selector = qobject_cast<const UnitSelector*>(&widget))
+    {
+        return "UNIT " + QtStrings::toUtf8(QtStrings::unitSymbol(selector->getSelectedUnit()));
+    }
+    if (const auto* const combo = qobject_cast<const QComboBox*>(&widget))
+    {
+        std::vector<std::string> items;
+        items.reserve(static_cast<std::size_t>(combo->count()));
+        for (int index = 0; index < combo->count(); ++index)
+        {
+            items.push_back(QtStrings::toUtf8(combo->itemText(index)));
+        }
+        return "COMBO " + QtStrings::toUtf8(combo->currentText()) + " items=" + joinedItems(items) +
+               " selected=" + std::to_string(combo->currentIndex());
+    }
+    if (const auto* const check = qobject_cast<const QCheckBox*>(&widget))
+    {
+        return "CHECK " + QtStrings::toUtf8(check->text()) +
+               (check->isChecked() ? " selected" : "");
+    }
+    if (const auto* const button = qobject_cast<const QPushButton*>(&widget))
+    {
+        if (button->isCheckable())
+        {
+            return "TOGGLE " + QtStrings::toUtf8(button->text()) +
+                   (button->isChecked() ? " selected" : "");
+        }
+        return "BUTTON " + QtStrings::toUtf8(button->text());
+    }
+    if (const auto* const label = qobject_cast<const QLabel*>(&widget))
+    {
+        return "LABEL " + QtStrings::toUtf8(label->text());
+    }
+    return std::nullopt;
+}
+
+void walkOptimizationWidget(const QWidget& widget, const QWidget& root, const std::string& indent,
+                            std::vector<std::string>& lines);
+
+void walkOptimizationLayout(const QLayout& layout, const QWidget& root, const std::string& indent,
+                            std::vector<std::string>& lines)
+{
+    for (int index = 0; index < layout.count(); ++index)
+    {
+        QLayoutItem* const item = layout.itemAt(index);
+        if (const QLayout* const inner = item->layout(); inner != nullptr)
+        {
+            walkOptimizationLayout(*inner, root, indent, lines);
+        }
+        else if (const QWidget* const widget = item->widget(); widget != nullptr)
+        {
+            walkOptimizationWidget(*widget, root, indent, lines);
+        }
+    }
+}
+
+void walkOptimizationWidget(const QWidget& widget, const QWidget& root, const std::string& indent,
+                            std::vector<std::string>& lines)
+{
+    if (const std::optional<std::string> line = describeOptimizationWidget(widget);
+        line.has_value())
+    {
+        lines.push_back(indent + *line +
+                        stateSuffix(widget.isEnabled(), widget.isVisibleTo(&root),
+                                    QtStrings::toUtf8(widget.toolTip())));
+        return;
+    }
+    std::string inner = indent;
+    if (const auto* const box = qobject_cast<const QGroupBox*>(&widget);
+        box != nullptr && !box->title().isEmpty())
+    {
+        lines.push_back(indent + "BORDER " + QtStrings::toUtf8(box->title()));
+        inner += "  ";
+    }
+    if (const auto* const scrollArea = qobject_cast<const QScrollArea*>(&widget);
+        scrollArea != nullptr && scrollArea->widget() != nullptr)
+    {
+        walkOptimizationWidget(*scrollArea->widget(), root, inner, lines);
+        return;
+    }
+    if (const QLayout* const layout = widget.layout(); layout != nullptr)
+    {
+        walkOptimizationLayout(*layout, root, inner, lines);
+    }
+}
+
+/// The line of the pins' @p entry without its indentation and state.
+[[nodiscard]] std::string pinLine(const SwingEntryPin& entry)
+{
+    const std::string text(entry.textOrEmpty());
+    switch (entry.kind)
+    {
+        case SwingEntryKind::LABEL:
+            return "LABEL " + text;
+        case SwingEntryKind::BUTTON:
+            return "BUTTON " + text;
+        case SwingEntryKind::TOGGLE:
+            return "TOGGLE " + text + (entry.selected ? " selected" : "");
+        case SwingEntryKind::CHECK:
+            return "CHECK " + text + (entry.selected ? " selected" : "");
+        case SwingEntryKind::COMBO:
+            return "COMBO " + text + " items=" + joinedItems(entry.items) +
+                   " selected=" + std::to_string(entry.selectedIndex.value_or(-1));
+        case SwingEntryKind::SPINNER:
+            return "SPINNER " + text + " value=" +
+                   (entry.value.has_value() ? Strings::javaDoubleToString(*entry.value) : "none") +
+                   " unit=" + entry.unit.value_or("");
+        case SwingEntryKind::UNIT:
+            return "UNIT " + text;
+        case SwingEntryKind::TABLE:
+            return "TABLE columns=" + joinedItems(entry.columns) +
+                   " rows=" + std::to_string(entry.rows.value_or(-1));
+        case SwingEntryKind::TREE:
+            return "TREE";
+        case SwingEntryKind::DESCRIPTION:
+            return "DESCRIPTION";
+        case SwingEntryKind::BORDER:
+            return "BORDER " + text;
+        default:
+            ADD_FAILURE() << "a widget the optimization dialog does not have: "
+                          << QtRocket::Test::swingEntryKindName(entry.kind);
+            return std::string(QtRocket::Test::swingEntryKindName(entry.kind));
+    }
+}
+
+}  // namespace
 
 const Simulation* OptimizationExample::firstSimulation() const
 {
@@ -71,6 +290,52 @@ std::shared_ptr<SimulationModifier> optimizationModifierOf(
     }
     ADD_FAILURE() << "no modifier " << name << " of " << component.getName();
     return nullptr;
+}
+
+std::unique_ptr<OpenRocketDocument> loadOptimizationDesign(std::string_view file)
+{
+    const QtRocket::Test::GoldenExample* const example = QtRocket::Test::findGoldenExample(file);
+    if (example == nullptr)
+    {
+        ADD_FAILURE() << file << ": no such example";
+        return nullptr;
+    }
+    Result<LoadedDocument> loaded = QtRocket::Test::loadSettledGoldenExample(*example);
+    if (!loaded.has_value())
+    {
+        ADD_FAILURE() << file << ": " << loaded.error().message;
+        return nullptr;
+    }
+    return std::move(loaded->document);
+}
+
+std::vector<std::string> optimizationDialogWalk(const QWidget& root)
+{
+    std::vector<std::string> lines;
+    walkOptimizationWidget(root, root, std::string(), lines);
+    return lines;
+}
+
+std::vector<std::string> optimizationPinWalk(const std::vector<SwingEntryPin>& walk)
+{
+    std::vector<std::string> lines;
+    lines.reserve(walk.size());
+    for (const SwingEntryPin& entry : walk)
+    {
+        std::string indent;
+        for (std::optional<std::size_t> parent = entry.parent; parent.has_value();
+             parent                            = walk[*parent].parent)
+        {
+            indent += "  ";
+        }
+        std::string line = indent + pinLine(entry);
+        if (entry.kind != SwingEntryKind::BORDER)
+        {
+            line += stateSuffix(entry.enabled, entry.visible, entry.tip.value_or(""));
+        }
+        lines.push_back(std::move(line));
+    }
+    return lines;
 }
 
 }  // namespace QtRocket::Gui::Test
