@@ -55,6 +55,13 @@ class SelectorRowSorter;
 ///   selected row wherever the table is double-clicked.
 /// - Modal to the builder (Qt::WindowModal; Java: DOCUMENT_MODAL, owned by the builder's owner,
 ///   which blocks the builder all the same).
+/// - The columns cannot be dragged to other places (QHeaderView's sections are not movable).
+///   Java's JTableHeader lets them be (reorderingAllowed), and its selectors then insert the text
+///   of whatever column stands in the operator's or the symbol's place (selectOperator() and
+///   selectVariable() read the view's column 0 or 1, OperatorSelector.java:161-166,
+///   VariableSelector.java:143-148): a description, a name or a unit. QtRocket keeps the columns
+///   fixed instead of porting that insertion, so a row always inserts its operator or symbol
+///   (insertedColumn()).
 class ExpressionSelectorDialog : public QDialog
 {
     Q_OBJECT

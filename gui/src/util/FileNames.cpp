@@ -2,6 +2,8 @@
 
 #include <array>
 #include <filesystem>
+#include <fstream>
+#include <ios>
 #include <string_view>
 #include <system_error>
 
@@ -51,6 +53,17 @@ std::filesystem::path FileNames::absoluteFile(const std::filesystem::path& file)
         }
     }
     return absolute.make_preferred();
+}
+
+bool FileNames::canOpenForReading(const std::filesystem::path& file)
+{
+    std::error_code error;
+    if (std::filesystem::is_directory(file, error))
+    {
+        return false;
+    }
+    const std::ifstream stream(file, std::ios::binary);
+    return stream.is_open();
 }
 
 std::filesystem::path FileNames::forceExtension(const std::filesystem::path& file,

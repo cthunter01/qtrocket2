@@ -20,7 +20,9 @@
 #include <QColor>
 #include <QCoreApplication>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
+#include <QMargins>
 #include <QObject>
 #include <QPalette>
 #include <QPushButton>
@@ -76,6 +78,75 @@ using PromptKind = Gui::Test::ScriptedUserPrompts::Kind;
 [[nodiscard]] CustomExpression totalSpeed()
 {
     return {"Panel speed", "qtrPanelSpeed", "m/s", "Vt"};
+}
+
+/// An expression whose name is wider than the 200 pixels of a row's name.
+[[nodiscard]] CustomExpression longNamed()
+{
+    return {"Panel altitude with a name much wider than the room a row gives a name",
+            "qtrPanelLongName", "m", "h"};
+}
+
+/// A width of the rows' panel wider than any row.
+constexpr int kWideRowsPanel = 1600;
+
+/// Lays out @p widget's layout, @p widget unshown (a hidden widget's child layouts lay out only
+/// when shown).
+void layOutUnshown(QWidget& widget)
+{
+    QLayout* const layout = widget.layout();
+    ASSERT_NE(layout, nullptr) << widget.objectName().toStdString();
+    layout->invalidate();
+    layout->activate();
+}
+
+/// Lays out the rows of @p panel, unshown, in a rows' panel @p width pixels wide.
+void layOutRows(const CustomExpressionPanel& panel, int width)
+{
+    QWidget& rows = panel.expressionSelectorPanel();
+    rows.resize(width, rows.sizeHint().height());
+    layOutUnshown(rows);
+    for (std::size_t index = 0; index < panel.rowCount(); ++index)
+    {
+        layOutUnshown(*panel.row(index).panel);
+    }
+}
+
+/// Whether the row @p index of @p panel, laid out by layOutRows(), stands at its preferred width
+/// at the left of the rows' panel, its name, symbol and unit selector at Java's preferred widths,
+/// and its buttons right after its units, where the first row's are.
+[[nodiscard]] testing::AssertionResult standsAsTheFirstRow(const CustomExpressionPanel& panel,
+                                                           std::size_t                  index)
+{
+    const CustomExpressionPanel::Row& row   = panel.row(index);
+    const CustomExpressionPanel::Row& first = panel.row(0);
+    const QWidget&                    rows  = panel.expressionSelectorPanel();
+    const int                         left  = rows.layout()->contentsMargins().left();
+    if (row.panel->x() != left || row.panel->width() != row.panel->sizeHint().width() ||
+        row.panel->width() >= rows.width() - left)
+    {
+        return testing::AssertionFailure()
+               << "row " << index << " at x " << row.panel->x() << ", " << row.panel->width()
+               << " wide (preferred " << row.panel->sizeHint().width() << ") in " << rows.width();
+    }
+    if (row.name->width() != CustomExpressionPanel::kNameWidth ||
+        row.symbol->width() != CustomExpressionPanel::kSymbolWidth ||
+        row.unitSelector->width() != CustomExpressionPanel::kUnitWidth)
+    {
+        return testing::AssertionFailure()
+               << "row " << index << ": name " << row.name->width() << ", symbol "
+               << row.symbol->width() << ", units " << row.unitSelector->width();
+    }
+    if (row.panel->width() != first.panel->width() || row.upButton->x() != first.upButton->x() ||
+        row.editButton->x() != first.editButton->x() ||
+        row.upButton->x() <= row.unitSelector->geometry().right())
+    {
+        return testing::AssertionFailure()
+               << "row " << index << "'s buttons at " << row.upButton->x() << " and "
+               << row.editButton->x() << ", the first row's at " << first.upButton->x() << " and "
+               << first.editButton->x();
+    }
+    return testing::AssertionSuccess();
 }
 
 /// A design window with @p expressions (a design file's, the design saved).
@@ -336,6 +407,21 @@ TEST_F(CustomExpressionPanelTest, TheUnitsSelectorIsTheTypesAndChangesNothing)
     selector.setSelectedUnit(selector.getUnitGroup().getUnit(1));
     EXPECT_EQ(design->document().getCustomExpressions(), std::vector{doubledAltitude()});
     EXPECT_TRUE(unchanged(*design));
+}
+
+TEST_F(CustomExpressionPanelTest, TheRowsStandAtJavasPreferredWidthsWithTheirButtonsInLine)
+{
+    // Java: each row added with "wrap" alone to a MigLayout without "fill", which neither
+    // stretches a row nor grows anything in it: every row at its preferred width at the left,
+    // its name 200 pixels wide whatever its text ("width 200:200:400"), its symbol and units 50
+    // (":50:200", ":50:100"), so the buttons of every row stand in line after the units.
+    const auto design                  = windowWith({doubledAltitude(), longNamed(), scaledMass()});
+    const CustomExpressionPanel& panel = design->panel();
+    ASSERT_EQ(panel.rowCount(), 3U);
+    layOutRows(panel, kWideRowsPanel);
+    EXPECT_TRUE(standsAsTheFirstRow(panel, 0));
+    EXPECT_TRUE(standsAsTheFirstRow(panel, 1));
+    EXPECT_TRUE(standsAsTheFirstRow(panel, 2));
 }
 
 TEST_F(CustomExpressionPanelTest, TheNamesAndSymbolsHaveTheThemesBackground)

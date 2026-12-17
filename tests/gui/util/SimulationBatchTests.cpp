@@ -567,9 +567,9 @@ TEST_F(SimulationBatchTest, AScriptQtRocketCannotRunIsAFailureOfTheRun)
 {
     // The critic's G13. "Simulation scripting.ork" stores its scripts disabled, and a script
     // read from a file is disabled anyway (ScriptingExtension::documentLoaded()): as loaded, its
-    // simulations run without them. A script that is enabled (Milestone 7's configuration
-    // dialog) refuses the run with QtRocket's text, which the run dialog shows as Java's error
-    // of a simulation.
+    // simulations run without them. A script that is enabled (here by the test: QtRocket has no
+    // scripting configurator that could enable one, U-M7-1 and O-M7-9) refuses the run with
+    // QtRocket's text, which the run dialog shows as Java's error of a simulation.
     TestGuiServices                   services;
     const ExampleDesign               design(ExampleDesign::kSimulationScripting);
     const std::shared_ptr<Simulation> simulation = design.simulation(1);

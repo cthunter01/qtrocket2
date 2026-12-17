@@ -70,9 +70,11 @@ class SettingsPreferences;
 ///    DataPaths::motorMetadata()) and the default directories of step 4, for the motor chooser
 ///    and the preferences page (GuiServices::startupData());
 /// 8. the bundled simulation extensions (SimulationExtensionRegistry::bundled() of the output it is
-///    given, the program's SimulationExtensionOutput::standard() by default: the extensions that
-///    report print to the standard output, and CSV Save writes into the current directory, as
-///    OpenRocket's; a test's context takes SimulationExtensionOutput::quiet()), and the loading
+///    given, SimulationExtensionOutput::standard() by default: the extensions that report print to
+///    the standard output, and CSV Save writes into the current directory, as OpenRocket's; the
+///    program and every test whose windows fly no reporting extension keep that default, and a
+///    test whose windows fly CSV Save, Print Simulation or Stop Simulation gives
+///    SimulationExtensionOutput::quiet() or a CapturingExtensionOutput's output()), and the loading
 ///    context of the designs over the motors, materials, preferences, presets and extensions, as
 ///    the command-line tool's (CliEnvironment);
 /// 9. the questions and messages (the UserPrompts it is given: the dialogs of the application,
@@ -125,8 +127,9 @@ public:
     /// Makes the services ready (see the class comment) from the store @p preferences, the data
     /// in @p dataPaths and the questions of @p prompts (neither null), with the simulation
     /// extensions' @p extensionOutput (step 8: the standard output and the current directory by
-    /// default; a test gives SimulationExtensionOutput::quiet() or a capturing output of its
-    /// own). Changes the process-wide default units, so for the GUI thread only.
+    /// default, the program's and that of every test whose windows fly no reporting extension; a
+    /// test whose windows fly one gives SimulationExtensionOutput::quiet() or a capturing output
+    /// of its own). Changes the process-wide default units, so for the GUI thread only.
     ApplicationContext(
         std::unique_ptr<SettingsPreferences> preferences, DataPaths dataPaths,
         std::unique_ptr<UserPrompts>     prompts,

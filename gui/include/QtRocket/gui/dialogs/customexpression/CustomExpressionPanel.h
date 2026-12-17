@@ -43,15 +43,21 @@ class UnitSelector;
 /// A row (Java's SingleExpression, MigLayout "ins 0"): "Name :" (customExpression.Name,
 /// "nameLabel"), the name in a raised panel (" <name> ", "name": an opaque label with a raised
 /// bevel border on the theme's background, ThemeColors' BACKGROUND, followed on every palette
-/// change; 200 to 400 pixels wide, "width 200:200:400, growx"), "Symbol :" ("symbolLabel"), the
-/// symbol the same way
-/// ("symbol", "width :50:200"), "Units :" ("unitLabel") with a UnitSelector of the expression's
-/// unit group ("unitSelector", "width :50:100"; CustomExpression::getType()'s group, whose choice
-/// changes nothing, as in Java), then at the right the borderless icon buttons Up ("upButton",
-/// Icons UP, tool tip customExpression.Units.but.ttip.MoveUp; hidden on the first row), Down
-/// ("downButton", DOWN, .MoveDown; hidden on the last row), Edit ("editButton", EDIT_EDIT, .Edit)
-/// and Delete ("deleteButton", EDIT_DELETE, .Delete). A hidden Up or Down keeps its room, so that
-/// the rows' buttons line up (MigLayout's hidemode 0).
+/// change; "width 200:200:400, growx"), a filler, "Symbol :" ("symbolLabel"), the symbol the same
+/// way ("symbol", "width :50:200"), a filler, "Units :" ("unitLabel") with a UnitSelector of the
+/// expression's unit group ("unitSelector", "width :50:100"; CustomExpression::getType()'s group,
+/// whose choice changes nothing, as in Java), a filler ("growx"), then the borderless icon
+/// buttons Up ("upButton", Icons UP, tool tip customExpression.Units.but.ttip.MoveUp; hidden on
+/// the first row), Down ("downButton", DOWN, .MoveDown; hidden on the last row), Edit
+/// ("editButton", EDIT_EDIT, .Edit) and Delete ("deleteButton", EDIT_DELETE, .Delete). A hidden Up
+/// or Down keeps its room (MigLayout's hidemode 0).
+///
+/// Every row stands at its preferred width at the left of the rows' panel (Java: each row added
+/// with "wrap" alone to a MigLayout without "fill", which neither stretches a row nor grows
+/// anything in it), so its name, symbol and unit selector are at Java's preferred widths whatever
+/// their texts, kNameWidth, kSymbolWidth and kUnitWidth (Java's maxima, 400, 200 and 100, are for
+/// a row given more room, which none is), and each filler at its kFillerWidth (an empty JPanel's
+/// preferred width): the rows are alike, and their buttons line up after the units.
 ///
 /// Every edit goes through the document's entry points, never into getCustomExpressions()
 /// (decision O-M7-21): each that changes the list is one change event of the document, which marks
@@ -86,7 +92,7 @@ class UnitSelector;
 /// OpenRocket bug 154, its GUI part, fixed: a design that cannot be loaded is shown as File > Open
 /// shows one (main/DocumentFileOperations: "Error opening file", with "File not found: <name>"
 /// for a file that cannot be opened for reading, else "Unable to open file '<name>': <the load's
-/// error>"); Java's import only logs it (CustomExpressionPanel.java:145-147), and the user sees
+/// error>"); Java's import only logs it (CustomExpressionPanel.java:111-113), and the user sees
 /// nothing happen.
 ///
 /// The rows follow the document: they are made again when its list of expressions changes (a
@@ -100,8 +106,8 @@ class UnitSelector;
 /// - The rows follow every change of the document's expressions (above).
 /// - The rows panel's tool tip also shows over a row's labels (Qt hands a tool tip request to the
 ///   parent of a widget without one; Swing shows the panel's only over its empty parts).
-/// - The labels of a name or a symbol wider than its room are cut off at their end (Swing ends
-///   them with "...").
+/// - The labels of a name or a symbol wider than its room, and the unit selector's text, are cut
+///   off at their end (Swing ends them with "...").
 class CustomExpressionPanel final : public QWidget
 {
     Q_OBJECT
@@ -129,18 +135,16 @@ public:
     /// The buttons' widths: at least 100 pixels, at most 200 (Java: "width :100:200").
     static constexpr int kButtonWidth        = 100;
     static constexpr int kButtonMaximumWidth = 200;
-    /// The name's width in a row (Java: "width 200:200:400").
-    static constexpr int kNameWidth        = 200;
-    static constexpr int kNameMaximumWidth = 400;
-    /// The symbol's width in a row (Java: "width :50:200").
-    static constexpr int kSymbolWidth        = 50;
-    static constexpr int kSymbolMaximumWidth = 200;
-    /// The unit selector's width in a row (Java: "width :50:100").
-    static constexpr int kUnitWidth        = 50;
-    static constexpr int kUnitMaximumWidth = 100;
+    /// The name's width in a row, Java's preferred one ("width 200:200:400").
+    static constexpr int kNameWidth = 200;
+    /// The symbol's width in a row, Java's preferred one ("width :50:200").
+    static constexpr int kSymbolWidth = 50;
+    /// The unit selector's width in a row, Java's preferred one ("width :50:100").
+    static constexpr int kUnitWidth = 50;
     /// The vertical gap between the rows (Java: "gapy rel").
     static constexpr int kRelatedGap = 6;
-    /// The width of Java's empty JPanel between a row's groups (a FlowLayout's two gaps of 5).
+    /// The width of Java's empty JPanels in a row, between its groups and before its buttons (a
+    /// FlowLayout's two gaps of 5).
     static constexpr int kFillerWidth = 10;
     /// The thickness of the raised border of a row's name and symbol (Swing's BevelBorder).
     static constexpr int kBevelWidth = 2;

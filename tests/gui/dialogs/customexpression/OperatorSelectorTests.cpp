@@ -84,6 +84,8 @@ TEST_F(OperatorSelectorTest, TheSelectorIsOpenRockets)
               QStringLiteral("Description"));
     EXPECT_EQ(table.columnWidth(0), 45);
     EXPECT_TRUE(table.horizontalHeader()->stretchLastSection());
+    // The columns stay in their places (a deviation: Java's JTableHeader lets them be dragged).
+    EXPECT_FALSE(table.horizontalHeader()->sectionsMovable());
     EXPECT_GE(table.sizeHint().width(), OperatorSelector::kViewportWidth);
     EXPECT_GE(table.sizeHint().height(), OperatorSelector::kViewportHeight);
     EXPECT_EQ(table.selectionMode(), QAbstractItemView::SingleSelection);

@@ -79,6 +79,8 @@ TEST_F(VariableSelectorTest, TheSelectorIsOpenRockets)
     EXPECT_EQ(table.columnWidth(0), 315);
     EXPECT_EQ(table.columnWidth(1), 67);
     EXPECT_TRUE(table.horizontalHeader()->stretchLastSection());
+    // The columns stay in their places (a deviation: Java's JTableHeader lets them be dragged).
+    EXPECT_FALSE(table.horizontalHeader()->sectionsMovable());
     EXPECT_EQ(table.selectionMode(), QAbstractItemView::SingleSelection);
     EXPECT_EQ(table.selectionBehavior(), QAbstractItemView::SelectRows);
 

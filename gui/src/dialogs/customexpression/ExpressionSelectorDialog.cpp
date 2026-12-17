@@ -111,6 +111,8 @@ ExpressionSelectorDialog::ExpressionSelectorDialog(QWidget* parent) : QDialog(pa
     m_table->verticalHeader()->hide();
     m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     m_table->horizontalHeader()->setStretchLastSection(true);
+    // The columns stay in their places (a deviation, see the class comment).
+    m_table->horizontalHeader()->setSectionsMovable(false);
     // "wrap, push, grow".
     layout->addWidget(m_table, 1);
 

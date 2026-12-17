@@ -3,13 +3,10 @@
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
-#include <fstream>
-#include <ios>
 #include <iterator>
 #include <optional>
 #include <span>
 #include <string>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -34,6 +31,7 @@
 #include "QtRocket/file/GeneralRocketLoader.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/dialogs/customexpression/ExpressionBuilderDialog.h"
+#include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/Icons.h"
 #include "QtRocket/gui/util/MakeChild.h"
@@ -105,19 +103,6 @@ namespace
     label->setLineWidth(CustomExpressionPanel::kBevelWidth);
     label->setAutoFillBackground(true);
     return label;
-}
-
-/// Whether @p file can be opened for reading: it exists, is no directory and opens (the rule of
-/// File > Open's "File not found", main/DocumentFileOperations: Java's FileNotFoundException).
-[[nodiscard]] bool canOpenForReading(const std::filesystem::path& file)
-{
-    std::error_code error;
-    if (std::filesystem::is_directory(file, error))
-    {
-        return false;
-    }
-    const std::ifstream stream(file, std::ios::binary);
-    return stream.is_open();
 }
 
 }  // namespace
@@ -247,15 +232,14 @@ void CustomExpressionPanel::addRow(const CustomExpression& expression, std::size
     //: customExpression.Name
     row.nameLabel =
         rowLabel(row.panel, tr("Name") + QStringLiteral(" :"), QStringLiteral("nameLabel"));
+    // Each at Java's preferred width, which a row never leaves (see the class comment).
     row.name = styledRowLabel(row.panel, expression.getName(), QStringLiteral("name"));
-    row.name->setMinimumWidth(kNameWidth);
-    row.name->setMaximumWidth(kNameMaximumWidth);
+    row.name->setFixedWidth(kNameWidth);
     //: customExpression.Symbol
     row.symbolLabel =
         rowLabel(row.panel, tr("Symbol") + QStringLiteral(" :"), QStringLiteral("symbolLabel"));
     row.symbol = styledRowLabel(row.panel, expression.getSymbol(), QStringLiteral("symbol"));
-    row.symbol->setMinimumWidth(kSymbolWidth);
-    row.symbol->setMaximumWidth(kSymbolMaximumWidth);
+    row.symbol->setFixedWidth(kSymbolWidth);
     //: customExpression.Units
     row.unitLabel =
         rowLabel(row.panel, tr("Units") + QStringLiteral(" :"), QStringLiteral("unitLabel"));
@@ -264,8 +248,7 @@ void CustomExpressionPanel::addRow(const CustomExpression& expression, std::size
     const FlightDataType& type = expression.getType();
     row.unitSelector           = makeChild<UnitSelector>(row.panel, type.getUnitGroup());
     row.unitSelector->setObjectName(QStringLiteral("unitSelector"));
-    row.unitSelector->setMinimumWidth(kUnitWidth);
-    row.unitSelector->setMaximumWidth(kUnitMaximumWidth);
+    row.unitSelector->setFixedWidth(kUnitWidth);
 
     //: customExpression.Units.but.ttip.MoveUp
     row.upButton =
@@ -292,16 +275,17 @@ void CustomExpressionPanel::addRow(const CustomExpression& expression, std::size
     row.downButton->setVisible(index + 1 != count);
 
     // nameLabel, name ("growx"), a filler, symbolLabel, symbol, a filler, unitLabel,
-    // unitSelector, a filler ("growx"), then the buttons ("right").
+    // unitSelector, a filler ("growx"), then the buttons ("right"); the row at its preferred
+    // width, where nothing grows and each filler is an empty JPanel's preferred width.
     line->addWidget(row.nameLabel);
-    line->addWidget(row.name, 1);
+    line->addWidget(row.name);
     line->addSpacing(kFillerWidth);
     line->addWidget(row.symbolLabel);
     line->addWidget(row.symbol);
     line->addSpacing(kFillerWidth);
     line->addWidget(row.unitLabel);
     line->addWidget(row.unitSelector);
-    line->addStretch(1);
+    line->addSpacing(kFillerWidth);
     line->addWidget(row.upButton);
     line->addWidget(row.downButton);
     line->addWidget(row.editButton);
@@ -316,8 +300,9 @@ void CustomExpressionPanel::addRow(const CustomExpression& expression, std::size
     connect(row.deleteButton, &QPushButton::clicked, this,
             guarded([this, index] { deleteExpression(index); }, panelContext()));
 
-    // Above the stretch that keeps the rows at the top.
-    m_rowsLayout->insertWidget(static_cast<int>(index), row.panel);
+    // Above the stretch that keeps the rows at the top, at the left at its preferred width
+    // (Java: add(se, "wrap") in a MigLayout without "fill").
+    m_rowsLayout->insertWidget(static_cast<int>(index), row.panel, 0, Qt::AlignLeft);
     m_rows.push_back(row);
 }
 
@@ -441,7 +426,7 @@ void CustomExpressionPanel::importExpressions()
     // Java: GeneralRocketLoader(importFile).load(), every expression of it added; a
     // RocketLoadException only logged.
     std::optional<QString> failure;
-    if (!canOpenForReading(chosen))
+    if (!FileNames::canOpenForReading(chosen))
     {
         //: BasicFrame's text (not in messages.properties), as File > Open shows it
         failure = tr("File not found: %1").arg(displayName);
@@ -479,7 +464,7 @@ void CustomExpressionPanel::importExpressions()
 void CustomExpressionPanel::showLoadFailure(const QString& line) const
 {
     // OpenRocket bug 154, its GUI part: Java only logs "Error opening document to import
-    // expressions from." (CustomExpressionPanel.java:145-147), and the user sees nothing happen.
+    // expressions from." (CustomExpressionPanel.java:111-113), and the user sees nothing happen.
     m_services.prompts().showMessage(window(), {.severity = UserPrompts::Severity::ERROR,
                                                 //: BasicFrame's text (not in messages.properties)
                                                 .title = tr("Error opening file"),
