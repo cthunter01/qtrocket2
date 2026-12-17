@@ -3,13 +3,16 @@
 // SimulationTableCSVExport.class) as the accessory of the file chooser
 // (SimulationPanel.setUpSimExportCSVFileChooser(), which has no JUnit test). The panel itself, its
 // texts and tooltips are CsvOptionPanelTest's; here the question around it: its texts, the values
-// it starts with and answers, OK, Cancel, Esc and a parent that goes. WidgetUserPrompts asks it
+// it starts with and answers, OK, Cancel, Esc and a parent that goes; and from Milestone 7 the
+// comment options of the rocket optimizer's Save path (CsvOptionPanel(GeneralOptimizationDialog.
+// class, "Include header line", ...)), their check boxes and ticks. WidgetUserPrompts asks it
 // after its file dialog (WidgetFileDialogTest in main/WidgetUserPromptsTests.cpp).
 
 #include "QtRocket/gui/dialogs/simulation/CsvOptionsDialog.h"
 
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -32,9 +35,11 @@
 
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
+#include "QtRocket/gui/settings/CsvOptionPreferences.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
 #include "QtRocket/gui/widgets/CsvOptionPanel.h"
 #include "QtRocket/gui/widgets/FieldSeparatorComboBox.h"
+#include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui
 {
@@ -48,6 +53,21 @@ using CsvOptionsDialogTest = Gui::Test::GuiTest;
 [[nodiscard]] QString tableExportTitle()
 {
     return QStringLiteral("Save as CSV file");
+}
+
+/// The base class name of the optimizer's Save path (CsvOptionPreferences).
+[[nodiscard]] std::string savePathClass()
+{
+    return std::string(CsvOptionPreferences::kGeneralOptimizationDialog);
+}
+
+/// The comment option of the optimizer's Save path (GeneralOptimizationDialog.export.header and
+/// .export.header.ttip).
+[[nodiscard]] std::vector<CsvOptionPanel::CommentOption> savePathOptions()
+{
+    return {{.text    = QStringLiteral("Include header line"),
+             .toolTip = QStringLiteral(
+                 "Include a header line as the first line containing the field descriptions.")}};
 }
 
 /// Values other than the defaults, without comment options (the table export's).
@@ -214,6 +234,53 @@ TEST_F(CsvOptionsDialogTest, ReturnInATypedSeparatorAnswersItWhole)
         CsvOptionsDialog::ask(nullptr, tableExportTitle(), someValues());
     ASSERT_TRUE(answer.has_value());
     EXPECT_EQ(answer.value_or(CsvOptionValues{}).fieldSeparator, QStringLiteral("<->"));
+}
+
+TEST_F(CsvOptionsDialogTest, ShowsTheCommentOptionsItIsGivenAndAnswersTheirTicks)
+{
+    // The optimizer's Save path: CsvOptionPanel(GeneralOptimizationDialog.class,
+    // export.header, export.header.ttip), its check box above the comment character.
+    CsvOptionValues values = someValues();
+    values.commentOptions  = {false};
+    const CsvOptionsDialog dialog(tableExportTitle(), values, savePathClass(), savePathOptions());
+    const CsvOptionPanel&  panel = dialog.optionPanel();
+    EXPECT_EQ(panel.baseClassName(), "GeneralOptimizationDialog");
+    ASSERT_EQ(panel.optionCount(), 1U);
+    const QCheckBox* const header = panel.optionCheckBox(0);
+    EXPECT_EQ(header->objectName(), QStringLiteral("options"));
+    EXPECT_EQ(header->text(), QStringLiteral("Include header line"));
+    EXPECT_EQ(header->toolTip(), QStringLiteral("Include a header line as the first line "
+                                                "containing the field descriptions."));
+    EXPECT_EQ(header->parentWidget(), panel.commentsGroup());
+    EXPECT_FALSE(header->isChecked());
+    EXPECT_EQ(dialog.values(), values);
+
+    // The tick shown is the tick answered.
+    panel.optionCheckBox(0)->setChecked(true);
+    values.commentOptions = {true};
+    EXPECT_EQ(dialog.values(), values);
+
+    // Values without a tick for each comment option are a programming error.
+    EXPECT_THROW(
+        CsvOptionsDialog(tableExportTitle(), someValues(), savePathClass(), savePathOptions()),
+        BugError);
+}
+
+TEST_F(CsvOptionsDialogTest, OkAnswersTheCommentOptionsTicked)
+{
+    CsvOptionValues values = someValues();
+    values.commentOptions  = {true};
+    const Gui::Test::NextModalDialog untick([](QWidget& widget) {
+        auto* const dialog = qobject_cast<CsvOptionsDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        dialog->optionPanel().optionCheckBox(0)->setChecked(false);
+        dialog->okButton()->click();
+    });
+    CsvOptionValues                  answered = someValues();
+    answered.commentOptions                   = {false};
+    EXPECT_EQ(CsvOptionsDialog::ask(nullptr, tableExportTitle(), values, savePathClass(),
+                                    savePathOptions()),
+              std::optional(answered));
 }
 
 TEST_F(CsvOptionsDialogTest, CancelEscOrAParentThatGoesAnswerNone)

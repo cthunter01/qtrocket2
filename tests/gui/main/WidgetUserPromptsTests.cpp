@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -78,6 +79,7 @@
 #include "QtRocket/gui/dialogs/TextureCreationDialog.h"
 #include "QtRocket/gui/dialogs/WarningDialog.h"
 #include "QtRocket/gui/dialogs/simulation/CsvOptionsDialog.h"
+#include "QtRocket/gui/settings/CsvOptionPreferences.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
@@ -1848,6 +1850,71 @@ TEST_F(WidgetFileDialogTest, ASaveWithCsvOptionsAsksForThemAfterTheFile)
         EXPECT_EQ(prompts.askSaveFile(parent.get(), request), std::nullopt);
     }
     EXPECT_EQ(parent, nullptr);
+}
+
+/// What the CSV options question showed of its panel's comment options.
+struct CommentOptionsSeen
+{
+    std::string baseClassName;
+    QStringList texts;
+    QStringList toolTips;
+};
+
+/// Records the CSV options question's panel, unticks its first comment option (if any) and answers
+/// OK.
+struct UntickFirstCommentOption
+{
+    CommentOptionsSeen* seen = nullptr;
+
+    void operator()(QWidget& widget) const
+    {
+        auto* const dialog = qobject_cast<CsvOptionsDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        const CsvOptionPanel& panel = dialog->optionPanel();
+        seen->baseClassName         = panel.baseClassName();
+        for (std::size_t i = 0; i < panel.optionCount(); ++i)
+        {
+            seen->texts.append(panel.optionCheckBox(i)->text());
+            seen->toolTips.append(panel.optionCheckBox(i)->toolTip());
+        }
+        // Answered whatever it shows, so that no test waits on it.
+        if (panel.optionCount() > 0)
+        {
+            panel.optionCheckBox(0)->setChecked(false);
+        }
+        dialog->okButton()->click();
+    }
+};
+
+TEST_F(WidgetFileDialogTest, ASavesCommentOptionsAreAskedWithItsCsvOptions)
+{
+    // The optimizer's Save path (GeneralOptimizationDialog.savePath()): the CSV options of the
+    // class GeneralOptimizationDialog with its comment option "Include header line".
+    WidgetUserPrompts                         prompts;
+    std::optional<Gui::Test::NextModalDialog> options;
+    CommentOptionsSeen                        seen;
+    UserPrompts::SaveFileRequest              request = tableExportRequest(directory().path());
+    CsvOptionValues values    = request.csvOptions.value_or(CsvOptionValues{});
+    values.commentOptions     = {true};
+    request.csvOptions        = values;
+    request.csvBaseClassName  = std::string(CsvOptionPreferences::kGeneralOptimizationDialog);
+    request.csvCommentOptions = {
+        {.text = QStringLiteral("Include header line"), .toolTip = QStringLiteral("The tip.")}};
+    std::optional<UserPrompts::SaveFileAnswer> answer;
+    {
+        const Gui::Test::NextModalDialog choose(
+            ThenNext{.first  = ChooseFile{.file = path("path.csv"), .seen = nullptr},
+                     .second = UntickFirstCommentOption{.seen = &seen},
+                     .next   = &options});
+        answer = prompts.askSaveFile(nullptr, request);
+    }
+    options.reset();
+    EXPECT_EQ(seen.baseClassName, "GeneralOptimizationDialog");
+    EXPECT_EQ(seen.texts, QStringList{QStringLiteral("Include header line")});
+    EXPECT_EQ(seen.toolTips, QStringList{QStringLiteral("The tip.")});
+    CsvOptionValues chosen = request.csvOptions.value_or(CsvOptionValues{});
+    chosen.commentOptions  = {false};
+    EXPECT_EQ(csvOptionsOf(answer), std::optional(chosen));
 }
 
 /// Answers the next popup menu that the code under test opens (QMenu::exec()), as

@@ -64,8 +64,9 @@ class GuiServices;
 ///   / \ : * ? " < > | (SaveFileNames, the name relative to the dialog's directory) and asks
 ///   again, in that directory with that name; a save that offers a storage option asks "Save
 ///   options" (StorageOptionsDialog) once the file is chosen, whose Cancel cancels it, and a
-///   save with CSV options (the simulation table's export) asks them in the same way
-///   (dialogs/simulation/CsvOptionsDialog, titled as the save; the user's decision U-M4-6); a
+///   save with CSV options (the simulation table's export, the optimizer's Save path) asks them
+///   in the same way (dialogs/simulation/CsvOptionsDialog, titled as the save, with the request's
+///   base class name and comment options; the user's decision U-M4-6); a
 ///   request for a file or a directory (OpenFileSelection::FILES_AND_DIRECTORIES: the
 ///   preferences' Add) first opens a menu "File..." / "Directory..." below the widget that asks
 ///   (the Add button; at the mouse pointer when a window asks), then the platform's dialog for

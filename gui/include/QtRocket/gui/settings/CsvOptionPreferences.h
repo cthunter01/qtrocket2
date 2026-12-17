@@ -27,16 +27,18 @@ namespace QtRocket::Gui
 /// - "ExportExponentialNotation": a boolean, true by default;
 /// - "ExportCommentCharacter": the comment starter, "#" by default;
 /// - each comment option of the panel of the class B (its getSimpleName(), the base class
-///   name: "SimulationExportPanel", "SimulationTableCSVExport") under "csvOptions.B.<index>"
-///   (GuiPreferenceKeys::csvOptionKey()), a boolean, true by default;
+///   name: "SimulationExportPanel", "SimulationTableCSVExport", "CAExportPanel",
+///   "GeneralOptimizationDialog") under "csvOptions.B.<index>" (GuiPreferenceKeys::csvOptionKey()),
+///   a boolean, true by default;
 /// - each flight data type's tick in the node "exports" (GuiPreferenceKeys::kExportsNode) under
 ///   the type's English name (FlightDataType::getName(), Java's getName()), false by default;
 /// - each component analysis data type's tick in the node "exportsComponentAnalysis"
 ///   (GuiPreferenceKeys::kExportsComponentAnalysisNode) under the type's English name with its
 ///   HTML (CADataType::getName(); SwingPreferences.java:856-864), false by default.
 /// The first four are shared by every panel: the simulation data's export, the simulation
-/// table's, the component analysis' export ("CAExportPanel") and the field separator of the wind
-/// levels' CSV import (Java: FieldSeparatorComboBox.loadFromExportPreferences()).
+/// table's, the component analysis' export ("CAExportPanel"), the rocket optimizer's Save path
+/// ("GeneralOptimizationDialog") and the field separator of the wind levels' CSV import (Java:
+/// FieldSeparatorComboBox.loadFromExportPreferences()).
 ///
 /// Reading is as the panel's constructor reads (load()): every value is the stored one, or the
 /// default when the key is absent or does not parse (Java's getInt() and getBoolean()), with the
@@ -94,6 +96,17 @@ public:
     static constexpr std::size_t kComponentAnalysisFieldDescriptionsOption = 1;
     /// The number of the component analysis export's comment options.
     static constexpr std::size_t kCAExportOptionCount = 2;
+
+    /// The base class name of the rocket optimizer's Save path (GeneralOptimizationDialog.class:
+    /// CsvOptionPanel(GeneralOptimizationDialog.class, export.header, export.header.ttip) in
+    /// GeneralOptimizationDialog.savePath()), whose one comment option is
+    /// kOptimizationHeaderOption.
+    static constexpr std::string_view kGeneralOptimizationDialog = "GeneralOptimizationDialog";
+    /// Save path's comment option ("Include header line", GeneralOptimizationDialog.export.header;
+    /// Java reads it as getSelectionOption(0)).
+    static constexpr std::size_t kOptimizationHeaderOption = 0;
+    /// The number of Save path's comment options.
+    static constexpr std::size_t kGeneralOptimizationDialogOptionCount = 1;
 
     /// The range of the decimal places (the panel's SpinnerNumberModel(value, 0, 15, 1)).
     static constexpr int kMinDecimalPlaces = 0;

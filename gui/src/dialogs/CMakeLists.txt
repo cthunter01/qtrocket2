@@ -57,3 +57,6 @@ add_subdirectory(plot)
 
 # The component analysis' dialogs (dialogs/componentanalysis/).
 add_subdirectory(componentanalysis)
+
+# The rocket optimizer's dialogs (dialogs/optimization/).
+add_subdirectory(optimization)

@@ -22,6 +22,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     MakeChildTests.cpp
     MemoryPlotDefaultsTests.cpp
     MenuTextTests.cpp
+    OptimizationTextTests.cpp
     PollingDecalFileWatcherTests.cpp
     PollingSimulationExecutorTests.cpp
     QtStringsTests.cpp

@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -62,11 +63,13 @@
 #include "QtRocket/gui/dialogs/simulation/SimulationRunDialog.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/SaveFileNames.h"
+#include "QtRocket/gui/settings/CsvOptionPreferences.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/gui/widgets/CsvOptionPanel.h"
 #include "QtRocket/gui/widgets/DescriptionArea.h"
 #include "QtRocket/gui/widgets/StyledLabel.h"
 #include "QtRocket/preferences/Preferences.h"
@@ -780,13 +783,24 @@ std::optional<UserPrompts::SaveFileAnswer> WidgetUserPrompts::askSaveFile(
     }
     if (request.csvOptions.has_value())
     {
-        // The CsvOptionPanel accessory of the simulation table's export, asked once the file is
-        // chosen (U-M4-6), titled as the file question.
+        // The CsvOptionPanel accessory of the simulation table's export or the optimizer's Save
+        // path, asked once the file is chosen (U-M4-6), titled as the file question.
         if (parentGone(parent, guard))
         {
             return std::nullopt;
         }
-        answer.csvOptions = CsvOptionsDialog::ask(parent, request.title, *request.csvOptions);
+        std::vector<CsvOptionPanel::CommentOption> comments;
+        comments.reserve(request.csvCommentOptions.size());
+        for (const CsvCommentOption& comment : request.csvCommentOptions)
+        {
+            comments.push_back({.text = comment.text, .toolTip = comment.toolTip});
+        }
+        const std::string baseClassName =
+            request.csvBaseClassName.empty()
+                ? std::string(CsvOptionPreferences::kSimulationTableCsvExport)
+                : request.csvBaseClassName;
+        answer.csvOptions = CsvOptionsDialog::ask(parent, request.title, *request.csvOptions,
+                                                  baseClassName, comments);
         if (!answer.csvOptions.has_value())
         {
             return std::nullopt;
