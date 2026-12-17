@@ -548,7 +548,8 @@ QWidget* GeneralOptimizationDialog::makeOptionsBox(QWidget& content)
     grid.addWidget(m_goalLabel, 2, 0);
     grid.addWidget(m_goalCombo, 2, 1);
 
-    // The sought value ("width 30lp", SpinnerEditor(spinner, 4)) and its unit ("width 20lp");
+    // The sought value ("width 30lp"; Java's SpinnerEditor(spinner, 4) makes its editor four
+    // columns wide, Qt's spin box is as wide as its values need) and its unit ("width 20lp");
     // shown only for "Seek value of", their place kept (MigLayout's hidemode 0).
     //: GeneralOptimizationDialog.lbl.optimizeGoalValue.ttip
     const QString seekTip = tr("Custom value to seek");
@@ -1155,6 +1156,8 @@ void GeneralOptimizationDialog::startOptimization()
     }
     if (m_tableModel->modifiers().empty())
     {
+        // A question runs an event loop, in which the dialog may go with its window.
+        const QPointer<GeneralOptimizationDialog> self(this);
         m_services.prompts().showMessage(
             this, {.severity = UserPrompts::Severity::ERROR,
                    //: GeneralOptimizationDialog.error.selectParams.title
@@ -1162,6 +1165,10 @@ void GeneralOptimizationDialog::startOptimization()
                    //: GeneralOptimizationDialog.error.selectParams.text
                    .lines = QStringList{tr("First select some parameters to optimize from the "
                                            "available parameters.")}});
+        if (self.isNull() || m_closed)
+        {
+            return;
+        }
         setStartButton(false);
         return;
     }
@@ -1191,15 +1198,26 @@ void GeneralOptimizationDialog::startOptimization()
         this, *m_services.simulationExecutor(), m_jobWindow, std::move(parameter), std::move(goal),
         stabilityDomain(), std::span(m_tableModel->modifiers()));
     worker->setPurgeInterval(m_purgeInterval);
+    // What a stopped worker hands over at its end is kept while no other run started (Java's
+    // stopOptimization() leaves its worker's last hand-over to the dialog), never in a new run's
+    // history, path and counters (see the class comment).
     connect(worker, &OptimizationWorker::functionEvaluated, this,
             guarded(
-                [this](const std::vector<FunctionEvaluationData>& evaluations) {
+                [this, worker](const std::vector<FunctionEvaluationData>& evaluations) {
+                    if (isOfAnotherRun(*worker))
+                    {
+                        return;
+                    }
                     functionEvaluated(evaluations);
                 },
                 context()));
     connect(worker, &OptimizationWorker::optimizationStepTaken, this,
             guarded(
                 [this, worker](const std::vector<OptimizationStepData>& steps) {
+                    if (isOfAnotherRun(*worker))
+                    {
+                        return;
+                    }
                     optimizationStepTaken(*worker, steps);
                 },
                 context()));
@@ -1315,10 +1333,15 @@ void GeneralOptimizationDialog::optimizationStepTaken(
     updateCounters();
 }
 
+bool GeneralOptimizationDialog::isOfAnotherRun(const OptimizationWorker& worker) const noexcept
+{
+    return m_worker != nullptr && m_worker != &worker;
+}
+
 void GeneralOptimizationDialog::workerDone(OptimizationWorker&         worker,
                                            const std::optional<Error>& error)
 {
-    if (m_worker != nullptr && m_worker != &worker)
+    if (isOfAnotherRun(worker))
     {
         // A stopped run, whose successor runs (see the class comment).
         dropWorker(worker);

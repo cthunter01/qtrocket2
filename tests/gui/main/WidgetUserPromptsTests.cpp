@@ -1855,6 +1855,7 @@ TEST_F(WidgetFileDialogTest, ASaveWithCsvOptionsAsksForThemAfterTheFile)
 /// What the CSV options question showed of its panel's comment options.
 struct CommentOptionsSeen
 {
+    QString     title;
     std::string baseClassName;
     QStringList texts;
     QStringList toolTips;
@@ -1871,6 +1872,7 @@ struct UntickFirstCommentOption
         auto* const dialog = qobject_cast<CsvOptionsDialog*>(&widget);
         ASSERT_NE(dialog, nullptr);
         const CsvOptionPanel& panel = dialog->optionPanel();
+        seen->title                 = dialog->windowTitle();
         seen->baseClassName         = panel.baseClassName();
         for (std::size_t i = 0; i < panel.optionCount(); ++i)
         {
@@ -1889,11 +1891,14 @@ struct UntickFirstCommentOption
 TEST_F(WidgetFileDialogTest, ASavesCommentOptionsAreAskedWithItsCsvOptions)
 {
     // The optimizer's Save path (GeneralOptimizationDialog.savePath()): the CSV options of the
-    // class GeneralOptimizationDialog with its comment option "Include header line".
+    // class GeneralOptimizationDialog with its comment option "Include header line", after a file
+    // dialog without a title of its own (Java's SaveFileChooser), whose title they take.
     WidgetUserPrompts                         prompts;
     std::optional<Gui::Test::NextModalDialog> options;
+    FileDialogSeen                            fileSeen;
     CommentOptionsSeen                        seen;
     UserPrompts::SaveFileRequest              request = tableExportRequest(directory().path());
+    request.title.clear();
     CsvOptionValues values    = request.csvOptions.value_or(CsvOptionValues{});
     values.commentOptions     = {true};
     request.csvOptions        = values;
@@ -1903,12 +1908,14 @@ TEST_F(WidgetFileDialogTest, ASavesCommentOptionsAreAskedWithItsCsvOptions)
     std::optional<UserPrompts::SaveFileAnswer> answer;
     {
         const Gui::Test::NextModalDialog choose(
-            ThenNext{.first  = ChooseFile{.file = path("path.csv"), .seen = nullptr},
+            ThenNext{.first  = ChooseFile{.file = path("path.csv"), .seen = &fileSeen},
                      .second = UntickFirstCommentOption{.seen = &seen},
                      .next   = &options});
         answer = prompts.askSaveFile(nullptr, request);
     }
     options.reset();
+    EXPECT_FALSE(fileSeen.title.isEmpty());
+    EXPECT_EQ(seen.title, fileSeen.title);
     EXPECT_EQ(seen.baseClassName, "GeneralOptimizationDialog");
     EXPECT_EQ(seen.texts, QStringList{QStringLiteral("Include header line")});
     EXPECT_EQ(seen.toolTips, QStringList{QStringLiteral("The tip.")});

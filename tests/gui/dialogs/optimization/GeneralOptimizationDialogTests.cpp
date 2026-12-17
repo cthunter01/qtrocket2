@@ -28,6 +28,7 @@
 #include "QtRocket/gui/dialogs/optimization/GeneralOptimizationDialog.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -65,6 +66,7 @@
 
 #include "GuiTestSupport.h"
 #include "HeadlessView3DSurface.h"
+#include "HookedUserPrompts.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
@@ -113,7 +115,6 @@
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
-#include "QtRocket/unit/Value.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
@@ -149,6 +150,8 @@ using Mode      = ManualSimulationExecutor::Mode;
 using Modifiers = std::vector<std::shared_ptr<SimulationModifier>>;
 
 constexpr std::string_view kSimpleModelRocket = "A simple model rocket.ork";
+/// The evaluations of the golden case seek-2-cal-fin-height (setUpAFinHeightSeek()'s run).
+constexpr std::size_t kFinHeightSeekEvaluations = 14;
 /// OpenRocket bug 168: the goal's tool tip, which the pins hold as OpenRocket shows it.
 constexpr std::string_view kJavasGoalTip     = "tip=Optimization goal:";
 constexpr std::string_view kQtRocketsGoalTip = "tip=Select the goal of the optimization";
@@ -318,6 +321,12 @@ void processTurns(int count)
     {
         QCoreApplication::processEvents();
     }
+}
+
+/// Delivers the deferred deletions.
+void deliverTheDeletions()
+{
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
 /// The modifier of the dialog's tree of the component named @p component whose English name is
@@ -845,6 +854,48 @@ TEST_F(GeneralOptimizationDialogTest, StartWithoutAModifierShowsOpenRocketsError
                                           "available parameters.")}));
 }
 
+/// Whether the dialog that showDialog() shows over @p window for @p design with @p services, whose
+/// prompts are @p prompts, is left alone by Start without a chosen modifier when the message
+/// "Select optimization parameters" closes it (its window closed during the message's event loop,
+/// the deletion delivered there): it is gone, and nothing touched it after (AddressSanitizer).
+[[nodiscard]] testing::AssertionResult isLeftAloneWhenClosedDuringStartsMessage(
+    OpenRocketDocument& design, const GuiServices& services, Gui::Test::HookedUserPrompts& prompts,
+    QWidget& window)
+{
+    GeneralOptimizationDialog* const shown =
+        GeneralOptimizationDialog::showDialog(design, services, window);
+    if (shown == nullptr)
+    {
+        return testing::AssertionFailure() << "no dialog";
+    }
+    const QPointer<GeneralOptimizationDialog> alive(shown);
+    prompts.beforeNextMessage([shown] {
+        static_cast<void>(shown->close());
+        deliverTheDeletions();
+    });
+    shown->startButton().click();
+    if (!alive.isNull())
+    {
+        return testing::AssertionFailure() << "the dialog is still there";
+    }
+    return testing::AssertionSuccess();
+}
+
+TEST_F(GeneralOptimizationDialogTest, ADialogClosedDuringTheMessageOfStartIsLeftAlone)
+{
+    Gui::Test::TestGuiServices                services;
+    Gui::Test::HookedUserPrompts              prompts;
+    const GuiServices                         hooked = services.services().withPrompts(prompts);
+    const std::unique_ptr<OpenRocketDocument> design =
+        Gui::Test::loadOptimizationDesign(kSimpleModelRocket);
+    ASSERT_NE(design, nullptr);
+    QWidget window;
+    EXPECT_TRUE(isLeftAloneWhenClosedDuringStartsMessage(*design, hooked, prompts, window));
+    ASSERT_EQ(prompts.scripted().prompts().size(), 1U);
+    EXPECT_EQ(prompts.scripted().prompts().front().title,
+              QStringLiteral("Select optimization parameters"));
+}
+
 /// The widgets a run disables (Java's disableComponents), in no order.
 [[nodiscard]] std::vector<const QWidget*> disabledByARun(const GeneralOptimizationDialog& dialog)
 {
@@ -1033,6 +1084,38 @@ TEST_F(GeneralOptimizationDialogTest, ASecondClickBeforeTheWorkerIsDoneResetsThe
     EXPECT_TRUE(turnUntilStartEnabled(dialog));
 }
 
+TEST_F(GeneralOptimizationDialogTest, AStoppedRunsLastHandOverStaysOutOfTheNextRun)
+{
+    // A stopped worker done only after the toggle started a new run (Stop, then the toggle twice
+    // before its end): what it held back and hands over at its end is not the new run's (Java's
+    // dialog added it to the new run's history and path).
+    DialogSetup setup(kSimpleModelRocket);
+    ASSERT_TRUE(setup.ready());
+    GeneralOptimizationDialog& dialog = setup.dialog();
+    // Every hand-over but the first of a run waits for its end.
+    dialog.setPurgeInterval(std::chrono::hours{1});
+    ASSERT_TRUE(setUpAFinHeightSeek(dialog));
+    RunRecord stopped;
+    ASSERT_TRUE(startAndHear(dialog, stopped));
+    processTurns(6);
+    const std::size_t heardBeforeTheStop = stopped.heard.size();
+    dialog.startButton().click();
+    dialog.startButton().click();
+    RunRecord next;
+    ASSERT_TRUE(startAndHear(dialog, next));
+    ASSERT_TRUE(runToTheEnd(next));
+    ASSERT_EQ(stopped.doneCount, 1);
+    EXPECT_GT(stopped.heard.size(), heardBeforeTheStop);
+    // The history, the path and the counters are the new run's alone: the whole golden run.
+    EXPECT_EQ(dialog.evaluationCount(), static_cast<int>(next.heard.size()));
+    EXPECT_EQ(dialog.stepCount(), static_cast<int>(next.steps.size()));
+    EXPECT_EQ(dialog.optimizationPath().size(), next.steps.size() + 1);
+    EXPECT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekEvaluations);
+    EXPECT_EQ(dialog.stepCountLabel().text(), QStringLiteral("11"));
+    EXPECT_EQ(dialog.evaluationCountLabel().text(), QStringLiteral("14"));
+    EXPECT_FALSE(dialog.isRunning());
+}
+
 TEST_F(GeneralOptimizationDialogTest, AFailedRunShowsOpenRocketsMessage)
 {
     // A modifier of a component the design does not have: its current value cannot be read.
@@ -1218,12 +1301,6 @@ TEST_F(GeneralOptimizationDialogTest, TheSettingsClearTheHistory)
 
 // =================================================================================== the results
 
-/// Delivers the deferred deletions.
-void deliverTheDeletions()
-{
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-}
-
 /// The plot dialog that Plot path showed over @p dialog (a test failure and null unless there is
 /// exactly one), its readout silenced.
 [[nodiscard]] OptimizationPlotDialog* plotShownBy(const GeneralOptimizationDialog& dialog)
@@ -1309,47 +1386,43 @@ TEST_F(GeneralOptimizationDialogTest, PlotPathShowsThePathOfATwoDimensionalRun)
     deliverTheDeletions();
 }
 
-/// The row Save path writes of @p evaluation with @p separator (Java's savePath()): each
-/// modifier's value in its unit, the stability in its unit when @p stability, the parameter's
-/// value in @p goal or "N/A", each TextUtil.doubleToString().
-[[nodiscard]] std::string pathRowOf(const FunctionEvaluationData& evaluation,
-                                    const std::string& separator, bool stability, const Unit& goal)
-{
-    std::string row;
-    for (const Value& value : evaluation.state)
-    {
-        row += Strings::doubleToString(value.getUnitValue()) + separator;
-    }
-    if (stability)
-    {
-        if (!evaluation.domainReference.has_value())
-        {
-            ADD_FAILURE() << "an evaluation without a stability";
-            return {};
-        }
-        row += Strings::doubleToString(evaluation.domainReference->getUnitValue()) + separator;
-    }
-    if (evaluation.parameterValue.has_value())
-    {
-        row += Strings::doubleToString(goal.toUnit(evaluation.parameterValue->getValue()));
-    }
-    else
-    {
-        row += "N/A";
-    }
-    return row + '\n';
-}
+/// The rows of the golden case seek-2-cal-fin-height (tests/data/goldens/analysis/optimizer/
+/// seek-2-cal-fin-height.json: its 14 evaluations in their order, which the dialog's run gives
+/// exactly, GeneralOptimizationDialogGolden), as OpenRocket's savePath() writes them: the fin
+/// height in its unit, cm, then the stability in cal, each TextUtil.doubleToString() of the
+/// golden's values (3 decimals, the trailing zeros trimmed). The stability is the domain's
+/// reference and the parameter's value alike.
+constexpr std::array<std::pair<std::string_view, std::string_view>, kFinHeightSeekEvaluations>
+    kFinHeightSeekRows{{
+        {"1.5", "1.154"},
+        {"6", "3.904"},
+        {"3.219", "3.426"},
+        {"4.281", "3.768"},
+        {"2.562", "2.968"},
+        {"2.157", "2.5"},
+        {"1.906", "2.095"},
+        {"1.751", "1.785"},
+        {"2.002", "2.263"},
+        {"1.847", "1.983"},
+        {"1.81", "1.91"},
+        {"1.869", "2.027"},
+        {"1.833", "1.956"},
+        {"1.855", "2"},
+    }};
 
-/// The rows Save path writes of @p dialog's history with @p separator (pathRowOf()), the
-/// parameter in the sought value's unit.
-[[nodiscard]] std::string pathRowsOf(const GeneralOptimizationDialog& dialog,
-                                     const std::string& separator, bool stability)
+/// The rows of kFinHeightSeekRows with @p separator: the fin height, the stability column when
+/// @p stability (a stability box ticked), then the parameter's value.
+[[nodiscard]] std::string finHeightSeekRows(std::string_view separator, bool stability)
 {
-    const Unit& goal = dialog.seekUnitSelector().getSelectedUnit();
     std::string text;
-    for (const FunctionEvaluationData& evaluation : dialog.evaluationHistory())
+    for (const auto& [height, calibers] : kFinHeightSeekRows)
     {
-        text += pathRowOf(evaluation, separator, stability, goal);
+        text.append(height).append(separator);
+        if (stability)
+        {
+            text.append(calibers).append(separator);
+        }
+        text.append(calibers).append("\n");
     }
     return text;
 }
@@ -1397,7 +1470,8 @@ TEST_F(GeneralOptimizationDialogTest, PlotPathShowsThePathOfATwoDimensionalRun)
         {.text    = QStringLiteral("Include header line"),
          .toolTip = QStringLiteral("Include a header line as the first line containing the field "
                                    "descriptions.")}};
-    if (request.nameFilters != filters || !request.refuseIllegalNames ||
+    // No title of its own (Java's SaveFileChooser is shown untitled): the file dialog's.
+    if (!request.title.isEmpty() || request.nameFilters != filters || !request.refuseIllegalNames ||
         !request.fileName.isEmpty())
     {
         return testing::AssertionFailure() << "another file chooser";
@@ -1432,10 +1506,12 @@ TEST_F(GeneralOptimizationDialogTest, SavePathWritesTheHistoryWithItsHeaderLine)
     EXPECT_TRUE(isSavePathsQuestion(setup.prompts().saveFileRequests().front(),
                                     pathOptions(",", "#", true)));
     EXPECT_EQ(setup.prompts().prompts().size(), 1U);
-    // The header line: each modifier, the stability (a stability box ticked), the parameter.
+    // The header line: each modifier, the stability (a stability box ticked), the parameter; then
+    // OpenRocket's rows of the golden run.
+    ASSERT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekRows.size());
     EXPECT_EQ(textOfTheFile(directory.resolve("path.csv")),
               "#Trapezoidal fin set: Height / cm,Stability / cal,Stability (cal) / cal\n" +
-                  pathRowsOf(dialog, ",", true));
+                  finHeightSeekRows(",", true));
 }
 
 TEST_F(GeneralOptimizationDialogTest, SavePathWithoutItsHeaderLineWritesTheRowsAlone)
@@ -1454,12 +1530,9 @@ TEST_F(GeneralOptimizationDialogTest, SavePathWithoutItsHeaderLineWritesTheRowsA
     setup.scriptedPrompts().answerSaveFile(savePathAnswer(file, pathOptions(";", "%", false)));
     setup.scriptedPrompts().answerOverwrite(true);
     dialog.saveButton().click();
-    const std::string rows = pathRowsOf(dialog, ";", false);
-    EXPECT_EQ(textOfTheFile(file), rows);
-    EXPECT_EQ(std::ranges::count(rows, '\n'),
-              static_cast<std::ptrdiff_t>(dialog.evaluationHistory().size()));
-    EXPECT_EQ(std::ranges::count(rows, ';'),
-              static_cast<std::ptrdiff_t>(dialog.evaluationHistory().size()));
+    // No stability column: the golden run's evaluations, all above the limit not ticked, the same.
+    ASSERT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekRows.size());
+    EXPECT_EQ(textOfTheFile(file), finHeightSeekRows(";", false));
 
     // The next Save path starts with the options stored; a file that cannot be written shows
     // FileHelper.errorWriting()'s message.

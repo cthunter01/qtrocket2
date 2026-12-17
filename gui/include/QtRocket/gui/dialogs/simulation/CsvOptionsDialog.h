@@ -24,9 +24,10 @@ namespace QtRocket::Gui
 /// setUpSimExportCSVFileChooser(), and from Milestone 7 the rocket optimizer's Save path,
 /// CsvOptionPanel(GeneralOptimizationDialog.class, "Include header line", its tool tip) of
 /// GeneralOptimizationDialog.savePath(). A question titled as the file question it follows (the
-/// chooser that holds Java's panel: "Save as CSV file"), without an icon, whose message is the
-/// panel ("csvOptions"): "Format settings" (the field separator, the decimal places, the
-/// exponential notation) and "Comments", which shows a check box for each comment option the
+/// chooser that holds Java's panel: "Save as CSV file"; Save path's, which has no title of its
+/// own, Qt's "Save As"), without an icon, whose message is the panel ("csvOptions"): "Format
+/// settings" (the field separator, the decimal places, the exponential notation) and
+/// "Comments", which shows a check box for each comment option the
 /// question is given (CsvOptionPanel's includeComments, "options"), then the comment character:
 /// the table export has none (Java's table export stores the comment character and never uses
 /// it); then OK, the initial option, and Cancel. OK answers the values shown; Cancel and closing

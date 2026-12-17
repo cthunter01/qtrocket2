@@ -128,10 +128,11 @@ class UnitSpinBox;
 /// - "Plot path" shows the path and the history in OptimizationPlotDialog (showPlot(): over the
 ///   dialog, modal to the application, deleted once closed), the parameter's values in the sought
 ///   value's unit, the modifiers' components named as the working copy names them.
-/// - "Save path" (Java's savePath()) asks for a CSV file (UserPrompts::askSaveFile(): a
-///   SaveFileChooser's illegal names, the CSV filter and every file, the default directory, then
-///   the CSV options of CsvOptionPreferences::kGeneralOptimizationDialog with the comment option
-///   "Include header line"), forces the extension ".csv", asks before it overwrites a file
+/// - "Save path" (Java's savePath()) asks for a CSV file (UserPrompts::askSaveFile(): without a
+///   title of its own, as Java's SaveFileChooser, a SaveFileChooser's illegal names, the CSV
+///   filter and every file, the default directory, then the CSV options of
+///   CsvOptionPreferences::kGeneralOptimizationDialog with the comment option "Include header
+///   line"), forces the extension ".csv", asks before it overwrites a file
 ///   (FileHelper.confirmWrite()), stores the options and writes the history (pathText()): with
 ///   the header, the comment character and "<component>: <modifier> / <unit>", "Stability /
 ///   <unit>" while a stability box is ticked and "<parameter> / <sought value's unit>", separated
@@ -187,8 +188,11 @@ class UnitSpinBox;
 /// - The parameters are those of the Mach number of the preferences when the dialog is made (Java
 ///   reads it at every evaluation).
 /// - A stopped run whose worker is done after a new run started (Java's toggle clicked three
-///   times before the stopped worker ends) leaves the new run alone; Java's done() then forgot the
-///   new worker, which ran on unseen.
+///   times before the stopped worker ends) leaves the new run alone: neither what it hands over
+///   at its end (the new run's history, path, counters and the simulation of the copy) nor its
+///   done() reach the new run; Java's handed it into the new run's history and path, and its
+///   done() then forgot the new worker, which ran on unseen. What the stopped worker hands over
+///   before another run starts is kept, as in Java.
 /// - The dialog is a child of its window (Java: owned by it), centred over it by Qt where Java
 ///   places it at ((parent width - 1200) / 2, 100) of the screen; its first size is its contents'
 ///   (Java's pack()), at most the screen's available size.
@@ -232,11 +236,11 @@ public:
     static constexpr int kFigureHeight = 200;
     /// The least width of the best value ("wmin 60lp").
     static constexpr int kBestValueMinWidth = 60;
-    /// The sought value's and its unit selector's widths ("width 30lp", "width 20lp"), and the
-    /// spin box's columns (SpinnerEditor(spinner, 4)).
+    /// The sought value's and its unit selector's widths ("width 30lp", "width 20lp"; the spin
+    /// box is as wide as its values need, where Java's SpinnerEditor(spinner, 4) makes its editor
+    /// four columns wide).
     static constexpr int kSeekSpinnerWidth = 30;
     static constexpr int kSeekUnitWidth    = 20;
-    static constexpr int kSeekColumns      = 4;
     /// MigLayout's gaps: related, unrelated and paragraph.
     static constexpr int kRelatedGap   = 4;
     static constexpr int kUnrelatedGap = 8;
@@ -518,10 +522,13 @@ private:
 
     // ---------------------------------------------------------------- the worker's hand-overs
 
-    void functionEvaluated(const std::vector<FunctionEvaluationData>& evaluations);
-    void optimizationStepTaken(const OptimizationWorker&                worker,
-                               const std::vector<OptimizationStepData>& steps);
-    void workerDone(OptimizationWorker& worker, const std::optional<Error>& error);
+    /// Whether @p worker is a stopped run's while another run goes on (its hand-overs and its
+    /// done() are not that run's).
+    [[nodiscard]] bool isOfAnotherRun(const OptimizationWorker& worker) const noexcept;
+    void               functionEvaluated(const std::vector<FunctionEvaluationData>& evaluations);
+    void               optimizationStepTaken(const OptimizationWorker&                worker,
+                                             const std::vector<OptimizationStepData>& steps);
+    void               workerDone(OptimizationWorker& worker, const std::optional<Error>& error);
 
     /// Ends the dialog (done(), closeEvent(), the destructor): every worker stopped and dropped
     /// (OpenRocket bug 160), nothing of it heard again. Nothing the second time.
