@@ -3,6 +3,7 @@
 #include <chrono>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include <QDialog>
@@ -41,6 +42,7 @@ class Unit;
 namespace QtRocket::Gui
 {
 
+struct CsvOptionValues;
 class DescriptionArea;
 class DoubleBinding;
 class OptimizationWorker;
@@ -122,8 +124,39 @@ class UnitSpinBox;
 /// startLockInterval() (Java's 750 ms Timer: "to prevent accidentally starting a new optimization
 /// when trying to stop it").
 ///
-/// Plot path, Save path, Apply optimization and Reset are there with their texts, tool tips and
-/// enabling, but answered by run 3's part P5 (connected there).
+/// The results (GeneralOptimizationDialog.java:558-602, :866-930, :1144-1242):
+/// - "Plot path" shows the path and the history in OptimizationPlotDialog (showPlot(): over the
+///   dialog, modal to the application, deleted once closed), the parameter's values in the sought
+///   value's unit, the modifiers' components named as the working copy names them.
+/// - "Save path" (Java's savePath()) asks for a CSV file (UserPrompts::askSaveFile(): a
+///   SaveFileChooser's illegal names, the CSV filter and every file, the default directory, then
+///   the CSV options of CsvOptionPreferences::kGeneralOptimizationDialog with the comment option
+///   "Include header line"), forces the extension ".csv", asks before it overwrites a file
+///   (FileHelper.confirmWrite()), stores the options and writes the history (pathText()): with
+///   the header, the comment character and "<component>: <modifier> / <unit>", "Stability /
+///   <unit>" while a stability box is ticked and "<parameter> / <sought value's unit>", separated
+///   by the field separator; then a row per evaluation in the history's order: each modifier's
+///   value in its unit, the stability in its unit while a box is ticked and the parameter's value
+///   in the sought value's unit ("N/A" outside the domain), each TextUtil.doubleToString()
+///   (Strings::doubleToString(): the decimal places and the notation of the options are not
+///   used, as in OpenRocket); lines end with '\n'. A file that cannot be written shows "Error
+///   writing file" (FileHelper.errorWriting()).
+/// - "Apply optimization" (Java's applyDesign()) replaces the stages of the design's rocket by
+///   copies of those of the selected simulation's rocket of the working copy, with their ids
+///   (copyRocketWithOriginalId()): one undoable step "Apply optimization" (startUndo(),
+///   stopUndo()), the design's rocket frozen meanwhile, so that its listeners hear one change of
+///   the tree, by which time every component they knew is replaced (they keep ids: the design
+///   window's selection, its 3D view; an open configuration dialog closes). The replaced
+///   components go once that event was heard (as Rocket::loadFrom()). Only the rocket is applied,
+///   not the simulations (Java's TODO).
+/// - "Reset" (Java's resetDesign()) clears the history and makes a new working copy of the design
+///   (OpenRocketDocument::copy()) with its parameters and modifiers; the chosen modifiers become
+///   the new copy's equal ones (SimulationModifierTreeModel::findModifier()), each with the old
+///   one's Minimum and Maximum (those whose component the design no longer has go); the simulation
+///   and the parameter of the same texts are chosen again, which, as Java's setSelectedIndex(),
+///   answers both choices (the sought value back to 0 in the parameter's unit); and the figure
+///   shows the new copy (OpenRocket bug 165, below). The old copy lives until the figure that
+///   showed it is gone.
 ///
 /// Lifetime and ownership: the dialog is made for a design window (the parent given; its flights
 /// are jobs of the parent's window, abandoned when that window goes; a dialog without a parent
@@ -161,6 +194,17 @@ class UnitSpinBox;
 ///   (Java's pack()), at most the screen's available size.
 /// - A modifier that cannot initialize the selected simulation at Start (a BugError, Java's
 ///   BugException) resets the toggle and the run.
+/// - OpenRocket bug 165: after Reset the figure shows the new working copy, and so follows the
+///   later runs; OpenRocket's figure, made once, keeps showing the previous copy (the rocket of
+///   the last run, or of the design when Reset was clicked), which no later run changes.
+/// - Reset commits the table's open editor itself before it maps the ranges (as Add does), so
+///   that a Minimum or a Maximum being typed goes to the new copy's modifier; Java's table commits
+///   it when the click takes the focus (terminateEditOnFocusLost): the same for the user.
+/// - Save path asks its CSV options after the file (CsvOptionsDialog, U-M4-6), where Java's
+///   SaveFileChooser shows its CsvOptionPanel as an accessory.
+/// - Save path with a stability box ticked and an evaluation without a stability (unreachable:
+///   OpenRocket bug 164's fix clears the history when a box is ticked, and every evaluation of a
+///   stability domain has one) is a BugError, Java's NullPointerException.
 class GeneralOptimizationDialog final : public QDialog
 {
     Q_OBJECT
@@ -410,8 +454,8 @@ private:
     void connectWidgets();
 
     /// Shows the 2D figure of @p rocket (a rocket of the working copy) in place of the one shown,
-    /// fitted (Java builds its figure once; run 3's P5 shows the new copy's after Reset, OpenRocket
-    /// bug 165).
+    /// fitted, the old one hidden and deleted later (Java builds its figure once; Reset shows the
+    /// new copy's, OpenRocket bug 165).
     void showFigureOf(Rocket& rocket);
 
     // ---------------------------------------------------------------- Java's methods
@@ -452,6 +496,25 @@ private:
 
     /// The domain of the stability limits now (see the class comment).
     [[nodiscard]] std::shared_ptr<const SimulationDomain> stabilityDomain() const;
+
+    // ---------------------------------------------------------------- the results
+
+    /// "Plot path" (Java's plotButton action).
+    void plotPath();
+    /// Java's savePath(): the questions, then the file (see the class comment).
+    void savePath();
+    /// The text "Save path" writes of the history with the field separator and the comment
+    /// character of @p options, the header line when @p includeHeader (see the class comment).
+    /// @throws BugError when the history is empty, or an evaluation has no stability while a
+    ///         stability box is ticked
+    [[nodiscard]] std::string pathText(const CsvOptionValues& options, bool includeHeader) const;
+    /// Java's applyDesign().
+    void applyDesign();
+    /// Java's applyDesign()'s finally: the design's rocket thawed, then the undo step ended (also
+    /// when the thaw throws).
+    void endApply(Rocket& destination);
+    /// Java's resetDesign().
+    void resetDesign();
 
     // ---------------------------------------------------------------- the worker's hand-overs
 

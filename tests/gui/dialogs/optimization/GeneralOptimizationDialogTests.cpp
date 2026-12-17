@@ -6,21 +6,32 @@
 //   optimizer goldens (GoldenOptimizer.h) driven through the widgets (the modifiers chosen in the
 //   tree and added, the simulation, the parameter, the goal and the required stability chosen,
 //   Start): OpenRocket's path (goldenOptimizerDifferences() empty), a stability evaluation needing
-//   no flight (the run's exit, plan 14.7);
+//   no flight (the run's exit, plan 14.7); and the walk of OpenRocket's dialog after the probe's
+//   three modifiers were added and the table's first row selected;
 // - GeneralOptimizationDialogTest: the message of a design without simulations, the simulations'
 //   names, Add, Delete and Delete all with their enabling and the description, the sought value,
 //   Start without a modifier, a run's states (what it disables, the counters, the working copy
 //   following the steps, the design untouched), Stop in its two phases and the toggle's lock, a
 //   failure's message, and OpenRocket bugs 160 (every close of the dialog stops its run), 164 (a
-//   stability box or a range clears the history) and 168 (the goal's tool tip).
+//   stability box or a range clears the history) and 168 (the goal's tool tip); and the results
+//   (run 3's part P5): Plot path of a one and a two dimensional run, Save path's text with and
+//   without its header line (its question, the options stored, an overwrite, a file that cannot
+//   be written), Apply optimization (the design's rocket replaced in one undo step and one change
+//   of the tree, Undo and Redo) and Reset (a new working copy, the chosen modifiers mapped with
+//   their ranges, those of a component the design no longer has dropped, and OpenRocket bug 165:
+//   the figure shows the new copy);
+// - GeneralOptimizationDialogWindowTest: Apply optimization in a design window, across an open
+//   configuration dialog, the window's 3D view and its selection, and the window's Undo.
 // Flights: only "A simple model rocket" #1 asks for any, and they never fly (the tests' executor in
 // its STEPPED mode, the chaotic-flight rule: nothing of a flight is compared here).
 
 #include "QtRocket/gui/dialogs/optimization/GeneralOptimizationDialog.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <filesystem>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -31,13 +42,18 @@
 #include <utility>
 #include <vector>
 
+#include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QEvent>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QLayout>
+#include <QList>
 #include <QModelIndex>
 #include <QObject>
+#include <QPointer>
 #include <QPushButton>
 #include <QString>
 #include <QStringList>
@@ -48,17 +64,37 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "HeadlessView3DSurface.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/figure3d/Scene3DOrchestrator.h"
 #include "QtRocket/gui/binding/DoubleBinding.h"
+#include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/dialogs/optimization/OptimizationPlotDialog.h"
 #include "QtRocket/gui/dialogs/optimization/OptimizationWorker.h"
 #include "QtRocket/gui/dialogs/optimization/ParameterSelectionTable.h"
 #include "QtRocket/gui/dialogs/optimization/ParameterSelectionTableModel.h"
 #include "QtRocket/gui/dialogs/optimization/SimulationModifierTree.h"
 #include "QtRocket/gui/dialogs/optimization/SimulationModifierTreeModel.h"
+#include "QtRocket/gui/figure/DesignViewType.h"
+#include "QtRocket/gui/figure/RocketFigure.h"
+#include "QtRocket/gui/figure/RocketPanel.h"
+#include "QtRocket/gui/figure/ScaleScrollArea.h"
+#include "QtRocket/gui/figure3d/View3D.h"
+#include "QtRocket/gui/main/DesignPanel.h"
+#include "QtRocket/gui/main/MainWindow.h"
+#include "QtRocket/gui/main/OpenRocketClipboard.h"
+#include "QtRocket/gui/main/UndoRedoActions.h"
+#include "QtRocket/gui/main/WindowManager.h"
+#include "QtRocket/gui/plot/OptimizationPlot.h"
+#include "QtRocket/gui/tree/DocumentSelectionModel.h"
+#include "QtRocket/gui/util/CsvOptionValues.h"
+#include "QtRocket/gui/util/FileNames.h"
+#include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/OptimizationText.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/DescriptionArea.h"
 #include "QtRocket/gui/widgets/UnitSelector.h"
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
@@ -69,21 +105,31 @@
 #include "QtRocket/optimization/OptimizationStepData.h"
 #include "QtRocket/optimization/SimulationModifier.h"
 #include "QtRocket/optimization/SimulationModifierDefinitions.h"
+#include "QtRocket/plot/OptimizationPlotModel.h"
+#include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
+#include "QtRocket/unit/Value.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/ModId.h"
 #include "QtRocket/util/Strings.h"
 #include "QtRocket/util/Uuid.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
+#include "TestTempDir.h"
+#include "configdialog/ConfigDialogTestSupport.h"
 #include "dialogs/PreferencesPageTranscript.h"
 #include "dialogs/optimization/OptimizationTestSupport.h"
+#include "dialogs/plot/PlotDialogTestSupport.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
+#include "figure/RocketPanel3DTestSupport.h"
+#include "figure3d/SceneSynchronizerTestSupport.h"
 #include "goldens/GoldenGeometry.h"
 #include "goldens/GoldenOptimizer.h"
 #include "optimization/OptimizerPins.h"
@@ -141,6 +187,10 @@ public:
         return m_services.executor();
     }
     [[nodiscard]] const Gui::Test::ScriptedUserPrompts& prompts() const noexcept
+    {
+        return m_services.prompts();
+    }
+    [[nodiscard]] Gui::Test::ScriptedUserPrompts& scriptedPrompts() noexcept
     {
         return m_services.prompts();
     }
@@ -551,6 +601,97 @@ TEST_F(GeneralOptimizationDialogGolden, OverTheTwoStageHighPowerRocketIsOpenRock
 TEST_F(GeneralOptimizationDialogGolden, OverThePodsIsOpenRocketsBeforeAnAdd)
 {
     expectTheWalkOfThePins("Pods--airframes and winglets.ork");
+}
+
+/// The first, the second and the last modifier of @p dialog's tree in pre-order (the probe's
+/// choice); a test failure and none when the tree has fewer than three.
+[[nodiscard]] Modifiers probesChoiceIn(const GeneralOptimizationDialog& dialog)
+{
+    const SimulationModifierTreeModel& model = dialog.treeModel();
+    const std::vector<QModelIndex>     nodes = model.modifierIndexes();
+    if (nodes.size() < 3)
+    {
+        ADD_FAILURE() << "fewer than three modifiers";
+        return {};
+    }
+    return {model.modifierAt(nodes.at(0)), model.modifierAt(nodes.at(1)),
+            model.modifierAt(nodes.at(nodes.size() - 1))};
+}
+
+/// The texts of the Parameter column of @p dialog's table, in its order.
+[[nodiscard]] std::vector<std::string> parameterTextsOf(const GeneralOptimizationDialog& dialog)
+{
+    const ParameterSelectionTableModel& table = dialog.tableModel();
+    std::vector<std::string>            texts;
+    for (int row = 0; row < table.rowCount(); ++row)
+    {
+        texts.push_back(QtStrings::toUtf8(
+            table.index(row, ParameterSelectionTableModel::kParameterColumn).data().toString()));
+    }
+    return texts;
+}
+
+/// The selected row of @p dialog's table, or nullopt.
+[[nodiscard]] std::optional<int> selectedRowOf(const GeneralOptimizationDialog& dialog)
+{
+    const QModelIndexList rows = dialog.table().selectionModel()->selectedRows();
+    return rows.size() == 1 ? std::optional<int>(rows.front().row()) : std::nullopt;
+}
+
+/// Selects the probe's three modifiers in @p dialog's tree, adds them with "Add" and selects the
+/// table's first row, as OptimizerDialogProbe does.
+[[nodiscard]] testing::AssertionResult addTheProbesChoice(const GeneralOptimizationDialog& dialog)
+{
+    const Modifiers chosen = probesChoiceIn(dialog);
+    if (chosen.size() != 3)
+    {
+        return testing::AssertionFailure() << "no three modifiers to add";
+    }
+    dialog.tree().selectModifiers(chosen);
+    if (!dialog.addButton().isEnabled())
+    {
+        return testing::AssertionFailure() << "Add is disabled with three modifiers selected";
+    }
+    dialog.addButton().click();
+    dialog.table().selectRow(0);
+    return testing::AssertionSuccess();
+}
+
+/// The dialog over @p file against the pins' walk after the probe's three modifiers were selected
+/// in the tree and added with "Add", and the table's first row selected: the modifiers added, the
+/// selected row and the widgets, but for the goal's tool tip (OpenRocket bug 168; the rows'
+/// texts are SimulationModifierTreeGolden's).
+void expectTheWalkOfThePinsAfterAnAdd(std::string_view file)
+{
+    const Result<QtRocket::Test::OptimizerPins>& pins = QtRocket::Test::optimizerPins();
+    ASSERT_TRUE(pins.has_value()) << pins.error().message;
+    const QtRocket::Test::OptimizerDialogPin* const pin = pins->dialog(file);
+    ASSERT_NE(pin, nullptr) << file;
+    const DialogSetup setup(file);
+    ASSERT_TRUE(setup.ready());
+    const GeneralOptimizationDialog& dialog = setup.dialog();
+    ASSERT_TRUE(addTheProbesChoice(dialog));
+    EXPECT_EQ(parameterTextsOf(dialog), pin->after.added);
+    EXPECT_EQ(selectedRowOf(dialog), pin->after.selectedRow);
+    Gui::Test::expectSameLines(
+        Gui::Test::optimizationDialogWalk(dialog),
+        Gui::Test::replacedIn(Gui::Test::optimizationPinWalk(pin->after.walk), kJavasGoalTip,
+                              kQtRocketsGoalTip, 2));
+}
+
+TEST_F(GeneralOptimizationDialogGolden, OverASimpleModelRocketIsOpenRocketsAfterAnAdd)
+{
+    expectTheWalkOfThePinsAfterAnAdd(kSimpleModelRocket);
+}
+
+TEST_F(GeneralOptimizationDialogGolden, OverTheTwoStageHighPowerRocketIsOpenRocketsAfterAnAdd)
+{
+    expectTheWalkOfThePinsAfterAnAdd("Two stage high power rocket.ork");
+}
+
+TEST_F(GeneralOptimizationDialogGolden, OverThePodsIsOpenRocketsAfterAnAdd)
+{
+    expectTheWalkOfThePinsAfterAnAdd("Pods--airframes and winglets.ork");
 }
 
 TEST_F(GeneralOptimizationDialogGolden, AGoldenSectionStabilityRunThroughTheWidgetsIsOpenRockets)
@@ -1073,6 +1214,556 @@ TEST_F(GeneralOptimizationDialogTest, TheSettingsClearTheHistory)
     ASSERT_TRUE(runWithAHistory(dialog));
     Gui::Test::chooseItem(dialog.simulationCombo(), 1);
     EXPECT_TRUE(hasNoHistory(dialog));
+}
+
+// =================================================================================== the results
+
+/// Delivers the deferred deletions.
+void deliverTheDeletions()
+{
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+/// The plot dialog that Plot path showed over @p dialog (a test failure and null unless there is
+/// exactly one), its readout silenced.
+[[nodiscard]] OptimizationPlotDialog* plotShownBy(const GeneralOptimizationDialog& dialog)
+{
+    const QList<OptimizationPlotDialog*> plots = dialog.findChildren<OptimizationPlotDialog*>();
+    if (plots.size() != 1)
+    {
+        ADD_FAILURE() << plots.size() << " plot dialogs";
+        return nullptr;
+    }
+    plots.front()->plot().setReadoutHook(Gui::Test::silentReadout());
+    return plots.front();
+}
+
+/// How many evaluations of @p dialog's history lie inside the domain (have the parameter's value).
+[[nodiscard]] std::size_t evaluationsInTheDomain(const GeneralOptimizationDialog& dialog)
+{
+    return static_cast<std::size_t>(std::ranges::count_if(
+        dialog.evaluationHistory(), [](const FunctionEvaluationData& evaluation) {
+            return evaluation.parameterValue.has_value();
+        }));
+}
+
+/// Whether @p plot is shown as Plot path shows it: a window modal to the application.
+[[nodiscard]] testing::AssertionResult isShownModal(const OptimizationPlotDialog& plot)
+{
+    if (!plot.isWindow() || !plot.isVisible() || plot.windowModality() != Qt::ApplicationModal)
+    {
+        return testing::AssertionFailure() << "the plot is not shown modal to the application";
+    }
+    return testing::AssertionSuccess();
+}
+
+TEST_F(GeneralOptimizationDialogTest, PlotPathShowsTheResultOfAOneDimensionalRun)
+{
+    const DialogSetup setup(kSimpleModelRocket);
+    ASSERT_TRUE(setup.ready());
+    const GeneralOptimizationDialog& dialog = setup.dialog();
+    ASSERT_TRUE(setUpAFinHeightSeek(dialog));
+    EXPECT_FALSE(dialog.plotButton().isEnabled());
+    ASSERT_TRUE(runWithAHistory(dialog));
+    ASSERT_TRUE(dialog.plotButton().isEnabled());
+    dialog.plotButton().click();
+    const OptimizationPlotDialog* const plot = plotShownBy(dialog);
+    ASSERT_NE(plot, nullptr);
+    EXPECT_TRUE(isShownModal(*plot));
+    // The history's evaluations inside the domain, the parameter in the sought value's unit.
+    const OptimizationPlotModel& model = plot->plot().model();
+    EXPECT_EQ(model.getDimension(), 1U);
+    EXPECT_EQ(model.getTitle(), "Optimization result");
+    EXPECT_EQ(model.getXLabel(), "Trapezoidal fin set: Height / cm");
+    EXPECT_EQ(model.getYLabel(), "Stability (cal) / cal");
+    EXPECT_EQ(model.getPoints().size(), evaluationsInTheDomain(dialog));
+    EXPECT_TRUE(model.getOptimum().has_value());
+    plot->closeButton().click();
+    deliverTheDeletions();
+    EXPECT_TRUE(dialog.findChildren<OptimizationPlotDialog*>().isEmpty());
+}
+
+TEST_F(GeneralOptimizationDialogTest, PlotPathShowsThePathOfATwoDimensionalRun)
+{
+    const DialogSetup setup(kSimpleModelRocket);
+    ASSERT_TRUE(setup.ready());
+    const GeneralOptimizationDialog& dialog = setup.dialog();
+    ASSERT_TRUE(setUpAFinHeightSeek(dialog));
+    ASSERT_TRUE(addThroughTheTree(dialog, treeModifier(dialog, "Nose cone", "Length")));
+    ASSERT_TRUE(Gui::Test::enterText(dialog.seekSpinBox(), "2"));
+    ASSERT_TRUE(runWithAHistory(dialog));
+    dialog.plotButton().click();
+    const OptimizationPlotDialog* const plot = plotShownBy(dialog);
+    ASSERT_NE(plot, nullptr);
+    EXPECT_TRUE(isShownModal(*plot));
+    // The path's evaluated points and every evaluation of the history.
+    const OptimizationPlotModel& model = plot->plot().model();
+    EXPECT_EQ(model.getDimension(), 2U);
+    EXPECT_EQ(model.getTitle(), "Optimization path");
+    EXPECT_EQ(model.getXLabel(), "Trapezoidal fin set: Height / cm");
+    EXPECT_EQ(model.getYLabel(), "Nose cone: Length / cm");
+    EXPECT_EQ(model.getEvaluations().size(), dialog.evaluationHistory().size());
+    EXPECT_FALSE(model.getPoints().empty());
+    EXPECT_LE(model.getPoints().size(), dialog.optimizationPath().size());
+    plot->closeButton().click();
+    deliverTheDeletions();
+}
+
+/// The row Save path writes of @p evaluation with @p separator (Java's savePath()): each
+/// modifier's value in its unit, the stability in its unit when @p stability, the parameter's
+/// value in @p goal or "N/A", each TextUtil.doubleToString().
+[[nodiscard]] std::string pathRowOf(const FunctionEvaluationData& evaluation,
+                                    const std::string& separator, bool stability, const Unit& goal)
+{
+    std::string row;
+    for (const Value& value : evaluation.state)
+    {
+        row += Strings::doubleToString(value.getUnitValue()) + separator;
+    }
+    if (stability)
+    {
+        if (!evaluation.domainReference.has_value())
+        {
+            ADD_FAILURE() << "an evaluation without a stability";
+            return {};
+        }
+        row += Strings::doubleToString(evaluation.domainReference->getUnitValue()) + separator;
+    }
+    if (evaluation.parameterValue.has_value())
+    {
+        row += Strings::doubleToString(goal.toUnit(evaluation.parameterValue->getValue()));
+    }
+    else
+    {
+        row += "N/A";
+    }
+    return row + '\n';
+}
+
+/// The rows Save path writes of @p dialog's history with @p separator (pathRowOf()), the
+/// parameter in the sought value's unit.
+[[nodiscard]] std::string pathRowsOf(const GeneralOptimizationDialog& dialog,
+                                     const std::string& separator, bool stability)
+{
+    const Unit& goal = dialog.seekUnitSelector().getSelectedUnit();
+    std::string text;
+    for (const FunctionEvaluationData& evaluation : dialog.evaluationHistory())
+    {
+        text += pathRowOf(evaluation, separator, stability, goal);
+    }
+    return text;
+}
+
+/// Save path's answer: @p file with @p options.
+[[nodiscard]] UserPrompts::SaveFileAnswer savePathAnswer(const std::filesystem::path& file,
+                                                         const CsvOptionValues&       options)
+{
+    return {.file               = file,
+            .directory          = file.parent_path(),
+            .saveSimulationData = std::nullopt,
+            .csvOptions         = options};
+}
+
+/// The CSV options of a Save path's answer: @p separator, @p comment and the header line or not.
+[[nodiscard]] CsvOptionValues pathOptions(const char* separator, const char* comment, bool header)
+{
+    CsvOptionValues options;
+    options.fieldSeparator   = QString::fromUtf8(separator);
+    options.commentCharacter = QString::fromUtf8(comment);
+    options.commentOptions   = {header};
+    return options;
+}
+
+/// The text of the file @p file (a test failure and an empty text when it cannot be read).
+[[nodiscard]] std::string textOfTheFile(const std::filesystem::path& file)
+{
+    const Result<std::string> text = readTextFile(file);
+    if (!text.has_value())
+    {
+        ADD_FAILURE() << text.error().message;
+        return {};
+    }
+    return *text;
+}
+
+/// Whether @p request is Save path's question (a SaveFileChooser's, the CSV options of
+/// GeneralOptimizationDialog with "Include header line") with the options @p options.
+[[nodiscard]] testing::AssertionResult isSavePathsQuestion(
+    const UserPrompts::SaveFileRequest& request, const CsvOptionValues& options)
+{
+    // Named, not temporaries of the conditions (GCC's -Wdangling-pointer at -O3).
+    const QStringList filters{FileNames::csvFilter(), FileNames::allFilesFilter()};
+    const std::vector<UserPrompts::CsvCommentOption> header{
+        {.text    = QStringLiteral("Include header line"),
+         .toolTip = QStringLiteral("Include a header line as the first line containing the field "
+                                   "descriptions.")}};
+    if (request.nameFilters != filters || !request.refuseIllegalNames ||
+        !request.fileName.isEmpty())
+    {
+        return testing::AssertionFailure() << "another file chooser";
+    }
+    if (request.csvBaseClassName != "GeneralOptimizationDialog" ||
+        request.csvCommentOptions != header)
+    {
+        return testing::AssertionFailure() << "other CSV comment options";
+    }
+    if (request.csvOptions != options)
+    {
+        return testing::AssertionFailure() << "other CSV options";
+    }
+    return testing::AssertionSuccess();
+}
+
+TEST_F(GeneralOptimizationDialogTest, SavePathWritesTheHistoryWithItsHeaderLine)
+{
+    DialogSetup setup(kSimpleModelRocket);
+    ASSERT_TRUE(setup.ready());
+    const GeneralOptimizationDialog& dialog = setup.dialog();
+    ASSERT_TRUE(setUpAFinHeightSeek(dialog));
+    EXPECT_FALSE(dialog.saveButton().isEnabled());
+    ASSERT_TRUE(runWithAHistory(dialog));
+    const QtRocket::Test::TempDir directory;
+    // The name without its extension: ".csv" is added (FileHelper.forceExtension()).
+    setup.scriptedPrompts().answerSaveFile(
+        savePathAnswer(directory.resolve("path"), pathOptions(",", "#", true)));
+    dialog.saveButton().click();
+    ASSERT_EQ(setup.prompts().saveFileRequests().size(), 1U);
+    // The options stored for the panel, none yet: the defaults, the header line ticked.
+    EXPECT_TRUE(isSavePathsQuestion(setup.prompts().saveFileRequests().front(),
+                                    pathOptions(",", "#", true)));
+    EXPECT_EQ(setup.prompts().prompts().size(), 1U);
+    // The header line: each modifier, the stability (a stability box ticked), the parameter.
+    EXPECT_EQ(textOfTheFile(directory.resolve("path.csv")),
+              "#Trapezoidal fin set: Height / cm,Stability / cal,Stability (cal) / cal\n" +
+                  pathRowsOf(dialog, ",", true));
+}
+
+TEST_F(GeneralOptimizationDialogTest, SavePathWithoutItsHeaderLineWritesTheRowsAlone)
+{
+    DialogSetup setup(kSimpleModelRocket);
+    ASSERT_TRUE(setup.ready());
+    const GeneralOptimizationDialog& dialog = setup.dialog();
+    ASSERT_TRUE(setUpAFinHeightSeek(dialog));
+    // No stability box ticked: no stability column.
+    setTicked(dialog.minimumStabilityBox(), false);
+    ASSERT_TRUE(runWithAHistory(dialog));
+    const QtRocket::Test::TempDir directory;
+    const std::filesystem::path   file = directory.resolve("path.csv");
+    ASSERT_TRUE(writeTextFile(file, "before").has_value());
+    // FileHelper.confirmWrite(): the existing file is overwritten once the user agrees.
+    setup.scriptedPrompts().answerSaveFile(savePathAnswer(file, pathOptions(";", "%", false)));
+    setup.scriptedPrompts().answerOverwrite(true);
+    dialog.saveButton().click();
+    const std::string rows = pathRowsOf(dialog, ";", false);
+    EXPECT_EQ(textOfTheFile(file), rows);
+    EXPECT_EQ(std::ranges::count(rows, '\n'),
+              static_cast<std::ptrdiff_t>(dialog.evaluationHistory().size()));
+    EXPECT_EQ(std::ranges::count(rows, ';'),
+              static_cast<std::ptrdiff_t>(dialog.evaluationHistory().size()));
+
+    // The next Save path starts with the options stored; a file that cannot be written shows
+    // FileHelper.errorWriting()'s message.
+    setup.scriptedPrompts().answerSaveFile(
+        savePathAnswer(directory.resolve("missing/path.csv"), pathOptions(";", "%", false)));
+    dialog.saveButton().click();
+    ASSERT_EQ(setup.prompts().saveFileRequests().size(), 2U);
+    EXPECT_TRUE(isSavePathsQuestion(setup.prompts().saveFileRequests().back(),
+                                    pathOptions(";", "%", false)));
+    ASSERT_EQ(setup.prompts().prompts().size(), 4U);
+    const Gui::Test::ScriptedUserPrompts::Prompt& message = setup.prompts().prompts().back();
+    EXPECT_EQ(message.kind, Gui::Test::ScriptedUserPrompts::Kind::MESSAGE);
+    EXPECT_EQ(message.title, QStringLiteral("Error writing file"));
+    ASSERT_GE(message.texts.size(), 2);
+    EXPECT_EQ(message.texts.at(1), QStringLiteral("An error occurred while writing to the file:"));
+}
+
+/// The value of @p modifier in @p simulation, SI (a test failure and NaN when it cannot be read).
+[[nodiscard]] double siValueOf(const SimulationModifier& modifier, const Simulation& simulation)
+{
+    const Result<double> value = modifier.getCurrentSIValue(simulation);
+    if (!value.has_value())
+    {
+        ADD_FAILURE() << value.error().message;
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    return *value;
+}
+
+/// The ids of @p component and its descendants, in pre-order.
+void collectComponentIds(const RocketComponent& component, std::vector<Uuid>& ids)
+{
+    ids.push_back(component.getId());
+    for (const auto& child : component.getChildren())
+    {
+        collectComponentIds(*child, ids);
+    }
+}
+
+[[nodiscard]] std::vector<Uuid> componentIdsOf(const RocketComponent& rocket)
+{
+    std::vector<Uuid> ids;
+    collectComponentIds(rocket, ids);
+    return ids;
+}
+
+/// The change events a rocket fires, and those of its tree among them.
+struct HeardChanges
+{
+    int events{0};
+    int treeChanges{0};
+};
+
+/// Counts the change events of @p rocket into @p heard for as long as the connection lives.
+[[nodiscard]] ComponentChangeSignal::Connection countChangesOf(Rocket& rocket, HeardChanges& heard)
+{
+    return rocket.addComponentChangeListener([&heard](const ComponentChangeEvent& event) {
+        ++heard.events;
+        heard.treeChanges += event.isTreeChange() ? 1 : 0;
+    });
+}
+
+TEST_F(GeneralOptimizationDialogTest, ApplyReplacesTheDesignsRocketInOneUndoStep)
+{
+    const DialogSetup setup(kSimpleModelRocket);
+    ASSERT_TRUE(setup.ready());
+    const GeneralOptimizationDialog& dialog = setup.dialog();
+    ASSERT_TRUE(setUpAFinHeightSeek(dialog));
+    ASSERT_TRUE(runWithAHistory(dialog));
+    OpenRocketDocument&               design     = setup.design();
+    const std::shared_ptr<Simulation> simulation = design.getSimulation(0);
+    const SimulationModifier&         height     = *dialog.tableModel().modifiers().front();
+    const double                      before     = siValueOf(height, *simulation);
+    const double                      optimum    = siValueOf(height, dialog.selectedSimulation());
+    ASSERT_NE(before, optimum);
+    const std::vector<Uuid> ids = componentIdsOf(design.getRocket());
+
+    HeardChanges                                  heard;
+    const ComponentChangeSignal::ScopedConnection listening(
+        countChangesOf(design.getRocket(), heard));
+    dialog.applyButton().click();
+    // One change of the tree (the rocket frozen meanwhile), the components with their ids, the
+    // working copy's values.
+    EXPECT_EQ(heard.events, 1);
+    EXPECT_EQ(heard.treeChanges, 1);
+    EXPECT_EQ(componentIdsOf(design.getRocket()), ids);
+    EXPECT_EQ(siValueOf(height, *simulation), optimum);
+    EXPECT_EQ(design.getUndoDescription(), std::optional<std::string>("Apply optimization"));
+    // The working copy and the history stay.
+    EXPECT_EQ(siValueOf(height, dialog.selectedSimulation()), optimum);
+    EXPECT_FALSE(dialog.evaluationHistory().empty());
+
+    // One undo step.
+    design.undo();
+    EXPECT_EQ(siValueOf(height, *simulation), before);
+    EXPECT_EQ(design.getRedoDescription(), std::optional<std::string>("Apply optimization"));
+    design.redo();
+    EXPECT_EQ(siValueOf(height, *simulation), optimum);
+}
+
+TEST_F(GeneralOptimizationDialogTest, ResetMakesANewWorkingCopyOfTheDesignAndShowsIt)
+{
+    const DialogSetup setup(kSimpleModelRocket);
+    ASSERT_TRUE(setup.ready());
+    const GeneralOptimizationDialog& dialog = setup.dialog();
+    ASSERT_TRUE(setUpAFinHeightSeek(dialog));
+    // A range of the user's own, which Reset keeps.
+    ParameterSelectionTableModel& table = dialog.tableModel();
+    ASSERT_TRUE(
+        table.setData(table.index(0, ParameterSelectionTableModel::kMaxColumn), 9.0, Qt::EditRole));
+    ASSERT_TRUE(runWithAHistory(dialog));
+    const std::shared_ptr<SimulationModifier> before = table.modifiers().front();
+    const OpenRocketDocument* const           copy   = &dialog.workingCopy();
+    const double original = siValueOf(*before, *setup.design().getSimulation(0));
+    ASSERT_NE(siValueOf(*before, dialog.selectedSimulation()), original);
+    const QPointer<ScaleScrollArea> previousFigure(&dialog.figureScrollArea());
+
+    dialog.resetButton().click();
+    // A new working copy, of the design as it is.
+    EXPECT_NE(&dialog.workingCopy(), copy);
+    EXPECT_EQ(siValueOf(*before, dialog.selectedSimulation()), original);
+    // The chosen modifier is the new copy's equal one, with the user's range.
+    ASSERT_EQ(table.modifiers().size(), 1U);
+    const std::shared_ptr<SimulationModifier> after = table.modifiers().front();
+    EXPECT_NE(after, before);
+    EXPECT_TRUE(after->equals(*before));
+    EXPECT_EQ(after->getMinValue(), before->getMinValue());
+    EXPECT_EQ(after->getMaxValue(), before->getMaxValue());
+    EXPECT_EQ(dialog.treeModel().findModifier(*before), after);
+    EXPECT_EQ(
+        table.index(0, ParameterSelectionTableModel::kCurrentColumn).data(Qt::EditRole).toDouble(),
+        table.unitOf(0).toUnit(original));
+    // The history cleared; the simulation, the parameter and the goal kept, the sought value 0
+    // (Java's setSelectedIndex() answers the parameter's choice).
+    EXPECT_TRUE(hasNoHistory(dialog));
+    EXPECT_EQ(dialog.simulationCombo().currentIndex(), 0);
+    EXPECT_EQ(dialog.parameterCombo().currentText(), QStringLiteral("Stability (cal)"));
+    EXPECT_EQ(dialog.selectedGoal(), GeneralOptimizationDialog::Goal::SEEK);
+    EXPECT_EQ(dialog.seekSpinBox().binding()->value(), 0.0);
+
+    // OpenRocket bug 165: the figure shows the new copy. OpenRocket's kept showing the previous
+    // one (the optimized rocket), which no later run changed.
+    EXPECT_EQ(&dialog.figure().rocket(), &dialog.workingCopy().getRocket());
+    EXPECT_EQ(&dialog.figure().rocket(), &dialog.selectedSimulation().getRocket());
+    ASSERT_FALSE(previousFigure.isNull());
+    EXPECT_NE(previousFigure.data(), &dialog.figureScrollArea());
+    EXPECT_FALSE(previousFigure->isVisibleTo(&dialog));
+    EXPECT_TRUE(dialog.figureScrollArea().isVisibleTo(&dialog));
+    deliverTheDeletions();
+    EXPECT_TRUE(previousFigure.isNull());
+
+    // A run after Reset moves the rocket the figure shows.
+    ASSERT_TRUE(Gui::Test::enterText(dialog.seekSpinBox(), "2"));
+    ASSERT_TRUE(runWithAHistory(dialog));
+    EXPECT_NE(siValueOf(*after, dialog.selectedSimulation()), original);
+    EXPECT_EQ(&dialog.figure().rocket(), &dialog.selectedSimulation().getRocket());
+}
+
+TEST_F(GeneralOptimizationDialogTest, ResetDropsTheModifiersOfAComponentTheDesignNoLongerHas)
+{
+    // Java: the list of the modifier's component is none in the new copy.
+    const DialogSetup setup(kSimpleModelRocket);
+    ASSERT_TRUE(setup.ready());
+    const GeneralOptimizationDialog& dialog = setup.dialog();
+    ASSERT_TRUE(addThroughTheTree(dialog, treeModifier(dialog, "Nose cone", "Length")));
+    ASSERT_TRUE(addThroughTheTree(dialog, treeModifier(dialog, "Trapezoidal fin set", "Height")));
+    RocketComponent& fins   = Gui::Test::componentNamed(setup.design(), "Trapezoidal fin set");
+    const Uuid       finsId = fins.getId();
+    ASSERT_NE(fins.getParent(), nullptr);
+    static_cast<void>(fins.getParent()->removeChild(&fins));
+
+    dialog.resetButton().click();
+    EXPECT_EQ(parameterTextsOf(dialog), std::vector<std::string>{"Nose cone: Length"});
+    EXPECT_FALSE(dialog.treeModel().indexOfComponent(finsId).isValid());
+    EXPECT_EQ(dialog.workingCopy().getRocket().findComponent(finsId), nullptr);
+}
+
+// ===================================================================== in a design window
+
+/// The windows of a window manager over the tests' services with OpenRocket's materials (the
+/// configuration dialog's), and the configuration dialog's state forgotten before and after.
+class GeneralOptimizationDialogWindowTest : public Gui::Test::ConfigDialogTest
+{
+protected:
+    void TearDown() override
+    {
+        ComponentConfigDialog::disposeDialog();
+        m_manager = nullptr;
+        deliverTheDeletions();
+        ConfigDialogTest::TearDown();
+    }
+
+    /// A window of "A simple model rocket" (null and a test failure when it cannot be loaded).
+    [[nodiscard]] MainWindow* openSimpleModelRocket()
+    {
+        std::unique_ptr<OpenRocketDocument> design =
+            Gui::Test::loadOptimizationDesign(kSimpleModelRocket);
+        if (design == nullptr)
+        {
+            return nullptr;
+        }
+        MainWindow& window = m_manager->addDocument(std::move(design));
+        settleTheWindow();
+        return &window;
+    }
+
+    [[nodiscard]] const GuiServices& services() const noexcept { return m_services.services(); }
+
+    /// Delivers the posted events: the layouts, the 3D view's rebuild and frames, the deletions.
+    static void settleTheWindow()
+    {
+        processTurns(4);
+        Gui::Test::settleSceneEvents();
+    }
+
+private:
+    Gui::Test::ConfigDialogServices m_services;
+    OpenRocketClipboard             m_clipboard;
+    std::unique_ptr<WindowManager>  m_manager{std::make_unique<WindowManager>(
+        m_services.services(), m_clipboard, WindowManager::LastWindowBehaviour::EXIT)};
+};
+
+/// Whether the 3D view of @p panel shows @p rocket: its objects those made afresh of it, and its
+/// last frame outlines @p outlined.
+[[nodiscard]] testing::AssertionResult showsInThreeD(const RocketPanel& panel, const Rocket& rocket,
+                                                     const std::vector<Uuid>& outlined)
+{
+    const View3D* const view = panel.view3D();
+    const auto* const   surface =
+        view == nullptr ? nullptr
+                        : dynamic_cast<const Gui::Test::HeadlessView3DSurface*>(view->surface());
+    if (!panel.is3D() || surface == nullptr || view->orchestrator() == nullptr ||
+        surface->lastFrame() == nullptr)
+    {
+        return testing::AssertionFailure() << "no live 3D view";
+    }
+    const Scene3DOrchestrator&     scene       = *view->orchestrator();
+    const std::vector<std::string> differences = Gui::Test::sceneDifferencesFromAFreshBuild(
+        scene.getObjects(), rocket, scene.getRenderingConfiguration(), scene.getRocketRotation(),
+        surface->textureLoadCheck());
+    if (!differences.empty())
+    {
+        return testing::AssertionFailure() << Gui::Test::sceneDifferenceText(differences);
+    }
+    if (Gui::Test::outlinedComponentsOf(*surface->lastFrame()) != outlined)
+    {
+        return testing::AssertionFailure() << "another outline";
+    }
+    return testing::AssertionSuccess();
+}
+
+TEST_F(GeneralOptimizationDialogWindowTest, ApplyGoesAcrossTheConfigurationDialogThe3DViewAndUndo)
+{
+    MainWindow* const window = openSimpleModelRocket();
+    ASSERT_NE(window, nullptr);
+    OpenRocketDocument& design = window->document();
+    RocketPanel&        panel  = *window->componentRocketPanel();
+    panel.setDesignViewType(DesignViewType::FIGURE_3D);
+    settleTheWindow();
+    // The fin set selected and its configuration dialog open.
+    RocketComponent& fins   = Gui::Test::componentNamed(design.getRocket(), "Trapezoidal fin set");
+    const Uuid       finsId = fins.getId();
+    DocumentSelectionModel& selection = window->componentDesignPanel()->selection();
+    selection.setSelectedComponent(fins);
+    ComponentConfigDialog::showDialog(*window, services(), design, fins);
+    settleTheWindow();
+    ASSERT_TRUE(ComponentConfigDialog::isDialogVisible());
+    ASSERT_TRUE(showsInThreeD(panel, design.getRocket(), {finsId}));
+
+    // Tools > Rocket optimization, its working copy's fin set made higher (as a step of a run
+    // writes it).
+    const GeneralOptimizationDialog* const dialog =
+        GeneralOptimizationDialog::showDialog(design, services(), *window);
+    ASSERT_NE(dialog, nullptr);
+    const std::shared_ptr<SimulationModifier> height = Gui::Test::optimizationModifierOf(
+        dialog->treeModel().modifiers(),
+        Gui::Test::componentNamed(dialog->workingCopy(), "Trapezoidal fin set"), "Height");
+    ASSERT_NE(height, nullptr);
+    const std::shared_ptr<Simulation> simulation = design.getSimulation(0);
+    const double                      before     = siValueOf(*height, *simulation);
+    ASSERT_TRUE(height->modify(dialog->selectedSimulation(), 0.75).has_value());
+    const double applied = siValueOf(*height, dialog->selectedSimulation());
+    ASSERT_NE(applied, before);
+
+    dialog->applyButton().click();
+    settleTheWindow();
+    // The configuration dialog closed with the change of the tree; the fin set still selected (by
+    // id: a new object), outlined, and the 3D view of the design as it is now.
+    EXPECT_FALSE(ComponentConfigDialog::isDialogVisible());
+    EXPECT_EQ(siValueOf(*height, *simulation), applied);
+    EXPECT_EQ(selection.selectedComponentIds(), std::vector<Uuid>{finsId});
+    EXPECT_EQ(selection.selectedComponent(), design.getRocket().findComponent(finsId));
+    EXPECT_TRUE(showsInThreeD(panel, design.getRocket(), {finsId}));
+
+    // The window's Undo takes the whole step back.
+    ASSERT_TRUE(window->undoRedoActions().undoAction()->isEnabled());
+    EXPECT_EQ(window->undoRedoActions().undoAction()->text(),
+              UndoRedoActions::undoText(std::optional<std::string>("Apply optimization")));
+    window->undoRedoActions().undoAction()->trigger();
+    settleTheWindow();
+    EXPECT_EQ(siValueOf(*height, *simulation), before);
+    EXPECT_EQ(selection.selectedComponentIds(), std::vector<Uuid>{finsId});
+    EXPECT_TRUE(showsInThreeD(panel, design.getRocket(), {finsId}));
+    dialog->closeButton().click();
 }
 
 }  // namespace

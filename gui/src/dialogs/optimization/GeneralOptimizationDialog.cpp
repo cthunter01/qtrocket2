@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <filesystem>
 #include <initializer_list>
 #include <limits>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -25,6 +27,7 @@
 #include <QHBoxLayout>
 #include <QItemSelectionModel>
 #include <QLabel>
+#include <QModelIndex>
 #include <QObject>
 #include <QPointer>
 #include <QPushButton>
@@ -36,12 +39,14 @@
 #include <QString>
 #include <QStringList>
 #include <QVBoxLayout>
+#include <QVariant>
 #include <QWidget>
 #include <Qt>
 #include <QtTypes>
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/binding/DoubleBinding.h"
+#include "QtRocket/gui/dialogs/optimization/OptimizationPlotDialog.h"
 #include "QtRocket/gui/dialogs/optimization/OptimizationWorker.h"
 #include "QtRocket/gui/dialogs/optimization/ParameterSelectionTable.h"
 #include "QtRocket/gui/dialogs/optimization/ParameterSelectionTableModel.h"
@@ -49,6 +54,9 @@
 #include "QtRocket/gui/dialogs/optimization/SimulationModifierTreeModel.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/ScaleScrollArea.h"
+#include "QtRocket/gui/settings/CsvOptionPreferences.h"
+#include "QtRocket/gui/util/CsvOptionValues.h"
+#include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
@@ -78,6 +86,7 @@
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/rocket/StabilityUnits.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/unit/CaliberUnit.h"
@@ -86,6 +95,8 @@
 #include "QtRocket/unit/Value.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/FileIo.h"
+#include "QtRocket/util/Strings.h"
 
 namespace QtRocket::Gui
 {
@@ -155,6 +166,42 @@ void setComponentEnabled(QWidget& widget, bool enabled)
         return code == u'\n' || code == u'\r' || code == 0x0085U || code == 0x2028U ||
                code == 0x2029U;
     });
+}
+
+/// The stability that the domain measured of @p evaluation.
+/// @throws BugError when it has none (Java's NullPointerException; see the class comment)
+[[nodiscard]] const Value& stabilityOf(const FunctionEvaluationData& evaluation)
+{
+    if (!evaluation.domainReference.has_value())
+    {
+        bug("An evaluation of the optimization history has no stability");
+    }
+    return *evaluation.domainReference;
+}
+
+/// Appends the row of @p evaluation that Save path writes (Java's savePath()): each modifier's
+/// value in its unit, the stability in its unit when @p stability, and the parameter's value in
+/// @p goalUnit ("N/A" outside the domain), each followed by @p separator but the last, then '\n'.
+void appendPathRow(std::string& text, const FunctionEvaluationData& evaluation,
+                   const std::string& separator, bool stability, const Unit& goalUnit)
+{
+    for (const Value& value : evaluation.state)
+    {
+        text += Strings::doubleToString(value.getUnitValue()) + separator;
+    }
+    if (stability)
+    {
+        text += Strings::doubleToString(stabilityOf(evaluation).getUnitValue()) + separator;
+    }
+    if (evaluation.parameterValue.has_value())
+    {
+        text += Strings::doubleToString(goalUnit.toUnit(evaluation.parameterValue->getValue()));
+    }
+    else
+    {
+        text += "N/A";
+    }
+    text += '\n';
 }
 
 }  // namespace
@@ -779,8 +826,13 @@ void GeneralOptimizationDialog::connectWidgets()
 
     connect(m_startButton, &QPushButton::clicked, this,
             guarded([this] { startButtonClicked(); }, context()));
+    connect(m_plotButton, &QPushButton::clicked, this, guarded([this] { plotPath(); }, context()));
+    connect(m_saveButton, &QPushButton::clicked, this, guarded([this] { savePath(); }, context()));
+    connect(m_applyButton, &QPushButton::clicked, this,
+            guarded([this] { applyDesign(); }, context()));
+    connect(m_resetButton, &QPushButton::clicked, this,
+            guarded([this] { resetDesign(); }, context()));
     connect(m_closeButton, &QPushButton::clicked, this, &QDialog::reject);
-    // Plot path, Save path, Apply optimization and Reset: run 3's part P5.
 }
 
 // ================================================================================ Java's methods
@@ -1337,6 +1389,234 @@ void GeneralOptimizationDialog::closeEvent(QCloseEvent* event)
 {
     Guard::run([this] { end(); }, context());
     QDialog::closeEvent(event);
+}
+
+// ================================================================================== the results
+
+void GeneralOptimizationDialog::plotPath()
+{
+    // Java: new OptimizationPlotDialog(path, history, selectedModifiers, the parameter, the goal's
+    // unit, the stability units (unused there), this).setVisible(true).
+    OptimizationPlotDialog::showPlot(
+        m_services,
+        OptimizationPlotDialog::plotModel(
+            m_optimizationPath, m_evaluationHistory, m_tableModel->modifiers(), selectedParameter(),
+            m_seekUnitSelector->getSelectedUnit(), selectedSimulation().getRocket()),
+        *this);
+}
+
+void GeneralOptimizationDialog::savePath()
+{
+    if (m_evaluationHistory.empty())
+    {
+        bug("evaluation history is empty");
+    }
+    UserPrompts& prompts     = m_services.prompts();
+    Preferences& preferences = m_services.preferences();
+
+    // A SaveFileChooser with the CSV filter (and the accept-all filter it keeps) in the default
+    // directory, and the CsvOptionPanel of GeneralOptimizationDialog with its comment option.
+    UserPrompts::SaveFileRequest request;
+    request.nameFilters = QStringList{FileNames::csvFilter(), FileNames::allFilesFilter()};
+    if (const std::optional<std::filesystem::path> directory = preferences.getDefaultDirectory())
+    {
+        request.directory = *directory;
+    }
+    request.refuseIllegalNames = true;
+    request.csvOptions =
+        CsvOptionPreferences::load(preferences, CsvOptionPreferences::kGeneralOptimizationDialog,
+                                   CsvOptionPreferences::kGeneralOptimizationDialogOptionCount);
+    request.csvBaseClassName  = std::string(CsvOptionPreferences::kGeneralOptimizationDialog);
+    request.csvCommentOptions = {
+        {//: GeneralOptimizationDialog.export.header
+         .text = tr("Include header line"),
+         //: GeneralOptimizationDialog.export.header.ttip
+         .toolTip = tr("Include a header line as the first line containing the field "
+                       "descriptions.")}};
+
+    // A question runs an event loop, in which the dialog may go with its window.
+    const QPointer<GeneralOptimizationDialog>        alive(this);
+    const std::optional<UserPrompts::SaveFileAnswer> answer = prompts.askSaveFile(this, request);
+    if (alive.isNull() || !answer.has_value())
+    {
+        return;
+    }
+    if (!answer->csvOptions.has_value())
+    {
+        bug("The file question of Save path answered no CSV options");
+    }
+    const std::filesystem::path file =
+        FileNames::forceExtension(answer->file, QStringLiteral("csv"));
+    // FileHelper.confirmWrite().
+    std::error_code error;
+    if (std::filesystem::exists(file, error))
+    {
+        const bool overwrite = prompts.askOverwrite(this, QtStrings::fromPath(file.filename()));
+        if (alive.isNull() || !overwrite)
+        {
+            return;
+        }
+    }
+    const CsvOptionValues& options = *answer->csvOptions;
+    if (options.commentOptions.size() !=
+        CsvOptionPreferences::kGeneralOptimizationDialogOptionCount)
+    {
+        bug("The file question of Save path answered another number of comment options");
+    }
+    const bool includeHeader =
+        options.commentOptions[CsvOptionPreferences::kOptimizationHeaderOption];
+    // csvOptions.storePreferences(); Java's Save path stores no default directory.
+    CsvOptionPreferences::store(preferences, CsvOptionPreferences::kGeneralOptimizationDialog,
+                                options);
+
+    if (const Result<void> written = writeTextFile(file, pathText(options, includeHeader));
+        !written.has_value())
+    {
+        // FileHelper.errorWriting().
+        prompts.showMessage(this, {.severity = UserPrompts::Severity::ERROR,
+                                   //: error.writing.title
+                                   .title = tr("Error writing file"),
+                                   //: error.writing.desc
+                                   .lines = {tr("An error occurred while writing to the file:"),
+                                             QtStrings::fromUtf8(written.error().message)}});
+    }
+}
+
+std::string GeneralOptimizationDialog::pathText(const CsvOptionValues& options,
+                                                bool                   includeHeader) const
+{
+    if (m_evaluationHistory.empty())
+    {
+        bug("evaluation history is empty");
+    }
+    const std::string separator = QtStrings::toUtf8(options.fieldSeparator);
+    const bool        stability = m_minimumBox->isChecked() || m_maximumBox->isChecked();
+    const Unit&       goalUnit  = m_seekUnitSelector->getSelectedUnit();
+
+    std::string text;
+    if (includeHeader)
+    {
+        // Write header
+        text += QtStrings::toUtf8(options.commentCharacter);
+        for (int row = 0; row < m_tableModel->rowCount(); ++row)
+        {
+            // getRelatedObject().toString() + ": " + getName(): the table's Parameter column.
+            const QModelIndex parameter =
+                m_tableModel->index(row, ParameterSelectionTableModel::kParameterColumn);
+            text += QtStrings::toUtf8(parameter.data().toString()) + " / " +
+                    m_tableModel->unitOf(row).getUnit() + separator;
+        }
+        if (stability)
+        {
+            //: GeneralOptimizationDialog.export.stability
+            text += QtStrings::toUtf8(tr("Stability")) + " / " +
+                    stabilityOf(m_evaluationHistory.front()).getUnit().getUnit() + separator;
+        }
+        text += QtStrings::toUtf8(OptimizationText::parameterName(selectedParameter())) + " / " +
+                goalUnit.getUnit() + '\n';
+    }
+    for (const FunctionEvaluationData& evaluation : m_evaluationHistory)
+    {
+        appendPathRow(text, evaluation, separator, stability, goalUnit);
+    }
+    return text;
+}
+
+void GeneralOptimizationDialog::applyDesign()
+{
+    // "TODO: MEDIUM: Apply also potential changes to simulations": the rocket alone.
+    const std::unique_ptr<Rocket> source =
+        selectedSimulation().getRocket().copyRocketWithOriginalId();
+    Rocket& destination = m_baseDocument->getRocket();
+    // The replaced components live until the change event has been heard (as Rocket::
+    // loadFrom()): its listeners let go of them then. Declared before the undo step: they go
+    // after it.
+    std::vector<std::unique_ptr<RocketComponent>> replaced;
+    //: GeneralOptimizationDialog.undoText
+    m_baseDocument->startUndo(QtStrings::toUtf8(tr("Apply optimization")));
+    destination.freeze();
+    try
+    {
+        // Remove all children
+        while (destination.getChildCount() > 0)
+        {
+            replaced.push_back(destination.removeChild(0));
+        }
+        // Move all children to the destination rocket
+        while (source->getChildCount() > 0)
+        {
+            destination.addChild(source->removeChild(0));
+        }
+    }
+    catch (...)
+    {
+        endApply(destination);
+        throw;
+    }
+    // Java's figure.repaint() repaints the working copy's figure, which Apply does not change.
+    endApply(destination);
+}
+
+void GeneralOptimizationDialog::endApply(Rocket& destination)
+{
+    try
+    {
+        destination.thaw();
+    }
+    catch (...)
+    {
+        // Java's finally skips stopUndo() then; the undo step is ended all the same here (an
+        // undo step left open refuses every later one).
+        m_baseDocument->stopUndo();
+        throw;
+    }
+    m_baseDocument->stopUndo();
+}
+
+void GeneralOptimizationDialog::resetDesign()
+{
+    // A Minimum or a Maximum being typed goes to the new copy's modifier (Java: the click takes
+    // the focus, terminateEditOnFocusLost).
+    m_table->commitEdit();
+    clearHistory();
+
+    // The previous copy lives as long as the figure that showed it, which goes later (a queued
+    // update of it may still come; and the figure stays should anything below fail): the
+    // connection to the figure's destruction holds the copy.
+    const std::shared_ptr<const OpenRocketDocument> previous(
+        std::exchange(m_documentCopy, m_baseDocument->copy()));
+    connect(m_figure, &QObject::destroyed, m_figure, [previous] { });
+
+    loadOptimizationParameters();
+    // Replace selected modifiers with corresponding new modifiers: the equal one of the new
+    // copy's tree (Java: indexOf() in the list of the component, which is gone when the design no
+    // longer has it), with the Minimum and the Maximum of the old one.
+    const std::vector<std::shared_ptr<SimulationModifier>> originals = m_tableModel->modifiers();
+    loadSimulationModifiers();
+    std::vector<std::shared_ptr<SimulationModifier>> selected;
+    for (const std::shared_ptr<SimulationModifier>& original : originals)
+    {
+        if (std::shared_ptr<SimulationModifier> updated = m_treeModel->findModifier(*original);
+            updated != nullptr)
+        {
+            updated->setMinValue(original->getMinValue());
+            updated->setMaxValue(original->getMaxValue());
+            selected.push_back(std::move(updated));
+        }
+    }
+    m_tableModel->setModifiers(std::move(selected));
+
+    // Update selectable simulations and parameters; Java's setSelectedIndex() answers each
+    // choice (the history cleared, the table's current values of the new copy; the sought value
+    // 0 in the parameter's unit group).
+    populateSimulations();
+    simulationChosen();
+    populateParameters();
+    parameterChosen();
+
+    // OpenRocket bug 165: the figure shows the new working copy. Java's, made once, kept showing
+    // the previous copy, which no later run changed.
+    showFigureOf(selectedSimulation().getRocket());
 }
 
 }  // namespace QtRocket::Gui
