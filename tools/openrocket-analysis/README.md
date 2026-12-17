@@ -1,7 +1,7 @@
 # What OpenRocket's analyses compute: the analysis goldens
 
 `tools/openrocket-analysis` runs Java programs against OpenRocket's compiled classes and writes what OpenRocket's
-analysis features (Milestone 7: the component analysis and the optimizer, and later Monte Carlo) compute for the
+analysis features (Milestone 7: the component analysis, the optimizer and the Monte Carlo analysis) compute for the
 designs of the goldens, as the JSON tables QtRocket's core is compared with. The tables are committed; neither CMake
 nor CI ever needs Java. They change only through this tool.
 
@@ -14,9 +14,10 @@ databases) and never writes it: each family records OpenRocket's commit in a man
 |---|---|---|
 | `component-analysis` | `tests/data/goldens/analysis/component-analysis/`: `manifest.json` and one `<input>.json` per example design and test rocket (29 files, about 4 MB) | `tests/core/goldens/component_analysis_golden_tests.cpp` (`ComponentAnalysisGolden`, `ComponentAnalysisGoldenTables`, `ComponentAnalysisGoldenMutation`) through `tests/core/goldens/GoldenComponentAnalysis.h` and `GoldenComponentAnalysisChecks.h` (in `QtRocket_test_support`, so that the GUI's tests of the component analysis dialog can compare with the same tables) |
 | `optimizer` | `tests/data/goldens/analysis/optimizer/`: `manifest.json` and one `<case>.json` per case (9 files, about 60 KB) | `tests/core/goldens/optimizer_golden_tests.cpp` (`OptimizerGolden`, `OptimizerGoldenTables`, `OptimizerGoldenMutation`) through `tests/core/goldens/GoldenOptimizer.h` (in `QtRocket_test_support`, so that the GUI's tests of the optimization dialog can compare with the same paths) |
+| `monte-carlo` | `tests/data/goldens/analysis/monte-carlo/`: `manifest.json` and one `<case>.json` per case (5 files, about 160 KB) | `tests/core/goldens/monte_carlo_golden_tests.cpp` (`MonteCarloGolden`, one ctest test in one process; `MonteCarloGoldenTables`, `MonteCarloGoldenMutation`) through `tests/core/goldens/GoldenMonteCarlo.h` (in `QtRocket_test_support`, so that the GUI's tests of the Monte Carlo dialogs can compare with the same results) |
 
 Each family is a directory beside this README with its program (`component-analysis/ComponentAnalysisGoldens.java`,
-`optimizer/OptimizerGoldens.java`);
+`optimizer/OptimizerGoldens.java`, `monte-carlo/MonteCarloGoldens.java`);
 `shared/` holds what every family uses: `AnalysisEnvironment` (OpenRocket set up as the goldens' harness sets it
 up) and `AnalysisJson` (the writer).
 
@@ -295,10 +296,97 @@ lazy list's points, the states and the counts exactly; every value within a rela
 a seek goal's value relative to itself plus the sought value; the units of the references and parameter values
 exactly. `OptimizerGoldenMutation` changes the golden one thing at a time and expects the one line that reports it.
 
+## The family monte-carlo
+
+`MonteCarloGoldens` runs OpenRocket's landing-dispersion (Monte Carlo) analysis, `MonteCarloSimulationRunner.run()`,
+on example designs and records what QtRocket replays and compares. A case is the simulation of an example, loaded
+with `GeneralRocketLoader` and settled (`AnalysisEnvironment.settle()`), with the stable options of
+`tools/openrocket-goldens`' `SimulationDumper`: a time step of 0.01 s and the standard deviation of every wind model 0
+(no turbulence; the average wind's speed and direction as the example has them); every trajectory's random seed is its
+sample's (`applySampledOptions()`: fixed, the master seed for the nominal run). The analysis runs on one thread
+(`threadCount(1)`; its results do not depend on it). At the stable step without turbulence a trajectory is
+reproducible to about 1e-12 m, so QtRocket, given OpenRocket's samples, flies the same trajectories (QtRocket draws
+other samples from a seed: decision U-M7-2; the replay takes OpenRocket's).
+
+### The cases
+
+| Case | Example, simulation | Runs, seed | Uncertainties |
+|---|---|---|---|
+| `simple-default-spreads` | A simple model rocket, 1 | 20, 13579 (the M7 scouting's) | the 13 parameters at the dialog's default spreads (`LandingDispersionDialog.createParameterRows()`, in SI units), all normal |
+| `simple-mixed-distributions` | A simple model rocket, 1 | 20, 22222 | the same spreads, uniform and log-normal where OpenRocket allows them (log-normal on relative parameters only): wind direction, launch guide direction, normal force and deployment timing uniform, air density, axial drag and recovery drag log-normal |
+| `two-stage-high-power` | Two stage high power rocket, 1 | 10, 13579 | the default spreads, all normal: two landing bodies (the sustainer and the separated booster) |
+| `dual-parachute-deployment` | Dual parachute deployment, 1 | 10, 24680 | the default spreads, all normal: a drogue at the apogee and the main parachute at 152.4 m |
+
+The seeds avoid what a last-bit difference could decide otherwise. The program flies every trajectory once more as the
+runner flies it (a duplicate of the simulation, the runner's `applySampledOptions()` and a variation listener, by
+reflection), checks that it gives the runner's result bit for bit, and refuses a case in which a branch deploys a
+recovery device or tumbles before its APOGEE event or within 1e-4 s after it: rules E (a branch that passes its apogee
+under a parachute takes the landing stepper's Euler step to it, which may leave the 1 ms step after it or not: its
+apogee 1 ms later and its descent on another time grid) and T (a stage that tumbles before its apogee) of
+`tests/core/goldens/simulation_stable_golden_tests.cpp`. The mixed distributions with the seed 13579 met rule E (run
+5 deploys 3.6 ms before its apogee). Rule H (hunting) needs no refusal but chose a seed: with the seed 13579 the
+dual parachute deployment's run 1 is calm (its varied wind is 0), hunts the whole way to 591 m and lands where the
+hunting leaves it, which a one-ulp perturbation of its flight moved by 17 % of its tolerance (the C++ probe of the M7
+run 3 M5, `monte_carlo_golden_tests.cpp`'s comment has its numbers). The program prints the calm runs and the smallest
+time by which a deployment or a tumble follows its apogee.
+
+### Tool fixes
+
+None (`toolFixes` is empty). QtRocket fixes OpenRocket bug 158 (the "Ignition timing" variation shifts an ignition
+that the launch triggers after a delay, an air start, which OpenRocket shifts only after the lift-off): no case
+meets it, and the program refuses one that would (a motor of the simulation's configuration ignited by the launch,
+or automatically in the launch stage, after a delay, while the case varies the ignition timing).
+
+### The tables
+
+Every double as in the family component-analysis (Java 17's `Double.toString()`, NaN as `"NaN"`).
+
+`manifest.json`: `schema` (`"monte-carlo-manifest"`), `schemaVersion`, `generator`, `openrocket` (commit, version,
+dirty, Java version), `timeStep` (0.01), `parameters` and `metrics` (`MonteCarloParameter.values()` and
+`MonteCarloMetric.values()` by name, in their order), `toolFixes` and `cases` (name, file).
+
+`<case>.json`: `schema` (`"monte-carlo"`), `schemaVersion`, `case`, `description`, `input` (the goldens' input of
+the example), `example` (its file in `data/examples`), `simulation` (`index`, `name`), `flightOptions` (the
+`timeStep`, `windModel`, the average wind's `windAverage`, `windDirection` and `windStandardDeviation`, and the
+number of `windLevels` of the multi-level model), `settings` (`runCount`, `seed`, `threadCount` and `uncertainties`:
+`[parameter, distribution, spread in SI units]` in the parameters' order), `nominal` and `runs` (one per line, in
+run order), each a trajectory: `run`, `simulationSeed`, `variations` (the 13 parameters' sampled variations by
+ordinal, 0 for a parameter that does not vary, all 0 for the nominal run), `failure` (the trajectory's failure or
+null), `maximumAltitude`, `flightTime`, `landingPoints` (`[body id, branch index, branch name, east, north]`),
+`bodyFailures` (`[body id, branch index, branch name, message]`) and `branches` (`[branch id, branch index, branch
+name, [the 7 metrics in their order, null for one that is missing], failure or null]`); then the result's
+`landingBodies` (`[body id, branch index, branch name, landing points, failure count]`, in
+`getLandingBodies()`'s order), `flightBranches` (`[branch id, branch index, branch name]`), `dispersion` (per body
+with a landing point, `DispersionStatistics` of its points: `sampleCount`, the means, the covariances,
+`meanRangeFromPad`, `meanBearing`, `majorAxisBearing`, `containmentRadii` `[p, radius]` at 0.5, 0.9 and 0.95, and
+`ellipses` `[sigma, centre east, centre north, semi-major, semi-minor, angle]` at 1, 2 and 3), `metrics` (per flight
+branch and metric `[branch id, metric, values, missing]`, and when there is a value `MetricStatistics` of them:
+`minimum, maximum, mean, median, standard deviation, [[0.05, P5], [0.95, P95]]`) and `csv` (the CSV export of the
+result, `LandingDispersionCsvExporter.write()` by reflection, with Linux's `\n` line ends).
+
+### What the C++ tests compare
+
+`MonteCarloGolden` replays every case: `setUpGoldenMonteCarloCase()` (GoldenMonteCarlo.h) loads and settles the
+example (`loadSettledGoldenExample()`) and gives its simulation the case's stable options, and
+`runGoldenMonteCarloCase()` makes a `MonteCarloAnalysis` with the case's settings and OpenRocket's samples and runs
+it on a `SimulationRunner` (`runOn()`). Compared (`goldenMonteCarloDifferences()`; tolerances O-M7-10): every
+trajectory's sample, failure, landing points' bodies, failed bodies and branches exactly, its numbers within the
+stable-step tolerances of `GoldenStableSimulations.h` (a time within 1e-4 s; another number within a relative 1e-6
+of its scale: itself, or for a landing coordinate the larger of the trajectory's maximum altitude and the point's
+distance from the pad), and the result's landing bodies, flight branches and counts exactly; a changed variation of
+a recorded run moves its trajectory beyond the tolerances. `MonteCarloGoldenTables` compares what needs no flight:
+the statistics QtRocket computes of OpenRocket's own landing points and metric values
+(`goldenMonteCarloStatisticsDifferences()`: exactly what only + - * / and sqrt compute, within a relative 1e-12
+what goes through hypot, atan2, cos or sin) and `LandingDispersionCsvExport`'s CSV of OpenRocket's result
+(`goldenMonteCarloCsvDifferences()`: the same lines and fields, a number the same double, the range from the pad
+within a relative 1e-12). `MonteCarloGoldenMutation` changes a trajectory, the statistics or a CSV one thing at a
+time and expects the one line that reports it.
+
 ## Running
 
 Requirements: Linux, JDK 17, python3 and an OpenRocket checkout at the commit of `tests/data/goldens/manifest.json`
-(5f164fd0e), which the tables record and `ComponentAnalysisGoldenTables` and `OptimizerGoldenTables` require.
+(5f164fd0e), which the tables record and `ComponentAnalysisGoldenTables`, `OptimizerGoldenTables` and
+`MonteCarloGoldenTables` require.
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-analysis/generate.sh [--check] [family...]
@@ -313,7 +401,7 @@ the rest of the environment (`JAVA`, `JAVAC`, `ALLOW_DIRTY`, `ALLOW_OTHER_COMMIT
 Each table is written into the work directory and compared with the committed one byte for byte: an equal table
 leaves the committed file alone, another replaces it, and a committed file the family no longer writes is removed
 (`--check` only compares and exits with status 1). The component analysis takes about ten seconds, the optimizer
-about as long.
+about as long, the Monte Carlo analysis about fifteen seconds.
 
 A new family is a directory with its program, an entry in `all_families` and in the `case` of `generate.sh`, a row in
 the table above, a section here and its table under `tests/data/goldens/analysis/<family>/`.
