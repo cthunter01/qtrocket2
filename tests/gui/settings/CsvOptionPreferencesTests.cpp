@@ -308,6 +308,29 @@ TEST_F(CsvOptionPreferencesTest, TheComponentAnalysisExportsTicksAndOptionsAreOp
         BugError);
 }
 
+TEST_F(CsvOptionPreferencesTest, TheOptimizersSavePathOptionIsOpenRockets)
+{
+    // GeneralOptimizationDialog.savePath(): CsvOptionPanel(GeneralOptimizationDialog.class,
+    // "Include header line", ...), read as getSelectionOption(0) and stored under
+    // "csvOptions.GeneralOptimizationDialog.0", ticked by default.
+    EXPECT_EQ(CsvOptionPreferences::kGeneralOptimizationDialog, "GeneralOptimizationDialog");
+    EXPECT_EQ(CsvOptionPreferences::kOptimizationHeaderOption, 0U);
+    EXPECT_EQ(CsvOptionPreferences::kGeneralOptimizationDialogOptionCount, 1U);
+    InMemoryPreferences preferences;
+    CsvOptionValues     values =
+        CsvOptionPreferences::load(preferences, CsvOptionPreferences::kGeneralOptimizationDialog,
+                                   CsvOptionPreferences::kGeneralOptimizationDialogOptionCount);
+    EXPECT_EQ(values.commentOptions, std::vector<bool>{true});
+    values.commentOptions = {false};
+    CsvOptionPreferences::store(preferences, CsvOptionPreferences::kGeneralOptimizationDialog,
+                                values);
+    EXPECT_EQ(stored(preferences, "csvOptions.GeneralOptimizationDialog.0"), "false");
+    EXPECT_EQ(
+        CsvOptionPreferences::load(preferences, CsvOptionPreferences::kGeneralOptimizationDialog,
+                                   CsvOptionPreferences::kGeneralOptimizationDialogOptionCount),
+        values);
+}
+
 TEST_F(CsvOptionPreferencesTest, AKeyLongerThanJavasLimitIsStoredAndRead)
 {
     // Bug 52: java.util.prefs refuses keys of more than 80 characters (MAX_KEY_LENGTH), so that

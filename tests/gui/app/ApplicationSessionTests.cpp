@@ -708,9 +708,9 @@ TEST_F(ApplicationSessionTest, TheToolsMenusRequestFilesKeepItsItemsDisabledUnti
     // makes and owns (the component analysis' holds the application's one dialog), in the first
     // window and in one opened later. Component analysis is served (run 2's G5:
     // main/ComponentAnalysisRequests enables it; this test asserted every item disabled before),
-    // and so is Custom expressions (run 3's E3: main/CustomExpressionRequests enables it; its
-    // item was false here before); Rocket optimization is not yet: its item stays disabled.
-    constexpr std::array      kServed{true, false, true};
+    // and so are Custom expressions (run 3's E3: main/CustomExpressionRequests) and Rocket
+    // optimization (run 3's P4: main/OptimizationRequests); each item was false here before.
+    constexpr std::array      kServed{true, true, true};
     const ApplicationSession& session = start();
     EXPECT_EQ(toolsItemsEnabled(firstWindow(session)), kServed);
     const MainWindow& second = session.windows().newDesign();

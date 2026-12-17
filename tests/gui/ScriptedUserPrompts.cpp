@@ -239,6 +239,30 @@ constexpr int    kMaximumOutlineWidth = 50;
     return value.has_value() ? booleanText(*value) : QStringLiteral("none");
 }
 
+/// Why the file question of @p request cannot answer @p answer, or an empty text when it can: CSV
+/// options to a save that asks none, or another number of ticks than the comment options the
+/// CSV options' panel shows (CsvOptionsDialog).
+[[nodiscard]] QString impossibleSaveFile(const UserPrompts::SaveFileRequest& request,
+                                         const UserPrompts::SaveFileAnswer&  answer)
+{
+    if (!answer.csvOptions.has_value())
+    {
+        return {};
+    }
+    if (!request.csvOptions.has_value())
+    {
+        return QStringLiteral("CSV options, which the save does not ask");
+    }
+    const std::size_t shown = request.csvCommentOptions.size();
+    if (shown > 0 && answer.csvOptions->commentOptions.size() != shown)
+    {
+        return QString::number(answer.csvOptions->commentOptions.size()) +
+               QStringLiteral(" comment options, where the CSV options show ") +
+               QString::number(shown);
+    }
+    return {};
+}
+
 /// Why the scale dialog of @p request cannot answer @p choice, or an empty text when it can.
 [[nodiscard]] QString impossibleScale(const UserPrompts::ScaleRequest& request,
                                       const UserPrompts::ScaleChoice&  choice)
@@ -722,8 +746,19 @@ std::optional<UserPrompts::SaveFileAnswer> ScriptedUserPrompts::askSaveFile(
     QWidget* /*parent*/, const SaveFileRequest& request)
 {
     m_saveFileRequests.push_back(request);
-    return next(makePrompt(Kind::SAVE_FILE, request.title, {request.fileName}),
-                std::optional<SaveFileAnswer>());
+    std::optional<SaveFileAnswer> answer =
+        next(makePrompt(Kind::SAVE_FILE, request.title, {request.fileName}),
+             std::optional<SaveFileAnswer>());
+    if (answer.has_value())
+    {
+        if (const QString impossible = impossibleSaveFile(request, *answer); !impossible.isEmpty())
+        {
+            ADD_FAILURE() << "a scripted save the file question cannot give: "
+                          << QtStrings::toUtf8(impossible);
+            return std::nullopt;
+        }
+    }
+    return answer;
 }
 
 void ScriptedUserPrompts::editDesignInformation(QWidget* /*parent*/,

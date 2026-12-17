@@ -40,6 +40,7 @@ add_library(QtRocket_test_support STATIC
     figure3d/Figure3DSnapshotSupport.cpp
     plot/CAPlotGoldens.cpp
     plot/M7ChartPins.cpp
+    plot/OptimizationPlotTestSupport.cpp
     plot/SimulationPlotGoldens.cpp
     cli/CliRunSupport.cpp
     goldens/AppearancePanelPins.cpp
@@ -700,6 +701,7 @@ add_executable(QtRocket_core_tests
     plot/MonteCarloChartTextTests.cpp
     plot/MonteCarloMetricPlotModelTests.cpp
     plot/NumberAxisAutoRangeTests.cpp
+    plot/OptimizationPlotModelTests.cpp
     plot/PlotAxisBoundsTests.cpp
     plot/PlotConfigurationTests.cpp
     plot/PlotPreferencesTests.cpp

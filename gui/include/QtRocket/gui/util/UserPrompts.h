@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 #include <QColor>
@@ -93,7 +94,10 @@ class SimulationExecutor;
 ///   simpanel.pop.exportToCSV.save.dialog.title "Save as CSV file", FileHelper.CSV_FILTER only, the
 ///   default directory, which is not stored after, "<rocket name>.csv" proposed,
 ///   refuseIllegalNames, and the CSV options asked after the file: SaveFileRequest::csvOptions),
-///   and the plot dialog's Export Image (plot/PlotExport, as in Milestone 3).
+///   and the plot dialog's Export Image (plot/PlotExport, as in Milestone 3); from Milestone 7
+///   also the rocket optimizer's Save path, whose CSV options have a comment option of their own
+///   (CsvOptionPanel(GeneralOptimizationDialog.class, "Include header line", ...):
+///   SaveFileRequest::csvBaseClassName and csvCommentOptions).
 /// Every file question of Milestone 4 goes through these (the critic's G8): only
 /// WidgetFileDialogTest shows Qt's own file dialog. The settings dialog, the plot dialog, the wind
 /// editor and the lookup dialog are dialogs of their own, not questions (util/SimulationDialogs;
@@ -401,6 +405,17 @@ public:
         std::filesystem::path directory;
     };
 
+    /// A comment option of the CSV options a save asks (SaveFileRequest::csvCommentOptions): the
+    /// text and the tool tip of its check box (Java's CsvOptionPanel includeComments, every
+    /// second string the tool tip).
+    struct CsvCommentOption
+    {
+        QString text;
+        QString toolTip;
+
+        [[nodiscard]] bool operator==(const CsvCommentOption& other) const = default;
+    };
+
     /// The file to save to (a JFileChooser in SAVE mode). The dialog never asks itself whether
     /// to overwrite a file: the caller forces the extension first and then asks askOverwrite().
     struct SaveFileRequest
@@ -419,14 +434,27 @@ public:
         /// of SaveFileNames::illegalCharacter() is refused with the warning "Illegal filename"
         /// and asked for again (WidgetUserPrompts).
         bool refuseIllegalNames = false;
-        /// For the simulation table's export: the CSV options the dialog asks once the file is
-        /// chosen (CsvOptionPanel(SimulationTableCSVExport.class), the JFileChooser accessory of
-        /// SimulationPanel.setUpSimExportCSVFileChooser(); WidgetUserPrompts asks them in a
-        /// dialog after the file, U-M4-6), starting with these values (the caller's, from the
-        /// preferences); nullopt for no such options. The table export's panel has no comment
-        /// options: commentOptions come back as they are given.
+        /// For a CSV export: the CSV options the dialog asks once the file is chosen (a
+        /// CsvOptionPanel, the JFileChooser accessory of the simulation table's export,
+        /// SimulationPanel.setUpSimExportCSVFileChooser(), and of the optimizer's Save path,
+        /// GeneralOptimizationDialog.savePath(); WidgetUserPrompts asks them in a dialog after the
+        /// file, U-M4-6), starting with these values (the caller's, from the preferences);
+        /// nullopt for no such options. With comment options (csvCommentOptions), commentOptions
+        /// holds one tick for each and the answer the ticks chosen; without (the table export's
+        /// panel), commentOptions come back as they are given.
         // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
         std::optional<CsvOptionValues> csvOptions = {};
+        /// With csvOptions: the class name of the panel (Java's getSimpleName() of the class
+        /// given to CsvOptionPanel, whose preferences hold its comment options:
+        /// CsvOptionPreferences' kSimulationTableCsvExport, kGeneralOptimizationDialog); empty
+        /// for the simulation table's export's ("SimulationTableCSVExport").
+        // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
+        std::string csvBaseClassName = {};
+        /// With csvOptions: the comment options the panel shows, each a check box in its
+        /// "Comments" group above the comment character, in order (Save path's "Include header
+        /// line"); none for the simulation table's export.
+        // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
+        std::vector<CsvCommentOption> csvCommentOptions = {};
     };
 
     struct SaveFileAnswer

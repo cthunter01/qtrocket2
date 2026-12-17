@@ -887,9 +887,7 @@ component's wall, mass or sweep. Also:
 - The Help menu holds License and About; on macOS, About is in the application menu alone, where OpenRocket
   shows it in both menus (the user's decision U-M5-7).
 - The Tools menu holds Component analysis, Rocket optimization and Custom expressions, without OpenRocket's Photo
-  Studio and the "Banana for scale" that Alt shows (neither is planned). Not there yet, and disabled until Milestone
-  7 brings it: Rocket optimization. Component analysis is there (see Component analysis), and so is Custom
-  expressions.
+  Studio and the "Banana for scale" that Alt shows (neither is planned).
 - Left out until later milestones, or for good: the menu items listed in the last section, with the separators
   that would then stand between nothing (Help's two, and the one before the exports in the components' popup
   menu and in the configuration dialog's menu).

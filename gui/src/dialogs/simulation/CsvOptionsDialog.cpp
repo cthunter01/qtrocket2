@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <QDialogButtonBox>
@@ -21,19 +22,32 @@ namespace QtRocket::Gui
 
 CsvOptionsDialog::CsvOptionsDialog(const QString& title, const CsvOptionValues& values,
                                    QWidget* parent)
+  // CsvOptionPanel(SimulationTableCSVExport.class): no comment options.
+  : CsvOptionsDialog(title, values, std::string(CsvOptionPreferences::kSimulationTableCsvExport),
+                     {}, parent)
+{
+}
+
+CsvOptionsDialog::CsvOptionsDialog(const QString& title, const CsvOptionValues& values,
+                                   std::string                                       baseClassName,
+                                   const std::vector<CsvOptionPanel::CommentOption>& commentOptions,
+                                   QWidget*                                          parent)
   : OptionDialog(MessageType::PLAIN, title, parent),
-    m_commentOptions(values.commentOptions),
-    // CsvOptionPanel(SimulationTableCSVExport.class): no comment options.
-    m_panel(makeChild<CsvOptionPanel>(
-        messageArea(), std::string(CsvOptionPreferences::kSimulationTableCsvExport),
-        std::vector<CsvOptionPanel::CommentOption>{}, CsvOptionPanel::Arrangement::ON_NEW_ROWS)),
+    m_panel(makeChild<CsvOptionPanel>(messageArea(), std::move(baseClassName), commentOptions,
+                                      CsvOptionPanel::Arrangement::ON_NEW_ROWS)),
     m_ok(addOption(QDialogButtonBox::Ok)),
     m_cancel(addOption(QDialogButtonBox::Cancel))
 {
     setObjectName(QStringLiteral("csvOptionsDialog"));
     m_panel->setObjectName(QStringLiteral("csvOptions"));
     CsvOptionValues shown = values;
-    shown.commentOptions.clear();
+    if (commentOptions.empty())
+    {
+        // No check box shows the values' comment options: they come back as they were given.
+        m_commentOptions = values.commentOptions;
+        shown.commentOptions.clear();
+    }
+    // A BugError when the values do not have one comment option for each check box.
     m_panel->setValues(shown);
     addMessageWidget(m_panel);
     setInitialOption(m_ok);
@@ -44,7 +58,16 @@ CsvOptionsDialog::~CsvOptionsDialog() = default;
 std::optional<CsvOptionValues> CsvOptionsDialog::ask(QWidget* parent, const QString& title,
                                                      const CsvOptionValues& values)
 {
-    ModalDialog<CsvOptionsDialog> dialog(parent, title, values);
+    return ask(parent, title, values, std::string(CsvOptionPreferences::kSimulationTableCsvExport),
+               {});
+}
+
+std::optional<CsvOptionValues> CsvOptionsDialog::ask(
+    QWidget* parent, const QString& title, const CsvOptionValues& values,
+    const std::string&                                baseClassName,
+    const std::vector<CsvOptionPanel::CommentOption>& commentOptions)
+{
+    ModalDialog<CsvOptionsDialog> dialog(parent, title, values, baseClassName, commentOptions);
     dialog.exec();
     const CsvOptionsDialog* const question = dialog.get();
     if (question == nullptr || !question->isOk())
@@ -57,7 +80,10 @@ std::optional<CsvOptionValues> CsvOptionsDialog::ask(QWidget* parent, const QStr
 CsvOptionValues CsvOptionsDialog::values() const
 {
     CsvOptionValues values = m_panel->values();
-    values.commentOptions  = m_commentOptions;
+    if (m_panel->optionCount() == 0)
+    {
+        values.commentOptions = m_commentOptions;
+    }
     return values;
 }
 

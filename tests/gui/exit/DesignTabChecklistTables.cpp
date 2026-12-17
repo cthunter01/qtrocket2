@@ -14,7 +14,7 @@ namespace
 using F = ChecklistField;
 
 // The rows' reasons name the plan's milestones (Milestone 7: the analysis tools, whose Tools items
-// are there, disabled: kChanged; 8: RockSim, SVG and printing; 9: the releases and the bug report)
+// are all served; 8: RockSim, SVG and printing; 9: the releases and the bug report)
 // and docs/gui-differences.md ("Not in QtRocket yet" lists what is not planned: "out"). Milestone
 // 6's rows are gone: QtRocket has its 3D views, whose surfaces DesignTabChecklistGolden walks in a
 // window switched to "3D Figure" (design_tab_checklist_exit_tests.cpp, run 4's E3).
@@ -52,7 +52,7 @@ constexpr std::array kAbsent{
             "OpenRocket bug 11 (decision U4 of Milestone 2): \"3D printable nose cone and fins\" "
             "is with the basic rockets, where OpenRocket's exact match of its order list puts it "
             "last, after a separator of its own (main/ExampleDesigns.h)"},
-    // The Tools menu: its items' rows are in kChanged.
+    // The Tools menu: Component analysis, Rocket optimization and Custom expressions are served.
     ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.tools/item:PhotoFrame.title",
                      .milestone = "out",
                      .reason    = "Photo Studio is not planned"},
@@ -126,15 +126,6 @@ constexpr std::array kAbsent{
 
 // What QtRocket shows otherwise.
 constexpr std::array kChanged{
-    // The Tools menu's items, disabled until Milestone 7 serves them: each row goes with the part
-    // that enables its item (its request file's class comment, main/*Requests.h). Tools >
-    // Component analysis is served (main/ComponentAnalysisRequests, run 2's G5): its row is gone.
-    // Deleted by run 3's P4 as it enables Tools > Rocket optimization (main/OptimizationRequests).
-    ChecklistChange{.pattern = "*/menubar/menu:main.menu.tools/item:main.menu.tools.optimization",
-                    .field   = F::ENABLED,
-                    .shown   = "false",
-                    .reason  = "the Tools items are disabled until Milestone 7 brings them (the "
-                               "Tools line of docs/gui-differences.md)"},
     // The Appearance tab (docs/gui-differences.md, "The Appearance tab and decals").
     ChecklistChange{
         .pattern = "new/config/*/border:AppearanceCfg.TitledBorder.3DAppearance/unit:Rotation",

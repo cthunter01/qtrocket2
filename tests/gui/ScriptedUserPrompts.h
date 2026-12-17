@@ -75,6 +75,11 @@ namespace QtRocket::Gui::Test
 /// the request could not give (a scope it does not offer, a material of another type than the
 /// one it shows, an editor chosen in a dialog that does not ask for one, ...) fails the test.
 /// Their requests are kept as values (the decals by their names).
+///
+/// From Milestone 7, a save's answer with CSV options its question could not give fails the test
+/// too: CSV options to a save that asks none, or another number of ticks than the comment
+/// options the request's panel shows (SaveFileRequest::csvCommentOptions; the optimizer's Save
+/// path).
 class ScriptedUserPrompts final : public UserPrompts
 {
 public:

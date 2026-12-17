@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -62,11 +63,13 @@
 #include "QtRocket/gui/dialogs/simulation/SimulationRunDialog.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/SaveFileNames.h"
+#include "QtRocket/gui/settings/CsvOptionPreferences.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/gui/widgets/CsvOptionPanel.h"
 #include "QtRocket/gui/widgets/DescriptionArea.h"
 #include "QtRocket/gui/widgets/StyledLabel.h"
 #include "QtRocket/preferences/Preferences.h"
@@ -467,6 +470,15 @@ private:
                                                                  : accepted.selectedNameFilter()};
 }
 
+/// The title of the save dialog of @p request as it is shown: the request's, else the one Qt's
+/// file dialog gives itself in SAVE mode (QFileDialog's own text, translated as Qt's; a platform's
+/// dialog titles itself alike), which the questions that follow the file take (OpenRocket's
+/// accessories share the chooser's title).
+[[nodiscard]] QString saveDialogTitle(const UserPrompts::SaveFileRequest& request)
+{
+    return request.title.isEmpty() ? QFileDialog::tr("Save As") : request.title;
+}
+
 /// A question with Yes and No (JOptionPane.showConfirmDialog(YES_NO_OPTION)) of @p type, titled
 /// @p title, with @p text: whether Yes closed it.
 [[nodiscard]] bool askYesOrNo(QWidget* parent, OptionDialog::MessageType type, const QString& title,
@@ -780,13 +792,25 @@ std::optional<UserPrompts::SaveFileAnswer> WidgetUserPrompts::askSaveFile(
     }
     if (request.csvOptions.has_value())
     {
-        // The CsvOptionPanel accessory of the simulation table's export, asked once the file is
-        // chosen (U-M4-6), titled as the file question.
+        // The CsvOptionPanel accessory of the simulation table's export or the optimizer's Save
+        // path, asked once the file is chosen (U-M4-6), titled as the file question (Save path's
+        // SaveFileChooser has no title of its own: the file dialog's).
         if (parentGone(parent, guard))
         {
             return std::nullopt;
         }
-        answer.csvOptions = CsvOptionsDialog::ask(parent, request.title, *request.csvOptions);
+        std::vector<CsvOptionPanel::CommentOption> comments;
+        comments.reserve(request.csvCommentOptions.size());
+        for (const CsvCommentOption& comment : request.csvCommentOptions)
+        {
+            comments.push_back({.text = comment.text, .toolTip = comment.toolTip});
+        }
+        const std::string baseClassName =
+            request.csvBaseClassName.empty()
+                ? std::string(CsvOptionPreferences::kSimulationTableCsvExport)
+                : request.csvBaseClassName;
+        answer.csvOptions = CsvOptionsDialog::ask(parent, saveDialogTitle(request),
+                                                  *request.csvOptions, baseClassName, comments);
         if (!answer.csvOptions.has_value())
         {
             return std::nullopt;

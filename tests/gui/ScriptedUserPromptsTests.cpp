@@ -24,6 +24,7 @@
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/gui/util/CsvOptionValues.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
@@ -129,6 +130,35 @@ TEST_F(ScriptedUserPromptsTest, AnswersTheFileQuestionsAndKeepsTheirRequests)
     ASSERT_EQ(prompts.saveFileRequests().size(), 1U);
     EXPECT_EQ(prompts.saveFileRequests().front().fileName, QStringLiteral("Rocket.ork"));
     EXPECT_EQ(prompts.openFileRequests().size(), 1U);
+}
+
+TEST_F(ScriptedUserPromptsTest, ASavesCsvOptionsItsQuestionCannotGiveFailTheTest)
+{
+    // Milestone 7: CSV options to a save that asks none, or ticks of another number than the
+    // comment options its panel shows (the optimizer's Save path), fail the test and answer no
+    // file.
+    ScriptedUserPrompts          prompts;
+    UserPrompts::SaveFileRequest save;
+    save.title = QStringLiteral("Save path");
+    UserPrompts::SaveFileAnswer answer{
+        .file = "path.csv", .directory = {}, .saveSimulationData = std::nullopt};
+    answer.csvOptions = CsvOptionValues{};
+    prompts.answerSaveFile(answer);
+    EXPECT_NONFATAL_FAILURE(EXPECT_EQ(prompts.askSaveFile(nullptr, save), std::nullopt),
+                            "CSV options, which the save does not ask");
+
+    save.csvOptions        = CsvOptionValues{};
+    save.csvBaseClassName  = "GeneralOptimizationDialog";
+    save.csvCommentOptions = {{.text = QStringLiteral("Include header line"), .toolTip = {}}};
+    prompts.answerSaveFile(answer);
+    EXPECT_NONFATAL_FAILURE(EXPECT_EQ(prompts.askSaveFile(nullptr, save), std::nullopt),
+                            "0 comment options, where the CSV options show 1");
+
+    // One tick for the one comment option is an answer.
+    answer.csvOptions->commentOptions = {false};
+    prompts.answerSaveFile(answer);
+    EXPECT_EQ(prompts.askSaveFile(nullptr, save).transform(&savedFile),
+              std::optional<std::filesystem::path>("path.csv"));
 }
 
 TEST_F(ScriptedUserPromptsTest, EditsTheDesignInformationAsScripted)

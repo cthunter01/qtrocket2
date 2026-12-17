@@ -63,3 +63,6 @@ add_subdirectory(customexpression)
 
 # The simulation extensions' configurators (dialogs/extension/).
 add_subdirectory(extension)
+
+# The rocket optimizer's dialogs (dialogs/optimization/).
+add_subdirectory(optimization)

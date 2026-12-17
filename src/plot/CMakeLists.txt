@@ -7,6 +7,7 @@ target_sources(QtRocket_core PRIVATE
     MonteCarloChartText.cpp
     MonteCarloMetricPlotModel.cpp
     NumberAxisAutoRange.cpp
+    OptimizationPlotModel.cpp
     PlotAxisBounds.cpp
     PlotPreferences.cpp
     PlotToolTip.cpp
