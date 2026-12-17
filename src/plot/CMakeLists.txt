@@ -3,6 +3,9 @@ target_sources(QtRocket_core PRIVATE
     CAPlotConfiguration.cpp
     CAPlotModel.cpp
     HistogramBins.cpp
+    LandingDispersionPlotModel.cpp
+    MonteCarloChartText.cpp
+    MonteCarloMetricPlotModel.cpp
     NumberAxisAutoRange.cpp
     PlotAxisBounds.cpp
     PlotPreferences.cpp

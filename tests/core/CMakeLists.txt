@@ -694,7 +694,11 @@ add_executable(QtRocket_core_tests
     plot/CAPlotConfigurationTests.cpp
     plot/CAPlotModelTests.cpp
     plot/HistogramBinsTests.cpp
+    plot/LandingDispersionPlotModelTests.cpp
     plot/m7_chart_pins_golden_tests.cpp
+    plot/monte_carlo_charts_probe_tests.cpp
+    plot/MonteCarloChartTextTests.cpp
+    plot/MonteCarloMetricPlotModelTests.cpp
     plot/NumberAxisAutoRangeTests.cpp
     plot/PlotAxisBoundsTests.cpp
     plot/PlotConfigurationTests.cpp
