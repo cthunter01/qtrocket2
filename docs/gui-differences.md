@@ -1600,10 +1600,8 @@ are 127 to 135 (see Component analysis among the bugs above).
 
 These come with later milestones of QtRocket:
 
-- Milestone 7: optimization and custom expressions (the Tools menu's items Rocket optimization and Custom
-  expressions, disabled until then); Monte Carlo analysis (the Monte Carlo button and the "Monte Carlo
-  analysis..." item of the "Flight simulations" tab); adding, copying and configuring a simulation's extensions,
-  which the Simulation options tab lists with their Help and Delete only.
+- Milestone 7: Monte Carlo analysis (the Monte Carlo button and the "Monte Carlo analysis..." item of the "Flight
+  simulations" tab).
 - Milestone 8: RockSim import and export (File > Import and Export as), SVG export (also in the components'
   popup menu and the configuration dialog's menu), printing (File > Print design info).
 - Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.

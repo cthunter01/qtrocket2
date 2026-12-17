@@ -145,11 +145,13 @@ class Simulation;
 /// and carries on in the same way: undo() or redo() that is not available (only U is emitted),
 /// addUndoPosition(), startUndo(), undo() or redo() while a description is stored by
 /// startUndo(), and "undo position inconsistency" (the document is dirty although redo states
-/// exist, which a change of a simulation's extension list brings about, since that list changes
-/// without an event). They are not BugErrors: a caller can run into each of them. A slot of the
-/// signal may change the document, clear the undo history for one: undo() and redo() look
-/// again after the error of a stored description and, when there is nothing left to undo or
-/// redo, emit undoRedoChanged() and return.
+/// exist, which a change of a simulation the document does not hear of brings about, since one it
+/// hears removes the redo states; in Java a change of a simulation's extension list is one, which
+/// QtRocket announces through Simulation::notifyExtensionsChanged(), OpenRocket bug 136). They
+/// are not BugErrors: a caller can run into each of them. A slot of the signal may change the
+/// document, clear the undo history for one: undo() and redo() look again after the error of a
+/// stored description and, when there is nothing left to undo or redo, emit undoRedoChanged()
+/// and return.
 ///
 /// Document materials: the materials the components of the rocket were given that belong to the
 /// document (Material::isDocumentMaterial()). The document adds each one when the rocket

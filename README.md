@@ -105,9 +105,9 @@ API docs: `cmake --build --preset clang-debug --target docs`, then open `build/c
 ## The GUI
 `QtRocket` is the graphical program. It follows OpenRocket's GUI: its windows, dialogs, texts and rules.
 Milestones 2 to 6 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations"
-tabs offer but the analysis tools (Monte Carlo, optimization), custom expressions and the configuration of
-simulation extensions, and Milestone 7 adds the component analysis
-([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
+tabs offer but the analysis tools, custom expressions and the configuration of simulation extensions; Milestone 7
+adds the component analysis, the rocket optimizer, custom expressions and the simulation extensions' menu, and
+Monte Carlo analysis comes next ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
 
 - A window per design: the component tree beside the buttons that add components, and below them the design view,
   the rocket from the side, the top or the back, with zoom, rotation, rulers, the CG and CP, the stage and flight
@@ -154,7 +154,8 @@ simulation extensions, and Milestone 7 adds the component analysis
 - The settings of a simulation, in its settings dialog (also for several simulations at once): the launch
   conditions (the launch site and rod, the atmosphere, the average wind or a wind profile of several altitudes,
   edited in a table beside its plot or imported from a CSV file), the simulation options (time step, geodetic
-  calculations, gravity, random seed, aerodynamic lookup tables, the list of the simulation's extensions), the
+  calculations, gravity, random seed, aerodynamic lookup tables, the simulation's extensions, added, copied and
+  configured through the Add extension menu: Air-start, Roll Control and Stop Simulation have settings), the
   thresholds of the recovery warnings, and for a simulation with results its Plot data and Export data tabs.
 - Runs: the simulations run on as many threads as the processor offers, with the run dialog's progress and
   Cancel (a cancelled simulation keeps its earlier results). The design view of every window shows the flight
@@ -179,6 +180,13 @@ simulation extensions, and Milestone 7 adds the component analysis
   number, roll rate, or the worst wind direction), in tables of their stability (masses, CG, CP, CNa), drag and roll
   coefficients, and a sweep of one condition over a range, plotted (OpenRocket's plot of the total drag
   coefficient over the Mach number, or the quantities and components chosen) or written to a CSV file.
+- Tools > Rocket optimization: OpenRocket's optimizer, which changes the chosen values of a copy of the design
+  (lengths, masses, motor and deployment delays, ...) within their ranges to reach the highest, lowest or a given
+  value of a flight quantity, within the chosen stability limits, its figure redrawn at every step; the path plotted
+  or saved as a CSV file, and the result applied to the window's design in one undo step, or the copy reset.
+- Tools > Custom expressions: the design's own flight data quantities, formulas of the others built with the
+  Expression Builder or imported from another design, computed in every run and offered in the plots and
+  exports.
 - Help: License (the licence texts QtRocket ships) and About.
 
 `QtRocket [file...]` opens the design files it is given, each in a window of its own; without one it opens the most

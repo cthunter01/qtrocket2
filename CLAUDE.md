@@ -8,7 +8,8 @@ the "Motors & Configuration" tab, the motor chooser and the parts library; Miles
 tab, the simulation settings dialog, runs, the design view's flight estimate, the plots and the CSV export;
 Milestone 5, the Design tab complete: the Appearance tab with decals, Scale, custom materials, the calipers, View
 settings and Capture, the preview in saves, the themes, About and License; Milestone 6, the 3D view on OpenGL: the
-design view's three 3D views; Milestone 7, the analysis tools, under way: the component analysis so far;
+design view's three 3D views; Milestone 7, the analysis tools, under way: the component analysis, the rocket
+optimizer, custom expressions and the simulation extensions' menu so far, and the core of the Monte Carlo analysis;
 `docs/gui-differences.md` lists what comes later). Built with CMake presets + Ninja, tested with GoogleTest.
 Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 
@@ -18,7 +19,8 @@ Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 - Test only: `ctest --preset clang-debug`
 - One test: `ctest --preset clang-debug -R 'BodyTube\.'` or
   `build/clang-debug/bin/QtRocket_core_tests --gtest_filter='BodyTube.*'` (the GUI's: `QtRocket_gui_tests`)
-- By label: `ctest --preset clang-debug -L golden` (comparisons with OpenRocket's golden data, the GUI's too),
+- By label: `ctest --preset clang-debug -L golden` (comparisons with OpenRocket's golden data, the GUI's too; the
+  core's `MonteCarloGolden` is one ctest test, in one process: `QTROCKET_ONE_PROCESS_SUITE`),
   `-L cli` (the command-line tool run as a program), `-L gui` (the GUI's tests, offscreen, and `gui.opengl`),
   `-L lint` (checks of the source tree: the layers and the OpenGL boundary, QtTest's macros), `-L gl` (the gl
   suites; `-LE gl` everything but them), `-LE golden` (everything else)
@@ -142,7 +144,18 @@ the workflow or create a tag only when the user asks.
     dialog does, `runGoldenOptimizerCase()`, `goldenOptimizerSetupDifferences()`, `goldenOptimizerDifferences()`;
     the GUI's optimizer tests too), the component analysis plot's `tests/core/plot/CAPlotGoldens.h`
     (`goldenCAPlotTable()`, `goldenCAPlotConfiguration()`, `goldenCAPlotSweep()`, `compareCAPlotModel()`; the
-    GUI's component analysis plot tests too), `tests/core/cli/CliRunSupport.h`
+    GUI's component analysis plot tests too), the Monte Carlo core's
+    `tests/core/simulation/montecarlo/MonteCarloTestSupport.h` (`setStableOptions()` and
+    `loadStableExampleSimulation()`: an example's simulation at 0.01 s without turbulence; `flyTrajectory()` and
+    `FlownTrajectory::result()`: one trajectory of a landing-dispersion analysis flown on the test's thread as the
+    analysis flies it), the Monte Carlo goldens' `tests/core/goldens/GoldenMonteCarlo.h`
+    (`loadGoldenMonteCarloCase()`, `setUpGoldenMonteCarloCase()`, `runGoldenMonteCarloCase()`: OpenRocket's samples
+    replayed through `MonteCarloAnalysis::runOn()`; `goldenMonteCarloDifferences()`,
+    `goldenMonteCarloStatisticsDifferences()`, `goldenMonteCarloCsvDifferences()`; `GoldenMonteCarloCase::result()`,
+    OpenRocket's own result), `tests/core/plot/MonteCarloChartsProbeTranscript.h` (the probe `monte-carlo-charts`:
+    OpenRocket's Monte Carlo charts of one hand-made result), the optimization plot's
+    `tests/core/plot/OptimizationPlotTestSupport.h` (the probe `optimization-plot`'s design, modifiers and histories;
+    the GUI's optimization plot tests too), `tests/core/cli/CliRunSupport.h`
   - GUI (`tests/gui/`, namespace `QtRocket::Gui::Test`): `GuiTestSupport.h` (the fixture `GuiTest`;
     `componentNamed()`, a component found by name in tree order), `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`,
     `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a base for a double that overrides one question),
@@ -189,7 +202,21 @@ the workflow or create a tag only when the user asks.
     its model, chart and readout) and `CAPlotTestSupport.h` (`CASweptDesign`, `caThreeRows()`,
     `caThreeRowsModel()`: a hand-made sweep), `dialogs/componentanalysis/ComponentAnalysisTestSupport.h`
     (`CADesignView`: a design and its RocketPanel for a component analysis dialog, `makeDialog()`;
-    `caEstesAlphaIIIDocument()`, `caSimpleModelRocketDocument()`),
+    `caEstesAlphaIIIDocument()`, `caSimpleModelRocketDocument()`), the custom expressions'
+    `dialogs/customexpression/CustomExpressionDialogTestSupport.h` (`builderProbeDocument()`, the probe
+    `expression-builder`'s design with two expressions; `selectorColumnTexts()`, `selectorTexts()`,
+    `selectSelectorRow()`; `designWithExpressions()` and `CustomExpressionsWindow`, a design window over the test
+    services with its custom expressions dialog, the design's change events counted) and
+    `CustomExpressionColumnChecks.h` (`altitudeExpression()`, `altitudeExpressionProblem()`: a run's custom expression
+    column against the flight's altitude, row by row; every custom expression of a test has a symbol of its own, as
+    its type goes into the process-wide flight data type registry), the extensions'
+    `dialogs/extension/ExtensionConfiguratorTestSupport.h` (`ConfiguratorSimulation`, `configurationWalk()`,
+    `numberRowOf()`, `countRowOf()`, `sameConfiguration()`), `dialogs/simulation/SimulationExtensionMenuTestSupport.h`
+    (`ExtensionsTab`, `menuWalk()`, `withoutScriptsSubmenu()`, `menuItem()`, `configText()`, `ConfiguratorDialogLog`)
+    and `SimulationExtensionMenuPins.h` (the probe `extension-menu`), the optimizer's
+    `dialogs/optimization/OptimizationTestSupport.h` (`loadOptimizationExample()` and `loadOptimizationDesign()`: an
+    example as the Rocket optimization dialog sees it, its working copy and its modifiers; `optimizationModifierOf()`;
+    `optimizationDialogWalk()` and `optimizationPinWalk()`: the dialog against the `optimizer` pins' walk),
     `flightconfig/FlightConfigurationTabSupport.h` (the tab in a window of its own),
     `binding/PresetTestSupport.h`, `dialogs/motor/MotorChooserTestSupport.h`,
     `dialogs/preset/PresetTableTestSupport.h`; for the simulations `SimulationRunTestSupport.h`
@@ -247,9 +274,12 @@ the workflow or create a tag only when the user asks.
   `openrocket-component-factory/` (`tests/data/component-factory/`), `openrocket-expression-parser/`
   (`src/util/ExpressionParserTables.h` and its parity cases; part `custom`: the custom expressions' parity table and
   `goldens/custom-expressions/`), `openrocket-analysis/` (`tests/data/goldens/analysis/<family>/`, Milestone 7's
-  analysis goldens: the families `component-analysis` and `optimizer`, OpenRocket's rocket optimizer run as its
-  dialog runs it on 8 cases of the examples, their paths and lazy evaluation lists, each case's decisions replayed
-  and near ties refused; outside GoldenDumper, whose UUID sequence stays; `generate.sh [--check] [family]`),
+  analysis goldens: the families `component-analysis`, `optimizer` (OpenRocket's rocket optimizer run as its dialog
+  runs it on 8 cases of the examples, their paths and lazy evaluation lists, each case's decisions replayed and near
+  ties refused) and `monte-carlo` (OpenRocket's landing-dispersion analysis, `MonteCarloSimulationRunner`, on 4 cases
+  at the stable step: its samples, trajectories, statistics and CSV, compared run by run; a case whose trajectories
+  QtRocket cannot fly alike is refused, rules E and T and bug 158); outside GoldenDumper, whose UUID sequence stays;
+  `generate.sh [--check] [family]`),
   `openrocket-fin-import/` (`tests/data/fin-images/`),
   `openrocket-motor-chooser/` (the core's pins of `motor/chooser/` and MotorCorrelation),
   `openrocket-collation/` (`src/util/JavaCollationTables.h`, JDK 17's en_US collator, and its pins),
@@ -306,14 +336,26 @@ packages. The test `lint.layers` (`cmake/CheckLayers.cmake`) checks both orders,
   `SimulationRunner`'s worker) and `Simulation::adoptRun()` on the owning thread; a loaded motor database is
   immutable and shared. A custom expression is compiled on the owning thread from value copies
   (`CompiledCustomExpression`; NaN for every failure) and evaluated const on workers, through a fresh
-  `CustomExpressionSimulationListener` per run (the GUI's runs and `QtRocket_cli simulate`). The simulation
-  extensions that report (PrintSimulation, StopSimulation, CSVSave) write through
-  `simulation/extension/SimulationExtensionOutput` (a thread-safe line sink and a CSV directory): the program's
-  `SimulationExtensionRegistry::bundled()` gives `standard()` (the standard output and the current directory, as
-  OpenRocket), the registries of `TestGuiServices` and of the core's test environments
-  `bundled(SimulationExtensionOutput::quiet())` (no lines, no CSV directory) and the extensions' own tests a
-  `CapturingExtensionOutput`; no test writes to the standard output or the current directory
-  (`app/ApplicationContext`'s registry is the program's: no `app/` or `exit/` test flies a reporting extension).
+  `CustomExpressionSimulationListener` per run (the run dialog's `util/SimulationBatch`, one per run,
+  `expressionListener()`; the design view's estimate `figure/BackgroundSimulation`, one per job; `QtRocket_cli
+  simulate`); an edit of the expressions starts no estimate, as in OpenRocket. A landing-dispersion analysis is a
+  `simulation/montecarlo/MonteCarloAnalysis`, made on the owning thread (one template duplicate, every sample drawn or
+  given up front, unsafe extensions refused) and without a thread of its own: its driver keeps at most
+  `MonteCarloAnalysis::maxJobsInFlight(threads)` jobs out (8 per thread), runs each `nextJob()`'s `SimulationRun` (the
+  duplicate's options set by `MonteCarloTrajectory::applySampledOptions()`) with the job's `extraListeners()` (a fresh
+  `MonteCarloVariationListener` holding the run's immutable `MonteCarloSample`), never adopts it, and hands every
+  ended job back with `complete()` on the owning thread, which keeps the trajectory's result
+  (`MonteCarloTrajectory::extractRunResult()`) and drops its `FlightData`; the driver handles the end once (in the
+  callback whose `complete()` ended it) and takes the result with `takeResult()`. `runOn(SimulationRunner&)` is that
+  driver for the core's tests and goldens (a runner without other jobs). The simulation extensions that report
+  (PrintSimulation, StopSimulation, CSVSave) write through `simulation/extension/SimulationExtensionOutput` (a
+  thread-safe line sink and a CSV directory): the program's `SimulationExtensionRegistry::bundled()` gives
+  `standard()` (the standard output and the current directory, as OpenRocket), the registries of `TestGuiServices` and
+  of the core's test environments `bundled(SimulationExtensionOutput::quiet())` (no lines, no CSV directory) and the
+  extensions' own tests a `CapturingExtensionOutput`; no test writes to the standard output or the current directory
+  (`app/ApplicationContext` takes the extensions' `SimulationExtensionOutput` as a defaulted constructor argument, the
+  program's `standard()`: a test whose windows fly a reporting extension gives it `quiet()` or a
+  `CapturingExtensionOutput`).
   CSVSave creates its `simulation-NNN.csv` exclusively in the output's CSV directory; a file it cannot create is a
   flight warning (OpenRocket bug 141). The optimizer's searches (`optimization/FunctionOptimizer`:
   `MultidirectionalSearchOptimizer`, `GoldenSectionSearchOptimizer`) are resumable state machines without a thread
@@ -404,13 +446,20 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   callback fires (`SimulationRunDialog::run()` throws while the executor hands over: queue it with a zero-time
   `QTimer` that has a context object). A window's design view estimate pauses while its settings or run dialog is
   open (`MainWindow::pauseBackgroundRuns()`, counted), and a run dialog takes its simulations out of the estimate
-  (`RunSimulationsRequest::cancelBackgroundRuns`)
+  (`RunSimulationsRequest::cancelBackgroundRuns`). The rocket optimizer's flights
+  (`dialogs/optimization/OptimizationWorker`: `SimulationRun`s of `RocketOptimizationFunction::prepare()`'s copies,
+  read back by `finish()`) and Monte Carlo's trajectories are submitted to the executor directly, outside
+  `UserPrompts::runSimulations()`, and never adopted. The optimizer's worker drives the core's state machine on the
+  GUI thread, one preparation per turn of the event loop, keeps at most `OptimizationWorker::kFlightsPerThread` times
+  `threadCount()` flights submitted and supplies the values in `neededPoints()` order; its hand-overs and `done()`
+  never come from inside an executor callback, `start()` or `stop()`
 - Shared widgets and helpers (reuse, never duplicate): `binding/ObjectSelection` (a binding over any object with a
   change `Signal`, `PropertySource::ofObject`), `widgets/FieldValidator` (a field's warnings and errors; its popup
   is a child of the window, never a `QToolTip`), `widgets/CollapsiblePanel`, `widgets/GroupedSearchPopup` (the
   grouped, searchable popup of `MaterialComboBox` and `DataTypeComboBox`), `widgets/UnitSelector` over a bare
-  `UnitGroup`, `util/FileNames` (`forceExtension()`, the CSV, image, decal image, PNG and All Files filters),
-  `util/WaitCursor`, `util/EnumText`'s `flightDataTypeText()` (a flight data type's shown name), the CSV widgets
+  `UnitGroup`, `util/FileNames` (`forceExtension()`, `canOpenForReading()`: File > Open's "File not found" rule, the
+  CSV, image, decal image, PNG and All Files filters), `util/WaitCursor`, `util/EnumText`'s `flightDataTypeText()` (a
+  flight data type's shown name), the CSV widgets
   (`widgets/CsvOptionPanel`, `CsvExportPanel`, `FieldSeparatorComboBox`; their stored values through
   `settings/CsvOptionPreferences`; `dialogs/simulation/CsvOptionsDialog` for a save that asks for them,
   `UserPrompts::SaveFileRequest::csvOptions`), the plot rows' `widgets/DataTypeComboBox`, `ColorChooserButton` and
@@ -487,8 +536,16 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   metric histogram's bins, drawn with `addBars()`), `plot/BoxAndWhiskerStatistics` (the box plot's Tukey hinges and
   whiskers, filled into rocketplot's `BoxStatistics` by hand), `plot/NumberAxisAutoRange` (JFreeChart's automatic
   ranges, the charts' home ranges with no margins of their own), `plot/PlotToolTip` (Plot.formatTooltip(), every
-  plot's point tool tips) and `PlotConfiguration`'s virtual `addPlotDataType()`/`removePlotDataType()` (per-row
-  state of a subclass); `util/DecimalFormat` groups ("#,##0.###", NumberFormat.getNumberInstance(), the exact
+  plot's point tool tips) and `PlotConfiguration`'s virtual `addPlotDataType()`/`removePlotDataType()` (per-row state
+  of a subclass); the Monte Carlo charts' data, Qt-free: `plot/MonteCarloMetricPlotModel` (a metric's histogram and
+  box plot: `inputOf()`, `tableMetrics()`, the bins, box, markers, home ranges with the nominal value held (OpenRocket
+  bug 159), texts and tool tips, `hasChart()` false for the placeholder), `plot/LandingDispersionPlotModel` (the
+  landing chart's seven series and legend flags, texts, tool tips, `homeRanges()`/`fittedRanges()`, `exportScale()`,
+  `safeFileName()`) and `plot/MonteCarloChartText` (the metrics' label keys; `fill()`: Qt's %1 placeholders filled in
+  the core, so that the GUI gives the models its `tr()` texts as their `Texts`); the optimization plot's
+  `plot/OptimizationPlotModel` (`findEvaluation()`: Java's HashMap.get of the evaluation history); the core's
+  `Strings::javaIsBlank()`/`javaIsWhitespace()` (Java's String.isBlank() and Character.isWhitespace());
+  `util/DecimalFormat` groups ("#,##0.###", NumberFormat.getNumberInstance(), the exact
   path of Java's format(double); a port of a Swing NumberFormatter or MessageFormat formats "0.###" and groups
   itself, as `NumberSpinBox::valueText()`); the component analysis': the core's `plot/CAPlotConfiguration` (the
   rows' components by id, `retainValidComponentsOrRocket()`) and `plot/CAPlotModel` (its plot without Qt),
@@ -511,7 +568,46 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   plot tab, a `TypedPlotPanel<CAPlotConfiguration>`), `CAExportPanel` (the export, on `CsvExportPanel`'s extra
   column), `CAComponentChooser` (a type's components offered now, `retainValid()`, `setChooser()`),
   `CAComponentChoice` (the names and "Select components") and `ComponentSelectionDialog` (the "Select Components"
-  chooser over `tree/SelectableComponentTreeView`)
+  chooser over `tree/SelectableComponentTreeView`); the custom expressions':
+  `dialogs/customexpression/ExpressionBuilderDialog` (`createExpression()`, `editExpression()`: a copy edited and
+  given back, the document never changed; `pasteIntoExpression()`), its selectors `OperatorSelector` and
+  `VariableSelector` (`choose()`) on `ExpressionSelectorDialog` (bug 155: nothing without a selected row),
+  `SelectorRowSorter` (a JTable's TableRowSorter as a proxy: `TableSortKeys` and `JavaCollator` on the display texts;
+  `toggleSortOrder()`, `connectHeader()`) and `CustomExpressionDialog` (modeless, deletes itself when closed) over
+  `CustomExpressionPanel` (the rows; every edit through the document's entry points: New `importCustomExpressions()`
+  of one, Edit `setCustomExpressions()` with the row replaced, Delete `removeCustomExpression()`; Import through
+  `askOpenFiles()` and GeneralRocketLoader, a load failure shown as File > Open shows it, bug 154); the simulation
+  extensions': the configurators of `dialogs/extension/`, `SimulationExtensionConfigurators::find()` (Air-start, Roll
+  Control, Stop Simulation; none for the Java code and scripting extensions, O-M7-9) and
+  `SimulationExtensionConfigurator::configure()` (a modal dialog whose edits are live; true when the configuration
+  changed, and the caller then calls `Simulation::notifyExtensionsChanged()`), on
+  `AbstractSimulationExtensionConfigurator` (`makeDialog()`, `extensionAs<E>()`) and
+  `SimulationExtensionConfiguratorDialog` (`addNumberRow()`, `addCountRow()`, `bindings()`, `textCommitter()`; closing
+  commits the pending edits and releases the bindings), and the simulation options tab's
+  `dialogs/simulation/SimulationExtensionMenu` (the "Add extension" menu over `GuiServices::loadingContext()`'s
+  registry: the providers' items through a `tr()` table keyed by extension id, `menuPathText()`, without the Java code
+  and scripting ids, `isOffered()`; "Copy extension" made again by `updateCopyExtension()`; `extensionChosen()` hands
+  out a new extension) with `SimulationExtensionList`'s `addExtension()` and `configureExtension()` (each real change
+  followed by `Simulation::notifyExtensionsChanged()`, OpenRocket bug 136; a row an undo replaced configures nothing);
+  the optimizer's: `util/OptimizationText` (the modifiers' and parameters' texts, `tr()` of the keys the core keeps:
+  `modifierName()`, `modifierDescription()`, `parameterName()`), `dialogs/optimization/SimulationModifierTreeModel`
+  and `SimulationModifierTree` (the modifiers offered; the tree follows the table's chosen ones; `findModifier()`),
+  `ParameterSelectionTableModel` and `ParameterSelectionTable` (Min and Max through `DoubleCellDelegate`;
+  `rangeChanged()`), `CsvOptionsDialog`'s comment options (`UserPrompts::SaveFileRequest::csvBaseClassName` and
+  `csvCommentOptions`, `CsvOptionPreferences::kGeneralOptimizationDialog`), `plot/OptimizationPlot` (the 1D and 2D
+  chart over the core's `plot/OptimizationPlotModel`, no `DataPlot`; `translator()`, `foregroundColor()`) with
+  `DataPlot::showableRange()` (a range rocketplot can show, for a chart that is no `DataPlot`),
+  `dialogs/optimization/OptimizationPlotDialog` (`plotModel()`, `showPlot()`: application-modal, deleted when closed),
+  `OptimizationWorker` (the optimizer's driver on the GUI thread: `start(Simulation&)` freezes the base, OpenRocket
+  bug 163; `functionEvaluated()`, `optimizationStepTaken()` and `done()` batched as Java's publish() every purge
+  interval; `stop()`; `setPurgeInterval()`, 0 in the tests) and `GeneralOptimizationDialog` (Tools > Rocket
+  optimization over a working copy, `OpenRocketDocument::copy()`; `showDialog()` with the "No simulations" message;
+  Start and Stop on `OptimizationWorker`, `setPurgeInterval()` and `setStartLockInterval()`, 0 in the tests; every
+  close stops its run, bug 160; the history cleared by a stability box and a range, bug 164; the goal's own tool tip,
+  bug 168; Plot path through `OptimizationPlotDialog::showPlot()`; Save path a CSV file through
+  `UserPrompts::askSaveFile()` with the comment option "Include header line"; Apply optimization replaces the design's
+  rocket from the working copy in one undo step and one TREE event, the rocket frozen; Reset makes a new working copy,
+  the chosen modifiers mapped by `findModifier()`, and shows it, bug 165)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -595,11 +691,11 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   (`main/ComponentAnalysisRequests`, holding the application's one component analysis dialog, `dialog()`, the
   settings kept for the next dialog of the same design, `retainedSettings()`, and the sweep ranges of every
   design, `ranges()`; a request, `showDialog()`, closes the open dialog first, and a window's close closes only its
-  own dialog, bug 133; `main/OptimizationRequests`; `main/CustomExpressionRequests`). An item stays disabled until
-  its request file serves it; the part that serves it enables and answers it there (its dialog in files of its
-  own), deletes the item's `kChanged` row in `tests/gui/exit/DesignTabChecklistTables.cpp` and edits its words in
-  the Tools line of `docs/gui-differences.md`, and touches neither `MainMenus`, `MainWindow` nor
-  `ApplicationSession`.
+  own dialog, bug 133; `main/OptimizationRequests`, a new Rocket optimization dialog at every request, a child of the
+  window, closed with it, `MainWindow::closed()`; `main/CustomExpressionRequests`, holding each window's one custom
+  expressions dialog, `showDialog()`, `dialog()`, closed with its window and made anew after it closed). `MainMenus`
+  makes the items disabled, and each request file enables its item in the windows it answers (its dialog in files of
+  its own), touching neither `MainMenus`, `MainWindow` nor `ApplicationSession`.
   `gui/main.cpp`'s test hooks: `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`,
   `QTROCKET_TEST_QUIT_AFTER_START` (the ctests `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a
   preferences file it writes first (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui`
