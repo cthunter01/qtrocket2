@@ -45,9 +45,9 @@ void expectSimulationTablePinRows(const SimulationTableModel&               mode
 [[nodiscard]] std::vector<int> simulationTableDocumentOrder(const SimulationTableModel& model);
 
 /// The actions of @p panel whose states the pins hold, in the order of OpenRocket's probe
-/// (SimulationTableProbe.ACTIONS), without its Monte Carlo action ("landingDispersion", Milestone
-/// 7).
-[[nodiscard]] std::array<QAction*, 11> simulationPanelPinActions(const SimulationPanel& panel);
+/// (SimulationTableProbe.ACTIONS): all twelve of the tab's, its Monte Carlo action
+/// ("landingDispersion") among them since Milestone 7 brought it.
+[[nodiscard]] std::array<QAction*, 12> simulationPanelPinActions(const SimulationPanel& panel);
 
 /// The probe's name of the tab's action @p action: its objectName without "Action"
 /// ("newSimulation").

@@ -159,6 +159,13 @@ SimulationPanel::SimulationPanel(OpenRocketDocument& document, const GuiServices
                            MenuText::escaped(tr("Run")),
                            //: simpanel.pop.run.ttip
                            tr("Run the selected simulation(s)"), {})),
+    //: simpanel.pop.landingDispersion
+    m_landingDispersionAction(makeAction(
+        *this, QStringLiteral("landingDispersionAction"), Icons::Id::SIM_DISPERSION,
+        MenuText::escaped(tr("Monte Carlo analysis\u2026")),
+        //: simpanel.pop.landingDispersion.ttip
+        tr("Analyze landing dispersion and flight-metric uncertainty for the selected simulation"),
+        {})),
     //: simpanel.pop.plot
     m_plotAction(makeAction(*this, QStringLiteral("plotSimulationAction"), Icons::Id::SIM_PLOT,
                             MenuText::escaped(tr("Plot / Export")),
@@ -246,6 +253,7 @@ void SimulationPanel::makeActions()
     connectAction(m_duplicateAction, [this] { duplicateSimulations(); });
     connectAction(m_deleteAction, [this] { deleteSimulations(); });
     connectAction(m_runAction, [this] { runSimulation(); });
+    connectAction(m_landingDispersionAction, [this] { landingDispersion(); });
     connectAction(m_plotAction, [this] { plotSimulation(); });
     connectAction(m_exportTableAction, [this] { Q_EMIT csvExportRequested(false); });
     connectAction(m_exportSelectedAction, [this] { Q_EMIT csvExportRequested(true); });
@@ -288,7 +296,12 @@ void SimulationPanel::makeButtons(QWidget& row)
                        tr("Run simulations"),
                        //: simpanel.but.ttip.runsimu
                        tr("Re-run the selected simulations"));
-    // The Monte Carlo button (simpanel.but.landingDispersion) comes with Milestone 7.
+    m_landingDispersionButton =
+        add(*m_landingDispersionAction, QStringLiteral("landingDispersionButton"),
+            //: simpanel.but.landingDispersion
+            tr("Monte Carlo"),
+            //: simpanel.but.ttip.landingDispersion
+            tr("Analyze landing dispersion and flight-metric uncertainty"));
     m_deleteButton = add(*m_deleteAction, QStringLiteral("deleteButton"),
                          //: simpanel.but.deletesimulations
                          tr("Delete simulations"),
@@ -314,7 +327,7 @@ void SimulationPanel::makePopupMenu()
     m_popup->addAction(m_deleteAction);
     m_popup->addSeparator();
     m_popup->addAction(m_runAction);
-    // The Monte Carlo item (landingDispersionAction) comes with Milestone 7.
+    m_popup->addAction(m_landingDispersionAction);
     m_popup->addAction(m_plotAction);
     m_popup->addAction(m_exportSelectedAction);
 }
@@ -376,9 +389,10 @@ void SimulationPanel::updateMotorState()
 void SimulationPanel::updateActions()
 {
     // Java's getSelectedRowCount().
-    const std::size_t selected = m_table->selectedSimulations().size();
-    const bool        any      = selected > 0;
-    const bool        rows     = m_model->rowCount() > 0;
+    const std::vector<std::shared_ptr<Simulation>> selection = m_table->selectedSimulations();
+    const std::size_t                              selected  = selection.size();
+    const bool                                     any       = selected > 0;
+    const bool                                     rows      = m_model->rowCount() > 0;
     m_newAction->setEnabled(m_hasValidConfig);
     m_editAction->setEnabled(any && m_hasValidConfig);
     m_cutAction->setEnabled(any);
@@ -389,6 +403,14 @@ void SimulationPanel::updateActions()
     m_duplicateAction->setEnabled(any);
     m_deleteAction->setEnabled(any && m_hasValidConfig);
     m_runAction->setEnabled(any && m_hasValidConfig);
+    // LandingDispersionAction.updateEnabledState(): the selected simulation's status worked out
+    // now (getStatus(), as Java's), not as the table last read it; imported data cannot be
+    // analysed.
+    m_landingDispersionAction->setEnabled(
+        selected == 1 && m_hasValidConfig &&
+        std::ranges::none_of(selection, [](const std::shared_ptr<Simulation>& simulation) {
+            return simulation->getStatus() == Status::EXTERNAL;
+        }));
     m_plotAction->setEnabled(selected == 1 && m_hasValidConfig);
     m_exportTableAction->setEnabled(rows);
     m_exportSelectedAction->setEnabled(rows && any);
@@ -550,6 +572,32 @@ void SimulationPanel::plotSimulation()
     // Without data after its run (see the class comment), the Launch conditions.
     openDialog(simulation->hasSimulationData() ? Tab::PLOT_DATA : Tab::LAUNCH_CONDITIONS, false,
                {simulation});
+}
+
+void SimulationPanel::landingDispersion()
+{
+    const std::vector<std::shared_ptr<Simulation>> simulations = m_table->selectedSimulations();
+    if (simulations.size() != 1)
+    {
+        return;
+    }
+    SimulationDialogs* const dialogs = m_services.simulationDialogs();
+    if (dialogs == nullptr || m_landingDispersionCache == nullptr)
+    {
+        return;  // a panel of no window (see the class comment)
+    }
+    // The dialog opens and the call returns at once (see the deviations); the window's estimate
+    // pauses while the Monte Carlo dialogs are open (the dialog calls the pause itself).
+    const QPointer<SimulationPanel> alive(this);
+    dialogs->showLandingDispersion(this, {.document            = m_document,
+                                          .simulation          = simulations.front(),
+                                          .cache               = m_landingDispersionCache,
+                                          .pauseBackgroundRuns = m_backgroundRuns.pause});
+    if (alive.isNull())
+    {
+        return;
+    }
+    takeTheSpotlight();
 }
 
 void SimulationPanel::cutSimulations()

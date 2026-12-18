@@ -17,11 +17,15 @@ class SimulationPlotConfiguration;
 namespace QtRocket::Gui
 {
 
+class LandingDispersionAnalysisCache;
+
 /// The simulation dialogs that the Simulations tab (and the settings dialog's plot tab) open, as
 /// an interface (O-M4-8), so that their callers' tests can see what is asked without showing
 /// them: the settings dialog (OpenRocket's SimulationConfigDialog, which SimulationPanel opens
-/// through openDialog() and the Warnings column's double click) and the plot dialog
-/// (SimulationPlotDialog.getPlot() of the plot tab's doPlot()). One object serves the application
+/// through openDialog() and the Warnings column's double click), the plot dialog
+/// (SimulationPlotDialog.getPlot() of the plot tab's doPlot()) and, from Milestone 7, the Monte
+/// Carlo setup dialog (LandingDispersionDialog, which SimulationPanel opens through its Monte
+/// Carlo button and popup item: landingDispersion()). One object serves the application
 /// (app/ApplicationContext owns it, GuiServices::simulationDialogs() hands it out); the tests
 /// record the requests (tests/gui/RecordingSimulationDialogs.h). Called on the GUI thread.
 ///
@@ -74,6 +78,28 @@ public:
         std::function<void(bool paused)> pauseBackgroundRuns;
     };
 
+    /// What the Monte Carlo setup dialog analyses (new LandingDispersionDialog(window,
+    /// simulation)), with what the window gives it.
+    struct LandingDispersionRequest
+    {
+        /// The document of the simulation (not null); only its simulation is analysed, never
+        /// changed but for its saved landing-dispersion settings.
+        OpenRocketDocument* document = nullptr;
+        /// The simulation analysed (not null): one of the document's.
+        std::shared_ptr<Simulation> simulation;
+        /// The window's Monte Carlo results (MainWindow::landingDispersionCache(), not null),
+        /// which outlive the dialogs: the setup dialog offers "Plot cached analysis" from it and
+        /// puts every result it gets into it.
+        LandingDispersionAnalysisCache* cache = nullptr;
+        /// What pauses the window's background estimate while the Monte Carlo dialogs are open
+        /// (decision O-M7-2; LandingDispersionDialog::PauseBackgroundRuns): the setup dialog calls
+        /// it with true as the last step of its making, and with false once when it closes
+        /// without results, or when the results dialog it opened closes. Filled by the opener
+        /// (MainWindow::pauseBackgroundRuns() through SimulationPanel::BackgroundRuns::pause); may
+        /// be empty: nothing is paused then.
+        std::function<void(bool paused)> pauseBackgroundRuns;
+    };
+
     SimulationDialogs()                                    = default;
     virtual ~SimulationDialogs()                           = default;
     SimulationDialogs(const SimulationDialogs&)            = delete;
@@ -97,6 +123,16 @@ public:
     /// configuration).setVisible(true).
     virtual void plotSimulation(QWidget* parent, std::shared_ptr<Simulation> simulation,
                                 const SimulationPlotConfiguration& configuration) = 0;
+
+    /// Opens the Monte Carlo setup dialog of @p request's simulation over the window of
+    /// @p parent (not null: the dialog is a child of that window, its trajectories are jobs of
+    /// that window, and the results dialog it opens is a child of it too), modal to the
+    /// application, and returns at once (LandingDispersionDialog::showDialog(); Java's
+    /// new LandingDispersionDialog(window, simulation).setVisible(true) waits until it closes);
+    /// the dialog is deleted once it is closed. The dialog asks its questions through the
+    /// services of the implementation, which outlive it and the results dialog.
+    virtual void showLandingDispersion(QWidget*                        parent,
+                                       const LandingDispersionRequest& request) = 0;
 };
 
 }  // namespace QtRocket::Gui

@@ -6,6 +6,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     CAPlotTests.cpp
     CAPlotTestSupport.cpp
     DataPlotTests.cpp
+    LandingDispersionPlotTests.cpp
+    MonteCarloMetricPlotTests.cpp
     OptimizationPlotTests.cpp
     PlotColorsTests.cpp
     PlotEventGraphicsTests.cpp
