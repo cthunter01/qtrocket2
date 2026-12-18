@@ -181,7 +181,8 @@ public:
     /// same way, in place of the flight configuration panel there.
     void setFlightConfigurationPanel(QWidget* panel);
     /// Puts @p panel (not null, no tab's widget) into the "Flight simulations" tab in the same
-    /// way, in place of the simulations panel there.
+    /// way, in place of the simulations panel there. A SimulationPanel gets the window's Monte
+    /// Carlo cache (SimulationPanel::setLandingDispersionCache(): landingDispersionCache()).
     void setSimulationPanel(QWidget* panel);
     /// Puts @p panel (not null) below the tabs, which takes it over, in place of the rocket
     /// panel there, which is deleted later. A RocketPanel's estimate is told whether the Flight

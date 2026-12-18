@@ -1,6 +1,7 @@
 #include "RecordingSimulationDialogs.h"
 
 #include <memory>
+#include <string>
 #include <vector>
 
 #include <QString>
@@ -12,6 +13,7 @@
 #include "GuiTestSupport.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/plot/SimulationPlotConfiguration.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
@@ -20,7 +22,8 @@
 #include "QtRocket/simulation/Simulation.h"
 
 // The tests' simulation dialogs: what the Simulations tab asks for is recorded, never shown, and
-// the test edits as the user would while the settings dialog is open.
+// the test edits as the user would while the settings dialog is open (or acts while the Monte
+// Carlo setup dialog would be).
 
 namespace QtRocket::Gui::Test
 {
@@ -126,6 +129,72 @@ TEST_F(RecordingSimulationDialogsTest, RecordsThePlotDialogWithACopyOfItsConfigu
                              .pauseBackgroundRuns  = {}});
     EXPECT_EQ(dialogs.requests().size(), 2U);
     EXPECT_EQ(dialogs.plotConfigurations().size(), 1U);
+}
+
+/// The test's hook of a Monte Carlo setup dialog: notes the simulation's name and calls the
+/// request's pause as the dialog would.
+struct NoteTheAnalysis
+{
+    std::vector<std::string>* seen;
+
+    void operator()(QWidget* /*parent*/,
+                    const SimulationDialogs::LandingDispersionRequest& request) const
+    {
+        seen->push_back(request.simulation->getName());
+        if (request.pauseBackgroundRuns)
+        {
+            request.pauseBackgroundRuns(true);
+        }
+    }
+};
+
+/// A pause of the window's estimate that notes each call.
+struct NotePause
+{
+    std::vector<bool>* pauses;
+
+    void operator()(bool paused) const { pauses->push_back(paused); }
+};
+
+TEST_F(RecordingSimulationDialogsTest, RecordsTheMonteCarloSetupDialogAndCallsTheTestsHook)
+{
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    InMemoryPreferences preferences;
+    const auto simulation = std::make_shared<Simulation>(document->getRocket(), preferences);
+    simulation->setName("Simulation 1");
+    QWidget                        parent;
+    LandingDispersionAnalysisCache cache;
+    std::vector<bool>              pauses;
+
+    RecordingSimulationDialogs dialogs;
+    dialogs.showLandingDispersion(&parent, {.document            = document.get(),
+                                            .simulation          = simulation,
+                                            .cache               = &cache,
+                                            .pauseBackgroundRuns = {}});
+    std::vector<std::string> seen;
+    dialogs.whileShowingLandingDispersion(NoteTheAnalysis{.seen = &seen});
+    dialogs.showLandingDispersion(nullptr, {.document            = document.get(),
+                                            .simulation          = simulation,
+                                            .cache               = &cache,
+                                            .pauseBackgroundRuns = NotePause{.pauses = &pauses}});
+
+    ASSERT_EQ(dialogs.requests().size(), 2U);
+    const RecordingSimulationDialogs::Request& first = dialogs.requests().front();
+    EXPECT_EQ(first.kind, Kind::LANDING_DISPERSION);
+    EXPECT_EQ(first.parent, &parent);
+    EXPECT_EQ(first.document, document.get());
+    EXPECT_EQ(first.simulationNames, QStringList{QStringLiteral("Simulation 1")});
+    EXPECT_EQ(first.cache, &cache);
+    EXPECT_FALSE(first.pausesBackgroundRuns);
+    const RecordingSimulationDialogs::Request& second = dialogs.requests().back();
+    EXPECT_EQ(second.parent, nullptr);
+    EXPECT_TRUE(second.pausesBackgroundRuns);
+    // The hook came with the second request only, after it was recorded; the double itself pauses
+    // nothing.
+    EXPECT_EQ(seen, std::vector<std::string>{"Simulation 1"});
+    EXPECT_EQ(pauses, std::vector<bool>{true});
+    EXPECT_TRUE(dialogs.plotConfigurations().empty());
 }
 
 }  // namespace

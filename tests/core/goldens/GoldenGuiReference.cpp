@@ -5343,13 +5343,12 @@ void shadeValueCellsAsQtRocket(std::size_t step, std::string_view name,
     }
 }
 
-/// The rules of the simulations tab for the record of step @p step (guiExpectedRecord()): no
-/// Monte Carlo action (Milestone 7), and QtRocket's Paste (bug 27).
+/// The rules of the simulations tab for the record of step @p step (guiExpectedRecord()):
+/// QtRocket's Paste (bug 27). The Monte Carlo action ("landingDispersion") stays as OpenRocket
+/// recorded it: Milestone 7 brought it, with OpenRocket's rule.
 void applySimulationsTabRules(std::size_t step, GuiSimulationsTabState& state,
                               std::string& problems)
 {
-    // The Monte Carlo action comes with Milestone 7 (U-M4-3).
-    state.actions.erase("landingDispersion");
     const auto paste = state.actions.find("pasteSimulation");
     if (paste == state.actions.end())
     {

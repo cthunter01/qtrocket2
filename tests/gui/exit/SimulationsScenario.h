@@ -140,8 +140,8 @@ public:
 
     /// What @p panel shows, in the form of the records (the terms of the simulation-table pins:
     /// the help card, the view's columns, every row in the document's order, the selected rows,
-    /// the tab's actions but Milestone 7's Monte Carlo, the simulations on the application's
-    /// clipboard, the document preference of the hidden columns).
+    /// the tab's twelve actions, the simulations on the application's clipboard, the document
+    /// preference of the hidden columns).
     [[nodiscard]] static QtRocket::Test::GuiSimulationsTabState simulationsTabState(
         const SimulationPanel& panel);
 

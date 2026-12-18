@@ -33,6 +33,7 @@ namespace QtRocket::Gui
 {
 
 class IconButton;
+class LandingDispersionAnalysisCache;
 class SimulationClipboard;
 class SimulationColumnVisibility;
 class SimulationEditing;
@@ -40,16 +41,16 @@ class SimulationTableModel;
 class SimulationTableView;
 
 /// The "Flight simulations" tab of a design window (OpenRocket's SimulationPanel, swing
-/// gui/main/SimulationPanel.java): a row of five buttons, New simulation, Edit simulation, Run
-/// simulations, Delete simulations and Plot / Export (IconButtons, centred, kParagraphGap apart:
-/// "skip 1, gapright para" in "[grow][][][][][][][grow]"), and under them a card: the help
-/// ("helpLabel") while no flight configuration of the rocket has motors, else the simulations
-/// table ("simulationTable": SimulationTableView over SimulationTableModel, with its column
-/// chooser SimulationColumnVisibility). The operations on the simulations are
+/// gui/main/SimulationPanel.java): a row of six buttons, New simulation, Edit simulation, Run
+/// simulations, Monte Carlo, Delete simulations and Plot / Export (IconButtons, centred,
+/// kParagraphGap apart: "skip 1, gapright para" in "[grow][][][][][][][grow]"), and under them a
+/// card: the help ("helpLabel") while no flight configuration of the rocket has motors, else the
+/// simulations table ("simulationTable": SimulationTableView over SimulationTableModel, with its
+/// column chooser SimulationColumnVisibility). The operations on the simulations are
 /// SimulationEditing's (editing()); the dialogs come through the services:
-/// GuiServices::simulationDialogs() (the settings dialog, util/SimulationDialogs) and
-/// UserPrompts::runSimulations() (the run dialog, with GuiServices::simulationExecutor()), as
-/// decision O-M4-8 has it.
+/// GuiServices::simulationDialogs() (the settings dialog and the Monte Carlo setup dialog,
+/// util/SimulationDialogs) and UserPrompts::runSimulations() (the run dialog, with
+/// GuiServices::simulationExecutor()), as decision O-M4-8 has it.
 ///
 /// THE ACTIONS (Java's SimulationAction fields, their objectNames; the popup's items, which show
 /// their texts, icons, tooltips and keys):
@@ -66,6 +67,10 @@ class SimulationTableView;
 ///   with motors; deleteSimulations().
 /// - Run ("runSimulationAction", SIM_RUN): a row selected and a configuration with motors;
 ///   runSimulation().
+/// - Monte Carlo analysis... ("landingDispersionAction", SIM_DISPERSION; Java's
+///   LandingDispersionAction): exactly one row selected, a configuration with motors, and the
+///   selected simulation's status (Simulation::getStatus(), worked out as Java's
+///   updateEnabledState() works it out) not EXTERNAL (imported data); landingDispersion().
 /// - Plot / Export ("plotSimulationAction", SIM_PLOT): exactly one row selected and a
 ///   configuration with motors; plotSimulation().
 /// - Export simulation table as CSV file ("simTableExportAction", SIM_TABLE_EXPORT): the table
@@ -82,17 +87,18 @@ class SimulationTableView;
 /// SimulationTableView). The window's Edit menu reaches the simulations through these actions
 /// or the operations below (RocketActions: getEditSimulationAction(), ...).
 ///
-/// THE BUTTONS ("newButton", "editButton", "runButton", "deleteButton", "plotButton"): each shows
-/// the button text of RocketActions.tieActionToButton(button, action, text) ("New simulation",
-/// "Edit simulation", "Run simulations", "Delete simulations", "Plot / Export"), its action's
-/// icon, the button's tooltip (setToolTipText(): "Add a new simulation", "Edit the selected
-/// simulation", "Re-run the selected simulations", "Delete the selected simulations"; Plot /
+/// THE BUTTONS ("newButton", "editButton", "runButton", "landingDispersionButton", "deleteButton",
+/// "plotButton"): each shows the button text of RocketActions.tieActionToButton(button, action,
+/// text) ("New simulation", "Edit simulation", "Run simulations", "Monte Carlo", "Delete
+/// simulations", "Plot / Export"), its action's icon, the button's tooltip (setToolTipText(): "Add
+/// a new simulation", "Edit the selected simulation", "Re-run the selected simulations", "Analyze
+/// landing dispersion and flight-metric uncertainty", "Delete the selected simulations"; Plot /
 /// Export keeps its action's, "Plot or Export the selected simulation(s)"), is enabled as its
 /// action is and triggers it.
 ///
 /// THE POPUP MENU ("pm", doPopup(): the table's contextMenuRequested(), a click of the right
-/// button on a row): Edit, Cut, Copy, Paste, Duplicate, Delete | Run, Plot / Export, Export
-/// simulation(s) as CSV file, with their tooltips shown.
+/// button on a row): Edit, Cut, Copy, Paste, Duplicate, Delete | Run, Monte Carlo analysis...,
+/// Plot / Export, Export simulation(s) as CSV file, with their tooltips shown.
 ///
 /// THE TABLE'S MOUSE (SimulationPanel's mouseClicked() listener over the view's cellClicked() and
 /// cellDoubleClicked()): a click of the left button on the status column runs the selected
@@ -116,6 +122,11 @@ class SimulationTableView;
 /// - plotSimulation(): the first selected simulation selected alone; the run dialog of it when it
 ///   has no data; then the dialog of it on its Plot data tab (its Launch conditions tab when the
 ///   run left it without data).
+/// - landingDispersion(): with exactly one selected simulation, the Monte Carlo setup dialog of it
+///   (SimulationDialogs::showLandingDispersion() with the document, the simulation, the window's
+///   Monte Carlo cache, setLandingDispersionCache(), and the pause of the window's estimate,
+///   BackgroundRuns::pause), then the spotlight taken; nothing without a cache (a panel of no
+///   window) or without the services' SimulationDialogs.
 /// - cutSimulations(), copySimulations(), pasteSimulations(), duplicateSimulations(),
 ///   deleteSimulations(): SimulationEditing's, Cut and Delete remembering the empty selection and
 ///   taking the spotlight when they deleted (Java's deleteSimulations()).
@@ -166,17 +177,26 @@ class SimulationTableView;
 /// cancelBackgroundRuns(), which the WindowManager connects): the panel pauses the estimate around
 /// each run dialog it opens (Run, the status click, the auto-run, Plot / Export of a simulation
 /// without data; the pause ends also when a BugError leaves the run dialog) and gives every run's
-/// request the cancel (RunSimulationsRequest::cancelBackgroundRuns), and it gives the settings
+/// request the cancel (RunSimulationsRequest::cancelBackgroundRuns), it gives the settings
 /// dialog both (EditRequest::pauseBackgroundRuns, which the dialog calls while it is open, and
-/// cancelBackgroundRuns, for the run of its OK).
+/// cancelBackgroundRuns, for the run of its OK), and it gives the Monte Carlo setup dialog the
+/// pause (LandingDispersionRequest::pauseBackgroundRuns, which the dialog calls while it or the
+/// results dialog it opened is open: decision O-M7-2).
 /// Without them (a panel of no window) nothing is paused or cancelled.
+///
+/// THE WINDOW'S MONTE CARLO CACHE (decision O-M7-7: one per window, MainWindow::
+/// landingDispersionCache(), which MainWindow::setSimulationPanel() hands its tab through
+/// setLandingDispersionCache()): the Monte Carlo setup dialog's request carries it. The cache
+/// outlives every dialog the panel opens; the panel only hands it on.
 ///
 /// The panel keeps no simulation across a document change but the ones a running operation holds
 /// (std::shared_ptr) and the remembered selection (std::weak_ptr). The document, the services'
 /// objects and the clipboard must outlive it.
 ///
 /// Deviations from OpenRocket:
-/// - No Monte Carlo button and no "Monte Carlo analysis..." item (Milestone 7, U-M4-3).
+/// - The Monte Carlo setup dialog opens and the panel goes on at once (Java's setVisible(true)
+///   waits until it closes): the spotlight is taken right after it opened, while the dialog is
+///   modal to the application.
 /// - OpenRocket bug 24 (Plot / Export): Java selects the first selected row's MODEL index as a
 ///   VIEW row (convertRowIndexToModel() then addRowSelectionInterval()), so in a sorted table the
 ///   selection moves to another simulation while the plotted one is the right one; here the
@@ -275,10 +295,15 @@ public:
     /// Configuration").
     [[nodiscard]] static QString noConfigurationText();
 
-    /// The five buttons.
+    /// The six buttons.
     [[nodiscard]] IconButton* newButton() const noexcept { return m_newButton; }
     [[nodiscard]] IconButton* editButton() const noexcept { return m_editButton; }
     [[nodiscard]] IconButton* runButton() const noexcept { return m_runButton; }
+    /// "Monte Carlo" (Java's landingDispersionButton).
+    [[nodiscard]] IconButton* landingDispersionButton() const noexcept
+    {
+        return m_landingDispersionButton;
+    }
     [[nodiscard]] IconButton* deleteButton() const noexcept { return m_deleteButton; }
     [[nodiscard]] IconButton* plotButton() const noexcept { return m_plotButton; }
 
@@ -295,6 +320,11 @@ public:
     [[nodiscard]] QAction* duplicateSimulationAction() const noexcept { return m_duplicateAction; }
     [[nodiscard]] QAction* deleteSimulationAction() const noexcept { return m_deleteAction; }
     [[nodiscard]] QAction* runSimulationAction() const noexcept { return m_runAction; }
+    /// "Monte Carlo analysis..." (Java's landingDispersionAction).
+    [[nodiscard]] QAction* landingDispersionAction() const noexcept
+    {
+        return m_landingDispersionAction;
+    }
     [[nodiscard]] QAction* plotSimulationAction() const noexcept { return m_plotAction; }
     /// "Export simulation table as CSV file" (getExportSimulationTableAsCSVAction()), the File
     /// menu's.
@@ -337,6 +367,18 @@ public:
     void setBackgroundRuns(BackgroundRuns runs) { m_backgroundRuns = std::move(runs); }
     [[nodiscard]] const BackgroundRuns& backgroundRuns() const noexcept { return m_backgroundRuns; }
 
+    /// The window's Monte Carlo results (MainWindow::landingDispersionCache(), which outlives the
+    /// panel's dialogs; see the class comment) from now on; null: none, and the Monte Carlo
+    /// action opens nothing. MainWindow::setSimulationPanel() sets it. None by default.
+    void setLandingDispersionCache(LandingDispersionAnalysisCache* cache) noexcept
+    {
+        m_landingDispersionCache = cache;
+    }
+    [[nodiscard]] LandingDispersionAnalysisCache* landingDispersionCache() const noexcept
+    {
+        return m_landingDispersionCache;
+    }
+
     // ------------------------------------------------------------------ the operations
 
     /// New simulation (see the class comment).
@@ -347,6 +389,9 @@ public:
     void runSimulation();
     /// Plot / Export of the first selected simulation.
     void plotSimulation();
+    /// The Monte Carlo setup dialog of the one selected simulation (Java's landingDispersion();
+    /// see the class comment).
+    void landingDispersion();
     /// Cut, Copy, Paste, Duplicate and Delete of the selection (SimulationEditing's).
     void cutSimulations();
     void copySimulations();
@@ -387,7 +432,7 @@ private:
 
     /// Names the actions, sets their texts, icons, tooltips and keys, and connects them.
     void makeActions();
-    /// The row of the five buttons.
+    /// The row of the six buttons.
     void makeButtons(QWidget& row);
     /// The popup menu.
     void makePopupMenu();
@@ -446,17 +491,20 @@ private:
     QAction*                                m_duplicateAction;
     QAction*                                m_deleteAction;
     QAction*                                m_runAction;
+    QAction*                                m_landingDispersionAction;
     QAction*                                m_plotAction;
     QAction*                                m_exportTableAction;
     QAction*                                m_exportSelectedAction;
     IconButton*                             m_newButton{nullptr};
     IconButton*                             m_editButton{nullptr};
     IconButton*                             m_runButton{nullptr};
+    IconButton*                             m_landingDispersionButton{nullptr};
     IconButton*                             m_deleteButton{nullptr};
     IconButton*                             m_plotButton{nullptr};
     bool                                    m_hasValidConfig{false};
     PreviousSelection                       m_previousSelection;
     BackgroundRuns                          m_backgroundRuns;
+    LandingDispersionAnalysisCache*         m_landingDispersionCache{nullptr};
     ComponentChangeSignal::ScopedConnection m_rocketChanges;
 };
 

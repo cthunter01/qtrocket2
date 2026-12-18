@@ -1641,8 +1641,8 @@ struct GuiSimulationTableRow
 /// What the Flight simulations tab showed after a step (version 3): whether its card shows the
 /// help text (no configuration with motors), the view's columns, the rows in the document's
 /// order, the selected rows, the enabled state of the panel's twelve actions by their names
-/// without "Action" ("newSimulation", ..., "landingDispersion" being Milestone 7's), the names of
-/// the simulations on the clipboard, and the document preference simulation.table.hiddenColumns
+/// without "Action" ("newSimulation", ..., "landingDispersion": the Monte Carlo action), the names
+/// of the simulations on the clipboard, and the document preference simulation.table.hiddenColumns
 /// (nullopt when the document has none).
 struct GuiSimulationsTabState
 {
@@ -2363,12 +2363,12 @@ inline constexpr std::array kGuiDesignView3DToolFixes{
 /// of the Recovery and Stages tables shaded exactly when its configuration has no override of its
 /// own (bug 1: OpenRocket shades none; GuiValueCell). A difference whose question or member does
 /// not hold OpenRocket's value, and a cell OpenRocket shaded, is a line of @p problems, and is not
-/// made. A record of version 3 also gets the rules of the simulations tab:
-/// - its Monte Carlo action ("landingDispersion") is dropped: Milestone 7's (U-M4-3);
-/// - bug 27: OpenRocket's Paste needs simulations on the clipboard and a selected row, QtRocket's
-///   is enabled while simulations are on the clipboard and a row is selected or the table is shown
-///   (SimulationPanel::updateActions()); a Paste state that is not OpenRocket's rule is a line of
-///   @p problems and is left as it is.
+/// made. A record of version 3 also gets the rule of the simulations tab of bug 27: OpenRocket's
+/// Paste needs simulations on the clipboard and a selected row, QtRocket's is enabled while
+/// simulations are on the clipboard and a row is selected or the table is shown
+/// (SimulationPanel::updateActions()); a Paste state that is not OpenRocket's rule is a line of
+/// @p problems and is left as it is. Its other actions, the Monte Carlo action
+/// ("landingDispersion", which Milestone 7 brought) among them, stay as OpenRocket recorded them.
 [[nodiscard]] GuiStepRecord guiExpectedRecord(std::string_view scenario, GuiStepRecord record,
                                               std::string& problems);
 

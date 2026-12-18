@@ -220,6 +220,7 @@
 #include "QtRocket/gui/dialogs/preset/ComponentPresetFilterModel.h"
 #include "QtRocket/gui/dialogs/preset/ComponentPresetTable.h"
 #include "QtRocket/gui/dialogs/preset/ComponentPresetTableModel.h"
+#include "QtRocket/gui/dialogs/simulation/LandingDispersionDialog.h"
 #include "QtRocket/gui/dialogs/simulation/MultiLevelWindEditDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConditionsPanel.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
@@ -618,8 +619,11 @@ enum class PartsLibrary
 };
 
 /// The simulation dialogs of the windows: the application's (app/ApplicationContext's), the
-/// settings dialog SimulationConfigDialog::edit() over the windows' services; no test of the suite
-/// plots (the plot dialog fails it).
+/// settings dialog SimulationConfigDialog::edit() and the Monte Carlo setup dialog
+/// LandingDispersionDialog::showDialog() over the windows' services (a child of the window,
+/// shown, the call returning at once; no test of the suite runs an analysis, whose trajectories
+/// the services' executor would never run); no test of the suite plots (the plot dialog fails
+/// it).
 class ApplicationSimulationDialogs final : public SimulationDialogs
 {
 public:
@@ -636,6 +640,15 @@ public:
                         const SimulationPlotConfiguration& /*configuration*/) override
     {
         ADD_FAILURE() << "no test of the suite plots";
+    }
+
+    void showLandingDispersion(QWidget* parent, const LandingDispersionRequest& request) override
+    {
+        QTROCKET_ASSERT(parent != nullptr);
+        QTROCKET_ASSERT(request.cache != nullptr);
+        static_cast<void>(
+            LandingDispersionDialog::showDialog(*m_services, request.simulation, *request.cache,
+                                                request.pauseBackgroundRuns, *parent->window()));
     }
 
 private:

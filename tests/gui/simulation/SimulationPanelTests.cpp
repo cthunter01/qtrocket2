@@ -1,9 +1,12 @@
 // SimulationPanel: the "Flight simulations" tab (Java: SimulationPanel's constructor, its actions
 // and their enable rules, the popup menu, the help card and its switch, the mouse listener's
-// rules, openDialog(), runSimulation(), plotSimulation(), activating(), takeTheSpotlight(),
-// updatePreviousSelection() and the table's CSV export, exportSimulationsToCSV() with
-// setUpSimExportCSVFileChooser()). OpenRocket has no JUnit test of the panel (nor one of the
-// table export's file: SimulationTableCSVExportTest mocks the table, not ported by O-M4-11). The
+// rules, openDialog(), runSimulation(), plotSimulation(), landingDispersion(), activating(),
+// takeTheSpotlight(), updatePreviousSelection() and the table's CSV export,
+// exportSimulationsToCSV() with setUpSimExportCSVFileChooser()). OpenRocket has no JUnit test of
+// the panel but LandingDispersionDialogTest's
+// testSimulationPanelEntryPointDescribesTheWholeAnalysis (its Monte Carlo button's texts), nor one
+// of the table export's file (SimulationTableCSVExportTest mocks the table, not ported by
+// O-M4-11). The
 // actions' states for no row, the first row and the first two rows of every pinned design are those
 // OpenRocket's own panel has (the simulation-table pins' "actions", SimulationTableProbe); the rest
 // follows the Java source. The operations themselves are SimulationEditing's (its tests); the
@@ -32,6 +35,7 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QImage>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLayout>
@@ -69,6 +73,8 @@
 #include "QtRocket/gui/util/CsvOptionValues.h"
 #include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/GuiServices.h"
+#include "QtRocket/gui/util/Icons.h"
+#include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
@@ -81,6 +87,7 @@
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
+#include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
@@ -88,6 +95,7 @@
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
 #include "TestTempDir.h"
+#include "plot/PlotReadback.h"
 #include "simulation/SimulationTablePinChecks.h"
 #include "simulation/SimulationTablePins.h"
 #include "simulation/SimulationTableTestSupport.h"
@@ -314,9 +322,15 @@ private:
     return buttons;
 }
 
-/// @p request as the tests compare it: "EDIT LAUNCH_CONDITIONS new [names]".
+/// @p request as the tests compare it: "EDIT LAUNCH_CONDITIONS new [names]", a Monte Carlo
+/// setup dialog's "LANDING_DISPERSION [name]".
 [[nodiscard]] std::string describeRequest(const Request& request)
 {
+    if (request.kind == RequestKind::LANDING_DISPERSION)
+    {
+        return "LANDING_DISPERSION [" +
+               QtStrings::toUtf8(request.simulationNames.join(QStringLiteral(", "))) + "]";
+    }
     std::string text = request.kind == RequestKind::EDIT ? "EDIT" : "PLOT";
     switch (request.tab)
     {
@@ -404,6 +418,49 @@ std::shared_ptr<Simulation> appendNewSimulation(SimulationTab& tab)
     return simulation;
 }
 
+/// An imported simulation ("Imported", EXTERNAL) appended to @p tab's document, as the loader makes
+/// one of a file's external data: the first simulation's options and data, of the rocket's
+/// selected configuration (which has motors), without extensions.
+std::shared_ptr<Simulation> appendImportedSimulation(const SimulationTab& tab)
+{
+    OpenRocketDocument&               document = tab.document();
+    const std::shared_ptr<Simulation> first    = document.getSimulation(0);
+    auto                              imported = std::make_shared<Simulation>(
+        &document, document.getRocket(), Status::EXTERNAL, "Imported", first->getOptions(),
+        std::vector<std::shared_ptr<SimulationExtension>>{}, first->getSimulatedData());
+    document.addSimulation(imported);
+    return imported;
+}
+
+/// Whether @p request is the Monte Carlo setup dialog's of the simulation @p name of @p tab, over
+/// @p tab's panel, with @p cache and, as @p paused says, a pause of the window's estimate.
+[[nodiscard]] testing::AssertionResult isLandingDispersionRequest(
+    const Request& request, const SimulationTab& tab, const std::string& name,
+    const LandingDispersionAnalysisCache* cache, bool paused)
+{
+    if (request.kind != RequestKind::LANDING_DISPERSION)
+    {
+        return testing::AssertionFailure() << describeRequest(request);
+    }
+    if (request.parent != &tab.panel() || request.document != &tab.document())
+    {
+        return testing::AssertionFailure() << "another parent or document";
+    }
+    if (request.simulationNames != QStringList{QtStrings::fromUtf8(name)})
+    {
+        return testing::AssertionFailure() << describeRequest(request);
+    }
+    if (request.cache != cache || request.pausesBackgroundRuns != paused)
+    {
+        return testing::AssertionFailure()
+               << "another cache, or the pause " << request.pausesBackgroundRuns;
+    }
+    return testing::AssertionSuccess();
+}
+
+/// A pause of the window's estimate that does nothing: a request that carries one.
+void ignoreThePause(bool /*paused*/) { }
+
 /// Makes the table's row @p row's simulation OUTDATED (its launch rod 0.5 m longer).
 void outdate(const SimulationTab& tab, int row)
 {
@@ -413,16 +470,18 @@ void outdate(const SimulationTab& tab, int row)
 
 // =========================================================================== the widgets
 
-TEST_F(SimulationPanelTest, HasJavasFiveButtonsWithTheirTextsAndTooltips)
+TEST_F(SimulationPanelTest, HasJavasSixButtonsWithTheirTextsAndTooltips)
 {
     const std::unique_ptr<SimulationTab> tab = simpleModelRocket();
     ASSERT_NE(tab, nullptr);
     const SimulationPanel& panel = tab->panel();
     EXPECT_EQ(panel.objectName(), QStringLiteral("simulationPanel"));
-    // The row, from the left: no Monte Carlo button (Milestone 7).
+    // The row, from the left: the Monte Carlo button between Run and Delete (Milestone 7 brought
+    // it; this test pinned the row without it until then).
     EXPECT_EQ(buttonRow(panel),
               (std::vector<const QWidget*>{panel.newButton(), panel.editButton(), panel.runButton(),
-                                           panel.deleteButton(), panel.plotButton()}));
+                                           panel.landingDispersionButton(), panel.deleteButton(),
+                                           panel.plotButton()}));
     // No row selected: only New is enabled.
     EXPECT_EQ(describeButton(*panel.newButton()),
               "newButton: New simulation | Add a new simulation");
@@ -430,6 +489,9 @@ TEST_F(SimulationPanelTest, HasJavasFiveButtonsWithTheirTextsAndTooltips)
               "editButton: Edit simulation | Edit the selected simulation (disabled)");
     EXPECT_EQ(describeButton(*panel.runButton()),
               "runButton: Run simulations | Re-run the selected simulations (disabled)");
+    EXPECT_EQ(describeButton(*panel.landingDispersionButton()),
+              "landingDispersionButton: Monte Carlo | Analyze landing dispersion and "
+              "flight-metric uncertainty (disabled)");
     EXPECT_EQ(describeButton(*panel.deleteButton()),
               "deleteButton: Delete simulations | Delete the selected simulations (disabled)");
     EXPECT_EQ(describeButton(*panel.plotButton()),
@@ -441,15 +503,20 @@ TEST_F(SimulationPanelTest, TheButtonsFollowTheirActionsAndTriggerThem)
     const std::unique_ptr<SimulationTab> tab = simpleModelRocket();
     ASSERT_NE(tab, nullptr);
     tab->selectRows({0});
+    const std::string monteCarlo =
+        "landingDispersionButton: Monte Carlo | Analyze landing dispersion and flight-metric "
+        "uncertainty";
     EXPECT_EQ(describeButtons(tab->panel()),
               (Names{"newButton: New simulation | Add a new simulation",
                      "editButton: Edit simulation | Edit the selected simulation",
-                     "runButton: Run simulations | Re-run the selected simulations",
+                     "runButton: Run simulations | Re-run the selected simulations", monteCarlo,
                      "deleteButton: Delete simulations | Delete the selected simulations",
                      "plotButton: Plot / Export | Plot or Export the selected simulation(s)"}));
     tab->selectRows({0, 1});
     EXPECT_FALSE(tab->panel().plotButton()->isEnabled());
     EXPECT_FALSE(tab->panel().plotSimulationAction()->isEnabled());
+    EXPECT_FALSE(tab->panel().landingDispersionButton()->isEnabled());
+    EXPECT_FALSE(tab->panel().landingDispersionAction()->isEnabled());
 
     const QSignalSpy edit(tab->panel().editSimulationAction(), &QAction::triggered);
     QTest::mouseClick(tab->panel().editButton(), Qt::LeftButton);
@@ -480,6 +547,14 @@ TEST_F(SimulationPanelTest, ItsActionsHaveJavasTextsTooltipsIconsAndKeys)
               QStringLiteral("Delete the selected simulation(s)"));
     EXPECT_EQ(panel.runSimulationAction()->toolTip(),
               QStringLiteral("Run the selected simulation(s)"));
+    EXPECT_EQ(panel.landingDispersionAction()->objectName(),
+              QStringLiteral("landingDispersionAction"));
+    EXPECT_EQ(panel.landingDispersionAction()->text(),
+              QStringLiteral("Monte Carlo analysis\u2026"));
+    EXPECT_EQ(panel.landingDispersionAction()->toolTip(),
+              QStringLiteral("Analyze landing dispersion and flight-metric uncertainty for the "
+                             "selected simulation"));
+    EXPECT_TRUE(panel.landingDispersionAction()->shortcut().isEmpty());
     EXPECT_EQ(panel.plotSimulationAction()->toolTip(),
               QStringLiteral("Plot or Export the selected simulation(s)"));
     EXPECT_EQ(panel.exportSimulationTableAction()->text(),
@@ -500,16 +575,46 @@ TEST_F(SimulationPanelTest, ThePopupMenuHasJavasItemsInJavasOrder)
     EXPECT_EQ(menu.objectName(), QStringLiteral("pm"));
     EXPECT_TRUE(menu.toolTipsVisible());
     tab->selectRows({0});
-    // No Monte Carlo item (Milestone 7); Paste needs simulations on the clipboard.
-    EXPECT_EQ(menuItems(menu),
-              (Names{"&Edit [Ctrl+E]", "Cut [Ctrl+X]", "&Copy [Ctrl+C]",
-                     "Paste [Ctrl+V] (disabled)", "&Duplicate [Ctrl+D]", "Delete [Del]", "-", "Run",
-                     "Plot / Export", "Export simulation(s) as CSV file"}));
+    // The Monte Carlo item after Run (Milestone 7 brought it; this test pinned the menu without it
+    // until then); Paste needs simulations on the clipboard.
+    EXPECT_EQ(menuItems(menu), (Names{"&Edit [Ctrl+E]", "Cut [Ctrl+X]", "&Copy [Ctrl+C]",
+                                      "Paste [Ctrl+V] (disabled)", "&Duplicate [Ctrl+D]",
+                                      "Delete [Del]", "-", "Run", "Monte Carlo analysis\u2026",
+                                      "Plot / Export", "Export simulation(s) as CSV file"}));
     tab->selectRows({0, 1});
     EXPECT_EQ(menuItems(menu),
               (Names{"&Edit [Ctrl+E]", "Cut [Ctrl+X]", "&Copy [Ctrl+C]",
                      "Paste [Ctrl+V] (disabled)", "&Duplicate [Ctrl+D]", "Delete [Del]", "-", "Run",
-                     "Plot / Export (disabled)", "Export simulation(s) as CSV file"}));
+                     "Monte Carlo analysis\u2026 (disabled)", "Plot / Export (disabled)",
+                     "Export simulation(s) as CSV file"}));
+}
+
+TEST_F(SimulationPanelTest, TheMonteCarloButtonDescribesTheWholeAnalysis)
+{
+    // Port of LandingDispersionDialogTest.testSimulationPanelEntryPointDescribesTheWholeAnalysis
+    // (Java reads simpanel.but.landingDispersion and its tool tip from messages.properties; here
+    // the button shows them).
+    const std::unique_ptr<SimulationTab> tab = simpleModelRocket();
+    ASSERT_NE(tab, nullptr);
+    const IconButton* const button = tab->panel().landingDispersionButton();
+    ASSERT_NE(button, nullptr);
+    EXPECT_EQ(button->text(), QStringLiteral("Monte Carlo"));
+    const QString tooltip = button->toolTip();
+    EXPECT_TRUE(tooltip.contains(QStringLiteral("landing dispersion")))
+        << QtStrings::toUtf8(tooltip);
+    EXPECT_TRUE(tooltip.contains(QStringLiteral("flight-metric"))) << QtStrings::toUtf8(tooltip);
+}
+
+TEST_F(SimulationPanelTest, TheMonteCarloButtonAndItemShowJavasIcon)
+{
+    // Icons.SIM_DISPERSION on the action (the popup's item) and on its button.
+    const std::unique_ptr<SimulationTab> tab = simpleModelRocket();
+    ASSERT_NE(tab, nullptr);
+    const QImage expected = Gui::Test::iconImage(Icons::icon(Icons::Id::SIM_DISPERSION));
+    EXPECT_FALSE(expected.isNull());
+    EXPECT_EQ(Gui::Test::iconImage(tab->panel().landingDispersionAction()->icon()), expected);
+    EXPECT_EQ(Gui::Test::iconImage(tab->panel().landingDispersionButton()->icon()), expected);
+    EXPECT_NE(Gui::Test::iconImage(tab->panel().runSimulationAction()->icon()), expected);
 }
 
 TEST_F(SimulationPanelTest, ARightClickOnARowShowsThePopupMenuForThatRow)
@@ -529,6 +634,83 @@ TEST_F(SimulationPanelTest, ARightClickOnARowShowsThePopupMenuForThatRow)
     EXPECT_FALSE(menu.isVisible());
 }
 
+TEST_F(SimulationPanelTest, TheMonteCarloActionNeedsOneSimulationWithMotorsAndNoImportedData)
+{
+    // LandingDispersionAction.updateEnabledState(): exactly one selected row, a configuration with
+    // motors, and the selected simulation's status other than EXTERNAL.
+    const std::unique_ptr<SimulationTab> tab = simpleModelRocket();
+    ASSERT_NE(tab, nullptr);
+    const SimulationPanel& panel  = tab->panel();
+    const QAction&         action = *panel.landingDispersionAction();
+    EXPECT_FALSE(action.isEnabled());
+    tab->selectRows({2});
+    EXPECT_TRUE(action.isEnabled());
+    EXPECT_TRUE(panel.landingDispersionButton()->isEnabled());
+    tab->selectRows({1, 2});
+    EXPECT_FALSE(action.isEnabled());
+    EXPECT_FALSE(panel.landingDispersionButton()->isEnabled());
+
+    // An imported simulation: Plot / Export shows it, the Monte Carlo analysis cannot run it.
+    const std::shared_ptr<Simulation> imported = appendImportedSimulation(*tab);
+    tab->view().selectSimulations({imported});
+    EXPECT_EQ(imported->getStatus(), Status::EXTERNAL);
+    EXPECT_TRUE(panel.plotSimulationAction()->isEnabled());
+    EXPECT_FALSE(action.isEnabled());
+    tab->selectRows({0});
+    EXPECT_TRUE(action.isEnabled());
+
+    // No configuration with motors: the help, and no analysis of the selected row.
+    stopActingAsMotorMounts(tab->document());
+    EXPECT_FALSE(panel.hasValidConfig());
+    EXPECT_EQ(tab->selectedNames(), Names{"Simulation 1"});
+    EXPECT_FALSE(action.isEnabled());
+}
+
+TEST_F(SimulationPanelTest, TheMonteCarloActionAsksForTheSetupDialogOfTheSelectedSimulation)
+{
+    // SimulationPanel.landingDispersion(): the Monte Carlo setup dialog of the one selected
+    // simulation (util/SimulationDialogs), with the window's cache and the pause of its estimate,
+    // from the button and from the popup's item; the selection stays (takeTheSpotlight()).
+    const std::unique_ptr<SimulationTab> tab = simpleModelRocket();
+    ASSERT_NE(tab, nullptr);
+    LandingDispersionAnalysisCache cache;
+    tab->panel().setLandingDispersionCache(&cache);
+    EXPECT_EQ(tab->panel().landingDispersionCache(), &cache);
+    tab->panel().setBackgroundRuns({.cancel = {}, .pause = ignoreThePause});
+    tab->show();
+    tab->selectRows({2});
+    QTest::mouseClick(tab->panel().landingDispersionButton(), Qt::LeftButton);
+    tab->panel().landingDispersionAction()->trigger();
+    ASSERT_EQ(tab->dialogRequests().size(), 2U);
+    EXPECT_TRUE(isLandingDispersionRequest(tab->dialogRequests().at(0), *tab,
+                                           "Simulation 3 - too short delay", &cache, true));
+    EXPECT_TRUE(isLandingDispersionRequest(tab->dialogRequests().at(1), *tab,
+                                           "Simulation 3 - too short delay", &cache, true));
+    QCoreApplication::processEvents();
+    EXPECT_EQ(tab->selectedNames(), Names{"Simulation 3 - too short delay"});
+    EXPECT_TRUE(tab->prompts().runSimulationsQuestions().empty());
+}
+
+TEST_F(SimulationPanelTest, APanelOfNoWindowOpensNoMonteCarloDialog)
+{
+    // Without the window's cache (setLandingDispersionCache()), the action follows its rule but
+    // asks for nothing; with a cache and no estimate's hooks, the request carries no pause.
+    const std::unique_ptr<SimulationTab> tab = simpleModelRocket();
+    ASSERT_NE(tab, nullptr);
+    EXPECT_EQ(tab->panel().landingDispersionCache(), nullptr);
+    tab->selectRows({0});
+    EXPECT_TRUE(tab->panel().landingDispersionAction()->isEnabled());
+    tab->panel().landingDispersionAction()->trigger();
+    EXPECT_TRUE(tab->dialogRequests().empty());
+
+    LandingDispersionAnalysisCache cache;
+    tab->panel().setLandingDispersionCache(&cache);
+    tab->panel().landingDispersionAction()->trigger();
+    ASSERT_EQ(tab->dialogRequests().size(), 1U);
+    EXPECT_TRUE(isLandingDispersionRequest(tab->dialogRequests().front(), *tab, "Simulation 1",
+                                           &cache, false));
+}
+
 // ======================================================================== the help card
 
 TEST_F(SimulationPanelTest, ShowsTheHelpWhileNoConfigurationHasMotors)
@@ -544,11 +726,12 @@ TEST_F(SimulationPanelTest, ShowsTheHelpWhileNoConfigurationHasMotors)
     EXPECT_EQ(plainText(panel.helpLabel()->text()),
               "No configuration with motors defined.\nPlease create a valid configuration in "
               "the 'Motors & Configuration' tab.");
-    // OpenRocket's states for a new design (the pins' "new_design"): New disabled.
+    // OpenRocket's states for a new design (the pins' "new_design"): New disabled; the Monte Carlo
+    // action among them since Milestone 7.
     EXPECT_EQ(Gui::Test::simulationPanelActionStates(panel),
               "newSimulation=0 editSimulation=0 cutSimulation=0 copySimulation=0 "
-              "pasteSimulation=0 runSimulation=0 plotSimulation=0 duplicateSimulation=0 "
-              "deleteSimulation=0 simTableExport=0 selectedSimsExport=0");
+              "pasteSimulation=0 runSimulation=0 landingDispersion=0 plotSimulation=0 "
+              "duplicateSimulation=0 deleteSimulation=0 simTableExport=0 selectedSimsExport=0");
     EXPECT_FALSE(panel.newButton()->isEnabled());
 }
 
@@ -567,11 +750,12 @@ TEST_F(SimulationPanelTest, SwitchesBetweenTheHelpAndTheTableWithTheMotors)
     stopActingAsMotorMounts(tab->document());
     EXPECT_FALSE(panel.hasValidConfig());
     EXPECT_TRUE(panel.isHelpShown());
-    // The rules that need a configuration with motors say no; the others still see the row.
+    // The rules that need a configuration with motors say no (the Monte Carlo action's since
+    // Milestone 7); the others still see the row.
     EXPECT_EQ(Gui::Test::simulationPanelActionStates(panel),
               "newSimulation=0 editSimulation=0 cutSimulation=1 copySimulation=1 "
-              "pasteSimulation=0 runSimulation=0 plotSimulation=0 duplicateSimulation=1 "
-              "deleteSimulation=0 simTableExport=1 selectedSimsExport=1");
+              "pasteSimulation=0 runSimulation=0 landingDispersion=0 plotSimulation=0 "
+              "duplicateSimulation=1 deleteSimulation=0 simTableExport=1 selectedSimsExport=1");
 
     // The undo (a TREE change) brings them back.
     tab->document().undo();
@@ -1281,6 +1465,43 @@ TEST_F(SimulationPanelTest, EverySettingsDialogGetsTheWindowsEstimate)
                                     "pause",
                                     "cancel [Simulation 6]",
                                     "resume"}));
+}
+
+/// The Monte Carlo setup dialog as far as the window's estimate sees it
+/// (RecordingSimulationDialogs' hook): notes "monte carlo [name]", then pauses the estimate as it
+/// opens and resumes it as it (or the results dialog it opened) closes.
+struct ShowLandingDispersionAsTheDialogDoes
+{
+    EstimateNotes* notes;
+
+    void operator()(QWidget* /*parent*/,
+                    const SimulationDialogs::LandingDispersionRequest& request) const
+    {
+        notes->note("monte carlo [" + request.simulation->getName() + "]");
+        if (request.pauseBackgroundRuns)
+        {
+            request.pauseBackgroundRuns(true);
+            request.pauseBackgroundRuns(false);
+        }
+    }
+};
+
+TEST_F(SimulationPanelTest, TheMonteCarloDialogGetsTheWindowsPause)
+{
+    // Decision O-M7-2: the window's estimate is paused while the Monte Carlo dialogs are open,
+    // through the pause the panel hands the setup dialog (LandingDispersionRequest); it cancels
+    // nothing (the analysis never adopts its runs).
+    EstimateNotes                        notes;
+    LandingDispersionAnalysisCache       cache;
+    const std::unique_ptr<SimulationTab> tab = simpleModelRocket();
+    ASSERT_NE(tab, nullptr);
+    tab->panel().setBackgroundRuns(notes.hooks());
+    tab->panel().setLandingDispersionCache(&cache);
+    tab->services().simulationDialogs().whileShowingLandingDispersion(
+        ShowLandingDispersionAsTheDialogDoes{&notes});
+    tab->selectRows({1});
+    tab->panel().landingDispersionAction()->trigger();
+    EXPECT_EQ(notes.notes(), (Names{"monte carlo [Simulation 2]", "pause", "resume"}));
 }
 
 TEST_F(SimulationPanelTest, APanelOfNoWindowGivesItsDialogsNoEstimate)
