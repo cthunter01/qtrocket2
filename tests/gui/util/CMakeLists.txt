@@ -18,6 +18,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     GuiServicesTests.cpp
     icon_resources_tests.cpp
     IconsTests.cpp
+    LandingDispersionAnalysisCacheTests.cpp
     LicenseTextsTests.cpp
     MakeChildTests.cpp
     MemoryPlotDefaultsTests.cpp

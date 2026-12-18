@@ -10,11 +10,14 @@
 #include <utility>
 #include <vector>
 
+#include <QWidget>
+
 #include "QtRocket/file/motor/MotorDatabaseLoader.h"
 #include "QtRocket/file/preset/ComponentPresetDatabaseLoader.h"
 #include "QtRocket/gui/app/DataPaths.h"
 #include "QtRocket/gui/app/MotorDatabaseMetadataIO.h"
 #include "QtRocket/gui/dialogs/plot/SimulationPlotDialog.h"
+#include "QtRocket/gui/dialogs/simulation/LandingDispersionDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
 #include "QtRocket/gui/util/PollingSimulationExecutor.h"
@@ -76,8 +79,9 @@ template <class ReadFiles>
 }
 
 /// The application's simulation dialogs over the context's services: the settings dialog
-/// (SimulationConfigDialog::edit(), modal to the window of its parent) and the plot dialog
-/// (SimulationPlotDialog::showPlot()).
+/// (SimulationConfigDialog::edit(), modal to the window of its parent), the plot dialog
+/// (SimulationPlotDialog::showPlot()) and the Monte Carlo setup dialog
+/// (LandingDispersionDialog::showDialog(), a child of the window of its parent).
 class ApplicationSimulationDialogs final : public SimulationDialogs
 {
 public:
@@ -97,6 +101,16 @@ public:
         QTROCKET_ASSERT(simulation != nullptr);
         static_cast<void>(
             SimulationPlotDialog::showPlot(*m_services, *simulation, configuration, *parent));
+    }
+
+    void showLandingDispersion(QWidget* parent, const LandingDispersionRequest& request) override
+    {
+        QTROCKET_ASSERT(parent != nullptr);
+        QTROCKET_ASSERT(request.cache != nullptr);
+        // The context's own services (never a copy): the dialogs keep a pointer to them.
+        static_cast<void>(
+            LandingDispersionDialog::showDialog(*m_services, request.simulation, *request.cache,
+                                                request.pauseBackgroundRuns, *parent->window()));
     }
 
 private:

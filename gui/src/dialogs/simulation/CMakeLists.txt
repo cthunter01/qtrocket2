@@ -6,6 +6,16 @@ target_sources(QtRocket_gui PRIVATE
     AerodynamicLookupDialog.cpp ${gui_include_dir}/dialogs/simulation/AerodynamicLookupDialog.h
     CsvImportSettingsDialog.cpp ${gui_include_dir}/dialogs/simulation/CsvImportSettingsDialog.h
     CsvOptionsDialog.cpp ${gui_include_dir}/dialogs/simulation/CsvOptionsDialog.h
+    LandingDispersionDialog.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionDialog.h
+    LandingDispersionParameterModel.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionParameterModel.h
+    LandingDispersionResultsDialog.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionResultsDialog.h
+    LandingDispersionRunTableModel.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionRunTableModel.h
+    LandingDispersionRunTableSorter.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionRunTableSorter.h
+    MonteCarloDistributionComboBox.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloDistributionComboBox.h
+    MonteCarloDistributionDelegate.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloDistributionDelegate.h
+    MonteCarloLabels.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloLabels.h
+    MonteCarloMetricsPanel.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloMetricsPanel.h
+    MonteCarloMetricTableModel.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloMetricTableModel.h
     MultiLevelWindEditDialog.cpp ${gui_include_dir}/dialogs/simulation/MultiLevelWindEditDialog.h
     MultiLevelWindTableModel.cpp ${gui_include_dir}/dialogs/simulation/MultiLevelWindTableModel.h
     MultiLevelWindTableView.cpp ${gui_include_dir}/dialogs/simulation/MultiLevelWindTableView.h

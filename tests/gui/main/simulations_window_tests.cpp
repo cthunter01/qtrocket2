@@ -1,16 +1,17 @@
 // The "Flight simulations" tab in its window, as WindowManager puts one into every window
 // (BasicFrame's SimulationPanel at SIMULATION_TAB): its wiring to the window (the tab, its
-// design and clipboard, the File menu's "Export simulation table as CSV file", the component
-// actions' simulation half), the tab switches (BasicFrame.stateChanged(): updatePreviousSelection()
-// when the tab is left, takeTheSpotlight() and activating() when it is chosen), the tree's and the
-// table's selections exclusive across the tabs (Java's DocumentSelectionModel), the Edit menu's
-// Edit, Cut, Copy, Paste, Duplicate and Delete on the selected simulations with their states
-// (RocketActions.java:478-1000), Paste without a selected simulation on the tab (OpenRocket bug 27,
-// U-M4-13), undo and redo across the tabs, the tables read again when the preferences dialog
-// refreshes the design views (critic G6), and the table of every pinned design through its window
-// (SimulationsWindowGolden: the simulation-table pins, which OpenRocket's own SimulationPanel
-// wrote). OpenRocket has no JUnit test of any of it. The dialogs are recorded
-// (RecordingSimulationDialogs) and the questions scripted (ScriptedUserPrompts), so nothing runs.
+// design and clipboard, the window's Monte Carlo cache, the File menu's "Export simulation table
+// as CSV file", the component actions' simulation half), the tab switches
+// (BasicFrame.stateChanged(): updatePreviousSelection() when the tab is left, takeTheSpotlight()
+// and activating() when it is chosen), the tree's and the table's selections exclusive across the
+// tabs (Java's DocumentSelectionModel), the Edit menu's Edit, Cut, Copy, Paste, Duplicate and
+// Delete on the selected simulations with their states (RocketActions.java:478-1000), Paste without
+// a selected simulation on the tab (OpenRocket bug 27, U-M4-13), undo and redo across the tabs, the
+// tables read again when the preferences dialog refreshes the design views (critic G6), and the
+// table of every pinned design through its window (SimulationsWindowGolden: the simulation-table
+// pins, which OpenRocket's own SimulationPanel wrote). OpenRocket has no JUnit test of any of it.
+// The dialogs are recorded (RecordingSimulationDialogs) and the questions scripted
+// (ScriptedUserPrompts), so nothing runs.
 
 #include <array>
 #include <cstddef>
@@ -73,6 +74,7 @@
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/gui/widgets/IconButton.h"
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/MotorMount.h"
@@ -469,6 +471,21 @@ struct NoteTheEstimate
         seen->push_back("edit " + state() + (request.cancelBackgroundRuns ? " cancels" : ""));
         request.pauseBackgroundRuns(false);
     }
+
+    void operator()(QWidget* /*parent*/,
+                    const SimulationDialogs::LandingDispersionRequest& request) const
+    {
+        if (!request.pauseBackgroundRuns)
+        {
+            seen->emplace_back("monte carlo without a pause");
+            return;
+        }
+        request.pauseBackgroundRuns(true);
+        seen->push_back(
+            "monte carlo " + state() +
+            (request.cache == &window->landingDispersionCache() ? " cache" : " other-cache"));
+        request.pauseBackgroundRuns(false);
+    }
 };
 
 TEST_F(SimulationsWindowTest, TheDesignViewEstimatesOnTheServicesExecutorAndKnowsTheTab)
@@ -508,6 +525,34 @@ TEST_F(SimulationsWindowTest, TheTabsDialogsPauseTheWindowsEstimateWhileOpen)
     tab.editSimulation();
     EXPECT_EQ(seen, (std::vector<std::string>{"run pauses=1 paused cancels",
                                               "edit pauses=1 paused cancels"}));
+    EXPECT_EQ(window.backgroundRunPauses(), 0);
+    EXPECT_FALSE(estimateOf(window).isPaused());
+}
+
+TEST_F(SimulationsWindowTest, TheMonteCarloDialogGetsTheWindowsCacheAndPause)
+{
+    // Decision O-M7-7: every window's tab works with its own window's Monte Carlo cache
+    // (MainWindow::setSimulationPanel() hands it over), and the setup dialog its Monte Carlo button
+    // asks for gets it with the window's pause of its estimate (O-M7-2).
+    const MainWindow* const shown = openExample();
+    ASSERT_NE(shown, nullptr);
+    const MainWindow& window = *shown;
+    const MainWindow& other  = manager().newDesign();
+    EXPECT_EQ(simulationsOf(window).landingDispersionCache(), &window.landingDispersionCache());
+    EXPECT_EQ(simulationsOf(other).landingDispersionCache(), &other.landingDispersionCache());
+    EXPECT_NE(&window.landingDispersionCache(), &other.landingDispersionCache());
+
+    std::vector<std::string> seen;
+    services().simulationDialogs().whileShowingLandingDispersion(
+        NoteTheEstimate{.window = &window, .seen = &seen});
+    const SimulationPanel& tab = simulationsOf(window);
+    tab.table().selectSimulations({rowOf(window, 1)});
+    QTest::mouseClick(tab.landingDispersionButton(), Qt::LeftButton);
+    EXPECT_EQ(seen, std::vector<std::string>{"monte carlo pauses=1 paused cache"});
+    ASSERT_EQ(dialogRequests().size(), 1U);
+    EXPECT_EQ(dialogRequests().front().parent, &tab);
+    EXPECT_EQ(dialogRequests().front().simulationNames,
+              QStringList{QStringLiteral("Simulation 2")});
     EXPECT_EQ(window.backgroundRunPauses(), 0);
     EXPECT_FALSE(estimateOf(window).isPaused());
 }

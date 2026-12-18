@@ -6,8 +6,11 @@
 // the run dialog (SimulationRunDialog), the table up to date afterwards; the design view's
 // background estimate of a production window, paused while the settings dialog is open and
 // cancelled for the simulations a run dialog runs; a window closed while a job of it waits or
-// runs. On the tests' executor (ManualSimulationExecutor, given to the ApplicationContext: no
-// thread; SimulationWindowIntegrationTest), and on the application's own
+// runs; the Monte Carlo button's setup dialog (LandingDispersionDialog, the application's
+// SimulationDialogs) over the window's cache, its results dialog, and the estimate paused while
+// they are open (decisions O-M7-2 and O-M7-7). On the tests' executor (ManualSimulationExecutor,
+// given to the ApplicationContext: no thread; SimulationWindowIntegrationTest), and on the
+// application's own
 // (PollingSimulationExecutor, on its threads: SimulationWindowIntegrationThreadsTest, which
 // carries ctest's TIMEOUT, tests/gui/CMakeLists.txt, and runs under the tsan preset at a merge).
 // Fresh runs fly the configuration of "A simple model rocket" #1 only, and no value of a fresh
@@ -48,6 +51,8 @@
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/ApplicationSession.h"
 #include "QtRocket/gui/app/DataPaths.h"
+#include "QtRocket/gui/dialogs/simulation/LandingDispersionDialog.h"
+#include "QtRocket/gui/dialogs/simulation/LandingDispersionResultsDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationRunDialog.h"
 #include "QtRocket/gui/figure/BackgroundSimulation.h"
@@ -60,6 +65,7 @@
 #include "QtRocket/gui/simulation/SimulationPanel.h"
 #include "QtRocket/gui/simulation/SimulationTableModel.h"
 #include "QtRocket/gui/simulation/SimulationTableView.h"
+#include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
 #include "QtRocket/gui/util/PollingSimulationExecutor.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
@@ -69,11 +75,13 @@
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/listeners/SimulationListener.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloResult.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "ScriptedUserPrompts.h"
 #include "TestPaths.h"
 #include "TestTempDir.h"
+#include "dialogs/simulation/MonteCarloMetricsTestSupport.h"
 #include "simulation/SimulationRunnerSupport.h"
 
 namespace QtRocket::Gui
@@ -265,6 +273,34 @@ struct RunAfterLookingAtTheEstimate
         static_cast<void>(executor->runAll());
     }
 };
+
+/// The Monte Carlo setup dialog (LandingDispersionDialog, the application's), noted as the test
+/// sees it while it is open: its title, whether it is a child of @p window and shows "Plot cached
+/// analysis", and what the estimate of @p window is; then "Plot cached analysis" clicked (which
+/// closes it and opens the results dialog).
+struct PlotTheCachedAnalysis
+{
+    const MainWindow* window;
+    std::string*      seen;
+
+    void operator()(QWidget& modal) const
+    {
+        auto* const dialog = qobject_cast<LandingDispersionDialog*>(&modal);
+        ASSERT_NE(dialog, nullptr);
+        *seen = QtStrings::toUtf8(dialog->windowTitle());
+        *seen +=
+            dialog->parentWidget() == static_cast<const QWidget*>(window) ? " child" : " other";
+        *seen += dialog->plotCachedButton().isHidden() ? " not-cached " : " cached ";
+        *seen += estimateState(*window);
+        dialog->plotCachedButton().click();
+    }
+};
+
+/// The results dialog that is a child of @p window; null for none.
+[[nodiscard]] LandingDispersionResultsDialog* resultsDialogOf(const MainWindow& window)
+{
+    return window.findChild<LandingDispersionResultsDialog*>(QString(), Qt::FindDirectChildrenOnly);
+}
 
 /// The extra listeners of the estimate's runs: the gate of the test, which holds a run after its
 /// first step until the test lets it go or its job's stop is requested.
@@ -578,6 +614,61 @@ TEST_F(SimulationWindowIntegrationThreadsTest, TheEstimateRunsOnTheApplicationsE
     EXPECT_EQ(first->getStatus(), Status::UPTODATE);
     EXPECT_EQ(tableStatusOf(window, *first), "UPTODATE");
     EXPECT_EQ(estimateState(window), "pauses=0");
+}
+
+// =================================================================== the Monte Carlo analysis
+
+TEST_F(SimulationWindowIntegrationTest, TheMonteCarloButtonOpensTheApplicationsDialogs)
+{
+    // SimulationPanel.landingDispersion() in a window of the application: the setup dialog of the
+    // selected simulation (LandingDispersionDialog through the application's SimulationDialogs), a
+    // child of the window, over the window's Monte Carlo cache: a result put there for the
+    // simulation shows "Plot cached analysis", which opens the results dialog
+    // (LandingDispersionResultsDialog, a child of the window too) of that very result. The
+    // window's estimate (on the tests' executor, STEPPED) stays paused until the last of the two
+    // dialogs has closed (O-M7-2), and resumes then. Nothing flies.
+    start(Executor::TESTS, true, Mode::STEPPED);
+    MainWindow* const shown = open();
+    ASSERT_NE(shown, nullptr);
+    MainWindow&                                   window  = *shown;
+    const std::shared_ptr<Simulation>             first   = estimateTheFirstSimulation(window);
+    const SimulationExecutor::JobId               waiting = estimateOf(window).job();
+    const std::shared_ptr<const MonteCarloResult> cached  = Gui::Test::handMadeMetricsResult();
+    ASSERT_NE(cached, nullptr);
+    showTheSimulationsTab(window);
+    window.landingDispersionCache().put(first, cached);
+
+    std::string seen;
+    {
+        const Gui::Test::NextModalDialog answer(
+            PlotTheCachedAnalysis{.window = &window, .seen = &seen});
+        const SimulationPanel& tab = simulationsOf(window);
+        tab.table().selectSimulations({first});
+        QTest::mouseClick(tab.landingDispersionButton(), Qt::LeftButton);
+        EXPECT_TRUE(QTest::qWaitFor([&answer] { return answer.acted(); }, kSafetyNetMilliseconds));
+    }
+    const std::string title =
+        QtStrings::toUtf8(LandingDispersionDialog::title(QStringLiteral("Simulation 1")));
+    EXPECT_EQ(seen, title + " child cached pauses=1 paused calculating");
+    EXPECT_EQ(manual().abandonedJobs(), std::vector<SimulationExecutor::JobId>{waiting});
+
+    // The results dialog comes in a turn of the event loop of its own; the estimate stays paused
+    // while it is open.
+    EXPECT_TRUE(QTest::qWaitFor([&window] { return resultsDialogOf(window) != nullptr; },
+                                kSafetyNetMilliseconds));
+    LandingDispersionResultsDialog* const results = resultsDialogOf(window);
+    ASSERT_NE(results, nullptr);
+    EXPECT_EQ(&results->monteCarloResult(), cached.get());
+    EXPECT_EQ(estimateState(window), "pauses=1 paused calculating");
+    results->close();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    EXPECT_EQ(window.findChild<LandingDispersionDialog*>(), nullptr);
+    EXPECT_EQ(resultsDialogOf(window), nullptr);
+
+    // Resumed: the run of the first simulation is asked for again; the analysis ran nothing.
+    EXPECT_TRUE(waitForAJob(estimateOf(window)));
+    EXPECT_EQ(manual().submittedJobs().size(), 2U);
+    EXPECT_EQ(estimateState(window), "pauses=0 calculating job");
 }
 
 // ======================================================================= a window that closes
