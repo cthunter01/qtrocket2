@@ -11,7 +11,9 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QTableView>
 
+#include "QtRocket/gui/dialogs/simulation/MonteCarloTableView.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 
 class QLabel;
@@ -21,7 +23,6 @@ class QProgressBar;
 class QPushButton;
 class QSpinBox;
 class QStackedWidget;
-class QTableView;
 class QWidget;
 
 namespace QtRocket
@@ -50,19 +51,25 @@ class LandingDispersionParameterModel;
 /// - the introduction ("introduction": LandingDispersionDlg.lbl.introduction, wrapped);
 /// - "Dispersed runs:" ("runsLabel") with its spin box ("runCountSpinner", kRunCountWidth wide:
 ///   MonteCarloSettings::kMinRunCount to kMaxRunCount, steps of kRunCountStep, its numbers
-///   grouped as Java's NumberEditor shows them; both with the runs' HTML tool tip); "Master seed:"
+///   grouped as Java's NumberEditor shows them; both with the runs' HTML tool tip; Enter while its
+///   text has been edited commits that text, or refuses one it cannot take, and goes no further,
+///   as JFormattedTextField's CommitAction, and else presses the default button); "Master seed:"
 ///   ("seedLabel") with its field ("seedField", kSeedFieldWidth wide) and "New seed"
 ///   ("newSeedButton": a random signed 32-bit seed, Java's ThreadLocalRandom.nextInt()), both
 ///   with the seed's tool tip;
 /// - "Input spreads:" ("spreadsLabel") with "Reset to default" ("defaultValuesButton":
 ///   LandingDispersionParameterModel::setDefaultValues()) and "All fixed"
 ///   ("allFixedButton": setAllFixed()), each with its tool tip;
-/// - the parameter table ("parameterTable", over a LandingDispersionParameterModel: one row
-///   selected at a time, the first when the dialog opens; rows at least kRowHeight high; the
+/// - the parameter table ("parameterTable", a MonteCarloTableView over a
+///   LandingDispersionParameterModel: one row selected at a time, the first when the dialog opens
+///   (setRowSelectionInterval(0, 0): no lead column yet); rows at least kRowHeight high; the
 ///   columns' starting widths Java's preferred ones (kGroupColumnWidth to kUnitColumnWidth), the
-///   last stretched; the distribution edited through a MonteCarloDistributionDelegate, which a
-///   single click opens as DefaultCellEditor's combo box does, the spread through a text editor
-///   (DoubleCellDelegate, a double click, a key or F2) parsed as Java's Double);
+///   last stretched; JTable's keys: Enter and Shift+Enter move to the next and the previous cell,
+///   never pressing the default button, and typed text starts no search; the distribution edited
+///   through a MonteCarloDistributionDelegate, which a single click opens with its list dropped
+///   down (BasicTableUI starts DefaultCellEditor's combo box and reposts the press to it, whose
+///   popup opens), the spread through a text editor (DoubleCellDelegate, a double click, a key or
+///   F2) parsed as Java's Double);
 /// - the "Selected parameter" box ("parameterHelp", kHelpHeight high) with the selected row's help,
 ///   two spaces and its distribution's explanation (distributionExplanation()), or nothing
 ///   ("parameterDescription", read-only, wrapped at words, scrolled to its start), renewed with
@@ -158,8 +165,7 @@ class LandingDispersionParameterModel;
 ///   the refusal of an unsafe extension comes at Run, before the progress card shows (Java shows
 ///   the progress card first and the message when the worker fails).
 /// - The table's columns start at Java's preferred widths, the last stretched (a JTable with
-///   AUTO_RESIZE_ALL_COLUMNS shares its width among them); Enter in the table triggers the
-///   default button (a JTable moves to the next row); a spread that is no number closes its
+///   AUTO_RESIZE_ALL_COLUMNS shares its width among them); a spread that is no number closes its
 ///   editor unchanged (Java keeps the editor open with a red border).
 /// - The panels are Qt's: a QStackedWidget for each CardLayout, a QGroupBox for the titled border,
 ///   the introduction a word-wrapped label.
@@ -398,7 +404,7 @@ private:
     QLabel*                          m_spreadsLabel         = nullptr;
     QPushButton*                     m_defaultValues        = nullptr;
     QPushButton*                     m_allFixed             = nullptr;
-    QTableView*                      m_parameterTable       = nullptr;
+    MonteCarloTableView<QTableView>* m_parameterTable       = nullptr;
     QWidget*                         m_parameterHelp        = nullptr;
     QPlainTextEdit*                  m_parameterDescription = nullptr;
     QLabel*                          m_heading              = nullptr;

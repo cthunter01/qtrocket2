@@ -386,7 +386,9 @@ TEST_F(LandingDispersionPlotTest, TheEllipsesAreFlatCappedLinesInPerimeterOrder)
 
 TEST_F(LandingDispersionPlotTest, TheLegendListsOnlyTheSeriesTheModelShows)
 {
-    // One landing: no statistics, no nominal landing (Java: hidden from the legend).
+    // One landing and no nominal landing: the statistics of the one point (its mean and its
+    // degenerate ellipses, in the legend), no nominal entry (Java: setSeriesVisibleInLegend(1,
+    // false)).
     const LandingPlotUnderTest test(mainModel({{3.0, 4.0}}));
     EXPECT_TRUE(seriesOf(test.plot(), SeriesKind::NOMINAL).name.isEmpty());
     EXPECT_TRUE(seriesOf(test.plot(), SeriesKind::NOMINAL).x.empty());

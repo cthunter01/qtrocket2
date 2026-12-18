@@ -1,6 +1,7 @@
 #include "QtRocket/gui/dialogs/simulation/MonteCarloDistributionDelegate.h"
 
 #include <optional>
+#include <vector>
 
 #include <QAbstractItemView>
 #include <QComboBox>
@@ -18,8 +19,10 @@
 #include "GuiTestSupport.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionParameterModel.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloDistributionComboBox.h"
+#include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "RecordingGuardHook.h"
 
 // The "Distribution" column's editor of OpenRocket's Monte Carlo setup dialog
 // (DistributionCellEditor): the combo box of the row's parameter, its choice committed at once.
@@ -131,6 +134,51 @@ TEST_F(MonteCarloDistributionDelegateTest, AChoiceIsCommittedAndClosesTheEditor)
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     EXPECT_TRUE(editor.isNull());
     EXPECT_EQ(scene.table.indexWidget(scene.model.index(11, Model::kDistributionColumn)), nullptr);
+}
+
+/// The combo box's action in the editor of @p row in @p scene's table with nothing selected (a
+/// defect: no distribution to commit); false, with a failure, without an editor.
+bool activateWithoutASelection(DistributionTable& scene, int row)
+{
+    MonteCarloDistributionComboBox* const editor = openDistributionEditor(scene, row);
+    if (editor == nullptr)
+    {
+        return false;
+    }
+    editor->setCurrentIndex(-1);
+    Q_EMIT editor->activated(-1);
+    return true;
+}
+
+/// Whether @p failures is one BugError reported in the context "Distribution".
+[[nodiscard]] testing::AssertionResult isOneDistributionBug(
+    const std::vector<Guard::Failure>& failures)
+{
+    if (failures.size() != 1)
+    {
+        return testing::AssertionFailure() << failures.size() << " failures reported";
+    }
+    const Guard::Failure& failure = failures.front();
+    if (failure.kind != Guard::Failure::Kind::BUG ||
+        failure.context != QStringLiteral("Distribution"))
+    {
+        return testing::AssertionFailure()
+               << failure.message.toStdString() << " in " << failure.context.toStdString();
+    }
+    return testing::AssertionSuccess();
+}
+
+TEST_F(MonteCarloDistributionDelegateTest, ADefectWhileCommittingIsReportedAndCommitsNothing)
+{
+    // The commit runs in the combo box's mouse or key handler: guarded, never thrown through Qt.
+    const Gui::Test::RecordingGuardHook hook;
+    DistributionTable                   scene;
+    ASSERT_TRUE(activateWithoutASelection(scene, 11));
+    EXPECT_TRUE(isOneDistributionBug(hook.failures()));
+    EXPECT_EQ(scene.model.row(11).distribution, MonteCarloDistribution::NORMAL);
+    // The editor closes all the same.
+    EXPECT_EQ(scene.table.indexWidget(scene.model.index(11, Model::kDistributionColumn)), nullptr);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
 TEST_F(MonteCarloDistributionDelegateTest, AnUnavailableChoiceCommitsNothing)

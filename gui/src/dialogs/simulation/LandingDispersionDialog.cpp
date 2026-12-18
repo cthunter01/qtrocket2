@@ -17,7 +17,9 @@
 
 #include <QAbstractItemDelegate>
 #include <QAbstractItemView>
+#include <QComboBox>
 #include <QDialog>
+#include <QFocusEvent>
 #include <QFont>
 #include <QFrame>
 #include <QGridLayout>
@@ -25,6 +27,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QItemSelectionModel>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QModelIndex>
@@ -48,6 +51,7 @@
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionParameterModel.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionResultsDialog.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloDistributionDelegate.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloTableView.h"
 #include "QtRocket/gui/dialogs/simulation/RandomSeedControls.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -103,6 +107,48 @@ constexpr int kParagraphGap = 12;
     label->setObjectName(name);
     return label;
 }
+
+/// The run count's spin box with the Enter of Java's JSpinner (its JFormattedTextField's
+/// CommitAction, enabled only while the field's text is edited): while the text has been edited
+/// since it was last committed or set, Return (the keypad's Enter too) without a modifier commits
+/// it, or refuses a text the spin box cannot take (Java's invalidEdit(): the text stays, edited),
+/// and goes no further, so that the first Enter after typing never presses the default button;
+/// with the text committed, it goes on to the default button. Losing the focus for good (not to
+/// another window or a popup: Java ignores a temporary focus loss) commits or reverts the text
+/// (Qt's spin box, Java's COMMIT_OR_REVERT), which is then no longer edited.
+class RunCountSpinBox final : public QSpinBox
+{
+public:
+    explicit RunCountSpinBox(QWidget* parent) : QSpinBox(parent) { }
+
+protected:
+    void keyPressEvent(QKeyEvent* event) override
+    {
+        const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
+        if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) &&
+            modifiers == Qt::NoModifier && lineEdit()->isModified())
+        {
+            if (hasAcceptableInput())
+            {
+                interpretText();
+                lineEdit()->setModified(false);
+            }
+            event->accept();
+            return;
+        }
+        QSpinBox::keyPressEvent(event);
+    }
+
+    void focusOutEvent(QFocusEvent* event) override
+    {
+        QSpinBox::focusOutEvent(event);
+        if (event->reason() != Qt::ActiveWindowFocusReason &&
+            event->reason() != Qt::PopupFocusReason)
+        {
+            lineEdit()->setModified(false);
+        }
+    }
+};
 
 }  // namespace
 
@@ -168,8 +214,9 @@ LandingDispersionDialog::LandingDispersionDialog(const GuiServices&             
     {
         loadSettings(*initialSettings);
     }
-    // createParameterTable(): the first row selected, its help shown.
-    m_parameterTable->selectRow(0);
+    // createParameterTable(): the first row selected (setRowSelectionInterval(0, 0)), its help
+    // shown.
+    m_parameterTable->setRowSelection(0);
     updateParameterDescription();
 
     m_settingsAtLastSave = buildSettings(false);
@@ -332,7 +379,7 @@ QWidget* LandingDispersionDialog::makeConfigurationControls(QWidget* parent)
         "Useful for rare outlier trajectories, high-power waiver safety margins, or complex "
         "multi-variable winds.</html>");
     m_runsLabel->setToolTip(runsToolTip);
-    m_runCount = makeChild<QSpinBox>(panel);
+    m_runCount = makeChild<RunCountSpinBox>(panel);
     m_runCount->setObjectName(QStringLiteral("runCountSpinner"));
     m_runCount->setRange(MonteCarloSettings::kMinRunCount, MonteCarloSettings::kMaxRunCount);
     m_runCount->setSingleStep(kRunCountStep);
@@ -409,7 +456,7 @@ QWidget* LandingDispersionDialog::makeConfigurationControls(QWidget* parent)
 void LandingDispersionDialog::makeParameterTable(QWidget* parent)
 {
     using Model      = LandingDispersionParameterModel;
-    m_parameterTable = makeChild<QTableView>(parent);
+    m_parameterTable = makeChild<MonteCarloTableView<QTableView>>(parent);
     m_parameterTable->setObjectName(QStringLiteral("parameterTable"));
     m_parameterTable->setModel(m_parameterModel);
     m_parameterTable->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -434,13 +481,21 @@ void LandingDispersionDialog::makeParameterTable(QWidget* parent)
     m_parameterTable->setEditTriggers(QAbstractItemView::DoubleClicked |
                                       QAbstractItemView::EditKeyPressed |
                                       QAbstractItemView::AnyKeyPressed);
-    // A DefaultCellEditor of a JComboBox starts at one click.
+    // A DefaultCellEditor of a JComboBox starts at one click, and BasicTableUI reposts the press
+    // to the combo box, whose list drops down.
     connect(m_parameterTable, &QAbstractItemView::clicked, this,
             guarded(
                 [this](const QModelIndex& index) {
-                    if (index.column() == Model::kDistributionColumn)
+                    if (index.column() != Model::kDistributionColumn)
                     {
-                        m_parameterTable->edit(index);
+                        return;
+                    }
+                    m_parameterTable->edit(index);
+                    if (auto* const combo =
+                            qobject_cast<QComboBox*>(m_parameterTable->indexWidget(index));
+                        combo != nullptr)
+                    {
+                        combo->showPopup();
                     }
                 },
                 QStringLiteral("Distribution")));

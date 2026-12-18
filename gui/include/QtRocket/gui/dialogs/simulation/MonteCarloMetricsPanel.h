@@ -8,6 +8,8 @@
 #include <QString>
 #include <QWidget>
 
+#include "QtRocket/gui/dialogs/simulation/MonteCarloTableView.h"
+#include "QtRocket/gui/widgets/HeaderToolTipTable.h"
 #include "QtRocket/plot/MonteCarloMetricPlotModel.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloFlightBranch.h"
 
@@ -22,7 +24,6 @@ class MonteCarloResult;
 namespace QtRocket::Gui
 {
 
-class HeaderToolTipTable;
 class MonteCarloMetricPlot;
 class MonteCarloMetricTableModel;
 
@@ -41,10 +42,14 @@ class MonteCarloMetricTableModel;
 ///   of the "Output summary" box ("tableScrollPane", at least kTableMinimumHeight high) around the
 ///   metrics table ("metricTable": a HeaderToolTipTable of MonteCarloMetricTableModel, its
 ///   header's tool tips the model's, one row selected at a time, rows selected whole, nothing
-///   editable, no sorting; the metric column kMetricColumnWidth wide, the others kColumnWidth (a
-///   TableColumn's default), the last filling the rest) and the chart (the MonteCarloMetricPlot
-///   "chartPanel", plot(), at least MonteCarloMetricPlot::kMinimumWidth x kMinimumHeight).
-/// Choosing a branch (updateBranch()) shows its metrics in the table and selects the first, whose
+///   editable, no sorting; a MonteCarloTableView: Enter and Shift+Enter move to the next and the
+///   previous cell, never pressing the results dialog's default button Close, and typed text
+///   starts no search, as a JTable's keys; the metric column kMetricColumnWidth wide, the others
+///   kColumnWidth (a TableColumn's default), the last filling the rest) and the chart (the
+///   MonteCarloMetricPlot "chartPanel", plot(), at least MonteCarloMetricPlot::kMinimumWidth x
+///   kMinimumHeight).
+/// Choosing a branch (updateBranch()) shows its metrics in the table and selects the first
+/// (setRowSelectionInterval(0, 0): no lead column, MonteCarloTableView::setRowSelection()), whose
 /// chart then shows; selecting a row or choosing a kind of chart (updateChart()) shows the selected
 /// metric's chart as that kind (MonteCarloMetricPlot::setChart()), or the placeholder without a
 /// selected row or without a valid value of the metric (MonteCarloMetricPlot::showPlaceholder()).
@@ -137,12 +142,12 @@ private:
     // Set while updateBranch() selects the first row, which updates the chart once itself.
     bool m_selectingFirstRow = false;
 
-    QComboBox*                  m_branchCombo   = nullptr;
-    QComboBox*                  m_plotTypeCombo = nullptr;
-    QLabel*                     m_seed          = nullptr;
-    MonteCarloMetricTableModel* m_tableModel    = nullptr;
-    HeaderToolTipTable*         m_table         = nullptr;
-    MonteCarloMetricPlot*       m_plot          = nullptr;
+    QComboBox*                               m_branchCombo   = nullptr;
+    QComboBox*                               m_plotTypeCombo = nullptr;
+    QLabel*                                  m_seed          = nullptr;
+    MonteCarloMetricTableModel*              m_tableModel    = nullptr;
+    MonteCarloTableView<HeaderToolTipTable>* m_table         = nullptr;
+    MonteCarloMetricPlot*                    m_plot          = nullptr;
 };
 
 }  // namespace QtRocket::Gui

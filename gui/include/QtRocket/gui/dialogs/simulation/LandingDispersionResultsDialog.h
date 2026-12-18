@@ -62,7 +62,9 @@ class MonteCarloMetricsPanel;
 /// - the "Trajectory outcomes" box ("runScrollPane", at least kRunsMinimumHeight high) around the
 ///   run table ("runTable": a HeaderToolTipTable of LandingDispersionRunTableModel, its header's
 ///   tool tips the model's, sorted by a LandingDispersionRunTableSorter (OpenRocket bug 157: the
-///   numbers by value), rows selected whole, nothing editable).
+///   numbers by value), rows selected whole, nothing editable, nothing selected at first; a
+///   MonteCarloTableView: Enter and Shift+Enter move to the next and the previous cell, never
+///   pressing the default button Close, and typed text starts no search, as a JTable's keys).
 /// Choosing a body (updateSelectedBody()) shows that body's chart (LandingDispersionPlot::
 /// setModel() of LandingDispersionPlotModel::inputOf() in the distance unit's default unit, as the
 /// dialog was made), its summary and its table; without a body, the chart of none, the summary

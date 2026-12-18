@@ -18,7 +18,9 @@ namespace QtRocket::Gui
 /// shows the cell's distribution (its Qt::EditRole, an int), so that it offers every distribution
 /// and refuses those the row cannot take. Choosing an item commits it into the model (Qt::EditRole,
 /// the distribution as an int) and closes the editor, as the combo box's action stops Java's
-/// editing; a focus loss commits too (Qt's delegate).
+/// editing; a focus loss commits too (Qt's delegate). A defect while committing (a BugError: no
+/// distribution selected, a row the model does not have) is reported through Guard ("Distribution")
+/// and commits nothing; the editor still closes.
 class MonteCarloDistributionDelegate final : public QStyledItemDelegate
 {
     Q_OBJECT

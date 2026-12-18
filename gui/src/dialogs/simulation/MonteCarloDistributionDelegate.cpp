@@ -17,6 +17,7 @@
 
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionParameterModel.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloDistributionComboBox.h"
+#include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
@@ -112,8 +113,14 @@ void MonteCarloDistributionDelegate::setModelData(QWidget* editor, QAbstractItem
         QStyledItemDelegate::setModelData(editor, model, index);
         return;
     }
-    static_cast<void>(
-        model->setData(index, static_cast<int>(combo->selectedDistribution()), Qt::EditRole));
+    // Guarded here, where it may throw (a BugError: no distribution selected, a row the model does
+    // not have): Qt's view calls it from its editors' key and mouse handlers.
+    static_cast<void>(Guard::run(
+        [combo, model, &index] {
+            static_cast<void>(model->setData(index, static_cast<int>(combo->selectedDistribution()),
+                                             Qt::EditRole));
+        },
+        QStringLiteral("Distribution")));
 }
 
 void MonteCarloDistributionDelegate::commitAndCloseEditor()
@@ -123,11 +130,17 @@ void MonteCarloDistributionDelegate::commitAndCloseEditor()
     {
         return;
     }
-    Q_EMIT commitData(editor.data());
-    if (!editor.isNull())
-    {
-        Q_EMIT closeEditor(editor.data(), QAbstractItemDelegate::NoHint);
-    }
+    // In the combo box's mouse or key handler: guarded (Guard), as every connection into code that
+    // may throw.
+    static_cast<void>(Guard::run(
+        [this, &editor] {
+            Q_EMIT commitData(editor.data());
+            if (!editor.isNull())
+            {
+                Q_EMIT closeEditor(editor.data(), QAbstractItemDelegate::NoHint);
+            }
+        },
+        QStringLiteral("Distribution")));
 }
 
 }  // namespace QtRocket::Gui

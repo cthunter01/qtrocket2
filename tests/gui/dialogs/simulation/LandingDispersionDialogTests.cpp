@@ -20,6 +20,8 @@
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
+#include <QModelIndex>
+#include <QModelIndexList>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QProgressBar>
@@ -44,6 +46,7 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionParameterModel.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionResultsDialog.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloDistributionComboBox.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
@@ -72,6 +75,7 @@
 #include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
 #include "rocket/TestRockets.h"
+#include "widgets/WidgetTestSupport.h"
 
 // OpenRocket's Monte Carlo setup dialog (swing gui/simulation/LandingDispersionDialog): the setup
 // card, its settings saved into the simulation, and the analysis run on the services' executor
@@ -1104,6 +1108,233 @@ TEST_F(LandingDispersionDialogTest, AnUnsafeExtensionIsRefusedAtRun)
     EXPECT_EQ(savedSettings(scene).getRunCount(), 2);
     dialog.closeButton().click();
     deleteClosedDialogs();
+}
+
+// ---------------------------------------------------------------- the keys and the editors
+
+/// Whether @p table selects the row @p row alone and leads its cell of the model column @p column
+/// (JTable's lead: the current index).
+[[nodiscard]] testing::AssertionResult selectsTheParameterCell(const QTableView& table, int row,
+                                                               int column)
+{
+    const QModelIndexList rows    = table.selectionModel()->selectedRows();
+    const QModelIndex     current = table.currentIndex();
+    if (rows.size() != 1 || rows.front().row() != row || current.row() != row ||
+        current.column() != column)
+    {
+        return testing::AssertionFailure()
+               << rows.size() << " rows selected (the first "
+               << (rows.isEmpty() ? -1 : rows.front().row()) << "), the lead at row "
+               << current.row() << ", column " << current.column();
+    }
+    return testing::AssertionSuccess();
+}
+
+/// Clicks the cell of the row @p row and the model column @p column of @p table.
+void clickParameterCell(QTableView& table, int row, int column)
+{
+    QTest::mouseClick(table.viewport(), Qt::LeftButton, Qt::NoModifier,
+                      table.visualRect(table.model()->index(row, column)).center());
+}
+
+/// Opens the spread editor of the row @p row of @p dialog's table as the user does (the cell
+/// current, then edited: a double click or F2) and types @p text into it without Enter; false,
+/// with a failure, without an editor.
+bool typeIntoSpreadEditor(const LandingDispersionDialog& dialog, int row, const QString& text)
+{
+    QTableView&       table = dialog.parameterTable();
+    const QModelIndex index = dialog.parameterModel().index(row, Model::kSpreadColumn);
+    table.setCurrentIndex(index);
+    table.edit(index);
+    auto* const editor = qobject_cast<QLineEdit*>(table.indexWidget(index));
+    if (editor == nullptr)
+    {
+        ADD_FAILURE() << "no spread editor in row " << row;
+        return false;
+    }
+    editor->selectAll();
+    QTest::keyClicks(editor, text);
+    return true;
+}
+
+/// The distribution editor open in the row @p row of @p dialog's table; null for none.
+[[nodiscard]] MonteCarloDistributionComboBox* openDistributionEditorOf(
+    const LandingDispersionDialog& dialog, int row)
+{
+    return qobject_cast<MonteCarloDistributionComboBox*>(dialog.parameterTable().indexWidget(
+        dialog.parameterModel().index(row, Model::kDistributionColumn)));
+}
+
+/// Whether the row @p row of @p dialog's table has its distribution editor open
+/// ("distributionEditor", of the row's parameter) with its list dropped down; the list is closed
+/// again.
+[[nodiscard]] testing::AssertionResult showsTheDistributionList(
+    const LandingDispersionDialog& dialog, int row)
+{
+    MonteCarloDistributionComboBox* const editor = openDistributionEditorOf(dialog, row);
+    if (editor == nullptr)
+    {
+        return testing::AssertionFailure() << "no distribution editor in row " << row;
+    }
+    const bool dropped = editor->view()->isVisible();
+    editor->hidePopup();
+    if (editor->objectName() != QStringLiteral("distributionEditor") ||
+        editor->parameter() != std::optional(dialog.parameterModel().row(row).parameter) ||
+        !dropped)
+    {
+        return testing::AssertionFailure() << "editor " << editor->objectName().toStdString()
+                                           << ", its list dropped down " << dropped;
+    }
+    return testing::AssertionSuccess();
+}
+
+/// Chooses @p distribution in the open distribution editor of the row @p row of @p dialog's
+/// table, as the user does (the item, then the combo box's action); false, with a failure,
+/// without an editor.
+bool chooseInDistributionEditor(const LandingDispersionDialog& dialog, int row,
+                                MonteCarloDistribution distribution)
+{
+    MonteCarloDistributionComboBox* const editor = openDistributionEditorOf(dialog, row);
+    if (editor == nullptr)
+    {
+        ADD_FAILURE() << "no distribution editor in row " << row;
+        return false;
+    }
+    editor->setCurrentIndex(MonteCarloDistributionComboBox::indexOf(distribution));
+    Q_EMIT editor->activated(editor->currentIndex());
+    return true;
+}
+
+TEST_F(LandingDispersionDialogTest, EnterInTheTableMovesToAnotherCellAndRunsNothing)
+{
+    SetupScene                     scene;
+    const LandingDispersionDialog& dialog = scene.open();
+    QTableView&                    table  = dialog.parameterTable();
+    // At first the first row is selected without a lead column (setRowSelectionInterval(0, 0)):
+    // the first Enter leads its first cell, the next one goes down.
+    QTest::keyClick(&table, Qt::Key_Return);
+    EXPECT_TRUE(selectsTheParameterCell(table, 0, Model::kGroupColumn));
+    QTest::keyClick(&table, Qt::Key_Return);
+    EXPECT_TRUE(selectsTheParameterCell(table, 1, Model::kGroupColumn));
+    // After a click, Enter (the keypad's too) goes down and Shift+Enter up.
+    clickParameterCell(table, 4, Model::kParameterColumn);
+    EXPECT_TRUE(selectsTheParameterCell(table, 4, Model::kParameterColumn));
+    QTest::keyClick(&table, Qt::Key_Enter, Qt::KeypadModifier);
+    EXPECT_TRUE(selectsTheParameterCell(table, 5, Model::kParameterColumn));
+    QTest::keyClick(&table, Qt::Key_Return, Qt::ShiftModifier);
+    QTest::keyClick(&table, Qt::Key_Return, Qt::ShiftModifier);
+    EXPECT_TRUE(selectsTheParameterCell(table, 3, Model::kParameterColumn));
+    // From the last row to the first row of the next column.
+    table.setCurrentIndex(dialog.parameterModel().index(12, Model::kParameterColumn));
+    QTest::keyClick(&table, Qt::Key_Return);
+    EXPECT_TRUE(selectsTheParameterCell(table, 0, Model::kDistributionColumn));
+    // Nothing ran (the default button "Run analysis" was not pressed), nothing was saved, and no
+    // editor opened.
+    EXPECT_TRUE(dialog.isVisible());
+    EXPECT_TRUE(showsTheSetupCard(dialog, false));
+    EXPECT_TRUE(scene.executor().submittedJobs().empty());
+    EXPECT_FALSE(scene.simulation->getLandingDispersionSettings().has_value());
+    EXPECT_EQ(table.indexWidget(table.currentIndex()), nullptr);
+}
+
+TEST_F(LandingDispersionDialogTest, ShiftEnterAtFirstGoesToTheLastCell)
+{
+    SetupScene                     scene;
+    const LandingDispersionDialog& dialog = scene.open();
+    QTest::keyClick(&dialog.parameterTable(), Qt::Key_Return, Qt::ShiftModifier);
+    EXPECT_TRUE(selectsTheParameterCell(dialog.parameterTable(), 12, Model::kUnitColumn));
+    EXPECT_TRUE(showsTheSetupCard(dialog, false));
+    EXPECT_TRUE(scene.executor().submittedJobs().empty());
+}
+
+TEST_F(LandingDispersionDialogTest, EnterAfterTypingARunCountCommitsItFirst)
+{
+    SetupScene scene;
+    scene.executor().setMode(Executor::Mode::NEVER);
+    const LandingDispersionDialog& dialog = scene.open();
+    QSpinBox&                      runs   = dialog.runCountSpinner();
+    // A text the spin box cannot take (below its minimum): Enter refuses it (Java's invalidEdit())
+    // and runs nothing, however often.
+    runs.selectAll();
+    QTest::keyClicks(&runs, QStringLiteral("1"));
+    QTest::keyClick(&runs, Qt::Key_Return);
+    QTest::keyClick(&runs, Qt::Key_Return);
+    EXPECT_EQ(runs.text(), QStringLiteral("1"));
+    EXPECT_EQ(runs.value(), 500);
+    EXPECT_TRUE(showsTheSetupCard(dialog, false));
+    EXPECT_TRUE(scene.prompts().empty());
+    EXPECT_TRUE(scene.executor().submittedJobs().empty());
+
+    // A text it takes: the first Enter commits it and runs nothing.
+    runs.selectAll();
+    QTest::keyClicks(&runs, QStringLiteral("3"));
+    QTest::keyClick(&runs, Qt::Key_Return);
+    EXPECT_EQ(runs.value(), 3);
+    EXPECT_TRUE(showsTheSetupCard(dialog, false));
+    EXPECT_TRUE(scene.executor().submittedJobs().empty());
+    EXPECT_FALSE(scene.simulation->getLandingDispersionSettings().has_value());
+
+    // The next one presses the default button: the analysis of 3 runs starts.
+    QTest::keyClick(&runs, Qt::Key_Return);
+    EXPECT_EQ(savedSettings(scene).getRunCount(), 3);
+    EXPECT_EQ(scene.executor().submittedJobs().size(), 4U);
+    EXPECT_TRUE(showsTheProgress(dialog, QStringLiteral("Completed trajectory 0 of 4"), 0));
+    dialog.cancelButton().click();
+    QCoreApplication::processEvents();
+    EXPECT_FALSE(dialog.isVisible());
+    deleteClosedDialogs();
+}
+
+TEST_F(LandingDispersionDialogTest, RunCommitsTheOpenSpreadEditorFirst)
+{
+    SetupScene scene;
+    scene.executor().setMode(Executor::Mode::NEVER);
+    const LandingDispersionDialog& dialog = scene.open();
+    setRunsAndSeed(dialog, 2, 31);
+    ASSERT_TRUE(typeIntoSpreadEditor(dialog, 1, QStringLiteral("2.5")));
+    dialog.runButton().click();
+    // The typed spread (in the row's unit, degrees) is the one saved and run, in SI units.
+    EXPECT_EQ(dialog.parameterModel().row(1).spread, 2.5);
+    EXPECT_EQ(savedSettings(scene).getUncertainty(MonteCarloParameter::WIND_DIRECTION).spread(),
+              2.5 * dialog.parameterModel().row(1).internalUnitsPerDisplayUnit);
+    EXPECT_EQ(scene.executor().submittedJobs().size(), 3U);
+    dialog.cancelButton().click();
+    QCoreApplication::processEvents();
+    deleteClosedDialogs();
+}
+
+TEST_F(LandingDispersionDialogTest, CloseCommitsTheOpenSpreadEditorFirst)
+{
+    SetupScene                     scene;
+    const LandingDispersionDialog& dialog = scene.open();
+    ASSERT_TRUE(typeIntoSpreadEditor(dialog, 2, QStringLiteral("7")));
+    dialog.closeButton().click();
+    EXPECT_FALSE(dialog.isVisible());
+    EXPECT_EQ(dialog.parameterModel().row(2).spread, 7.0);
+    EXPECT_EQ(savedSettings(scene).getUncertainty(MonteCarloParameter::AIR_DENSITY).spread(),
+              7.0 * dialog.parameterModel().row(2).internalUnitsPerDisplayUnit);
+    deleteClosedDialogs();
+}
+
+TEST_F(LandingDispersionDialogTest, AClickOnADistributionOpensItsList)
+{
+    SetupScene                     scene;
+    const LandingDispersionDialog& dialog = scene.open();
+    {
+        const Gui::Test::OffscreenPopupWarnings warnings;
+        clickParameterCell(dialog.parameterTable(), 2, Model::kDistributionColumn);
+        EXPECT_TRUE(showsTheDistributionList(dialog, 2));
+    }
+    // A choice is committed and closes the editor (DefaultCellEditor).
+    ASSERT_TRUE(chooseInDistributionEditor(dialog, 2, MonteCarloDistribution::UNIFORM));
+    EXPECT_EQ(dialog.parameterModel().row(2).distribution, MonteCarloDistribution::UNIFORM);
+    EXPECT_EQ(openDistributionEditorOf(dialog, 2), nullptr);
+    // Another column opens nothing at a click.
+    clickParameterCell(dialog.parameterTable(), 3, Model::kParameterColumn);
+    EXPECT_EQ(openDistributionEditorOf(dialog, 3), nullptr);
+    EXPECT_EQ(dialog.parameterTable().indexWidget(
+                  dialog.parameterModel().index(3, Model::kParameterColumn)),
+              nullptr);
 }
 
 TEST_F(LandingDispersionDialogTest, ANullSimulationIsABug)

@@ -1,5 +1,6 @@
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionResultsDialog.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -22,8 +23,10 @@
 #include <QDialog>
 #include <QEvent>
 #include <QHeaderView>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QModelIndex>
+#include <QModelIndexList>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
@@ -32,6 +35,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTabWidget>
+#include <QTableView>
 #include <QTest>
 #include <QWidget>
 #include <Qt>
@@ -45,9 +49,11 @@
 
 #include "GuiTestSupport.h"
 #include "ImageReadback.h"
+#include "MonteCarloMetricsTestSupport.h"
 #include "QtRocket/file/LandingDispersionCsvExport.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionRunTableModel.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionRunTableSorter.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloMetricTableModel.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloMetricsPanel.h"
 #include "QtRocket/gui/plot/LandingDispersionPlot.h"
 #include "QtRocket/gui/plot/MonteCarloMetricPlot.h"
@@ -614,6 +620,91 @@ TEST_F(LandingDispersionResultsDialogTest, TheZoomButtonsZoomTheChart)
     EXPECT_NEAR(chartSpanOf(test.dialog()), fitted / 0.8, fitted * kZoomTolerance);
     // A shown chart is exported at its size.
     EXPECT_EQ(test.dialog().plot().exportSize(), chart.size());
+    test.dialog().close();
+}
+
+// ------------------------------------------------------------------------------- the keys
+
+/// Whether @p table selects exactly the rows @p rows (of the view) and leads the cell of the row
+/// @p leadRow and the model column @p leadColumn (JTable's lead: the current index).
+[[nodiscard]] testing::AssertionResult selectsAndLeads(const QTableView&       table,
+                                                       const std::vector<int>& rows, int leadRow,
+                                                       int leadColumn)
+{
+    std::vector<int> selected;
+    for (const QModelIndex& index : table.selectionModel()->selectedRows())
+    {
+        selected.push_back(index.row());
+    }
+    std::ranges::sort(selected);
+    const QModelIndex lead = table.currentIndex();
+    if (selected != rows || lead.row() != leadRow || lead.column() != leadColumn)
+    {
+        testing::AssertionResult failure = testing::AssertionFailure();
+        failure << "rows selected:";
+        for (const int row : selected)
+        {
+            failure << " " << row;
+        }
+        return failure << "; the lead at row " << lead.row() << ", column " << lead.column();
+    }
+    return testing::AssertionSuccess();
+}
+
+TEST_F(LandingDispersionResultsDialogTest, EnterInTheRunTableMovesToAnotherCellAndClosesNothing)
+{
+    ResultsDialogUnderTest test(threeRunsResult());
+    test.dialog().show();
+    QTableView& table = test.dialog().runTable();
+    // Nothing selected at first: Enter selects the first row (no lead column: the first cell), and
+    // the default button Close is not pressed.
+    QTest::keyClick(&table, Qt::Key_Return);
+    EXPECT_TRUE(test.dialog().isVisible());
+    EXPECT_TRUE(selectsAndLeads(table, {0}, 0, RunModel::kRunColumn));
+    QTest::keyClick(&table, Qt::Key_Return);
+    EXPECT_TRUE(selectsAndLeads(table, {1}, 1, RunModel::kRunColumn));
+    QTest::keyClick(&table, Qt::Key_Return, Qt::ShiftModifier);
+    EXPECT_TRUE(selectsAndLeads(table, {0}, 0, RunModel::kRunColumn));
+    // Typed text searches nothing (a JTable's keys): the run "3" is not selected.
+    QTest::keyClick(&table, Qt::Key_3);
+    EXPECT_TRUE(selectsAndLeads(table, {0}, 0, RunModel::kRunColumn));
+    // Several rows selected: the lead moves through them, down the column and on to the next one,
+    // and the selection stays.
+    QItemSelectionModel& selection = *table.selectionModel();
+    selection.select(table.model()->index(1, 0),
+                     QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    selection.select(table.model()->index(2, 0),
+                     QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    selection.setCurrentIndex(table.model()->index(1, 0), QItemSelectionModel::NoUpdate);
+    QTest::keyClick(&table, Qt::Key_Return);
+    EXPECT_TRUE(selectsAndLeads(table, {1, 2}, 2, RunModel::kRunColumn));
+    QTest::keyClick(&table, Qt::Key_Return);
+    EXPECT_TRUE(selectsAndLeads(table, {1, 2}, 1, RunModel::kStatusColumn));
+    EXPECT_TRUE(test.dialog().isVisible());
+    test.dialog().close();
+}
+
+TEST_F(LandingDispersionResultsDialogTest, EnterInTheMetricsTableMovesToAnotherCellAndClosesNothing)
+{
+    ResultsDialogUnderTest test(Gui::Test::handMadeMetricsResult());
+    test.dialog().show();
+    test.dialog().resultTabs().setCurrentIndex(LandingDispersionResultsDialog::kMetricsTab);
+    const MonteCarloMetricsPanel& panel = test.dialog().metricsPanel();
+    QTableView&                   table = panel.metricTable();
+    // The first row is selected without a lead column (setRowSelectionInterval(0, 0)): the first
+    // Enter leads its first cell, the next one goes down, and the chart follows the row.
+    QTest::keyClick(&table, Qt::Key_Return);
+    EXPECT_TRUE(test.dialog().isVisible());
+    EXPECT_TRUE(selectsAndLeads(table, {0}, 0, MonteCarloMetricTableModel::kMetricColumn));
+    QTest::keyClick(&table, Qt::Key_Return);
+    EXPECT_TRUE(selectsAndLeads(table, {1}, 1, MonteCarloMetricTableModel::kMetricColumn));
+    EXPECT_EQ(panel.selectedRow(), 1);
+    QTest::keyClick(&table, Qt::Key_Enter, Qt::KeypadModifier | Qt::ShiftModifier);
+    EXPECT_TRUE(selectsAndLeads(table, {0}, 0, MonteCarloMetricTableModel::kMetricColumn));
+    // Typed text searches nothing.
+    QTest::keyClick(&table, Qt::Key_T);
+    EXPECT_TRUE(selectsAndLeads(table, {0}, 0, MonteCarloMetricTableModel::kMetricColumn));
+    EXPECT_TRUE(test.dialog().isVisible());
     test.dialog().close();
 }
 

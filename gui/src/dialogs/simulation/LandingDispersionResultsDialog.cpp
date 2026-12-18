@@ -42,6 +42,7 @@
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionRunTableModel.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionRunTableSorter.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloMetricsPanel.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloTableView.h"
 #include "QtRocket/gui/plot/LandingDispersionPlot.h"
 #include "QtRocket/gui/plot/MonteCarloMetricPlot.h"
 #include "QtRocket/gui/plot/PlotExport.h"
@@ -511,7 +512,8 @@ QWidget* LandingDispersionResultsDialog::makeRunPanel(QWidget* parent)
 
     m_runModel  = makeChild<LandingDispersionRunTableModel>(this, m_result, *m_distanceUnit);
     m_runSorter = makeChild<LandingDispersionRunTableSorter>(this, *m_runModel);
-    m_runTable  = makeChild<HeaderToolTipTable>(
+    // A JTable's keys (MonteCarloTableView).
+    m_runTable = makeChild<MonteCarloTableView<HeaderToolTipTable>>(
         panel, m_runSorter, HeaderToolTipTable::ToolTipProvider([](int column) {
             return LandingDispersionRunTableModel::columnToolTip(column);
         }));

@@ -24,6 +24,7 @@
 #include <Qt>
 
 #include "QtRocket/gui/dialogs/simulation/MonteCarloMetricTableModel.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloTableView.h"
 #include "QtRocket/gui/plot/MonteCarloMetricPlot.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
@@ -195,7 +196,8 @@ QWidget* MonteCarloMetricsPanel::makeTablePanel(QWidget* parent)
 
     m_tableModel =
         makeChild<MonteCarloMetricTableModel>(this, m_result, QtStrings::toUtf8(m_simulationName));
-    m_table = makeChild<HeaderToolTipTable>(
+    // A JTable's keys (MonteCarloTableView).
+    m_table = makeChild<MonteCarloTableView<HeaderToolTipTable>>(
         panel, m_tableModel, HeaderToolTipTable::ToolTipProvider([](int column) {
             return MonteCarloMetricTableModel::columnToolTip(column);
         }));
@@ -224,7 +226,7 @@ void MonteCarloMetricsPanel::updateBranch()
     if (m_tableModel->rowCount() > 0)
     {
         m_selectingFirstRow = true;
-        m_table->selectRow(0);
+        m_table->setRowSelection(0);
         m_selectingFirstRow = false;
     }
     updateChart();
