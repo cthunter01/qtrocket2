@@ -3,7 +3,10 @@
 // What the tests of the rocket optimizer's dialogs share (dialogs/optimization/): an example design
 // as the Rocket optimization dialog sees it, its working copy and the copy's simulation modifiers;
 // an example design to open the dialog over; the dialog's widgets as text, in the form of the walk
-// of OpenRocket's dialog that the optimizer pins hold (OptimizerPins.h), and that walk as text.
+// of OpenRocket's dialog that the optimizer pins hold (OptimizerPins.h), and that walk as text; and
+// a run of the dialog heard from its worker's signals, as the core's optimizer goldens take a run
+// (GoldenOptimizer.h), with what the dialog shows at its end (the dialog's tests and the exit
+// OptimizerExitGolden, tests/gui/exit/optimizer_exit_tests.cpp).
 
 #include <memory>
 #include <optional>
@@ -11,9 +14,17 @@
 #include <string_view>
 #include <vector>
 
+#include <QString>
+
+#include <gtest/gtest.h>
+
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/optimization/FunctionEvaluationData.h"
+#include "QtRocket/optimization/OptimizationStepData.h"
 #include "QtRocket/optimization/SimulationModifier.h"
+#include "QtRocket/util/Error.h"
+#include "goldens/GoldenOptimizer.h"
 #include "goldens/SwingEntryPin.h"
 
 class QWidget;
@@ -23,6 +34,12 @@ namespace QtRocket
 class RocketComponent;
 class Simulation;
 }  // namespace QtRocket
+
+namespace QtRocket::Gui
+{
+class GeneralOptimizationDialog;
+class OptimizationWorker;
+}  // namespace QtRocket::Gui
 
 namespace QtRocket::Gui::Test
 {
@@ -83,5 +100,53 @@ struct OptimizationExample
 /// by two spaces per level.
 [[nodiscard]] std::vector<std::string> optimizationPinWalk(
     const std::vector<QtRocket::Test::SwingEntryPin>& walk);
+
+/// What a test hears of a run of the Rocket optimization dialog (GeneralOptimizationDialog): what
+/// its worker handed over (OptimizationWorker's signals) and how it ended, also as the core's
+/// goldens take a run (run: the steps and the evaluations heard from the signals, the status, the
+/// optimizer's evaluations and its optimum read from the worker when done() came, run 3's recipe),
+/// and the state of the dialog's toggle when done() came.
+struct OptimizationRunRecord
+{
+    std::vector<OptimizationStepData>   steps;
+    std::vector<FunctionEvaluationData> heard;
+    /// How often done() came (once, at most).
+    int                                doneCount{0};
+    std::optional<Error>               error;
+    QtRocket::Test::GoldenOptimizerRun run;
+    bool                               startEnabledAtDone{true};
+    QString                            startTextAtDone;
+};
+
+/// Hears @p worker, the worker of @p dialog's run (GeneralOptimizationDialog::worker() right after
+/// Start, before the event loop turns), into @p record. The connections are made after the
+/// dialog's own, so the dialog has handled what they hear when they run; they live as long as the
+/// worker, which @p record and @p dialog must outlive.
+void hearOptimizationRun(OptimizationWorker& worker, const GeneralOptimizationDialog& dialog,
+                         OptimizationRunRecord& record);
+
+/// Turns of the event loop until @p record heard done() (at most 20000 turns: a failure, never a
+/// hang); whether it did.
+[[nodiscard]] bool turnUntilTheOptimizationEnds(const OptimizationRunRecord& record);
+
+/// The case @p name of the optimizer goldens (QtRocket::Test::loadGoldenOptimizerCase()); nullopt,
+/// and a test failure, when it cannot be read.
+[[nodiscard]] std::optional<QtRocket::Test::GoldenOptimizerCase> goldenOptimizerCaseNamed(
+    std::string_view name);
+
+/// Whether the run @p record heard took the path of @p golden: no difference
+/// (QtRocket::Test::goldenOptimizerDifferences()); else each difference in the failure's message.
+[[nodiscard]] testing::AssertionResult takesTheGoldensPath(
+    const QtRocket::Test::GoldenOptimizerCase& golden, const OptimizationRunRecord& record);
+
+/// Whether @p dialog shows the end of its run of @p golden, which @p record heard: no run going on
+/// (no worker, the toggle "Start optimization" and not checked), the step count (also its label),
+/// the evaluations and the history of @p golden's lengths, the path one point longer than the
+/// steps, the step size of the last step heard, Save path enabled and Plot path enabled for one
+/// or two modifiers (disabled for more), and the toggle disabled with its start text when done()
+/// came (the lock of GeneralOptimizationDialog::startLockInterval()).
+[[nodiscard]] testing::AssertionResult showsTheEndOfTheGoldenRun(
+    const GeneralOptimizationDialog& dialog, const QtRocket::Test::GoldenOptimizerCase& golden,
+    const OptimizationRunRecord& record);
 
 }  // namespace QtRocket::Gui::Test

@@ -11,6 +11,7 @@
 #include <QAbstractItemModel>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QGroupBox>
 #include <QLabel>
 #include <QLayout>
@@ -29,11 +30,17 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/binding/DoubleBinding.h"
+#include "QtRocket/gui/dialogs/optimization/GeneralOptimizationDialog.h"
+#include "QtRocket/gui/dialogs/optimization/OptimizationWorker.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/widgets/DescriptionArea.h"
 #include "QtRocket/gui/widgets/UnitSelector.h"
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/optimization/DefaultSimulationModifierService.h"
+#include "QtRocket/optimization/FunctionEvaluationData.h"
+#include "QtRocket/optimization/FunctionOptimizer.h"
+#include "QtRocket/optimization/OptimizationCache.h"
+#include "QtRocket/optimization/OptimizationStepData.h"
 #include "QtRocket/optimization/SimulationModifier.h"
 #include "QtRocket/rocket/AutomaticDimensions.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -42,6 +49,7 @@
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Strings.h"
 #include "goldens/GoldenExamples.h"
+#include "goldens/GoldenOptimizer.h"
 #include "goldens/SwingEntryPin.h"
 
 namespace QtRocket::Gui::Test
@@ -50,8 +58,12 @@ namespace QtRocket::Gui::Test
 namespace
 {
 
+using QtRocket::Test::GoldenOptimizerCase;
 using QtRocket::Test::SwingEntryKind;
 using QtRocket::Test::SwingEntryPin;
+
+/// The most turns of the event loop a test waits for a run's end (a failure, never a hang).
+constexpr int kMaxRunTurns = 20000;
 
 /// @p items joined by '|'.
 [[nodiscard]] std::string joinedItems(const std::vector<std::string>& items)
@@ -336,6 +348,118 @@ std::vector<std::string> optimizationPinWalk(const std::vector<SwingEntryPin>& w
         lines.push_back(std::move(line));
     }
     return lines;
+}
+
+void hearOptimizationRun(OptimizationWorker& worker, const GeneralOptimizationDialog& dialog,
+                         OptimizationRunRecord& record)
+{
+    QObject::connect(&worker, &OptimizationWorker::functionEvaluated, &worker,
+                     [&record](const std::vector<FunctionEvaluationData>& evaluations) {
+                         record.heard.insert(record.heard.end(), evaluations.begin(),
+                                             evaluations.end());
+                     });
+    QObject::connect(&worker, &OptimizationWorker::optimizationStepTaken, &worker,
+                     [&record](const std::vector<OptimizationStepData>& steps) {
+                         record.steps.insert(record.steps.end(), steps.begin(), steps.end());
+                     });
+    QObject::connect(&worker, &OptimizationWorker::done, &worker,
+                     [&record, &worker, &dialog](const std::optional<Error>& error) {
+                         ++record.doneCount;
+                         record.error     = error;
+                         record.run.error = error;
+                         record.run.steps = record.steps;
+                         record.run.heard = record.heard;
+                         if (const FunctionOptimizer* const optimizer = worker.optimizer();
+                             optimizer != nullptr)
+                         {
+                             record.run.status       = optimizer->status();
+                             record.run.evaluations  = optimizer->cache().evaluations();
+                             record.run.optimum      = optimizer->optimumPoint();
+                             record.run.optimumValue = optimizer->optimumValue();
+                         }
+                         record.startEnabledAtDone = dialog.startButton().isEnabled();
+                         record.startTextAtDone    = dialog.startButton().text();
+                     });
+}
+
+bool turnUntilTheOptimizationEnds(const OptimizationRunRecord& record)
+{
+    for (int turn = 0; turn < kMaxRunTurns && record.doneCount == 0; ++turn)
+    {
+        QCoreApplication::processEvents();
+    }
+    return record.doneCount > 0;
+}
+
+std::optional<GoldenOptimizerCase> goldenOptimizerCaseNamed(std::string_view name)
+{
+    Result<GoldenOptimizerCase> golden = QtRocket::Test::loadGoldenOptimizerCase(name);
+    if (!golden.has_value())
+    {
+        ADD_FAILURE() << "the optimizer golden " << name << ": " << golden.error().message;
+        return std::nullopt;
+    }
+    return std::move(*golden);
+}
+
+testing::AssertionResult takesTheGoldensPath(const GoldenOptimizerCase&   golden,
+                                             const OptimizationRunRecord& record)
+{
+    const std::vector<std::string> differences =
+        QtRocket::Test::goldenOptimizerDifferences(golden, record.run);
+    if (differences.empty())
+    {
+        return testing::AssertionSuccess();
+    }
+    testing::AssertionResult failure = testing::AssertionFailure();
+    failure << golden.name << "'s path differs from OpenRocket's in " << differences.size()
+            << " ways:";
+    for (const std::string& difference : differences)
+    {
+        failure << "\n  " << difference;
+    }
+    return failure;
+}
+
+testing::AssertionResult showsTheEndOfTheGoldenRun(const GeneralOptimizationDialog& dialog,
+                                                   const GoldenOptimizerCase&       golden,
+                                                   const OptimizationRunRecord&     record)
+{
+    const std::size_t steps = golden.steps.size();
+    if (dialog.isRunning() || dialog.worker() != nullptr ||
+        dialog.startButton().text() != GeneralOptimizationDialog::startText() ||
+        dialog.startButton().isChecked())
+    {
+        return testing::AssertionFailure() << "the run is not over";
+    }
+    if (dialog.stepCount() != static_cast<int>(steps) ||
+        dialog.stepCountLabel().text() != QString::number(steps) ||
+        dialog.evaluationCount() != static_cast<int>(golden.evaluations.size()) ||
+        dialog.evaluationHistory().size() != golden.evaluations.size() ||
+        dialog.optimizationPath().size() != steps + 1)
+    {
+        return testing::AssertionFailure()
+               << "the counters: " << dialog.stepCount() << " steps, " << dialog.evaluationCount()
+               << " evaluations, " << dialog.optimizationPath().size() << " points";
+    }
+    if (record.steps.empty() || dialog.stepSize() != record.steps.back().stepSize)
+    {
+        return testing::AssertionFailure() << "the step size is " << dialog.stepSize();
+    }
+    // Plot path needs a path and one or two modifiers (Java's updateComponents()).
+    const bool plottable = golden.modifiers.size() <= 2;
+    if (dialog.plotButton().isEnabled() != plottable || !dialog.saveButton().isEnabled())
+    {
+        return testing::AssertionFailure()
+               << "Plot path is " << (dialog.plotButton().isEnabled() ? "enabled" : "disabled")
+               << " and Save path " << (dialog.saveButton().isEnabled() ? "enabled" : "disabled");
+    }
+    if (record.startEnabledAtDone ||
+        record.startTextAtDone != GeneralOptimizationDialog::startText())
+    {
+        return testing::AssertionFailure() << "the toggle was not locked as the run ended";
+    }
+    return testing::AssertionSuccess();
 }
 
 }  // namespace QtRocket::Gui::Test

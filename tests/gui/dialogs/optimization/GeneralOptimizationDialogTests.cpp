@@ -53,7 +53,6 @@
 #include <QLayout>
 #include <QList>
 #include <QModelIndex>
-#include <QObject>
 #include <QPointer>
 #include <QPushButton>
 #include <QString>
@@ -102,9 +101,6 @@
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/optimization/ComponentModifier.h"
 #include "QtRocket/optimization/FunctionEvaluationData.h"
-#include "QtRocket/optimization/FunctionOptimizer.h"
-#include "QtRocket/optimization/OptimizationCache.h"
-#include "QtRocket/optimization/OptimizationStepData.h"
 #include "QtRocket/optimization/SimulationModifier.h"
 #include "QtRocket/optimization/SimulationModifierDefinitions.h"
 #include "QtRocket/plot/OptimizationPlotModel.h"
@@ -145,7 +141,6 @@ using GeneralOptimizationDialogGolden = Gui::Test::GuiTest;
 using GeneralOptimizationDialogTest   = Gui::Test::GuiTest;
 using Gui::Test::ManualSimulationExecutor;
 using QtRocket::Test::GoldenOptimizerCase;
-using QtRocket::Test::GoldenOptimizerRun;
 using Mode      = ManualSimulationExecutor::Mode;
 using Modifiers = std::vector<std::shared_ptr<SimulationModifier>>;
 
@@ -204,49 +199,8 @@ private:
     std::unique_ptr<GeneralOptimizationDialog> m_dialog;
 };
 
-/// What a test hears of a run: what the worker handed over and how it ended, read as the core's
-/// goldens take a run (GoldenOptimizerRun), and the toggle's state when done() came.
-struct RunRecord
-{
-    std::vector<OptimizationStepData>   steps;
-    std::vector<FunctionEvaluationData> heard;
-    int                                 doneCount{0};
-    std::optional<Error>                error;
-    GoldenOptimizerRun                  run;
-    bool                                startEnabledAtDone{true};
-    QString                             startTextAtDone;
-};
-
-/// Hears @p worker (after the dialog: its handlers have run when these run).
-void hear(OptimizationWorker& worker, const GeneralOptimizationDialog& dialog, RunRecord& record)
-{
-    QObject::connect(&worker, &OptimizationWorker::functionEvaluated, &worker,
-                     [&record](const std::vector<FunctionEvaluationData>& data) {
-                         record.heard.insert(record.heard.end(), data.begin(), data.end());
-                     });
-    QObject::connect(&worker, &OptimizationWorker::optimizationStepTaken, &worker,
-                     [&record](const std::vector<OptimizationStepData>& data) {
-                         record.steps.insert(record.steps.end(), data.begin(), data.end());
-                     });
-    QObject::connect(&worker, &OptimizationWorker::done, &worker,
-                     [&record, &worker, &dialog](const std::optional<Error>& error) {
-                         ++record.doneCount;
-                         record.error     = error;
-                         record.run.error = error;
-                         record.run.steps = record.steps;
-                         record.run.heard = record.heard;
-                         if (const FunctionOptimizer* const optimizer = worker.optimizer();
-                             optimizer != nullptr)
-                         {
-                             record.run.status       = optimizer->status();
-                             record.run.evaluations  = optimizer->cache().evaluations();
-                             record.run.optimum      = optimizer->optimumPoint();
-                             record.run.optimumValue = optimizer->optimumValue();
-                         }
-                         record.startEnabledAtDone = dialog.startButton().isEnabled();
-                         record.startTextAtDone    = dialog.startButton().text();
-                     });
-}
+/// What a test hears of a run (OptimizationTestSupport.h).
+using RunRecord = Gui::Test::OptimizationRunRecord;
 
 /// The first coordinate of the optimum @p record heard (a test failure and NaN without one).
 [[nodiscard]] double firstOptimumCoordinate(const RunRecord& record)
@@ -280,18 +234,14 @@ void hear(OptimizationWorker& worker, const GeneralOptimizationDialog& dialog, R
         ADD_FAILURE() << "Start made no worker";
         return false;
     }
-    hear(*worker, dialog, record);
+    Gui::Test::hearOptimizationRun(*worker, dialog, record);
     return true;
 }
 
-/// Turns of the event loop until @p record heard done() (at most kMaxTurns); whether it did.
+/// Turns of the event loop until @p record heard done(); whether it did.
 [[nodiscard]] bool runToTheEnd(const RunRecord& record)
 {
-    for (int turn = 0; turn < kMaxTurns && record.doneCount == 0; ++turn)
-    {
-        QCoreApplication::processEvents();
-    }
-    return record.doneCount > 0;
+    return Gui::Test::turnUntilTheOptimizationEnds(record);
 }
 
 /// Turns of the event loop until the toggle of @p dialog is enabled (the lock's end).
@@ -411,18 +361,6 @@ void setTicked(QCheckBox& box, bool checked)
 
 // ==================================================================================== the goldens
 
-/// The golden case @p name (a test failure and nullopt when it cannot be read).
-[[nodiscard]] std::optional<GoldenOptimizerCase> goldenCase(std::string_view name)
-{
-    Result<GoldenOptimizerCase> golden = QtRocket::Test::loadGoldenOptimizerCase(name);
-    if (!golden.has_value())
-    {
-        ADD_FAILURE() << "the optimizer golden " << name << ": " << golden.error().message;
-        return std::nullopt;
-    }
-    return std::move(*golden);
-}
-
 /// Adds @p golden's modifiers through the tree, in order, each with the golden's range.
 [[nodiscard]] testing::AssertionResult addTheGoldensModifiers(
     const GeneralOptimizationDialog& dialog, const GoldenOptimizerCase& golden)
@@ -492,50 +430,11 @@ void setTicked(QCheckBox& box, bool checked)
                     dialog.maximumStabilityUnitSelector(), maximum, domain.maxAbsolute);
 }
 
-/// What the dialog shows once a run of @p golden ended: the status, the history, the path, the
-/// toggle, the buttons, and the best value (the parameter's value at the optimum).
-[[nodiscard]] testing::AssertionResult showsTheEndOf(const GeneralOptimizationDialog& dialog,
-                                                     const GoldenOptimizerCase&       golden,
-                                                     const RunRecord&                 record)
-{
-    const std::size_t steps = golden.steps.size();
-    if (dialog.isRunning() || dialog.worker() != nullptr ||
-        dialog.startButton().text() != GeneralOptimizationDialog::startText() ||
-        dialog.startButton().isChecked())
-    {
-        return testing::AssertionFailure() << "the run is not over";
-    }
-    if (dialog.stepCount() != static_cast<int>(steps) ||
-        dialog.stepCountLabel().text() != QString::number(steps) ||
-        dialog.evaluationCount() != static_cast<int>(golden.evaluations.size()) ||
-        dialog.evaluationHistory().size() != golden.evaluations.size() ||
-        dialog.optimizationPath().size() != steps + 1)
-    {
-        return testing::AssertionFailure()
-               << "the counters: " << dialog.stepCount() << " steps, " << dialog.evaluationCount()
-               << " evaluations, " << dialog.optimizationPath().size() << " points";
-    }
-    if (record.steps.empty() || dialog.stepSize() != record.steps.back().stepSize)
-    {
-        return testing::AssertionFailure() << "the step size is " << dialog.stepSize();
-    }
-    if (!dialog.plotButton().isEnabled() || !dialog.saveButton().isEnabled())
-    {
-        return testing::AssertionFailure() << "Plot path or Save path is disabled";
-    }
-    if (record.startEnabledAtDone ||
-        record.startTextAtDone != GeneralOptimizationDialog::startText())
-    {
-        return testing::AssertionFailure() << "the toggle was not locked as the run ended";
-    }
-    return testing::AssertionSuccess();
-}
-
 /// Drives @p golden through the widgets of a dialog over its example and compares its run with
 /// OpenRocket's.
 [[nodiscard]] testing::AssertionResult drivesTheGoldenThroughTheWidgets(std::string_view name)
 {
-    const std::optional<GoldenOptimizerCase> golden = goldenCase(name);
+    const std::optional<GoldenOptimizerCase> golden = Gui::Test::goldenOptimizerCaseNamed(name);
     if (!golden.has_value())
     {
         return testing::AssertionFailure() << "no case " << name;
@@ -563,20 +462,12 @@ void setTicked(QCheckBox& box, bool checked)
     {
         return testing::AssertionFailure() << "a stability goal flew";
     }
-    const std::vector<std::string> differences =
-        QtRocket::Test::goldenOptimizerDifferences(*golden, record.run);
-    if (!differences.empty())
+    if (const testing::AssertionResult path = Gui::Test::takesTheGoldensPath(*golden, record);
+        !path)
     {
-        testing::AssertionResult failure = testing::AssertionFailure();
-        failure << name << "'s path differs from OpenRocket's in " << differences.size()
-                << " ways:";
-        for (const std::string& difference : differences)
-        {
-            failure << "\n  " << difference;
-        }
-        return failure;
+        return testing::AssertionFailure() << path.message();
     }
-    return showsTheEndOf(dialog, *golden, record);
+    return Gui::Test::showsTheEndOfTheGoldenRun(dialog, *golden, record);
 }
 
 /// The dialog over @p file against the pins' walk before a modifier is added: the title, the
