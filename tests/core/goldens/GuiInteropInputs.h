@@ -4,9 +4,12 @@
 // "Interop check") whose saves the GUI tests write, which no manifest lists: InteropCheck's names
 // for them, which the GUI's DISABLED_ writers (tests/gui/exit/*InteropSave*) give their files
 // (<input>.<form>.ork) and the core's writer (OrkInteropSaves of ork_interop_saves_tests.cpp)
-// removes as the saves of an earlier run before it writes its own; and the table of the 3D
+// removes as the saves of an earlier run before it writes its own; the table of the 3D
 // document preferences the GUI's writer of kGuiDocprefsInput sets (kGuiDocprefs), which
-// InteropCheck expects in its save.
+// InteropCheck expects in its save; and the examples the GUI's writers of Milestone 7 change with
+// its analysis tools (kGuiEdits), with the custom expressions one of them makes
+// (kGuiCustomExpressions) and the optimizer golden whose optimization another applies
+// (kGuiOptimizedCase), which InteropCheck's references make through OpenRocket's own API.
 
 #include <array>
 #include <cstddef>
@@ -201,6 +204,112 @@ inline constexpr std::array<GuiDocpref, 11> kGuiDocprefs{
     return std::nullopt;
 }
 
+/// An example QtRocket's GUI changes with the analysis tools of Milestone 7 (plan section 14.6,
+/// "Interop"; the writers of tests/gui/exit/analysis_interop_tests.cpp, InteropCheck.GUI_EDITS, the
+/// same list): the example opened with File > Open in an application of the test's own
+/// (exit/InteropApplication.h), changed through the dialogs a user changes it with, its first
+/// simulation run with the Run button of the Flight simulations tab on the application's executor
+/// when runsFirstSimulation says so, and the design saved with Save as with the storage option the
+/// chooser offers ("<input>.zip-data.ork": the examples save their simulation data). InteropCheck
+/// has OpenRocket load the example and make the same changes through its own API (the reference,
+/// its ReferenceEdit) and compares QtRocket's save with that reference and OpenRocket's own save of
+/// it; a run's flight as a flight of kGuiFlightRuns is compared.
+struct GuiEdit
+{
+    /// InteropCheck's name of the save's input ("gui-extensions").
+    std::string_view input;
+    /// The example's input of the goldens' manifest ("example-simulation-extensions"),
+    /// findGoldenExample() of GoldenExamples.h.
+    std::string_view example;
+    /// Whether the writer runs the example's first simulation (InteropCheck's ran: Set.of(0); else
+    /// Set.of()).
+    bool runsFirstSimulation{false};
+};
+
+/// The input of the extensions QtRocket's GUI added, configured, copied and deleted in the
+/// Simulation options tab of "Simulation extensions" (ExtensionsInteropSave).
+inline constexpr std::string_view kGuiExtensionsInput = "gui-extensions";
+
+/// The input of the custom expressions QtRocket's GUI made with Tools > Custom expressions on "A
+/// simple model rocket" (kGuiCustomExpressions), its first simulation run with them
+/// (CustomExpressionsInteropSave): the flight's columns of the expressions saved with it.
+inline constexpr std::string_view kGuiRunCustomExpressionsInput = "gui-run-custom-expressions";
+
+/// The input of the stability optimization of kGuiOptimizedCase that QtRocket's GUI ran with Tools
+/// > Rocket optimization on "A simple model rocket" and applied with Apply optimization
+/// (OptimizedInteropSave): the design's new dimensions.
+inline constexpr std::string_view kGuiOptimizedInput = "gui-optimized";
+
+/// The examples QtRocket's GUI changes, in InteropCheck's order (InteropCheck.GUI_EDITS: the
+/// GuiInteropInputs test holds each input and example to it).
+inline constexpr std::array<GuiEdit, 3> kGuiEdits{
+    GuiEdit{.input               = kGuiExtensionsInput,
+            .example             = "example-simulation-extensions",
+            .runsFirstSimulation = false},
+    GuiEdit{.input               = kGuiRunCustomExpressionsInput,
+            .example             = "example-a-simple-model-rocket",
+            .runsFirstSimulation = true},
+    GuiEdit{.input               = kGuiOptimizedInput,
+            .example             = "example-a-simple-model-rocket",
+            .runsFirstSimulation = false}};
+
+/// The edit of kGuiEdits of the input @p input, or null.
+[[nodiscard]] constexpr const GuiEdit* findGuiEdit(std::string_view input) noexcept
+{
+    for (const GuiEdit& edit : kGuiEdits)
+    {
+        if (edit.input == input)
+        {
+            return &edit;
+        }
+    }
+    return nullptr;
+}
+
+/// A custom expression of kGuiCustomExpressions: its name, symbol, unit and expression, as the
+/// Expression Builder's fields are typed.
+struct GuiCustomExpression
+{
+    std::string_view name;
+    std::string_view symbol;
+    std::string_view unit;
+    std::string_view expression;
+};
+
+/// The custom expressions the writer of kGuiRunCustomExpressionsInput makes, in order (New
+/// expression, each typed into the Expression Builder, OK), which InteropCheck's reference adds
+/// (InteropCheck.GUI_CUSTOM_EXPRESSIONS, the same table: the GuiInteropInputs test holds them
+/// equal): each with a symbol of its own (its type goes into the process-wide registry of flight
+/// data types), no name one of OpenRocket's flight data types' (its loader finds a column's type by
+/// its name before it looks at the custom expressions), no text with a character XML escapes
+/// (OpenRocket's saver writes them unescaped). The first is the altitude
+/// (CustomExpressionColumnChecks.h's altitudeExpressionProblem() checks its column), the second an
+/// expression of the first, the last a mean over a range.
+inline constexpr std::array<GuiCustomExpression, 4> kGuiCustomExpressions{
+    GuiCustomExpression{
+        .name = "Interop altitude", .symbol = "qtrIopH", .unit = "m", .expression = "h"},
+    GuiCustomExpression{.name       = "Interop doubled altitude",
+                        .symbol     = "qtrIopTwiceH",
+                        .unit       = "m",
+                        .expression = "qtrIopH*2"},
+    GuiCustomExpression{.name       = "Interop kinetic energy",
+                        .symbol     = "qtrIopEk",
+                        .unit       = "J",
+                        .expression = ".5*m*Vt^2"},
+    GuiCustomExpression{.name       = "Interop mean altitude",
+                        .symbol     = "qtrIopMeanH",
+                        .unit       = "m",
+                        .expression = "mean(h[0:t])"}};
+
+/// The case of the optimizer goldens (tests/data/goldens/analysis/optimizer/, GoldenOptimizer.h's
+/// loadGoldenOptimizerCase()) whose optimization the writer of kGuiOptimizedInput runs through
+/// the Rocket optimization dialog (its path checked against the case's) and applies, and whose
+/// optimum InteropCheck's reference applies through OpenRocket's modifiers
+/// (InteropCheck.GUI_OPTIMIZED_CASE): "A simple model rocket", the fin height and the nose cone
+/// length for a stability of 2 cal, at least 1 cal (the multidirectional search, stability only:
+/// no flight).
+inline constexpr std::string_view kGuiOptimizedCase = "seek-2-cal-fin-height-nose-length";
+
 /// Every input of the GUI's saves, in InteropCheck's order: kGuiFromScratchInput; "gui-<scenario>"
 /// of the scenarios of the tabs (kGuiTabScenarios, the Motors & Configuration tab's, then
 /// kGuiSimulationsScenario, the Flight simulations tab's, then kGuiDesignTabScenario, the Design
@@ -208,7 +317,8 @@ inline constexpr std::array<GuiDocpref, 11> kGuiDocprefs{
 /// section 13.6 E7): FlightConfigurationsInteropSave of flight_configurations_exit_tests.cpp,
 /// SimulationsInteropSave of simulations_exit_tests.cpp, DesignTabInteropSave of
 /// design_tab_exit_tests.cpp and DesignView3DInteropSave of design_view_3d_exit_tests.cpp,
-/// InteropCheck.GUI_TAB_SCENARIOS); then the inputs of kGuiFlightRuns; last kGuiDocprefsInput.
+/// InteropCheck.GUI_TAB_SCENARIOS); then the inputs of kGuiFlightRuns; then kGuiDocprefsInput; last
+/// the inputs of kGuiEdits.
 [[nodiscard]] inline std::vector<std::string> guiInteropInputs()
 {
     std::vector<std::string> inputs{std::string(kGuiFromScratchInput)};
@@ -224,6 +334,10 @@ inline constexpr std::array<GuiDocpref, 11> kGuiDocprefs{
         inputs.emplace_back(run.input);
     }
     inputs.emplace_back(kGuiDocprefsInput);
+    for (const GuiEdit& edit : kGuiEdits)
+    {
+        inputs.emplace_back(edit.input);
+    }
     return inputs;
 }
 

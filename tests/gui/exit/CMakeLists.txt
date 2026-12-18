@@ -34,7 +34,11 @@
 # Milestone 7: the simulation extensions in the simulation settings dialog over OpenRocket's examples, their edits, undo,
 # save and a flight with extensions added through the menu, against the gui-pins family simulation-extensions
 # (SimulationExtensionsExitGolden; its pin checks SimulationExtensionsDialogPinChecks).
+# Milestone 7: the DISABLED_ writers of the interop check's saves of examples changed with the analysis tools
+# (ExtensionsInteropSave, CustomExpressionsInteropSave and OptimizedInteropSave, analysis_interop_tests.cpp), each in an
+# application of its own (InteropApplication).
 target_sources(QtRocket_gui_tests PRIVATE
+    analysis_interop_tests.cpp
     component_analysis_exit_tests.cpp
     ComponentAnalysisDialogPinChecks.cpp
     custom_expressions_exit_tests.cpp
@@ -59,6 +63,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     FromScratchPrompts.cpp
     FromScratchScenario.cpp
     FromScratchScenarioTests.cpp
+    InteropApplication.cpp
     InteropSaves.cpp
     open_designs_3d_exit_tests.cpp
     open_designs_exit_tests.cpp

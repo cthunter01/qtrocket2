@@ -1,7 +1,8 @@
 // The inputs of the interop check whose saves the GUI tests write (guiInteropInputs() of
 // GuiInteropInputs.h): the names InteropCheck (tools/openrocket-goldens/src/main/java/info/
 // qtrocket/goldens/InteropCheck.java: GUI_INPUT, "gui-" and each of GUI_TAB_SCENARIOS, then the
-// inputs of GUI_RUNS, then GUI_DOCPREFS_INPUT) gives the GUI's saves, which no manifest lists. The
+// inputs of GUI_RUNS, then GUI_DOCPREFS_INPUT, then the inputs of GUI_EDITS) gives the GUI's saves,
+// which no manifest lists. The
 // core's writer of the interop saves (OrkInteropSaves of ork_interop_saves_tests.cpp) removes the
 // files of these inputs as the saves of an earlier run, and InteropCheck fails on an .ork file of
 // no input it knows: the two lists have to name the same inputs. CI has no Java and never runs the
@@ -11,7 +12,11 @@
 // GUI_DOCPREFS_INPUT sets and InteropCheck expects in its save (kGuiDocprefs,
 // InteropCheck.GUI_DOCPREFS) and for the example it opens (kGuiDocprefsExample,
 // GUI_DOCPREFS_EXAMPLE); and the table's values are away from their defaults, so that View
-// settings stores each one.
+// settings stores each one. And for Milestone 7's examples the GUI changes (kGuiEdits,
+// InteropCheck.GUI_EDITS): each one's input and example, the custom expressions the writer of
+// gui-run-custom-expressions makes (kGuiCustomExpressions, GUI_CUSTOM_EXPRESSIONS) and the
+// optimizer golden whose optimum the writer of gui-optimized applies (kGuiOptimizedCase,
+// GUI_OPTIMIZED_CASE).
 
 #include <cstddef>
 #include <filesystem>
@@ -99,34 +104,58 @@ constexpr std::string_view kInteropCheckSource =
     return literals;
 }
 
+/// The string literals of each call of @p constructor ("new GuiRun(") in the Java text @p list, in
+/// order: those of its arguments up to the first ')' (that of Set.of(...), which follows the
+/// literals of GuiRun and GuiEdit).
+[[nodiscard]] std::vector<std::vector<std::string>> javaConstructorLiterals(
+    std::string_view list, std::string_view constructor)
+{
+    std::vector<std::vector<std::string>> calls;
+    std::size_t                           at = list.find(constructor);
+    while (at != std::string_view::npos)
+    {
+        const std::size_t from = at + constructor.size();
+        calls.push_back(javaStringLiterals(list.substr(from, list.find(')', from) - from)));
+        at = list.find(constructor, from);
+    }
+    return calls;
+}
+
+/// The literal @p index of each of @p calls (javaConstructorLiterals()); a test failure for a call
+/// with fewer, named @p what.
+[[nodiscard]] std::vector<std::string> javaLiteralsAt(
+    const std::vector<std::vector<std::string>>& calls, std::size_t index, std::string_view what)
+{
+    std::vector<std::string> literals;
+    for (const std::vector<std::string>& call : calls)
+    {
+        if (index >= call.size())
+        {
+            ADD_FAILURE() << "a call of InteropCheck.java names no " << what;
+            continue;
+        }
+        literals.push_back(call[index]);
+    }
+    return literals;
+}
+
 /// The inputs of GUI_RUNS's initializer @p runs: the first string literal of each "new GuiRun(".
 [[nodiscard]] std::vector<std::string> javaGuiRunInputs(std::string_view runs)
 {
-    constexpr std::string_view kRun = "new GuiRun(";
-    std::vector<std::string>   inputs;
-    std::size_t                at = runs.find(kRun);
-    while (at != std::string_view::npos)
-    {
-        // Its arguments up to the first ')' (that of Set.of(...)): the input comes first.
-        const std::size_t              from = at + kRun.size();
-        const std::vector<std::string> literals =
-            javaStringLiterals(runs.substr(from, runs.find(')', from) - from));
-        if (literals.empty())
-        {
-            ADD_FAILURE() << "a GuiRun of InteropCheck.java names no input";
-        }
-        else
-        {
-            inputs.push_back(literals.front());
-        }
-        at = runs.find(kRun, from);
-    }
-    return inputs;
+    return javaLiteralsAt(javaConstructorLiterals(runs, "new GuiRun("), 0, "input");
+}
+
+/// The calls "new GuiEdit(" of InteropCheck.GUI_EDITS, each with its literals (the input, then
+/// the example).
+[[nodiscard]] std::vector<std::vector<std::string>> javaGuiEdits(std::string_view source)
+{
+    return javaConstructorLiterals(javaInitializer(source, "List<GuiEdit> GUI_EDITS"),
+                                   "new GuiEdit(");
 }
 
 /// The GUI's inputs as InteropCheck.java names them, in its order (InteropCheck.inputs()):
 /// GUI_INPUT, "gui-" and each of GUI_TAB_SCENARIOS, then the inputs of GUI_RUNS, then
-/// GUI_DOCPREFS_INPUT.
+/// GUI_DOCPREFS_INPUT, then the inputs of GUI_EDITS.
 [[nodiscard]] std::vector<std::string> interopCheckGuiInputs()
 {
     const std::string        source = interopCheckText();
@@ -146,7 +175,54 @@ constexpr std::string_view kInteropCheckSource =
     {
         inputs.push_back(std::move(input));
     }
+    for (std::string& input : javaLiteralsAt(javaGuiEdits(source), 0, "input"))
+    {
+        inputs.push_back(std::move(input));
+    }
     return inputs;
+}
+
+/// The examples of kGuiEdits, in its order.
+[[nodiscard]] std::vector<std::string> guiEditExamples()
+{
+    std::vector<std::string> examples;
+    examples.reserve(QtRocket::Test::kGuiEdits.size());
+    for (const QtRocket::Test::GuiEdit& edit : QtRocket::Test::kGuiEdits)
+    {
+        examples.emplace_back(edit.example);
+    }
+    return examples;
+}
+
+/// Whether findGuiEdit() finds each edit of kGuiEdits by its input.
+[[nodiscard]] testing::AssertionResult findsEachGuiEdit()
+{
+    for (const QtRocket::Test::GuiEdit& edit : QtRocket::Test::kGuiEdits)
+    {
+        if (QtRocket::Test::findGuiEdit(edit.input) != &edit)
+        {
+            return testing::AssertionFailure() << edit.input << " is not found";
+        }
+    }
+    return testing::AssertionSuccess();
+}
+
+/// kGuiCustomExpressions as InteropCheck.GUI_CUSTOM_EXPRESSIONS writes it: each expression's name,
+/// symbol, unit and expression, one after the other.
+[[nodiscard]] std::vector<std::string> guiCustomExpressionTexts()
+{
+    constexpr std::size_t    kTextsPerExpression = 4;
+    std::vector<std::string> texts;
+    texts.reserve(QtRocket::Test::kGuiCustomExpressions.size() * kTextsPerExpression);
+    for (const QtRocket::Test::GuiCustomExpression& expression :
+         QtRocket::Test::kGuiCustomExpressions)
+    {
+        texts.emplace_back(expression.name);
+        texts.emplace_back(expression.symbol);
+        texts.emplace_back(expression.unit);
+        texts.emplace_back(expression.expression);
+    }
+    return texts;
 }
 
 /// The keys of kGuiDocprefs, in its order.
@@ -241,8 +317,10 @@ struct PutDocumentValue
 // InteropCheck's inputs of the GUI's saves, in its order: the from-scratch design, the scenarios of
 // the tabs (the Motors & Configuration tab's two, the Flight simulations tab's, the Design tab's of
 // Milestone 5, plan section 12.6 E8, the Design tab's design view in 3D of Milestone 6, plan
-// section 13.6 E7), the flights QtRocket's GUI ran, then the design whose 3D document preferences
-// its GUI set (Milestone 6, plan section 13.6 E6).
+// section 13.6 E7), the flights QtRocket's GUI ran, the design whose 3D document preferences its
+// GUI set (Milestone 6, plan section 13.6 E6), then the examples its GUI changed with the analysis
+// tools (Milestone 7, plan section 14.6: extensions, custom expressions with a run, an applied
+// optimization).
 TEST(GuiInteropInputs, AreTheInputsOfInteropCheckInItsOrder)
 {
     const std::vector<std::string> expected{"gui-from-scratch",
@@ -253,9 +331,29 @@ TEST(GuiInteropInputs, AreTheInputsOfInteropCheckInItsOrder)
                                             "gui-design-view-3d",
                                             "gui-run-example-a-simple-model-rocket",
                                             "gui-run-example-clustered-motors",
-                                            "gui-3d-docprefs"};
+                                            "gui-3d-docprefs",
+                                            "gui-extensions",
+                                            "gui-run-custom-expressions",
+                                            "gui-optimized"};
     EXPECT_EQ(QtRocket::Test::guiInteropInputs(), expected);
     EXPECT_EQ(interopCheckGuiInputs(), expected);
+}
+
+// The examples the GUI's writers of Milestone 7 change are InteropCheck's, each found by its input;
+// the custom expressions one of them makes are InteropCheck's table, entry for entry, and the
+// optimizer golden whose optimum another applies is its case.
+TEST(GuiInteropInputs, TheChangedExamplesAreInteropChecks)
+{
+    const std::string source = interopCheckText();
+    EXPECT_EQ(javaLiteralsAt(javaGuiEdits(source), 1, "example"), guiEditExamples());
+    EXPECT_EQ(
+        javaStringLiterals(javaInitializer(source, "List<GuiExpression> GUI_CUSTOM_EXPRESSIONS")),
+        guiCustomExpressionTexts());
+    EXPECT_EQ(javaStringLiterals(
+                  javaInitializer(source, "private static final String GUI_OPTIMIZED_CASE")),
+              std::vector<std::string>{std::string(QtRocket::Test::kGuiOptimizedCase)});
+    EXPECT_TRUE(findsEachGuiEdit());
+    EXPECT_EQ(QtRocket::Test::findGuiEdit("gui-from-scratch"), nullptr);
 }
 
 // The 3D document preferences of the GUI's save "gui-3d-docprefs" are InteropCheck's table, entry
@@ -341,11 +439,14 @@ TEST(GuiInteropInputs, ReadsTheJavaConstants)
         R"(private static final String GUI_INPUT = "a"; static List<String> GUI_TAB_SCENARIOS =)"
         R"( List.of("b",
             "c"); List<GuiRun> GUI_RUNS = List.of(new GuiRun("d", "e", Set.of(0)),
-            new GuiRun("f", "g", Set.of(1, 2)));)";
+            new GuiRun("f", "g", Set.of(1, 2))); List<GuiEdit> GUI_EDITS = List.of(new GuiEdit("h",)"
+        R"( "i", Set.of(), InteropCheck::hEdit), new GuiEdit("j", "k", Set.of(0), X::k));)";
     EXPECT_EQ(javaStringLiterals(javaInitializer(kSource, "List<String> GUI_TAB_SCENARIOS")),
               (std::vector<std::string>{"b", "c"}));
     EXPECT_EQ(javaGuiRunInputs(javaInitializer(kSource, "List<GuiRun> GUI_RUNS")),
               (std::vector<std::string>{"d", "f"}));
+    EXPECT_EQ(javaGuiEdits(kSource),
+              (std::vector<std::vector<std::string>>{{"h", "i"}, {"j", "k"}}));
     EXPECT_EQ(javaStringLiterals(javaInitializer(kSource, "private static final String GUI_INPUT")),
               std::vector<std::string>{"a"});
 }

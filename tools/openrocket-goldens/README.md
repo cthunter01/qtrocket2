@@ -1105,9 +1105,28 @@ the same table: the C++ test `GuiInteropInputs` holds the two equal) set in its 
 background and text colours with their colour buttons, the level of detail with its combo box, the eight
 3D check boxes clicked; each value away from its default, so that View settings stores it), the dialog
 closed with OK, the view back in 2D, and the design saved with Save as, with the simulation data the file
-chooser offers (the example's default). The filter `*InteropSave*` runs the seven GUI writers (nine tests;
-where they write: `tests/gui/exit/InteropSaves.h`), and the core's writer removes their saves of an
-earlier run with its own (`guiInteropInputs()`).
+chooser offers (the example's default). Then Milestone 7's examples changed with the analysis tools (plan
+section 14.6, "Interop"; `tests/gui/exit/analysis_interop_tests.cpp`, each in an application of its own,
+`tests/gui/exit/InteropApplication.h`: started as `main()` starts it, so that the Tools items are served by
+its request files and the tab's Edit opens the application's settings dialog), the inputs of
+`InteropCheck.GUI_EDITS` (the C++ tests' `kGuiEdits`): `ExtensionsInteropSave` adds the 75th,
+`gui-extensions.zip-data.ork`: "Simulation extensions", each session a settings dialog of its own (Edit, the
+Simulation options tab, OK): the third simulation's Air-start and Roll Control configured (the launch
+altitude typed as 250 m, the desired roll rate as -20 &deg;/s), the first simulation's "Copy extension" of
+that Air-start, the second simulation's Roll Control deleted and a Stop Simulation added with "Add
+extension" (its stop time typed as 5 s); each OK's question to run the simulation it made out of date
+cancelled. `CustomExpressionsInteropSave` adds the 76th, `gui-run-custom-expressions.zip-data.ork`: "A simple
+model rocket", the four custom expressions of `GUI_CUSTOM_EXPRESSIONS` (`kGuiCustomExpressions`) made with
+Tools > Custom expressions (New expression, the Expression Builder's fields typed, OK), then its first
+simulation run with the Run button on the application's own executor: the flight with the expressions'
+columns. `OptimizedInteropSave` adds the 77th, `gui-optimized.zip-data.ork`: "A simple model rocket", Tools >
+Rocket optimization with the case `seek-2-cal-fin-height-nose-length` of the optimizer goldens
+(`GUI_OPTIMIZED_CASE`, `kGuiOptimizedCase`) chosen in the dialog's widgets, Start, the run to its end (the
+path of OpenRocket's own run of the case, `goldenOptimizerDifferences()`), Apply optimization and Close: the
+design's new fin height and nose cone length. Each is saved with Save as, with the simulation data the file
+chooser offers. The filter `*InteropSave*` runs the ten GUI writers (twelve tests; where they write:
+`tests/gui/exit/InteropSaves.h`), and the core's writer removes their saves of an earlier run with its own
+(`guiInteropInputs()`).
 
 | Inputs | Loaded by QtRocket | Saved as |
 |---|---|---|
@@ -1119,6 +1138,7 @@ earlier run with its own (`guiInteropInputs()`).
 | the 5 designs of the tabs' scenarios | opened (File > Open) from the file the scenario names (the from-scratch save, the two-stage example's re-save; the flight-configurations scenario's save for the simulations scenario; the simulations scenario's save for the Design tab's; the Design tab scenario's save for the design view in 3D's) and changed in QtRocket's tab, its design view and its dialogs (`FlightConfigurationScenario`, `SimulationsScenario`, `DesignTabScenario`, `DesignView3DScenario`: its window's 3D view on the tests' headless backend); the input is OpenRocket's own save of the same scenario, `tests/data/goldens/gui/<scenario>/rocket.ork` (`tools/openrocket-gui-reference`, versions 2 to 5), a plain file whose decal images (`decals/<file>`, the Design tab's two, which the design view's scenario keeps) OpenRocket's loader reads from beside it | Save as: an archive with the document's default storage options (no data: the scenarios' simulations were never run) |
 | the 2 flights QtRocket ran | opened (File > Open) from `data/examples` in QtRocket's running application, the first simulation run in its Flight simulations tab on the application's executor (`FlightDataInteropSave`); the input is the example, loaded by OpenRocket as for its own saves | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 | the design with the 3D document preferences | opened (File > Open) from `data/examples` in a design window whose services load as the examples' own saves (`DesignFileEnvironment`: the bundled motors, the six presets of the examples) and whose 3D view is live on the tests' headless backend, the eleven 3D preferences of `GUI_DOCPREFS` set in View settings (`View3DSettingsInteropSave`); the input is the example, loaded by OpenRocket as for its own saves, its expected document preferences those of OpenRocket's load of its own save of the example with the table's eleven put (`guiDocprefsReference()`) | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
+| the 3 examples changed with the analysis tools | opened (File > Open) from `data/examples` in QtRocket's running application and changed through its dialogs (`analysis_interop_tests.cpp`: a simulation's extensions, the custom expressions with a run of the first simulation on the application's executor, an applied stability optimization); the input is the example, loaded by OpenRocket as for its own saves and changed by OpenRocket's own API as QtRocket's GUI changed it (`GuiEdit`'s `ReferenceEdit`: `extensionsEdit()`, `customExpressionsEdit()`, `optimizedEdit()`) | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 
 `interop.sh` needs what `generate.sh` needs (Java 17; the OpenRocket checkout at the commit of the
 goldens with its preset submodule, without local changes, or `ALLOW_DIRTY=1`; it warns when the
@@ -1140,10 +1160,13 @@ materials the start-up stores (Balsa for fin sets, Polystyrene for nose cones), 
 otherwise (`InteropCheck.guiInjector()`); the designs of the tabs' scenarios in that of the start-up of
 versions 2 to 5 (`GuiReferenceEnvironment(Databases::BUNDLED)`): the bundled motors and component presets
 (the harness's: 1458 motor sets of 1588 motors, 5228 presets) with the same default component materials
-(`InteropCheck.guiTabInjector()`); the flights QtRocket ran and the design with the 3D document preferences in the harness's, as their examples. The design file a scenario opens is the one its `state.json` names
+(`InteropCheck.guiTabInjector()`); the flights QtRocket ran, the design with the 3D document preferences and
+the examples changed with the analysis tools in the harness's, as their examples. The design file a scenario opens is the one its `state.json` names
 (`input.file`), with the SHA-256 recorded there; another one stops the check (exit status 1) before
 any file is read. With Q OpenRocket's load of QtRocket's save,
-O its load of the input and OO its load of its own save of O in the same form, a file passes when:
+O its load of the input (for an example changed with the analysis tools, `GUI_EDITS`, the input with the same
+changes made by OpenRocket's own API: the reference, `GuiEdit`) and OO its load of its own save of O in the same
+form, a file passes when:
 
 - every load warning of Q is on the allow-list below and O gives the same warning;
 - Q is not empty: it has the components and simulations of O and OO (OpenRocket makes an empty rocket,
@@ -1173,11 +1196,17 @@ O its load of the input and OO its load of its own save of O in the same form, a
   compared", and the GUI's from-scratch design, whose components have other ids than in OpenRocket's
   save of the scenario; it has no goldens of its own either); and those of OO for a design of the tab's
   scenarios, whose components keep the ids of the file it opens, the ids of the configurations the
-  scenario made numbered on both sides as in the re-saves (the dumps name the configurations by id);
+  scenario made numbered on both sides as in the re-saves (the dumps name the configurations by id); and
+  those of OO for an example changed with the analysis tools (Apply optimization changes the design: OO is
+  the reference's design);
 - the options of every simulation are those of O, or of OO where OpenRocket's own save changes them
   (a random seed that is not fixed is drawn by each load and left out); for an example or a test
   rocket, made reproducible as the harness makes them, also the options and extensions of the golden
-  simulation documents (and, for an example, the harness's record of what it changed);
+  simulation documents (and, for an example, the harness's record of what it changed); for an example
+  changed with the analysis tools the options and the harness's record of the golden simulation documents,
+  and the extensions of O (the reference's);
+- the custom expressions (each one's name, symbol, unit and expression, in order) are those of O, or of OO
+  (`checkCustomExpressions()`; the report names them for a document that has any);
 - the stored flight data of every simulation (the summary values, the warnings, each branch with
   the bits of every value of every type and its events) is that of O, or that of OO where OpenRocket's
   own save changes it (the report says how: a plain save without the data; the warning type above;
@@ -1197,7 +1226,12 @@ O its load of the input and OO its load of its own save of O in the same form, a
   OpenRocket's re-save of Q writes the flight's `<flightdata>` element as QtRocket's file holds it, line for
   line (the warnings, each branch's attributes, the events with their ids, every data point), but for the
   summary values of its start tag, which it computes itself; and OpenRocket's load of that re-save gives no
-  warning and has the flight of Q bit for bit. The re-saves of Q and OO are compared without the
+  warning and has the flight of Q bit for bit; every column of its branches is one of OpenRocket's built-in
+  flight data types (one with a save key) or the type of one of Q's custom expressions, and each expression
+  has its column (`checkRunColumns()`: OpenRocket's loader finds a column's type by its name, its built-in
+  types first, then the document's custom expressions, else a type of its own with the symbol "Unknown"). A
+  flight QtRocket ran of an example changed with the analysis tools (`gui-run-custom-expressions`) is checked
+  alike. The re-saves of Q and OO are compared without the
   `<flightdata>` elements of these flights, and the flights of the other simulations are the input's. The
   tolerance is OpenRocket's own: it computes the summary of its own run from the values before they are
   rounded and stores both, so its load of its own save recomputes another last digit now and then (the
@@ -1265,7 +1299,7 @@ O its load of the input and OO its load of its own save of O in the same form, a
 
 The allow-list (`InteropCheck.ALLOWED_WARNINGS`, `ALLOWED_RESAVE_CHANGES`, and the thrust curves:
 a synthetic digest in a test rocket, `ALLOWED_CURVES` in any other input). Each allowance has to be
-used exactly as often as `EXPECTED_ALLOWANCES` says over all 74 files (the counts below), so that it
+used exactly as often as `EXPECTED_ALLOWANCES` says over all 77 files (the counts below), so that it
 cannot hide a new case of its kind:
 
 | What | Where | Why |
@@ -1273,9 +1307,10 @@ cannot hide a new case of its kind:
 | load warning "Simulation extension with id '...' not found." | `legacy-v1-7-simulation-extensions-and-scripting` (1) | decisions D11 and L10: QtRocket keeps the extension of an unknown id and writes it back; OpenRocket warns and drops it, in its load of the input too |
 | load warning "No matching ComponentPreset for component ..." | `legacy-v1-5-preset-usage`, `legacy-v1-6-preset-usage-decals-first` (6 each), `legacy-v1-7-tube-fin` (1) | decision U8: QtRocket keeps a `<preset>` reference its presets cannot resolve and writes it back; OpenRocket, without the preset as well (the six presets of the legacy files' environment), warns and forgets it, in its load of the input too |
 | re-save lines `<entry key="enabled" type="boolean">false</entry>` where OpenRocket's own has `true` | `legacy-v1-7-simulation-extensions-and-scripting` (2) | decisions D1 and E4: QtRocket runs no script and disables every enabled script with code on load, the roll control script OpenRocket trusts by its hash included |
+| re-save lines `<simulation status="outdated">` where OpenRocket's own has `status="loaded"` | `gui-extensions` (3: the three simulations whose extensions QtRocket's GUI changed) | OpenRocket bug 136, which QtRocket fixes: a simulation whose extensions changed is out of date (`Simulation::notifyExtensionsChanged()`, the `SimulationExtensionSnapshot` of its run's record), so QtRocket's save writes it outdated; OpenRocket's `Simulation.getStatus()` compares the options and the configuration alone, so its reference's simulations stay loaded |
 | a thrust curve whose digest no curve of it gives | the 26 of the test rockets, each named by a synthetic digest (`digest <designation> test`) | the synthetic digests of TestRockets ("digest A8 test"); OpenRocket's own archive has the same bytes |
 | the same | `thrustcurves/e5b53def203dd437ebf0d67846f6cd3b.rse` of "Pods--powered with recovery deployment" (1; this input and this entry only) | the RockSim text of the bundled database's Estes A10 of that digest, which read back gives a curve of the digest 6c22c2c6a938ec433d9e0208c31f4476: OpenRocket's RockSim writer does not keep this digest, and its own archive has the same bytes (its loader takes the database motor of the digest first and never reads the entry) |
-| the entry `preview.png` that only QtRocket's archive has | the nine GUI saves: `gui-from-scratch`, `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations`, `gui-design-tab-edits`, `gui-design-view-3d`, the two `gui-run-<example>` and `gui-3d-docprefs` (9) | QtRocket's GUI saves the preview of the design view, the PNG of its 2D figure, right after `rocket.ork`, as OpenRocket's GUI does (`BasicFrame.generatePreviewImage()`, plan section 12.6 E6); OpenRocket's own archive of the input is its core's save, which has none. Allowed when it is the second entry and ImageIO reads it as a PNG image of 1000 x 600..800 (`InteropCheck.checkPreview()`); the core's saves (`OrkInteropSaves`) hold no preview |
+| the entry `preview.png` that only QtRocket's archive has | the twelve GUI saves: `gui-from-scratch`, `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations`, `gui-design-tab-edits`, `gui-design-view-3d`, the two `gui-run-<example>`, `gui-3d-docprefs`, `gui-extensions`, `gui-run-custom-expressions` and `gui-optimized` (12) | QtRocket's GUI saves the preview of the design view, the PNG of its 2D figure, right after `rocket.ork`, as OpenRocket's GUI does (`BasicFrame.generatePreviewImage()`, plan section 12.6 E6); OpenRocket's own archive of the input is its core's save, which has none. Allowed when it is the second entry and ImageIO reads it as a PNG image of 1000 x 600..800 (`InteropCheck.checkPreview()`); the core's saves (`OrkInteropSaves`) hold no preview |
 
 The run of tier 10 (run 10b, QtRocket at the commit of the run, OpenRocket 5f164fd0e, JDK 17):
 65 files of 49 inputs, 0 failed; allowed: U8 13, D1 and E4 2, D11 and L10 1, the test rockets'
@@ -1359,6 +1394,32 @@ which OpenRocket's two re-saves write in two orders. OpenRocket logs nothing for
 preferences (a mutation of QtRocket's `OpenRocketSaver.cpp`, reverted) fails only that check: OpenRocket's
 loads and re-saves of the two files are then the same. The saves of the debug, asan and ci-gcc builds pass
 alike. About 25 s.
+The run of Milestone 7's run 4 (part T4, the examples changed with the analysis tools, plan section 14.6:
+QtRocket at the commit of the part, OpenRocket 5f164fd0e, JDK 17): 77 files of 61 inputs, 0 failed;
+allowed: U8 13, D1 and E4 2, D11 and L10 1, the test rockets' thrust curves 26, OpenRocket's RockSim
+writer 1, QtRocket's preview image 12, each a PNG image of 1000 x 600, and bug 136 3; not compared: the same
+dumps. `gui-extensions` (24 components, 3 simulations with their flight data; an archive of `rocket.ork`, the
+preview, the example's 2 decal images and 1 thrust curve; a re-save of 3766 lines) passes every check, the
+dumps against OpenRocket's own save of the reference included: no load warning; each simulation's extensions
+(id, class, name and configuration) as the reference's, the Air-start's 250 m and the Roll Control's
+-0.3490658503988659 rad/s among them, the copied Air-start in the first simulation and the Stop Simulation of
+stop time 5 (an Integer) in the second; its re-save line for line but for the three `<simulation>` status
+lines (`outdated` where the reference's are `loaded`: OpenRocket bug 136). `gui-run-custom-expressions` (13
+components, 5 simulations; 6 entries; a re-save of 2961 lines without the flight QtRocket ran) passes every
+check: its 4 custom expressions as the reference's, in order; the flight of "Simulation 1" (1 branch of about
+260 data points, 10 events) as for the other flights QtRocket ran, OpenRocket's reload of its re-save bit for
+bit, and every column of the branch one of OpenRocket's built-in types or one of the four expressions', each
+expression with its column (OpenRocket's loader finds the expressions' columns by their names). `gui-optimized`
+(13 components, 5 simulations with their flight data, all out of date after Apply optimization, in QtRocket's
+save as in the reference; 6 entries; a re-save of 3180 lines) passes every check, the dumps against OpenRocket's
+own save of the reference included: the fin height 0.0183984375 m and the nose cone length 0.103515625 m of
+OpenRocket's optimum, line for line. OpenRocket logs nothing for them but, for `gui-extensions`, its six
+"Could not find the flight data type 'Control fin cant'" (the stored flights of the two simulations with a Roll
+Control hold that column, which a run's listener adds; its own saves of the example log the same six). The new
+check of the columns of a flight QtRocket ran passes for the two other flights (`gui-run-<example>`). Each of the
+three references made wrong (a stop time of 6 s, the expressions without the last one, the case's initial point
+in place of its optimum: a mutation of `InteropCheck`, reverted) fails its input alone. The saves of the debug,
+asan and ci-gcc builds pass alike. About 25 s.
 
 ## Figure pin tables
 
