@@ -8,18 +8,21 @@
 //   parameters against OpenRocket's simulation modifiers of the design (the optimizer pins,
 //   OptimizerPins.h: the gui-pins family optimizer of tools/openrocket-gui-pins, which holds the
 //   modifiers of the copy of each example that OpenRocket's dialog asks for): every component of
-//   the working copy in tree order, named and of the class the pins name, its modifiers under
-//   "Optimization Parameters" when it has children and else directly, sorted by their names as
-//   OpenRocket's dialog sorts them (loadSimulationModifiers()), each with its description as its
-//   tool tip and its default range (relative 1e-9, as the core's OptimizerModifiersGolden: the
-//   pins hold QtRocket's fix of OpenRocket bug 167); every component's and group's row shown and
-//   no modifier's (expandComponents()); the simulation combo box with the design's simulations as
+//   the working copy in tree order (a component with modifiers named and of the class the pins
+//   name, one without as the working copy has it: the pins of the sixteen hold the modifiers'
+//   components alone), its modifiers under "Optimization Parameters" when it has children and
+//   else directly, sorted by their names as OpenRocket's dialog sorts them
+//   (loadSimulationModifiers()), each with its description as its tool tip and its default range
+//   (relative 1e-9, as the core's OptimizerModifiersGolden: the pins hold QtRocket's fix of
+//   OpenRocket bug 167); every component's and group's row shown and no modifier's
+//   (expandComponents()); the simulation combo box with the design's simulations as
 //   "<name> (<configuration>)", the parameter combo box with the pins' nine parameters sorted by
 //   their names and "Apogee altitude" chosen, the goal combo box with the goals of OpenRocket's
 //   dialog (the pins' walk) and "Maximize value" chosen; for the three examples of the pins'
-//   dialogs, the whole dialog widget by widget against the walk of OpenRocket's (the one expected
-//   difference: the goal's tool tip, OpenRocket bug 168); opening the dialog leaves the design as
-//   it was;
+//   dialogs, every node of the tree against OpenRocket's tree (its depth, kind, text, the class
+//   of a component and the tool tip of a modifier: the components without modifiers too) and the
+//   whole dialog widget by widget against the walk of OpenRocket's (the one expected difference:
+//   the goal's tool tip, OpenRocket bug 168); opening the dialog leaves the design as it was;
 // - OptimizerExitGoldenRun, for each of the seven stability cases of the optimizer goldens (the
 //   cases without flights, GoldenOptimizer.h): the case set up through the dialog's widgets as a
 //   user sets it up (each modifier's row of the tree expanded into view by clicks on the expand
@@ -45,14 +48,10 @@
 // OpenRocket's settings is not OpenRocket's to the last bit; the dialog's flights are run 3's
 // OptimizationWorker tests and run 4's Q2).
 //
-// The windows' environment is OpenDesignsExitGolden's (DesignFileEnvironment: the six component
-// presets of the examples over the bundled motor database, OpenRocket's test preferences, whose
-// default Mach number 0.3 the goldens' manifest names too; OpenRocket's built-in materials; the
-// scripted questions); their executor is the tests' one that never runs a job (a stability goal
-// flies nothing, and a flight would fail the test); the design view's estimate is off (O-M4-12).
-// Each run hands over at every turn of the event loop and the toggle's lock lasts no time
-// (GeneralOptimizationDialog::setPurgeInterval() and setStartLockInterval(), 0 as in run 3's tests:
-// the path and the values are the same, only sooner).
+// The windows, their environment and the dialog's opening are OptimizationDialogWindows.h's
+// (OpenDesignsExitGolden's environment; the tests' executor that never runs a job: a stability
+// goal flies nothing, and a flight would fail the test; the design view's estimate off, O-M4-12;
+// the dialog's hand-overs at every turn of the event loop and its toggle's lock of no time).
 //
 // Cost: each test opens one design window; in one process of a debug build a test of
 // OptimizerExitGolden takes 0.15 to 0.9 s and one of a run 0.6 to 1.7 s (its 14 to 48 stability
@@ -60,10 +59,7 @@
 
 #include <algorithm>
 #include <array>
-#include <chrono>
-#include <cmath>
 #include <cstddef>
-#include <filesystem>
 #include <format>
 #include <iterator>
 #include <memory>
@@ -75,12 +71,8 @@
 #include <utility>
 #include <vector>
 
-#include <QAbstractItemModel>
-#include <QAction>
 #include <QComboBox>
-#include <QList>
 #include <QModelIndex>
-#include <QPointer>
 #include <QPushButton>
 #include <QString>
 #include <QStringList>
@@ -89,24 +81,16 @@
 
 #include <gtest/gtest.h>
 
-#include "GuiTestSupport.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/dialogs/optimization/GeneralOptimizationDialog.h"
-#include "QtRocket/gui/dialogs/optimization/ParameterSelectionTableModel.h"
 #include "QtRocket/gui/dialogs/optimization/SimulationModifierTree.h"
 #include "QtRocket/gui/dialogs/optimization/SimulationModifierTreeModel.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
-#include "QtRocket/gui/main/OptimizationRequests.h"
-#include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
-#include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
-#include "QtRocket/material/BuiltinMaterials.h"
-#include "QtRocket/material/MaterialStorage.h"
-#include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/optimization/SimulationModifier.h"
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/ComponentKind.h"
@@ -120,13 +104,12 @@
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "dialogs/optimization/OptimizationDialogInput.h"
+#include "dialogs/optimization/OptimizationDialogWindows.h"
 #include "dialogs/optimization/OptimizationSavePathPins.h"
 #include "dialogs/optimization/OptimizationTestSupport.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
-#include "exit/OpenDesignWindows.h"
 #include "exit/OpenDesigns.h"
 #include "exit/ScenarioInput.h"
-#include "file/DesignFileEnvironment.h"
 #include "goldens/GoldenOptimizer.h"
 #include "goldens/SwingEntryPin.h"
 #include "optimization/OptimizerPins.h"
@@ -140,13 +123,12 @@ namespace
 namespace ScenarioInput = Gui::Test::ScenarioInput;
 using Gui::Test::OpenDesign;
 using Gui::Test::OptimizationRunRecord;
-using QtRocket::Test::DesignFileEnvironment;
 using QtRocket::Test::GoldenOptimizerCase;
-using QtRocket::Test::GoldenOptimizerEvaluation;
-using QtRocket::Test::GoldenOptimizerModifier;
 using QtRocket::Test::OptimizerDesignPin;
+using QtRocket::Test::OptimizerDialogStagePin;
 using QtRocket::Test::OptimizerModifierPin;
 using QtRocket::Test::OptimizerPins;
+using QtRocket::Test::OptimizerTreeNodePin;
 using NodeKind = SimulationModifierTreeModel::NodeKind;
 
 /// The goldens' stability cases (the manifest's cases without flights, in its order:
@@ -228,22 +210,6 @@ void PrintTo(const OptimizerExitCase& stabilityCase, std::ostream* out)
     return examples;
 }
 
-/// The example whose file in data/examples is @p file; null, and a test failure, when there is
-/// none.
-[[nodiscard]] const OpenDesign* optimizerExitExample(std::string_view file)
-{
-    for (const OpenDesign& design : Gui::Test::openDesigns())
-    {
-        if (design.source == Gui::Test::OpenDesignSource::EXAMPLE &&
-            pathToUtf8(design.file.filename()) == file)
-        {
-            return &design;
-        }
-    }
-    ADD_FAILURE() << "no example " << file;
-    return nullptr;
-}
-
 /// The file name of @p design ("A simple model rocket.ork"), by which the pins know it.
 [[nodiscard]] std::string fileNameOf(const OpenDesign& design)
 {
@@ -252,139 +218,16 @@ void PrintTo(const OptimizerExitCase& stabilityCase, std::ostream* out)
 
 // ============================================================================ the windows
 
-/// The services of the windows (see the top of the file): a DesignFileEnvironment with the six
-/// component presets of the examples over @p motors, OpenRocket's built-in materials, the
-/// environment's presets, the scripted questions, the simulations' executor that never runs a job
-/// and the design view's estimate off.
-class OptimizerExitServices
-{
-public:
-    explicit OptimizerExitServices(const ThrustCurveMotorSetDatabase& motors)
-      : m_environment(DesignFileEnvironment::Presets::EXAMPLES, motors),
-        m_services(m_environment.preferences(), m_materials, motors, m_environment.presets(),
-                   m_environment.context(), m_prompts)
-    {
-        addBuiltinMaterials(m_materials);
-        m_environment.preferences().putBoolean(GuiPreferenceKeys::kBackgroundFlight, false);
-        m_services.setSimulationExecutor(&m_executor);
-    }
-
-    [[nodiscard]] const GuiServices&              services() const noexcept { return m_services; }
-    [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() noexcept { return m_prompts; }
-    [[nodiscard]] const Preferences&              preferences() const noexcept
-    {
-        return m_environment.preferences();
-    }
-    [[nodiscard]] const Gui::Test::ManualSimulationExecutor& executor() const noexcept
-    {
-        return m_executor;
-    }
-
-private:
-    DesignFileEnvironment               m_environment;
-    MaterialStorage                     m_materials;
-    Gui::Test::ScriptedUserPrompts      m_prompts;
-    Gui::Test::ManualSimulationExecutor m_executor{
-        Gui::Test::ManualSimulationExecutor::Mode::NEVER};
-    GuiServices m_services;
-};
-
-/// The fixture: the windows of the application over OptimizerExitServices with Tools > Rocket
-/// optimization answered (OptimizationRequests), a design opened through File > Open of a New
-/// design's window (open()), and its Rocket optimization dialog opened through the window's Tools
-/// menu (openTheDialog()).
-class OptimizerExitFixture : public Gui::Test::GuiTest
+/// The fixture (OptimizationDialogWindows.h's: the windows, a design opened through File > Open,
+/// the dialog through Tools > Rocket optimization), with a stability case run through the dialog.
+class OptimizerExitFixture : public Gui::Test::OptimizationWindowTest
 {
 protected:
-    void TearDown() override
-    {
-        // The requests, then the windows (with the documents and the dialogs), then the services.
-        m_requests = nullptr;
-        m_windows  = nullptr;
-        m_services = nullptr;
-        GuiTest::TearDown();
-    }
-
-    /// Opens @p design through File > Open of a New design's window (the file chooser answered
-    /// with its file) and returns the window it opened in; null (with a test failure) when none
-    /// did.
-    [[nodiscard]] MainWindow* open(const OpenDesign& design)
-    {
-        m_services = std::make_unique<OptimizerExitServices>(Gui::Test::openDesignMotors(design));
-        m_windows  = std::make_unique<Gui::Test::OpenDesignWindows>(m_services->services());
-        // Tools > Rocket optimization as the application answers it (ApplicationSession makes the
-        // request file over its windows before any opens).
-        m_requests               = std::make_unique<OptimizationRequests>(m_windows->windows());
-        MainWindow* const window = m_windows->openThroughFileOpen(design.file, prompts());
-        m_window                 = window;
-        return window;
-    }
-
-    /// Chooses Tools > Rocket optimization in the window open() opened, as a user does, and
-    /// returns the dialog it opened over the window; null (with a test failure) when it opened
-    /// none, or more than one.
-    [[nodiscard]] GeneralOptimizationDialog* openTheDialog()
-    {
-        const MainWindow* const window = m_window.data();
-        if (window == nullptr)
-        {
-            ADD_FAILURE() << "no window is open";
-            return nullptr;
-        }
-        if (const std::string problem = ScenarioInput::triggerAction(
-                window->menus().optimizationAction(), "Tools > Rocket optimization");
-            !problem.empty())
-        {
-            ADD_FAILURE() << problem;
-            return nullptr;
-        }
-        const QList<GeneralOptimizationDialog*> dialogs =
-            window->findChildren<GeneralOptimizationDialog*>();
-        if (dialogs.size() != 1)
-        {
-            ADD_FAILURE() << dialogs.size() << " Rocket optimization dialogs over the window";
-            return nullptr;
-        }
-        m_dialog = dialogs.front();
-        return dialogs.front();
-    }
-
-    /// Opens the example of @p golden, a stability case, and the dialog over it (open(),
+    /// Opens the example of @p golden, a stability case, and the dialog over it (openExample(),
     /// openTheDialog()), sets the case up in the dialog as a user does and runs it to its end,
     /// heard into @p record (defined with the helpers below).
     [[nodiscard]] testing::AssertionResult runThroughTheDialog(const GoldenOptimizerCase& golden,
                                                                OptimizationRunRecord&     record);
-
-    /// The window open() opened (which must be open).
-    [[nodiscard]] MainWindow& window() const
-    {
-        MainWindow* const window = m_window.data();
-        QTROCKET_ASSERT(window != nullptr);
-        return *window;
-    }
-
-    /// The dialog openTheDialog() opened (which must be open).
-    [[nodiscard]] GeneralOptimizationDialog& dialog() const
-    {
-        GeneralOptimizationDialog* const dialog = m_dialog.data();
-        QTROCKET_ASSERT(dialog != nullptr);
-        return *dialog;
-    }
-
-    [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() const { return m_services->prompts(); }
-    [[nodiscard]] const Preferences& preferences() const { return m_services->preferences(); }
-    /// The windows' executor of the simulations (OptimizerExitServices).
-    [[nodiscard]] const Gui::Test::ManualSimulationExecutor& executor() const
-    {
-        return m_services->executor();
-    }
-
-private:
-    std::unique_ptr<OptimizerExitServices>        m_services;
-    std::unique_ptr<Gui::Test::OpenDesignWindows> m_windows;
-    std::unique_ptr<OptimizationRequests>         m_requests;
-    QPointer<MainWindow>                          m_window;
-    QPointer<GeneralOptimizationDialog>           m_dialog;
 };
 
 // ====================================================================== the pins of a design
@@ -531,6 +374,31 @@ void appendShownTree(const SimulationModifierTreeModel& model, const RocketCompo
     for (int row = 0; row < model.rowCount(); ++row)
     {
         appendShownTree(model, rocket, model.index(row, 0), 0, lines);
+    }
+    return lines;
+}
+
+/// The lines of the tree of OpenRocket's dialog that @p stage holds (OptimizerDialogStagePin::tree:
+/// every node in pre-order), in the form of shownTreeLines(): each node's depth, kind and text, a
+/// component's class and a modifier's tool tip (its description).
+[[nodiscard]] std::vector<std::string> pinnedDialogTreeLines(const OptimizerDialogStagePin& stage)
+{
+    std::vector<std::string> lines;
+    lines.reserve(stage.tree.size());
+    for (const OptimizerTreeNodePin& node : stage.tree)
+    {
+        if (node.kind == "component")
+        {
+            lines.push_back(componentLine(node.depth, node.text, node.className));
+        }
+        else if (node.kind == "group")
+        {
+            lines.push_back(std::format("{}group {}", treeIndent(node.depth), node.text));
+        }
+        else
+        {
+            lines.push_back(modifierLine(node.depth, node.text, node.tip.value_or("")));
+        }
     }
     return lines;
 }
@@ -705,7 +573,8 @@ void appendShownTree(const SimulationModifierTreeModel& model, const RocketCompo
 }
 
 /// The dialog over @p file against the pins' walk of OpenRocket's dialog before a modifier is
-/// added, when the pins hold one: its title, modality and widgets, but for the goal's tool tip
+/// added, when the pins hold one: every node of its tree (pinnedDialogTreeLines(), the components
+/// without modifiers too), its title, modality and widgets, but for the goal's tool tip
 /// (OpenRocket bug 168).
 void expectThePinsWalkIfAny(const GeneralOptimizationDialog& dialog, const OptimizerPins& pins,
                             std::string_view file)
@@ -715,6 +584,8 @@ void expectThePinsWalkIfAny(const GeneralOptimizationDialog& dialog, const Optim
     {
         return;
     }
+    Gui::Test::expectSameLines(shownTreeLines(dialog.treeModel(), dialog.workingCopy().getRocket()),
+                               pinnedDialogTreeLines(pin->before));
     EXPECT_EQ(QtStrings::toUtf8(dialog.windowTitle()), pin->title);
     EXPECT_EQ(dialog.isModal(), pin->modal);
     Gui::Test::expectSameLines(
@@ -782,59 +653,6 @@ void expectThePinsWalkIfAny(const GeneralOptimizationDialog& dialog, const Optim
 
 // ==================================================================== Save path and Apply
 
-/// The text of the file @p file (a test failure and an empty text when it cannot be read).
-[[nodiscard]] std::string textOfThePathFile(const std::filesystem::path& file)
-{
-    const Result<std::string> text = readTextFile(file);
-    if (!text.has_value())
-    {
-        ADD_FAILURE() << text.error().message;
-        return {};
-    }
-    return *text;
-}
-
-/// The SI values the modifiers of @p golden have at its optimum (what its function's listener
-/// heard at the optimum's point); a test failure and none when no evaluation is the optimum's.
-[[nodiscard]] std::vector<double> optimumStateOf(const GoldenOptimizerCase& golden)
-{
-    for (const GoldenOptimizerEvaluation& evaluation : golden.evaluations)
-    {
-        if (evaluation.point == golden.optimum)
-        {
-            return evaluation.state;
-        }
-    }
-    ADD_FAILURE() << "no evaluation is the optimum's";
-    return {};
-}
-
-/// The SI values @p golden's modifiers have before the run (the design's).
-[[nodiscard]] std::vector<double> currentStateOf(const GoldenOptimizerCase& golden)
-{
-    std::vector<double> state;
-    state.reserve(golden.modifiers.size());
-    for (const GoldenOptimizerModifier& modifier : golden.modifiers)
-    {
-        state.push_back(modifier.current);
-    }
-    return state;
-}
-
-/// The SI values of @p dialog's chosen modifiers in the simulation @p index of @p design (the
-/// design's own rocket).
-[[nodiscard]] std::vector<double> designStateOf(const GeneralOptimizationDialog& dialog,
-                                                const OpenRocketDocument& design, std::size_t index)
-{
-    const std::shared_ptr<Simulation> simulation = design.getSimulation(index);
-    std::vector<double>               state;
-    for (const std::shared_ptr<SimulationModifier>& modifier : dialog.tableModel().modifiers())
-    {
-        state.push_back(Gui::Test::modifierSIValueIn(*modifier, *simulation));
-    }
-    return state;
-}
-
 /// The ids of @p component and its descendants, in pre-order.
 void appendComponentIds(const RocketComponent& component, std::vector<Uuid>& ids)
 {
@@ -857,8 +675,7 @@ void appendComponentIds(const RocketComponent& component, std::vector<Uuid>& ids
 testing::AssertionResult OptimizerExitFixture::runThroughTheDialog(
     const GoldenOptimizerCase& golden, OptimizationRunRecord& record)
 {
-    const OpenDesign* const example = optimizerExitExample(golden.example);
-    if (example == nullptr || open(*example) == nullptr || openTheDialog() == nullptr)
+    if (openExample(golden.example) == nullptr || openTheDialog() == nullptr)
     {
         return testing::AssertionFailure() << golden.example << " did not open";
     }
@@ -869,10 +686,7 @@ testing::AssertionResult OptimizerExitFixture::runThroughTheDialog(
     {
         return testing::AssertionFailure() << "the stability is not of the goldens' Mach number";
     }
-    GeneralOptimizationDialog& shown = dialog();
-    // Runs hand over at every turn of the event loop; the toggle's lock lasts no time.
-    shown.setPurgeInterval(std::chrono::milliseconds{0});
-    shown.setStartLockInterval(std::chrono::milliseconds{0});
+    const GeneralOptimizationDialog& shown = dialog();
     if (const testing::AssertionResult setUp = Gui::Test::setUpTheGoldenCaseAsAUser(shown, golden);
         !setUp)
     {
@@ -886,8 +700,8 @@ class OptimizerExitGolden : public OptimizerExitFixture,
                             public ::testing::WithParamInterface<OpenDesign>
 {
 protected:
-    /// Opens the test's example and the dialog over it (open(), openTheDialog()) and finds the
-    /// example's pins; whether all went well.
+    /// Opens the test's example and the dialog over it (openDesign(), openTheDialog()) and finds
+    /// the example's pins; whether all went well.
     [[nodiscard]] testing::AssertionResult openTheExample()
     {
         const std::string file = fileNameOf(GetParam());
@@ -897,7 +711,7 @@ protected:
         {
             return testing::AssertionFailure() << file << " is not pinned";
         }
-        if (open(GetParam()) == nullptr || openTheDialog() == nullptr)
+        if (openDesign(GetParam()) == nullptr || openTheDialog() == nullptr)
         {
             return testing::AssertionFailure() << file << " did not open with its dialog";
         }
@@ -1001,7 +815,7 @@ TEST_P(OptimizerExitGoldenRun, ThroughTheWidgetsTakesOpenRocketsPath)
     ASSERT_FALSE(golden.name.empty());
     OptimizationRunRecord record;
     ASSERT_TRUE(runThroughTheDialog(golden, record));
-    EXPECT_TRUE(executor().submittedJobs().empty()) << "a stability goal flew";
+    EXPECT_TRUE(manual().submittedJobs().empty()) << "a stability goal flew";
     EXPECT_TRUE(Gui::Test::takesTheGoldensPath(golden, record));
     EXPECT_TRUE(Gui::Test::showsTheEndOfTheGoldenRun(dialog(), golden, record));
     // The run changes the working copy alone (OpenRocket bug 163's frozen base, bug 162's copy).
@@ -1035,21 +849,24 @@ TEST_F(OptimizerExitGoldenResults, SavePathAndApplyOptimizationFollowTheRun)
     ASSERT_EQ(prompts().saveFileRequests().size(), 1U);
     EXPECT_EQ(prompts().saveFileRequests().front().csvOptions,
               std::optional<CsvOptionValues>(save.shown));
-    EXPECT_EQ(textOfThePathFile(directory.resolve("path.csv")), save.text);
+    EXPECT_EQ(Gui::Test::savedOptimizationPathText(directory.resolve("path.csv")), save.text);
 
     // Apply optimization: the optimum's values in the design, one undo step, the same components.
     const std::vector<Uuid> ids = componentIdsOfTheDesign(design);
-    ASSERT_EQ(designStateOf(shown, design, golden.simulationIndex), currentStateOf(golden));
+    ASSERT_EQ(Gui::Test::chosenModifierValuesIn(shown, design, golden.simulationIndex),
+              Gui::Test::goldenCurrentValues(golden));
     ASSERT_EQ(ScenarioInput::click(shown.applyButton(), "Apply optimization"), "");
     ScenarioInput::settle();
-    EXPECT_EQ(designStateOf(shown, design, golden.simulationIndex), optimumStateOf(golden));
+    EXPECT_EQ(Gui::Test::chosenModifierValuesIn(shown, design, golden.simulationIndex),
+              Gui::Test::goldenOptimumValues(golden));
     EXPECT_EQ(componentIdsOfTheDesign(design), ids);
     EXPECT_FALSE(design.isSaved());
     EXPECT_EQ(design.getUndoDescription(), std::optional<std::string>("Apply optimization"));
 
     // Edit > Undo gives the design back, and nothing more is to undo.
     ASSERT_EQ(ScenarioInput::triggerAction(window().menus().undoAction(), "Edit > Undo"), "");
-    EXPECT_EQ(designStateOf(shown, design, golden.simulationIndex), currentStateOf(golden));
+    EXPECT_EQ(Gui::Test::chosenModifierValuesIn(shown, design, golden.simulationIndex),
+              Gui::Test::goldenCurrentValues(golden));
     EXPECT_EQ(componentIdsOfTheDesign(design), ids);
     EXPECT_FALSE(design.isUndoAvailable());
     EXPECT_EQ(design.getRedoDescription(), std::optional<std::string>("Apply optimization"));

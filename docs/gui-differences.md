@@ -899,6 +899,9 @@ other differences there, are in the section Rocket optimization.
      (its current values lie outside the ranges, and the search never comes inside them), Plot path shows its
      plot without an "Optimum" label. OpenRocket's Plot path fails with an internal error
      (`plot/OptimizationPlotModel.h` in the core).
+
+Found while porting, and numbered later by the user:
+
 172. **The colours of nearly equal large values.** Plot path's plot of two parameters colours the evaluations by
      their value. When those values are more than 0.0001 apart but within a hundred-millionth of their size (so
      above 10,000), OpenRocket's plot fails with an internal error while it is drawn. QtRocket colours them
@@ -1589,11 +1592,13 @@ to 169 and 172 (see Rocket optimization among the bugs above).
   arrows step by that unit's steps; OpenRocket's spinner steps as a plain number
   (`dialogs/optimization/ParameterSelectionTableModel.h`).
 - The stability, as the value to optimize, is computed at the "Default Mach Number for C.P. Estimate:"
-  (Preferences, Design) of when the dialog opened, and the stability limits at that of Start. OpenRocket reads the
-  preference at every evaluation (`dialogs/optimization/GeneralOptimizationDialog.h`).
+  (Preferences, Design) of when the dialog opened or was last Reset, and the stability limits at that of Start.
+  OpenRocket reads the preference at every evaluation (`dialogs/optimization/GeneralOptimizationDialog.h`).
 - With a flight goal (the apogee, the velocity and the others), the flights of each step fly at the same time on
-  the threads that fly the simulations; OpenRocket flies them one after another. The path, the results and the
-  count of evaluations are the same (`dialogs/optimization/OptimizationWorker.h`).
+  the threads that fly the simulations; OpenRocket flies them one after another. The path and the results are
+  OpenRocket's, and the count of evaluations is the same as if the flights flew one after another, whatever order
+  they end in (see The count of evaluations among the Rocket optimization bugs above)
+  (`dialogs/optimization/OptimizationWorker.h`).
 - A flight that fails ends the run with "The optimization failed to run:" and the simulation's own message (one
   that fails in a calculation gives its point no value instead, as in OpenRocket). OpenRocket's message also
   names the Java exception, and a flight whose numbers become NaN makes its dialog end as if the run had finished
@@ -1642,8 +1647,10 @@ are 157 to 159 (see Monte Carlo among the bugs above).
 
 - The random variations come from QtRocket's own random number generator, which gives the same numbers on Linux,
   macOS and Windows (the user's decision U-M7-2). A master seed therefore draws other samples than OpenRocket's, and
-  so gives other landing points and metrics: the results are statistically alike, and a seed repeats QtRocket's own
-  analysis exactly, on every platform (`simulation/montecarlo/MonteCarloSampler.h` in the core).
+  so gives other landing points and metrics: the results are statistically alike. A seed draws the same samples on
+  every platform and repeats an analysis exactly on the same platform; the flights themselves can differ slightly
+  between platforms, as their arithmetic does in its last bits (`simulation/montecarlo/MonteCarloSampler.h` in the
+  core).
 - The trajectories fly on the threads that fly the simulations, which the runs of the other windows share, where
   OpenRocket's analysis makes threads of its own (as many: one per processor core); the settings have no thread
   count (`dialogs/simulation/LandingDispersionDialog.h`, `simulation/montecarlo/MonteCarloSettings.h` in the
@@ -1660,7 +1667,7 @@ are 157 to 159 (see Monte Carlo among the bugs above).
 - When an internal error (of QtRocket or of an extension) stops the analysis, QtRocket shows its internal error
   dialog and returns to the setup. OpenRocket shows the error's text under "Monte Carlo analysis failed"
   (`dialogs/simulation/LandingDispersionDialog.h`).
-- Cancel (and Close, Escape or the window's close button while the analysis runs) shows "Cancelling after the
+- Cancel (and Escape or the window's close button while the analysis runs) shows "Cancelling after the
   current simulation step..." and closes the dialog once the trajectories that were flying have stopped. OpenRocket
   closes it at once, while its trajectories go on (`dialogs/simulation/LandingDispersionDialog.h`).
 - In the results, the columns of "Trajectory outcomes" start at a default width and those of the flight metrics'

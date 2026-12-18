@@ -30,24 +30,18 @@
 // The dialog's run reproduces the golden's history (the values within a relative 1e-9, the
 // goldens' tolerance, takesTheGoldensPath()): the probe's FRAGILE says that no stability or value
 // is that close to a rounding edge of its text, and the modifiers' values are + - * / alone, which
-// QtRocket computes bit for bit as OpenRocket does. The windows' environment is the optimizer
-// exit's (DesignFileEnvironment: the six component presets of the examples over the bundled
-// motors, OpenRocket's test preferences, whose Mach number 0.3 is the goldens'; OpenRocket's
-// built-in materials; the scripted questions; the executor that never runs a job, as a stability
-// goal flies nothing; the design view's estimate off). Each run hands over at every turn of the
-// event loop and the toggle's lock lasts no time (GeneralOptimizationDialog::setPurgeInterval()
-// and setStartLockInterval(), 0 as in the other tests: the path and the values are the same).
+// QtRocket computes bit for bit as OpenRocket does. The windows, their environment and the
+// dialog's opening are the optimizer exit's (OptimizationDialogWindows.h: the executor that never
+// runs a job, as a stability goal flies nothing; the design view's estimate off; the dialog's
+// hand-overs at every turn of the event loop and its toggle's lock of no time).
 //
 // Cost: each test opens one design window and runs one case (14 to 30 stability evaluations,
 // milliseconds each); the file questions are scripted.
 
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
-#include <filesystem>
 #include <format>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -55,41 +49,27 @@
 #include <vector>
 
 #include <QCheckBox>
-#include <QList>
-#include <QPointer>
 #include <QPushButton>
 #include <QString>
 #include <QStringList>
 
 #include <gtest/gtest.h>
 
-#include "GuiTestSupport.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/dialogs/optimization/GeneralOptimizationDialog.h"
-#include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
-#include "QtRocket/gui/main/OptimizationRequests.h"
-#include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
-#include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
-#include "QtRocket/material/BuiltinMaterials.h"
-#include "QtRocket/material/MaterialStorage.h"
-#include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
-#include "QtRocket/util/BugError.h"
-#include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "dialogs/optimization/OptimizationDialogInput.h"
+#include "dialogs/optimization/OptimizationDialogWindows.h"
 #include "dialogs/optimization/OptimizationSavePathPins.h"
 #include "dialogs/optimization/OptimizationTestSupport.h"
-#include "exit/OpenDesignWindows.h"
-#include "exit/OpenDesigns.h"
 #include "exit/ScenarioInput.h"
-#include "file/DesignFileEnvironment.h"
 #include "goldens/GoldenOptimizer.h"
 
 namespace QtRocket::Gui
@@ -103,7 +83,6 @@ using Gui::Test::OptimizationRunRecord;
 using Gui::Test::SavePathCasePin;
 using Gui::Test::SavePathPin;
 using Gui::Test::ScriptedUserPrompts;
-using QtRocket::Test::DesignFileEnvironment;
 using QtRocket::Test::GoldenOptimizerCase;
 
 /// The probe's cases, in its order (OptimizerSavePathGolden.
@@ -115,52 +94,6 @@ constexpr std::array<std::string_view, 4> kSavePathCases{
     "two-stage",
 };
 
-/// The services of the windows (see the top of the file).
-class SavePathServices
-{
-public:
-    explicit SavePathServices(const ThrustCurveMotorSetDatabase& motors)
-      : m_environment(DesignFileEnvironment::Presets::EXAMPLES, motors),
-        m_services(m_environment.preferences(), m_materials, motors, m_environment.presets(),
-                   m_environment.context(), m_prompts)
-    {
-        addBuiltinMaterials(m_materials);
-        m_environment.preferences().putBoolean(GuiPreferenceKeys::kBackgroundFlight, false);
-        m_services.setSimulationExecutor(&m_executor);
-    }
-
-    [[nodiscard]] const GuiServices&   services() const noexcept { return m_services; }
-    [[nodiscard]] ScriptedUserPrompts& prompts() noexcept { return m_prompts; }
-    [[nodiscard]] const Gui::Test::ManualSimulationExecutor& executor() const noexcept
-    {
-        return m_executor;
-    }
-
-private:
-    DesignFileEnvironment               m_environment;
-    MaterialStorage                     m_materials;
-    ScriptedUserPrompts                 m_prompts;
-    Gui::Test::ManualSimulationExecutor m_executor{
-        Gui::Test::ManualSimulationExecutor::Mode::NEVER};
-    GuiServices m_services;
-};
-
-/// The example of the exits' designs whose file in data/examples is @p file; null, and a test
-/// failure, when there is none.
-[[nodiscard]] const Gui::Test::OpenDesign* savePathExample(std::string_view file)
-{
-    for (const Gui::Test::OpenDesign& design : Gui::Test::openDesigns())
-    {
-        if (design.source == Gui::Test::OpenDesignSource::EXAMPLE &&
-            pathToUtf8(design.file.filename()) == file)
-        {
-            return &design;
-        }
-    }
-    ADD_FAILURE() << "no example " << file;
-    return nullptr;
-}
-
 /// Whether the stability limits of @p pin are those of @p golden's domain.
 [[nodiscard]] bool hasTheGoldensLimits(const SavePathCasePin&     pin,
                                        const GoldenOptimizerCase& golden)
@@ -168,18 +101,6 @@ private:
     const bool minimum = golden.domain.stability && !std::isnan(golden.domain.minimum);
     const bool maximum = golden.domain.stability && !std::isnan(golden.domain.maximum);
     return pin.minimum == minimum && pin.maximum == maximum;
-}
-
-/// The text of the file @p file (a test failure and an empty text when it cannot be read).
-[[nodiscard]] std::string textOfTheSavedPath(const std::filesystem::path& file)
-{
-    const Result<std::string> text = readTextFile(file);
-    if (!text.has_value())
-    {
-        ADD_FAILURE() << text.error().message;
-        return {};
-    }
-    return *text;
 }
 
 /// Whether @p prompts asked nothing but the file of File > Open and then @p saves files of Save
@@ -259,22 +180,13 @@ private:
 
 // ============================================================================ the fixture
 
-/// The fixture: the windows of the application over SavePathServices with Tools > Rocket
-/// optimization answered (OptimizationRequests); a case's design opened through File > Open of a
-/// New design's window, its Rocket optimization dialog through the window's Tools menu, the case
-/// run there as a user runs it (runsTheCase()) and its saves made (savesOpenRocketsFiles()).
-class OptimizerSavePathFixture : public Gui::Test::GuiTest
+/// The fixture (OptimizationDialogWindows.h's: the windows, a case's design opened through
+/// File > Open of a New design's window, its Rocket optimization dialog through the window's Tools
+/// menu), with the case run there as a user runs it (runsTheCase()) and its saves made
+/// (savesOpenRocketsFiles()).
+class OptimizerSavePathFixture : public Gui::Test::OptimizationWindowTest
 {
 protected:
-    void TearDown() override
-    {
-        // The requests, then the windows (with the documents and the dialogs), then the services.
-        m_requests = nullptr;
-        m_windows  = nullptr;
-        m_services = nullptr;
-        GuiTest::TearDown();
-    }
-
     /// Runs @p pin's case through the dialog as a user does (runTheCase()), its golden's case read
     /// (savePathGoldenOf()): with the golden's stability limits the run takes OpenRocket's path;
     /// with others its evaluations are the golden's, without a stability, which the files show. The
@@ -334,7 +246,7 @@ protected:
     /// stability goal needs no flight).
     [[nodiscard]] testing::AssertionResult leftTheDesignAlone() const
     {
-        if (!executor().submittedJobs().empty())
+        if (!manual().submittedJobs().empty())
         {
             return testing::AssertionFailure() << "a stability goal flew";
         }
@@ -345,61 +257,16 @@ protected:
         return testing::AssertionSuccess();
     }
 
-    [[nodiscard]] ScriptedUserPrompts& prompts() const { return m_services->prompts(); }
-
 private:
-    /// Opens the example @p file through File > Open of a New design's window (the file chooser
-    /// answered with its file) and the Rocket optimization dialog over it through the window's
-    /// Tools > Rocket optimization, as a user does; the dialog (its hand-overs at every turn, its
-    /// toggle's lock of no time), or null (with a test failure) when it opened none, or more.
-    [[nodiscard]] GeneralOptimizationDialog* openTheDialogOver(std::string_view file)
-    {
-        const Gui::Test::OpenDesign* const design = savePathExample(file);
-        if (design == nullptr)
-        {
-            return nullptr;
-        }
-        m_services = std::make_unique<SavePathServices>(Gui::Test::openDesignMotors(*design));
-        m_windows  = std::make_unique<Gui::Test::OpenDesignWindows>(m_services->services());
-        // Tools > Rocket optimization as the application answers it (ApplicationSession makes the
-        // request file over its windows before any opens).
-        m_requests = std::make_unique<OptimizationRequests>(m_windows->windows());
-        m_window   = m_windows->openThroughFileOpen(design->file, prompts());
-        const MainWindow* const window = m_window.data();
-        if (window == nullptr)
-        {
-            return nullptr;
-        }
-        if (const std::string problem = ScenarioInput::triggerAction(
-                window->menus().optimizationAction(), "Tools > Rocket optimization");
-            !problem.empty())
-        {
-            ADD_FAILURE() << problem;
-            return nullptr;
-        }
-        const QList<GeneralOptimizationDialog*> dialogs =
-            window->findChildren<GeneralOptimizationDialog*>();
-        if (dialogs.size() != 1)
-        {
-            ADD_FAILURE() << dialogs.size() << " Rocket optimization dialogs over the window";
-            return nullptr;
-        }
-        GeneralOptimizationDialog* const dialog = dialogs.front();
-        dialog->setPurgeInterval(std::chrono::milliseconds{0});
-        dialog->setStartLockInterval(std::chrono::milliseconds{0});
-        m_dialog = dialog;
-        return dialog;
-    }
-
-    /// Opens @p golden's example and the dialog (openTheDialogOver()), sets @p golden up there as a
-    /// user does, ticks or unticks the stability limits as @p pin has them (a limit the golden
-    /// ticks unticked: before Start, as a change of the limits clears the history, OpenRocket bug
-    /// 164), and runs it to its end, heard into @p record; whether all went well.
+    /// Opens @p golden's example and the dialog (openExample(), openTheDialog()), sets @p golden up
+    /// there as a user does, ticks or unticks the stability limits as @p pin has them (a limit the
+    /// golden ticks unticked: before Start, as a change of the limits clears the history,
+    /// OpenRocket bug 164), and runs it to its end, heard into @p record; whether all went well.
     [[nodiscard]] testing::AssertionResult runTheCase(const SavePathCasePin&     pin,
                                                       const GoldenOptimizerCase& golden,
                                                       OptimizationRunRecord&     record)
     {
-        if (openTheDialogOver(golden.example) == nullptr)
+        if (openExample(golden.example) == nullptr || openTheDialog() == nullptr)
         {
             return testing::AssertionFailure() << golden.example << " did not open";
         }
@@ -470,39 +337,12 @@ private:
         {
             return "the question did not start with OpenRocket's options";
         }
-        const std::string text =
-            textOfTheSavedPath(directory.resolve(pathFromUtf8(save.name + ".csv")));
+        const std::string text = Gui::Test::savedOptimizationPathText(
+            directory.resolve(pathFromUtf8(save.name + ".csv")));
         return text == save.text
                    ? std::string()
                    : std::format("the file is\n{}\nnot OpenRocket's\n{}", text, save.text);
     }
-
-    /// The window openTheDialogOver() opened (which must be open).
-    [[nodiscard]] MainWindow& window() const
-    {
-        MainWindow* const window = m_window.data();
-        QTROCKET_ASSERT(window != nullptr);
-        return *window;
-    }
-
-    /// The dialog openTheDialogOver() opened (which must be open).
-    [[nodiscard]] GeneralOptimizationDialog& dialog() const
-    {
-        GeneralOptimizationDialog* const dialog = m_dialog.data();
-        QTROCKET_ASSERT(dialog != nullptr);
-        return *dialog;
-    }
-
-    [[nodiscard]] const Gui::Test::ManualSimulationExecutor& executor() const
-    {
-        return m_services->executor();
-    }
-
-    std::unique_ptr<SavePathServices>             m_services;
-    std::unique_ptr<Gui::Test::OpenDesignWindows> m_windows;
-    std::unique_ptr<OptimizationRequests>         m_requests;
-    QPointer<MainWindow>                          m_window;
-    QPointer<GeneralOptimizationDialog>           m_dialog;
 };
 
 using OptimizerSavePathGolden = OptimizerSavePathFixture;

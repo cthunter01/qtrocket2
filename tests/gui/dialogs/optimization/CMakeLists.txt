@@ -4,6 +4,7 @@
 target_sources(QtRocket_gui_tests PRIVATE
     GeneralOptimizationDialogTests.cpp
     OptimizationDialogInput.cpp
+    OptimizationDialogWindows.cpp
     OptimizationPlotDialogTests.cpp
     OptimizationSavePathPins.cpp
     OptimizationTestSupport.cpp
