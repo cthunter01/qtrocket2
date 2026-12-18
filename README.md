@@ -19,7 +19,8 @@ simulations' settings, running them with progress and cancel, the design view's 
 their flight data and its CSV export. Milestone 5 completes the Design tab: the components' appearance with
 their decal images, the scale of a design's parts, custom materials, the design view's calipers, view settings
 and capture, the preview image in saved designs, the choice of theme, About and License; Milestone 6 adds the
-design view's 3D views, drawn with OpenGL. Milestone 7 brings the analysis tools, so far the component analysis
+design view's 3D views, drawn with OpenGL. Milestone 7 brings the analysis tools: the component analysis, the
+rocket optimizer, custom expressions, the simulation extensions' settings and Monte Carlo analysis
 ([The GUI](#the-gui)).
 
 <a id="requirements"></a>
@@ -106,8 +107,8 @@ API docs: `cmake --build --preset clang-debug --target docs`, then open `build/c
 `QtRocket` is the graphical program. It follows OpenRocket's GUI: its windows, dialogs, texts and rules.
 Milestones 2 to 6 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations"
 tabs offer but the analysis tools, custom expressions and the configuration of simulation extensions; Milestone 7
-adds the component analysis, the rocket optimizer, custom expressions and the simulation extensions' menu, and
-Monte Carlo analysis comes next ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
+adds the component analysis, the rocket optimizer, custom expressions, the simulation extensions' menu and Monte
+Carlo analysis ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
 
 - A window per design: the component tree beside the buttons that add components, and below them the design view,
   the rocket from the side, the top or the back, with zoom, rotation, rulers, the CG and CP, the stage and flight
@@ -148,9 +149,18 @@ Monte Carlo analysis comes next ([docs/gui-differences.md](docs/gui-differences.
   filtered by manufacturer, impulse class, diameter and length (also the mount's), the thrust curve, delay and
   details of each motor, and the plot of its thrust curves (zoom, pan, export to PNG, JPEG, SVG, PDF or CSV).
 - The "Flight simulations" tab: the design's simulations in a table (status, warnings and the key figures of
-  each flight, sorted by any column, with a choice of columns kept in the design), New, Edit, Run, Delete and
-  Plot / Export, cut, copy (also as text on the system clipboard), paste and duplicate, and the table's export
-  to a CSV file.
+  each flight, sorted by any column, with a choice of columns kept in the design), New, Edit, Run, Monte Carlo,
+  Delete and Plot / Export, cut, copy (also as text on the system clipboard), paste and duplicate, and the
+  table's export to a CSV file.
+- Monte Carlo analysis of a simulation (the tab's Monte Carlo button): its setup (the number of dispersed runs,
+  the master seed, and the distribution and spread of each of the 13 uncertain inputs, from the wind to the
+  deployment timing, kept in the design), the nominal and dispersed trajectories flown on every thread with
+  progress and Cancel, and the results: the landing points of each landing body on a chart that pans and zooms,
+  with the nominal and mean landings, the 1, 2 and 3 sigma ellipses, a summary of the dispersion and the table of
+  the runs, sorted by any column; the flight metrics of each flight branch (the apogee, the maximum velocity,
+  acceleration and Mach number, the time to apogee, the flight time and the landing velocity) in a table, with a
+  histogram or a box plot of each; the chart shown exported as a PNG image and all the runs as a CSV file, and
+  the last analysis shown again without a new run ("Plot cached analysis").
 - The settings of a simulation, in its settings dialog (also for several simulations at once): the launch
   conditions (the launch site and rod, the atmosphere, the average wind or a wind profile of several altitudes,
   edited in a table beside its plot or imported from a CSV file), the simulation options (time step, geodetic
@@ -182,8 +192,10 @@ Monte Carlo analysis comes next ([docs/gui-differences.md](docs/gui-differences.
   coefficient over the Mach number, or the quantities and components chosen) or written to a CSV file.
 - Tools > Rocket optimization: OpenRocket's optimizer, which changes the chosen values of a copy of the design
   (lengths, masses, motor and deployment delays, ...) within their ranges to reach the highest, lowest or a given
-  value of a flight quantity, within the chosen stability limits, its figure redrawn at every step; the path plotted
-  or saved as a CSV file, and the result applied to the window's design in one undo step, or the copy reset.
+  value of a flight quantity (the apogee, a velocity, the flight time, the landing distance, ...) or of the
+  stability, within the chosen stability limits, its figure redrawn at every step and the flights of each step
+  flown at once on every thread; the path plotted or saved as a CSV file, and the result applied to the window's
+  design in one undo step, or the copy reset.
 - Tools > Custom expressions: the design's own flight data quantities, formulas of the others built with the
   Expression Builder or imported from another design, computed in every run and offered in the plots and
   exports.
