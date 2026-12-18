@@ -89,6 +89,10 @@
 #                      generator, the optimizable parameters, and the Rocket optimization dialog over three examples: its
 #                      walk and modifier tree before and after three modifiers are added; the dialog's probe runs under
 #                      xvfb-run)
+#   landing-dispersion tests/data/goldens/gui/landing-dispersion/landing-dispersion.json (OpenRocket's Monte Carlo setup
+#                      dialog over the first simulation of each example design, and its results dialog with the metrics
+#                      panel over OpenRocket's own result of each case of tools/openrocket-analysis' family monte-carlo,
+#                      run again as its MonteCarloGoldens runs it; both probes run under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -123,14 +127,15 @@
 # Linux's preferences implementation reads: elsewhere the probes would clear the user's own OpenRocket
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
-# simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials and
-# optimizer, xvfb-run.
+# simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials,
+# optimizer and landing-dispersion, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
-    design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene optimizer)
+    design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene optimizer
+    landing-dispersion)
 
 check=false
 families=()
@@ -196,7 +201,7 @@ for family in rocket-panel thrust-curves flight-config preset-chooser open-desig
     fi
 done
 # The families of Milestone 5, run 1, group N, and of Milestone 7 that need a display.
-for family in design-tab appearance-panel materials optimizer; do
+for family in design-tab appearance-panel materials optimizer landing-dispersion; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -771,6 +776,25 @@ for family in "${families[@]}"; do
         file=tests/data/goldens/gui/optimizer/optimizer.json
         python3 -I "${here}/${family}/gen_optimizer_pins.py" "${work}/OptimizerModifiersProbe.txt" \
             "${work}/OptimizerDialogProbe.txt" "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    landing-dispersion)
+        # OpenRocket's Monte Carlo setup dialog over the first simulation of each example design, and its results
+        # dialog over OpenRocket's own result of each case of tools/openrocket-analysis' family monte-carlo: JDialogs,
+        # which a headless AWT refuses to make (they are never shown). Both probes load the designs in the family
+        # optimizer's environment (its OptimizerEnvironment); the results probe runs the cases again as
+        # tools/openrocket-analysis' MonteCarloGoldens runs them (its cases(), its AnalysisEnvironment.settle()), and
+        # the generator checks their CSV exports against the goldens'. A JSON document, written whole (nothing to copy
+        # first).
+        probe_sources=("${here}/optimizer/probe/OptimizerEnvironment.java"
+            "${repo}/tools/openrocket-analysis/monte-carlo/MonteCarloGoldens.java"
+            "${repo}"/tools/openrocket-analysis/shared/*.java)
+        run_probe "${family}" LandingDispersionSetupProbe xvfb "${repo}" "${repo}/data/components"
+        run_probe "${family}" LandingDispersionResultsProbe xvfb "${repo}" "${repo}/data/components"
+        probe_sources=()
+        file=tests/data/goldens/gui/landing-dispersion/landing-dispersion.json
+        python3 -I "${here}/${family}/gen_landing_dispersion_pins.py" "${work}/LandingDispersionSetupProbe.txt" \
+            "${work}/LandingDispersionResultsProbe.txt" "${repo}/tests/data/goldens/analysis/monte-carlo" \
+            "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac
     finish "${file}"

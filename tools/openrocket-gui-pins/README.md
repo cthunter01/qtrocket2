@@ -36,6 +36,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `figure3d-scene` | `tests/data/goldens/gui/figure3d-scene/` (`index.json`, a `<design>.json` per design, `cases.json`) | `ScenePinsProbe` (with `figure3d-meshes`' `MeshFixes`, `MeshCases` and `MeshPinsProbe.settle()`) | `gen_figure3d_scene_pins.py` (and `open-designs/designs.py`, `figure3d-meshes/fixes.py`) | `tests/core/figure3d/Figure3DScenePins.h` (with `Figure3DScenePinChecks.h`; `QtRocket_test_support`): `figure3d_scene_pins_golden_tests.cpp` (`Figure3DScenePinsGolden`, the family's own consistency and the camera's rules); Milestone 6's run 2: `Figure3DSceneGolden` (QtRocket's camera, controller, rocket rotation, input and picker against every design and case) and the ports of `CameraTest`, `CameraControllerTest`, `DefaultRaycasterTest` and `CameraPointOfInterestPassTest` |
 | `materials` | `tests/data/goldens/gui/materials/materials.json` | `MaterialsProbe` | `gen_materials_pins.py` | `tests/core/goldens/MaterialsPins.h` (with `SwingEntryPin.h`; `MaterialsPinChecks.h`): `materials_pins_golden_tests.cpp`; `tests/gui/binding/MaterialBindingTests.cpp`, `tests/gui/dialogs/custom_material_dialog_golden_tests.cpp`, `tests/gui/configdialog/material_combo_actions_golden_tests.cpp`, `tests/gui/dialogs/material_edit_panel_golden_tests.cpp` (the Materials page, and the scenarios `preferences-cancel` and `preferences-reset` through the real preferences dialog) |
 | `optimizer` | `tests/data/goldens/gui/optimizer/optimizer.json` | `OptimizerModifiersProbe`, `OptimizerDialogProbe` (with `OptimizerEnvironment`) | `gen_optimizer_pins.py` | `tests/core/optimization/OptimizerPins.h` (`QtRocket_test_support`): `optimizer_pins_golden_tests.cpp` (`OptimizerModifiersGolden`: `DefaultSimulationModifierService` over the 16 examples; `OptimizerParametersGolden`: `DefaultOptimizableParameterService`; `OptimizerDialogsGolden`: the dialog's part against QtRocket's services); Milestone 7's run 3 (the optimizer dialog) and run 4 (`OptimizerExitGolden`) |
+| `landing-dispersion` | `tests/data/goldens/gui/landing-dispersion/landing-dispersion.json` | `LandingDispersionSetupProbe`, `LandingDispersionResultsProbe` (with `optimizer`'s `OptimizerEnvironment` and `tools/openrocket-analysis`' `MonteCarloGoldens` and `AnalysisEnvironment`) | `gen_landing_dispersion_pins.py` | `tests/core/goldens/LandingDispersionPins.h` (`QtRocket_test_support`): `landing_dispersion_pins_golden_tests.cpp` (`LandingDispersionPins`: the family's consistency, its designs the 16 examples and its cases those of the monte-carlo goldens; `LandingDispersionPinsGolden`: the landing charts' and the metric charts' texts, series, bins, boxes and markers against the core's models of OpenRocket's own results); the GUI's Monte Carlo dialogs through `tests/gui/dialogs/simulation/LandingDispersionPinChecks.h`: Milestone 7's run 4 exit `MonteCarloExitGolden` (`tests/gui/exit/monte_carlo_exit_tests.cpp`) |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -1388,6 +1389,54 @@ OpenRocket's [0, 0] (plan 14.4).
 The tests compare kinds, keys, texts and unit groups exactly and the numbers within a relative 1e-9 (an absolute
 1e-15 near zero); on Linux every number is the same to the bit.
 
+## landing-dispersion
+
+Milestone 7's run 4, part N5: what OpenRocket's Monte Carlo dialogs show (`gui/simulation/LandingDispersionDialog`,
+`LandingDispersionResultsDialog` and its `MonteCarloMetricsPanel`), for QtRocket's dialogs of `dialogs/simulation/` and
+the exit `MonteCarloExitGolden`. One JSON document, `tests/data/goldens/gui/landing-dispersion/landing-dispersion.json`,
+written whole, from two probes under `xvfb-run` (JDialogs, made and never shown, over an owner never shown) that load the
+designs in the family `optimizer`'s environment (`optimizer/probe/OptimizerEnvironment.java`, compiled with them:
+`probe_sources` in `generate.sh`).
+
+`LandingDispersionSetupProbe` makes the setup dialog over the first simulation of each of the 16 examples of
+`data/examples` (loaded and settled), as the Simulations tab's Monte Carlo button makes it. No example holds Monte Carlo
+settings and OpenRocket's process-wide analysis cache is empty, so every dialog opens with its defaults: 500 runs, a
+random seed (`ThreadLocalRandom`) and the default spreads. The dialogs differ only in their titles (the simulation's
+name), which the generator checks: "setup" holds the walk (`SwingFacts`' format: `SwingEntryPin`; the setup card, as
+`CardLayout` hides the progress card) once, with "randomSeedEntry", the index of the seed field's entry, whose random
+text the generator leaves out after checking that it is a signed 32-bit integer, and the parameter table's 13 rows: the
+five cells as the renderers show them, which are bold (the group) and which editable (the distribution and the spread),
+the "Selected parameter" box's text while the row is selected (the parameter's help, two spaces and the distribution's
+explanation), and the distributions the row's editor offers (`DistributionComboBox` as its renderer shows each item:
+its text, whether it is enabled, its tooltip; Log-normal is disabled on the parameters that are not relative) with the
+editor's selected one. "designs" holds per example, in Java's `File` order, its file, the first simulation's name, the
+number of simulations, and the dialog's title and modality.
+
+`LandingDispersionResultsProbe` runs each case of `tools/openrocket-analysis`' family monte-carlo again as its
+`MonteCarloGoldens` runs it (compiled with the probe: `cases()` and the constant `STABLE_TIME_STEP` by reflection,
+`AnalysisEnvironment.settle()`; the UUIDs seeded with the case's name, the stable options, the settings with one
+thread, `MonteCarloSimulationRunner.run()`), and makes the results dialog over the result with an elapsed time of 0 (a
+new `MonteCarloResult` of the same settings and runs, as OpenRocket's JUnit tests make theirs), so that its runtime label
+reads "Analysis runtime: 0.0 s" as QtRocket's of `GoldenMonteCarloCase::result()` does (U-M7-2: a GUI analysis draws
+QtRocket's own samples; the exit compares the dialogs over OpenRocket's own results). The generator checks that each
+case's CSV export (`LandingDispersionCsvExporter`) is the golden's byte for byte, and its run count, seed, example and
+simulation the golden's, and leaves the CSV out. "results" holds per case, in the goldens' order: the case, example,
+simulation, run count and seed; the dialog's title, modality and elapsed time; its walk of both tabs; per landing body
+of the body combo box, selected in it, its summary text, the landing chart's title, subtitles, axis labels, series (name,
+number of points, whether the legend lists it) and legend, and the run table's columns, their header tooltips
+(`HeaderToolTipTable`'s provider) and rows as the renderers show them (the model's order: no sort); per flight branch of
+the metrics panel, selected in it, the metrics table's columns, header tooltips and rows, and for each row, selected,
+its histogram (title, subtitles, axis labels, the bins' starts, ends and counts, the markers in the foreground layer:
+the 5 % to 95 % interval with its alpha, the nominal and mean values, and the fixed legend's labels) and its box plot
+(the plot type's second item: title, subtitles, axis labels, the category and series keys, the box's mean, median,
+quartiles and regular extremes, the markers and the legend's labels).
+
+The tests compare texts exactly; the bins and the boxes are sums and quotients of the metric values (JFreeChart's
+`HistogramDataset` and `BoxAndWhiskerCalculator`, which QtRocket's `plot/HistogramBins` and `BoxAndWhiskerStatistics`
+port), compared exactly; the markers' quantiles too. No OpenRocket bug that QtRocket fixes changes what the table holds
+(bug 157 is the run table's sort, which the walk does not use; bug 159 changes the metric charts' ranges, which the
+table does not hold; no case meets bug 158).
+
 ## Regenerating
 
 Requirements:
@@ -1561,6 +1610,10 @@ prints does not depend on when the timer fires: each answer runs inside the dial
 transcript holds no time. The in-use messages' design order, a `HashMap`'s of documents, is sorted away.
 `optimizer` (Milestone 7) reseeds from the design's file name before each load (the table shows no UUID); its
 transcripts hold no size and no time, and two runs gave the same table.
+`landing-dispersion` (Milestone 7) reseeds from the design's file name before each load and from the case's name before
+each case's (the results' landing bodies and branches are known by their components' UUIDs, which the CSV the generator
+checks holds); its transcripts hold no size, and the time of the results is 0 by construction (the setup dialog's
+random seed is left out). Two runs gave the same table.
 `figure3d-meshes` (Milestone 6) reseeds from the design's name before each design and from "case <name>" before each
 case (a case builds its design, which draws UUIDs; nothing it prints depends on them: the components are printed in
 tree order); it runs headless, outside any desktop session as the other families, and prints nothing that depends on
@@ -1775,6 +1828,10 @@ its `OptimizerDialogProbe`: the examples settled and their copies' modifiers wit
 the services' own simulation and the first one, the parameters with their keys, and the dialog's walk and modifier
 tree before and after adding three modifiers); its generator applies QtRocket's fix of OpenRocket bug 167 (the default
 range of a negative value) to OpenRocket's values. Two runs of `--check` gave the same table.
+
+Milestone 7's run 4, part N5, added `landing-dispersion` (the Monte Carlo setup dialog over the 16 examples and the
+results dialog over the monte-carlo goldens' own results, run again by the probe and checked against the goldens' CSV
+exports). Two runs of `--check` gave the same table.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,
