@@ -12,6 +12,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,12 +30,14 @@ import java.util.zip.ZipInputStream;
 
 import javax.imageio.ImageIO;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
+import com.google.inject.Key;
 import com.google.inject.Module;
 import com.google.inject.util.Modules;
 
@@ -56,6 +59,8 @@ import info.openrocket.core.logging.WarningSet;
 import info.openrocket.core.material.Material;
 import info.openrocket.core.motor.MotorDigest;
 import info.openrocket.core.motor.ThrustCurveMotor;
+import info.openrocket.core.optimization.rocketoptimization.SimulationModifier;
+import info.openrocket.core.optimization.services.OptimizationServiceHelper;
 import info.openrocket.core.plugin.PluginModule;
 import info.openrocket.core.preferences.ApplicationPreferences;
 import info.openrocket.core.preferences.DocumentPreferences;
@@ -68,7 +73,19 @@ import info.openrocket.core.simulation.FlightDataBranch;
 import info.openrocket.core.simulation.FlightDataType;
 import info.openrocket.core.simulation.FlightEvent;
 import info.openrocket.core.simulation.SimulationOptions;
+import info.openrocket.core.simulation.customexpression.CustomExpression;
+import info.openrocket.core.simulation.extension.SimulationExtension;
+import info.openrocket.core.simulation.extension.SimulationExtensionProvider;
+import info.openrocket.core.simulation.extension.example.AirStart;
+import info.openrocket.core.simulation.extension.example.RollControl;
+import info.openrocket.core.simulation.extension.example.StopSimulation;
+import info.openrocket.core.simulation.montecarlo.MonteCarloDistribution;
+import info.openrocket.core.simulation.montecarlo.MonteCarloParameter;
+import info.openrocket.core.simulation.montecarlo.MonteCarloSettings;
+import info.openrocket.core.simulation.montecarlo.UncertaintySpec;
 import info.openrocket.core.startup.Application;
+import info.openrocket.core.unit.Unit;
+import info.openrocket.core.unit.UnitGroup;
 import info.openrocket.core.util.BuildProperties;
 import info.openrocket.core.util.MathUtil;
 import info.openrocket.core.util.TestRockets;
@@ -83,8 +100,9 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * SimulationsInteropSave of tests/gui/exit/simulations_exit_tests.cpp, DesignTabInteropSave of
  * tests/gui/exit/design_tab_exit_tests.cpp, DesignView3DInteropSave of
  * tests/gui/exit/design_view_3d_exit_tests.cpp, FlightDataInteropSave of
- * tests/gui/exit/flight_data_interop_tests.cpp and View3DSettingsInteropSave of
- * tests/gui/exit/view3d_settings_interop_tests.cpp, named {@code <input>.<form>.ork}, the form being
+ * tests/gui/exit/flight_data_interop_tests.cpp, View3DSettingsInteropSave of
+ * tests/gui/exit/view3d_settings_interop_tests.cpp and the writers of Milestone 7's analysis tools of
+ * tests/gui/exit/analysis_interop_tests.cpp, named {@code <input>.<form>.ork}, the form being
  * {@code zip-data}, {@code zip-nodata}, {@code plain-data} or {@code plain-nodata}) and gets from each the
  * design it gets from its own save of the same input.
  * <p>
@@ -108,17 +126,24 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * input is the example, loaded as for its own saves); and the design whose 3D document preferences QtRocket's GUI
  * set ({@value #GUI_DOCPREFS_INPUT}: the example {@value #GUI_DOCPREFS_EXAMPLE} opened in QtRocket's GUI with its 3D
  * view live, the eleven 3D preferences of {@link #GUI_DOCPREFS} set away from their defaults in View settings, saved
- * with Save as; the input is the example, loaded as for its own saves). Each input is loaded in the environment of
- * its goldens: the harness's (the examples, the flights QtRocket ran, the design with the 3D preferences and the
- * coverage documents), the legacy
+ * with Save as; the input is the example, loaded as for its own saves); and the examples QtRocket's GUI changed with
+ * the tools of Milestone 7 ({@link #GUI_EDITS}, the inputs {@code gui-extensions}, {@code gui-run-custom-expressions},
+ * {@code gui-optimized} and {@code gui-landing-dispersion}: an example opened in QtRocket's GUI, changed there through
+ * its dialogs (a simulation's extensions, the custom expressions with a run of a simulation, Apply optimization, a
+ * simulation's Monte Carlo settings), saved with Save as; the input
+ * is the example, loaded as for its own saves and changed by OpenRocket's own API as QtRocket's GUI changed it,
+ * {@link GuiEdit}). Each input is loaded in the environment of its goldens: the harness's (the examples, the flights
+ * QtRocket ran, the design with the 3D preferences, the examples QtRocket's GUI changed and the coverage documents),
+ * the legacy
  * files' ({@link GoldenDumper#legacyInjector}), the seven motors of TestRockets with no component preset
  * (the test rockets, whose motors are synthetic) or that of OpenRocket's GUI after its start-up, in which
  * tools/openrocket-gui-reference loads the saved design: without a motor and a preset for the from-scratch
  * design (the reference's version 1 bypasses both, {@link #guiInjector}), with the bundled ones for the
  * tabs' scenarios (the start-up of versions 2 to 5, {@link #guiTabInjector}).
  * <p>
- * Per file, with Q OpenRocket's load of QtRocket's save, O its load of the input and OO its load of its
- * own save of O in the same form (the first save of a fresh load, as QtRocket's is):
+ * Per file, with Q OpenRocket's load of QtRocket's save, O its load of the input (for an example QtRocket's GUI
+ * changed, {@link #GUI_EDITS}, with the same changes made by OpenRocket's own API: the reference, {@link GuiEdit})
+ * and OO its load of its own save of O in the same form (the first save of a fresh load, as QtRocket's is):
  * <ul>
  * <li>the load warnings of Q are on the allow-list ({@link #ALLOWED_WARNINGS}: what QtRocket keeps by
  * a decision and OpenRocket warns about), and O gives each of them too; nothing else;</li>
@@ -127,7 +152,8 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * <li>for a save with the document's default storage options, O's defaults save the simulation data
  * where QtRocket's did;</li>
  * <li>OpenRocket's re-save of Q (OpenRocketSaver, with the simulation data) is its re-save of OO, byte
- * for byte, but for the lines of {@link #ALLOWED_RESAVE_CHANGES} (decided deviations), the ids that the
+ * for byte, but for the lines of {@link #ALLOWED_RESAVE_CHANGES} (decided deviations, and the statuses of
+ * the simulations whose extensions QtRocket's GUI changed: OpenRocket bug 136), the ids that the
  * input does not name numbered on both sides (every id for the GUI's from-scratch design, whose
  * component ids QtRocket's GUI drew; for a scenario of the tab, the ids that the design file it opens
  * does not name: the configurations New and Duplicate made), and the {@code <pref>} lines of {@code <docprefs>}
@@ -143,11 +169,18 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * ids in Q and OO (a loader draws the component ids of the formats 1.0 to 1.8, which store none, and
  * OpenRocket's sums follow them in the last bit; the GUI's from-scratch design has other ids than
  * OpenRocket's save of the scenario too; the report lists a comparison it leaves out under "not
- * compared"), and for a scenario of the tab, whose components keep the ids of the file it opens;</li>
+ * compared"), for a scenario of the tab, whose components keep the ids of the file it opens, and for an
+ * example QtRocket's GUI changed (whose rocket Apply optimization changes: OO is the reference);</li>
  * <li>the options of every simulation of Q are those of O (or of OO, where OpenRocket's own save
  * changes them); for an example or a test rocket also, made reproducible as the harness makes them,
  * the options and extensions of the golden simulation documents (and the harness's record of what it
- * changed, for an example);</li>
+ * changed, for an example); for an example QtRocket's GUI changed the options and the harness's record
+ * of the golden simulation documents, and the extensions of O (the reference's);</li>
+ * <li>the custom expressions of Q (each one's name, symbol, unit and expression, in order) are those of O (or of
+ * OO); reported when the document has any;</li>
+ * <li>the landing-dispersion settings of every simulation of Q (its Monte Carlo settings: the run count, the master
+ * seed and each uncertainty's distribution and spread, bit for bit) are those of O (or of OO); reported when a
+ * simulation has any;</li>
  * <li>the stored flight data of every simulation of Q (summary values, warnings, every branch with
  * every value of every type bit for bit, its events) is that of O, or that of OO where OpenRocket's own
  * save changes it (a save without the data, the six decimal places a save writes, ...); but for a flight
@@ -155,9 +188,10 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * (not the input's flight), the summary values QtRocket stored are those OpenRocket computes from the
  * branches it read (or, where the rounding of the branches to the storage precision can change one, agree
  * with the branches within it), OpenRocket's re-save of Q writes the flight's {@code <flightdata>} element as
- * QtRocket's file holds it, line for line but for the summary values of its start tag, and OpenRocket's
- * reload of that re-save has the flight of Q bit for bit; the re-saves of Q and OO are compared without the
- * elements of those flights;</li>
+ * QtRocket's file holds it, line for line but for the summary values of its start tag, OpenRocket's
+ * reload of that re-save has the flight of Q bit for bit, and every column of its branches is one of OpenRocket's
+ * built-in flight data types or, for a design with custom expressions, an expression's of Q, each expression with a
+ * column ({@link #checkRunColumns}); the re-saves of Q and OO are compared without the elements of those flights;</li>
  * <li>the document preferences of Q (its {@code <docprefs>}: the design view's 2D colours, the simulation table's
  * hidden columns, ...) and its document materials are those of O (or of OO); for the design with the 3D
  * preferences ({@value #GUI_DOCPREFS_INPUT}), which no OpenRocket save holds, the document preferences are those
@@ -204,10 +238,11 @@ public final class InteropCheck {
 	 * The kinds of the inputs, by the prefixes of their names: GUI is the GUI's from-scratch design, GUI_TAB a
 	 * design of a scenario of a tab (the Motors &amp; Configuration tab's, the Flight simulations tab's, the Design
 	 * tab's, the Design tab's design view's in 3D), GUI_RUN an example with a flight QtRocket's GUI ran,
-	 * GUI_DOCPREFS the example with the 3D document preferences QtRocket's GUI set.
+	 * GUI_DOCPREFS the example with the 3D document preferences QtRocket's GUI set, GUI_EDIT an example QtRocket's GUI
+	 * changed with the tools of Milestone 7 ({@link GuiEdit}).
 	 */
 	private enum Kind {
-		EXAMPLE, TEST_ROCKET, LEGACY, COVERAGE, GUI, GUI_TAB, GUI_RUN, GUI_DOCPREFS
+		EXAMPLE, TEST_ROCKET, LEGACY, COVERAGE, GUI, GUI_TAB, GUI_RUN, GUI_DOCPREFS, GUI_EDIT
 	}
 
 	/**
@@ -341,16 +376,320 @@ public final class InteropCheck {
 			List.of(DocumentPreferences.PREF_3D_RENDER_QUALITY));
 
 	/**
+	 * What OpenRocket's own API makes of its load of an example to give the design QtRocket's GUI made of it (the
+	 * reference of a {@link GuiEdit}): the change is made on {@code document}, OpenRocket's load of the example, before
+	 * the check describes or saves it; {@code a} names the goldens it may read.
+	 */
+	@FunctionalInterface
+	private interface ReferenceEdit {
+		void apply(Arguments a, OpenRocketDocument document) throws Exception;
+	}
+
+	/**
+	 * An example QtRocket's GUI changed with the tools of Milestone 7 (plan section 14.6, "Interop"), which no manifest
+	 * lists: the example {@code example} (an input of the manifest) opened with File &gt; Open in QtRocket's GUI (an
+	 * application of the test's own, ApplicationSession), changed there through the dialogs a user changes it with,
+	 * the simulations {@code ran} (indices from 0; none for most) run with the Run button of the Flight simulations tab
+	 * on the application's executor, and the design saved with Save as with the storage option the chooser offers:
+	 * the input {@code input} (the writers of tests/gui/exit/analysis_interop_tests.cpp, whose list is kGuiEdits of
+	 * tests/core/goldens/GuiInteropInputs.h). The input is the example, loaded as for its own saves, in the harness's
+	 * environment, and changed by {@code edit} as QtRocket's GUI changed it, through OpenRocket's own API (what
+	 * OpenRocket's dialogs call): O of the check is that reference, OO OpenRocket's load of its own save of it, and
+	 * every check of an example's save applies, the flights of {@code ran} checked as those of a flight QtRocket ran
+	 * ({@link #checkRunFlights}). Its dumps are compared with OO's (the reference's design), its simulations' options
+	 * and the harness's record with the example's golden simulation documents and their extensions with O's.
+	 */
+	private record GuiEdit(String input, String example, Set<Integer> ran, ReferenceEdit edit) {
+	}
+
+	/**
+	 * The examples QtRocket's GUI changed (Milestone 7): a simulation's extensions in the Simulation options tab
+	 * ({@link #extensionsEdit}), the custom expressions of Tools &gt; Custom expressions with a run of the first
+	 * simulation ({@link #customExpressionsEdit}), a stability optimization applied with Apply optimization
+	 * ({@link #optimizedEdit}) and the Monte Carlo settings of the first simulation set in its setup dialog and kept
+	 * with Close ({@link #landingDispersionEdit}).
+	 */
+	private static final List<GuiEdit> GUI_EDITS = List.of(
+			new GuiEdit("gui-extensions", "example-simulation-extensions", Set.of(), InteropCheck::extensionsEdit),
+			new GuiEdit("gui-run-custom-expressions", "example-a-simple-model-rocket", Set.of(0),
+					InteropCheck::customExpressionsEdit),
+			new GuiEdit("gui-optimized", "example-a-simple-model-rocket", Set.of(), InteropCheck::optimizedEdit),
+			new GuiEdit("gui-landing-dispersion", "example-a-simple-model-rocket", Set.of(),
+					InteropCheck::landingDispersionEdit));
+
+	/**
+	 * A custom expression of {@link #GUI_CUSTOM_EXPRESSIONS}: its name, symbol, unit and expression, as the builder's
+	 * fields were typed.
+	 */
+	private record GuiExpression(String name, String symbol, String unit, String expression) {
+	}
+
+	/**
+	 * The custom expressions QtRocket's GUI made for {@code gui-run-custom-expressions}, in their order (New expression
+	 * of Tools &gt; Custom expressions, each typed into the Expression Builder and OK): each with a symbol of its own,
+	 * none of them the name of one of OpenRocket's flight data types (its loader finds a type by its name before it
+	 * looks at the custom expressions), no text with a character XML escapes (OpenRocketSaver writes them as they are);
+	 * the second an expression of the first, the last a mean over a range. The C++ tests' kGuiCustomExpressions of
+	 * tests/core/goldens/GuiInteropInputs.h is the same table (gui_interop_inputs_tests.cpp holds them equal, reading
+	 * the string literals here).
+	 */
+	private static final List<GuiExpression> GUI_CUSTOM_EXPRESSIONS = List.of(
+			new GuiExpression("Interop altitude", "qtrIopH", "m", "h"),
+			new GuiExpression("Interop doubled altitude", "qtrIopTwiceH", "m", "qtrIopH*2"),
+			new GuiExpression("Interop kinetic energy", "qtrIopEk", "J", ".5*m*Vt^2"),
+			new GuiExpression("Interop mean altitude", "qtrIopMeanH", "m", "mean(h[0:t])"));
+
+	/**
+	 * The case of the optimizer goldens (tests/data/goldens/analysis/optimizer/&lt;case&gt;.json, OpenRocket's own run of
+	 * its optimizer, tools/openrocket-analysis) whose optimization QtRocket's GUI ran and applied for
+	 * {@code gui-optimized}: "A simple model rocket", the fin height and the nose cone length for a stability of 2 cal,
+	 * at least 1 cal (the multidirectional search). The C++ tests' kGuiOptimizedCase of
+	 * tests/core/goldens/GuiInteropInputs.h (gui_interop_inputs_tests.cpp holds them equal).
+	 */
+	private static final String GUI_OPTIMIZED_CASE = "seek-2-cal-fin-height-nose-length";
+
+	/**
+	 * The changes QtRocket's GUI made to "Simulation extensions" for {@code gui-extensions} (ExtensionsInteropSave of
+	 * tests/gui/exit/analysis_interop_tests.cpp, each session a settings dialog of its own, opened with the Flight
+	 * simulations tab's Edit and closed with OK), made as OpenRocket's Simulation options tab makes them
+	 * (SimulationOptionsPanel: a configurator's field sets the extension's value through its DoubleModel or IntegerModel,
+	 * in the unit typed; "Copy extension" adds a clone of the extension, "Add extension" the instance of its provider,
+	 * Delete removes it):
+	 * <ol>
+	 * <li>the third simulation ("Roll control + air-start"): its Air-start configured, the launch altitude 250 m, and
+	 * its Roll Control configured, the desired roll rate -20 &deg;/s;</li>
+	 * <li>the first ("No controlling"): "Copy extension" of the third's Air-start, its configurator closed;</li>
+	 * <li>the second ("Active roll control"): its Roll Control deleted, and "Add extension" of a Stop Simulation, whose
+	 * configurator's stop time is typed as 5 s.</li>
+	 * </ol>
+	 * QtRocket's simulations whose extensions changed are outdated (OpenRocket bug 136), OpenRocket's stay loaded:
+	 * the allowed change of the re-saves' status lines.
+	 */
+	private static void extensionsEdit(Arguments a, OpenRocketDocument document) {
+		Simulation third = document.getSimulation(2);
+		AirStart airStart = (AirStart) third.getSimulationExtensions().get(1);
+		airStart.setLaunchAltitude(UnitGroup.UNITS_DISTANCE.getUnit("m").fromUnit(250));
+		RollControl rollControl = (RollControl) third.getSimulationExtensions().get(0);
+		rollControl.setSetPoint(UnitGroup.UNITS_ROLL.getUnit("\u00b0/s").fromUnit(-20));
+		document.getSimulation(0).getSimulationExtensions().add(airStart.clone());
+		Simulation second = document.getSimulation(1);
+		second.getSimulationExtensions().remove(0);
+		StopSimulation stop = (StopSimulation) newExtension(STOP_SIMULATION_ID);
+		stop.setStopTime(5);
+		second.getSimulationExtensions().add(stop);
+	}
+
+	/** The id of the Stop Simulation extension (StopSimulationProvider's). */
+	private static final String STOP_SIMULATION_ID = StopSimulation.class.getName();
+
+	/**
+	 * A new extension of the id {@code id}, as "Add extension" makes it: the instance of the provider that offers the
+	 * id (SimulationExtensionProvider.getInstance()).
+	 */
+	private static SimulationExtension newExtension(String id) {
+		Set<SimulationExtensionProvider> providers = Application.getInjector()
+				.getInstance(new Key<Set<SimulationExtensionProvider>>() {
+				});
+		for (SimulationExtensionProvider provider : providers) {
+			if (provider.getIds().contains(id)) {
+				return provider.getInstance(id);
+			}
+		}
+		throw new IllegalStateException("no provider of the simulation extension " + id);
+	}
+
+	/**
+	 * The custom expressions QtRocket's GUI made for {@code gui-run-custom-expressions}: those of
+	 * {@link #GUI_CUSTOM_EXPRESSIONS}, in order, each added as the Expression Builder's OK adds a new one
+	 * (CustomExpression.addToDocument(), OpenRocketDocument.addCustomExpression()). The run of the first simulation is
+	 * QtRocket's (the flight is compared with OpenRocket's reading of QtRocket's file, {@link #checkRunFlights}).
+	 */
+	private static void customExpressionsEdit(Arguments a, OpenRocketDocument document) {
+		for (GuiExpression expression : GUI_CUSTOM_EXPRESSIONS) {
+			document.addCustomExpression(new CustomExpression(document, expression.name(), expression.symbol(),
+					expression.unit(), expression.expression()));
+		}
+	}
+
+	/**
+	 * The optimization QtRocket's GUI applied for {@code gui-optimized} (Tools &gt; Rocket optimization: the modifiers
+	 * of the case {@link #GUI_OPTIMIZED_CASE} added through the tree, its parameter, goal and stability limit chosen,
+	 * Start, the run to its end, Apply optimization), as OpenRocket's own run of the same case leaves its design
+	 * (GeneralOptimizationDialog: every step modifies the working copy's simulation to the step's new point,
+	 * selectedModifiers.get(i).modify(sim, newPoint.get(i)), and applyDesign() moves the working copy's components
+	 * into the design): each modifier of the case (OptimizationServiceHelper.getSimulationModifiers() of the design,
+	 * found by its component's path and its name, initialize()d on the case's simulation, whose range is the case's)
+	 * modifies the design's simulation to the coordinate of OpenRocket's optimum (the case's result, the point of its
+	 * last step).
+	 */
+	private static void optimizedEdit(Arguments a, OpenRocketDocument document) throws Exception {
+		Path file = a.goldens.resolve("analysis").resolve("optimizer").resolve(GUI_OPTIMIZED_CASE + ".json");
+		JsonObject golden = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		Simulation simulation = document.getSimulation(golden.getAsJsonObject("simulation").get("index").getAsInt());
+		JsonArray modifiers = golden.getAsJsonArray("modifiers");
+		JsonArray optimum = golden.getAsJsonObject("result").getAsJsonArray("optimum");
+		if (modifiers.size() != optimum.size()) {
+			throw new IllegalStateException(file + ": " + modifiers.size() + " modifiers, an optimum of "
+					+ optimum.size() + " coordinates");
+		}
+		List<SimulationModifier> all = new ArrayList<>(OptimizationServiceHelper.getSimulationModifiers(document));
+		for (int i = 0; i < modifiers.size(); i++) {
+			JsonObject wanted = modifiers.get(i).getAsJsonObject();
+			RocketComponent component = componentAtPath(document.getRocket(), wanted.get("path").getAsString());
+			SimulationModifier modifier = null;
+			for (SimulationModifier candidate : all) {
+				if (candidate.getRelatedObject() == component
+						&& candidate.getName().equals(wanted.get("name").getAsString())) {
+					modifier = candidate;
+				}
+			}
+			if (modifier == null) {
+				throw new IllegalStateException(file + ": no modifier " + wanted.get("name").getAsString() + " of "
+						+ component.getName());
+			}
+			modifier.initialize(simulation);
+			if (modifier.getMinValue() != wanted.get("min").getAsDouble()
+					|| modifier.getMaxValue() != wanted.get("max").getAsDouble()) {
+				throw new IllegalStateException(file + ": the range of " + modifier.getName() + " is ["
+						+ modifier.getMinValue() + ", " + modifier.getMaxValue() + "], not the case's");
+			}
+			modifier.modify(simulation, optimum.get(i).getAsDouble());
+		}
+	}
+
+	/** The component at {@code path} of {@code rocket} ("/0/1/4": the child indices from the rocket down). */
+	private static RocketComponent componentAtPath(Rocket rocket, String path) {
+		RocketComponent component = rocket;
+		for (String index : path.substring(1).split("/", -1)) {
+			if (!index.isEmpty()) {
+				component = component.getChild(Integer.parseInt(index));
+			}
+		}
+		return component;
+	}
+
+	/**
+	 * A row of the Monte Carlo setup dialog's parameter table that QtRocket's GUI changed for
+	 * {@code gui-landing-dispersion}: the row of the parameter {@code parameter} (MonteCarloParameter's constant), its
+	 * distribution chosen as {@code distribution} (MonteCarloDistribution's constant; the row's shown one, NORMAL, when
+	 * it is not changed) and its spread typed as {@code spread} in the row's unit (the default unit of its unit group),
+	 * as Java's Double reads it; an empty {@code spread} is not typed (the row keeps its default spread).
+	 */
+	private record GuiSpread(String parameter, String distribution, String spread) {
+	}
+
+	/**
+	 * The run count QtRocket's GUI typed into the Monte Carlo setup dialog for {@code gui-landing-dispersion} (its
+	 * "Dispersed runs" spinner). The C++ tests' kGuiLandingDispersionRuns of tests/core/goldens/GuiInteropInputs.h
+	 * (gui_interop_inputs_tests.cpp holds them equal).
+	 */
+	private static final String GUI_LANDING_DISPERSION_RUNS = "250";
+
+	/**
+	 * The master seed QtRocket's GUI typed into the Monte Carlo setup dialog for {@code gui-landing-dispersion} (its
+	 * "Master seed" field, which Integer.parseInt(text.trim()) reads): a negative one. The C++ tests'
+	 * kGuiLandingDispersionSeed.
+	 */
+	private static final String GUI_LANDING_DISPERSION_SEED = "-271828";
+
+	/**
+	 * The rows QtRocket's GUI changed in the Monte Carlo setup dialog for {@code gui-landing-dispersion}, in the
+	 * table's order: the wind speed uniform, 2.5 m/s; the wind direction 15&deg;; the air density fixed (a spread of
+	 * 0, which leaves it out of the settings); the total mass log-normal, 3 %; the axial CG uniform, 7.5 mm; the thrust
+	 * log-normal with its default spread; the deployment delay uniform, 0.25 s. The other rows keep their defaults
+	 * (normal, the default spreads). The C++ tests' kGuiLandingDispersionSpreads (gui_interop_inputs_tests.cpp holds
+	 * them equal).
+	 */
+	private static final List<GuiSpread> GUI_LANDING_DISPERSION_SPREADS = List.of(
+			new GuiSpread("WIND_SPEED", "UNIFORM", "2.5"),
+			new GuiSpread("WIND_DIRECTION", "NORMAL", "15"),
+			new GuiSpread("AIR_DENSITY", "NORMAL", "0"),
+			new GuiSpread("TOTAL_MASS", "LOG_NORMAL", "3"),
+			new GuiSpread("CG_AXIAL", "UNIFORM", "7.5"),
+			new GuiSpread("THRUST", "LOG_NORMAL", ""),
+			new GuiSpread("DEPLOYMENT_DELAY", "UNIFORM", "0.25"));
+
+	/**
+	 * The default spread of each parameter in SI units, and the unit group of its row, as the Monte Carlo setup
+	 * dialog's createParameterRows() has them (swing gui/simulation/LandingDispersionDialog.java:548-579: the
+	 * dialog is a Swing class, which the harness does not compile).
+	 */
+	private record DispersionRow(MonteCarloParameter parameter, UnitGroup unitGroup, double defaultSpread) {
+	}
+
+	/** The rows of the Monte Carlo setup dialog's parameter table, in its order (createParameterRows()). */
+	private static final List<DispersionRow> DISPERSION_ROWS = List.of(
+			new DispersionRow(MonteCarloParameter.WIND_SPEED, UnitGroup.UNITS_WINDSPEED, 1),
+			new DispersionRow(MonteCarloParameter.WIND_DIRECTION, UnitGroup.UNITS_ANGLE, Math.toRadians(10)),
+			new DispersionRow(MonteCarloParameter.AIR_DENSITY, UnitGroup.UNITS_RELATIVE, 0.02),
+			new DispersionRow(MonteCarloParameter.LAUNCH_GUIDE_ANGLE, UnitGroup.UNITS_ANGLE, Math.toRadians(1)),
+			new DispersionRow(MonteCarloParameter.LAUNCH_GUIDE_DIRECTION, UnitGroup.UNITS_ANGLE, Math.toRadians(5)),
+			new DispersionRow(MonteCarloParameter.TOTAL_MASS, UnitGroup.UNITS_RELATIVE, 0.02),
+			new DispersionRow(MonteCarloParameter.CG_AXIAL, UnitGroup.UNITS_MOTOR_DIMENSIONS, 0.005),
+			new DispersionRow(MonteCarloParameter.AXIAL_DRAG, UnitGroup.UNITS_RELATIVE, 0.10),
+			new DispersionRow(MonteCarloParameter.NORMAL_FORCE, UnitGroup.UNITS_RELATIVE, 0.10),
+			new DispersionRow(MonteCarloParameter.THRUST, UnitGroup.UNITS_RELATIVE, 0.05),
+			new DispersionRow(MonteCarloParameter.IGNITION_DELAY, UnitGroup.UNITS_SHORT_TIME, 0.1),
+			new DispersionRow(MonteCarloParameter.RECOVERY_DRAG, UnitGroup.UNITS_RELATIVE, 0.15),
+			new DispersionRow(MonteCarloParameter.DEPLOYMENT_DELAY, UnitGroup.UNITS_SHORT_TIME, 0.5));
+
+	/**
+	 * The Monte Carlo settings QtRocket's GUI set for {@code gui-landing-dispersion} (LandingDispersionInteropSave of
+	 * tests/gui/exit/analysis_interop_tests.cpp: the Flight simulations tab's Monte Carlo button for the first
+	 * simulation, the run count {@link #GUI_LANDING_DISPERSION_RUNS} and the seed {@link #GUI_LANDING_DISPERSION_SEED}
+	 * typed, the rows of {@link #GUI_LANDING_DISPERSION_SPREADS} changed in the parameter table, Close), as
+	 * OpenRocket's own dialog makes them and Close keeps them: each row's spread in its unit (the default unit of its
+	 * group, {@code unit.toUnit()} of its SI default; createParameterRows() and row(),
+	 * LandingDispersionDialog.java:548-590), a typed one as Java's Double reads it (JTable's number editor; the table
+	 * model's setValueAt()), then the settings built as buildSettings() builds them (:390-416: the run count, the seed
+	 * through Integer.parseInt(text.trim()), every row's distribution with its spread times its unit's multiplier, a
+	 * spread of 0 leaving the parameter out) and saved into the simulation as Close's persistSettings() saves them
+	 * (Simulation.setLandingDispersionSettings(): its status unchanged). The thread count, which no file stores, is
+	 * 1. The analysis never runs.
+	 */
+	private static void landingDispersionEdit(Arguments a, OpenRocketDocument document) {
+		Map<MonteCarloParameter, GuiSpread> typed = new EnumMap<>(MonteCarloParameter.class);
+		for (GuiSpread spread : GUI_LANDING_DISPERSION_SPREADS) {
+			if (typed.put(MonteCarloParameter.valueOf(spread.parameter()), spread) != null) {
+				throw new IllegalStateException("GUI_LANDING_DISPERSION_SPREADS names " + spread.parameter() + " twice");
+			}
+		}
+		MonteCarloSettings.Builder builder = MonteCarloSettings.builder()
+				.runCount(Integer.parseInt(GUI_LANDING_DISPERSION_RUNS))
+				.seed(Integer.parseInt(GUI_LANDING_DISPERSION_SEED.trim()))
+				.threadCount(1);
+		for (DispersionRow row : DISPERSION_ROWS) {
+			Unit unit = row.unitGroup().getDefaultUnit();
+			MonteCarloDistribution distribution = MonteCarloDistribution.NORMAL;
+			double spread = unit.toUnit(row.defaultSpread());
+			GuiSpread change = typed.remove(row.parameter());
+			if (change != null) {
+				distribution = MonteCarloDistribution.valueOf(change.distribution());
+				if (!change.spread().isEmpty()) {
+					spread = Double.parseDouble(change.spread());
+				}
+			}
+			builder.uncertainty(row.parameter(), distribution, spread * unit.getMultiplier());
+		}
+		if (!typed.isEmpty()) {
+			throw new IllegalStateException("no row of the setup dialog for " + typed.keySet());
+		}
+		document.getSimulation(0).setLandingDispersionSettings(builder.build());
+	}
+
+	/**
 	 * An input of the manifest, or a design of the GUI: what OpenRocket loads as the input ({@code source}),
 	 * the golden simulation documents of an example or a test rocket ({@code simulations}, relative to the
 	 * goldens; an example's for a flight QtRocket ran), the failure of OpenRocket's archive of a legacy file
 	 * ({@code archiveError}, or null), for a scenario of a tab the design file it opens ({@code opened}, whose
 	 * ids the saves keep; null otherwise), the example whose goldens describe the design ({@code example}: an
-	 * example's own name, the example of a flight QtRocket ran; null otherwise) and the simulations QtRocket ran
-	 * ({@code ran}: those of a flight QtRocket ran, empty otherwise).
+	 * example's own name, the example of a flight QtRocket ran or of an example QtRocket's GUI changed; null
+	 * otherwise), the simulations QtRocket ran ({@code ran}: those of a flight QtRocket ran or of an example QtRocket's
+	 * GUI changed, empty otherwise) and, for an example QtRocket's GUI changed, what OpenRocket's API makes of the
+	 * input's load to give the reference ({@code edit}, {@link GuiEdit}; null otherwise).
 	 */
 	private record Input(String name, Kind kind, Path source, List<String> simulations, String archiveError,
-			Path opened, String example, Set<Integer> ran) {
+			Path opened, String example, Set<Integer> ran, ReferenceEdit edit) {
 	}
 
 	/** How QtRocket saved a file: as an .ork archive or as plain XML, with the simulation data or without. */
@@ -395,14 +734,26 @@ public final class InteropCheck {
 	private record AllowedChange(String input, String ownLine, String qtRocketLine, String name, String decision) {
 	}
 
-	/** The differences of the re-saves that a decided deviation makes (the lines without indentation). */
+	/** The short name of the allowance of the statuses of OpenRocket bug 136. */
+	private static final String BUG_136 = "bug 136";
+
+	/**
+	 * The differences of the re-saves that a decided deviation or a fixed OpenRocket bug makes (the lines without
+	 * indentation).
+	 */
 	private static final List<AllowedChange> ALLOWED_RESAVE_CHANGES = List.of(
 			new AllowedChange("legacy-v1-7-simulation-extensions-and-scripting",
 					"<entry key=\"enabled\" type=\"boolean\">true</entry>",
 					"<entry key=\"enabled\" type=\"boolean\">false</entry>", "D1 and E4",
 					"decisions D1 and E4: QtRocket runs no script and disables every enabled script with code on "
 							+ "load, the roll control script OpenRocket trusts by its hash included, so its save "
-							+ "writes it disabled"));
+							+ "writes it disabled"),
+			new AllowedChange("gui-extensions", "<simulation status=\"loaded\">",
+					"<simulation status=\"outdated\">", BUG_136,
+					"OpenRocket bug 136, which QtRocket fixes: a simulation whose extensions changed is out of date "
+							+ "(Simulation::notifyExtensionsChanged(), its record's SimulationExtensionSnapshot), "
+							+ "so QtRocket's save writes it outdated; OpenRocket's Simulation.getStatus() compares the "
+							+ "options and the configuration alone, so its simulation stays loaded"));
 
 	/** A thrust curve of an archive whose digest OpenRocket's RockSim writer does not keep. */
 	private record AllowedCurve(String input, String entry) {
@@ -444,7 +795,7 @@ public final class InteropCheck {
 	 * that differs fails the check, so that an allowance cannot hide a new case of its kind.
 	 */
 	private static final Map<String, Integer> EXPECTED_ALLOWANCES = Map.of("U8", 13, "D1 and E4", 2,
-			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 9);
+			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 13, BUG_136, 3);
 
 	/** A synthetic digest of TestRockets, as the name of an entry gives it: "digest A8 test". */
 	private static final Pattern SYNTHETIC_DIGEST = Pattern.compile("digest [A-Z][0-9]+ test");
@@ -489,7 +840,7 @@ public final class InteropCheck {
 			Injector guiTab) {
 		Injector of(Kind kind) {
 			return switch (kind) {
-				case EXAMPLE, COVERAGE, GUI_RUN, GUI_DOCPREFS -> harness;
+				case EXAMPLE, COVERAGE, GUI_RUN, GUI_DOCPREFS, GUI_EDIT -> harness;
 				case LEGACY -> legacy;
 				case TEST_ROCKET -> testRockets;
 				case GUI -> gui;
@@ -548,8 +899,9 @@ public final class InteropCheck {
 				Report report = new Report(file);
 				report.failures.add("not checked: the file name (<input>.<form>.ork) names no input of the manifest "
 						+ "(or " + GUI_INPUT + ", gui-<scenario> of " + GUI_TAB_SCENARIOS + ", a flight of "
-						+ GUI_RUNS.stream().map(GuiRun::input).toList() + " or " + GUI_DOCPREFS_INPUT
-						+ ") with that form, or a second save of one kind");
+						+ GUI_RUNS.stream().map(GuiRun::input).toList() + ", " + GUI_DOCPREFS_INPUT + " or one of "
+						+ GUI_EDITS.stream().map(GuiEdit::input).toList() + ") with that form, or a second save of one "
+						+ "kind");
 				reports.add(report);
 			}
 		}
@@ -709,10 +1061,11 @@ public final class InteropCheck {
 
 	/**
 	 * The inputs of the manifest: "inputs" (examples and test rockets), then "resaves.inputs"; and last the
-	 * GUI's from-scratch design, the designs of the tabs' scenarios, the flights QtRocket's GUI ran and the design
-	 * with the 3D document preferences its GUI set, which the manifest does not list. Throws IllegalStateException
-	 * when the design file a scenario opens is not the one of its reference, the example of a flight or of the 3D
-	 * preferences is no input of the manifest, {@link #GUI_DOCPREFS} is no table of the 3D preferences, or
+	 * GUI's from-scratch design, the designs of the tabs' scenarios, the flights QtRocket's GUI ran, the design
+	 * with the 3D document preferences its GUI set and the examples its GUI changed ({@link #GUI_EDITS}), which the
+	 * manifest does not list. Throws IllegalStateException when the design file a scenario opens is not the one of
+	 * its reference, the example of a flight, of the 3D preferences or of a change is no input of the manifest,
+	 * {@link #GUI_DOCPREFS} is no table of the 3D preferences, or
 	 * {@link #BUG_126_DROPPED_DOCPREFS} names another input than those it may ({@link #checkBug126Table}).
 	 */
 	private static List<Input> inputs(Arguments a, JsonObject manifest) throws IOException {
@@ -729,7 +1082,7 @@ public final class InteropCheck {
 			Path source = example ? a.examples.resolve(fileName(o.get("source").getAsString()))
 					: a.goldens.resolve(o.get("resave").getAsString());
 			Input input = new Input(name, example ? Kind.EXAMPLE : Kind.TEST_ROCKET, source, simulations, null, null,
-					example ? name : null, Set.of());
+					example ? name : null, Set.of(), null);
 			inputs.add(input);
 			if (example) {
 				examples.put(name, input);
@@ -744,14 +1097,14 @@ public final class InteropCheck {
 			String archiveError = legacy && !o.get("archiveError").isJsonNull() ? o.get("archiveError").getAsString()
 					: null;
 			inputs.add(new Input(name, legacy ? Kind.LEGACY : Kind.COVERAGE, source, List.of(), archiveError, null,
-					null, Set.of()));
+					null, Set.of(), null));
 		}
 		inputs.add(new Input(GUI_INPUT, Kind.GUI, a.goldens.resolve(GUI_REFERENCE), List.of(), null, null, null,
-				Set.of()));
+				Set.of(), null));
 		for (String scenario : GUI_TAB_SCENARIOS) {
 			Path directory = a.goldens.resolve("gui").resolve(scenario);
 			inputs.add(new Input("gui-" + scenario, Kind.GUI_TAB, directory.resolve("rocket.ork"), List.of(), null,
-					openedFile(a, directory), null, Set.of()));
+					openedFile(a, directory), null, Set.of(), null));
 		}
 		for (GuiRun run : GUI_RUNS) {
 			Input example = examples.get(run.example());
@@ -760,7 +1113,7 @@ public final class InteropCheck {
 						+ " is no input of the manifest");
 			}
 			inputs.add(new Input(run.input(), Kind.GUI_RUN, example.source(), example.simulations(), null, null,
-					example.name(), run.simulations()));
+					example.name(), run.simulations(), null));
 		}
 		checkGuiDocprefsTable();
 		Input docprefsExample = examples.get(GUI_DOCPREFS_EXAMPLE);
@@ -769,7 +1122,16 @@ public final class InteropCheck {
 					+ " is no input of the manifest");
 		}
 		inputs.add(new Input(GUI_DOCPREFS_INPUT, Kind.GUI_DOCPREFS, docprefsExample.source(),
-				docprefsExample.simulations(), null, null, docprefsExample.name(), Set.of()));
+				docprefsExample.simulations(), null, null, docprefsExample.name(), Set.of(), null));
+		for (GuiEdit edit : GUI_EDITS) {
+			Input example = examples.get(edit.example());
+			if (example == null) {
+				throw new IllegalStateException("the example " + edit.example() + " of " + edit.input()
+						+ " is no input of the manifest");
+			}
+			inputs.add(new Input(edit.input(), Kind.GUI_EDIT, example.source(), example.simulations(), null, null,
+					example.name(), edit.ran(), edit.edit()));
+		}
 		checkBug126Table(inputs);
 		return inputs;
 	}
@@ -930,7 +1292,7 @@ public final class InteropCheck {
 
 	/**
 	 * The saved files of {@code input}: its archive (with or without data, as the document's default storage
-	 * options save it; a legacy file's and a flight QtRocket ran with data) and, for an example, its plain XML
+	 * options save it; a legacy file's and one with a flight QtRocket ran with data) and, for an example, its plain XML
 	 * without data; for a legacy file whose archive OpenRocket cannot save, its plain XML with data instead. A
 	 * file that is missing is a failed report of its own.
 	 */
@@ -938,7 +1300,7 @@ public final class InteropCheck {
 		List<List<String>> choices = new ArrayList<>();
 		if (input.kind() == Kind.LEGACY) {
 			choices.add(List.of(input.archiveError() == null ? "zip-data" : "plain-data"));
-		} else if (input.kind() == Kind.GUI_RUN) {
+		} else if (!input.ran().isEmpty()) {
 			// The flight is the point: an archive with the simulation data.
 			choices.add(List.of("zip-data"));
 		} else {
@@ -968,11 +1330,12 @@ public final class InteropCheck {
 	/**
 	 * What is compared of a loaded document: the numbers of its components and simulations, the component ids,
 	 * the simulations' options and flight data, the decal images ({@link #decals}), the document preferences
-	 * ({@link #documentPreferences}) and the document materials ({@link #documentMaterials}).
+	 * ({@link #documentPreferences}), the document materials ({@link #documentMaterials}), the custom expressions
+	 * ({@link #customExpressions}) and the simulations' landing-dispersion settings ({@link #landingDispersions}).
 	 */
 	private record Described(int components, List<String> componentIds, int simulations, List<String> options,
 			List<List<String>> flightData, List<String> decals, List<String> documentPreferences,
-			List<String> documentMaterials) {
+			List<String> documentMaterials, List<String> customExpressions, List<String> landingDispersions) {
 	}
 
 	/** One load: the document and the texts of its warnings. */
@@ -1000,6 +1363,12 @@ public final class InteropCheck {
 			}
 			DeterministicUuids.reseed(input.name() + "/original");
 			Loaded original = load(originalFile);
+			if (input.edit() != null) {
+				// The reference of an example QtRocket's GUI changed: OpenRocket's API makes the same changes.
+				input.edit().apply(a, original.document());
+				report.checked.add("the reference: OpenRocket's load of " + input.example() + " changed by OpenRocket's "
+						+ "own API as QtRocket's GUI changed it");
+			}
 			Described o = describe(original.document());
 			checkDefaultOptions(input, form, original.document(), report);
 			saveOwn(original.document(), form, own);
@@ -1016,7 +1385,10 @@ public final class InteropCheck {
 			checkFlightData(q, o, oo, input.ran(), report);
 			if (!input.ran().isEmpty()) {
 				checkRunFlights(input, saved, qtRocket.document(), q, o, work, report);
+				checkRunColumns(input, qtRocket.document(), report);
 			}
+			checkCustomExpressions(q, o, oo, report);
+			checkLandingDispersions(q, o, oo, report);
 			checkDecals(q, o, oo, report);
 			DocprefsReference docprefs = input.kind() == Kind.GUI_DOCPREFS
 					? guiDocprefsReference(input, originalFile, form, ownWithDocprefs)
@@ -1042,7 +1414,7 @@ public final class InteropCheck {
 				default -> idsOf(documentText(originalFile));
 			};
 			checkResaves(input, inputIds, qtRocket.document(), ownLoad.document(), docprefs, report);
-			checkGoldenSimulations(a, input, qtRocket.document(), report);
+			checkGoldenSimulations(a, input, qtRocket.document(), original.document(), report);
 			checkDumps(a, input, inputIds, qtRocket, ownLoad, q, oo, report);
 		} catch (Exception e) {
 			report.failures.add("the check stopped: " + e);
@@ -1158,7 +1530,50 @@ public final class InteropCheck {
 			flightData.add(flightData(simulation.getSimulatedData(), index));
 		}
 		return new Described(index.components().size(), ids, document.getSimulations().size(), options, flightData,
-				decals(document), documentPreferences(document), documentMaterials(document));
+				decals(document), documentPreferences(document), documentMaterials(document),
+				customExpressions(document), landingDispersions(document));
+	}
+
+	/**
+	 * The landing-dispersion settings of the document's simulations that have any
+	 * (Simulation.getLandingDispersionSettings()), in the simulations' order, each as "simulation &lt;index&gt;: runs
+	 * &lt;count&gt;, seed &lt;seed&gt;" followed by each uncertainty in MonteCarloParameter's order as ", &lt;PARAMETER&gt;
+	 * &lt;DISTRIBUTION&gt; &lt;spread&gt;" (the spread's Double.toString(), every bit of it; the thread count, which no
+	 * file stores, left out).
+	 */
+	private static List<String> landingDispersions(OpenRocketDocument document) {
+		List<String> lines = new ArrayList<>();
+		List<Simulation> simulations = document.getSimulations();
+		for (int i = 0; i < simulations.size(); i++) {
+			MonteCarloSettings settings = simulations.get(i).getLandingDispersionSettings();
+			if (settings == null) {
+				continue;
+			}
+			StringBuilder line = new StringBuilder("simulation " + i + ": runs " + settings.getRunCount() + ", seed "
+					+ settings.getSeed());
+			for (MonteCarloParameter parameter : MonteCarloParameter.values()) {
+				UncertaintySpec uncertainty = settings.getUncertainties().get(parameter);
+				if (uncertainty != null) {
+					line.append(", ").append(parameter.name()).append(' ').append(uncertainty.distribution().name())
+							.append(' ').append(Double.toString(uncertainty.spread()));
+				}
+			}
+			lines.add(line.toString());
+		}
+		return lines;
+	}
+
+	/**
+	 * The custom expressions of the document (OpenRocketDocument.getCustomExpressions()), in their order (the order
+	 * of their calculation), each as "name [symbol] unit = expression".
+	 */
+	private static List<String> customExpressions(OpenRocketDocument document) {
+		List<String> expressions = new ArrayList<>();
+		for (CustomExpression expression : document.getCustomExpressions()) {
+			expressions.add(expression.getName() + " [" + expression.getSymbol() + "] " + expression.getUnit() + " = "
+					+ expression.getExpressionString());
+		}
+		return expressions;
 	}
 
 	/**
@@ -1818,6 +2233,91 @@ public final class InteropCheck {
 		}
 	}
 
+	/**
+	 * The columns of the flights QtRocket ran (the simulations {@code input.ran()}) in OpenRocket's load of QtRocket's
+	 * save {@code q}: each type of each branch is one of OpenRocket's built-in flight data types (one with a save key,
+	 * FlightDataType.getTypeBySaveKey()) or the type of one of q's custom expressions, as OpenRocket's loader finds a
+	 * column by its name (FlightDataBranchHandler.findFlightDataType(): its built-in types, then the document's custom
+	 * expressions, else a type of its own with the symbol "Unknown"), and each custom expression of q has its column in
+	 * every branch (a run computes every expression at every step, CustomExpressionSimulationListener).
+	 */
+	private static void checkRunColumns(Input input, OpenRocketDocument q, Report report) {
+		List<FlightDataType> expressionTypes = new ArrayList<>();
+		for (CustomExpression expression : q.getCustomExpressions()) {
+			expressionTypes.add(expression.getType());
+		}
+		int failures = report.failures.size();
+		for (int i : new TreeSet<>(input.ran())) {
+			FlightData data = i < q.getSimulations().size() ? q.getSimulations().get(i).getSimulatedData() : null;
+			if (data == null) {
+				continue;
+			}
+			for (int b = 0; b < data.getBranchCount(); b++) {
+				FlightDataBranch branch = data.getBranch(b);
+				List<FlightDataType> types = List.of(branch.getTypes());
+				for (FlightDataType type : types) {
+					if (!isBuiltIn(type) && !containsSame(expressionTypes, type)) {
+						report.failures.add("the flight QtRocket ran of simulation " + i + ", branch " + b + ": the "
+								+ "column " + type.getName() + " [" + type.getSymbol() + "] is neither one of "
+								+ "OpenRocket's flight data types nor a custom expression's of the design");
+					}
+				}
+				for (FlightDataType type : expressionTypes) {
+					if (!containsSame(types, type)) {
+						report.failures.add("the flight QtRocket ran of simulation " + i + ", branch " + b + " has no "
+								+ "column of the custom expression " + type.getName());
+					}
+				}
+			}
+		}
+		if (report.failures.size() == failures) {
+			report.checked.add("the columns of the flights QtRocket ran " + new TreeSet<>(input.ran()) + " are "
+					+ "OpenRocket's built-in flight data types" + (expressionTypes.isEmpty() ? ""
+							: " and the " + expressionTypes.size() + " custom expressions' of the design, each with "
+									+ "its column (FlightDataBranchHandler finds them by name)"));
+		}
+	}
+
+	/** Whether {@code type} is one of OpenRocket's built-in flight data types: the type of its save key. */
+	private static boolean isBuiltIn(FlightDataType type) {
+		return type.getSaveKey() != null && FlightDataType.getTypeBySaveKey(type.getSaveKey()) == type;
+	}
+
+	/** Whether {@code types} holds {@code type} itself. */
+	private static boolean containsSame(List<FlightDataType> types, FlightDataType type) {
+		for (FlightDataType candidate : types) {
+			if (candidate == type) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The custom expressions of Q against those of O and OO; reported when the document has any. */
+	private static void checkCustomExpressions(Described q, Described o, Described oo, Report report) {
+		String verdict = verdict(q.customExpressions(), o.customExpressions(), oo.customExpressions());
+		if (verdict == null) {
+			report.failures.add("the custom expressions differ from OpenRocket's: "
+					+ firstDifference(q.customExpressions(), oo.customExpressions()));
+		} else if (!q.customExpressions().isEmpty()) {
+			report.checked.add(q.customExpressions().size() + " custom expressions as OpenRocket's "
+					+ (verdict.equals("original") ? "load of the input" : "own save") + ": " + q.customExpressions());
+		}
+	}
+
+	/** The landing-dispersion settings of Q against those of O and OO; reported when a simulation has any. */
+	private static void checkLandingDispersions(Described q, Described o, Described oo, Report report) {
+		String verdict = verdict(q.landingDispersions(), o.landingDispersions(), oo.landingDispersions());
+		if (verdict == null) {
+			report.failures.add("the landing-dispersion settings differ from OpenRocket's: "
+					+ firstDifference(q.landingDispersions(), oo.landingDispersions()));
+		} else if (!q.landingDispersions().isEmpty()) {
+			report.checked.add(q.landingDispersions().size() + " simulations' landing-dispersion settings as "
+					+ "OpenRocket's " + (verdict.equals("original") ? "load of the input" : "own save") + ": "
+					+ q.landingDispersions());
+		}
+	}
+
 	private static void checkDecals(Described q, Described o, Described oo, Report report) {
 		String verdict = verdict(q.decals(), o.decals(), oo.decals());
 		if (verdict == null) {
@@ -2457,15 +2957,17 @@ public final class InteropCheck {
 	}
 
 	/**
-	 * For an example, a flight QtRocket ran of an example, the example with the 3D preferences QtRocket's GUI set, or
-	 * a test rocket: the options and extensions of every simulation of Q, made reproducible as the harness makes them
-	 * (SimulationDumper.makeReproducible), are those of the golden simulation document; for an example (whose re-save
-	 * was written before the harness changed the options) also the harness's record of what it changed.
+	 * For an example, a flight QtRocket ran of an example, the example with the 3D preferences QtRocket's GUI set, an
+	 * example QtRocket's GUI changed, or a test rocket: the options and extensions of every simulation of Q, made
+	 * reproducible as the harness makes them (SimulationDumper.makeReproducible), are those of the golden simulation
+	 * document; for an example (whose re-save was written before the harness changed the options) also the harness's
+	 * record of what it changed. For an example QtRocket's GUI changed, the extensions are those of the reference
+	 * {@code reference} (O: the example with the changes OpenRocket's API made), in the goldens' form.
 	 */
-	private static void checkGoldenSimulations(Arguments a, Input input, OpenRocketDocument q, Report report)
-			throws IOException {
+	private static void checkGoldenSimulations(Arguments a, Input input, OpenRocketDocument q,
+			OpenRocketDocument reference, Report report) throws IOException {
 		if (input.kind() != Kind.EXAMPLE && input.kind() != Kind.GUI_RUN && input.kind() != Kind.GUI_DOCPREFS
-				&& input.kind() != Kind.TEST_ROCKET) {
+				&& input.kind() != Kind.GUI_EDIT && input.kind() != Kind.TEST_ROCKET) {
 			return;
 		}
 		List<Simulation> simulations = q.getSimulations();
@@ -2481,22 +2983,29 @@ public final class InteropCheck {
 			Map<String, Object> harness = SimulationDumper.makeReproducible(options);
 			compareJson("simulation " + i + " options", SimulationDumper.options(options), golden.get("options"),
 					report);
+			JsonElement extensions = input.kind() == Kind.GUI_EDIT
+					? JsonParser.parseString(new String(
+							Json.bytes(SimulationDumper.extensions(reference.getSimulations().get(i))),
+							StandardCharsets.UTF_8))
+					: golden.get("extensions");
 			compareJson("simulation " + i + " extensions", SimulationDumper.extensions(simulations.get(i)),
-					golden.get("extensions"), report);
-			if (input.kind() == Kind.EXAMPLE || input.kind() == Kind.GUI_RUN || input.kind() == Kind.GUI_DOCPREFS) {
+					extensions, report);
+			if (input.kind() == Kind.EXAMPLE || input.kind() == Kind.GUI_RUN || input.kind() == Kind.GUI_DOCPREFS
+					|| input.kind() == Kind.GUI_EDIT) {
 				compareJson("simulation " + i + " harness", harness, golden.get("harness"), report);
 			}
 		}
 		if (report.failures.size() == failures) {
-			report.checked.add("the options and extensions of " + simulations.size()
-					+ " simulations as the golden simulations'");
+			report.checked.add("the options " + (input.kind() == Kind.GUI_EDIT ? "" : "and extensions ") + "of "
+					+ simulations.size() + " simulations as the golden simulations'"
+					+ (input.kind() == Kind.GUI_EDIT ? ", their extensions as the reference's" : ""));
 		}
 	}
 
 	private static void compareJson(String what, Object ours, JsonElement golden, Report report) {
 		JsonElement parsed = JsonParser.parseString(new String(Json.bytes(ours), StandardCharsets.UTF_8));
 		if (!parsed.equals(golden)) {
-			report.failures.add(what + ": " + parsed + ", the goldens " + golden);
+			report.failures.add(what + ": " + parsed + ", expected " + golden);
 		}
 	}
 

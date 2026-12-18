@@ -4,9 +4,14 @@
 // "Interop check") whose saves the GUI tests write, which no manifest lists: InteropCheck's names
 // for them, which the GUI's DISABLED_ writers (tests/gui/exit/*InteropSave*) give their files
 // (<input>.<form>.ork) and the core's writer (OrkInteropSaves of ork_interop_saves_tests.cpp)
-// removes as the saves of an earlier run before it writes its own; and the table of the 3D
+// removes as the saves of an earlier run before it writes its own; the table of the 3D
 // document preferences the GUI's writer of kGuiDocprefsInput sets (kGuiDocprefs), which
-// InteropCheck expects in its save.
+// InteropCheck expects in its save; and the examples the GUI's writers of Milestone 7 change with
+// its analysis tools (kGuiEdits), with the custom expressions one of them makes
+// (kGuiCustomExpressions), the optimizer golden whose optimization another applies
+// (kGuiOptimizedCase) and the Monte Carlo settings the last one types (kGuiLandingDispersionRuns,
+// kGuiLandingDispersionSeed, kGuiLandingDispersionSpreads), which InteropCheck's references make
+// through OpenRocket's own API.
 
 #include <array>
 #include <cstddef>
@@ -20,6 +25,8 @@
 
 #include "QtRocket/figure3d/RenderQuality.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
 #include "QtRocket/util/Color.h"
 #include "figure3d/Figure3DMaterialSupport.h"
 #include "goldens/GoldenGuiReference.h"
@@ -201,6 +208,196 @@ inline constexpr std::array<GuiDocpref, 11> kGuiDocprefs{
     return std::nullopt;
 }
 
+/// An example QtRocket's GUI changes with the analysis tools of Milestone 7 (plan section 14.6,
+/// "Interop"; the writers of tests/gui/exit/analysis_interop_tests.cpp, InteropCheck.GUI_EDITS, the
+/// same list): the example opened with File > Open in an application of the test's own
+/// (exit/InteropApplication.h), changed through the dialogs a user changes it with, its first
+/// simulation run with the Run button of the Flight simulations tab on the application's executor
+/// when runsFirstSimulation says so, and the design saved with Save as with the storage option the
+/// chooser offers ("<input>.zip-data.ork": the examples save their simulation data). InteropCheck
+/// has OpenRocket load the example and make the same changes through its own API (the reference,
+/// its ReferenceEdit) and compares QtRocket's save with that reference and OpenRocket's own save of
+/// it; a run's flight as a flight of kGuiFlightRuns is compared.
+struct GuiEdit
+{
+    /// InteropCheck's name of the save's input ("gui-extensions").
+    std::string_view input;
+    /// The example's input of the goldens' manifest ("example-simulation-extensions"),
+    /// findGoldenExample() of GoldenExamples.h.
+    std::string_view example;
+    /// Whether the writer runs the example's first simulation (InteropCheck's ran: Set.of(0); else
+    /// Set.of()).
+    bool runsFirstSimulation{false};
+};
+
+/// The input of the extensions QtRocket's GUI added, configured, copied and deleted in the
+/// Simulation options tab of "Simulation extensions" (ExtensionsInteropSave).
+inline constexpr std::string_view kGuiExtensionsInput = "gui-extensions";
+
+/// The input of the custom expressions QtRocket's GUI made with Tools > Custom expressions on "A
+/// simple model rocket" (kGuiCustomExpressions), its first simulation run with them
+/// (CustomExpressionsInteropSave): the flight's columns of the expressions saved with it.
+inline constexpr std::string_view kGuiRunCustomExpressionsInput = "gui-run-custom-expressions";
+
+/// The input of the stability optimization of kGuiOptimizedCase that QtRocket's GUI ran with Tools
+/// > Rocket optimization on "A simple model rocket" and applied with Apply optimization
+/// (OptimizedInteropSave): the design's new dimensions.
+inline constexpr std::string_view kGuiOptimizedInput = "gui-optimized";
+
+/// The input of the Monte Carlo settings QtRocket's GUI set for the first simulation of "A simple
+/// model rocket" in its setup dialog (the Flight simulations tab's Monte Carlo button; the run
+/// count kGuiLandingDispersionRuns and the seed kGuiLandingDispersionSeed typed, the rows of
+/// kGuiLandingDispersionSpreads changed in the parameter table) and kept with Close, without a run
+/// (LandingDispersionInteropSave): the save's <landingdispersion>.
+inline constexpr std::string_view kGuiLandingDispersionInput = "gui-landing-dispersion";
+
+/// The examples QtRocket's GUI changes, in InteropCheck's order (InteropCheck.GUI_EDITS: the
+/// GuiInteropInputs test holds each input and example to it).
+inline constexpr std::array<GuiEdit, 4> kGuiEdits{
+    GuiEdit{.input               = kGuiExtensionsInput,
+            .example             = "example-simulation-extensions",
+            .runsFirstSimulation = false},
+    GuiEdit{.input               = kGuiRunCustomExpressionsInput,
+            .example             = "example-a-simple-model-rocket",
+            .runsFirstSimulation = true},
+    GuiEdit{.input               = kGuiOptimizedInput,
+            .example             = "example-a-simple-model-rocket",
+            .runsFirstSimulation = false},
+    GuiEdit{.input               = kGuiLandingDispersionInput,
+            .example             = "example-a-simple-model-rocket",
+            .runsFirstSimulation = false}};
+
+/// The edit of kGuiEdits of the input @p input, or null.
+[[nodiscard]] constexpr const GuiEdit* findGuiEdit(std::string_view input) noexcept
+{
+    for (const GuiEdit& edit : kGuiEdits)
+    {
+        if (edit.input == input)
+        {
+            return &edit;
+        }
+    }
+    return nullptr;
+}
+
+/// A custom expression of kGuiCustomExpressions: its name, symbol, unit and expression, as the
+/// Expression Builder's fields are typed.
+struct GuiCustomExpression
+{
+    std::string_view name;
+    std::string_view symbol;
+    std::string_view unit;
+    std::string_view expression;
+};
+
+/// The custom expressions the writer of kGuiRunCustomExpressionsInput makes, in order (New
+/// expression, each typed into the Expression Builder, OK), which InteropCheck's reference adds
+/// (InteropCheck.GUI_CUSTOM_EXPRESSIONS, the same table: the GuiInteropInputs test holds them
+/// equal): each with a symbol of its own (its type goes into the process-wide registry of flight
+/// data types), no name one of OpenRocket's flight data types' (its loader finds a column's type by
+/// its name before it looks at the custom expressions), no text with a character XML escapes
+/// (OpenRocket's saver writes them unescaped). The first is the altitude
+/// (CustomExpressionColumnChecks.h's altitudeExpressionProblem() checks its column), the second an
+/// expression of the first, the last a mean over a range.
+inline constexpr std::array<GuiCustomExpression, 4> kGuiCustomExpressions{
+    GuiCustomExpression{
+        .name = "Interop altitude", .symbol = "qtrIopH", .unit = "m", .expression = "h"},
+    GuiCustomExpression{.name       = "Interop doubled altitude",
+                        .symbol     = "qtrIopTwiceH",
+                        .unit       = "m",
+                        .expression = "qtrIopH*2"},
+    GuiCustomExpression{.name       = "Interop kinetic energy",
+                        .symbol     = "qtrIopEk",
+                        .unit       = "J",
+                        .expression = ".5*m*Vt^2"},
+    GuiCustomExpression{.name       = "Interop mean altitude",
+                        .symbol     = "qtrIopMeanH",
+                        .unit       = "m",
+                        .expression = "mean(h[0:t])"}};
+
+/// The case of the optimizer goldens (tests/data/goldens/analysis/optimizer/, GoldenOptimizer.h's
+/// loadGoldenOptimizerCase()) whose optimization the writer of kGuiOptimizedInput runs through
+/// the Rocket optimization dialog (its path checked against the case's) and applies, and whose
+/// optimum InteropCheck's reference applies through OpenRocket's modifiers
+/// (InteropCheck.GUI_OPTIMIZED_CASE): "A simple model rocket", the fin height and the nose cone
+/// length for a stability of 2 cal, at least 1 cal (the multidirectional search, stability only:
+/// no flight).
+inline constexpr std::string_view kGuiOptimizedCase = "seek-2-cal-fin-height-nose-length";
+
+/// The run count the writer of kGuiLandingDispersionInput types into the Monte Carlo setup
+/// dialog's "Dispersed runs" spinner (InteropCheck.GUI_LANDING_DISPERSION_RUNS: the
+/// GuiInteropInputs test holds them equal): away from the dialog's default of 500.
+inline constexpr std::string_view kGuiLandingDispersionRuns = "250";
+
+/// The master seed the writer of kGuiLandingDispersionInput types into the setup dialog's "Master
+/// seed" field (InteropCheck.GUI_LANDING_DISPERSION_SEED): a negative one, which the save writes
+/// signed.
+inline constexpr std::string_view kGuiLandingDispersionSeed = "-271828";
+
+/// A row of the Monte Carlo setup dialog's parameter table that the writer of
+/// kGuiLandingDispersionInput changes: the row of the parameter named @c parameter (Java's
+/// MonteCarloParameter constant, monteCarloParameterName()), its distribution chosen as
+/// @c distribution (Java's MonteCarloDistribution constant, monteCarloDistributionName(); a row
+/// shows NORMAL until it is changed, and the writer chooses only another one), and its spread typed
+/// as @c spread in the row's unit (the default unit of its unit group), as Java's Double reads it;
+/// an empty @c spread is not typed (the row keeps its default spread).
+struct GuiLandingDispersionSpread
+{
+    std::string_view parameter;
+    std::string_view distribution;
+    std::string_view spread;
+};
+
+/// The rows the writer of kGuiLandingDispersionInput changes, in the table's order
+/// (InteropCheck.GUI_LANDING_DISPERSION_SPREADS, the same table: the GuiInteropInputs test holds
+/// them equal): the wind speed uniform, 2.5 m/s; the wind direction 15 degrees; the air density
+/// fixed (a spread of 0 leaves it out of the settings); the total mass log-normal (a relative
+/// parameter), 3 %; the axial CG uniform, 7.5 mm; the thrust log-normal with its default spread;
+/// the deployment delay uniform, 0.25 s. The other rows keep their defaults (normal, the default
+/// spreads, which pass through the unit's conversion and back as in OpenRocket's dialog).
+inline constexpr std::array<GuiLandingDispersionSpread, 7> kGuiLandingDispersionSpreads{
+    GuiLandingDispersionSpread{
+        .parameter = "WIND_SPEED", .distribution = "UNIFORM", .spread = "2.5"},
+    GuiLandingDispersionSpread{
+        .parameter = "WIND_DIRECTION", .distribution = "NORMAL", .spread = "15"},
+    GuiLandingDispersionSpread{.parameter = "AIR_DENSITY", .distribution = "NORMAL", .spread = "0"},
+    GuiLandingDispersionSpread{
+        .parameter = "TOTAL_MASS", .distribution = "LOG_NORMAL", .spread = "3"},
+    GuiLandingDispersionSpread{.parameter = "CG_AXIAL", .distribution = "UNIFORM", .spread = "7.5"},
+    GuiLandingDispersionSpread{.parameter = "THRUST", .distribution = "LOG_NORMAL", .spread = ""},
+    GuiLandingDispersionSpread{
+        .parameter = "DEPLOYMENT_DELAY", .distribution = "UNIFORM", .spread = "0.25"}};
+
+/// The parameter of the row @p spread changes (its Java name, monteCarloParameterName()); nullopt
+/// when it names none.
+[[nodiscard]] inline std::optional<MonteCarloParameter> guiLandingDispersionParameter(
+    const GuiLandingDispersionSpread& spread) noexcept
+{
+    for (const MonteCarloParameter parameter : kAllMonteCarloParameters)
+    {
+        if (monteCarloParameterName(parameter) == spread.parameter)
+        {
+            return parameter;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The distribution @p spread chooses (its Java name, monteCarloDistributionName()); nullopt when
+/// it names none.
+[[nodiscard]] inline std::optional<MonteCarloDistribution> guiLandingDispersionDistribution(
+    const GuiLandingDispersionSpread& spread) noexcept
+{
+    for (const MonteCarloDistribution distribution : kAllMonteCarloDistributions)
+    {
+        if (monteCarloDistributionName(distribution) == spread.distribution)
+        {
+            return distribution;
+        }
+    }
+    return std::nullopt;
+}
+
 /// Every input of the GUI's saves, in InteropCheck's order: kGuiFromScratchInput; "gui-<scenario>"
 /// of the scenarios of the tabs (kGuiTabScenarios, the Motors & Configuration tab's, then
 /// kGuiSimulationsScenario, the Flight simulations tab's, then kGuiDesignTabScenario, the Design
@@ -208,7 +405,8 @@ inline constexpr std::array<GuiDocpref, 11> kGuiDocprefs{
 /// section 13.6 E7): FlightConfigurationsInteropSave of flight_configurations_exit_tests.cpp,
 /// SimulationsInteropSave of simulations_exit_tests.cpp, DesignTabInteropSave of
 /// design_tab_exit_tests.cpp and DesignView3DInteropSave of design_view_3d_exit_tests.cpp,
-/// InteropCheck.GUI_TAB_SCENARIOS); then the inputs of kGuiFlightRuns; last kGuiDocprefsInput.
+/// InteropCheck.GUI_TAB_SCENARIOS); then the inputs of kGuiFlightRuns; then kGuiDocprefsInput; last
+/// the inputs of kGuiEdits.
 [[nodiscard]] inline std::vector<std::string> guiInteropInputs()
 {
     std::vector<std::string> inputs{std::string(kGuiFromScratchInput)};
@@ -224,6 +422,10 @@ inline constexpr std::array<GuiDocpref, 11> kGuiDocprefs{
         inputs.emplace_back(run.input);
     }
     inputs.emplace_back(kGuiDocprefsInput);
+    for (const GuiEdit& edit : kGuiEdits)
+    {
+        inputs.emplace_back(edit.input);
+    }
     return inputs;
 }
 

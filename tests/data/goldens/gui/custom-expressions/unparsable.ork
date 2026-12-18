@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>Rocket</name>
+    <id>5830dec9-5b18-4b93-be96-d3ada86ac06d</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Sustainer</name>
+        <id>26ab2f23-e8c3-479a-a056-f41a34aee019</id>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <datatypes>
+    <type source="customexpression">
+      <name>Exit unparsable</name>
+      <symbol>qtrExitBad</symbol>
+      <unit unittype="auto">m</unit>
+      <expression>h)(</expression>
+    </type>
+  </datatypes>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+  </docprefs>
+</openrocket>

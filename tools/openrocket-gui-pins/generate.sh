@@ -93,6 +93,18 @@
 #                      dialog over the first simulation of each example design, and its results dialog with the metrics
 #                      panel over OpenRocket's own result of each case of tools/openrocket-analysis' family monte-carlo,
 #                      run again as its MonteCarloGoldens runs it; both probes run under xvfb-run)
+#   component-analysis tests/data/goldens/gui/component-analysis/component-analysis.json (OpenRocket's component analysis
+#                      dialog over each example design at the three sets of conditions of the core's component analysis
+#                      goldens, whose numbers the generator checks the dialog's against; the probe runs under xvfb-run)
+#   custom-expressions tests/data/goldens/gui/custom-expressions/ (OpenRocket's Custom Expressions dialog and the
+#                      Expression Builder of each row over three designs with custom expressions that OpenRocket made and
+#                      saved itself, the plain .ork files beside the table, and the types of a run of one as the
+#                      simulation dialog's plot and export tabs list them; a directory; the probe runs under xvfb-run)
+#   simulation-extensions tests/data/goldens/gui/simulation-extensions/simulation-extensions.json (OpenRocket's simulation
+#                      options tab over the simulations of the example designs that hold extensions: each simulation's
+#                      extensions, list rows and "Copy extension" submenu, the dialog of each row's Configure, and the
+#                      edits of SimulationExtensionsExitGolden, with QtRocket's fixes of OpenRocket's bugs 136, 139 and
+#                      140 applied by the generator; the probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -128,14 +140,17 @@
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
 # simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials,
-# optimizer and landing-dispersion, xvfb-run.
+# optimizer, landing-dispersion, component-analysis, custom-expressions and simulation-extensions, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
     design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene optimizer
-    landing-dispersion)
+    landing-dispersion
+    component-analysis
+    custom-expressions
+    simulation-extensions)
 
 check=false
 families=()
@@ -201,7 +216,8 @@ for family in rocket-panel thrust-curves flight-config preset-chooser open-desig
     fi
 done
 # The families of Milestone 5, run 1, group N, and of Milestone 7 that need a display.
-for family in design-tab appearance-panel materials optimizer landing-dispersion; do
+for family in design-tab appearance-panel materials optimizer landing-dispersion component-analysis \
+    custom-expressions simulation-extensions; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -794,6 +810,42 @@ for family in "${families[@]}"; do
         file=tests/data/goldens/gui/landing-dispersion/landing-dispersion.json
         python3 -I "${here}/${family}/gen_landing_dispersion_pins.py" "${work}/LandingDispersionSetupProbe.txt" \
             "${work}/LandingDispersionResultsProbe.txt" "${repo}/tests/data/goldens/analysis/monte-carlo" \
+            "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    component-analysis)
+        # OpenRocket's component analysis dialog over the 16 example designs of designs.py's list (a JDialog, which a
+        # headless AWT refuses to make; it is never shown), its numbers checked against the core's component analysis
+        # goldens (tools/openrocket-analysis, family component-analysis). A JSON document, written whole.
+        python3 -I "${here}/open-designs/designs.py" "${repo}" > "${work}/component-analysis-designs.txt"
+        run_probe "${family}" ComponentAnalysisDialogProbe xvfb "${repo}/data/components" \
+            "${work}/component-analysis-designs.txt"
+        file=tests/data/goldens/gui/component-analysis/component-analysis.json
+        python3 -I "${here}/${family}/gen_component_analysis_pins.py" "${work}/ComponentAnalysisDialogProbe.txt" \
+            "${repo}/tests/data/goldens/analysis/component-analysis" "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    custom-expressions)
+        # OpenRocket's Custom Expressions dialog (a JDialog, which a headless AWT refuses to make; it is never shown) over
+        # three designs with custom expressions that the probe makes, saves with OpenRocket's saver and loads again: the
+        # document of each archive as a plain .ork file (with the decal images it names in decals/) beside the table,
+        # which the probe writes into the directory it is given; the generator adds the table. A directory, written
+        # whole.
+        rm -rf "${out:?}/custom-expressions"
+        mkdir -p "${out}/custom-expressions"
+        run_probe "${family}" CustomExpressionsDialogProbe xvfb "${repo}/data/components" "${examples}" \
+            "${out}/custom-expressions"
+        python3 -I "${here}/${family}/gen_custom_expressions_pins.py" "${work}/CustomExpressionsDialogProbe.txt" \
+            "${out}/custom-expressions/custom-expressions.json" "${commit}"
+        finish_directory tests/data/goldens/gui/custom-expressions "${out}/custom-expressions"
+        continue
+        ;;
+    simulation-extensions)
+        # OpenRocket's simulation options tab over the simulations of the examples "Simulation extensions" and "Simulation
+        # scripting" (made, never shown) and the configurators its Configure buttons open (JDialogs, which a headless AWT
+        # refuses to make; shown on the virtual display, a timer closes them), then the exit's edits on a fresh load of
+        # "Simulation extensions". A JSON document, written whole.
+        run_probe "${family}" SimulationExtensionsProbe xvfb "${repo}/data/components" "${examples}"
+        file=tests/data/goldens/gui/simulation-extensions/simulation-extensions.json
+        python3 -I "${here}/${family}/gen_simulation_extensions_pins.py" "${work}/SimulationExtensionsProbe.txt" \
             "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac

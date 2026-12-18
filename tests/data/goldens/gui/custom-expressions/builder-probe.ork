@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>Rocket</name>
+    <id>ef96cb8f-5653-4624-bfb3-a370ab4cb028</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Sustainer</name>
+        <id>c9315472-c175-431c-a868-3bc356a3f098</id>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <datatypes>
+    <type source="customexpression">
+      <name>Builder probe energy</name>
+      <symbol>qtrProbeEk</symbol>
+      <unit unittype="auto">J</unit>
+      <expression>.5*m*Vt^2</expression>
+    </type>
+    <type source="customexpression">
+      <name>Builder probe odd</name>
+      <symbol>qtrProbeOdd</symbol>
+      <unit unittype="auto">furlongs</unit>
+      <expression>h</expression>
+    </type>
+  </datatypes>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+  </docprefs>
+</openrocket>
