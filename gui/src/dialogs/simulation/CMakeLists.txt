@@ -16,8 +16,7 @@ target_sources(QtRocket_gui PRIVATE
     MonteCarloLabels.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloLabels.h
     MonteCarloMetricsPanel.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloMetricsPanel.h
     MonteCarloMetricTableModel.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloMetricTableModel.h
-    MonteCarloTableKeys.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloTableKeys.h
-    ${gui_include_dir}/dialogs/simulation/MonteCarloTableView.h
+    MonteCarloTableView.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloTableView.h
     MultiLevelWindEditDialog.cpp ${gui_include_dir}/dialogs/simulation/MultiLevelWindEditDialog.h
     MultiLevelWindTableModel.cpp ${gui_include_dir}/dialogs/simulation/MultiLevelWindTableModel.h
     MultiLevelWindTableView.cpp ${gui_include_dir}/dialogs/simulation/MultiLevelWindTableView.h

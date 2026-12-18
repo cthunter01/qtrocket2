@@ -61,10 +61,11 @@ class LandingDispersionParameterModel;
 ///   LandingDispersionParameterModel::setDefaultValues()) and "All fixed"
 ///   ("allFixedButton": setAllFixed()), each with its tool tip;
 /// - the parameter table ("parameterTable", a MonteCarloTableView over a
-///   LandingDispersionParameterModel: one row selected at a time, the first when the dialog opens
-///   (setRowSelectionInterval(0, 0): no lead column yet); rows at least kRowHeight high; the
-///   columns' starting widths Java's preferred ones (kGroupColumnWidth to kUnitColumnWidth), the
-///   last stretched; JTable's keys: Enter and Shift+Enter move to the next and the previous cell,
+///   LandingDispersionParameterModel, its header without tool tips: one row selected at a time,
+///   the first when the dialog opens (setRowSelectionInterval(0, 0): no lead column yet); rows at
+///   least kRowHeight high; the columns' starting widths Java's preferred ones (kGroupColumnWidth
+///   to kUnitColumnWidth), the last stretched, the columns dragged into another order and resized
+///   as a JTable's; JTable's keys: Enter and Shift+Enter move to the next and the previous cell,
 ///   never pressing the default button, and typed text starts no search; the distribution edited
 ///   through a MonteCarloDistributionDelegate, which a single click opens with its list dropped
 ///   down (BasicTableUI starts DefaultCellEditor's combo box and reposts the press to it, whose
@@ -404,7 +405,7 @@ private:
     QLabel*                          m_spreadsLabel         = nullptr;
     QPushButton*                     m_defaultValues        = nullptr;
     QPushButton*                     m_allFixed             = nullptr;
-    MonteCarloTableView<QTableView>* m_parameterTable       = nullptr;
+    MonteCarloTableView*             m_parameterTable       = nullptr;
     QWidget*                         m_parameterHelp        = nullptr;
     QPlainTextEdit*                  m_parameterDescription = nullptr;
     QLabel*                          m_heading              = nullptr;

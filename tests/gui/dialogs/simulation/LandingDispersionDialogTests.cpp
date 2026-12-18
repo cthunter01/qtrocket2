@@ -22,10 +22,12 @@
 #include <QLineEdit>
 #include <QModelIndex>
 #include <QModelIndexList>
+#include <QObject>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QRect>
 #include <QSize>
 #include <QSpinBox>
 #include <QStackedWidget>
@@ -67,6 +69,7 @@
 #include "QtRocket/simulation/montecarlo/MonteCarloSample.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloSampler.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
+#include "QtRocket/simulation/montecarlo/UncertaintySpec.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/MathUtil.h"
 #include "QtRocket/util/Signal.h"
@@ -1131,7 +1134,7 @@ TEST_F(LandingDispersionDialogTest, AnUnsafeExtensionIsRefusedAtRun)
 }
 
 /// Clicks the cell of the row @p row and the model column @p column of @p table.
-void clickParameterCell(QTableView& table, int row, int column)
+void clickParameterCell(const QTableView& table, int row, int column)
 {
     QTest::mouseClick(table.viewport(), Qt::LeftButton, Qt::NoModifier,
                       table.visualRect(table.model()->index(row, column)).center());

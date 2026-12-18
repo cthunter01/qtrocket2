@@ -142,12 +142,12 @@ private:
     // Set while updateBranch() selects the first row, which updates the chart once itself.
     bool m_selectingFirstRow = false;
 
-    QComboBox*                               m_branchCombo   = nullptr;
-    QComboBox*                               m_plotTypeCombo = nullptr;
-    QLabel*                                  m_seed          = nullptr;
-    MonteCarloMetricTableModel*              m_tableModel    = nullptr;
-    MonteCarloTableView<HeaderToolTipTable>* m_table         = nullptr;
-    MonteCarloMetricPlot*                    m_plot          = nullptr;
+    QComboBox*                  m_branchCombo   = nullptr;
+    QComboBox*                  m_plotTypeCombo = nullptr;
+    QLabel*                     m_seed          = nullptr;
+    MonteCarloMetricTableModel* m_tableModel    = nullptr;
+    MonteCarloTableView*        m_table         = nullptr;
+    MonteCarloMetricPlot*       m_plot          = nullptr;
 };
 
 }  // namespace QtRocket::Gui

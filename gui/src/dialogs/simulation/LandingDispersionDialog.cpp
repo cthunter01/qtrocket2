@@ -61,6 +61,7 @@
 #include "QtRocket/gui/util/SimulationExecutor.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/DoubleCellDelegate.h"
+#include "QtRocket/gui/widgets/HeaderToolTipTable.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationRun.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloAnalysis.h"
@@ -455,10 +456,11 @@ QWidget* LandingDispersionDialog::makeConfigurationControls(QWidget* parent)
 
 void LandingDispersionDialog::makeParameterTable(QWidget* parent)
 {
-    using Model      = LandingDispersionParameterModel;
-    m_parameterTable = makeChild<MonteCarloTableView<QTableView>>(parent);
+    using Model = LandingDispersionParameterModel;
+    // A plain JTable: its header without tool tips.
+    m_parameterTable = makeChild<MonteCarloTableView>(parent, m_parameterModel,
+                                                      HeaderToolTipTable::ToolTipProvider());
     m_parameterTable->setObjectName(QStringLiteral("parameterTable"));
-    m_parameterTable->setModel(m_parameterModel);
     m_parameterTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_parameterTable->setSelectionMode(QAbstractItemView::SingleSelection);
     // A JTable has no row header; its rows are at least 22 high.

@@ -17,7 +17,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     MonteCarloMetricsPanelTests.cpp
     MonteCarloMetricsTestSupport.cpp
     MonteCarloMetricTableModelTests.cpp
-    MonteCarloTableKeysTests.cpp
+    MonteCarloTableViewTests.cpp
     MultiLevelWindEditDialogTests.cpp
     MultiLevelWindTableModelTests.cpp
     MultiLevelWindTableViewTests.cpp

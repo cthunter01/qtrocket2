@@ -197,7 +197,7 @@ QWidget* MonteCarloMetricsPanel::makeTablePanel(QWidget* parent)
     m_tableModel =
         makeChild<MonteCarloMetricTableModel>(this, m_result, QtStrings::toUtf8(m_simulationName));
     // A JTable's keys (MonteCarloTableView).
-    m_table = makeChild<MonteCarloTableView<HeaderToolTipTable>>(
+    m_table = makeChild<MonteCarloTableView>(
         panel, m_tableModel, HeaderToolTipTable::ToolTipProvider([](int column) {
             return MonteCarloMetricTableModel::columnToolTip(column);
         }));

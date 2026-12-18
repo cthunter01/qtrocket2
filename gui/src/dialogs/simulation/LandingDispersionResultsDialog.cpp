@@ -513,7 +513,7 @@ QWidget* LandingDispersionResultsDialog::makeRunPanel(QWidget* parent)
     m_runModel  = makeChild<LandingDispersionRunTableModel>(this, m_result, *m_distanceUnit);
     m_runSorter = makeChild<LandingDispersionRunTableSorter>(this, *m_runModel);
     // A JTable's keys (MonteCarloTableView).
-    m_runTable = makeChild<MonteCarloTableView<HeaderToolTipTable>>(
+    m_runTable = makeChild<MonteCarloTableView>(
         panel, m_runSorter, HeaderToolTipTable::ToolTipProvider([](int column) {
             return LandingDispersionRunTableModel::columnToolTip(column);
         }));

@@ -1,26 +1,31 @@
-#include "QtRocket/gui/dialogs/simulation/MonteCarloTableKeys.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloTableView.h"
 
 #include <algorithm>
 #include <optional>
 #include <vector>
 
 #include <QAbstractItemView>
+#include <QApplication>
 #include <QEvent>
+#include <QFocusEvent>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QModelIndex>
 #include <QStandardItemModel>
+#include <QString>
 #include <QTableView>
+#include <QTest>
 #include <Qt>
 
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/gui/widgets/HeaderToolTipTable.h"
 
-// JTable's Enter and Shift+Enter of the Monte Carlo dialogs' tables (BasicTableUI's
-// selectNextRowCell and selectPreviousRowCell of a table that selects whole rows); the dialogs'
-// own tests press the keys in their tables.
+// The tables of the Monte Carlo dialogs with a JTable's keys: Enter and Shift+Enter (BasicTableUI's
+// selectNextRowCell and selectPreviousRowCell of a table that selects whole rows) and the lead
+// column; the dialogs' own tests press the keys, click and type in their tables.
 
 namespace QtRocket::Gui
 {
@@ -28,7 +33,7 @@ namespace QtRocket::Gui
 namespace
 {
 
-using MonteCarloTableKeysTest = Gui::Test::GuiTest;
+using MonteCarloTableViewTest = Gui::Test::GuiTest;
 
 /// A table of @p rows x 3 empty cells that selects whole rows, several at a time.
 struct KeysTable
@@ -79,14 +84,14 @@ struct KeysTable
     return testing::AssertionSuccess();
 }
 
-/// The direction MonteCarloTableKeys gives a press of @p key with @p modifiers.
+/// The direction MonteCarloTableView gives a press of @p key with @p modifiers.
 [[nodiscard]] std::optional<bool> directionOf(int key, Qt::KeyboardModifiers modifiers)
 {
     const QKeyEvent event(QEvent::KeyPress, key, modifiers);
-    return MonteCarloTableKeys::nextRowCellDirection(event);
+    return MonteCarloTableView::nextRowCellDirection(event);
 }
 
-TEST_F(MonteCarloTableKeysTest, EnterIsTheNextCellAndShiftEnterThePrevious)
+TEST_F(MonteCarloTableViewTest, EnterIsTheNextCellAndShiftEnterThePrevious)
 {
     EXPECT_EQ(directionOf(Qt::Key_Return, Qt::NoModifier), std::optional(true));
     EXPECT_EQ(directionOf(Qt::Key_Enter, Qt::KeypadModifier), std::optional(true));
@@ -98,57 +103,112 @@ TEST_F(MonteCarloTableKeysTest, EnterIsTheNextCellAndShiftEnterThePrevious)
     EXPECT_EQ(directionOf(Qt::Key_Down, Qt::NoModifier), std::nullopt);
 }
 
-TEST_F(MonteCarloTableKeysTest, TheCellsGoDownEachColumnInTheScreensOrderAndWrap)
+TEST_F(MonteCarloTableViewTest, TheCellsGoDownEachColumnInTheScreensOrderAndWrap)
 {
     KeysTable scene(2);
     // The columns on the screen: 2, 0, 1.
     scene.table.horizontalHeader()->moveSection(2, 0);
     scene.selectAndLead({1}, 1, 2);
-    MonteCarloTableKeys::selectNextRowCell(scene.table, true, true);
+    MonteCarloTableView::selectNextRowCell(scene.table, true, true);
     EXPECT_TRUE(keysTableIs(scene, {0}, 0, 0));
-    MonteCarloTableKeys::selectNextRowCell(scene.table, true, true);
+    MonteCarloTableView::selectNextRowCell(scene.table, true, true);
     EXPECT_TRUE(keysTableIs(scene, {1}, 1, 0));
     // From the last cell to the first, and back.
     scene.selectAndLead({1}, 1, 1);
-    MonteCarloTableKeys::selectNextRowCell(scene.table, true, true);
+    MonteCarloTableView::selectNextRowCell(scene.table, true, true);
     EXPECT_TRUE(keysTableIs(scene, {0}, 0, 2));
-    MonteCarloTableKeys::selectNextRowCell(scene.table, false, true);
+    MonteCarloTableView::selectNextRowCell(scene.table, false, true);
     EXPECT_TRUE(keysTableIs(scene, {1}, 1, 1));
 }
 
-TEST_F(MonteCarloTableKeysTest, WithoutALeadColumnEnterGoesToTheFirstCellAndShiftEnterToTheLast)
+TEST_F(MonteCarloTableViewTest, WithoutALeadColumnEnterGoesToTheFirstCellAndShiftEnterToTheLast)
 {
     KeysTable scene(3);
     // Java's setRowSelectionInterval(1, 1): the row led, no column.
     scene.selectAndLead({1}, 1, 0);
-    MonteCarloTableKeys::selectNextRowCell(scene.table, true, false);
+    MonteCarloTableView::selectNextRowCell(scene.table, true, false);
     EXPECT_TRUE(keysTableIs(scene, {0}, 0, 0));
     scene.selectAndLead({1}, 1, 0);
-    MonteCarloTableKeys::selectNextRowCell(scene.table, false, false);
+    MonteCarloTableView::selectNextRowCell(scene.table, false, false);
     EXPECT_TRUE(keysTableIs(scene, {2}, 2, 2));
 }
 
-TEST_F(MonteCarloTableKeysTest, SeveralSelectedRowsKeepTheirSelectionAndSkipTheOthers)
+TEST_F(MonteCarloTableViewTest, SeveralSelectedRowsKeepTheirSelectionAndSkipTheOthers)
 {
     KeysTable scene(4);
     scene.selectAndLead({0, 2}, 0, 0);
-    MonteCarloTableKeys::selectNextRowCell(scene.table, true, true);
+    MonteCarloTableView::selectNextRowCell(scene.table, true, true);
     EXPECT_TRUE(keysTableIs(scene, {0, 2}, 2, 0));
-    MonteCarloTableKeys::selectNextRowCell(scene.table, true, true);
+    MonteCarloTableView::selectNextRowCell(scene.table, true, true);
     EXPECT_TRUE(keysTableIs(scene, {0, 2}, 0, 1));
-    MonteCarloTableKeys::selectNextRowCell(scene.table, false, true);
+    MonteCarloTableView::selectNextRowCell(scene.table, false, true);
     EXPECT_TRUE(keysTableIs(scene, {0, 2}, 2, 0));
     // One selected row and the lead in another row: the lead goes to the selected row.
     scene.selectAndLead({2}, 0, 1);
-    MonteCarloTableKeys::selectNextRowCell(scene.table, true, true);
+    MonteCarloTableView::selectNextRowCell(scene.table, true, true);
     EXPECT_TRUE(keysTableIs(scene, {2}, 2, 1));
 }
 
-TEST_F(MonteCarloTableKeysTest, AnEmptyTableDoesNothing)
+TEST_F(MonteCarloTableViewTest, AnEmptyTableDoesNothing)
 {
     KeysTable scene(0);
-    MonteCarloTableKeys::selectNextRowCell(scene.table, true, false);
+    MonteCarloTableView::selectNextRowCell(scene.table, true, false);
     EXPECT_TRUE(keysTableIs(scene, {}, -1, -1));
+}
+
+/// A MonteCarloTableView of three rows of the texts "a", "b" and "c" (one column), whole rows
+/// selected one at a time.
+struct ViewScene
+{
+    ViewScene() : model(3, 1), view(&model, HeaderToolTipTable::ToolTipProvider())
+    {
+        model.setData(model.index(0, 0), QStringLiteral("a"));
+        model.setData(model.index(1, 0), QStringLiteral("b"));
+        model.setData(model.index(2, 0), QStringLiteral("c"));
+        view.setSelectionBehavior(QAbstractItemView::SelectRows);
+        view.setSelectionMode(QAbstractItemView::SingleSelection);
+    }
+
+    /// The row of the view's lead (current index), -1 for none.
+    [[nodiscard]] int leadRow() const { return view.currentIndex().row(); }
+
+    QStandardItemModel  model;
+    MonteCarloTableView view;
+};
+
+TEST_F(MonteCarloTableViewTest, ARowSelectionLeadsNoColumnUntilEnterMoves)
+{
+    ViewScene scene;
+    // Java's setRowSelectionInterval(1, 1): the row current, no lead column.
+    scene.view.setRowSelection(1);
+    EXPECT_EQ(scene.leadRow(), 1);
+    EXPECT_FALSE(scene.view.hasLeadColumn());
+    // selectNextRowCell from no lead column: the first cell, which leads a column.
+    QTest::keyClick(&scene.view, Qt::Key_Return);
+    EXPECT_EQ(scene.leadRow(), 0);
+    EXPECT_TRUE(scene.view.hasLeadColumn());
+    QTest::keyClick(&scene.view, Qt::Key_Return);
+    EXPECT_EQ(scene.leadRow(), 1);
+    // A selection of the first row: Enter stays on it, then goes on.
+    scene.view.setRowSelection(0);
+    QTest::keyClick(&scene.view, Qt::Key_Return);
+    EXPECT_EQ(scene.leadRow(), 0);
+    QTest::keyClick(&scene.view, Qt::Key_Return);
+    EXPECT_EQ(scene.leadRow(), 1);
+    // Other modifiers pass the key on; typed text searches nothing.
+    QTest::keyClick(&scene.view, Qt::Key_Return, Qt::ControlModifier);
+    QTest::keyClick(&scene.view, Qt::Key_C);
+    EXPECT_EQ(scene.leadRow(), 1);
+}
+
+TEST_F(MonteCarloTableViewTest, TheFocusMakesNoCellCurrent)
+{
+    ViewScene   scene;
+    QFocusEvent focus(QEvent::FocusIn, Qt::TabFocusReason);
+    QApplication::sendEvent(&scene.view, &focus);
+    EXPECT_EQ(scene.leadRow(), -1);
+    QTest::keyClick(&scene.view, Qt::Key_Return, Qt::ShiftModifier);
+    EXPECT_EQ(scene.leadRow(), 2);
 }
 
 }  // namespace
