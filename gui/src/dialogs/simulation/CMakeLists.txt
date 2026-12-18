@@ -9,6 +9,8 @@ target_sources(QtRocket_gui PRIVATE
     LandingDispersionResultsDialog.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionResultsDialog.h
     LandingDispersionRunTableModel.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionRunTableModel.h
     LandingDispersionRunTableSorter.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionRunTableSorter.h
+    MonteCarloMetricsPanel.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloMetricsPanel.h
+    MonteCarloMetricTableModel.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloMetricTableModel.h
     MultiLevelWindEditDialog.cpp ${gui_include_dir}/dialogs/simulation/MultiLevelWindEditDialog.h
     MultiLevelWindTableModel.cpp ${gui_include_dir}/dialogs/simulation/MultiLevelWindTableModel.h
     MultiLevelWindTableView.cpp ${gui_include_dir}/dialogs/simulation/MultiLevelWindTableView.h

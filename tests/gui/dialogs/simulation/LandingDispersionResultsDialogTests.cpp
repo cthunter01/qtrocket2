@@ -48,13 +48,16 @@
 #include "QtRocket/file/LandingDispersionCsvExport.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionRunTableModel.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionRunTableSorter.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloMetricsPanel.h"
 #include "QtRocket/gui/plot/LandingDispersionPlot.h"
+#include "QtRocket/gui/plot/MonteCarloMetricPlot.h"
 #include "QtRocket/gui/plot/PlotExport.h"
 #include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/HeaderToolTipTable.h"
 #include "QtRocket/plot/LandingDispersionPlotModel.h"
+#include "QtRocket/plot/MonteCarloMetricPlotModel.h"
 #include "QtRocket/simulation/montecarlo/LandingBody.h"
 #include "QtRocket/simulation/montecarlo/LandingBodyFailure.h"
 #include "QtRocket/simulation/montecarlo/LandingPoint.h"
@@ -331,8 +334,16 @@ TEST_F(LandingDispersionResultsDialogTest, ItIsOpenRocketsWindow)
     EXPECT_EQ(dialog.windowModality(), Qt::ApplicationModal);
     EXPECT_EQ(dialog.size(), QSize(900, 680));
     EXPECT_EQ(dialog.minimumSize(), QSize(700, 520));
-    ASSERT_EQ(dialog.resultTabs().count(), 1);
+    // The landing tab, then the metrics panel's (the metrics panel's own tests:
+    // MonteCarloMetricsPanelTests.cpp).
+    ASSERT_EQ(dialog.resultTabs().count(), 2);
     EXPECT_EQ(dialog.resultTabs().tabText(0), QStringLiteral("Landing dispersion"));
+    EXPECT_EQ(dialog.resultTabs().tabText(1), QStringLiteral("Flight metrics"));
+    EXPECT_EQ(dialog.resultTabs().widget(LandingDispersionResultsDialog::kMetricsTab),
+              &dialog.metricsPanel());
+    EXPECT_EQ(dialog.metricsPanel().objectName(), QStringLiteral("metricsPanel"));
+    EXPECT_EQ(dialog.metricsPanel().simulationName(), QStringLiteral("Sim A"));
+    EXPECT_EQ(&dialog.metricsPanel().monteCarloResult(), &dialog.monteCarloResult());
     EXPECT_EQ(dialog.resultTabs().objectName(), QStringLiteral("resultTabs"));
 
     EXPECT_EQ(dialog.seedLabel().text(), QStringLiteral("Seed: 42"));
@@ -700,6 +711,36 @@ TEST_F(LandingDispersionResultsDialogTest, ExportPlotWritesTheChartScaledUp)
     const auto dotsPerMeter =
         static_cast<int>(std::lround(PlotExport::kDevicePixelsPerInch * 3 / 0.0254));
     EXPECT_EQ(image.image.dotsPerMeterX(), dotsPerMeter);
+}
+
+TEST_F(LandingDispersionResultsDialogTest, ExportPlotOnTheMetricsTabWritesTheMetricChart)
+{
+    const std::shared_ptr<const MonteCarloResult> result = goldenResult("two-stage-high-power");
+    ASSERT_NE(result, nullptr);
+    ResultsDialogUnderTest        test(result, QStringLiteral("Simulation 1"));
+    const QtRocket::Test::TempDir directory;
+    test.dialog().resultTabs().setCurrentIndex(LandingDispersionResultsDialog::kMetricsTab);
+    // The booster's maximum velocity as a box plot.
+    test.dialog().metricsPanel().branchCombo().setCurrentIndex(1);
+    test.dialog().metricsPanel().metricTable().selectRow(1);
+    test.dialog().metricsPanel().plotTypeCombo().setCurrentIndex(1);
+    test.services().prompts().answerSaveFile(saveAnswerIn(directory, "metric"));
+    EXPECT_TRUE(test.dialog().exportPlot());
+
+    ASSERT_EQ(test.services().prompts().saveFileRequests().size(), 1U);
+    const UserPrompts::SaveFileRequest& request =
+        test.services().prompts().saveFileRequests().front();
+    EXPECT_EQ(request.title, QStringLiteral("Export Monte Carlo plot"));
+    EXPECT_EQ(request.nameFilters, QStringList{FileNames::pngFilter()});
+    EXPECT_EQ(request.fileName, QStringLiteral("Simulation-1-Booster-maximum_velocity.png"));
+
+    // Never shown: Java's fallback size, 800 x 600, at exportScale(800) = 3.
+    const Gui::Test::ImageReadback image =
+        Gui::Test::readImageFile(directory.resolve("metric.png"));
+    ASSERT_TRUE(image.valid) << QtStrings::toUtf8(image.error);
+    EXPECT_EQ(image.size, QSize(2400, 1800));
+    EXPECT_EQ(test.dialog().metricsPanel().plot().plotType(),
+              MonteCarloMetricPlotModel::PlotType::BOX_PLOT);
 }
 
 // ------------------------------------------------------------------------------ show, close

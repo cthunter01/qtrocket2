@@ -41,7 +41,9 @@
 #include "QtRocket/file/LandingDispersionCsvExport.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionRunTableModel.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionRunTableSorter.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloMetricsPanel.h"
 #include "QtRocket/gui/plot/LandingDispersionPlot.h"
+#include "QtRocket/gui/plot/MonteCarloMetricPlot.h"
 #include "QtRocket/gui/plot/PlotExport.h"
 #include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/Guard.h"
@@ -240,6 +242,9 @@ LandingDispersionResultsDialog::LandingDispersionResultsDialog(
     m_tabs->setObjectName(QStringLiteral("resultTabs"));
     //: LandingDispersionResultsDlg.tab.landing
     m_tabs->addTab(makeLandingPanel(), tr("Landing dispersion"));
+    m_metrics = makeChild<MonteCarloMetricsPanel>(this, m_simulationName, m_result);
+    //: LandingDispersionResultsDlg.tab.metrics
+    m_tabs->addTab(m_metrics, tr("Flight metrics"));
     outer->addWidget(m_tabs, 1);
     outer->addWidget(makeButtons());
 
@@ -299,8 +304,10 @@ const LandingBody* LandingDispersionResultsDialog::selectedBody() const
 
 bool LandingDispersionResultsDialog::exportPlot()
 {
-    // Run 4's N4: the metrics tab's chart while that tab is shown (exportMetrics).
-    const std::string plotName = m_plot->model().exportName();
+    // The metrics tab's chart while that tab is shown (exportMetrics), else the landing chart.
+    const bool        exportMetrics = m_tabs->currentIndex() == kMetricsTab;
+    const std::string plotName =
+        exportMetrics ? m_metrics->exportName() : m_plot->model().exportName();
     //: LandingDispersionResultsDlg.exportPlot.title
     const UserPrompts::SaveFileRequest request = PlotExport::pngRequest(
         m_services->preferences(), tr("Export Monte Carlo plot"),
@@ -310,6 +317,10 @@ bool LandingDispersionResultsDialog::exportPlot()
     const QString errorTitle = tr("Export failed");
     //: LandingDispersionResultsDlg.exportPlot.error
     const QString errorText = tr("Could not write the Monte Carlo plot: %1");
+    if (exportMetrics)
+    {
+        return m_metrics->plot().exportImage(*m_services, request, errorTitle, errorText);
+    }
     return m_plot->exportImage(*m_services, request, errorTitle, errorText);
 }
 

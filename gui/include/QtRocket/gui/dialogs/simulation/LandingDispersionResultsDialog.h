@@ -31,15 +31,16 @@ class HeaderToolTipTable;
 class LandingDispersionPlot;
 class LandingDispersionRunTableModel;
 class LandingDispersionRunTableSorter;
+class MonteCarloMetricsPanel;
 
 /// OpenRocket's Monte Carlo results dialog (swing
 /// gui/simulation/LandingDispersionResultsDialog.java): the window "Monte Carlo results -
 /// <simulation>" (title()) over a finished landing-dispersion analysis (a MonteCarloResult, shared
 /// with whoever keeps it, never changed), APPLICATION_MODAL, kWidth x kHeight and at least
 /// kMinimumWidth x kMinimumHeight, centred over its parent. From the top (BorderLayout):
-/// - the tabs ("resultTabs"; resultTabs()): the tab "Landing dispersion" (kLandingTab, below), and
-///   from Milestone 7's metrics panel on the tab "Flight metrics" (the metrics panel, run 4's N4,
-///   adds it as the second tab, kMetricsTab);
+/// - the tabs ("resultTabs"; resultTabs()): the tab "Landing dispersion" (kLandingTab, below) and
+///   the tab "Flight metrics" (kMetricsTab: the MonteCarloMetricsPanel "metricsPanel",
+///   metricsPanel(), of the same result and simulation);
 /// - the button row, kButtonRowMargin from the sides: the analysis' runtime ("runtimeLabel",
 ///   "Analysis runtime: <seconds, one decimal> s", its tool tip naming the run count), which takes
 ///   the space; "Export plot..." ("exportPlotButton", exportPlot()); "Export all runs as CSV..."
@@ -73,7 +74,9 @@ class LandingDispersionRunTableSorter;
 ///   exportName() with ".png"; LandingDispersionPlot::exportImage(): ".png" forced, an existing
 ///   file only after the overwrite question, the image laid out at the chart's size and
 ///   exportScale() of its width times as sharp; a failure "Export failed" with "Could not write
-///   the Monte Carlo plot: <file>"). The metrics tab's chart (N4) when that tab is shown.
+///   the Monte Carlo plot: <file>"). While the metrics tab is shown, its chart instead
+///   (MonteCarloMetricPlot::exportImage()), proposing safeFileName() of the metrics panel's
+///   exportName() with ".png".
 /// - exportCsv(): "Export Monte Carlo runs", the CSV filter alone, in the default directory,
 ///   proposing safeFileName(<simulation>) + "-monte-carlo.csv"; ".csv" forced
 ///   (FileNames::forceExtension()), an existing file only after the overwrite question
@@ -110,7 +113,7 @@ public:
     static constexpr int kHeight        = 680;
     static constexpr int kMinimumWidth  = 700;
     static constexpr int kMinimumHeight = 520;
-    /// The tabs' indices: the landing tab first, the metrics tab (N4) second.
+    /// The tabs' indices: the landing tab first, the metrics tab second.
     static constexpr int kLandingTab = 0;
     static constexpr int kMetricsTab = 1;
     /// The landing tab's gaps: BorderLayout(0, 8) and its empty border of 8.
@@ -195,6 +198,7 @@ public:
     [[nodiscard]] QPushButton& exportPlotButton() const noexcept { return *m_exportPlot; }
     [[nodiscard]] QPushButton& exportRunsButton() const noexcept { return *m_exportRuns; }
     [[nodiscard]] QPushButton& closeButton() const noexcept { return *m_close; }
+    [[nodiscard]] MonteCarloMetricsPanel& metricsPanel() const noexcept { return *m_metrics; }
 
     /// The landing body chosen in the combo box; null for none.
     [[nodiscard]] const LandingBody* selectedBody() const;
@@ -245,6 +249,7 @@ private:
     QPushButton*                     m_exportPlot = nullptr;
     QPushButton*                     m_exportRuns = nullptr;
     QPushButton*                     m_close      = nullptr;
+    MonteCarloMetricsPanel*          m_metrics    = nullptr;
 };
 
 }  // namespace QtRocket::Gui

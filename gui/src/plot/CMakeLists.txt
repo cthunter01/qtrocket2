@@ -6,6 +6,7 @@ target_sources(QtRocket_gui PRIVATE
     CAPlot.cpp ${gui_include_dir}/plot/CAPlot.h
     DataPlot.cpp ${gui_include_dir}/plot/DataPlot.h
     LandingDispersionPlot.cpp ${gui_include_dir}/plot/LandingDispersionPlot.h
+    MonteCarloMetricPlot.cpp ${gui_include_dir}/plot/MonteCarloMetricPlot.h
     OptimizationPlot.cpp ${gui_include_dir}/plot/OptimizationPlot.h
     PlotColors.cpp ${gui_include_dir}/plot/PlotColors.h
     PlotEventGraphics.cpp ${gui_include_dir}/plot/PlotEventGraphics.h

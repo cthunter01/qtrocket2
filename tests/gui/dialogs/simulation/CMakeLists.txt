@@ -7,6 +7,9 @@ target_sources(QtRocket_gui_tests PRIVATE
     CsvOptionsDialogTests.cpp
     LandingDispersionResultsDialogTests.cpp
     LandingDispersionRunTableModelTests.cpp
+    MonteCarloMetricsPanelTests.cpp
+    MonteCarloMetricsTestSupport.cpp
+    MonteCarloMetricTableModelTests.cpp
     MultiLevelWindEditDialogTests.cpp
     MultiLevelWindTableModelTests.cpp
     MultiLevelWindTableViewTests.cpp
