@@ -27,11 +27,12 @@
 //   lists of the lookup dialog's summaries sorted (guiSortedLookupColumns()). The expected
 //   differences, each listed here and checked to be there and nowhere else: QtRocket's fix of
 //   OpenRocket bug 27 that the records show, made by guiExpectedRecord() (kPasteDifferences: Paste
-//   without a selected row), with the Monte Carlo action of Milestone 7 left out; and the Undo item
-//   after the cancelled New simulation (kUndoDifferences: QtRocket's document hears a simulation
-//   once it is in its list). The fixes the tool made in OpenRocket's run (bugs 6, 32, 33 and 34:
-//   kGuiSimulationToolFixes) are in the records as they are, and the bugs the scenario avoids
-//   (29-31, 35, 37, 38) show nowhere. Every failure names its step;
+//   without a selected row; the Monte Carlo action, which Milestone 7 brought, is compared as
+//   OpenRocket recorded it); and the Undo item after the cancelled New simulation
+//   (kUndoDifferences: QtRocket's document hears a simulation once it is in its list). The fixes
+//   the tool made in OpenRocket's run (bugs 6, 32, 33 and 34: kGuiSimulationToolFixes) are in the
+//   records as they are, and the bugs the scenario avoids (29-31, 35, 37, 38) show nowhere. Every
+//   failure names its step;
 // - no simulation ran: every run dialog was cancelled before its simulations started;
 // - (a) the save, closed (File > Close design) and opened again (File > Open), is the design and
 //   the simulations that were saved;

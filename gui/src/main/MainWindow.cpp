@@ -160,6 +160,11 @@ void MainWindow::setFlightConfigurationPanel(QWidget* panel)
 void MainWindow::setSimulationPanel(QWidget* panel)
 {
     replaceTab(m_simulationPanel, panel);
+    // The tab's Monte Carlo dialogs work with the window's cache (O-M7-7).
+    if (SimulationPanel* const simulations = componentSimulationPanel(); simulations != nullptr)
+    {
+        simulations->setLandingDispersionCache(&m_landingDispersionCache);
+    }
 }
 
 void MainWindow::replaceTab(QWidget*& slot, QWidget* panel)

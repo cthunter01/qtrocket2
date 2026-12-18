@@ -202,7 +202,7 @@ constexpr int kPreparationTurns = 10;
 
 /// The simulation dialogs of the windows: the application's settings dialog
 /// (SimulationConfigDialog::edit() over the windows' services, as app/ApplicationContext's); no
-/// test of the file plots a simulation (the plot dialog fails it).
+/// test of the file plots a simulation or opens a Monte Carlo analysis (either fails it).
 class SettingsDialogs final : public SimulationDialogs
 {
 public:
@@ -219,6 +219,12 @@ public:
                         const SimulationPlotConfiguration& /*configuration*/) override
     {
         ADD_FAILURE() << "no test of the file plots a simulation";
+    }
+
+    void showLandingDispersion(QWidget* /*parent*/,
+                               const LandingDispersionRequest& /*request*/) override
+    {
+        ADD_FAILURE() << "no test of the file opens a Monte Carlo analysis";
     }
 
 private:

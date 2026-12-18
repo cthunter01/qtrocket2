@@ -91,6 +91,7 @@ string(CONCAT QTROCKET_GUI_THREADED_SUITES
     ":SimulationWindowIntegrationThreadsTest.*"
     ":OpenDesignsFlightBlockThreadsTest.*"
     ":OptimizationWorkerThreadsTest.*"
+    ":LandingDispersionDialogThreadsTest.*"
     ":OptimizerFlightGoalThreadsTest.*")
 # The gl suites (Milestone 6, plan section 13.6, O-M6-14): the suites whose name contains OpenGl (<Class>OpenGl, an
 # alias of the fixture OpenGlTest of OpenGlTestSupport.h, in a file whose name contains OpenGl; no other suite's name

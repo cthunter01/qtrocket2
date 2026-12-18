@@ -221,19 +221,16 @@ std::vector<int> simulationTableDocumentOrder(const SimulationTableModel& model)
     return order;
 }
 
-std::array<QAction*, 11> simulationPanelPinActions(const SimulationPanel& panel)
+std::array<QAction*, 12> simulationPanelPinActions(const SimulationPanel& panel)
 {
-    return {panel.newSimulationAction(),
-            panel.editSimulationAction(),
-            panel.cutSimulationAction(),
-            panel.copySimulationAction(),
-            panel.pasteSimulationAction(),
-            panel.runSimulationAction(),
-            panel.plotSimulationAction(),
-            panel.duplicateSimulationAction(),
-            panel.deleteSimulationAction(),
-            panel.exportSimulationTableAction(),
-            panel.exportSelectedSimulationsAction()};
+    return {
+        panel.newSimulationAction(),         panel.editSimulationAction(),
+        panel.cutSimulationAction(),         panel.copySimulationAction(),
+        panel.pasteSimulationAction(),       panel.runSimulationAction(),
+        panel.landingDispersionAction(),     panel.plotSimulationAction(),
+        panel.duplicateSimulationAction(),   panel.deleteSimulationAction(),
+        panel.exportSimulationTableAction(), panel.exportSelectedSimulationsAction(),
+    };
 }
 
 std::string simulationPanelActionName(const QAction& action)

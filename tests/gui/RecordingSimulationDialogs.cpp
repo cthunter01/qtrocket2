@@ -61,4 +61,23 @@ void RecordingSimulationDialogs::plotSimulation(QWidget*                        
     m_plotConfigurations.push_back(configuration);
 }
 
+void RecordingSimulationDialogs::showLandingDispersion(QWidget*                        parent,
+                                                       const LandingDispersionRequest& request)
+{
+    m_requests.push_back({.kind                 = Kind::LANDING_DISPERSION,
+                          .parent               = parent,
+                          .document             = request.document,
+                          .simulationNames      = {nameOf(request.simulation.get())},
+                          .tab                  = Tab::LAUNCH_CONDITIONS,
+                          .newSimulation        = false,
+                          .cache                = request.cache,
+                          .pausesBackgroundRuns = static_cast<bool>(request.pauseBackgroundRuns)});
+    if (m_landingDispersion)
+    {
+        // A copy: the hook may replace itself.
+        const LandingDispersion hook = m_landingDispersion;
+        hook(parent, request);
+    }
+}
+
 }  // namespace QtRocket::Gui::Test

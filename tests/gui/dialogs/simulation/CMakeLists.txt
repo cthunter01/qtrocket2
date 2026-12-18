@@ -5,6 +5,18 @@ target_sources(QtRocket_gui_tests PRIVATE
     AerodynamicLookupDialogTests.cpp
     CsvImportSettingsDialogTests.cpp
     CsvOptionsDialogTests.cpp
+    landing_dispersion_pin_checks_tests.cpp
+    LandingDispersionDialogTests.cpp
+    LandingDispersionParameterModelTests.cpp
+    LandingDispersionPinChecks.cpp
+    LandingDispersionResultsDialogTests.cpp
+    LandingDispersionRunTableModelTests.cpp
+    MonteCarloDistributionComboBoxTests.cpp
+    MonteCarloDistributionDelegateTests.cpp
+    MonteCarloLabelsTests.cpp
+    MonteCarloMetricsPanelTests.cpp
+    MonteCarloMetricsTestSupport.cpp
+    MonteCarloMetricTableModelTests.cpp
     MultiLevelWindEditDialogTests.cpp
     MultiLevelWindTableModelTests.cpp
     MultiLevelWindTableViewTests.cpp

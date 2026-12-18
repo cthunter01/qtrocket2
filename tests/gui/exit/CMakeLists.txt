@@ -47,6 +47,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     FromScratchScenario.cpp
     FromScratchScenarioTests.cpp
     InteropSaves.cpp
+    monte_carlo_exit_tests.cpp
     open_designs_3d_exit_tests.cpp
     open_designs_exit_tests.cpp
     open_designs_flight_block_exit_tests.cpp

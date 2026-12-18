@@ -1483,21 +1483,23 @@ TEST(GuiRecordComparisonV3, EveryMemberOfVersionThreeIsCompared)
     return record;
 }
 
-TEST(GuiRecordComparisonV3, TheExpectedRecordDropsTheMonteCarloActionAndFixesPaste)
+TEST(GuiRecordComparisonV3, TheExpectedRecordKeepsTheMonteCarloActionAndFixesPaste)
 {
     // Step 29: the cancelled New simulation; no row selected, two simulations on the clipboard.
     const GuiStepRecord record = simulationsRecordAt(simulationsReference(), 29);
     EXPECT_TRUE(tabOf(record).selectedRows.empty());
     EXPECT_EQ(tabOf(record).clipboardSimulations.size(), 2U);
     EXPECT_FALSE(tabOf(record).actions.at("pasteSimulation"));
-    EXPECT_TRUE(tabOf(record).actions.contains("landingDispersion"));
+    EXPECT_FALSE(tabOf(record).actions.at("landingDispersion"));
     std::string                                  problems;
     const QtRocket::Test::GuiSimulationsTabState expected =
         tabOf(QtRocket::Test::guiExpectedRecord(kGuiSimulationsScenario, record, problems));
     EXPECT_EQ(problems, "");
     EXPECT_TRUE(expected.actions.at("pasteSimulation"));
-    EXPECT_FALSE(expected.actions.contains("landingDispersion"));
-    EXPECT_EQ(expected.actions.size(), 11U);
+    // The Monte Carlo action, which Milestone 7 brought, stays as OpenRocket recorded it (it was
+    // dropped while QtRocket had none): all twelve actions.
+    EXPECT_FALSE(expected.actions.at("landingDispersion"));
+    EXPECT_EQ(expected.actions.size(), 12U);
     // A Paste that is not OpenRocket's rule is a problem, and stays.
     std::string                                  stale;
     const QtRocket::Test::GuiSimulationsTabState kept = tabOf(
