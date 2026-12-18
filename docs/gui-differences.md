@@ -830,6 +830,93 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
   value is infinite, and the axis spans the finite values (`plot/CAPlotConfiguration.h` in the core,
   `plot/CAPlot.h`).
 
+### Monte Carlo
+
+The user decided to fix these too (U-M7-4); the source's comments give their numbers ("OpenRocket bug 157"). The
+Monte Carlo dialogs themselves, and QtRocket's other differences there, are in the section Monte Carlo analysis.
+
+157. **Sorting the runs.** A click on the East, North, Range, Max altitude or Flight time header of the results'
+     "Trajectory outcomes" table sorts the runs by value: 9.2 before 10.5, -3 before 2. OpenRocket sorts these
+     columns as text, so that 10.5 comes before 9.2. As in OpenRocket, the runs without a value come first in
+     ascending order (`dialogs/simulation/LandingDispersionRunTableModel.h`).
+158. **"Ignition timing" and delayed ignitions.** The spread of "Ignition timing" also shifts the motors set to
+     ignite a delay after the launch, such as the air starts of the "Airstart timing" example, as its help says
+     it shifts air-started motors. OpenRocket shifts only the ignitions it handles after lift-off, but it queues
+     such an ignition at the launch, before lift-off, so that it always ignites at its nominal time there. A motor
+     that ignites first, or alone, a delay after the launch is shifted too, and with it the lift-off, the time to
+     apogee and the flight time. With an "Ignition timing" spread, such designs get other results than in
+     OpenRocket (`simulation/montecarlo/MonteCarloVariationListener.h` in the core).
+159. **The nominal value in the metric charts.** The histogram and the box plot of a flight metric always show
+     the Nominal line: their value axis is widened to hold the nominal value when it lies outside the dispersed
+     values (few runs, a skewed metric, a spread of zero). In OpenRocket the line is then off the chart, while
+     the legend still lists "Nominal". As in OpenRocket, the box plot's axis spans the whiskers, so that the Mean
+     line can lie off it when outliers pull the mean beyond them (`plot/MonteCarloMetricPlotModel.h` in the
+     core).
+
+### Rocket optimization
+
+The user decided to fix these too (U-M7-4; 172, found while porting, the user numbered later); the source's
+comments give their numbers ("OpenRocket bug 160"). The dialog itself (Tools > Rocket optimization), and QtRocket's
+other differences there, are in the section Rocket optimization.
+
+160. **Closing the dialog during a run.** Closing the Rocket optimization dialog in any way (Close, Escape, the
+     window's close button) or closing its design window stops a running optimization. OpenRocket stops it only
+     with Close: otherwise its bug report dialog appears, and the optimization goes on
+     (`dialogs/optimization/GeneralOptimizationDialog.h`, `main/OptimizationRequests.h`).
+161. **Stop before the first value.** Stopping an optimization before the value of its first point is known (with
+     a flight goal, while its first flights still fly) ends it quietly. OpenRocket's optimizer reads that value
+     all the same, and its bug report dialog appears ("... is not in function cache")
+     (`dialogs/optimization/OptimizationWorker.h`; `optimization/FunctionOptimizer.h` in the core).
+162. **The design marked modified.** Opening the dialog, its Reset and a run never mark the design as modified or
+     tell it of a change. Opening OpenRocket's dialog can mark an unchanged design as modified, so that closing
+     its window asks to save it, and the run's flights tell the design of changes from their own thread
+     (`document/OpenRocketDocument.h` and `optimization/RocketOptimizationFunction.h` in the core).
+163. **The design each evaluation starts from.** Every evaluation of a run starts from the design as it was at
+     Start. OpenRocket's evaluations copy the simulation into which its dialog writes each step at the same time,
+     so that, where one value is clamped or changes another, an evaluation can start from a design a later step
+     has already changed (`dialogs/optimization/OptimizationWorker.h`; `optimization/RocketOptimizationFunction.h`
+     in the core).
+164. **The results after a change of a limit or a range.** Ticking or unticking "Minimum stability:" or "Maximum
+     stability:", or changing a Minimum or a Maximum of the table, clears the results (Best value, Step count,
+     Evaluations, Plot path and Save path), as the dialog's other settings do. In OpenRocket the results stay: the
+     plot then shows ranges the run did not use, and once a stability limit has been ticked after a run without
+     one, Save path fails with an internal error (`dialogs/optimization/GeneralOptimizationDialog.h`).
+165. **The figure after Reset.** After Reset, the dialog's figure shows the design as it is now and follows the
+     next runs. OpenRocket's figure keeps showing the rocket of the last run, and no later run moves it
+     (`dialogs/optimization/GeneralOptimizationDialog.h`).
+166. **The tool tips of the one-parameter plot.** In Plot path's plot of one parameter, the tool tip of each point
+     describes that point. OpenRocket sorts the points along the x axis but not their tool tips, so that a
+     point's tool tip describes another evaluation (`plot/OptimizationPlotModel.h` in the core).
+167. **The range of a negative value.** A parameter whose current value is negative (a negative fin cant, a
+     negative motor overhang) gets the range from twice the value to half of it, so that optimizing it can change
+     the design. OpenRocket's range is the one value twice the current one, which changes nothing. As in
+     OpenRocket, a current value of zero gets the range 0 to 0, for the user to set
+     (`optimization/DefaultSimulationModifierService.h` in the core).
+168. **The tool tip of "Optimization goal:".** It reads "Select the goal of the optimization", the text
+     OpenRocket's messages hold for it. OpenRocket's tool tip repeats the label
+     (`dialogs/optimization/GeneralOptimizationDialog.h`).
+169. **Plot path without an evaluated path.** When no point of a two-parameter optimization's path was evaluated
+     (its current values lie outside the ranges, and the search never comes inside them), Plot path shows its
+     plot without an "Optimum" label. OpenRocket's Plot path fails with an internal error
+     (`plot/OptimizationPlotModel.h` in the core).
+
+Found while porting, and numbered later by the user:
+
+172. **The colours of nearly equal large values.** Plot path's plot of two parameters colours the evaluations by
+     their value. When those values are more than 0.0001 apart but within a hundred-millionth of their size (so
+     above 10,000), OpenRocket's plot fails with an internal error while it is drawn. QtRocket colours them
+     (`plot/OptimizationPlotModel.h` in the core).
+
+Two more OpenRocket bugs are gone by QtRocket's design, without a number (`optimization/FunctionOptimizer.h` in the
+core, `dialogs/optimization/OptimizationWorker.h`):
+
+- **The count of evaluations.** An optimization evaluates only the points its search waits for, so that the same
+  design and settings always give the same "Evaluations:" count: 14 for a run of one parameter, where OpenRocket's
+  count can be 15 or 16, as its threads go. The path is the same in both.
+- **Evaluations after the end.** Each run of OpenRocket's optimizer leaves a thread behind, which can go on
+  evaluating points its search no longer needs after the optimization has ended or been stopped. QtRocket's runs
+  leave nothing behind.
+
 ## Editing several components at once
 
 In OpenRocket, a dialog for several selected components forwards each edit to the other components. Values
@@ -1487,6 +1574,137 @@ are 127 to 135 (see Component analysis among the bugs above).
   click on it. As in OpenRocket, "Show events" does nothing there, and the plot keeps the component analysis
   dialog and the design window waiting (`plot/CAPlot.h`, `dialogs/componentanalysis/CAPlotDialog.h`).
 
+## Rocket optimization
+
+Tools > Rocket optimization shows OpenRocket's Rocket optimization dialog for the window's design, over a copy of
+it: the parameters to optimize, chosen from the components' values with their ranges, the simulation, the value to
+optimize with its goal (maximize, minimize or seek a value) and the stability limits; the run, started and
+stopped with one button, which changes the copy step by step; then Plot path, Save path, Apply optimization (the
+copy's values given to the design, in one undo step) and Reset. The OpenRocket bugs QtRocket fixes there are 160
+to 169 and 172 (see Rocket optimization among the bugs above).
+
+- The dialog opens centred over the design window, sized to its contents (at most the screen); OpenRocket places
+  it near the top of the screen. The "No simulations" message opens over the design window, where OpenRocket's
+  is centred on the screen (`dialogs/optimization/GeneralOptimizationDialog.h`).
+- The "Optimization Parameters" rows of "Available parameters:" have no tool tip. OpenRocket's can show the tool
+  tip of the row drawn before them (`dialogs/optimization/SimulationModifierTreeModel.h`).
+- The Minimum and Maximum of "Parameters to optimize:" are edited in a spin box of the parameter's unit, whose
+  arrows step by that unit's steps; OpenRocket's spinner steps as a plain number
+  (`dialogs/optimization/ParameterSelectionTableModel.h`).
+- The stability, as the value to optimize, is computed at the "Default Mach Number for C.P. Estimate:"
+  (Preferences, Design) of when the dialog opened or was last Reset, and the stability limits at that of Start.
+  OpenRocket reads the preference at every evaluation (`dialogs/optimization/GeneralOptimizationDialog.h`).
+- With a flight goal (the apogee, the velocity and the others), the flights of each step fly at the same time on
+  the threads that fly the simulations; OpenRocket flies them one after another. The path and the results are
+  OpenRocket's, and the count of evaluations is the same as if the flights flew one after another, whatever order
+  they end in (see The count of evaluations among the Rocket optimization bugs above)
+  (`dialogs/optimization/OptimizationWorker.h`).
+- A flight that fails ends the run with "The optimization failed to run:" and the simulation's own message (one
+  that fails in a calculation gives its point no value instead, as in OpenRocket). OpenRocket's message also
+  names the Java exception, and a flight whose numbers become NaN makes its dialog end as if the run had finished
+  and show its bug report dialog (`optimization/SimulationBasedParameter.h` in the core).
+- An internal error in a flight stops the run, and QtRocket's internal error dialog shows once the run has
+  stopped. OpenRocket's dialog ends as if the run had finished, and its bug report dialog shows
+  (`dialogs/optimization/OptimizationWorker.h`).
+- When a stopped optimization ends only after a new one was started, what it hands over at its end stays out of
+  the new run. OpenRocket adds it to the new run's evaluations, path and counts, and then loses track of the new
+  run, which Stop no longer reaches (`dialogs/optimization/GeneralOptimizationDialog.h`).
+- Save path asks for its CSV options, "Include header line" among them, after the file is chosen, as the export
+  of the simulation table does (see The "Flight simulations" tab), in a window titled as the file dialog ("Save
+  As"). OpenRocket shows them beside the files in its file dialog, titled "Save". As in OpenRocket, the file's
+  numbers keep at most three decimals, in exponential notation below 0.001 and from 10,000 on, whatever the
+  decimal places and the notation chosen (`dialogs/optimization/GeneralOptimizationDialog.h`,
+  `dialogs/simulation/CsvOptionsDialog.h`).
+- Plot path's plot is drawn by rocketplot and works as the two plot dialogs of Plots do: its mouse, its menu and
+  its readout. It follows the light or dark theme: its limit lines, the domain's rectangle and the evaluations
+  outside the domain are black on a light plot and light on a dark one, where OpenRocket's chart is always white
+  with black lines. The help text under it is QtRocket's own, as the gestures are rocketplot's: a drag zooms, also
+  up and to the left, where OpenRocket's restores the view, and a double click resets the view. A click on a
+  legend entry hides or shows its series, and the "Optimum" label's arrow runs from the label to the point. As in
+  OpenRocket, the plot is modal to the whole application; it opens centred over the optimization dialog the first
+  time (`dialogs/optimization/OptimizationPlotDialog.h`, `plot/OptimizationPlot.h`).
+- As in OpenRocket: the search of one parameter starts at the ends of its range, whatever its current value
+  (`optimization/GoldenSectionSearchOptimizer.h` in the core); the search of several parameters cannot move along
+  the edge of their ranges, so that an optimum in a corner can be out of its reach
+  (`optimization/MultidirectionalSearchOptimizer.h`); a position's range goes from 0 to the length of the
+  component's parent, as if the component were placed from the top of its parent, so that the current value of one
+  placed otherwise can lie outside it (`optimization/DefaultSimulationModifierService.h`); and optimizing a
+  recovery device's deployment altitude first sets its deployment to "Apogee", where the altitude plays no part
+  (`optimization/FlightConfigurationModifier.h`).
+
+## Monte Carlo analysis
+
+The "Flight simulations" tab's Monte Carlo button and its table menu's "Monte Carlo analysis..." open OpenRocket's
+Monte Carlo setup dialog for the one simulation selected: the number of dispersed runs, the master seed, and the
+distribution and spread of each of the 13 uncertain inputs, which the simulation keeps (and its design file, as
+OpenRocket writes them). "Run analysis" flies the nominal trajectory and the dispersed ones, and the results dialog
+shows, for each landing body, its landing points on a chart with a summary of their dispersion and the table of the
+runs ("Landing dispersion"), and for each flight branch its flight metrics in a table, with a histogram or a box
+plot of each ("Flight metrics"). "Export plot..." saves the chart shown as a PNG image, "Export all runs as CSV..."
+the runs as a CSV file, and "Plot cached analysis" shows the last analysis of the simulation with the settings
+shown, without running it again, while nothing it flew with has changed. The OpenRocket bugs QtRocket fixes there
+are 157 to 159 (see Monte Carlo among the bugs above).
+
+- The random variations come from QtRocket's own random number generator, which gives the same numbers on Linux,
+  macOS and Windows (the user's decision U-M7-2). A master seed therefore draws other samples than OpenRocket's, and
+  so gives other landing points and metrics: the results are statistically alike. A seed draws the same samples on
+  every platform and repeats an analysis exactly on the same platform; the flights themselves can differ slightly
+  between platforms, as their arithmetic does in its last bits (`simulation/montecarlo/MonteCarloSampler.h` in the
+  core).
+- The trajectories fly on the threads that fly the simulations, which the runs of the other windows share, where
+  OpenRocket's analysis makes threads of its own (as many: one per processor core); the settings have no thread
+  count (`dialogs/simulation/LandingDispersionDialog.h`, `simulation/montecarlo/MonteCarloSettings.h` in the
+  core).
+- In the table of the input spreads, the columns start at OpenRocket's widths, the last one filling the table,
+  where OpenRocket shares the table's width among them all. Enter runs the analysis, where OpenRocket's table moves
+  to the next row. A spread that is not a number is dropped when its editor closes; OpenRocket keeps the editor
+  open, with a red border (`dialogs/simulation/LandingDispersionDialog.h`).
+- "Run analysis" refuses a simulation with an extension the analysis cannot run, with OpenRocket's message under
+  "Monte Carlo analysis failed", before the progress shows; OpenRocket shows the progress first
+  (`dialogs/simulation/LandingDispersionDialog.h`).
+- When the atmosphere model refuses the launch conditions of one trajectory, that trajectory alone fails and the
+  analysis goes on. OpenRocket's whole analysis fails (`simulation/montecarlo/MonteCarloAnalysis.h` in the core).
+- When an internal error (of QtRocket or of an extension) stops the analysis, QtRocket shows its internal error
+  dialog and returns to the setup. OpenRocket shows the error's text under "Monte Carlo analysis failed"
+  (`dialogs/simulation/LandingDispersionDialog.h`).
+- Cancel (and Escape or the window's close button while the analysis runs) shows "Cancelling after the
+  current simulation step..." and closes the dialog once the trajectories that were flying have stopped. OpenRocket
+  closes it at once, while its trajectories go on (`dialogs/simulation/LandingDispersionDialog.h`).
+- In the results, the columns of "Trajectory outcomes" start at a default width and those of the flight metrics'
+  table at their preferred widths, the last one filling each table, where OpenRocket shares a table's width among
+  its columns; they can be resized and moved as in OpenRocket. The split between the flight metrics' table and
+  their chart starts at Qt's sizes (`dialogs/simulation/LandingDispersionResultsDialog.h`,
+  `MonteCarloMetricsPanel.h`).
+- Choosing the landing body or the flight branch already shown does nothing. OpenRocket fits the landing chart
+  again, or selects the table's first metric again (`dialogs/simulation/LandingDispersionResultsDialog.h`,
+  `MonteCarloMetricsPanel.h`).
+- The charts are drawn by rocketplot (see Plots): they follow the light or dark theme with rocketplot's fonts,
+  background, grid and legend frame, without a border, where OpenRocket's have their own Monte Carlo background
+  and grid colours. The points, ellipses, bars, boxes and lines keep OpenRocket's Monte Carlo colours in both themes
+  (`plot/LandingDispersionPlot.h`, `plot/MonteCarloMetricPlot.h`).
+- The landing chart pans with a drag, and its Zoom in, Fit all landings and Zoom out buttons work, as in
+  OpenRocket; resizing the window keeps its scale, as in OpenRocket. The mouse wheel zooms about the pointer, by
+  about 19 % a notch, where OpenRocket zooms about the middle of the view by 15 %; a drag over an axis pans along
+  that axis alone, where OpenRocket's gestures act only over the data; a trackpad scrolls the chart (with Ctrl, or
+  a pinch, it zooms); a double click fits all landings; the back and forward mouse buttons step through the views.
+  A click on a legend entry hides or shows its points, and pointing at it brings them forward, where OpenRocket
+  enlarges the points, or widens the ellipse, of the entry under the pointer. A crosshair with axis tags follows
+  the nearest point, with its tool tip; OpenRocket shows the tool tip alone (`plot/LandingDispersionPlot.h`,
+  `plot/PlotInputBindings.h`).
+- The flight metrics' charts cannot be zoomed or panned and have no menu, as in OpenRocket. Their legend sits
+  inside the top right corner of the plot, as in OpenRocket, but at rocketplot's margin from it. The box plot's
+  whiskers are as thick as the box's outline; OpenRocket's are thinner. Over a bar or the box, a crosshair with
+  axis tags marks the nearest bar or value of the box, and the tool tip shows, but none at the whiskers' ends;
+  OpenRocket shows the tool tip alone, over a bar or the box (`plot/MonteCarloMetricPlot.h`).
+- A metric whose values are too large to show in the chosen unit (beyond about 10^305, which no flight gives) gets
+  the "No flight metric available" chart, where OpenRocket fails to draw (`plot/MonteCarloMetricPlotModel.h` in
+  the core).
+- When "Export plot..." cannot write the image, its message names the file but not the system's reason, and when
+  "Export all runs as CSV..." cannot write the file, its message gives QtRocket's reason; OpenRocket's give the
+  system's (`dialogs/simulation/LandingDispersionResultsDialog.h`).
+- The lines of "Export all runs as CSV..." end with a line feed on every platform; OpenRocket ends them with
+  CR LF on Windows (`file/LandingDispersionCsvExport.h` in the core).
+
 ## Preferences
 
 - The preferences are kept in an INI file of QtRocket's own (`~/.config/QtRocket/QtRocket.ini` on Linux and
@@ -1600,10 +1818,9 @@ are 127 to 135 (see Component analysis among the bugs above).
 
 These come with later milestones of QtRocket:
 
-- Milestone 7: Monte Carlo analysis (the Monte Carlo button and the "Monte Carlo analysis..." item of the "Flight
-  simulations" tab).
 - Milestone 8: RockSim import and export (File > Import and Export as), SVG export (also in the components'
-  popup menu and the configuration dialog's menu), printing (File > Print design info).
+  popup menu and the configuration dialog's menu), printing (File > Print design info, with its Monte Carlo
+  analysis report).
 - Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.
 
 Not planned for QtRocket: RASAero import and export, Wavefront OBJ export, Photo Studio (with the motors' flames

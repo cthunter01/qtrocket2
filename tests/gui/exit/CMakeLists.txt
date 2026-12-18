@@ -77,6 +77,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     OpenDesigns.cpp
     OpenDesigns3DExitOpenGlTests.cpp
     OpenDesignWindows.cpp
+    optimizer_exit_tests.cpp
     pasted_motor_mount_tests.cpp
     rocket_panel_3d_stress_tests.cpp
     ScenarioInput.cpp

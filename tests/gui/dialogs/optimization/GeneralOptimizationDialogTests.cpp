@@ -28,7 +28,6 @@
 #include "QtRocket/gui/dialogs/optimization/GeneralOptimizationDialog.h"
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -53,7 +52,6 @@
 #include <QLayout>
 #include <QList>
 #include <QModelIndex>
-#include <QObject>
 #include <QPointer>
 #include <QPushButton>
 #include <QString>
@@ -102,9 +100,6 @@
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/optimization/ComponentModifier.h"
 #include "QtRocket/optimization/FunctionEvaluationData.h"
-#include "QtRocket/optimization/FunctionOptimizer.h"
-#include "QtRocket/optimization/OptimizationCache.h"
-#include "QtRocket/optimization/OptimizationStepData.h"
 #include "QtRocket/optimization/SimulationModifier.h"
 #include "QtRocket/optimization/SimulationModifierDefinitions.h"
 #include "QtRocket/plot/OptimizationPlotModel.h"
@@ -126,6 +121,7 @@
 #include "TestTempDir.h"
 #include "configdialog/ConfigDialogTestSupport.h"
 #include "dialogs/PreferencesPageTranscript.h"
+#include "dialogs/optimization/OptimizationSavePathPins.h"
 #include "dialogs/optimization/OptimizationTestSupport.h"
 #include "dialogs/plot/PlotDialogTestSupport.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
@@ -145,7 +141,6 @@ using GeneralOptimizationDialogGolden = Gui::Test::GuiTest;
 using GeneralOptimizationDialogTest   = Gui::Test::GuiTest;
 using Gui::Test::ManualSimulationExecutor;
 using QtRocket::Test::GoldenOptimizerCase;
-using QtRocket::Test::GoldenOptimizerRun;
 using Mode      = ManualSimulationExecutor::Mode;
 using Modifiers = std::vector<std::shared_ptr<SimulationModifier>>;
 
@@ -204,49 +199,8 @@ private:
     std::unique_ptr<GeneralOptimizationDialog> m_dialog;
 };
 
-/// What a test hears of a run: what the worker handed over and how it ended, read as the core's
-/// goldens take a run (GoldenOptimizerRun), and the toggle's state when done() came.
-struct RunRecord
-{
-    std::vector<OptimizationStepData>   steps;
-    std::vector<FunctionEvaluationData> heard;
-    int                                 doneCount{0};
-    std::optional<Error>                error;
-    GoldenOptimizerRun                  run;
-    bool                                startEnabledAtDone{true};
-    QString                             startTextAtDone;
-};
-
-/// Hears @p worker (after the dialog: its handlers have run when these run).
-void hear(OptimizationWorker& worker, const GeneralOptimizationDialog& dialog, RunRecord& record)
-{
-    QObject::connect(&worker, &OptimizationWorker::functionEvaluated, &worker,
-                     [&record](const std::vector<FunctionEvaluationData>& data) {
-                         record.heard.insert(record.heard.end(), data.begin(), data.end());
-                     });
-    QObject::connect(&worker, &OptimizationWorker::optimizationStepTaken, &worker,
-                     [&record](const std::vector<OptimizationStepData>& data) {
-                         record.steps.insert(record.steps.end(), data.begin(), data.end());
-                     });
-    QObject::connect(&worker, &OptimizationWorker::done, &worker,
-                     [&record, &worker, &dialog](const std::optional<Error>& error) {
-                         ++record.doneCount;
-                         record.error     = error;
-                         record.run.error = error;
-                         record.run.steps = record.steps;
-                         record.run.heard = record.heard;
-                         if (const FunctionOptimizer* const optimizer = worker.optimizer();
-                             optimizer != nullptr)
-                         {
-                             record.run.status       = optimizer->status();
-                             record.run.evaluations  = optimizer->cache().evaluations();
-                             record.run.optimum      = optimizer->optimumPoint();
-                             record.run.optimumValue = optimizer->optimumValue();
-                         }
-                         record.startEnabledAtDone = dialog.startButton().isEnabled();
-                         record.startTextAtDone    = dialog.startButton().text();
-                     });
-}
+/// What a test hears of a run (OptimizationTestSupport.h).
+using RunRecord = Gui::Test::OptimizationRunRecord;
 
 /// The first coordinate of the optimum @p record heard (a test failure and NaN without one).
 [[nodiscard]] double firstOptimumCoordinate(const RunRecord& record)
@@ -280,18 +234,14 @@ void hear(OptimizationWorker& worker, const GeneralOptimizationDialog& dialog, R
         ADD_FAILURE() << "Start made no worker";
         return false;
     }
-    hear(*worker, dialog, record);
+    Gui::Test::hearOptimizationRun(*worker, dialog, record);
     return true;
 }
 
-/// Turns of the event loop until @p record heard done() (at most kMaxTurns); whether it did.
+/// Turns of the event loop until @p record heard done(); whether it did.
 [[nodiscard]] bool runToTheEnd(const RunRecord& record)
 {
-    for (int turn = 0; turn < kMaxTurns && record.doneCount == 0; ++turn)
-    {
-        QCoreApplication::processEvents();
-    }
-    return record.doneCount > 0;
+    return Gui::Test::turnUntilTheOptimizationEnds(record);
 }
 
 /// Turns of the event loop until the toggle of @p dialog is enabled (the lock's end).
@@ -411,18 +361,6 @@ void setTicked(QCheckBox& box, bool checked)
 
 // ==================================================================================== the goldens
 
-/// The golden case @p name (a test failure and nullopt when it cannot be read).
-[[nodiscard]] std::optional<GoldenOptimizerCase> goldenCase(std::string_view name)
-{
-    Result<GoldenOptimizerCase> golden = QtRocket::Test::loadGoldenOptimizerCase(name);
-    if (!golden.has_value())
-    {
-        ADD_FAILURE() << "the optimizer golden " << name << ": " << golden.error().message;
-        return std::nullopt;
-    }
-    return std::move(*golden);
-}
-
 /// Adds @p golden's modifiers through the tree, in order, each with the golden's range.
 [[nodiscard]] testing::AssertionResult addTheGoldensModifiers(
     const GeneralOptimizationDialog& dialog, const GoldenOptimizerCase& golden)
@@ -492,50 +430,11 @@ void setTicked(QCheckBox& box, bool checked)
                     dialog.maximumStabilityUnitSelector(), maximum, domain.maxAbsolute);
 }
 
-/// What the dialog shows once a run of @p golden ended: the status, the history, the path, the
-/// toggle, the buttons, and the best value (the parameter's value at the optimum).
-[[nodiscard]] testing::AssertionResult showsTheEndOf(const GeneralOptimizationDialog& dialog,
-                                                     const GoldenOptimizerCase&       golden,
-                                                     const RunRecord&                 record)
-{
-    const std::size_t steps = golden.steps.size();
-    if (dialog.isRunning() || dialog.worker() != nullptr ||
-        dialog.startButton().text() != GeneralOptimizationDialog::startText() ||
-        dialog.startButton().isChecked())
-    {
-        return testing::AssertionFailure() << "the run is not over";
-    }
-    if (dialog.stepCount() != static_cast<int>(steps) ||
-        dialog.stepCountLabel().text() != QString::number(steps) ||
-        dialog.evaluationCount() != static_cast<int>(golden.evaluations.size()) ||
-        dialog.evaluationHistory().size() != golden.evaluations.size() ||
-        dialog.optimizationPath().size() != steps + 1)
-    {
-        return testing::AssertionFailure()
-               << "the counters: " << dialog.stepCount() << " steps, " << dialog.evaluationCount()
-               << " evaluations, " << dialog.optimizationPath().size() << " points";
-    }
-    if (record.steps.empty() || dialog.stepSize() != record.steps.back().stepSize)
-    {
-        return testing::AssertionFailure() << "the step size is " << dialog.stepSize();
-    }
-    if (!dialog.plotButton().isEnabled() || !dialog.saveButton().isEnabled())
-    {
-        return testing::AssertionFailure() << "Plot path or Save path is disabled";
-    }
-    if (record.startEnabledAtDone ||
-        record.startTextAtDone != GeneralOptimizationDialog::startText())
-    {
-        return testing::AssertionFailure() << "the toggle was not locked as the run ended";
-    }
-    return testing::AssertionSuccess();
-}
-
 /// Drives @p golden through the widgets of a dialog over its example and compares its run with
 /// OpenRocket's.
 [[nodiscard]] testing::AssertionResult drivesTheGoldenThroughTheWidgets(std::string_view name)
 {
-    const std::optional<GoldenOptimizerCase> golden = goldenCase(name);
+    const std::optional<GoldenOptimizerCase> golden = Gui::Test::goldenOptimizerCaseNamed(name);
     if (!golden.has_value())
     {
         return testing::AssertionFailure() << "no case " << name;
@@ -563,20 +462,12 @@ void setTicked(QCheckBox& box, bool checked)
     {
         return testing::AssertionFailure() << "a stability goal flew";
     }
-    const std::vector<std::string> differences =
-        QtRocket::Test::goldenOptimizerDifferences(*golden, record.run);
-    if (!differences.empty())
+    if (const testing::AssertionResult path = Gui::Test::takesTheGoldensPath(*golden, record);
+        !path)
     {
-        testing::AssertionResult failure = testing::AssertionFailure();
-        failure << name << "'s path differs from OpenRocket's in " << differences.size()
-                << " ways:";
-        for (const std::string& difference : differences)
-        {
-            failure << "\n  " << difference;
-        }
-        return failure;
+        return testing::AssertionFailure() << path.message();
     }
-    return showsTheEndOf(dialog, *golden, record);
+    return Gui::Test::showsTheEndOfTheGoldenRun(dialog, *golden, record);
 }
 
 /// The dialog over @p file against the pins' walk before a modifier is added: the title, the
@@ -1386,45 +1277,31 @@ TEST_F(GeneralOptimizationDialogTest, PlotPathShowsThePathOfATwoDimensionalRun)
     deliverTheDeletions();
 }
 
-/// The rows of the golden case seek-2-cal-fin-height (tests/data/goldens/analysis/optimizer/
-/// seek-2-cal-fin-height.json: its 14 evaluations in their order, which the dialog's run gives
-/// exactly, GeneralOptimizationDialogGolden), as OpenRocket's savePath() writes them: the fin
-/// height in its unit, cm, then the stability in cal, each TextUtil.doubleToString() of the
-/// golden's values (3 decimals, the trailing zeros trimmed). The stability is the domain's
-/// reference and the parameter's value alike.
-constexpr std::array<std::pair<std::string_view, std::string_view>, kFinHeightSeekEvaluations>
-    kFinHeightSeekRows{{
-        {"1.5", "1.154"},
-        {"6", "3.904"},
-        {"3.219", "3.426"},
-        {"4.281", "3.768"},
-        {"2.562", "2.968"},
-        {"2.157", "2.5"},
-        {"1.906", "2.095"},
-        {"1.751", "1.785"},
-        {"2.002", "2.263"},
-        {"1.847", "1.983"},
-        {"1.81", "1.91"},
-        {"1.869", "2.027"},
-        {"1.833", "1.956"},
-        {"1.855", "2"},
-    }};
+/// OpenRocket's own Save path files of the golden case seek-2-cal-fin-height (tests/data/goldens/
+/// analysis/optimizer/seek-2-cal-fin-height.json: its 14 evaluations in their order, which the
+/// dialog's run gives exactly, GeneralOptimizationDialogGolden): the saves fin-height-header (a
+/// stability limit ticked, the header line, ',' and '#') and fin-height-rows-alone (no stability
+/// limit, no header line, ';' and '%') of the probe tools/openrocket-probes/optimization-save-path
+/// (OptimizationSavePathPins.h: OpenRocket's GeneralOptimizationDialog writing the golden's history
+/// with those options). They replace the rows run 3 pinned here by hand (kFinHeightSeekRows: the
+/// fin height in cm, then the stability in cal, each TextUtil.doubleToString() of the golden's
+/// values), which the probe's files hold alike.
+constexpr std::string_view kFinHeightHeaderSave    = "fin-height-header";
+constexpr std::string_view kFinHeightRowsAloneSave = "fin-height-rows-alone";
 
-/// The rows of kFinHeightSeekRows with @p separator: the fin height, the stability column when
-/// @p stability (a stability box ticked), then the parameter's value.
-[[nodiscard]] std::string finHeightSeekRows(std::string_view separator, bool stability)
+/// The text of OpenRocket's file of the probe's save @p name (a test failure and an empty text when
+/// the probe has none).
+[[nodiscard]] std::string openRocketsSavedPath(std::string_view name)
 {
-    std::string text;
-    for (const auto& [height, calibers] : kFinHeightSeekRows)
-    {
-        text.append(height).append(separator);
-        if (stability)
-        {
-            text.append(calibers).append(separator);
-        }
-        text.append(calibers).append("\n");
-    }
-    return text;
+    return Gui::Test::optimizationSavePath(name).text;
+}
+
+/// The CSV options the probe's save @p name was answered with, those its question started with when
+/// @p shown (a test failure and the defaults when the probe has none).
+[[nodiscard]] CsvOptionValues openRocketsSaveOptions(std::string_view name, bool shown)
+{
+    const Gui::Test::SavePathPin save = Gui::Test::optimizationSavePath(name);
+    return shown ? save.shown : save.chosen;
 }
 
 /// Save path's answer: @p file with @p options.
@@ -1498,20 +1375,22 @@ TEST_F(GeneralOptimizationDialogTest, SavePathWritesTheHistoryWithItsHeaderLine)
     ASSERT_TRUE(runWithAHistory(dialog));
     const QtRocket::Test::TempDir directory;
     // The name without its extension: ".csv" is added (FileHelper.forceExtension()).
+    ASSERT_EQ(openRocketsSaveOptions(kFinHeightHeaderSave, false), pathOptions(",", "#", true));
     setup.scriptedPrompts().answerSaveFile(
         savePathAnswer(directory.resolve("path"), pathOptions(",", "#", true)));
     dialog.saveButton().click();
     ASSERT_EQ(setup.prompts().saveFileRequests().size(), 1U);
-    // The options stored for the panel, none yet: the defaults, the header line ticked.
+    // The options stored for the panel, none yet: the defaults, the header line ticked (the
+    // options OpenRocket's panel showed).
     EXPECT_TRUE(isSavePathsQuestion(setup.prompts().saveFileRequests().front(),
                                     pathOptions(",", "#", true)));
+    EXPECT_EQ(openRocketsSaveOptions(kFinHeightHeaderSave, true), pathOptions(",", "#", true));
     EXPECT_EQ(setup.prompts().prompts().size(), 1U);
     // The header line: each modifier, the stability (a stability box ticked), the parameter; then
-    // OpenRocket's rows of the golden run.
-    ASSERT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekRows.size());
+    // the rows of the golden run: OpenRocket's file.
+    ASSERT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekEvaluations);
     EXPECT_EQ(textOfTheFile(directory.resolve("path.csv")),
-              "#Trapezoidal fin set: Height / cm,Stability / cal,Stability (cal) / cal\n" +
-                  finHeightSeekRows(",", true));
+              openRocketsSavedPath(kFinHeightHeaderSave));
 }
 
 TEST_F(GeneralOptimizationDialogTest, SavePathWithoutItsHeaderLineWritesTheRowsAlone)
@@ -1527,12 +1406,17 @@ TEST_F(GeneralOptimizationDialogTest, SavePathWithoutItsHeaderLineWritesTheRowsA
     const std::filesystem::path   file = directory.resolve("path.csv");
     ASSERT_TRUE(writeTextFile(file, "before").has_value());
     // FileHelper.confirmWrite(): the existing file is overwritten once the user agrees.
+    ASSERT_EQ(openRocketsSaveOptions(kFinHeightRowsAloneSave, false), pathOptions(";", "%", false));
     setup.scriptedPrompts().answerSaveFile(savePathAnswer(file, pathOptions(";", "%", false)));
     setup.scriptedPrompts().answerOverwrite(true);
     dialog.saveButton().click();
-    // No stability column: the golden run's evaluations, all above the limit not ticked, the same.
-    ASSERT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekRows.size());
-    EXPECT_EQ(textOfTheFile(file), finHeightSeekRows(";", false));
+    // No stability column: the golden run's evaluations, all above the limit not ticked, the same:
+    // OpenRocket's file.
+    ASSERT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekEvaluations);
+    ASSERT_EQ(setup.prompts().saveFileRequests().size(), 1U);
+    EXPECT_TRUE(isSavePathsQuestion(setup.prompts().saveFileRequests().front(),
+                                    openRocketsSaveOptions(kFinHeightRowsAloneSave, true)));
+    EXPECT_EQ(textOfTheFile(file), openRocketsSavedPath(kFinHeightRowsAloneSave));
 
     // The next Save path starts with the options stored; a file that cannot be written shows
     // FileHelper.errorWriting()'s message.

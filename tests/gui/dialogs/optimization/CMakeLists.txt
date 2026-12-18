@@ -3,9 +3,14 @@
 # alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
     GeneralOptimizationDialogTests.cpp
+    OptimizationDialogInput.cpp
+    OptimizationDialogWindows.cpp
     OptimizationPlotDialogTests.cpp
+    OptimizationSavePathPins.cpp
     OptimizationTestSupport.cpp
     OptimizationWorkerTests.cpp
+    optimizer_flight_goal_tests.cpp
+    optimizer_save_path_tests.cpp
     ParameterSelectionTableModelTests.cpp
     ParameterSelectionTableTests.cpp
     simulation_modifier_tree_golden_tests.cpp

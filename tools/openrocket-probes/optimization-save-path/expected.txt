@@ -1,0 +1,230 @@
+CASE fin-height golden=seek-2-cal-fin-height example=A simple model rocket.ork optimizer=golden-section
+PARAMETER Stability (cal) unit=cal goal=seek
+MODIFIER Trapezoidal fin set: Height unit=cm
+STABILITY minimum=true maximum=false
+HISTORY evaluations=14 save-enabled=true
+FRAGILE modifiers=0 stabilities=0 values=0
+SAVE fin-height-header
+SHOWN separator="," comment="#" decimals=3 exponential=true header=true
+CHOSEN separator="," comment="#" decimals=3 exponential=true header=true
+FILE fin-height-header.csv
+CSV|#Trapezoidal fin set: Height / cm,Stability / cal,Stability (cal) / cal
+CSV|1.5,1.154,1.154
+CSV|6,3.904,3.904
+CSV|3.219,3.426,3.426
+CSV|4.281,3.768,3.768
+CSV|2.562,2.968,2.968
+CSV|2.157,2.5,2.5
+CSV|1.906,2.095,2.095
+CSV|1.751,1.785,1.785
+CSV|2.002,2.263,2.263
+CSV|1.847,1.983,1.983
+CSV|1.81,1.91,1.91
+CSV|1.869,2.027,2.027
+CSV|1.833,1.956,1.956
+CSV|1.855,2,2
+END fin-height-header lines=15 bytes=303 newline-at-end=true carriage-returns=0
+SAVE fin-height-tab
+SHOWN separator="," comment="#" decimals=3 exponential=true header=true
+CHOSEN separator="\t" comment=";" decimals=1 exponential=false header=true
+FILE fin-height-tab.csv
+CSV|;Trapezoidal fin set: Height / cm\tStability / cal\tStability (cal) / cal
+CSV|1.5\t1.154\t1.154
+CSV|6\t3.904\t3.904
+CSV|3.219\t3.426\t3.426
+CSV|4.281\t3.768\t3.768
+CSV|2.562\t2.968\t2.968
+CSV|2.157\t2.5\t2.5
+CSV|1.906\t2.095\t2.095
+CSV|1.751\t1.785\t1.785
+CSV|2.002\t2.263\t2.263
+CSV|1.847\t1.983\t1.983
+CSV|1.81\t1.91\t1.91
+CSV|1.869\t2.027\t2.027
+CSV|1.833\t1.956\t1.956
+CSV|1.855\t2\t2
+END fin-height-tab lines=15 bytes=303 newline-at-end=true carriage-returns=0
+SAVE fin-height-no-header
+SHOWN separator="\t" comment=";" decimals=1 exponential=false header=true
+CHOSEN separator="," comment="#" decimals=3 exponential=true header=false
+FILE fin-height-no-header.csv
+CSV|1.5,1.154,1.154
+CSV|6,3.904,3.904
+CSV|3.219,3.426,3.426
+CSV|4.281,3.768,3.768
+CSV|2.562,2.968,2.968
+CSV|2.157,2.5,2.5
+CSV|1.906,2.095,2.095
+CSV|1.751,1.785,1.785
+CSV|2.002,2.263,2.263
+CSV|1.847,1.983,1.983
+CSV|1.81,1.91,1.91
+CSV|1.869,2.027,2.027
+CSV|1.833,1.956,1.956
+CSV|1.855,2,2
+END fin-height-no-header lines=14 bytes=231 newline-at-end=true carriage-returns=0
+CASE fin-height-rows-alone golden=seek-2-cal-fin-height example=A simple model rocket.ork optimizer=golden-section
+PARAMETER Stability (cal) unit=cal goal=seek
+MODIFIER Trapezoidal fin set: Height unit=cm
+STABILITY minimum=false maximum=false
+HISTORY evaluations=14 save-enabled=true
+FRAGILE modifiers=0 stabilities=0 values=0
+SAVE fin-height-rows-alone
+SHOWN separator="," comment="#" decimals=3 exponential=true header=true
+CHOSEN separator=";" comment="%" decimals=3 exponential=true header=false
+FILE fin-height-rows-alone.csv
+CSV|1.5;1.154
+CSV|6;3.904
+CSV|3.219;3.426
+CSV|4.281;3.768
+CSV|2.562;2.968
+CSV|2.157;2.5
+CSV|1.906;2.095
+CSV|1.751;1.785
+CSV|2.002;2.263
+CSV|1.847;1.983
+CSV|1.81;1.91
+CSV|1.869;2.027
+CSV|1.833;1.956
+CSV|1.855;2
+END fin-height-rows-alone lines=14 bytes=154 newline-at-end=true carriage-returns=0
+CASE fin-height-nose-length golden=seek-2-cal-fin-height-nose-length example=A simple model rocket.ork optimizer=multidirectional
+PARAMETER Stability (cal) unit=cal goal=seek
+MODIFIER Trapezoidal fin set: Height unit=cm
+MODIFIER Nose cone: Length unit=cm
+STABILITY minimum=true maximum=false
+HISTORY evaluations=30 save-enabled=true
+FRAGILE modifiers=4 stabilities=0 values=0
+SAVE fin-height-nose-length-header
+SHOWN separator="," comment="#" decimals=3 exponential=true header=true
+CHOSEN separator="," comment="#" decimals=3 exponential=true header=true
+FILE fin-height-nose-length-header.csv
+CSV|#Trapezoidal fin set: Height / cm,Nose cone: Length / cm,Stability / cal,Stability (cal) / cal
+CSV|3,10,3.304,3.304
+CSV|5.25,10,3.88,3.88
+CSV|3,17.5,4.09,4.09
+CSV|4.125,10,3.736,3.736
+CSV|3,13.75,3.694,3.694
+CSV|3,6.25,2.921,2.921
+CSV|1.875,10,2.038,2.038
+CSV|2.438,8.125,2.667,2.667
+CSV|2.438,10,2.844,2.844
+CSV|2.156,9.063,2.416,2.416
+CSV|2.156,10,2.499,2.499
+CSV|1.594,10.938,1.478,1.478
+CSV|1.594,10,1.411,1.411
+CSV|2.016,9.531,2.246,2.246
+CSV|2.016,10,2.286,2.286
+CSV|1.734,10.469,1.785,1.785
+CSV|1.734,10,1.749,1.749
+CSV|1.945,9.766,2.147,2.147
+CSV|1.945,10,2.167,2.167
+CSV|1.805,10.234,1.918,1.918
+CSV|1.805,10,1.899,1.899
+CSV|1.91,9.883,2.094,2.094
+CSV|1.91,10,2.104,2.104
+CSV|1.84,10.117,1.979,1.979
+CSV|1.84,10,1.97,1.97
+CSV|1.84,10.234,1.989,1.989
+CSV|1.84,10.352,1.998,1.998
+CSV|1.875,10.234,2.057,2.057
+CSV|1.84,10.469,2.008,2.008
+CSV|1.805,10.469,1.936,1.936
+END fin-height-nose-length-header lines=31 bytes=753 newline-at-end=true carriage-returns=0
+SAVE fin-height-nose-length-space
+SHOWN separator="," comment="#" decimals=3 exponential=true header=true
+CHOSEN separator=" " comment="%" decimals=6 exponential=false header=true
+FILE fin-height-nose-length-space.csv
+CSV|%Trapezoidal fin set: Height / cm Nose cone: Length / cm Stability / cal Stability (cal) / cal
+CSV|3 10 3.304 3.304
+CSV|5.25 10 3.88 3.88
+CSV|3 17.5 4.09 4.09
+CSV|4.125 10 3.736 3.736
+CSV|3 13.75 3.694 3.694
+CSV|3 6.25 2.921 2.921
+CSV|1.875 10 2.038 2.038
+CSV|2.438 8.125 2.667 2.667
+CSV|2.438 10 2.844 2.844
+CSV|2.156 9.063 2.416 2.416
+CSV|2.156 10 2.499 2.499
+CSV|1.594 10.938 1.478 1.478
+CSV|1.594 10 1.411 1.411
+CSV|2.016 9.531 2.246 2.246
+CSV|2.016 10 2.286 2.286
+CSV|1.734 10.469 1.785 1.785
+CSV|1.734 10 1.749 1.749
+CSV|1.945 9.766 2.147 2.147
+CSV|1.945 10 2.167 2.167
+CSV|1.805 10.234 1.918 1.918
+CSV|1.805 10 1.899 1.899
+CSV|1.91 9.883 2.094 2.094
+CSV|1.91 10 2.104 2.104
+CSV|1.84 10.117 1.979 1.979
+CSV|1.84 10 1.97 1.97
+CSV|1.84 10.234 1.989 1.989
+CSV|1.84 10.352 1.998 1.998
+CSV|1.875 10.234 2.057 2.057
+CSV|1.84 10.469 2.008 2.008
+CSV|1.805 10.469 1.936 1.936
+END fin-height-nose-length-space lines=31 bytes=753 newline-at-end=true carriage-returns=0
+SAVE fin-height-nose-length-no-header
+SHOWN separator=" " comment="%" decimals=6 exponential=false header=true
+CHOSEN separator=";" comment="#" decimals=3 exponential=true header=false
+FILE fin-height-nose-length-no-header.csv
+CSV|3;10;3.304;3.304
+CSV|5.25;10;3.88;3.88
+CSV|3;17.5;4.09;4.09
+CSV|4.125;10;3.736;3.736
+CSV|3;13.75;3.694;3.694
+CSV|3;6.25;2.921;2.921
+CSV|1.875;10;2.038;2.038
+CSV|2.438;8.125;2.667;2.667
+CSV|2.438;10;2.844;2.844
+CSV|2.156;9.063;2.416;2.416
+CSV|2.156;10;2.499;2.499
+CSV|1.594;10.938;1.478;1.478
+CSV|1.594;10;1.411;1.411
+CSV|2.016;9.531;2.246;2.246
+CSV|2.016;10;2.286;2.286
+CSV|1.734;10.469;1.785;1.785
+CSV|1.734;10;1.749;1.749
+CSV|1.945;9.766;2.147;2.147
+CSV|1.945;10;2.167;2.167
+CSV|1.805;10.234;1.918;1.918
+CSV|1.805;10;1.899;1.899
+CSV|1.91;9.883;2.094;2.094
+CSV|1.91;10;2.104;2.104
+CSV|1.84;10.117;1.979;1.979
+CSV|1.84;10;1.97;1.97
+CSV|1.84;10.234;1.989;1.989
+CSV|1.84;10.352;1.998;1.998
+CSV|1.875;10.234;2.057;2.057
+CSV|1.84;10.469;2.008;2.008
+CSV|1.805;10.469;1.936;1.936
+END fin-height-nose-length-no-header lines=30 bytes=658 newline-at-end=true carriage-returns=0
+CASE two-stage golden=minimize-cm-two-stage example=Two stage high power rocket.ork optimizer=golden-section
+PARAMETER Stability (cm) unit=cm goal=minimize
+MODIFIER Trapezoidal Fin Set: Height unit=cm
+STABILITY minimum=true maximum=true
+HISTORY evaluations=14 save-enabled=true
+FRAGILE modifiers=0 stabilities=0 values=0
+SAVE two-stage-header
+SHOWN separator="," comment="#" decimals=3 exponential=true header=true
+CHOSEN separator="," comment="#" decimals=3 exponential=true header=true
+FILE two-stage-header.csv
+CSV|#Trapezoidal Fin Set: Height / cm,Stability / cm,Stability (cm) / cm
+CSV|7.62,32.415,32.415
+CSV|30.48,13.477,N/A
+CSV|16.352,21.775,21.775
+CSV|21.748,17.762,N/A
+CSV|13.017,25.106,25.106
+CSV|18.413,20.071,20.071
+CSV|19.687,19.13,N/A
+CSV|17.626,20.694,20.694
+CSV|18.9,19.702,N/A
+CSV|18.112,20.305,20.305
+CSV|18.599,19.929,N/A
+CSV|18.298,20.16,20.16
+CSV|18.484,20.017,20.017
+CSV|18.528,19.983,N/A
+END two-stage-header lines=15 bytes=337 newline-at-end=true carriage-returns=0
