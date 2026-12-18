@@ -27,6 +27,7 @@
 
 #include <gtest/gtest.h>
 
+#include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/dialogs/extension/SimulationExtensionConfiguratorDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
@@ -39,6 +40,7 @@
 #include "QtRocket/gui/simulation/SimulationPanel.h"
 #include "QtRocket/gui/simulation/SimulationTableModel.h"
 #include "QtRocket/gui/simulation/SimulationTableView.h"
+#include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/IconButton.h"
 #include "QtRocket/gui/widgets/IntSpinBox.h"
 #include "QtRocket/material/BuiltinMaterials.h"
@@ -48,6 +50,7 @@
 #include "dialogs/simulation/SimulationExtensionMenuTestSupport.h"
 #include "exit/ScenarioInput.h"
 #include "motor/TestMotorDatabase.h"
+#include "simulation/extension/CapturingExtensionOutput.h"
 #include "widgets/WidgetTestSupport.h"
 
 namespace QtRocket::Gui::Test

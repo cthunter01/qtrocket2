@@ -59,7 +59,6 @@
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <utility>
 #include <vector>
 
 #include <QDialog>
@@ -649,17 +648,19 @@ constexpr double kLongestStep = 1.0 + (1.0 / 20.0);
 /// one file, "simulation-001.csv", beginning with its header line and holding rows after it.
 [[nodiscard]] std::string csvSaveProblems(const std::filesystem::path& directory)
 {
+    std::string problem;
     if (csvFilesIn(directory) != std::vector<std::string>{CSVSave::fileName(1)})
     {
-        return "CSV Save did not write its one file into the CSV directory\n";
+        problem = "CSV Save did not write its one file into the CSV directory\n";
+        return problem;
     }
     const Result<std::string> text = readTextFile(directory / CSVSave::fileName(1));
     const std::string         header(CSVSave::kHeader);
     if (!text.has_value() || !text->starts_with(header + "\n") || text->size() <= header.size() + 1)
     {
-        return "CSV Save's file is not its header and rows\n";
+        problem = "CSV Save's file is not its header and rows\n";
     }
-    return {};
+    return problem;
 }
 
 /// The fixture: the windows of the application over AnalysisExitServices (CSV Save's files in a
