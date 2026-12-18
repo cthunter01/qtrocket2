@@ -1,0 +1,480 @@
+{
+ "designs": [
+  {
+   "file": "Simulation extensions.ork",
+   "name": "Simulation extensions",
+   "simulations": [
+    {
+     "configurators": [],
+     "copyMenu": [
+      "  MENU [Copy extension] enabled=true",
+      "    MENU [Active roll control] enabled=true",
+      "      ITEM [Roll Control] enabled=true icon=false tip=null",
+      "    MENU [Roll control + air-start] enabled=true",
+      "      ITEM [Roll Control] enabled=true icon=false tip=null",
+      "      ITEM [Air-start (100 m, 50 m/s)] enabled=true icon=false tip=null"
+     ],
+     "empty": "No simulation extensions defined",
+     "extensions": [],
+     "index": 0,
+     "name": "No controlling",
+     "rows": [],
+     "status": "LOADED"
+    },
+    {
+     "configurators": [
+      {
+       "configAfterClose": [{"key":"controlFinName","type":"String","value":"CONTROL"}],
+       "defaultButton": "Close",
+       "escape": true,
+       "modality": "APPLICATION_MODAL",
+       "resizable": true,
+       "row": 0,
+       "title": "Roll Control",
+       "walk": [
+        {"kind":"LABEL","text":"Control FinSet Name:"},
+        {"kind":"TEXT","text":"CONTROL"},
+        {"kind":"LABEL","text":"Start Time:"},
+        {"kind":"SPINNER","text":"0.5","value":"0.5"},
+        {"kind":"UNIT","text":"s"},
+        {"kind":"SLIDER","max":1000,"min":0,"position":0},
+        {"kind":"LABEL","text":"Desired Roll Rate:"},
+        {"kind":"SPINNER","text":"0","value":"0"},
+        {"kind":"UNIT","text":"\u00b0/s"},
+        {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":500},
+        {"kind":"LABEL","text":"Max Fin Turn Rate:"},
+        {"kind":"SPINNER","text":"10","value":"10"},
+        {"kind":"UNIT","text":"\u00b0/s"},
+        {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":17},
+        {"kind":"LABEL","text":"Max Fin Angle:"},
+        {"kind":"SPINNER","text":"15","value":"15"},
+        {"kind":"UNIT","text":"\u00b0"},
+        {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":1000},
+        {"kind":"LABEL","text":"PID parameters:"},
+        {"kind":"LABEL","text":"At M=0.3 KP oscillation threshold between 0.35 and 0.4.    Good KI=3"},
+        {"kind":"LABEL","text":"At M=0.6 KP oscillation threshold between 0.07 and 0.08    Good KI=2"},
+        {"kind":"LABEL","text":"At M=0.9 KP oscillation threshold between 0.013 and 0.014  Good KI=0.5"},
+        {"kind":"LABEL","text":"KP (Proportional):"},
+        {"kind":"SPINNER","text":"0.007","value":"0.007"},
+        {"kind":"UNIT","text":"\u200b"},
+        {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":350},
+        {"kind":"LABEL","text":"KI (Integrated):"},
+        {"kind":"SPINNER","text":"0.200","value":"0.200"},
+        {"kind":"UNIT","text":"\u200b"},
+        {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":200},
+        {"kind":"BUTTON","text":"Close"}
+       ]
+      }
+     ],
+     "copyMenu": [
+      "  MENU [Copy extension] enabled=true",
+      "    MENU [Active roll control] enabled=true",
+      "      ITEM [Roll Control] enabled=true icon=false tip=null",
+      "    MENU [Roll control + air-start] enabled=true",
+      "      ITEM [Roll Control] enabled=true icon=false tip=null",
+      "      ITEM [Air-start (100 m, 50 m/s)] enabled=true icon=false tip=null"
+     ],
+     "empty": null,
+     "extensions": [
+      {"config":[{"key":"controlFinName","type":"String","value":"CONTROL"}],"id":"info.openrocket.core.simulation.extension.example.RollControl","name":"Roll Control"}
+     ],
+     "index": 1,
+     "name": "Active roll control",
+     "rows": [{"buttons":["CONFIGURE","HELP","DELETE"],"name":"Roll Control"}],
+     "status": "LOADED"
+    },
+    {
+     "configurators": [
+      {
+       "configAfterClose": [{"key":"controlFinName","type":"String","value":"CONTROL"}],
+       "defaultButton": "Close",
+       "escape": true,
+       "modality": "APPLICATION_MODAL",
+       "resizable": true,
+       "row": 0,
+       "title": "Roll Control",
+       "walk": [
+        {"kind":"LABEL","text":"Control FinSet Name:"},
+        {"kind":"TEXT","text":"CONTROL"},
+        {"kind":"LABEL","text":"Start Time:"},
+        {"kind":"SPINNER","text":"0.5","value":"0.5"},
+        {"kind":"UNIT","text":"s"},
+        {"kind":"SLIDER","max":1000,"min":0,"position":0},
+        {"kind":"LABEL","text":"Desired Roll Rate:"},
+        {"kind":"SPINNER","text":"0","value":"0"},
+        {"kind":"UNIT","text":"\u00b0/s"},
+        {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":500},
+        {"kind":"LABEL","text":"Max Fin Turn Rate:"},
+        {"kind":"SPINNER","text":"10","value":"10"},
+        {"kind":"UNIT","text":"\u00b0/s"},
+        {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":17},
+        {"kind":"LABEL","text":"Max Fin Angle:"},
+        {"kind":"SPINNER","text":"15","value":"15"},
+        {"kind":"UNIT","text":"\u00b0"},
+        {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":1000},
+        {"kind":"LABEL","text":"PID parameters:"},
+        {"kind":"LABEL","text":"At M=0.3 KP oscillation threshold between 0.35 and 0.4.    Good KI=3"},
+        {"kind":"LABEL","text":"At M=0.6 KP oscillation threshold between 0.07 and 0.08    Good KI=2"},
+        {"kind":"LABEL","text":"At M=0.9 KP oscillation threshold between 0.013 and 0.014  Good KI=0.5"},
+        {"kind":"LABEL","text":"KP (Proportional):"},
+        {"kind":"SPINNER","text":"0.007","value":"0.007"},
+        {"kind":"UNIT","text":"\u200b"},
+        {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":350},
+        {"kind":"LABEL","text":"KI (Integrated):"},
+        {"kind":"SPINNER","text":"0.200","value":"0.200"},
+        {"kind":"UNIT","text":"\u200b"},
+        {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":200},
+        {"kind":"BUTTON","text":"Close"}
+       ]
+      },
+      {
+       "configAfterClose": [],
+       "defaultButton": "Close",
+       "escape": true,
+       "modality": "APPLICATION_MODAL",
+       "resizable": true,
+       "row": 1,
+       "title": "Air-start (100 m, 50 m/s)",
+       "walk": [
+        {"kind":"LABEL","text":"Launch altitude:"},
+        {"kind":"SPINNER","text":"100","value":"100"},
+        {"kind":"UNIT","text":"m"},
+        {"kind":"SLIDER","max":1000,"min":0,"position":100},
+        {"kind":"LABEL","text":"Launch velocity:"},
+        {"kind":"SPINNER","text":"50","value":"50"},
+        {"kind":"UNIT","text":"m/s"},
+        {"kind":"SLIDER","max":1000,"min":0,"position":333},
+        {"kind":"BUTTON","text":"Close"}
+       ]
+      }
+     ],
+     "copyMenu": [
+      "  MENU [Copy extension] enabled=true",
+      "    MENU [Active roll control] enabled=true",
+      "      ITEM [Roll Control] enabled=true icon=false tip=null",
+      "    MENU [Roll control + air-start] enabled=true",
+      "      ITEM [Roll Control] enabled=true icon=false tip=null",
+      "      ITEM [Air-start (100 m, 50 m/s)] enabled=true icon=false tip=null"
+     ],
+     "empty": null,
+     "extensions": [
+      {"config":[{"key":"controlFinName","type":"String","value":"CONTROL"}],"id":"info.openrocket.core.simulation.extension.example.RollControl","name":"Roll Control"},
+      {"config":[],"id":"info.openrocket.core.simulation.extension.example.AirStart","name":"Air-start (100 m, 50 m/s)"}
+     ],
+     "index": 2,
+     "name": "Roll control + air-start",
+     "rows": [{"buttons":["CONFIGURE","HELP","DELETE"],"name":"Roll Control"},{"buttons":["CONFIGURE","HELP","DELETE"],"name":"Air-start (100 m, 50 m/s)"}],
+     "status": "LOADED"
+    }
+   ]
+  },
+  {
+   "file": "Simulation scripting.ork",
+   "name": "Simulation scripting",
+   "simulations": [
+    {
+     "configurators": [],
+     "copyMenu": [
+      "  MENU [Copy extension] enabled=true",
+      "    MENU [Active roll control] enabled=true",
+      "      ITEM [JavaScript script] enabled=true icon=false tip=null",
+      "    MENU [Roll control + air-start] enabled=true",
+      "      ITEM [JavaScript script] enabled=true icon=false tip=null",
+      "      ITEM [JavaScript script] enabled=true icon=false tip=null"
+     ],
+     "empty": "No simulation extensions defined",
+     "extensions": [],
+     "index": 0,
+     "name": "No controlling",
+     "rows": [],
+     "status": "LOADED"
+    },
+    {
+     "configurators": [],
+     "copyMenu": [
+      "  MENU [Copy extension] enabled=true",
+      "    MENU [Active roll control] enabled=true",
+      "      ITEM [JavaScript script] enabled=true icon=false tip=null",
+      "    MENU [Roll control + air-start] enabled=true",
+      "      ITEM [JavaScript script] enabled=true icon=false tip=null",
+      "      ITEM [JavaScript script] enabled=true icon=false tip=null"
+     ],
+     "empty": null,
+     "extensions": [
+      {"config":[{"key":"language","type":"String","value":"JavaScript"},{"key":"script","type":"String","value":"// Name of control fin set\nconst CONTROL_FIN_NAME = \"CONTROL\";\n\n// Desired roll rate (rad/sec)\nconst SETPOINT = 0 * Math.PI / 180;\n\n// Maximum control fin angle (rad)\nconst MAX_ANGLE = 15 * Math.PI / 180;\n\n// PID parameters\nconst KP = 0.007;\nconst KI = 0.2;\n\n////////////////////////////////////////\n\nvar rollrate = 0;\nvar previousTime = 0;\nvar intState = 0;\n\nfunction postFlightConditions(status, flightConditions) {\n\t// Store the current roll rate for later use\n\trollrate = flightConditions.getRollRate();\n}\n\nfunction postStep(status) {\n\tconst controlFin = findControlFin(status);\n\tconst deltaT = status.getSimulationTime() - previousTime;\n\tpreviousTime = status.getSimulationTime();\n\t\n\tconst error = SETPOINT - rollrate;\n\tintState += error * deltaT;\n\n\tconst p = KP * error;\n\tconst i = KI * intState;\n\tlet value = p + i;\n\n\t// Clamp to -MAX_ANGLE .. MAX_ANGLE\n\tif (value > MAX_ANGLE) {\n\t\tvalue = MAX_ANGLE;\n\t}\n\tif (value < -MAX_ANGLE) {\n\t\tvalue = -MAX_ANGLE;\n\t}\n\n\tcontrolFin.setCantAngle(value);\n}\n\nfunction findControlFin(status) {\n\tlet component;\n\tconst iterator = status.getConfiguration().getAllComponents().iterator();\n\twhile (iterator.hasNext()) {\n\t\tcomponent = iterator.next();\n\t\tif (component.getName() == CONTROL_FIN_NAME) {\n\t\t\treturn component;\n\t\t}\n\t}\n\tthrow \"Could not find fin with name \" + CONTROL_FIN_NAME;\n}\n"},{"key":"enabled","type":"Boolean","value":"false"}],"id":"info.openrocket.core.simulation.extension.impl.ScriptingExtension","name":"JavaScript script"}
+     ],
+     "index": 1,
+     "name": "Active roll control",
+     "rows": [{"buttons":["CONFIGURE","HELP","DELETE"],"name":"JavaScript script"}],
+     "status": "LOADED"
+    },
+    {
+     "configurators": [],
+     "copyMenu": [
+      "  MENU [Copy extension] enabled=true",
+      "    MENU [Active roll control] enabled=true",
+      "      ITEM [JavaScript script] enabled=true icon=false tip=null",
+      "    MENU [Roll control + air-start] enabled=true",
+      "      ITEM [JavaScript script] enabled=true icon=false tip=null",
+      "      ITEM [JavaScript script] enabled=true icon=false tip=null"
+     ],
+     "empty": null,
+     "extensions": [
+      {"config":[{"key":"language","type":"String","value":"JavaScript"},{"key":"script","type":"String","value":"// Name of control fin set\nconst CONTROL_FIN_NAME = \"CONTROL\";\n\n// Desired roll rate (rad/sec)\nconst SETPOINT = 0 * Math.PI / 180;\n\n// Maximum control fin angle (rad)\nconst MAX_ANGLE = 15 * Math.PI / 180;\n\n// PID parameters\nconst KP = 0.007;\nconst KI = 0.2;\n\n////////////////////////////////////////\n\nvar rollrate = 0;\nvar previousTime = 0;\nvar intState = 0;\n\nfunction postFlightConditions(status, flightConditions) {\n\t// Store the current roll rate for later use\n\trollrate = flightConditions.getRollRate();\n}\n\nfunction postStep(status) {\n\tconst controlFin = findControlFin(status);\n\tconst deltaT = status.getSimulationTime() - previousTime;\n\tpreviousTime = status.getSimulationTime();\n\t\n\tconst error = SETPOINT - rollrate;\n\tintState += error * deltaT;\n\n\tconst p = KP * error;\n\tconst i = KI * intState;\n\tlet value = p + i;\n\n\t// Clamp to -MAX_ANGLE .. MAX_ANGLE\n\tif (value > MAX_ANGLE) {\n\t\tvalue = MAX_ANGLE;\n\t}\n\tif (value < -MAX_ANGLE) {\n\t\tvalue = -MAX_ANGLE;\n\t}\n\n\tcontrolFin.setCantAngle(value);\n}\n\nfunction findControlFin(status) {\n\tlet component;\n\tconst iterator = status.getConfiguration().getAllComponents().iterator();\n\twhile (iterator.hasNext()) {\n\t\tcomponent = iterator.next();\n\t\tif (component.getName() == CONTROL_FIN_NAME) {\n\t\t\treturn component;\n\t\t}\n\t}\n\tthrow \"Could not find fin with name \" + CONTROL_FIN_NAME;\n}\n"},{"key":"enabled","type":"Boolean","value":"false"}],"id":"info.openrocket.core.simulation.extension.impl.ScriptingExtension","name":"JavaScript script"},
+      {"config":[{"key":"language","type":"String","value":"JavaScript"},{"key":"script","type":"String","value":"var Coordinate = Java.type(\"net.sf.openrocket.util.Coordinate\");\n// launch altitude\nconst ALTITUDE = 100.0;\n\n// launch velocity\nconst VELOCITY = 50.0;\n\nfunction startSimulation(status) {\n\tstatus.setRocketPosition(new Coordinate(0, 0, ALTITUDE));\n\tstatus.setRocketVelocity(new Coordinate(0, 0, VELOCITY));\n}\n"},{"key":"enabled","type":"Boolean","value":"false"}],"id":"info.openrocket.core.simulation.extension.impl.ScriptingExtension","name":"JavaScript script"}
+     ],
+     "index": 2,
+     "name": "Roll control + air-start",
+     "rows": [{"buttons":["CONFIGURE","HELP","DELETE"],"name":"JavaScript script"},{"buttons":["CONFIGURE","HELP","DELETE"],"name":"JavaScript script"}],
+     "status": "LOADED"
+    }
+   ]
+  }
+ ],
+ "edits": {
+  "design": "Simulation extensions",
+  "steps": [
+   {
+    "action": "configure",
+    "copyMenu": [
+     "  MENU [Copy extension] enabled=true",
+     "    MENU [Active roll control] enabled=true",
+     "      ITEM [Roll Control] enabled=true icon=false tip=null",
+     "    MENU [Roll control + air-start] enabled=true",
+     "      ITEM [Roll Control] enabled=true icon=false tip=null",
+     "      ITEM [Air-start (250 m, 50 m/s)] enabled=true icon=false tip=null"
+    ],
+    "dialog": "Air-start (100 m, 50 m/s)",
+    "empty": null,
+    "field": "LaunchAltitude",
+    "row": 1,
+    "rows": [{"buttons":["CONFIGURE","HELP","DELETE"],"name":"Roll Control"},{"buttons":["CONFIGURE","HELP","DELETE"],"name":"Air-start (250 m, 50 m/s)"}],
+    "session": 1,
+    "simulation": 2,
+    "simulations": [
+     {
+      "extensions": [],
+      "index": 0,
+      "name": "No controlling",
+      "status": "LOADED"
+     },
+     {
+      "extensions": [
+       {"config":[{"key":"controlFinName","type":"String","value":"CONTROL"}],"id":"info.openrocket.core.simulation.extension.example.RollControl","name":"Roll Control"}
+      ],
+      "index": 1,
+      "name": "Active roll control",
+      "status": "LOADED"
+     },
+     {
+      "extensions": [
+       {"config":[{"key":"controlFinName","type":"String","value":"CONTROL"}],"id":"info.openrocket.core.simulation.extension.example.RollControl","name":"Roll Control"},
+       {"config":[{"key":"launchAltitude","type":"Double","value":"250.0"}],"id":"info.openrocket.core.simulation.extension.example.AirStart","name":"Air-start (250 m, 50 m/s)"}
+      ],
+      "index": 2,
+      "java": {"status":"LOADED"},
+      "name": "Roll control + air-start",
+      "status": "OUTDATED"
+     }
+    ],
+    "step": 0,
+    "text": "250",
+    "unit": "m",
+    "walk": [
+     {"kind":"LABEL","text":"Launch altitude:"},
+     {"kind":"SPINNER","text":"250","value":"250"},
+     {"kind":"UNIT","text":"m"},
+     {"kind":"SLIDER","max":1000,"min":0,"position":250},
+     {"kind":"LABEL","text":"Launch velocity:"},
+     {"kind":"SPINNER","text":"50","value":"50"},
+     {"kind":"UNIT","text":"m/s"},
+     {"kind":"SLIDER","max":1000,"min":0,"position":333},
+     {"kind":"BUTTON","text":"Close"}
+    ]
+   },
+   {
+    "action": "configure",
+    "copyMenu": [
+     "  MENU [Copy extension] enabled=true",
+     "    MENU [Active roll control] enabled=true",
+     "      ITEM [Roll Control] enabled=true icon=false tip=null",
+     "    MENU [Roll control + air-start] enabled=true",
+     "      ITEM [Roll Control] enabled=true icon=false tip=null",
+     "      ITEM [Air-start (250 m, 50 m/s)] enabled=true icon=false tip=null"
+    ],
+    "dialog": "Roll Control",
+    "empty": null,
+    "field": "SetPoint",
+    "row": 0,
+    "rows": [{"buttons":["CONFIGURE","HELP","DELETE"],"name":"Roll Control"},{"buttons":["CONFIGURE","HELP","DELETE"],"name":"Air-start (250 m, 50 m/s)"}],
+    "session": 1,
+    "simulation": 2,
+    "simulations": [
+     {
+      "extensions": [],
+      "index": 0,
+      "name": "No controlling",
+      "status": "LOADED"
+     },
+     {
+      "extensions": [
+       {"config":[{"key":"controlFinName","type":"String","value":"CONTROL"}],"id":"info.openrocket.core.simulation.extension.example.RollControl","name":"Roll Control"}
+      ],
+      "index": 1,
+      "name": "Active roll control",
+      "status": "LOADED"
+     },
+     {
+      "extensions": [
+       {"config":[{"key":"controlFinName","type":"String","value":"CONTROL"},{"key":"setPoint","type":"Double","value":"-0.3490658503988659"}],"id":"info.openrocket.core.simulation.extension.example.RollControl","name":"Roll Control"},
+       {"config":[{"key":"launchAltitude","type":"Double","value":"250.0"}],"id":"info.openrocket.core.simulation.extension.example.AirStart","name":"Air-start (250 m, 50 m/s)"}
+      ],
+      "index": 2,
+      "java": {"status":"LOADED"},
+      "name": "Roll control + air-start",
+      "status": "OUTDATED"
+     }
+    ],
+    "step": 1,
+    "text": "-20",
+    "unit": "\u00b0/s",
+    "walk": [
+     {"kind":"LABEL","text":"Control FinSet Name:"},
+     {"kind":"TEXT","text":"CONTROL"},
+     {"kind":"LABEL","text":"Start Time:"},
+     {"kind":"SPINNER","text":"0.5","value":"0.5"},
+     {"kind":"UNIT","text":"s"},
+     {"kind":"SLIDER","max":1000,"min":0,"position":0},
+     {"kind":"LABEL","text":"Desired Roll Rate:"},
+     {"kind":"SPINNER","text":"-20","value":"-20"},
+     {"kind":"UNIT","text":"\u00b0/s"},
+     {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":482},
+     {"kind":"LABEL","text":"Max Fin Turn Rate:"},
+     {"kind":"SPINNER","text":"10","value":"10"},
+     {"kind":"UNIT","text":"\u00b0/s"},
+     {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":17},
+     {"kind":"LABEL","text":"Max Fin Angle:"},
+     {"kind":"SPINNER","text":"15","value":"15"},
+     {"kind":"UNIT","text":"\u00b0"},
+     {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":1000},
+     {"kind":"LABEL","text":"PID parameters:"},
+     {"kind":"LABEL","text":"At M=0.3 KP oscillation threshold between 0.35 and 0.4.    Good KI=3"},
+     {"kind":"LABEL","text":"At M=0.6 KP oscillation threshold between 0.07 and 0.08    Good KI=2"},
+     {"kind":"LABEL","text":"At M=0.9 KP oscillation threshold between 0.013 and 0.014  Good KI=0.5"},
+     {"kind":"LABEL","text":"KP (Proportional):"},
+     {"kind":"SPINNER","text":"0.007","value":"0.007"},
+     {"kind":"UNIT","text":"\u200b"},
+     {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":350},
+     {"kind":"LABEL","text":"KI (Integrated):"},
+     {"kind":"SPINNER","text":"0.200","value":"0.200"},
+     {"kind":"UNIT","text":"\u200b"},
+     {"java":{"position":0},"kind":"SLIDER","max":1000,"min":0,"position":200},
+     {"kind":"BUTTON","text":"Close"}
+    ]
+   },
+   {
+    "action": "copy",
+    "copyMenu": [
+     "  MENU [Copy extension] enabled=true",
+     "    MENU [No controlling] enabled=true",
+     "      ITEM [Air-start (250 m, 50 m/s)] enabled=true icon=false tip=null",
+     "    MENU [Active roll control] enabled=true",
+     "      ITEM [Roll Control] enabled=true icon=false tip=null",
+     "    MENU [Roll control + air-start] enabled=true",
+     "      ITEM [Roll Control] enabled=true icon=false tip=null",
+     "      ITEM [Air-start (250 m, 50 m/s)] enabled=true icon=false tip=null"
+    ],
+    "dialog": "Air-start (250 m, 50 m/s)",
+    "empty": null,
+    "path": ["Copy extension","Roll control + air-start","Air-start (250 m, 50 m/s)"],
+    "rows": [{"buttons":["CONFIGURE","HELP","DELETE"],"name":"Air-start (250 m, 50 m/s)"}],
+    "session": 2,
+    "simulation": 0,
+    "simulations": [
+     {
+      "extensions": [
+       {"config":[{"key":"launchAltitude","type":"Double","value":"250.0"}],"id":"info.openrocket.core.simulation.extension.example.AirStart","name":"Air-start (250 m, 50 m/s)"}
+      ],
+      "index": 0,
+      "java": {"status":"LOADED"},
+      "name": "No controlling",
+      "status": "OUTDATED"
+     },
+     {
+      "extensions": [
+       {"config":[{"key":"controlFinName","type":"String","value":"CONTROL"}],"id":"info.openrocket.core.simulation.extension.example.RollControl","name":"Roll Control"}
+      ],
+      "index": 1,
+      "name": "Active roll control",
+      "status": "LOADED"
+     },
+     {
+      "extensions": [
+       {"config":[{"key":"controlFinName","type":"String","value":"CONTROL"},{"key":"setPoint","type":"Double","value":"-0.3490658503988659"}],"id":"info.openrocket.core.simulation.extension.example.RollControl","name":"Roll Control"},
+       {"config":[{"key":"launchAltitude","type":"Double","value":"250.0"}],"id":"info.openrocket.core.simulation.extension.example.AirStart","name":"Air-start (250 m, 50 m/s)"}
+      ],
+      "index": 2,
+      "java": {"status":"LOADED"},
+      "name": "Roll control + air-start",
+      "status": "OUTDATED"
+     }
+    ],
+    "step": 2
+   },
+   {
+    "action": "delete",
+    "copyMenu": [
+     "  MENU [Copy extension] enabled=true",
+     "    MENU [No controlling] enabled=true",
+     "      ITEM [Air-start (250 m, 50 m/s)] enabled=true icon=false tip=null",
+     "    MENU [Roll control + air-start] enabled=true",
+     "      ITEM [Roll Control] enabled=true icon=false tip=null",
+     "      ITEM [Air-start (250 m, 50 m/s)] enabled=true icon=false tip=null"
+    ],
+    "dialog": null,
+    "empty": "No simulation extensions defined",
+    "row": 0,
+    "rows": [],
+    "session": 3,
+    "simulation": 1,
+    "simulations": [
+     {
+      "extensions": [
+       {"config":[{"key":"launchAltitude","type":"Double","value":"250.0"}],"id":"info.openrocket.core.simulation.extension.example.AirStart","name":"Air-start (250 m, 50 m/s)"}
+      ],
+      "index": 0,
+      "java": {"status":"LOADED"},
+      "name": "No controlling",
+      "status": "OUTDATED"
+     },
+     {
+      "extensions": [],
+      "index": 1,
+      "java": {"status":"LOADED"},
+      "name": "Active roll control",
+      "status": "OUTDATED"
+     },
+     {
+      "extensions": [
+       {"config":[{"key":"controlFinName","type":"String","value":"CONTROL"},{"key":"setPoint","type":"Double","value":"-0.3490658503988659"}],"id":"info.openrocket.core.simulation.extension.example.RollControl","name":"Roll Control"},
+       {"config":[{"key":"launchAltitude","type":"Double","value":"250.0"}],"id":"info.openrocket.core.simulation.extension.example.AirStart","name":"Air-start (250 m, 50 m/s)"}
+      ],
+      "index": 2,
+      "java": {"status":"LOADED"},
+      "name": "Roll control + air-start",
+      "status": "OUTDATED"
+     }
+    ],
+    "step": 3
+   }
+  ]
+ },
+ "generator": "tools/openrocket-gui-pins/generate.sh simulation-extensions (SimulationExtensionsProbe)",
+ "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf"},
+ "schema": "simulation-extensions",
+ "schemaVersion": 1,
+ "toolFixes": [
+  {"bug":136,"entries":["/edits/steps/0/simulations/2/status","/edits/steps/1/simulations/2/status","/edits/steps/2/simulations/0/status","/edits/steps/2/simulations/2/status","/edits/steps/3/simulations/0/status","/edits/steps/3/simulations/1/status","/edits/steps/3/simulations/2/status"]},
+  {"bug":139,"entries":["/designs/0/simulations/1/configurators/0/walk/9/position","/designs/0/simulations/1/configurators/0/walk/13/position","/designs/0/simulations/1/configurators/0/walk/17/position","/designs/0/simulations/1/configurators/0/walk/25/position","/designs/0/simulations/1/configurators/0/walk/29/position","/designs/0/simulations/2/configurators/0/walk/9/position","/designs/0/simulations/2/configurators/0/walk/13/position","/designs/0/simulations/2/configurators/0/walk/17/position","/designs/0/simulations/2/configurators/0/walk/25/position","/designs/0/simulations/2/configurators/0/walk/29/position","/edits/steps/1/walk/9/position","/edits/steps/1/walk/13/position","/edits/steps/1/walk/17/position","/edits/steps/1/walk/25/position","/edits/steps/1/walk/29/position"]}
+ ]
+}

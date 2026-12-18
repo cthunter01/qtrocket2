@@ -96,6 +96,11 @@
 #                      Expression Builder of each row over three designs with custom expressions that OpenRocket made and
 #                      saved itself, the plain .ork files beside the table, and the types of a run of one as the
 #                      simulation dialog's plot and export tabs list them; a directory; the probe runs under xvfb-run)
+#   simulation-extensions tests/data/goldens/gui/simulation-extensions/simulation-extensions.json (OpenRocket's simulation
+#                      options tab over the simulations of the example designs that hold extensions: each simulation's
+#                      extensions, list rows and "Copy extension" submenu, the dialog of each row's Configure, and the
+#                      edits of SimulationExtensionsExitGolden, with QtRocket's fixes of OpenRocket's bugs 136, 139 and
+#                      140 applied by the generator; the probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -131,7 +136,7 @@
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
 # simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials,
-# optimizer, component-analysis and custom-expressions, xvfb-run.
+# optimizer, component-analysis, custom-expressions and simulation-extensions, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
@@ -139,7 +144,8 @@ all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-fig
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
     design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene optimizer
     component-analysis
-    custom-expressions)
+    custom-expressions
+    simulation-extensions)
 
 check=false
 families=()
@@ -205,7 +211,8 @@ for family in rocket-panel thrust-curves flight-config preset-chooser open-desig
     fi
 done
 # The families of Milestone 5, run 1, group N, and of Milestone 7 that need a display.
-for family in design-tab appearance-panel materials optimizer component-analysis custom-expressions; do
+for family in design-tab appearance-panel materials optimizer component-analysis custom-expressions \
+    simulation-extensions; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -806,6 +813,16 @@ for family in "${families[@]}"; do
             "${out}/custom-expressions/custom-expressions.json" "${commit}"
         finish_directory tests/data/goldens/gui/custom-expressions "${out}/custom-expressions"
         continue
+        ;;
+    simulation-extensions)
+        # OpenRocket's simulation options tab over the simulations of the examples "Simulation extensions" and "Simulation
+        # scripting" (made, never shown) and the configurators its Configure buttons open (JDialogs, which a headless AWT
+        # refuses to make; shown on the virtual display, a timer closes them), then the exit's edits on a fresh load of
+        # "Simulation extensions". A JSON document, written whole.
+        run_probe "${family}" SimulationExtensionsProbe xvfb "${repo}/data/components" "${examples}"
+        file=tests/data/goldens/gui/simulation-extensions/simulation-extensions.json
+        python3 -I "${here}/${family}/gen_simulation_extensions_pins.py" "${work}/SimulationExtensionsProbe.txt" \
+            "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac
     finish "${file}"

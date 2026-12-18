@@ -31,6 +31,9 @@
 # Milestone 7: the custom expressions through Tools > Custom expressions over designs OpenRocket saved, their edits, a
 # run and its save, against the gui-pins family custom-expressions (CustomExpressionsExitGolden; its pin checks
 # CustomExpressionsDialogPinChecks).
+# Milestone 7: the simulation extensions in the simulation settings dialog over OpenRocket's examples, their edits, undo,
+# save and a flight with extensions added through the menu, against the gui-pins family simulation-extensions
+# (SimulationExtensionsExitGolden; its pin checks SimulationExtensionsDialogPinChecks).
 target_sources(QtRocket_gui_tests PRIVATE
     component_analysis_exit_tests.cpp
     ComponentAnalysisDialogPinChecks.cpp
@@ -68,6 +71,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     pasted_motor_mount_tests.cpp
     rocket_panel_3d_stress_tests.cpp
     ScenarioInput.cpp
+    simulation_extensions_exit_tests.cpp
+    SimulationExtensionsDialogPinChecks.cpp
     simulations_exit_tests.cpp
     SimulationsPrompts.cpp
     SimulationsScenario.cpp

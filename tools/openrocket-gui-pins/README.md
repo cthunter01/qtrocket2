@@ -38,6 +38,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `optimizer` | `tests/data/goldens/gui/optimizer/optimizer.json` | `OptimizerModifiersProbe`, `OptimizerDialogProbe` (with `OptimizerEnvironment`) | `gen_optimizer_pins.py` | `tests/core/optimization/OptimizerPins.h` (`QtRocket_test_support`): `optimizer_pins_golden_tests.cpp` (`OptimizerModifiersGolden`: `DefaultSimulationModifierService` over the 16 examples; `OptimizerParametersGolden`: `DefaultOptimizableParameterService`; `OptimizerDialogsGolden`: the dialog's part against QtRocket's services); Milestone 7's run 3 (the optimizer dialog) and run 4 (`OptimizerExitGolden`) |
 | `component-analysis` | `tests/data/goldens/gui/component-analysis/component-analysis.json` | `ComponentAnalysisDialogProbe` | `gen_component_analysis_pins.py` (and `open-designs/designs.py`; the numbers checked against `tests/data/goldens/analysis/component-analysis/`) | `tests/core/componentanalysis/ComponentAnalysisDialogPins.h` (`QtRocket_test_support`): `component_analysis_dialog_pins_golden_tests.cpp` (`ComponentAnalysisDialogPinsGolden`: the rows and warnings of the core goldens); Milestone 7's run 4: `ComponentAnalysisExitGolden` (`tests/gui/exit/component_analysis_exit_tests.cpp`, through `ComponentAnalysisDialogPinChecks.h`) |
 | `custom-expressions` | `tests/data/goldens/gui/custom-expressions/` (`custom-expressions.json` and the three designs OpenRocket saved, `builder-probe.ork`, `simple-model-rocket.ork`, `unparsable.ork`, with `decals/`) | `CustomExpressionsDialogProbe` | `gen_custom_expressions_pins.py` | `tests/core/simulation/customexpression/CustomExpressionsDialogPins.h` (`QtRocket_test_support`): `custom_expressions_dialog_pins_golden_tests.cpp` (`CustomExpressionsDialogPinsGolden`: the designs load in QtRocket with OpenRocket's expressions, the LEDs are QtRocket's checks, the units and the run's custom types the expressions' types'); Milestone 7's run 4: `CustomExpressionsExitGolden` (`tests/gui/exit/custom_expressions_exit_tests.cpp`, through `CustomExpressionsDialogPinChecks.h`) |
+| `simulation-extensions` | `tests/data/goldens/gui/simulation-extensions/simulation-extensions.json` | `SimulationExtensionsProbe` | `gen_simulation_extensions_pins.py` | `tests/core/simulation/extension/SimulationExtensionsDialogPins.h` (`QtRocket_test_support`): `simulation_extensions_dialog_pins_golden_tests.cpp` (`SimulationExtensionsDialogPinsGolden`: the examples load in QtRocket with OpenRocket's extensions, the edits' names and configurations are QtRocket's extensions'); Milestone 7's run 4: `SimulationExtensionsExitGolden` (`tests/gui/exit/simulation_extensions_exit_tests.cpp`, through `SimulationExtensionsDialogPinChecks.h`) |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -1510,6 +1511,64 @@ The exit compares every text and state exactly. Its run is QtRocket's own fresh 
 the types its tabs list must be the table's, the values of its expressions' columns are checked against QtRocket's own
 evaluation of the expressions over the run's flight data, never against a pinned number.
 
+## simulation-extensions
+
+Milestone 7's run 4, part T3: what OpenRocket's simulation options tab (`SimulationOptionsPanel`: its list of the
+simulation's extensions, each a `SimulationExtensionPanel` with its Configure, Help and Delete buttons, and the "Copy
+extension" submenu of its "Add extension" menu) and its extension configurators (`AbstractSwingSimulationExtensionConfigurator`'s
+dialog with `AirStartConfigurator` and `RollControlConfigurator`) show over the example designs whose simulations hold
+extensions, and what the edits of QtRocket's exit `SimulationExtensionsExitGolden` leave; what the probes of
+tools/openrocket-probes pin already is not pinned again (`extension-menu`: the whole "Add extension" menu over four of
+these simulations and what its items add; `extension-configurators`: the configurators over new extensions;
+`simulation-options`: the list's walk and the help dialogs). One JSON document,
+`tests/data/goldens/gui/simulation-extensions/simulation-extensions.json`, written whole, from
+`SimulationExtensionsProbe` (under `xvfb-run`: a configurator's dialog is a JDialog, shown modal on the virtual display
+and closed with its Close from a timer) in `shared/probe/DesignInjectors`' environment (the bundled motors, the six
+presets of the example designs, one `SwingPreferences` of a fresh store; DeterministicUuids reseeded from each design's
+name; FlatLaf Light; 3D off; no flight in the background).
+
+The examples are "Simulation extensions" (Roll Control on its second simulation, Roll Control and Air-start on its
+third) and "Simulation scripting" (JavaScript on its second and third); "Airstart timing" holds no extension (its air
+start is a cluster's ignition delay). Each is loaded from `data/examples` with `GeneralRocketLoader`, and over each
+simulation the probe makes the tab as the simulation settings dialog makes it (`new SimulationOptionsPanel(document,
+simulation)`, never shown) and clicks each row's Configure but a script's (QtRocket runs no script and has no
+configurator of one: the user's decision U-M7-1, O-M7-9). Then the edits of the exit on a fresh load of "Simulation
+extensions", in three sessions (QtRocket makes each in a settings dialog of its own: Edit, the step, OK): the third
+simulation's Air-start configured (the launch altitude typed as 250 m, Close) and its Roll Control (the desired roll
+rate typed as -20 degrees per second, Close); the first simulation's "Copy extension" of the third's Air-start (its
+configurator opens, Close); the second simulation's Roll Control deleted.
+
+`simulation-extensions.json` holds "designs" (per example its file and, per simulation, "index", "name", "status",
+"extensions" (id, name and the configuration's entries in order: key, Java type, Java's text of the value), "rows" (the
+list's names with their buttons by icon: `CONFIGURE`, `HELP`, `DELETE`), "empty" (the line shown without extensions, or
+null), "copyMenu" (the "Copy extension" submenu walked as `extension-menu` walks a menu, empty without one) and
+"configurators" (each row's Configure but a script's: the dialog's title, modality, default button, Escape, whether it is
+resizable, its widgets in order (LABEL, SPINNER with the editor's text and the model's value, UNIT, SLIDER with its range
+and position, TEXT, BUTTON) and the configuration after Close)) and "edits" (each step with its session, action,
+simulation, row or menu path, the field typed into with the text and unit, the dialog it opened, a configure's dialog
+after the typing, and then every simulation's status and extensions and the edited simulation's rows, empty line and
+"Copy extension" submenu).
+
+QtRocket's fixes, which the generator applies (the values they change hold QtRocket's, with OpenRocket's beside them,
+`"java": {...}`, as `optimizer` keeps them; "toolFixes" lists their JSON pointers by bug):
+- OpenRocket bug 136: in OpenRocket adding, copying, configuring or deleting an extension is no change, and a
+  simulation's status stays; QtRocket's record of a run keeps the extensions it ran with, so a simulation whose
+  extensions are no longer the loaded design's is OUTDATED.
+- OpenRocket bugs 139 and 140: every Roll Control slider spans 0..1000 SI units in OpenRocket (all stand at 0 here);
+  QtRocket's spans its row's own range, the row's `DoubleModel`'s minimum and maximum (the Max Fin Angle's maximum
+  `FinSet.MAX_CANT_RADIANS`, bug 140, where OpenRocket has 0.25 rad), and stands where Java's `ValueSliderModel` would
+  over that range. The probe prints the models' values and ranges; the generator writes the positions.
+
+The generator checks the records against each other (the rows the extensions' names with Delete last, the empty line
+exactly without extensions, the "Copy extension" submenu the document's simulations with extensions, a configurator per
+Configure but a script's, its title its extension's name, its Close no change of the configuration) and writes them; it
+writes no number of its own but the counts and the fixed slider positions. The core's
+`SimulationExtensionsDialogPinsGolden` checks the table against QtRocket's core (the examples load with the pinned
+extensions, ids, names and configurations; the edits' configurations give QtRocket's extensions the pinned names).
+
+The exit compares every text, state and slider position exactly, through File > Open, the Flight simulations tab's Edit
+and the settings dialog's widgets; the menu itself against `extension-menu`'s pins.
+
 ## Regenerating
 
 Requirements:
@@ -1687,6 +1746,9 @@ transcripts hold no size and no time, and two runs gave the same table.
 hold the same component ids on every run (the files of an example keep the example's own); OpenRocket's archive is not
 kept (its entries carry the time of the save), only its document and decal images, and two runs gave the same
 directory, byte for byte. Its run is a fresh flight, of which nothing but the types is written.
+`simulation-extensions` (Milestone 7) reseeds from the design's name before each load (the table shows no UUID); its
+dialogs are answered from a timer, but what it prints does not depend on when the timer fires (each answer runs inside
+the dialog's modal loop), and it prints no size and no time. Two runs gave the same table.
 `figure3d-meshes` (Milestone 6) reseeds from the design's name before each design and from "case <name>" before each
 case (a case builds its design, which draws UUIDs; nothing it prints depends on them: the components are printed in
 tree order); it runs headless, outside any desktop session as the other families, and prints nothing that depends on
@@ -1905,6 +1967,10 @@ range of a negative value) to OpenRocket's values. Two runs of `--check` gave th
 Milestone 7's run 4, part T2, added `custom-expressions` (OpenRocket's Custom Expressions dialog and the builder of
 each row over three designs OpenRocket made and saved itself, kept beside the table, and the types of a run with
 custom expressions in the simulation dialog's plot and export tabs). Two runs of `--check` gave the same directory.
+
+Milestone 7's run 4, part T3, added `simulation-extensions` (OpenRocket's simulation options tab and configurators over
+the simulations of the examples that hold extensions, and the edits of `SimulationExtensionsExitGolden`), with
+QtRocket's fixes of OpenRocket bugs 136, 139 and 140 applied by the generator. Two runs of `--check` gave the same table.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

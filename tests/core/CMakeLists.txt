@@ -15,6 +15,7 @@ add_library(QtRocket_test_support STATIC
     simulation/customexpression/CustomExpressionReplayGoldens.cpp
     simulation/customexpression/CustomExpressionsDialogPins.cpp
     simulation/extension/example/ExtensionFlightSupport.cpp
+    simulation/extension/SimulationExtensionsDialogPins.cpp
     simulation/StepperScenarioPins.cpp
     simulation/StepperTestSupport.cpp
     componentanalysis/ComponentAnalysisDialogPins.cpp
@@ -335,6 +336,7 @@ add_executable(QtRocket_core_tests
     simulation/extension/example/StopSimulationTests.cpp
     simulation/extension/impl/JavaCodeTests.cpp
     simulation/extension/impl/ScriptingExtensionTests.cpp
+    simulation/extension/simulation_extensions_dialog_pins_golden_tests.cpp
     simulation/extension/SimulationExtensionOutputTests.cpp
     simulation/extension/SimulationExtensionRegistryTests.cpp
     simulation/extension/SimulationExtensionSnapshotTests.cpp
