@@ -9,6 +9,7 @@
 
 #include "QtRocket/document/events/DocumentChangeEvent.h"
 #include "QtRocket/gui/util/GuiServices.h"
+#include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
 // RocketComponent is complete here, not declared: moc's metatype of a signal's
 // RocketComponent* checks for completeness, and GCC's -Wsfinae-incomplete rejects a class that
 // another moc file of the same compilation sees complete later.
@@ -198,6 +199,19 @@ public:
     void pauseBackgroundRuns(bool paused);
     /// How many pauses of pauseBackgroundRuns() last.
     [[nodiscard]] int backgroundRunPauses() const noexcept { return m_backgroundRunPauses; }
+    /// The window's landing-dispersion (Monte Carlo) results (decision O-M7-7: one cache per
+    /// window, where OpenRocket keeps one for the process): the Simulations tab hands it to the
+    /// Monte Carlo setup dialog (dialogs/simulation/LandingDispersionDialog), which puts every
+    /// result it gets, and Milestone 8's report reads it. The window's dialogs are its children,
+    /// destroyed after its members: nothing touches the cache from a destructor.
+    [[nodiscard]] LandingDispersionAnalysisCache& landingDispersionCache() noexcept
+    {
+        return m_landingDispersionCache;
+    }
+    [[nodiscard]] const LandingDispersionAnalysisCache& landingDispersionCache() const noexcept
+    {
+        return m_landingDispersionCache;
+    }
     /// Takes @p simulations out of the hands of the design view's estimate
     /// (BackgroundSimulation::cancelFor() of componentRocketPanel(); nothing without a
     /// RocketPanel): the run dialog's batch, which runs them (UserPrompts::RunSimulationsRequest::
@@ -329,6 +343,8 @@ private:
     int m_backgroundRunPauses{0};
     /// Whether the window was closed (isClosed()).
     bool m_closed{false};
+    /// The window's Monte Carlo results (landingDispersionCache()).
+    LandingDispersionAnalysisCache m_landingDispersionCache;
 };
 
 }  // namespace QtRocket::Gui
