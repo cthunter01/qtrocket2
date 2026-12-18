@@ -28,7 +28,6 @@
 #include "QtRocket/gui/dialogs/optimization/GeneralOptimizationDialog.h"
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -122,6 +121,7 @@
 #include "TestTempDir.h"
 #include "configdialog/ConfigDialogTestSupport.h"
 #include "dialogs/PreferencesPageTranscript.h"
+#include "dialogs/optimization/OptimizationSavePathPins.h"
 #include "dialogs/optimization/OptimizationTestSupport.h"
 #include "dialogs/plot/PlotDialogTestSupport.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
@@ -1277,45 +1277,31 @@ TEST_F(GeneralOptimizationDialogTest, PlotPathShowsThePathOfATwoDimensionalRun)
     deliverTheDeletions();
 }
 
-/// The rows of the golden case seek-2-cal-fin-height (tests/data/goldens/analysis/optimizer/
-/// seek-2-cal-fin-height.json: its 14 evaluations in their order, which the dialog's run gives
-/// exactly, GeneralOptimizationDialogGolden), as OpenRocket's savePath() writes them: the fin
-/// height in its unit, cm, then the stability in cal, each TextUtil.doubleToString() of the
-/// golden's values (3 decimals, the trailing zeros trimmed). The stability is the domain's
-/// reference and the parameter's value alike.
-constexpr std::array<std::pair<std::string_view, std::string_view>, kFinHeightSeekEvaluations>
-    kFinHeightSeekRows{{
-        {"1.5", "1.154"},
-        {"6", "3.904"},
-        {"3.219", "3.426"},
-        {"4.281", "3.768"},
-        {"2.562", "2.968"},
-        {"2.157", "2.5"},
-        {"1.906", "2.095"},
-        {"1.751", "1.785"},
-        {"2.002", "2.263"},
-        {"1.847", "1.983"},
-        {"1.81", "1.91"},
-        {"1.869", "2.027"},
-        {"1.833", "1.956"},
-        {"1.855", "2"},
-    }};
+/// OpenRocket's own Save path files of the golden case seek-2-cal-fin-height (tests/data/goldens/
+/// analysis/optimizer/seek-2-cal-fin-height.json: its 14 evaluations in their order, which the
+/// dialog's run gives exactly, GeneralOptimizationDialogGolden): the saves fin-height-header (a
+/// stability limit ticked, the header line, ',' and '#') and fin-height-rows-alone (no stability
+/// limit, no header line, ';' and '%') of the probe tools/openrocket-probes/optimization-save-path
+/// (OptimizationSavePathPins.h: OpenRocket's GeneralOptimizationDialog writing the golden's history
+/// with those options). They replace the rows run 3 pinned here by hand (kFinHeightSeekRows: the
+/// fin height in cm, then the stability in cal, each TextUtil.doubleToString() of the golden's
+/// values), which the probe's files hold alike.
+constexpr std::string_view kFinHeightHeaderSave    = "fin-height-header";
+constexpr std::string_view kFinHeightRowsAloneSave = "fin-height-rows-alone";
 
-/// The rows of kFinHeightSeekRows with @p separator: the fin height, the stability column when
-/// @p stability (a stability box ticked), then the parameter's value.
-[[nodiscard]] std::string finHeightSeekRows(std::string_view separator, bool stability)
+/// The text of OpenRocket's file of the probe's save @p name (a test failure and an empty text when
+/// the probe has none).
+[[nodiscard]] std::string openRocketsSavedPath(std::string_view name)
 {
-    std::string text;
-    for (const auto& [height, calibers] : kFinHeightSeekRows)
-    {
-        text.append(height).append(separator);
-        if (stability)
-        {
-            text.append(calibers).append(separator);
-        }
-        text.append(calibers).append("\n");
-    }
-    return text;
+    return Gui::Test::optimizationSavePath(name).text;
+}
+
+/// The CSV options the probe's save @p name was answered with, those its question started with when
+/// @p shown (a test failure and the defaults when the probe has none).
+[[nodiscard]] CsvOptionValues openRocketsSaveOptions(std::string_view name, bool shown)
+{
+    const Gui::Test::SavePathPin save = Gui::Test::optimizationSavePath(name);
+    return shown ? save.shown : save.chosen;
 }
 
 /// Save path's answer: @p file with @p options.
@@ -1389,20 +1375,22 @@ TEST_F(GeneralOptimizationDialogTest, SavePathWritesTheHistoryWithItsHeaderLine)
     ASSERT_TRUE(runWithAHistory(dialog));
     const QtRocket::Test::TempDir directory;
     // The name without its extension: ".csv" is added (FileHelper.forceExtension()).
+    ASSERT_EQ(openRocketsSaveOptions(kFinHeightHeaderSave, false), pathOptions(",", "#", true));
     setup.scriptedPrompts().answerSaveFile(
         savePathAnswer(directory.resolve("path"), pathOptions(",", "#", true)));
     dialog.saveButton().click();
     ASSERT_EQ(setup.prompts().saveFileRequests().size(), 1U);
-    // The options stored for the panel, none yet: the defaults, the header line ticked.
+    // The options stored for the panel, none yet: the defaults, the header line ticked (the
+    // options OpenRocket's panel showed).
     EXPECT_TRUE(isSavePathsQuestion(setup.prompts().saveFileRequests().front(),
                                     pathOptions(",", "#", true)));
+    EXPECT_EQ(openRocketsSaveOptions(kFinHeightHeaderSave, true), pathOptions(",", "#", true));
     EXPECT_EQ(setup.prompts().prompts().size(), 1U);
     // The header line: each modifier, the stability (a stability box ticked), the parameter; then
-    // OpenRocket's rows of the golden run.
-    ASSERT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekRows.size());
+    // the rows of the golden run: OpenRocket's file.
+    ASSERT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekEvaluations);
     EXPECT_EQ(textOfTheFile(directory.resolve("path.csv")),
-              "#Trapezoidal fin set: Height / cm,Stability / cal,Stability (cal) / cal\n" +
-                  finHeightSeekRows(",", true));
+              openRocketsSavedPath(kFinHeightHeaderSave));
 }
 
 TEST_F(GeneralOptimizationDialogTest, SavePathWithoutItsHeaderLineWritesTheRowsAlone)
@@ -1418,12 +1406,17 @@ TEST_F(GeneralOptimizationDialogTest, SavePathWithoutItsHeaderLineWritesTheRowsA
     const std::filesystem::path   file = directory.resolve("path.csv");
     ASSERT_TRUE(writeTextFile(file, "before").has_value());
     // FileHelper.confirmWrite(): the existing file is overwritten once the user agrees.
+    ASSERT_EQ(openRocketsSaveOptions(kFinHeightRowsAloneSave, false), pathOptions(";", "%", false));
     setup.scriptedPrompts().answerSaveFile(savePathAnswer(file, pathOptions(";", "%", false)));
     setup.scriptedPrompts().answerOverwrite(true);
     dialog.saveButton().click();
-    // No stability column: the golden run's evaluations, all above the limit not ticked, the same.
-    ASSERT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekRows.size());
-    EXPECT_EQ(textOfTheFile(file), finHeightSeekRows(";", false));
+    // No stability column: the golden run's evaluations, all above the limit not ticked, the same:
+    // OpenRocket's file.
+    ASSERT_EQ(dialog.evaluationHistory().size(), kFinHeightSeekEvaluations);
+    ASSERT_EQ(setup.prompts().saveFileRequests().size(), 1U);
+    EXPECT_TRUE(isSavePathsQuestion(setup.prompts().saveFileRequests().front(),
+                                    openRocketsSaveOptions(kFinHeightRowsAloneSave, true)));
+    EXPECT_EQ(textOfTheFile(file), openRocketsSavedPath(kFinHeightRowsAloneSave));
 
     // The next Save path starts with the options stored; a file that cannot be written shows
     // FileHelper.errorWriting()'s message.

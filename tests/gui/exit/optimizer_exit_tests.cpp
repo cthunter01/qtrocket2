@@ -34,12 +34,13 @@
 //   the dialog's counters, step size and buttons at the end, and the design untouched;
 // - OptimizerExitGoldenResults: after the run of the golden case seek-2-cal-fin-height-nose-length
 //   (two modifiers, a stability limit), Save path's file (a CSV file with its header line, chosen
-//   in a temporary directory without the extension, which Save path adds) holds the history's
-//   rows as OpenRocket's run made them (the golden's evaluations formatted as its savePath()
-//   writes them; the text OpenRocket's own dialog writes is compared by run 4's part Q3),
-//   and Apply optimization makes the design's values those of the optimum in one undo step
-//   "Apply optimization", which the window's Edit > Undo takes back; OptimizerExitGoldenCases:
-//   the suite's cases are the goldens' stability cases and its examples the sixteen.
+//   in a temporary directory without the extension, which Save path adds) is the file OpenRocket's
+//   own dialog writes for that history (the save fin-height-nose-length-header of the probe
+//   tools/openrocket-probes/optimization-save-path, OptimizationSavePathPins.h; Save path's other
+//   options and cases: dialogs/optimization/optimizer_save_path_tests.cpp), and Apply optimization
+//   makes the design's values those of the optimum in one undo step "Apply optimization", which the
+//   window's Edit > Undo takes back; OptimizerExitGoldenCases: the suite's cases are the goldens'
+//   stability cases and its examples the sixteen.
 // The flight goal is not here (the chaotic-flight rule: a fresh flight of an example at
 // OpenRocket's settings is not OpenRocket's to the last bit; the dialog's flights are run 3's
 // OptimizationWorker tests and run 4's Q2).
@@ -112,16 +113,14 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/Simulation.h"
-#include "QtRocket/unit/Unit.h"
-#include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
-#include "QtRocket/util/Strings.h"
 #include "QtRocket/util/Uuid.h"
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "dialogs/optimization/OptimizationDialogInput.h"
+#include "dialogs/optimization/OptimizationSavePathPins.h"
 #include "dialogs/optimization/OptimizationTestSupport.h"
 #include "dialogs/simulation/SimulationDialogWalk.h"
 #include "exit/OpenDesignWindows.h"
@@ -145,7 +144,6 @@ using QtRocket::Test::DesignFileEnvironment;
 using QtRocket::Test::GoldenOptimizerCase;
 using QtRocket::Test::GoldenOptimizerEvaluation;
 using QtRocket::Test::GoldenOptimizerModifier;
-using QtRocket::Test::GoldenOptimizerValue;
 using QtRocket::Test::OptimizerDesignPin;
 using QtRocket::Test::OptimizerModifierPin;
 using QtRocket::Test::OptimizerPins;
@@ -163,6 +161,11 @@ constexpr std::array<std::string_view, 7> kStabilityCases{
 /// The case of OptimizerExitGoldenResults: two modifiers (the multidirectional search) and a
 /// stability limit, so that Save path writes every column.
 constexpr std::string_view kResultsCase = "seek-2-cal-fin-height-nose-length";
+
+/// The save of the probe tools/openrocket-probes/optimization-save-path
+/// (OptimizationSavePathPins.h) that OptimizerExitGoldenResults makes: OpenRocket's own file of
+/// kResultsCase's history with the header line, ',' and '#'.
+constexpr std::string_view kResultsSave = "fin-height-nose-length-header";
 
 /// The text of OpenRocket's group node (SimulationModifierTree.OptimizationParameters).
 constexpr std::string_view kGroupText = "Optimization Parameters";
@@ -779,107 +782,6 @@ void expectThePinsWalkIfAny(const GeneralOptimizationDialog& dialog, const Optim
 
 // ==================================================================== Save path and Apply
 
-/// The unit of a stability the function's listener heard (a domain's reference: in calibers or a
-/// length, StabilityDomain's) whose text is @p text; a test failure and none's unit when there is
-/// none.
-[[nodiscard]] const Unit& stabilityUnitNamed(std::string_view text)
-{
-    const Unit* const caliber = unitGroup(UnitGroupId::STABILITY_CALIBERS).getUnit(text);
-    const Unit* const length  = unitGroup(UnitGroupId::LENGTH).getUnit(text);
-    if (caliber == nullptr && length == nullptr)
-    {
-        ADD_FAILURE() << "no stability unit " << text;
-        return unitGroup(UnitGroupId::NONE).getDefaultUnit();
-    }
-    return caliber != nullptr ? *caliber : *length;
-}
-
-/// The default unit of the unit group whose Java field is UNITS_ followed by @p name (a test
-/// failure and none's unit when there is none).
-[[nodiscard]] const Unit& defaultUnitOfJavaGroup(std::string_view name)
-{
-    const std::optional<UnitGroupId> id = QtRocket::Test::unitGroupIdOfJavaName(name);
-    if (!id.has_value())
-    {
-        ADD_FAILURE() << "no unit group " << name;
-        return unitGroup(UnitGroupId::NONE).getDefaultUnit();
-    }
-    return unitGroup(*id).getDefaultUnit();
-}
-
-/// The text of a value of Save path (TextUtil.doubleToString()) of @p value (SI) in @p unit.
-[[nodiscard]] std::string pathNumber(const Unit& unit, double value)
-{
-    return Strings::doubleToString(unit.toUnit(value));
-}
-
-/// The row Save path writes of @p evaluation of @p golden, as OpenRocket's savePath() writes the
-/// evaluation its run heard: each modifier's value in its unit, the stability in its unit (a
-/// stability limit is ticked), the parameter's value in the sought value's unit ("N/A" outside
-/// the domain), separated by ','.
-[[nodiscard]] std::string pathRowOf(const GoldenOptimizerCase&       golden,
-                                    const GoldenOptimizerEvaluation& evaluation)
-{
-    std::string row;
-    for (std::size_t index = 0; index < evaluation.state.size(); ++index)
-    {
-        const std::string_view group = index < golden.modifiers.size()
-                                           ? std::string_view(golden.modifiers.at(index).unitGroup)
-                                           : std::string_view("NONE");
-        row += pathNumber(defaultUnitOfJavaGroup(group), evaluation.state.at(index)) + ",";
-    }
-    if (golden.domain.stability)
-    {
-        const std::optional<GoldenOptimizerValue>& stability = evaluation.domainReference;
-        row += stability.has_value()
-                   ? pathNumber(stabilityUnitNamed(stability->unit), stability->value)
-                   : std::string("?");
-        row += ',';
-    }
-    row += evaluation.parameterValue.has_value()
-               ? pathNumber(defaultUnitOfJavaGroup(golden.parameterUnitGroup),
-                            evaluation.parameterValue->value)
-               : std::string("N/A");
-    return row + "\n";
-}
-
-/// The text Save path writes after a run of @p golden, with its header line, the field separator
-/// ',' and the comment character '#' (GeneralOptimizationDialog::pathText(), Java's savePath()):
-/// the golden's evaluations, which are the history's, as OpenRocket's run heard them.
-[[nodiscard]] std::string pathTextOf(const GoldenOptimizerCase& golden)
-{
-    std::string text = "#";
-    for (const GoldenOptimizerModifier& modifier : golden.modifiers)
-    {
-        text += modifier.component + ": " + modifier.name + " / " +
-                defaultUnitOfJavaGroup(modifier.unitGroup).getUnit() + ",";
-    }
-    if (golden.domain.stability && !golden.evaluations.empty() &&
-        golden.evaluations.front().domainReference.has_value())
-    {
-        text += "Stability / " +
-                stabilityUnitNamed(golden.evaluations.front().domainReference->unit).getUnit() +
-                ",";
-    }
-    text += golden.parameterName + " / " +
-            defaultUnitOfJavaGroup(golden.parameterUnitGroup).getUnit() + "\n";
-    for (const GoldenOptimizerEvaluation& evaluation : golden.evaluations)
-    {
-        text += pathRowOf(golden, evaluation);
-    }
-    return text;
-}
-
-/// The CSV options of Save path's answer: ',', '#' and the header line.
-[[nodiscard]] CsvOptionValues pathOptionsWithAHeader()
-{
-    CsvOptionValues options;
-    options.fieldSeparator   = QStringLiteral(",");
-    options.commentCharacter = QStringLiteral("#");
-    options.commentOptions   = {true};
-    return options;
-}
-
 /// The text of the file @p file (a test failure and an empty text when it cannot be read).
 [[nodiscard]] std::string textOfThePathFile(const std::filesystem::path& file)
 {
@@ -1118,16 +1020,22 @@ TEST_F(OptimizerExitGoldenResults, SavePathAndApplyOptimizationFollowTheRun)
     const GeneralOptimizationDialog& shown  = dialog();
     const OpenRocketDocument&        design = window().document();
 
-    // Save path: the file chosen without its extension, the options with the header line.
+    // Save path: the file chosen without its extension, the options with the header line, ','
+    // and '#'; the question starts with the options OpenRocket's panel showed (the defaults), and
+    // the file is OpenRocket's (the probe's save of this case with those options).
+    const Gui::Test::SavePathPin save = Gui::Test::optimizationSavePath(kResultsSave);
+    ASSERT_FALSE(save.name.empty());
     const QtRocket::Test::TempDir directory;
     prompts().answerSaveFile(UserPrompts::SaveFileAnswer{.file      = directory.resolve("path"),
                                                          .directory = directory.path(),
                                                          .saveSimulationData = std::nullopt,
-                                                         .csvOptions = pathOptionsWithAHeader()});
+                                                         .csvOptions         = save.chosen});
     ASSERT_EQ(ScenarioInput::click(shown.saveButton(), "Save path"), "");
     ScenarioInput::settle();
-    EXPECT_EQ(prompts().saveFileRequests().size(), 1U);
-    EXPECT_EQ(textOfThePathFile(directory.resolve("path.csv")), pathTextOf(golden));
+    ASSERT_EQ(prompts().saveFileRequests().size(), 1U);
+    EXPECT_EQ(prompts().saveFileRequests().front().csvOptions,
+              std::optional<CsvOptionValues>(save.shown));
+    EXPECT_EQ(textOfThePathFile(directory.resolve("path.csv")), save.text);
 
     // Apply optimization: the optimum's values in the design, one undo step, the same components.
     const std::vector<Uuid> ids = componentIdsOfTheDesign(design);

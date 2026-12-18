@@ -1,0 +1,3 @@
+OptimizationSavePathProbe makes OpenRocket's GeneralOptimizationDialog (a JDialog) and answers the file chooser its
+"Save path" shows, which headless Swing refuses (HeadlessException): run.sh runs it under xvfb-run with
+java.awt.headless=false (only the file chooser is shown, on the virtual display).
