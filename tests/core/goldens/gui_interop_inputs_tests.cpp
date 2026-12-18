@@ -14,10 +14,14 @@
 // GUI_DOCPREFS_EXAMPLE); and the table's values are away from their defaults, so that View
 // settings stores each one. And for Milestone 7's examples the GUI changes (kGuiEdits,
 // InteropCheck.GUI_EDITS): each one's input and example, the custom expressions the writer of
-// gui-run-custom-expressions makes (kGuiCustomExpressions, GUI_CUSTOM_EXPRESSIONS) and the
+// gui-run-custom-expressions makes (kGuiCustomExpressions, GUI_CUSTOM_EXPRESSIONS), the
 // optimizer golden whose optimum the writer of gui-optimized applies (kGuiOptimizedCase,
-// GUI_OPTIMIZED_CASE).
+// GUI_OPTIMIZED_CASE) and the Monte Carlo settings the writer of gui-landing-dispersion types
+// (kGuiLandingDispersionRuns, kGuiLandingDispersionSeed and kGuiLandingDispersionSpreads;
+// GUI_LANDING_DISPERSION_RUNS, GUI_LANDING_DISPERSION_SEED and GUI_LANDING_DISPERSION_SPREADS),
+// which are settings OpenRocket's dialog can make.
 
+#include <cmath>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -33,8 +37,12 @@
 #include "QtRocket/figure3d/View3DPreferences.h"
 #include "QtRocket/preferences/DocumentPreferences.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
+#include "QtRocket/util/Strings.h"
 #include "goldens/GoldenGuiReference.h"
 #include "goldens/GuiInteropInputs.h"
 
@@ -225,6 +233,64 @@ constexpr std::string_view kInteropCheckSource =
     return texts;
 }
 
+/// kGuiLandingDispersionSpreads as InteropCheck.GUI_LANDING_DISPERSION_SPREADS writes it: each
+/// row's parameter, distribution and spread, one after the other.
+[[nodiscard]] std::vector<std::string> guiLandingDispersionSpreadTexts()
+{
+    constexpr std::size_t    kTextsPerRow = 3;
+    std::vector<std::string> texts;
+    texts.reserve(QtRocket::Test::kGuiLandingDispersionSpreads.size() * kTextsPerRow);
+    for (const QtRocket::Test::GuiLandingDispersionSpread& spread :
+         QtRocket::Test::kGuiLandingDispersionSpreads)
+    {
+        texts.emplace_back(spread.parameter);
+        texts.emplace_back(spread.distribution);
+        texts.emplace_back(spread.spread);
+    }
+    return texts;
+}
+
+/// Whether each row of kGuiLandingDispersionSpreads names a parameter, after that of the row
+/// before it (the table's order, each parameter once), and a distribution the parameter can take
+/// (isDistributionAvailable(): a log-normal only on a relative parameter), and has a spread that
+/// is not typed ("") or that Java's Double reads as a finite, non-negative number (the dialog
+/// refuses any other).
+[[nodiscard]] testing::AssertionResult isAValidSpreadTable()
+{
+    std::optional<std::size_t> previous;
+    for (const QtRocket::Test::GuiLandingDispersionSpread& spread :
+         QtRocket::Test::kGuiLandingDispersionSpreads)
+    {
+        const std::optional<MonteCarloParameter> parameter =
+            QtRocket::Test::guiLandingDispersionParameter(spread);
+        const std::optional<MonteCarloDistribution> distribution =
+            QtRocket::Test::guiLandingDispersionDistribution(spread);
+        if (!parameter.has_value() || !distribution.has_value())
+        {
+            return testing::AssertionFailure() << spread.parameter << " " << spread.distribution
+                                               << " names no row or distribution";
+        }
+        if (previous.has_value() && ordinal(*parameter) <= *previous)
+        {
+            return testing::AssertionFailure()
+                   << spread.parameter << " is out of the table's order";
+        }
+        previous = ordinal(*parameter);
+        if (!isDistributionAvailable(*distribution, *parameter))
+        {
+            return testing::AssertionFailure()
+                   << spread.parameter << " cannot take " << spread.distribution;
+        }
+        const std::optional<double> value = Strings::javaParseDouble(spread.spread);
+        if (!spread.spread.empty() && (!value.has_value() || !std::isfinite(*value) || *value < 0))
+        {
+            return testing::AssertionFailure()
+                   << spread.parameter << "'s spread '" << spread.spread << "' is refused";
+        }
+    }
+    return testing::AssertionSuccess();
+}
+
 /// The keys of kGuiDocprefs, in its order.
 [[nodiscard]] std::vector<std::string_view> guiDocprefKeys()
 {
@@ -320,7 +386,7 @@ struct PutDocumentValue
 // section 13.6 E7), the flights QtRocket's GUI ran, the design whose 3D document preferences its
 // GUI set (Milestone 6, plan section 13.6 E6), then the examples its GUI changed with the analysis
 // tools (Milestone 7, plan section 14.6: extensions, custom expressions with a run, an applied
-// optimization).
+// optimization, the Monte Carlo settings).
 TEST(GuiInteropInputs, AreTheInputsOfInteropCheckInItsOrder)
 {
     const std::vector<std::string> expected{"gui-from-scratch",
@@ -334,7 +400,8 @@ TEST(GuiInteropInputs, AreTheInputsOfInteropCheckInItsOrder)
                                             "gui-3d-docprefs",
                                             "gui-extensions",
                                             "gui-run-custom-expressions",
-                                            "gui-optimized"};
+                                            "gui-optimized",
+                                            "gui-landing-dispersion"};
     EXPECT_EQ(QtRocket::Test::guiInteropInputs(), expected);
     EXPECT_EQ(interopCheckGuiInputs(), expected);
 }
@@ -354,6 +421,36 @@ TEST(GuiInteropInputs, TheChangedExamplesAreInteropChecks)
               std::vector<std::string>{std::string(QtRocket::Test::kGuiOptimizedCase)});
     EXPECT_TRUE(findsEachGuiEdit());
     EXPECT_EQ(QtRocket::Test::findGuiEdit("gui-from-scratch"), nullptr);
+}
+
+// The Monte Carlo settings the GUI's writer of gui-landing-dispersion types are InteropCheck's: the
+// run count, the seed and the rows of the parameter table, entry for entry.
+TEST(GuiInteropInputs, TheMonteCarloSettingsAreInteropChecks)
+{
+    const std::string source = interopCheckText();
+    EXPECT_EQ(javaStringLiterals(javaInitializer(
+                  source, "private static final String GUI_LANDING_DISPERSION_RUNS")),
+              std::vector<std::string>{std::string(QtRocket::Test::kGuiLandingDispersionRuns)});
+    EXPECT_EQ(javaStringLiterals(javaInitializer(
+                  source, "private static final String GUI_LANDING_DISPERSION_SEED")),
+              std::vector<std::string>{std::string(QtRocket::Test::kGuiLandingDispersionSeed)});
+    EXPECT_EQ(javaStringLiterals(
+                  javaInitializer(source, "List<GuiSpread> GUI_LANDING_DISPERSION_SPREADS")),
+              guiLandingDispersionSpreadTexts());
+}
+
+// The Monte Carlo settings the writer types are settings OpenRocket's setup dialog makes: a run
+// count it takes (away from its default of 500), a seed Integer.parseInt() reads, and rows of its
+// table, in its order, each with a distribution the row can take and a spread it takes.
+TEST(GuiInteropInputs, TheMonteCarloSettingsAreTheDialogs)
+{
+    const std::optional<int> runs = Strings::parseInt(QtRocket::Test::kGuiLandingDispersionRuns);
+    ASSERT_TRUE(runs.has_value());
+    EXPECT_TRUE(MonteCarloSettings::isValidRunCount(runs.value_or(0)));
+    EXPECT_NE(runs, MonteCarloSettings::kDefaultRunCount);
+    EXPECT_TRUE(
+        Strings::parseInt(Strings::trim(QtRocket::Test::kGuiLandingDispersionSeed)).has_value());
+    EXPECT_TRUE(isAValidSpreadTable());
 }
 
 // The 3D document preferences of the GUI's save "gui-3d-docprefs" are InteropCheck's table, entry

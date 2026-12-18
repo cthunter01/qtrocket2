@@ -25,8 +25,9 @@
 // gui-run-<example>.<form>.ork of FlightDataInteropSave,
 // tests/gui/exit/flight_data_interop_tests.cpp; gui-3d-docprefs.<form>.ork of
 // View3DSettingsInteropSave, tests/gui/exit/view3d_settings_interop_tests.cpp; Milestone 7's
-// gui-extensions.<form>.ork, gui-run-custom-expressions.<form>.ork and gui-optimized.<form>.ork of
-// ExtensionsInteropSave, CustomExpressionsInteropSave and OptimizedInteropSave,
+// gui-extensions.<form>.ork, gui-run-custom-expressions.<form>.ork, gui-optimized.<form>.ork and
+// gui-landing-dispersion.<form>.ork of ExtensionsInteropSave, CustomExpressionsInteropSave,
+// OptimizedInteropSave and LandingDispersionInteropSave,
 // tests/gui/exit/analysis_interop_tests.cpp), so that the writers can run in turn. It
 // removes no other file: a directory that holds another
 // *.ork file (a design of the user's, say) is refused, and nothing is written into it (the check

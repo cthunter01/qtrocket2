@@ -199,7 +199,8 @@ void appendProblem(CEDialogDifferences& differences, std::string problem)
 
 /// The simulation dialogs of the windows: the application's settings dialog
 /// (SimulationConfigDialog::edit(), as app/ApplicationContext's), over the windows' services; no
-/// test of the suite plots (the plot dialog fails it).
+/// test of the suite plots or runs a Monte Carlo analysis (the plot dialog and the Monte Carlo
+/// setup dialog fail it).
 class ExpressionSimulationDialogs final : public SimulationDialogs
 {
 public:
@@ -216,6 +217,12 @@ public:
                         const SimulationPlotConfiguration& /*configuration*/) override
     {
         ADD_FAILURE() << "no test of the suite plots";
+    }
+
+    void showLandingDispersion(QWidget* /*parent*/,
+                               const LandingDispersionRequest& /*request*/) override
+    {
+        ADD_FAILURE() << "no test of the suite runs a Monte Carlo analysis";
     }
 
 private:

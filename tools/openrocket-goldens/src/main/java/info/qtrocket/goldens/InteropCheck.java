@@ -12,6 +12,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -78,7 +79,12 @@ import info.openrocket.core.simulation.extension.SimulationExtensionProvider;
 import info.openrocket.core.simulation.extension.example.AirStart;
 import info.openrocket.core.simulation.extension.example.RollControl;
 import info.openrocket.core.simulation.extension.example.StopSimulation;
+import info.openrocket.core.simulation.montecarlo.MonteCarloDistribution;
+import info.openrocket.core.simulation.montecarlo.MonteCarloParameter;
+import info.openrocket.core.simulation.montecarlo.MonteCarloSettings;
+import info.openrocket.core.simulation.montecarlo.UncertaintySpec;
 import info.openrocket.core.startup.Application;
+import info.openrocket.core.unit.Unit;
 import info.openrocket.core.unit.UnitGroup;
 import info.openrocket.core.util.BuildProperties;
 import info.openrocket.core.util.MathUtil;
@@ -94,8 +100,9 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * SimulationsInteropSave of tests/gui/exit/simulations_exit_tests.cpp, DesignTabInteropSave of
  * tests/gui/exit/design_tab_exit_tests.cpp, DesignView3DInteropSave of
  * tests/gui/exit/design_view_3d_exit_tests.cpp, FlightDataInteropSave of
- * tests/gui/exit/flight_data_interop_tests.cpp and View3DSettingsInteropSave of
- * tests/gui/exit/view3d_settings_interop_tests.cpp, named {@code <input>.<form>.ork}, the form being
+ * tests/gui/exit/flight_data_interop_tests.cpp, View3DSettingsInteropSave of
+ * tests/gui/exit/view3d_settings_interop_tests.cpp and the writers of Milestone 7's analysis tools of
+ * tests/gui/exit/analysis_interop_tests.cpp, named {@code <input>.<form>.ork}, the form being
  * {@code zip-data}, {@code zip-nodata}, {@code plain-data} or {@code plain-nodata}) and gets from each the
  * design it gets from its own save of the same input.
  * <p>
@@ -120,9 +127,10 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * set ({@value #GUI_DOCPREFS_INPUT}: the example {@value #GUI_DOCPREFS_EXAMPLE} opened in QtRocket's GUI with its 3D
  * view live, the eleven 3D preferences of {@link #GUI_DOCPREFS} set away from their defaults in View settings, saved
  * with Save as; the input is the example, loaded as for its own saves); and the examples QtRocket's GUI changed with
- * the tools of Milestone 7 ({@link #GUI_EDITS}, the inputs {@code gui-extensions}, {@code gui-run-custom-expressions}
- * and {@code gui-optimized}: an example opened in QtRocket's GUI, changed there through its dialogs (a simulation's
- * extensions, the custom expressions with a run of a simulation, Apply optimization), saved with Save as; the input
+ * the tools of Milestone 7 ({@link #GUI_EDITS}, the inputs {@code gui-extensions}, {@code gui-run-custom-expressions},
+ * {@code gui-optimized} and {@code gui-landing-dispersion}: an example opened in QtRocket's GUI, changed there through
+ * its dialogs (a simulation's extensions, the custom expressions with a run of a simulation, Apply optimization, a
+ * simulation's Monte Carlo settings), saved with Save as; the input
  * is the example, loaded as for its own saves and changed by OpenRocket's own API as QtRocket's GUI changed it,
  * {@link GuiEdit}). Each input is loaded in the environment of its goldens: the harness's (the examples, the flights
  * QtRocket ran, the design with the 3D preferences, the examples QtRocket's GUI changed and the coverage documents),
@@ -170,6 +178,9 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * of the golden simulation documents, and the extensions of O (the reference's);</li>
  * <li>the custom expressions of Q (each one's name, symbol, unit and expression, in order) are those of O (or of
  * OO); reported when the document has any;</li>
+ * <li>the landing-dispersion settings of every simulation of Q (its Monte Carlo settings: the run count, the master
+ * seed and each uncertainty's distribution and spread, bit for bit) are those of O (or of OO); reported when a
+ * simulation has any;</li>
  * <li>the stored flight data of every simulation of Q (summary values, warnings, every branch with
  * every value of every type bit for bit, its events) is that of O, or that of OO where OpenRocket's own
  * save changes it (a save without the data, the six decimal places a save writes, ...); but for a flight
@@ -394,14 +405,17 @@ public final class InteropCheck {
 	/**
 	 * The examples QtRocket's GUI changed (Milestone 7): a simulation's extensions in the Simulation options tab
 	 * ({@link #extensionsEdit}), the custom expressions of Tools &gt; Custom expressions with a run of the first
-	 * simulation ({@link #customExpressionsEdit}) and a stability optimization applied with Apply optimization
-	 * ({@link #optimizedEdit}).
+	 * simulation ({@link #customExpressionsEdit}), a stability optimization applied with Apply optimization
+	 * ({@link #optimizedEdit}) and the Monte Carlo settings of the first simulation set in its setup dialog and kept
+	 * with Close ({@link #landingDispersionEdit}).
 	 */
 	private static final List<GuiEdit> GUI_EDITS = List.of(
 			new GuiEdit("gui-extensions", "example-simulation-extensions", Set.of(), InteropCheck::extensionsEdit),
 			new GuiEdit("gui-run-custom-expressions", "example-a-simple-model-rocket", Set.of(0),
 					InteropCheck::customExpressionsEdit),
-			new GuiEdit("gui-optimized", "example-a-simple-model-rocket", Set.of(), InteropCheck::optimizedEdit));
+			new GuiEdit("gui-optimized", "example-a-simple-model-rocket", Set.of(), InteropCheck::optimizedEdit),
+			new GuiEdit("gui-landing-dispersion", "example-a-simple-model-rocket", Set.of(),
+					InteropCheck::landingDispersionEdit));
 
 	/**
 	 * A custom expression of {@link #GUI_CUSTOM_EXPRESSIONS}: its name, symbol, unit and expression, as the builder's
@@ -555,6 +569,115 @@ public final class InteropCheck {
 	}
 
 	/**
+	 * A row of the Monte Carlo setup dialog's parameter table that QtRocket's GUI changed for
+	 * {@code gui-landing-dispersion}: the row of the parameter {@code parameter} (MonteCarloParameter's constant), its
+	 * distribution chosen as {@code distribution} (MonteCarloDistribution's constant; the row's shown one, NORMAL, when
+	 * it is not changed) and its spread typed as {@code spread} in the row's unit (the default unit of its unit group),
+	 * as Java's Double reads it; an empty {@code spread} is not typed (the row keeps its default spread).
+	 */
+	private record GuiSpread(String parameter, String distribution, String spread) {
+	}
+
+	/**
+	 * The run count QtRocket's GUI typed into the Monte Carlo setup dialog for {@code gui-landing-dispersion} (its
+	 * "Dispersed runs" spinner). The C++ tests' kGuiLandingDispersionRuns of tests/core/goldens/GuiInteropInputs.h
+	 * (gui_interop_inputs_tests.cpp holds them equal).
+	 */
+	private static final String GUI_LANDING_DISPERSION_RUNS = "250";
+
+	/**
+	 * The master seed QtRocket's GUI typed into the Monte Carlo setup dialog for {@code gui-landing-dispersion} (its
+	 * "Master seed" field, which Integer.parseInt(text.trim()) reads): a negative one. The C++ tests'
+	 * kGuiLandingDispersionSeed.
+	 */
+	private static final String GUI_LANDING_DISPERSION_SEED = "-271828";
+
+	/**
+	 * The rows QtRocket's GUI changed in the Monte Carlo setup dialog for {@code gui-landing-dispersion}, in the
+	 * table's order: the wind speed uniform, 2.5 m/s; the wind direction 15&deg;; the air density fixed (a spread of
+	 * 0, which leaves it out of the settings); the total mass log-normal, 3 %; the axial CG uniform, 7.5 mm; the thrust
+	 * log-normal with its default spread; the deployment delay uniform, 0.25 s. The other rows keep their defaults
+	 * (normal, the default spreads). The C++ tests' kGuiLandingDispersionSpreads (gui_interop_inputs_tests.cpp holds
+	 * them equal).
+	 */
+	private static final List<GuiSpread> GUI_LANDING_DISPERSION_SPREADS = List.of(
+			new GuiSpread("WIND_SPEED", "UNIFORM", "2.5"),
+			new GuiSpread("WIND_DIRECTION", "NORMAL", "15"),
+			new GuiSpread("AIR_DENSITY", "NORMAL", "0"),
+			new GuiSpread("TOTAL_MASS", "LOG_NORMAL", "3"),
+			new GuiSpread("CG_AXIAL", "UNIFORM", "7.5"),
+			new GuiSpread("THRUST", "LOG_NORMAL", ""),
+			new GuiSpread("DEPLOYMENT_DELAY", "UNIFORM", "0.25"));
+
+	/**
+	 * The default spread of each parameter in SI units, and the unit group of its row, as the Monte Carlo setup
+	 * dialog's createParameterRows() has them (swing gui/simulation/LandingDispersionDialog.java:548-579: the
+	 * dialog is a Swing class, which the harness does not compile).
+	 */
+	private record DispersionRow(MonteCarloParameter parameter, UnitGroup unitGroup, double defaultSpread) {
+	}
+
+	/** The rows of the Monte Carlo setup dialog's parameter table, in its order (createParameterRows()). */
+	private static final List<DispersionRow> DISPERSION_ROWS = List.of(
+			new DispersionRow(MonteCarloParameter.WIND_SPEED, UnitGroup.UNITS_WINDSPEED, 1),
+			new DispersionRow(MonteCarloParameter.WIND_DIRECTION, UnitGroup.UNITS_ANGLE, Math.toRadians(10)),
+			new DispersionRow(MonteCarloParameter.AIR_DENSITY, UnitGroup.UNITS_RELATIVE, 0.02),
+			new DispersionRow(MonteCarloParameter.LAUNCH_GUIDE_ANGLE, UnitGroup.UNITS_ANGLE, Math.toRadians(1)),
+			new DispersionRow(MonteCarloParameter.LAUNCH_GUIDE_DIRECTION, UnitGroup.UNITS_ANGLE, Math.toRadians(5)),
+			new DispersionRow(MonteCarloParameter.TOTAL_MASS, UnitGroup.UNITS_RELATIVE, 0.02),
+			new DispersionRow(MonteCarloParameter.CG_AXIAL, UnitGroup.UNITS_MOTOR_DIMENSIONS, 0.005),
+			new DispersionRow(MonteCarloParameter.AXIAL_DRAG, UnitGroup.UNITS_RELATIVE, 0.10),
+			new DispersionRow(MonteCarloParameter.NORMAL_FORCE, UnitGroup.UNITS_RELATIVE, 0.10),
+			new DispersionRow(MonteCarloParameter.THRUST, UnitGroup.UNITS_RELATIVE, 0.05),
+			new DispersionRow(MonteCarloParameter.IGNITION_DELAY, UnitGroup.UNITS_SHORT_TIME, 0.1),
+			new DispersionRow(MonteCarloParameter.RECOVERY_DRAG, UnitGroup.UNITS_RELATIVE, 0.15),
+			new DispersionRow(MonteCarloParameter.DEPLOYMENT_DELAY, UnitGroup.UNITS_SHORT_TIME, 0.5));
+
+	/**
+	 * The Monte Carlo settings QtRocket's GUI set for {@code gui-landing-dispersion} (LandingDispersionInteropSave of
+	 * tests/gui/exit/analysis_interop_tests.cpp: the Flight simulations tab's Monte Carlo button for the first
+	 * simulation, the run count {@link #GUI_LANDING_DISPERSION_RUNS} and the seed {@link #GUI_LANDING_DISPERSION_SEED}
+	 * typed, the rows of {@link #GUI_LANDING_DISPERSION_SPREADS} changed in the parameter table, Close), as
+	 * OpenRocket's own dialog makes them and Close keeps them: each row's spread in its unit (the default unit of its
+	 * group, {@code unit.toUnit()} of its SI default; createParameterRows() and row(),
+	 * LandingDispersionDialog.java:548-590), a typed one as Java's Double reads it (JTable's number editor; the table
+	 * model's setValueAt()), then the settings built as buildSettings() builds them (:390-416: the run count, the seed
+	 * through Integer.parseInt(text.trim()), every row's distribution with its spread times its unit's multiplier, a
+	 * spread of 0 leaving the parameter out) and saved into the simulation as Close's persistSettings() saves them
+	 * (Simulation.setLandingDispersionSettings(): its status unchanged). The thread count, which no file stores, is
+	 * 1. The analysis never runs.
+	 */
+	private static void landingDispersionEdit(Arguments a, OpenRocketDocument document) {
+		Map<MonteCarloParameter, GuiSpread> typed = new EnumMap<>(MonteCarloParameter.class);
+		for (GuiSpread spread : GUI_LANDING_DISPERSION_SPREADS) {
+			if (typed.put(MonteCarloParameter.valueOf(spread.parameter()), spread) != null) {
+				throw new IllegalStateException("GUI_LANDING_DISPERSION_SPREADS names " + spread.parameter() + " twice");
+			}
+		}
+		MonteCarloSettings.Builder builder = MonteCarloSettings.builder()
+				.runCount(Integer.parseInt(GUI_LANDING_DISPERSION_RUNS))
+				.seed(Integer.parseInt(GUI_LANDING_DISPERSION_SEED.trim()))
+				.threadCount(1);
+		for (DispersionRow row : DISPERSION_ROWS) {
+			Unit unit = row.unitGroup().getDefaultUnit();
+			MonteCarloDistribution distribution = MonteCarloDistribution.NORMAL;
+			double spread = unit.toUnit(row.defaultSpread());
+			GuiSpread change = typed.remove(row.parameter());
+			if (change != null) {
+				distribution = MonteCarloDistribution.valueOf(change.distribution());
+				if (!change.spread().isEmpty()) {
+					spread = Double.parseDouble(change.spread());
+				}
+			}
+			builder.uncertainty(row.parameter(), distribution, spread * unit.getMultiplier());
+		}
+		if (!typed.isEmpty()) {
+			throw new IllegalStateException("no row of the setup dialog for " + typed.keySet());
+		}
+		document.getSimulation(0).setLandingDispersionSettings(builder.build());
+	}
+
+	/**
 	 * An input of the manifest, or a design of the GUI: what OpenRocket loads as the input ({@code source}),
 	 * the golden simulation documents of an example or a test rocket ({@code simulations}, relative to the
 	 * goldens; an example's for a flight QtRocket ran), the failure of OpenRocket's archive of a legacy file
@@ -672,7 +795,7 @@ public final class InteropCheck {
 	 * that differs fails the check, so that an allowance cannot hide a new case of its kind.
 	 */
 	private static final Map<String, Integer> EXPECTED_ALLOWANCES = Map.of("U8", 13, "D1 and E4", 2,
-			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 12, BUG_136, 3);
+			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 13, BUG_136, 3);
 
 	/** A synthetic digest of TestRockets, as the name of an entry gives it: "digest A8 test". */
 	private static final Pattern SYNTHETIC_DIGEST = Pattern.compile("digest [A-Z][0-9]+ test");
@@ -1207,12 +1330,12 @@ public final class InteropCheck {
 	/**
 	 * What is compared of a loaded document: the numbers of its components and simulations, the component ids,
 	 * the simulations' options and flight data, the decal images ({@link #decals}), the document preferences
-	 * ({@link #documentPreferences}), the document materials ({@link #documentMaterials}) and the custom expressions
-	 * ({@link #customExpressions}).
+	 * ({@link #documentPreferences}), the document materials ({@link #documentMaterials}), the custom expressions
+	 * ({@link #customExpressions}) and the simulations' landing-dispersion settings ({@link #landingDispersions}).
 	 */
 	private record Described(int components, List<String> componentIds, int simulations, List<String> options,
 			List<List<String>> flightData, List<String> decals, List<String> documentPreferences,
-			List<String> documentMaterials, List<String> customExpressions) {
+			List<String> documentMaterials, List<String> customExpressions, List<String> landingDispersions) {
 	}
 
 	/** One load: the document and the texts of its warnings. */
@@ -1265,6 +1388,7 @@ public final class InteropCheck {
 				checkRunColumns(input, qtRocket.document(), report);
 			}
 			checkCustomExpressions(q, o, oo, report);
+			checkLandingDispersions(q, o, oo, report);
 			checkDecals(q, o, oo, report);
 			DocprefsReference docprefs = input.kind() == Kind.GUI_DOCPREFS
 					? guiDocprefsReference(input, originalFile, form, ownWithDocprefs)
@@ -1407,7 +1531,36 @@ public final class InteropCheck {
 		}
 		return new Described(index.components().size(), ids, document.getSimulations().size(), options, flightData,
 				decals(document), documentPreferences(document), documentMaterials(document),
-				customExpressions(document));
+				customExpressions(document), landingDispersions(document));
+	}
+
+	/**
+	 * The landing-dispersion settings of the document's simulations that have any
+	 * (Simulation.getLandingDispersionSettings()), in the simulations' order, each as "simulation &lt;index&gt;: runs
+	 * &lt;count&gt;, seed &lt;seed&gt;" followed by each uncertainty in MonteCarloParameter's order as ", &lt;PARAMETER&gt;
+	 * &lt;DISTRIBUTION&gt; &lt;spread&gt;" (the spread's Double.toString(), every bit of it; the thread count, which no
+	 * file stores, left out).
+	 */
+	private static List<String> landingDispersions(OpenRocketDocument document) {
+		List<String> lines = new ArrayList<>();
+		List<Simulation> simulations = document.getSimulations();
+		for (int i = 0; i < simulations.size(); i++) {
+			MonteCarloSettings settings = simulations.get(i).getLandingDispersionSettings();
+			if (settings == null) {
+				continue;
+			}
+			StringBuilder line = new StringBuilder("simulation " + i + ": runs " + settings.getRunCount() + ", seed "
+					+ settings.getSeed());
+			for (MonteCarloParameter parameter : MonteCarloParameter.values()) {
+				UncertaintySpec uncertainty = settings.getUncertainties().get(parameter);
+				if (uncertainty != null) {
+					line.append(", ").append(parameter.name()).append(' ').append(uncertainty.distribution().name())
+							.append(' ').append(Double.toString(uncertainty.spread()));
+				}
+			}
+			lines.add(line.toString());
+		}
+		return lines;
 	}
 
 	/**
@@ -2149,6 +2302,19 @@ public final class InteropCheck {
 		} else if (!q.customExpressions().isEmpty()) {
 			report.checked.add(q.customExpressions().size() + " custom expressions as OpenRocket's "
 					+ (verdict.equals("original") ? "load of the input" : "own save") + ": " + q.customExpressions());
+		}
+	}
+
+	/** The landing-dispersion settings of Q against those of O and OO; reported when a simulation has any. */
+	private static void checkLandingDispersions(Described q, Described o, Described oo, Report report) {
+		String verdict = verdict(q.landingDispersions(), o.landingDispersions(), oo.landingDispersions());
+		if (verdict == null) {
+			report.failures.add("the landing-dispersion settings differ from OpenRocket's: "
+					+ firstDifference(q.landingDispersions(), oo.landingDispersions()));
+		} else if (!q.landingDispersions().isEmpty()) {
+			report.checked.add(q.landingDispersions().size() + " simulations' landing-dispersion settings as "
+					+ "OpenRocket's " + (verdict.equals("original") ? "load of the input" : "own save") + ": "
+					+ q.landingDispersions());
 		}
 	}
 

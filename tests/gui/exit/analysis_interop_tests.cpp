@@ -22,7 +22,15 @@
 //   with the case kGuiOptimizedCase of the optimizer goldens chosen in the dialog's widgets (its
 //   modifiers added through the tree, the parameter, the goal, the sought value and the minimum
 //   stability), Start, the run to its end (OpenRocket's path, goldenOptimizerDifferences()), Apply
-//   optimization and Close: the design's new dimensions.
+//   optimization and Close: the design's new dimensions;
+// - LandingDispersionInteropSave ("gui-landing-dispersion"): "A simple model rocket", the Flight
+//   simulations tab's Monte Carlo button for its first simulation, the setup dialog's settings
+//   changed as a user changes them (the run count kGuiLandingDispersionRuns typed into its spinner,
+//   the seed kGuiLandingDispersionSeed into its field, and the rows of
+//   kGuiLandingDispersionSpreads in the parameter table: a click on a distribution cell opens its
+//   list, whose item is chosen; a double click on a spread cell opens its editor, whose text is
+//   typed and committed with Enter), then Close, which keeps the settings in the simulation: no
+//   analysis runs. The save's <landingdispersion>.
 // Each runs in an application of its own (exit/InteropApplication.h: started as main() starts it,
 // the Tools items served by its request files, the questions the test's script, the extensions'
 // reports discarded) and ends with File > Save as (the storage option the chooser offers: the
@@ -54,12 +62,20 @@
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QLineEdit>
+#include <QModelIndex>
 #include <QObject>
+#include <QPoint>
 #include <QPushButton>
+#include <QRect>
+#include <QSpinBox>
+#include <QStackedWidget>
 #include <QString>
 #include <QStringList>
+#include <QTableView>
 #include <QTest>
 #include <QWidget>
+#include <Qt>
 #include <QtContainerFwd>
 #include <QtCore/qtestsupport_core.h>
 
@@ -81,6 +97,10 @@
 #include "QtRocket/gui/dialogs/optimization/ParameterSelectionTableModel.h"
 #include "QtRocket/gui/dialogs/optimization/SimulationModifierTree.h"
 #include "QtRocket/gui/dialogs/optimization/SimulationModifierTreeModel.h"
+#include "QtRocket/gui/dialogs/simulation/LandingDispersionDialog.h"
+#include "QtRocket/gui/dialogs/simulation/LandingDispersionParameterModel.h"
+#include "QtRocket/gui/dialogs/simulation/LandingDispersionResultsDialog.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloDistributionComboBox.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationExtensionList.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationExtensionMenu.h"
@@ -89,6 +109,7 @@
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/simulation/SimulationPanel.h"
+#include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/IntSpinBox.h"
@@ -106,6 +127,9 @@
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/customexpression/CustomExpression.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Strings.h"
@@ -158,6 +182,7 @@ private:
 using ExtensionsInteropSave        = AnalysisInteropFixture;
 using CustomExpressionsInteropSave = AnalysisInteropFixture;
 using OptimizedInteropSave         = AnalysisInteropFixture;
+using LandingDispersionInteropSave = AnalysisInteropFixture;
 
 /// The example of the edit of kGuiEdits of the input @p input: its original file of
 /// data/examples; a test failure and an empty path when there is none.
@@ -991,6 +1016,272 @@ TEST_F(OptimizedInteropSave, DISABLED_WritesTheSaveForTheInteropCheck)
 
     EXPECT_EQ(saveForTheInteropCheck(application, *window, directory(),
                                      QtRocket::Test::kGuiOptimizedInput),
+              "");
+}
+
+// =================================================================================== Monte Carlo
+
+using ParameterModel = LandingDispersionParameterModel;
+
+/// The Monte Carlo setup dialog of @p window, which its Monte Carlo button opened (a child of the
+/// window); null when it has none.
+[[nodiscard]] LandingDispersionDialog* landingDispersionDialogOf(const MainWindow& window)
+{
+    return window.findChild<LandingDispersionDialog*>(QString(), Qt::FindDirectChildrenOnly);
+}
+
+/// The row of @p model of @p parameter; -1 when there is none.
+[[nodiscard]] int parameterRowOf(const ParameterModel& model, MonteCarloParameter parameter)
+{
+    const std::vector<ParameterModel::Row>& rows = model.rows();
+    for (std::size_t row = 0; row < rows.size(); ++row)
+    {
+        if (rows[row].parameter == parameter)
+        {
+            return static_cast<int>(row);
+        }
+    }
+    return -1;
+}
+
+/// A click on the cell @p cell of @p table, named @p name, where a user clicks it (its middle,
+/// scrolled into view); what went wrong, or "".
+[[nodiscard]] std::string clickCell(QTableView& table, const QModelIndex& cell,
+                                    std::string_view name)
+{
+    table.scrollTo(cell);
+    const QRect rect = table.visualRect(cell);
+    if (!table.viewport()->rect().contains(rect.center()))
+    {
+        return std::format("the cell {} is not in view\n", name);
+    }
+    QTest::mouseClick(table.viewport(), Qt::LeftButton, Qt::NoModifier, rect.center());
+    Input::settle();
+    return table.currentIndex() == cell
+               ? std::string()
+               : std::format("a click on the cell {} does not make it the current one\n", name);
+}
+
+/// @p distribution chosen for the row @p row of @p dialog's parameter table, named @p name, as a
+/// user chooses it: a click on its distribution cell opens the list (the dialog's single-click
+/// rule, Java's DefaultCellEditor of a JComboBox), whose item is chosen, which commits it and
+/// closes the list. What went wrong, or "".
+[[nodiscard]] std::string chooseDistribution(const LandingDispersionDialog& dialog, int row,
+                                             MonteCarloDistribution distribution,
+                                             std::string_view       name)
+{
+    QTableView&       table = dialog.parameterTable();
+    const QModelIndex cell =
+        dialog.parameterModel().index(row, ParameterModel::kDistributionColumn);
+    std::string problem = clickCell(table, cell, name);
+    auto* const editor  = qobject_cast<MonteCarloDistributionComboBox*>(table.indexWidget(cell));
+    if (editor == nullptr)
+    {
+        return problem + std::format("a click on the distribution of {} opens no list\n", name);
+    }
+    problem += Input::chooseComboItem(*editor,
+                                      MonteCarloDistributionComboBox::indexOf(distribution), name);
+    Input::settleAndDelete();
+    if (table.indexWidget(cell) != nullptr)
+    {
+        problem += std::format("the list of {} stays open after its choice\n", name);
+    }
+    return problem;
+}
+
+/// @p text typed as the spread of the row @p row of @p dialog's parameter table, named @p name, as
+/// a user types it: a double click on its spread cell (a click, then the double click: the table's
+/// DoubleClicked trigger) opens the editor, the text is typed over its own, and Enter commits it
+/// and closes the editor, the dialog staying on its setup card (no analysis starts). What went
+/// wrong, or "".
+[[nodiscard]] std::string typeSpread(const LandingDispersionDialog& dialog, int row,
+                                     std::string_view text, std::string_view name)
+{
+    QTableView&       table   = dialog.parameterTable();
+    const QModelIndex cell    = dialog.parameterModel().index(row, ParameterModel::kSpreadColumn);
+    std::string       problem = clickCell(table, cell, name);
+    const QPoint      middle  = table.visualRect(cell).center();
+    QTest::mouseDClick(table.viewport(), Qt::LeftButton, Qt::NoModifier, middle);
+    QTest::mouseRelease(table.viewport(), Qt::LeftButton, Qt::NoModifier, middle);
+    Input::settle();
+    auto* const editor = qobject_cast<QLineEdit*>(table.indexWidget(cell));
+    if (editor == nullptr)
+    {
+        return problem + std::format("a double click on the spread of {} opens no editor\n", name);
+    }
+    problem += Input::typeText(*editor, name, std::string(text));
+    QTest::keyClick(editor, Qt::Key_Return);
+    Input::settleAndDelete();
+    if (table.indexWidget(cell) != nullptr)
+    {
+        problem += std::format("the editor of {} stays open after Enter\n", name);
+    }
+    if (dialog.isRunning() || dialog.cards().currentIndex() != LandingDispersionDialog::kSetupCard)
+    {
+        problem += std::format("Enter in the editor of {} started an analysis\n", name);
+    }
+    return problem;
+}
+
+/// @p text typed over the run count of @p dialog ("Dispersed runs", its text selected, then the
+/// keys, which the spinner takes as they come); what went wrong, or "".
+[[nodiscard]] std::string typeRunCount(const LandingDispersionDialog& dialog, std::string_view text)
+{
+    QSpinBox&   spinner = dialog.runCountSpinner();
+    std::string problem = Input::focusOn(spinner, "Dispersed runs");
+    spinner.selectAll();
+    QTest::keyClicks(&spinner, QtStrings::fromUtf8(text));
+    Input::settle();
+    const std::optional<int> runs = Strings::parseInt(text);
+    if (!runs.has_value() || spinner.value() != *runs)
+    {
+        problem += std::format("the run count is {} after {} was typed\n", spinner.value(), text);
+    }
+    return problem;
+}
+
+/// The rows of kGuiLandingDispersionSpreads changed in @p dialog's parameter table as a user
+/// changes them (each row's distribution when it is another than the one it shows, then its spread
+/// when the table types one); what went wrong, or "".
+[[nodiscard]] std::string changeTheSpreads(const LandingDispersionDialog& dialog)
+{
+    std::string problems;
+    for (const QtRocket::Test::GuiLandingDispersionSpread& spread :
+         QtRocket::Test::kGuiLandingDispersionSpreads)
+    {
+        const std::optional<MonteCarloParameter> parameter =
+            QtRocket::Test::guiLandingDispersionParameter(spread);
+        const std::optional<MonteCarloDistribution> distribution =
+            QtRocket::Test::guiLandingDispersionDistribution(spread);
+        const int row =
+            parameter.has_value() ? parameterRowOf(dialog.parameterModel(), *parameter) : -1;
+        if (row < 0 || !distribution.has_value())
+        {
+            problems += std::format("the table has no row {} or no distribution {}\n",
+                                    spread.parameter, spread.distribution);
+            continue;
+        }
+        if (dialog.parameterModel().row(row).distribution != *distribution)
+        {
+            problems += chooseDistribution(dialog, row, *distribution, spread.parameter);
+        }
+        if (!spread.spread.empty())
+        {
+            problems += typeSpread(dialog, row, spread.spread, spread.parameter);
+        }
+    }
+    return problems;
+}
+
+/// @p settings as lines, as InteropCheck describes a simulation's landing-dispersion settings
+/// (its landingDispersions(), without the simulation's index): "runs <count>, seed <seed>", then
+/// each uncertainty in the parameters' order as "<PARAMETER> <DISTRIBUTION> <spread>" (the spread
+/// as Java's Double.toString() writes it); "no settings" for none.
+[[nodiscard]] std::vector<std::string> landingDispersionLines(
+    const std::optional<MonteCarloSettings>& settings)
+{
+    if (!settings.has_value())
+    {
+        return {"no settings"};
+    }
+    std::vector<std::string> lines{
+        std::format("runs {}, seed {}", settings->getRunCount(), settings->getSeed())};
+    for (const auto& [parameter, uncertainty] : settings->getUncertainties())
+    {
+        lines.push_back(std::format("{} {} {}", monteCarloParameterName(parameter),
+                                    monteCarloDistributionName(uncertainty.distribution()),
+                                    Strings::javaDoubleToString(uncertainty.spread())));
+    }
+    return lines;
+}
+
+/// The lines (landingDispersionLines()) of the settings the dialog of @p model's rows makes of the
+/// changes of kGuiLandingDispersionSpreads, with the run count kGuiLandingDispersionRuns and the
+/// seed kGuiLandingDispersionSeed (Java's buildSettings(): each row's spread, typed or the row's
+/// default, times its unit's multiplier; a spread of 0 leaves the parameter out), worked out from
+/// the table before any change: what the simulation must hold after Close.
+[[nodiscard]] std::vector<std::string> expectedLandingDispersionLines(const ParameterModel& model)
+{
+    std::vector<std::string> lines{std::format("runs {}, seed {}",
+                                               QtRocket::Test::kGuiLandingDispersionRuns,
+                                               QtRocket::Test::kGuiLandingDispersionSeed)};
+    for (const ParameterModel::Row& row : model.rows())
+    {
+        MonteCarloDistribution distribution = MonteCarloDistribution::NORMAL;
+        double                 spread       = row.defaultSpread;
+        for (const QtRocket::Test::GuiLandingDispersionSpread& change :
+             QtRocket::Test::kGuiLandingDispersionSpreads)
+        {
+            if (QtRocket::Test::guiLandingDispersionParameter(change) != row.parameter)
+            {
+                continue;
+            }
+            distribution = QtRocket::Test::guiLandingDispersionDistribution(change).value_or(
+                MonteCarloDistribution::NORMAL);
+            if (!change.spread.empty())
+            {
+                spread = Strings::javaParseDouble(change.spread).value_or(-1.0);
+            }
+        }
+        const double internalSpread = spread * row.internalUnitsPerDisplayUnit;
+        if (internalSpread != 0.0)
+        {
+            lines.push_back(std::format("{} {} {}", monteCarloParameterName(row.parameter),
+                                        monteCarloDistributionName(distribution),
+                                        Strings::javaDoubleToString(internalSpread)));
+        }
+    }
+    return lines;
+}
+
+// The save of "A simple model rocket" with the Monte Carlo settings QtRocket's GUI set for its
+// first simulation (see the head of the file), for the interop check's input
+// "gui-landing-dispersion": a DISABLED_ test, which neither ctest nor CI runs. It writes
+// build/<preset>/interop-saves/gui-landing-dispersion.zip-data.ork (or into the directory of
+// --interop-saves=<directory>), replacing the one an earlier run wrote, and touches no other file.
+TEST_F(LandingDispersionInteropSave, DISABLED_WritesTheSaveForTheInteropCheck)
+{
+    const std::filesystem::path example = exampleOf(QtRocket::Test::kGuiLandingDispersionInput);
+    ASSERT_FALSE(example.empty());
+    InteropApplication      application(directory().path());
+    std::string             problem;
+    const MainWindow* const window = application.openThroughTheMenu(example, problem);
+    ASSERT_NE(window, nullptr) << problem;
+    const OpenRocketDocument&         document   = window->document();
+    const std::shared_ptr<Simulation> simulation = document.getSimulation(0);
+    ASSERT_FALSE(simulation->getLandingDispersionSettings().has_value());
+    const Simulation::Status status = simulation->getStatus();
+
+    // The tab's Monte Carlo button: the setup dialog opens (modal to the application, the call
+    // returning at once).
+    ASSERT_EQ(Gui::Test::clickForSimulation(
+                  *window, simulation, &SimulationPanel::landingDispersionButton, "Monte Carlo"),
+              "");
+    LandingDispersionDialog* const dialog = landingDispersionDialogOf(*window);
+    ASSERT_NE(dialog, nullptr);
+    ASSERT_TRUE(dialog->isVisible());
+    const std::vector<std::string> expected =
+        expectedLandingDispersionLines(dialog->parameterModel());
+
+    // The settings changed as a user changes them, then Close, which keeps them (no run).
+    EXPECT_EQ(typeRunCount(*dialog, QtRocket::Test::kGuiLandingDispersionRuns), "");
+    EXPECT_EQ(Input::typeText(dialog->seedField(), "Master seed",
+                              std::string(QtRocket::Test::kGuiLandingDispersionSeed)),
+              "");
+    EXPECT_EQ(changeTheSpreads(*dialog), "");
+    EXPECT_EQ(closeWithClick(*dialog, dialog->closeButton(), "Close"), "");
+    Input::settleAndDelete();
+    EXPECT_EQ(landingDispersionDialogOf(*window), nullptr);
+    EXPECT_EQ(window->findChild<LandingDispersionResultsDialog*>(), nullptr);
+    EXPECT_EQ(window->landingDispersionCache().size(), 0U);
+    EXPECT_FALSE(document.isSaved());
+
+    // The simulation keeps the settings, its status as it was.
+    EXPECT_EQ(landingDispersionLines(simulation->getLandingDispersionSettings()), expected);
+    EXPECT_EQ(simulation->getStatus(), status);
+
+    EXPECT_EQ(saveForTheInteropCheck(application, *window, directory(),
+                                     QtRocket::Test::kGuiLandingDispersionInput),
               "");
 }
 
