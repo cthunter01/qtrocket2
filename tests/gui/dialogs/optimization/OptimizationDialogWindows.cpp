@@ -14,6 +14,7 @@
 
 #include <gtest/gtest.h>
 
+#include "GuiTestSupport.h"
 #include "ManualSimulationExecutor.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/dialogs/optimization/GeneralOptimizationDialog.h"
