@@ -17,6 +17,7 @@
 #include <vector>
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/GeneralRocketLoader.h"
@@ -255,6 +256,26 @@ TEST(CustomExpressionsDialogPinsGolden, TheRunsCustomTypesAreTheExpressionsTypes
     const CEDialogDesignPin* const design = pins().design("simple-model-rocket");
     ASSERT_NE(design, nullptr);
     EXPECT_TRUE(customTypesAreTheExpressions(*design));
+}
+
+// The reader refuses a table of another family (or schema version).
+TEST(CustomExpressionsDialogPinsGolden, RefuseAnotherSchema)
+{
+    nlohmann::json document                          = nlohmann::json::object();
+    document["schema"]                               = "component-analysis";
+    document["schemaVersion"]                        = 1;
+    document["generator"]                            = "";
+    document["openrocket"]                           = {{"commit", ""}};
+    document["dialog"]                               = nlohmann::json::object();
+    document["designs"]                              = nlohmann::json::array();
+    const Result<CustomExpressionsDialogPins> parsed = parseCustomExpressionsDialogPins(document);
+    ASSERT_FALSE(parsed.has_value());
+    EXPECT_EQ(parsed.error().code, ErrorCode::PARSE);
+    document["schema"]                              = "custom-expressions";
+    document["schemaVersion"]                       = 2;
+    const Result<CustomExpressionsDialogPins> newer = parseCustomExpressionsDialogPins(document);
+    ASSERT_FALSE(newer.has_value());
+    EXPECT_EQ(newer.error().code, ErrorCode::PARSE);
 }
 
 }  // namespace

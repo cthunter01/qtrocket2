@@ -10,12 +10,15 @@
 // simulation options tab and configurators with the same table.
 
 #include <cstddef>
+#include <format>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/GeneralRocketLoader.h"
@@ -209,6 +212,65 @@ namespace
     return testing::AssertionSuccess();
 }
 
+/// The JSON pointers of the table's values that hold OpenRocket's value beside QtRocket's, as
+/// "toolFixes" names them: the statuses (javaStatus) and the slider positions (javaPosition), in
+/// the table's order (the designs, then the edits' steps).
+struct JavaValuePointers
+{
+    std::vector<std::string> statuses;
+    std::vector<std::string> positions;
+};
+
+/// The pointers of the sliders of @p walk, under @p prefix, that hold OpenRocket's position.
+void addJavaPositions(std::vector<std::string>& pointers, std::string_view prefix,
+                      const std::vector<ExtensionTabWidgetPin>& walk)
+{
+    for (std::size_t w = 0; w < walk.size(); ++w)
+    {
+        if (walk[w].javaPosition.has_value())
+        {
+            pointers.push_back(std::format("{}/walk/{}/position", prefix, w));
+        }
+    }
+}
+
+/// The pointers of @p simulations' statuses, under @p prefix ("/designs/0"), that hold
+/// OpenRocket's, and of their configurators' sliders that hold OpenRocket's position.
+void addJavaValues(JavaValuePointers& pointers, std::string_view prefix,
+                   const std::vector<ExtensionTabSimulationPin>& simulations)
+{
+    for (std::size_t j = 0; j < simulations.size(); ++j)
+    {
+        const std::string simulation = std::format("{}/simulations/{}", prefix, j);
+        if (simulations[j].javaStatus.has_value())
+        {
+            pointers.statuses.push_back(simulation + "/status");
+        }
+        for (std::size_t c = 0; c < simulations[j].configurators.size(); ++c)
+        {
+            addJavaPositions(pointers.positions, std::format("{}/configurators/{}", simulation, c),
+                             simulations[j].configurators[c].walk);
+        }
+    }
+}
+
+/// The pointers of @p table's values that hold OpenRocket's (JavaValuePointers).
+[[nodiscard]] JavaValuePointers javaValuePointers(const SimulationExtensionsDialogPins& table)
+{
+    JavaValuePointers pointers;
+    for (std::size_t i = 0; i < table.designs.size(); ++i)
+    {
+        addJavaValues(pointers, std::format("/designs/{}", i), table.designs[i].simulations);
+    }
+    for (std::size_t k = 0; k < table.steps.size(); ++k)
+    {
+        const std::string step = std::format("/edits/steps/{}", k);
+        addJavaValues(pointers, step, table.steps[k].simulations);
+        addJavaPositions(pointers.positions, step, table.steps[k].walk);
+    }
+    return pointers;
+}
+
 TEST(SimulationExtensionsDialogPinsGolden, TheTableHoldsTheTwoExamplesAndTheFourSteps)
 {
     ASSERT_EQ(pins().designs.size(), 2U);
@@ -254,6 +316,44 @@ TEST(SimulationExtensionsDialogPinsGolden, TheStatusesAfterTheEditsAreQtRocketsF
     {
         EXPECT_TRUE(theStatusesAreTheSteps(*document, step));
     }
+}
+
+// The generator's fixes are listed by their bugs: every value that holds OpenRocket's beside
+// QtRocket's is in "toolFixes", and every listed value holds OpenRocket's (OpenRocket bug 136: the
+// statuses after the edits; bug 139: the Roll Control sliders' positions, with bug 140's range).
+TEST(SimulationExtensionsDialogPinsGolden, TheToolFixesNameEveryValueThatHoldsOpenRockets)
+{
+    const JavaValuePointers pointers = javaValuePointers(pins());
+    EXPECT_FALSE(pointers.statuses.empty());
+    EXPECT_FALSE(pointers.positions.empty());
+    ASSERT_EQ(pins().toolFixes.size(), 2U);
+    EXPECT_EQ(pins().toolFixes.at(0).bug, 136);
+    EXPECT_EQ(pins().toolFixes.at(0).entries, pointers.statuses);
+    EXPECT_EQ(pins().toolFixes.at(1).bug, 139);
+    EXPECT_EQ(pins().toolFixes.at(1).entries, pointers.positions);
+}
+
+// The reader refuses a table of another family (or schema version).
+TEST(SimulationExtensionsDialogPinsGolden, RefuseAnotherSchema)
+{
+    nlohmann::json document   = nlohmann::json::object();
+    document["schema"]        = "custom-expressions";
+    document["schemaVersion"] = 1;
+    document["generator"]     = "";
+    document["openrocket"]    = {{"commit", ""}};
+    document["designs"]       = nlohmann::json::array();
+    document["edits"]         = {{"design", ""}, {"steps", nlohmann::json::array()}};
+    document["toolFixes"]     = nlohmann::json::array();
+    const Result<SimulationExtensionsDialogPins> parsed =
+        parseSimulationExtensionsDialogPins(document);
+    ASSERT_FALSE(parsed.has_value());
+    EXPECT_EQ(parsed.error().code, ErrorCode::PARSE);
+    document["schema"]        = "simulation-extensions";
+    document["schemaVersion"] = 2;
+    const Result<SimulationExtensionsDialogPins> newer =
+        parseSimulationExtensionsDialogPins(document);
+    ASSERT_FALSE(newer.has_value());
+    EXPECT_EQ(newer.error().code, ErrorCode::PARSE);
 }
 
 }  // namespace

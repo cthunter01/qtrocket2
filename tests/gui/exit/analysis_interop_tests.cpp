@@ -50,7 +50,6 @@
 #include <cstddef>
 #include <filesystem>
 #include <format>
-#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -59,7 +58,6 @@
 #include <utility>
 #include <vector>
 
-#include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
@@ -101,9 +99,7 @@
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionParameterModel.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionResultsDialog.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloDistributionComboBox.h"
-#include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationExtensionList.h"
-#include "QtRocket/gui/dialogs/simulation/SimulationExtensionMenu.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationOptionsPanel.h"
 #include "QtRocket/gui/main/CustomExpressionRequests.h"
 #include "QtRocket/gui/main/MainMenus.h"
@@ -112,7 +108,6 @@
 #include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
-#include "QtRocket/gui/widgets/IntSpinBox.h"
 #include "QtRocket/gui/widgets/UnitSelector.h"
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/optimization/FunctionEvaluationData.h"
@@ -136,7 +131,7 @@
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "dialogs/extension/ExtensionConfiguratorTestSupport.h"
-#include "dialogs/simulation/SimulationExtensionMenuTestSupport.h"
+#include "exit/AnalysisExitSupport.h"
 #include "exit/InteropApplication.h"
 #include "exit/InteropSaves.h"
 #include "exit/ScenarioInput.h"
@@ -144,7 +139,6 @@
 #include "goldens/GoldenGeometry.h"
 #include "goldens/GoldenOptimizer.h"
 #include "goldens/GuiInteropInputs.h"
-#include "widgets/WidgetTestSupport.h"
 
 namespace QtRocket::Gui
 {
@@ -233,58 +227,6 @@ using LandingDispersionInteropSave = AnalysisInteropFixture;
 
 // =================================================================================== extensions
 
-/// What a session does in the settings dialog's Simulation options tab; what went wrong, or "".
-using SessionSteps = std::function<std::string(SimulationOptionsPanel& panel)>;
-
-/// The settings dialog that Edit opens: its Simulation options tab shown, @p steps made there,
-/// then OK; what went wrong into @p problems.
-class InTheSettingsDialog
-{
-public:
-    InTheSettingsDialog(SessionSteps steps, std::string& problems)
-      : m_steps(std::move(steps)), m_problems(&problems)
-    {
-    }
-
-    void operator()(QWidget& shown) const
-    {
-        auto* const dialog = qobject_cast<SimulationConfigDialog*>(&shown);
-        if (dialog == nullptr)
-        {
-            *m_problems += "Edit opened no settings dialog\n";
-            shown.close();
-            return;
-        }
-        *m_problems +=
-            Input::showTab(dialog->tabs(), SimulationConfigDialog::kSimulationOptionsTab);
-        *m_problems += m_steps(dialog->optionsPanel());
-        *m_problems += closeWithClick(*dialog, dialog->okButton(), "OK");
-    }
-
-private:
-    SessionSteps m_steps;
-    std::string* m_problems;
-};
-
-/// A session: Edit of @p simulation in @p window's Flight simulations tab, @p steps in its settings
-/// dialog, OK; what went wrong, or "".
-[[nodiscard]] std::string session(const MainWindow&                  window,
-                                  const std::shared_ptr<Simulation>& simulation, SessionSteps steps)
-{
-    std::string problems;
-    {
-        const Gui::Test::NextModalDialog dialog{InTheSettingsDialog(std::move(steps), problems)};
-        problems +=
-            Gui::Test::clickForSimulation(window, simulation, &SimulationPanel::editButton, "Edit");
-        if (!dialog.acted())
-        {
-            problems += "Edit opened no dialog\n";
-        }
-    }
-    Input::settleAndDelete();
-    return problems;
-}
-
 /// The configurator a Configure, a "Copy extension" or an "Add extension" opens: @p text typed
 /// into its number field @p field in @p unit (none: nothing typed), then Close; what went wrong
 /// into @p problems.
@@ -331,43 +273,6 @@ private:
     std::string* m_problems;
 };
 
-/// The configurator of a Stop Simulation that "Add extension" opens: its Stop Time typed as
-/// @p seconds, then Close; what went wrong into @p problems.
-class TypeTheStopTime
-{
-public:
-    TypeTheStopTime(std::string seconds, std::string& problems)
-      : m_seconds(std::move(seconds)), m_problems(&problems)
-    {
-    }
-
-    void operator()(QWidget& shown) const
-    {
-        auto* const dialog = qobject_cast<SimulationExtensionConfiguratorDialog*>(&shown);
-        if (dialog == nullptr)
-        {
-            *m_problems += "not a configurator\n";
-            shown.close();
-            return;
-        }
-        const SimulationExtensionConfiguratorDialog::CountWidgets stopTime =
-            Gui::Test::countRowOf(*dialog, QStringLiteral("StopTime"));
-        if (stopTime.spinBox == nullptr)
-        {
-            *m_problems += "no field StopTime\n";
-        }
-        else
-        {
-            *m_problems += Input::typeNumber(*stopTime.spinBox, "Stop Time", m_seconds);
-        }
-        *m_problems += closeWithClick(*dialog, dialog->closeButton(), "Close");
-    }
-
-private:
-    std::string  m_seconds;
-    std::string* m_problems;
-};
-
 /// The Configure button of the row @p row of @p panel's list clicked, the configurator it opens
 /// answered by @p answer; what went wrong, or "".
 [[nodiscard]] std::string configureRow(const SimulationOptionsPanel& panel, std::size_t row,
@@ -386,39 +291,6 @@ private:
     if (!dialog.acted())
     {
         problems += "Configure opened no configurator\n";
-    }
-    Input::settle();
-    return problems;
-}
-
-/// "Add extension" of @p panel clicked, its menu's item at @p path chosen as a click on it does
-/// (the menu closed, the item triggered); the configurator it opens answered by @p answer. What
-/// went wrong, or "".
-[[nodiscard]] std::string chooseFromTheMenu(const SimulationOptionsPanel&             panel,
-                                            std::string_view                          path,
-                                            const Gui::Test::NextModalDialog::Action& answer)
-{
-    std::string problems;
-    {
-        const Gui::Test::OffscreenPopupWarnings popup;
-        problems += Input::click(panel.addExtensionButton(), "Add extension");
-    }
-    SimulationExtensionMenu& menu = panel.extensionMenu();
-    if (!menu.isVisible())
-    {
-        problems += "Add extension shows no menu\n";
-    }
-    QAction* const item = Gui::Test::menuItem(menu, path);
-    menu.hide();
-    if (item == nullptr)
-    {
-        return problems + std::format("the menu has no {}\n", path);
-    }
-    const Gui::Test::NextModalDialog dialog{answer};
-    item->trigger();
-    if (!dialog.acted())
-    {
-        problems += std::format("{} opened no configurator\n", path);
     }
     Input::settle();
     return problems;
@@ -444,7 +316,7 @@ private:
 [[nodiscard]] std::string copyTheAirStart(const SimulationOptionsPanel& panel)
 {
     std::string problems;
-    problems += chooseFromTheMenu(
+    problems += Gui::Test::chooseExtensionMenuItem(
         panel, "Copy extension > Roll control + air-start > Air-start (250 m, 50 m/s)",
         TypeIntoTheNumberField(QString(), {}, {}, problems));
     return problems;
@@ -461,8 +333,8 @@ private:
     }
     std::string problems = Input::click(list.deleteButton(0), "Delete");
     Input::settle();
-    problems += chooseFromTheMenu(panel, "Simulation Conditions > Stop Simulation",
-                                  TypeTheStopTime("5", problems));
+    problems += Gui::Test::chooseExtensionMenuItem(panel, "Simulation Conditions > Stop Simulation",
+                                                   Gui::Test::TypeTheStopTime("5", problems));
     return problems;
 }
 
@@ -513,12 +385,17 @@ TEST_F(ExtensionsInteropSave, DISABLED_WritesTheSaveForTheInteropCheck)
     // Each OK asks to run the simulation it changed (out of date, OpenRocket bug 136): cancelled.
     // The simulations are looked up at each use (an edit may replace them).
     const UserPrompts::RunSimulationsAnswer cancelled{.cancelled = true, .allSuccessful = false};
+    constexpr Gui::Test::SettingsSessionEnd kOk = Gui::Test::SettingsSessionEnd::OK;
     application.script().answerRunSimulations(cancelled);
-    EXPECT_EQ(session(*window, document.getSimulation(2), configureTheThird), "");
+    EXPECT_EQ(
+        Gui::Test::settingsSession(*window, document.getSimulation(2), configureTheThird, kOk), "");
     application.script().answerRunSimulations(cancelled);
-    EXPECT_EQ(session(*window, document.getSimulation(0), copyTheAirStart), "");
+    EXPECT_EQ(Gui::Test::settingsSession(*window, document.getSimulation(0), copyTheAirStart, kOk),
+              "");
     application.script().answerRunSimulations(cancelled);
-    EXPECT_EQ(session(*window, document.getSimulation(1), replaceTheRollControl), "");
+    EXPECT_EQ(
+        Gui::Test::settingsSession(*window, document.getSimulation(1), replaceTheRollControl, kOk),
+        "");
     ASSERT_EQ(document.getSimulationCount(), 3U);
     EXPECT_EQ(
         runQuestions(application.script()),
@@ -729,7 +606,7 @@ TEST_F(CustomExpressionsInteropSave, DISABLED_WritesTheSaveForTheInteropCheck)
                     ->runsFirstSimulation);
     const std::shared_ptr<Simulation> simulation = document.getSimulation(0);
     application.script().answerRunSimulationsWith(
-        Gui::Test::InteropRunDialog(application.script()));
+        Gui::Test::RunDialogWithSafetyNet(application.script()));
     ASSERT_EQ(
         Gui::Test::clickForSimulation(*window, simulation, &SimulationPanel::runButton, "Run"), "");
     EXPECT_EQ(runQuestions(application.script()),

@@ -31,6 +31,10 @@ using Json = nlohmann::json;
 /// SCHEMA_VERSION).
 constexpr int kSchemaVersion = 1;
 
+/// The General tab's condition rows (ComponentAnalysisDialogProbe's: Theta, AOA, Mach and
+/// RollRate, always the four).
+constexpr std::size_t kConditionRowCount = 4;
+
 /// The tables in the order of CADialogTable.
 constexpr std::array<CADialogTable, kCADialogTableCount> kTables{
     CADialogTable::STABILITY, CADialogTable::DRAG, CADialogTable::ROLL};
@@ -102,7 +106,7 @@ constexpr std::array<CADialogTable, kCADialogTableCount> kTables{
                            "general");
     CADialogGeneralPin pin;
     const Json&        rows = swingPinMember(general, "rows");
-    requireSwingPinArray(rows, "general rows");
+    requireSwingPinArray(rows, "general rows", kConditionRowCount);
     for (const Json& row : rows)
     {
         requireSwingPinMembers(row, {"name", "text", "unit"}, "a condition row");

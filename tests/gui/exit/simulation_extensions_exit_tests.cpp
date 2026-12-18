@@ -12,8 +12,8 @@
 //   configurator of a script, U-M7-1, O-M7-9), the line shown without extensions, the "Add
 //   extension" menu (against the probe extension-menu's pins where it pins the simulation's menu,
 //   dialogs/simulation/SimulationExtensionMenuPins.h; its "Copy extension" submenu against the
-//   table) and the dialog of each row's Configure, closed with Close, which changes nothing; Cancel
-//   then leaves the design as it was;
+//   table) and the dialog of each row's Configure, closed with Escape as OpenRocket's closes with
+//   it, which changes nothing; Cancel then leaves the design as it was;
 // - the edits of "Simulation extensions", each session a settings dialog of its own (Edit, the
 //   steps, OK): the third simulation's Air-start configured (its launch altitude typed) and its
 //   Roll Control configured (its desired roll rate typed), the first simulation's "Copy extension"
@@ -23,54 +23,52 @@
 //   (OpenRocket bug 136: the simulations whose extensions changed are OUTDATED, and OK asks to run
 //   the edited one, which the test cancels; OpenRocket's stay as they were and run nothing);
 //   then Edit > Undo three times and Edit > Redo three times, each giving the state of a session's
-//   end; and Save as, the save opened again in windows of their own: the same extensions and
-//   configurations, the same statuses;
-// - "A simple model rocket" #1 (a fresh flight the GUI tests may fly) with an Air-start and a Stop
-//   Simulation (its Stop Time typed as 1 s) added through the "Add extension" menu, run with the
-//   Run button on the window's executor (ManualSimulationExecutor: the run dialog's job runs in its
-//   event loop): structure only (a fresh flight at OpenRocket's default step: no value is pinned
-//   but what the extensions set): the flight starts at the air start's 100 m and 50 m/s with
-//   OpenRocket's warning that listeners modified it, lifts off and clears its rod at once, and Stop
-//   Simulation ends it at the first step at or after 1 s, before the apogee; the run is the only
-//   job of the executor; Stop Simulation's reports go to the extensions' output of
-//   the windows (a CapturingExtensionOutput), nothing to the standard output or the current
-//   directory.
+//   end (QtRocket's undoable simulation edits: OpenRocket's undo does not hold a simulation's
+//   extensions); and Save as, the save opened again in windows of their own: the same extensions
+//   and configurations, the same statuses;
+// - "A simple model rocket" #1 (a fresh flight the GUI tests may fly) with an Air-start, a Stop
+//   Simulation (its Stop Time typed as 1 s) and a CSV Save added through the "Add extension" menu,
+//   run with the Run button on the window's executor (ManualSimulationExecutor: the run dialog's
+//   job runs in its event loop): structure only (a fresh flight at OpenRocket's default step: no
+//   value is pinned but what the extensions set): the flight starts at the air start's 100 m and
+//   50 m/s with OpenRocket's warning that listeners modified it, lifts off and clears its rod at
+//   once, and Stop Simulation ends it at the first step at or after 1 s, before the apogee; the
+//   run is the only job of the executor; Stop Simulation's reports go to the extensions' output of
+//   the windows (a CapturingExtensionOutput) and CSV Save's file into its CSV directory (the
+//   test's), nothing to the standard output and no file of CSV Save's into the current directory
+//   (OpenRocket's CSV Save writes there: QtRocket's output is injected, U-M7-9).
 // Nothing else is asked, no Qt warning, no error report (GuiTest).
 //
-// The environment of the windows: a DesignFileEnvironment with the six component presets of the
-// example designs over the bundled motors, its loading context's extensions those of the program
-// over a CapturingExtensionOutput, OpenRocket's built-in materials, the scripted questions, the
+// The environment of the windows: exit/AnalysisExitSupport.h's AnalysisExitServices (a
+// DesignFileEnvironment with the six component presets of the example designs over the bundled
+// motors, its loading context's extensions those of the program over a CapturingExtensionOutput
+// whose CSV directory is the test's, OpenRocket's built-in materials, the scripted questions, the
 // design view's estimate off, the tests' executor running a job in the next turn of the event loop
-// (only the flight's), and the application's simulation settings dialog.
+// (only the flight's), and the application's simulation settings dialog).
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <functional>
 #include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
-#include <QAbstractButton>
-#include <QAction>
 #include <QDialog>
 #include <QLabel>
-#include <QModelIndex>
 #include <QObject>
 #include <QPointer>
 #include <QPushButton>
-#include <QRect>
 #include <QString>
 #include <QStringList>
-#include <QTabBar>
-#include <QTabWidget>
 #include <QTest>
 #include <QWidget>
 #include <Qt>
@@ -82,52 +80,38 @@
 #include "ManualSimulationExecutor.h"
 #include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
-#include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/gui/configdialog/ConfigFields.h"
 #include "QtRocket/gui/dialogs/extension/SimulationExtensionConfiguratorDialog.h"
-#include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationExtensionList.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationExtensionMenu.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationOptionsPanel.h"
-#include "QtRocket/gui/dialogs/simulation/SimulationRunDialog.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
-#include "QtRocket/gui/settings/GuiPreferenceKeys.h"
-#include "QtRocket/gui/simulation/SimulationColumns.h"
 #include "QtRocket/gui/simulation/SimulationPanel.h"
-#include "QtRocket/gui/simulation/SimulationTableModel.h"
-#include "QtRocket/gui/simulation/SimulationTableView.h"
-#include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
-#include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/UserPrompts.h"
-#include "QtRocket/gui/widgets/IconButton.h"
-#include "QtRocket/gui/widgets/IntSpinBox.h"
 #include "QtRocket/logging/Warning.h"
 #include "QtRocket/logging/WarningSet.h"
-#include "QtRocket/material/BuiltinMaterials.h"
-#include "QtRocket/material/MaterialStorage.h"
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightEvent.h"
 #include "QtRocket/simulation/Simulation.h"
-#include "QtRocket/simulation/extension/SimulationExtensionRegistry.h"
+#include "QtRocket/simulation/SimulationOptions.h"
+#include "QtRocket/simulation/extension/example/CSVSave.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/FileIo.h"
 #include "ScriptedUserPrompts.h"
 #include "TestPaths.h"
 #include "TestTempDir.h"
 #include "dialogs/extension/ExtensionConfiguratorTestSupport.h"
 #include "dialogs/simulation/SimulationExtensionMenuPins.h"
 #include "dialogs/simulation/SimulationExtensionMenuTestSupport.h"
+#include "exit/AnalysisExitSupport.h"
 #include "exit/OpenDesignWindows.h"
 #include "exit/ScenarioInput.h"
 #include "exit/SimulationExtensionsDialogPinChecks.h"
-#include "file/DesignFileEnvironment.h"
-#include "motor/TestMotorDatabase.h"
-#include "simulation/extension/CapturingExtensionOutput.h"
 #include "simulation/extension/SimulationExtensionsDialogPins.h"
-#include "widgets/WidgetTestSupport.h"
 
 namespace QtRocket::Gui
 {
@@ -136,7 +120,6 @@ namespace
 {
 
 using Gui::Test::ExtensionTabDifferences;
-using QtRocket::Test::DesignFileEnvironment;
 using QtRocket::Test::ExtensionTabAction;
 using QtRocket::Test::ExtensionTabConfiguratorPin;
 using QtRocket::Test::ExtensionTabDesignPin;
@@ -198,222 +181,9 @@ constexpr std::string_view kScriptingExample  = "Simulation scripting";
     return text;
 }
 
-/// The simulation dialogs of the windows: the application's settings dialog
-/// (SimulationConfigDialog::edit(), as app/ApplicationContext's), over the windows' services; no
-/// test of the suite plots or runs a Monte Carlo analysis (the plot dialog and the Monte Carlo
-/// setup dialog fail it).
-class ExtensionSimulationDialogs final : public SimulationDialogs
-{
-public:
-    /// The dialogs asking their questions through @p services, which outlive them.
-    explicit ExtensionSimulationDialogs(const GuiServices& services) : m_services(&services) { }
-
-    void editSimulations(QWidget* parent, OpenRocketDocument& document,
-                         const EditRequest& request) override
-    {
-        SimulationConfigDialog::edit(parent, *m_services, document, request);
-    }
-
-    void plotSimulation(QWidget* /*parent*/, std::shared_ptr<Simulation> /*simulation*/,
-                        const SimulationPlotConfiguration& /*configuration*/) override
-    {
-        ADD_FAILURE() << "no test of the suite plots";
-    }
-
-    void showLandingDispersion(QWidget* /*parent*/,
-                               const LandingDispersionRequest& /*request*/) override
-    {
-        ADD_FAILURE() << "no test of the suite runs a Monte Carlo analysis";
-    }
-
-private:
-    const GuiServices* m_services;
-};
-
-/// The services of the windows (see the top of the file).
-class ExtensionServices
-{
-public:
-    ExtensionServices()
-      : m_environment(DesignFileEnvironment::Presets::EXAMPLES,
-                      QtRocket::Test::bundledMotorDatabase()),
-        m_context(m_environment.context()),
-        m_services(m_environment.preferences(), m_materials, QtRocket::Test::bundledMotorDatabase(),
-                   m_environment.presets(), m_context, m_prompts)
-    {
-        // The windows' extensions report to the test's output, never to the standard output or
-        // the current directory.
-        m_context.setSimulationExtensionRegistry(&m_extensions);
-        addBuiltinMaterials(m_materials);
-        // No window runs a simulation on its own: the only run is the test's.
-        m_environment.preferences().putBoolean(GuiPreferenceKeys::kBackgroundFlight, false);
-        m_services.setSimulationExecutor(&m_executor);
-        m_services.setSimulationDialogs(&m_simulationDialogs);
-    }
-
-    [[nodiscard]] const GuiServices&              services() const noexcept { return m_services; }
-    [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() noexcept { return m_prompts; }
-    [[nodiscard]] const Gui::Test::ManualSimulationExecutor& executor() const noexcept
-    {
-        return m_executor;
-    }
-    [[nodiscard]] const QtRocket::Test::CapturingExtensionOutput& output() const noexcept
-    {
-        return m_output;
-    }
-
-private:
-    QtRocket::Test::CapturingExtensionOutput m_output;
-    SimulationExtensionRegistry              m_extensions{
-        SimulationExtensionRegistry::bundled(m_output.output())};
-    DesignFileEnvironment               m_environment;
-    DocumentLoadingContext              m_context;
-    MaterialStorage                     m_materials;
-    Gui::Test::ScriptedUserPrompts      m_prompts;
-    Gui::Test::ManualSimulationExecutor m_executor{
-        Gui::Test::ManualSimulationExecutor::Mode::IMMEDIATE};
-    GuiServices                m_services;
-    ExtensionSimulationDialogs m_simulationDialogs{m_services};
-};
-
-/// The run dialog of the window, the application's (SimulationRunDialog::run()) over the test's
-/// questions, which answer its messages.
-class RunThroughTheRunDialog
-{
-public:
-    explicit RunThroughTheRunDialog(UserPrompts& prompts) noexcept : m_prompts(&prompts) { }
-
-    UserPrompts::RunSimulationsAnswer operator()(
-        QWidget* parent, const UserPrompts::RunSimulationsRequest& request) const
-    {
-        return SimulationRunDialog::run(parent, *m_prompts, request);
-    }
-
-private:
-    UserPrompts* m_prompts;
-};
-
-/// A click on @p button, named @p name, of @p dialog, a modal dialog a NextModalDialog's action
-/// answers, which the click must close; what went wrong, or "". A dialog the click leaves open is
-/// closed with reject(), so that its event loop ends and the test goes on to fail.
-[[nodiscard]] std::string clickToClose(QDialog& dialog, QAbstractButton& button,
-                                       std::string_view name)
-{
-    const QPointer<QDialog> alive(&dialog);
-    std::string             problem = Input::click(button, name);
-    // Through a raw pointer: GCC's -Wnull-dereference flags QPointer's operator->.
-    if (QDialog* const stillOpen = alive.data(); stillOpen != nullptr && stillOpen->isVisible())
-    {
-        stillOpen->reject();
-        problem += std::format("{} left its dialog open\n", name);
-    }
-    return problem;
-}
-
-/// The Flight simulations tab of @p window shown with a click on its tab, the row of
-/// @p simulation selected with a click in its name column, then a click on @p button of the tab
-/// (Edit, Run); what went wrong, or "".
-[[nodiscard]] std::string clickForTheSimulation(const MainWindow&                  window,
-                                                const std::shared_ptr<Simulation>& simulation,
-                                                IconButton* (SimulationPanel::*button)() const,
-                                                std::string_view name)
-{
-    QTabBar* const tabs = window.tabs()->tabBar();
-    if (!Input::activateWindowOf(*tabs))
-    {
-        return "the window does not become active";
-    }
-    QTest::mouseClick(tabs, Qt::LeftButton, Qt::NoModifier,
-                      tabs->tabRect(MainWindow::kSimulationTab).center());
-    Input::settle();
-    const SimulationPanel* const panel = window.componentSimulationPanel();
-    if (panel == nullptr || window.selectedTab() != MainWindow::kSimulationTab)
-    {
-        return "the Flight simulations tab is not shown";
-    }
-    SimulationTableView&        table = panel->table();
-    const SimulationTableModel& model = panel->tableModel();
-    const int                   row   = model.rowOf(*simulation);
-    const QModelIndex           cell =
-        model.index(row, SimulationColumns::indexOf(SimulationColumns::Column::NAME));
-    table.scrollTo(cell);
-    const QRect rect = table.visualRect(cell);
-    if (row < 0 || !table.viewport()->rect().contains(rect.center()))
-    {
-        return std::format("the row {} is not in view", row);
-    }
-    QTest::mouseClick(table.viewport(), Qt::LeftButton, Qt::NoModifier, rect.center());
-    Input::settle();
-    if (table.selectedSimulations() != std::vector<std::shared_ptr<Simulation>>{simulation})
-    {
-        return "the click did not select the simulation alone";
-    }
-    IconButton* const clicked = (panel->*button)();
-    if (clicked == nullptr)
-    {
-        return std::format("the tab has no {} button", name);
-    }
-    std::string problem = Input::click(*clicked, name);
-    Input::settleAndDelete();
-    return problem;
-}
-
-/// What a session does in the settings dialog's Simulation options tab; what went wrong, or "".
-using SessionSteps = std::function<std::string(SimulationOptionsPanel& panel)>;
-
-/// The settings dialog that Edit opens: its Simulation options tab shown, @p steps made there,
-/// then OK (@p ok) or Cancel; what went wrong into @p problems.
-class InTheSettingsDialog
-{
-public:
-    InTheSettingsDialog(SessionSteps steps, bool ok, std::string& problems)
-      : m_steps(std::move(steps)), m_ok(ok), m_problems(&problems)
-    {
-    }
-
-    void operator()(QWidget& shown) const
-    {
-        auto* const dialog = qobject_cast<SimulationConfigDialog*>(&shown);
-        if (dialog == nullptr)
-        {
-            *m_problems += "Edit opened no settings dialog\n";
-            shown.close();
-            return;
-        }
-        *m_problems +=
-            Input::showTab(dialog->tabs(), SimulationConfigDialog::kSimulationOptionsTab);
-        *m_problems += m_steps(dialog->optionsPanel());
-        *m_problems += m_ok ? clickToClose(*dialog, dialog->okButton(), "OK")
-                            : clickToClose(*dialog, dialog->cancelButton(), "Cancel");
-    }
-
-private:
-    SessionSteps m_steps;
-    bool         m_ok;
-    std::string* m_problems;
-};
-
-/// A session: Edit of @p simulation in @p window's Flight simulations tab, @p steps in its settings
-/// dialog, OK (@p ok) or Cancel; what went wrong, or "".
-[[nodiscard]] std::string session(const MainWindow&                  window,
-                                  const std::shared_ptr<Simulation>& simulation, SessionSteps steps,
-                                  bool ok)
-{
-    std::string problems;
-    {
-        const Gui::Test::NextModalDialog dialog{
-            InTheSettingsDialog(std::move(steps), ok, problems)};
-        problems += clickForTheSimulation(window, simulation, &SimulationPanel::editButton, "Edit");
-        if (!dialog.acted())
-        {
-            problems += "Edit opened no dialog\n";
-        }
-    }
-    Input::settleAndDelete();
-    return problems;
-}
-
-/// The configurator a row's Configure opens: compared with @p pin, then Close.
+/// The configurator a row's Configure opens: compared with @p pin, then closed with Escape as
+/// OpenRocket's closes with it (pin.escape: GUIUtil.installEscapeCloseOperation()), else with
+/// Close.
 class CompareAndClose
 {
 public:
@@ -433,10 +203,28 @@ public:
         }
         *m_problems += prefixed(std::format("row {}'s configurator", m_pin->row),
                                 Gui::Test::configuratorDifferences(*dialog, *m_pin));
-        *m_problems += clickToClose(*dialog, dialog->closeButton(), "Close");
+        *m_problems += m_pin->escape
+                           ? escapeToClose(*dialog)
+                           : Gui::Test::closeWithClick(*dialog, dialog->closeButton(), "Close");
     }
 
 private:
+    /// Escape pressed in @p dialog, which must close it; what went wrong, or "" (a dialog Escape
+    /// leaves open is closed with reject(), so that its event loop ends and the test goes on to
+    /// fail).
+    [[nodiscard]] std::string escapeToClose(QDialog& dialog) const
+    {
+        const QPointer<QDialog> alive(&dialog);
+        QTest::keyClick(&dialog, Qt::Key_Escape);
+        // Through a raw pointer: GCC's -Wnull-dereference flags QPointer's operator->.
+        if (QDialog* const stillOpen = alive.data(); stillOpen != nullptr && stillOpen->isVisible())
+        {
+            stillOpen->reject();
+            return std::format("row {}'s configurator stays open after Escape\n", m_pin->row);
+        }
+        return {};
+    }
+
     const ExtensionTabConfiguratorPin* m_pin;
     std::string*                       m_problems;
 };
@@ -474,7 +262,7 @@ public:
         }
         *m_problems += prefixed("the configurator after the typing",
                                 Gui::Test::configuratorWalkDifferences(*dialog, m_step->walk));
-        *m_problems += clickToClose(*dialog, dialog->closeButton(), "Close");
+        *m_problems += Gui::Test::closeWithClick(*dialog, dialog->closeButton(), "Close");
     }
 
 private:
@@ -501,78 +289,13 @@ public:
             return;
         }
         *m_title = QtStrings::toUtf8(dialog->windowTitle());
-        *m_problems += clickToClose(*dialog, dialog->closeButton(), "Close");
+        *m_problems += Gui::Test::closeWithClick(*dialog, dialog->closeButton(), "Close");
     }
 
 private:
     std::string* m_title;
     std::string* m_problems;
 };
-
-/// A Stop Simulation's configurator: its Stop Time typed as @p seconds, then Close.
-class TypeTheStopTime
-{
-public:
-    TypeTheStopTime(std::string seconds, std::string& problems)
-      : m_seconds(std::move(seconds)), m_problems(&problems)
-    {
-    }
-
-    void operator()(QWidget& shown) const
-    {
-        auto* const dialog = qobject_cast<SimulationExtensionConfiguratorDialog*>(&shown);
-        if (dialog == nullptr)
-        {
-            *m_problems += "not a configurator\n";
-            shown.close();
-            return;
-        }
-        const SimulationExtensionConfiguratorDialog::CountWidgets stopTime =
-            Gui::Test::countRowOf(*dialog, QStringLiteral("StopTime"));
-        if (stopTime.spinBox != nullptr)
-        {
-            *m_problems += Input::typeNumber(*stopTime.spinBox, "Stop Time", m_seconds);
-        }
-        *m_problems += clickToClose(*dialog, dialog->closeButton(), "Close");
-    }
-
-private:
-    std::string  m_seconds;
-    std::string* m_problems;
-};
-
-/// "Add extension" of @p panel clicked, its menu's item at @p path chosen as a click on it does
-/// (the menu closed, the item triggered); the dialog it opens, if any, answered by @p answer.
-/// What went wrong, or "".
-[[nodiscard]] std::string chooseFromTheMenu(const SimulationOptionsPanel&             panel,
-                                            const std::string&                        path,
-                                            const Gui::Test::NextModalDialog::Action& answer)
-{
-    std::string problems;
-    {
-        const Gui::Test::OffscreenPopupWarnings popup;
-        problems += Input::click(panel.addExtensionButton(), "Add extension");
-    }
-    SimulationExtensionMenu& menu = panel.extensionMenu();
-    if (!menu.isVisible())
-    {
-        problems += "Add extension shows no menu\n";
-    }
-    QAction* const item = Gui::Test::menuItem(menu, path);
-    menu.hide();
-    if (item == nullptr)
-    {
-        return problems + std::format("the menu has no {}\n", path);
-    }
-    const Gui::Test::NextModalDialog dialog{answer};
-    item->trigger();
-    if (!dialog.acted())
-    {
-        problems += std::format("{} opened no configurator\n", path);
-    }
-    Input::settle();
-    return problems;
-}
 
 /// @p texts joined by " > ".
 [[nodiscard]] std::string menuPath(const std::vector<std::string>& texts)
@@ -614,8 +337,8 @@ private:
     {
         std::string title;
         std::string answered;
-        problems +=
-            chooseFromTheMenu(panel, menuPath(step.path), CloseTheConfigurator(title, answered));
+        problems += Gui::Test::chooseExtensionMenuItem(panel, menuPath(step.path),
+                                                       CloseTheConfigurator(title, answered));
         problems += answered;
         if (title != step.dialog)
         {
@@ -735,7 +458,7 @@ public:
             }
             Input::settle();
         }
-        // Close changed no configuration.
+        // Escape changed no configuration.
         problems += joined(
             Gui::Test::simulationExtensionsDifferences(*list.simulation(), m_pin->extensions));
         return problems;
@@ -764,31 +487,37 @@ private:
 }
 
 /// The "Add extension" items of the flight: Launch conditions > Air-start (its configurator
-/// closed), then Simulation Conditions > Stop Simulation (its Stop Time typed as 1 s); the list
-/// then shows both.
-class AddTheAirStartAndTheStop
+/// closed), Simulation Conditions > Stop Simulation (its Stop Time typed as 1 s), then Reports >
+/// CSV Save (no configurator: no dialog opens); the list then shows the three.
+class AddTheFlightsExtensions
 {
 public:
     std::string operator()(const SimulationOptionsPanel& panel) const
     {
         std::string title;
         std::string answered;
-        std::string problems = chooseFromTheMenu(panel, "Launch conditions > Air-start",
-                                                 CloseTheConfigurator(title, answered));
+        std::string problems = Gui::Test::chooseExtensionMenuItem(
+            panel, "Launch conditions > Air-start", CloseTheConfigurator(title, answered));
         // The probe extension-menu: "dialog=[Air-start (100 m, 50 m/s)]".
         if (title != "Air-start (100 m, 50 m/s)")
         {
             problems += std::format("the Air-start's configurator is \"{}\"\n", title);
         }
-        problems += chooseFromTheMenu(panel, "Simulation Conditions > Stop Simulation",
-                                      TypeTheStopTime("1", answered));
+        problems +=
+            Gui::Test::chooseExtensionMenuItem(panel, "Simulation Conditions > Stop Simulation",
+                                               Gui::Test::TypeTheStopTime("1", answered));
+        problems += Gui::Test::chooseExtensionMenuItem(panel, "Reports > CSV Save", {});
         problems += answered;
+        // An extension's name is its class's simple name unless it has one of its own (Java's
+        // AbstractSimulationExtension): CSV Save's is "CSVSave".
         const SimulationExtensionList& list = panel.extensionList();
-        if (list.extensionCount() != 2 ||
+        if (list.extensionCount() != 3 ||
             list.nameLabel(0).text() != QStringLiteral("Air-start (100 m, 50 m/s)") ||
-            list.nameLabel(1).text() != QStringLiteral("Stop Simulation"))
+            list.nameLabel(1).text() != QStringLiteral("Stop Simulation") ||
+            list.nameLabel(2).text() != QStringLiteral("CSVSave"))
         {
-            problems += "the list does not show the Air-start and the Stop Simulation\n";
+            problems +=
+                "the list does not show the Air-start, the Stop Simulation and the CSV Save\n";
         }
         return problems;
     }
@@ -816,12 +545,19 @@ public:
 /// 50 m/s.
 constexpr double kAirStartEvents = 0.5;
 
+/// How much longer than the options' time step a step of the RK steppers can be: one twentieth,
+/// when the step is drawn out to a scheduled event that close
+/// (AbstractRkSimulationStepper::computeTimeStep(), Java's AbstractRKSimulationStepper: every
+/// other limit only shortens it).
+constexpr double kLongestStep = 1.0 + (1.0 / 20.0);
+
 /// What is wrong with the flight of @p simulation, an Air-start and a Stop Simulation at 1 s of
 /// "A simple model rocket" #1, or "": up to date, one branch, its first row at the air start's
 /// 100 m and 50 m/s with OpenRocket's warning that listeners modified the flight, its liftoff and
-/// launch rod clearance within the first half second, and its end the
-/// first step at or after 1 s (a step of the default 0.05 s at most later), before the apogee and
-/// without a ground hit. Structure only: no value of the fresh flight but what the extensions set.
+/// launch rod clearance within the first half second, and its end at the first step at or after
+/// 1 s (Stop Simulation ends the flight after the step that reaches its time: no later than one
+/// step, kLongestStep times the options' time step, after 1 s), before the apogee and without a
+/// ground hit. Structure only: no value of the fresh flight but what the extensions set.
 [[nodiscard]] std::string airStartAndStopProblems(Simulation& simulation)
 {
     if (simulation.getStatus() != Simulation::Status::UPTODATE)
@@ -857,10 +593,11 @@ constexpr double kAirStartEvents = 0.5;
     {
         problems += "no liftoff and launch rod clearance within the first half second\n";
     }
-    const FlightEvent* const end = branch.getLastEvent(FlightEvent::Type::SIMULATION_END);
-    if (end == nullptr || end->getTime() < 1.0 || end->getTime() >= 1.5)
+    const FlightEvent* const end    = branch.getLastEvent(FlightEvent::Type::SIMULATION_END);
+    const double             latest = 1.0 + (kLongestStep * simulation.getOptions().getTimeStep());
+    if (end == nullptr || end->getTime() < 1.0 || end->getTime() > latest + 1e-9)
     {
-        problems += "no end between 1 and 1.5 s\n";
+        problems += std::format("no end between 1 and {} s\n", latest);
     }
     if (branch.getLastEvent(FlightEvent::Type::APOGEE) != nullptr ||
         branch.getLastEvent(FlightEvent::Type::GROUND_HIT) != nullptr)
@@ -889,7 +626,44 @@ constexpr double kAirStartEvents = 0.5;
     return problem;
 }
 
-/// The fixture: the windows of the application over ExtensionServices, a design opened through
+/// The names of the files of @p directory that CSV Save would create there ("simulation-NNN.csv",
+/// CSVSave::fileName()), sorted.
+[[nodiscard]] std::vector<std::string> csvFilesIn(const std::filesystem::path& directory)
+{
+    std::vector<std::string> names;
+    std::error_code          error;
+    for (const std::filesystem::directory_entry& entry :
+         std::filesystem::directory_iterator(directory, error))
+    {
+        const std::string file = pathToUtf8(entry.path().filename());
+        if (file.starts_with("simulation-") && file.ends_with(".csv"))
+        {
+            names.push_back(file);
+        }
+    }
+    std::ranges::sort(names);
+    return names;
+}
+
+/// What is wrong with what CSV Save wrote into the windows' CSV directory @p directory, or "": its
+/// one file, "simulation-001.csv", beginning with its header line and holding rows after it.
+[[nodiscard]] std::string csvSaveProblems(const std::filesystem::path& directory)
+{
+    if (csvFilesIn(directory) != std::vector<std::string>{CSVSave::fileName(1)})
+    {
+        return "CSV Save did not write its one file into the CSV directory\n";
+    }
+    const Result<std::string> text = readTextFile(directory / CSVSave::fileName(1));
+    const std::string         header(CSVSave::kHeader);
+    if (!text.has_value() || !text->starts_with(header + "\n") || text->size() <= header.size() + 1)
+    {
+        return "CSV Save's file is not its header and rows\n";
+    }
+    return {};
+}
+
+/// The fixture: the windows of the application over AnalysisExitServices (CSV Save's files in a
+/// directory of the test's own), a design opened through
 /// File > Open of a New design's window (open()).
 class SimulationExtensionsExitGolden : public Gui::Test::GuiTest
 {
@@ -906,8 +680,9 @@ protected:
     /// in; null (with a test failure) when none opened.
     MainWindow* open(const std::filesystem::path& file)
     {
-        m_services = std::make_unique<ExtensionServices>();
-        m_windows  = std::make_unique<Gui::Test::OpenDesignWindows>(m_services->services());
+        m_services = std::make_unique<Gui::Test::AnalysisExitServices>(
+            Gui::Test::AnalysisExitOptions{.csvDirectory = m_csvDirectory.path()});
+        m_windows = std::make_unique<Gui::Test::OpenDesignWindows>(m_services->services());
         return m_windows->openThroughFileOpen(file, m_services->prompts());
     }
 
@@ -930,7 +705,9 @@ protected:
         {
             const std::shared_ptr<Simulation> simulation =
                 window->document().getSimulation(pin.index);
-            if (const std::string tab = session(*window, simulation, CheckTheTab(name, pin), false);
+            if (const std::string tab =
+                    Gui::Test::settingsSession(*window, simulation, CheckTheTab(name, pin),
+                                               Gui::Test::SettingsSessionEnd::CANCEL);
                 !tab.empty())
             {
                 problems += std::format("{}: {}", pin.name, tab);
@@ -972,7 +749,9 @@ protected:
             const std::size_t asked = prompts().runSimulationsQuestions().size();
             prompts().answerRunSimulations(
                 UserPrompts::RunSimulationsAnswer{.cancelled = true, .allSuccessful = false});
-            problems += session(window, simulation, SessionOfSteps(window, sessionSteps), true);
+            problems +=
+                Gui::Test::settingsSession(window, simulation, SessionOfSteps(window, sessionSteps),
+                                           Gui::Test::SettingsSessionEnd::OK);
             problems += sessionEndProblems(window, *simulation, sessionSteps.back(), asked);
         }
         return problems;
@@ -1142,18 +921,21 @@ protected:
         // OK asks to run the changed simulation: cancelled, the Run button runs it.
         prompts().answerRunSimulations(
             UserPrompts::RunSimulationsAnswer{.cancelled = true, .allSuccessful = false});
-        std::string problems   = session(*window, simulation, AddTheAirStartAndTheStop(), true);
+        std::string problems = Gui::Test::settingsSession(
+            *window, simulation, AddTheFlightsExtensions(), Gui::Test::SettingsSessionEnd::OK);
         const auto& extensions = simulation->getSimulationExtensions();
-        if (extensions.size() != 2 ||
-            extensions.at(1)->getConfig().getInt("stopTime") != std::optional<std::int32_t>(1))
+        if (extensions.size() != 3 ||
+            extensions.at(1)->getConfig().getInt("stopTime") != std::optional<std::int32_t>(1) ||
+            extensions.at(2)->getId() != CSVSave::kId)
         {
-            return problems + "the simulation does not hold the Air-start and the Stop at 1 s\n";
+            return problems +
+                   "the simulation does not hold the Air-start, the Stop at 1 s and the CSV Save\n";
         }
-        prompts().answerRunSimulationsWith(RunThroughTheRunDialog(prompts()));
-        const std::filesystem::path csv    = std::filesystem::current_path() / "simulation-001.csv";
-        const bool                  before = std::filesystem::exists(csv);
+        prompts().answerRunSimulationsWith(Gui::Test::RunDialogWithSafetyNet(prompts()));
+        const std::vector<std::string> before = csvFilesIn(std::filesystem::current_path());
         testing::internal::CaptureStdout();
-        problems += clickForTheSimulation(*window, simulation, &SimulationPanel::runButton, "Run");
+        problems +=
+            Gui::Test::clickForSimulation(*window, simulation, &SimulationPanel::runButton, "Run");
         // The Run button's job alone ran: OK's run was cancelled before anything was submitted.
         if (services().executor().submittedJobs().size() != 1 ||
             !services().executor().waitingJobs().empty())
@@ -1166,23 +948,29 @@ protected:
         {
             problems += "the run printed to the standard output\n";
         }
-        if (std::filesystem::exists(csv) != before)
+        if (csvFilesIn(std::filesystem::current_path()) != before)
         {
-            problems += "the run wrote into the current directory\n";
+            problems += "the run wrote CSV Save's file into the current directory\n";
         }
+        problems += csvSaveProblems(csvDirectory().path());
         problems += airStartAndStopProblems(*simulation);
-        problems += stopReportProblems(services().output().lines());
+        problems += stopReportProblems(services().extensionOutput().lines());
         return problems;
     }
 
     [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() const { return m_services->prompts(); }
-    [[nodiscard]] const ExtensionServices&        services() const { return *m_services; }
-    [[nodiscard]] const QtRocket::Test::TempDir&  directory() const noexcept { return m_directory; }
+    [[nodiscard]] const Gui::Test::AnalysisExitServices& services() const { return *m_services; }
+    [[nodiscard]] const QtRocket::Test::TempDir& directory() const noexcept { return m_directory; }
+    [[nodiscard]] const QtRocket::Test::TempDir& csvDirectory() const noexcept
+    {
+        return m_csvDirectory;
+    }
 
 private:
-    QtRocket::Test::TempDir                       m_directory;
-    std::unique_ptr<ExtensionServices>            m_services;
-    std::unique_ptr<Gui::Test::OpenDesignWindows> m_windows;
+    QtRocket::Test::TempDir                          m_directory;
+    QtRocket::Test::TempDir                          m_csvDirectory;
+    std::unique_ptr<Gui::Test::AnalysisExitServices> m_services;
+    std::unique_ptr<Gui::Test::OpenDesignWindows>    m_windows;
 };
 
 // ------------------------------------------------------------------------------------- the tabs
@@ -1200,7 +988,12 @@ TEST_F(SimulationExtensionsExitGolden, TheTabOverEachSimulationOfSimulationScrip
 
 // ------------------------------------------------------------------------------------ the edits
 
-TEST_F(SimulationExtensionsExitGolden, TheEditsUndoAndRedoAsOpenRocketsWithBug136Fixed)
+// The edits are OpenRocket's (the table's steps, with QtRocket's fix of OpenRocket bug 136); their
+// undo and redo follow QtRocket's own rule, not OpenRocket's (whose undo history does not hold a
+// simulation's extensions): the simulations' edits are undoable (Milestone 4's
+// simulation/SimulationEditing), each Edit > Undo and Edit > Redo giving back the state a settings
+// session ended with.
+TEST_F(SimulationExtensionsExitGolden, TheEditsAreOpenRocketsAndEachUndoAndRedoRestoresASession)
 {
     EXPECT_EQ(editsThen(AfterTheEdits::UNDO_AND_REDO), "");
 }
@@ -1212,7 +1005,8 @@ TEST_F(SimulationExtensionsExitGolden, TheEditsAreSavedAndOpenAgain)
 
 // ----------------------------------------------------------------------------------- the flight
 
-TEST_F(SimulationExtensionsExitGolden, AnAirStartAndAStopSimulationAddedThroughTheMenuFlyQuietly)
+TEST_F(SimulationExtensionsExitGolden,
+       AnAirStartAStopSimulationAndACsvSaveAddedThroughTheMenuFlyQuietly)
 {
     EXPECT_EQ(flightProblems(), "");
 }

@@ -17,6 +17,7 @@
 
 #include "QtRocket/util/Config.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/Strings.h"
 #include "TestPaths.h"
 #include "goldens/GoldenData.h"
@@ -332,6 +333,15 @@ constexpr int kSchemaVersion = 1;
     {
         pins.steps.push_back(stepOf(step));
     }
+    const Json& fixes = swingPinMember(document, "toolFixes");
+    requireSwingPinArray(fixes, "toolFixes");
+    for (const Json& fix : fixes)
+    {
+        requireSwingPinMembers(fix, {"bug", "entries"}, "a tool fix");
+        pins.toolFixes.push_back(ExtensionTabToolFixPin{
+            .bug     = swingPinInt(swingPinMember(fix, "bug"), "a tool fix"),
+            .entries = swingPinStrings(swingPinMember(fix, "entries"), "a tool fix's entries")});
+    }
     return pins;
 }
 
@@ -394,7 +404,7 @@ Result<Config> extensionTabConfig(const std::vector<ExtensionTabEntryPin>& entri
 
 std::filesystem::path ExtensionTabDesignPin::path() const
 {
-    return dataDir() / "examples" / file;
+    return dataDir() / "examples" / pathFromUtf8(file);
 }
 
 const ExtensionTabDesignPin* SimulationExtensionsDialogPins::design(std::string_view name) const

@@ -37,8 +37,11 @@
 # Milestone 7: the DISABLED_ writers of the interop check's saves of examples changed with the analysis tools
 # (ExtensionsInteropSave, CustomExpressionsInteropSave, OptimizedInteropSave and LandingDispersionInteropSave,
 # analysis_interop_tests.cpp), each in an application of its own (InteropApplication).
+# Milestone 7: what those exits and writers share (AnalysisExitSupport: the services of the exits' windows, the settings
+# dialog's sessions, the Flight simulations tab's buttons, the run dialog, the "Add extension" menu).
 target_sources(QtRocket_gui_tests PRIVATE
     analysis_interop_tests.cpp
+    AnalysisExitSupport.cpp
     component_analysis_exit_tests.cpp
     ComponentAnalysisDialogPinChecks.cpp
     custom_expressions_exit_tests.cpp

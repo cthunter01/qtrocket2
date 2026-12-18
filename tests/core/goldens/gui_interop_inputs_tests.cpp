@@ -13,7 +13,8 @@
 // InteropCheck.GUI_DOCPREFS) and for the example it opens (kGuiDocprefsExample,
 // GUI_DOCPREFS_EXAMPLE); and the table's values are away from their defaults, so that View
 // settings stores each one. And for Milestone 7's examples the GUI changes (kGuiEdits,
-// InteropCheck.GUI_EDITS): each one's input and example, the custom expressions the writer of
+// InteropCheck.GUI_EDITS): each one's input, example and run (runsFirstSimulation against the
+// Set.of() of GuiEdit's "ran"), the custom expressions the writer of
 // gui-run-custom-expressions makes (kGuiCustomExpressions, GUI_CUSTOM_EXPRESSIONS), the
 // optimizer golden whose optimum the writer of gui-optimized applies (kGuiOptimizedCase,
 // GUI_OPTIMIZED_CASE) and the Monte Carlo settings the writer of gui-landing-dispersion types
@@ -129,6 +130,35 @@ constexpr std::string_view kInteropCheckSource =
     return calls;
 }
 
+/// The elements of the first "Set.of(...)" of each call of @p constructor ("new GuiEdit(") in the
+/// Java text @p list, in order, as written between its parentheses ("0", "1, 2"; "" for an empty
+/// set); a test failure and "?" for a call without one.
+[[nodiscard]] std::vector<std::string> javaConstructorSets(std::string_view list,
+                                                           std::string_view constructor)
+{
+    constexpr std::string_view kSetOf = "Set.of(";
+    std::vector<std::string>   sets;
+    std::size_t                at = list.find(constructor);
+    while (at != std::string_view::npos)
+    {
+        const std::size_t from = at + constructor.size();
+        const std::size_t next = list.find(constructor, from);
+        const std::size_t set  = list.find(kSetOf, from);
+        if (set == std::string_view::npos || (next != std::string_view::npos && set > next))
+        {
+            ADD_FAILURE() << "a call of InteropCheck.java has no Set.of()";
+            sets.emplace_back("?");
+        }
+        else
+        {
+            const std::size_t open = set + kSetOf.size();
+            sets.emplace_back(list.substr(open, list.find(')', open) - open));
+        }
+        at = next;
+    }
+    return sets;
+}
+
 /// The literal @p index of each of @p calls (javaConstructorLiterals()); a test failure for a call
 /// with fewer, named @p what.
 [[nodiscard]] std::vector<std::string> javaLiteralsAt(
@@ -159,6 +189,26 @@ constexpr std::string_view kInteropCheckSource =
 {
     return javaConstructorLiterals(javaInitializer(source, "List<GuiEdit> GUI_EDITS"),
                                    "new GuiEdit(");
+}
+
+/// The simulations each edit of InteropCheck.GUI_EDITS ran (its "ran": the elements of its
+/// Set.of()), in order.
+[[nodiscard]] std::vector<std::string> javaGuiEditRuns(std::string_view source)
+{
+    return javaConstructorSets(javaInitializer(source, "List<GuiEdit> GUI_EDITS"), "new GuiEdit(");
+}
+
+/// The simulations each edit of kGuiEdits runs, as InteropCheck's GuiEdit writes its "ran": "0"
+/// for one that runs the first simulation (runsFirstSimulation), "" for none.
+[[nodiscard]] std::vector<std::string> guiEditRuns()
+{
+    std::vector<std::string> runs;
+    runs.reserve(QtRocket::Test::kGuiEdits.size());
+    for (const QtRocket::Test::GuiEdit& edit : QtRocket::Test::kGuiEdits)
+    {
+        runs.emplace_back(edit.runsFirstSimulation ? "0" : "");
+    }
+    return runs;
 }
 
 /// The GUI's inputs as InteropCheck.java names them, in its order (InteropCheck.inputs()):
@@ -406,13 +456,16 @@ TEST(GuiInteropInputs, AreTheInputsOfInteropCheckInItsOrder)
     EXPECT_EQ(interopCheckGuiInputs(), expected);
 }
 
-// The examples the GUI's writers of Milestone 7 change are InteropCheck's, each found by its input;
-// the custom expressions one of them makes are InteropCheck's table, entry for entry, and the
-// optimizer golden whose optimum another applies is its case.
+// The examples the GUI's writers of Milestone 7 change are InteropCheck's, each found by its input,
+// each with the simulations InteropCheck expects it to have run (GuiEdit's "ran": the first
+// simulation exactly where runsFirstSimulation says so); the custom expressions one of them makes
+// are InteropCheck's table, entry for entry, and the optimizer golden whose optimum another
+// applies is its case.
 TEST(GuiInteropInputs, TheChangedExamplesAreInteropChecks)
 {
     const std::string source = interopCheckText();
     EXPECT_EQ(javaLiteralsAt(javaGuiEdits(source), 1, "example"), guiEditExamples());
+    EXPECT_EQ(javaGuiEditRuns(source), guiEditRuns());
     EXPECT_EQ(
         javaStringLiterals(javaInitializer(source, "List<GuiExpression> GUI_CUSTOM_EXPRESSIONS")),
         guiCustomExpressionTexts());
@@ -529,7 +582,8 @@ TEST(GuiInteropInputs, StoresATableValueAsItsKind)
               std::nullopt);
 }
 
-// The reading of the Java source: a declaration's initializer and its string literals.
+// The reading of the Java source: a declaration's initializer, its string literals and the sets of
+// its constructors' calls.
 TEST(GuiInteropInputs, ReadsTheJavaConstants)
 {
     constexpr std::string_view kSource =
@@ -544,6 +598,9 @@ TEST(GuiInteropInputs, ReadsTheJavaConstants)
               (std::vector<std::string>{"d", "f"}));
     EXPECT_EQ(javaGuiEdits(kSource),
               (std::vector<std::vector<std::string>>{{"h", "i"}, {"j", "k"}}));
+    EXPECT_EQ(javaGuiEditRuns(kSource), (std::vector<std::string>{"", "0"}));
+    EXPECT_EQ(javaConstructorSets(javaInitializer(kSource, "List<GuiRun> GUI_RUNS"), "new GuiRun("),
+              (std::vector<std::string>{"0", "1, 2"}));
     EXPECT_EQ(javaStringLiterals(javaInitializer(kSource, "private static final String GUI_INPUT")),
               std::vector<std::string>{"a"});
 }

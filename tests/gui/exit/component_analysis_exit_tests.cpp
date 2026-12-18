@@ -30,10 +30,11 @@
 //   (OpenRocket keeps them, ComponentAnalysisGeneralPanel.java:546-547).
 // Nothing else is asked, no Qt warning, no error report (GuiTest).
 //
-// The environment of the windows is that of OpenDesignsExitGolden (DesignFileEnvironment with the
-// six component presets of the example designs over the bundled motors, OpenRocket's built-in
-// materials, the scripted questions, the executor that never runs a job, the design view's estimate
-// off). One test per design: 16 tests.
+// The environment of the windows is exit/AnalysisExitSupport.h's AnalysisExitServices, that of
+// OpenDesignsExitGolden (DesignFileEnvironment with the six component presets of the example
+// designs over the bundled motors, OpenRocket's built-in materials, the scripted questions, the
+// design view's estimate off) with the executor that never runs a job. One test per design: 16
+// tests.
 
 #include <algorithm>
 #include <cstddef>
@@ -74,26 +75,21 @@
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/plot/CAPlot.h"
-#include "QtRocket/gui/settings/GuiPreferenceKeys.h"
-#include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/UnitSelector.h"
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
-#include "QtRocket/material/BuiltinMaterials.h"
-#include "QtRocket/material/MaterialStorage.h"
-#include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "componentanalysis/ComponentAnalysisDialogPins.h"
 #include "dialogs/plot/PlotDialogTestSupport.h"
+#include "exit/AnalysisExitSupport.h"
 #include "exit/ComponentAnalysisDialogPinChecks.h"
 #include "exit/OpenDesignWindows.h"
 #include "exit/OpenDesigns.h"
 #include "exit/ScenarioInput.h"
-#include "file/DesignFileEnvironment.h"
 #include "goldens/GoldenComponentAnalysis.h"
 #include "goldens/GoldenDesign.h"
 #include "plot/CAPlotGoldenChecks.h"
@@ -110,7 +106,6 @@ using Gui::Test::OpenDesign;
 using QtRocket::Test::CADialogDesignPin;
 using QtRocket::Test::CADialogSetPin;
 using QtRocket::Test::CADialogTable;
-using QtRocket::Test::DesignFileEnvironment;
 namespace Input = Gui::Test::ScenarioInput;
 
 /// The examples of OpenDesignsExitGolden's designs (the first sixteen).
@@ -127,36 +122,7 @@ namespace Input = Gui::Test::ScenarioInput;
     return examples;
 }
 
-/// The services of the windows (OpenDesignsExitGolden's DesignServices): a DesignFileEnvironment
-/// with the six component presets of the example designs over the bundled motors, OpenRocket's
-/// built-in materials, the environment's presets, the scripted questions, the simulations'
-/// executor that never runs a job and the design view's estimate off.
-class AnalysisServices
-{
-public:
-    explicit AnalysisServices(const ThrustCurveMotorSetDatabase& motors)
-      : m_environment(DesignFileEnvironment::Presets::EXAMPLES, motors),
-        m_services(m_environment.preferences(), m_materials, motors, m_environment.presets(),
-                   m_environment.context(), m_prompts)
-    {
-        addBuiltinMaterials(m_materials);
-        m_environment.preferences().putBoolean(GuiPreferenceKeys::kBackgroundFlight, false);
-        m_services.setSimulationExecutor(&m_executor);
-    }
-
-    [[nodiscard]] const GuiServices&              services() const noexcept { return m_services; }
-    [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() noexcept { return m_prompts; }
-
-private:
-    DesignFileEnvironment               m_environment;
-    MaterialStorage                     m_materials;
-    Gui::Test::ScriptedUserPrompts      m_prompts;
-    Gui::Test::ManualSimulationExecutor m_executor{
-        Gui::Test::ManualSimulationExecutor::Mode::NEVER};
-    GuiServices m_services;
-};
-
-/// The fixture: the windows of the application over AnalysisServices with the item Tools >
+/// The fixture: the windows of the application over AnalysisExitServices with the item Tools >
 /// Component analysis served (ComponentAnalysisRequests), the design of the test's parameter opened
 /// through File > Open of a New design's window (open()).
 class ComponentAnalysisExitGolden : public Gui::Test::GuiTest,
@@ -178,7 +144,11 @@ protected:
     MainWindow* open()
     {
         const OpenDesign& design = GetParam();
-        m_services = std::make_unique<AnalysisServices>(Gui::Test::openDesignMotors(design));
+        // The executor never runs a job: the component analysis runs no simulation.
+        m_services =
+            std::make_unique<Gui::Test::AnalysisExitServices>(Gui::Test::AnalysisExitOptions{
+                .motors       = &Gui::Test::openDesignMotors(design),
+                .executorMode = Gui::Test::ManualSimulationExecutor::Mode::NEVER});
         m_windows  = std::make_unique<Gui::Test::OpenDesignWindows>(m_services->services());
         m_requests = std::make_unique<ComponentAnalysisRequests>(m_windows->windows());
         return m_windows->openThroughFileOpen(design.file, m_services->prompts());
@@ -188,9 +158,9 @@ protected:
     [[nodiscard]] ComponentAnalysisRequests&      requests() const { return *m_requests; }
 
 private:
-    std::unique_ptr<AnalysisServices>             m_services;
-    std::unique_ptr<Gui::Test::OpenDesignWindows> m_windows;
-    std::unique_ptr<ComponentAnalysisRequests>    m_requests;
+    std::unique_ptr<Gui::Test::AnalysisExitServices> m_services;
+    std::unique_ptr<Gui::Test::OpenDesignWindows>    m_windows;
+    std::unique_ptr<ComponentAnalysisRequests>       m_requests;
 };
 
 /// The contents of @p file, or nullopt.
@@ -203,6 +173,9 @@ private:
     }
     return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
+
+/// The General tab's conditions: wind direction, angle of attack, Mach number and roll rate.
+constexpr std::size_t kConditionCount = 4;
 
 /// What one test compares a design's dialog with, and what it found.
 class ComponentAnalysisExitCheck
@@ -235,6 +208,7 @@ public:
         checkPlotExport();
         if (m_dialog.isNull())
         {
+            add("the dialog closed during Plot / Export: no supersonic set, no Close");
             return;
         }
         add(Input::showTab(dialog().tabs(), 0));
@@ -301,8 +275,14 @@ private:
     void checkWorst()
     {
         const CADialogSetPin* const pin = setPin("worst");
-        if (pin == nullptr || pin->general.rows.empty())
+        if (pin == nullptr)
         {
+            return;
+        }
+        if (pin->general.rows.size() != kConditionCount)
+        {
+            add(std::format("worst: the pins have {} condition rows, not {}",
+                            pin->general.rows.size(), kConditionCount));
             return;
         }
         ComponentAnalysisGeneralPanel& panel = dialog().generalPanel();
@@ -369,8 +349,19 @@ private:
     void typeConditions(std::string_view name, const std::vector<std::string>& values)
     {
         const CADialogSetPin* const pin = setPin(name);
-        if (pin == nullptr || m_dialog.isNull() || pin->general.rows.size() != values.size())
+        if (pin == nullptr)
         {
+            return;
+        }
+        if (m_dialog.isNull())
+        {
+            add(std::format("{}: the dialog is gone", name));
+            return;
+        }
+        if (pin->general.rows.size() != values.size())
+        {
+            add(std::format("{}: the pins have {} condition rows, the test types {}", name,
+                            pin->general.rows.size(), values.size()));
             return;
         }
         const ComponentAnalysisGeneralPanel& panel = dialog().generalPanel();
@@ -474,6 +465,7 @@ private:
     {
         if (m_dialog.isNull())
         {
+            add("the dialog was gone before Close");
             return;
         }
         add(Input::click(dialog().closeButton(), "Close"));

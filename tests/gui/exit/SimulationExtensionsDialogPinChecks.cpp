@@ -144,7 +144,9 @@ ExtensionTabDifferences configuratorDifferences(const SimulationExtensionConfigu
         differences.push_back(std::format("the default button is not {}",
                                           pin.defaultButton.value_or(std::string("none"))));
     }
-    // A QDialog's Escape always closes it (QDialog::reject()), as Java's installed action.
+    // A QDialog's Escape always closes it (QDialog::reject(), the configurator's done() committing
+    // its pending edits), as Java's installed action closes OpenRocket's: the exit closes each
+    // configurator it compares with Escape, which checks QtRocket's side.
     if (!pin.escape)
     {
         differences.emplace_back("OpenRocket's dialog does not close with Escape");

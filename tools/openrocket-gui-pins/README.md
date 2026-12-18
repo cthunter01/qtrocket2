@@ -1458,8 +1458,10 @@ Milestone 7's run 4, part T2: what OpenRocket's Custom Expressions dialog (`Cust
 `CustomExpressionPanel`, with the `ExpressionBuilderDialog` of each row) shows over designs with custom expressions, and
 the types a run with custom expressions adds to the simulation dialog's plot and export tabs, for QtRocket's exit
 `CustomExpressionsExitGolden`; what the probe `expression-builder` of tools/openrocket-probes pins already (the
-operators, the selectors, the builder of a new expression and its LEDs field by field) is not pinned again. One
-directory, `tests/data/goldens/gui/custom-expressions/`, written whole, from `CustomExpressionsDialogProbe` (under
+operators, the selectors, the builder of a new expression and its LEDs field by field) is not pinned again, but for one
+record: the builder of `builder-probe`'s first row is the probe's "builder of an existing expression" (its fields, LEDs
+and OK), which the table holds too, so that it holds the builder of every row of every design and the exit compares
+one table. One directory, `tests/data/goldens/gui/custom-expressions/`, written whole, from `CustomExpressionsDialogProbe` (under
 `xvfb-run`: a JDialog, made and never shown) in `shared/probe/DesignInjectors`' environment (the bundled motors, the six
 presets of the example designs, one `SwingPreferences` of a fresh store, `MotorNameColumn` false; DeterministicUuids
 reseeded from each design's name; FlatLaf Light; 3D off; no flight in the background).
@@ -1520,7 +1522,12 @@ dialog with `AirStartConfigurator` and `RollControlConfigurator`) show over the 
 extensions, and what the edits of QtRocket's exit `SimulationExtensionsExitGolden` leave; what the probes of
 tools/openrocket-probes pin already is not pinned again (`extension-menu`: the whole "Add extension" menu over four of
 these simulations and what its items add; `extension-configurators`: the configurators over new extensions;
-`simulation-options`: the list's walk and the help dialogs). One JSON document,
+`simulation-options`: the list's walk and the help dialogs), but for two parts, pinned twice on purpose: the rows (each
+name with its Configure, Help and Delete) and the line shown without extensions of the six simulations, which
+`simulation-options`' `EXT` lines pin too, and the "Copy extension" submenu of the four simulations `extension-menu`
+walks, which its pins hold within the whole menu. The table holds both for every simulation and after every step of
+the edits (where no probe has them), so that the exit compares each tab with one table, the unedited simulations as
+the edited ones. One JSON document,
 `tests/data/goldens/gui/simulation-extensions/simulation-extensions.json`, written whole, from
 `SimulationExtensionsProbe` (under `xvfb-run`: a configurator's dialog is a JDialog, shown modal on the virtual display
 and closed with its Close from a timer) in `shared/probe/DesignInjectors`' environment (the bundled motors, the six

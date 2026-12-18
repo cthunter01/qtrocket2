@@ -4,48 +4,25 @@
 #include <format>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <utility>
-#include <vector>
 
-#include <QAbstractButton>
-#include <QApplication>
 #include <QCoreApplication>
-#include <QDialog>
 #include <QEvent>
-#include <QModelIndex>
-#include <QObject>
 #include <QPointer>
-#include <QRect>
-#include <QTabBar>
-#include <QTabWidget>
-#include <QTest>
-#include <QTimer>
-#include <QWidget>
-#include <Qt>
 #include <QtCore/qtestsupport_core.h>
-
-#include <gtest/gtest.h>
 
 #include "QtRocket/gui/app/Application.h"
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/ApplicationSession.h"
 #include "QtRocket/gui/app/DataPaths.h"
-#include "QtRocket/gui/dialogs/simulation/SimulationRunDialog.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/WindowManager.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
-#include "QtRocket/gui/simulation/SimulationColumns.h"
-#include "QtRocket/gui/simulation/SimulationPanel.h"
-#include "QtRocket/gui/simulation/SimulationTableModel.h"
-#include "QtRocket/gui/simulation/SimulationTableView.h"
 #include "QtRocket/gui/util/PollingSimulationExecutor.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
-#include "QtRocket/gui/widgets/IconButton.h"
-#include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/FileIo.h"
@@ -63,57 +40,7 @@ namespace Input = ScenarioInput;
 /// net only a defect reaches.
 constexpr int kIdleSafetyNetMilliseconds = 30000;
 
-/// The run dialogs that are open.
-[[nodiscard]] std::vector<SimulationRunDialog*> openRunDialogs()
-{
-    std::vector<SimulationRunDialog*> dialogs;
-    for (QWidget* const widget : QApplication::topLevelWidgets())
-    {
-        if (auto* const dialog = qobject_cast<SimulationRunDialog*>(widget);
-            dialog != nullptr && dialog->isVisible())
-        {
-            dialogs.push_back(dialog);
-        }
-    }
-    return dialogs;
-}
-
-/// The safety net of a run: when it fires, it notes that it did and cancels the open run dialogs
-/// (Cancel: the batch is cancelled, the dialog closes and run() returns).
-struct CancelTheRunDialogs
-{
-    bool* fired;
-
-    void operator()() const
-    {
-        *fired = true;
-        for (SimulationRunDialog* const dialog : openRunDialogs())
-        {
-            dialog->reject();
-        }
-    }
-};
-
 }  // namespace
-
-UserPrompts::RunSimulationsAnswer InteropRunDialog::operator()(
-    QWidget* parent, const UserPrompts::RunSimulationsRequest& request) const
-{
-    QTimer     safetyNet;
-    bool       fired  = false;
-    const auto cancel = CancelTheRunDialogs{.fired = &fired};
-    QObject::connect(&safetyNet, &QTimer::timeout, &safetyNet, cancel);
-    safetyNet.setSingleShot(true);
-    safetyNet.start(kRunSafetyNetMilliseconds);
-    const UserPrompts::RunSimulationsAnswer answer =
-        SimulationRunDialog::run(parent, *m_prompts, request);
-    safetyNet.stop();
-    if (fired)
-    {
-        ADD_FAILURE() << "the run did not end within the safety net: the test cancelled it";
-    }
-    return answer;
-}
 
 InteropApplication::InteropApplication(const std::filesystem::path& directory)
 {
@@ -191,68 +118,6 @@ bool InteropApplication::waitUntilTheExecutorIsIdle() const
     QTROCKET_ASSERT(executor != nullptr);
     return QTest::qWaitFor([executor] { return !executor->isPolling(); },
                            kIdleSafetyNetMilliseconds);
-}
-
-std::string closeWithClick(QDialog& dialog, QAbstractButton& button, std::string_view name)
-{
-    const QPointer<QDialog> alive(&dialog);
-    std::string             problem = Input::click(button, name);
-    // Through a raw pointer: GCC's -Wnull-dereference flags QPointer's operator->.
-    if (QDialog* const stillOpen = alive.data(); stillOpen != nullptr && stillOpen->isVisible())
-    {
-        stillOpen->reject();
-        problem += std::format("{} left its dialog open\n", name);
-    }
-    return problem;
-}
-
-std::string clickForSimulation(const MainWindow&                  window,
-                               const std::shared_ptr<Simulation>& simulation,
-                               IconButton* (SimulationPanel::*button)() const,
-                               std::string_view name)
-{
-    QTabBar* const tabs = window.tabs()->tabBar();
-    if (!Input::activateWindowOf(*tabs))
-    {
-        return "the window does not become active";
-    }
-    QTest::mouseClick(tabs, Qt::LeftButton, Qt::NoModifier,
-                      tabs->tabRect(MainWindow::kSimulationTab).center());
-    Input::settle();
-    const SimulationPanel* const panel = window.componentSimulationPanel();
-    if (panel == nullptr || window.selectedTab() != MainWindow::kSimulationTab)
-    {
-        return "the Flight simulations tab is not shown";
-    }
-    SimulationTableView&        table = panel->table();
-    const SimulationTableModel& model = panel->tableModel();
-    const int                   row   = model.rowOf(*simulation);
-    if (row < 0 || !table.isColumnVisible(SimulationColumns::Column::NAME))
-    {
-        return "the table shows no name of the simulation";
-    }
-    const QModelIndex cell =
-        model.index(row, SimulationColumns::indexOf(SimulationColumns::Column::NAME));
-    table.scrollTo(cell);
-    const QRect rect = table.visualRect(cell);
-    if (!table.viewport()->rect().contains(rect.center()))
-    {
-        return std::format("the row {} is not in view", row);
-    }
-    QTest::mouseClick(table.viewport(), Qt::LeftButton, Qt::NoModifier, rect.center());
-    Input::settle();
-    if (table.selectedSimulations() != std::vector<std::shared_ptr<Simulation>>{simulation})
-    {
-        return "the click did not select the simulation alone";
-    }
-    IconButton* const clicked = (panel->*button)();
-    if (clicked == nullptr)
-    {
-        return std::format("the tab has no {} button", name);
-    }
-    std::string problem = Input::click(*clicked, name);
-    Input::settleAndDelete();
-    return problem;
 }
 
 }  // namespace QtRocket::Gui::Test

@@ -9,34 +9,25 @@
 // Save as. As FlightDataInteropSave's application (flight_data_interop_tests.cpp), with the
 // extensions' reports discarded (SimulationExtensionOutput::quiet()) and the run dialog the
 // script's to choose (answerRunSimulations() for a question the writer cancels,
-// answerRunSimulationsWith() with InteropRunDialog for a run).
+// answerRunSimulationsWith() with exit/AnalysisExitSupport.h's RunDialogWithSafetyNet for a run).
 
 #include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "ForwardingUserPrompts.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "ScriptedUserPrompts.h"
 
-class QAbstractButton;
-class QDialog;
 class QWidget;
-
-namespace QtRocket
-{
-class Simulation;
-}  // namespace QtRocket
 
 namespace QtRocket::Gui
 {
 class ApplicationSession;
-class IconButton;
 class MainWindow;
-class SimulationPanel;
 }  // namespace QtRocket::Gui
 
 namespace QtRocket::Gui::Test
@@ -73,26 +64,6 @@ public:
 private:
     std::filesystem::path            m_saveAs;
     std::vector<std::optional<bool>> m_offeredStorage;
-};
-
-/// The run dialog of an InteropApplication's windows, for the script's answerRunSimulationsWith():
-/// the application's own (SimulationRunDialog::run(), on the application's executor; its failure
-/// messages go through @p prompts, the script), with a safety net only a defect reaches: after
-/// kRunSafetyNet the open run dialogs are cancelled, and the run's answer is then a cancel.
-class InteropRunDialog
-{
-public:
-    /// How long a run may take before the safety net cancels it (a run of the short flights the
-    /// GUI tests may fly takes well under a second, under the sanitizers a few).
-    static constexpr int kRunSafetyNetMilliseconds = 300000;
-
-    explicit InteropRunDialog(UserPrompts& prompts) noexcept : m_prompts(&prompts) { }
-
-    UserPrompts::RunSimulationsAnswer operator()(
-        QWidget* parent, const UserPrompts::RunSimulationsRequest& request) const;
-
-private:
-    UserPrompts* m_prompts;
 };
 
 /// QtRocket started for an interop writer (see the top of the file); its windows, documents and
@@ -139,20 +110,5 @@ private:
     InteropPrompts*                     m_prompts{nullptr};
     std::unique_ptr<ApplicationSession> m_session;
 };
-
-/// A click on @p button, named @p name, of @p dialog, a modal dialog a NextModalDialog's action
-/// answers, which the click must close; what went wrong, or "". A dialog the click leaves open is
-/// closed with reject(), so that its event loop ends and the test goes on to fail.
-[[nodiscard]] std::string closeWithClick(QDialog& dialog, QAbstractButton& button,
-                                         std::string_view name);
-
-/// The Flight simulations tab of @p window shown with a click on its tab, the row of
-/// @p simulation selected with a click in its name column, then a click on @p button of the tab
-/// (Edit, Run), named @p name; what went wrong, or "". A click that opens a modal dialog returns
-/// when the dialog has closed.
-[[nodiscard]] std::string clickForSimulation(const MainWindow&                  window,
-                                             const std::shared_ptr<Simulation>& simulation,
-                                             IconButton* (SimulationPanel::*button)() const,
-                                             std::string_view name);
 
 }  // namespace QtRocket::Gui::Test

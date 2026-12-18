@@ -25,7 +25,8 @@
 //   simulation's status and extensions and the edited simulation's rows and submenu.
 // QtRocket's fixes are applied by the generator, with OpenRocket's values beside: the statuses of
 // OpenRocket bug 136 (a simulation whose extensions are no longer the loaded design's is OUTDATED;
-// javaStatus), the Roll Control slider positions of bugs 139 and 140 (javaPosition).
+// javaStatus), the Roll Control slider positions of bugs 139 and 140 (javaPosition); "toolFixes"
+// (ExtensionTabToolFixPin) lists the JSON pointers of those values by bug.
 
 #include <cstddef>
 #include <filesystem>
@@ -175,6 +176,15 @@ struct ExtensionTabStepPin
     std::vector<std::string>        copyMenu;
 };
 
+/// A fix the generator applied ("toolFixes"): the bug and the JSON pointers of the values it
+/// changed, each of which holds OpenRocket's value beside QtRocket's ("java": javaStatus,
+/// javaPosition).
+struct ExtensionTabToolFixPin
+{
+    int                      bug{0};
+    std::vector<std::string> entries;
+};
+
 /// The table.
 struct SimulationExtensionsDialogPins
 {
@@ -184,6 +194,8 @@ struct SimulationExtensionsDialogPins
     /// The design the edits are made on.
     std::string                      editedDesign;
     std::vector<ExtensionTabStepPin> steps;
+    /// The fixes of OpenRocket's bugs the generator applied, in its order (136, then 139).
+    std::vector<ExtensionTabToolFixPin> toolFixes;
 
     /// The design named @p name, or null.
     [[nodiscard]] const ExtensionTabDesignPin* design(std::string_view name) const;

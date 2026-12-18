@@ -13,6 +13,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/FileIo.h"
 #include "goldens/GoldenData.h"
 #include "goldens/SwingPinJson.h"
 
@@ -274,7 +275,7 @@ constexpr int kSchemaVersion = 1;
 
 std::filesystem::path CEDialogDesignPin::path() const
 {
-    return customExpressionsDialogPinsDirectory() / file;
+    return customExpressionsDialogPinsDirectory() / pathFromUtf8(file);
 }
 
 const CEDialogDesignPin* CustomExpressionsDialogPins::design(std::string_view name) const

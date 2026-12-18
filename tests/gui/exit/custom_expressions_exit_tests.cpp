@@ -31,10 +31,11 @@
 // Nothing else is asked, no Qt warning, no error report (GuiTest). Every symbol is the table's
 // (qtrProbe..., qtrExit...) or this file's (qtrExitNewV).
 //
-// The environment of the windows: a DesignFileEnvironment with the six component presets of the
-// example designs over the bundled motors, OpenRocket's built-in materials, the scripted questions,
-// the design view's estimate off, the tests' executor running a job in the next turn of the event
-// loop (only the run's), and the application's simulation settings dialog.
+// The environment of the windows: exit/AnalysisExitSupport.h's AnalysisExitServices (a
+// DesignFileEnvironment with the six component presets of the example designs over the bundled
+// motors, OpenRocket's built-in materials, the scripted questions, the design view's estimate off,
+// the tests' executor running a job in the next turn of the event loop (only the run's), and the
+// application's simulation settings dialog).
 
 #include <bit>
 #include <cmath>
@@ -49,20 +50,12 @@
 #include <utility>
 #include <vector>
 
-#include <QAbstractButton>
-#include <QDialog>
 #include <QLabel>
-#include <QModelIndex>
 #include <QObject>
-#include <QPointer>
 #include <QPushButton>
-#include <QRect>
 #include <QString>
-#include <QTabBar>
 #include <QTabWidget>
-#include <QTest>
 #include <QWidget>
-#include <Qt>
 
 #include <gtest/gtest.h>
 
@@ -75,22 +68,13 @@
 #include "QtRocket/gui/dialogs/customexpression/ExpressionBuilderDialog.h"
 #include "QtRocket/gui/dialogs/customexpression/ExpressionSelectorDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
-#include "QtRocket/gui/dialogs/simulation/SimulationRunDialog.h"
 #include "QtRocket/gui/main/CustomExpressionRequests.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
-#include "QtRocket/gui/settings/GuiPreferenceKeys.h"
-#include "QtRocket/gui/simulation/SimulationColumns.h"
 #include "QtRocket/gui/simulation/SimulationPanel.h"
-#include "QtRocket/gui/simulation/SimulationTableModel.h"
-#include "QtRocket/gui/simulation/SimulationTableView.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
-#include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/UserPrompts.h"
-#include "QtRocket/gui/widgets/IconButton.h"
-#include "QtRocket/material/BuiltinMaterials.h"
-#include "QtRocket/material/MaterialStorage.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
@@ -106,11 +90,10 @@
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "dialogs/customexpression/CustomExpressionDialogTestSupport.h"
+#include "exit/AnalysisExitSupport.h"
 #include "exit/CustomExpressionsDialogPinChecks.h"
 #include "exit/OpenDesignWindows.h"
 #include "exit/ScenarioInput.h"
-#include "file/DesignFileEnvironment.h"
-#include "motor/TestMotorDatabase.h"
 #include "simulation/SimulationStatusSupport.h"
 #include "simulation/customexpression/CustomExpressionsDialogPins.h"
 
@@ -126,7 +109,6 @@ using QtRocket::Test::CEDialogDesignPin;
 using QtRocket::Test::CEDialogExpressionPin;
 using QtRocket::Test::CEDialogRunPin;
 using QtRocket::Test::CustomExpressionsDialogPins;
-using QtRocket::Test::DesignFileEnvironment;
 namespace Input = Gui::Test::ScenarioInput;
 
 /// The designs of the table.
@@ -197,107 +179,6 @@ void appendProblem(CEDialogDifferences& differences, std::string problem)
     }
 }
 
-/// The simulation dialogs of the windows: the application's settings dialog
-/// (SimulationConfigDialog::edit(), as app/ApplicationContext's), over the windows' services; no
-/// test of the suite plots or runs a Monte Carlo analysis (the plot dialog and the Monte Carlo
-/// setup dialog fail it).
-class ExpressionSimulationDialogs final : public SimulationDialogs
-{
-public:
-    /// The dialogs asking their questions through @p services, which outlive them.
-    explicit ExpressionSimulationDialogs(const GuiServices& services) : m_services(&services) { }
-
-    void editSimulations(QWidget* parent, OpenRocketDocument& document,
-                         const EditRequest& request) override
-    {
-        SimulationConfigDialog::edit(parent, *m_services, document, request);
-    }
-
-    void plotSimulation(QWidget* /*parent*/, std::shared_ptr<Simulation> /*simulation*/,
-                        const SimulationPlotConfiguration& /*configuration*/) override
-    {
-        ADD_FAILURE() << "no test of the suite plots";
-    }
-
-    void showLandingDispersion(QWidget* /*parent*/,
-                               const LandingDispersionRequest& /*request*/) override
-    {
-        ADD_FAILURE() << "no test of the suite runs a Monte Carlo analysis";
-    }
-
-private:
-    const GuiServices* m_services;
-};
-
-/// The services of the windows (see the top of the file).
-class ExpressionServices
-{
-public:
-    ExpressionServices()
-      : m_environment(DesignFileEnvironment::Presets::EXAMPLES,
-                      QtRocket::Test::bundledMotorDatabase()),
-        m_services(m_environment.preferences(), m_materials, QtRocket::Test::bundledMotorDatabase(),
-                   m_environment.presets(), m_environment.context(), m_prompts)
-    {
-        addBuiltinMaterials(m_materials);
-        // No window runs a simulation on its own: the only run is the test's.
-        m_environment.preferences().putBoolean(GuiPreferenceKeys::kBackgroundFlight, false);
-        m_services.setSimulationExecutor(&m_executor);
-        m_services.setSimulationDialogs(&m_simulationDialogs);
-    }
-
-    [[nodiscard]] const GuiServices&              services() const noexcept { return m_services; }
-    [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() noexcept { return m_prompts; }
-    [[nodiscard]] const Gui::Test::ManualSimulationExecutor& executor() const noexcept
-    {
-        return m_executor;
-    }
-
-private:
-    DesignFileEnvironment               m_environment;
-    MaterialStorage                     m_materials;
-    Gui::Test::ScriptedUserPrompts      m_prompts;
-    Gui::Test::ManualSimulationExecutor m_executor{
-        Gui::Test::ManualSimulationExecutor::Mode::IMMEDIATE};
-    GuiServices                 m_services;
-    ExpressionSimulationDialogs m_simulationDialogs{m_services};
-};
-
-/// The run dialog of the window, the application's (SimulationRunDialog::run()) over the test's
-/// questions, which answer its messages.
-class RunThroughTheRunDialog
-{
-public:
-    explicit RunThroughTheRunDialog(UserPrompts& prompts) noexcept : m_prompts(&prompts) { }
-
-    UserPrompts::RunSimulationsAnswer operator()(
-        QWidget* parent, const UserPrompts::RunSimulationsRequest& request) const
-    {
-        return SimulationRunDialog::run(parent, *m_prompts, request);
-    }
-
-private:
-    UserPrompts* m_prompts;
-};
-
-/// A click on @p button, named @p name, of @p dialog, a modal dialog a NextModalDialog's action
-/// answers, which the click must close; what went wrong, or "". A dialog the click leaves open (it
-/// could not be made: a field the test typed into left OK disabled) is closed with reject(), so
-/// that its event loop ends and the test goes on to fail.
-[[nodiscard]] std::string clickToClose(QDialog& dialog, QAbstractButton& button,
-                                       std::string_view name)
-{
-    const QPointer<QDialog> alive(&dialog);
-    std::string             problem = Input::click(button, name);
-    // Through a raw pointer: GCC's -Wnull-dereference flags QPointer's operator->.
-    if (QDialog* const stillOpen = alive.data(); stillOpen != nullptr && stillOpen->isVisible())
-    {
-        stillOpen->reject();
-        problem += std::format("{} left its dialog open\n", name);
-    }
-    return problem;
-}
-
 /// The builder a row's Edit opens: compared with @p pin, its differences into @p differences,
 /// then Cancel.
 class CompareAndCancel
@@ -321,7 +202,8 @@ public:
         {
             m_differences->push_back(std::format("row {}'s builder: {}", m_pin->row, difference));
         }
-        appendProblem(*m_differences, clickToClose(*builder, builder->cancelButton(), "Cancel"));
+        appendProblem(*m_differences,
+                      Gui::Test::closeWithClick(*builder, builder->cancelButton(), "Cancel"));
     }
 
 private:
@@ -348,7 +230,7 @@ public:
             shown.close();
             return;
         }
-        *m_problems += clickToClose(*selector, selector->insertButton(), "Insert");
+        *m_problems += Gui::Test::closeWithClick(*selector, selector->insertButton(), "Insert");
     }
 
 private:
@@ -399,7 +281,7 @@ public:
         *m_problems += Input::typeText(builder->unitField(), "Units", wanted.getUnit());
         *m_problems += insertThrough(builder->insertOperatorButton(), QStringLiteral("abs()"));
         *m_problems += insertThrough(builder->insertVariableButton(), QStringLiteral("Vt"));
-        *m_problems += clickToClose(*builder, builder->okButton(), "OK");
+        *m_problems += Gui::Test::closeWithClick(*builder, builder->okButton(), "OK");
     }
 
 private:
@@ -426,7 +308,7 @@ public:
             return;
         }
         *m_problems += Input::typeText(builder->expressionField(), "Expression", m_expression);
-        *m_problems += clickToClose(*builder, builder->okButton(), "OK");
+        *m_problems += Gui::Test::closeWithClick(*builder, builder->okButton(), "OK");
     }
 
 private:
@@ -473,7 +355,8 @@ public:
             append(*m_differences,
                    Gui::Test::ceExportRowsDifferences(*dialog->exportPanel(), *m_pin));
         }
-        appendProblem(*m_differences, clickToClose(*dialog, dialog->cancelButton(), "Close"));
+        appendProblem(*m_differences,
+                      Gui::Test::closeWithClick(*dialog, dialog->cancelButton(), "Close"));
     }
 
 private:
@@ -677,54 +560,6 @@ private:
     return problems;
 }
 
-/// The Flight simulations tab of @p window shown with a click on its tab, the row of
-/// @p simulation selected with a click in its name column, then a click on @p button of the tab
-/// (the Run button, Plot / Export); what went wrong, or "".
-[[nodiscard]] std::string clickForTheSimulation(const MainWindow&                  window,
-                                                const std::shared_ptr<Simulation>& simulation,
-                                                IconButton* (SimulationPanel::*button)() const,
-                                                std::string_view name)
-{
-    QTabBar* const tabs = window.tabs()->tabBar();
-    if (!Input::activateWindowOf(*tabs))
-    {
-        return "the window does not become active";
-    }
-    QTest::mouseClick(tabs, Qt::LeftButton, Qt::NoModifier,
-                      tabs->tabRect(MainWindow::kSimulationTab).center());
-    Input::settle();
-    const SimulationPanel* const panel = window.componentSimulationPanel();
-    if (panel == nullptr || window.selectedTab() != MainWindow::kSimulationTab)
-    {
-        return "the Flight simulations tab is not shown";
-    }
-    SimulationTableView&        table = panel->table();
-    const SimulationTableModel& model = panel->tableModel();
-    const int                   row   = model.rowOf(*simulation);
-    const QModelIndex           cell =
-        model.index(row, SimulationColumns::indexOf(SimulationColumns::Column::NAME));
-    table.scrollTo(cell);
-    const QRect rect = table.visualRect(cell);
-    if (row < 0 || !table.viewport()->rect().contains(rect.center()))
-    {
-        return std::format("the row {} is not in view", row);
-    }
-    QTest::mouseClick(table.viewport(), Qt::LeftButton, Qt::NoModifier, rect.center());
-    Input::settle();
-    if (table.selectedSimulations() != std::vector<std::shared_ptr<Simulation>>{simulation})
-    {
-        return "the click did not select the simulation alone";
-    }
-    IconButton* const clicked = (panel->*button)();
-    if (clicked == nullptr)
-    {
-        return std::format("the tab has no {} button", name);
-    }
-    std::string problem = Input::click(*clicked, name);
-    Input::settleAndDelete();
-    return problem;
-}
-
 /// The edits of a design's expressions in its dialog's @p panel, as a user makes them, each
 /// followed by afterAnEditProblem() with the expressions OpenRocket's entry points leave: what went
 /// wrong is gathered in problems().
@@ -852,7 +687,7 @@ private:
     std::string                     m_problems;
 };
 
-/// The fixture: the windows of the application over ExpressionServices with the item Tools >
+/// The fixture: the windows of the application over AnalysisExitServices with the item Tools >
 /// Custom expressions served (CustomExpressionRequests), a design of the table opened through
 /// File > Open of a New design's window (open()).
 class CustomExpressionsExitGolden : public Gui::Test::GuiTest
@@ -872,7 +707,7 @@ protected:
     /// it opened in; null (with a test failure) when none opened.
     MainWindow* open(const CEDialogDesignPin& design)
     {
-        m_services = std::make_unique<ExpressionServices>();
+        m_services = std::make_unique<Gui::Test::AnalysisExitServices>();
         m_windows  = std::make_unique<Gui::Test::OpenDesignWindows>(m_services->services());
         m_requests = std::make_unique<CustomExpressionRequests>(m_windows->windows());
         return m_windows->openThroughFileOpen(design.path(), m_services->prompts());
@@ -1028,9 +863,9 @@ protected:
     [[nodiscard]] std::string runThroughTheTab(const MainWindow&                  window,
                                                const std::shared_ptr<Simulation>& simulation) const
     {
-        prompts().answerRunSimulationsWith(RunThroughTheRunDialog(prompts()));
+        prompts().answerRunSimulationsWith(Gui::Test::RunDialogWithSafetyNet(prompts()));
         std::string problems =
-            clickForTheSimulation(window, simulation, &SimulationPanel::runButton, "Run");
+            Gui::Test::clickForSimulation(window, simulation, &SimulationPanel::runButton, "Run");
         if (executor().submittedJobs().size() != 1 || !executor().waitingJobs().empty())
         {
             problems +=
@@ -1054,8 +889,8 @@ protected:
         CEDialogDifferences              differences;
         const Gui::Test::NextModalDialog tabs{CompareTheTabs(run, differences)};
         appendProblem(differences,
-                      clickForTheSimulation(window, simulation, &SimulationPanel::plotButton,
-                                            "Plot / Export"));
+                      Gui::Test::clickForSimulation(window, simulation,
+                                                    &SimulationPanel::plotButton, "Plot / Export"));
         if (!tabs.acted())
         {
             differences.emplace_back("Plot / Export opened no dialog");
@@ -1113,10 +948,10 @@ protected:
     [[nodiscard]] const QtRocket::Test::TempDir& directory() const noexcept { return m_directory; }
 
 private:
-    QtRocket::Test::TempDir                       m_directory;
-    std::unique_ptr<ExpressionServices>           m_services;
-    std::unique_ptr<Gui::Test::OpenDesignWindows> m_windows;
-    std::unique_ptr<CustomExpressionRequests>     m_requests;
+    QtRocket::Test::TempDir                          m_directory;
+    std::unique_ptr<Gui::Test::AnalysisExitServices> m_services;
+    std::unique_ptr<Gui::Test::OpenDesignWindows>    m_windows;
+    std::unique_ptr<CustomExpressionRequests>        m_requests;
 };
 
 // ---------------------------------------------------------------------------------- the dialog

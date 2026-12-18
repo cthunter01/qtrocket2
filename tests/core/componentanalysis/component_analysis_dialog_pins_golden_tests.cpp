@@ -21,6 +21,7 @@
 #include "QtRocket/util/Strings.h"
 #include "componentanalysis/ComponentAnalysisDialogPins.h"
 #include "goldens/GoldenComponentAnalysis.h"
+#include "goldens/GoldenData.h"
 #include "goldens/GoldenExamples.h"
 
 namespace
@@ -186,6 +187,23 @@ TEST(ComponentAnalysisDialogPinsGolden, RefuseAnotherSchema)
     document["dialog"]        = nlohmann::json::object();
     document["designs"]       = nlohmann::json::array();
     const auto parsed         = QtRocket::Test::parseComponentAnalysisDialogPins(document);
+    ASSERT_FALSE(parsed.has_value());
+    EXPECT_EQ(parsed.error().code, QtRocket::ErrorCode::PARSE);
+}
+
+// A General tab of other than its four condition rows (wind direction, angle of attack, Mach
+// number, roll rate: the probe always writes the four) is refused, so that the exit's typing of
+// the four values cannot be skipped by a table with fewer.
+TEST(ComponentAnalysisDialogPinsGolden, RefuseAGeneralTabWithoutItsFourConditions)
+{
+    const QtRocket::Result<nlohmann::json> loaded =
+        QtRocket::Test::loadGoldenJson(QtRocket::Test::componentAnalysisDialogPinsPath());
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+    nlohmann::json  document = *loaded;
+    nlohmann::json& rows = document.at("designs").at(0).at("sets").at(0).at("general").at("rows");
+    ASSERT_EQ(rows.size(), 4U);
+    rows.erase(rows.size() - 1);
+    const auto parsed = QtRocket::Test::parseComponentAnalysisDialogPins(document);
     ASSERT_FALSE(parsed.has_value());
     EXPECT_EQ(parsed.error().code, QtRocket::ErrorCode::PARSE);
 }

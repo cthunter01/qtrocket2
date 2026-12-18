@@ -288,10 +288,17 @@ CEDialogDifferences ceBuilderDifferences(const ExpressionBuilderDialog&         
                                                &builder.unitLabel(), &builder.expressionLabel()};
     const std::vector<const QLineEdit*> fields{&builder.nameField(), &builder.symbolField(),
                                                &builder.unitField(), &builder.expressionField()};
-    for (std::size_t i = 0; i < labels.size() && i < pin.labels.size(); ++i)
+    if (pin.labels.size() != labels.size() || pin.fields.size() != fields.size())
+    {
+        differences.push_back(std::format("{} labels and {} fields (OpenRocket {} and {})",
+                                          labels.size(), fields.size(), pin.labels.size(),
+                                          pin.fields.size()));
+    }
+    for (std::size_t i = 0; i < labels.size() && i < pin.labels.size() && i < pin.fields.size();
+         ++i)
     {
         compareText(differences, std::format("label {}", i), labels[i]->text(), pin.labels[i]);
-        compareText(differences, std::format("field {}", i), fields[i]->text(), pin.fields.at(i));
+        compareText(differences, std::format("field {}", i), fields[i]->text(), pin.fields[i]);
     }
     compareFlag(differences, "the name's LED green", builder.nameLed() == Icons::Led::GREEN,
                 pin.nameLed);
@@ -301,6 +308,11 @@ CEDialogDifferences ceBuilderDifferences(const ExpressionBuilderDialog&         
                 builder.expressionLed() == Icons::Led::GREEN, pin.expressionLed);
     const std::vector<const QLabel*> leds{&builder.nameCheck(), &builder.unitCheck(),
                                           &builder.expressionCheck()};
+    if (pin.ledTips.size() != leds.size())
+    {
+        differences.push_back(
+            std::format("{} LEDs (OpenRocket {})", leds.size(), pin.ledTips.size()));
+    }
     for (std::size_t i = 0; i < leds.size() && i < pin.ledTips.size(); ++i)
     {
         compareText(differences, std::format("LED {} tool tip", i), leds[i]->toolTip(),

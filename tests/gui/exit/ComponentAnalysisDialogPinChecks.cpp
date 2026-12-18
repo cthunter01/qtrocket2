@@ -181,8 +181,11 @@ void compareHeaders(Differences& d, const std::string& where,
                     const QtRocket::Test::CADialogHeaderPin& pin)
 {
     d.same(where + " columns", static_cast<long long>(pin.headers.size()), model.columnCount());
-    const std::size_t count =
-        std::min(pin.headers.size(), static_cast<std::size_t>(model.columnCount()));
+    // The pins hold a tool tip (or null) per header.
+    d.same(where + " header tool tips", static_cast<long long>(pin.headers.size()),
+           static_cast<long long>(pin.headerTips.size()));
+    const std::size_t count = std::min(
+        {pin.headers.size(), pin.headerTips.size(), static_cast<std::size_t>(model.columnCount())});
     for (std::size_t c = 0; c < count; ++c)
     {
         const int section = static_cast<int>(c);
