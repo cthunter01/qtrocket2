@@ -28,9 +28,14 @@
 # Milestone 7: the component analysis through Tools > Component analysis over OpenRocket's examples against the gui-pins
 # family component-analysis and the core's goldens (ComponentAnalysisExitGolden; its pin checks
 # ComponentAnalysisDialogPinChecks).
+# Milestone 7: the custom expressions through Tools > Custom expressions over designs OpenRocket saved, their edits, a
+# run and its save, against the gui-pins family custom-expressions (CustomExpressionsExitGolden; its pin checks
+# CustomExpressionsDialogPinChecks).
 target_sources(QtRocket_gui_tests PRIVATE
     component_analysis_exit_tests.cpp
     ComponentAnalysisDialogPinChecks.cpp
+    custom_expressions_exit_tests.cpp
+    CustomExpressionsDialogPinChecks.cpp
     design_tab_checklist_exit_tests.cpp
     design_tab_exit_tests.cpp
     design_view_3d_exit_tests.cpp

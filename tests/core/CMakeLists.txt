@@ -13,6 +13,7 @@ add_library(QtRocket_test_support STATIC
     rocket/TestRockets.cpp
     aero/BarrowmanTestRockets.cpp
     simulation/customexpression/CustomExpressionReplayGoldens.cpp
+    simulation/customexpression/CustomExpressionsDialogPins.cpp
     simulation/extension/example/ExtensionFlightSupport.cpp
     simulation/StepperScenarioPins.cpp
     simulation/StepperTestSupport.cpp
@@ -309,6 +310,7 @@ add_executable(QtRocket_core_tests
     simulation/customexpression/CompiledCustomExpressionTests.cpp
     simulation/customexpression/custom_expression_evaluation_golden_tests.cpp
     simulation/customexpression/custom_expression_goldens_tests.cpp
+    simulation/customexpression/custom_expressions_dialog_pins_golden_tests.cpp
     simulation/customexpression/CustomExpressionFlightTests.cpp
     simulation/customexpression/CustomExpressionFunctionsTests.cpp
     simulation/customexpression/CustomExpressionSimulationListenerTests.cpp

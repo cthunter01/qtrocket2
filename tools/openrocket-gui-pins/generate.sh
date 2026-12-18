@@ -92,6 +92,10 @@
 #   component-analysis tests/data/goldens/gui/component-analysis/component-analysis.json (OpenRocket's component analysis
 #                      dialog over each example design at the three sets of conditions of the core's component analysis
 #                      goldens, whose numbers the generator checks the dialog's against; the probe runs under xvfb-run)
+#   custom-expressions tests/data/goldens/gui/custom-expressions/ (OpenRocket's Custom Expressions dialog and the
+#                      Expression Builder of each row over three designs with custom expressions that OpenRocket made and
+#                      saved itself, the plain .ork files beside the table, and the types of a run of one as the
+#                      simulation dialog's plot and export tabs list them; a directory; the probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -127,14 +131,15 @@
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
 # simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials,
-# optimizer and component-analysis, xvfb-run.
+# optimizer, component-analysis and custom-expressions, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
     design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene optimizer
-    component-analysis)
+    component-analysis
+    custom-expressions)
 
 check=false
 families=()
@@ -200,7 +205,7 @@ for family in rocket-panel thrust-curves flight-config preset-chooser open-desig
     fi
 done
 # The families of Milestone 5, run 1, group N, and of Milestone 7 that need a display.
-for family in design-tab appearance-panel materials optimizer component-analysis; do
+for family in design-tab appearance-panel materials optimizer component-analysis custom-expressions; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -786,6 +791,21 @@ for family in "${families[@]}"; do
         file=tests/data/goldens/gui/component-analysis/component-analysis.json
         python3 -I "${here}/${family}/gen_component_analysis_pins.py" "${work}/ComponentAnalysisDialogProbe.txt" \
             "${repo}/tests/data/goldens/analysis/component-analysis" "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    custom-expressions)
+        # OpenRocket's Custom Expressions dialog (a JDialog, which a headless AWT refuses to make; it is never shown) over
+        # three designs with custom expressions that the probe makes, saves with OpenRocket's saver and loads again: the
+        # document of each archive as a plain .ork file (with the decal images it names in decals/) beside the table,
+        # which the probe writes into the directory it is given; the generator adds the table. A directory, written
+        # whole.
+        rm -rf "${out:?}/custom-expressions"
+        mkdir -p "${out}/custom-expressions"
+        run_probe "${family}" CustomExpressionsDialogProbe xvfb "${repo}/data/components" "${examples}" \
+            "${out}/custom-expressions"
+        python3 -I "${here}/${family}/gen_custom_expressions_pins.py" "${work}/CustomExpressionsDialogProbe.txt" \
+            "${out}/custom-expressions/custom-expressions.json" "${commit}"
+        finish_directory tests/data/goldens/gui/custom-expressions "${out}/custom-expressions"
+        continue
         ;;
     esac
     finish "${file}"

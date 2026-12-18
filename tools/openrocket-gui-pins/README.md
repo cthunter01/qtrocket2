@@ -37,6 +37,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `materials` | `tests/data/goldens/gui/materials/materials.json` | `MaterialsProbe` | `gen_materials_pins.py` | `tests/core/goldens/MaterialsPins.h` (with `SwingEntryPin.h`; `MaterialsPinChecks.h`): `materials_pins_golden_tests.cpp`; `tests/gui/binding/MaterialBindingTests.cpp`, `tests/gui/dialogs/custom_material_dialog_golden_tests.cpp`, `tests/gui/configdialog/material_combo_actions_golden_tests.cpp`, `tests/gui/dialogs/material_edit_panel_golden_tests.cpp` (the Materials page, and the scenarios `preferences-cancel` and `preferences-reset` through the real preferences dialog) |
 | `optimizer` | `tests/data/goldens/gui/optimizer/optimizer.json` | `OptimizerModifiersProbe`, `OptimizerDialogProbe` (with `OptimizerEnvironment`) | `gen_optimizer_pins.py` | `tests/core/optimization/OptimizerPins.h` (`QtRocket_test_support`): `optimizer_pins_golden_tests.cpp` (`OptimizerModifiersGolden`: `DefaultSimulationModifierService` over the 16 examples; `OptimizerParametersGolden`: `DefaultOptimizableParameterService`; `OptimizerDialogsGolden`: the dialog's part against QtRocket's services); Milestone 7's run 3 (the optimizer dialog) and run 4 (`OptimizerExitGolden`) |
 | `component-analysis` | `tests/data/goldens/gui/component-analysis/component-analysis.json` | `ComponentAnalysisDialogProbe` | `gen_component_analysis_pins.py` (and `open-designs/designs.py`; the numbers checked against `tests/data/goldens/analysis/component-analysis/`) | `tests/core/componentanalysis/ComponentAnalysisDialogPins.h` (`QtRocket_test_support`): `component_analysis_dialog_pins_golden_tests.cpp` (`ComponentAnalysisDialogPinsGolden`: the rows and warnings of the core goldens); Milestone 7's run 4: `ComponentAnalysisExitGolden` (`tests/gui/exit/component_analysis_exit_tests.cpp`, through `ComponentAnalysisDialogPinChecks.h`) |
+| `custom-expressions` | `tests/data/goldens/gui/custom-expressions/` (`custom-expressions.json` and the three designs OpenRocket saved, `builder-probe.ork`, `simple-model-rocket.ork`, `unparsable.ork`, with `decals/`) | `CustomExpressionsDialogProbe` | `gen_custom_expressions_pins.py` | `tests/core/simulation/customexpression/CustomExpressionsDialogPins.h` (`QtRocket_test_support`): `custom_expressions_dialog_pins_golden_tests.cpp` (`CustomExpressionsDialogPinsGolden`: the designs load in QtRocket with OpenRocket's expressions, the LEDs are QtRocket's checks, the units and the run's custom types the expressions' types'); Milestone 7's run 4: `CustomExpressionsExitGolden` (`tests/gui/exit/custom_expressions_exit_tests.cpp`, through `CustomExpressionsDialogPinChecks.h`) |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -1450,6 +1451,65 @@ bad direction (the worst direction of a design whose CP is the same in every dir
 examples), so the exit checks that it is one of `getWorstCP()`'s 360 directions with OpenRocket's CP of the rocket, then
 types OpenRocket's direction into the wind direction's spinner (which turns Worst off) and compares the rest there.
 
+## custom-expressions
+
+Milestone 7's run 4, part T2: what OpenRocket's Custom Expressions dialog (`CustomExpressionDialog` over
+`CustomExpressionPanel`, with the `ExpressionBuilderDialog` of each row) shows over designs with custom expressions, and
+the types a run with custom expressions adds to the simulation dialog's plot and export tabs, for QtRocket's exit
+`CustomExpressionsExitGolden`; what the probe `expression-builder` of tools/openrocket-probes pins already (the
+operators, the selectors, the builder of a new expression and its LEDs field by field) is not pinned again. One
+directory, `tests/data/goldens/gui/custom-expressions/`, written whole, from `CustomExpressionsDialogProbe` (under
+`xvfb-run`: a JDialog, made and never shown) in `shared/probe/DesignInjectors`' environment (the bundled motors, the six
+presets of the example designs, one `SwingPreferences` of a fresh store, `MotorNameColumn` false; DeterministicUuids
+reseeded from each design's name; FlatLaf Light; 3D off; no flight in the background).
+
+The probe makes three designs in OpenRocket, saves each as Save as saves it (`GeneralRocketSaver`, without simulation
+data) and loads it again from the file it wrote, as QtRocket's File > Open loads it:
+
+- `builder-probe`: the design of the probe `expression-builder` (a new rocket with the expressions `qtrProbeEk`, in
+  joules, and `qtrProbeOdd`, in "furlongs", a unit no unit group knows: a `FixedUnitGroup`);
+- `simple-model-rocket`: the example "A simple model rocket" with five expressions: `qtrExitH` ("h"), `qtrExitH1`
+  ("h[1]", an index; a symbol with a digit, which the builder's symbol LED refuses), `qtrExitMeanH` ("mean(h[0:t])", a
+  range in a function), `qtrExitTwiceH` ("qtrExitH*2", another expression's symbol) and `qtrExitEk` (".5*m*Vt^2", in
+  joules);
+- `unparsable`: a new rocket with an expression that does not parse ("h)(": the expression LED red).
+
+OpenRocket's archive holds the document `rocket.ork`, the decal images the design names and the motors' thrust curves;
+the directory keeps the document as a plain `.ork` file (`<design>.ork`, the OpenRocketSaver XML, which QtRocket and
+OpenRocket both load: the gui reference's way, tools/openrocket-gui-reference/README.md, "Determinism") and the decal
+images beside it in `decals/`, where the plain file's loaders read them. Over each loaded design the probe makes the
+dialog as Tools > Custom expressions makes it (`new CustomExpressionDialog(document, frame)`) and reads its widgets, and
+makes the builder of each row's expression as the row's Edit makes it (`new ExpressionBuilderDialog(dialog, document,
+expression)`). It then runs the first simulation of `simple-model-rocket` with the expressions' listener, as
+`SimulationRunDialog`'s worker runs it (`simulate(new CustomExpressionSimulationListener(expressions))`: a fresh flight
+at OpenRocket's default step, of which the table holds the types alone, never a value), and makes its plot tab
+(`SimulationPlotPanel.create()`) and export tab (`SimulationExportPanel.create()`).
+
+`custom-expressions.json` holds "dialog" (the same for every design, checked: the title, the modality, the close
+operation, the rows panel's tool tip, the buttons New expression, Import and Close with their tool tips) and "designs",
+in the probe's order: "name", "file", "entries" (the archive's), "rocket", "simulations", "expressions" (as OpenRocket
+loaded them), "rows" (the labels' texts as shown, the name and the symbol with their spaces; the unit selector's text and
+its group's units, a `FixedUnitGroup`'s one unit; the Up, Down, Edit and Delete buttons' tool tips and whether they are
+shown) and "builders" (each row's builder: title, modality, labels, fields, the LEDs by their icon's description, "OK"
+or "Bad", their tool tips, and the buttons with whether they are enabled); and for `simple-model-rocket` "run": the
+flight's types in `FlightDataBranch.getTypes()`' order (name, symbol, default unit, units, group), "plot" (the X axis
+box's items in its model's order, which is a HashSet's, `GroupableAndSearchableComboBox.updateItemsFromModel()`; its
+popup's groups with their items, sorted within a group by priority in that order, so that the expressions' types, all
+of one priority, are not in their calculation order; the first Y row's box's items) and "export" (each row's name,
+tick and unit).
+
+The generator checks the records against each other (a row and a builder per expression with the expression's texts,
+Up and Down shown as `updateExpressions()` shows them, OK enabled exactly when the three LEDs are green, the run's types
+once each with every expression's type in the group Custom, the plot boxes and the export holding the run's types) and
+writes them. The core's `CustomExpressionsDialogPinsGolden` checks the table against QtRocket's core: the designs load
+without a warning and with OpenRocket's expressions, the LEDs are QtRocket's checks (`CustomExpression::checkName()`,
+`checkUnit()` and `checkSymbol()`, `checkExpression()` over the document's other types), the rows' units and the run's
+custom types are the expressions' types'.
+
+The exit compares every text and state exactly. Its run is QtRocket's own fresh flight of "A simple model rocket" #1:
+the types its tabs list must be the table's, the values of its expressions' columns are checked against QtRocket's own
+evaluation of the expressions over the run's flight data, never against a pinned number.
+
 ## Regenerating
 
 Requirements:
@@ -1623,6 +1683,10 @@ prints does not depend on when the timer fires: each answer runs inside the dial
 transcript holds no time. The in-use messages' design order, a `HashMap`'s of documents, is sorted away.
 `optimizer` (Milestone 7) reseeds from the design's file name before each load (the table shows no UUID); its
 transcripts hold no size and no time, and two runs gave the same table.
+`custom-expressions` (Milestone 7) reseeds from the design's name before it makes the design, so that its saved files
+hold the same component ids on every run (the files of an example keep the example's own); OpenRocket's archive is not
+kept (its entries carry the time of the save), only its document and decal images, and two runs gave the same
+directory, byte for byte. Its run is a fresh flight, of which nothing but the types is written.
 `figure3d-meshes` (Milestone 6) reseeds from the design's name before each design and from "case <name>" before each
 case (a case builds its design, which draws UUIDs; nothing it prints depends on them: the components are printed in
 tree order); it runs headless, outside any desktop session as the other families, and prints nothing that depends on
@@ -1837,6 +1901,10 @@ its `OptimizerDialogProbe`: the examples settled and their copies' modifiers wit
 the services' own simulation and the first one, the parameters with their keys, and the dialog's walk and modifier
 tree before and after adding three modifiers); its generator applies QtRocket's fix of OpenRocket bug 167 (the default
 range of a negative value) to OpenRocket's values. Two runs of `--check` gave the same table.
+
+Milestone 7's run 4, part T2, added `custom-expressions` (OpenRocket's Custom Expressions dialog and the builder of
+each row over three designs OpenRocket made and saved itself, kept beside the table, and the types of a run with
+custom expressions in the simulation dialog's plot and export tabs). Two runs of `--check` gave the same directory.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,
