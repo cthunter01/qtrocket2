@@ -36,6 +36,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `figure3d-scene` | `tests/data/goldens/gui/figure3d-scene/` (`index.json`, a `<design>.json` per design, `cases.json`) | `ScenePinsProbe` (with `figure3d-meshes`' `MeshFixes`, `MeshCases` and `MeshPinsProbe.settle()`) | `gen_figure3d_scene_pins.py` (and `open-designs/designs.py`, `figure3d-meshes/fixes.py`) | `tests/core/figure3d/Figure3DScenePins.h` (with `Figure3DScenePinChecks.h`; `QtRocket_test_support`): `figure3d_scene_pins_golden_tests.cpp` (`Figure3DScenePinsGolden`, the family's own consistency and the camera's rules); Milestone 6's run 2: `Figure3DSceneGolden` (QtRocket's camera, controller, rocket rotation, input and picker against every design and case) and the ports of `CameraTest`, `CameraControllerTest`, `DefaultRaycasterTest` and `CameraPointOfInterestPassTest` |
 | `materials` | `tests/data/goldens/gui/materials/materials.json` | `MaterialsProbe` | `gen_materials_pins.py` | `tests/core/goldens/MaterialsPins.h` (with `SwingEntryPin.h`; `MaterialsPinChecks.h`): `materials_pins_golden_tests.cpp`; `tests/gui/binding/MaterialBindingTests.cpp`, `tests/gui/dialogs/custom_material_dialog_golden_tests.cpp`, `tests/gui/configdialog/material_combo_actions_golden_tests.cpp`, `tests/gui/dialogs/material_edit_panel_golden_tests.cpp` (the Materials page, and the scenarios `preferences-cancel` and `preferences-reset` through the real preferences dialog) |
 | `optimizer` | `tests/data/goldens/gui/optimizer/optimizer.json` | `OptimizerModifiersProbe`, `OptimizerDialogProbe` (with `OptimizerEnvironment`) | `gen_optimizer_pins.py` | `tests/core/optimization/OptimizerPins.h` (`QtRocket_test_support`): `optimizer_pins_golden_tests.cpp` (`OptimizerModifiersGolden`: `DefaultSimulationModifierService` over the 16 examples; `OptimizerParametersGolden`: `DefaultOptimizableParameterService`; `OptimizerDialogsGolden`: the dialog's part against QtRocket's services); Milestone 7's run 3 (the optimizer dialog) and run 4 (`OptimizerExitGolden`) |
+| `component-analysis` | `tests/data/goldens/gui/component-analysis/component-analysis.json` | `ComponentAnalysisDialogProbe` | `gen_component_analysis_pins.py` (and `open-designs/designs.py`; the numbers checked against `tests/data/goldens/analysis/component-analysis/`) | `tests/core/componentanalysis/ComponentAnalysisDialogPins.h` (`QtRocket_test_support`): `component_analysis_dialog_pins_golden_tests.cpp` (`ComponentAnalysisDialogPinsGolden`: the rows and warnings of the core goldens); Milestone 7's run 4: `ComponentAnalysisExitGolden` (`tests/gui/exit/component_analysis_exit_tests.cpp`, through `ComponentAnalysisDialogPinChecks.h`) |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -1387,6 +1388,67 @@ OpenRocket's [0, 0] (plan 14.4).
 
 The tests compare kinds, keys, texts and unit groups exactly and the numbers within a relative 1e-9 (an absolute
 1e-15 near zero); on Linux every number is the same to the bit.
+
+## component-analysis
+
+Milestone 7's run 4, part T1: what OpenRocket's component analysis dialog (`ComponentAnalysisDialog`, its General tab
+`ComponentAnalysisGeneralPanel` and its Plot / Export tab `ComponentAnalysisPlotExportPanel` with `CAPlotPanel` and
+`CAExportPanel`) shows over each of the 16 example designs, for QtRocket's exit `ComponentAnalysisExitGolden`. One JSON
+document, `tests/data/goldens/gui/component-analysis/component-analysis.json`, written whole, from
+`ComponentAnalysisDialogProbe` (under `xvfb-run`: a JDialog, made and never shown) in `shared/probe/DesignInjectors`'
+environment (the designs' injector: the bundled motors, the six presets of the example designs, one `SwingPreferences`
+of a fresh store, whose default Mach number is 0.3, `MotorNameColumn` false; DeterministicUuids reseeded from each
+design's file name, although the table shows no UUID; FlatLaf Light; 3D off; no flight in the background). Each example
+of `open-designs/designs.py`'s list (kind "example") is loaded and settled (tools/openrocket-goldens'
+`AutomaticDimensions.settle()`), shown in a `RocketPanel` (its figure's rotation 0) of a `JFrame` that is never shown,
+and the dialog is made over it as Tools > Component analysis makes it (`new ComponentAnalysisDialog(document,
+rocketPanel)`). The probe reads the dialog's widgets, its tables' renderers and, by reflection, the panel's lists:
+
+- "worst": the dialog as it opens (Worst on: the worst wind direction of the selected configuration);
+- "fixed": 30, 5, 0.8 and 60 typed into the General tab's spinners in their default units, each committed as Enter
+  commits it (the editor's `commitEdit()`, the spinner model parsing the text); typing the wind direction turns Worst
+  off;
+- the Plot / Export tab as it opens;
+- "supersonic": 45, 10, 1.5 and 120 typed the same way.
+
+These are the three sets of conditions of the core's component analysis goldens (`GoldenComponentAnalysis.h`;
+`ComponentAnalysisGoldenTables.TheFixedAndSupersonicConditionsAreWhatAUserTypes` checks that typing them gives the
+goldens' doubles), whose numbers the table shares: the generator checks every number the probe read (the parameters,
+the wind direction and the reference length and area of the panel's `FlightConditions`, every row's name, depth and
+values, the warnings) against `tests/data/goldens/analysis/component-analysis/<input>.json` of the design and the set,
+bit for bit, and writes none of them. A regeneration of the family `component-analysis` of tools/openrocket-analysis is
+followed by this family's `--check`, and the core's `ComponentAnalysisDialogPinsGolden` checks that the two tables have
+the same rows and warnings.
+
+The document holds "dialog" (the same for every design, checked: the title, the tabs, Close and the Plot / Export
+tab's OK and whether it is shown on the General tab, the General tab's labels, the tables' tabs with their tool tips and
+each table's headers with their tool tips, HTML as Java writes it) and "designs", in `designs.py`'s order: "name" (the
+exit's name of the design), "file", "goldenInput", "rocket", "sets" (the three, each "general": the four condition rows'
+spinner texts and units, Worst, the warning list's items as Java holds them (its "No warnings." is HTML), the stage
+buttons (text, selected, enabled), the configuration box's text, the reference length and area as their value labels
+show them, the selected table's tab; and "tables": the Stability, Drag characteristics and Roll dynamics rows, each the
+cells' texts as their renderers show them, the Component cell's hierarchy depth (checked against its indent) and
+whether it has an icon, the columns drawn in bold and striped and, for the drag table, each cell's background (null
+where it is the table's own)) and "plotExport" (the X axis box's items, selection and tool tip, the Minimum, Maximum and
+Step size spinners' texts, units and tool tips, the inner tabs, the plot tab's presets as their box's renderer shows
+them and its rows (type, unit, axis, components), the export's variables (name, tick, unit, components) and its count
+label).
+
+The generator also checks each number cell's text against Java's formats of the golden number (`DecimalFormat("0.###")`,
+HALF_EVEN on the exact double, "-0" for a negative value that rounds to zero; the drag table's share
+`String.format("%.0f")`, HALF_UP; the masses in grams and the lengths in centimetres by `Unit.toUnit()`, a division),
+and gives a cell whose number lies within the goldens' tolerance (a relative 1e-9; an absolute 1e-15 for a number that
+is not exactly zero) of a rounding boundary the texts the numbers there give: "alternatives": {"<column>": [texts]},
+which the exit accepts in place of the cell's text (124 cells, all CG and CP positions that end in a half of the third
+decimal in centimetres).
+
+The exit compares every text exactly but where QtRocket shows deliberately otherwise: the warnings and the plot tab's
+presets without their HTML (OpenRocket's "No warnings." item is grey italic HTML, QtRocket's an item in grey italics;
+its preset box shows "Total CD vs. Mach number" without the subscript), the drag table's backgrounds within one in each
+channel (`ComponentAnalysisTableModel::dragHeatColor()`); and at "worst" QtRocket's own Worst may find another, equally
+bad direction (the worst direction of a design whose CP is the same in every direction is rounding noise: 10 of the 16
+examples), so the exit checks that it is one of `getWorstCP()`'s 360 directions with OpenRocket's CP of the rocket, then
+types OpenRocket's direction into the wind direction's spinner (which turns Worst off) and compares the rest there.
 
 ## Regenerating
 

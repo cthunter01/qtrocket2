@@ -16,6 +16,7 @@ add_library(QtRocket_test_support STATIC
     simulation/extension/example/ExtensionFlightSupport.cpp
     simulation/StepperScenarioPins.cpp
     simulation/StepperTestSupport.cpp
+    componentanalysis/ComponentAnalysisDialogPins.cpp
     document/TestDocuments.cpp
     optimization/OptimizerPathTranscript.cpp
     optimization/OptimizerPins.cpp
@@ -403,6 +404,7 @@ add_executable(QtRocket_core_tests
     componentanalysis/CADomainRangeTests.cpp
     componentanalysis/CAParametersTests.cpp
     componentanalysis/CAParameterSweepTests.cpp
+    componentanalysis/component_analysis_dialog_pins_golden_tests.cpp
     componentanalysis/ComponentAnalysisTablesTests.cpp
     document/attachments/FileSystemAttachmentTests.cpp
     document/AttachmentTests.cpp

@@ -89,6 +89,9 @@
 #                      generator, the optimizable parameters, and the Rocket optimization dialog over three examples: its
 #                      walk and modifier tree before and after three modifiers are added; the dialog's probe runs under
 #                      xvfb-run)
+#   component-analysis tests/data/goldens/gui/component-analysis/component-analysis.json (OpenRocket's component analysis
+#                      dialog over each example design at the three sets of conditions of the core's component analysis
+#                      goldens, whose numbers the generator checks the dialog's against; the probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -123,14 +126,15 @@
 # Linux's preferences implementation reads: elsewhere the probes would clear the user's own OpenRocket
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
-# simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials and
-# optimizer, xvfb-run.
+# simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials,
+# optimizer and component-analysis, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
     material-combo component-editing component-drop actions-rules thrust-curves flight-config motor-chooser
     preset-chooser open-designs plot-widgets simulation-table simulation-dialog plot-dialog scale-dialog calipers
-    design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene optimizer)
+    design-tab appearance-panel materials figure3d-meshes figure3d-materials figure3d-scene optimizer
+    component-analysis)
 
 check=false
 families=()
@@ -196,7 +200,7 @@ for family in rocket-panel thrust-curves flight-config preset-chooser open-desig
     fi
 done
 # The families of Milestone 5, run 1, group N, and of Milestone 7 that need a display.
-for family in design-tab appearance-panel materials optimizer; do
+for family in design-tab appearance-panel materials optimizer component-analysis; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -771,6 +775,17 @@ for family in "${families[@]}"; do
         file=tests/data/goldens/gui/optimizer/optimizer.json
         python3 -I "${here}/${family}/gen_optimizer_pins.py" "${work}/OptimizerModifiersProbe.txt" \
             "${work}/OptimizerDialogProbe.txt" "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    component-analysis)
+        # OpenRocket's component analysis dialog over the 16 example designs of designs.py's list (a JDialog, which a
+        # headless AWT refuses to make; it is never shown), its numbers checked against the core's component analysis
+        # goldens (tools/openrocket-analysis, family component-analysis). A JSON document, written whole.
+        python3 -I "${here}/open-designs/designs.py" "${repo}" > "${work}/component-analysis-designs.txt"
+        run_probe "${family}" ComponentAnalysisDialogProbe xvfb "${repo}/data/components" \
+            "${work}/component-analysis-designs.txt"
+        file=tests/data/goldens/gui/component-analysis/component-analysis.json
+        python3 -I "${here}/${family}/gen_component_analysis_pins.py" "${work}/ComponentAnalysisDialogProbe.txt" \
+            "${repo}/tests/data/goldens/analysis/component-analysis" "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac
     finish "${file}"

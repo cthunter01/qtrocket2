@@ -25,7 +25,12 @@
 # and DesignView3DInteropSave among them, FlightDataInteropSave, the flights QtRocket's GUI runs,
 # flight_data_interop_tests.cpp, and Milestone 6's View3DSettingsInteropSave, the 3D document preferences View settings
 # sets, view3d_settings_interop_tests.cpp; where they write: InteropSaves) carry no "Golden": ctest lists them disabled.
+# Milestone 7: the component analysis through Tools > Component analysis over OpenRocket's examples against the gui-pins
+# family component-analysis and the core's goldens (ComponentAnalysisExitGolden; its pin checks
+# ComponentAnalysisDialogPinChecks).
 target_sources(QtRocket_gui_tests PRIVATE
+    component_analysis_exit_tests.cpp
+    ComponentAnalysisDialogPinChecks.cpp
     design_tab_checklist_exit_tests.cpp
     design_tab_exit_tests.cpp
     design_view_3d_exit_tests.cpp
