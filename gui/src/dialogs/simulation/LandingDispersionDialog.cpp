@@ -1043,7 +1043,9 @@ void LandingDispersionDialog::showResultsLater(std::shared_ptr<const MonteCarloR
                     &LandingDispersionResultsDialog::showResults(*services, name, result, *window);
                 if (pause)
                 {
-                    connect(
+                    // QObject:: for MSVC, which takes a member's name in a lambda nested in one
+                    // that does not capture this as needing this (C3493).
+                    QObject::connect(
                         results, &QDialog::finished, window,
                         guarded([pause] { pause(false); }, QStringLiteral("Monte Carlo results")));
                 }
