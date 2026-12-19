@@ -151,6 +151,36 @@ protected:
     }
 };
 
+/// Opens the results dialog of @p result over @p window, the pause ended when it closes (or at
+/// once when it cannot open). A free function: in a lambda nested in a member function's lambda
+/// that does not capture this, MSVC refuses QObject's connect(), even qualified, as QObject has a
+/// non-static connect() too (C3493).
+void openResults(const GuiServices& services, QWidget& window, const QString& name,
+                 const LandingDispersionDialog::PauseBackgroundRuns& pause,
+                 const std::shared_ptr<const MonteCarloResult>&      result)
+{
+    bool opened = false;
+    Guard::run(
+        [&] {
+            // A pointer: GCC's -Wdangling-reference takes a reference to the result of a call
+            // given temporaries for one that dangles.
+            const LandingDispersionResultsDialog* const results =
+                &LandingDispersionResultsDialog::showResults(services, name, result, window);
+            if (pause)
+            {
+                QObject::connect(
+                    results, &QDialog::finished, &window,
+                    guarded([pause] { pause(false); }, QStringLiteral("Monte Carlo results")));
+            }
+            opened = true;
+        },
+        QStringLiteral("Monte Carlo results"));
+    if (!opened && pause)
+    {
+        Guard::run([&pause] { pause(false); }, QStringLiteral("Monte Carlo results"));
+    }
+}
+
 }  // namespace
 
 /// One run of the analysis (Java's AnalysisWorker): the analysis, the jobs it has out by
@@ -1034,28 +1064,7 @@ void LandingDispersionDialog::showResultsLater(std::shared_ptr<const MonteCarloR
     QTROCKET_ASSERT(window != nullptr);
     dispose(QDialog::Accepted);
     QTimer::singleShot(0, window, [services, window, name, pause, result = std::move(result)] {
-        bool opened = false;
-        Guard::run(
-            [&] {
-                // A pointer: GCC's -Wdangling-reference takes a reference to the result of a call
-                // given temporaries for one that dangles.
-                const LandingDispersionResultsDialog* const results =
-                    &LandingDispersionResultsDialog::showResults(*services, name, result, *window);
-                if (pause)
-                {
-                    // QObject:: for MSVC, which takes a member's name in a lambda nested in one
-                    // that does not capture this as needing this (C3493).
-                    QObject::connect(
-                        results, &QDialog::finished, window,
-                        guarded([pause] { pause(false); }, QStringLiteral("Monte Carlo results")));
-                }
-                opened = true;
-            },
-            QStringLiteral("Monte Carlo results"));
-        if (!opened && pause)
-        {
-            Guard::run([&pause] { pause(false); }, QStringLiteral("Monte Carlo results"));
-        }
+        openResults(*services, *window, name, pause, result);
     });
 }
 

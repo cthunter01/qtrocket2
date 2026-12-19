@@ -996,9 +996,10 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   `emplace()`d, never initialized from a conditional (C2280); a pointer to a member of a class that is incomplete in
   a header can get another representation in each translation unit (`/vmb`): use a `std::function`; in Release
   `a >= b ? a : b` on doubles or floats can become `maxsd` or `maxss`, so decide signed zeros and NaN explicitly
-  (`MathUtil::javaMax`/`javaMin`; JOML's float ternaries: `Vector3f::min()`); a member's name called in a lambda
-  nested in one that does not capture `this` (`connect()` in a `[&]` inside a `QTimer::singleShot()` functor) is
-  C3493 and C2065 '__this': qualify it (`QObject::connect()`)
+  (`MathUtil::javaMax`/`javaMin`; JOML's float ternaries: `Vector3f::min()`); `connect()` in a lambda nested in a
+  member function's lambda that does not capture `this` (a `[&]` inside a `QTimer::singleShot()` functor) is C3493
+  and C2065 '__this', even as `QObject::connect()` (QObject has a non-static `connect()` too): make the connection
+  in a free function
 - `std::stop_source::request_stop()` is `const` in libstdc++ only (clang-tidy here then asks for a `const`
   pointee, which breaks macOS and Windows): call it through a non-const reference
 - Apple libc++ lacks `std::ranges::contains`/`shift_*`/`fold_*`, `std::views::zip`/`enumerate`/`chunk`/`slide`/
