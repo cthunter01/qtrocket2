@@ -9,7 +9,7 @@ tab, the simulation settings dialog, runs, the design view's flight estimate, th
 Milestone 5, the Design tab complete: the Appearance tab with decals, Scale, custom materials, the calipers, View
 settings and Capture, the preview in saves, the themes, About and License; Milestone 6, the 3D view on OpenGL: the
 design view's three 3D views; Milestone 7, the analysis tools, under way: the component analysis, the rocket
-optimizer, custom expressions and the simulation extensions' menu so far, and the core of the Monte Carlo analysis;
+optimizer, custom expressions, the simulation extensions' menu and the Monte Carlo analysis, with their exit suites;
 `docs/gui-differences.md` lists what comes later). Built with CMake presets + Ninja, tested with GoogleTest.
 Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 
@@ -155,7 +155,13 @@ the workflow or create a tag only when the user asks.
     OpenRocket's own result), `tests/core/plot/MonteCarloChartsProbeTranscript.h` (the probe `monte-carlo-charts`:
     OpenRocket's Monte Carlo charts of one hand-made result), the optimization plot's
     `tests/core/plot/OptimizationPlotTestSupport.h` (the probe `optimization-plot`'s design, modifiers and histories;
-    the GUI's optimization plot tests too), `tests/core/cli/CliRunSupport.h`
+    the GUI's optimization plot tests too), the readers of Milestone 7's gui-pins families of OpenRocket's dialogs
+    `tests/core/componentanalysis/ComponentAnalysisDialogPins.h` (`component-analysis`),
+    `tests/core/simulation/customexpression/CustomExpressionsDialogPins.h` (`custom-expressions`: three designs
+    OpenRocket saved), `tests/core/simulation/extension/SimulationExtensionsDialogPins.h` (`simulation-extensions`:
+    the simulation options tab, its configurators and the exit's edits, bugs 136, 139 and 140 fixed) and
+    `tests/core/goldens/LandingDispersionPins.h` (`landing-dispersion`: the Monte Carlo setup dialog over the 16
+    examples and the results dialog over the monte-carlo goldens' own results), `tests/core/cli/CliRunSupport.h`
   - GUI (`tests/gui/`, namespace `QtRocket::Gui::Test`): `GuiTestSupport.h` (the fixture `GuiTest`;
     `componentNamed()`, a component found by name in tree order), `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`,
     `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a base for a double that overrides one question),
@@ -168,7 +174,7 @@ the workflow or create a tag only when the user asks.
     surface: the frames' plans, `lastFrame()`, `lastCapture()`, failures on request),
     `TestGuiServices.h`, `ManualSimulationExecutor.h` (the tests' `SimulationExecutor`: a job runs on the GUI
     thread in the next turn of the event loop, when the test says, or never; its `threadCount()` is what the test
-    sets, `setThreadCount()`, 1 by default), `RecordingSimulationDialogs.h`,
+    sets, `setThreadCount()`, 1 by default), `RecordingSimulationDialogs.h` (the Monte Carlo requests too),
     `RecordingGuardHook.h`, `ScopedApplicationPalette.h`, the doubles of Milestone 5's services in
     `TestGuiServices` (`RecordingExternalLauncher.h`, `ManualDecalFileWatcher.h`: it fires a watch when the test
     says, `fire()`, `fireAll()`, and reads no file, `RecordingThemeController.h`, `RecordingPreferencesOpener.h`),
@@ -216,7 +222,16 @@ the workflow or create a tag only when the user asks.
     and `SimulationExtensionMenuPins.h` (the probe `extension-menu`), the optimizer's
     `dialogs/optimization/OptimizationTestSupport.h` (`loadOptimizationExample()` and `loadOptimizationDesign()`: an
     example as the Rocket optimization dialog sees it, its working copy and its modifiers; `optimizationModifierOf()`;
-    `optimizationDialogWalk()` and `optimizationPinWalk()`: the dialog against the `optimizer` pins' walk),
+    `optimizationDialogWalk()` and `optimizationPinWalk()`: the dialog against the `optimizer` pins' walk; a run
+    heard from its worker's signals as the goldens take it: `OptimizationRunRecord`, `hearOptimizationRun()`,
+    `turnUntilTheOptimizationEnds()`), `OptimizationDialogWindows.h` (`OptimizationWindowTest`: an example through
+    File > Open with Tools > Rocket optimization answered by `OptimizationRequests` over the windows, `openExample()`,
+    `openTheDialog()`; `goldenOptimumValues()`, `savedOptimizationPathText()`), `OptimizationDialogInput.h` (a golden
+    case set up in the dialog as a user does: `setUpTheGoldenCaseAsAUser()`, `startTheRunAsAUser()`) and
+    `OptimizationSavePathPins.h` (the probe `optimization-save-path`: OpenRocket's own Save path files), the Monte
+    Carlo GUI's `dialogs/simulation/MonteCarloMetricsTestSupport.h` (hand-made results, `goldenMetricsResult()`) and
+    `LandingDispersionPinChecks.h` (`monteCarloDialogWalk()`, `landingDispersionSetupMatchesPins()`,
+    `landingDispersionResultsMatchPins()`: a Monte Carlo dialog against the `landing-dispersion` pins),
     `flightconfig/FlightConfigurationTabSupport.h` (the tab in a window of its own),
     `binding/PresetTestSupport.h`, `dialogs/motor/MotorChooserTestSupport.h`,
     `dialogs/preset/PresetTableTestSupport.h`; for the simulations `SimulationRunTestSupport.h`
@@ -243,7 +258,15 @@ the workflow or create a tag only when the user asks.
     (where the interop writers save), `OpenDesignAppearanceChecks.h` (a design's Appearance tabs and same-colour
     selections against the pins), `OpenDesignDecalChecks.h` (its decal images; `exportEveryDecal()` through Save
     decal images), `DesignTabChecklist.h` (`designTabNewDesign()`, QtRocket's walk of a surface, `checkSurface()`
-    against the `design-tab` inventory) and `DesignTabChecklistTables.h` (what is absent or changed, and why)
+    against the `design-tab` inventory), `DesignTabChecklistTables.h` (what is absent or changed, and why), and
+    Milestone 7's `AnalysisExitSupport.h` (what the analysis tools' exits and interop writers share:
+    `AnalysisExitServices` with `AnalysisExitOptions`, the services of an exit's windows with a
+    `ManualSimulationExecutor`, the program's extensions over a `CapturingExtensionOutput`, and
+    `SettingsOnlySimulationDialogs`; `RunDialogWithSafetyNet`, `settingsSession()`, `chooseExtensionMenuItem()`),
+    `InteropApplication.h` (QtRocket started as `main()` starts it, for an interop writer: `openThroughTheMenu()`,
+    `saveAs()`, `waitUntilTheExecutorIsIdle()`) and the pin checks `ComponentAnalysisDialogPinChecks.h`,
+    `CustomExpressionsDialogPinChecks.h` and `SimulationExtensionsDialogPinChecks.h` (a dialog against its family's
+    pins)
   - and the `*Support.h`, `*Pins.h`, `*PinChecks.h` and `*Transcript.h` headers beside each subsystem's or area's
     tests
   - the bundled motor and preset databases are read once per test process (the presets take a second and a
@@ -270,7 +293,11 @@ the workflow or create a tag only when the user asks.
   under xvfb (LWJGL on Mesa's llvmpipe), View settings' 3D settings and the Graphics page;
   `goldens/gui/design-tab/` is the `design-tab` pins family's), `openrocket-gui-pins/` (the GUI tests'
   pin tables, one subdirectory per family; the family `optimizer`, `goldens/gui/optimizer/optimizer.json`, applies
-  QtRocket's fix of OpenRocket bug 167), `openrocket-panel-pins/` (the configuration panels' pins),
+  QtRocket's fix of OpenRocket bug 167; Milestone 7's run 4 adds `component-analysis` (its numbers checked against
+  the core's goldens), `custom-expressions` (a directory: the table beside three designs OpenRocket saved),
+  `simulation-extensions` (with QtRocket's fixes of bugs 136, 139 and 140) and `landing-dispersion` (its results probe
+  runs `openrocket-analysis`' monte-carlo cases again, their CSV checked against the goldens')),
+  `openrocket-panel-pins/` (the configuration panels' pins),
   `openrocket-component-factory/` (`tests/data/component-factory/`), `openrocket-expression-parser/`
   (`src/util/ExpressionParserTables.h` and its parity cases; part `custom`: the custom expressions' parity table and
   `goldens/custom-expressions/`), `openrocket-analysis/` (`tests/data/goldens/analysis/<family>/`, Milestone 7's
@@ -340,7 +367,8 @@ packages. The test `lint.layers` (`cmake/CheckLayers.cmake`) checks both orders,
   `expressionListener()`; the design view's estimate `figure/BackgroundSimulation`, one per job; `QtRocket_cli
   simulate`); an edit of the expressions starts no estimate, as in OpenRocket. A landing-dispersion analysis is a
   `simulation/montecarlo/MonteCarloAnalysis`, made on the owning thread (one template duplicate, every sample drawn or
-  given up front, unsafe extensions refused) and without a thread of its own: its driver keeps at most
+  given up front, unsafe extensions refused) and without a thread of its own: its driver (the GUI's
+  `dialogs/simulation/LandingDispersionDialog`, on the services' executor) keeps at most
   `MonteCarloAnalysis::maxJobsInFlight(threads)` jobs out (8 per thread), runs each `nextJob()`'s `SimulationRun` (the
   duplicate's options set by `MonteCarloTrajectory::applySampledOptions()`) with the job's `extraListeners()` (a fresh
   `MonteCarloVariationListener` holding the run's immutable `MonteCarloSample`), never adopts it, and hands every
@@ -607,7 +635,28 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   bug 168; Plot path through `OptimizationPlotDialog::showPlot()`; Save path a CSV file through
   `UserPrompts::askSaveFile()` with the comment option "Include header line"; Apply optimization replaces the design's
   rocket from the working copy in one undo step and one TREE event, the rocket frozen; Reset makes a new working copy,
-  the chosen modifiers mapped by `findModifier()`, and shows it, bug 165)
+  the chosen modifiers mapped by `findModifier()`, and shows it, bug 165); the Monte Carlo analysis':
+  `util/SimulationDialogs::showLandingDispersion()` (a `LandingDispersionRequest`: the document, the simulation, the
+  window's cache, the estimate's pause; opened by `SimulationPanel`'s Monte Carlo button and popup item), the window's
+  cache `util/LandingDispersionAnalysisCache` (`MainWindow::landingDispersionCache()`, keyed by `weak_ptr<Simulation>`;
+  `settingsMatch()`), the setup dialog `dialogs/simulation/LandingDispersionDialog` (`showDialog()`: a child of the
+  window, modal to the application, deleted when closed; the analysis on the services' executor, every `finished()`
+  handed to `complete()`, the end handled once, the results opened by a zero-time `QTimer` over the window; the
+  window's estimate paused until it, or the results dialog it opened, closes) with `LandingDispersionParameterModel`,
+  `MonteCarloDistributionComboBox`, `MonteCarloDistributionDelegate` and `MonteCarloLabels` (the parameters' and
+  distributions' `tr()` names), the results dialog `LandingDispersionResultsDialog` (`showResults()`, as the setup
+  dialog; the result shared as `std::shared_ptr<const MonteCarloResult>`; its run table
+  `LandingDispersionRunTableModel` sorted by `LandingDispersionRunTableSorter`, the numbers by value, bug 157) with its
+  second tab `MonteCarloMetricsPanel` (`MonteCarloMetricTableModel`, one `MonteCarloMetricPlotModel` per row), the
+  Monte Carlo dialogs' tables `MonteCarloTableView` (a `HeaderToolTipTable` with a JTable's Enter and Shift+Enter,
+  `selectNextRowCell()`, never the default button, no type-ahead, the lead column, `setRowSelection()`), and the
+  charts `plot/LandingDispersionPlot` (over `LandingDispersionPlotModel`, no `DataPlot`: aspect ratio 1 with the
+  model's `homeRanges()`, `PlotInputBindings::setLandingChart()`, `zoomIn()`/`zoomOut()`/`fitAllLandings()`,
+  `exportImage()`; rocketplot's N8 worked around: a resize keeps the metres per pixel and the middle once the fit has
+  settled, a turn of the event loop after it is shown) and `plot/MonteCarloMetricPlot` (over
+  `MonteCarloMetricPlotModel`, no `DataPlot`: the bins through `addBars()` or a horizontal box on a category axis
+  filled by hand, the 5 % to 95 % span and the nominal and mean lines in an inset legend; `showPlaceholder()`; its
+  readout only, the box body's off a point, rocketplot's N24)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -815,7 +864,24 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   window closed), its figure holder sized to OpenRocket's 3D view (1022 x 600, `sizeFigureHolder()`), its clicks at
   `scenePointOf()` and `emptyScenePointOf()`, and compares every step (no expected difference; the camera within the
   `figure3d-scene` tolerance) and the save (`<docprefs>` sorted on both sides,
-  `guiWithSortedDocumentPreferences()`). A GUI save holds `preview.png` second: compare it with a reference's
+  `guiWithSortedDocumentPreferences()`). Milestone 7's, each over its designs through File > Open, its Tools item
+  answered by its request file made over the windows, against its gui-pins family: `ComponentAnalysisExitGolden` (the
+  16 examples at the core goldens' three sets of conditions; the default plot against `ca-plots.json`, an export
+  against the core golden's CSV, the design view's conditions after Close), `CustomExpressionsExitGolden` (the dialog
+  and each row's builder; New, Edit, Up, Down, Delete and Import; a run of "A simple model rocket" #1 with five
+  expressions, each column against QtRocket's own replay, saved and reopened), `SimulationExtensionsExitGolden` (the
+  Simulation options tab of every simulation of "Simulation extensions" and "Simulation scripting"; the extensions
+  configured, copied and deleted, undone, redone, saved and reopened; a flight with an Air-start, a Stop Simulation
+  and a CSV Save added through the menu, structure only), `MonteCarloExitGolden` (the Monte Carlo button and item and
+  the setup dialog of the 16 examples, its settings saved and reopened; the results dialog over OpenRocket's own
+  results of the four monte-carlo cases through the window's cache; a 5-run analysis on the
+  `ManualSimulationExecutor`, structure and CSV only; the Roll Control refusal) and `OptimizerExitGolden` (the 16
+  examples' modifiers, parameters and, for three, the dialog's walk against the `optimizer` pins;
+  `OptimizerExitGoldenRun`, the seven stability cases of the optimizer goldens set up through the widgets, against
+  `goldenOptimizerDifferences()`; `OptimizerExitGoldenResults`, Save path and Apply with Edit > Undo); beside them
+  `OptimizerFlightGoalGolden` and `OptimizerFlightGoalThreadsTest` (the goldens' flight case through the dialog, on
+  the `ManualSimulationExecutor` and on the application's executor) and `OptimizerSavePathGolden` (Save path's files
+  against the probe `optimization-save-path`). A GUI save holds `preview.png` second: compare it with a reference's
   entries through `SavedPreviewChecks.h` (the references hold no preview). A scenario change is followed by
   `tools/openrocket-gui-reference/generate.sh`, and a step must be one a user can do in OpenRocket's own GUI (the
   tool refuses a disabled button or Automatic box, but no other disabled field, in the simulations tab the steps
@@ -827,14 +893,19 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `kGuiDesignView3DToolFixes`). The DISABLED_ writers `FromScratchInteropSave`, `FlightConfigurationsInteropSave`,
   `SimulationsInteropSave`, `DesignTabInteropSave`, `DesignView3DInteropSave`, `FlightDataInteropSave` (the first
   simulation of two examples run with the Run button on the application's own executor, saved with its flight data)
-  and `View3DSettingsInteropSave` (an example with the eleven 3D document preferences of View settings) write their
+  and `View3DSettingsInteropSave` (an example with the eleven 3D document preferences of View settings), and
+  Milestone 7's `ExtensionsInteropSave`, `CustomExpressionsInteropSave`, `OptimizedInteropSave` and
+  `LandingDispersionInteropSave` (`exit/analysis_interop_tests.cpp`: an example changed with the analysis tools, each
+  in an application of its own, `InteropApplication`) write their
   saves into `build/<preset>/interop-saves/` (`exit/InteropSaves.h`; after the core's `OrkInteropSaves`, which
   removes them as earlier saves) for `tools/openrocket-goldens/interop.sh`, which checks them as the inputs
   `gui-from-scratch`, `gui-<scenario>` (`gui-design-view-3d` among them) and `gui-run-<example>` against
   OpenRocket's save of the scenario, or for a run against OpenRocket's own reading of the flight, and
   `gui-3d-docprefs` (of the kind `GUI_DOCPREFS`) against OpenRocket's save of the example with those preferences
   (the ones OpenRocket's loader drops, the level of detail of bug 126, named by input in `InteropCheck`'s
-  `BUG_126_DROPPED_DOCPREFS`); a new GUI input goes into `GuiInteropInputs.h` (`guiInteropInputs()`) and
+  `BUG_126_DROPPED_DOCPREFS`), and Milestone 7's `gui-extensions`, `gui-run-custom-expressions`, `gui-optimized` and
+  `gui-landing-dispersion` (of the kind `GUI_EDIT`) against OpenRocket's load of the example changed by its own API
+  (`InteropCheck`'s `GUI_EDITS`); a new GUI input goes into `GuiInteropInputs.h` (`guiInteropInputs()`) and
   `InteropCheck` alike (the core's `GuiInteropInputs` test holds the first to the second's order)
 - Traps: `QCoreApplication::processEvents()` does not run `deleteLater()` (`sendPostedEvents(nullptr,
   QEvent::DeferredDelete)`), nor does a new palette reach the widgets before `sendPostedEvents()`; inside a
@@ -863,7 +934,10 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   with Fusion (685 to 715 px with QMacStyle); `QStackedLayout::setCurrentIndex()` raises the new page above its
   siblings (the 3D overlay raises itself again at `View3D::surfaceChanged()`); a gl test that opens
   `WindowManager` windows, which `show()` themselves, sets `Qt::WA_DontShowOnScreen` at `QEvent::WinIdChange`
-  (`OffTheScreen` in `exit/OpenDesigns3DExitOpenGlTests.cpp`); Qt's traps on other platforms are in section
+  (`OffTheScreen` in `exit/OpenDesigns3DExitOpenGlTests.cpp`); a dialog shown offscreen lays its children out more
+  than once while it shows: what must act on its final size (the landing chart's fit) does so a turn of the event
+  loop after its Show event; `QTreeView::scrollTo()` expands the collapsed parents of its row (a test that expands
+  rows as a user does clicks the expand indicators, top down); Qt's traps on other platforms are in section
   Portability. On Windows, Qt's `bin` must be on PATH to run the GUI and its tests (also ctest's listing)
 - After a change to `gui/`, the `tidy` and `asan` presets as for the core
 
@@ -974,6 +1048,8 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   (`/home/travis/Development/openrocket`; `tests/data/goldens/manifest.json` names the goldens' commit); never
   modify it. Java values no JUnit test pins come from a small Java program run against its compiled core
   (`core/build/classes/java/main`, JDK 17; Swing's in `swing/build/classes/java/main`, and a probe that makes Swing
-  panels runs under `xvfb-run` with `-Djava.awt.headless=false`). A probe whose output a test pins goes into
+  panels runs under `xvfb-run` with `-Djava.awt.headless=false`; `SwingPreferences.clearPreferences()` removes the
+  node other instances still hold: reset a key with `putString(key, null)`; a Swing class's static translated texts
+  read before the injector is set are `[key]` placeholders). A probe whose output a test pins goes into
   `tools/` (`openrocket-gui-pins/` for a generated GUI table, `openrocket-probes/` for values pinned by hand)
 - The roadmap (Milestones 1 to 9) and its decisions: `~/.claude/plans/create-a-plan-to-inherited-torvalds.md`

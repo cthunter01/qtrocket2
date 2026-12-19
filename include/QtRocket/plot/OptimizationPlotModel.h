@@ -92,9 +92,9 @@ class Unit;
 ///   then). An optimum whose place is not finite (a NaN value) has none (Java's pointer at NaN
 ///   draws nothing).
 /// - The colour range is over the finite values (an infinite goal value: rocketplot shows no
-///   infinite scale), and colorOf() never fails: Java's MathUtil.map() throws while painting when
-///   the two ends of a range wider than kSingularWidth are equal within MathUtil's relative
-///   tolerance (values above 1e4 within 2e-4 of each other).
+///   infinite scale), and colorOf() never fails (OpenRocket bug 172): Java's MathUtil.map() throws
+///   while painting when the two ends of a range wider than kSingularWidth are equal within
+///   MathUtil's relative tolerance (values above 1e4 within 2e-4 of each other).
 class OptimizationPlotModel
 {
 public:

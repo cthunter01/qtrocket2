@@ -34,6 +34,10 @@
 # Milestone 7: the simulation extensions in the simulation settings dialog over OpenRocket's examples, their edits, undo,
 # save and a flight with extensions added through the menu, against the gui-pins family simulation-extensions
 # (SimulationExtensionsExitGolden; its pin checks SimulationExtensionsDialogPinChecks).
+# Milestone 7: the Monte Carlo analysis through the Flight simulations tab over OpenRocket's examples and the
+# monte-carlo goldens' own results, against the gui-pins family landing-dispersion (MonteCarloExitGolden).
+# Milestone 7: the rocket optimizer through Tools > Rocket optimization over OpenRocket's examples and the optimizer
+# goldens' stability cases, against the gui-pins family optimizer (OptimizerExitGolden).
 # Milestone 7: the DISABLED_ writers of the interop check's saves of examples changed with the analysis tools
 # (ExtensionsInteropSave, CustomExpressionsInteropSave, OptimizedInteropSave and LandingDispersionInteropSave,
 # analysis_interop_tests.cpp), each in an application of its own (InteropApplication).

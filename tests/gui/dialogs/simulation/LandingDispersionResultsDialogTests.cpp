@@ -25,6 +25,7 @@
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QLabel>
+#include <QLatin1Char>
 #include <QModelIndex>
 #include <QModelIndexList>
 #include <QPlainTextEdit>

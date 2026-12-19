@@ -1656,9 +1656,8 @@ are 157 to 159 (see Monte Carlo among the bugs above).
   count (`dialogs/simulation/LandingDispersionDialog.h`, `simulation/montecarlo/MonteCarloSettings.h` in the
   core).
 - In the table of the input spreads, the columns start at OpenRocket's widths, the last one filling the table,
-  where OpenRocket shares the table's width among them all. Enter runs the analysis, where OpenRocket's table moves
-  to the next row. A spread that is not a number is dropped when its editor closes; OpenRocket keeps the editor
-  open, with a red border (`dialogs/simulation/LandingDispersionDialog.h`).
+  where OpenRocket shares the table's width among them all. A spread that is not a number is dropped when its editor
+  closes; OpenRocket keeps the editor open, with a red border (`dialogs/simulation/LandingDispersionDialog.h`).
 - "Run analysis" refuses a simulation with an extension the analysis cannot run, with OpenRocket's message under
   "Monte Carlo analysis failed", before the progress shows; OpenRocket shows the progress first
   (`dialogs/simulation/LandingDispersionDialog.h`).

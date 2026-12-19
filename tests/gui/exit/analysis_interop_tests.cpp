@@ -139,6 +139,7 @@
 #include "goldens/GoldenGeometry.h"
 #include "goldens/GoldenOptimizer.h"
 #include "goldens/GuiInteropInputs.h"
+#include "widgets/WidgetTestSupport.h"
 
 namespace QtRocket::Gui
 {
@@ -148,6 +149,7 @@ namespace
 
 using Gui::Test::closeWithClick;
 using Gui::Test::InteropApplication;
+using Gui::Test::OffscreenPopupWarnings;
 using QtRocket::Test::GuiEdit;
 namespace Input = Gui::Test::ScenarioInput;
 
@@ -941,8 +943,8 @@ using ParameterModel = LandingDispersionParameterModel;
 
 /// @p distribution chosen for the row @p row of @p dialog's parameter table, named @p name, as a
 /// user chooses it: a click on its distribution cell opens the list (the dialog's single-click
-/// rule, Java's DefaultCellEditor of a JComboBox), whose item is chosen, which commits it and
-/// closes the list. What went wrong, or "".
+/// rule, Java's DefaultCellEditor of a JComboBox; offscreen, its popup warns as every popup does),
+/// whose item is chosen, which commits it and closes the list. What went wrong, or "".
 [[nodiscard]] std::string chooseDistribution(const LandingDispersionDialog& dialog, int row,
                                              MonteCarloDistribution distribution,
                                              std::string_view       name)
@@ -950,8 +952,12 @@ using ParameterModel = LandingDispersionParameterModel;
     QTableView&       table = dialog.parameterTable();
     const QModelIndex cell =
         dialog.parameterModel().index(row, ParameterModel::kDistributionColumn);
-    std::string problem = clickCell(table, cell, name);
-    auto* const editor  = qobject_cast<MonteCarloDistributionComboBox*>(table.indexWidget(cell));
+    std::string problem;
+    {
+        const OffscreenPopupWarnings popup;
+        problem = clickCell(table, cell, name);
+    }
+    auto* const editor = qobject_cast<MonteCarloDistributionComboBox*>(table.indexWidget(cell));
     if (editor == nullptr)
     {
         return problem + std::format("a click on the distribution of {} opens no list\n", name);

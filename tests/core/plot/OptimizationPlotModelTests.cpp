@@ -647,7 +647,8 @@ TEST(OptimizationPlotModel, GradientColorIsJavasGradientScale)
     EXPECT_EQ(OptimizationPlotModel::gradientColor(kNaN, min, max),
               OptimizationPlotModel::kOutOfDomainColor);
     EXPECT_EQ(OptimizationPlotModel::kPathColor, Color(220, 0, 0));
-    // Java's MathUtil.map() would throw here: ends within its relative tolerance of each other.
+    // OpenRocket bug 172: Java's MathUtil.map() would throw here, the ends being within its
+    // relative tolerance of each other.
     EXPECT_EQ(OptimizationPlotModel::gradientColor(20000.0001, 20000.0, 20000.0002),
               Color(0x80, 0x00, 0x80));
     EXPECT_EQ(

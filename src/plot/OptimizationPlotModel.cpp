@@ -459,7 +459,8 @@ Color OptimizationPlotModel::gradientColor(double value, double min, double max)
     {
         return kOutOfDomainColor;
     }
-    // MathUtil.map(value, min, max, 0.0, 1.0) (without its checks), then MathUtil.clamp().
+    // MathUtil.map(value, min, max, 0.0, 1.0) (without its checks: OpenRocket bug 172), then
+    // MathUtil.clamp().
     double t = ((value - min) / (max - min) * (1.0 - 0.0)) + 0.0;
     if (t < 0.0)
     {
