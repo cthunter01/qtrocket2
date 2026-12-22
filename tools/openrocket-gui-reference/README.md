@@ -4,7 +4,7 @@
 actions and writes the references QtRocket's GUI is compared with: `tests/data/goldens/gui/<scenario>/`.
 The data is committed; neither CMake nor CI ever needs Java.
 
-Five schemas of scenarios:
+Six schemas of scenarios:
 
 - **Version 1** (Milestone 2, plan section 9.5, the exit test `FromScratchExitGolden`):
   `tests/data/goldens/gui/from-scratch/`, a rocket designed from scratch. OpenRocket's GUI code runs
@@ -39,6 +39,17 @@ Five schemas of scenarios:
   (`GraphicsPreferencesPanel`) and the view combo of a window File > New makes; the records hold the design view's
   ribbon, the 3D view's size, its camera after a discrete action, and the design's and the application's 3D settings
   (see [Version 5: the design view's 3D view](#version-5-the-design-views-3d-view)).
+- **Version 6** (Milestone 7, plan section 14.6 "Interop" and the user's U-M7-7, the exit test
+  `AnalysisToolsExitGolden`): the steps of version 4, on version 4's design view (no live 3D view: none of its steps
+  needs one), and the analysis tools: Tools > Custom expressions (`CustomExpressionDialog` over `CustomExpressionPanel`,
+  modeless, open across the steps done in it) with New expression and a row's Edit through the Expression Builder
+  (`ExpressionBuilderDialog`) and its Operator Selector and Variable Selector, a row's Delete, Up and Down, and Close;
+  and in the answers of the simulation settings dialog (version 3's) the simulation extensions of its Simulation options
+  tab: an item of the "Add extension" menu (an extension's own or one of "Copy extension") with its configurator
+  (Air-start, Roll Control, Stop Simulation), a row's Configure and Delete; the records hold the document's custom
+  expressions and every simulation's extensions as the saver writes them, the custom expressions dialog's rows and
+  every dialog as it opened and as the answer left it (see
+  [Version 6: the analysis tools](#version-6-the-analysis-tools)).
 
 Each scenario directory holds:
 
@@ -47,7 +58,7 @@ Each scenario directory holds:
 | `scenario.json` | The scenario, written by hand: what a user does in the GUI, step by step (see [The scenarios](#the-scenarios)). The tool reads it; QtRocket's GUI exit test drives the same steps. |
 | `rocket.ork` | The design as OpenRocket's Save as saved it at the end of the scenario: the document of the archive `GeneralRocketSaver` wrote (see [Determinism](#determinism)). Generated. |
 | `state.json` | What OpenRocket's GUI had after every step, and the saved file as OpenRocket loads it (see [state.json](#statejson)). Generated. |
-| `decals/<name>` | Versions 4 and 5: the decal images the scenario's textures use (version 4) or the design it opens holds (version 5), copies of the files the scenario's Select file chooses (`tests/data/decals/`): the save names an image chosen from a file `decals/<file name>`, and the reference keeps only the archive's `rocket.ork`, whose loaders read the images next to it. Placed by hand; the tool checks that each is byte for byte the archive's entry (see [Version 4](#version-4-the-design-tab)). |
+| `decals/<name>` | Versions 4 to 6: the decal images the scenario's textures use (version 4) or the design it opens holds (versions 5 and 6), copies of the files the scenario's Select file chooses (`tests/data/decals/`): the save names an image chosen from a file `decals/<file name>`, and the reference keeps only the archive's `rocket.ork`, whose loaders read the images next to it. Placed by hand; the tool checks that each is byte for byte the archive's entry (see [Version 4](#version-4-the-design-tab)). |
 
 Files of the tool:
 
@@ -70,9 +81,11 @@ Files of the tool:
   record) and `SimulationQuestions` (the dialogs of the tab, answered inside their modal loops), for
   version 4 `DesignTab` (the design view, the Design tab's steps and their record), `AppearanceSteps` (the
   edits of the configuration dialog's Appearance tab) and `DesignQuestions` (the Design tab's dialogs,
-  answered inside their modal loops), and for version 5 `DesignView3D` (the design view's live 3D view, its steps
+  answered inside their modal loops), for version 5 `DesignView3D` (the design view's live 3D view, its steps
   and their record; `DesignTab` has version 5's View settings controls and the Graphics page) and `Edt` (the Swing
-  work of a step that runs on the tool's own thread).
+  work of a step that runs on the tool's own thread), and for version 6 `AnalysisTools` (the analysis tools: the Tools
+  menu's dialogs, their steps and their record, and the simulation settings dialog's edits of the extensions, which
+  `SimulationQuestions` hands it).
 - `src/main/resources/logback.xml`: keeps OpenRocket's log to its warnings and errors.
 
 QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 5).
@@ -156,7 +169,7 @@ to the QtRocket repository; the reference records its commit, which should be th
 `tests/data/goldens/manifest.json`), and either network access (Maven Central and JitPack, as
 OpenRocket's own build) or a Gradle cache that already holds the dependencies of OpenRocket's core
 and Swing modules (building OpenRocket once fills it). OpenRocket's Gradle wrapper is used. The
-scenarios of versions 2 to 5 also need `xvfb-run` and the checkout's preset submodule initialized at the
+scenarios of versions 2 to 6 also need `xvfb-run` and the checkout's preset submodule initialized at the
 commit the checkout records (`git -C <OpenRocket checkout> submodule update --init`); those of version 5 also
 an Xvfb whose GLX gives OpenGL 3.3 (Mesa's llvmpipe does: OpenRocket's 3D view asks for 3.1 or later and its
 shaders for GLSL 1.40) and LWJGL's natives for the machine (Linux), which the build takes from Maven Central (or
@@ -170,12 +183,12 @@ The scenarios are the directories of `tests/data/goldens/gui` that hold a `scena
 when none is named. The script checks the checkout as `tools/openrocket-goldens/generate.sh` does (no
 modified tracked file, no untracked or ignored file among `core/src/main/java`, `core/src/main/resources`,
 `core/build.gradle`, `core/libs`, `swing/src/main/java`, `swing/src/main/resources` and
-`swing/build.gradle`, and for a scenario of version 2 to 5 the preset submodule at its recorded commit and
+`swing/build.gradle`, and for a scenario of version 2 to 6 the preset submodule at its recorded commit and
 without local changes; `ALLOW_DIRTY=1` overrides and state.json then records `"dirty": true`), builds
 with Gradle, and runs the tool twice per scenario with a fixed locale, time zone and encoding and a
 fresh `java.util.prefs` store each time (OpenRocket's preferences at their defaults; see
 [Determinism](#determinism)): into the scenario's directory and into a temporary one. A scenario of
-version 1 runs headless, without a display; one of version 2 to 5 on a virtual display of its own
+version 1 runs headless, without a display; one of version 2 to 6 on a virtual display of its own
 (`xvfb-run -a`, a screen of 1280 x 1024 at 24 bits; the session's `DISPLAY` and `WAYLAND_DISPLAY` are unset, so
 nothing is shown on the desktop), with a fresh home and temporary directory (OpenRocket's motor library, thrust curve
 and preset directories are there, and in version 5 the LWJGL libraries LWJGL extracts). The script fails unless the
@@ -183,21 +196,23 @@ two runs wrote the same `rocket.ork` and `state.json`. A run of the from-scratch
 Gradle has compiled OpenRocket (the first build takes a minute or two), one of a scenario of version 2, 3 or 4 about
 ten to twenty (`generate.sh --check` of the five scenarios of versions 1 to 4: about a minute and a half), one of
 the scenario of version 5 about fifty (its three runs make OpenRocket's live 3D view on llvmpipe, and its clicks wait
-for RocketPanel's click counter, below).
+for RocketPanel's click counter, below), one of a scenario of version 6 about ten (a draft of the custom expressions'
+and the extensions' steps: about seven seconds a run of its three runs, `generate.sh` of it about sixteen).
 
 `--check` writes nothing into the scenario directories: it runs each scenario as usual into the work
 directory and compares the files with the committed ones (`<scenario>/<file>: same` or `DIFFERS`); the
 exit status is 1 when one differs or is missing.
 
-The order of the runs: a scenario of version 2 to 5 whose `open` step names a file of another scenario's
+The order of the runs: a scenario of version 2 to 6 whose `open` step names a file of another scenario's
 directory runs after that scenario when both run in one call, and opens the file that run has just
 written (the tool's `--input`: the output directory of the other scenario, which is its own
 directory, the one of `GUI_REFERENCE_OUT`, or with `--check` the work directory's). So
 `flight-configurations`, which opens the from-scratch reference's `rocket.ork`, runs after
 `from-scratch`, `simulations`, which opens the flight-configurations reference's, after that one, and
-`design-tab-edits`, which opens the simulations reference's, after that one, and `design-view-3d`, which opens the
-design-tab-edits reference's, after that one; one call regenerates them consistently (state.json records the SHA-256
-of the file it opened, see below). A scenario named alone opens the committed file.
+`design-tab-edits`, which opens the simulations reference's, after that one, `design-view-3d`, which opens the
+design-tab-edits reference's, after that one, and a scenario of version 6 that opens the design-view-3d reference's
+(Milestone 7's `analysis-tools`) after that one; one call regenerates them consistently (state.json records the
+SHA-256 of the file it opened, see below). A scenario named alone opens the committed file.
 
 Every run of the tool has a time limit (`GUI_REFERENCE_TIMEOUT`, in seconds, default 600; coreutils'
 `timeout`): a run that takes longer is stopped and the script fails, so that a modal dialog nobody
@@ -210,15 +225,15 @@ of `tests/data/goldens/gui` (to try a scenario before it is committed; its `open
 file of the repository, or of a scenario directory of the same call, see the order above);
 `GUI_REFERENCE_OUT=<directory>` writes `<directory>/<scenario>/` instead of the scenario's
 directory; `GUI_REFERENCE_WORK=<directory>` keeps the work files there (per scenario: the archives
-every run saved, the second run's output, and for versions 2 to 5 the runs' preferences, home
-directories and logs, and for versions 4 and 5 the exports of Save decal images in `saves/<run>/exports/`; a recorded
-run of version 2 to 5 that fails one of [the checks](#the-checks) leaves
+every run saved, the second run's output, and for versions 2 to 6 the runs' preferences, home
+directories and logs, and for versions 4 to 6 the exports of Save decal images in `saves/<run>/exports/`; a recorded
+run of version 2 to 6 that fails one of [the checks](#the-checks) leaves
 the records up to the failed step's in `<scenario>/first-run/saves/recorded/records-of-the-failed-run.json`,
 to see what the step left); `GUI_REFERENCE_TIMEOUT=<seconds>` is the time limit of a run.
 
 Edit a `scenario.json` by hand and regenerate: `FromScratchReferenceGolden` fails while the
 from-scratch state.json records another scenario (the SHA-256 of its bytes); a state.json of version 2
-to 5 records its scenario and its input file the same way, which `FlightConfigurationsReferenceGolden`
+to 6 records its scenario and its input file the same way, which `FlightConfigurationsReferenceGolden`
 (and `SimulationsReferenceGolden`, `DesignTabReferenceGolden`, `DesignView3DReferenceGolden`) checks
 (`flight-configurations` opens the from-scratch reference's `rocket.ork`, `multi-stage` a re-save of
 `tools/openrocket-goldens`, `simulations` the flight-configurations reference's `rocket.ork`,
@@ -725,6 +740,97 @@ Besides those of version 4, the recorded run checks every step of version 5:
   fix of bug 122);
 - no step of the 3D view changes the component tree or the simulations.
 
+### Version 6: the analysis tools
+
+Everything runs as in version 4 (the start-up, File > Open, the window with the design tree, the three tabs and the
+design view with the configuration dialog, the three runs, the load; `ComputeFlightInBackground` off): the tool sets
+`openrocket.3d.disable` for version 6 as for version 4, so that the design view builds no 3D figure (none of the steps
+of version 6 needs OpenRocket's live 3D view, whose LWJGL context version 5 makes on llvmpipe: the cheaper and
+steadier choice), and the steps of version 5 are no steps of version 6. The opened design is version 5's save, which
+holds the design's eleven 3D document preferences: File > Open keeps them as version 5's load does, with QtRocket's
+fix of OpenRocket bug 126 (below). The window has the analysis tools (`AnalysisTools`):
+
+- **Tools > Custom expressions** (`customExpressions`): OpenRocket's real `CustomExpressionDialog` over its
+  `CustomExpressionPanel` (`BasicFrame.java:850-856`: `new CustomExpressionDialog(document, frame)`, shown), owned by
+  the design view's frame (the window's: the tool allocates the BasicFrame without its window). It is modeless and
+  stays open across the steps done in it (`newExpression`, `editExpression`, `deleteExpression`, `moveExpression`,
+  `close`), which are the only steps while it is open; each step clicks the dialog's own buttons (New expression, a
+  row's Edit, Delete, Up or Down by their icons, Close). New expression and Edit open OpenRocket's real Expression
+  Builder (`ExpressionBuilderDialog`, document-modal), answered from inside its modal loop as versions 3 to 5 answer
+  theirs (`DesignQuestions`' machinery): its name, symbol and unit fields typed over and committed as the dialog
+  commits them, by the field's focus loss (the dialog's own `FocusListener`; the virtual display's focus is not relied
+  on: a dialog of a display without a window manager may not get it), its expression field typed one character after
+  the other, each committed as the dialog commits it, by its key release (the dialog's own `KeyListener`), and its
+  Insert Operator and Insert Variable buttons clicked, whose Operator Selector and Variable Selector (document-modal)
+  are answered by a click on the row of the operator or the variable and Insert (`pasteIntoExpression()` puts the
+  row's text, padded with spaces, at the expression's caret); then OK or Cancel.
+- **The simulation extensions** (edits of the settings dialog's answer, version 3's `SimulationConfigDialog`, answered
+  by `SimulationQuestions`, which hands these edits to `AnalysisTools`): on the Simulation options tab (brought into
+  view: its tab selected), an item of the "Add extension" menu chosen (`SimulationOptionsPanel.java:575-597`: a
+  provider's new extension; `:619-641`: "Copy extension", a clone of a simulation's extension), whose configurator
+  (`AbstractSwingSimulationExtensionConfigurator`: an application-modal dialog titled with the extension's name, edits
+  live) opens for an extension that has one; a row's Configure (`:772-783`) and Delete (`:812-826`). A configurator is
+  answered from inside its modal loop: its number rows typed as their spinners' editors commit them (a `DoubleModel`'s
+  spinner model's `setValue(String)` after the unit chosen in its unit selector, an `IntegerModel`'s the integer), the
+  Roll Control's fin set name typed and committed by its focus loss (its `FocusListener`), then Close.
+
+What runs and what is replaced: OpenRocket's own code runs every step of version 6 but these:
+
+| GUI action | What the tool runs |
+|---|---|
+| Tools > Custom expressions | `new CustomExpressionDialog(document, frame)` and `setVisible(true)`, as `BasicFrame`'s Tools menu item does (`BasicFrame.java:850-856`), over the design view's frame: the BasicFrame's constructor (its menus) is not run |
+| A field's commit in the Expression Builder and the Roll Control's configurator | The `focusLost` of the field's `FocusListener`s of OpenRocket's code (a Tab or Enter moves the focus on; Swing's own listeners of the caret and the look and feel are left alone) and, for the expression field, the `keyReleased` of its `KeyListener`s of OpenRocket's code after each typed character (`replaceSelection`) |
+| An item of the "Add extension" menu | The item's `doClick` (its action), the menu not shown: "Add extension" (`SimulationOptionsPanel.java:454-460`) shows the popup, whose item a click chooses (`BasicMenuItemUI` hides the menu and runs the action); the tool checks that "Add extension" is shown and enabled and every submenu and the item enabled |
+
+#### QtRocket's fixes of OpenRocket's bugs (version 6)
+
+The bugs of plan section 14.4 (and the user's 170 to 172) that the steps of version 6 can meet. As in version 5, the
+tool either makes QtRocket's fix in OpenRocket's run, and the record names it in `toolFixes`, or fails on the step,
+or records nothing the bug changes:
+
+| Bug | What the tool does |
+|---|---|
+| 126 (Milestone 6): OpenRocket's loader drops every document preference of the type `integer` or `double` | Fixed in File > Open too (the opened design, version 5's save, holds the level of detail of View settings, `RocketPanel.3DRenderQuality`): each such `<pref>` of the file's `<docprefs>` is put into the opened document's preferences as QtRocket's loader reads it, before the load marks the document saved, so that Save as writes it as QtRocket's does; the open step's record holds `{"bug": 126, ...}` with the keys; and in the load of the save (`loaded`) as in version 5 |
+| 136: adding, copying, configuring or deleting an extension is no change of the simulation (Java's panel tells nobody: no `* ` in the settings dialog's title, the document stays saved, a simulation with data stays up to date) | Fixed: after each edit of the extensions that changed the simulation's list (an extension added or removed, or its configuration changed), the tool calls the simulation's `fireChangeEvent()`, which tells its listeners (the settings dialog, the document, the simulations table) as QtRocket's `Simulation::notifyExtensionsChanged()` does after a real change; `{"bug": 136, ...}` in the record of the step, one per edit |
+| 137: undo after an extension edit shares the extension objects with the history (`Simulation.loadFrom()`; QtRocket's clones them) | Refused: an `undo` or a `redo` after an edit of the extensions |
+| 138: a Report Rate of 0 crashes the run | No run |
+| 139: Roll Control's sliders all span 0 to 1000; 140: its Max Fin Angle's default lies above the row's maximum | No step moves a slider; a typed value outside its row's bounds is refused (Java's model would clamp it), and the Max Fin Angle is left alone (its default shows the same in both) |
+| 141: CSVSave's error dialog from the simulation thread | No run |
+| 142, 143, 152, 156: an expression's values and failures | No run |
+| 144: a symbol in use is taken; 145: a name in use is taken (ignoring case); 146: a symbol named like a function; 147: a symbol the engine does not read as a name; 153: a name or a unit with `&`, `<` or `>` (the saver writes them unescaped) | Refused at the builder's OK: the symbol must not be another flight data type's of the document (but, for an edited expression, its own symbol's), the name not another type's ignoring case, the symbol no function's name ignoring case (`Functions.AVAILABLE_OPERATORS`) and made of ASCII letters and `_` only, and the name, the unit and the expression without `&`, `<` and `>` |
+| 148: an operator or a variable inserted and then OK is lost (Java's insertion changes only the field) | Refused: OK while the expression the dialog keeps is not the field's text (an insertion not followed by a typed character), and likewise for a name, symbol or unit field |
+| 149: the builder's close button keeps the edits | No step closes a dialog by its window's close button |
+| 150: Cancel after editing an expression with an index or a range leaves it evaluating NaN | Checked: a cancelled builder leaves the custom expressions as they were (the step fails otherwise) |
+| 151: a change of the custom expressions is no change of the document (Java's dialog changes the list it is handed and tells nobody: the design stays saved) | Fixed: after a step of the custom expressions dialog whose list differs from the one the step began with, a saved document is marked unsaved (`setSaved(false)`), as QtRocket's `OpenRocketDocument::setCustomExpressions()` makes it; `{"bug": 151, ...}` in the record of that step (the later records keep the document unsaved, as QtRocket's, without listing the fix again) |
+| 154: Import of a design that cannot be loaded shows nothing | Import is no step |
+| 155: Insert or Enter without a selected row | The selectors are answered with a row selected |
+| 170: a stored count outside the Stop Simulation's slider ranges stops its configurator from opening | The opened design stores no extension; a typed count outside its row's bounds is refused |
+
+Refused too, although OpenRocket's result could be recorded: the settings dialog's Cancel after an edit of the
+extensions (QtRocket's Cancel undoes the change, `SimulationExtensionList`; OpenRocket's keeps it: end the dialog with
+OK), and a multi-simulation edit's OK that replaces another simulation's extensions (OpenRocket gives them clones of
+the first one's and tells nobody, bug 136; QtRocket tells them).
+
+#### The checks (version 6)
+
+Besides those of version 4, the recorded run checks every step of version 6:
+
+- Tools > Custom expressions opens the dialog (none open before), and while it is open no other step runs; its steps
+  need it open, and Close closes it;
+- New expression and Edit with OK change the custom expressions, with Cancel they leave them as they were (bug 150);
+  Delete, Up and Down change them (a hidden Up or Down, on the first or the last row, is refused, as a row the dialog
+  does not have); Tools > Custom expressions and Close change none;
+- every edit of the builder changes what it edits (a field given the text it shows is refused), a selector's row is
+  exactly one row of the operator's text or the variable's symbol, and OK is enabled (the LEDs green) before the
+  refusals above;
+- every edit of the extensions changes the simulation's extensions (a configurator closed without a change by
+  Configure is refused; a configurator's field given the value it shows too), an item of "Add extension" is exactly one
+  enabled item of its path (an item's text holds the extension's name: "Air-start (250 m, 30 m/s)"), and a
+  configurator's answer is given exactly when the item or Configure opens one (the machinery of version 3);
+- no step of the custom expressions dialog changes the component tree or the simulations; an extension's edit is a
+  change of the simulations (the record's `simulationExtensions` too: a configuration may change no extension's name),
+  which the settings dialog's OK then needs (version 3's check).
+
 ### Determinism
 
 - The component and flight configuration ids come from `DeterministicUuids`, reseeded before each
@@ -777,6 +883,17 @@ Besides those of version 4, the recorded run checks every step of version 5:
   no doubt about (a second after every single click; a double click's second click within 600 ms, or the step fails).
   The application's 3D preferences are recorded as OpenRocket reads them, not as stored: its getters store a missing
   key's default when they read it, which the recorded run's records do more often than the plain run.
+- Version 6: no field is committed by the virtual display's focus (a dialog on a display without a window manager may
+  not get it): the tool calls the field's own listeners of OpenRocket's code, the builder's focus listener after a
+  name, symbol or unit is typed and its key listener after each character of the expression, the Roll Control's focus
+  listener after its fin set name. A focus loss Swing delivers on its own later (a field that had the focus when its
+  dialog closes) commits the text that was committed already, so the scenario types the Roll Control's fin set name
+  whenever it adds one: its configuration then holds the name, at the place of that edit, in every run and in
+  QtRocket's, whose dialog also commits it at Close. A configuration's keys are in the order they were first put (Java's
+  `Config` is a `LinkedHashMap`, QtRocket's keeps that order too), the order of the configurator's edits, which the
+  saver keeps. OpenRocket registers a custom expression's flight data type in a static registry
+  (`FlightDataType.getType`), which the warm-up run fills before the recorded and the plain run, the same in every
+  JVM; the key releases carry no time (nothing of the dialog reads it).
 - Nothing else depends on the time, the machine or the user: `generate.sh` compares two runs of the
   tool byte for byte.
 
@@ -1050,7 +1167,8 @@ The committed scenario of version 3 (its directory's README.md tells it step by 
 Where QtRocket's fixes of OpenRocket's bugs show in it, the record is OpenRocket's with the tool's fix (its
 `toolFixes`: bugs 6, 32, 33 and 34, the records `kGuiSimulationToolFixes` of `GoldenGuiReference.h` lists), the
 scenario avoids the step, or the golden test's expected record makes the difference QtRocket's GUI shows
-(`guiExpectedRecord()`: bug 27's Paste, and no Monte Carlo action, which is Milestone 7's).
+(`guiExpectedRecord()`: bug 27's Paste; the Monte Carlo action, which QtRocket's tab has since Milestone 7, stays as
+OpenRocket recorded it).
 
 ### Version 4
 
@@ -1237,6 +1355,71 @@ defaults (OK), Save as Default and a Cancel (bug 122's fix), the Graphics page's
 with a new window's view combo after each, MSAA, the reduce-effects box and a drag sensitivity of 2.5, and Save as,
 whose reload keeps the level of detail (bug 126's fix).
 
+### Version 6
+
+`scenario.json` is `{"schema": "gui-scenario", "schemaVersion": 6, "title": ..., "steps": [...]}`. The first step is
+`open`, and only that one; the steps of version 4 follow (version 6 runs on version 4's design view: the steps of
+version 5 are none of its), and the steps of the analysis tools:
+
+| step | members | the GUI action |
+|---|---|---|
+| `customExpressions` | | Tools > Custom expressions: the custom expressions dialog opens (modeless); until `close`, only its steps run |
+| `newExpression` | `answer` | the dialog's New expression, the Expression Builder of a new expression answered |
+| `editExpression` | `row`, `answer` | the Edit button of the dialog's row `row` (0 the first, the document's order), the Expression Builder of its expression answered |
+| `deleteExpression` | `row` | the row's Delete button |
+| `moveExpression` | `row`, `direction` | the row's Up (`"up"`) or Down (`"down"`) button (hidden on the first or the last row) |
+| `close` | | the Close button of the open dialog of the Tools menu |
+
+The custom expressions dialog's steps work on every tab (the Tools menu does); its rows are the document's custom
+expressions in their order.
+
+The Expression Builder's answer: `{"name": <the text typed over the name field>, "symbol": ..., "unit": ...,
+"expression": [<expression edit>, ...], "button": "ok" | "cancel"}`, every member but `button` optional, applied in
+this order (a name, symbol or unit field given the text it shows is refused). An expression edit has exactly one
+member: `{"text": ...}` (the field's whole text selected and the text typed over it), `{"type": ...}` (typed at the
+field's caret), `{"operator": <the operator's text as the Operator Selector's first column shows it: "*", "abs()",
+"mean([:])">}` (Insert Operator, the selector's row of that text clicked, Insert: the text goes into the expression at
+the caret, padded with a space on each side, and the caret after its first `(` or after it) or `{"variable": <the
+symbol as the Variable Selector's Symbol column shows it: "h", "Vz">}` (Insert Variable, likewise). OK needs the
+builder's LEDs green (OK enabled), and the last expression edit before it typed (bug 148: an insertion is lost by
+OpenRocket's OK unless a key is released after it); OK is refused for an expression QtRocket's checks would refuse
+(bugs 144 to 147 and 153, see [the fixes](#qtrockets-fixes-of-openrockets-bugs-version-6)): the scenario's symbols are
+plain names of ASCII letters (and `_`) that no flight data type of the design has, and its names are no type's.
+
+The settings dialog's answer (version 3's `editSimulation` and `newSimulation`) takes, besides the edits of version 3,
+the edits of the simulation extensions, each with exactly one member (each on the Simulation options tab, which is
+brought into view, and each must change the simulation's extensions):
+
+| edit | the GUI action |
+|---|---|
+| `{"extensionMenu": {"path": [...], "configurator": <a configurator's answer>}}` | "Add extension" clicked and the item of `path` chosen: the texts of its submenus from the menu's top, then the item's (`["Launch conditions", "Air-start"]`, `["Simulation Conditions", "Stop Simulation"]`, `["Control Enhancements", "Roll Control"]`, the hard-coded English of OpenRocket's providers; `["Copy extension", <a simulation's name>, <its extension's name>]` copies that extension); `configurator` answers the configurator that opens for an extension that has one (all three: given exactly when one opens) |
+| `{"configureExtension": {"row": n, "configurator": ...}}` | the Configure button of the extensions' row `n` (0 the first, the simulation's order), its configurator answered |
+| `{"deleteExtension": {"row": n}}` | the Delete button of the row `n` |
+
+A configurator's answer: `{"edits": [<configurator edit>, ...], "button": "close"}` (`edits` optional), an edit
+`{"field": <the row's property, its model's valueName: "LaunchAltitude", "LaunchVelocity" (Air-start),
+"StartTime", "SetPoint", "FinRate", "MaxFinAngle", "KP", "KI" (Roll Control), "ReportRate", "StopStep", "StopTime"
+(Stop Simulation)>, "text": ..., "unit": <the unit chosen in the row's unit selector first, for a row that has one>}`
+or `{"field": "finSetName", "text": ...}` (the Roll Control's "Control FinSet Name"). A value the row shows, or one
+outside the row's bounds, is refused (OpenRocket's models would clamp it; QtRocket's rows' bounds differ where it fixes
+bugs 139 and 140).
+
+Traps of OpenRocket's dialogs that the tool reports, and how to write around them:
+
+- An insertion of a selector is lost by OK unless a character is typed after it (bug 148): end an expression's edits
+  with `type`, or replace the whole text with `text`.
+- An extension's name holds its configuration ("Air-start (250 m, 30 m/s)", formatted in the default units): a
+  "Copy extension" path names the extension as its item shows it after the edits before, and a simulation by its name
+  (two simulations of one name make two submenus of that name, which the tool refuses as ambiguous).
+- The Roll Control's fin set name is committed by its focus loss in OpenRocket, also by the dialog's Close in QtRocket:
+  type it whenever a Roll Control is added, so that both configurations hold it.
+- End a settings dialog that edited the extensions with OK (with `run` cancelled, as every OK of a simulation without
+  data asks), and edit them in one simulation's dialog, not in a multi-simulation edit (see
+  [the fixes](#qtrockets-fixes-of-openrockets-bugs-version-6)); no `undo` or `redo` after an edit of the extensions
+  (bug 137).
+- The open design must hold no custom expression and no extension that meets one of the bugs above; version 5's save
+  holds neither.
+
 ## state.json
 
 ### Version 1
@@ -1377,7 +1560,7 @@ simulations tab hold the tree's digest only), and:
   - `actions`: the enabled state of the panel's twelve actions by their names without "Action"
     (`newSimulation`, `editSimulation`, `cutSimulation`, `copySimulation`, `pasteSimulation`, `runSimulation`,
     `landingDispersion`, `plotSimulation`, `duplicateSimulation`, `deleteSimulation`, `simTableExport`,
-    `selectedSimsExport`; `landingDispersion` is Milestone 7's);
+    `selectedSimsExport`; `landingDispersion` is the Monte Carlo action, which QtRocket's tab has since Milestone 7);
   - `clipboardSimulations`: the names of the simulations on OpenRocket's clipboard;
   - `hiddenColumnsPreference`: the document preference `simulation.table.hiddenColumns` (null when the
     document has none: the table hides the stepper column by default);
@@ -1540,3 +1723,47 @@ The questions of version 5, each as it opened, with `answered` as in version 4:
 
 What the save and the reload of the scenario's design change is listed by `guiReloadChanges()` as for versions 2 to
 4; the reload's 3D document preferences are the save's, with the fix of bug 126 (`loaded.toolFixes`).
+
+### Version 6
+
+The file of version 4 with `"schemaVersion": 6` (its `reference` as in versions 4 and 5: the decal images the design
+holds are entries of the save, each byte for byte the file of that name next to `rocket.ork`), and `loaded` as in
+version 5 (`documentPreferences`, the design's 3D document preferences as the load gives them with the fix of bug 126,
+and its `toolFixes`). A record has the members of version 4 (no `designView`: version 6 runs on version 4's design
+view; `open` also for the custom expressions dialog, as `{"window": "CustomExpressionDialog"}`; `questions` also the
+questions of version 6; `toolFixes` also the fixes of bugs 126 (the open step's), 136 and 151), and:
+
+- `customExpressions`: the document's custom expressions in their order, as OpenRocket's saver writes them
+  (`OpenRocketSaver.saveCustomDatatypes`, the texts as they are): `[{"name", "symbol", "unit", "expression"}]`;
+- `simulationExtensions`: per simulation of the document, in its order, its extensions as the saver writes them
+  (`<extension extensionid>` with an `<entry>` per key of its configuration, in the configuration's order):
+  `[[{"id": <the extension's id>, "config": [{"key", "type": "boolean" | "number" | "string" | "list", "value": <the
+  text the saver writes, unescaped: Java's toString of the value, "250.0" for a double, "20" for an integer; for a
+  list its entries [{"type", "value"}]>}]}]]` (the extensions' names are version 3's `simulations[].extensions`);
+- `customExpressionsDialog` (while that dialog is open): `{"title", "rows": [{"name", "symbol": the row's labels'
+  texts as shown, with the space OpenRocket puts on each side, "unit": the row's unit selector's text, "up", "down":
+  the Up and Down buttons shown}]}`.
+
+The questions of version 6, each as it opened, with `answered` (the same members as the answer left them, before its
+button):
+
+- `expressionBuilder` (the Expression Builder): `title`, `fields` (`{"name", "symbol", "unit", "expression"}`, the
+  texts of its fields), `leds` (`{"name", "unit", "expression"}`: its three LEDs, `"OK"` green or `"Bad"` red, the
+  descriptions of OpenRocket's icons; the second stands for the symbol and the unit), `ok` (OK enabled);
+- `operatorSelector` and `variableSelector` (the selectors, in the order they open within the builder's answer):
+  `title`, `rows` (the table's row count: OpenRocket's 37 operators; the document's flight data types, its custom
+  expressions' and its extensions' among them), `selected` (the inserted text of the selected row, the operator's or
+  the symbol; left out while none is), `insertEnabled` (Insert enabled);
+- `configurator` (an extension's configurator): `title` (the extension's name as the dialog opened), `fields`: in the
+  dialog's order, each number row `{"field": its property, "value": the model's value, SI, as Java 17's
+  `Double.toString` writes a double ("0.17453292519943295") or the integer, "unit": the unit a row with a unit
+  selector shows}` and the text field `{"field": "finSetName", "text"}`;
+- `simulation` (version 3's settings dialog) also has `extensions`: what the Simulation options tab shows of them,
+  `{"rows": [{"name": the row's label (the extension's name), "buttons": its buttons by their icons, of
+  "configure", "help" and "delete"}], "empty": the line shown without extensions ("No simulation extensions defined";
+  left out with some), "copyMenu": the "Copy extension" submenu, [{"simulation": a simulation's submenu's text,
+  "extensions": its items' texts}] (left out while no simulation has an extension)}`.
+
+A member whose value is null is left out (Gson writes a null in an array only), as in the earlier versions. What the save and the reload of the
+scenario's design change is listed by `guiReloadChanges()` as for versions 2 to 5; the reload's custom expressions and
+extensions are the save's.

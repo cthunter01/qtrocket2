@@ -130,6 +130,11 @@ final class SimulationsTab {
 		window.dispose();
 	}
 
+	/** The dialogs of the tab's operations, answered from inside their modal loops (version 6: AnalysisTools uses them). */
+	SimulationQuestions questions() {
+		return questions;
+	}
+
 	/** The questions the last step asked (SimulationQuestions: each as it opened, with what it was answered with). */
 	List<JsonObject> askedQuestions() {
 		return questions.asked();

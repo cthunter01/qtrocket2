@@ -90,7 +90,11 @@ import info.openrocket.swing.gui.util.SwingPreferences;
  * (the Appearance tab, a custom material, Scale Fin, Select same colour, Scale, the Materials page, View settings,
  * Save decal images). A session of a version 5 scenario (Milestone 6) has the design view of version 4 with OpenRocket's
  * live 3D view (DesignView3D) and its steps, of which those that wait for the 3D view run on the tool's own thread
- * between beginOffEdtStep and endOffEdtStep (GuiReference.run2).
+ * between beginOffEdtStep and endOffEdtStep (GuiReference.run2). A session of a version 6 scenario (Milestone 7) has
+ * the window of version 4 (its design view without the live 3D view) and the analysis tools (AnalysisTools: the Tools
+ * menu's dialogs and, in the simulation settings dialog's answers, the simulation extensions), and QtRocket's fix of
+ * OpenRocket bug 126 in its File &gt; Open (the document preferences of the types integer and double that the file
+ * holds, which OpenRocket's loader drops, kept as QtRocket's loader keeps them).
  */
 final class Session {
 
@@ -140,8 +144,15 @@ final class Session {
 	private final DefaultIgnitions defaultIgnitions;
 	/** The design view and the Design tab's steps of a version 4 or 5 session (null in versions 1 to 3). */
 	private final DesignTab designTab;
-	/** The design view's live 3D view and its steps of a version 5 session (null in versions 1 to 4). */
+	/** The design view's live 3D view and its steps of a version 5 session (null in versions 1 to 4 and 6). */
 	private final DesignView3D designView3D;
+	/** The analysis tools and their steps of a version 6 session (null in versions 1 to 5). */
+	private final AnalysisTools analysisTools;
+	/**
+	 * Version 6: the keys of the document preferences File &gt; Open kept with QtRocket's fix of OpenRocket bug 126 (the
+	 * open step's record lists the fix), null in versions 1 to 5.
+	 */
+	private List<String> openFixed126 = null;
 	/** The window's tab in a version 2 or 3 session: "design", "flightConfiguration" or "simulations" (version 3). */
 	private String windowTab = "design";
 	/** Whether the rocket fired an undo change (an undo or a redo loaded a state) since the flag was last cleared. */
@@ -167,10 +178,15 @@ final class Session {
 	}
 
 	/**
-	 * File &gt; Open of @p file for a scenario of version @p version (2 to 5): as {@link #open(File, File)}, and
+	 * File &gt; Open of @p file for a scenario of version @p version (2 to 6): as {@link #open(File, File)}, and
 	 * from version 3 on the window has the Flight simulations tab too, whose answers name files relative to
 	 * @p repository; from version 4 on the design view too (DesignTab), whose exports go below
-	 * @p saveDirectory/exports, in version 5 with its live 3D view (DesignView3D).
+	 * @p saveDirectory/exports, in version 5 with its live 3D view (DesignView3D), in version 6 with the analysis tools
+	 * (AnalysisTools). Version 6 opens with QtRocket's fix of OpenRocket bug 126: each &lt;pref&gt; of the file's
+	 * &lt;docprefs&gt; of the type integer or double, which OpenRocket's loader drops, is put into the document's
+	 * preferences as QtRocket's loader reads it (GuiReference.restoreNumberPreferences, before the document is marked
+	 * saved, as the load leaves it), so that the design's level of detail of View settings (RocketPanel.3DRenderQuality,
+	 * which the design-view-3d reference's save holds) reaches the save as in QtRocket.
 	 */
 	static Session open(File saveDirectory, File file, int version, Path repository) throws Exception {
 		GeneralRocketLoader loader = new GeneralRocketLoader(file);
@@ -179,13 +195,19 @@ final class Session {
 			String fileName = file.getName().replaceFirst("[.][^.]+$", "");
 			document = loader.load(is, fileName);
 		}
+		List<String> fixed126 = null;
+		if (version >= 6) {
+			fixed126 = GuiReference.restoreNumberPreferences(GuiReference.documentBytes(file.toPath()), document);
+		}
 		document.setFile(file);
 		document.setSaved(true);
 		if (!loader.getWarnings().isEmpty()) {
 			throw new IllegalStateException("the load of " + file + " has warnings, which File > Open shows: "
 					+ loader.getWarnings());
 		}
-		return new Session(saveDirectory, document, version, repository);
+		Session session = new Session(saveDirectory, document, version, repository);
+		session.openFixed126 = fixed126;
+		return session;
 	}
 
 	/**
@@ -242,11 +264,18 @@ final class Session {
 		tab = withTab ? new FlightConfigurationTab(document, selectionModel) : null;
 
 		// Version 4, BasicFrame.java:258-260: the design view (a RocketPanel) after the tabs, over the tree's selection;
-		// version 5: with its live 3D view.
+		// version 5: with its live 3D view; version 6: version 4's design view (GuiReference sets openrocket.3d.disable
+		// for versions 4 and 6) and the analysis tools, whose dialogs are owned by the design view's frame (the
+		// window's: the tool allocates the BasicFrame without its window).
 		designTab = version >= 4 ? new DesignTab(document, selectionModel, componentSelectionModel, tab.frame(),
-				repository, saveDirectory.toPath().resolve("exports"), version) : null;
-		designView3D = version >= 5 ? new DesignView3D(document, designTab.rocketPanel(), componentSelectionModel,
+				repository, saveDirectory.toPath().resolve("exports"), version >= 6 ? 4 : version) : null;
+		designView3D = version == 5 ? new DesignView3D(document, designTab.rocketPanel(), componentSelectionModel,
 				designTab) : null;
+		analysisTools = version >= 6 ? new AnalysisTools(document, designTab, repository,
+				saveDirectory.toPath().resolve("exports")) : null;
+		if (analysisTools != null) {
+			simulationsTab.questions().setAnalysisTools(analysisTools);
+		}
 
 		// BasicFrame.java:363-372: the sustainer is selected when the window opens.
 		componentSelectionModel.setSelectionPath(new TreePath(rocket.getChild(0)));
@@ -294,6 +323,9 @@ final class Session {
 
 	/** Closes the window of a version 2 or 3 session (its tabs' frames and dialogs). */
 	void dispose() {
+		if (analysisTools != null) {
+			analysisTools.dispose();
+		}
 		if (designTab != null) {
 			designTab.dispose();
 		}
@@ -310,9 +342,22 @@ final class Session {
 		return designTab;
 	}
 
-	/** The design view's live 3D view and its steps of a version 5 session, null in versions 1 to 4. */
+	/** The design view's live 3D view and its steps of a version 5 session, null in versions 1 to 4 and 6. */
 	DesignView3D designView3D() {
 		return designView3D;
+	}
+
+	/** The analysis tools and their steps of a version 6 session, null in versions 1 to 5. */
+	AnalysisTools analysisTools() {
+		return analysisTools;
+	}
+
+	/**
+	 * Version 6: the keys of the document preferences File &gt; Open kept with QtRocket's fix of OpenRocket bug 126, null
+	 * in versions 1 to 5.
+	 */
+	List<String> openFixed126() {
+		return openFixed126;
 	}
 
 	/** The Motors &amp; Configuration tab of a version 2 or 3 session, null in version 1. */
@@ -338,10 +383,16 @@ final class Session {
 		return savedFile;
 	}
 
-	/** What a step leaves open: "dialog <panel>" with the dialog's component, the file chooser, or nothing. */
+	/**
+	 * What a step leaves open: "dialog <panel>" with the dialog's component, the file chooser, version 6's open dialog of
+	 * the Tools menu (AnalysisTools.openWindow()), or nothing.
+	 */
 	String openWindow() {
 		if (dialog != null) {
 			return dialog.panel;
+		}
+		if (analysisTools != null && analysisTools.openWindow() != null) {
+			return analysisTools.openWindow();
 		}
 		return fileChooserOpen ? "file chooser" : null;
 	}
@@ -388,6 +439,9 @@ final class Session {
 		}
 		if (designView3D != null) {
 			designView3D.beginStep();
+		}
+		if (analysisTools != null) {
+			analysisTools.beginStep();
 		}
 		undoChange = false;
 		runStep(step);
@@ -466,6 +520,22 @@ final class Session {
 			requireWindowTab(kind);
 		}
 		treeOrUndoChange = false;
+		if (analysisTools != null) {
+			// Version 6: the analysis tools' steps (the Tools menu's dialogs work on every tab); while a dialog of the
+			// Tools menu is open, only its own steps.
+			if (Scenario.ANALYSIS_KINDS.contains(kind)) {
+				analysisTools.run(step);
+				return;
+			}
+			if (analysisTools.openWindow() != null) {
+				throw new IllegalStateException("the dialog " + analysisTools.openWindow() + " is still open: close it"
+						+ " before the step " + kind.name);
+			}
+			if ((kind == Scenario.Kind.UNDO || kind == Scenario.Kind.REDO) && analysisTools.extensionsEdited()) {
+				throw new IllegalStateException("bug 137: an undo or a redo after an edit of the simulation extensions"
+						+ " (OpenRocket's undo shares the extension objects with its history, QtRocket's clones them)");
+			}
+		}
 		if (Scenario.TAB_KINDS.contains(kind)) {
 			tab.run(step);
 			return;
