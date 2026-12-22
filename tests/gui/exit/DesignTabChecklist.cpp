@@ -1081,8 +1081,8 @@ private:
         }
         if (row != nullptr)
         {
-            // Any other label: a finished milestone's ("M5", "M6"), whose entries QtRocket must
-            // have, or a mistake.
+            // Any other label: a finished milestone's ("M5", "M6", "M7"), whose entries QtRocket
+            // must have, or a mistake.
             m_report.failures.push_back(entry.id + ": absent, labelled " +
                                         std::string(row->milestone) + " outside the gaps");
             return;

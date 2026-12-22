@@ -155,15 +155,15 @@ enum class ChecklistField
 [[nodiscard]] bool checklistPatternMatches(std::string_view pattern, std::string_view id) noexcept;
 
 /// The labels an absence of the tables (ChecklistTables::absent) may carry: a milestone still to
-/// come ("M7", "M8", "M9") or for good ("out"). Milestones 5 and 6 are done: what their scope has
-/// and QtRocket lacks is a gap of Milestone 5 (ChecklistTables::gaps) or a failure, never an
-/// expected absence: checkSurface() fails an absent entry whose row has another label ("M5" and
-/// "M6" among them).
-inline constexpr std::array<std::string_view, 4> kChecklistAbsenceLabels{"M7", "M8", "M9", "out"};
+/// come ("M8", "M9") or for good ("out"). Milestones 5, 6 and 7 are done: what their scope has and
+/// QtRocket lacks is a gap of Milestone 5 (ChecklistTables::gaps) or a failure, never an expected
+/// absence: checkSurface() fails an absent entry whose row has another label ("M5", "M6" and "M7"
+/// among them).
+inline constexpr std::array<std::string_view, 3> kChecklistAbsenceLabels{"M8", "M9", "out"};
 
-/// An entry QtRocket does not have, by the pattern of its id: until @p milestone ("M7", "M8",
-/// "M9"), for good ("out": kChecklistAbsenceLabels), or a gap of Milestone 5 ("M5",
-/// kMilestoneFiveGaps only).
+/// An entry QtRocket does not have, by the pattern of its id: until @p milestone ("M8", "M9"), for
+/// good ("out": kChecklistAbsenceLabels), or a gap of Milestone 5 ("M5", kMilestoneFiveGaps
+/// only).
 struct ChecklistAbsence
 {
     std::string_view pattern;
@@ -207,11 +207,11 @@ struct ChecklistReport
     /// Entries found as OpenRocket shows them, and found with a listed change.
     std::size_t present = 0;
     std::size_t changed = 0;
-    /// Absent entries by their label ("M7", ..., "out"); the gaps of Milestone 5.
+    /// Absent entries by their label ("M8", "M9", "out"); the gaps of Milestone 5.
     std::map<std::string, std::size_t, std::less<>> absent;
     std::vector<std::string>                        gaps;
     /// Each failure as a line: an entry absent without a label or labelled outside the gaps with
-    /// a label that kChecklistAbsenceLabels does not have (M5, M6), an entry labelled absent or a
+    /// a label kChecklistAbsenceLabels does not have (M5, M6, M7), an entry labelled absent or a
     /// gap that QtRocket has, a difference that is not listed, a listed change that does not show.
     std::vector<std::string> failures;
 

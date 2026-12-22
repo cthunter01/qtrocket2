@@ -1,11 +1,11 @@
 // DesignTabChecklistGolden (plan 12.6, E1, the exit criterion of Milestone 5: OpenRocket's Design
-// tab complete in QtRocket except 3D; with Milestone 6's surfaces of the 3D views, plan 13.6, E4):
-// every entry of the design-tab inventory
+// tab complete in QtRocket except 3D; with Milestone 6's surfaces of the 3D views, plan 13.6, E4,
+// and Milestone 7's Tools items, served, plan 14.6): every entry of the design-tab inventory
 // (tests/data/goldens/gui/design-tab/inventory.json, goldens/DesignTabPins.h: OpenRocket's Design
 // tab walked from a real BasicFrame of the designs "new" and "decals") is in QtRocket's windows,
 // dialogs and menus, opened as a user opens them, with OpenRocket's text, tooltip, enabled state
-// and visibility; or it is labelled in exit/DesignTabChecklistTables.cpp: absent until Milestone 7,
-// 8 or 9 or for good (an absence unlabelled or labelled M5 or M6 fails, and so does a label
+// and visibility; or it is labelled in exit/DesignTabChecklistTables.cpp: absent until Milestone 8
+// or 9 or for good (an absence unlabelled or labelled M5, M6 or M7 fails, and so does a label
 // QtRocket does not need), shown otherwise by a decision or a fixed bug (a listed change that does
 // not show fails), or a gap of Milestone 5, reported (RecordProperty "milestoneFiveGaps") for the
 // orchestrator to decide on. How an entry's counterpart is found: exit/DesignTabChecklist.h. The
@@ -873,11 +873,11 @@ private:
     return surfaces;
 }
 
-/// The rows of @p tables' absences labelled otherwise than with a milestone still to come (7, 8 or
-/// 9) or "out" (Gui::Test::kChecklistAbsenceLabels), each as "<pattern>: <label>": every row, also
-/// one no checked surface reaches. Milestones 5 and 6 are done: what they should have and lack is
-/// a gap of Milestone 5 or a defect, never an expected absence (DesignTabChecklist itself fails an
-/// absent entry whose row has another label, "M5" or "M6" among them, outside the gaps).
+/// The rows of @p tables' absences labelled otherwise than with a milestone still to come (8 or 9)
+/// or "out" (Gui::Test::kChecklistAbsenceLabels), each as "<pattern>: <label>": every row, also one
+/// no checked surface reaches. Milestones 5, 6 and 7 are done: what they should have and lack is a
+/// gap of Milestone 5 or a defect, never an expected absence (DesignTabChecklist itself fails an
+/// absent entry whose row has another label, "M5", "M6" or "M7" among them, outside the gaps).
 [[nodiscard]] std::vector<std::string> absencesOfFinishedMilestones(
     const Gui::Test::ChecklistTables& tables)
 {
@@ -1043,7 +1043,8 @@ TEST_F(DesignTabChecklistGolden, ChecksEverySurfaceOfTheInventoryOnce)
 {
     // The surfaces of the tests above are the inventory's, each once; every row of the tables names
     // an entry (or a surface) of the inventory, and every absence is labelled with a milestone to
-    // come or "out" (no Milestone 6 row comes back: every 3D surface is walked).
+    // come or "out" (no Milestone 6 row comes back: every 3D surface is walked; nor a Milestone 7
+    // one: the Tools menu's three items are served).
     const DesignTabPins* const pins = inventory();
     ASSERT_NE(pins, nullptr);
     EXPECT_EQ(checkedSurfaces(), inventorySurfacesButConfigDialogs(*pins));

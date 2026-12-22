@@ -93,8 +93,8 @@ class Preferences;
 /// before the design is written included (Java: the warnings when the design begins to be
 /// written; the missing image is the exception's), and a failed save keeps what it gave before
 /// it failed (see above). They are what a caller shows the user (the command line saves
-/// nothing; the GUI will). QtRocket's own warnings of the container are decalImageRenamed(),
-/// fileWasReadOnly() and those of the loader's bounds below.
+/// nothing; the GUI's main/DocumentFileOperations shows them). QtRocket's own warnings of the
+/// container are decalImageRenamed(), fileWasReadOnly() and those of the loader's bounds below.
 ///
 /// THE LOADER'S BOUNDS (decision O12 of tier 10, and the user's answer of 2026-10-16: a save
 /// warning for every bound of QtRocket's loader that the saved design exceeds). The file is

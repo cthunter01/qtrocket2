@@ -36,11 +36,12 @@
 #include "plot/PlotReadback.h"
 
 // The chart that OpenRocket's data plots share (Plot.java, SimulationChart.java), with a plot of
-// its own as Milestone 7's component analysis plot will be one; SimulationPlotTests.cpp tests it
-// through the simulation plot. The home ranges (setHomeRanges(), rocketplot's
-// Axis::setHomeRange()): the ranges of OpenRocket's "Vertical motion vs. time" of "A simple model
-// rocket" #1 (the M4 plot scout's probe: PlotConfiguration.fitAxes() and the domain), given as
-// home ranges, are what the axes show, bit for bit, at first and after every way back to them.
+// its own, as the component analysis plot (plot/CAPlot, CAPlotTests.cpp) is one;
+// SimulationPlotTests.cpp tests it through the simulation plot. The home ranges (setHomeRanges(),
+// rocketplot's Axis::setHomeRange()): the ranges of OpenRocket's "Vertical motion vs. time" of "A
+// simple model rocket" #1 (the M4 plot scout's probe: PlotConfiguration.fitAxes() and the domain),
+// given as home ranges, are what the axes show, bit for bit, at first and after every way back to
+// them.
 
 namespace QtRocket::Gui
 {

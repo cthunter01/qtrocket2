@@ -52,11 +52,11 @@
 
 // SimulationRunner: the pool of threads that runs simulations (SimulationRun) for the owning
 // thread, which polls it for the news of its jobs. Every test drives it from the test's thread
-// as the GUI's timer will (RunnerPoller), holds jobs at known steps with stop-aware gates and
-// meetings (SimulationRunnerSupport.h), and compares flights with the lone flights of the same
-// simulations, never with pinned values (a fresh flight is chaotic). These are tests the tsan
-// preset is there for, with simulation_threading_tests.cpp (cmake --workflow --preset tsan):
-// the runner's mailboxes must give no report.
+// as the GUI's timer does (RunnerPoller; the GUI's util/PollingSimulationExecutor), holds jobs at
+// known steps with stop-aware gates and meetings (SimulationRunnerSupport.h), and compares
+// flights with the lone flights of the same simulations, never with pinned values (a fresh flight
+// is chaotic). These are tests the tsan preset is there for, with simulation_threading_tests.cpp
+// (cmake --workflow --preset tsan): the runner's mailboxes must give no report.
 
 namespace
 {
@@ -1060,8 +1060,8 @@ TEST(SimulationRunner, TheSampleListenerComesBeforeTheExtraListeners)
 
 // ================================================================== adoption and the batch
 
-/// A simulation of a batch run as the GUI's run dialog will run it (run 2's SimulationBatch,
-/// after SimulationRunDialog.java), with what the dialog keeps of it.
+/// A simulation of a batch run as the GUI's run dialog runs it (util/SimulationBatch, after
+/// SimulationRunDialog.java), with what the dialog keeps of it.
 struct BatchEntry
 {
     std::shared_ptr<Simulation>                  simulation;
@@ -1209,7 +1209,7 @@ private:
     QtRocket::Signal<const DocumentChangeEvent&>::ScopedConnection m_connection;
 };
 
-// The results are adopted on the owning thread, as the run dialog will adopt them: each
+// The results are adopted on the owning thread, as the run dialog adopts them: each
 // simulation of the document becomes up to date with the flight it gives alone, the document
 // hears it there (and is no longer saved), the progress estimates end at 100, and the batch is
 // complete once, after the last job.
