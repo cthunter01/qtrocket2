@@ -64,7 +64,7 @@ extern template class PlotConfiguration<CADataType, CADataBranch>;
 /// - Bug 131's NaN case, fixed as bug 46 of the base class: a chosen component whose column has
 ///   NaN extremes (no column: a component gone or inactive; or only NaN values) makes Java's
 ///   Math.min and Math.max NaN and drops the row from its axis; here a NaN extreme is ignored.
-/// - An infinite extreme (an OpenRocket crash found while porting, unnumbered): the running
+/// - OpenRocket bug 171, fixed (a crash found while porting): an infinite extreme. The running
 ///   minimum or maximum of a column can be infinite (the roll damping at Mach 0 of a design with
 ///   tube fins; the rocket's roll columns keep it even though no point of theirs shows it, see
 ///   CAParameterSweep), which gives the axis an infinite range; JFreeChart then refuses to draw the
@@ -175,7 +175,7 @@ protected:
     /// Widens the axes (cleared by fitAxes()) to every row's range over @p data (see the class
     /// comment): the chosen components' columns of the first branch, and the type's own column of
     /// every later branch with points. Java's override, with bug 131 and its NaN case fixed and the
-    /// infinite extremes replaced (see the class comment).
+    /// infinite extremes replaced (OpenRocket bug 171; see the class comment).
     /// @throws BugError when a row is on an automatic axis, when @p data holds a null pointer, or
     ///         when the configuration has rows and @p data is empty
     void calculateAxisBounds(std::span<const CADataBranch* const> data) override;

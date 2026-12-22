@@ -9,7 +9,8 @@ tab, the simulation settings dialog, runs, the design view's flight estimate, th
 Milestone 5, the Design tab complete: the Appearance tab with decals, Scale, custom materials, the calipers, View
 settings and Capture, the preview in saves, the themes, About and License; Milestone 6, the 3D view on OpenGL: the
 design view's three 3D views; Milestone 7, the analysis tools, under way: the component analysis, the rocket
-optimizer, custom expressions, the simulation extensions' menu and the Monte Carlo analysis, with their exit suites;
+optimizer, custom expressions, the simulation extensions' menu and configurators and the Monte Carlo analysis,
+with their exit suites;
 `docs/gui-differences.md` lists what comes later). Built with CMake presets + Ninja, tested with GoogleTest.
 Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 
@@ -225,8 +226,10 @@ the workflow or create a tag only when the user asks.
     `optimizationDialogWalk()` and `optimizationPinWalk()`: the dialog against the `optimizer` pins' walk; a run
     heard from its worker's signals as the goldens take it: `OptimizationRunRecord`, `hearOptimizationRun()`,
     `turnUntilTheOptimizationEnds()`), `OptimizationDialogWindows.h` (`OptimizationWindowTest`: an example through
-    File > Open with Tools > Rocket optimization answered by `OptimizationRequests` over the windows, `openExample()`,
-    `openTheDialog()`; `goldenOptimumValues()`, `savedOptimizationPathText()`), `OptimizationDialogInput.h` (a golden
+    File > Open with Tools > Rocket optimization answered by `OptimizationRequests` over the windows, `openDesign()`,
+    `openExample()` with `OptimizationWindowOptions` (the executor, the estimate, the settings dialog),
+    `openTheDialog()`; `goldenOptimumValues()`, `goldenCurrentValues()`, `chosenModifierValuesIn()`,
+    `savedOptimizationPathText()`), `OptimizationDialogInput.h` (a golden
     case set up in the dialog as a user does: `setUpTheGoldenCaseAsAUser()`, `startTheRunAsAUser()`) and
     `OptimizationSavePathPins.h` (the probe `optimization-save-path`: OpenRocket's own Save path files), the Monte
     Carlo GUI's `dialogs/simulation/MonteCarloMetricsTestSupport.h` (hand-made results, `goldenMetricsResult()`) and
@@ -917,11 +920,12 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   declared after `Q_SIGNALS:` without an access specifier is a signal; `QTreeView::visualRect()` is no
   visibility test; a window shown offscreen warns "This plugin does not support propagateSizeHints()" unless its
   layout was activated before `show()` (the tests' `ExpectedQtMessage` drops it, the program's `gui.start` does
-  not); a hidden widget's child layouts lay out only when shown (`activate()` of the top layout does not reach
-  them: activate each one before comparing an unshown dialog's geometry), and `QWidget::adjustSize()` caps a
-  window at two thirds of the screen (`resize()` for Java's `pack()`); a `QTabWidget`'s minimum size is its
-  largest page's; a `QObject` that makes children in its member initializers gets `QEvent::ChildAdded` in its own
-  `event()` before its later members are initialized (UBSan: declare the state first);
+  not), and one raised (`raise()`: a dialog brought to the front) warns "This plugin does not support raise()",
+  which a test that raises one expects; a hidden widget's child layouts lay out only when shown (`activate()` of
+  the top layout does not reach them: activate each one before comparing an unshown dialog's geometry), and
+  `QWidget::adjustSize()` caps a window at two thirds of the screen (`resize()` for Java's `pack()`); a `QTabWidget`'s
+  minimum size is its largest page's; a `QObject` that makes children in its member initializers gets
+  `QEvent::ChildAdded` in its own `event()` before its later members are initialized (UBSan: declare the state first);
   `QAbstractItemModel::checkIndex()` warns about an invalid index, which fails a test (check it yourself); a
   tooltip or popup the code shows (a plot's readout through `QToolTip`) is a top-level widget a test must not
   leave (`DataPlot::setReadoutHook()`); a menu item's dialog opens one turn of the event loop later (arm
@@ -1010,7 +1014,8 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   them); give every test helper a distinct name
 - GCC's `-O3 -Wnull-dereference` (ci-gcc) gives false positives without a line: on `QPointer::operator->` into an
   inline accessor (take `data()` into a raw pointer and `QTROCKET_ASSERT` it), on `EXPECT_EQ` of a
-  `std::vector<std::string_view>` (use `std::string`) and on indexing a copied `std::vector` in a `TEST`; its
+  `std::vector<std::string_view>` (use `std::string`), on indexing a copied `std::vector` in a `TEST` and on a
+  `std::vector::insert()` of `std::move_iterator`s of `shared_ptr`s (reserve and `push_back()`); its
   `-Wshadow` refuses a local `data` in a `QWidget` member (`QWidget::data`) and a parameter `info` of a
   `TEST_P` suite's naming lambda (GoogleTest's own)
 - Qt: a `QMessageBox` has no window title on macOS; `QWidget::windowFilePath()` keeps native separators on Windows,

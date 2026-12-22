@@ -41,7 +41,7 @@ constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 
 /// The running extreme @p extreme of a column (its minimum when @p minimum, else its maximum),
 /// or, when it is infinite, the smallest (largest) finite value of the column's @p values, NaN
-/// when it has none (see the class comment). A NaN @p extreme stays NaN.
+/// when it has none (OpenRocket bug 171, see the class comment). A NaN @p extreme stays NaN.
 [[nodiscard]] double drawableExtreme(double extreme, const std::vector<double>& values,
                                      bool minimum)
 {

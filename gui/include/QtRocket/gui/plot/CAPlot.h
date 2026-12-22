@@ -52,8 +52,8 @@ class GuiServices;
 /// A value that is infinite (the roll damping coefficient at Mach 0 of a design with tube fins)
 /// is a gap in its series' line, as rocketplot leaves one at every point with an infinite
 /// coordinate, and the crosshair does not stop there; the axis spans the finite values
-/// (CAPlotConfiguration's fix of the infinite extremes, an OpenRocket crash found while porting:
-/// OpenRocket's axis becomes infinite there and JFreeChart refuses to draw the chart).
+/// (CAPlotConfiguration's fix of the infinite extremes, OpenRocket bug 171, a crash found while
+/// porting: OpenRocket's axis becomes infinite there and JFreeChart refuses to draw the chart).
 ///
 /// Deliberate differences: DataPlot's (the user's decisions U-M3-6a and U-M4-6). In particular a
 /// click on a legend entry hides or shows its series, and pointing at it brings that series

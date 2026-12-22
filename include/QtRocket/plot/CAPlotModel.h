@@ -82,7 +82,7 @@ class Unit;
 /// - A row without components chosen has no series (Java: NullPointerException; the plot panel
 ///   always chooses).
 /// - The axes' ranges are CAPlotConfiguration's (bug 131 fixed, NaN and infinite extremes
-///   replaced), so that the plot can always be drawn.
+///   replaced: OpenRocket bug 171), so that the plot can always be drawn.
 class CAPlotModel
 {
 public:
