@@ -6,10 +6,12 @@
 #     free OpenGL call or address of one, QOpenGLWidget, QOpenGLWindow, QOpenGLContext and QOffscreenSurface only in
 #     the area figure3d and the gl suites, whose suites are named with OpenGl).
 # lint.no-qttest-macros (cmake/CheckNoQtTestMacros.cmake): none of QtTest's assertion macros in tests/gui.
-# lint.ctest-names (cmake/CheckCtestNames.cmake): no test of the core's test program is named by the bytes of its
-#     parameter, which change from one build to the next ("<N>-byte object <...>": a parameter's type without a
-#     PrintTo()); lint.ctest-names-gui the same of the GUI's. Each runs its built program with --gtest_list_tests, as
-#     ctest's discovery does; the GUI's carries the label gui too, so that each half of CI's split jobs (tidy-core and
+# lint.ctest-names (cmake/CheckCtestNames.cmake): every value-parameterised test of the core's test program has a
+#     ctest name of its own that stays from one build to the next: none named by the bytes of its parameter ("<N>-byte
+#     object <...>": a parameter's type without a PrintTo()) or by an address, no two tests of one suite and test
+#     named by one printed text, no ';', '#' or backslash in a printed text, and at least one such test listed;
+#     lint.ctest-names-gui the same of the GUI's. Each runs its built program with --gtest_list_tests, as ctest's
+#     discovery does; the GUI's carries the label gui too, so that each half of CI's split jobs (tidy-core and
 #     tidy-gui, asan-core and asan-gui), which builds only its own programs, runs the one whose program it built.
 # The GUI's smoke test (gui.version, tests/gui/CMakeLists.txt) carries the label too.
 foreach(lint IN ITEMS layers no-qttest-macros)
@@ -60,7 +62,7 @@ function(lint_plant_test tree lint)
     else()
         set(script ${PROJECT_SOURCE_DIR}/cmake/CheckCtestNames.cmake)
         set(input -DLISTING=${plants}/${tree}/listing.txt)
-        set(failure "lint\\.ctest-names: tests of listing\\.txt named by the bytes")
+        set(failure "lint\\.ctest-names: tests of listing\\.txt named by what changes")
     endif()
     if(ARGC GREATER 2)
         set(name lint.${lint}-catches-${tree})
@@ -323,8 +325,12 @@ lint_plant_test(qverify no-qttest-macros "tests/gui/util/MakeChildTests\\.cpp:3:
 lint_plant(qtry-compare tests/gui/GuiTestSupport.h "// QTRY_COMPARE_WITH_TIMEOUT(a, b, 50)")
 lint_plant_test(qtry-compare no-qttest-macros "tests/gui/GuiTestSupport\\.h:1: QTRY_COMPARE_WITH_TIMEOUT in:")
 # The ctest names (lint.ctest-names): listings as GoogleTest prints them (--gtest_list_tests). One that names every test
-# by a printed text, with a typed suite and a text that only speaks of bytes, and two whose parameters print as their
-# bytes (as 628 tests of the core did until Milestone 7 gave their types a PrintTo()), one with Windows' line ends.
+# by a printed text of its own, with a typed suite, a text that only speaks of bytes, a short hexadecimal number,
+# quotes, and one text printed by two tests of a suite and by a test of another suite (three ctest names); then one
+# violation per listing: two whose parameters print as their bytes (as 628 tests of the core did until Milestone 7
+# gave their types a PrintTo()), one with Windows' line ends, one an address, one a text printed by two tests of one
+# suite and test (one of them disabled: ctest drops DISABLED_), one a '#', one a backslash, and one without any
+# parameterised test. A pattern names a ';' as '.' (a ';' in a test's property separates a list).
 lint_plant(clean-listing listing.txt "Running main() from gtest_main.cc
 SimulationOptions.
   DefaultsAreOpenRockets
@@ -335,6 +341,11 @@ Table/NonFiniteConditions.
 Typed/0.  # TypeParam = int
   Works
 Sizes/ObjectSize.
+  Holds/Eight  # GetParam() = an 8-byte object, 4-byte objects
+  Fits/Eight  # GetParam() = an 8-byte object, 4-byte objects
+  Holds/Colour  # GetParam() = colour 0xFF8800
+  Holds/Quoted  # GetParam() = \"trapezoid.png\"
+Sizes/OtherSize.
   Holds/Eight  # GetParam() = an 8-byte object, 4-byte objects")
 lint_plant_test(clean-listing ctest-names)
 lint_plant(bytes listing.txt "Probe/GravityElements.\r
@@ -346,9 +357,34 @@ lint_plant(tuple listing.txt "Table/NonFiniteConditions.
   AreNotApplied/LaunchrodlengthNaN  # GetParam() = (128-byte object <0F-00 00-00 00-00 00-00>, 0)")
 lint_plant_test(tuple ctest-names
     "Table/NonFiniteConditions\\.AreNotApplied/LaunchrodlengthNaN: GetParam\\(\\) = \\(128-byte object <0F-00")
-# A test program that is not there fails the lint (the real lints name a built program).
+lint_plant(address listing.txt "Pointers/Holder.
+  Holds/Null  # GetParam() = (0x55d4c8a0b2c0, 3)")
+lint_plant_test(address ctest-names
+    "Pointers/Holder\\.Holds/Null: GetParam\\(\\) = \\(0x55d4c8a0b2c0, 3\\) \\(an address")
+lint_plant(duplicate listing.txt "Sizes/ObjectSize.
+  Holds/First  # GetParam() = eight
+  DISABLED_Holds/Second  # GetParam() = eight")
+lint_plant_test(duplicate ctest-names
+    "Sizes/ObjectSize\\.DISABLED_Holds/Second: GetParam\\(\\) = eight \\(the ctest name of Sizes/ObjectSize\\.Holds/First")
+lint_plant(hash listing.txt "Cases/Numbered.
+  Loads/Second  # GetParam() = case #2")
+lint_plant_test(hash ctest-names
+    "Cases/Numbered\\.Loads/Second: GetParam\\(\\) = case #2 \\(a '.', '#' or backslash")
+lint_plant(backslash listing.txt "Cases/Paths.
+  Loads/Windows  # GetParam() = C:\\cases")
+lint_plant_test(backslash ctest-names
+    "Cases/Paths\\.Loads/Windows: GetParam\\(\\) = C:.cases \\(a '.', '#' or backslash")
+# A listing without any parameterised test fails the lint, as a program whose listing the lint could no longer read
+# would; so does a test program that is not there (the real lints name a built program).
+lint_plant(unparameterised listing.txt "SimulationOptions.
+  DefaultsAreOpenRockets")
+add_test(NAME lint.ctest-names-catches-unparameterised
+    COMMAND ${CMAKE_COMMAND} -DLISTING=${plants}/unparameterised/listing.txt
+        -P ${PROJECT_SOURCE_DIR}/cmake/CheckCtestNames.cmake)
+set_tests_properties(lint.ctest-names-catches-unparameterised PROPERTIES LABELS lint
+    PASS_REGULAR_EXPRESSION "CMake Error.*lint\\.ctest-names: no parameterised test listed by listing\\.txt")
 add_test(NAME lint.ctest-names-catches-no-program
     COMMAND ${CMAKE_COMMAND} -DPROGRAM=${plants}/no-program/QtRocket_no_tests
         -P ${PROJECT_SOURCE_DIR}/cmake/CheckCtestNames.cmake)
 set_tests_properties(lint.ctest-names-catches-no-program PROPERTIES LABELS lint
-    PASS_REGULAR_EXPRESSION "CMake Error.*lint\\.ctest-names: the test program.*QtRocket_no_tests.*does not exist")
+    PASS_REGULAR_EXPRESSION "CMake Error.*lint\\.ctest-names: no test program at.*QtRocket_no_tests")

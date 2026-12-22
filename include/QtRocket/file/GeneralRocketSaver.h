@@ -84,9 +84,9 @@ class Preferences;
 /// archive), the design's when the file could not be written or renamed (a target that is a
 /// directory, or that is open in another program on Windows).
 ///
-/// The caller (the command line, later the GUI) sets the document's file and its saved state
-/// after a successful save (OpenRocketDocument::setFile(), setSaved(true)), as OpenRocket's
-/// BasicFrame does: the saver does not.
+/// The caller (the command line; the GUI's main/DocumentFileOperations) sets the document's file
+/// and its saved state after a successful save (OpenRocketDocument::setFile(), setSaved(true)),
+/// as OpenRocket's BasicFrame does: the saver does not.
 ///
 /// The warnings and the errors of the last save are getWarnings() and getErrors(), and its missing
 /// decal image getMissingDecal(); all three are cleared when a save begins, a save() that fails

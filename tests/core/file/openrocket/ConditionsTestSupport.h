@@ -403,11 +403,19 @@ struct ConditionsCase
 
 /// What GoogleTest prints for a case: its probe's name ("cond: random seeds"), which ctest makes
 /// the end of the test's name (its bytes would hold addresses, which change from one build to the
-/// next).
+/// next), without the characters a ctest name avoids (quotes, '#', ';', brackets and backslashes:
+/// "s1: legacy wind elements in the saver's order" prints "... in the savers order").
 // NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
 inline void PrintTo(const ConditionsCase& conditionsCase, std::ostream* out)
 {
-    *out << conditionsCase.name;
+    constexpr std::string_view kAvoided = "'\"#;[]\\";
+    for (const char c : conditionsCase.name)
+    {
+        if (kAvoided.find(c) == std::string_view::npos)
+        {
+            *out << c;
+        }
+    }
 }
 
 /// The name of the test of @p caseName: its words run together, each with a capital, and a

@@ -3,8 +3,9 @@
 // The custom-expression replay goldens: OpenRocket's custom expressions over the stored flights of
 // example designs, which tools/openrocket-expression-parser (its part "custom",
 // CustomExpressionDumper.java) writes into tests/data/goldens/custom-expressions (see its
-// README.md). Test-only, Qt-free: QtRocket_test_support, so that the core's tests of the custom
-// expressions and later the GUI's can compare with the same files.
+// README.md). Test-only, Qt-free: QtRocket_test_support, for the core's tests of the custom
+// expressions (the GUI's tests check a run's custom expression column against the flight's
+// altitude instead: tests/gui/CustomExpressionColumnChecks.h).
 //
 // Each file, replay-<example>.json, is the stored flight data of the first simulation of one
 // example (data/examples, kCustomExpressionReplayExamples) replayed through OpenRocket's

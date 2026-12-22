@@ -4,8 +4,8 @@
 // the gui-pins family figure3d-meshes records OpenRocket's (tools/openrocket-gui-pins/
 // figure3d-meshes, MeshPinsProbe.snapshotJson(); README.md, "figure3d-meshes", "A snapshot"), and
 // their differences from the pins within the tolerances of decision O-M6-12, so that the builder's
-// golden (Figure3DMeshGolden) and later the GUI's 3D tests compare whole snapshots without
-// writing their own loops:
+// golden (Figure3DMeshGolden) compares whole snapshots without writing its own loops (the tube
+// generators' golden, TubeGeneratorsGolden, takes the primitives below):
 // - a snapshot as the checks' values: per drawn component (by its tree index) its parts, its
 //   instances with their model matrices and world bounds (JOML's transformAab() of the mesh's
 //   bounds), its fin faces' outline and its motor, and the totals;

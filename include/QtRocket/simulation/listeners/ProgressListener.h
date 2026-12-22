@@ -15,8 +15,10 @@ class SimulationStatus;
 ///
 /// An addition: OpenRocket has no such listener in its core; its simulation dialog has a
 /// private one (SimulationProgressListener in swing's SimulationRunDialog), which reads the
-/// altitude, the velocity and the flags of the status after each step. This is that listener
-/// for the command line and the later GUI.
+/// altitude, the velocity and the flags of the status after each step. Neither the command line
+/// nor the GUI reports through this one (the GUI's runs sample their progress with
+/// RunSampleListener, the port of Java's): the tests use it, the core's tests of runs and runners
+/// and the GUI's SimulationRunTestSupport (a listener that acts at a step or fails a run).
 ///
 /// Not a system listener, as OpenRocket's is not (it lives in simulation/listeners/, not in
 /// simulation/listeners/system/). So the coast simulation that the engine runs to find the
