@@ -179,7 +179,13 @@ simulation, and the file choosers are the test script's) and, for version 4, `De
 `AppearanceSteps`, `DesignTab` and `DesignQuestions` drive OpenRocket's, and, for version 5, `DesignView3DExitGolden`
 in `tests/gui/exit/`, which drives QtRocket's design view with its 3D view (on the tests' headless 3D surface, sized as
 the record's 3D view) as `DesignView3D` drives OpenRocket's, each click at a point its own camera picks the step's
-component at. After every step they compare what
+component at, and, for version 6, `AnalysisToolsExitGolden` in `tests/gui/exit/analysis_tools_exit_tests.cpp`, whose
+driver `AnalysisToolsScenario` (on the driver of version 4, in the application's own window, whose request files serve
+the Tools menu's items) drives QtRocket's custom expressions dialog with its Expression Builder and selectors, the
+settings dialog's "Add extension" menu and configurators, the Monte Carlo setup dialog, the component analysis dialog
+and the Rocket optimization dialog (its run to its end, on the GUI thread: a stability goal flies nothing) as
+`AnalysisTools`, `MonteCarloSetup`, `ComponentAnalysisConditions` and `RocketOptimization` drive OpenRocket's, and
+refuses the steps the tool refuses (`AnalysisToolsScenarioTest` checks it). After every step they compare what
 QtRocket's GUI shows with the step's record (`guiRecordDifferences()` of `GoldenGuiReference.h`; a record
 of versions 2 and 3 after `guiExpectedRecord()`, which makes the expected differences, and in version 3
 the Undo item after the cancelled New simulation, which the exit test lists), and then compare the save
