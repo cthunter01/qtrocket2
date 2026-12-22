@@ -9,6 +9,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -51,6 +52,8 @@ import info.openrocket.swing.gui.customexpression.CustomExpressionPanel;
 import info.openrocket.swing.gui.customexpression.ExpressionBuilderDialog;
 import info.openrocket.swing.gui.customexpression.OperatorSelector;
 import info.openrocket.swing.gui.customexpression.VariableSelector;
+import info.openrocket.swing.gui.dialogs.optimization.GeneralOptimizationDialog;
+import info.openrocket.swing.gui.scalefigure.RocketPanel;
 import info.openrocket.swing.gui.simulation.SimulationConfigDialog;
 import info.openrocket.swing.gui.util.Icons;
 
@@ -69,6 +72,12 @@ import info.openrocket.swing.gui.util.Icons;
  * :734-832): an item of the "Add extension" menu (an extension's own item or one of "Copy extension"), a row's
  * Configure and Delete, each configurator (AbstractSwingSimulationExtensionConfigurator: an APPLICATION_MODAL dialog
  * closed with its Close button) answered.</li>
+ * <li>The Monte Carlo settings (MonteCarloSetup): the Flight simulations tab's Monte Carlo action on the selected
+ * simulation, its setup dialog (LandingDispersionDialog, APPLICATION_MODAL) answered and closed without a run.</li>
+ * <li>The component analysis' conditions (ComponentAnalysisConditions): Tools &gt; Component analysis, the General
+ * tab's conditions typed with Worst off, and the dialog closed, in one step; the design view keeps the conditions.</li>
+ * <li>Tools &gt; Rocket optimization (RocketOptimization): OpenRocket's modeless GeneralOptimizationDialog, open across
+ * its steps (the settings, Start and the run to its end, Apply optimization, Close), a stability optimization only.</li>
  * </ul>
  * <p>
  * QtRocket's fixes of OpenRocket's bugs the steps meet (README.md, "QtRocket's fixes of OpenRocket's bugs (version
@@ -84,12 +93,14 @@ import info.openrocket.swing.gui.util.Icons;
  * <p>
  * The records' members of version 6 (README.md, "state.json", version 6): "customExpressions" (the document's, as the
  * saver writes them), "simulationExtensions" (each simulation's extensions, their ids and configurations as the saver
- * writes them) in every record, and "customExpressionsDialog" (its rows) while that dialog is open.
+ * writes them), "landingDispersionSettings" (each simulation's Monte Carlo settings as the saver writes them),
+ * "cpConditions" and "figureRotation" (what the component analysis leaves on the design view) in every record, and
+ * "customExpressionsDialog" (its rows) or "optimizationDialog" (what it shows) while that dialog is open.
  * <p>
- * The machinery for the steps of Milestone 7's other tools (the plan's V2: the Monte Carlo settings, the component
- * analysis, the optimizer): a kind appended to Scenario.Kind after CLOSE is an analysis kind (Scenario.ANALYSIS_KINDS)
- * that {@link #run} dispatches; a modeless dialog of the Tools menu is a {@link ToolDialog} that {@link #run} keeps open
- * across its own steps, whose record member {@link #record} adds; {@link #check} checks each step's record.
+ * A kind of Scenario.Kind from CUSTOM_EXPRESSIONS on is an analysis kind (Scenario.ANALYSIS_KINDS) that {@link #run}
+ * dispatches; a modeless dialog of the Tools menu that stays open across steps is a {@link ToolDialog}, whose steps
+ * are the only ones while it is open and whose record member {@link #record} adds; {@link #check} checks each step's
+ * record.
  * <p>
  * Every method runs on the event dispatch thread.
  */
@@ -105,8 +116,18 @@ final class AnalysisTools {
 			Scenario.Kind.EDIT_EXPRESSION, Scenario.Kind.DELETE_EXPRESSION, Scenario.Kind.MOVE_EXPRESSION,
 			Scenario.Kind.CLOSE);
 
+	/** The steps done in the open Rocket optimization dialog. */
+	private static final Set<Scenario.Kind> OPTIMIZATION_STEPS = EnumSet.of(Scenario.Kind.OPTIMIZATION_SETUP,
+			Scenario.Kind.START_OPTIMIZATION, Scenario.Kind.APPLY_OPTIMIZATION, Scenario.Kind.CLOSE);
+
 	/** The steps that need an open dialog of the Tools menu (each one's own steps: {@link ToolDialog#steps()}). */
-	private static final Set<Scenario.Kind> IN_DIALOG_STEPS = EnumSet.copyOf(CUSTOM_EXPRESSION_STEPS);
+	private static final Set<Scenario.Kind> IN_DIALOG_STEPS;
+
+	static {
+		EnumSet<Scenario.Kind> steps = EnumSet.copyOf(CUSTOM_EXPRESSION_STEPS);
+		steps.addAll(OPTIMIZATION_STEPS);
+		IN_DIALOG_STEPS = Collections.unmodifiableSet(steps);
+	}
 
 	/** The member of a settings dialog's edit that is an edit of the simulation extensions (isExtensionEdit()). */
 	private static final Set<String> EXTENSION_EDITS = Set.of("extensionMenu", "configureExtension", "deleteExtension");
@@ -127,6 +148,10 @@ final class AnalysisTools {
 	private final OpenRocketDocument document;
 	/** The owner of the Tools menu's dialogs: the design view's frame (the window's). */
 	private final Window owner;
+	/** The design view, whose conditions of the CP the component analysis sets. */
+	private final RocketPanel rocketPanel;
+	/** The Flight simulations tab, whose Monte Carlo action a step performs. */
+	private final SimulationsTab simulationsTab;
 	/** The machinery that answers the Tools menu's modal dialogs (the Expression Builder, the selectors). */
 	private final DesignQuestions questions;
 	private ToolDialog open = null;
@@ -136,21 +161,28 @@ final class AnalysisTools {
 	private JsonArray expressionsAtStepStart = new JsonArray();
 
 	/**
-	 * The analysis tools of the window of @p document, whose Tools menu's dialogs are owned by @p designTab's frame; the
-	 * files an answer names are relative to @p repository, a save chooser's below @p exportDirectory (DesignQuestions).
+	 * The analysis tools of the window of @p document, whose Tools menu's dialogs are owned by @p designTab's frame and
+	 * whose Monte Carlo action is @p simulationsTab's; the files an answer names are relative to @p repository, a save
+	 * chooser's below @p exportDirectory (DesignQuestions). The component analysis dialog a run before left (its static
+	 * singleton and retained settings) is forgotten.
 	 */
-	AnalysisTools(OpenRocketDocument document, DesignTab designTab, Path repository, Path exportDirectory) {
+	AnalysisTools(OpenRocketDocument document, DesignTab designTab, SimulationsTab simulationsTab, Path repository,
+			Path exportDirectory) {
 		this.document = document;
 		this.owner = designTab.window();
+		this.rocketPanel = designTab.rocketPanel();
+		this.simulationsTab = simulationsTab;
 		this.questions = new DesignQuestions(document, repository, exportDirectory);
+		ComponentAnalysisConditions.reset();
 	}
 
-	/** Closes the open dialog of the Tools menu (the window closes). */
+	/** Closes the open dialog of the Tools menu (the window closes) and the component analysis dialog. */
 	void dispose() {
 		if (open != null) {
 			open.dialog().dispose();
 			open = null;
 		}
+		ComponentAnalysisConditions.reset();
 	}
 
 	/** Before a step. */
@@ -202,6 +234,14 @@ final class AnalysisTools {
 			case MOVE_EXPRESSION -> rowClick(step.row(), "up".equals(step.direction()) ? Icons.UP : Icons.DOWN,
 					"up".equals(step.direction()) ? "Up" : "Down");
 			case CLOSE -> close();
+			case LANDING_DISPERSION -> landingDispersion(step.answer());
+			case COMPONENT_ANALYSIS -> questions.asked().add(ComponentAnalysisConditions.run(document, rocketPanel,
+					step.answer()));
+			case ROCKET_OPTIMIZATION -> open = new ToolDialog(RocketOptimization.WINDOW, RocketOptimization.open(document,
+					owner), OPTIMIZATION_STEPS, RocketOptimization.closeText());
+			case OPTIMIZATION_SETUP -> RocketOptimization.setup(optimizationDialog(), step.edits());
+			case START_OPTIMIZATION -> RocketOptimization.start(questions, optimizationDialog());
+			case APPLY_OPTIMIZATION -> RocketOptimization.apply(optimizationDialog());
 			default -> throw new IllegalStateException("no step of the analysis tools: " + kind.name);
 		}
 		if (CUSTOM_EXPRESSION_STEPS.contains(kind)) {
@@ -235,6 +275,23 @@ final class AnalysisTools {
 			throw new IllegalStateException("Close left the dialog " + open.window() + " open");
 		}
 		open = null;
+	}
+
+	/** The open Rocket optimization dialog (the step's kind is one of its steps). */
+	private GeneralOptimizationDialog optimizationDialog() {
+		return (GeneralOptimizationDialog) open.dialog();
+	}
+
+	/**
+	 * The Flight simulations tab's Monte Carlo action on its selected simulation (SimulationPanel.landingDispersion():
+	 * exactly one row selected, landingDispersionAction enabled), its setup dialog answered with @p answer
+	 * (MonteCarloSetup) and closed without a run.
+	 */
+	private void landingDispersion(JsonObject answer) {
+		Simulation simulation = simulationsTab.selectedSimulation();
+		questions.operation(() -> simulationsTab.performAction("landingDispersionAction"), List.of(
+				new DesignQuestions.Pending("the answer to the Monte Carlo dialog", d -> MonteCarloSetup.answer(questions,
+						d, simulation, answer))));
 	}
 
 	/**
@@ -1051,13 +1108,21 @@ final class AnalysisTools {
 	// ------------------------------------------------------------------ the record
 
 	/**
-	 * Version 6's members of a step's record: "customExpressions" and "simulationExtensions" (every record), and
+	 * Version 6's members of a step's record: "customExpressions", "simulationExtensions", "landingDispersionSettings"
+	 * (MonteCarloSetup.settings()), "cpConditions" and "figureRotation" (ComponentAnalysisConditions) in every record;
 	 * "customExpressionsDialog" while that dialog is open: {"title", "rows": [{"name", "symbol": the labels' texts as
-	 * shown (with their spaces), "unit": the unit selector's text, "up", "down": the Up and Down buttons shown}]}.
+	 * shown (with their spaces), "unit": the unit selector's text, "up", "down": the Up and Down buttons shown}]}; and
+	 * "optimizationDialog" while that dialog is open (RocketOptimization.state()).
 	 */
 	void record(JsonObject object) {
 		object.add("customExpressions", customExpressions(document));
 		object.add("simulationExtensions", simulationExtensions(document));
+		object.add("landingDispersionSettings", MonteCarloSetup.settings(document));
+		object.add("cpConditions", ComponentAnalysisConditions.cpConditions(rocketPanel));
+		object.addProperty("figureRotation", ComponentAnalysisConditions.figureRotation(rocketPanel));
+		if (open != null && open.window().equals(RocketOptimization.WINDOW)) {
+			object.add("optimizationDialog", RocketOptimization.state(open.dialog()));
+		}
 		if (open != null && open.window().equals(CUSTOM_EXPRESSIONS_WINDOW)) {
 			JsonObject state = new JsonObject();
 			state.addProperty("title", open.dialog().getTitle());
@@ -1185,16 +1250,26 @@ final class AnalysisTools {
 	/**
 	 * The checks of a step of the analysis tools (README.md, "The checks (version 6)"): Tools &gt; Custom expressions and
 	 * Close change no custom expression; New expression and Edit with OK change the custom expressions, with Cancel
-	 * they leave them as they were (bug 150's restored expression too); Delete, Up and Down change them; no step of the
-	 * custom expressions dialog changes the component tree or the simulations.
+	 * they leave them as they were (bug 150's restored expression too); Delete, Up and Down change them; the Monte Carlo
+	 * step changes its simulation's Monte Carlo settings, the component analysis the design view's conditions of the CP,
+	 * the optimization dialog's settings and Start what the dialog shows, Apply optimization the component tree. No step
+	 * of the analysis tools changes the simulations (their extensions included), and each changes nothing else of what
+	 * the record holds of the design: the component tree (but Apply optimization), the custom expressions (but the steps
+	 * of their dialog), the Monte Carlo settings (but the Monte Carlo step) and the CP's conditions (but the component
+	 * analysis).
 	 */
 	static void check(Scenario.Step step, JsonObject previous, JsonObject current, String name) {
-		boolean treeChanged = !current.get("treeSha256").equals(previous.get("treeSha256"));
-		boolean simulationsChanged = !current.get("simulations").equals(previous.get("simulations"))
-				|| !current.get("simulationExtensions").equals(previous.get("simulationExtensions"));
-		boolean expressionsChanged = !current.get("customExpressions").equals(previous.get("customExpressions"));
+		boolean treeChanged = changed(previous, current, "treeSha256");
+		boolean simulationsChanged = changed(previous, current, "simulations")
+				|| changed(previous, current, "simulationExtensions");
+		boolean expressionsChanged = changed(previous, current, "customExpressions");
+		boolean settingsChanged = changed(previous, current, "landingDispersionSettings");
+		boolean conditionsChanged = changed(previous, current, "cpConditions")
+				|| changed(previous, current, "figureRotation");
+		boolean optimizationChanged = changed(previous, current, "optimizationDialog");
 		boolean cancelled = step.answer() != null && "cancel".equals(Questions.string(step.answer(), "button"));
-		switch (step.kind()) {
+		Scenario.Kind kind = step.kind();
+		switch (kind) {
 			case CUSTOM_EXPRESSIONS, CLOSE -> {
 				if (expressionsChanged) {
 					throw new IllegalStateException(name + " changed the custom expressions");
@@ -1215,13 +1290,53 @@ final class AnalysisTools {
 					throw new IllegalStateException(name + " left the custom expressions as they were");
 				}
 			}
+			case LANDING_DISPERSION -> {
+				if (!settingsChanged) {
+					throw new IllegalStateException(name + " left the simulation's Monte Carlo settings as they were: it"
+							+ " checks nothing");
+				}
+			}
+			case COMPONENT_ANALYSIS -> {
+				if (!conditionsChanged) {
+					throw new IllegalStateException(name + " left the design view's conditions of the CP as they were:"
+							+ " it checks nothing");
+				}
+			}
+			case ROCKET_OPTIMIZATION -> {
+				// The dialog opens: what it shows is the record's "optimizationDialog".
+			}
+			case OPTIMIZATION_SETUP, START_OPTIMIZATION -> {
+				if (!optimizationChanged) {
+					throw new IllegalStateException(name + " left the Rocket optimization dialog as it was: it checks"
+							+ " nothing");
+				}
+			}
+			case APPLY_OPTIMIZATION -> {
+				if (!treeChanged) {
+					throw new IllegalStateException(name + " left the design as it was: it checks nothing");
+				}
+			}
 			default -> throw new IllegalStateException(name + " is no step the analysis tools check");
 		}
-		if (treeChanged) {
+		if (treeChanged && kind != Scenario.Kind.APPLY_OPTIMIZATION) {
 			throw new IllegalStateException(name + " changed the component tree");
 		}
 		if (simulationsChanged) {
 			throw new IllegalStateException(name + " changed the simulations");
 		}
+		if (expressionsChanged && !CUSTOM_EXPRESSION_STEPS.contains(kind)) {
+			throw new IllegalStateException(name + " changed the custom expressions");
+		}
+		if (settingsChanged && kind != Scenario.Kind.LANDING_DISPERSION) {
+			throw new IllegalStateException(name + " changed the Monte Carlo settings");
+		}
+		if (conditionsChanged && kind != Scenario.Kind.COMPONENT_ANALYSIS) {
+			throw new IllegalStateException(name + " changed the design view's conditions of the CP");
+		}
+	}
+
+	/** Whether the member @p key of the records differs (absent and present differ). */
+	private static boolean changed(JsonObject previous, JsonObject current, String key) {
+		return !java.util.Objects.equals(previous.get(key), current.get(key));
 	}
 }

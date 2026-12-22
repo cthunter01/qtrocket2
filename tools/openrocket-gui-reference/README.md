@@ -46,9 +46,13 @@ Six schemas of scenarios:
   (`ExpressionBuilderDialog`) and its Operator Selector and Variable Selector, a row's Delete, Up and Down, and Close;
   and in the answers of the simulation settings dialog (version 3's) the simulation extensions of its Simulation options
   tab: an item of the "Add extension" menu (an extension's own or one of "Copy extension") with its configurator
-  (Air-start, Roll Control, Stop Simulation), a row's Configure and Delete; the records hold the document's custom
-  expressions and every simulation's extensions as the saver writes them, the custom expressions dialog's rows and
-  every dialog as it opened and as the answer left it (see
+  (Air-start, Roll Control, Stop Simulation), a row's Configure and Delete; the Flight simulations tab's Monte Carlo
+  button (`LandingDispersionDialog`, its settings closed without a run); Tools > Component analysis
+  (`ComponentAnalysisDialog`: its conditions typed, which the design view keeps); and Tools > Rocket optimization
+  (`GeneralOptimizationDialog`: a stability optimization run to its end with OpenRocket's own threads, Apply
+  optimization); the records hold the document's custom expressions, every simulation's extensions and Monte Carlo
+  settings as the saver writes them, the design view's conditions of the CP, the custom expressions and optimization
+  dialogs while they are open, and every dialog as it opened and as the answer left it (see
   [Version 6: the analysis tools](#version-6-the-analysis-tools)).
 
 Each scenario directory holds:
@@ -85,7 +89,9 @@ Files of the tool:
   and their record; `DesignTab` has version 5's View settings controls and the Graphics page) and `Edt` (the Swing
   work of a step that runs on the tool's own thread), and for version 6 `AnalysisTools` (the analysis tools: the Tools
   menu's dialogs, their steps and their record, and the simulation settings dialog's edits of the extensions, which
-  `SimulationQuestions` hands it).
+  `SimulationQuestions` hands it), `MonteCarloSetup` (the Monte Carlo setup dialog and the simulations' Monte Carlo
+  settings), `ComponentAnalysisConditions` (Tools > Component analysis and the design view's conditions of the CP)
+  and `RocketOptimization` (Tools > Rocket optimization, its settings, run and Apply).
 - `src/main/resources/logback.xml`: keeps OpenRocket's log to its warnings and errors.
 
 QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 5).
@@ -196,8 +202,9 @@ two runs wrote the same `rocket.ork` and `state.json`. A run of the from-scratch
 Gradle has compiled OpenRocket (the first build takes a minute or two), one of a scenario of version 2, 3 or 4 about
 ten to twenty (`generate.sh --check` of the five scenarios of versions 1 to 4: about a minute and a half), one of
 the scenario of version 5 about fifty (its three runs make OpenRocket's live 3D view on llvmpipe, and its clicks wait
-for RocketPanel's click counter, below), one of a scenario of version 6 about ten (a draft of the custom expressions'
-and the extensions' steps: about seven seconds a run of its three runs, `generate.sh` of it about sixteen).
+for RocketPanel's click counter, below), one of a scenario of version 6 about ten (the draft of `analysis-tools`, 30
+steps with an optimization's three runs on OpenRocket's own threads: about ten seconds a run of its three runs,
+`generate.sh` of it about twenty-five; the default `GUI_REFERENCE_TIMEOUT` holds it many times over).
 
 `--check` writes nothing into the scenario directories: it runs each scenario as usual into the work
 directory and compares the files with the committed ones (`<scenario>/<file>: same` or `DIFFERS`); the
@@ -773,6 +780,37 @@ fix of OpenRocket bug 126 (below). The window has the analysis tools (`AnalysisT
   answered from inside its modal loop: its number rows typed as their spinners' editors commit them (a `DoubleModel`'s
   spinner model's `setValue(String)` after the unit chosen in its unit selector, an `IntegerModel`'s the integer), the
   Roll Control's fin set name typed and committed by its focus loss (its `FocusListener`), then Close.
+- **The Monte Carlo settings** (`landingDispersion`, on the Flight simulations tab, of its one selected simulation): the
+  panel's own Monte Carlo action (`landingDispersionAction`, `SimulationPanel.java:610-619`) opens OpenRocket's real
+  `LandingDispersionDialog` (application-modal) on its setup card, answered from inside its modal loop (`DesignQuestions`'
+  machinery): the run count typed into its spinner's editor and committed (its formatter's bounds, 2 to 100000), the
+  seed typed over the seed field (which shows a random seed, `ThreadLocalRandom`, while the simulation holds no
+  settings: the answer then types one), a row's Distribution chosen in its cell's editor (`DistributionComboBox`, which
+  refuses the log-normal distribution on an additive parameter) and its Spread typed into its cell's editor (JTable's
+  editor of a `Double`) and committed, then Close (`closeDialog()`: the settings read, and stored into the simulation
+  when they differ from those it stored last, `persistSettings()`). No analysis runs: Run is no answer.
+- **The component analysis' conditions** (`componentAnalysis`, on every tab): Tools > Component analysis as
+  `BasicFrame`'s menu item does it (`BasicFrame.java:826`: `ComponentAnalysisDialog.showDialog(document, rocketpanel)`,
+  the application's one modeless dialog, over the design view), its General tab answered and the dialog closed with
+  its Close button, all in the one step: the Worst toggle clicked, a condition's spinner typed after the unit chosen in
+  its unit selector (the spinner model's `setValue(String)`, as a configurator's number). The General tab hands its
+  conditions to the design view (`CAParameters`' listener: `RocketPanel.setCPTheta()`, which also turns the figure to
+  the wind direction, `setCPAOA()`, `setCPMach()`, `setCPRoll()`), which keeps them after the dialog closes
+  (`ComponentAnalysisGeneralPanel.java:546-560`). The dialog's static singleton and retained settings are forgotten
+  when a run's window opens and when it closes (`hideDialog()`).
+- **Tools > Rocket optimization** (`rocketOptimization`, on every tab): as `BasicFrame`'s menu item does it
+  (`BasicFrame.java:832-845`: `new GeneralOptimizationDialog(document, frame)` over a working copy of the design,
+  `OpenRocketDocument.copy()`, shown), owned by the design view's frame, modeless and open across the steps done in it
+  (`optimizationSetup`, `startOptimization`, `applyOptimization`, `close`), the only steps while it is open. Its
+  settings are set as a user sets them: a modifier's node of the "Available parameters" tree clicked and Add clicked,
+  a Minimum or Maximum cell of the "Parameters to optimize" table edited (its `DoubleCellEditor`'s spinner, the text
+  committed through its model, the edit stopped as Enter stops it), the boxes' items chosen, the sought value and the
+  stability limits typed after their units, the stability boxes clicked. Start optimization runs OpenRocket's own
+  optimization (its `OptimizationWorker` thread and the evaluation thread of its `ParallelExecutorCache`), which the
+  step waits for through the dialog's own state, never a sleep: it pumps the event queue (a secondary loop) until the
+  worker's `done()` has run on the event dispatch thread and the Start button, which `done()` disables for 750 ms
+  (`GeneralOptimizationDialog.java:748-756`), is enabled again by its timer. Apply optimization and Close are the
+  dialog's own buttons.
 
 What runs and what is replaced: OpenRocket's own code runs every step of version 6 but these:
 
@@ -781,6 +819,10 @@ What runs and what is replaced: OpenRocket's own code runs every step of version
 | Tools > Custom expressions | `new CustomExpressionDialog(document, frame)` and `setVisible(true)`, as `BasicFrame`'s Tools menu item does (`BasicFrame.java:850-856`), over the design view's frame: the BasicFrame's constructor (its menus) is not run |
 | A field's commit in the Expression Builder and the Roll Control's configurator | The `focusLost` of the field's `FocusListener`s of OpenRocket's code (a Tab or Enter moves the focus on; Swing's own listeners of the caret and the look and feel are left alone) and, for the expression field, the `keyReleased` of its `KeyListener`s of OpenRocket's code after each typed character (`replaceSelection`) |
 | An item of the "Add extension" menu | The item's `doClick` (its action), the menu not shown: "Add extension" (`SimulationOptionsPanel.java:454-460`) shows the popup, whose item a click chooses (`BasicMenuItemUI` hides the menu and runs the action); the tool checks that "Add extension" is shown and enabled and every submenu and the item enabled |
+| Tools > Component analysis | `ComponentAnalysisDialog.showDialog(document, rocketPanel)`, as `BasicFrame`'s Tools menu item calls it (`BasicFrame.java:826`), over the design view |
+| Tools > Rocket optimization | `new GeneralOptimizationDialog(document, frame)` and `setVisible(true)`, as `BasicFrame`'s Tools menu item does (`BasicFrame.java:838-842`), over the design view's frame |
+| A click on a node of the optimization dialog's tree | `JTree.setSelectionPath` with the node's path (the selection a click makes; it shows a node of a collapsed group, as the user's expanding it first) |
+| An edit of a cell of the Monte Carlo dialog's table or the optimization dialog's table | `JTable.editCellAt` (a double click, or a key typed into the cell, starts the edit), the editor's component given the text or the item, then the editor's `stopCellEditing()` (Enter, or the combo box's own action) |
 
 #### QtRocket's fixes of OpenRocket's bugs (version 6)
 
@@ -805,6 +847,15 @@ or records nothing the bug changes:
 | 154: Import of a design that cannot be loaded shows nothing | Import is no step |
 | 155: Insert or Enter without a selected row | The selectors are answered with a row selected |
 | 170: a stored count outside the Stop Simulation's slider ranges stops its configurator from opening | The opened design stores no extension; a typed count outside its row's bounds is refused |
+| 127 to 135, 171: the component analysis' exports, sweeps, plots, component chooser, stage selection and dialogs of other windows | No plot, no export, no sweep, no chooser, no stage selection; the dialog is closed with its own Close in a scenario of one window |
+| 157 to 159: the Monte Carlo results (the run table's sort, an air start's ignition timing, a metric chart's nominal value) | No analysis runs |
+| 160: closing the optimization dialog during a run; 161: Stop before the first value | The run is waited for to its end (Start's step); Stop is no step |
+| 162: OpenRocket's `OpenRocketDocument.copy()` can mark the design modified (QtRocket's never does) | Refused: an opening of the Rocket optimization dialog that changes the design's saved state (open it while the design is modified, as after an edit) |
+| 163: OpenRocket's evaluations copy the simulation into which the dialog writes each step's point, so that one can start from a design a step changed (QtRocket's start from the design as it was at Start) | Refused at Start: chosen modifiers that are clamped or change another value, so that the two can differ. The tool writes, on copies of the working copy's rocket, the unit cube's two corners first and each corner, its middle and the current values over them, and the tree lines must be those of the second point written alone |
+| 164: the results stay after a change of a stability limit or a range (QtRocket clears them) | Refused: a range or a stability limit changed after a run in the dialog |
+| 165: the figure after Reset; 166, 169, 172: Plot path | Reset and Plot path are no steps (nor Save path, which run 4's exits cover) |
+| 167: the range of a negative value | Refused: a modifier whose current value is negative |
+| 168: the goal's tool tip | No tool tip is recorded |
 
 Refused too, although OpenRocket's result could be recorded: the settings dialog's Cancel after an edit of the
 extensions (QtRocket's Cancel undoes the change, `SimulationExtensionList`; OpenRocket's keeps it: end the dialog with
@@ -829,7 +880,43 @@ Besides those of version 4, the recorded run checks every step of version 6:
   configurator's answer is given exactly when the item or Configure opens one (the machinery of version 3);
 - no step of the custom expressions dialog changes the component tree or the simulations; an extension's edit is a
   change of the simulations (the record's `simulationExtensions` too: a configuration may change no extension's name),
-  which the settings dialog's OK then needs (version 3's check).
+  which the settings dialog's OK then needs (version 3's check);
+- the Monte Carlo step needs the window's tab `simulations`, one selected simulation and the action enabled; its
+  answer types a seed while the dialog shows a random one, every member and edit of it changes what the dialog shows (a
+  run count, seed, distribution or spread the dialog shows already is refused, and so is a log-normal distribution on
+  an additive parameter, which the dialog's box refuses), its button is Close, and the step changes the simulation's
+  Monte Carlo settings (`landingDispersionSettings`);
+- the component analysis step opens the one dialog (none open before) and closes it; every edit of its answer changes
+  the General tab (a Worst state shown already, a value shown already or one outside the condition's bounds is
+  refused); at Close, Worst must be off and the wind direction typed (else the design view would keep the worst one),
+  and the design view's four conditions must be the General tab's, the figure turned to the wind direction; the step
+  changes the design view's conditions (`cpConditions`, `figureRotation`);
+- Tools > Rocket optimization opens the dialog without changing the design's saved state, and while it is open only
+  its steps run; every edit of its settings changes what it edits (a modifier chosen already, a value or an item or a
+  box state shown already is refused) and the step changes what the dialog shows (`optimizationDialog`); Start needs a
+  chosen modifier, runs to the end and changes what the dialog shows (its results); Apply optimization changes the
+  component tree;
+- no step of the analysis tools changes the simulations, and of the design's component tree, custom expressions,
+  Monte Carlo settings and conditions of the CP each step changes its own only (Apply optimization the tree, the
+  custom expressions dialog's steps the expressions, the Monte Carlo step the settings, the component analysis the
+  conditions).
+
+Left out of version 6 (plan section 14.6 "Interop": a step that cannot be driven reliably in OpenRocket's GUI or
+replayed in QtRocket's is no step), and why:
+
+- A Monte Carlo analysis (Run, its progress card and Cancel, its results dialog, "Plot cached analysis"): QtRocket
+  draws other samples than OpenRocket's for a seed (the user's U-M7-2), and the trajectories at the default time step
+  are not reproducible across the programs; the core's `MonteCarloGolden` replays OpenRocket's samples instead. "New
+  seed" draws a random seed; "Reset to default" and "All fixed" would be steps of their own (not needed: the edits
+  cover the table).
+- An optimization with a flight goal (a parameter of a flight, as the apogee): its flights are not reproducible across
+  the programs (run 4's `OptimizerFlightGoalGolden` compares one at the stable step); Stop, Reset, Plot path and Save
+  path (bugs 161, 165, 166, 169 and 172; run 4's `OptimizerExitGolden` and `OptimizerSavePathGolden` cover Plot path
+  and Save path).
+- The component analysis' tables (aerodynamic values, which the core's component analysis goldens and
+  `ComponentAnalysisExitGolden` compare within their tolerances, at a wind direction that is last-bit noise while Worst
+  is on), its Plot / Export tab, its component chooser and its stage and configuration boxes (bugs 127 to 135 and
+  171).
 
 ### Determinism
 
@@ -893,7 +980,23 @@ Besides those of version 4, the recorded run checks every step of version 6:
   `Config` is a `LinkedHashMap`, QtRocket's keeps that order too), the order of the configurator's edits, which the
   saver keeps. OpenRocket registers a custom expression's flight data type in a static registry
   (`FlightDataType.getType`), which the warm-up run fills before the recorded and the plain run, the same in every
-  JVM; the key releases carry no time (nothing of the dialog reads it).
+  JVM; the key releases carry no time (nothing of the dialog reads it). The Monte Carlo dialog draws a random seed
+  (`ThreadLocalRandom`) for a simulation without settings, and its "Plot cached" button depends on the analysis cache
+  (static, empty: no analysis runs): no record holds the seed it opened with (the answer types one), nor the button.
+  The component analysis' Worst gives the worst CP's wind direction, last-bit noise for a design whose CP is the same
+  in every direction: no record holds the wind direction while Worst is on (the question's dialog as it opened leaves
+  the field `Theta` out), and the step leaves none on the design view (Worst off at Close, the wind direction typed).
+  The optimizer evaluates on one thread (`ParallelExecutorCache(1)`) and decides on the values, so that its path is
+  the same in every run, but the count of evaluations and the evaluations after the end depend on the threads' timing
+  (they change the "Evaluations:" label and the evaluation history behind Plot path and Save path only): no record
+  holds them. A decision between two values within the last bits of each other could go another way in QtRocket,
+  whose stability differs from OpenRocket's in the last bits, and change the path, which two identical runs of the
+  tool do not show: the scenario's case was checked as `tools/openrocket-analysis`' optimizer family checks its cases
+  (its README, "Near ties": the lazy evaluation list replayed with the optimizer's own decisions, each decision's
+  margin relative to the larger value or the sought one, and each evaluation's margin to a stability limit), over
+  the scenario's design (the design-view-3d reference's save), modifiers, ranges, goal and limits: the smallest margin
+  of a decision is 1.8e-4 (step 8 of 9), of a limit 0.25, against the family's limit of 1e-7. A scenario that changes
+  the case checks the new one the same way.
 - Nothing else depends on the time, the machine or the user: `generate.sh` compares two runs of the
   tool byte for byte.
 
@@ -1368,10 +1471,17 @@ version 5 are none of its), and the steps of the analysis tools:
 | `editExpression` | `row`, `answer` | the Edit button of the dialog's row `row` (0 the first, the document's order), the Expression Builder of its expression answered |
 | `deleteExpression` | `row` | the row's Delete button |
 | `moveExpression` | `row`, `direction` | the row's Up (`"up"`) or Down (`"down"`) button (hidden on the first or the last row) |
-| `close` | | the Close button of the open dialog of the Tools menu |
+| `close` | | the Close button of the open dialog of the Tools menu (the custom expressions or the Rocket optimization dialog) |
+| `landingDispersion` | `answer` | the Flight simulations tab's Monte Carlo button (one row selected): the Monte Carlo setup dialog answered and closed without a run |
+| `componentAnalysis` | `answer` | Tools > Component analysis: the dialog opens (modeless, Worst on), its General tab's conditions are set by `answer` and the dialog is closed, all in the step |
+| `rocketOptimization` | | Tools > Rocket optimization: the Rocket optimization dialog opens (modeless) over a working copy of the design; until `close`, only its steps run |
+| `optimizationSetup` | `edits` | the open Rocket optimization dialog's settings, `[<optimization edit>, ...]` in order (at least one) |
+| `startOptimization` | | its Start optimization: the run, waited for to its end |
+| `applyOptimization` | | its Apply optimization: the design takes the working copy's rocket of the selected simulation (undo item "Apply optimization") |
 
 The custom expressions dialog's steps work on every tab (the Tools menu does); its rows are the document's custom
-expressions in their order.
+expressions in their order. So do the component analysis' and the Rocket optimization dialog's steps; `landingDispersion`
+needs the window's tab `simulations`.
 
 The Expression Builder's answer: `{"name": <the text typed over the name field>, "symbol": ..., "unit": ...,
 "expression": [<expression edit>, ...], "button": "ok" | "cancel"}`, every member but `button` optional, applied in
@@ -1404,6 +1514,39 @@ or `{"field": "finSetName", "text": ...}` (the Roll Control's "Control FinSet Na
 outside the row's bounds, is refused (OpenRocket's models would clamp it; QtRocket's rows' bounds differ where it fixes
 bugs 139 and 140).
 
+The Monte Carlo setup dialog's answer: `{"runs": <the text typed into "Dispersed runs" and committed>, "seed": <the
+text typed over "Master seed">, "edits": [<Monte Carlo edit>, ...], "button": "close"}`, every member but `button`
+optional (`seed` required while the simulation holds no Monte Carlo settings: the field shows a random seed), applied
+in this order, each changing what the dialog shows. A Monte Carlo edit names a row of the "Input spreads" table by its
+parameter as the saver names it (`windspeed`, `winddirection`, `airdensity`, `launchguideangle`,
+`launchguidedirection`, `totalmass`, `cgaxial`, `axialdrag`, `normalforce`, `thrust`, `ignitiondelay`,
+`recoverydrag`, `deploymentdelay`) and has exactly one more member: `{"parameter": ..., "distribution": "normal" |
+"uniform" | "lognormal"}` (the row's Distribution cell edited, its box's item chosen; `lognormal` only on a relative
+parameter: the air density, the mass, the axial drag, the normal force, the thrust, the recovery drag) or
+`{"parameter": ..., "spread": <the text typed into the row's Spread cell, in the row's unit>}` (a spread of 0 leaves
+the parameter out of the settings, `MonteCarloSettings.Builder`). Run, "Plot cached analysis", "New seed" (a random
+seed), "Reset to default" and "All fixed" are no answers.
+
+The component analysis' answer: `{"edits": [<condition edit>, ...], "button": "close"}`, each edit `{"worst": <the
+Worst toggle clicked into that state>}` or `{"field": "Theta" (Wind direction) | "AOA" (Angle of attack) | "Mach" (Mach
+number) | "RollRate" (Roll rate), "text": ..., "unit": <the unit chosen in the field's unit selector first: "°", "°",
+"\u200b" (the Mach number's zero-width space), "°/s" in the default units>}` (a value outside the condition's bounds
+is refused: the wind direction 0 to 360°, the angle of attack 0 to 180°, the Mach number 0 to 6). Before Close, Worst
+must be off and the wind direction typed (a typed wind direction turns Worst off by itself), so that the design view
+keeps no worst wind direction (see [Determinism](#determinism)).
+
+An optimization edit has exactly one member:
+
+| edit | the GUI action |
+|---|---|
+| `{"addModifier": {"component": <a component path>, "modifier": <the modifier's name as the tree shows it: "Length">}}` | the modifier's node below the component's node (in its group "Optimization parameters" for a component with children) of the "Available parameters" tree clicked, then Add: a row of the "Parameters to optimize" table, after the others |
+| `{"range": {"row": n, "column": "min" \| "max", "text": ...}}` | the Minimum or Maximum cell of the table's row `n` (0 the first) edited: the text typed in the row's unit (its Unit, the default unit of the modifier's unit group), committed |
+| `{"simulation": <item>}`, `{"parameter": <item>}` | the "Optimize simulation:" or "Optimized value:" box's item of that text chosen (`"Simulation 1 - wind levels (D12-5 flight)"`, `"Stability (cal)"`, `"Apogee altitude"`; the parameter box starts on "Apogee altitude") |
+| `{"goal": "maximize" \| "minimize" \| "seek"}` | the "Optimization goal:" box's item ("Maximize value", "Minimize value", "Seek value of") |
+| `{"seek": {"text", "unit"}}` | the sought value typed after its unit chosen (shown for the goal `seek`; its units are the parameter's, chosen after the parameter) |
+| `{"minimumStability": {"checked": ...}}`, `{"maximumStability": {"checked": ...}}` | the box "Minimum stability:" or "Maximum stability:" clicked into that state (the minimum is ticked when the dialog opens, at 1 cal; the maximum not, at 5 cal) |
+| `{"minimumStability": {"text", "unit"}}`, `{"maximumStability": {"text", "unit"}}` | its spinner typed after its unit chosen (enabled while the box is ticked) |
+
 Traps of OpenRocket's dialogs that the tool reports, and how to write around them:
 
 - An insertion of a selector is lost by OK unless a character is typed after it (bug 148): end an expression's edits
@@ -1419,6 +1562,15 @@ Traps of OpenRocket's dialogs that the tool reports, and how to write around the
   (bug 137).
 - The open design must hold no custom expression and no extension that meets one of the bugs above; version 5's save
   holds neither.
+- The Monte Carlo dialog of a simulation without settings shows a random seed: type one. A second visit opens with the
+  simulation's settings (its seed too); Close stores what changed only, and a visit that changes nothing is refused.
+- The component analysis' Worst: turn it off and type the wind direction in the same step.
+- Open Tools > Rocket optimization while the design is modified (bug 162). Choose modifiers that are never clamped and
+  change no other value (bug 163: the lengths of a nose cone and a body tube are; a launch lug's outer diameter, which
+  clamps its thickness, is not), and the parameter before the sought value (the parameter sets the value's units).
+  Set the ranges and the stability limits before Start (bug 164), and choose a case without near ties (see
+  [Determinism](#determinism)). The optimizer writes the steps' points into the working copy only: the design changes
+  with Apply optimization.
 
 ## state.json
 
@@ -1730,8 +1882,9 @@ The file of version 4 with `"schemaVersion": 6` (its `reference` as in versions 
 holds are entries of the save, each byte for byte the file of that name next to `rocket.ork`), and `loaded` as in
 version 5 (`documentPreferences`, the design's 3D document preferences as the load gives them with the fix of bug 126,
 and its `toolFixes`). A record has the members of version 4 (no `designView`: version 6 runs on version 4's design
-view; `open` also for the custom expressions dialog, as `{"window": "CustomExpressionDialog"}`; `questions` also the
-questions of version 6; `toolFixes` also the fixes of bugs 126 (the open step's), 136 and 151), and:
+view; `open` also for the custom expressions dialog and the Rocket optimization dialog, as `{"window":
+"CustomExpressionDialog"}` and `{"window": "GeneralOptimizationDialog"}`; `questions` also the questions of version 6;
+`toolFixes` also the fixes of bugs 126 (the open step's), 136 and 151), and:
 
 - `customExpressions`: the document's custom expressions in their order, as OpenRocket's saver writes them
   (`OpenRocketSaver.saveCustomDatatypes`, the texts as they are): `[{"name", "symbol", "unit", "expression"}]`;
@@ -1740,9 +1893,33 @@ questions of version 6; `toolFixes` also the fixes of bugs 126 (the open step's)
   `[[{"id": <the extension's id>, "config": [{"key", "type": "boolean" | "number" | "string" | "list", "value": <the
   text the saver writes, unescaped: Java's toString of the value, "250.0" for a double, "20" for an integer; for a
   list its entries [{"type", "value"}]>}]}]]` (the extensions' names are version 3's `simulations[].extensions`);
+- `landingDispersionSettings`: per simulation of the document, in its order, its Monte Carlo settings as the saver
+  writes them (`OpenRocketSaver.saveLandingDispersionSettings`: `<landingdispersion runs seed>` with an `<uncertainty
+  parameter distribution spread>` per parameter that has one, in the parameters' order; the thread count is not
+  saved), `null` for a simulation without settings: `[{"runs": <a number>, "seed": <a number>, "uncertainties":
+  [{"parameter": <the saver's name: "windspeed">, "distribution": <"normal", "uniform" or "lognormal">, "spread": <SI,
+  Java 17's Double.toString: "0.17453292519943295">}]} | null]`;
+- `cpConditions`: the design view's conditions of its CP, which the component analysis sets and the design view keeps
+  (`RocketPanel.getCPAOA()`, `getCPTheta()`, `getCPMach()`, `getCPRoll()`): `{"aoa", "theta", "mach", "rollRate"}`, each
+  in SI units (radians, radians per second) as Java 17's `Double.toString` writes it, `"NaN"` for a condition no
+  component analysis has set (the design view then computes at an angle of attack of 0, the worst wind direction, the
+  preferences' Mach number and a roll rate of 0); QtRocket's are its window's `DesignPhysics`' `cpAOA()`, `cpTheta()`,
+  `cpMach()` and `cpRoll()`;
+- `figureRotation`: the design view's figure's rotation (`RocketFigure.getRotation()`, radians, Java 17's
+  `Double.toString`), which the component analysis' wind direction sets (`RocketPanel.setCPTheta()`);
 - `customExpressionsDialog` (while that dialog is open): `{"title", "rows": [{"name", "symbol": the row's labels'
   texts as shown, with the space OpenRocket puts on each side, "unit": the row's unit selector's text, "up", "down":
-  the Up and Down buttons shown}]}`.
+  the Up and Down buttons shown}]}`;
+- `optimizationDialog` (while the Rocket optimization dialog is open): what it shows, `{"title", "modifiers":
+  [{"parameter": the row's Parameter cell ("Nose Cone: Length"), "current", "min", "max": the table model's values
+  in the row's unit as Java 17's `Double.toString` writes them (Current: the modifier's value in the working copy's
+  selected simulation, into which the dialog writes each step's point: after a run, the optimum's), "unit": the row's
+  unit}], "simulation", "parameter": the boxes' items, "goal": "maximize", "minimize" or "seek", "seek": {"value": SI,
+  "unit"} (while the sought value shows), "minimumStability", "maximumStability": {"checked": the box, "value": the
+  spinner's value in SI units (metres, also for a value in calibers), "unit": its unit}, "bestValue", "stepCount",
+  "stepSize": the texts of "Best value:", "Step count:" and "Step size:", "start": {"text", "selected"} (the Start
+  optimization toggle), "plotPath", "savePath": the buttons enabled}`. Not the text of "Evaluations:", whose count
+  depends on OpenRocket's threads (see [Determinism](#determinism); QtRocket's count is its lazy one).
 
 The questions of version 6, each as it opened, with `answered` (the same members as the answer left them, before its
 button):
@@ -1762,7 +1939,16 @@ button):
   `{"rows": [{"name": the row's label (the extension's name), "buttons": its buttons by their icons, of
   "configure", "help" and "delete"}], "empty": the line shown without extensions ("No simulation extensions defined";
   left out with some), "copyMenu": the "Copy extension" submenu, [{"simulation": a simulation's submenu's text,
-  "extensions": its items' texts}] (left out while no simulation has an extension)}`.
+  "extensions": its items' texts}] (left out while no simulation has an extension)}`;
+- `landingDispersion` (the Monte Carlo setup dialog): `title`, `runs` (the run count spinner's value), `seed` (the seed
+  field's text; left out of the dialog as it opened while the simulation held no settings: a random seed), `rows` (the
+  "Input spreads" table's rows, in the parameters' order: `{"parameter": the saver's name, "distribution": the saver's
+  name of the row's distribution, "spread": the row's spread in its unit as Java 17's Double.toString writes it,
+  "unit": the Unit cell}`);
+- `componentAnalysis` (the component analysis dialog, opened and closed by its step): `title`, `worst` (the Worst
+  toggle), `fields` (the General tab's conditions in its order, each `{"field": "Theta", "AOA", "Mach" or "RollRate",
+  "value": the model's value in SI units as Java 17's Double.toString writes it, "unit": the unit selector's unit}`;
+  `Theta` left out while Worst is on: the worst wind direction is last-bit noise, see [Determinism](#determinism)).
 
 A member whose value is null is left out (Gson writes a null in an array only), as in the earlier versions. What the save and the reload of the
 scenario's design change is listed by `guiReloadChanges()` as for versions 2 to 5; the reload's custom expressions and

@@ -92,7 +92,8 @@ import info.openrocket.swing.gui.util.SwingPreferences;
  * live 3D view (DesignView3D) and its steps, of which those that wait for the 3D view run on the tool's own thread
  * between beginOffEdtStep and endOffEdtStep (GuiReference.run2). A session of a version 6 scenario (Milestone 7) has
  * the window of version 4 (its design view without the live 3D view) and the analysis tools (AnalysisTools: the Tools
- * menu's dialogs and, in the simulation settings dialog's answers, the simulation extensions), and QtRocket's fix of
+ * menu's dialogs, the Flight simulations tab's Monte Carlo action and, in the simulation settings dialog's answers, the
+ * simulation extensions), and QtRocket's fix of
  * OpenRocket bug 126 in its File &gt; Open (the document preferences of the types integer and double that the file
  * holds, which OpenRocket's loader drops, kept as QtRocket's loader keeps them).
  */
@@ -271,7 +272,7 @@ final class Session {
 				repository, saveDirectory.toPath().resolve("exports"), version >= 6 ? 4 : version) : null;
 		designView3D = version == 5 ? new DesignView3D(document, designTab.rocketPanel(), componentSelectionModel,
 				designTab) : null;
-		analysisTools = version >= 6 ? new AnalysisTools(document, designTab, repository,
+		analysisTools = version >= 6 ? new AnalysisTools(document, designTab, simulationsTab, repository,
 				saveDirectory.toPath().resolve("exports")) : null;
 		if (analysisTools != null) {
 			simulationsTab.questions().setAnalysisTools(analysisTools);
@@ -601,13 +602,16 @@ final class Session {
 
 	/**
 	 * Version 2: the steps of the Motors &amp; Configuration tab need that tab, a click on the component tree
-	 * the design tab; the menus (Edit, Undo, Redo, Save as) and an open dialog work on either.
+	 * the design tab; the menus (Edit, Undo, Redo, Save as) and an open dialog work on either. Version 3: the steps of
+	 * the Flight simulations tab need that tab, and so does version 6's Monte Carlo action.
 	 */
 	private void requireWindowTab(Scenario.Kind kind) {
 		if (Scenario.TAB_KINDS.contains(kind) && !windowTab.equals("flightConfiguration")) {
 			throw new IllegalStateException("the step " + kind.name + " needs the tab flightConfiguration");
 		}
-		if (Scenario.SIMULATION_KINDS.contains(kind) && !windowTab.equals("simulations")) {
+		// Version 6: the Monte Carlo action is the Flight simulations tab's (its selected simulation).
+		if ((Scenario.SIMULATION_KINDS.contains(kind) || kind == Scenario.Kind.LANDING_DISPERSION)
+				&& !windowTab.equals("simulations")) {
 			throw new IllegalStateException("the step " + kind.name + " needs the tab simulations");
 		}
 		if (kind == Scenario.Kind.SELECT && !windowTab.equals("design")) {

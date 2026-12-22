@@ -472,6 +472,13 @@ final class RocketState {
 		return sb.append("]").toString();
 	}
 
+	/** The tree lines of @p rocket alone (dump()'s first lines, no known id): version 6's checks of a design's copies. */
+	static List<String> treeLines(Rocket rocket) {
+		List<String> lines = new ArrayList<>();
+		dumpTree(rocket, 0, java.util.Collections.emptySet(), lines);
+		return lines;
+	}
+
 	static List<String> dump(OpenRocketDocument doc, Set<UUID> known) throws Exception {
 		List<String> lines = new ArrayList<>();
 		Rocket rocket = doc.getRocket();

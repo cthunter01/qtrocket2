@@ -67,8 +67,9 @@ import info.openrocket.swing.startup.GuiModule;
  * simulations tab too), 4 (Milestone 5, the Design tab's configuration dialog, Appearance tab and dialogs too, with
  * a real design view), 5 (Milestone 6, the design view's live 3D view too: OpenRocket's own, LWJGL on the virtual
  * display's GLX) or 6 (Milestone 7, version 4's window and the analysis tools: the custom expressions dialog, the
- * simulation extensions; AnalysisTools) runs OpenRocket's real panels and dialogs on a virtual display (generate.sh runs
- * it under xvfb-run). See README.md.
+ * simulation extensions, the Monte Carlo settings, the component analysis' conditions and the rocket optimizer;
+ * AnalysisTools) runs OpenRocket's real panels and dialogs on a virtual display (generate.sh runs it under xvfb-run).
+ * See README.md.
  *
  * <pre>
  *   GuiReference --scenario &lt;scenario.json&gt; --out &lt;directory&gt; --work &lt;directory&gt;

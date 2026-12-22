@@ -210,6 +210,23 @@ final class SimulationsTab {
 		OpenRocketClipboard.setClipboard(new Simulation[0]);
 	}
 
+	/**
+	 * Version 6: the panel's action @p field performed, which must be enabled (AnalysisTools: the Monte Carlo action,
+	 * landingDispersionAction, whose dialog it answers).
+	 */
+	void performAction(String field) {
+		perform(field);
+	}
+
+	/** Version 6: the simulation of the table's one selected row (an IllegalStateException for none or several). */
+	Simulation selectedSimulation() {
+		if (table.getSelectedRowCount() != 1) {
+			throw new IllegalStateException("the simulations table has " + table.getSelectedRowCount()
+					+ " selected rows, not one");
+		}
+		return document.getSimulation(table.convertRowIndexToModel(table.getSelectedRow()));
+	}
+
 	/** The panel's action @p field, which must be enabled, performed (as its button, menu item or key does). */
 	private void perform(String field) {
 		Action action = (Action) Reflection.get(SimulationPanel.class, panel, field);
