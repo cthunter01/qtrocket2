@@ -89,7 +89,8 @@ import info.openrocket.swing.gui.util.Icons;
  * insertion of a selector followed by OK is lost) and the checks of bugs 144 to 147 and 153 are refused (the expression
  * would not be QtRocket's), and so are an undo or a redo after an edit of the extensions (bug 137: Session), the
  * settings dialog's Cancel after one (QtRocket's Cancel undoes it, OpenRocket's keeps it) and a multi-simulation OK
- * that replaces another simulation's extensions (SimulationQuestions). File &gt; Open's fix of bug 126 is Session's.
+ * that replaces another simulation's extensions (SimulationQuestions). File &gt; Open's fix of bug 126 is Session's,
+ * and so is Apply optimization's of bug 6 (the motor mounts' default ignitions kept: DefaultIgnitions).
  * <p>
  * The records' members of version 6 (README.md, "state.json", version 6): "customExpressions" (the document's, as the
  * saver writes them), "simulationExtensions" (each simulation's extensions, their ids and configurations as the saver

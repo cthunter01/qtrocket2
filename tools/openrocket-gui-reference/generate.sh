@@ -5,7 +5,8 @@
 # (Milestone 4, the Flight simulations tab too), 4 (Milestone 5, the Design tab's configuration dialog, Appearance
 # tab, scale, materials, View settings and decal export too), 5 (Milestone 6, the design view's live 3D view too:
 # OpenRocket's own, LWJGL on the GLX of xvfb-run's display, which must give OpenGL 3.3: Mesa's llvmpipe) or 6
-# (Milestone 7, version 4's window and the analysis tools: the custom expressions dialog, the simulation extensions)
+# (Milestone 7, version 4's window and the analysis tools: the custom expressions dialog, the simulation extensions,
+# the Monte Carlo settings, the component analysis' conditions and a stability optimization with Apply)
 # runs OpenRocket's real panels and dialogs on a virtual display of xvfb-run. See README.md.
 #
 #   tools/openrocket-gui-reference/generate.sh [--check] [<scenario>...]

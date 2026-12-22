@@ -452,6 +452,12 @@ final class Session {
 				simulationsTab.addToolFix(6, "the motor mounts' default ignitions of the state the undo or redo loaded");
 			}
 		}
+		// Version 6: Apply optimization moves the components of a copy of the working copy's rocket into the design,
+		// whose mounts OpenRocket's copy gave new default ignitions (bug 6); QtRocket's copies keep them.
+		if (step.kind() == Scenario.Kind.APPLY_OPTIMIZATION && defaultIgnitions.restoreStepStart()) {
+			simulationsTab.addToolFix(6, "Apply optimization kept the motor mounts' default ignitions (OpenRocket's copy"
+					+ " of the working copy's rocket gives them new ones)");
+		}
 		defaultIgnitions.endStep();
 	}
 

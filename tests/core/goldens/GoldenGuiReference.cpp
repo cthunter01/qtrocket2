@@ -5,6 +5,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <format>
@@ -31,7 +32,15 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/Simulation.h"
+#include "QtRocket/simulation/customexpression/CustomExpression.h"
+#include "QtRocket/simulation/customexpression/CustomExpressionFunctions.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
+#include "QtRocket/simulation/montecarlo/UncertaintySpec.h"
+#include "QtRocket/util/BigDecimal.h"
+#include "QtRocket/util/Config.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/Sha256.h"
@@ -51,7 +60,7 @@ namespace
 using nlohmann::json;
 
 /// The schemas the tool writes, by version (Scenario.SCHEMA_V1 and SCHEMA_V2, GuiReference): the
-/// schema names of version 2 are those of versions 3 to 5 too.
+/// schema names of version 2 are those of versions 3 to 6 too.
 constexpr std::string_view kScenarioSchemaV1  = "gui-from-scratch-scenario";
 constexpr std::string_view kScenarioSchemaV2  = "gui-scenario";
 constexpr std::string_view kReferenceSchemaV1 = "gui-from-scratch-reference";
@@ -63,14 +72,15 @@ constexpr unsigned kV2     = 2U;
 constexpr unsigned kV3     = 4U;
 constexpr unsigned kV4     = 8U;
 constexpr unsigned kV5     = 16U;
-constexpr unsigned kV2On   = kV2 | kV3 | kV4 | kV5;
-constexpr unsigned kV3On   = kV3 | kV4 | kV5;
-constexpr unsigned kV4On   = kV4 | kV5;
+constexpr unsigned kV6     = 32U;
+constexpr unsigned kV2On   = kV2 | kV3 | kV4 | kV5 | kV6;
+constexpr unsigned kV3On   = kV3 | kV4 | kV5 | kV6;
+constexpr unsigned kV4On   = kV4 | kV5 | kV6;
 constexpr unsigned kV1ToV3 = kV1 | kV2 | kV3;
-constexpr unsigned kAll    = kV1 | kV2 | kV3 | kV4 | kV5;
+constexpr unsigned kAll    = kV1 | kV2 | kV3 | kV4 | kV5 | kV6;
 
 /// The newest schema version the tool writes.
-constexpr int kNewestVersion = 5;
+constexpr int kNewestVersion = 6;
 
 /// The bit of version @p version.
 [[nodiscard]] constexpr unsigned versionBit(int version) noexcept
@@ -85,15 +95,18 @@ constexpr int kNewestVersion = 5;
             return kV3;
         case 4:
             return kV4;
-        default:
+        case 5:
             return kV5;
+        default:
+            return kV6;
     }
 }
 
 /// A step kind, its name, the members it takes besides "step" and "note" (separated by blanks;
 /// every one is required but "unit", New Configuration's "answer", the answer of Delete and Cut
 /// of simulations, and click3D's "with", "double" and "answer"), as Scenario.membersOf() of the
-/// tool has them, and the versions it belongs to (Scenario.V1_KINDS to V5_KINDS).
+/// tool has them, and the versions it belongs to (Scenario.V1_KINDS to V6_KINDS: version 6 takes
+/// version 4's steps and the analysis tools', not version 5's).
 struct StepSpec
 {
     GuiStepKind      kind{GuiStepKind::NEW};
@@ -263,6 +276,51 @@ constexpr std::array kStepSpecs{
     StepSpec{
         .kind = GuiStepKind::GRAPHICS, .name = "graphics", .members = "answer", .versions = kV5},
     StepSpec{.kind = GuiStepKind::NEW_WINDOW, .name = "newWindow", .members = "", .versions = kV5},
+    StepSpec{.kind     = GuiStepKind::CUSTOM_EXPRESSIONS,
+             .name     = "customExpressions",
+             .members  = "",
+             .versions = kV6},
+    StepSpec{.kind     = GuiStepKind::NEW_EXPRESSION,
+             .name     = "newExpression",
+             .members  = "answer",
+             .versions = kV6},
+    StepSpec{.kind     = GuiStepKind::EDIT_EXPRESSION,
+             .name     = "editExpression",
+             .members  = "row answer",
+             .versions = kV6},
+    StepSpec{.kind     = GuiStepKind::DELETE_EXPRESSION,
+             .name     = "deleteExpression",
+             .members  = "row",
+             .versions = kV6},
+    StepSpec{.kind     = GuiStepKind::MOVE_EXPRESSION,
+             .name     = "moveExpression",
+             .members  = "row direction",
+             .versions = kV6},
+    StepSpec{.kind = GuiStepKind::CLOSE, .name = "close", .members = "", .versions = kV6},
+    StepSpec{.kind     = GuiStepKind::LANDING_DISPERSION,
+             .name     = "landingDispersion",
+             .members  = "answer",
+             .versions = kV6},
+    StepSpec{.kind     = GuiStepKind::COMPONENT_ANALYSIS,
+             .name     = "componentAnalysis",
+             .members  = "answer",
+             .versions = kV6},
+    StepSpec{.kind     = GuiStepKind::ROCKET_OPTIMIZATION,
+             .name     = "rocketOptimization",
+             .members  = "",
+             .versions = kV6},
+    StepSpec{.kind     = GuiStepKind::OPTIMIZATION_SETUP,
+             .name     = "optimizationSetup",
+             .members  = "edits",
+             .versions = kV6},
+    StepSpec{.kind     = GuiStepKind::START_OPTIMIZATION,
+             .name     = "startOptimization",
+             .members  = "",
+             .versions = kV6},
+    StepSpec{.kind     = GuiStepKind::APPLY_OPTIMIZATION,
+             .name     = "applyOptimization",
+             .members  = "",
+             .versions = kV6},
 };
 
 /// The question kinds by name.
@@ -294,6 +352,12 @@ constexpr std::array kQuestionSpecs{
     QuestionSpec{.kind = GuiQuestionKind::EXPORT_DECALS, .name = "exportDecals"},
     QuestionSpec{.kind = GuiQuestionKind::SAVE_FILE, .name = "saveFile"},
     QuestionSpec{.kind = GuiQuestionKind::GRAPHICS, .name = "graphics"},
+    QuestionSpec{.kind = GuiQuestionKind::EXPRESSION_BUILDER, .name = "expressionBuilder"},
+    QuestionSpec{.kind = GuiQuestionKind::OPERATOR_SELECTOR, .name = "operatorSelector"},
+    QuestionSpec{.kind = GuiQuestionKind::VARIABLE_SELECTOR, .name = "variableSelector"},
+    QuestionSpec{.kind = GuiQuestionKind::CONFIGURATOR, .name = "configurator"},
+    QuestionSpec{.kind = GuiQuestionKind::LANDING_DISPERSION, .name = "landingDispersion"},
+    QuestionSpec{.kind = GuiQuestionKind::COMPONENT_ANALYSIS, .name = "componentAnalysis"},
 };
 
 /// The members an answer may have (README.md of the tool, "Version 2").
@@ -735,9 +799,15 @@ void checkAnswer(JsonReader& reader, const GuiAnswer& answer,
         case GuiQuestionKind::EXPORT_DECALS:
         case GuiQuestionKind::SAVE_FILE:
         case GuiQuestionKind::GRAPHICS:
+        case GuiQuestionKind::EXPRESSION_BUILDER:
+        case GuiQuestionKind::OPERATOR_SELECTOR:
+        case GuiQuestionKind::VARIABLE_SELECTOR:
+        case GuiQuestionKind::CONFIGURATOR:
+        case GuiQuestionKind::LANDING_DISPERSION:
+        case GuiQuestionKind::COMPONENT_ANALYSIS:
             reader.failure(context,
-                           "a question of the simulations or Design tab or of the "
-                           "Graphics page has no answer of version 2");
+                           "a question of the simulations or Design tab, of the Graphics page or "
+                           "of the analysis tools has no answer of version 2");
             break;
     }
 }
@@ -1302,8 +1372,110 @@ void readRandomSeed(JsonReader& reader, const json& object, GuiSettingsEdit& edi
     }
 }
 
+/// An edit of a configurator (AnalysisTools.configuratorEdit()): {"field": one of
+/// kGuiConfiguratorFields, "text"}, and "unit" for a number row with a unit selector (not the fin
+/// set name, not a count of Stop Simulation, whose text is an integer: Integer.parseInt()).
+[[nodiscard]] GuiConfiguratorEdit configuratorEdit(JsonReader& reader, const json& object,
+                                                   std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kPlain{"field", "text"};
+    constexpr std::array<std::string_view, 3> kWithUnit{"field", "text", "unit"};
+    GuiConfiguratorEdit                       edit;
+    if (!object.is_object())
+    {
+        reader.failure(context, "an edit of a configurator is not an object");
+        return edit;
+    }
+    edit.field = reader.string(object, "field", context);
+    checkOneOf(reader, edit.field, kGuiConfiguratorFields, "field", "configurator's edit", context);
+    const bool count = contains(kGuiConfiguratorCountFields, edit.field);
+    if (edit.field == "finSetName" || count)
+    {
+        checkObjectMembers(reader, object, kPlain, kPlain, "configurator's edit", context);
+    }
+    else
+    {
+        checkObjectMembers(reader, object, kWithUnit, kPlain, "configurator's edit", context);
+    }
+    edit.text = reader.string(object, "text", context);
+    edit.unit = reader.optionalString(object, "unit", context);
+    if (count && !Strings::parseInt(Strings::trim(edit.text)).has_value())
+    {
+        reader.failure(
+            context, std::format("the field {} takes an integer, not '{}'", edit.field, edit.text));
+    }
+    return edit;
+}
+
+/// A configurator's answer: {"edits": [...], "button": "close"} (AnalysisTools.configurator()).
+[[nodiscard]] GuiConfiguratorAnswer configuratorAnswer(JsonReader& reader, const json& object,
+                                                       std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kMembers{"edits", "button"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    constexpr std::array<std::string_view, 1> kClose{"close"};
+    GuiConfiguratorAnswer                     answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "configurator's answer", context))
+    {
+        return answer;
+    }
+    if (JsonReader::optionalMember(object, "edits") != nullptr)
+    {
+        for (const json& edit : reader.array(object, "edits", context))
+        {
+            answer.edits.push_back(configuratorEdit(reader, edit, context));
+        }
+    }
+    answer.button = reader.string(object, "button", context);
+    checkOneOf(reader, answer.button, kClose, "button", "configurator's answer", context);
+    return answer;
+}
+
+/// The members of an edit of the simulation extensions (version 6, AnalysisTools.extensionEdit()):
+/// "extensionMenu" {"path": [the texts from the menu's top, at least one], "configurator"
+/// (optional)}, "configureExtension" {"row", "configurator"}, "deleteExtension" {"row"}.
+void readExtensionEdit(JsonReader& reader, const json& object, GuiSettingsEdit& edit,
+                       std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kMenu{"path", "configurator"};
+    constexpr std::array<std::string_view, 1> kMenuRequired{"path"};
+    constexpr std::array<std::string_view, 2> kConfigure{"row", "configurator"};
+    constexpr std::array<std::string_view, 1> kDelete{"row"};
+    switch (edit.kind)
+    {
+        case GuiSettingsEditKind::EXTENSION_MENU:
+            if (checkObjectMembers(reader, object, kMenu, kMenuRequired, "extension menu's item",
+                                   context))
+            {
+                edit.extensionPath = reader.strings(object, "path", context);
+                if (edit.extensionPath.empty())
+                {
+                    reader.failure(context, "an item of Add extension needs its path");
+                }
+            }
+            break;
+        case GuiSettingsEditKind::CONFIGURE_EXTENSION:
+            checkObjectMembers(reader, object, kConfigure, kConfigure, "extension's Configure",
+                               context);
+            edit.extensionRow = reader.integer(object, "row", context);
+            break;
+        default:
+            checkObjectMembers(reader, object, kDelete, kDelete, "extension's Delete", context);
+            edit.extensionRow = reader.integer(object, "row", context);
+            break;
+    }
+    if (edit.extensionRow < 0)
+    {
+        reader.failure(context, "an extension's row is a row, from 0");
+    }
+    if (const json* const configurator = JsonReader::optionalMember(object, "configurator"))
+    {
+        edit.configurator = configuratorAnswer(reader, *configurator, context);
+    }
+}
+
 /// The kinds of the settings dialog's edits by the member that names them, in the order the tool
-/// tells them apart (SimulationQuestions.settingsEdit()).
+/// tells them apart (SimulationQuestions.settingsEdit(); the extensions' last, version 6's).
 struct SettingsEditSpec
 {
     GuiSettingsEditKind kind{GuiSettingsEditKind::NAME};
@@ -1320,6 +1492,10 @@ constexpr std::array kSettingsEditSpecs{
     SettingsEditSpec{.kind = GuiSettingsEditKind::DEFAULTS, .name = "defaults"},
     SettingsEditSpec{.kind = GuiSettingsEditKind::WIND_LEVELS, .name = "windLevels"},
     SettingsEditSpec{.kind = GuiSettingsEditKind::LOOKUP, .name = "lookup"},
+    SettingsEditSpec{.kind = GuiSettingsEditKind::EXTENSION_MENU, .name = "extensionMenu"},
+    SettingsEditSpec{.kind = GuiSettingsEditKind::CONFIGURE_EXTENSION,
+                     .name = "configureExtension"},
+    SettingsEditSpec{.kind = GuiSettingsEditKind::DELETE_EXTENSION, .name = "deleteExtension"},
 };
 
 /// The members of an edit that is not a field's, of kind @p edit.kind.
@@ -1381,14 +1557,20 @@ void readSettingsEditMembers(JsonReader& reader, const json& object, GuiSettings
         case GuiSettingsEditKind::LOOKUP:
             edit.lookup = lookupAnswer(reader, reader.object(object, key, context), context);
             break;
+        case GuiSettingsEditKind::EXTENSION_MENU:
+        case GuiSettingsEditKind::CONFIGURE_EXTENSION:
+        case GuiSettingsEditKind::DELETE_EXTENSION:
+            readExtensionEdit(reader, reader.object(object, key, context), edit, context);
+            break;
         case GuiSettingsEditKind::FIELD:
             break;
     }
 }
 
-/// An edit of the settings dialog: exactly one of the members of kSettingsEditSpecs ("field"
-/// with the members of its field, "defaults" with "panel").
-[[nodiscard]] GuiSettingsEdit settingsEdit(JsonReader& reader, const json& object,
+/// An edit of the settings dialog of a scenario of version @p version: exactly one of the members
+/// of kSettingsEditSpecs ("field" with the members of its field, "defaults" with "panel"; the edits
+/// of the extensions from version 6 on).
+[[nodiscard]] GuiSettingsEdit settingsEdit(JsonReader& reader, const json& object, int version,
                                            std::string_view context)
 {
     GuiSettingsEdit edit;
@@ -1406,6 +1588,11 @@ void readSettingsEditMembers(JsonReader& reader, const json& object, GuiSettings
         return edit;
     }
     edit.kind = found->kind;
+    if (isGuiExtensionEdit(edit) && version < 6)
+    {
+        reader.failure(context,
+                       std::format("the settings dialog's edit {} is version 6's", found->name));
+    }
     if (edit.kind == GuiSettingsEditKind::FIELD)
     {
         readFieldEdit(reader, object, edit, context);
@@ -1419,8 +1606,10 @@ void readSettingsEditMembers(JsonReader& reader, const json& object, GuiSettings
 
 /// The settings dialog's answer: {"edits": [...], "button": "ok" | "cancel", "run": {"button":
 /// "cancel"} (OK only), "discard": {"button": "yes", "doNotAskAgain"} (Cancel only)}
-/// (SimulationQuestions.settings(), ok(), cancel(), run()).
-[[nodiscard]] GuiSettingsAnswer settingsAnswer(JsonReader& reader, const json& object,
+/// (SimulationQuestions.settings(), ok(), cancel(), run()), in a scenario of version @p version;
+/// an answer that edits the extensions ends with OK (QtRocket's Cancel undoes the edit,
+/// SimulationExtensionList; OpenRocket's keeps it).
+[[nodiscard]] GuiSettingsAnswer settingsAnswer(JsonReader& reader, const json& object, int version,
                                                std::string_view context)
 {
     constexpr std::array<std::string_view, 4> kMembers{"edits", "button", "run", "discard"};
@@ -1439,11 +1628,17 @@ void readSettingsEditMembers(JsonReader& reader, const json& object, GuiSettings
     {
         for (const json& edit : reader.array(object, "edits", context))
         {
-            answer.edits.push_back(settingsEdit(reader, edit, context));
+            answer.edits.push_back(settingsEdit(reader, edit, version, context));
         }
     }
     answer.button = reader.string(object, "button", context);
     checkOneOf(reader, answer.button, kButtons, "button", "settings dialog's answer", context);
+    if (answer.button == "cancel" && std::ranges::any_of(answer.edits, isGuiExtensionEdit))
+    {
+        reader.failure(context,
+                       "an edit of the simulation extensions is followed by OK: QtRocket's "
+                       "Cancel undoes it (SimulationExtensionList), OpenRocket's keeps it");
+    }
     if (const json* const run = JsonReader::optionalMember(object, "run");
         run != nullptr &&
         checkObjectMembers(reader, *run, kRunMembers, kRunMembers, "run dialog's answer", context))
@@ -1462,18 +1657,18 @@ void readSettingsEditMembers(JsonReader& reader, const json& object, GuiSettings
     return answer;
 }
 
-/// The answer of the step @p object of kind @p kind of the simulations tab into @p step: the
-/// settings dialog's (New, Edit; required) or the delete confirmation's (Delete, Cut; left out
-/// once its "Do not ask me again" was ticked).
-void readSimulationAnswer(JsonReader& reader, const json& object, std::string_view context,
-                          GuiScenarioStep& step)
+/// The answer of the step @p object of kind @p kind of the simulations tab of a scenario of
+/// version @p version into @p step: the settings dialog's (New, Edit; required) or the delete
+/// confirmation's (Delete, Cut; left out once its "Do not ask me again" was ticked).
+void readSimulationAnswer(JsonReader& reader, const json& object, int version,
+                          std::string_view context, GuiScenarioStep& step)
 {
     constexpr std::array<std::string_view, 2> kOkCancel{"ok", "cancel"};
     if (step.kind == GuiStepKind::NEW_SIMULATION || step.kind == GuiStepKind::EDIT_SIMULATION)
     {
         if (const json* const answer = reader.member(object, "answer", context))
         {
-            step.settings = settingsAnswer(reader, *answer, context);
+            step.settings = settingsAnswer(reader, *answer, version, context);
         }
         return;
     }
@@ -1947,7 +2142,7 @@ void readMaterialsActionValue(JsonReader& reader, const json& value, GuiMaterial
         return edit;
     }
     edit.field = reader.string(object, "field", context);
-    if (isDisplay3DField(edit.field) && version < 5)
+    if (isDisplay3DField(edit.field) && version != 5)
     {
         reader.failure(
             context, std::format("the display settings' 3D control {} is version 5's", edit.field));
@@ -2351,6 +2546,451 @@ constexpr std::array<std::string_view, 2> kViewKeys{"F", "Escape"};
     return click;
 }
 
+// --------------------------------------------------------------- the answers of version 6
+//
+// The answers of the analysis tools' dialogs, as the tool's AnalysisTools, MonteCarloSetup,
+// ComponentAnalysisConditions and RocketOptimization take them (README.md of the tool, "Version
+// 6"), with the refusals of OpenRocket bugs that need no design to decide (bugs 146, 147, 148 and
+// 153 at the Expression Builder's OK).
+
+/// Whether @p text holds a character OpenRocket's saver writes unescaped into a custom
+/// expression's <name>, <unit> or <expression> ('&', '<', '>': bug 153).
+[[nodiscard]] bool holdsUnescapedCharacter(std::string_view text) noexcept
+{
+    return text.find_first_of("&<>") != std::string_view::npos;
+}
+
+/// The refusals of bugs 146 and 147 for the symbol @p symbol of an OK of the Expression Builder
+/// (AnalysisTools.requireQtRocketsExpression()): a symbol named like a function, ignoring case
+/// (the operators' texts before their '('), or of other than the ASCII letters and '_'.
+void checkBuilderSymbol(JsonReader& reader, std::string_view symbol, std::string_view context)
+{
+    const std::string_view trimmed = Strings::trim(symbol);
+    for (const CustomExpressionFunctions::Operator& op :
+         CustomExpressionFunctions::availableOperators())
+    {
+        const std::size_t bracket = op.text.find('(');
+        if (bracket != std::string_view::npos && bracket > 0 &&
+            Strings::javaEqualsIgnoreCase(Strings::trim(op.text.substr(0, bracket)), trimmed))
+        {
+            reader.failure(context, std::format("bug 146: the symbol {} is named like the function "
+                                                "{}",
+                                                trimmed, op.text));
+        }
+    }
+    const bool plain = std::ranges::all_of(trimmed, [](char c) {
+        return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    });
+    if (!plain)
+    {
+        reader.failure(context,
+                       std::format("bug 147: the symbol {} holds other characters than the ASCII "
+                                   "letters and '_'",
+                                   trimmed));
+    }
+}
+
+/// An edit of the Expression Builder's expression field (AnalysisTools.expressionEdit()): exactly
+/// one of {"text"} (not the empty text), {"type"} (not the empty text), {"operator": one of the
+/// Operator Selector's texts} and {"variable"}.
+[[nodiscard]] GuiExpressionEdit expressionEdit(JsonReader& reader, const json& object,
+                                               std::string_view context)
+{
+    struct Kind
+    {
+        GuiExpressionEditKind kind;
+        std::string_view      name;
+    };
+    constexpr std::array kKinds{Kind{.kind = GuiExpressionEditKind::TEXT, .name = "text"},
+                                Kind{.kind = GuiExpressionEditKind::TYPE, .name = "type"},
+                                Kind{.kind = GuiExpressionEditKind::OPERATOR, .name = "operator"},
+                                Kind{.kind = GuiExpressionEditKind::VARIABLE, .name = "variable"}};
+    GuiExpressionEdit    edit;
+    if (!object.is_object() || object.size() != 1)
+    {
+        reader.failure(context,
+                       "an edit of the expression has exactly one of text, type, operator and "
+                       "variable");
+        return edit;
+    }
+    const std::span<const Kind> kinds(kKinds);
+    const auto                  found = std::ranges::find_if(
+        kinds, [&object](const Kind& kind) { return object.contains(kind.name); });
+    if (found == kinds.end())
+    {
+        reader.failure(context, "an edit of the expression the tool does not know");
+        return edit;
+    }
+    edit.kind = found->kind;
+    edit.text = reader.string(object, found->name, context);
+    if (edit.kind == GuiExpressionEditKind::TYPE && edit.text.empty())
+    {
+        reader.failure(context, "nothing to type");
+    }
+    if (edit.kind == GuiExpressionEditKind::OPERATOR &&
+        std::ranges::none_of(CustomExpressionFunctions::availableOperators(),
+                             [&edit](const CustomExpressionFunctions::Operator& op) {
+                                 return op.text == edit.text;
+                             }))
+    {
+        reader.failure(context, std::format("the Operator Selector has no row of {}", edit.text));
+    }
+    return edit;
+}
+
+/// The refusals of an OK of the Expression Builder that need no design
+/// (AnalysisTools.requireQtRocketsExpression()): an insertion of a selector as the last edit of the
+/// expression (bug 148: OpenRocket's OK keeps the expression of the last key release, without the
+/// insertion), a symbol of bugs 146 and 147, and a name, unit or typed text with '&', '<' or '>'
+/// (bug 153).
+void checkBuilderOk(JsonReader& reader, const GuiExpressionBuilderAnswer& answer,
+                    std::string_view context)
+{
+    if (!answer.expression.empty() &&
+        (answer.expression.back().kind == GuiExpressionEditKind::OPERATOR ||
+         answer.expression.back().kind == GuiExpressionEditKind::VARIABLE))
+    {
+        reader.failure(context,
+                       "bug 148: OpenRocket's OK loses an insertion not followed by a typed "
+                       "character (QtRocket's builder keeps what the field shows)");
+    }
+    if (answer.symbol)
+    {
+        checkBuilderSymbol(reader, *answer.symbol, context);
+    }
+    std::vector<std::string_view> texts;
+    for (const std::optional<std::string>* const text : {&answer.name, &answer.unit})
+    {
+        if (text->has_value())
+        {
+            texts.emplace_back(**text);
+        }
+    }
+    for (const GuiExpressionEdit& edit : answer.expression)
+    {
+        texts.emplace_back(edit.text);
+    }
+    if (std::ranges::any_of(texts, holdsUnescapedCharacter))
+    {
+        reader.failure(context,
+                       "bug 153: a name, unit or expression holds '&', '<' or '>', which "
+                       "OpenRocket's saver writes unescaped");
+    }
+}
+
+/// The Expression Builder's answer: {"name", "symbol", "unit", "expression": [...], "button": "ok"
+/// | "cancel"}, every member but "button" optional (AnalysisTools.builder()).
+[[nodiscard]] GuiExpressionBuilderAnswer builderAnswer(JsonReader& reader, const json& object,
+                                                       std::string_view context)
+{
+    constexpr std::array<std::string_view, 5> kMembers{"name", "symbol", "unit", "expression",
+                                                       "button"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    constexpr std::array<std::string_view, 2> kButtons{"ok", "cancel"};
+    GuiExpressionBuilderAnswer                answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "Expression Builder's answer",
+                            context))
+    {
+        return answer;
+    }
+    answer.name   = reader.optionalString(object, "name", context);
+    answer.symbol = reader.optionalString(object, "symbol", context);
+    answer.unit   = reader.optionalString(object, "unit", context);
+    if (JsonReader::optionalMember(object, "expression") != nullptr)
+    {
+        for (const json& edit : reader.array(object, "expression", context))
+        {
+            answer.expression.push_back(expressionEdit(reader, edit, context));
+        }
+    }
+    answer.button = reader.string(object, "button", context);
+    checkOneOf(reader, answer.button, kButtons, "button", "Expression Builder's answer", context);
+    if (answer.button == "ok")
+    {
+        checkBuilderOk(reader, answer, context);
+    }
+    return answer;
+}
+
+/// The saver's names of the relative parameters (MonteCarloParameter's isRelative()), the only
+/// ones a log-normal distribution may apply to.
+[[nodiscard]] bool isRelativeParameter(std::string_view parameter) noexcept
+{
+    return std::ranges::any_of(kAllMonteCarloParameters, [parameter](MonteCarloParameter p) {
+        return orkName(p) == parameter && isRelative(p);
+    });
+}
+
+/// An edit of the Monte Carlo setup dialog's table (MonteCarloSetup.edit()): {"parameter",
+/// "distribution"} (log-normal on a relative parameter only: the cell's DistributionComboBox
+/// refuses it on another) or {"parameter", "spread": a finite text not below 0}.
+[[nodiscard]] GuiMonteCarloEdit monteCarloEdit(JsonReader& reader, const json& object,
+                                               std::string_view context)
+{
+    constexpr std::array<std::string_view, 3> kMembers{"parameter", "distribution", "spread"};
+    constexpr std::array<std::string_view, 1> kRequired{"parameter"};
+    GuiMonteCarloEdit                         edit;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "Monte Carlo edit", context))
+    {
+        return edit;
+    }
+    if (object.size() != 2)
+    {
+        reader.failure(context,
+                       "an edit of the parameter table has the parameter and exactly one of "
+                       "distribution and spread");
+    }
+    edit.parameter = reader.string(object, "parameter", context);
+    checkOneOf(reader, edit.parameter, kGuiMonteCarloParameters, "parameter", "Monte Carlo edit",
+               context);
+    edit.distribution = reader.optionalString(object, "distribution", context);
+    edit.spread       = reader.optionalString(object, "spread", context);
+    if (edit.distribution)
+    {
+        checkOneOf(reader, *edit.distribution, kGuiMonteCarloDistributions, "distribution",
+                   "Monte Carlo edit", context);
+        if (*edit.distribution == "lognormal" && !isRelativeParameter(edit.parameter))
+        {
+            reader.failure(context, std::format("a log-normal distribution is for a relative "
+                                                "parameter only, not {}",
+                                                edit.parameter));
+        }
+    }
+    if (edit.spread)
+    {
+        const std::optional<double> spread = Strings::javaParseDouble(*edit.spread);
+        if (!spread || !std::isfinite(*spread) || !(*spread >= 0.0))
+        {
+            reader.failure(context, std::format("a spread is finite and not negative, not '{}' "
+                                                "(the dialog would refuse the settings)",
+                                                *edit.spread));
+        }
+    }
+    return edit;
+}
+
+/// The Monte Carlo setup dialog's answer: {"runs" (an integer the spinner takes, 2 to 100000),
+/// "seed" (an int: Integer.parseInt()), "edits": [...], "button": "close"}, every member but
+/// "button" optional (MonteCarloSetup.answer(); Run, which would start an analysis, is no answer).
+[[nodiscard]] GuiLandingDispersionAnswer landingDispersionAnswer(JsonReader&      reader,
+                                                                 const json&      object,
+                                                                 std::string_view context)
+{
+    constexpr std::array<std::string_view, 4> kMembers{"runs", "seed", "edits", "button"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    GuiLandingDispersionAnswer                answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "Monte Carlo answer", context))
+    {
+        return answer;
+    }
+    answer.runs = reader.optionalString(object, "runs", context);
+    if (answer.runs)
+    {
+        const std::optional<int> runs = Strings::parseInt(Strings::trim(*answer.runs));
+        if (!runs || !MonteCarloSettings::isValidRunCount(*runs))
+        {
+            reader.failure(context,
+                           std::format("the run count {} is refused (2 to 100000)", *answer.runs));
+        }
+    }
+    answer.seed = reader.optionalString(object, "seed", context);
+    if (answer.seed && !Strings::parseInt(Strings::trim(*answer.seed)).has_value())
+    {
+        reader.failure(context, std::format("a seed is an int, not '{}'", *answer.seed));
+    }
+    if (JsonReader::optionalMember(object, "edits") != nullptr)
+    {
+        for (const json& edit : reader.array(object, "edits", context))
+        {
+            answer.edits.push_back(monteCarloEdit(reader, edit, context));
+        }
+    }
+    answer.button = reader.string(object, "button", context);
+    if (answer.button != "close")
+    {
+        reader.failure(context,
+                       "the Monte Carlo dialog is closed with close: no analysis runs (its "
+                       "samples are QtRocket's own, U-M7-2, and its flights not reproducible "
+                       "across the programs)");
+    }
+    return answer;
+}
+
+/// An edit of the component analysis dialog's General tab
+/// (ComponentAnalysisConditions.edit()): {"worst"} or {"field": one of kGuiConditionFields,
+/// "text", "unit": the unit chosen in its unit selector first}.
+[[nodiscard]] GuiConditionEdit conditionEdit(JsonReader& reader, const json& object,
+                                             std::string_view context)
+{
+    constexpr std::array<std::string_view, 1> kWorst{"worst"};
+    constexpr std::array<std::string_view, 3> kField{"field", "text", "unit"};
+    GuiConditionEdit                          edit;
+    if (!object.is_object())
+    {
+        reader.failure(context, "an edit of the General tab is not an object");
+        return edit;
+    }
+    if (object.contains("worst"))
+    {
+        checkObjectMembers(reader, object, kWorst, kWorst, "General tab's edit", context);
+        edit.worst = reader.boolean(object, "worst", context);
+        return edit;
+    }
+    checkObjectMembers(reader, object, kField, kField, "General tab's edit", context);
+    edit.field = reader.string(object, "field", context);
+    checkOneOf(reader, edit.field, kGuiConditionFields, "field", "General tab's edit", context);
+    edit.text = reader.string(object, "text", context);
+    edit.unit = reader.string(object, "unit", context);
+    return edit;
+}
+
+/// The component analysis' answer: {"edits": [...], "button": "close"}
+/// (ComponentAnalysisConditions.run()).
+[[nodiscard]] GuiComponentAnalysisAnswer componentAnalysisAnswer(JsonReader&      reader,
+                                                                 const json&      object,
+                                                                 std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kMembers{"edits", "button"};
+    constexpr std::array<std::string_view, 1> kRequired{"button"};
+    constexpr std::array<std::string_view, 1> kClose{"close"};
+    GuiComponentAnalysisAnswer                answer;
+    if (!checkObjectMembers(reader, object, kMembers, kRequired, "component analysis' answer",
+                            context))
+    {
+        return answer;
+    }
+    if (JsonReader::optionalMember(object, "edits") != nullptr)
+    {
+        for (const json& edit : reader.array(object, "edits", context))
+        {
+            answer.edits.push_back(conditionEdit(reader, edit, context));
+        }
+    }
+    answer.button = reader.string(object, "button", context);
+    checkOneOf(reader, answer.button, kClose, "button", "component analysis' answer", context);
+    return answer;
+}
+
+/// The members of an optimization edit of kind @p edit.kind from its member's value @p value
+/// (RocketOptimization.setup()).
+void readOptimizationEditValue(JsonReader& reader, const json& value, GuiOptimizationEdit& edit,
+                               std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kModifier{"component", "modifier"};
+    constexpr std::array<std::string_view, 3> kRange{"row", "column", "text"};
+    constexpr std::array<std::string_view, 2> kColumns{"min", "max"};
+    constexpr std::array<std::string_view, 2> kTyped{"text", "unit"};
+    constexpr std::array<std::string_view, 1> kChecked{"checked"};
+    switch (edit.kind)
+    {
+        case GuiOptimizationEditKind::ADD_MODIFIER:
+            if (checkObjectMembers(reader, value, kModifier, kModifier, "modifier", context))
+            {
+                edit.component = reader.path(value.at("component"), context);
+                edit.modifier  = reader.string(value, "modifier", context);
+            }
+            return;
+        case GuiOptimizationEditKind::RANGE:
+            if (checkObjectMembers(reader, value, kRange, kRange, "range", context))
+            {
+                edit.row    = reader.integer(value, "row", context);
+                edit.column = reader.string(value, "column", context);
+                edit.text   = reader.string(value, "text", context);
+                checkOneOf(reader, edit.column, kColumns, "column", "range", context);
+            }
+            return;
+        case GuiOptimizationEditKind::SIMULATION:
+        case GuiOptimizationEditKind::PARAMETER:
+        case GuiOptimizationEditKind::GOAL:
+            edit.item = value.is_string() ? value.get<std::string>() : std::string();
+            if (!value.is_string())
+            {
+                reader.failure(context, "a box's item is a string");
+            }
+            if (edit.kind == GuiOptimizationEditKind::GOAL)
+            {
+                checkOneOf(reader, edit.item, kGuiOptimizationGoals, "goal", "optimization edit",
+                           context);
+            }
+            return;
+        case GuiOptimizationEditKind::SEEK:
+            if (checkObjectMembers(reader, value, kTyped, kTyped, "sought value", context))
+            {
+                edit.text = reader.string(value, "text", context);
+                edit.unit = reader.string(value, "unit", context);
+            }
+            return;
+        case GuiOptimizationEditKind::MINIMUM_STABILITY:
+        case GuiOptimizationEditKind::MAXIMUM_STABILITY:
+            if (value.is_object() && value.contains("checked"))
+            {
+                checkObjectMembers(reader, value, kChecked, kChecked, "stability limit", context);
+                edit.checked = reader.boolean(value, "checked", context);
+            }
+            else if (checkObjectMembers(reader, value, kTyped, kTyped, "stability limit", context))
+            {
+                edit.text = reader.string(value, "text", context);
+                edit.unit = reader.string(value, "unit", context);
+            }
+            return;
+    }
+}
+
+/// An edit of the Rocket optimization dialog: exactly one member, "addModifier", "range",
+/// "simulation", "parameter", "goal", "seek", "minimumStability" or "maximumStability".
+[[nodiscard]] GuiOptimizationEdit optimizationEdit(JsonReader& reader, const json& object,
+                                                   std::string_view context)
+{
+    struct Kind
+    {
+        GuiOptimizationEditKind kind;
+        std::string_view        name;
+    };
+    constexpr std::array kKinds{
+        Kind{.kind = GuiOptimizationEditKind::ADD_MODIFIER, .name = "addModifier"},
+        Kind{.kind = GuiOptimizationEditKind::RANGE, .name = "range"},
+        Kind{.kind = GuiOptimizationEditKind::SIMULATION, .name = "simulation"},
+        Kind{.kind = GuiOptimizationEditKind::PARAMETER, .name = "parameter"},
+        Kind{.kind = GuiOptimizationEditKind::GOAL, .name = "goal"},
+        Kind{.kind = GuiOptimizationEditKind::SEEK, .name = "seek"},
+        Kind{.kind = GuiOptimizationEditKind::MINIMUM_STABILITY, .name = "minimumStability"},
+        Kind{.kind = GuiOptimizationEditKind::MAXIMUM_STABILITY, .name = "maximumStability"}};
+    GuiOptimizationEdit edit;
+    if (!object.is_object() || object.size() != 1)
+    {
+        reader.failure(context, "an edit of the Rocket optimization dialog has exactly one member");
+        return edit;
+    }
+    const std::span<const Kind> kinds(kKinds);
+    const auto                  found = std::ranges::find_if(
+        kinds, [&object](const Kind& kind) { return object.contains(kind.name); });
+    if (found == kinds.end())
+    {
+        reader.failure(context, "an edit of the Rocket optimization dialog the tool does not know");
+        return edit;
+    }
+    edit.kind = found->kind;
+    readOptimizationEditValue(reader, object.at(found->name), edit, context);
+    return edit;
+}
+
+/// The edits of an optimizationSetup step (at least one).
+[[nodiscard]] std::vector<GuiOptimizationEdit> optimizationEdits(JsonReader&      reader,
+                                                                 const json&      object,
+                                                                 std::string_view context)
+{
+    std::vector<GuiOptimizationEdit> edits;
+    for (const json& edit : reader.array(object, "edits", context))
+    {
+        edits.push_back(optimizationEdit(reader, edit, context));
+    }
+    if (edits.empty())
+    {
+        reader.failure(context, "'edits' is a list of edits, not empty");
+    }
+    return edits;
+}
+
 // --------------------------------------------------------------------------------- the steps
 
 /// The members of the step @p object that its kind does not take.
@@ -2384,6 +3024,7 @@ constexpr std::array kStringMembers{
     StringMember{.name = "button", .member = &GuiScenarioStep::button},
     StringMember{.name = "file", .member = &GuiScenarioStep::file},
     StringMember{.name = "key", .member = &GuiScenarioStep::key},
+    StringMember{.name = "direction", .member = &GuiScenarioStep::direction},
 };
 
 /// A cell of selectCells: {"row", "column" (left out: column 0), "with" ("ctrl" or "shift", left
@@ -2457,9 +3098,39 @@ constexpr std::array kStringMembers{
     return tab;
 }
 
+/// Reads the answer of the step @p object of the analysis tools (version 6) into @p step: the
+/// Expression Builder's (New expression, Edit), the Monte Carlo setup dialog's or the component
+/// analysis dialog's.
+void readAnalysisAnswer(JsonReader& reader, const json& object, std::string_view context,
+                        GuiScenarioStep& step)
+{
+    const json* const answer = reader.member(object, "answer", context);
+    if (answer == nullptr)
+    {
+        return;
+    }
+    switch (step.kind)
+    {
+        case GuiStepKind::NEW_EXPRESSION:
+        case GuiStepKind::EDIT_EXPRESSION:
+            step.builder = builderAnswer(reader, *answer, context);
+            return;
+        case GuiStepKind::LANDING_DISPERSION:
+            step.landingDispersion = landingDispersionAnswer(reader, *answer, context);
+            return;
+        case GuiStepKind::COMPONENT_ANALYSIS:
+            step.componentAnalysis = componentAnalysisAnswer(reader, *answer, context);
+            return;
+        default:
+            reader.failure(context, "the step takes no answer");
+            return;
+    }
+}
+
 /// Reads the member @p member, "answer" or "edit" (an appearance step's), of the step @p object
 /// of a scenario of version @p version into @p step: the answer of a step of the simulations tab,
-/// of the Design tab, of the Graphics page or of the Motors & Configuration tab.
+/// of the Design tab, of the Graphics page, of the analysis tools or of the Motors &
+/// Configuration tab.
 void readAnswerMember(JsonReader& reader, const json& object, std::string_view member, int version,
                       std::string_view context, GuiScenarioStep& step)
 {
@@ -2473,7 +3144,7 @@ void readAnswerMember(JsonReader& reader, const json& object, std::string_view m
     }
     if (isGuiSimulationStep(step.kind))
     {
-        readSimulationAnswer(reader, object, context, step);
+        readSimulationAnswer(reader, object, version, context, step);
         return;
     }
     if (isGuiDesignStep(step.kind))
@@ -2487,6 +3158,11 @@ void readAnswerMember(JsonReader& reader, const json& object, std::string_view m
         {
             step.graphics = graphicsAnswer(reader, *answer, context);
         }
+        return;
+    }
+    if (isGuiAnalysisStep(step.kind))
+    {
+        readAnalysisAnswer(reader, object, context, step);
         return;
     }
     // New asks nothing on a design without the sub-tab's columns: its answer may be left out.
@@ -2518,6 +3194,43 @@ void checkViewStepMember(JsonReader& reader, const GuiScenarioStep& step, std::s
     }
 }
 
+/// The member "row" of the step @p object of kind @p kind: a row of the fin point table, or of the
+/// custom expressions dialog (version 6: from 0).
+[[nodiscard]] int rowOf(JsonReader& reader, const json& object, GuiStepKind kind,
+                        std::string_view context)
+{
+    const int row = reader.integer(object, "row", context);
+    if (isGuiAnalysisStep(kind) && row < 0)
+    {
+        reader.failure(context, "the custom expressions dialog's row is a row, from 0");
+    }
+    return row;
+}
+
+/// Fails unless the string member @p member of @p step is one of its list: a column of the
+/// simulations table, a material combo's property, a member of a step of the 3D view
+/// (checkViewStepMember()), a direction of moveExpression ("up" or "down").
+void checkStringStepMember(JsonReader& reader, const GuiScenarioStep& step, std::string_view member,
+                           std::string_view context)
+{
+    constexpr std::array<std::string_view, 2> kDirections{"up", "down"};
+    if (step.kind == GuiStepKind::COLUMN_VISIBILITY && member == "column")
+    {
+        checkOneOf(reader, step.column, kGuiSimulationColumns, member, "column visibility",
+                   context);
+    }
+    if (step.kind == GuiStepKind::ADD_CUSTOM_MATERIAL && member == "field")
+    {
+        checkOneOf(reader, step.field, kMaterialComboFields, member, "custom material step",
+                   context);
+    }
+    checkViewStepMember(reader, step, member, context);
+    if (step.kind == GuiStepKind::MOVE_EXPRESSION && member == "direction")
+    {
+        checkOneOf(reader, step.direction, kDirections, member, "moveExpression step", context);
+    }
+}
+
 /// Reads the member @p member of the step @p object of a scenario of version @p version into
 /// @p step.
 void readStepMember(JsonReader& reader, const json& object, std::string_view member, int version,
@@ -2542,7 +3255,7 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
     }
     else if (member == "row")
     {
-        step.row = reader.integer(object, member, context);
+        step.row = rowOf(reader, object, step.kind, context);
     }
     else if (member == "unit")
     {
@@ -2568,6 +3281,10 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
     {
         step.cells = cellsOf(reader, object, context);
     }
+    else if (member == "edits")
+    {
+        step.optimizationEdits = optimizationEdits(reader, object, context);
+    }
     else if (member == "mount")
     {
         if (const json* const mount = reader.member(object, member, context))
@@ -2585,17 +3302,7 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
             return;
         }
         step.*found->member = reader.string(object, member, context);
-        if (step.kind == GuiStepKind::COLUMN_VISIBILITY && member == "column")
-        {
-            checkOneOf(reader, step.column, kGuiSimulationColumns, member, "column visibility",
-                       context);
-        }
-        if (step.kind == GuiStepKind::ADD_CUSTOM_MATERIAL && member == "field")
-        {
-            checkOneOf(reader, step.field, kMaterialComboFields, member, "custom material step",
-                       context);
-        }
-        checkViewStepMember(reader, step, member, context);
+        checkStringStepMember(reader, step, member, context);
     }
 }
 
@@ -2932,6 +3639,214 @@ void checkVersion5View(JsonReader& reader, const GuiScenario& scenario)
     }
 }
 
+/// What a scenario of version 6 shows of the window's analysis tools as its steps go
+/// (checkVersion6Tools()): the window's tab, the open dialog of the Tools menu, whether an edit of
+/// the extensions came before, whether the next component analysis dialog opens with Worst on (the
+/// first one does: ComponentAnalysisGeneralPanel.java:156-157; a later one may keep the retained
+/// settings), and in the open Rocket optimization dialog whether a modifier is chosen and a run
+/// went.
+struct AnalysisSession
+{
+    std::string tab{"design"};
+    GuiStepKind open{GuiStepKind::CLOSE};
+    bool        extensionsEdited{false};
+    bool        firstComponentAnalysis{true};
+    bool        modifierChosen{false};
+    bool        optimized{false};
+};
+
+/// Whether @p kind is a step done in the open dialog @p open of the Tools menu
+/// (CUSTOM_EXPRESSIONS or ROCKET_OPTIMIZATION; CLOSE for none) (AnalysisTools' ToolDialog steps).
+[[nodiscard]] bool isStepOfDialog(GuiStepKind kind, GuiStepKind open) noexcept
+{
+    if (open == GuiStepKind::CUSTOM_EXPRESSIONS)
+    {
+        return kind == GuiStepKind::CLOSE || isGuiCustomExpressionsDialogStep(kind);
+    }
+    if (open == GuiStepKind::ROCKET_OPTIMIZATION)
+    {
+        return kind == GuiStepKind::CLOSE || isGuiOptimizationDialogStep(kind);
+    }
+    return false;
+}
+
+/// The rules of the component analysis' answer @p answer (ComponentAnalysisConditions): a click on
+/// Worst changes it (where its state is known: @p worstOn, the first dialog opens with Worst on),
+/// a typed wind direction turns it off (the slider's listener), and at Close Worst is off and the
+/// wind direction was typed (else the design view would keep the worst one, last-bit noise).
+void checkConditionEdits(JsonReader& reader, const GuiComponentAnalysisAnswer& answer,
+                         std::optional<bool> worstOn, std::string_view context)
+{
+    bool thetaTyped = false;
+    for (const GuiConditionEdit& edit : answer.edits)
+    {
+        if (edit.worst)
+        {
+            if (worstOn == *edit.worst)
+            {
+                reader.failure(context,
+                               std::format("Worst is {} already", *edit.worst ? "on" : "off"));
+            }
+            worstOn = edit.worst;
+        }
+        else if (edit.field == "Theta")
+        {
+            thetaTyped = true;
+            worstOn    = false;
+        }
+    }
+    if (worstOn.value_or(true))
+    {
+        reader.failure(context,
+                       "Worst is on at Close: the design view would keep the worst wind "
+                       "direction, last-bit noise (turn Worst off and type the wind direction)");
+    }
+    if (!thetaTyped)
+    {
+        reader.failure(context,
+                       "the wind direction was not typed: the design view would keep the worst "
+                       "one, last-bit noise");
+    }
+}
+
+/// The rules of the Rocket optimization dialog's step @p step in @p session (RocketOptimization):
+/// a range or a stability limit changed after a run (bug 164: QtRocket clears the run's results,
+/// OpenRocket keeps them), Start without a chosen modifier, Apply before a run (it would change
+/// nothing: the working copy is the design until a run writes its points).
+void checkOptimizationStep(JsonReader& reader, const GuiScenarioStep& step,
+                           AnalysisSession& session, std::string_view context)
+{
+    switch (step.kind)
+    {
+        case GuiStepKind::OPTIMIZATION_SETUP:
+            for (const GuiOptimizationEdit& edit : step.optimizationEdits)
+            {
+                session.modifierChosen =
+                    session.modifierChosen || edit.kind == GuiOptimizationEditKind::ADD_MODIFIER;
+                const bool limit = edit.kind == GuiOptimizationEditKind::RANGE ||
+                                   edit.kind == GuiOptimizationEditKind::MINIMUM_STABILITY ||
+                                   edit.kind == GuiOptimizationEditKind::MAXIMUM_STABILITY;
+                if (limit && session.optimized)
+                {
+                    reader.failure(context,
+                                   "bug 164: a change of a range or a stability limit after a run "
+                                   "(QtRocket clears the run's results, OpenRocket keeps them)");
+                }
+            }
+            return;
+        case GuiStepKind::START_OPTIMIZATION:
+            if (!session.modifierChosen)
+            {
+                reader.failure(context, "no parameter is chosen: Start would show its message");
+            }
+            session.optimized = true;
+            return;
+        case GuiStepKind::APPLY_OPTIMIZATION:
+            if (!session.optimized)
+            {
+                reader.failure(context,
+                               "Apply optimization before a run would leave the design as it was");
+            }
+            return;
+        default:
+            return;
+    }
+}
+
+/// The rules of the analysis tools' step @p step after @p session (AnalysisTools.run() and the
+/// session's at run time): the open dialog's own steps only, and those only in it; Up on the first
+/// row (hidden); the Monte Carlo button on the simulations tab; the component analysis' answer.
+void checkAnalysisStep(JsonReader& reader, const GuiScenarioStep& step, AnalysisSession& session,
+                       std::string_view context)
+{
+    switch (step.kind)
+    {
+        case GuiStepKind::CUSTOM_EXPRESSIONS:
+        case GuiStepKind::ROCKET_OPTIMIZATION:
+            session.open           = step.kind;
+            session.modifierChosen = false;
+            session.optimized      = false;
+            return;
+        case GuiStepKind::CLOSE:
+            session.open = GuiStepKind::CLOSE;
+            return;
+        case GuiStepKind::MOVE_EXPRESSION:
+            if (step.row == 0 && step.direction == "up")
+            {
+                reader.failure(context, "the button Up of the row 0 is hidden");
+            }
+            return;
+        case GuiStepKind::LANDING_DISPERSION:
+            if (session.tab != "simulations")
+            {
+                reader.failure(context, "the Monte Carlo button needs the tab simulations");
+            }
+            return;
+        case GuiStepKind::COMPONENT_ANALYSIS:
+            checkConditionEdits(
+                reader, step.componentAnalysis.value_or(GuiComponentAnalysisAnswer{}),
+                session.firstComponentAnalysis ? std::optional<bool>{true} : std::nullopt, context);
+            session.firstComponentAnalysis = false;
+            return;
+        default:
+            checkOptimizationStep(reader, step, session, context);
+            return;
+    }
+}
+
+/// The rules of the analysis tools for a scenario of version 6 that the scenario shows without
+/// OpenRocket (checkAnalysisStep()), and those of the steps around them: while a dialog of the
+/// Tools menu is open, only its own steps (and they need it open); an undo or a redo after an edit
+/// of the simulation extensions (bug 137: OpenRocket's undo shares the extension objects with its
+/// history, QtRocket's clones them). The scenario ends with no dialog of the Tools menu open.
+void checkVersion6Tools(JsonReader& reader, const GuiScenario& scenario)
+{
+    AnalysisSession session;
+    for (const GuiScenarioStep& step : scenario.steps)
+    {
+        const std::string context = std::format("step {}", step.index);
+        if (session.open != GuiStepKind::CLOSE && !isStepOfDialog(step.kind, session.open))
+        {
+            reader.failure(context,
+                           std::format(R"("{}" is no step of the open dialog of "{}": close it)",
+                                       guiStepName(step.kind), guiStepName(session.open)));
+        }
+        if (session.open == GuiStepKind::CLOSE &&
+            (step.kind == GuiStepKind::CLOSE || isGuiCustomExpressionsDialogStep(step.kind) ||
+             isGuiOptimizationDialogStep(step.kind)))
+        {
+            reader.failure(context, std::format(R"("{}" needs an open dialog of the Tools menu)",
+                                                guiStepName(step.kind)));
+        }
+        if ((step.kind == GuiStepKind::UNDO || step.kind == GuiStepKind::REDO) &&
+            session.extensionsEdited)
+        {
+            reader.failure(context,
+                           "bug 137: an undo or a redo after an edit of the simulation extensions "
+                           "(OpenRocket's undo shares the extension objects with its history, "
+                           "QtRocket's clones them)");
+        }
+        if (step.kind == GuiStepKind::TAB)
+        {
+            session.tab = step.tab;
+        }
+        if (step.settings && std::ranges::any_of(step.settings->edits, isGuiExtensionEdit))
+        {
+            session.extensionsEdited = true;
+        }
+        if (isGuiAnalysisStep(step.kind))
+        {
+            checkAnalysisStep(reader, step, session, context);
+        }
+    }
+    if (session.open != GuiStepKind::CLOSE)
+    {
+        reader.failure("the document",
+                       std::format(R"(the scenario ends with the dialog of "{}" open)",
+                                   guiStepName(session.open)));
+    }
+}
+
 // ------------------------------------------------------------------------------- the records
 
 [[nodiscard]] GuiActionState actionState(JsonReader& reader, const json& object,
@@ -3000,10 +3915,36 @@ void readValueQuestion(JsonReader& reader, const json& object, std::string_view 
             .enabled = reader.boolean(object, "enabled", context)};
 }
 
-/// What the settings dialog showed (SimulationQuestions.settingsState()): "multiSimEdit" left out
-/// (null) in a single edit.
+/// What the simulation options tab showed of the extensions (version 6,
+/// AnalysisTools.extensionsState()): "empty" left out with rows, "copyMenu" while no simulation has
+/// an extension.
+[[nodiscard]] GuiExtensionsPanelState extensionsPanelState(JsonReader& reader, const json& object,
+                                                           std::string_view context)
+{
+    GuiExtensionsPanelState state;
+    for (const json& row : reader.array(object, "rows", context))
+    {
+        state.rows.push_back({.name    = reader.string(row, "name", context),
+                              .buttons = reader.strings(row, "buttons", context)});
+    }
+    state.empty = reader.optionalString(object, "empty", context);
+    if (JsonReader::optionalMember(object, "copyMenu") != nullptr)
+    {
+        std::vector<GuiCopyMenuState> menu;
+        for (const json& entry : reader.array(object, "copyMenu", context))
+        {
+            menu.push_back({.simulation = reader.string(entry, "simulation", context),
+                            .extensions = reader.strings(entry, "extensions", context)});
+        }
+        state.copyMenu = std::move(menu);
+    }
+    return state;
+}
+
+/// What the settings dialog showed (SimulationQuestions.settingsState()) in a record of version
+/// @p version: "multiSimEdit" left out (null) in a single edit; from version 6 on the extensions.
 [[nodiscard]] GuiSettingsDialogState settingsDialogState(JsonReader& reader, const json& object,
-                                                         std::string_view context)
+                                                         int version, std::string_view context)
 {
     GuiSettingsDialogState state;
     state.title         = reader.string(object, "title", context);
@@ -3016,6 +3957,11 @@ void readValueQuestion(JsonReader& reader, const json& object, std::string_view 
         state.tabs.push_back(tabState(reader, tab, context));
     }
     state.multiSimEdit = reader.optionalString(object, "multiSimEdit", context);
+    if (version >= 6)
+    {
+        state.extensions =
+            extensionsPanelState(reader, reader.object(object, "extensions", context), context);
+    }
     return state;
 }
 
@@ -3073,16 +4019,17 @@ void readValueQuestion(JsonReader& reader, const json& object, std::string_view 
                 lookupSectionState(reader, reader.object(object, "stability", context), context)};
 }
 
-/// The members of a question of the simulations tab (version 3), of kind @p question.kind.
-void readSimulationQuestion(JsonReader& reader, const json& object, std::string_view context,
-                            GuiQuestion& question)
+/// The members of a question of the simulations tab (version 3), of kind @p question.kind, in a
+/// record of version @p version.
+void readSimulationQuestion(JsonReader& reader, const json& object, int version,
+                            std::string_view context, GuiQuestion& question)
 {
     switch (question.kind)
     {
         case GuiQuestionKind::SIMULATION:
-            question.settingsShown = settingsDialogState(reader, object, context);
-            question.settingsAnswered =
-                settingsDialogState(reader, reader.object(object, "answered", context), context);
+            question.settingsShown    = settingsDialogState(reader, object, version, context);
+            question.settingsAnswered = settingsDialogState(
+                reader, reader.object(object, "answered", context), version, context);
             break;
         case GuiQuestionKind::RUN:
             question.simulations = reader.strings(object, "simulations", context);
@@ -3122,10 +4069,17 @@ void readSimulationQuestion(JsonReader& reader, const json& object, std::string_
     return kind >= GuiQuestionKind::SIMULATION && kind <= GuiQuestionKind::LOOKUP;
 }
 
-/// Whether @p kind is a question of the Design tab only (version 4).
+/// Whether @p kind is a question of the Design tab only (version 4; the Graphics page's, version
+/// 5).
 [[nodiscard]] bool isDesignQuestion(GuiQuestionKind kind) noexcept
 {
-    return kind >= GuiQuestionKind::COLOR;
+    return kind >= GuiQuestionKind::COLOR && kind <= GuiQuestionKind::GRAPHICS;
+}
+
+/// Whether @p kind is a question of the analysis tools (version 6).
+[[nodiscard]] bool isAnalysisQuestion(GuiQuestionKind kind) noexcept
+{
+    return kind >= GuiQuestionKind::EXPRESSION_BUILDER;
 }
 
 /// A row of the simulations table (SimulationsTab.row()): its cells' nulls are no value.
@@ -3335,7 +4289,7 @@ void readSimulationsRecord(JsonReader& reader, const json& object, std::string_v
         .resetBackground = reader.boolean(object, "resetBackground", context),
         .resetText       = reader.boolean(object, "resetText", context),
         .view3D          = std::nullopt};
-    if (version >= 5)
+    if (version == 5)
     {
         state.view3D = display3DState(reader, object, context);
     }
@@ -3400,7 +4354,7 @@ void readDesignQuestion(JsonReader& reader, const json& object, int version,
                 reader, reader.object(object, "answered", context), version, context);
             break;
         case GuiQuestionKind::GRAPHICS:
-            if (version < 5)
+            if (version != 5)
             {
                 reader.failure(context, "a question of the Graphics page before version 5");
             }
@@ -3614,6 +4568,283 @@ void readDesignViewRecord(JsonReader& reader, const json& object, std::string_vi
     record.designView            = std::move(state);
 }
 
+/// What the Expression Builder showed (AnalysisTools.builderState()).
+[[nodiscard]] GuiExpressionBuilderState builderState(JsonReader& reader, const json& object,
+                                                     std::string_view context)
+{
+    const json& fields = reader.object(object, "fields", context);
+    const json& leds   = reader.object(object, "leds", context);
+    return {.name          = reader.string(fields, "name", context),
+            .symbol        = reader.string(fields, "symbol", context),
+            .unit          = reader.string(fields, "unit", context),
+            .expression    = reader.string(fields, "expression", context),
+            .nameLed       = reader.string(leds, "name", context),
+            .unitLed       = reader.string(leds, "unit", context),
+            .expressionLed = reader.string(leds, "expression", context),
+            .ok            = reader.boolean(object, "ok", context)};
+}
+
+/// What a selector showed (AnalysisTools.selectorState(): "selected" left out while none is).
+[[nodiscard]] GuiSelectorState selectorState(JsonReader& reader, const json& object,
+                                             std::string_view context)
+{
+    return {.rows          = reader.integer(object, "rows", context),
+            .selected      = reader.optionalString(object, "selected", context),
+            .insertEnabled = reader.boolean(object, "insertEnabled", context)};
+}
+
+/// A configurator's fields (AnalysisTools.configuratorState()).
+[[nodiscard]] std::vector<GuiConfiguratorFieldState> configuratorState(JsonReader&      reader,
+                                                                       const json&      object,
+                                                                       std::string_view context)
+{
+    std::vector<GuiConfiguratorFieldState> fields;
+    for (const json& field : reader.array(object, "fields", context))
+    {
+        fields.push_back({.field = reader.string(field, "field", context),
+                          .value = reader.optionalString(field, "value", context),
+                          .unit  = reader.optionalString(field, "unit", context),
+                          .text  = reader.optionalString(field, "text", context)});
+    }
+    return fields;
+}
+
+/// What the Monte Carlo setup dialog showed (MonteCarloSetup.state(): "seed" left out of the
+/// dialog as it opened over a simulation without settings).
+[[nodiscard]] GuiLandingDispersionState landingDispersionState(JsonReader&      reader,
+                                                               const json&      object,
+                                                               std::string_view context)
+{
+    GuiLandingDispersionState state;
+    state.runs = reader.integer(object, "runs", context);
+    state.seed = reader.optionalString(object, "seed", context);
+    for (const json& row : reader.array(object, "rows", context))
+    {
+        state.rows.push_back({.parameter    = reader.string(row, "parameter", context),
+                              .distribution = reader.string(row, "distribution", context),
+                              .spread       = reader.string(row, "spread", context),
+                              .unit         = reader.string(row, "unit", context)});
+    }
+    return state;
+}
+
+/// What the component analysis dialog's General tab showed (ComponentAnalysisConditions.state()).
+[[nodiscard]] GuiComponentAnalysisState componentAnalysisState(JsonReader&      reader,
+                                                               const json&      object,
+                                                               std::string_view context)
+{
+    GuiComponentAnalysisState state;
+    state.worst = reader.boolean(object, "worst", context);
+    for (const json& field : reader.array(object, "fields", context))
+    {
+        state.fields.push_back({.field = reader.string(field, "field", context),
+                                .value = reader.string(field, "value", context),
+                                .unit  = reader.string(field, "unit", context)});
+    }
+    return state;
+}
+
+/// The members of a question of the analysis tools (version 6), of kind @p question.kind: each as
+/// it opened and as its answer left it ("answered").
+void readAnalysisQuestion(JsonReader& reader, const json& object, std::string_view context,
+                          GuiQuestion& question)
+{
+    const json& answered = reader.object(object, "answered", context);
+    switch (question.kind)
+    {
+        case GuiQuestionKind::EXPRESSION_BUILDER:
+            question.builderShown    = builderState(reader, object, context);
+            question.builderAnswered = builderState(reader, answered, context);
+            return;
+        case GuiQuestionKind::OPERATOR_SELECTOR:
+        case GuiQuestionKind::VARIABLE_SELECTOR:
+            question.selectorShown    = selectorState(reader, object, context);
+            question.selectorAnswered = selectorState(reader, answered, context);
+            return;
+        case GuiQuestionKind::CONFIGURATOR:
+            question.configuratorShown    = configuratorState(reader, object, context);
+            question.configuratorAnswered = configuratorState(reader, answered, context);
+            return;
+        case GuiQuestionKind::LANDING_DISPERSION:
+            question.dispersionShown    = landingDispersionState(reader, object, context);
+            question.dispersionAnswered = landingDispersionState(reader, answered, context);
+            return;
+        case GuiQuestionKind::COMPONENT_ANALYSIS:
+            question.conditionsShown    = componentAnalysisState(reader, object, context);
+            question.conditionsAnswered = componentAnalysisState(reader, answered, context);
+            return;
+        default:
+            return;
+    }
+}
+
+/// An entry of an extension's configuration (AnalysisTools.configEntry()): {"key" (absent in a
+/// list), "type", "value": its text, or for a list its elements}.
+[[nodiscard]] GuiConfigEntryState configEntryState(JsonReader& reader, const json& object,
+                                                   std::string_view context)
+{
+    GuiConfigEntryState entry;
+    entry.key  = reader.optionalString(object, "key", context).value_or("");
+    entry.type = reader.string(object, "type", context);
+    if (entry.type == "list")
+    {
+        for (const json& element : reader.array(object, "value", context))
+        {
+            entry.elements.push_back(configEntryState(reader, element, context));
+        }
+        return entry;
+    }
+    entry.value = reader.string(object, "value", context);
+    return entry;
+}
+
+/// The member "simulationExtensions" of a record (AnalysisTools.simulationExtensions()).
+[[nodiscard]] std::vector<std::vector<GuiExtensionState>> simulationExtensionsState(
+    JsonReader& reader, const json& object, std::string_view context)
+{
+    std::vector<std::vector<GuiExtensionState>> simulations;
+    for (const json& simulation : reader.array(object, "simulationExtensions", context))
+    {
+        if (!simulation.is_array())
+        {
+            reader.failure(context, "a simulation's extensions are not an array");
+            break;
+        }
+        std::vector<GuiExtensionState> extensions;
+        for (const json& extension : simulation)
+        {
+            GuiExtensionState state{.id = reader.string(extension, "id", context), .config = {}};
+            for (const json& entry : reader.array(extension, "config", context))
+            {
+                state.config.push_back(configEntryState(reader, entry, context));
+            }
+            extensions.push_back(std::move(state));
+        }
+        simulations.push_back(std::move(extensions));
+    }
+    return simulations;
+}
+
+/// The member "landingDispersionSettings" of a record (MonteCarloSetup.settings(): null for a
+/// simulation without settings).
+[[nodiscard]] std::vector<std::optional<GuiDispersionSettingsState>> dispersionSettingsState(
+    JsonReader& reader, const json& object, std::string_view context)
+{
+    std::vector<std::optional<GuiDispersionSettingsState>> simulations;
+    for (const json& settings : reader.array(object, "landingDispersionSettings", context))
+    {
+        if (settings.is_null())
+        {
+            simulations.emplace_back(std::nullopt);
+            continue;
+        }
+        GuiDispersionSettingsState state;
+        state.runs = reader.integer(settings, "runs", context);
+        state.seed = reader.integer(settings, "seed", context);
+        for (const json& uncertainty : reader.array(settings, "uncertainties", context))
+        {
+            state.uncertainties.push_back(
+                {.parameter    = reader.string(uncertainty, "parameter", context),
+                 .distribution = reader.string(uncertainty, "distribution", context),
+                 .spread       = reader.string(uncertainty, "spread", context)});
+        }
+        simulations.emplace_back(std::move(state));
+    }
+    return simulations;
+}
+
+/// A value of the Rocket optimization dialog: {"checked" (a stability limit's box), "value",
+/// "unit"}.
+[[nodiscard]] GuiOptimizationValueState optimizationValueState(JsonReader& reader,
+                                                               const json& object, bool checked,
+                                                               std::string_view context)
+{
+    return {.checked = checked && reader.boolean(object, "checked", context),
+            .value   = reader.string(object, "value", context),
+            .unit    = reader.string(object, "unit", context)};
+}
+
+/// What the Rocket optimization dialog showed (RocketOptimization.state()).
+[[nodiscard]] GuiOptimizationDialogState optimizationDialogState(JsonReader&      reader,
+                                                                 const json&      object,
+                                                                 std::string_view context)
+{
+    GuiOptimizationDialogState state;
+    state.title = reader.string(object, "title", context);
+    for (const json& row : reader.array(object, "modifiers", context))
+    {
+        state.modifiers.push_back({.parameter = reader.string(row, "parameter", context),
+                                   .current   = reader.string(row, "current", context),
+                                   .min       = reader.string(row, "min", context),
+                                   .max       = reader.string(row, "max", context),
+                                   .unit      = reader.string(row, "unit", context)});
+    }
+    state.simulation = reader.string(object, "simulation", context);
+    state.parameter  = reader.string(object, "parameter", context);
+    state.goal       = reader.string(object, "goal", context);
+    if (const json* const seek = JsonReader::optionalMember(object, "seek"))
+    {
+        state.seek = optimizationValueState(reader, *seek, false, context);
+    }
+    state.minimumStability = optimizationValueState(
+        reader, reader.object(object, "minimumStability", context), true, context);
+    state.maximumStability = optimizationValueState(
+        reader, reader.object(object, "maximumStability", context), true, context);
+    state.bestValue     = reader.string(object, "bestValue", context);
+    state.stepCount     = reader.string(object, "stepCount", context);
+    state.stepSize      = reader.string(object, "stepSize", context);
+    const json& start   = reader.object(object, "start", context);
+    state.startText     = reader.string(start, "text", context);
+    state.startSelected = reader.boolean(start, "selected", context);
+    state.plotPath      = reader.boolean(object, "plotPath", context);
+    state.savePath      = reader.boolean(object, "savePath", context);
+    return state;
+}
+
+/// The members of a record of version 6 (AnalysisTools.record()): the custom expressions, the
+/// simulations' extensions and Monte Carlo settings, the design view's conditions of the CP and
+/// its figure's rotation in every record, the open dialog of the Tools menu while it is open.
+void readAnalysisToolsRecord(JsonReader& reader, const json& object, std::string_view context,
+                             GuiStepRecord& record)
+{
+    GuiAnalysisToolsState state;
+    for (const json& expression : reader.array(object, "customExpressions", context))
+    {
+        state.customExpressions.push_back(
+            {.name       = reader.string(expression, "name", context),
+             .symbol     = reader.string(expression, "symbol", context),
+             .unit       = reader.string(expression, "unit", context),
+             .expression = reader.string(expression, "expression", context)});
+    }
+    state.simulationExtensions      = simulationExtensionsState(reader, object, context);
+    state.landingDispersionSettings = dispersionSettingsState(reader, object, context);
+    const json& conditions          = reader.object(object, "cpConditions", context);
+    state.cpConditions              = {.aoa      = reader.string(conditions, "aoa", context),
+                                       .theta    = reader.string(conditions, "theta", context),
+                                       .mach     = reader.string(conditions, "mach", context),
+                                       .rollRate = reader.string(conditions, "rollRate", context)};
+    state.figureRotation            = reader.string(object, "figureRotation", context);
+    if (const json* const dialog = JsonReader::optionalMember(object, "customExpressionsDialog"))
+    {
+        GuiCustomExpressionsDialogState shown;
+        shown.title = reader.string(*dialog, "title", context);
+        for (const json& row : reader.array(*dialog, "rows", context))
+        {
+            shown.rows.push_back({.name   = reader.string(row, "name", context),
+                                  .symbol = reader.string(row, "symbol", context),
+                                  .unit   = reader.string(row, "unit", context),
+                                  .up     = reader.boolean(row, "up", context),
+                                  .down   = reader.boolean(row, "down", context)});
+        }
+        state.customExpressionsDialog = std::move(shown);
+    }
+    if (const json* const dialog = JsonReader::optionalMember(object, "optimizationDialog"))
+    {
+        state.optimizationDialog = optimizationDialogState(reader, *dialog, context);
+    }
+    record.analysisTools = std::move(state);
+}
+
 /// A question of a record of version @p version.
 [[nodiscard]] GuiQuestion questionOf(JsonReader& reader, const json& object, int version,
                                      std::string_view context)
@@ -3643,7 +4874,16 @@ void readDesignViewRecord(JsonReader& reader, const json& object, std::string_vi
         {
             reader.failure(context, "a question of the simulations tab before version 3");
         }
-        readSimulationQuestion(reader, object, context, question);
+        readSimulationQuestion(reader, object, version, context, question);
+        return question;
+    }
+    if (isAnalysisQuestion(question.kind))
+    {
+        if (version < 6)
+        {
+            reader.failure(context, "a question of the analysis tools before version 6");
+        }
+        readAnalysisQuestion(reader, object, context, question);
         return question;
     }
     switch (question.kind)
@@ -3820,9 +5060,13 @@ void readTabRecord(JsonReader& reader, const json& object, int version, std::str
     {
         readDesignRecord(reader, object, context, record);
     }
-    if (version >= 5)
+    if (version == 5)
     {
         readDesignViewRecord(reader, object, context, record);
+    }
+    if (version >= 6)
+    {
+        readAnalysisToolsRecord(reader, object, context, record);
     }
     return record;
 }
@@ -4001,6 +5245,28 @@ bool isGuiConfigDialogStep(GuiStepKind kind) noexcept
 bool isGuiViewStep(GuiStepKind kind) noexcept
 {
     return kind >= GuiStepKind::SELECT_VIEW && kind <= GuiStepKind::NEW_WINDOW;
+}
+
+bool isGuiAnalysisStep(GuiStepKind kind) noexcept
+{
+    return kind >= GuiStepKind::CUSTOM_EXPRESSIONS && kind <= GuiStepKind::APPLY_OPTIMIZATION;
+}
+
+bool isGuiCustomExpressionsDialogStep(GuiStepKind kind) noexcept
+{
+    return kind >= GuiStepKind::NEW_EXPRESSION && kind <= GuiStepKind::MOVE_EXPRESSION;
+}
+
+bool isGuiOptimizationDialogStep(GuiStepKind kind) noexcept
+{
+    return kind >= GuiStepKind::OPTIMIZATION_SETUP && kind <= GuiStepKind::APPLY_OPTIMIZATION;
+}
+
+bool isGuiExtensionEdit(const GuiSettingsEdit& edit) noexcept
+{
+    return edit.kind == GuiSettingsEditKind::EXTENSION_MENU ||
+           edit.kind == GuiSettingsEditKind::CONFIGURE_EXTENSION ||
+           edit.kind == GuiSettingsEditKind::DELETE_EXTENSION;
 }
 
 bool isGuiView3D(std::string_view view) noexcept
@@ -4303,6 +5569,10 @@ std::vector<GuiQuestionKind> guiSimulationStepQuestions(const GuiScenarioStep& s
             questions.push_back(GuiQuestionKind::LOOKUP);
             addLookupQuestions(edit.lookup, questions);
         }
+        else if (edit.configurator)
+        {
+            questions.push_back(GuiQuestionKind::CONFIGURATOR);
+        }
     }
     if (step.settings->run)
     {
@@ -4363,6 +5633,35 @@ std::vector<GuiQuestionKind> guiDesignStepQuestions(const GuiScenarioStep& step)
     return questions;
 }
 
+std::vector<GuiQuestionKind> guiAnalysisStepQuestions(const GuiScenarioStep& step)
+{
+    std::vector<GuiQuestionKind> questions;
+    if (step.builder)
+    {
+        questions.push_back(GuiQuestionKind::EXPRESSION_BUILDER);
+        for (const GuiExpressionEdit& edit : step.builder->expression)
+        {
+            if (edit.kind == GuiExpressionEditKind::OPERATOR)
+            {
+                questions.push_back(GuiQuestionKind::OPERATOR_SELECTOR);
+            }
+            else if (edit.kind == GuiExpressionEditKind::VARIABLE)
+            {
+                questions.push_back(GuiQuestionKind::VARIABLE_SELECTOR);
+            }
+        }
+    }
+    if (step.landingDispersion)
+    {
+        questions.push_back(GuiQuestionKind::LANDING_DISPERSION);
+    }
+    if (step.componentAnalysis)
+    {
+        questions.push_back(GuiQuestionKind::COMPONENT_ANALYSIS);
+    }
+    return questions;
+}
+
 std::vector<std::string> guiRelativeLookupPaths(std::vector<std::string> lines)
 {
     // data/ is a directory of the repository's root (guiRepositoryFile()).
@@ -4399,6 +5698,141 @@ std::vector<GuiSimulationState> guiSimulationStates(OpenRocketDocument& document
         states.push_back(std::move(state));
     }
     return states;
+}
+
+namespace
+{
+
+/// The entry of @p value as OpenRocket's saver writes it without explicit number types
+/// (OpenRocketSaver.writeEntry(), QtRocket's OrkWriter::entry()): its type and its text (Java's
+/// toString of the number, the string unescaped), or a list's elements.
+[[nodiscard]] GuiConfigEntryState configEntryOf(const Config::Value& value)
+{
+    GuiConfigEntryState entry;
+    std::visit(
+        [&entry](const auto& data) {
+            using Type = std::decay_t<decltype(data)>;
+            if constexpr (std::is_same_v<Type, bool>)
+            {
+                entry.type  = "boolean";
+                entry.value = data ? "true" : "false";
+            }
+            else if constexpr (std::is_same_v<Type, std::string>)
+            {
+                entry.type  = "string";
+                entry.value = data;
+            }
+            else if constexpr (std::is_same_v<Type, Config::List>)
+            {
+                entry.type = "list";
+                for (const Config::Value& element : data)
+                {
+                    entry.elements.push_back(configEntryOf(element));
+                }
+            }
+            else if constexpr (std::is_same_v<Type, double>)
+            {
+                entry.type  = "number";
+                entry.value = Strings::javaDoubleToString(data);
+            }
+            else if constexpr (std::is_same_v<Type, float>)
+            {
+                entry.type  = "number";
+                entry.value = Strings::javaFloatToString(data);
+            }
+            else if constexpr (std::is_same_v<Type, BigDecimal>)
+            {
+                entry.type  = "number";
+                entry.value = data.toString();
+            }
+            else
+            {
+                // Byte, Short, Integer, Long: the decimal digits (an int8_t widened, which
+                // std::format would print as a character).
+                entry.type  = "number";
+                entry.value = std::format("{}", static_cast<std::int64_t>(data));
+            }
+        },
+        value.variant());
+    return entry;
+}
+
+}  // namespace
+
+std::vector<GuiCustomExpressionState> guiCustomExpressions(const OpenRocketDocument& document)
+{
+    std::vector<GuiCustomExpressionState> expressions;
+    for (const CustomExpression& expression : document.getCustomExpressions())
+    {
+        expressions.push_back({.name       = expression.getName(),
+                               .symbol     = expression.getSymbol(),
+                               .unit       = expression.getUnit(),
+                               .expression = expression.getExpressionString()});
+    }
+    return expressions;
+}
+
+std::vector<std::vector<GuiExtensionState>> guiSimulationExtensions(
+    const OpenRocketDocument& document)
+{
+    std::vector<std::vector<GuiExtensionState>> simulations;
+    for (const std::shared_ptr<Simulation>& simulation : document.getSimulations())
+    {
+        std::vector<GuiExtensionState> extensions;
+        for (const std::shared_ptr<SimulationExtension>& extension :
+             simulation->getSimulationExtensions())
+        {
+            const Config      config = extension->getConfig();
+            GuiExtensionState state{.id = extension->getId(), .config = {}};
+            for (const std::string& key : config.keySet())
+            {
+                if (const std::optional<Config::Value> value = config.get(key))
+                {
+                    GuiConfigEntryState entry = configEntryOf(*value);
+                    entry.key                 = key;
+                    state.config.push_back(std::move(entry));
+                }
+            }
+            extensions.push_back(std::move(state));
+        }
+        simulations.push_back(std::move(extensions));
+    }
+    return simulations;
+}
+
+std::vector<std::optional<GuiDispersionSettingsState>> guiLandingDispersionSettings(
+    const OpenRocketDocument& document)
+{
+    std::vector<std::optional<GuiDispersionSettingsState>> simulations;
+    for (const std::shared_ptr<Simulation>& simulation : document.getSimulations())
+    {
+        const std::optional<MonteCarloSettings>& settings =
+            simulation->getLandingDispersionSettings();
+        if (!settings)
+        {
+            simulations.emplace_back(std::nullopt);
+            continue;
+        }
+        const MonteCarloSettings&                             value = *settings;
+        const std::map<MonteCarloParameter, UncertaintySpec>& uncertainties =
+            value.getUncertainties();
+        GuiDispersionSettingsState state{
+            .runs = value.getRunCount(), .seed = value.getSeed(), .uncertainties = {}};
+        for (const MonteCarloParameter parameter : kAllMonteCarloParameters)
+        {
+            const auto found = uncertainties.find(parameter);
+            if (found == uncertainties.end())
+            {
+                continue;
+            }
+            state.uncertainties.push_back(
+                {.parameter    = std::string(orkName(parameter)),
+                 .distribution = std::string(orkName(found->second.distribution())),
+                 .spread       = Strings::javaDoubleToString(found->second.spread())});
+        }
+        simulations.emplace_back(std::move(state));
+    }
+    return simulations;
 }
 
 std::string guiWithSortedDocumentPreferences(std::string_view text)
@@ -4490,9 +5924,13 @@ Result<GuiScenario> parseGuiScenario(std::string_view text)
     {
         checkVersion4Session(reader, scenario);
     }
-    if (scenario.schemaVersion >= 5)
+    if (scenario.schemaVersion == 5)
     {
         checkVersion5View(reader, scenario);
+    }
+    if (scenario.schemaVersion >= 6)
+    {
+        checkVersion6Tools(reader, scenario);
     }
     if (!reader.ok())
     {
@@ -4592,6 +6030,10 @@ std::span<const GuiReloadChange> guiReloadChanges(std::string_view scenario) noe
     if (scenario == kGuiDesignView3DScenario)
     {
         return kGuiDesignView3DReloadChanges;
+    }
+    if (scenario == kGuiAnalysisToolsScenario)
+    {
+        return kGuiAnalysisToolsReloadChanges;
     }
     return kGuiMultiStageReloadChanges;
 }
@@ -4795,6 +6237,31 @@ void addLookupLines(std::string_view prefix, const GuiLookupState& state,
     }
 }
 
+/// What the simulation options tab showed of the extensions (version 6), in one line.
+[[nodiscard]] std::string extensionsPanelText(const GuiExtensionsPanelState& state)
+{
+    std::vector<std::string> rows;
+    rows.reserve(state.rows.size());
+    for (const GuiExtensionRowState& row : state.rows)
+    {
+        rows.push_back(std::format("'{}' {}", row.name, joinedTexts(row.buttons, "/")));
+    }
+    std::string menu = "(none)";
+    if (state.copyMenu)
+    {
+        std::vector<std::string> entries;
+        entries.reserve(state.copyMenu->size());
+        for (const GuiCopyMenuState& entry : *state.copyMenu)
+        {
+            entries.push_back(
+                std::format("'{}': {}", entry.simulation, joinedTexts(entry.extensions, " | ")));
+        }
+        menu = "[" + joinedTexts(entries, "; ") + "]";
+    }
+    return std::format("rows=[{}] empty={} copyMenu={}", joinedTexts(rows, ", "),
+                       optionalText(state.empty), menu);
+}
+
 /// The lines of a question of the simulations tab (version 3), after its first line.
 void addSimulationQuestionLines(const std::string& prefix, const GuiQuestion& question,
                                 std::vector<std::string>& lines)
@@ -4804,6 +6271,17 @@ void addSimulationQuestionLines(const std::string& prefix, const GuiQuestion& qu
         case GuiQuestionKind::SIMULATION:
             lines.push_back(prefix + " shown: " + settingsDialogText(question.settingsShown));
             lines.push_back(prefix + " answered: " + settingsDialogText(question.settingsAnswered));
+            // Version 6: the simulation options tab's extensions.
+            if (question.settingsShown.extensions)
+            {
+                lines.push_back(prefix + " shown extensions: " +
+                                extensionsPanelText(*question.settingsShown.extensions));
+            }
+            if (question.settingsAnswered.extensions)
+            {
+                lines.push_back(prefix + " answered extensions: " +
+                                extensionsPanelText(*question.settingsAnswered.extensions));
+            }
             return;
         case GuiQuestionKind::RUN:
             lines.push_back(std::format("{} simulations: {}", prefix,
@@ -5071,6 +6549,235 @@ void addDesignTabLines(const GuiDesignTabState& state, std::vector<std::string>&
     }
 }
 
+/// What the Expression Builder showed (version 6), in one line.
+[[nodiscard]] std::string builderText(const GuiExpressionBuilderState& state)
+{
+    return std::format("name='{}' symbol='{}' unit='{}' expression='{}' leds={}/{}/{} ok={}",
+                       escapedText(state.name), escapedText(state.symbol), escapedText(state.unit),
+                       escapedText(state.expression), state.nameLed, state.unitLed,
+                       state.expressionLed, state.ok);
+}
+
+/// What a selector showed (version 6), in one line.
+[[nodiscard]] std::string selectorText(const GuiSelectorState& state)
+{
+    return std::format("rows={} selected={} insert={}", state.rows, optionalText(state.selected),
+                       state.insertEnabled ? "enabled" : "disabled");
+}
+
+/// A configurator's fields (version 6), in one line.
+[[nodiscard]] std::string configuratorText(std::span<const GuiConfiguratorFieldState> fields)
+{
+    std::vector<std::string> texts;
+    texts.reserve(fields.size());
+    for (const GuiConfiguratorFieldState& field : fields)
+    {
+        texts.push_back(field.text
+                            ? std::format("{}='{}'", field.field, escapedText(*field.text))
+                            : std::format("{}={} {}", field.field, field.value.value_or("(none)"),
+                                          optionalText(field.unit)));
+    }
+    return joinedTexts(texts, ", ");
+}
+
+/// The lines of what the Monte Carlo setup dialog showed (version 6): the run count and the seed,
+/// then a line per row.
+void addLandingDispersionLines(std::string_view prefix, const GuiLandingDispersionState& state,
+                               std::vector<std::string>& lines)
+{
+    lines.push_back(
+        std::format("{}: runs={} seed={}", prefix, state.runs, optionalText(state.seed)));
+    for (const GuiDispersionRowState& row : state.rows)
+    {
+        lines.push_back(std::format("{} row {}: {} {} {}", prefix, row.parameter, row.distribution,
+                                    row.spread, row.unit));
+    }
+}
+
+/// What the component analysis dialog's General tab showed (version 6), in one line.
+[[nodiscard]] std::string componentAnalysisText(const GuiComponentAnalysisState& state)
+{
+    std::vector<std::string> fields;
+    fields.reserve(state.fields.size());
+    for (const GuiConditionFieldState& field : state.fields)
+    {
+        fields.push_back(std::format("{}={} {}", field.field, field.value, field.unit));
+    }
+    return std::format("worst={} {}", state.worst, joinedTexts(fields, ", "));
+}
+
+/// The lines of a question of the analysis tools (version 6), after its first line.
+void addAnalysisQuestionLines(const std::string& prefix, const GuiQuestion& question,
+                              std::vector<std::string>& lines)
+{
+    switch (question.kind)
+    {
+        case GuiQuestionKind::EXPRESSION_BUILDER:
+            lines.push_back(prefix + " shown: " + builderText(question.builderShown));
+            lines.push_back(prefix + " answered: " + builderText(question.builderAnswered));
+            return;
+        case GuiQuestionKind::OPERATOR_SELECTOR:
+        case GuiQuestionKind::VARIABLE_SELECTOR:
+            lines.push_back(prefix + " shown: " + selectorText(question.selectorShown));
+            lines.push_back(prefix + " answered: " + selectorText(question.selectorAnswered));
+            return;
+        case GuiQuestionKind::CONFIGURATOR:
+            lines.push_back(prefix + " shown: " + configuratorText(question.configuratorShown));
+            lines.push_back(prefix +
+                            " answered: " + configuratorText(question.configuratorAnswered));
+            return;
+        case GuiQuestionKind::LANDING_DISPERSION:
+            addLandingDispersionLines(prefix + " shown", question.dispersionShown, lines);
+            addLandingDispersionLines(prefix + " answered", question.dispersionAnswered, lines);
+            return;
+        case GuiQuestionKind::COMPONENT_ANALYSIS:
+            lines.push_back(prefix + " shown: " + componentAnalysisText(question.conditionsShown));
+            lines.push_back(prefix +
+                            " answered: " + componentAnalysisText(question.conditionsAnswered));
+            return;
+        default:
+            return;
+    }
+}
+
+/// An entry of an extension's configuration (version 6) as text: "<key>=<type>:'<value>'", a
+/// list's elements in brackets.
+[[nodiscard]] std::string configEntryText(const GuiConfigEntryState& entry)
+{
+    std::string value;
+    if (entry.type == "list")
+    {
+        std::vector<std::string> elements;
+        elements.reserve(entry.elements.size());
+        for (const GuiConfigEntryState& element : entry.elements)
+        {
+            elements.push_back(configEntryText(element));
+        }
+        value = "[" + joinedTexts(elements, ", ") + "]";
+    }
+    else
+    {
+        value = "'" + escapedText(entry.value) + "'";
+    }
+    return std::format("{}{}{}:{}", entry.key, entry.key.empty() ? "" : "=", entry.type, value);
+}
+
+/// The lines of the Rocket optimization dialog (version 6): its title, a line per chosen modifier,
+/// its settings, its results and its buttons.
+void addOptimizationDialogLines(const GuiOptimizationDialogState& state,
+                                std::vector<std::string>&         lines)
+{
+    lines.push_back(std::format("optimizationDialog: '{}'", state.title));
+    for (std::size_t at = 0; at < state.modifiers.size(); ++at)
+    {
+        const GuiOptimizationModifierState& row = state.modifiers[at];
+        lines.push_back(
+            std::format("optimizationDialog modifier {}: '{}' current={} min={} max={} "
+                        "{}",
+                        at, row.parameter, row.current, row.min, row.max, row.unit));
+    }
+    const auto value = [](const GuiOptimizationValueState& limit) {
+        return std::format("{} {}", limit.value, limit.unit);
+    };
+    lines.push_back(
+        std::format("optimizationDialog settings: simulation='{}' parameter='{}' "
+                    "goal={} seek={}",
+                    state.simulation, state.parameter, state.goal,
+                    state.seek ? value(*state.seek) : std::string("(none)")));
+    lines.push_back(std::format("optimizationDialog stability: minimum={} {} maximum={} {}",
+                                state.minimumStability.checked, value(state.minimumStability),
+                                state.maximumStability.checked, value(state.maximumStability)));
+    lines.push_back(std::format("optimizationDialog results: best='{}' steps='{}' stepSize='{}'",
+                                state.bestValue, state.stepCount, state.stepSize));
+    lines.push_back(
+        std::format("optimizationDialog buttons: start='{}' selected={} plotPath={} "
+                    "savePath={}",
+                    state.startText, state.startSelected, state.plotPath, state.savePath));
+}
+
+/// The lines of what the analysis tools leave after a step (version 6): a line per custom
+/// expression, per simulation's extensions and per simulation's Monte Carlo settings, the
+/// conditions of the CP and the figure's rotation, and the open dialog of the Tools menu.
+void addAnalysisToolsLines(const GuiAnalysisToolsState& state, std::vector<std::string>& lines)
+{
+    for (std::size_t at = 0; at < state.customExpressions.size(); ++at)
+    {
+        const GuiCustomExpressionState& expression = state.customExpressions[at];
+        lines.push_back(
+            std::format("customExpression {}: name='{}' symbol='{}' unit='{}' "
+                        "expression='{}'",
+                        at, escapedText(expression.name), escapedText(expression.symbol),
+                        escapedText(expression.unit), escapedText(expression.expression)));
+    }
+    for (std::size_t at = 0; at < state.simulationExtensions.size(); ++at)
+    {
+        std::vector<std::string> extensions;
+        for (const GuiExtensionState& extension : state.simulationExtensions[at])
+        {
+            std::vector<std::string> entries;
+            entries.reserve(extension.config.size());
+            for (const GuiConfigEntryState& entry : extension.config)
+            {
+                entries.push_back(configEntryText(entry));
+            }
+            extensions.push_back(
+                std::format("{} {{{}}}", extension.id, joinedTexts(entries, ", ")));
+        }
+        lines.push_back(
+            std::format("simulationExtensions {}: [{}]", at, joinedTexts(extensions, " | ")));
+    }
+    for (std::size_t at = 0; at < state.landingDispersionSettings.size(); ++at)
+    {
+        const std::optional<GuiDispersionSettingsState>& settings =
+            state.landingDispersionSettings[at];
+        if (!settings)
+        {
+            lines.push_back(std::format("landingDispersionSettings {}: none", at));
+            continue;
+        }
+        std::vector<std::string> uncertainties;
+        uncertainties.reserve(settings->uncertainties.size());
+        for (const GuiUncertaintyState& uncertainty : settings->uncertainties)
+        {
+            uncertainties.push_back(std::format("{} {} {}", uncertainty.parameter,
+                                                uncertainty.distribution, uncertainty.spread));
+        }
+        lines.push_back(std::format("landingDispersionSettings {}: runs={} seed={} [{}]", at,
+                                    settings->runs, settings->seed,
+                                    joinedTexts(uncertainties, ", ")));
+    }
+    lines.push_back(std::format("cpConditions: aoa={} theta={} mach={} rollRate={}",
+                                state.cpConditions.aoa, state.cpConditions.theta,
+                                state.cpConditions.mach, state.cpConditions.rollRate));
+    lines.push_back("figureRotation: " + state.figureRotation);
+    if (state.customExpressionsDialog)
+    {
+        lines.push_back(
+            std::format("customExpressionsDialog: '{}'", state.customExpressionsDialog->title));
+        for (std::size_t at = 0; at < state.customExpressionsDialog->rows.size(); ++at)
+        {
+            const GuiCustomExpressionRowState& row = state.customExpressionsDialog->rows[at];
+            lines.push_back(
+                std::format("customExpressionsDialog row {}: name='{}' symbol='{}' "
+                            "unit='{}' up={} down={}",
+                            at, escapedText(row.name), escapedText(row.symbol),
+                            escapedText(row.unit), row.up, row.down));
+        }
+    }
+    else
+    {
+        lines.emplace_back("customExpressionsDialog: none");
+    }
+    if (state.optimizationDialog)
+    {
+        addOptimizationDialogLines(*state.optimizationDialog, lines);
+    }
+    else
+    {
+        lines.emplace_back("optimizationDialog: none");
+    }
+}
+
 /// The lines of the question @p question, the step's question @p at.
 void addQuestionLines(std::size_t at, const GuiQuestion& question, std::vector<std::string>& lines)
 {
@@ -5123,6 +6830,14 @@ void addQuestionLines(std::size_t at, const GuiQuestion& question, std::vector<s
         case GuiQuestionKind::SAVE_FILE:
         case GuiQuestionKind::GRAPHICS:
             addDesignQuestionLines(prefix, question, lines);
+            return;
+        case GuiQuestionKind::EXPRESSION_BUILDER:
+        case GuiQuestionKind::OPERATOR_SELECTOR:
+        case GuiQuestionKind::VARIABLE_SELECTOR:
+        case GuiQuestionKind::CONFIGURATOR:
+        case GuiQuestionKind::LANDING_DISPERSION:
+        case GuiQuestionKind::COMPONENT_ANALYSIS:
+            addAnalysisQuestionLines(prefix, question, lines);
             return;
     }
 }
@@ -5440,6 +7155,10 @@ std::vector<std::string> guiRecordLines(const GuiStepRecord& record)
     if (record.designView.has_value())
     {
         addDesignViewLines(*record.designView, lines);
+    }
+    if (record.analysisTools.has_value())
+    {
+        addAnalysisToolsLines(*record.analysisTools, lines);
     }
     return lines;
 }

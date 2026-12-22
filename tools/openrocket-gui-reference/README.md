@@ -94,7 +94,7 @@ Files of the tool:
   and `RocketOptimization` (Tools > Rocket optimization, its settings, run and Apply).
 - `src/main/resources/logback.xml`: keeps OpenRocket's log to its warnings and errors.
 
-QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 5).
+QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 6).
 `tests/core/goldens/from_scratch_reference_golden_tests.cpp` (suite `FromScratchReferenceGolden`,
 label `golden`) checks that the from-scratch state.json is the record of the committed scenario, that
 the reference comes from the OpenRocket of the other goldens, and that QtRocket loads `rocket.ork`
@@ -145,6 +145,25 @@ records of the tool's fixes of version 5 (bugs 122 and 126, `kGuiDesignView3DToo
 naming the preferences its rule gives (see [Version 5](#qtrockets-fixes-of-openrockets-bugs-version-5)). The suites
 `GuiScenarioReaderV5` and `GuiRecordComparisonV5` there check the reader of version 5 (and the steps it refuses, as the
 tool does) and the comparison of its records (the camera's floats with the figure3d-scene family's tolerance).
+The scenario of version 6, `analysis-tools` (`tests/data/goldens/gui/analysis-tools/`, on the design-view-3d
+reference's save, with copies of its decal images), is read through the same header (`kGuiAnalysisToolsScenario`, the
+steps of the analysis tools, the settings dialog's edits of the extensions, the record's members of version 6 and the
+questions `guiAnalysisStepQuestions()` gives, the configurators among `guiSimulationStepQuestions()`'s) and checked by
+`tests/core/goldens/analysis_tools_reference_golden_tests.cpp` (suite `AnalysisToolsReferenceGolden`, label `golden`),
+as `DesignView3DReferenceGolden` checks version 5, and moreover that the scenario covers plan 14.6's list (each item
+named, and each item it leaves out refused by the reader as by the tool), that every step of the analysis tools changes
+what it is for (the custom expressions as the builder's answer left them, a cancelled builder nothing, the selected
+simulation's extensions or Monte Carlo settings alone, the design view's conditions of the CP as the General tab left
+them, the Rocket optimization dialog, the design by Apply optimization) and none changes what it is not for, that the
+questions show what their answers typed (a number typed in a unit in SI units as QtRocket's units convert it), that the
+Monte Carlo settings are those of the dialog as it closed, that the optimization seeks a stability, that QtRocket loads
+the input and the save with OpenRocket's custom expressions, extensions (their configurations' texts as QtRocket's
+saver writes them), Monte Carlo settings, optimized lengths and eleven 3D document preferences, and that the records of
+the tool's fixes of version 6 (bugs 6, 126, 136 and 151, `kGuiAnalysisToolsToolFixes`) are those its list holds (see
+[Version 6](#qtrockets-fixes-of-openrockets-bugs-version-6)). The suites `GuiScenarioReaderV6` and
+`GuiRecordComparisonV6` there check the reader of version 6 (and the steps it refuses, as the tool does) and the
+comparison of its records. The reader also gives the records' members of QtRocket's design: `guiCustomExpressions()`,
+`guiSimulationExtensions()` and `guiLandingDispersionSettings()`.
 
 The exit tests drive QtRocket's GUI through the same steps: `tests/gui/exit/from_scratch_exit_tests.cpp`
 (`FromScratchExitGolden`, the driver `FromScratchScenario`) and
@@ -202,9 +221,9 @@ two runs wrote the same `rocket.ork` and `state.json`. A run of the from-scratch
 Gradle has compiled OpenRocket (the first build takes a minute or two), one of a scenario of version 2, 3 or 4 about
 ten to twenty (`generate.sh --check` of the five scenarios of versions 1 to 4: about a minute and a half), one of
 the scenario of version 5 about fifty (its three runs make OpenRocket's live 3D view on llvmpipe, and its clicks wait
-for RocketPanel's click counter, below), one of a scenario of version 6 about ten (the draft of `analysis-tools`, 30
-steps with an optimization's three runs on OpenRocket's own threads: about ten seconds a run of its three runs,
-`generate.sh` of it about twenty-five; the default `GUI_REFERENCE_TIMEOUT` holds it many times over).
+for RocketPanel's click counter, below), one of a scenario of version 6 about ten (`analysis-tools`, 30 steps with an
+optimization run on OpenRocket's own threads: about ten seconds a run of its three runs, `generate.sh` of it about
+twenty-five; the default `GUI_REFERENCE_TIMEOUT` holds it many times over).
 
 `--check` writes nothing into the scenario directories: it runs each scenario as usual into the work
 directory and compares the files with the committed ones (`<scenario>/<file>: same` or `DIFFERS`); the
@@ -241,13 +260,13 @@ to see what the step left); `GUI_REFERENCE_TIMEOUT=<seconds>` is the time limit 
 Edit a `scenario.json` by hand and regenerate: `FromScratchReferenceGolden` fails while the
 from-scratch state.json records another scenario (the SHA-256 of its bytes); a state.json of version 2
 to 6 records its scenario and its input file the same way, which `FlightConfigurationsReferenceGolden`
-(and `SimulationsReferenceGolden`, `DesignTabReferenceGolden`, `DesignView3DReferenceGolden`) checks
-(`flight-configurations` opens the from-scratch reference's `rocket.ork`, `multi-stage` a re-save of
-`tools/openrocket-goldens`, `simulations` the flight-configurations reference's `rocket.ork`,
-`design-tab-edits` the simulations reference's, `design-view-3d` the design-tab-edits reference's: regenerate
-them after a change of those; a call without scenario names regenerates `from-scratch` before
-`flight-configurations`, that before `simulations`, that before `design-tab-edits` and that before
-`design-view-3d`).
+(and `SimulationsReferenceGolden`, `DesignTabReferenceGolden`, `DesignView3DReferenceGolden`,
+`AnalysisToolsReferenceGolden`) checks (`flight-configurations` opens the from-scratch reference's `rocket.ork`,
+`multi-stage` a re-save of `tools/openrocket-goldens`, `simulations` the flight-configurations reference's
+`rocket.ork`, `design-tab-edits` the simulations reference's, `design-view-3d` the design-tab-edits reference's,
+`analysis-tools` the design-view-3d reference's: regenerate them after a change of those; a call without scenario
+names regenerates `from-scratch` before `flight-configurations`, that before `simulations`, that before
+`design-tab-edits`, that before `design-view-3d` and that before `analysis-tools`).
 
 ## How OpenRocket is run
 
@@ -835,6 +854,7 @@ or records nothing the bug changes:
 | 126 (Milestone 6): OpenRocket's loader drops every document preference of the type `integer` or `double` | Fixed in File > Open too (the opened design, version 5's save, holds the level of detail of View settings, `RocketPanel.3DRenderQuality`): each such `<pref>` of the file's `<docprefs>` is put into the opened document's preferences as QtRocket's loader reads it, before the load marks the document saved, so that Save as writes it as QtRocket's does; the open step's record holds `{"bug": 126, ...}` with the keys; and in the load of the save (`loaded`) as in version 5 |
 | 136: adding, copying, configuring or deleting an extension is no change of the simulation (Java's panel tells nobody: no `* ` in the settings dialog's title, the document stays saved, a simulation with data stays up to date) | Fixed: after each edit of the extensions that changed the simulation's list (an extension added or removed, or its configuration changed), the tool calls the simulation's `fireChangeEvent()`, which tells its listeners (the settings dialog, the document, the simulations table) as QtRocket's `Simulation::notifyExtensionsChanged()` does after a real change; `{"bug": 136, ...}` in the record of the step, one per edit |
 | 137: undo after an extension edit shares the extension objects with the history (`Simulation.loadFrom()`; QtRocket's clones them) | Refused: an `undo` or a `redo` after an edit of the extensions |
+| 6 (Milestone 3): a copy of a rocket gives every motor mount a new default ignition (AUTOMATIC without delay, not overridden; `MotorConfigurationSet.java:30-40`), and Apply optimization (`GeneralOptimizationDialog.applyDesign()`) moves the components of a copy of the working copy's rocket into the design | Fixed, as for an undo of versions 2 to 5 (`DefaultIgnitions`): after Apply optimization the design's mounts get back the default ignitions they had at the start of the step (their ids are kept), as QtRocket's copies keep them; `{"bug": 6, ...}` in the record of the step where a default changed (the inner tube's "Launch + 1 s" of the scenario `analysis-tools`, which OpenRocket's Apply turns into "Automatic") |
 | 138: a Report Rate of 0 crashes the run | No run |
 | 139: Roll Control's sliders all span 0 to 1000; 140: its Max Fin Angle's default lies above the row's maximum | No step moves a slider; a typed value outside its row's bounds is refused (Java's model would clamp it), and the Max Fin Angle is left alone (its default shows the same in both) |
 | 141: CSVSave's error dialog from the simulation thread | No run |
@@ -1572,6 +1592,19 @@ Traps of OpenRocket's dialogs that the tool reports, and how to write around the
   [Determinism](#determinism)). The optimizer writes the steps' points into the working copy only: the design changes
   with Apply optimization.
 
+The committed scenario of version 6 (its directory's README.md tells it step by step and lists what it leaves out):
+`analysis-tools`, on the design-view-3d reference (written by Milestone 7's run 5, parts V1 to V3): Tools > Custom
+expressions with three New expressions (one typed, one through the Variable and the Operator Selectors, one through
+the Operator Selector's `abs()` with its argument typed), an Edit, a cancelled Edit and a cancelled New expression,
+Up, Down, Delete and Close (bug 151's fix); the extensions of two simulations, through "Add extension" (Air-start,
+Roll Control with its fin set name, Stop Simulation, a Copy extension of the Air-start) and a row's Configure and
+Delete, each settings dialog ended with OK (bug 136's fix at each edit); the Monte Carlo settings of a simulation
+without, the seed typed, a log-normal axial drag, a wind speed spread and a deployment delay's spread of zero, and a
+second visit over them, both closed without a run; Tools > Component analysis with Worst off and the four conditions
+typed; Tools > Rocket optimization over the nose cone's and the body tube's lengths, the stability sought at 2.5 cal
+between 1 and 4 cal, run to its end (9 steps), Apply optimization (bug 6's fix) and Close; and Save as, whose reload
+keeps the level of detail (bug 126's fix, also in File > Open of the input).
+
 ## state.json
 
 ### Version 1
@@ -1884,7 +1917,7 @@ version 5 (`documentPreferences`, the design's 3D document preferences as the lo
 and its `toolFixes`). A record has the members of version 4 (no `designView`: version 6 runs on version 4's design
 view; `open` also for the custom expressions dialog and the Rocket optimization dialog, as `{"window":
 "CustomExpressionDialog"}` and `{"window": "GeneralOptimizationDialog"}`; `questions` also the questions of version 6;
-`toolFixes` also the fixes of bugs 126 (the open step's), 136 and 151), and:
+`toolFixes` also the fixes of bugs 126 (the open step's), 136, 151 and 6 (Apply optimization's)), and:
 
 - `customExpressions`: the document's custom expressions in their order, as OpenRocket's saver writes them
   (`OpenRocketSaver.saveCustomDatatypes`, the texts as they are): `[{"name", "symbol", "unit", "expression"}]`;

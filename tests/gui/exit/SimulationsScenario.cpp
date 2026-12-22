@@ -1696,6 +1696,14 @@ std::string SimulationsScenario::settingsEdit(SimulationConfigDialog& dialog,
             problem    = lookupEdit(dialog, edit.lookup);
             mustChange = false;
             break;
+        case GuiSettingsEditKind::EXTENSION_MENU:
+        case GuiSettingsEditKind::CONFIGURE_EXTENSION:
+        case GuiSettingsEditKind::DELETE_EXTENSION:
+            // The edits of the simulation extensions of version 6 (parseGuiScenario() refuses them
+            // in a scenario of version 3 to 5).
+            problem = "an edit of the simulation extensions is no edit of the simulations scenario";
+            mustChange = false;
+            break;
     }
     if (problem.empty() && mustChange && before == simulationState(dialog))
     {

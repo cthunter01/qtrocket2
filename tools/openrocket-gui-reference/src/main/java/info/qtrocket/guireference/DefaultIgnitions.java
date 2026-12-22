@@ -25,7 +25,10 @@ import info.openrocket.core.rocketcomponent.RocketComponent;
  * when the state was stored, which is at the start of the step that stored it (every step that stores a
  * state stores it before it changes a default: addUndoPosition() before the change, undo() and redo()
  * before they load another state), and gives the mounts those defaults back after an undo or a redo, as
- * QtRocket's history has them. Every other step is OpenRocket's as it is.
+ * QtRocket's history has them. Version 6's Apply optimization (GeneralOptimizationDialog.applyDesign(): the
+ * components of a copy of the working copy's rocket, copyWithOriginalID(), moved into the design) gives the design's
+ * mounts the copy's new defaults too: after it the tool gives them back the defaults of the step's start (the
+ * components keep their ids), as QtRocket's copies keep them. Every other step is OpenRocket's as it is.
  */
 final class DefaultIgnitions {
 
@@ -66,6 +69,27 @@ final class DefaultIgnitions {
 		for (RocketComponent c : document.getRocket()) {
 			if (c instanceof MotorMount mount && stored.containsKey(c.getID().toString())) {
 				Object[] values = stored.get(c.getID().toString());
+				MotorConfiguration defaults = mount.getDefaultMotorConfig();
+				set(defaults, "ignitionEvent", values[0]);
+				set(defaults, "ignitionDelay", values[1]);
+				set(defaults, "ignitionOveride", values[2]);
+				changed |= !java.util.Arrays.equals(before.get(c.getID().toString()), values);
+			}
+		}
+		return changed;
+	}
+
+	/**
+	 * After version 6's Apply optimization: the mounts get the default ignitions they had at the start of the step (by
+	 * their ids, which the applied copy keeps), as QtRocket's copies keep them. Returns whether a mount's default was
+	 * another than the one OpenRocket's copy gave it (the fix shows).
+	 */
+	boolean restoreStepStart() {
+		Map<String, Object[]> before = current();
+		boolean changed = false;
+		for (RocketComponent c : document.getRocket()) {
+			if (c instanceof MotorMount mount && atStepStart.containsKey(c.getID().toString())) {
+				Object[] values = atStepStart.get(c.getID().toString());
 				MotorConfiguration defaults = mount.getDefaultMotorConfig();
 				set(defaults, "ignitionEvent", values[0]);
 				set(defaults, "ignitionDelay", values[1]);

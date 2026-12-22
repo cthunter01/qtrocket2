@@ -461,7 +461,9 @@ final class RocketOptimization {
 
 	/**
 	 * Apply optimization (GeneralOptimizationDialog.applyDesign(): the working copy's rocket of the selected simulation
-	 * copied into the design, under the undo position "Apply optimization").
+	 * copied into the design, under the undo position "Apply optimization"). Its copy gives the design's motor mounts new
+	 * default ignitions (OpenRocket bug 6): Session gives them back their defaults after the step (DefaultIgnitions),
+	 * as QtRocket's copies keep them, and the record lists the fix.
 	 */
 	static void apply(GeneralOptimizationDialog dialog) {
 		JButton apply = DesignQuestions.button(dialog, trans.get("GeneralOptimizationDialog.btn.apply"));
