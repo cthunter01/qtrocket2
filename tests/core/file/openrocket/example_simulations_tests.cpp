@@ -14,6 +14,7 @@
 #include <format>
 #include <memory>
 #include <optional>
+#include <ostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -46,6 +47,21 @@
 #include "file/openrocket/SimulationTestSupport.h"
 #include "rocket/TestRockets.h"
 #include "unit/DefaultUnitsGuard.h"
+
+namespace QtRocket::Test
+{
+
+/// What GoogleTest prints for an example: its file's stem ("A simple model rocket"), which ctest
+/// makes the end of the test's name (its bytes would hold addresses, which change from one build
+/// to the next). Here, in the type's namespace, where GoogleTest finds it: ExampleSimulations.h is
+/// generated, and this is the only file that includes it.
+// NOLINTNEXTLINE(readability-identifier-naming,misc-use-internal-linkage): found by GoogleTest
+void PrintTo(const ExampleSimulations& example, std::ostream* out)
+{
+    *out << example.file.substr(0, example.file.rfind('.'));
+}
+
+}  // namespace QtRocket::Test
 
 namespace
 {

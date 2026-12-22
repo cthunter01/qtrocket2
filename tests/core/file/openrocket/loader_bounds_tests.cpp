@@ -30,6 +30,7 @@
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -486,6 +487,14 @@ enum class DecalsOf
     FILES,
     AN_ARCHIVE,
 };
+
+/// What GoogleTest prints for a source of decals ("files", "an archive"), which ctest makes the
+/// end of the test's name (it would print an enumerator's bytes).
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(DecalsOf source, std::ostream* out)
+{
+    *out << (source == DecalsOf::FILES ? "files" : "an archive");
+}
 
 /// What a load of a design of decals gave: the images of the document, the decal of the body
 /// tube as "<image> <rotation> <edge mode>", and the warnings.

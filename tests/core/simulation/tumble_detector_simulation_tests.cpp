@@ -37,6 +37,7 @@
 #include "rocket/TestRockets.h"
 #include "simulation/DeterministicWind.h"
 #include "simulation/SimulationRunSupport.h"
+#include "simulation/StepperMethodCase.h"
 
 namespace
 {
@@ -59,6 +60,7 @@ using QtRocket::Warning;
 using QtRocket::Test::DeterministicWind;
 using QtRocket::Test::JavaTestPreferences;
 using QtRocket::Test::simulatedData;
+using QtRocket::Test::StepperMethodCase;
 using QtRocket::Test::TestEstesAlphaIII;
 using QtRocket::Test::testFcid;
 
@@ -141,7 +143,7 @@ void removeFins(RocketComponent& component)
 }
 
 /// The integration cases, for each stepper method (Java: @EnumSource(SimulationStepperMethod)).
-class TumbleDetectorSimulationTest : public ::testing::TestWithParam<SimulationStepperMethod>
+class TumbleDetectorSimulationTest : public ::testing::TestWithParam<StepperMethodCase>
 { };
 
 // TumbleDetectorTest.testSteadyCrosswindDoesNotAbort: Issue #3183. A steady 6 m/s crosswind --
@@ -153,7 +155,7 @@ TEST_P(TumbleDetectorSimulationTest, SteadyCrosswindDoesNotAbort)
     const TestEstesAlphaIII           alpha;
     JavaTestPreferences               preferences;
     const std::unique_ptr<Simulation> simulation =
-        crosswindSimulation(*alpha.rocket, preferences, 6.0, GetParam());
+        crosswindSimulation(*alpha.rocket, preferences, 6.0, GetParam().method);
     simulateInSteadyWind(*simulation, 6.0);
 
     const FlightData& data = simulatedData(*simulation);
@@ -172,13 +174,13 @@ TEST_P(TumbleDetectorSimulationTest, RecoveredFlightReachesExpectedApogee)
 
     const TestEstesAlphaIII           calmAlpha;
     const std::unique_ptr<Simulation> calm =
-        crosswindSimulation(*calmAlpha.rocket, preferences, 0.0, GetParam());
+        crosswindSimulation(*calmAlpha.rocket, preferences, 0.0, GetParam().method);
     simulateInSteadyWind(*calm, 0.0);
     const double calmApogee = apogeeOf(*calm);
 
     const TestEstesAlphaIII           windyAlpha;
     const std::unique_ptr<Simulation> windy =
-        crosswindSimulation(*windyAlpha.rocket, preferences, 6.0, GetParam());
+        crosswindSimulation(*windyAlpha.rocket, preferences, 6.0, GetParam().method);
     simulateInSteadyWind(*windy, 6.0);
     const double windyApogee = apogeeOf(*windy);
 
@@ -196,7 +198,7 @@ TEST_P(TumbleDetectorSimulationTest, UnstableRocketIsStillDetected)
 
     JavaTestPreferences               preferences;
     const std::unique_ptr<Simulation> simulation =
-        crosswindSimulation(*alpha.rocket, preferences, 2.0, GetParam());
+        crosswindSimulation(*alpha.rocket, preferences, 2.0, GetParam().method);
     simulateInSteadyWind(*simulation, 2.0);
 
     const FlightData& data = simulatedData(*simulation);
@@ -245,7 +247,7 @@ TEST_P(TumbleDetectorSimulationTest, TheWindOfTheFlightIsTheListeners)
     const TestEstesAlphaIII           alpha;
     JavaTestPreferences               preferences;
     const std::unique_ptr<Simulation> simulation =
-        crosswindSimulation(*alpha.rocket, preferences, 1.0, GetParam());
+        crosswindSimulation(*alpha.rocket, preferences, 1.0, GetParam().method);
     const Result<void> result =
         simulation->simulate({std::make_shared<DeterministicWind>(2.0, 4.0, 0.5, 1.0)});
     ASSERT_TRUE(result.has_value()) << result.error().message;
@@ -264,7 +266,7 @@ TEST_P(TumbleDetectorSimulationTest, TheWindOfTheFlightIsTheListeners)
 }
 
 INSTANTIATE_TEST_SUITE_P(TumbleDetectorTest, TumbleDetectorSimulationTest,
-                         ::testing::ValuesIn(QtRocket::kAllSimulationStepperMethods),
+                         ::testing::ValuesIn(QtRocket::Test::kStepperMethodCases),
                          QtRocket::Test::stepperMethodTestName);
 
 }  // namespace

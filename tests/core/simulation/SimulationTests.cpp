@@ -13,6 +13,7 @@
 #include <memory>
 #include <numbers>
 #include <optional>
+#include <ostream>
 #include <span>
 #include <stop_token>
 #include <string>
@@ -403,8 +404,26 @@ struct SelectedAlpha
                                         std::move(data));
 }
 
+/// A status as the parameter of a test. ctest names a parameterised test by what GoogleTest prints
+/// for its parameter, and GoogleTest prints an enum of the core as its bytes; a PrintTo() for the
+/// core's enum here, seen by this file and not by the others that print the enum, would give
+/// GoogleTest's printer of the enum two definitions (simulation/StepperMethodCase.h). So the test
+/// takes the status in a type of its own, which prints its name.
+struct StatusCase
+{
+    Status status;
+};
+
+/// What GoogleTest prints for a case: the status's name ("UPTODATE").
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const StatusCase& statusCase, std::ostream* out)
+{
+    *out << name(statusCase.status);
+}
+
 /// The statuses whose data counts as up to date.
-constexpr std::array<Status, 3> kUpToDate{Status::UPTODATE, Status::LOADED, Status::EXTERNAL};
+constexpr std::array<StatusCase, 3> kUpToDate{
+    StatusCase{Status::UPTODATE}, StatusCase{Status::LOADED}, StatusCase{Status::EXTERNAL}};
 
 // ============================================================================ the status enum
 
@@ -654,19 +673,19 @@ TEST(SimulationGetStatus, ALoadedStatusStaysWhileNothingChanges)
 }
 
 /// The parameter: a status whose data is up to date.
-class SimulationUpToDateStatus : public ::testing::TestWithParam<Status>
+class SimulationUpToDateStatus : public ::testing::TestWithParam<StatusCase>
 { };
 
 INSTANTIATE_TEST_SUITE_P(Statuses, SimulationUpToDateStatus, ::testing::ValuesIn(kUpToDate),
-                         [](const ::testing::TestParamInfo<Status>& paramInfo) {
-                             return std::string{name(paramInfo.param)};
+                         [](const ::testing::TestParamInfo<StatusCase>& paramInfo) {
+                             return std::string{name(paramInfo.param.status)};
                          });
 
 TEST_P(SimulationUpToDateStatus, AChangedOptionMakesItOutdatedForGood)
 {
     // "<status>: options changed OUTDATED, changed back OUTDATED"
     const SelectedAlpha               s;
-    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam());
+    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam().status);
     l->getOptions().setTimeStep(0.123);
     EXPECT_EQ(l->getStatus(), Status::OUTDATED);
     l->getOptions().setTimeStep(l->getSimulatedConditions()->getTimeStep());
@@ -680,10 +699,10 @@ TEST_P(SimulationUpToDateStatus, AnOptionThatIsNotComparedChangesNothing)
     // <status>", which OpenRocket's equality ignores too; since bug 29 was fixed the flag counts,
     // see AnOptionThatOpenRocketDoesNotCompareMakesItOutdated.)
     const SelectedAlpha               s;
-    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam());
+    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam().status);
     ASSERT_FALSE(l->getOptions().isRandomSeedFixed());
     l->getOptions().setRandomSeed(l->getOptions().getRandomSeed() ^ 1);
-    EXPECT_EQ(l->getStatus(), GetParam());
+    EXPECT_EQ(l->getStatus(), GetParam().status);
 }
 
 /// The status of a simulation of @p status after @p edit changed its options.
@@ -712,16 +731,16 @@ TEST_P(SimulationUpToDateStatus, AnOptionThatOpenRocketDoesNotCompareMakesItOutd
 {
     // Bug 29, fixed: these change the flight, and OpenRocket's equality ignores them, so there
     // the status stays (StatusBranchProbe: "<status>: launchIntoWind toggled <status>").
-    EXPECT_EQ(statusAfterOptionEdit(GetParam(), &toggleLaunchIntoWind), Status::OUTDATED);
-    EXPECT_EQ(statusAfterOptionEdit(GetParam(), &toggleIsa), Status::OUTDATED);
-    EXPECT_EQ(statusAfterOptionEdit(GetParam(), &computeOnAFlatEarth), Status::OUTDATED);
+    EXPECT_EQ(statusAfterOptionEdit(GetParam().status, &toggleLaunchIntoWind), Status::OUTDATED);
+    EXPECT_EQ(statusAfterOptionEdit(GetParam().status, &toggleIsa), Status::OUTDATED);
+    EXPECT_EQ(statusAfterOptionEdit(GetParam().status, &computeOnAFlatEarth), Status::OUTDATED);
 }
 
 TEST_P(SimulationUpToDateStatus, AChangedRocketMakesItOutdated)
 {
     // "<status>: rocket changed OUTDATED, after syncModID OUTDATED"
     const SelectedAlpha               s;
-    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam());
+    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam().status);
     s.alpha.nose->setLength(0.08);
     EXPECT_EQ(l->getStatus(), Status::OUTDATED);
     l->syncModId();
@@ -732,28 +751,28 @@ TEST_P(SimulationUpToDateStatus, SyncModIdBeforeTheStatusIsAskedKeepsIt)
 {
     // "<status>: rocket changed and synced before the first getStatus <status>"
     const SelectedAlpha               s;
-    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam());
+    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam().status);
     s.alpha.nose->setLength(0.08);
     l->syncModId();
-    EXPECT_EQ(l->getStatus(), GetParam());
+    EXPECT_EQ(l->getStatus(), GetParam().status);
 }
 
 TEST_P(SimulationUpToDateStatus, AChangeThatIsNotFunctionalChangesNothing)
 {
     // "<status>: comment changed <status>, configuration renamed <status>"
     const SelectedAlpha               s;
-    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam());
+    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam().status);
     s.alpha.stage->setComment("a comment");
-    EXPECT_EQ(l->getStatus(), GetParam());
+    EXPECT_EQ(l->getStatus(), GetParam().status);
     s.rocket().getFlightConfiguration(testFcid(0)).setName("renamed");
-    EXPECT_EQ(l->getStatus(), GetParam());
+    EXPECT_EQ(l->getStatus(), GetParam().status);
 }
 
 TEST_P(SimulationUpToDateStatus, AnotherConfigurationMakesItOutdated)
 {
     // "<status>: other configuration OUTDATED, back OUTDATED"
     const SelectedAlpha               s;
-    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam());
+    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam().status);
     l->setFlightConfigurationId(testFcid(1));
     EXPECT_EQ(l->getStatus(), Status::OUTDATED);
     l->setFlightConfigurationId(testFcid(0));
@@ -764,7 +783,7 @@ TEST_P(SimulationUpToDateStatus, WithoutMotorsItCannotRun)
 {
     // "<status>: motors cleared CANT_RUN"
     const SelectedAlpha               s;
-    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam());
+    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam().status);
     s.rocket().getFlightConfiguration(testFcid(0)).clearAllMotors();
     EXPECT_EQ(l->getStatus(), Status::CANT_RUN);
 }
@@ -774,7 +793,7 @@ TEST_P(SimulationUpToDateStatus, TheStagesOfTheConfigurationCount)
     // "<status>: setOnlyStage(0) OUTDATED, clearAllStages CANT_RUN": a stage flag set draws a
     // new modification id for the configuration, and without an active stage there is no motor.
     const SelectedAlpha               s;
-    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam());
+    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam().status);
     s.rocket().getFlightConfiguration(testFcid(0)).setOnlyStage(0);
     EXPECT_EQ(l->getStatus(), Status::OUTDATED);
     s.rocket().getFlightConfiguration(testFcid(0)).clearAllStages();
@@ -824,7 +843,7 @@ TEST_P(SimulationUpToDateStatus, AnAddedExtensionMakesItOutdated)
 {
     // Java: "ADD status=Loaded From File".
     const SelectedAlpha               s;
-    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam());
+    const std::unique_ptr<Simulation> l = loaded(s.rocket(), GetParam().status);
     l->getSimulationExtensions().push_back(extWith("v"));
     EXPECT_EQ(l->getStatus(), Status::OUTDATED);
 }
@@ -834,8 +853,8 @@ TEST_P(SimulationUpToDateStatus, AReconfiguredExtensionMakesItOutdatedForGood)
     // Java: "CONFIGURE status=Loaded From File".
     const SelectedAlpha               s;
     const std::shared_ptr<Ext>        ext = extWith("v");
-    const std::unique_ptr<Simulation> l   = loadedWith(s.rocket(), GetParam(), {ext});
-    EXPECT_EQ(l->getStatus(), GetParam()) << "the extensions the data were saved with";
+    const std::unique_ptr<Simulation> l   = loadedWith(s.rocket(), GetParam().status, {ext});
+    EXPECT_EQ(l->getStatus(), GetParam().status) << "the extensions the data were saved with";
     ext->set("k", "w");
     EXPECT_EQ(l->getStatus(), Status::OUTDATED);
     ext->set("k", "v");
@@ -847,7 +866,7 @@ TEST_P(SimulationUpToDateStatus, ADeletedExtensionMakesItOutdated)
     // Java: "DELETE status=Loaded From File".
     const SelectedAlpha               s;
     const std::unique_ptr<Simulation> l =
-        loadedWith(s.rocket(), GetParam(), {extWith("v"), extWith("w")});
+        loadedWith(s.rocket(), GetParam().status, {extWith("v"), extWith("w")});
     l->getSimulationExtensions().erase(l->getSimulationExtensions().begin());
     EXPECT_EQ(l->getStatus(), Status::OUTDATED);
 }
@@ -857,7 +876,7 @@ TEST_P(SimulationUpToDateStatus, AnotherOrderOfTheExtensionsMakesItOutdated)
     // The extensions run in the order of the list.
     const SelectedAlpha               s;
     const std::unique_ptr<Simulation> l =
-        loadedWith(s.rocket(), GetParam(), {extWith("v"), extWith("w")});
+        loadedWith(s.rocket(), GetParam().status, {extWith("v"), extWith("w")});
     std::vector<std::shared_ptr<SimulationExtension>>& extensions = l->getSimulationExtensions();
     std::swap(extensions[0], extensions[1]);
     EXPECT_EQ(l->getStatus(), Status::OUTDATED);
@@ -869,11 +888,11 @@ TEST_P(SimulationUpToDateStatus, AnExtensionOfTheSameIdAndConfigurationChangesNo
     // or another object of the same id and configuration, is the same extension.
     const SelectedAlpha               s;
     const std::shared_ptr<Ext>        ext = extWith("v");
-    const std::unique_ptr<Simulation> l   = loadedWith(s.rocket(), GetParam(), {ext});
+    const std::unique_ptr<Simulation> l   = loadedWith(s.rocket(), GetParam().status, {ext});
     l->getSimulationExtensions()[0]       = ext->clone();
-    EXPECT_EQ(l->getStatus(), GetParam());
+    EXPECT_EQ(l->getStatus(), GetParam().status);
     l->getSimulationExtensions()[0] = extWith("v");
-    EXPECT_EQ(l->getStatus(), GetParam());
+    EXPECT_EQ(l->getStatus(), GetParam().status);
 }
 
 TEST(SimulationExtensionRecord, NotifyExtensionsChangedEmitsChangedAlways)

@@ -18,6 +18,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <ostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -412,6 +413,14 @@ struct LookupPreservationCase
     double           cd{0};
     double           cp{0};
 };
+
+/// What GoogleTest prints for a case: its Java method, which ctest makes the end of the test's
+/// name (its bytes would hold addresses, which change from one build to the next).
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const LookupPreservationCase& preservationCase, std::ostream* out)
+{
+    *out << preservationCase.name;
+}
 
 constexpr std::array<LookupPreservationCase, 4> kLookupPreservationCases{{
     {.name         = "TestAcceptingUnchangedEditorPreservesEmbeddedData",

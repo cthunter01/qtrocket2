@@ -13,10 +13,10 @@
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
-#include "QtRocket/simulation/SimulationStepperMethod.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Strings.h"
 #include "simulation/SimulationRunSupport.h"
+#include "simulation/StepperMethodCase.h"
 
 namespace
 {
@@ -25,13 +25,13 @@ using QtRocket::FlightData;
 using QtRocket::FlightDataBranch;
 using QtRocket::FlightDataType;
 using QtRocket::FlightDataTypeId;
-using QtRocket::SimulationStepperMethod;
 using QtRocket::unitGroup;
 using QtRocket::UnitGroupId;
 using QtRocket::Test::firstNotNaN;
 using QtRocket::Test::simulatedData;
 using QtRocket::Test::simulateOrFail;
 using QtRocket::Test::StabilityDataRun;
+using QtRocket::Test::StepperMethodCase;
 
 // NaturalFrequencyTest.testNaturalFrequencyTypeIsDefined
 TEST(NaturalFrequencyTest, NaturalFrequencyTypeIsDefined)
@@ -48,14 +48,14 @@ TEST(NaturalFrequencyTest, NaturalFrequencyTypeIsDefined)
     EXPECT_FALSE(QtRocket::Strings::isEmpty(type.getName()));
 }
 
-class NaturalFrequencyRunTest : public ::testing::TestWithParam<SimulationStepperMethod>
+class NaturalFrequencyRunTest : public ::testing::TestWithParam<StepperMethodCase>
 { };
 
 // NaturalFrequencyTest.testNaturalFrequencyIsStoredInSimulationData
 // (@EnumSource(SimulationStepperMethod))
 TEST_P(NaturalFrequencyRunTest, NaturalFrequencyIsStoredInSimulationData)
 {
-    StabilityDataRun run(GetParam());
+    StabilityDataRun run(GetParam().method);
 
     simulateOrFail(run.simulation);
 
@@ -81,7 +81,7 @@ TEST_P(NaturalFrequencyRunTest, NaturalFrequencyIsStoredInSimulationData)
 }
 
 INSTANTIATE_TEST_SUITE_P(NaturalFrequencyTest, NaturalFrequencyRunTest,
-                         ::testing::ValuesIn(QtRocket::kAllSimulationStepperMethods),
+                         ::testing::ValuesIn(QtRocket::Test::kStepperMethodCases),
                          QtRocket::Test::stepperMethodTestName);
 
 }  // namespace

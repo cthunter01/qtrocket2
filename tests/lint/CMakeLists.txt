@@ -1,10 +1,16 @@
-# The lint tests (label lint): cmake -P scripts that check rules of the source tree the compiler cannot, with no build.
+# The lint tests (label lint): cmake -P scripts that check rules of the source tree the compiler cannot, with no build
+# but for the last.
 # lint.layers (cmake/CheckLayers.cmake): the include order of the core's subsystems and of the GUI's areas, the
 #     Qt-free core and binding/, rocketplot's headers only in plot/, the rules of gui/ (makeChild() as the only
 #     `new`, no Q_SLOTS, no <windows.h>, no .ui or .qrc file) and the OpenGL boundary (no system OpenGL header, no
 #     free OpenGL call or address of one, QOpenGLWidget, QOpenGLWindow, QOpenGLContext and QOffscreenSurface only in
 #     the area figure3d and the gl suites, whose suites are named with OpenGl).
 # lint.no-qttest-macros (cmake/CheckNoQtTestMacros.cmake): none of QtTest's assertion macros in tests/gui.
+# lint.ctest-names (cmake/CheckCtestNames.cmake): no test of the core's test program is named by the bytes of its
+#     parameter, which change from one build to the next ("<N>-byte object <...>": a parameter's type without a
+#     PrintTo()); lint.ctest-names-gui the same of the GUI's. Each runs its built program with --gtest_list_tests, as
+#     ctest's discovery does; the GUI's carries the label gui too, so that each half of CI's split jobs (tidy-core and
+#     tidy-gui, asan-core and asan-gui), which builds only its own programs, runs the one whose program it built.
 # The GUI's smoke test (gui.version, tests/gui/CMakeLists.txt) carries the label too.
 foreach(lint IN ITEMS layers no-qttest-macros)
     if(lint STREQUAL "layers")
@@ -15,10 +21,22 @@ foreach(lint IN ITEMS layers no-qttest-macros)
     add_test(NAME lint.${lint} COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${PROJECT_SOURCE_DIR} -P ${script})
     set_tests_properties(lint.${lint} PROPERTIES LABELS lint)
 endforeach()
+add_test(NAME lint.ctest-names
+    COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:QtRocket_core_tests>"
+        -P ${PROJECT_SOURCE_DIR}/cmake/CheckCtestNames.cmake)
+set_tests_properties(lint.ctest-names PROPERTIES LABELS lint TIMEOUT 300)
+if(TARGET QtRocket_gui_tests)
+    add_test(NAME lint.ctest-names-gui
+        COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:QtRocket_gui_tests>"
+            -P ${PROJECT_SOURCE_DIR}/cmake/CheckCtestNames.cmake)
+    set_tests_properties(lint.ctest-names-gui PROPERTIES LABELS "gui;lint" TIMEOUT 300
+        ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+endif()
 
 # The lints run on planted trees too, written here into the build tree: a tree that keeps every rule (lint.*-pass-
 # clean-tree), and one violation per tree, which the lint must name (a lint that could never fail would pass any
-# tree). Plant contents hold no ';', '[' or ']'.
+# tree). Plant contents hold no ';', '[' or ']'. The ctest-names lint reads a planted tree's listing.txt in place of a
+# program's --gtest_list_tests.
 set(plants ${CMAKE_CURRENT_BINARY_DIR}/plants)
 file(REMOVE_RECURSE ${plants})
 
@@ -27,24 +45,29 @@ function(lint_plant tree path content)
     file(WRITE ${plants}/${tree}/${path} "${content}\n")
 endfunction()
 
-# lint_plant_test(<tree> <layers|no-qttest-macros> [<regular expression>]): runs the lint on the planted tree. With
-# a regular expression, the lint's output must match it (the violation it reports) and then the lint must fail: its
-# error (a CMake Error, which ends cmake -P with a failure; ctest ignores the exit code of a test that has a
+# lint_plant_test(<tree> <layers|no-qttest-macros|ctest-names> [<regular expression>]): runs the lint on the planted
+# tree. With a regular expression, the lint's output must match it (the violation it reports) and then the lint must
+# fail: its error (a CMake Error, which ends cmake -P with a failure; ctest ignores the exit code of a test that has a
 # PASS_REGULAR_EXPRESSION, so the pattern asks for the error). Without, the lint must pass.
 function(lint_plant_test tree lint)
+    set(input -DSOURCE_DIR=${plants}/${tree})
     if(lint STREQUAL "layers")
         set(script ${PROJECT_SOURCE_DIR}/cmake/CheckLayers.cmake)
         set(failure "lint\\.layers: the layers are broken")
-    else()
+    elseif(lint STREQUAL "no-qttest-macros")
         set(script ${PROJECT_SOURCE_DIR}/cmake/CheckNoQtTestMacros.cmake)
         set(failure "lint\\.no-qttest-macros: QtTest's assertion macros")
+    else()
+        set(script ${PROJECT_SOURCE_DIR}/cmake/CheckCtestNames.cmake)
+        set(input -DLISTING=${plants}/${tree}/listing.txt)
+        set(failure "lint\\.ctest-names: tests of listing\\.txt named by the bytes")
     endif()
     if(ARGC GREATER 2)
         set(name lint.${lint}-catches-${tree})
     else()
         set(name lint.${lint}-passes-${tree})
     endif()
-    add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${plants}/${tree} -P ${script})
+    add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} ${input} -P ${script})
     set_tests_properties(${name} PROPERTIES LABELS lint)
     if(ARGC GREATER 2)
         set_tests_properties(${name} PROPERTIES PASS_REGULAR_EXPRESSION "${ARGV2}.*CMake Error.*${failure}")
@@ -299,3 +322,33 @@ lint_plant(qverify tests/gui/util/MakeChildTests.cpp "TEST(MakeChild, Owns)\n{\n
 lint_plant_test(qverify no-qttest-macros "tests/gui/util/MakeChildTests\\.cpp:3: QVERIFY in:")
 lint_plant(qtry-compare tests/gui/GuiTestSupport.h "// QTRY_COMPARE_WITH_TIMEOUT(a, b, 50)")
 lint_plant_test(qtry-compare no-qttest-macros "tests/gui/GuiTestSupport\\.h:1: QTRY_COMPARE_WITH_TIMEOUT in:")
+# The ctest names (lint.ctest-names): listings as GoogleTest prints them (--gtest_list_tests). One that names every test
+# by a printed text, with a typed suite and a text that only speaks of bytes, and two whose parameters print as their
+# bytes (as 628 tests of the core did until Milestone 7 gave their types a PrintTo()), one with Windows' line ends.
+lint_plant(clean-listing listing.txt "Running main() from gtest_main.cc
+SimulationOptions.
+  DefaultsAreOpenRockets
+Probe/GravityElements.
+  LoadAsInOpenRocketButWhereStated/CondGravityConstant  # GetParam() = cond: gravity constant
+Table/NonFiniteConditions.
+  AreNotApplied/LaunchrodlengthNaN  # GetParam() = (launchrodlength, 0)
+Typed/0.  # TypeParam = int
+  Works
+Sizes/ObjectSize.
+  Holds/Eight  # GetParam() = an 8-byte object, 4-byte objects")
+lint_plant_test(clean-listing ctest-names)
+lint_plant(bytes listing.txt "Probe/GravityElements.\r
+  LoadAsInOpenRocketButWhereStated/CondGravityConstant  # GetParam() = cond: gravity constant\r
+  LoadAsInOpenRocketButWhereStated/ExtSpherical  # GetParam() = 88-byte object <16-00 00-00 00-00 00-00 26-03 B8-03 00-00 00-00 9A-00 00-00 00-00 00-00 3D-03 B8-03 00-00 00-00 45-00 00-00 00-00 00-00>\r")
+lint_plant_test(bytes ctest-names
+    "Probe/GravityElements\\.LoadAsInOpenRocketButWhereStated/ExtSpherical: GetParam\\(\\) = 88-byte object <16-00 00-00")
+lint_plant(tuple listing.txt "Table/NonFiniteConditions.
+  AreNotApplied/LaunchrodlengthNaN  # GetParam() = (128-byte object <0F-00 00-00 00-00 00-00>, 0)")
+lint_plant_test(tuple ctest-names
+    "Table/NonFiniteConditions\\.AreNotApplied/LaunchrodlengthNaN: GetParam\\(\\) = \\(128-byte object <0F-00")
+# A test program that is not there fails the lint (the real lints name a built program).
+add_test(NAME lint.ctest-names-catches-no-program
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=${plants}/no-program/QtRocket_no_tests
+        -P ${PROJECT_SOURCE_DIR}/cmake/CheckCtestNames.cmake)
+set_tests_properties(lint.ctest-names-catches-no-program PROPERTIES LABELS lint
+    PASS_REGULAR_EXPRESSION "CMake Error.*lint\\.ctest-names: the test program.*QtRocket_no_tests.*does not exist")

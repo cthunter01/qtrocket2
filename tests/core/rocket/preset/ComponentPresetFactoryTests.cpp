@@ -6,6 +6,7 @@
 #include <expected>
 #include <initializer_list>
 #include <numbers>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -51,6 +52,23 @@ protected:
 
     QtRocket::MaterialStorage m_materials;
 };
+
+/// A preset type as the parameter of a test. ctest names a parameterised test by what GoogleTest
+/// prints for its parameter, and GoogleTest prints an enum of the core as its bytes; a PrintTo()
+/// for the core's enum here, seen by this file and not by the others that print the enum, would
+/// give GoogleTest's printer of the enum two definitions (simulation/StepperMethodCase.h). So the
+/// test takes the preset type in a type of its own, which prints its name.
+struct PresetTypeCase
+{
+    ComponentPresetType type;
+};
+
+/// What GoogleTest prints for a case: the type's name ("BODY_TUBE").
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const PresetTypeCase& presetCase, std::ostream* out)
+{
+    *out << QtRocket::componentPresetTypeName(presetCase.type);
+}
 
 /// PresetAssertHelper.assertInvalidPresetException: @p outcome is a failure whose invalid
 /// parameters are exactly @p keys (in any order) and whose errors are as many as @p messages,
@@ -128,7 +146,7 @@ void expectInvalidPreset(const Outcome& outcome, std::initializer_list<AnyTypedK
 // and EngineBlockPresetTests are the same tests for five types.
 
 class TubePresetTest : public ComponentPresetFactoryTest,
-                       public ::testing::WithParamInterface<ComponentPresetType>
+                       public ::testing::WithParamInterface<PresetTypeCase>
 { };
 
 /// The material name a tube preset's mass gives without a material.
@@ -148,7 +166,7 @@ class TubePresetTest : public ComponentPresetFactoryTest,
 TEST_P(TubePresetTest, ManufacturerRequired)
 {
     expectInvalidPreset(
-        create(spec(GetParam(), false, false)),
+        create(spec(GetParam().type, false, false)),
         {ComponentPreset::kManufacturer, ComponentPreset::kPartNo, ComponentPreset::kLength},
         {"No Manufacturer specified", "No PartNo specified", "No Length specified",
          "Preset dimensions underspecified"});
@@ -157,19 +175,20 @@ TEST_P(TubePresetTest, ManufacturerRequired)
 TEST_P(TubePresetTest, PartNoRequired)
 {
     expectInvalidPreset(
-        create(spec(GetParam(), true, false)), {ComponentPreset::kPartNo, ComponentPreset::kLength},
+        create(spec(GetParam().type, true, false)),
+        {ComponentPreset::kPartNo, ComponentPreset::kLength},
         {"No PartNo specified", "No Length specified", "Preset dimensions underspecified"});
 }
 
 TEST_P(TubePresetTest, LengthRequired)
 {
-    expectInvalidPreset(create(spec(GetParam())), {ComponentPreset::kLength},
+    expectInvalidPreset(create(spec(GetParam().type)), {ComponentPreset::kLength},
                         {"No Length specified", "Preset dimensions underspecified"});
 }
 
 TEST_P(TubePresetTest, OnlyOuterDiameter)
 {
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kOuterDiameter, 2.0);
     expectInvalidPreset(create(props), {}, {"Preset dimensions underspecified"});
@@ -177,7 +196,7 @@ TEST_P(TubePresetTest, OnlyOuterDiameter)
 
 TEST_P(TubePresetTest, OnlyInnerDiameter)
 {
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kInnerDiameter, 2.0);
     expectInvalidPreset(create(props), {}, {"Preset dimensions underspecified"});
@@ -185,7 +204,7 @@ TEST_P(TubePresetTest, OnlyInnerDiameter)
 
 TEST_P(TubePresetTest, OnlyThicknessDiameter)
 {
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kThickness, 2.0);
     expectInvalidPreset(create(props), {}, {"Preset dimensions underspecified"});
@@ -193,7 +212,7 @@ TEST_P(TubePresetTest, OnlyThicknessDiameter)
 
 TEST_P(TubePresetTest, ComputeInnerDiameter)
 {
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kOuterDiameter, 2.0);
     props.put(ComponentPreset::kThickness, 0.5);
@@ -204,7 +223,7 @@ TEST_P(TubePresetTest, ComputeInnerDiameter)
 
 TEST_P(TubePresetTest, ComputeOuterDiameter)
 {
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kInnerDiameter, 1.0);
     props.put(ComponentPreset::kThickness, 0.5);
@@ -215,7 +234,7 @@ TEST_P(TubePresetTest, ComputeOuterDiameter)
 
 TEST_P(TubePresetTest, ComputeThickness)
 {
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kOuterDiameter, 2.0);
     props.put(ComponentPreset::kInnerDiameter, 1.0);
@@ -227,7 +246,7 @@ TEST_P(TubePresetTest, ComputeThickness)
 TEST_P(TubePresetTest, ComputeThicknessLooses)
 {
     // If all OUTER_DIAMETER, INNER_DIAMETER and THICKNESS are specified, THICKNESS is recomputed.
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kOuterDiameter, 2.0);
     props.put(ComponentPreset::kInnerDiameter, 1.0);
@@ -240,7 +259,7 @@ TEST_P(TubePresetTest, ComputeThicknessLooses)
 TEST_P(TubePresetTest, Material)
 {
     // Not in BodyTubePresetTests, where it is commented out; the other four have it.
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kOuterDiameter, 2.0);
     props.put(ComponentPreset::kInnerDiameter, 1.0);
@@ -255,7 +274,7 @@ TEST_P(TubePresetTest, ComputeDensityNoMaterial)
 {
     // The commented-out testComputeDensityNoMaterial of the Java tests (Databases.findMaterial
     // could not run under Ant there).
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kOuterDiameter, 2.0);
     props.put(ComponentPreset::kInnerDiameter, 1.0);
@@ -270,7 +289,7 @@ TEST_P(TubePresetTest, ComputeDensityNoMaterial)
     const double density = 100.0 / volume;
 
     const Material& material = preset->get(ComponentPreset::kMaterial);
-    EXPECT_EQ(material.getName(), customMaterialName(GetParam()));
+    EXPECT_EQ(material.getName(), customMaterialName(GetParam().type));
     EXPECT_EQ(material.getType(), Material::Type::BULK);
     EXPECT_NEAR(density, material.getDensity(), 0.0005);
     // A material the storage does not know: a new user-defined document material.
@@ -280,7 +299,7 @@ TEST_P(TubePresetTest, ComputeDensityNoMaterial)
 
 TEST_P(TubePresetTest, ComputeDensityWithMaterial)
 {
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kOuterDiameter, 2.0);
     props.put(ComponentPreset::kInnerDiameter, 1.0);
@@ -299,7 +318,7 @@ TEST_P(TubePresetTest, ComputeDensityWithMaterial)
 TEST_P(TubePresetTest, LengthMissingWithDiametersReportsTheLength)
 {
     // Deviation: OpenRocket's computeVolumeOfTube throws a BugException from get(LENGTH).
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kOuterDiameter, 2.0);
     props.put(ComponentPreset::kInnerDiameter, 1.0);
     expectInvalidPreset(create(props), {ComponentPreset::kLength}, {"No Length specified"});
@@ -307,7 +326,7 @@ TEST_P(TubePresetTest, LengthMissingWithDiametersReportsTheLength)
 
 TEST_P(TubePresetTest, DerivedDiametersAreAppendedToTheProperties)
 {
-    TypedPropertyMap props = spec(GetParam());
+    TypedPropertyMap props = spec(GetParam().type);
     props.put(ComponentPreset::kLength, 2.0);
     props.put(ComponentPreset::kThickness, 0.25);
     props.put(ComponentPreset::kOuterDiameter, 2.0);
@@ -322,13 +341,14 @@ TEST_P(TubePresetTest, DerivedDiametersAreAppendedToTheProperties)
 }
 
 INSTANTIATE_TEST_SUITE_P(ComponentPresetFactory, TubePresetTest,
-                         ::testing::Values(ComponentPresetType::BODY_TUBE,
-                                           ComponentPresetType::TUBE_COUPLER,
-                                           ComponentPresetType::LAUNCH_LUG,
-                                           ComponentPresetType::CENTERING_RING,
-                                           ComponentPresetType::ENGINE_BLOCK),
-                         [](const ::testing::TestParamInfo<ComponentPresetType>& paramInfo) {
-                             return std::string(QtRocket::componentPresetTypeName(paramInfo.param));
+                         ::testing::Values(PresetTypeCase{ComponentPresetType::BODY_TUBE},
+                                           PresetTypeCase{ComponentPresetType::TUBE_COUPLER},
+                                           PresetTypeCase{ComponentPresetType::LAUNCH_LUG},
+                                           PresetTypeCase{ComponentPresetType::CENTERING_RING},
+                                           PresetTypeCase{ComponentPresetType::ENGINE_BLOCK}),
+                         [](const ::testing::TestParamInfo<PresetTypeCase>& paramInfo) {
+                             return std::string(
+                                 QtRocket::componentPresetTypeName(paramInfo.param.type));
                          });
 
 // ============================================================================ BulkHeadPresetTests
@@ -898,22 +918,23 @@ TEST_F(ComponentPresetFactoryTest, RailButtonRequiredFields)
 /// The presets whose density OpenRocket derives through their component's getComponentVolume()
 /// (ComponentPresetFactory.makeNoseCone, makeTransition and makeRailButton).
 class ShapedPresetWithAMassTest : public ComponentPresetFactoryTest,
-                                  public ::testing::WithParamInterface<ComponentPresetType>
+                                  public ::testing::WithParamInterface<PresetTypeCase>
 { };
 
 TEST_P(ShapedPresetWithAMassTest, IsAcceptedWithoutAMass)
 {
-    const Outcome preset = create(shapedSpec(GetParam()));
+    const Outcome preset = create(shapedSpec(GetParam().type));
     ASSERT_TRUE(preset.has_value());
     EXPECT_FALSE(preset->has(ComponentPreset::kMass));
 }
 
 INSTANTIATE_TEST_SUITE_P(ComponentPresetFactory, ShapedPresetWithAMassTest,
-                         ::testing::Values(ComponentPresetType::NOSE_CONE,
-                                           ComponentPresetType::TRANSITION,
-                                           ComponentPresetType::RAIL_BUTTON),
-                         [](const ::testing::TestParamInfo<ComponentPresetType>& paramInfo) {
-                             return std::string(QtRocket::componentPresetTypeName(paramInfo.param));
+                         ::testing::Values(PresetTypeCase{ComponentPresetType::NOSE_CONE},
+                                           PresetTypeCase{ComponentPresetType::TRANSITION},
+                                           PresetTypeCase{ComponentPresetType::RAIL_BUTTON}),
+                         [](const ::testing::TestParamInfo<PresetTypeCase>& paramInfo) {
+                             return std::string(
+                                 QtRocket::componentPresetTypeName(paramInfo.param.type));
                          });
 
 TEST_F(ComponentPresetFactoryTest, RailButtonMassBecomesADensityOverTheButtonsVolume)
@@ -1222,27 +1243,28 @@ TEST_F(ComponentPresetFactoryTest, BundledRailButtonsGetOpenRocketsDensities)
 /// The presets whose mass becomes a density over the volume of their component (NoseCone,
 /// Transition, RailButton).
 class DensityFromComponentVolumeTest : public ComponentPresetFactoryTest,
-                                       public ::testing::WithParamInterface<ComponentPresetType>
+                                       public ::testing::WithParamInterface<PresetTypeCase>
 { };
 
 TEST_P(DensityFromComponentVolumeTest, MassBecomesACustomMaterial)
 {
-    TypedPropertyMap props = shapedSpec(GetParam());
+    TypedPropertyMap props = shapedSpec(GetParam().type);
     props.put(ComponentPreset::kMass, 0.123);
     const Outcome outcome = create(props);
     ASSERT_TRUE(outcome.has_value());
     EXPECT_EQ(outcome->get(ComponentPreset::kMass), 0.123) << "the mass is kept";
     const Material& material = outcome->get(ComponentPreset::kMaterial);
-    EXPECT_EQ(material.getName(), customShapedMaterialName(GetParam()));
+    EXPECT_EQ(material.getName(), customShapedMaterialName(GetParam().type));
     EXPECT_GT(material.getDensity(), 0.0);
 }
 
 INSTANTIATE_TEST_SUITE_P(ComponentPresetFactory, DensityFromComponentVolumeTest,
-                         ::testing::Values(ComponentPresetType::NOSE_CONE,
-                                           ComponentPresetType::TRANSITION,
-                                           ComponentPresetType::RAIL_BUTTON),
-                         [](const ::testing::TestParamInfo<ComponentPresetType>& paramInfo) {
-                             return std::string(QtRocket::componentPresetTypeName(paramInfo.param));
+                         ::testing::Values(PresetTypeCase{ComponentPresetType::NOSE_CONE},
+                                           PresetTypeCase{ComponentPresetType::TRANSITION},
+                                           PresetTypeCase{ComponentPresetType::RAIL_BUTTON}),
+                         [](const ::testing::TestParamInfo<PresetTypeCase>& paramInfo) {
+                             return std::string(
+                                 QtRocket::componentPresetTypeName(paramInfo.param.type));
                          });
 
 // ================================================================================== general
