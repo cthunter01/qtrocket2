@@ -411,7 +411,7 @@ inline void PrintTo(const ConditionsCase& conditionsCase, std::ostream* out)
     constexpr std::string_view kAvoided = "'\"#;[]\\";
     for (const char c : conditionsCase.name)
     {
-        if (kAvoided.find(c) == std::string_view::npos)
+        if (!kAvoided.contains(c))
         {
             *out << c;
         }
