@@ -44,7 +44,8 @@
 # Milestone 7: the analysis tools in the GUI reference's scenario analysis-tools (schema version 6: the custom
 # expressions, the simulation extensions, the Monte Carlo settings, the component analysis' conditions and a stability
 # optimization with Apply, saved; AnalysisToolsExitGolden; its driver AnalysisToolsScenario, on DesignTabScenario, and
-# the driver's tests AnalysisToolsScenarioTest).
+# the driver's tests AnalysisToolsScenarioTest; the DISABLED_ writer of its save for the interop check,
+# AnalysisToolsInteropSave, beside it).
 # Milestone 7: what those exits and writers share (AnalysisExitSupport: the services of the exits' windows, the settings
 # dialog's sessions, the Flight simulations tab's buttons, the run dialog, the "Add extension" menu).
 target_sources(QtRocket_gui_tests PRIVATE

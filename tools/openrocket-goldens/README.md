@@ -1084,10 +1084,20 @@ the scenario of the design view in 3D opens (the Design tab scenario's save), wo
 view and its dialogs by the steps of `tests/data/goldens/gui/design-view-3d/scenario.json` in the exit test
 `DesignView3DExitGolden` (the 3D views chosen, clicked with Shift, Ctrl and a double click, zoomed and fitted,
 the pan toggle and Escape, View settings' eleven 3D document preferences set and Save as Default, the
-Graphics page of the preferences, File > New), and saved with Save as. Then the mode for flight data
-QtRocket ran (plan section 11.6 E7):
+Graphics page of the preferences, File > New), and saved with Save as.
+`AnalysisToolsInteropSave.DISABLED_WritesTheSaveForTheInteropCheck`
+(`tests/gui/exit/analysis_tools_exit_tests.cpp`) adds the 72nd, `gui-analysis-tools.zip-nodata.ork`, the
+input `gui-analysis-tools` (also in `GUI_TAB_SCENARIOS`, Milestone 7, plan section 14.6 "Interop"): the design
+file the scenario of the analysis tools opens (the design view in 3D scenario's save), worked on in QtRocket's
+running application by the steps of `tests/data/goldens/gui/analysis-tools/scenario.json` in the exit test
+`AnalysisToolsExitGolden` (Tools > Custom expressions: expressions made with the Expression Builder and its
+Operator and Variable selectors, edited, moved and deleted; the simulation settings dialog's "Add extension" menu,
+the configurators, "Copy extension", Configure and Delete; the Flight simulations tab's Monte Carlo button, the
+setup dialog's settings kept with Close, without a run; Tools > Component analysis' conditions; Tools > Rocket
+optimization's stability seek, its run and Apply optimization), and saved with Save as. Then the mode for flight
+data QtRocket ran (plan section 11.6 E7):
 `Flights/FlightDataInteropSave.DISABLED_WritesTheSaveForTheInteropCheck/<example>`
-(`tests/gui/exit/flight_data_interop_tests.cpp`) adds the 72nd and 73rd,
+(`tests/gui/exit/flight_data_interop_tests.cpp`) adds the 73rd and 74th,
 `gui-run-example-a-simple-model-rocket.zip-data.ork` and `gui-run-example-clustered-motors.zip-data.ork`,
 the inputs `gui-run-<example>` (`InteropCheck.GUI_RUNS`, the C++ tests' `kGuiFlightRuns` of
 `tests/core/goldens/GuiInteropInputs.h`): the example opened with File > Open in QtRocket's running
@@ -1096,7 +1106,7 @@ application's own executor (its threads; the run dialog closes when the run is o
 with Save as, with the simulation data the file chooser offers (the examples' default). Last, the 3D
 document preferences (Milestone 6, plan section 13.6 E6):
 `View3DSettingsInteropSave.DISABLED_WritesTheSaveForTheInteropCheck`
-(`tests/gui/exit/view3d_settings_interop_tests.cpp`) adds the 74th, `gui-3d-docprefs.zip-data.ork`, the
+(`tests/gui/exit/view3d_settings_interop_tests.cpp`) adds the 75th, `gui-3d-docprefs.zip-data.ork`, the
 input `gui-3d-docprefs` (`InteropCheck.GUI_DOCPREFS_INPUT`, the C++ tests' `kGuiDocprefsInput`): "A simple
 model rocket" (`GUI_DOCPREFS_EXAMPLE`, `kGuiDocprefsExample`) opened with File > Open in a design window of
 QtRocket's GUI whose 3D view is live (on the tests' headless 3D backend, which needs no OpenGL), the eleven
@@ -1109,21 +1119,21 @@ chooser offers (the example's default). Then Milestone 7's examples changed with
 section 14.6, "Interop"; `tests/gui/exit/analysis_interop_tests.cpp`, each in an application of its own,
 `tests/gui/exit/InteropApplication.h`: started as `main()` starts it, so that the Tools items are served by
 its request files and the tab's Edit opens the application's settings dialog), the inputs of
-`InteropCheck.GUI_EDITS` (the C++ tests' `kGuiEdits`): `ExtensionsInteropSave` adds the 75th,
+`InteropCheck.GUI_EDITS` (the C++ tests' `kGuiEdits`): `ExtensionsInteropSave` adds the 76th,
 `gui-extensions.zip-data.ork`: "Simulation extensions", each session a settings dialog of its own (Edit, the
 Simulation options tab, OK): the third simulation's Air-start and Roll Control configured (the launch
 altitude typed as 250 m, the desired roll rate as -20 &deg;/s), the first simulation's "Copy extension" of
 that Air-start, the second simulation's Roll Control deleted and a Stop Simulation added with "Add
 extension" (its stop time typed as 5 s); each OK's question to run the simulation it made out of date
-cancelled. `CustomExpressionsInteropSave` adds the 76th, `gui-run-custom-expressions.zip-data.ork`: "A simple
+cancelled. `CustomExpressionsInteropSave` adds the 77th, `gui-run-custom-expressions.zip-data.ork`: "A simple
 model rocket", the four custom expressions of `GUI_CUSTOM_EXPRESSIONS` (`kGuiCustomExpressions`) made with
 Tools > Custom expressions (New expression, the Expression Builder's fields typed, OK), then its first
 simulation run with the Run button on the application's own executor: the flight with the expressions'
-columns. `OptimizedInteropSave` adds the 77th, `gui-optimized.zip-data.ork`: "A simple model rocket", Tools >
+columns. `OptimizedInteropSave` adds the 78th, `gui-optimized.zip-data.ork`: "A simple model rocket", Tools >
 Rocket optimization with the case `seek-2-cal-fin-height-nose-length` of the optimizer goldens
 (`GUI_OPTIMIZED_CASE`, `kGuiOptimizedCase`) chosen in the dialog's widgets, Start, the run to its end (the
 path of OpenRocket's own run of the case, `goldenOptimizerDifferences()`), Apply optimization and Close: the
-design's new fin height and nose cone length. `LandingDispersionInteropSave` adds the 78th,
+design's new fin height and nose cone length. `LandingDispersionInteropSave` adds the 79th,
 `gui-landing-dispersion.zip-data.ork`: "A simple model rocket", the Flight simulations tab's Monte Carlo button
 for its first simulation, the setup dialog's settings changed as a user changes them (the run count
 `GUI_LANDING_DISPERSION_RUNS` typed into its spinner, the seed `GUI_LANDING_DISPERSION_SEED` into its field, the
@@ -1132,7 +1142,7 @@ whose item is chosen; a double click on a spread cell opens its editor, whose te
 Enter; the C++ tests' `kGuiLandingDispersionRuns`, `kGuiLandingDispersionSeed` and
 `kGuiLandingDispersionSpreads`), then Close, which keeps the settings in the simulation without a run: the
 save's `<landingdispersion>`. Each is saved with Save as, with the simulation data the file chooser offers. The
-filter `*InteropSave*` runs the eleven GUI writers (thirteen tests; where they write:
+filter `*InteropSave*` runs the twelve GUI writers (fourteen tests; where they write:
 `tests/gui/exit/InteropSaves.h`), and the core's writer removes their saves of an earlier run with its own
 (`guiInteropInputs()`).
 
@@ -1143,7 +1153,7 @@ filter `*InteropSave*` runs the eleven GUI writers (thirteen tests; where they w
 | the 18 legacy files | from `tests/data/ork`, as `RecordedOrkFiles.h` records them | an archive with the simulation data; plain XML with it for `v1.6-apocd.ork`, whose archive OpenRocket cannot save either (`archiveError`) |
 | the 2 coverage documents | from their re-saves | an archive with the document's default storage options |
 | the GUI's from-scratch design | made in QtRocket's GUI (`FromScratchScenario`), not loaded; its input is OpenRocket's own save of the same scenario, `tests/data/goldens/gui/from-scratch/rocket.ork` (`tools/openrocket-gui-reference`) | Save as: an archive with the document's default storage options (no data: the design has no simulation) |
-| the 5 designs of the tabs' scenarios | opened (File > Open) from the file the scenario names (the from-scratch save, the two-stage example's re-save; the flight-configurations scenario's save for the simulations scenario; the simulations scenario's save for the Design tab's; the Design tab scenario's save for the design view in 3D's) and changed in QtRocket's tab, its design view and its dialogs (`FlightConfigurationScenario`, `SimulationsScenario`, `DesignTabScenario`, `DesignView3DScenario`: its window's 3D view on the tests' headless backend); the input is OpenRocket's own save of the same scenario, `tests/data/goldens/gui/<scenario>/rocket.ork` (`tools/openrocket-gui-reference`, versions 2 to 5), a plain file whose decal images (`decals/<file>`, the Design tab's two, which the design view's scenario keeps) OpenRocket's loader reads from beside it | Save as: an archive with the document's default storage options (no data: the scenarios' simulations were never run) |
+| the 6 designs of the tabs' scenarios | opened (File > Open) from the file the scenario names (the from-scratch save, the two-stage example's re-save; the flight-configurations scenario's save for the simulations scenario; the simulations scenario's save for the Design tab's; the Design tab scenario's save for the design view in 3D's; the design view in 3D scenario's save for the analysis tools') and changed in QtRocket's tab, its design view and its dialogs (`FlightConfigurationScenario`, `SimulationsScenario`, `DesignTabScenario`, `DesignView3DScenario`: its window's 3D view on the tests' headless backend; `AnalysisToolsScenario`: the Tools menu's dialogs, the settings dialog's extensions and the Monte Carlo setup dialog of the running application); the input is OpenRocket's own save of the same scenario, `tests/data/goldens/gui/<scenario>/rocket.ork` (`tools/openrocket-gui-reference`, versions 2 to 6), a plain file whose decal images (`decals/<file>`, the Design tab's two, which the scenarios of the design view in 3D and of the analysis tools keep) OpenRocket's loader reads from beside it | Save as: an archive with the document's default storage options (no data: the scenarios' simulations were never run) |
 | the 2 flights QtRocket ran | opened (File > Open) from `data/examples` in QtRocket's running application, the first simulation run in its Flight simulations tab on the application's executor (`FlightDataInteropSave`); the input is the example, loaded by OpenRocket as for its own saves | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 | the design with the 3D document preferences | opened (File > Open) from `data/examples` in a design window whose services load as the examples' own saves (`DesignFileEnvironment`: the bundled motors, the six presets of the examples) and whose 3D view is live on the tests' headless backend, the eleven 3D preferences of `GUI_DOCPREFS` set in View settings (`View3DSettingsInteropSave`); the input is the example, loaded by OpenRocket as for its own saves, its expected document preferences those of OpenRocket's load of its own save of the example with the table's eleven put (`guiDocprefsReference()`) | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 | the 4 examples changed with the analysis tools | opened (File > Open) from `data/examples` in QtRocket's running application and changed through its dialogs (`analysis_interop_tests.cpp`: a simulation's extensions, the custom expressions with a run of the first simulation on the application's executor, an applied stability optimization, the Monte Carlo settings of the first simulation kept with Close); the input is the example, loaded by OpenRocket as for its own saves and changed by OpenRocket's own API as QtRocket's GUI changed it (`GuiEdit`'s `ReferenceEdit`: `extensionsEdit()`, `customExpressionsEdit()`, `optimizedEdit()`, `landingDispersionEdit()`: the settings built as OpenRocket's setup dialog builds them, its rows' units and default spreads replicated, and saved with `Simulation.setLandingDispersionSettings()`) | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
@@ -1166,7 +1176,7 @@ after its start-up, in which `tools/openrocket-gui-reference` loads the saved de
 `GuiReferenceEnvironment.h` of the C++ tests has it): no preset, no motor, and the default component
 materials the start-up stores (Balsa for fin sets, Polystyrene for nose cones), the test preferences
 otherwise (`InteropCheck.guiInjector()`); the designs of the tabs' scenarios in that of the start-up of
-versions 2 to 5 (`GuiReferenceEnvironment(Databases::BUNDLED)`): the bundled motors and component presets
+versions 2 to 6 (`GuiReferenceEnvironment(Databases::BUNDLED)`): the bundled motors and component presets
 (the harness's: 1458 motor sets of 1588 motors, 5228 presets) with the same default component materials
 (`InteropCheck.guiTabInjector()`); the flights QtRocket ran, the design with the 3D document preferences and
 the examples changed with the analysis tools in the harness's, as their examples. The design file a scenario opens is the one its `state.json` names
@@ -1189,8 +1199,8 @@ form, a file passes when:
   the configurations New and Duplicate made), and with the `<pref>` lines of `<docprefs>` in one order on
   both sides (`withSortedDocprefLines()`: OpenRocket's saver writes them in the order of its `HashMap`,
   which for keys of one bucket follows the order of the file its load read, and the files of QtRocket and of
-  OpenRocket put the twelve of `gui-design-view-3d` in other orders; the report says so where the orders
-  differ), but for the lines on the allow-list. OO, not the
+  OpenRocket put the twelve of `gui-design-view-3d` and of `gui-analysis-tools` in other orders; the report says
+  so where the orders differ), but for the lines on the allow-list. OO, not the
   committed re-save: OpenRocket's own round trip changes a design (its saver writes the warning type
   `RecoveryHighSpeedDeployment`, which its loader reads as `Other` without the speed);
 - the geometry, mass and aerodynamics documents of Q, dumped after the re-save and the settling of
@@ -1218,6 +1228,12 @@ form, a file passes when:
 - the landing-dispersion settings of every simulation (its Monte Carlo settings: the run count, the master seed
   and each uncertainty's distribution and spread, bit for bit) are those of O, or of OO
   (`checkLandingDispersions()`; the report names them for a document that has any);
+- for a design of the tabs' scenarios, the simulation extensions of every simulation (each one's id, name and
+  configuration: its entries in their order, each value with its Java type, a `Double` bit for bit) are those of
+  O, or of OO (`checkGuiTabExtensions()`; the report names them for a document that has any: the analysis tools'
+  scenario, whose settings dialogs added, copied, configured and deleted extensions). The other inputs compare
+  them with the golden simulation documents or, for an example changed with the analysis tools, with the
+  reference's (above); every file's re-saves compare the `<extension>` elements line for line;
 - the stored flight data of every simulation (the summary values, the warnings, each branch with
   the bits of every value of every type and its events) is that of O, or that of OO where OpenRocket's
   own save changes it (the report says how: a plain save without the data; the warning type above;
@@ -1290,9 +1306,12 @@ form, a file passes when:
   among them: the scenario of the design view in 3D (`gui-design-view-3d`) saves the eleven 3D document
   preferences, the level of detail `<pref key="RocketPanel.3DRenderQuality" type="integer">1</pref>` among
   them, which OpenRocket's load of either file drops, so that neither the loads' document preferences nor
-  the re-saves can show it. The preferences OpenRocket's load drops are named, by input, in the table
-  `BUG_126_DROPPED_DOCPREFS` (OpenRocket bug 126: the level of detail of `gui-3d-docprefs` and of
-  `gui-design-view-3d`): a preference OpenRocket's load of the input drops that the table does not name for
+  the re-saves can show it; the scenario of the analysis tools (`gui-analysis-tools`) opens that save and keeps
+  them (the reference tool's fix of bug 126 at File > Open puts the level of detail back into OpenRocket's
+  document). The preferences OpenRocket's load drops are named, by input, in the table
+  `BUG_126_DROPPED_DOCPREFS` (OpenRocket bug 126: the level of detail of `gui-3d-docprefs`,
+  `gui-design-view-3d` and `gui-analysis-tools`): a preference OpenRocket's load of the input drops that the
+  table does not name for
   it, one the table names that the load keeps, one that is not of type `integer` or `double`, or one that
   OpenRocket's load of QtRocket's save keeps fails the check (for `gui-3d-docprefs` the preferences its
   reference's load drops, `checkGuiDocprefValues()`);
@@ -1310,7 +1329,7 @@ form, a file passes when:
 
 The allow-list (`InteropCheck.ALLOWED_WARNINGS`, `ALLOWED_RESAVE_CHANGES`, and the thrust curves:
 a synthetic digest in a test rocket, `ALLOWED_CURVES` in any other input). Each allowance has to be
-used exactly as often as `EXPECTED_ALLOWANCES` says over all 78 files (the counts below), so that it
+used exactly as often as `EXPECTED_ALLOWANCES` says over all 79 files (the counts below), so that it
 cannot hide a new case of its kind:
 
 | What | Where | Why |
@@ -1321,7 +1340,7 @@ cannot hide a new case of its kind:
 | re-save lines `<simulation status="outdated">` where OpenRocket's own has `status="loaded"` | `gui-extensions` (3: the three simulations whose extensions QtRocket's GUI changed) | OpenRocket bug 136, which QtRocket fixes: a simulation whose extensions changed is out of date (`Simulation::notifyExtensionsChanged()`, the `SimulationExtensionSnapshot` of its run's record), so QtRocket's save writes it outdated; OpenRocket's `Simulation.getStatus()` compares the options and the configuration alone, so its reference's simulations stay loaded |
 | a thrust curve whose digest no curve of it gives | the 26 of the test rockets, each named by a synthetic digest (`digest <designation> test`) | the synthetic digests of TestRockets ("digest A8 test"); OpenRocket's own archive has the same bytes |
 | the same | `thrustcurves/e5b53def203dd437ebf0d67846f6cd3b.rse` of "Pods--powered with recovery deployment" (1; this input and this entry only) | the RockSim text of the bundled database's Estes A10 of that digest, which read back gives a curve of the digest 6c22c2c6a938ec433d9e0208c31f4476: OpenRocket's RockSim writer does not keep this digest, and its own archive has the same bytes (its loader takes the database motor of the digest first and never reads the entry) |
-| the entry `preview.png` that only QtRocket's archive has | the thirteen GUI saves: `gui-from-scratch`, `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations`, `gui-design-tab-edits`, `gui-design-view-3d`, the two `gui-run-<example>`, `gui-3d-docprefs`, `gui-extensions`, `gui-run-custom-expressions`, `gui-optimized` and `gui-landing-dispersion` (13) | QtRocket's GUI saves the preview of the design view, the PNG of its 2D figure, right after `rocket.ork`, as OpenRocket's GUI does (`BasicFrame.generatePreviewImage()`, plan section 12.6 E6); OpenRocket's own archive of the input is its core's save, which has none. Allowed when it is the second entry and ImageIO reads it as a PNG image of 1000 x 600..800 (`InteropCheck.checkPreview()`); the core's saves (`OrkInteropSaves`) hold no preview |
+| the entry `preview.png` that only QtRocket's archive has | the fourteen GUI saves: `gui-from-scratch`, `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations`, `gui-design-tab-edits`, `gui-design-view-3d`, `gui-analysis-tools`, the two `gui-run-<example>`, `gui-3d-docprefs`, `gui-extensions`, `gui-run-custom-expressions`, `gui-optimized` and `gui-landing-dispersion` (14) | QtRocket's GUI saves the preview of the design view, the PNG of its 2D figure, right after `rocket.ork`, as OpenRocket's GUI does (`BasicFrame.generatePreviewImage()`, plan section 12.6 E6); OpenRocket's own archive of the input is its core's save, which has none. Allowed when it is the second entry and ImageIO reads it as a PNG image of 1000 x 600..800 (`InteropCheck.checkPreview()`); the core's saves (`OrkInteropSaves`) hold no preview |
 
 The run of tier 10 (run 10b, QtRocket at the commit of the run, OpenRocket 5f164fd0e, JDK 17):
 65 files of 49 inputs, 0 failed; allowed: U8 13, D1 and E4 2, D11 and L10 1, the test rockets'
@@ -1448,6 +1467,29 @@ settings, and `gui-landing-dispersion` have any). A reference with another seed,
 (mutations of `InteropCheck`) and a QtRocket whose default spread of the ignition delay is 0.2 s (a mutation of
 `LandingDispersionParameterModel.cpp`, which the writer's own check, made from the dialog's rows, does not see),
 each reverted, fail this input alone. The saves of the debug, asan and ci-gcc builds pass alike. About 30 s.
+The run of Milestone 7's run 5 (part V5, the save of the scenario of the analysis tools, plan section 14.6
+"Interop": QtRocket at the commit of the part, OpenRocket 5f164fd0e, JDK 17): 79 files of 63 inputs, 0 failed;
+allowed: U8 13, D1 and E4 2, D11 and L10 1, the test rockets' thrust curves 26, OpenRocket's RockSim writer 1,
+QtRocket's preview image 14, each a PNG image of 1000 x 600, and bug 136 3; not compared: the same dumps.
+`gui-analysis-tools` (14 components, 5 simulations, none of them run; an archive of `rocket.ork`, the preview,
+the two decal images and 2 thrust curves; a re-save of 578 lines) passes every check, the dumps against
+OpenRocket's own save of the scenario included (its components keep the ids of the file the scenario opens,
+Apply optimization's too): no load warning; its 2 custom expressions as OpenRocket's load of its save of the
+scenario has them, in order; the second simulation's landing-dispersion settings bit for bit (250 runs, the seed
+20261222, the wind speed's spread 2.0 m/s, the wind direction uniform 0.17453292519943295 rad, the axial drag
+log-normal 0.15, the deployment delay left out, the other rows at their defaults); its 3 simulation extensions with their configurations (the
+first simulation's Air-start, 250.0 and 30.0, and Roll Control, the fin set's name and a start time of 1.5,
+`Double`s; the fourth simulation's Stop Simulation, its stop time 20, report rate 100 and stop step 4000,
+`Integer`s, in the order they were typed); its 12 document preferences and 2 document materials as OpenRocket's
+load of its save of the scenario; its 13 `<pref>` lines as that save writes them, the level of detail among
+them, which neither OpenRocket load keeps (`BUG_126_DROPPED_DOCPREFS`); its simulations not simulated in both
+saves (none ran, so OpenRocket bug 136 shows in no status line, and its allowance is not used); the optimized
+lengths of the nose cone and the body tube in the re-save, line for line (with the `<pref>` lines sorted on both
+sides). OpenRocket logs nothing for it. The new check of the extensions of a design of the tabs' scenarios
+(`checkGuiTabExtensions()`) passes for the five others, which have none. A table of bug 126 without the input
+and a save whose Stop Simulation's stop step is 4001 (mutations of `InteropCheck` and of the save, reverted)
+each fail this input alone, the second in the new check and in the re-save. The saves of the debug, asan and
+ci-gcc builds pass alike. About 30 s.
 
 ## Figure pin tables
 

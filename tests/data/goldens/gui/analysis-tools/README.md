@@ -96,6 +96,16 @@ their configurations' texts, the Monte Carlo settings, the optimized lengths, th
 preferences), and that the records of the tool's fixes are those `kGuiAnalysisToolsToolFixes` of
 `GoldenGuiReference.h` lists; `GoldenGuiReference.h` reads the files.
 
+The interop check of the milestone's exit (plan section 14.6 "Interop"; `tools/openrocket-goldens/interop.sh`,
+its README's "Interop check") has OpenRocket read QtRocket's save of the scenario (the input
+`gui-analysis-tools`, written as `gui-analysis-tools.zip-nodata.ork` by the DISABLED_ test
+`AnalysisToolsInteropSave` of `tests/gui/exit/analysis_tools_exit_tests.cpp`, run by hand) and compares it
+with this `rocket.ork`, which OpenRocket loads with the decal images beside it: no load warning, the same
+custom expressions, simulation extensions with their configurations and Monte Carlo settings, the same
+re-save (the optimized lengths among its lines), dumps, decal bytes, document materials and document
+preferences, the same `<pref>` lines (the level of detail among them, which OpenRocket's load of either file
+drops: bug 126), the same archive entries but for QtRocket's preview image.
+
 What the save and the reload change: nothing (`kGuiAnalysisToolsReloadChanges` of
 `GoldenGuiReference.h`): the input is the design-view-3d reference, and the lengths Apply optimization
 gives are saved and loaded as they are (the inner tube's default ignition too, with the fix of bug 6).
