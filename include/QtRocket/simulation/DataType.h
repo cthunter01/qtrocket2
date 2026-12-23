@@ -12,9 +12,10 @@ class UnitGroup;
 /// shown in the units of a unit group. FlightDataType is the one the simulation uses.
 ///
 /// Java's DataType declares getName() only; getSymbol() is here as well because every
-/// implementation (FlightDataType, and later CADataType) has one and the plots label series with
-/// it. Types are identity objects handed around by reference or pointer; the copy and move
-/// operations are protected so that a DataType cannot be sliced.
+/// implementation (FlightDataType, and the component analysis' CADataType,
+/// componentanalysis/CADataType.h) has one and the plots label series with it. Types are identity
+/// objects handed around by reference or pointer; the copy and move operations are protected so
+/// that a DataType cannot be sliced.
 class DataType
 {
 public:

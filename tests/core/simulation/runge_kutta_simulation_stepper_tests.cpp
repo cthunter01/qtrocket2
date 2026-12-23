@@ -36,6 +36,7 @@
 #include "QtRocket/util/GeodeticComputationStrategy.h"
 #include "QtRocket/util/MathUtil.h"
 #include "rocket/TestRockets.h"
+#include "simulation/StepperMethodCase.h"
 #include "simulation/StepperTestSupport.h"
 
 namespace
@@ -55,6 +56,7 @@ using QtRocket::SimulationConditions;
 using QtRocket::SimulationStatus;
 using QtRocket::SimulationStepperMethod;
 using QtRocket::Test::DeterministicStepper;
+using QtRocket::Test::StepperMethodCase;
 using QtRocket::Test::TestEstesAlphaIII;
 using QtRocket::Test::testFcid;
 
@@ -197,7 +199,7 @@ constexpr Coordinate kBallisticAcceleration(2.0, 1.0, -9.81);
     return kBallisticAcceleration;
 }
 
-class RungeKuttaSimulationStepper : public ::testing::TestWithParam<SimulationStepperMethod>
+class RungeKuttaSimulationStepper : public ::testing::TestWithParam<StepperMethodCase>
 { };
 
 // RungeKuttaSimulationStepperTest.testConstantAccelerationMatchesBallisticSolution (for RK4 and
@@ -210,7 +212,7 @@ TEST_P(RungeKuttaSimulationStepper, ConstantAccelerationMatchesBallisticSolution
     const Coordinate acceleration = kBallisticAcceleration;
     const double     duration     = 2.0;
 
-    const Integrated result = integrate(GetParam(), constantAcceleration, initialPosition,
+    const Integrated result = integrate(GetParam().method, constantAcceleration, initialPosition,
                                         initialVelocity, 0.2, duration);
     ASSERT_TRUE(result.valid);
 
@@ -243,17 +245,17 @@ TEST_P(RungeKuttaSimulationStepper, ConstantAccelerationMatchesBallisticSolution
 // oscillator x'' = -x.
 TEST_P(RungeKuttaSimulationStepper, SmoothProblemConvergesAtExpectedOrder)
 {
-    const double minimumOrder          = GetParam() == SimulationStepperMethod::RK4 ? 3.7 : 5.5;
-    const std::array<double, 2> orders = observedOrders(GetParam());
+    const double minimumOrder = GetParam().method == SimulationStepperMethod::RK4 ? 3.7 : 5.5;
+    const std::array<double, 2> orders = observedOrders(GetParam().method);
     EXPECT_GE(orders.at(0), minimumOrder) << "between timesteps 0.4 and 0.2";
     EXPECT_GE(orders.at(1), minimumOrder) << "between timesteps 0.2 and 0.1";
 }
 
 INSTANTIATE_TEST_SUITE_P(RungeKuttaSimulationStepperTest, RungeKuttaSimulationStepper,
-                         ::testing::ValuesIn(QtRocket::kAllSimulationStepperMethods),
-                         [](const ::testing::TestParamInfo<SimulationStepperMethod>& paramInfo) {
+                         ::testing::ValuesIn(QtRocket::Test::kStepperMethodCases),
+                         [](const ::testing::TestParamInfo<StepperMethodCase>& paramInfo) {
                              return std::string{
-                                 QtRocket::simulationStepperMethodName(paramInfo.param)};
+                                 QtRocket::simulationStepperMethodName(paramInfo.param.method)};
                          });
 
 // RungeKuttaSimulationStepperTest.testRK4AndRK6ConvergeToSameSolution: RK4 and RK6 are

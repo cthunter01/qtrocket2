@@ -787,7 +787,8 @@ TEST(DataBranch, ASubclassIsDestroyedThroughTheBase)
 
 // ---- another data type ----
 
-/// A minimal data type of its own, as CADataType will be.
+/// A minimal data type of its own, a DataType other than FlightDataType, as the component
+/// analysis' CADataType is (componentanalysis/CADataType.h).
 class TestType final : public QtRocket::DataType
 {
 public:

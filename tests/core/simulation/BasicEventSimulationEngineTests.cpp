@@ -9,6 +9,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <ostream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -67,6 +68,21 @@
 #include "simulation/SimulationRunSupport.h"
 #include "simulation/SimulationTestSupport.h"
 #include "unit/DefaultUnitsGuard.h"
+
+namespace QtRocket::Test
+{
+
+/// What GoogleTest prints for a pinned scenario: its name ("alpha fcid0"), which ctest makes the
+/// end of the test's name (its bytes would hold addresses, which change from one build to the
+/// next). Here, in the type's namespace, where GoogleTest finds it: EngineTracePins.h is
+/// generated, and this is the only file that includes it.
+// NOLINTNEXTLINE(readability-identifier-naming,misc-use-internal-linkage): found by GoogleTest
+void PrintTo(const EngineTracePin& pin, std::ostream* out)
+{
+    *out << pin.scenario;
+}
+
+}  // namespace QtRocket::Test
 
 namespace
 {

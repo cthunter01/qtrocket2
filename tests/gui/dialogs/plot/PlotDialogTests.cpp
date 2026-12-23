@@ -137,7 +137,8 @@ private:
     std::unique_ptr<SimulationPlotDialog> m_dialog;
 };
 
-/// A plot of one line without events, as Milestone 7's component analysis plot will be one.
+/// A plot of one line without events: a DataPlot other than the simulation plot, as the component
+/// analysis plot (plot/CAPlot) is one.
 class LinePlot final : public DataPlot
 {
 public:

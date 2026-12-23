@@ -1372,6 +1372,14 @@ struct NonFiniteRow
     std::array<std::string_view, 3> qtrocket;
 };
 
+/// What GoogleTest prints for a row: its element or attribute (a parameter of the test prints as
+/// "(launchrodlength, 1)", with the index of the value in kNonFiniteValues).
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const NonFiniteRow& row, std::ostream* out)
+{
+    *out << row.name;
+}
+
 constexpr std::array<std::string_view, 3> kNonFiniteValues{"NaN", "Infinity", "-Infinity"};
 
 constexpr auto kNonFiniteRows = std::to_array<NonFiniteRow>({

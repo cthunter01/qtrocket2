@@ -318,14 +318,14 @@ TEST_F(DesignTabChecklist, FailsABoundWidgetWithoutItsPropertysName)
 TEST_F(DesignTabChecklist, LabelsTheEntriesInsideAnAbsentOneAndFailsALabelQtRocketDoesNotNeed)
 {
     constexpr std::array kBoxAbsent{
-        ChecklistAbsence{.pattern = "*/border:Box", .milestone = "M7", .reason = "later"},
+        ChecklistAbsence{.pattern = "*/border:Box", .milestone = "M8", .reason = "later"},
         ChecklistAbsence{.pattern = "*/button:Later", .milestone = "out", .reason = "never"},
     };
     const ChecklistTables tables{
         .absent = kBoxAbsent, .changed = {}, .gaps = {}, .locators = {}, .textNotCompared = {}};
     const ChecklistReport without = checkDialog(DialogOptions().noBox(), tables);
     EXPECT_EQ(without.failures, std::vector<std::string>{});
-    EXPECT_EQ(without.absent.at("M7"), 2U);
+    EXPECT_EQ(without.absent.at("M8"), 2U);
     EXPECT_EQ(without.absent.at("out"), 1U);
 
     const ChecklistReport with = checkDialog(DialogOptions().later(), tables);
@@ -365,10 +365,10 @@ TEST_F(DesignTabChecklist, FailsAnAbsenceLabelledMilestoneFiveOutsideTheGaps)
 
 TEST_F(DesignTabChecklist, FailsAnAbsenceLabelledMilestoneSixAsOneLabelledMilestoneFive)
 {
-    // Milestone 6 is done, as Milestone 5 is: an entry of its scope that QtRocket lacks fails. An
-    // absence is labelled only with a milestone still to come (7, 8, 9) or "out".
+    // Milestones 6 and 7 are done, as Milestone 5 is: an entry of their scope that QtRocket lacks
+    // fails. An absence is labelled only with a milestone still to come (8, 9) or "out".
     EXPECT_EQ(Gui::Test::kChecklistAbsenceLabels,
-              (std::array<std::string_view, 4>{"M7", "M8", "M9", "out"}));
+              (std::array<std::string_view, 3>{"M8", "M9", "out"}));
     const ChecklistReport milestoneSix = checkLaterLabelled("M6");
     EXPECT_EQ(
         milestoneSix.failures,
@@ -396,6 +396,36 @@ TEST_F(DesignTabChecklist, FailsAnAbsenceLabelledMilestoneSixAsOneLabelledMilest
             .failures,
         (std::vector<std::string>{
             "t/dialog/d/border:Box: absent, labelled M6 outside the gaps",
+            "t/dialog/d/border:Box/check:Tick: absent, without a label (CHECK 'Tick' tip "
+            "'')"}));
+}
+
+TEST_F(DesignTabChecklist, FailsAnAbsenceLabelledMilestoneSevenAsOneLabelledMilestoneSix)
+{
+    // Milestone 7 is done (QtRocket has its analysis tools): an absence labelled "M7" fails outside
+    // the gaps as one labelled "M5" or "M6" does, and counts as no absence. One labelled with the
+    // next milestone, 8, is expected.
+    const ChecklistReport milestoneSeven = checkLaterLabelled("M7");
+    EXPECT_EQ(
+        milestoneSeven.failures,
+        std::vector<std::string>{"t/dialog/d/button:Later: absent, labelled M7 outside the gaps"});
+    EXPECT_TRUE(milestoneSeven.absent.empty());
+    const ChecklistReport milestoneEight = checkLaterLabelled("M8");
+    EXPECT_EQ(milestoneEight.failures, std::vector<std::string>{});
+    EXPECT_EQ(milestoneEight.absent.at("M8"), 1U);
+
+    // The entries inside one labelled M7 take no label from it, as inside one labelled M6.
+    constexpr std::array kBoxMilestoneSeven{
+        ChecklistAbsence{.pattern = "*/border:Box", .milestone = "M7", .reason = "now"}};
+    EXPECT_EQ(
+        checkDialog(DialogOptions().noBox().later(), ChecklistTables{.absent   = kBoxMilestoneSeven,
+                                                                     .changed  = {},
+                                                                     .gaps     = {},
+                                                                     .locators = {},
+                                                                     .textNotCompared = {}})
+            .failures,
+        (std::vector<std::string>{
+            "t/dialog/d/border:Box: absent, labelled M7 outside the gaps",
             "t/dialog/d/border:Box/check:Tick: absent, without a label (CHECK 'Tick' tip "
             "'')"}));
 }

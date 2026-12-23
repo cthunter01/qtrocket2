@@ -5,7 +5,7 @@
 // "design-tab") writes into tests/data/goldens/gui/design-tab/inventory.json from a real
 // BasicFrame. Test-only, Qt-free: QtRocket_test_support, for the exit check
 // DesignTabChecklistGolden (plan 12.6, E1: every entry present in QtRocket's window unless labelled
-// M6, M7, M8, M9 or out, by its id) and the GUI tests that compare a surface with OpenRocket's.
+// M8, M9 or out, by its id) and the GUI tests that compare a surface with OpenRocket's.
 //
 // The inventory is a list of surfaces, each the walk of one part of the Design tab in one state:
 // - "menubar", "popup", "design-panel": the window's menus, the component tree's popup (as it

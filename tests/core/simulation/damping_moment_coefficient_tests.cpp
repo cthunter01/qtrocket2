@@ -15,10 +15,10 @@
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
-#include "QtRocket/simulation/SimulationStepperMethod.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Strings.h"
 #include "simulation/SimulationRunSupport.h"
+#include "simulation/StepperMethodCase.h"
 
 namespace
 {
@@ -27,13 +27,13 @@ using QtRocket::FlightData;
 using QtRocket::FlightDataBranch;
 using QtRocket::FlightDataType;
 using QtRocket::FlightDataTypeId;
-using QtRocket::SimulationStepperMethod;
 using QtRocket::unitGroup;
 using QtRocket::UnitGroupId;
 using QtRocket::Test::junitEquals;
 using QtRocket::Test::simulatedData;
 using QtRocket::Test::simulateOrFail;
 using QtRocket::Test::StabilityDataRun;
+using QtRocket::Test::StepperMethodCase;
 
 /// DampingMomentCoefficientTest.SUM_TOLERANCE
 constexpr double kSumTolerance = 1.0e-12;
@@ -115,14 +115,14 @@ struct Consistency
     return found;
 }
 
-class DampingMomentCoefficientRunTest : public ::testing::TestWithParam<SimulationStepperMethod>
+class DampingMomentCoefficientRunTest : public ::testing::TestWithParam<StepperMethodCase>
 { };
 
 // DampingMomentCoefficientTest.testDampingMomentCoefficientStoredAndConsistent
 // (@EnumSource(SimulationStepperMethod))
 TEST_P(DampingMomentCoefficientRunTest, DampingMomentCoefficientStoredAndConsistent)
 {
-    StabilityDataRun run(GetParam());
+    StabilityDataRun run(GetParam().method);
 
     simulateOrFail(run.simulation);
 
@@ -153,7 +153,7 @@ TEST_P(DampingMomentCoefficientRunTest, DampingMomentCoefficientStoredAndConsist
 }
 
 INSTANTIATE_TEST_SUITE_P(DampingMomentCoefficientTest, DampingMomentCoefficientRunTest,
-                         ::testing::ValuesIn(QtRocket::kAllSimulationStepperMethods),
+                         ::testing::ValuesIn(QtRocket::Test::kStepperMethodCases),
                          QtRocket::Test::stepperMethodTestName);
 
 }  // namespace

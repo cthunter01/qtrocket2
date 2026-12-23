@@ -14,10 +14,10 @@
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
-#include "QtRocket/simulation/SimulationStepperMethod.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Strings.h"
 #include "simulation/SimulationRunSupport.h"
+#include "simulation/StepperMethodCase.h"
 
 namespace
 {
@@ -26,7 +26,6 @@ using QtRocket::FlightData;
 using QtRocket::FlightDataBranch;
 using QtRocket::FlightDataType;
 using QtRocket::FlightDataTypeId;
-using QtRocket::SimulationStepperMethod;
 using QtRocket::unitGroup;
 using QtRocket::UnitGroupId;
 using QtRocket::Test::firstNotNaN;
@@ -34,6 +33,7 @@ using QtRocket::Test::junitEquals;
 using QtRocket::Test::simulatedData;
 using QtRocket::Test::simulateOrFail;
 using QtRocket::Test::StabilityDataRun;
+using QtRocket::Test::StepperMethodCase;
 
 // CorrectiveMomentCoefficientTest.testCorrectiveMomentCoefficientTypeIsDefined
 TEST(CorrectiveMomentCoefficientTest, CorrectiveMomentCoefficientTypeIsDefined)
@@ -50,14 +50,14 @@ TEST(CorrectiveMomentCoefficientTest, CorrectiveMomentCoefficientTypeIsDefined)
     EXPECT_FALSE(QtRocket::Strings::isEmpty(type.getName()));
 }
 
-class CorrectiveMomentCoefficientRunTest : public ::testing::TestWithParam<SimulationStepperMethod>
+class CorrectiveMomentCoefficientRunTest : public ::testing::TestWithParam<StepperMethodCase>
 { };
 
 // CorrectiveMomentCoefficientTest.testCorrectiveMomentCoefficientIsStoredInSimulationData
 // (@EnumSource(SimulationStepperMethod))
 TEST_P(CorrectiveMomentCoefficientRunTest, CorrectiveMomentCoefficientIsStoredInSimulationData)
 {
-    StabilityDataRun run(GetParam());
+    StabilityDataRun run(GetParam().method);
 
     simulateOrFail(run.simulation);
 
@@ -84,7 +84,7 @@ TEST_P(CorrectiveMomentCoefficientRunTest, CorrectiveMomentCoefficientIsStoredIn
 }
 
 INSTANTIATE_TEST_SUITE_P(CorrectiveMomentCoefficientTest, CorrectiveMomentCoefficientRunTest,
-                         ::testing::ValuesIn(QtRocket::kAllSimulationStepperMethods),
+                         ::testing::ValuesIn(QtRocket::Test::kStepperMethodCases),
                          QtRocket::Test::stepperMethodTestName);
 
 }  // namespace

@@ -1,10 +1,13 @@
 #include "QtRocket/file/motor/RockSimMotorWriter.h"
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <ostream>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -99,13 +102,34 @@ template <class Loader>
     return text;
 }
 
+/// A motor type as the parameter of a test. ctest names a parameterised test by what GoogleTest
+/// prints for its parameter, and GoogleTest prints an enum of the core as its bytes; a PrintTo()
+/// for the core's enum here, seen by this file and not by the others that print the enum, would
+/// give GoogleTest's printer of the enum two definitions (simulation/StepperMethodCase.h). So the
+/// test takes the motor type in a type of its own, which prints its name.
+struct MotorTypeCase
+{
+    Motor::Type type;
+};
+
+/// What GoogleTest prints for a case: the type's name ("SINGLE").
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+void PrintTo(const MotorTypeCase& motorCase, std::ostream* out)
+{
+    *out << QtRocket::enumName(motorCase.type);
+}
+
+/// Every motor type (Motor::kAllTypes) as a case, in declaration order.
+constexpr std::array<MotorTypeCase, Motor::kAllTypes.size()> kMotorTypeCases =
+    std::apply([](auto... types) { return std::array{MotorTypeCase{types}...}; }, Motor::kAllTypes);
+
 // TestMotorLoader.testRockSimMotorWriterRoundTrip, for every Motor.Type
-class RockSimMotorWriterRoundTrip : public ::testing::TestWithParam<Motor::Type>
+class RockSimMotorWriterRoundTrip : public ::testing::TestWithParam<MotorTypeCase>
 { };
 
 TEST_P(RockSimMotorWriterRoundTrip, KeepsTheMotor)
 {
-    const ThrustCurveMotor original = makeG80(GetParam());
+    const ThrustCurveMotor original = makeG80(GetParam().type);
 
     const ThrustCurveMotor loaded = reload(RockSimMotorWriter::write(original));
 
@@ -129,7 +153,7 @@ TEST_P(RockSimMotorWriterRoundTrip, KeepsTheMotor)
 
 TEST_P(RockSimMotorWriterRoundTrip, KeepsTheDigestDelaysAndDescription)
 {
-    const ThrustCurveMotor original = makeG80(GetParam());
+    const ThrustCurveMotor original = makeG80(GetParam().type);
     const ThrustCurveMotor loaded   = reload(RockSimMotorWriter::write(original));
 
     // Beyond OpenRocket's test: the digest of what is read back is the motor's own.
@@ -140,9 +164,9 @@ TEST_P(RockSimMotorWriterRoundTrip, KeepsTheDigestDelaysAndDescription)
 }
 
 INSTANTIATE_TEST_SUITE_P(EveryMotorType, RockSimMotorWriterRoundTrip,
-                         ::testing::ValuesIn(Motor::kAllTypes),
-                         [](const ::testing::TestParamInfo<Motor::Type>& typeInfo) {
-                             return std::string(QtRocket::enumName(typeInfo.param));
+                         ::testing::ValuesIn(kMotorTypeCases),
+                         [](const ::testing::TestParamInfo<MotorTypeCase>& typeInfo) {
+                             return std::string(QtRocket::enumName(typeInfo.param.type));
                          });
 
 // TestMotorLoader.testRockSimMotorWriterRoundTripFromFile

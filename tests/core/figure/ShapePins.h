@@ -6,6 +6,9 @@
 // (FigureGeometryPins.h). Test-only.
 
 #include <array>
+#include <cmath>
+#include <numbers>
+#include <ostream>
 #include <span>
 #include <string_view>
 
@@ -99,6 +102,23 @@ struct DesignPin
     std::string_view             name;
     std::span<const InstancePin> instances;
 };
+
+/// The name of a pinned design without the extension of a file: "A simple model rocket" for the
+/// example "A simple model rocket.ork", "makeBeta" for the test rocket.
+[[nodiscard]] constexpr std::string_view pinnedDesignStem(std::string_view name) noexcept
+{
+    constexpr std::string_view kExtension = ".ork";
+    return name.ends_with(kExtension) ? name.substr(0, name.size() - kExtension.size()) : name;
+}
+
+/// What GoogleTest prints for a design: its source and its stem ("example A simple model rocket",
+/// "testrocket makeBeta"), which ctest makes the end of the test's name (its bytes would hold
+/// addresses, which change from one build to the next).
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+inline void PrintTo(const DesignPin& pin, std::ostream* out)
+{
+    *out << pin.source << ' ' << pinnedDesignStem(pin.name);
+}
 
 /// What a provider returned for a component the probe built, under a transformation of its own.
 struct HandBuiltPin
@@ -211,5 +231,21 @@ struct FigurePin
     std::span<const FigureInstancePin> instances;
     std::span<const FigureMotorPin>    motors;
 };
+
+/// What GoogleTest prints for a figure: the design's source and stem, the view with its rotation
+/// in degrees, whether it shows the markers, and the selected component, if any
+/// ("testrocket makeFalcon9Heavy, SIDE 0, markers, selected 11", "new design, BACK 30, no
+/// markers").
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+inline void PrintTo(const FigurePin& pin, std::ostream* out)
+{
+    *out << pin.source << ' ' << pinnedDesignStem(pin.name) << ", " << figureViewName(pin.view)
+         << ' ' << std::lround(pin.rotation * 180 / std::numbers::pi) << ", "
+         << (pin.showMarkers ? "markers" : "no markers");
+    if (pin.selectedTreeIndex >= 0)
+    {
+        *out << ", selected " << pin.selectedTreeIndex;
+    }
+}
 
 }  // namespace QtRocket::Test

@@ -25,6 +25,7 @@
 #include "QtRocket/simulation/SimulationStepperMethod.h"
 #include "QtRocket/util/Error.h"
 #include "rocket/TestRockets.h"
+#include "simulation/StepperMethodCase.h"
 
 namespace QtRocket::Test
 {
@@ -187,9 +188,9 @@ struct StabilityDataRun
 
 /// The name of a test parameterised over the stepper methods: "RK4" or "RK6".
 [[nodiscard]] inline std::string stepperMethodTestName(
-    const ::testing::TestParamInfo<SimulationStepperMethod>& paramInfo)
+    const ::testing::TestParamInfo<StepperMethodCase>& paramInfo)
 {
-    return std::string{simulationStepperMethodName(paramInfo.param)};
+    return std::string{simulationStepperMethodName(paramInfo.param.method)};
 }
 
 }  // namespace QtRocket::Test

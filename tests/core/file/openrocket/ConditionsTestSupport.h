@@ -19,6 +19,7 @@
 #include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -399,6 +400,23 @@ struct ConditionsCase
     /// OpenRocket makes of it elsewhere.
     bool whereDevicesAreRefused{false};
 };
+
+/// What GoogleTest prints for a case: its probe's name ("cond: random seeds"), which ctest makes
+/// the end of the test's name (its bytes would hold addresses, which change from one build to the
+/// next), without the characters a ctest name avoids (quotes, '#', ';', brackets and backslashes:
+/// "s1: legacy wind elements in the saver's order" prints "... in the savers order").
+// NOLINTNEXTLINE(readability-identifier-naming): the name GoogleTest looks for
+inline void PrintTo(const ConditionsCase& conditionsCase, std::ostream* out)
+{
+    constexpr std::string_view kAvoided = "'\"#;[]\\";
+    for (const char c : conditionsCase.name)
+    {
+        if (!kAvoided.contains(c))
+        {
+            *out << c;
+        }
+    }
+}
 
 /// The name of the test of @p caseName: its words run together, each with a capital, and a
 /// minus sign that starts a word as "Minus" ("cond: random seeds" is "CondRandomSeeds",

@@ -13,11 +13,13 @@ namespace
 
 using F = ChecklistField;
 
-// The rows' reasons name the plan's milestones (Milestone 7: the analysis tools, whose Tools items
-// are all served; 8: RockSim, SVG and printing; 9: the releases and the bug report)
-// and docs/gui-differences.md ("Not in QtRocket yet" lists what is not planned: "out"). Milestone
-// 6's rows are gone: QtRocket has its 3D views, whose surfaces DesignTabChecklistGolden walks in a
-// window switched to "3D Figure" (design_tab_checklist_exit_tests.cpp, run 4's E3).
+// The rows' reasons name the plan's milestones still to come (Milestone 8: RockSim, SVG and
+// printing; 9: the releases and the bug report) and docs/gui-differences.md ("Not in QtRocket yet"
+// lists what is not planned: "out"). Milestone 6's rows are gone: QtRocket has its 3D views, whose
+// surfaces DesignTabChecklistGolden walks in a window switched to "3D Figure"
+// (design_tab_checklist_exit_tests.cpp, run 4's E3). So are Milestone 7's: QtRocket has its
+// analysis tools, and the Tools menu's Component analysis, Rocket optimization and Custom
+// expressions are served.
 
 // What QtRocket does not have: until a later milestone, or for good ("out"). A row's entry takes
 // the entries inside it along (a menu's items, a tab's widgets), unless they have rows of their

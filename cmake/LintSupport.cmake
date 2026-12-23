@@ -1,4 +1,5 @@
-# Helpers of the lint scripts that the lint.* tests run (cmake -P): CheckLayers.cmake and CheckNoQtTestMacros.cmake.
+# Helpers of the lint scripts that the lint.* tests run (cmake -P): CheckLayers.cmake, CheckNoQtTestMacros.cmake and
+# CheckCtestNames.cmake.
 
 # qtrocket_lint_sources(<out_var> <directory>...)
 # Every C++ file (.h, .hpp, .cpp, .cc, .cxx, .inl, .ipp, and Objective-C++ .mm, where macOS-only code would go) under
@@ -24,11 +25,10 @@ string(ASCII 2 qtrocket_lint_semicolon)
 string(ASCII 3 qtrocket_lint_open_bracket)
 string(ASCII 4 qtrocket_lint_close_bracket)
 
-# qtrocket_lint_read_lines(<out_var> <file>)
-# The lines of the file as a list, one element per line (empty lines included, so that the position in the list is
-# the line number less one).
-function(qtrocket_lint_read_lines out_var path)
-    file(READ "${path}" text)
+# qtrocket_lint_text_lines(<out_var> <text>)
+# The lines of the text as a list, one element per line (empty lines included, so that the position in the list is
+# the line number less one), without their carriage returns.
+function(qtrocket_lint_text_lines out_var text)
     string(REPLACE "\r" "" text "${text}")
     string(REPLACE "\\" "${qtrocket_lint_backslash}" text "${text}")
     string(REPLACE ";" "${qtrocket_lint_semicolon}" text "${text}")
@@ -36,6 +36,14 @@ function(qtrocket_lint_read_lines out_var path)
     string(REPLACE "]" "${qtrocket_lint_close_bracket}" text "${text}")
     string(REPLACE "\n" ";" text "${text}")
     set(${out_var} "${text}" PARENT_SCOPE)
+endfunction()
+
+# qtrocket_lint_read_lines(<out_var> <file>)
+# The lines of the file, as qtrocket_lint_text_lines() gives them.
+function(qtrocket_lint_read_lines out_var path)
+    file(READ "${path}" text)
+    qtrocket_lint_text_lines(lines "${text}")
+    set(${out_var} "${lines}" PARENT_SCOPE)
 endfunction()
 
 # qtrocket_lint_unescape(<out_var> <line>)
