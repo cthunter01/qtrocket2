@@ -293,8 +293,9 @@ TEST_F(RollControlConfiguratorTest, TheEditsAreLive)
 
 TEST_F(RollControlConfiguratorTest, EnterAndTheClosingCommitTheFinSetName)
 {
-    // Java commits the name when its field loses the focus; QtRocket's TextCommitter on Enter too,
-    // and the dialog commits it when it closes, whichever way.
+    // Java commits the name when its field loses the focus, and loses it on Enter, Escape and the
+    // window's close button (docs/gui-differences.md); QtRocket's TextCommitter commits it on Enter
+    // too, and the dialog commits it when it closes, whichever way.
     {
         const RollControlDialog dialog;
         dialog.finSetName().setText(QStringLiteral("CANARDS"));

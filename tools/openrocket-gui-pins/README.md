@@ -536,7 +536,7 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   the GUI's caliper tests their caliper manager.
 - `design-tab`: the inventory of OpenRocket's Design tab (Milestone 5, run 1, part N3, from the M5 tests-exit
   scout's `DesignTabInventoryProbe`, extended by the critic's G3), for the exit check `DesignTabChecklistGolden`
-  (plan 12.6, E1: every entry present in QtRocket's window unless labelled M6, M7, M8, M9 or out). The probe makes
+  (plan 12.6, E1: every entry present in QtRocket's window unless labelled M8, M9 or out). The probe makes
   a real `BasicFrame` (never shown) over a new design with a component of every kind (the scout's: a nose cone, a
   body tube and a transition in the sustainer, the other 17 kinds in the body tube) and over the example "A simple
   model rocket", whose decals enable File > Save decal images..., in the other families' environment (swing's

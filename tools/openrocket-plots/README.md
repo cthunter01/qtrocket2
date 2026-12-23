@@ -204,7 +204,7 @@ The table holds QtRocket's answers, derived with OpenRocket's own code (plan sec
   makes its axis NaN (as M4's bug 46). The probe's configurations are a `FixedConfiguration` (`CAPlotConfiguration`
   with QtRocket's `calculateAxisBounds()`: no start value, a NaN extreme ignored), whose clones fit their axes the same
   way.
-- Infinite extremes (an OpenRocket crash found while porting, unnumbered): a column's running minimum or maximum can be
+- Infinite extremes (OpenRocket bug 171, a crash found while porting): a column's running minimum or maximum can be
   infinite (the roll damping at Mach 0 of a design with tube fins, kept by the rocket's columns even where no value
   shows it: tools/openrocket-analysis' README), which gives OpenRocket's axis an infinite bound; JFreeChart then
   refuses to draw the chart ("Must be finite."). The `FixedConfiguration` replaces such an extreme by the column's

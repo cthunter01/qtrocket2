@@ -22,7 +22,8 @@ Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 - By label: `ctest --preset clang-debug -L golden` (comparisons with OpenRocket's golden data, the GUI's too; the
   core's `MonteCarloGolden` is one ctest test, in one process: `QTROCKET_ONE_PROCESS_SUITE`),
   `-L cli` (the command-line tool run as a program), `-L gui` (the GUI's tests, offscreen, and `gui.opengl`),
-  `-L lint` (checks of the source tree: the layers and the OpenGL boundary, QtTest's macros), `-L gl` (the gl
+  `-L lint` (checks of the source tree: the layers and the OpenGL boundary, QtTest's macros; and of the test programs'
+  ctest names: `lint.ctest-names`, `lint.ctest-names-gui`), `-L gl` (the gl
   suites; `-LE gl` everything but them), `-LE golden` (everything else)
 - The gl suites (the 3D view's tests that make an OpenGL context): one ctest test, `gui.opengl` (labels `gui` and
   `gl`), runs every suite whose name contains `OpenGl` (`<Class>OpenGl` for a class: `using ShaderProgramOpenGl =
@@ -86,15 +87,16 @@ the workflow or create a tag only when the user asks.
   the Qt-free library `QtRocket_test_support`, which both test executables link: a new helper goes into its list
 - `tests/gui/<area>/`: the GUI's tests, all in `QtRocket_gui_tests` (`tests/gui/CMakeLists.txt`, a `CMakeLists.txt`
   per area); `tests/gui/exit/`: the milestones' exit suites (section GUI); the shared helpers in `tests/gui/`
-- `tests/lint/`: the lint tests (`cmake/CheckLayers.cmake`, `cmake/CheckNoQtTestMacros.cmake`), on the source tree
-  and on planted trees that each break one rule
+- `tests/lint/`: the lint tests (`cmake/CheckLayers.cmake`, `cmake/CheckNoQtTestMacros.cmake`,
+  `cmake/CheckCtestNames.cmake`), on the source tree and on planted trees and listings that each break one rule
 - Test support to reuse, never duplicate (`find tests/core tests/gui -name '*.h'` lists it all):
   - core: `tests/core/TestPaths.h`, `tests/core/TestTempDir.h`, `tests/core/unit/DefaultUnitsGuard.h`,
     `tests/core/rocket/TestRockets.h` (OpenRocket's TestRockets), `tests/core/document/TestDocuments.h` (its 16
     document makers), `tests/core/motor/TestMotorDatabase.h` (the bundled motors, `smallMotorDatabase()`,
     `estesA8Database()`), `tests/core/rocket/preset/TestPresetDatabase.h` (the bundled presets,
     `smallPresetDatabase()`) and `ExamplePresets.h`, `tests/core/simulation/FlightDifferences.h`,
-    `SimulationRunnerSupport.h` (held runs with safety nets, polling a runner) and `SimulationRunSupport.h`,
+    `SimulationRunnerSupport.h` (held runs with safety nets, polling a runner) and `SimulationRunSupport.h`
+    (`stepperMethodTestName()` of a `StepperMethodCase`, `StepperMethodCase.h`'s `kStepperMethodCases`),
     `tests/core/plot/SimulationPlotGoldens.h` (the plot goldens' reader, the GUI's plot tests too) and
     `M7ChartPins.h` (the M7 chart pins' reader: JFreeChart's bins, box statistics and automatic ranges),
     `tests/core/file/DesignFileEnvironment.h`, `DesignFileState.h`, `ExampleOrkFiles.h`, `RecordedOrkFiles.h` and
@@ -109,7 +111,8 @@ the workflow or create a tag only when the user asks.
     `GoldenScaleDialog.h` (the scale dialog's cases), `DesignTabPins.h` (the Design tab's inventory),
     `AppearancePanelPins.h` and `MaterialsPins.h` (with `MaterialsPinChecks.h`: a material or a pin as a state
     line), with `SwingEntryPin.h` and `SwingPinJson.h` (a walked Swing widget, the tables' JSON),
-    `tests/core/figure/FigureTestSupport.h`, `ShapePinSupport.h`, `DesignPinSupport.h`, `CaliperSnapTestSupport.h`,
+    `tests/core/figure/FigureTestSupport.h`, `ShapePinSupport.h` (with `ShapePins.h`' `pinnedDesignStem()`),
+    `DesignPinSupport.h`, `CaliperSnapTestSupport.h`,
     `CaliperSnapPins.h` and `CaliperSnapPinChecks.h` (the calipers' snap targets, `compareCaliperSnapAnswers()`; the
     GUI's caliper tests too), `tests/core/figure3d/Figure3DMeshPins.h`, `Figure3DMaterialPins.h` and
     `Figure3DScenePins.h` with their `*PinChecks.h` (the gui-pins families `figure3d-meshes`, `figure3d-materials`
@@ -271,7 +274,8 @@ the workflow or create a tag only when the user asks.
     `InteropApplication.h` (QtRocket started as `main()` starts it, for an interop writer: `openThroughTheMenu()`,
     `saveAs()`, `waitUntilTheExecutorIsIdle()`), `AnalysisToolsScenario.h` (the scenario `analysis-tools`' driver,
     schema version 6, on `DesignTabScenario`; it refuses what the tool refuses, as `AnalysisToolsScenarioTest`
-    checks; `analysisToolsState()`, what the analysis tools leave as the records of version 6 hold it, and its
+    checks, and checks each edit of the extensions for its change events, QtRocket's fix of OpenRocket bug 136;
+    `analysisToolsState()`, what the analysis tools leave as the records of version 6 hold it, and its
     dialogs' `customExpressionsState()`, `builderState()`, `selectorState()`, `configuratorState()`,
     `extensionsPanelState()`, `landingDispersionState()`, `componentAnalysisState()` and `optimizationState()`) and
     the pin checks `ComponentAnalysisDialogPinChecks.h`,
@@ -302,7 +306,10 @@ the workflow or create a tag only when the user asks.
   dialogs, version 5, the scenario `design-view-3d`, the design view's 3D views with OpenRocket's own live 3D view
   under xvfb (LWJGL on Mesa's llvmpipe), View settings' 3D settings and the Graphics page, version 6, the scenario
   `analysis-tools`, on version 4's design view, the custom expressions dialog, the simulation extensions, the Monte
-  Carlo settings, the component analysis' conditions and a stability optimization with Apply;
+  Carlo settings, the component analysis' conditions and a stability optimization with Apply; its `near-ties/`
+  (`check.sh [--check]`: the near-tie check of the scenarios' optimizations, `ScenarioCase` on
+  `tools/openrocket-analysis`' optimizer sources, a case file `<scenario>.json` checked against the scenario and its
+  committed output `<scenario>.txt`);
   `goldens/gui/design-tab/` is the `design-tab` pins family's), `openrocket-gui-pins/` (the GUI tests'
   pin tables, one subdirectory per family; the family `optimizer`, `goldens/gui/optimizer/optimizer.json`, applies
   QtRocket's fix of OpenRocket bug 167; Milestone 7's run 4 adds `component-analysis` (its numbers checked against
@@ -836,7 +843,15 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   (`QTROCKET_GUI_THREADED_SUITES`, the core's `QTROCKET_THREADED_SUITES`) get a `TIMEOUT`; a suite too costly to
   start a process per test runs as one ctest test (`QTROCKET_GUI_ONE_PROCESS_SUITE`), and so do the gl suites
   (`*OpenGl*`, left out of the discovered tests: `gui.opengl`, labels `gui` and `gl`, section Commands). A
-  `TEST_P`'s printed parameter becomes part of the ctest name: print a short name, never a path
+  `TEST_P`'s printed parameter becomes part of the ctest name: print a short name, never a path. Give the
+  parameter's type a `PrintTo()` beside it (under `// NOLINTNEXTLINE(readability-identifier-naming): the name
+  GoogleTest looks for`) that prints a short, unique, stable text (a design's file stem, a case's name) without `;`,
+  `[`, `]`, `#`, a quote or a backslash. GoogleTest prints a type without one as its bytes (`<N>-byte object <...>`)
+  and a pointer as its address, both changing with every build: `lint.ctest-names` and `lint.ctest-names-gui` refuse
+  them, two tests of one suite that print one text (two ctest tests of one name) and a `;`, `#` or backslash (they
+  leave quotes and brackets alone: a `std::string` parameter prints in quotes). An enum of the core gets no
+  `PrintTo()` in the tests: a test takes it in a case type of its own (`simulation/StepperMethodCase.h`, a local
+  `PresetTypeCase` or `StatusCase`)
 - Exit suites (`tests/gui/exit/`): `FromScratchExitGolden` builds the rocket of
   `tests/data/goldens/gui/from-scratch/scenario.json` through the GUI alone (no core setter), saves it and compares
   every step and the save with OpenRocket's (`FlightConfigurationsExitGolden` the same in the "Motors &
