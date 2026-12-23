@@ -108,9 +108,9 @@ API docs: `cmake --build --preset clang-debug --target docs`, then open `build/c
 Milestones 2 to 6 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations"
 tabs offer but the analysis tools, custom expressions and the configuration of simulation extensions; Milestone 7
 adds them: the component analysis, the rocket optimizer and custom expressions (the Tools menu), Monte Carlo
-analysis, and the simulation extensions' "Add extension" menu and configuration dialogs. The checks of these tools
-by hand, on Linux, macOS and Windows, are still to come ([docs/gui-differences.md](docs/gui-differences.md) lists
-what comes later):
+analysis, and the simulation extensions' "Add extension" menu and configuration dialogs. Milestone 7's code is
+complete; the checks of these tools by hand, on Linux, macOS and Windows, are still to come. What the GUI has
+([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
 
 - A window per design: the component tree beside the buttons that add components, and below them the design view,
   the rocket from the side, the top or the back, with zoom, rotation, rulers, the CG and CP, the stage and flight
@@ -437,8 +437,17 @@ on the stored flights of four examples computed again; `MonteCarloGolden` replay
 landing-dispersion analyses run by run from its own samples (QtRocket's random numbers draw other samples from a
 seed), as one ctest test in one process; and `OptimizerGolden` compares eight of OpenRocket's optimizations, their
 paths and evaluations. Where QtRocket fixes an OpenRocket bug, the comparison expects the fixed answer.
-<!-- RUN 5 V: group V's suites (AnalysisToolsExitGolden, AnalysisToolsReferenceGolden, the reference scenario
-analysis-tools of schema version 6) go here, in D2's words. -->
+`AnalysisToolsExitGolden` does with the analysis tools what `DesignView3DExitGolden` does in the 3D views, on the design
+OpenRocket saved at the end of that suite's scenario (the reference scenario `analysis-tools`), in the application's own
+window: Tools > Custom expressions with the Expression Builder and its operator and variable selectors (New, Edit, Up,
+Down, Delete, and an Edit and a New cancelled), the simulation settings dialog's "Add extension" menu with the
+configuration dialogs of Air-start, Roll Control and Stop Simulation, "Copy extension", Configure and Delete, the Monte
+Carlo setup dialog closed without a run, Tools > Component analysis' conditions, Tools > Rocket optimization with a
+stability optimization run to its end and Apply optimization, Save as. After every step it compares the custom
+expressions, every simulation's extensions and Monte Carlo settings, the design view's conditions, the open dialog and
+the questions of the dialogs with what OpenRocket showed, and then the save; `AnalysisToolsReferenceGolden` (in
+`QtRocket_core_tests`) checks its reference as the other reference suites check theirs. A Monte Carlo analysis and an
+optimization with a flight goal stay out of that scenario, as their flights are not the same in the two programs.
 
 The tests that draw with OpenGL, the gl suites (each suite whose name contains `OpenGl`: the shaders, the
 framebuffers, the textures, every pass, the renderer, the 3D view's widget and the gl exit), run as one ctest test,
@@ -452,22 +461,22 @@ saves and checks that it gets from each the design it gets from its own save of 
 list of allowed differences: the examples, the test rockets, 18 older design files and two coverage documents,
 saved by the core; the designs the GUI's exit scenarios made (the inputs `gui-from-scratch`,
 `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations`, `gui-design-tab-edits`, with its decal images,
-its own materials and its View settings colour, and `gui-design-view-3d`, with the eleven 3D settings of View
-settings; and `gui-3d-docprefs`, an example with those eleven settings, written by `View3DSettingsInteropSave`);
-and flight data QtRocket ran (`gui-run-example-a-simple-model-rocket` and `gui-run-example-clustered-motors`: the
-first simulation of each example, run with the Run button of the "Flight simulations" tab and saved with its
-data), which OpenRocket saves again line for line and reads back from that save bit for bit, the summary values
-equal to those it computes or within the precision they are stored with. Milestone 7 adds four examples changed
-with the analysis tools, each in an application of its own (the `DISABLED_` writers of
-`tests/gui/exit/analysis_interop_tests.cpp`), against OpenRocket's load of the example changed the same way through
-its own API: `gui-extensions` (extensions configured, copied, deleted and added), `gui-run-custom-expressions`
-(custom expressions made in the Expression Builder, and a run's flight data with their columns), `gui-optimized`
-(an optimization applied to the design) and `gui-landing-dispersion` (Monte Carlo settings typed in the setup
-dialog, without a run). The check also compares each design's
-preferences (the 3D level of detail only as the line OpenRocket's own save writes, since OpenRocket's loader
-drops it: OpenRocket bug 126, which QtRocket fixes) and own materials and its decal images with OpenRocket's,
-and reads the preview image each GUI save holds, a PNG of 1000 by 600 to 800 pixels, an entry OpenRocket's own
-save of the input (its core's) does not have (`tools/openrocket-goldens/README.md`, "Interop check").
+its own materials and its View settings colour, `gui-design-view-3d`, with the eleven 3D settings of View settings, and
+`gui-analysis-tools`, with its custom expressions, simulation extensions and Monte Carlo settings; and
+`gui-3d-docprefs`, an example with those eleven settings, written by `View3DSettingsInteropSave`); and flight data
+QtRocket ran (`gui-run-example-a-simple-model-rocket` and `gui-run-example-clustered-motors`: the first simulation of
+each example, run with the Run button of the "Flight simulations" tab and saved with its data), which OpenRocket saves
+again line for line and reads back from that save bit for bit, the summary values equal to those it computes or within
+the precision they are stored with. Milestone 7 adds four examples changed with the analysis tools, each in an
+application of its own (the `DISABLED_` writers of `tests/gui/exit/analysis_interop_tests.cpp`), against OpenRocket's
+load of the example changed the same way through its own API: `gui-extensions` (extensions configured, copied, deleted
+and added), `gui-run-custom-expressions` (custom expressions made in the Expression Builder, and a run's flight data
+with their columns), `gui-optimized` (an optimization applied to the design) and `gui-landing-dispersion` (Monte Carlo
+settings typed in the setup dialog, without a run). The check also compares each design's preferences (the 3D level of
+detail only as the line OpenRocket's own save writes, since OpenRocket's loader drops it: OpenRocket bug 126, which
+QtRocket fixes) and own materials and its decal images with OpenRocket's, and reads the preview image each GUI save
+holds, a PNG of 1000 by 600 to 800 pixels, an entry OpenRocket's own save of the input (its core's) does not have
+(`tools/openrocket-goldens/README.md`, "Interop check").
 
 The simulations are compared with what OpenRocket's own classes make of the examples' stored simulations: the
 core's plot model with OpenRocket's plots of each of them in the nine presets (`SimulationPlotGolden`), and in the
@@ -544,29 +553,31 @@ The preset golden `presets/presets.json` holds every component preset OpenRocket
 files, with every property, and the order of its preset database (`generate.sh --presets` writes it alone).
 
 The GUI's references come from OpenRocket's Swing classes the same way. `tools/openrocket-gui-reference/` runs
-OpenRocket's GUI code on scenarios of GUI steps, in five versions of their schema (the design, headless; the
-"Motors & Configuration" tab; the "Flight simulations" tab and its dialogs; the Design tab's configuration dialog
-with its Appearance tab, its menus and its dialogs; the design view's 3D views with OpenRocket's own live 3D view
-(its OpenGL from Mesa's llvmpipe), View settings' 3D settings and the Graphics page: the last four with OpenRocket's
-own panels on a virtual display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-configurations/`,
-`multi-stage/`, `simulations/`, `design-tab-edits/` and `design-view-3d/` (each a scenario, the steps' states and
-OpenRocket's save; the last two also the decal images the save holds). The tables the GUI's tests compare with
-(the `*Pins.h` headers, which name their generator, the JSON tables of `tests/data/goldens/gui/simulation-table/`,
-`simulation-dialog/`, `rocket-info/`, `scale-dialog/`, `appearance-panel/`, `calipers/`, `design-tab/`,
-`materials/`, `figure3d-meshes/`, `figure3d-materials/` and `figure3d-scene/`, Milestone 7's `component-analysis/`,
-`custom-expressions/`, `simulation-extensions/`, `landing-dispersion/` and `optimizer/`, and a few tables in test
-files) are written by Java probes in `tools/openrocket-gui-pins/` and `tools/openrocket-panel-pins/`, and
-`tools/openrocket-probes/` keeps other probes whose output tests pin by hand (those of the simulation settings'
-panels, of the Appearance tab and its decals, of the design view's images and View settings, and of the 3D view's
-math, preferences, materials, light and shadow map among them). The core's tables of the motor chooser come from
+OpenRocket's GUI code on scenarios of GUI steps, in six versions of their schema (the design, headless; the "Motors &
+Configuration" tab; the "Flight simulations" tab and its dialogs; the Design tab's configuration dialog with its
+Appearance tab, its menus and its dialogs; the design view's 3D views with OpenRocket's own live 3D view (its OpenGL
+from Mesa's llvmpipe), View settings' 3D settings and the Graphics page; the analysis tools (the custom expressions
+dialog, the simulation extensions' menu and configuration dialogs, the Monte Carlo setup dialog, the component analysis'
+conditions and the Rocket optimization dialog with OpenRocket's own run): the last five with OpenRocket's own panels on
+a virtual display), and writes `tests/data/goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/`,
+`simulations/`, `design-tab-edits/`, `design-view-3d/` and `analysis-tools/` (each a scenario, the steps' states and
+OpenRocket's save; the last three also the decal images the save holds). The tables the GUI's tests compare with (the
+`*Pins.h` headers, which name their generator, the JSON tables of `tests/data/goldens/gui/simulation-table/`,
+`simulation-dialog/`, `rocket-info/`, `scale-dialog/`, `appearance-panel/`, `calipers/`, `design-tab/`, `materials/`,
+`figure3d-meshes/`, `figure3d-materials/` and `figure3d-scene/`, Milestone 7's `component-analysis/`,
+`custom-expressions/`, `simulation-extensions/`, `landing-dispersion/` and `optimizer/`, and a few tables in test files)
+are written by Java probes in `tools/openrocket-gui-pins/` and `tools/openrocket-panel-pins/`, and
+`tools/openrocket-probes/` keeps other probes whose output tests pin by hand (those of the simulation settings' panels,
+of the Appearance tab and its decals, of the design view's images and View settings, and of the 3D view's math,
+preferences, materials, light and shadow map among them). The core's tables of the motor chooser come from
 `tools/openrocket-motor-chooser/`, the core's plot goldens (`tests/data/goldens/plots/`, OpenRocket's plots of the
 examples' stored simulations) from `tools/openrocket-plots/`, and the tables of JDK 17's text collation, which
 OpenRocket's tables sort with, from `tools/openrocket-collation/`. Milestone 7's analysis goldens
-(`tests/data/goldens/analysis/`: OpenRocket's component analyses, optimizations and landing-dispersion analyses)
-come from `tools/openrocket-analysis/`, the custom expressions' parity table and replays of stored flights from
-`tools/openrocket-expression-parser/`, and the Milestone 7 charts' tables (`m7-chart-pins.json`, JFreeChart's
-bins, boxes and ranges, and `ca-plots.json`, OpenRocket's component analysis plots) from `tools/openrocket-plots/`.
-Each tool's README says how to run it.
+(`tests/data/goldens/analysis/`: OpenRocket's component analyses, optimizations and landing-dispersion analyses) come
+from `tools/openrocket-analysis/`, the custom expressions' parity table and replays of stored flights from
+`tools/openrocket-expression-parser/`, and the Milestone 7 charts' tables (`m7-chart-pins.json`, JFreeChart's bins,
+boxes and ranges, and `ca-plots.json`, OpenRocket's component analysis plots) from `tools/openrocket-plots/`. Each
+tool's README says how to run it.
 
 <a id="releases"></a>
 

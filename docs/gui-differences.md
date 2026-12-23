@@ -116,12 +116,12 @@ The "Motors & Configuration" tab:
    them, so Undo takes them back together with the change before. QtRocket gives each an undo step of its own:
    "New Configuration", "Duplicate Configuration", "Modify motor mount"
    (`flightconfig/FlightConfigurationEditing.h`).
-6. **A motor mount's default ignition.** OpenRocket loses it on undo, redo, copy and paste, duplicate and when a
-   cluster is split: it comes back as "Automatic" with no delay. QtRocket keeps it
-   (`rocket/MotorConfigurationSet.h` in the core). So a motor mount pasted into another design shows its kept
-   default in the configurations it has no motor for: "None" / "Automatic", not dimmed. OpenRocket's copy starts
-   from a fresh default and shows "Default (Automatic)", dimmed. After saving and reopening, both show the cell
-   alike (`tests/gui/exit/pasted_motor_mount_tests.cpp`).
+6. **A motor mount's default ignition.** OpenRocket loses it on undo, redo, copy and paste, duplicate, when a cluster is
+   split and at Tools > Rocket optimization's "Apply optimization": it comes back as "Automatic" with no delay. QtRocket
+   keeps it (`rocket/MotorConfigurationSet.h` in the core). So a motor mount pasted into another design shows its kept
+   default in the configurations it has no motor for: "None" / "Automatic", not dimmed. OpenRocket's copy starts from a
+   fresh default and shows "Default (Automatic)", dimmed. After saving and reopening, both show the cell alike
+   (`tests/gui/exit/pasted_motor_mount_tests.cpp`).
 
 The motor chooser and its plot:
 
@@ -1841,7 +1841,8 @@ it: the parameters to optimize, chosen from the components' values with their ra
 optimize with its goal (maximize, minimize or seek a value) and the stability limits; the run, started and
 stopped with one button, which changes the copy step by step; then Plot path, Save path, Apply optimization (the
 copy's values given to the design, in one undo step) and Reset. The OpenRocket bugs QtRocket fixes there are 160
-to 169 and 172 (see Rocket optimization among the bugs above).
+to 169 and 172 (see Rocket optimization among the bugs above), and Apply optimization keeps the motor mounts'
+default ignitions (bug 6: see Motors, flight configurations and component presets among the bugs above).
 
 - The dialog opens centred over the design window, sized to its contents (at most the screen); OpenRocket places
   it near the top of the screen. The "No simulations" message opens over the design window, where OpenRocket's
