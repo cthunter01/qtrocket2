@@ -42,8 +42,11 @@ class SimulationExtensionConfiguratorDialog;
 ///   extension's default of 15 degrees, which its spin box shows beyond the maximum (its up arrow
 ///   lowers it to 14.3). The row ends at FinSet::kMaxCantRadians, the default and the largest cant
 ///   a fin set takes.
-/// - The fin set name is committed by Enter and when the dialog closes too (TextCommitter); Java
-///   commits it when the field loses the focus only.
+/// - The fin set name is committed by Enter, which leaves the dialog open, and when the dialog
+///   closes too (TextCommitter); Java commits it when the field loses the focus only, so that a
+///   click on Close keeps it, while Enter (which presses Close, the default button), Escape and
+///   the window's close button lose it: close() removes the field's focus listener
+///   (GUIUtil.setNullModels()) before the hidden window's focus loss reaches it.
 class RollControlConfigurator final : public AbstractSimulationExtensionConfigurator
 {
     Q_DECLARE_TR_FUNCTIONS(RollControlConfigurator)

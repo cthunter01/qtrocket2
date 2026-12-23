@@ -116,12 +116,12 @@ The "Motors & Configuration" tab:
    them, so Undo takes them back together with the change before. QtRocket gives each an undo step of its own:
    "New Configuration", "Duplicate Configuration", "Modify motor mount"
    (`flightconfig/FlightConfigurationEditing.h`).
-6. **A motor mount's default ignition.** OpenRocket loses it on undo, redo, copy and paste, duplicate and when a
-   cluster is split: it comes back as "Automatic" with no delay. QtRocket keeps it
-   (`rocket/MotorConfigurationSet.h` in the core). So a motor mount pasted into another design shows its kept
-   default in the configurations it has no motor for: "None" / "Automatic", not dimmed. OpenRocket's copy starts
-   from a fresh default and shows "Default (Automatic)", dimmed. After saving and reopening, both show the cell
-   alike (`tests/gui/exit/pasted_motor_mount_tests.cpp`).
+6. **A motor mount's default ignition.** OpenRocket loses it on undo, redo, copy and paste, duplicate, when a cluster is
+   split and at Tools > Rocket optimization's "Apply optimization": it comes back as "Automatic" with no delay. QtRocket
+   keeps it (`rocket/MotorConfigurationSet.h` in the core). So a motor mount pasted into another design shows its kept
+   default in the configurations it has no motor for: "None" / "Automatic", not dimmed. OpenRocket's copy starts from a
+   fresh default and shows "Default (Automatic)", dimmed. After saving and reopening, both show the cell alike
+   (`tests/gui/exit/pasted_motor_mount_tests.cpp`).
 
 The motor chooser and its plot:
 
@@ -778,8 +778,8 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
 ### Component analysis
 
 These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 127"). The
-user decided to fix them (U-M7-4). The dialog itself (Tools > Component analysis), and QtRocket's other
-differences there, are in the section Component analysis.
+user decided to fix them (U-M7-4; 171, found while porting, the user numbered later). The dialog itself (Tools >
+Component analysis), and QtRocket's other differences there, are in the section Component analysis.
 
 127. **"No components selected" at every export.** OpenRocket's check of the Export tab's variables is the wrong
      way round: every export with a ticked variable asks "No components selected" and lists every ticked
@@ -822,18 +822,140 @@ differences there, are in the section Component analysis.
      (`componentanalysis/ComponentAnalysisTables.h` in the core,
      `dialogs/componentanalysis/ComponentAnalysisGeneralPanel.h`, `ComponentAnalysisPlotExportPanel.h`).
 
-More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
+Found while porting, and numbered later by the user:
 
-- **A component analysis plot that reaches infinity.** Some values of a sweep can be infinite (the roll damping
-  coefficient at Mach 0 of a design with tube fins, "Tube fin rocket"); OpenRocket's plot then gets an infinite
-  axis, refuses to draw and fails with an internal error. QtRocket draws the plot: a curve breaks where its
-  value is infinite, and the axis spans the finite values (`plot/CAPlotConfiguration.h` in the core,
-  `plot/CAPlot.h`).
+171. **A component analysis plot that reaches infinity.** Some values of a sweep can be infinite (the roll damping
+     coefficient at Mach 0 of a design with tube fins, "Tube fin rocket"); OpenRocket's plot then gets an infinite
+     axis, refuses to draw and fails with an internal error. QtRocket draws the plot: a curve breaks where its
+     value is infinite, and the axis spans the finite values (`plot/CAPlotConfiguration.h` in the core,
+     `plot/CAPlot.h`).
+
+### Simulation extensions
+
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 136"). The
+user decided to fix them (U-M7-4; 170, found while porting, the user numbered later). The extensions of the
+simulation settings' Simulation options tab, their "Add extension" menu and configuration dialogs, and QtRocket's
+other differences there, are in the section Simulation extensions.
+
+136. **Adding, copying, configuring or deleting an extension.** In OpenRocket none of these is a change of the
+     simulation: its results stay "Up to date", so that OK runs nothing, the design is not marked as changed, so
+     that closing its window loses the change without a question, and the settings dialog's Cancel keeps it. In
+     QtRocket each of them is a change: the simulation's results are out of date, so that OK runs it again, the
+     design is marked as changed, and Cancel takes the change back. A configuration dialog closed without a change
+     changes nothing (`dialogs/simulation/SimulationExtensionList.h`; `simulation/Simulation.h` in the core).
+137. **An extension's settings after an undo.** After an undo or a redo, OpenRocket's simulation holds the very
+     extension objects of its undo history, so that configuring an extension then changes the history too: a
+     redo and an undo bring back the new settings, not those the undo step held (an Air-start set to 777 m after
+     an undo comes back as 777 m where the step held 100 m). QtRocket's simulation takes copies, and the history
+     keeps what it held (`simulation/Simulation.h` in the core).
+138. **A Report Rate of 0 in Stop Simulation.** Its configuration dialog takes 0, but OpenRocket's run then ends
+     at its first step with an internal error ("An exception occurred during the simulation": a division by
+     zero). QtRocket's Stop Simulation never reports its progress with a Report Rate of 0 or less, and the
+     simulation runs to its stop (`simulation/extension/example/StopSimulation.h` in the core).
+139. **Roll Control's sliders.** Every slider of OpenRocket's Roll Control dialog spans 0 to 1000 in SI units,
+     whatever its field's range: the Start Time's ends at 1000 s, short of the field's 1200 s, the others set their
+     field's maximum from their first steps on and then stand near their start, and none reaches a negative roll
+     rate. QtRocket's sliders each span their field's range: Start Time 0 to 1200 s, Desired Roll Rate -10 to
+     10 rad/s, Max Fin Turn Rate 0 to 10 rad/s, Max Fin Angle 0 to 15 degrees, KP 0 to 0.02 and KI 0 to 1
+     (`dialogs/extension/RollControlConfigurator.h`).
+140. **Roll Control's Max Fin Angle.** OpenRocket's field ends at 14.3 degrees (0.25 rad), below the extension's
+     default of 15 degrees, which it shows beyond its maximum, and its up arrow lowers the angle to 14.3 degrees.
+     QtRocket's goes up to 15 degrees, the default and the largest cant a fin set takes
+     (`dialogs/extension/RollControlConfigurator.h`).
+141. **CSV Save without its file.** When CSV Save cannot create its file (in a folder that cannot be written to,
+     say), OpenRocket shows an error dialog from the running simulation, which waits until it is closed. QtRocket
+     adds the warning "Error Opening File: <the file>: <the reason>" to the flight, which goes on without the file
+     (`simulation/extension/example/CSVSave.h` in the core).
+
+Found while porting, and numbered later by the user:
+
+170. **Stop Simulation's dialog with a value beyond its slider.** A design file can hold a Report Rate, Stop Step
+     or Stop Time outside the range of its slider (a Report Rate of 1001, a Stop Step of 60000, a Stop Time of
+     -1). OpenRocket's dialog then cannot be opened: Configure fails with an internal error. QtRocket's opens, its
+     field showing the value and its slider at the end the value passed; a move of the slider brings the value
+     into the range (`dialogs/extension/StopSimulationConfigurator.h`, `widgets/IntSlider.h`).
+
+### Custom expressions
+
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 142"). The
+user decided to fix them (U-M7-4); 142, 143, 145 and 156 change the values some expressions give. The dialogs
+themselves (Tools > Custom expressions), and QtRocket's other differences there, are in the section Custom
+expressions.
+
+142. **An operator after a function of the custom expressions.** In OpenRocket, an operator after one of their
+     eleven functions of their own (mean, min, max, var, stdev, rms, lclip, uclip, binf, trapz and tnear) acts on
+     the function's last argument: "stdev(h[0:1])^2" is the stdev of the squared altitudes, and "lclip(Vz,0)+1"
+     clips Vz at 1. QtRocket applies the function first: the square of the stdev, and 1 added to the clipped Vz
+     (`util/Exp4jExpressionBuilder.h` in the core).
+143. **A minus sign after a comma.** OpenRocket reads "lclip(Vz,-1)" as lclip(Vz-1), with an argument too few,
+     which gives no value (NaN). QtRocket reads a minus or a plus after a comma as a sign, as after "(": it clips
+     Vz at -1 (`util/Exp4jExpressionBuilder.h` in the core).
+144. **A symbol already in use.** The Expression Builder's light says "Symbol must not have already been used",
+     but OpenRocket accepts the symbol of another quantity of the design ("h", or another expression's). QtRocket
+     refuses it (`simulation/customexpression/CustomExpression.h` in the core).
+145. **A name already in use.** OpenRocket refuses no name: an expression named like a built-in quantity
+     ("Altitude", "mass") writes its values into that quantity's column, so that an "Altitude" of h*2 doubles the
+     apogee shown. QtRocket refuses a name another quantity of the design has, ignoring case, and an expression
+     named like a built-in quantity that a design file holds gets no values, leaving that quantity's alone. As in
+     OpenRocket, one named like an extension's quantity (Roll Control's "Control fin cant") or like another
+     expression shares its column (`simulation/customexpression/CustomExpression.h`,
+     `CustomExpressionSimulationListener.h` in the core).
+146. **A symbol named like a function.** OpenRocket compares a symbol with the functions' names exactly, so that it
+     accepts "Sin", "LOG", "MEAN" or "lclip", and such a symbol keeps the design's expressions from working.
+     QtRocket refuses the name of a function in any case
+     (`simulation/customexpression/CustomExpression.h` in the core).
+147. **A symbol that is not one name.** OpenRocket accepts such a symbol ("?", "a+" or "a-b"), which no
+     expression can use ("a-b" reads as a minus b). One that its search for symbols cannot read, such as "?",
+     keeps every expression added after it from being made, and the design, once saved, cannot be opened again
+     ("Dangling meta character"). QtRocket refuses such a symbol, and one that a design file holds breaks nothing
+     (`simulation/customexpression/CustomExpression.h` and `CompiledCustomExpression.h` in the core).
+148. **Insert Operator or Insert Variable, then OK.** OpenRocket's OK saves the expression as it was before the
+     insertion (the field "h * ", the expression saved "h"), even where the field's text fails the checks.
+     QtRocket keeps what was inserted (`dialogs/customexpression/ExpressionBuilderDialog.h`).
+149. **The Expression Builder's close button.** OpenRocket's builder changes the design's own expression while it
+     is edited and keeps those changes when its window is closed, also those its checks refuse (an emptied name,
+     the expression "h)("), which then fail the runs. QtRocket's close button keeps no change, as Cancel
+     (`dialogs/customexpression/ExpressionBuilderDialog.h`).
+150. **Cancel after editing an expression with an index or a range.** After the Expression Builder's Cancel,
+     OpenRocket's expression gives no value while it holds an index ("h[0.5]") or a range ("h[0:t]"), until the
+     design is opened again. QtRocket's keeps working (`dialogs/customexpression/ExpressionBuilderDialog.h`;
+     `simulation/customexpression/CustomExpression.h` in the core).
+151. **Changes of the custom expressions.** In OpenRocket, adding, editing, deleting, moving or importing an
+     expression does not mark the design as changed, so that closing its window loses the change without a
+     question. QtRocket marks it as changed. As in OpenRocket, these changes cannot be undone
+     (`document/OpenRocketDocument.h` in the core).
+152. **An expression that cannot be computed.** Some such expressions (an index of a quantity the flight has no
+     values of, "1.5.2" in a design file) end OpenRocket's simulation with an internal error ("An exception
+     occurred during the simulation"), and its design view's flight estimate then shows N/A. In QtRocket such an
+     expression has no value (NaN), and the simulation goes on
+     (`simulation/customexpression/CompiledCustomExpression.h` in the core).
+153. **"&" or "<" in a name or a unit.** OpenRocket's save writes a name with "&" or a unit with "<" or "&", which
+     its Expression Builder accepts, as it is, so that neither program can open the file ("Malformed XML in
+     input."). QtRocket's save writes them so that both programs open it (`file/openrocket/OpenRocketSaver.h` in the
+     core).
+154. **Import.** OpenRocket's Import adds every expression of the other design, also those the design already has,
+     which then stand twice, and when the chosen file cannot be opened nothing happens. QtRocket adds only those the
+     design does not have, and says "Error opening file" as File > Open does
+     (`dialogs/customexpression/CustomExpressionPanel.h`; `document/OpenRocketDocument.h` in the core).
+155. **Enter in a selector without a selected row.** In the Operator Selector and the Variable Selector, Enter
+     while no row is selected, as when they open, makes OpenRocket fail with an internal error. QtRocket inserts
+     nothing, and the selector stays open (`dialogs/customexpression/ExpressionSelectorDialog.h`).
+156. **trapz() and tnear() of a transformed range.** OpenRocket's operators and functions drop the start and the
+     step of a range they transform, so that trapz() and tnear() of it ("trapz(abs(Vz[0:t]))") give no value.
+     QtRocket's keep them (`util/Exp4jExpressionBuilder.h` and `util/Exp4jCalculable.h` in the core).
+
+One more OpenRocket bug is gone by QtRocket's design, without a number
+(`simulation/customexpression/CompiledCustomExpression.h` in the core):
+
+- **An expression edited during a run.** OpenRocket's running simulations, the design view's flight estimate
+  among them, compute the design's own expressions, which the Expression Builder changes while they run. A
+  QtRocket run computes the expressions as they were when it started, and an edit takes effect at the next run.
 
 ### Monte Carlo
 
-The user decided to fix these too (U-M7-4); the source's comments give their numbers ("OpenRocket bug 157"). The
-Monte Carlo dialogs themselves, and QtRocket's other differences there, are in the section Monte Carlo analysis.
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 157"). The
+user decided to fix them too (U-M7-4). The Monte Carlo dialogs themselves, and QtRocket's other differences there,
+are in the section Monte Carlo analysis.
 
 157. **Sorting the runs.** A click on the East, North, Range, Max altitude or Flight time header of the results'
      "Trajectory outcomes" table sorts the runs by value: 9.2 before 10.5, -3 before 2. OpenRocket sorts these
@@ -855,9 +977,9 @@ Monte Carlo dialogs themselves, and QtRocket's other differences there, are in t
 
 ### Rocket optimization
 
-The user decided to fix these too (U-M7-4; 172, found while porting, the user numbered later); the source's
-comments give their numbers ("OpenRocket bug 160"). The dialog itself (Tools > Rocket optimization), and QtRocket's
-other differences there, are in the section Rocket optimization.
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 160"). The
+user decided to fix them too (U-M7-4; 172, found while porting, the user numbered later). The dialog itself (Tools >
+Rocket optimization), and QtRocket's other differences there, are in the section Rocket optimization.
 
 160. **Closing the dialog during a run.** Closing the Rocket optimization dialog in any way (Close, Escape, the
      window's close button) or closing its design window stops a running optimization. OpenRocket stops it only
@@ -1045,6 +1167,10 @@ component's wall, mass or sweep. Also:
   - After a step with the arrows, the text is selected.
 - Count fields refuse a key that cannot make a number in their range.
 - A unit selector opens on the press of any mouse button.
+- The slider beside a number or a count, here and in the other dialogs, puts its knob where the left button is
+  pressed beside it and drags it from there, as in OpenRocket. Its middle and right buttons do what the
+  platform's style does with them (with Fusion the middle button does the same, the right one nothing), where
+  OpenRocket's sliders do it with any button (`widgets/BasicSlider.h`).
 - Combo boxes, the quantity and line style boxes of the simulation's Plot data tab and the Appearance tab's
   texture box too, choose with the wheel only while they have the focus. The keys on a closed combo box follow
   the platform, also on the quantity box, whose Down opens a plain list of the quantities in OpenRocket
@@ -1532,7 +1658,7 @@ profile, which OpenRocket draws itself (the user's decisions U-M3-6a and b, and 
 Tools > Component analysis shows OpenRocket's component analysis dialog for the window's design: the General tab
 (the conditions, the warnings, and the Stability, Drag characteristics and Roll dynamics tables) and the Plot /
 Export tab (a sweep of one condition, plotted or written to a CSV file). The OpenRocket bugs QtRocket fixes there
-are 127 to 135 (see Component analysis among the bugs above).
+are 127 to 135 and 171 (see Component analysis among the bugs above).
 
 - The application has one component analysis dialog, as OpenRocket has. Choosing the item in another window
   closes it and shows it for that window's design. The settings a dialog closed with (its conditions with their
@@ -1546,6 +1672,11 @@ are 127 to 135 (see Component analysis among the bugs above).
   closes it (`main/ComponentAnalysisRequests.h`).
 - As in OpenRocket, the design view keeps the General tab's last conditions after the dialog closes: the figure
   stays turned to the wind direction, and the CP and the overlay's Mach number stay those of the conditions.
+- For a design whose CP is the same in every wind direction, down to the last digits of the arithmetic, Worst can
+  choose another of those equally bad directions than OpenRocket does, and the design view turns there: on Linux,
+  10 of the 16 examples open at another direction, "A simple model rocket" at 57 degrees where OpenRocket shows 6.
+  The CP, and so the stability, are OpenRocket's. Each program takes the first direction whose CP lies farthest
+  forward, which the last bits of its sines and cosines decide (`tests/gui/exit/component_analysis_exit_tests.cpp`).
 - The tables' Component column keeps its width (200 pixels in Stability and Drag characteristics), and the other
   columns share the rest equally. OpenRocket widens all the columns in proportion
   (`dialogs/componentanalysis/ComponentAnalysisGeneralPanel.h`).
@@ -1558,7 +1689,10 @@ are 127 to 135 (see Component analysis among the bugs above).
   same: OpenRocket's selects the rows from the last one clicked. The arrow keys move without selecting, and Space
   selects or unselects; OpenRocket's arrow keys select the row they reach in place of the others. Ctrl+A (Cmd+A)
   selects the components offered; OpenRocket's selects every row but the Rocket's, of which the analysis then
-  drops those not offered (`tree/SelectableComponentTreeView.h`). Escape closes "Select Components" as Cancel
+  drops those not offered. The components chosen keep the order they were selected in, also after one is
+  unselected, which orders their names in the row, the plot's curves and the export's columns; after an
+  unselection, OpenRocket's order is that of a hash table, which can change from one start of OpenRocket to the
+  next (`tree/SelectableComponentTreeView.h`). Escape closes "Select Components" as Cancel
   does; OpenRocket's has no key for it (`dialogs/componentanalysis/ComponentSelectionDialog.h`).
 - The export writes its file at once, under a wait cursor, without the progress dialog OpenRocket shows when an
   export takes a while ("Exporting component analysis data", with a Cancel). It says "Error writing file" ("An
@@ -1574,6 +1708,147 @@ are 127 to 135 (see Component analysis among the bugs above).
   click on it. As in OpenRocket, "Show events" does nothing there, and the plot keeps the component analysis
   dialog and the design window waiting (`plot/CAPlot.h`, `dialogs/componentanalysis/CAPlotDialog.h`).
 
+## Simulation extensions
+
+The Simulation options tab of a simulation's settings lists its extensions with OpenRocket's Configure, Help and
+Delete, and adds them through "Add extension": OpenRocket's menu of the extensions (Air-start, CSV Save, Print
+Simulation, the damping moment coefficient, Roll Control and Stop Simulation), with "Copy extension", which copies
+an extension of any simulation of the design. Air-start, Roll Control and Stop Simulation have configuration
+dialogs, which open when they are added too, as in OpenRocket. The OpenRocket bugs QtRocket fixes there are 136 to
+141 and 170 (see Simulation extensions among the bugs above).
+
+- The menu has no "Scripts" submenu ("Java listeners" and "JavaScript"), and a scripting or Java code extension has
+  no Configure button, where OpenRocket's edits the script or the class name: QtRocket keeps and saves these
+  extensions but never runs them (see the last section). As in OpenRocket, "Copy extension" lists and copies them
+  too (`dialogs/simulation/SimulationExtensionMenu.h`, `SimulationExtensionList.h`).
+- In the configuration dialogs, a number or a name still being typed is kept however the dialog closes. OpenRocket
+  keeps it only when Close is clicked, which takes the focus from the field first: the window's close button loses
+  it, and so does Escape in Roll Control's "Control FinSet Name:" (in a number field, Escape puts the field's value
+  back, and the dialog stays open, in both programs). Enter in a number field or in "Control FinSet Name:" takes
+  what was typed, and the dialog stays open; OpenRocket's Enter also presses Close, the default button: the dialog
+  closes, keeping a number but losing a name typed there
+  (`dialogs/extension/SimulationExtensionConfiguratorDialog.h`, `RollControlConfigurator.h`).
+- Air-start's "Launch altitude:" goes up to 1,000,000 m and its "Launch velocity:" up to 10,000 m/s, the largest
+  values a run takes (as for the simulation settings' fields, the user's decision U-M4-7). OpenRocket's have no
+  maximum (`dialogs/extension/AirStartConfigurator.h`).
+- As in OpenRocket, OK in the settings of several simulations at once gives each of the others copies of the first
+  one's extensions, though the dialog shows the first one's alone. Those whose extensions change are then out of
+  date (bug 136) (`dialogs/simulation/SimulationConfigDialog.h`).
+- As in OpenRocket, Print Simulation and Stop Simulation write their reports to the standard output, and CSV Save
+  its files (`simulation-001.csv`, ...) into the folder QtRocket was started from. CSV Save's lines end with a line
+  feed on every platform; OpenRocket ends them with CR LF on Windows (`simulation/extension/example/CSVSave.h` in the
+  core).
+
+## Custom expressions
+
+Tools > Custom expressions shows OpenRocket's Custom Expressions dialog for the window's design: its expressions in
+the order they are calculated, each with Up, Down, Edit and Delete, and New expression and Import (the expressions
+of another design). New and Edit open the Expression Builder, whose Insert Operator and Insert Variable open the
+Operator Selector and the Variable Selector. The expressions are computed in every run, the design view's flight
+estimate's too, and their quantities are offered in the plots and the CSV exports. The OpenRocket bugs QtRocket
+fixes there are 142 to 156 (see Custom expressions among the bugs above).
+
+- A design window has one Custom Expressions dialog: choosing the item again brings it to the front. OpenRocket
+  opens another dialog at every choice (`main/CustomExpressionRequests.h`).
+- The tool tip "Expressions will be calculated in the order shown." also shows over a row's labels; OpenRocket
+  shows it only over the list's empty part. A name or a symbol too long for its row is cut off at its end, where
+  OpenRocket ends it with "..." (`dialogs/customexpression/CustomExpressionPanel.h`).
+- The Expression Builder's lights and its OK follow every key typed in any of its fields. OpenRocket's take the
+  name, the symbol and the unit when their field loses the focus (`dialogs/customexpression/ExpressionBuilderDialog.h`).
+- The Expression Builder refuses an expression that uses its own symbol. OpenRocket's accepts it for an
+  expression the design already holds (`simulation/customexpression/CustomExpression.h` in the core).
+- Escape closes the Expression Builder and the selectors, as Cancel does; OpenRocket's have no key for it.
+- The Expression Builder opens centred over the Custom Expressions dialog, and the selectors over the builder;
+  OpenRocket lets the platform place them (`dialogs/customexpression/ExpressionBuilderDialog.h`,
+  `ExpressionSelectorDialog.h`).
+- In the Operator Selector and the Variable Selector, a double click inserts only on a row; OpenRocket's inserts the
+  selected row wherever the table is double-clicked. The columns start at OpenRocket's shares of the table's width,
+  and a change of the width goes to the last column, where OpenRocket shares it among them all. The columns cannot
+  be dragged into another order: OpenRocket's can, and its Insert then inserts the text of whatever column was
+  dragged into the operator's or the symbol's place (a description, a name or a unit)
+  (`dialogs/customexpression/ExpressionSelectorDialog.h`).
+- Two index or range expressions whose texts OpenRocket names alike, such as "h[0:11]" and "h[01:1]" in one
+  expression, each have their own value; OpenRocket gives both the value of the last one
+  (`simulation/customexpression/CompiledCustomExpression.h` in the core).
+- A range expression that needs more than 16,777,216 samples (a range over about 28 minutes of a flight at the
+  time step of 0.1 ms) has no value. OpenRocket makes the samples while its memory lasts (`util/ArrayUtils.h` in
+  the core).
+
+## Monte Carlo analysis
+
+The "Flight simulations" tab's Monte Carlo button and its table menu's "Monte Carlo analysis..." open OpenRocket's
+Monte Carlo setup dialog for the one simulation selected: the number of dispersed runs, the master seed, and the
+distribution and spread of each of the 13 uncertain inputs, which the simulation keeps (and its design file, as
+OpenRocket writes them). "Run analysis" flies the nominal trajectory and the dispersed ones, and the results dialog
+shows, for each landing body, its landing points on a chart with a summary of their dispersion and the table of the
+runs ("Landing dispersion"), and for each flight branch its flight metrics in a table, with a histogram or a box
+plot of each ("Flight metrics"). "Export plot..." saves the chart shown as a PNG image, "Export all runs as CSV..."
+the runs as a CSV file, and "Plot cached analysis" shows the last analysis of the simulation with the settings
+shown, without running it again, while nothing it flew with has changed. The OpenRocket bugs QtRocket fixes there
+are 157 to 159 (see Monte Carlo among the bugs above).
+
+- The random variations come from QtRocket's own random number generator, which gives the same numbers on Linux,
+  macOS and Windows (the user's decision U-M7-2). A master seed therefore draws other samples than OpenRocket's, and
+  so gives other landing points and metrics: the results are statistically alike. A seed draws the same samples on
+  every platform and repeats an analysis exactly on the same platform; the flights themselves can differ slightly
+  between platforms, as their arithmetic does in its last bits (`simulation/montecarlo/MonteCarloSampler.h` in the
+  core).
+- The trajectories fly on the threads that fly the simulations, which the runs of the other windows share, where
+  OpenRocket's analysis makes threads of its own (as many: one per processor core); the settings have no thread
+  count (`dialogs/simulation/LandingDispersionDialog.h`, `simulation/montecarlo/MonteCarloSettings.h` in the
+  core).
+- In the table of the input spreads, the columns start at OpenRocket's widths, the last one filling the table,
+  where OpenRocket shares the table's width among them all. A spread that is not a number is dropped when its editor
+  closes; OpenRocket keeps the editor open, with a red border (`dialogs/simulation/LandingDispersionDialog.h`).
+- After the setup dialog or the results dialog opens, the first Right arrow in the table of the input spreads or in
+  the flight metrics' table moves to the row's second cell, where OpenRocket's moves to its first; the other arrow
+  keys and Enter move as in OpenRocket (`dialogs/simulation/MonteCarloTableView.h`).
+- "Run analysis" refuses a simulation with an extension the analysis cannot run, with OpenRocket's message under
+  "Monte Carlo analysis failed", before the progress shows; OpenRocket shows the progress first
+  (`dialogs/simulation/LandingDispersionDialog.h`).
+- When the atmosphere model refuses the launch conditions of one trajectory, that trajectory alone fails and the
+  analysis goes on. OpenRocket's whole analysis fails (`simulation/montecarlo/MonteCarloAnalysis.h` in the core).
+- When an internal error (of QtRocket or of an extension) stops the analysis, QtRocket shows its internal error
+  dialog and returns to the setup. OpenRocket shows the error's text under "Monte Carlo analysis failed"
+  (`dialogs/simulation/LandingDispersionDialog.h`).
+- Cancel (and Escape or the window's close button while the analysis runs) shows "Cancelling after the
+  current simulation step..." and closes the dialog once the trajectories that were flying have stopped. OpenRocket
+  closes it at once, while its trajectories go on (`dialogs/simulation/LandingDispersionDialog.h`).
+- In the results, the columns of "Trajectory outcomes" start at a default width and those of the flight metrics'
+  table at their preferred widths, the last one filling each table, where OpenRocket shares a table's width among
+  its columns; they can be resized and moved as in OpenRocket. The split between the flight metrics' table and
+  their chart starts at Qt's sizes (`dialogs/simulation/LandingDispersionResultsDialog.h`,
+  `MonteCarloMetricsPanel.h`).
+- Choosing the landing body or the flight branch already shown does nothing. OpenRocket fits the landing chart
+  again, or selects the table's first metric again (`dialogs/simulation/LandingDispersionResultsDialog.h`,
+  `MonteCarloMetricsPanel.h`).
+- The charts are drawn by rocketplot (see Plots): they follow the light or dark theme with rocketplot's fonts,
+  background, grid and legend frame, without a border, where OpenRocket's have their own Monte Carlo background
+  and grid colours. The points, ellipses, bars, boxes and lines keep OpenRocket's Monte Carlo colours in both themes
+  (`plot/LandingDispersionPlot.h`, `plot/MonteCarloMetricPlot.h`).
+- The landing chart pans with a drag, and its Zoom in, Fit all landings and Zoom out buttons work, as in
+  OpenRocket; resizing the window keeps its scale, as in OpenRocket. The mouse wheel zooms about the pointer, by
+  about 19 % a notch, where OpenRocket zooms about the middle of the view by 15 %; a drag over an axis pans along
+  that axis alone, where OpenRocket's gestures act only over the data; a trackpad scrolls the chart (with Ctrl, or
+  a pinch, it zooms); a double click fits all landings; the back and forward mouse buttons step through the views.
+  A click on a legend entry hides or shows its points, and pointing at it brings them forward, where OpenRocket
+  enlarges the points, or widens the ellipse, of the entry under the pointer. A crosshair with axis tags follows
+  the nearest point, with its tool tip; OpenRocket shows the tool tip alone (`plot/LandingDispersionPlot.h`,
+  `plot/PlotInputBindings.h`).
+- The flight metrics' charts cannot be zoomed or panned and have no menu, as in OpenRocket. Their legend sits
+  inside the top right corner of the plot, as in OpenRocket, but at rocketplot's margin from it. The box plot's
+  whiskers are as thick as the box's outline; OpenRocket's are thinner. Over a bar or the box, a crosshair with
+  axis tags marks the nearest bar or value of the box, and the tool tip shows, but none at the whiskers' ends;
+  OpenRocket shows the tool tip alone, over a bar or the box (`plot/MonteCarloMetricPlot.h`).
+- A metric whose values are too large to show in the chosen unit (beyond about 10^305, which no flight gives) gets
+  the "No flight metric available" chart, where OpenRocket fails to draw (`plot/MonteCarloMetricPlotModel.h` in
+  the core).
+- When "Export plot..." cannot write the image, its message names the file but not the system's reason, and when
+  "Export all runs as CSV..." cannot write the file, its message gives QtRocket's reason; OpenRocket's give the
+  system's (`dialogs/simulation/LandingDispersionResultsDialog.h`).
+- The lines of "Export all runs as CSV..." end with a line feed on every platform; OpenRocket ends them with
+  CR LF on Windows (`file/LandingDispersionCsvExport.h` in the core).
+
 ## Rocket optimization
 
 Tools > Rocket optimization shows OpenRocket's Rocket optimization dialog for the window's design, over a copy of
@@ -1581,7 +1856,8 @@ it: the parameters to optimize, chosen from the components' values with their ra
 optimize with its goal (maximize, minimize or seek a value) and the stability limits; the run, started and
 stopped with one button, which changes the copy step by step; then Plot path, Save path, Apply optimization (the
 copy's values given to the design, in one undo step) and Reset. The OpenRocket bugs QtRocket fixes there are 160
-to 169 and 172 (see Rocket optimization among the bugs above).
+to 169 and 172 (see Rocket optimization among the bugs above), and Apply optimization keeps the motor mounts'
+default ignitions (bug 6: see Motors, flight configurations and component presets among the bugs above).
 
 - The dialog opens centred over the design window, sized to its contents (at most the screen); OpenRocket places
   it near the top of the screen. The "No simulations" message opens over the design window, where OpenRocket's
@@ -1631,78 +1907,6 @@ to 169 and 172 (see Rocket optimization among the bugs above).
   placed otherwise can lie outside it (`optimization/DefaultSimulationModifierService.h`); and optimizing a
   recovery device's deployment altitude first sets its deployment to "Apogee", where the altitude plays no part
   (`optimization/FlightConfigurationModifier.h`).
-
-## Monte Carlo analysis
-
-The "Flight simulations" tab's Monte Carlo button and its table menu's "Monte Carlo analysis..." open OpenRocket's
-Monte Carlo setup dialog for the one simulation selected: the number of dispersed runs, the master seed, and the
-distribution and spread of each of the 13 uncertain inputs, which the simulation keeps (and its design file, as
-OpenRocket writes them). "Run analysis" flies the nominal trajectory and the dispersed ones, and the results dialog
-shows, for each landing body, its landing points on a chart with a summary of their dispersion and the table of the
-runs ("Landing dispersion"), and for each flight branch its flight metrics in a table, with a histogram or a box
-plot of each ("Flight metrics"). "Export plot..." saves the chart shown as a PNG image, "Export all runs as CSV..."
-the runs as a CSV file, and "Plot cached analysis" shows the last analysis of the simulation with the settings
-shown, without running it again, while nothing it flew with has changed. The OpenRocket bugs QtRocket fixes there
-are 157 to 159 (see Monte Carlo among the bugs above).
-
-- The random variations come from QtRocket's own random number generator, which gives the same numbers on Linux,
-  macOS and Windows (the user's decision U-M7-2). A master seed therefore draws other samples than OpenRocket's, and
-  so gives other landing points and metrics: the results are statistically alike. A seed draws the same samples on
-  every platform and repeats an analysis exactly on the same platform; the flights themselves can differ slightly
-  between platforms, as their arithmetic does in its last bits (`simulation/montecarlo/MonteCarloSampler.h` in the
-  core).
-- The trajectories fly on the threads that fly the simulations, which the runs of the other windows share, where
-  OpenRocket's analysis makes threads of its own (as many: one per processor core); the settings have no thread
-  count (`dialogs/simulation/LandingDispersionDialog.h`, `simulation/montecarlo/MonteCarloSettings.h` in the
-  core).
-- In the table of the input spreads, the columns start at OpenRocket's widths, the last one filling the table,
-  where OpenRocket shares the table's width among them all. A spread that is not a number is dropped when its editor
-  closes; OpenRocket keeps the editor open, with a red border (`dialogs/simulation/LandingDispersionDialog.h`).
-- "Run analysis" refuses a simulation with an extension the analysis cannot run, with OpenRocket's message under
-  "Monte Carlo analysis failed", before the progress shows; OpenRocket shows the progress first
-  (`dialogs/simulation/LandingDispersionDialog.h`).
-- When the atmosphere model refuses the launch conditions of one trajectory, that trajectory alone fails and the
-  analysis goes on. OpenRocket's whole analysis fails (`simulation/montecarlo/MonteCarloAnalysis.h` in the core).
-- When an internal error (of QtRocket or of an extension) stops the analysis, QtRocket shows its internal error
-  dialog and returns to the setup. OpenRocket shows the error's text under "Monte Carlo analysis failed"
-  (`dialogs/simulation/LandingDispersionDialog.h`).
-- Cancel (and Escape or the window's close button while the analysis runs) shows "Cancelling after the
-  current simulation step..." and closes the dialog once the trajectories that were flying have stopped. OpenRocket
-  closes it at once, while its trajectories go on (`dialogs/simulation/LandingDispersionDialog.h`).
-- In the results, the columns of "Trajectory outcomes" start at a default width and those of the flight metrics'
-  table at their preferred widths, the last one filling each table, where OpenRocket shares a table's width among
-  its columns; they can be resized and moved as in OpenRocket. The split between the flight metrics' table and
-  their chart starts at Qt's sizes (`dialogs/simulation/LandingDispersionResultsDialog.h`,
-  `MonteCarloMetricsPanel.h`).
-- Choosing the landing body or the flight branch already shown does nothing. OpenRocket fits the landing chart
-  again, or selects the table's first metric again (`dialogs/simulation/LandingDispersionResultsDialog.h`,
-  `MonteCarloMetricsPanel.h`).
-- The charts are drawn by rocketplot (see Plots): they follow the light or dark theme with rocketplot's fonts,
-  background, grid and legend frame, without a border, where OpenRocket's have their own Monte Carlo background
-  and grid colours. The points, ellipses, bars, boxes and lines keep OpenRocket's Monte Carlo colours in both themes
-  (`plot/LandingDispersionPlot.h`, `plot/MonteCarloMetricPlot.h`).
-- The landing chart pans with a drag, and its Zoom in, Fit all landings and Zoom out buttons work, as in
-  OpenRocket; resizing the window keeps its scale, as in OpenRocket. The mouse wheel zooms about the pointer, by
-  about 19 % a notch, where OpenRocket zooms about the middle of the view by 15 %; a drag over an axis pans along
-  that axis alone, where OpenRocket's gestures act only over the data; a trackpad scrolls the chart (with Ctrl, or
-  a pinch, it zooms); a double click fits all landings; the back and forward mouse buttons step through the views.
-  A click on a legend entry hides or shows its points, and pointing at it brings them forward, where OpenRocket
-  enlarges the points, or widens the ellipse, of the entry under the pointer. A crosshair with axis tags follows
-  the nearest point, with its tool tip; OpenRocket shows the tool tip alone (`plot/LandingDispersionPlot.h`,
-  `plot/PlotInputBindings.h`).
-- The flight metrics' charts cannot be zoomed or panned and have no menu, as in OpenRocket. Their legend sits
-  inside the top right corner of the plot, as in OpenRocket, but at rocketplot's margin from it. The box plot's
-  whiskers are as thick as the box's outline; OpenRocket's are thinner. Over a bar or the box, a crosshair with
-  axis tags marks the nearest bar or value of the box, and the tool tip shows, but none at the whiskers' ends;
-  OpenRocket shows the tool tip alone, over a bar or the box (`plot/MonteCarloMetricPlot.h`).
-- A metric whose values are too large to show in the chosen unit (beyond about 10^305, which no flight gives) gets
-  the "No flight metric available" chart, where OpenRocket fails to draw (`plot/MonteCarloMetricPlotModel.h` in
-  the core).
-- When "Export plot..." cannot write the image, its message names the file but not the system's reason, and when
-  "Export all runs as CSV..." cannot write the file, its message gives QtRocket's reason; OpenRocket's give the
-  system's (`dialogs/simulation/LandingDispersionResultsDialog.h`).
-- The lines of "Export all runs as CSV..." end with a line feed on every platform; OpenRocket ends them with
-  CR LF on Windows (`file/LandingDispersionCsvExport.h` in the core).
 
 ## Preferences
 
@@ -1828,7 +2032,8 @@ views' image export with the keys E and Shift+E (U-M6-2; see The design view's 3
 online documentation (Help > Documentation), translations (the language selector), the UI page's "Font Style:"
 and "Character Spacing:", the debug log, update checks, the motor search, download and database update of
 thrustcurve.org, the component preset editor, the "banana for scale", and the scripting and Java code
-extensions: a design's scripts are kept and saved but never run, and one that is enabled and holds code is
+extensions, with their configuration dialogs and the "Add extension" menu's "Scripts" submenu (see Simulation
+extensions): a design's scripts are kept and saved but never run, and one that is enabled and holds code is
 disabled, with a warning, when the design is opened (`simulation/extension/impl/ScriptingExtension.h` in the
 core); a Java listener's class is never loaded, so a simulation whose Java code extension names a class (every
 listener of an old design becomes one) fails with "Could not find class ..."

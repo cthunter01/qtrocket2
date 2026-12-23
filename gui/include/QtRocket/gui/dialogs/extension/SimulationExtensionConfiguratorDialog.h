@@ -60,8 +60,11 @@ class TextCommitter;
 /// stays where they point.
 ///
 /// Deviations from OpenRocket: a pending edit is committed however the dialog closes (Java's
-/// fields commit on their focus loss only; the scout could not tell whether Esc reaches one); the
-/// dialog is placed by Qt over its parent (Java: setLocationRelativeTo(owner)).
+/// fields commit on their focus loss only, which a click on Close gives them, but not the window's
+/// close button: close() takes their models away before the hidden window's focus loss reaches
+/// them; Esc in an edited spin box puts its value back first, in both programs); Enter in a spin
+/// box leaves the dialog open (SpinBoxEditing; Java's spinner commits and then presses Close, the
+/// default button); Qt places the dialog over its parent (Java: setLocationRelativeTo(owner)).
 class SimulationExtensionConfiguratorDialog final : public QDialog
 {
     Q_OBJECT

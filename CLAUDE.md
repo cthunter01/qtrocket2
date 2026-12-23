@@ -8,9 +8,9 @@ the "Motors & Configuration" tab, the motor chooser and the parts library; Miles
 tab, the simulation settings dialog, runs, the design view's flight estimate, the plots and the CSV export;
 Milestone 5, the Design tab complete: the Appearance tab with decals, Scale, custom materials, the calipers, View
 settings and Capture, the preview in saves, the themes, About and License; Milestone 6, the 3D view on OpenGL: the
-design view's three 3D views; Milestone 7, the analysis tools, under way: the component analysis, the rocket
-optimizer, custom expressions, the simulation extensions' menu and the Monte Carlo analysis, with their exit suites;
-`docs/gui-differences.md` lists what comes later). Built with CMake presets + Ninja, tested with GoogleTest.
+design view's three 3D views; Milestone 7, the analysis tools: the component analysis, the rocket optimizer,
+custom expressions, the simulation extensions' menu and configurators and the Monte Carlo analysis, with their exit
+suites; `docs/gui-differences.md` lists what comes later). Built with CMake presets + Ninja, tested with GoogleTest.
 Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
 
 ## Commands
@@ -99,9 +99,11 @@ the workflow or create a tag only when the user asks.
     `M7ChartPins.h` (the M7 chart pins' reader: JFreeChart's bins, box statistics and automatic ranges),
     `tests/core/file/DesignFileEnvironment.h`, `DesignFileState.h`, `ExampleOrkFiles.h`, `RecordedOrkFiles.h` and
     `OpenRocketSaverTestMotors.h` in `tests/core/file/openrocket/`, `tests/core/goldens/Golden*.h` (with
-    `GoldenGuiReference.h`, the GUI reference's scenarios and records of versions 1 to 5, `guiSimulationStates()`,
-    a document's simulations as the records hold them, `GuiDesignTabState`, what the Design tab's steps change
-    besides the components, `GuiDesignViewState`, the design view of version 5, and
+    `GoldenGuiReference.h`, the GUI reference's scenarios and records of versions 1 to 6, `guiSimulationStates()`, a
+    document's simulations as the records hold them, `GuiDesignTabState`, what the Design tab's steps change besides the
+    components, `GuiDesignViewState`, the design view of version 5, `GuiAnalysisToolsState`, what the analysis tools of
+    version 6 leave, with `guiCustomExpressions()`, `guiSimulationExtensions()` and `guiLandingDispersionSettings()` (a
+    document's in the records' form), `guiAnalysisStepQuestions()` and `kGuiAnalysisToolsToolFixes`, and
     `guiWithSortedDocumentPreferences()`, a save's `<docprefs>` in one order), `GuiReferenceEnvironment.h` and
     `GuiInteropInputs.h` (the inputs of the GUI's interop saves), the Milestone 5 gui-pins tables' readers
     `GoldenScaleDialog.h` (the scale dialog's cases), `DesignTabPins.h` (the Design tab's inventory),
@@ -225,8 +227,10 @@ the workflow or create a tag only when the user asks.
     `optimizationDialogWalk()` and `optimizationPinWalk()`: the dialog against the `optimizer` pins' walk; a run
     heard from its worker's signals as the goldens take it: `OptimizationRunRecord`, `hearOptimizationRun()`,
     `turnUntilTheOptimizationEnds()`), `OptimizationDialogWindows.h` (`OptimizationWindowTest`: an example through
-    File > Open with Tools > Rocket optimization answered by `OptimizationRequests` over the windows, `openExample()`,
-    `openTheDialog()`; `goldenOptimumValues()`, `savedOptimizationPathText()`), `OptimizationDialogInput.h` (a golden
+    File > Open with Tools > Rocket optimization answered by `OptimizationRequests` over the windows, `openDesign()`,
+    `openExample()` with `OptimizationWindowOptions` (the executor, the estimate, the settings dialog),
+    `openTheDialog()`; `goldenOptimumValues()`, `goldenCurrentValues()`, `chosenModifierValuesIn()`,
+    `savedOptimizationPathText()`), `OptimizationDialogInput.h` (a golden
     case set up in the dialog as a user does: `setUpTheGoldenCaseAsAUser()`, `startTheRunAsAUser()`) and
     `OptimizationSavePathPins.h` (the probe `optimization-save-path`: OpenRocket's own Save path files), the Monte
     Carlo GUI's `dialogs/simulation/MonteCarloMetricsTestSupport.h` (hand-made results, `goldenMetricsResult()`) and
@@ -249,7 +253,8 @@ the workflow or create a tag only when the user asks.
     sized as a user sizes the window), `ScenarioInput.h` (what the scenario drivers do with the widgets as a user
     does: `click()`, `showTab()`, `bringIntoView()`, `typeText()`, `typeValue()`, `setChecked()`,
     `chooseComboItem()`, ...), `SimulationsScenario.h` (the simulations scenario's driver; `simulationsTabState()`,
-    the tab as the records hold it), `SimulationsPrompts.h` (answers queued for the tab's questions, each given in
+    the tab as the records hold it; the virtuals `settingsDialogState()` and `extensionEdit()`, which a driver of
+    version 6 overrides), `SimulationsPrompts.h` (answers queued for the tab's questions, each given in
     QtRocket's own dialog), `DesignTabScenario.h` (the Design tab scenario's driver, on `SimulationsScenario`;
     `designTabState()`), `DesignTabPrompts.h` (its questions: the scale, custom material, decal selection and
     overwrite dialogs, the yes/no questions and the messages answered in QtRocket's own, the colour and file
@@ -264,7 +269,12 @@ the workflow or create a tag only when the user asks.
     `ManualSimulationExecutor`, the program's extensions over a `CapturingExtensionOutput`, and
     `SettingsOnlySimulationDialogs`; `RunDialogWithSafetyNet`, `settingsSession()`, `chooseExtensionMenuItem()`),
     `InteropApplication.h` (QtRocket started as `main()` starts it, for an interop writer: `openThroughTheMenu()`,
-    `saveAs()`, `waitUntilTheExecutorIsIdle()`) and the pin checks `ComponentAnalysisDialogPinChecks.h`,
+    `saveAs()`, `waitUntilTheExecutorIsIdle()`), `AnalysisToolsScenario.h` (the scenario `analysis-tools`' driver,
+    schema version 6, on `DesignTabScenario`; it refuses what the tool refuses, as `AnalysisToolsScenarioTest`
+    checks; `analysisToolsState()`, what the analysis tools leave as the records of version 6 hold it, and its
+    dialogs' `customExpressionsState()`, `builderState()`, `selectorState()`, `configuratorState()`,
+    `extensionsPanelState()`, `landingDispersionState()`, `componentAnalysisState()` and `optimizationState()`) and
+    the pin checks `ComponentAnalysisDialogPinChecks.h`,
     `CustomExpressionsDialogPinChecks.h` and `SimulationExtensionsDialogPinChecks.h` (a dialog against its family's
     pins)
   - and the `*Support.h`, `*Pins.h`, `*PinChecks.h` and `*Transcript.h` headers beside each subsystem's or area's
@@ -276,10 +286,10 @@ the workflow or create a tag only when the user asks.
 - `tests/data/`: test fixtures (`ork/`, `motors/`, `csv/`, `cli/`, `fin-images/`, `decals/`, ...) and `goldens/`,
   OpenRocket's results for the 16 examples and the 13 test rockets (generated; never edited by hand), with the GUI
   reference's scenarios `goldens/gui/from-scratch/`, `flight-configurations/`, `multi-stage/`, `simulations/`,
-  `design-tab-edits/` and `design-view-3d/` (each `scenario.json`, the input, is written by hand;
-  `design-tab-edits/decals/` holds copies of the images its textures choose, `design-view-3d/decals/` copies of
-  those, placed by hand), `goldens/analysis/` (Milestone 7's analysis goldens, `tools/openrocket-analysis`) and
-  `goldens/custom-expressions/` (the custom expressions' replay goldens)
+  `design-tab-edits/`, `design-view-3d/` and `analysis-tools/` (each `scenario.json`, the input, is written by hand;
+  `design-tab-edits/decals/` holds copies of the images its textures choose, `design-view-3d/decals/` and
+  `analysis-tools/decals/` copies of those, placed by hand), `goldens/analysis/` (Milestone 7's analysis goldens,
+  `tools/openrocket-analysis`) and `goldens/custom-expressions/` (the custom expressions' replay goldens)
 - `data/`: the shipped data, installed to `share/QtRocket/`: `motors/initial_motors.db` (OpenRocket's motor
   database) with `metadata.json` (its version), `components/` (the bundled presets, byte for byte: `database/`,
   the Apache-2.0 openrocket-database, and `internal/`, OpenRocket's legacy files) and `examples/*.ork`
@@ -290,7 +300,9 @@ the workflow or create a tag only when the user asks.
   `openrocket-gui-reference/` (`goldens/gui/<scenario>/`, the exit scenarios; schema version 3, the scenario
   `simulations`, adds the Flight simulations tab, version 4, the scenario `design-tab-edits`, the Design tab's
   dialogs, version 5, the scenario `design-view-3d`, the design view's 3D views with OpenRocket's own live 3D view
-  under xvfb (LWJGL on Mesa's llvmpipe), View settings' 3D settings and the Graphics page;
+  under xvfb (LWJGL on Mesa's llvmpipe), View settings' 3D settings and the Graphics page, version 6, the scenario
+  `analysis-tools`, on version 4's design view, the custom expressions dialog, the simulation extensions, the Monte
+  Carlo settings, the component analysis' conditions and a stability optimization with Apply;
   `goldens/gui/design-tab/` is the `design-tab` pins family's), `openrocket-gui-pins/` (the GUI tests'
   pin tables, one subdirectory per family; the family `optimizer`, `goldens/gui/optimizer/optimizer.json`, applies
   QtRocket's fix of OpenRocket bug 167; Milestone 7's run 4 adds `component-analysis` (its numbers checked against
@@ -881,28 +893,37 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `goldenOptimizerDifferences()`; `OptimizerExitGoldenResults`, Save path and Apply with Edit > Undo); beside them
   `OptimizerFlightGoalGolden` and `OptimizerFlightGoalThreadsTest` (the goldens' flight case through the dialog, on
   the `ManualSimulationExecutor` and on the application's executor) and `OptimizerSavePathGolden` (Save path's files
-  against the probe `optimization-save-path`). A GUI save holds `preview.png` second: compare it with a reference's
-  entries through `SavedPreviewChecks.h` (the references hold no preview). A scenario change is followed by
-  `tools/openrocket-gui-reference/generate.sh`, and a step must be one a user can do in OpenRocket's own GUI (the
-  tool refuses a disabled button or Automatic box, but no other disabled field, in the simulations tab the steps
-  that meet OpenRocket bugs 29-31, 35, 37 and 38, and in the Design tab those that meet 56, 57, 59, 60, 66, 67, 69,
-  70, 72-75, 78-82, 84, 85, 91, 92 and 99, and in the 3D views a click whose selection QtRocket's rules would not
-  give (119, 120), a Shift or Ctrl click on nothing, the Graphics page's Cancel (123), a drag sensitivity outside
-  0.05 to 5 (124) and 91 and 92 on the 3D colours; it fixes bugs 6, 32, 33, 34, 64, 68, 71, 122 and 126 in
-  OpenRocket's run and records the fix: `toolFixes`, `kGuiSimulationToolFixes`, `kGuiDesignTabToolFixes`,
-  `kGuiDesignView3DToolFixes`). The DISABLED_ writers `FromScratchInteropSave`, `FlightConfigurationsInteropSave`,
+  against the probe `optimization-save-path`); `AnalysisToolsExitGolden` does the scenario `analysis-tools` (schema
+  version 6, on the design view scenario's save) with the analysis tools (`AnalysisToolsScenario`, on
+  `DesignTabScenario`; the driver's tests `AnalysisToolsScenarioTest`) in the application's own window (its request
+  files serve the Tools items, its simulation dialogs open the real Monte Carlo setup dialog, its executor runs
+  nothing), and compares every step (no expected difference; the optimization is QtRocket's own run, 9 steps and 27 lazy
+  evaluations, and no record holds OpenRocket's count of evaluations) and the save (`<docprefs>` sorted on both sides).
+  A GUI save holds `preview.png` second: compare it with a reference's entries through `SavedPreviewChecks.h` (the
+  references hold no preview). A scenario change is followed by `tools/openrocket-gui-reference/generate.sh`, and a step
+  must be one a user can do in OpenRocket's own GUI (the tool refuses a disabled button or Automatic box, but no other
+  disabled field, in the simulations tab the steps that meet OpenRocket bugs 29-31, 35, 37 and 38, and in the Design tab
+  those that meet 56, 57, 59, 60, 66, 67, 69, 70, 72-75, 78-82, 84, 85, 91, 92 and 99, and in the 3D views a click whose
+  selection QtRocket's rules would not give (119, 120), a Shift or Ctrl click on nothing, the Graphics page's Cancel
+  (123), a drag sensitivity outside 0.05 to 5 (124) and 91 and 92 on the 3D colours, and in the analysis tools the steps
+  that meet 137, 144-148, 153, 162-164 and 167, a configurator's value typed outside its row's bounds (139, 140, 170),
+  an edit of the extensions in a settings dialog of several simulations and the settings dialog's Cancel after an edit
+  of the extensions; it
+  fixes bugs 6 (also at Apply optimization), 32, 33, 34, 64, 68, 71, 122, 126, 136 and 151 in OpenRocket's run and
+  records the fix: `toolFixes`, `kGuiSimulationToolFixes`, `kGuiDesignTabToolFixes`, `kGuiDesignView3DToolFixes`,
+  `kGuiAnalysisToolsToolFixes`). The DISABLED_ writers `FromScratchInteropSave`, `FlightConfigurationsInteropSave`,
   `SimulationsInteropSave`, `DesignTabInteropSave`, `DesignView3DInteropSave`, `FlightDataInteropSave` (the first
-  simulation of two examples run with the Run button on the application's own executor, saved with its flight data)
-  and `View3DSettingsInteropSave` (an example with the eleven 3D document preferences of View settings), and
-  Milestone 7's `ExtensionsInteropSave`, `CustomExpressionsInteropSave`, `OptimizedInteropSave` and
-  `LandingDispersionInteropSave` (`exit/analysis_interop_tests.cpp`: an example changed with the analysis tools, each
-  in an application of its own, `InteropApplication`) write their
-  saves into `build/<preset>/interop-saves/` (`exit/InteropSaves.h`; after the core's `OrkInteropSaves`, which
-  removes them as earlier saves) for `tools/openrocket-goldens/interop.sh`, which checks them as the inputs
-  `gui-from-scratch`, `gui-<scenario>` (`gui-design-view-3d` among them) and `gui-run-<example>` against
-  OpenRocket's save of the scenario, or for a run against OpenRocket's own reading of the flight, and
-  `gui-3d-docprefs` (of the kind `GUI_DOCPREFS`) against OpenRocket's save of the example with those preferences
-  (the ones OpenRocket's loader drops, the level of detail of bug 126, named by input in `InteropCheck`'s
+  simulation of two examples run with the Run button on the application's own executor, saved with its flight data) and
+  `View3DSettingsInteropSave` (an example with the eleven 3D document preferences of View settings), and Milestone 7's
+  `AnalysisToolsInteropSave` (the scenario `analysis-tools`' save, `exit/analysis_tools_exit_tests.cpp`),
+  `ExtensionsInteropSave`, `CustomExpressionsInteropSave`, `OptimizedInteropSave` and `LandingDispersionInteropSave`
+  (`exit/analysis_interop_tests.cpp`: an example changed with the analysis tools, each in an application of its own,
+  `InteropApplication`) write their saves into `build/<preset>/interop-saves/` (`exit/InteropSaves.h`; after the core's
+  `OrkInteropSaves`, which removes them as earlier saves) for `tools/openrocket-goldens/interop.sh`, which checks them
+  as the inputs `gui-from-scratch`, `gui-<scenario>` (`gui-design-view-3d` and `gui-analysis-tools` among them) and
+  `gui-run-<example>` against OpenRocket's save of the scenario, or for a run against OpenRocket's own reading of the
+  flight, and `gui-3d-docprefs` (of the kind `GUI_DOCPREFS`) against OpenRocket's save of the example with those
+  preferences (the ones OpenRocket's loader drops, the level of detail of bug 126, named by input in `InteropCheck`'s
   `BUG_126_DROPPED_DOCPREFS`), and Milestone 7's `gui-extensions`, `gui-run-custom-expressions`, `gui-optimized` and
   `gui-landing-dispersion` (of the kind `GUI_EDIT`) against OpenRocket's load of the example changed by its own API
   (`InteropCheck`'s `GUI_EDITS`); a new GUI input goes into `GuiInteropInputs.h` (`guiInteropInputs()`) and
@@ -917,11 +938,12 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   declared after `Q_SIGNALS:` without an access specifier is a signal; `QTreeView::visualRect()` is no
   visibility test; a window shown offscreen warns "This plugin does not support propagateSizeHints()" unless its
   layout was activated before `show()` (the tests' `ExpectedQtMessage` drops it, the program's `gui.start` does
-  not); a hidden widget's child layouts lay out only when shown (`activate()` of the top layout does not reach
-  them: activate each one before comparing an unshown dialog's geometry), and `QWidget::adjustSize()` caps a
-  window at two thirds of the screen (`resize()` for Java's `pack()`); a `QTabWidget`'s minimum size is its
-  largest page's; a `QObject` that makes children in its member initializers gets `QEvent::ChildAdded` in its own
-  `event()` before its later members are initialized (UBSan: declare the state first);
+  not), and one raised (`raise()`: a dialog brought to the front) warns "This plugin does not support raise()",
+  which a test that raises one expects; a hidden widget's child layouts lay out only when shown (`activate()` of
+  the top layout does not reach them: activate each one before comparing an unshown dialog's geometry), and
+  `QWidget::adjustSize()` caps a window at two thirds of the screen (`resize()` for Java's `pack()`); a `QTabWidget`'s
+  minimum size is its largest page's; a `QObject` that makes children in its member initializers gets
+  `QEvent::ChildAdded` in its own `event()` before its later members are initialized (UBSan: declare the state first);
   `QAbstractItemModel::checkIndex()` warns about an invalid index, which fails a test (check it yourself); a
   tooltip or popup the code shows (a plot's readout through `QToolTip`) is a top-level widget a test must not
   leave (`DataPlot::setReadoutHook()`); a menu item's dialog opens one turn of the event loop later (arm
@@ -1010,7 +1032,8 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   them); give every test helper a distinct name
 - GCC's `-O3 -Wnull-dereference` (ci-gcc) gives false positives without a line: on `QPointer::operator->` into an
   inline accessor (take `data()` into a raw pointer and `QTROCKET_ASSERT` it), on `EXPECT_EQ` of a
-  `std::vector<std::string_view>` (use `std::string`) and on indexing a copied `std::vector` in a `TEST`; its
+  `std::vector<std::string_view>` (use `std::string`), on indexing a copied `std::vector` in a `TEST` and on a
+  `std::vector::insert()` of `std::move_iterator`s of `shared_ptr`s (reserve and `push_back()`); its
   `-Wshadow` refuses a local `data` in a `QWidget` member (`QWidget::data`) and a parameter `info` of a
   `TEST_P` suite's naming lambda (GoogleTest's own)
 - Qt: a `QMessageBox` has no window title on macOS; `QWidget::windowFilePath()` keeps native separators on Windows,
