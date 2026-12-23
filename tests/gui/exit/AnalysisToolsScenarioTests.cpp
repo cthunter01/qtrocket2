@@ -215,6 +215,7 @@ using QtRocket::Test::GuiStepRecord;
 [[nodiscard]] std::vector<std::string> dispersionSummaryOf(const GuiAnalysisToolsState& tools)
 {
     std::vector<std::string> summary;
+    summary.reserve(tools.landingDispersionSettings.size());
     for (const std::optional<GuiDispersionSettingsState>& settings :
          tools.landingDispersionSettings)
     {

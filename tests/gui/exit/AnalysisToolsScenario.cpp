@@ -451,8 +451,8 @@ struct ExtensionNotifications
 /// whose records the tool lists at every edit: an addition (an item of Add extension) tells the
 /// listeners before its configurator opens, a configurator whose fields the answer edited after
 /// it closed, and any edit at least once; "" when they are.
-[[nodiscard]] std::string extensionNotificationProblem(GuiSettingsEditKind           kind,
-                                                       const ExtensionNotifications& notifications)
+[[nodiscard]] std::string_view extensionNotificationProblem(
+    GuiSettingsEditKind kind, const ExtensionNotifications& notifications)
 {
     if (notifications.count == 0)
     {
@@ -1553,7 +1553,7 @@ std::string AnalysisToolsScenario::extensionEdit(SimulationConfigDialog& dialog,
     }
     if (problem.empty())
     {
-        problem = extensionNotificationProblem(edit.kind, notifications);
+        problem = std::string(extensionNotificationProblem(edit.kind, notifications));
     }
     m_extensionsEdited = m_extensionsEdited || problem.empty();
     return problem;
