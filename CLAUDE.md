@@ -348,12 +348,15 @@ component ids) → `document` → `optimization` (OpenRocket's optimizer, which 
 `figure` (the Qt-free 2D figure geometry) → `figure3d` (the Qt-free part of the 3D view: its math, meshes, scene,
 camera, picking, materials and settings; the GUI area `figure3d` draws them with OpenGL) → `plot` (the Qt-free models
 of the plots and charts: axes, presets, series, events; the component analysis', Monte Carlo's and the optimizer's
-charts too). `cli/` sits on top of the core, and so does the GUI (its own order: section GUI). So `rocket/` never
-includes `aero/`, `mass/` or `simulation/`, `simulation/` never includes `componentanalysis/` or `document/`,
-`componentanalysis/` never includes `document/`, `document/` never includes `optimization/` or `file/`, and `figure/`
-never includes `figure3d/`. The comment in `src/CMakeLists.txt` explains where this order differs from OpenRocket's
-packages. The test `lint.layers` (`cmake/CheckLayers.cmake`) checks both orders, that an include names its subsystem
-(never `../`) and the OpenGL boundary (section GUI); a new subsystem or area is added there too.
+charts too) → `print` (Print design info, Qt-free: paper, print units and settings, the templates as lists of drawing
+items in PDF points, their page layout and the reports' models; the GUI paints them into a PDF). `cli/` sits on top of
+the core, and so does the GUI (its own order: section GUI). So `rocket/` never includes `aero/`, `mass/` or
+`simulation/`, `simulation/` never includes `componentanalysis/` or `document/`, `componentanalysis/` never includes
+`document/`, `document/` never includes `optimization/` or `file/`, `figure/` never includes `figure3d/`, and nothing
+before `print/` includes it (`preferences/` keeps the print settings' keys by their names). The comment in
+`src/CMakeLists.txt` explains where this order differs from OpenRocket's packages. The test `lint.layers`
+(`cmake/CheckLayers.cmake`) checks both orders, that an include names its subsystem (never `../`) and the OpenGL
+boundary (section GUI); a new subsystem or area is added there too.
 
 ## Conventions
 - Headers are `.h` (never `.hpp`) and use `#pragma once`

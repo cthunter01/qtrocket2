@@ -143,11 +143,29 @@ struct ArcSteps
     return PathSegment::cubicTo(control1, control2, end);
 }
 
+/// The point of @p arc's ellipse at @p angle radians, as Arc2D.getStartPoint/getEndPoint compute
+/// it from the frame.
+[[nodiscard]] Point2D framePoint(const FigureArc& arc, double angle) noexcept
+{
+    return {arc.x() + (((std::cos(angle) * 0.5) + 0.5) * arc.width()),
+            arc.y() + (((std::sin(angle) * 0.5) + 0.5) * arc.height())};
+}
+
 }  // namespace
 
 bool FigureArc::isEmpty() const noexcept
 {
     return m_width <= 0.0 || m_height <= 0.0;
+}
+
+Point2D FigureArc::getStartPoint() const noexcept
+{
+    return framePoint(*this, MathUtil::javaToRadians(-m_angleStart));
+}
+
+Point2D FigureArc::getEndPoint() const noexcept
+{
+    return framePoint(*this, MathUtil::javaToRadians(-m_angleStart - m_angleExtent));
 }
 
 Rectangle2D FigureArc::bounds() const noexcept

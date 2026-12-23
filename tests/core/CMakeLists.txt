@@ -596,6 +596,7 @@ add_executable(QtRocket_core_tests
     figure/fin_mass_shapes_design_tests.cpp
     figure/FinSetShapesTests.cpp
     figure/FinSetSnapProviderTests.cpp
+    figure/IntRectangleTests.cpp
     figure/LaunchLugShapesTests.cpp
     figure/MassComponentShapesTests.cpp
     figure/MassObjectSnapProviderTests.cpp
@@ -717,6 +718,16 @@ add_executable(QtRocket_core_tests
     plot/simulation_plot_golden_tests.cpp
     plot/SimulationPlotConfigurationTests.cpp
     plot/SimulationPlotModelTests.cpp
+    print/AbstractPrintableTests.cpp
+    print/PaperOrientationTests.cpp
+    print/PaperSizeTests.cpp
+    print/PrintableComponentTests.cpp
+    print/PrintableKindTests.cpp
+    print/PrintItemTests.cpp
+    print/PrintSelectionTests.cpp
+    print/PrintSettingsTests.cpp
+    print/PrintStrokeTests.cpp
+    print/PrintUnitTests.cpp
     cli/cli_golden_tests.cpp
     cli/CliArgumentsTests.cpp
     cli/CliOutputTests.cpp

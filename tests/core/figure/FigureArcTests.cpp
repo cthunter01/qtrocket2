@@ -1,6 +1,8 @@
 #include "QtRocket/figure/FigureArc.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <span>
 #include <string>
 #include <vector>
@@ -18,6 +20,7 @@ namespace
 using QtRocket::FigureArc;
 using QtRocket::FigureShape;
 using QtRocket::PathSegment;
+using QtRocket::Point2D;
 using QtRocket::Rectangle2D;
 using QtRocket::Test::containsAsJava;
 using QtRocket::Test::ContainsCase;
@@ -470,6 +473,160 @@ TEST(FigureArc, ContainsAngleOfAFullOrEmptyArc)
         EXPECT_TRUE((FigureArc{0, 0, 1, 1, 10, -360, Type::OPEN}.containsAngle(angle))) << angle;
         EXPECT_FALSE((FigureArc{0, 0, 1, 1, 0, 0, Type::OPEN}.containsAngle(angle))) << angle;
     }
+}
+
+// ------------------------------------------------- Arc2D.setArcByCenter, getStart/EndPoint
+
+/// An arc by its centre, radius and angles, the frame Arc2D.setArcByCenter() gives it and the
+/// start and end points Java's getStartPoint() and getEndPoint() give.
+struct ByCenterCase
+{
+    double      centerX{0.0};
+    double      centerY{0.0};
+    double      radius{0.0};
+    double      start{0.0};
+    double      extent{0.0};
+    Rectangle2D frame;
+    Point2D     startPoint;
+    Point2D     endPoint;
+};
+
+// Java's values (JDK 17, Arc2D.Double.setArcByCenter(...) with OPEN, Double.toString; printed by
+// P1Probe.java of the port's scratch directory). The first is the transition template of the
+// scout's "normal boattail" (centre (382, 35), slant radius 382, 180 degrees and theta on).
+// PINS-BEGIN (P1Probe.java)
+constexpr std::array<ByCenterCase, 8> kByCenterCases{{
+    {.centerX    = 382,
+     .centerY    = 35,
+     .radius     = 382,
+     .start      = 180,
+     .extent     = 53.40256118774414,
+     .frame      = {.x = 0, .y = -347, .width = 764, .height = 764},
+     .startPoint = {0.0, 34.99999999999994},
+     .endPoint   = {154.25580677560438, 341.68645625878094}},
+    {.centerX    = 10,
+     .centerY    = 20,
+     .radius     = 5,
+     .start      = 0,
+     .extent     = 90,
+     .frame      = {.x = 5, .y = 15, .width = 10, .height = 10},
+     .startPoint = {15, 20},
+     .endPoint   = {10, 15}},
+    {.centerX    = 0,
+     .centerY    = 0,
+     .radius     = 1,
+     .start      = 180,
+     .extent     = 254.55844,
+     .frame      = {.x = -1, .y = -1, .width = 2, .height = 2},
+     .startPoint = {-1.0, -1.1102230246251565E-16},
+     .endPoint   = {0.2662553626862141, -0.9639025271472383}},
+    {.centerX    = 100,
+     .centerY    = 50,
+     .radius     = 25.5,
+     .start      = 180,
+     .extent     = 357.22003173828125,
+     .frame      = {.x = 74.5, .y = 24.5, .width = 51, .height = 51},
+     .startPoint = {74.5, 50.0},
+     .endPoint   = {74.53000954384817, 48.763235607104356}},
+    // An equal-radii transition's Integer.MAX_VALUE radius.
+    {.centerX    = 0,
+     .centerY    = 0,
+     .radius     = 2147483647,
+     .start      = 180,
+     .extent     = 0,
+     .frame      = {.x      = -2.147483647E9,
+                    .y      = -2.147483647E9,
+                    .width  = 4.294967294E9,
+                    .height = 4.294967294E9},
+     .startPoint = {-2.147483647E9, -2.384185791015625E-7},
+     .endPoint   = {-2.147483647E9, -2.384185791015625E-7}},
+    {.centerX    = 1,
+     .centerY    = 2,
+     .radius     = 3,
+     .start      = -30,
+     .extent     = -400,
+     .frame      = {.x = -2, .y = -1, .width = 6, .height = 6},
+     .startPoint = {3.598076211353316, 3.5},
+     .endPoint   = {2.026060429977006, 4.819077862357725}},
+    {.centerX    = 0,
+     .centerY    = 0,
+     .radius     = 0,
+     .start      = 180,
+     .extent     = 216,
+     .frame      = {.x = 0, .y = 0, .width = 0, .height = 0},
+     .startPoint = {0, 0},
+     .endPoint   = {0, 0}},
+    // A negative radius gives a negative frame, kept as given.
+    {.centerX    = 5,
+     .centerY    = 5,
+     .radius     = -2,
+     .start      = 45,
+     .extent     = 90,
+     .frame      = {.x = 7, .y = 7, .width = -4, .height = -4},
+     .startPoint = {3.585786437626905, 6.414213562373095},
+     .endPoint   = {6.414213562373095, 6.414213562373095}},
+}};
+// PINS-END
+
+/// Success when @p actual is within the transcendental tolerance of @p expected, relative to the
+/// size of @p frame (the scale of the arc's coordinates: a last-bit difference of a sine moves a
+/// point by a unit in the last place of the frame's size).
+[[nodiscard]] ::testing::AssertionResult pointNearInFrame(Point2D actual, Point2D expected,
+                                                          const Rectangle2D& frame)
+{
+    const double scale = std::max(
+        {1.0, std::abs(frame.x), std::abs(frame.y), std::abs(frame.width), std::abs(frame.height)});
+    const double tolerance = QtRocket::Test::kTranscendentalTolerance * scale;
+    if (std::abs(actual.x - expected.x) <= tolerance &&
+        std::abs(actual.y - expected.y) <= tolerance)
+    {
+        return ::testing::AssertionSuccess();
+    }
+    return ::testing::AssertionFailure()
+           << "(" << actual.x << ", " << actual.y << ") is not Java's (" << expected.x << ", "
+           << expected.y << ")";
+}
+
+void expectArcByCenterAsJava(const ByCenterCase& c)
+{
+    const FigureArc arc =
+        FigureArc::byCenter(c.centerX, c.centerY, c.radius, c.start, c.extent, Type::OPEN);
+    SCOPED_TRACE(::testing::Message()
+                 << "centre (" << c.centerX << ", " << c.centerY << ") radius " << c.radius);
+    // setArc(x - r, y - r, r * 2.0, r * 2.0, start, extent, closure): no transcendental.
+    EXPECT_EQ(
+        (Rectangle2D{.x = arc.x(), .y = arc.y(), .width = arc.width(), .height = arc.height()}),
+        c.frame);
+    EXPECT_EQ(arc.angleStart(), c.start);
+    EXPECT_EQ(arc.angleExtent(), c.extent);
+    EXPECT_EQ(arc.type(), Type::OPEN);
+    EXPECT_TRUE(pointNearInFrame(arc.getStartPoint(), c.startPoint, c.frame));
+    EXPECT_TRUE(pointNearInFrame(arc.getEndPoint(), c.endPoint, c.frame));
+}
+
+void expectByCenterAsJava(std::span<const ByCenterCase> cases)
+{
+    for (const ByCenterCase& c : cases)
+    {
+        expectArcByCenterAsJava(c);
+    }
+}
+
+TEST(FigureArc, ByCenterFramesTheCircleAsJava)
+{
+    expectByCenterAsJava(kByCenterCases);
+}
+
+TEST(FigureArc, TheStartPointIsTheFirstSegments)
+{
+    // ArcIterator's MOVE_TO and getStartPoint() compute the same point (by two formulas).
+    const FigureArc arc = FigureArc::byCenter(382, 35, 382, 180, 53.40256118774414, Type::OPEN);
+    EXPECT_TRUE(pointNearInFrame(arc.segments().front().points[0], arc.getStartPoint(),
+                                 Rectangle2D{.x = 0, .y = -347, .width = 764, .height = 764}));
+    // An exact quarter turn of a circle ends where it should (toRadians(-90): cos is 6e-17).
+    const FigureArc quarter = FigureArc::byCenter(10, 20, 5, 0, 90, Type::PIE);
+    EXPECT_TRUE(pointNearInFrame(quarter.getEndPoint(), {10, 15}, Rectangle2D{}));
+    EXPECT_EQ(quarter.type(), Type::PIE);
 }
 
 }  // namespace

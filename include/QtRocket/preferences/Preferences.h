@@ -581,6 +581,34 @@ public:
     [[nodiscard]] Color getTextureGenerationOutlineColor() const;
     void                setTextureGenerationOutlineColor(const Color& color);
 
+    // ------------------------------------------------------------------------- printing
+
+    // Swing's PrintDialog keeps the print settings under four keys of its own
+    // (getPrintSettings(), setPrintSettings()); print/PrintSettings reads and writes them through
+    // these, which know no type of print/ (the subsystem comes after preferences/): the paper
+    // size and orientation as their Enum.name(), the colours as stored.
+
+    /// The fin template's fill colour, or nullopt when none is stored or it does not parse
+    /// (Java's getColor("print.template.fillColor", null)).
+    [[nodiscard]] std::optional<Color> getPrintTemplateFillColor() const;
+    /// Stores the fill colour (putColor()).
+    void setPrintTemplateFillColor(const Color& color);
+    /// The fin template's border colour, or nullopt (getColor("print.template.borderColor",
+    /// null)).
+    [[nodiscard]] std::optional<Color> getPrintTemplateBorderColor() const;
+    void                               setPrintTemplateBorderColor(const Color& color);
+    /// The PaperSize constant name stored under "print.paper.size" when it is one of
+    /// kPrintPaperSizeNames (exactly, as Enum.valueOf), else @p defaultName (getEnum()), which
+    /// must be one of them (BugError otherwise).
+    [[nodiscard]] std::string getPrintPaperSizeName(std::string_view defaultName) const;
+    /// @p name must be one of kPrintPaperSizeNames (BugError otherwise; putEnum()).
+    void setPrintPaperSizeName(std::string_view name);
+    /// The PaperOrientation constant name stored under "print.paper.orientation" when it is one
+    /// of kPrintPaperOrientationNames, else @p defaultName, which must be one of them.
+    [[nodiscard]] std::string getPrintPaperOrientationName(std::string_view defaultName) const;
+    /// @p name must be one of kPrintPaperOrientationNames (BugError otherwise).
+    void setPrintPaperOrientationName(std::string_view name);
+
     // ------------------------------------------------------ multi-level wind CSV import
 
     [[nodiscard]] bool        isMultiLevelWindCsvImportHeader() const;
@@ -641,6 +669,12 @@ public:
                                                                                "WGS84"};
     static constexpr std::array<std::string_view, 2> kGravityModelNames{"WGS", "CONSTANT"};
     static constexpr std::array<std::string_view, 2> kSimulationStepperMethodNames{"RK4", "RK6"};
+    /// The constant names of Swing's print/PaperSize and PaperOrientation, in declaration order
+    /// (print/PaperSize.h and PaperOrientation.h hold the enums; their tests compare the names).
+    static constexpr std::array<std::string_view, 10> kPrintPaperSizeNames{
+        "A1", "A2", "A3", "A4", "A5", "ANSI_D", "ANSI_C", "TABLOID", "LEGAL", "LETTER"};
+    static constexpr std::array<std::string_view, 2> kPrintPaperOrientationNames{"PORTRAIT",
+                                                                                 "LANDSCAPE"};
 
 protected:
     Preferences() = default;

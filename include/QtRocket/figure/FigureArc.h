@@ -41,6 +41,17 @@ public:
     {
     }
 
+    /// The arc of the circle of @p radius about (@p centerX, @p centerY) (Arc2D.setArcByCenter):
+    /// the frame from (centerX - radius, centerY - radius), radius * 2.0 wide and high, with the
+    /// angles and the type as given. A negative radius gives a negative frame, kept as given.
+    [[nodiscard]] static constexpr FigureArc byCenter(double centerX, double centerY, double radius,
+                                                      double angleStart, double angleExtent,
+                                                      Type type) noexcept
+    {
+        return {centerX - radius, centerY - radius, radius * 2.0, radius * 2.0,
+                angleStart,       angleExtent,      type};
+    }
+
     [[nodiscard]] constexpr double x() const noexcept { return m_x; }
     [[nodiscard]] constexpr double y() const noexcept { return m_y; }
     [[nodiscard]] constexpr double width() const noexcept { return m_width; }
@@ -54,6 +65,17 @@ public:
 
     /// True when the width or the height of the frame is not positive (Arc2D.Double.isEmpty).
     [[nodiscard]] bool isEmpty() const noexcept;
+
+    /// The point where the arc starts (Arc2D.getStartPoint): at the angle a = -angleStart()
+    /// degrees in radians (Math.toRadians), (x + (cos a * 0.5 + 0.5) * width, y + (sin a * 0.5 +
+    /// 0.5) * height). Where segments() starts, within rounding (ArcIterator computes its first
+    /// point from the centre and the half extents).
+    [[nodiscard]] Point2D getStartPoint() const noexcept;
+
+    /// The point where the arc ends (Arc2D.getEndPoint): as getStartPoint() at the angle
+    /// -angleStart() - angleExtent(). Its sine and cosine differ from Java's in the last bits on
+    /// some platforms: compare it within a tolerance.
+    [[nodiscard]] Point2D getEndPoint() const noexcept;
 
     /// Arc2D.getBounds2D: for an empty arc the frame; otherwise the tight box of the arc's end
     /// points and the quadrant points (0, 90, 180, 270 degrees) it passes, plus the centre of
