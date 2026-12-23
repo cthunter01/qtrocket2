@@ -568,6 +568,8 @@ add_executable(QtRocket_core_tests
     file/simplesax/PlainTextHandlerTests.cpp
     file/simplesax/simple_sax_bytes_tests.cpp
     file/simplesax/SimpleSaxTests.cpp
+    file/svg/SvgBuilderTests.cpp
+    file/svg/SvgExportOptionsTests.cpp
     file/XmlScannerTests.cpp
     file/ZipArchiveTests.cpp
     file/ZipFileAttachmentFactoryTests.cpp
