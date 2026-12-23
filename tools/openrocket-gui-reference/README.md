@@ -93,6 +93,12 @@ Files of the tool:
   settings), `ComponentAnalysisConditions` (Tools > Component analysis and the design view's conditions of the CP)
   and `RocketOptimization` (Tools > Rocket optimization, its settings, run and Apply).
 - `src/main/resources/logback.xml`: keeps OpenRocket's log to its warnings and errors.
+- `near-ties/`: the near-tie check of the scenarios' optimizations (see [Determinism](#determinism)): `check.sh`
+  [`--check`] runs `ScenarioCase` (OpenRocket's optimizer run lazily on a case and its decisions replayed, with the
+  sources of `tools/openrocket-analysis`' optimizer family) on each case file `<scenario>.json` (the scenario's
+  optimizationSetup step, which the script checks against `scenario.json`, and the same settings in the probe's
+  form) and writes or compares its output `<scenario>.txt` (the steps, the optimum, the count of lazy evaluations,
+  the smallest margins); a case with a near tie fails. Not part of the Gradle project.
 
 QtRocket reads the files through `tests/core/goldens/GoldenGuiReference.h` (versions 1 to 6).
 `tests/core/goldens/from_scratch_reference_golden_tests.cpp` (suite `FromScratchReferenceGolden`,
@@ -1017,12 +1023,16 @@ replayed in QtRocket's is no step), and why:
   (they change the "Evaluations:" label and the evaluation history behind Plot path and Save path only): no record
   holds them. A decision between two values within the last bits of each other could go another way in QtRocket,
   whose stability differs from OpenRocket's in the last bits, and change the path, which two identical runs of the
-  tool do not show: the scenario's case was checked as `tools/openrocket-analysis`' optimizer family checks its cases
+  tool do not show: the scenario's case is checked as `tools/openrocket-analysis`' optimizer family checks its cases
   (its README, "Near ties": the lazy evaluation list replayed with the optimizer's own decisions, each decision's
   margin relative to the larger value or the sought one, and each evaluation's margin to a stability limit), over
-  the scenario's design (the design-view-3d reference's save), modifiers, ranges, goal and limits: the smallest margin
-  of a decision is 1.8e-4 (step 8 of 9), of a limit 0.25, against the family's limit of 1e-7. A scenario that changes
-  the case checks the new one the same way.
+  the scenario's design (the design-view-3d reference's save), modifiers, ranges, goal and limits, by
+  `near-ties/check.sh` (`ScenarioCase` on the case file `near-ties/analysis-tools.json`; its output
+  `near-ties/analysis-tools.txt`, which `check.sh --check` compares, holds the 9 steps, the optimum, the 27 lazy
+  evaluations QtRocket's exit test pins and the margins): the smallest margin of a decision is 1.8e-4 (step 8 of 9),
+  of a limit 0.25, against the family's limit of 1e-7. A scenario that changes the case changes its case file too
+  (`check.sh` fails while the scenario's optimizationSetup step or design is not the case file's) and checks the new
+  case the same way (`check.sh` fails on a near tie).
 - Nothing else depends on the time, the machine or the user: `generate.sh` compares two runs of the
   tool byte for byte.
 
@@ -1594,9 +1604,9 @@ Traps of OpenRocket's dialogs that the tool reports, and how to write around the
 - Open Tools > Rocket optimization while the design is modified (bug 162). Choose modifiers that are never clamped and
   change no other value (bug 163: the lengths of a nose cone and a body tube are; a launch lug's outer diameter, which
   clamps its thickness, is not), and the parameter before the sought value (the parameter sets the value's units).
-  Set the ranges and the stability limits before Start (bug 164), and choose a case without near ties (see
-  [Determinism](#determinism)). The optimizer writes the steps' points into the working copy only: the design changes
-  with Apply optimization.
+  Set the ranges and the stability limits before Start (bug 164), and choose a case without near ties (a case file in
+  `near-ties/` and `near-ties/check.sh`, see [Determinism](#determinism)). The optimizer writes the steps' points into
+  the working copy only: the design changes with Apply optimization.
 
 The committed scenario of version 6 (its directory's README.md tells it step by step and lists what it leaves out):
 `analysis-tools`, on the design-view-3d reference (written by Milestone 7's run 5, parts V1 to V3): Tools > Custom

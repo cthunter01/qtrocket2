@@ -17,6 +17,7 @@
 #include "exit/AnalysisToolsScenario.h"
 
 #include <cstddef>
+#include <format>
 #include <initializer_list>
 #include <memory>
 #include <optional>
@@ -29,8 +30,12 @@
 
 #include "GuiTestSupport.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
+#include "QtRocket/unit/Unit.h"
+#include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/Strings.h"
 #include "TestTempDir.h"
 #include "goldens/GoldenGuiReference.h"
 
@@ -46,6 +51,7 @@ using QtRocket::Test::GuiComponentAnalysisAnswer;
 using QtRocket::Test::GuiComponentPath;
 using QtRocket::Test::GuiConditionEdit;
 using QtRocket::Test::GuiConfiguratorAnswer;
+using QtRocket::Test::GuiDispersionSettingsState;
 using QtRocket::Test::GuiExpressionBuilderAnswer;
 using QtRocket::Test::GuiExpressionEdit;
 using QtRocket::Test::GuiExpressionEditKind;
@@ -202,6 +208,30 @@ using QtRocket::Test::GuiStepRecord;
             break;
     }
     return edit;
+}
+
+/// The Monte Carlo settings of @p tools' simulations, in their order: "<runs> runs, seed <seed>",
+/// or "-" for a simulation without settings.
+[[nodiscard]] std::vector<std::string> dispersionSummaryOf(const GuiAnalysisToolsState& tools)
+{
+    std::vector<std::string> summary;
+    for (const std::optional<GuiDispersionSettingsState>& settings :
+         tools.landingDispersionSettings)
+    {
+        summary.push_back(settings.has_value()
+                              ? std::format("{} runs, seed {}", settings->runs, settings->seed)
+                              : std::string("-"));
+    }
+    return summary;
+}
+
+/// @p degrees in radians as the records write a condition of the CP (Java's Double.toString of
+/// QtRocket's conversion); "?" without QtRocket's degree unit.
+[[nodiscard]] std::string degreesAsRecordText(double degrees)
+{
+    const Unit* const unit = unitGroup(UnitGroupId::ANGLE).getUnit("\u00b0");
+    return unit == nullptr ? std::string("?")
+                           : Strings::javaDoubleToString(unit->fromUnit(degrees));
 }
 
 /// The analysis tools of @p record, or none.
@@ -435,14 +465,22 @@ TEST_F(AnalysisToolsScenarioTest, TheMonteCarloAndTheComponentAnalysisRefuseWhat
                       conditionTyped("AOA", "3", "\u00b0")})),
               "step 9 (componentAnalysis): the wind direction was not typed: the design view "
               "would keep the worst one");
-    // None of them kept a Monte Carlo setting or a condition of the CP.
-    ASSERT_FALSE(m_records.empty());
-    for (const std::optional<QtRocket::Test::GuiDispersionSettingsState>& settings :
-         toolsOf(m_records.back()).landingDispersionSettings)
-    {
-        EXPECT_FALSE(settings.has_value());
-    }
-    EXPECT_EQ(toolsOf(m_records.back()).cpConditions.aoa, "NaN");
+    // A refused step has no record (the observer hears the steps that succeed): the last record is
+    // step 5's.
+    ASSERT_EQ(m_records.size(), 4U);
+    EXPECT_EQ(m_records.back().index, 5U);
+    // What the refused steps left, read from the window: step 7's Monte Carlo dialog, closed after
+    // the refusal as a user closes it, kept what it had been given (its close stores the settings
+    // of the simulation, as Java's closeDialog() does: the default run count, the seed typed), and
+    // steps 8 and 9 handed the angle of attack typed to the design view at once, as Java's General
+    // tab does (the last one typed: 3 degrees).
+    const MainWindow* const window = application().window();
+    ASSERT_NE(window, nullptr);
+    const GuiAnalysisToolsState left =
+        AnalysisToolsScenario::analysisToolsState(*window, nullptr, nullptr);
+    EXPECT_EQ(dispersionSummaryOf(left),
+              (std::vector<std::string>{"500 runs, seed 7", "-", "-", "-", "-"}));
+    EXPECT_EQ(left.cpConditions.aoa, degreesAsRecordText(3.0));
 }
 
 TEST_F(AnalysisToolsScenarioTest, TheOptimizationRefusesWhatTheToolRefuses)

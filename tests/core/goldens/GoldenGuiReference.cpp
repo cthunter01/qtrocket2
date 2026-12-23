@@ -3342,8 +3342,8 @@ void readStepMember(JsonReader& reader, const json& object, std::string_view mem
     return step;
 }
 
-/// Fails unless the scenario starts with File > New (version 1) or File > Open (versions 2 to 5,
-/// and only there).
+/// Fails unless the scenario starts with File > New (version 1) or File > Open (from version 2
+/// on, and only there).
 void checkFirstStep(JsonReader& reader, const GuiScenario& scenario)
 {
     const GuiStepKind first = scenario.schemaVersion == 1 ? GuiStepKind::NEW : GuiStepKind::OPEN;

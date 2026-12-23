@@ -34,9 +34,10 @@
 //   Milestone 3's bug 6 at Apply optimization: kGuiAnalysisToolsToolFixes) are in the records as
 //   they are, QtRocket's behaviour, and checked to be exactly those, each as many times as its list
 //   says; the bugs the scenario avoids show nowhere. Every failure names its step;
-// - the optimization is QtRocket's own run of the stability case the tool's README checked for
-//   near ties: 9 steps and 27 evaluations (lazily: OpenRocket's own count depends on its threads
-//   and is no record's), its path of 10 points, the applied design the optimum's;
+// - the optimization is QtRocket's own run of the stability case the tool checks for near ties
+//   (tools/openrocket-gui-reference/near-ties/): 9 steps and 27 evaluations (lazily: OpenRocket's
+//   own count depends on its threads and is no record's), its path of 10 points, the applied
+//   design the optimum's;
 // - (a) the save, closed (File > Close design) and opened again (File > Open), is the design that
 //   was saved (kGuiAnalysisToolsReloadChanges: none), with its document preferences, its
 //   simulations and the analysis tools of the last record (the custom expressions, the extensions,
@@ -125,10 +126,11 @@ using QtRocket::Test::kGuiAnalysisToolsScenario;
 /// A step whose record lists the tool's fix of an OpenRocket bug: the step and the bug.
 using ToolFixStep = std::pair<std::size_t, int>;
 
-/// QtRocket's own run of the scenario's optimization (a stability seek, a multidirectional search;
-/// tests/data/goldens/gui/analysis-tools/README.md: OpenRocket's optimizer replayed decision by
-/// decision on the case takes 9 steps and 27 lazy evaluations, which QtRocket's lazy evaluation
-/// gives, O-M7-10's exact counts).
+/// QtRocket's own run of the scenario's optimization (a stability seek, a multidirectional search):
+/// OpenRocket's optimizer replayed decision by decision on the case takes 9 steps and 27 lazy
+/// evaluations (tools/openrocket-gui-reference/near-ties/check.sh, whose output
+/// near-ties/analysis-tools.txt holds them), which QtRocket's lazy evaluation gives, O-M7-10's
+/// exact counts.
 constexpr int kOptimizationSteps       = 9;
 constexpr int kOptimizationEvaluations = 27;
 
@@ -398,7 +400,10 @@ TEST_F(AnalysisToolsExitGolden, EveryStepLeavesWhatOpenRocketsGuiShowed)
     EXPECT_EQ(failure, "");
     EXPECT_EQ(comparison.problems(), "");
     // The records the GUI matched hold the tool's fixes of kGuiAnalysisToolsToolFixes, no others:
-    // QtRocket's GUI showed OpenRocket's state with QtRocket's fixes of bugs 126, 151, 136 and 6.
+    // QtRocket's GUI showed OpenRocket's state with QtRocket's fixes of bugs 126, 151, 136 and 6
+    // (of bug 136, whose records show only the settings dialog's title and its undo text once the
+    // first edit of a dialog told them, the driver checks each edit's change events itself:
+    // AnalysisToolsScenario's extensionEdit()).
     EXPECT_EQ(comparison.toolFixSteps(), listedToolFixSteps());
     // Every step was done, in order, and recorded once.
     std::vector<std::size_t> all;

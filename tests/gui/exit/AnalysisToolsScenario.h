@@ -69,18 +69,20 @@ namespace QtRocket::Gui::Test
 ///   inside its event loop: each number field's unit chosen and its text typed with Enter, a
 ///   count's text typed with Enter, the Roll Control's fin set name typed and its field left
 ///   (Tab: its commit at the focus loss), then Close. An edit must change the simulation's
-///   extensions (an extension added or removed, or its configuration changed), and a configurator
-///   question is recorded for each configurator that opens. Refused as the tool refuses them: an
-///   edit of the extensions in a settings dialog of several simulations, the settings dialog's
-///   Cancel after an edit of the extensions (QtRocket's Cancel undoes it, OpenRocket's keeps it:
-///   bug 136), and an undo or a redo after one (OpenRocket bug 137: its undo shares the extension
-///   objects with the history);
+///   extensions (an extension added or removed, or its configuration changed) and tell the
+///   simulation's listeners of it as QtRocket's fix of OpenRocket bug 136 does (the tool's records
+///   list the fix at every edit: an addition before its configurator opens, a configurator's edits
+///   after it closed), and a configurator question is recorded for each configurator that opens.
+///   Refused as the tool refuses them: an edit of the extensions in a settings dialog of several
+///   simulations, the settings dialog's Cancel after an edit of the extensions (QtRocket's Cancel
+///   undoes it, OpenRocket's keeps it: bug 136), and an undo or a redo after one (OpenRocket bug
+///   137: its undo shares the extension objects with the history);
 /// - landingDispersion: the Flight simulations tab's Monte Carlo button (the tab shown, exactly one
 ///   simulation selected), the setup dialog (modal to the application, not blocking) answered: the
 ///   run count typed with Enter (its first Enter takes the count and runs nothing), the seed typed
 ///   over the Master seed (required while the simulation holds no settings: the dialog then shows
 ///   a random seed, which no record holds), each edit of the table (a Distribution cell clicked,
-///   its list chosen from; a Spread cell made current and edited, F2, the text typed with Enter),
+///   its list chosen from; a Spread cell clicked and double-clicked, the text typed with Enter),
 ///   then Close, which keeps the settings in the simulation;
 /// - componentAnalysis: Tools > Component analysis, its General tab answered (the Worst toggle
 ///   clicked into the edit's state, each condition's unit chosen and its text typed with Enter),
@@ -93,9 +95,10 @@ namespace QtRocket::Gui::Test
 ///   - optimizationSetup: the edits in order: a modifier's row in the tree revealed and clicked,
 ///     then Add (addGoldenModifierAsAUser() of dialogs/optimization/OptimizationDialogInput.h; a
 ///     modifier whose current value is negative is refused, OpenRocket bug 167); a Minimum or
-///     Maximum cell made current and edited, its text typed with Enter; the simulation, parameter
-///     and goal boxes' items chosen; the sought value and a stability limit typed after their
-///     units chosen; a stability box clicked. A range or a limit after a run is refused (bug 164);
+///     Maximum cell clicked and double-clicked, its text typed with Enter; the simulation,
+///     parameter and goal boxes' items chosen; the sought value and a stability limit typed after
+///     their units chosen; a stability box clicked. A range or a limit after a run is
+///     refused (bug 164);
 ///   - startOptimization: "Start optimization" clicked (refused without a chosen modifier), then
 ///     the event loop turned until the run has ended (a stability goal flies nothing: its
 ///     evaluations run on the GUI thread);
@@ -238,8 +241,9 @@ private:
     /// The selector @p shown answered with its row of @p text, of the question @p kind.
     void answerSelector(QWidget& shown, QtRocket::Test::GuiQuestionKind kind,
                         const std::string& text);
-    /// The configurator @p shown answered with @p answer; what goes wrong is noted.
-    void answerConfigurator(QWidget& shown, const QtRocket::Test::GuiConfiguratorAnswer& answer);
+    /// The configurator @p shown answered with @p answer; what goes wrong is noted. Whether the
+    /// answer was given (its edits done, then Close).
+    bool answerConfigurator(QWidget& shown, const QtRocket::Test::GuiConfiguratorAnswer& answer);
     /// One edit of the configurator @p dialog; what went wrong, or "".
     [[nodiscard]] static std::string configuratorEdit(
         const SimulationExtensionConfiguratorDialog& dialog,

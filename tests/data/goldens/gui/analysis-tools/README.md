@@ -76,10 +76,14 @@ the tool's README describes the steps, how they run, and the format of `state.js
 minute); edit those through the generator only. The input is the design-view-3d reference: a change of
 that scenario (or of the ones before it) needs a regeneration of this one too. A change of the
 optimizer's case (its design, modifiers, ranges, goal or limits) needs the near-tie check the tool's
-README describes ("Determinism"): the case of this scenario was checked with OpenRocket's optimizer
-replayed decision by decision as `tools/openrocket-analysis`' optimizer family checks its cases (27
-lazy evaluations; the smallest margin of a decision 1.8e-4, at step 8 of 9, of a stability limit
-0.25, against the family's limit of 1e-7).
+README describes ("Determinism"): the case of this scenario is checked with OpenRocket's optimizer
+replayed decision by decision as `tools/openrocket-analysis`' optimizer family checks its cases, by
+`tools/openrocket-gui-reference/near-ties/check.sh` on its case file `near-ties/analysis-tools.json`
+(the step 23's edits, which the script checks against `scenario.json`, in the probe's form), whose
+output `near-ties/analysis-tools.txt` holds the result (9 steps, 27 lazy evaluations, the optimum; the
+smallest margin of a decision 1.8e-4, at step 8 of 9, of a stability limit 0.25, against the family's
+limit of 1e-7): change the case file with the scenario's case and run the script again (it fails on a
+near tie; `--check` compares its output with the committed one).
 
 `tests/core/goldens/analysis_tools_reference_golden_tests.cpp` (suite `AnalysisToolsReferenceGolden`,
 label `golden`) checks that `state.json` is the record of the committed scenario and input, that the

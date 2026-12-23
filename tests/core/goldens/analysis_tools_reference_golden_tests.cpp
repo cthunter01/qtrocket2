@@ -31,8 +31,8 @@
 //   and length, the last record's custom expressions, extensions and Monte Carlo settings, and the
 //   lengths Apply optimization gave; the records' values are values QtRocket stores in the same
 //   text (the typed conditions and spreads through QtRocket's units, the extensions' numbers);
-// - the records of the tool's fixes of OpenRocket's bugs 126, 136 and 151 are those
-//   kGuiAnalysisToolsToolFixes lists.
+// - the records of the tool's fixes of OpenRocket's bugs 126, 136 and 151 and of Milestone 3's
+//   bug 6 (Apply optimization) are those kGuiAnalysisToolsToolFixes lists.
 // The reader of version 6 is checked on small scenarios (GuiScenarioReaderV6), and the comparison
 // of another GUI's records with these (guiRecordDifferences()) on the records
 // (GuiRecordComparisonV6).

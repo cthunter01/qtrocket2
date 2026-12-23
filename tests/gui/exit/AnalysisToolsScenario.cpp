@@ -31,6 +31,7 @@
 #include <QMenu>
 #include <QModelIndex>
 #include <QObject>
+#include <QPoint>
 #include <QPointer>
 #include <QPushButton>
 #include <QRect>
@@ -91,6 +92,7 @@
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Config.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/Signal.h"
 #include "QtRocket/util/Strings.h"
 #include "dialogs/optimization/OptimizationDialogInput.h"
 #include "exit/AnalysisExitSupport.h"
@@ -403,7 +405,10 @@ struct ConditionWidgets
 }
 
 /// The editor of the cell @p index of @p table opened as a user opens it (the cell clicked, then
-/// F2); null with what went wrong in @p problem otherwise.
+/// double-clicked: the tables' DoubleClicked trigger, on every platform; Qt's edit key is F2 but
+/// Enter on macOS, where the Monte Carlo table's Enter moves to the next row, as run 4's
+/// typeSpread() of analysis_interop_tests.cpp does); null with what went wrong in @p problem
+/// otherwise.
 template <class Editor>
 [[nodiscard]] Editor* openCellEditor(QTableView& table, const QModelIndex& index,
                                      std::string_view name, std::string& problem)
@@ -415,7 +420,10 @@ template <class Editor>
     }
     if (table.indexWidget(index) == nullptr)
     {
-        QTest::keyClick(&table, Qt::Key_F2);
+        // QTest::mouseDClick() sends the double click alone: the release that ends it follows.
+        const QPoint middle = table.visualRect(index).center();
+        QTest::mouseDClick(table.viewport(), Qt::LeftButton, Qt::NoModifier, middle);
+        QTest::mouseRelease(table.viewport(), Qt::LeftButton, Qt::NoModifier, middle);
         Input::settle();
     }
     auto* const editor = qobject_cast<Editor*>(table.indexWidget(index));
@@ -424,6 +432,45 @@ template <class Editor>
         problem = std::format("the cell {} opens no editor", name);
     }
     return editor;
+}
+
+/// What a simulation told its listeners (Simulation::changed()) during an edit of its extensions.
+struct ExtensionNotifications
+{
+    /// The change events.
+    std::size_t count{0};
+    /// The change events before its configurator opened; none without a configurator.
+    std::optional<std::size_t> atConfigurator;
+    /// Whether the configurator's answer edited its fields (each edit changes its field).
+    bool configuratorEdited{false};
+};
+
+/// Why the change events @p notifications of an edit of the kind @p kind that changed a
+/// simulation's extensions are not those of QtRocket's fix of OpenRocket bug 136
+/// (SimulationExtensionList: every real change followed by Simulation::notifyExtensionsChanged()),
+/// whose records the tool lists at every edit: an addition (an item of Add extension) tells the
+/// listeners before its configurator opens, a configurator whose fields the answer edited after
+/// it closed, and any edit at least once; "" when they are.
+[[nodiscard]] std::string extensionNotificationProblem(GuiSettingsEditKind           kind,
+                                                       const ExtensionNotifications& notifications)
+{
+    if (notifications.count == 0)
+    {
+        return "the edit changed the simulation's extensions and told nobody (QtRocket's fix of "
+               "OpenRocket bug 136)";
+    }
+    const std::size_t atConfigurator = notifications.atConfigurator.value_or(notifications.count);
+    if (kind == GuiSettingsEditKind::EXTENSION_MENU && notifications.atConfigurator.has_value() &&
+        atConfigurator == 0)
+    {
+        return "the addition told nobody before its configurator opened (QtRocket's fix of "
+               "OpenRocket bug 136)";
+    }
+    if (notifications.configuratorEdited && notifications.count == atConfigurator)
+    {
+        return "the configurator's edits told nobody (QtRocket's fix of OpenRocket bug 136)";
+    }
+    return {};
 }
 
 /// The goal box's index of the goal @p id (kGuiOptimizationGoals' order, the box's); -1 for none.
@@ -1475,13 +1522,22 @@ std::string AnalysisToolsScenario::extensionEdit(SimulationConfigDialog& dialog,
     QTROCKET_ASSERT(simulation != nullptr);
     const ExtensionsSnapshot before = extensionsSnapshot(*simulation);
     m_problem.clear();
+    // What the simulation told its listeners during the edit (QtRocket's fix of OpenRocket bug 136,
+    // which the tool's records list at every edit: extensionNotificationProblem()).
+    ExtensionNotifications           notifications;
+    const Signal<>::ScopedConnection counting{
+        simulation->changed().connect([&notifications] { ++notifications.count; })};
     // The configurator's answer, when the edit has one (a dialog that opens without one fails).
     const GuiConfiguratorAnswer configurator =
         edit.configurator.value_or(GuiConfiguratorAnswer{.edits = {}, .button = {}});
     NextModalDialog::Action answer;
     if (edit.configurator.has_value())
     {
-        answer = [this, &configurator](QWidget& shown) { answerConfigurator(shown, configurator); };
+        answer = [this, &configurator, &notifications](QWidget& shown) {
+            notifications.atConfigurator = notifications.count;
+            notifications.configuratorEdited =
+                answerConfigurator(shown, configurator) && !configurator.edits.empty();
+        };
     }
     std::string problem = edit.kind == GuiSettingsEditKind::EXTENSION_MENU
                               ? extensionMenuEdit(panel, edit, answer)
@@ -1495,18 +1551,22 @@ std::string AnalysisToolsScenario::extensionEdit(SimulationConfigDialog& dialog,
     {
         problem = "the edit left the simulation's extensions as they were";
     }
+    if (problem.empty())
+    {
+        problem = extensionNotificationProblem(edit.kind, notifications);
+    }
     m_extensionsEdited = m_extensionsEdited || problem.empty();
     return problem;
 }
 
-void AnalysisToolsScenario::answerConfigurator(QWidget& shown, const GuiConfiguratorAnswer& answer)
+bool AnalysisToolsScenario::answerConfigurator(QWidget& shown, const GuiConfiguratorAnswer& answer)
 {
     auto* const dialog = qobject_cast<SimulationExtensionConfiguratorDialog*>(&shown);
     if (dialog == nullptr)
     {
         fail("the edit opened another dialog than a configurator: " + Input::shortClassName(shown));
         shown.close();
-        return;
+        return false;
     }
     GuiQuestion question;
     question.kind              = GuiQuestionKind::CONFIGURATOR;
@@ -1529,8 +1589,10 @@ void AnalysisToolsScenario::answerConfigurator(QWidget& shown, const GuiConfigur
     {
         problem = "a configurator is closed with close";
     }
+    const bool answered = problem.empty();
     fail(problem);
     fail(closeWithClick(*dialog, dialog->closeButton(), "Close"));
+    return answered;
 }
 
 std::string AnalysisToolsScenario::configuratorEdit(
