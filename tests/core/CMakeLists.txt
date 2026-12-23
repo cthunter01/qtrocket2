@@ -562,12 +562,19 @@ add_executable(QtRocket_core_tests
     file/preset/orc_loader_edge_case_tests.cpp
     file/preset/OrcDocumentTests.cpp
     file/preset/OrcElementTests.cpp
+    file/rocksim/rocksim_test_files_tests.cpp
+    file/rocksim/RockSimCommonConstantsTests.cpp
+    file/rocksim/RockSimDensityTypeTests.cpp
+    file/rocksim/RockSimFinishCodeTests.cpp
+    file/rocksim/RockSimLocationModeTests.cpp
+    file/rocksim/RockSimNoseConeCodeTests.cpp
     file/simplesax/AbstractElementHandlerTests.cpp
     file/simplesax/DelegatorHandlerTests.cpp
     file/simplesax/NullElementHandlerTests.cpp
     file/simplesax/PlainTextHandlerTests.cpp
     file/simplesax/simple_sax_bytes_tests.cpp
     file/simplesax/SimpleSaxTests.cpp
+    file/TipShapeCodeTests.cpp
     file/XmlScannerTests.cpp
     file/ZipArchiveTests.cpp
     file/ZipFileAttachmentFactoryTests.cpp

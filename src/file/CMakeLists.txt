@@ -81,11 +81,16 @@ target_sources(QtRocket_core PRIVATE
     preset/OpenRocketComponentLoader.cpp
     preset/OrcDocument.cpp
     preset/OrcElement.cpp
+    rocksim/RockSimDensityType.cpp
+    rocksim/RockSimFinishCode.cpp
+    rocksim/RockSimLocationMode.cpp
+    rocksim/RockSimNoseConeCode.cpp
     simplesax/AbstractElementHandler.cpp
     simplesax/DelegatorHandler.cpp
     simplesax/NullElementHandler.cpp
     simplesax/PlainTextHandler.cpp
     simplesax/SimpleSax.cpp
+    TipShapeCode.cpp
     XmlScanner.cpp
     ZipArchive.cpp
     ZipFileAttachment.cpp
