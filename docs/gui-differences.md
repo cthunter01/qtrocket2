@@ -849,9 +849,9 @@ other differences there, are in the section Simulation extensions.
      an undo comes back as 777 m where the step held 100 m). QtRocket's simulation takes copies, and the history
      keeps what it held (`simulation/Simulation.h` in the core).
 138. **A Report Rate of 0 in Stop Simulation.** Its configuration dialog takes 0, but OpenRocket's run then ends
-     at its first step with an error (a division by zero), which the run dialog shows. QtRocket's Stop Simulation
-     never reports its progress with a Report Rate of 0 or less, and the simulation runs to its stop
-     (`simulation/extension/example/StopSimulation.h` in the core).
+     at its first step with an internal error ("An exception occurred during the simulation": a division by
+     zero). QtRocket's Stop Simulation never reports its progress with a Report Rate of 0 or less, and the
+     simulation runs to its stop (`simulation/extension/example/StopSimulation.h` in the core).
 139. **Roll Control's sliders.** Every slider of OpenRocket's Roll Control dialog spans 0 to 1000 in SI units,
      whatever its field's range: the Start Time's ends at 1000 s, short of the field's 1200 s, the others set their
      field's maximum from their first steps on and then stand near their start, and none reaches a negative roll
@@ -895,17 +895,20 @@ expressions.
      refuses it (`simulation/customexpression/CustomExpression.h` in the core).
 145. **A name already in use.** OpenRocket refuses no name: an expression named like a built-in quantity
      ("Altitude", "mass") writes its values into that quantity's column, so that an "Altitude" of h*2 doubles the
-     apogee shown. QtRocket refuses a name another quantity of the design has, ignoring case, and an expression of
-     such a name that a design file holds gets no values, leaving the other quantity's alone
-     (`simulation/customexpression/CustomExpression.h`, `CustomExpressionSimulationListener.h` in the core).
+     apogee shown. QtRocket refuses a name another quantity of the design has, ignoring case, and an expression
+     named like a built-in quantity that a design file holds gets no values, leaving that quantity's alone. As in
+     OpenRocket, one named like an extension's quantity (Roll Control's "Control fin cant") or like another
+     expression shares its column (`simulation/customexpression/CustomExpression.h`,
+     `CustomExpressionSimulationListener.h` in the core).
 146. **A symbol named like a function.** OpenRocket compares a symbol with the functions' names exactly, so that it
      accepts "Sin", "LOG", "MEAN" or "lclip", and such a symbol keeps the design's expressions from working.
      QtRocket refuses the name of a function in any case
      (`simulation/customexpression/CustomExpression.h` in the core).
-147. **A symbol that is not one name.** OpenRocket accepts a symbol such as "?", "a+" or "a-b", which breaks the
-     expressions added after it, and the design, once saved, cannot be opened again. QtRocket refuses such a
-     symbol, and one that a design file holds breaks nothing (`simulation/customexpression/CustomExpression.h` and
-     `CompiledCustomExpression.h` in the core).
+147. **A symbol that is not one name.** OpenRocket accepts such a symbol ("?", "a+" or "a-b"), which no
+     expression can use ("a-b" reads as a minus b). One that its search for symbols cannot read, such as "?",
+     keeps every expression added after it from being made, and the design, once saved, cannot be opened again
+     ("Dangling meta character"). QtRocket refuses such a symbol, and one that a design file holds breaks nothing
+     (`simulation/customexpression/CustomExpression.h` and `CompiledCustomExpression.h` in the core).
 148. **Insert Operator or Insert Variable, then OK.** OpenRocket's OK saves the expression as it was before the
      insertion (the field "h * ", the expression saved "h"), even where the field's text fails the checks.
      QtRocket keeps what was inserted (`dialogs/customexpression/ExpressionBuilderDialog.h`).
@@ -1686,7 +1689,10 @@ are 127 to 135 and 171 (see Component analysis among the bugs above).
   same: OpenRocket's selects the rows from the last one clicked. The arrow keys move without selecting, and Space
   selects or unselects; OpenRocket's arrow keys select the row they reach in place of the others. Ctrl+A (Cmd+A)
   selects the components offered; OpenRocket's selects every row but the Rocket's, of which the analysis then
-  drops those not offered (`tree/SelectableComponentTreeView.h`). Escape closes "Select Components" as Cancel
+  drops those not offered. The components chosen keep the order they were selected in, also after one is
+  unselected, which orders their names in the row, the plot's curves and the export's columns; after an
+  unselection, OpenRocket's order is that of a hash table, which can change from one start of OpenRocket to the
+  next (`tree/SelectableComponentTreeView.h`). Escape closes "Select Components" as Cancel
   does; OpenRocket's has no key for it (`dialogs/componentanalysis/ComponentSelectionDialog.h`).
 - The export writes its file at once, under a wait cursor, without the progress dialog OpenRocket shows when an
   export takes a while ("Exporting component analysis data", with a Cancel). It says "Error writing file" ("An
@@ -1712,13 +1718,16 @@ dialogs, which open when they are added too, as in OpenRocket. The OpenRocket bu
 141 and 170 (see Simulation extensions among the bugs above).
 
 - The menu has no "Scripts" submenu ("Java listeners" and "JavaScript"), and a scripting or Java code extension has
-  no Configure button: QtRocket keeps and saves these extensions but never runs them (see the last section). As in
-  OpenRocket, "Copy extension" lists and copies them too (`dialogs/simulation/SimulationExtensionMenu.h`,
-  `SimulationExtensionList.h`).
-- In the configuration dialogs, a number or a name still being typed is kept when the dialog closes, by Close,
-  Escape or its close button, and Enter in Roll Control's "Control FinSet Name:" takes the name. OpenRocket's
-  fields take what was typed when they lose the focus (`dialogs/extension/SimulationExtensionConfiguratorDialog.h`,
-  `RollControlConfigurator.h`).
+  no Configure button, where OpenRocket's edits the script or the class name: QtRocket keeps and saves these
+  extensions but never runs them (see the last section). As in OpenRocket, "Copy extension" lists and copies them
+  too (`dialogs/simulation/SimulationExtensionMenu.h`, `SimulationExtensionList.h`).
+- In the configuration dialogs, a number or a name still being typed is kept however the dialog closes. OpenRocket
+  keeps it only when Close is clicked, which takes the focus from the field first: the window's close button loses
+  it, and so does Escape in Roll Control's "Control FinSet Name:" (in a number field, Escape puts the field's value
+  back, and the dialog stays open, in both programs). Enter in a number field or in "Control FinSet Name:" takes
+  what was typed, and the dialog stays open; OpenRocket's Enter also presses Close, the default button: the dialog
+  closes, keeping a number but losing a name typed there
+  (`dialogs/extension/SimulationExtensionConfiguratorDialog.h`, `RollControlConfigurator.h`).
 - Air-start's "Launch altitude:" goes up to 1,000,000 m and its "Launch velocity:" up to 10,000 m/s, the largest
   values a run takes (as for the simulation settings' fields, the user's decision U-M4-7). OpenRocket's have no
   maximum (`dialogs/extension/AirStartConfigurator.h`).
@@ -1741,14 +1750,17 @@ fixes there are 142 to 156 (see Custom expressions among the bugs above).
 
 - A design window has one Custom Expressions dialog: choosing the item again brings it to the front. OpenRocket
   opens another dialog at every choice (`main/CustomExpressionRequests.h`).
-- The note "Expressions will be calculated in the order shown." shows over a row's labels too; OpenRocket shows it
-  over the empty part of the list alone. A name or a symbol too long for its row is cut off at its end, where
+- The tool tip "Expressions will be calculated in the order shown." also shows over a row's labels; OpenRocket
+  shows it only over the list's empty part. A name or a symbol too long for its row is cut off at its end, where
   OpenRocket ends it with "..." (`dialogs/customexpression/CustomExpressionPanel.h`).
 - The Expression Builder's lights and its OK follow every key typed in any of its fields. OpenRocket's take the
   name, the symbol and the unit when their field loses the focus (`dialogs/customexpression/ExpressionBuilderDialog.h`).
 - The Expression Builder refuses an expression that uses its own symbol. OpenRocket's accepts it for an
   expression the design already holds (`simulation/customexpression/CustomExpression.h` in the core).
 - Escape closes the Expression Builder and the selectors, as Cancel does; OpenRocket's have no key for it.
+- The Expression Builder opens centred over the Custom Expressions dialog, and the selectors over the builder;
+  OpenRocket lets the platform place them (`dialogs/customexpression/ExpressionBuilderDialog.h`,
+  `ExpressionSelectorDialog.h`).
 - In the Operator Selector and the Variable Selector, a double click inserts only on a row; OpenRocket's inserts the
   selected row wherever the table is double-clicked. The columns start at OpenRocket's shares of the table's width,
   and a change of the width goes to the last column, where OpenRocket shares it among them all. The columns cannot
@@ -1788,6 +1800,9 @@ are 157 to 159 (see Monte Carlo among the bugs above).
 - In the table of the input spreads, the columns start at OpenRocket's widths, the last one filling the table,
   where OpenRocket shares the table's width among them all. A spread that is not a number is dropped when its editor
   closes; OpenRocket keeps the editor open, with a red border (`dialogs/simulation/LandingDispersionDialog.h`).
+- After the setup dialog or the results dialog opens, the first Right arrow in the table of the input spreads or in
+  the flight metrics' table moves to the row's second cell, where OpenRocket's moves to its first; the other arrow
+  keys and Enter move as in OpenRocket (`dialogs/simulation/MonteCarloTableView.h`).
 - "Run analysis" refuses a simulation with an extension the analysis cannot run, with OpenRocket's message under
   "Monte Carlo analysis failed", before the progress shows; OpenRocket shows the progress first
   (`dialogs/simulation/LandingDispersionDialog.h`).
@@ -2017,10 +2032,9 @@ views' image export with the keys E and Shift+E (U-M6-2; see The design view's 3
 online documentation (Help > Documentation), translations (the language selector), the UI page's "Font Style:"
 and "Character Spacing:", the debug log, update checks, the motor search, download and database update of
 thrustcurve.org, the component preset editor, the "banana for scale", and the scripting and Java code
-extensions: a design's scripts are kept and saved but never run, and one that is enabled and holds code is
+extensions, with their configuration dialogs and the "Add extension" menu's "Scripts" submenu (see Simulation
+extensions): a design's scripts are kept and saved but never run, and one that is enabled and holds code is
 disabled, with a warning, when the design is opened (`simulation/extension/impl/ScriptingExtension.h` in the
 core); a Java listener's class is never loaded, so a simulation whose Java code extension names a class (every
 listener of an old design becomes one) fails with "Could not find class ..."
-(`simulation/extension/impl/JavaCode.h` in the core). So the Simulation options tab's "Add extension" menu has
-no "Scripts" submenu, and these extensions have no Configure button, where OpenRocket's edits the script or the
-class name (see Simulation extensions).
+(`simulation/extension/impl/JavaCode.h` in the core).

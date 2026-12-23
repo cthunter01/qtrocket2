@@ -104,8 +104,9 @@ public:
     ///   texts keep commas, so "lclip" passes; such a symbol makes every expression of the
     ///   document fail to build, after a reload every run);
     /// - 147: when it is no single name of the engine (Exp4jExpressionBuilder::isName(): "?",
-    ///   "a+", "a-b"; Java builds a regular expression of the symbols, which such a symbol breaks
-    ///   for every later expression of the document, and its file cannot be opened again).
+    ///   "a+", "a-b", which no expression can use; Java joins the symbols into a regular expression
+    ///   unquoted, which a symbol such as "?" breaks for every later expression of the document,
+    ///   its file then failing to open, and in which "a+" matches what it does not say).
     [[nodiscard]] bool checkSymbol(std::span<const FlightDataType* const> otherTypes) const;
 
     /// checkName(): whether the name can name the expression in the document whose other flight

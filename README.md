@@ -531,7 +531,7 @@ build/clang-debug/bin/QtRocket_core_tests --gtest_filter='BodyTube.*'
 A GoogleTest suite whose name contains `Golden` gets the label `golden`, whatever its file, in both test
 executables (the GUI's keep the label `gui` too); the comparisons are mostly in `*_golden_tests.cpp`, and the CLI's
 milestone run (`cli.milestone`) carries the label too. Re-run them after any change to the aerodynamics, mass,
-simulation, component geometry, figure or file code.
+simulation, component analysis, optimizer, component geometry, figure or file code.
 
 ### Golden data
 `tests/data/goldens/` holds what OpenRocket computes for its 16 example designs and the 13 rockets of its

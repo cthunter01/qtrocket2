@@ -270,12 +270,11 @@ the workflow or create a tag only when the user asks.
     `SettingsOnlySimulationDialogs`; `RunDialogWithSafetyNet`, `settingsSession()`, `chooseExtensionMenuItem()`),
     `InteropApplication.h` (QtRocket started as `main()` starts it, for an interop writer: `openThroughTheMenu()`,
     `saveAs()`, `waitUntilTheExecutorIsIdle()`), `AnalysisToolsScenario.h` (the scenario `analysis-tools`' driver,
-    schema version 6, on `DesignTabScenario` in the application's own window, whose request files serve the Tools
-    items and whose simulation dialogs open the real Monte Carlo setup dialog; it refuses what the tool refuses, as
-    `AnalysisToolsScenarioTest` checks; `analysisToolsState()`, what the analysis tools leave as the records of
-    version 6 hold it, and its dialogs' `customExpressionsState()`, `builderState()`, `selectorState()`,
-    `configuratorState()`, `extensionsPanelState()`, `landingDispersionState()`, `componentAnalysisState()` and
-    `optimizationState()`) and the pin checks `ComponentAnalysisDialogPinChecks.h`,
+    schema version 6, on `DesignTabScenario`; it refuses what the tool refuses, as `AnalysisToolsScenarioTest`
+    checks; `analysisToolsState()`, what the analysis tools leave as the records of version 6 hold it, and its
+    dialogs' `customExpressionsState()`, `builderState()`, `selectorState()`, `configuratorState()`,
+    `extensionsPanelState()`, `landingDispersionState()`, `componentAnalysisState()` and `optimizationState()`) and
+    the pin checks `ComponentAnalysisDialogPinChecks.h`,
     `CustomExpressionsDialogPinChecks.h` and `SimulationExtensionsDialogPinChecks.h` (a dialog against its family's
     pins)
   - and the `*Support.h`, `*Pins.h`, `*PinChecks.h` and `*Transcript.h` headers beside each subsystem's or area's
@@ -907,7 +906,9 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   those that meet 56, 57, 59, 60, 66, 67, 69, 70, 72-75, 78-82, 84, 85, 91, 92 and 99, and in the 3D views a click whose
   selection QtRocket's rules would not give (119, 120), a Shift or Ctrl click on nothing, the Graphics page's Cancel
   (123), a drag sensitivity outside 0.05 to 5 (124) and 91 and 92 on the 3D colours, and in the analysis tools the steps
-  that meet 137, 144-148, 153, 162-164 and 167 and the settings dialog's Cancel after an edit of the extensions; it
+  that meet 137, 144-148, 153, 162-164 and 167, a configurator's value typed outside its row's bounds (139, 140, 170),
+  an edit of the extensions in a settings dialog of several simulations and the settings dialog's Cancel after an edit
+  of the extensions; it
   fixes bugs 6 (also at Apply optimization), 32, 33, 34, 64, 68, 71, 122, 126, 136 and 151 in OpenRocket's run and
   records the fix: `toolFixes`, `kGuiSimulationToolFixes`, `kGuiDesignTabToolFixes`, `kGuiDesignView3DToolFixes`,
   `kGuiAnalysisToolsToolFixes`). The DISABLED_ writers `FromScratchInteropSave`, `FlightConfigurationsInteropSave`,
