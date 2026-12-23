@@ -130,6 +130,11 @@ final class SimulationsTab {
 		window.dispose();
 	}
 
+	/** The dialogs of the tab's operations, answered from inside their modal loops (version 6: AnalysisTools uses them). */
+	SimulationQuestions questions() {
+		return questions;
+	}
+
 	/** The questions the last step asked (SimulationQuestions: each as it opened, with what it was answered with). */
 	List<JsonObject> askedQuestions() {
 		return questions.asked();
@@ -203,6 +208,23 @@ final class SimulationsTab {
 	/** Clears the clipboard of simulations a run before this one left (OpenRocketClipboard is static). */
 	static void clearClipboard() {
 		OpenRocketClipboard.setClipboard(new Simulation[0]);
+	}
+
+	/**
+	 * Version 6: the panel's action @p field performed, which must be enabled (AnalysisTools: the Monte Carlo action,
+	 * landingDispersionAction, whose dialog it answers).
+	 */
+	void performAction(String field) {
+		perform(field);
+	}
+
+	/** Version 6: the simulation of the table's one selected row (an IllegalStateException for none or several). */
+	Simulation selectedSimulation() {
+		if (table.getSelectedRowCount() != 1) {
+			throw new IllegalStateException("the simulations table has " + table.getSelectedRowCount()
+					+ " selected rows, not one");
+		}
+		return document.getSimulation(table.convertRowIndexToModel(table.getSelectedRow()));
 	}
 
 	/** The panel's action @p field, which must be enabled, performed (as its button, menu item or key does). */

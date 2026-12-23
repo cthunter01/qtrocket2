@@ -644,7 +644,19 @@ std::string FromScratchScenario::perform(const GuiScenarioStep& step)
         case GuiStepKind::KEY:
         case GuiStepKind::GRAPHICS:
         case GuiStepKind::NEW_WINDOW:
-            // The steps of the scenarios of versions 2 to 5 (parseGuiScenario() refuses them in
+        case GuiStepKind::CUSTOM_EXPRESSIONS:
+        case GuiStepKind::NEW_EXPRESSION:
+        case GuiStepKind::EDIT_EXPRESSION:
+        case GuiStepKind::DELETE_EXPRESSION:
+        case GuiStepKind::MOVE_EXPRESSION:
+        case GuiStepKind::CLOSE:
+        case GuiStepKind::LANDING_DISPERSION:
+        case GuiStepKind::COMPONENT_ANALYSIS:
+        case GuiStepKind::ROCKET_OPTIMIZATION:
+        case GuiStepKind::OPTIMIZATION_SETUP:
+        case GuiStepKind::START_OPTIMIZATION:
+        case GuiStepKind::APPLY_OPTIMIZATION:
+            // The steps of the scenarios of versions 2 to 6 (parseGuiScenario() refuses them in
             // one of version 1).
             return std::format("\"{}\" is no step of the from-scratch scenario",
                                QtRocket::Test::guiStepName(step.kind));

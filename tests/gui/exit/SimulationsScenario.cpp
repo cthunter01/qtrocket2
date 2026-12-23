@@ -1583,7 +1583,7 @@ void SimulationsScenario::answerSettings(QWidget& shown, const GuiSettingsAnswer
     }
     GuiQuestion question;
     question.kind          = GuiQuestionKind::SIMULATION;
-    question.settingsShown = settingsState(*dialog);
+    question.settingsShown = settingsDialogState(*dialog);
     question.title         = question.settingsShown.title;
     const std::size_t at   = m_questions.size();
     m_questions.push_back(question);
@@ -1604,7 +1604,7 @@ void SimulationsScenario::answerSettings(QWidget& shown, const GuiSettingsAnswer
         fail("the settings dialog went during its edits");
         return;
     }
-    m_questions[at].settingsAnswered = settingsState(*dialog);
+    m_questions[at].settingsAnswered = settingsDialogState(*dialog);
     fail(problem.empty() ? settingsButton(*dialog, answer) : problem);
     if (!alive.isNull() && !dialog->isClosed())
     {
@@ -1696,12 +1696,32 @@ std::string SimulationsScenario::settingsEdit(SimulationConfigDialog& dialog,
             problem    = lookupEdit(dialog, edit.lookup);
             mustChange = false;
             break;
+        case GuiSettingsEditKind::EXTENSION_MENU:
+        case GuiSettingsEditKind::CONFIGURE_EXTENSION:
+        case GuiSettingsEditKind::DELETE_EXTENSION:
+            // The edits of the simulation extensions of version 6 (parseGuiScenario() refuses them
+            // in a scenario of version 3 to 5): a subclass's, which checks the change itself.
+            problem    = extensionEdit(dialog, edit);
+            mustChange = false;
+            break;
     }
     if (problem.empty() && mustChange && before == simulationState(dialog))
     {
         problem = "the edit left the simulation and the tab as they were";
     }
     return problem;
+}
+
+GuiSettingsDialogState SimulationsScenario::settingsDialogState(
+    const SimulationConfigDialog& dialog) const
+{
+    return settingsState(dialog);
+}
+
+std::string SimulationsScenario::extensionEdit(SimulationConfigDialog& /*dialog*/,
+                                               const GuiSettingsEdit& /*edit*/)
+{
+    return "an edit of the simulation extensions is no edit of the simulations scenario";
 }
 
 std::string SimulationsScenario::windLevelsEdit(SimulationConfigDialog&    dialog,

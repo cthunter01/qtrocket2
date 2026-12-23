@@ -1984,7 +1984,9 @@ TEST(GuiScenarioReaderV5, RefusesWhatTheToolRefuses)
         "steps": [{"step": "open", "file": "a.ork"}, {"step": "viewSettings", "answer": {"edits":
         [{"field": "originAxesCheckBox", "checked": true}], "button": "ok"}}]})"),
               "");
-    EXPECT_NE(scenarioErrorV5(R"({"schema": "gui-scenario", "schemaVersion": 6, "title": "t",
+    // An unknown version (7: this was version 6 until version 6, the analysis tools, became a
+    // known version, analysis_tools_reference_golden_tests.cpp).
+    EXPECT_NE(scenarioErrorV5(R"({"schema": "gui-scenario", "schemaVersion": 7, "title": "t",
         "steps": [{"step": "open", "file": "a.ork"}]})"),
               "");
     // A click needs a 3D view: the window opens on Side view.
