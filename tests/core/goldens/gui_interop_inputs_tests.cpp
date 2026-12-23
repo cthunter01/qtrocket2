@@ -433,10 +433,11 @@ struct PutDocumentValue
 // InteropCheck's inputs of the GUI's saves, in its order: the from-scratch design, the scenarios of
 // the tabs (the Motors & Configuration tab's two, the Flight simulations tab's, the Design tab's of
 // Milestone 5, plan section 12.6 E8, the Design tab's design view in 3D of Milestone 6, plan
-// section 13.6 E7), the flights QtRocket's GUI ran, the design whose 3D document preferences its
-// GUI set (Milestone 6, plan section 13.6 E6), then the examples its GUI changed with the analysis
-// tools (Milestone 7, plan section 14.6: extensions, custom expressions with a run, an applied
-// optimization, the Monte Carlo settings).
+// section 13.6 E7, the analysis tools' of Milestone 7, plan section 14.6 "Interop"), the flights
+// QtRocket's GUI ran, the design whose 3D document preferences its GUI set (Milestone 6, plan
+// section 13.6 E6), then the examples its GUI changed with the analysis tools (Milestone 7, plan
+// section 14.6: extensions, custom expressions with a run, an applied optimization, the Monte
+// Carlo settings).
 TEST(GuiInteropInputs, AreTheInputsOfInteropCheckInItsOrder)
 {
     const std::vector<std::string> expected{"gui-from-scratch",
@@ -445,6 +446,7 @@ TEST(GuiInteropInputs, AreTheInputsOfInteropCheckInItsOrder)
                                             "gui-simulations",
                                             "gui-design-tab-edits",
                                             "gui-design-view-3d",
+                                            "gui-analysis-tools",
                                             "gui-run-example-a-simple-model-rocket",
                                             "gui-run-example-clustered-motors",
                                             "gui-3d-docprefs",

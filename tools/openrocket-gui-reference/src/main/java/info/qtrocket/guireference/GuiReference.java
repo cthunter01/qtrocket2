@@ -65,8 +65,10 @@ import info.openrocket.swing.startup.GuiModule;
  * file as OpenRocket loads it). A scenario of version 1 (the from-scratch scenario of Milestone 2) runs
  * headless; one of version 2 (Milestone 3, the Motors &amp; Configuration tab), 3 (Milestone 4, the Flight
  * simulations tab too), 4 (Milestone 5, the Design tab's configuration dialog, Appearance tab and dialogs too, with
- * a real design view) or 5 (Milestone 6, the design view's live 3D view too: OpenRocket's own, LWJGL on the virtual
- * display's GLX) runs OpenRocket's real panels and dialogs on a virtual display (generate.sh runs it under xvfb-run).
+ * a real design view), 5 (Milestone 6, the design view's live 3D view too: OpenRocket's own, LWJGL on the virtual
+ * display's GLX) or 6 (Milestone 7, version 4's window and the analysis tools: the custom expressions dialog, the
+ * simulation extensions, the Monte Carlo settings, the component analysis' conditions and the rocket optimizer;
+ * AnalysisTools) runs OpenRocket's real panels and dialogs on a virtual display (generate.sh runs it under xvfb-run).
  * See README.md.
  *
  * <pre>
@@ -385,10 +387,7 @@ public final class GuiReference {
 	 * order) and adds the keys it gave to @p fixed126.
 	 */
 	private static List<String> loadedState(Path file, List<String> fixed126) throws Exception {
-		byte[] document = Files.readAllBytes(file);
-		if (document.length > 1 && document[0] == 'P' && document[1] == 'K') {
-			document = entries(file).get("rocket.ork");
-		}
+		byte[] document = documentBytes(file);
 		GeneralRocketLoader loader = new GeneralRocketLoader(file.toFile());
 		OpenRocketDocument doc = (OpenRocketDocument) RocketState.field(loader, "doc");
 		final int[] events = new int[1];
@@ -409,11 +408,24 @@ public final class GuiReference {
 	private static JsonObject loadedPreferences = null;
 
 	/**
-	 * QtRocket's fix of OpenRocket bug 126 in the load @p doc of the document @p xml (see loadedState): each &lt;pref&gt;
-	 * of &lt;docprefs&gt; of the type "integer" or "double" that OpenRocket's loader dropped is put into the document's
-	 * preferences (Integer.parseInt, Double.parseDouble). Returns the keys put.
+	 * The OpenRocketSaver XML of the design file @p file: the file itself, or of an archive (a file that begins with
+	 * "PK") its entry rocket.ork.
 	 */
-	private static List<String> restoreNumberPreferences(byte[] xml, OpenRocketDocument doc) throws Exception {
+	static byte[] documentBytes(Path file) throws IOException {
+		byte[] document = Files.readAllBytes(file);
+		if (document.length > 1 && document[0] == 'P' && document[1] == 'K') {
+			document = entries(file).get("rocket.ork");
+		}
+		return document;
+	}
+
+	/**
+	 * QtRocket's fix of OpenRocket bug 126 in the load @p doc of the document @p xml (see loadedState; version 6's File
+	 * &gt; Open too, Session.open): each &lt;pref&gt; of &lt;docprefs&gt; of the type "integer" or "double" that
+	 * OpenRocket's loader dropped is put into the document's preferences (Integer.parseInt, Double.parseDouble). Returns
+	 * the keys put.
+	 */
+	static List<String> restoreNumberPreferences(byte[] xml, OpenRocketDocument doc) throws Exception {
 		javax.xml.parsers.DocumentBuilderFactory factory = javax.xml.parsers.DocumentBuilderFactory.newInstance();
 		org.w3c.dom.Document parsed = factory.newDocumentBuilder().parse(new ByteArrayInputStream(xml));
 		List<String> restored = new ArrayList<>();
@@ -543,9 +555,10 @@ public final class GuiReference {
 		Path repo = Paths.get(options.get("--repo"));
 		Path input = options.containsKey("--input") ? Paths.get(options.get("--input"))
 				: repo.resolve(scenario.steps().get(0).file());
-		if (scenario.version() == 4) {
+		if (scenario.version() == 4 || scenario.version() >= 6) {
 			// Version 4's design view (a RocketPanel, DesignTab) never builds a 3D figure (RocketFigure3d.is3dEnabled());
-			// version 5's makes OpenRocket's live 3D view (DesignView3D: LWJGL on the virtual display's GLX).
+			// version 5's makes OpenRocket's live 3D view (DesignView3D: LWJGL on the virtual display's GLX); version 6 runs
+			// on version 4's design view (none of its steps needs the 3D view).
 			System.setProperty("openrocket.3d.disable", "true");
 		}
 		// An exception of the event dispatch thread outside the tool's own tasks (a listener, a renderer)
@@ -930,6 +943,10 @@ public final class GuiReference {
 			checkViewStep(step, previous, current, name);
 			return;
 		}
+		if (Scenario.ANALYSIS_KINDS.contains(step.kind())) {
+			AnalysisTools.check(step, previous, current, name);
+			return;
+		}
 		if (!TAB_OPERATIONS.contains(step.kind())) {
 			return;
 		}
@@ -960,7 +977,10 @@ public final class GuiReference {
 	private static void checkSimulationStep(Scenario.Step step, JsonObject previous, JsonObject current,
 			String name) {
 		boolean treeChanged = !current.get("treeSha256").equals(previous.get("treeSha256"));
-		boolean simulationsChanged = !current.get("simulations").equals(previous.get("simulations"));
+		// Version 6: the simulations' extensions with their configurations are part of the simulations
+		// (AnalysisTools.record, "simulationExtensions": a configuration may change no extension's name).
+		boolean simulationsChanged = !current.get("simulations").equals(previous.get("simulations"))
+				|| !java.util.Objects.equals(current.get("simulationExtensions"), previous.get("simulationExtensions"));
 		boolean tabChanged = !current.get("simulationsTab").equals(previous.get("simulationsTab"));
 		boolean cancelled = step.answer() != null && "cancel".equals(Questions.string(step.answer(), "button"));
 		switch (step.kind()) {
@@ -1143,6 +1163,10 @@ public final class GuiReference {
 		if (design != null) {
 			asked.addAll(design.askedQuestions());
 		}
+		AnalysisTools analysis = session.analysisTools();
+		if (analysis != null) {
+			asked.addAll(analysis.askedQuestions());
+		}
 		if (!asked.isEmpty()) {
 			JsonArray questions = new JsonArray();
 			asked.forEach(questions::add);
@@ -1169,6 +1193,19 @@ public final class GuiReference {
 					fixes.add(fix);
 				}
 			}
+			if (analysis != null) {
+				// Version 6: the analysis tools' fixes (bugs 151 and 136: AnalysisTools, SimulationQuestions), and bug
+				// 126's in File > Open.
+				if (step.kind() == Scenario.Kind.OPEN && session.openFixed126() != null
+						&& !session.openFixed126().isEmpty()) {
+					JsonObject fix = new JsonObject();
+					fix.addProperty("bug", 126);
+					fix.addProperty("fix", "File > Open kept the document preferences of the types integer and double"
+							+ " that the file holds: " + session.openFixed126() + " (OpenRocket's loader drops them)");
+					fixes.add(fix);
+				}
+				analysis.toolFixes().forEach(fixes::add);
+			}
 			if (!fixes.isEmpty()) {
 				object.add("toolFixes", fixes);
 			}
@@ -1182,6 +1219,10 @@ public final class GuiReference {
 		if (session.designView3D() != null) {
 			// Version 5: the design view with its live 3D view.
 			session.designView3D().record(object);
+		}
+		if (analysis != null) {
+			// Version 6: the custom expressions, the simulations' extensions and the open dialog of the Tools menu.
+			analysis.record(object);
 		}
 		List<String> tree = RocketState.dump(session.document(), Collections.emptySet());
 		object.addProperty("treeSha256", sha256(String.join("\n", tree).concat("\n").getBytes(StandardCharsets.UTF_8)));

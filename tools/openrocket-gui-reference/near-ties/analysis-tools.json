@@ -1,0 +1,86 @@
+{
+  "scenario": "analysis-tools",
+  "note": "the Rocket optimization of the scenario's step 23 in ScenarioCase's form: the first simulation (the dialog's box as it opens, 'Simulation 1 - wind levels (D12-5 flight)'), the stability sought at 2.5 cal, at least 1 cal (the dialog's default, ticked) and at most 4 cal, the nose cone's length from 8 to 20 cm and the body tube's from 30 to 45 cm",
+  "design": "tests/data/goldens/gui/design-view-3d/rocket.ork",
+  "step": 23,
+  "edits": [
+    {
+      "addModifier": {
+        "component": [
+          "Sustainer",
+          "Nose Cone"
+        ],
+        "modifier": "Length"
+      }
+    },
+    {
+      "addModifier": {
+        "component": [
+          "Sustainer",
+          "Body Tube"
+        ],
+        "modifier": "Length"
+      }
+    },
+    {
+      "range": {
+        "row": 0,
+        "column": "min",
+        "text": "8"
+      }
+    },
+    {
+      "range": {
+        "row": 0,
+        "column": "max",
+        "text": "20"
+      }
+    },
+    {
+      "range": {
+        "row": 1,
+        "column": "min",
+        "text": "30"
+      }
+    },
+    {
+      "range": {
+        "row": 1,
+        "column": "max",
+        "text": "45"
+      }
+    },
+    {
+      "parameter": "Stability (cal)"
+    },
+    {
+      "goal": "seek"
+    },
+    {
+      "seek": {
+        "text": "2.5",
+        "unit": "cal"
+      }
+    },
+    {
+      "maximumStability": {
+        "checked": true
+      }
+    },
+    {
+      "maximumStability": {
+        "text": "4",
+        "unit": "cal"
+      }
+    }
+  ],
+  "arguments": [
+    "0",
+    "seek",
+    "2.5",
+    "1",
+    "4",
+    "Nose Cone:Length:8:20",
+    "Body Tube:Length:30:45"
+  ]
+}

@@ -30,7 +30,12 @@ import com.google.gson.JsonParser;
  * Select &gt; Components of same color, the Materials preference page, View settings and Save decal images) and
  * version 5 ({@value #SCHEMA_V2} too, Milestone 6: the steps of version 4 with OpenRocket's live 3D view in the design
  * view: its view combo, clicks on the 3D view, the zoom, the pan mode, the keys F and Escape, View settings' 3D
- * controls, the Graphics preference page and the view combo of a new window).
+ * controls, the Graphics preference page and the view combo of a new window) and version 6 ({@value #SCHEMA_V2} too,
+ * Milestone 7: the steps of version 4, on version 4's design view, and the analysis tools: the custom expressions
+ * dialog of Tools &gt; Custom expressions with its Expression Builder and selectors, and in the simulation settings
+ * dialog's answers the simulation extensions' menu, configurators and rows; and the Monte Carlo setup dialog closed
+ * without a run, the component analysis' conditions and an optimization of the stability with Apply; see
+ * AnalysisTools).
  */
 final class Scenario {
 
@@ -165,7 +170,40 @@ final class Scenario {
 		/** Edit &gt; Preferences on its Graphics tab, the page's edits and OK in {@code answer} (version 5). */
 		GRAPHICS("graphics"),
 		/** File &gt; New: the new window's design view's view combo read, the window closed (version 5). */
-		NEW_WINDOW("newWindow");
+		NEW_WINDOW("newWindow"),
+		/** Tools &gt; Custom expressions: OpenRocket's custom expressions dialog, modeless, open until close (version 6). */
+		CUSTOM_EXPRESSIONS("customExpressions"),
+		/** The custom expressions dialog's New expression, the Expression Builder answered with {@code answer}. */
+		NEW_EXPRESSION("newExpression"),
+		/** The Edit button of the custom expressions dialog's row {@code row}, the Expression Builder answered. */
+		EDIT_EXPRESSION("editExpression"),
+		/** The Delete button of the custom expressions dialog's row {@code row}. */
+		DELETE_EXPRESSION("deleteExpression"),
+		/** The Up or Down button ({@code direction}: "up" or "down") of the custom expressions dialog's row {@code row}. */
+		MOVE_EXPRESSION("moveExpression"),
+		/**
+		 * The Close button of the open dialog of the Tools menu (version 6: the custom expressions dialog, the Rocket
+		 * optimization dialog).
+		 */
+		CLOSE("close"),
+		/**
+		 * The Flight simulations tab's Monte Carlo action (the selected simulation), its setup dialog answered with
+		 * {@code answer} and closed without a run (version 6).
+		 */
+		LANDING_DISPERSION("landingDispersion"),
+		/**
+		 * Tools &gt; Component analysis: OpenRocket's component analysis dialog (modeless), its General tab's conditions
+		 * set by {@code answer} and the dialog closed, all in the step (version 6).
+		 */
+		COMPONENT_ANALYSIS("componentAnalysis"),
+		/** Tools &gt; Rocket optimization: OpenRocket's Rocket optimization dialog, modeless, open until close (version 6). */
+		ROCKET_OPTIMIZATION("rocketOptimization"),
+		/** The open Rocket optimization dialog's settings: {@code edits}, in order (version 6). */
+		OPTIMIZATION_SETUP("optimizationSetup"),
+		/** The open Rocket optimization dialog's Start optimization: the run, to its end (version 6). */
+		START_OPTIMIZATION("startOptimization"),
+		/** The open Rocket optimization dialog's Apply optimization (version 6). */
+		APPLY_OPTIMIZATION("applyOptimization");
 
 		final String name;
 
@@ -224,6 +262,13 @@ final class Scenario {
 	static final Set<Kind> OFF_EDT_KINDS = Collections.unmodifiableSet(EnumSet.of(Kind.SELECT_VIEW, Kind.CLICK_3D,
 			Kind.ZOOM_LEVEL, Kind.ZOOM_TO_FIT, Kind.KEY));
 
+	/**
+	 * The steps of the analysis tools that version 6 adds (Milestone 7): every kind from Tools &gt; Custom expressions to
+	 * the last of the enumeration, so that a kind appended after them is one too (AnalysisTools runs them).
+	 */
+	static final Set<Kind> ANALYSIS_KINDS = Collections.unmodifiableSet(EnumSet.range(Kind.CUSTOM_EXPRESSIONS,
+			Kind.values()[Kind.values().length - 1]));
+
 	/** The steps of version 4 done in the open configuration dialog (OpenRocket's real ComponentConfigDialog). */
 	static final Set<Kind> CONFIG_DIALOG_KINDS = Collections.unmodifiableSet(EnumSet.of(Kind.APPEARANCE,
 			Kind.ADD_CUSTOM_MATERIAL, Kind.SCALE_FIN));
@@ -239,12 +284,19 @@ final class Scenario {
 	/** The steps of version 5: those of version 4 and the live 3D view's (Milestone 6). */
 	static final Set<Kind> V5_KINDS;
 
+	/**
+	 * The steps of version 6: those of version 4 (version 6 runs on version 4's design view, without OpenRocket's live
+	 * 3D view, which none of its steps needs) and the analysis tools' (Milestone 7).
+	 */
+	static final Set<Kind> V6_KINDS;
+
 	static {
 		EnumSet<Kind> kinds = EnumSet.allOf(Kind.class);
 		kinds.removeAll(EnumSet.of(Kind.NEW, Kind.ADD, Kind.COPY, Kind.PASTE));
 		kinds.removeAll(SIMULATION_KINDS);
 		kinds.removeAll(DESIGN_KINDS);
 		kinds.removeAll(VIEW_KINDS);
+		kinds.removeAll(ANALYSIS_KINDS);
 		V2_KINDS = Collections.unmodifiableSet(kinds);
 		EnumSet<Kind> v3 = EnumSet.copyOf(kinds);
 		v3.addAll(SIMULATION_KINDS);
@@ -256,6 +308,9 @@ final class Scenario {
 		EnumSet<Kind> v5 = EnumSet.copyOf(v4);
 		v5.addAll(VIEW_KINDS);
 		V5_KINDS = Collections.unmodifiableSet(v5);
+		EnumSet<Kind> v6 = EnumSet.copyOf(v4);
+		v6.addAll(ANALYSIS_KINDS);
+		V6_KINDS = Collections.unmodifiableSet(v6);
 	}
 
 	/** One element of a component path: the name of a child, and which of the children of that name. */
@@ -282,13 +337,14 @@ final class Scenario {
 	 * One step of the scenario, with the members its kind uses (the others are null). Version 5's click3D: {@code target}
 	 * the component path of its member "path" (null for a click on nothing), {@code with} the key held ("shift" or
 	 * "ctrl", null for none), {@code doubleClick} its member "double" (true, or null for a single click); key's
-	 * {@code key} ("F" or "Escape").
+	 * {@code key} ("F" or "Escape"). Version 6's moveExpression: {@code direction} ("up" or "down"); optimizationSetup:
+	 * {@code edits} (the dialog's edits, in order: AnalysisTools reads them).
 	 */
 	record Step(int index, Kind kind, String note, List<List<PathElement>> paths, String component,
 			String field, String text, String unit, String item, Boolean checked, Integer row, String column,
 			String button, String file, String tab, List<Cell> cells, List<PathElement> mount, JsonObject answer,
 			List<SimulationRow> rows, Boolean visible, JsonObject edit, List<PathElement> target, String with,
-			Boolean doubleClick, String key) {
+			Boolean doubleClick, String key, String direction, JsonArray edits) {
 	}
 
 	private final int version;
@@ -301,7 +357,7 @@ final class Scenario {
 		this.steps = steps;
 	}
 
-	/** The schema version: 1, 2, 3, 4 or 5. */
+	/** The schema version: 1, 2, 3, 4, 5 or 6. */
 	int version() {
 		return version;
 	}
@@ -320,9 +376,9 @@ final class Scenario {
 		String schema = string(root, "schema");
 		int version = root.has("schemaVersion") ? root.get("schemaVersion").getAsInt() : 0;
 		if (!(SCHEMA_V1.equals(schema) && version == 1)
-				&& !(SCHEMA_V2.equals(schema) && version >= 2 && version <= 5)) {
+				&& !(SCHEMA_V2.equals(schema) && version >= 2 && version <= 6)) {
 			throw new IllegalArgumentException(file + " is neither a " + SCHEMA_V1 + " of version 1 nor a "
-					+ SCHEMA_V2 + " of version 2, 3, 4 or 5");
+					+ SCHEMA_V2 + " of version 2, 3, 4, 5 or 6");
 		}
 		for (String key : root.keySet()) {
 			if (!Set.of("schema", "schemaVersion", "title", "steps").contains(key)) {
@@ -334,7 +390,8 @@ final class Scenario {
 			case 2 -> V2_KINDS;
 			case 3 -> V3_KINDS;
 			case 4 -> V4_KINDS;
-			default -> V5_KINDS;
+			case 5 -> V5_KINDS;
+			default -> V6_KINDS;
 		};
 		Kind first = version == 1 ? Kind.NEW : Kind.OPEN;
 		List<Step> steps = new ArrayList<>();
@@ -362,7 +419,8 @@ final class Scenario {
 		return switch (kind) {
 			case NEW, EDIT, OK, UNDO, REDO, COPY, PASTE, SAVE_AS, DELETE_CONFIGURATION, DUPLICATE_CONFIGURATION,
 					DELETE_MOTOR, RESET_IGNITION, RESET_DEPLOYMENT, RESET_SEPARATION, DUPLICATE_SIMULATIONS,
-					COPY_SIMULATIONS, PASTE_SIMULATIONS, SELECT_SAME_COLOR, ZOOM_TO_FIT, NEW_WINDOW -> Set.of();
+					COPY_SIMULATIONS, PASTE_SIMULATIONS, SELECT_SAME_COLOR, ZOOM_TO_FIT, NEW_WINDOW, CUSTOM_EXPRESSIONS,
+					CLOSE, ROCKET_OPTIMIZATION, START_OPTIMIZATION, APPLY_OPTIMIZATION -> Set.of();
 			case OPEN -> Set.of("file");
 			case SELECT -> Set.of("paths");
 			case ADD -> Set.of("component");
@@ -378,7 +436,8 @@ final class Scenario {
 			case MOUNT_CHECK -> Set.of("mount", "checked");
 			case NEW_CONFIGURATION, RENAME_CONFIGURATION, SELECT_MOTOR, SELECT_IGNITION, SELECT_DEPLOYMENT,
 					SELECT_SEPARATION, NEW_SIMULATION, EDIT_SIMULATION, DELETE_SIMULATIONS, CUT_SIMULATIONS, SCALE_FIN,
-					SCALE, MATERIALS, VIEW_SETTINGS, EXPORT_DECALS, GRAPHICS -> Set.of("answer");
+					SCALE, MATERIALS, VIEW_SETTINGS, EXPORT_DECALS, GRAPHICS, NEW_EXPRESSION, LANDING_DISPERSION,
+					COMPONENT_ANALYSIS -> Set.of("answer");
 			case SELECT_SIMULATIONS -> Set.of("rows");
 			case COLUMN_VISIBILITY -> Set.of("column", "visible");
 			case APPEARANCE -> Set.of("edit");
@@ -387,6 +446,10 @@ final class Scenario {
 			case CLICK_3D -> Set.of("path", "with", "double", "answer");
 			case PAN_VIEW -> Set.of("checked");
 			case KEY -> Set.of("key");
+			case EDIT_EXPRESSION -> Set.of("row", "answer");
+			case DELETE_EXPRESSION -> Set.of("row");
+			case MOVE_EXPRESSION -> Set.of("row", "direction");
+			case OPTIMIZATION_SETUP -> Set.of("edits");
 		};
 	}
 
@@ -453,6 +516,16 @@ final class Scenario {
 		if (kind == Kind.KEY && !Set.of("F", "Escape").contains(key)) {
 			throw new IllegalArgumentException("step " + index + " (key): the keys are F and Escape, not " + key);
 		}
+		if (kind == Kind.OPTIMIZATION_SETUP && (!object.get("edits").isJsonArray()
+				|| object.getAsJsonArray("edits").isEmpty())) {
+			throw new IllegalArgumentException("step " + index + " (optimizationSetup): 'edits' is a list of edits, not"
+					+ " empty");
+		}
+		String direction = string(object, "direction");
+		if (kind == Kind.MOVE_EXPRESSION && !Set.of("up", "down").contains(direction)) {
+			throw new IllegalArgumentException("step " + index + " (moveExpression): the direction is up or down, not "
+					+ direction);
+		}
 		List<SimulationRow> rows = null;
 		if (object.has("rows")) {
 			rows = new ArrayList<>();
@@ -476,7 +549,8 @@ final class Scenario {
 				string(object, "button"), string(object, "file"), tab, cells,
 				object.has("mount") ? path(object.getAsJsonArray("mount")) : null, answer, rows,
 				object.has("visible") ? object.get("visible").getAsBoolean() : null,
-				object.has("edit") ? object.getAsJsonObject("edit") : null, target, with, doubleClick, key);
+				object.has("edit") ? object.getAsJsonObject("edit") : null, target, with, doubleClick, key, direction,
+				object.has("edits") ? object.getAsJsonArray("edits") : null);
 	}
 
 	/**
@@ -555,7 +629,7 @@ final class Scenario {
 	 * element being a name (the first child of that name) or {"name": ..., "occurrence": n} (the n-th
 	 * child of that name, from 1). The empty path is the rocket.
 	 */
-	private static List<PathElement> path(JsonArray array) {
+	static List<PathElement> path(JsonArray array) {
 		List<PathElement> path = new ArrayList<>();
 		for (JsonElement element : array) {
 			if (element.isJsonPrimitive()) {

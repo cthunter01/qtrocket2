@@ -402,11 +402,12 @@ inline constexpr std::array<GuiLandingDispersionSpread, 7> kGuiLandingDispersion
 /// of the scenarios of the tabs (kGuiTabScenarios, the Motors & Configuration tab's, then
 /// kGuiSimulationsScenario, the Flight simulations tab's, then kGuiDesignTabScenario, the Design
 /// tab's, then kGuiDesignView3DScenario, the Design tab's design view in 3D (Milestone 6, plan
-/// section 13.6 E7): FlightConfigurationsInteropSave of flight_configurations_exit_tests.cpp,
+/// section 13.6 E7), then kGuiAnalysisToolsScenario, the analysis tools' (Milestone 7, plan section
+/// 14.6 "Interop"): FlightConfigurationsInteropSave of flight_configurations_exit_tests.cpp,
 /// SimulationsInteropSave of simulations_exit_tests.cpp, DesignTabInteropSave of
-/// design_tab_exit_tests.cpp and DesignView3DInteropSave of design_view_3d_exit_tests.cpp,
-/// InteropCheck.GUI_TAB_SCENARIOS); then the inputs of kGuiFlightRuns; then kGuiDocprefsInput; last
-/// the inputs of kGuiEdits.
+/// design_tab_exit_tests.cpp, DesignView3DInteropSave of design_view_3d_exit_tests.cpp and
+/// AnalysisToolsInteropSave of analysis_tools_exit_tests.cpp, InteropCheck.GUI_TAB_SCENARIOS); then
+/// the inputs of kGuiFlightRuns; then kGuiDocprefsInput; last the inputs of kGuiEdits.
 [[nodiscard]] inline std::vector<std::string> guiInteropInputs()
 {
     std::vector<std::string> inputs{std::string(kGuiFromScratchInput)};
@@ -417,6 +418,7 @@ inline constexpr std::array<GuiLandingDispersionSpread, 7> kGuiLandingDispersion
     inputs.push_back(std::format("gui-{}", kGuiSimulationsScenario));
     inputs.push_back(std::format("gui-{}", kGuiDesignTabScenario));
     inputs.push_back(std::format("gui-{}", kGuiDesignView3DScenario));
+    inputs.push_back(std::format("gui-{}", kGuiAnalysisToolsScenario));
     for (const GuiFlightRun& run : kGuiFlightRuns)
     {
         inputs.emplace_back(run.input);

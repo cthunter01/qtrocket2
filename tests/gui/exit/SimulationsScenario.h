@@ -173,6 +173,20 @@ protected:
     /// the texts of its message, its check boxes and its buttons.
     [[nodiscard]] static QtRocket::Test::GuiQuestion confirmQuestion(const OptionDialog& dialog);
 
+    /// What the settings dialog @p dialog shows, as the records of version 3 hold it (the tool's
+    /// settingsState()): its title, the name field, the configuration box's item, the status label,
+    /// the current tab and every tab, the multi-simulation label. A subclass adds the members of
+    /// its version (version 6: the simulation options tab's extensions).
+    [[nodiscard]] virtual QtRocket::Test::GuiSettingsDialogState settingsDialogState(
+        const SimulationConfigDialog& dialog) const;
+    /// An edit of the simulation extensions of version 6 (extensionMenu, configureExtension,
+    /// deleteExtension) in the settings dialog @p dialog; what went wrong, or "". This class does
+    /// none (a failure: no scenario of versions 3 to 5 has one); a subclass does them, each
+    /// checking that it changed the simulation's extensions, and records the questions they ask
+    /// among the step's (stepQuestions()).
+    [[nodiscard]] virtual std::string extensionEdit(SimulationConfigDialog&                dialog,
+                                                    const QtRocket::Test::GuiSettingsEdit& edit);
+
 private:
     [[nodiscard]] std::string showSimulationsTab(const QtRocket::Test::GuiScenarioStep& step);
     [[nodiscard]] std::string selectRows(const QtRocket::Test::GuiScenarioStep& step);

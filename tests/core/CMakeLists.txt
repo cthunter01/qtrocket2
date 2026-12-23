@@ -726,6 +726,7 @@ add_executable(QtRocket_core_tests
     cli/MotorsCommandTests.cpp
     cli/SimulateCommandTests.cpp
     goldens/aero_golden_tests.cpp
+    goldens/analysis_tools_reference_golden_tests.cpp
     goldens/appearance_panel_pins_golden_tests.cpp
     goldens/attachment_geometry_golden_tests.cpp
     goldens/body_geometry_golden_tests.cpp

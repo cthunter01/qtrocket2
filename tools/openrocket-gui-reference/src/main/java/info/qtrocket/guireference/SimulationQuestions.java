@@ -104,6 +104,10 @@ import info.openrocket.swing.gui.simulation.SimulationWorker;
  * are fixed. The run that the settings dialog's OK starts for an outdated simulation is answered with Cancel before
  * any of its simulations starts (the tool holds the run dialog's threads), so that no flight is simulated (no run
  * before Save as) and bug 40 (a cancelled run's partial flight) does not show.
+ * <p>
+ * Version 6 (Milestone 7): the settings dialog's answers also take the edits of the simulation extensions (the "Add
+ * extension" menu's items, the rows' Configure and Delete), which AnalysisTools answers through this class's machinery
+ * (Pending, clickWith(), activateWith()), and its question records the extensions' rows and "Copy extension" submenu.
  */
 final class SimulationQuestions {
 
@@ -132,12 +136,12 @@ final class SimulationQuestions {
 	private static final List<String> LOOKUP_SECTIONS = List.of("drag", "stability");
 
 	/** Something that answers a modal dialog from inside its modal loop. */
-	private interface DialogAnswer {
+	interface DialogAnswer {
 		void answer(JDialog dialog) throws Exception;
 	}
 
 	/** A queued answer, with its name for the messages. */
-	private record Pending(String name, DialogAnswer answer) {
+	record Pending(String name, DialogAnswer answer) {
 	}
 
 	private final Rocket rocket;
@@ -148,10 +152,17 @@ final class SimulationQuestions {
 	private final Deque<Pending> pending = new ArrayDeque<>();
 	private final Set<Window> answeredDialogs = Collections.newSetFromMap(new IdentityHashMap<>());
 	private Throwable failure;
+	/** Version 6: the analysis tools, which answer the settings dialog's edits of the simulation extensions (else null). */
+	private AnalysisTools analysisTools = null;
 
 	SimulationQuestions(OpenRocketDocument document, Path repository) {
 		this.rocket = document.getRocket();
 		this.repository = repository;
+	}
+
+	/** Version 6: the settings dialog's answers take the edits of the simulation extensions, answered by @p tools. */
+	void setAnalysisTools(AnalysisTools tools) {
+		this.analysisTools = tools;
 	}
 
 	/** The questions of the last step, each as it opened (with what its answer left, "answered"). */
@@ -302,19 +313,27 @@ final class SimulationQuestions {
 	 * A click on @p button inside an answer, the dialogs it opens answered by @p answers in their order: every one of
 	 * them must open (a dialog that opens without one fails the step, see dialogShown()).
 	 */
-	private void clickWith(AbstractButton button, List<Pending> answers) {
+	void clickWith(AbstractButton button, List<Pending> answers) {
 		if (!button.isEnabled()) {
 			throw new IllegalStateException("the button " + buttonName(button) + " is disabled");
 		}
 		if (!button.isShowing()) {
 			throw new IllegalStateException("the button " + buttonName(button) + " is not shown");
 		}
+		activateWith("the click on " + buttonName(button), () -> button.doClick(0), answers);
+	}
+
+	/**
+	 * Inside an answer, @p activation (named @p name: an item of a popup menu the tool does not show, clicked), the
+	 * dialogs it opens answered by @p answers in their order, as clickWith() answers a button's.
+	 */
+	void activateWith(String name, Runnable activation, List<Pending> answers) {
 		if (!pending.isEmpty()) {
 			throw new IllegalStateException("answers are queued before a click: " + pending);
 		}
 		pending.addAll(answers);
-		button.doClick(0);
-		requireAllTaken("the click on " + buttonName(button));
+		activation.run();
+		requireAllTaken(name);
 	}
 
 	private static String buttonName(AbstractButton button) {
@@ -376,6 +395,14 @@ final class SimulationQuestions {
 				if (tab >= 3) {
 					throw new IllegalStateException("Cancel on the plot or export tab is Close: no step of the tool");
 				}
+				if (analysisTools != null && answer.has("edits")) {
+					for (JsonElement edit : answer.getAsJsonArray("edits")) {
+						if (AnalysisTools.isExtensionEdit(edit.getAsJsonObject())) {
+							throw new IllegalStateException("an edit of the simulation extensions is followed by OK:"
+									+ " QtRocket's Cancel undoes it (SimulationExtensionList), OpenRocket's keeps it");
+						}
+					}
+				}
 				cancel(dialog, answer);
 			}
 			default -> throw new IllegalArgumentException("the settings dialog's buttons are ok and cancel");
@@ -394,11 +421,27 @@ final class SimulationQuestions {
 			JsonObject run = answer.getAsJsonObject("run");
 			answers.add(new Pending("the answer to the run dialog", r -> run(r, run)));
 		}
+		// Version 6: the multi-simulation edit's OK gives the other simulations clones of the first one's extensions
+		// (copyChangesToAllSims(), SimulationConfigDialog.java:455-465; OpenRocket's way, kept by QtRocket), which tells
+		// nobody (OpenRocket bug 136); the tool refuses an OK whose copy changes another simulation's extensions.
+		Simulation[] simulations = (Simulation[]) Reflection.get(SimulationConfigDialog.class, dialog, "simulationList");
+		List<JsonElement> before = new ArrayList<>();
+		if (analysisTools != null) {
+			for (Simulation s : simulations) {
+				before.add(AnalysisTools.extensionsOf(s));
+			}
+		}
 		RunHold hold = RunHold.take();
 		try {
 			clickWith(ok, answers);
 		} finally {
 			hold.release();
+		}
+		for (int i = 1; i < before.size(); i++) {
+			if (!before.get(i).equals(AnalysisTools.extensionsOf(simulations[i]))) {
+				throw new IllegalStateException("the multi-simulation edit's OK replaced the extensions of "
+						+ simulations[i].getName() + " (OpenRocket bug 136: it tells nobody): no step of version 6");
+			}
 		}
 	}
 
@@ -489,7 +532,8 @@ final class SimulationQuestions {
 	/**
 	 * What the settings dialog shows (the question's members): its title (a "* " prefix once the simulation changed),
 	 * the name field, the configuration box's selected item, the status label, the selected tab, every tab (its id,
-	 * title and enabled state) and the multi-simulation label (null in a single edit).
+	 * title and enabled state) and the multi-simulation label (null in a single edit); version 6 also the simulation
+	 * options tab's extensions (AnalysisTools.extensionsState).
 	 */
 	private JsonObject settingsState(SimulationConfigDialog dialog) {
 		JsonObject state = new JsonObject();
@@ -523,10 +567,13 @@ final class SimulationQuestions {
 			}
 		}
 		state.addProperty("multiSimEdit", multi);
+		if (analysisTools != null) {
+			state.add("extensions", AnalysisTools.extensionsState(dialog));
+		}
 		return state;
 	}
 
-	private static JTabbedPane tabs(SimulationConfigDialog dialog) {
+	static JTabbedPane tabs(SimulationConfigDialog dialog) {
 		return (JTabbedPane) Reflection.get(SimulationConfigDialog.class, dialog, "tabbedPane");
 	}
 
@@ -593,6 +640,10 @@ final class SimulationQuestions {
 			JsonObject answer = edit.getAsJsonObject("lookup");
 			JButton button = buttonOnPage(dialog, 1, trans.get("AerodynamicLookupDialog.btn.configure"));
 			clickWith(button, List.of(new Pending("the answer to the lookup dialog", l -> lookup(l, answer))));
+			mustChange = false;
+		} else if (analysisTools != null && AnalysisTools.isExtensionEdit(edit)) {
+			// Version 6: an edit of the simulation extensions, which checks its own change (the extension list).
+			analysisTools.extensionEdit(this, dialog, sim, edit);
 			mustChange = false;
 		} else {
 			throw new IllegalArgumentException("an edit of the settings dialog the tool does not know: " + edit);
@@ -738,7 +789,7 @@ final class SimulationQuestions {
 	 * Brings @p c into view as a user does: the dialog's tab that holds it selected, the page of an inner tabbed pane
 	 * that holds it (the warnings page's Messages and Configuration), a collapsed section around it expanded.
 	 */
-	private static void bringIntoView(SimulationConfigDialog dialog, Component c) {
+	static void bringIntoView(SimulationConfigDialog dialog, Component c) {
 		JTabbedPane tabs = tabs(dialog);
 		Component child = c;
 		for (Container parent = parentOf(dialog, c); parent != null; child = parent, parent = parentOf(dialog, parent)) {
@@ -776,7 +827,7 @@ final class SimulationQuestions {
 	}
 
 	/** The unit @p unit chosen in the unit selector of @p spinner's model (a click on its popup's item). */
-	private static void chooseUnit(JSpinner spinner, DoubleModel model, String unit) {
+	static void chooseUnit(JSpinner spinner, DoubleModel model, String unit) {
 		UnitSelector selector = null;
 		for (Component c : components(spinner.getParent())) {
 			if (c instanceof UnitSelector s && s.getModel() == model) {
@@ -803,7 +854,7 @@ final class SimulationQuestions {
 	}
 
 	/** @p text parsed as the spinner's ExpressionParser does, in @p unit, converted to SI. */
-	private static double parse(Unit unit, String text) {
+	static double parse(Unit unit, String text) {
 		try {
 			return unit.fromUnit(new ExpressionParser().parse(text));
 		} catch (InvalidExpressionException e) {

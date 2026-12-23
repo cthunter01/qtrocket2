@@ -1,7 +1,7 @@
 #pragma once
 
 // Reading the references of the GUI's scenarios, tests/data/goldens/gui/<scenario>/
-// (tools/openrocket-gui-reference, whose README.md describes the files), of five schemas:
+// (tools/openrocket-gui-reference, whose README.md describes the files), of six schemas:
 // - version 1, the from-scratch scenario of Milestone 2 (gui/from-scratch/): a rocket designed
 //   from scratch, OpenRocket's GUI code run headless;
 // - version 2, the scenarios of the Motors & Configuration tab of Milestone 3
@@ -29,7 +29,17 @@
 //   view combo of a new window; every record also holds the design view (its view, ribbon and 3D
 //   view's size, the camera after a discrete action) and the design's and the application's 3D
 //   settings, and the load of the save its 3D document preferences (with the tool's fix of bug
-//   126).
+//   126);
+// - version 6, the scenario of the analysis tools of Milestone 7 (gui/analysis-tools/,
+//   kGuiAnalysisToolsScenario): the steps of version 4 (on version 4's design view, without the
+//   live 3D view) and the analysis tools: Tools > Custom expressions with the Expression Builder
+//   and its Operator and Variable Selectors, the simulation extensions in the settings dialog's
+//   answers (the "Add extension" menu, the configurators, a row's Configure and Delete), the
+//   Monte Carlo setup dialog closed without a run, Tools > Component analysis' conditions, and
+//   Tools > Rocket optimization with a stability optimization run and Apply optimization; every
+//   record also holds the custom expressions, every simulation's extensions and Monte Carlo
+//   settings, the design view's conditions of the CP and the open Tools dialog, and the load of
+//   the save its 3D document preferences (the tool's fix of bug 126 in File > Open too).
 // Each directory holds:
 // - scenario.json, the scenario: what a user does in the GUI, step by step, at the level of its
 //   actions (File > New or File > Open, a click on rows of the component tree, an add button, a
@@ -43,17 +53,18 @@
 //   the simulations tab showed and every simulation's options; in version 4 also the Design tab's
 //   questions and state) and the saved file as OpenRocket loads it (the lines of
 //   designFileState(), the masses and the length of massAndLength());
-// - in versions 4 and 5, decals/<name>: the decal images the save holds, copies of the files the
-//   scenario's textures choose (version 4) or of those the design it opens holds (version 5),
-//   which the loaders of the plain rocket.ork read next to it.
+// - in versions 4 to 6, decals/<name>: the decal images the save holds, copies of the files the
+//   scenario's textures choose (version 4) or of those the design it opens holds (versions 5 and
+//   6), which the loaders of the plain rocket.ork read next to it.
 // Test-only and Qt-free: from_scratch_reference_golden_tests.cpp,
 // flight_configurations_reference_golden_tests.cpp, simulations_reference_golden_tests.cpp,
-// design_tab_reference_golden_tests.cpp and design_view_3d_reference_golden_tests.cpp check the
-// files against each other and against QtRocket's loader; the GUI's exit tests drive the scenarios
-// and compare with the records.
+// design_tab_reference_golden_tests.cpp, design_view_3d_reference_golden_tests.cpp and
+// analysis_tools_reference_golden_tests.cpp check the files against each other and against
+// QtRocket's loader; the GUI's exit tests drive the scenarios and compare with the records.
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -98,6 +109,10 @@ inline constexpr std::string_view kGuiDesignTabScenario = "design-tab-edits";
 /// E7).
 inline constexpr std::string_view kGuiDesignView3DScenario = "design-view-3d";
 
+/// The scenario of version 6, the analysis tools (AnalysisToolsExitGolden, plan section 14.6
+/// "Interop", the user's U-M7-7).
+inline constexpr std::string_view kGuiAnalysisToolsScenario = "analysis-tools";
+
 /// The file @p path names in the source tree, a path relative to the repository's root with '/'
 /// between its names (the "file" of an open step:
 /// "tests/data/goldens/gui/from-scratch/rocket.ork"), composed name by name with operator/ (Windows
@@ -138,7 +153,8 @@ using GuiComponentPath = std::vector<GuiPathElement>;
 /// headless dialogs of versions 1 to 3: version 4's configuration dialog is OpenRocket's real one,
 /// and its TYPE, CHOOSE and CHECK set the fields of Save as's design information dialog only),
 /// and those of the Design tab, one of version 5 every kind of version 4 and those of the design
-/// view's 3D view (SELECT_VIEW to NEW_WINDOW).
+/// view's 3D view (SELECT_VIEW to NEW_WINDOW), one of version 6 every kind of version 4 and those
+/// of the analysis tools (CUSTOM_EXPRESSIONS to APPLY_OPTIMIZATION).
 enum class GuiStepKind
 {
     NEW,                ///< "new": File > New, a new design window; its sustainer is selected (v1)
@@ -200,6 +216,18 @@ enum class GuiStepKind
     KEY,                      ///< "key": "F" on the 3D view, "Escape" in the design view (v5)
     GRAPHICS,                 ///< "graphics": Edit > Preferences, the Graphics page (v5)
     NEW_WINDOW,               ///< "newWindow": File > New, the new window's view combo read (v5)
+    CUSTOM_EXPRESSIONS,   ///< "customExpressions": Tools > Custom expressions, its dialog open (v6)
+    NEW_EXPRESSION,       ///< "newExpression": New expression, the Expression Builder answered (v6)
+    EDIT_EXPRESSION,      ///< "editExpression": a row's Edit, the Expression Builder answered (v6)
+    DELETE_EXPRESSION,    ///< "deleteExpression": a row's Delete (v6)
+    MOVE_EXPRESSION,      ///< "moveExpression": a row's Up or Down (v6)
+    CLOSE,                ///< "close": the Close button of the open dialog of the Tools menu (v6)
+    LANDING_DISPERSION,   ///< "landingDispersion": the tab's Monte Carlo button, answered (v6)
+    COMPONENT_ANALYSIS,   ///< "componentAnalysis": Tools > Component analysis, answered (v6)
+    ROCKET_OPTIMIZATION,  ///< "rocketOptimization": Tools > Rocket optimization, open (v6)
+    OPTIMIZATION_SETUP,   ///< "optimizationSetup": the optimization dialog's settings (v6)
+    START_OPTIMIZATION,   ///< "startOptimization": its Start optimization, the run to its end (v6)
+    APPLY_OPTIMIZATION,   ///< "applyOptimization": its Apply optimization (v6)
 };
 
 /// The "step" name of @p kind ("new", "editPoint", "selectCells", ...).
@@ -226,6 +254,18 @@ enum class GuiStepKind
 /// Whether @p kind is a step of the design view's 3D view that version 5 adds (SELECT_VIEW to
 /// NEW_WINDOW: the tool's Scenario.VIEW_KINDS).
 [[nodiscard]] bool isGuiViewStep(GuiStepKind kind) noexcept;
+
+/// Whether @p kind is a step of the analysis tools that version 6 adds (CUSTOM_EXPRESSIONS to
+/// APPLY_OPTIMIZATION: the tool's Scenario.ANALYSIS_KINDS).
+[[nodiscard]] bool isGuiAnalysisStep(GuiStepKind kind) noexcept;
+
+/// Whether @p kind is a step of version 6 done in the open custom expressions dialog
+/// (NEW_EXPRESSION, EDIT_EXPRESSION, DELETE_EXPRESSION, MOVE_EXPRESSION; CLOSE closes it).
+[[nodiscard]] bool isGuiCustomExpressionsDialogStep(GuiStepKind kind) noexcept;
+
+/// Whether @p kind is a step of version 6 done in the open Rocket optimization dialog
+/// (OPTIMIZATION_SETUP, START_OPTIMIZATION, APPLY_OPTIMIZATION; CLOSE closes it).
+[[nodiscard]] bool isGuiOptimizationDialogStep(GuiStepKind kind) noexcept;
 
 /// The entries of the design view's view combo by their texts, in its order without the separator
 /// (RocketPanel.VIEW_TYPE.toString(), messages.properties RocketPanel.FigTypeAct.*): the three 2D
@@ -350,7 +390,8 @@ struct GuiMotor
 /// The question an operation of a tab asks: the first six the Motors & Configuration tab's
 /// (version 2), SIMULATION to LOOKUP the Flight simulations tab's (version 3; CONFIRM and
 /// OPEN_FILE also the Design tab's, version 4), COLOR to SAVE_FILE the Design tab's (version 4),
-/// GRAPHICS the Graphics preference page's (version 5).
+/// GRAPHICS the Graphics preference page's (version 5), EXPRESSION_BUILDER to COMPONENT_ANALYSIS
+/// the analysis tools' (version 6; CONFIGURATOR inside the settings dialog's answer).
 enum class GuiQuestionKind
 {
     MOTOR,                ///< "motor": the motor chooser
@@ -374,6 +415,12 @@ enum class GuiQuestionKind
     EXPORT_DECALS,        ///< "exportDecals": ExportDecalSelectionDialog (v4)
     SAVE_FILE,            ///< "saveFile": the decal export's save chooser (v4)
     GRAPHICS,             ///< "graphics": the Graphics page of the Preferences (v5)
+    EXPRESSION_BUILDER,   ///< "expressionBuilder": ExpressionBuilderDialog (v6)
+    OPERATOR_SELECTOR,    ///< "operatorSelector": the builder's OperatorSelector (v6)
+    VARIABLE_SELECTOR,    ///< "variableSelector": the builder's VariableSelector (v6)
+    CONFIGURATOR,         ///< "configurator": an extension's configurator (v6)
+    LANDING_DISPERSION,   ///< "landingDispersion": the Monte Carlo setup dialog (v6)
+    COMPONENT_ANALYSIS,   ///< "componentAnalysis": the component analysis dialog's General tab (v6)
 };
 
 /// The "question" name of @p kind ("motor", "ignition", ...).
@@ -563,15 +610,52 @@ struct GuiLookupAnswer
 /// What an edit of the settings dialog does.
 enum class GuiSettingsEditKind
 {
-    FIELD,          ///< "field": a spinner, check box or combo box by its Java property
-    NAME,           ///< "name": the name field set to the text
-    CONFIGURATION,  ///< "configuration": the configuration box's item of a row
-    TAB,            ///< "tab": a click on a tab of the dialog
-    WIND_MODEL,     ///< "windModel": the wind model's radio button
-    RANDOM_SEED,    ///< "randomSeed": "Fixed random seed" and its field
-    DEFAULTS,       ///< "defaults": "Reset to default" or "Save as default" of a page
-    WIND_LEVELS,    ///< "windLevels": "Edit levels", the wind editor answered
-    LOOKUP,         ///< "lookup": "Configure..." of the aerodynamic data, the dialog answered
+    FIELD,                ///< "field": a spinner, check box or combo box by its Java property
+    NAME,                 ///< "name": the name field set to the text
+    CONFIGURATION,        ///< "configuration": the configuration box's item of a row
+    TAB,                  ///< "tab": a click on a tab of the dialog
+    WIND_MODEL,           ///< "windModel": the wind model's radio button
+    RANDOM_SEED,          ///< "randomSeed": "Fixed random seed" and its field
+    DEFAULTS,             ///< "defaults": "Reset to default" or "Save as default" of a page
+    WIND_LEVELS,          ///< "windLevels": "Edit levels", the wind editor answered
+    LOOKUP,               ///< "lookup": "Configure..." of the aerodynamic data, the dialog answered
+    EXTENSION_MENU,       ///< "extensionMenu": an item of "Add extension", its configurator (v6)
+    CONFIGURE_EXTENSION,  ///< "configureExtension": a row's Configure, its configurator (v6)
+    DELETE_EXTENSION,     ///< "deleteExtension": a row's Delete (v6)
+};
+
+/// The fields of the extensions' configurators by their models' property names (the DoubleModel's
+/// or IntegerModel's valueName, QtRocket's object names): Air-start's, Roll Control's (its fin
+/// set name "finSetName", the one text field, first) and Stop Simulation's, in that order.
+inline constexpr std::array<std::string_view, 12> kGuiConfiguratorFields{
+    "LaunchAltitude", "LaunchVelocity", "finSetName", "StartTime", "SetPoint",
+    "FinRate",        "MaxFinAngle",    "KP",         "KI",        "ReportRate",
+    "StopStep",       "StopTime"};
+
+/// The fields of kGuiConfiguratorFields whose spinner is an IntegerModel's (Stop Simulation's
+/// counts: an integer typed, no unit selector).
+inline constexpr std::array<std::string_view, 3> kGuiConfiguratorCountFields{
+    "ReportRate", "StopStep", "StopTime"};
+
+/// One edit of a configurator: the field (one of kGuiConfiguratorFields), the text typed, and the
+/// unit chosen in the field's unit selector first (nullopt: the unit it shows; never for the fin
+/// set name and the counts).
+struct GuiConfiguratorEdit
+{
+    std::string                field;
+    std::string                text;
+    std::optional<std::string> unit;
+
+    friend bool operator==(const GuiConfiguratorEdit&, const GuiConfiguratorEdit&) = default;
+};
+
+/// The answer to an extension's configurator: its edits in order and its button, "close".
+struct GuiConfiguratorAnswer
+{
+    std::vector<GuiConfiguratorEdit> edits;
+    std::string                      button;
+
+    friend bool operator==(const GuiConfiguratorAnswer&, const GuiConfiguratorAnswer&) = default;
 };
 
 /// How a field of the settings dialog is set: a spinner (a number typed, after a unit chosen in
@@ -689,9 +773,22 @@ struct GuiSettingsEdit
     GuiWindEditorAnswer windLevels;
     /// lookup: the lookup dialog's answer.
     GuiLookupAnswer lookup;
+    /// Version 6. extensionMenu: the texts of the "Add extension" menu's submenus and item from
+    /// its top (["Launch conditions", "Air-start"], ["Copy extension", <a simulation's name>,
+    /// <its extension's name>]).
+    std::vector<std::string> extensionPath;
+    /// configureExtension, deleteExtension: the extensions' row (0 the first).
+    int extensionRow{0};
+    /// extensionMenu, configureExtension: the answer to the configurator that opens (nullopt for
+    /// an item whose extension has none).
+    std::optional<GuiConfiguratorAnswer> configurator;
 
     friend bool operator==(const GuiSettingsEdit&, const GuiSettingsEdit&) = default;
 };
+
+/// Whether @p edit is an edit of the simulation extensions (version 6: extensionMenu,
+/// configureExtension, deleteExtension).
+[[nodiscard]] bool isGuiExtensionEdit(const GuiSettingsEdit& edit) noexcept;
 
 /// The answer to the settings dialog (New and Edit simulation): its edits in order, its button
 /// ("ok" or "cancel"), the run dialog's button exactly when OK runs simulations ("cancel", the
@@ -1064,6 +1161,158 @@ struct GuiGraphicsAnswer
     friend bool operator==(const GuiGraphicsAnswer&, const GuiGraphicsAnswer&) = default;
 };
 
+// ------------------------------------------------------- the steps of version 6
+//
+// The steps of the analysis tools (README.md of the tool, "Version 6"), as the tool's Scenario,
+// AnalysisTools, MonteCarloSetup, ComponentAnalysisConditions and RocketOptimization take them:
+// each answer with exactly the members its dialog takes, applied in the order of its members here.
+
+/// The window names of the open dialogs of the Tools menu (a record's "open").
+inline constexpr std::string_view kGuiCustomExpressionsWindow = "CustomExpressionDialog";
+inline constexpr std::string_view kGuiOptimizationWindow      = "GeneralOptimizationDialog";
+
+/// What an edit of the Expression Builder's expression field does.
+enum class GuiExpressionEditKind
+{
+    TEXT,      ///< "text": the field's whole text selected and the text typed over it
+    TYPE,      ///< "type": the text typed at the field's caret
+    OPERATOR,  ///< "operator": Insert Operator, the selector's row of the operator, Insert
+    VARIABLE,  ///< "variable": Insert Variable, the selector's row of the symbol, Insert
+};
+
+/// One edit of the expression field: its kind and its text (the text typed; the operator as the
+/// Operator Selector's first column shows it, "*", "abs()"; the variable's symbol, "h").
+struct GuiExpressionEdit
+{
+    GuiExpressionEditKind kind{GuiExpressionEditKind::TYPE};
+    std::string           text;
+
+    friend bool operator==(const GuiExpressionEdit&, const GuiExpressionEdit&) = default;
+};
+
+/// The answer to the Expression Builder (New expression, a row's Edit): the texts typed over the
+/// name, symbol and unit fields (nullopt: left as they show), the expression field's edits in
+/// order, and the button, "ok" or "cancel".
+struct GuiExpressionBuilderAnswer
+{
+    std::optional<std::string>     name;
+    std::optional<std::string>     symbol;
+    std::optional<std::string>     unit;
+    std::vector<GuiExpressionEdit> expression;
+    std::string                    button;
+
+    friend bool operator==(const GuiExpressionBuilderAnswer&,
+                           const GuiExpressionBuilderAnswer&) = default;
+};
+
+/// The parameters of the Monte Carlo setup dialog's table by the saver's names
+/// (OpenRocketSaver.enumToXMLName(), QtRocket's orkName()), in its order (MonteCarloParameter):
+/// what a Monte Carlo edit names a row by.
+inline constexpr std::array<std::string_view, 13> kGuiMonteCarloParameters{
+    "windspeed",     "winddirection", "airdensity",     "launchguideangle", "launchguidedirection",
+    "totalmass",     "cgaxial",       "axialdrag",      "normalforce",      "thrust",
+    "ignitiondelay", "recoverydrag",  "deploymentdelay"};
+
+/// The distributions by the saver's names, in their order (MonteCarloDistribution).
+inline constexpr std::array<std::string_view, 3> kGuiMonteCarloDistributions{"normal", "uniform",
+                                                                             "lognormal"};
+
+/// One edit of the Monte Carlo setup dialog's "Input spreads" table: the row's parameter (one of
+/// kGuiMonteCarloParameters) and exactly one of the distribution chosen in its Distribution cell
+/// (one of kGuiMonteCarloDistributions) and the text typed into its Spread cell (in the row's
+/// unit).
+struct GuiMonteCarloEdit
+{
+    std::string                parameter;
+    std::optional<std::string> distribution;
+    std::optional<std::string> spread;
+
+    friend bool operator==(const GuiMonteCarloEdit&, const GuiMonteCarloEdit&) = default;
+};
+
+/// The answer to the Monte Carlo setup dialog (the tab's Monte Carlo button): the run count typed
+/// into "Dispersed runs", the seed typed over "Master seed" (nullopt: left as it shows), the
+/// table's edits in order, and the button, "close" (no analysis runs).
+struct GuiLandingDispersionAnswer
+{
+    std::optional<std::string>     runs;
+    std::optional<std::string>     seed;
+    std::vector<GuiMonteCarloEdit> edits;
+    std::string                    button;
+
+    friend bool operator==(const GuiLandingDispersionAnswer&,
+                           const GuiLandingDispersionAnswer&) = default;
+};
+
+/// The conditions of the component analysis dialog's General tab by their models' properties, in
+/// its order: the wind direction, the angle of attack, the Mach number and the roll rate.
+inline constexpr std::array<std::string_view, 4> kGuiConditionFields{"Theta", "AOA", "Mach",
+                                                                     "RollRate"};
+
+/// One edit of the General tab: the Worst toggle clicked into @c worst, or a condition (@c field,
+/// one of kGuiConditionFields) typed after its unit chosen.
+struct GuiConditionEdit
+{
+    std::optional<bool> worst;
+    std::string         field;
+    std::string         text;
+    std::string         unit;
+
+    friend bool operator==(const GuiConditionEdit&, const GuiConditionEdit&) = default;
+};
+
+/// The answer to Tools > Component analysis: its General tab's edits in order and its button,
+/// "close" (the step opens the dialog, answers it and closes it).
+struct GuiComponentAnalysisAnswer
+{
+    std::vector<GuiConditionEdit> edits;
+    std::string                   button;
+
+    friend bool operator==(const GuiComponentAnalysisAnswer&,
+                           const GuiComponentAnalysisAnswer&) = default;
+};
+
+/// The goals of the Rocket optimization dialog by their ids (GeneralOptimizationDialog's GOAL_*).
+inline constexpr std::array<std::string_view, 3> kGuiOptimizationGoals{"maximize", "minimize",
+                                                                       "seek"};
+
+/// What an edit of the Rocket optimization dialog's settings does.
+enum class GuiOptimizationEditKind
+{
+    ADD_MODIFIER,       ///< "addModifier": the tree's node of a component's modifier, then Add
+    RANGE,              ///< "range": a Minimum or Maximum cell of the table typed
+    SIMULATION,         ///< "simulation": the "Optimize simulation:" box's item
+    PARAMETER,          ///< "parameter": the "Optimized value:" box's item
+    GOAL,               ///< "goal": the "Optimization goal:" box's item by its id
+    SEEK,               ///< "seek": the sought value typed after its unit chosen
+    MINIMUM_STABILITY,  ///< "minimumStability": its box clicked, or its spinner typed
+    MAXIMUM_STABILITY,  ///< "maximumStability": its box clicked, or its spinner typed
+};
+
+/// One edit of the Rocket optimization dialog, with the members of its kind (the others keep
+/// their defaults).
+struct GuiOptimizationEdit
+{
+    GuiOptimizationEditKind kind{GuiOptimizationEditKind::ADD_MODIFIER};
+    /// addModifier: the component (a component path) and the modifier's name as the tree shows it
+    /// ("Length").
+    GuiComponentPath component;
+    std::string      modifier;
+    /// range: the table's row (0 the first) and its column, "min" or "max".
+    int         row{0};
+    std::string column;
+    /// range, seek, a stability spinner: the text typed; seek and a stability spinner: the unit
+    /// chosen first.
+    std::string text;
+    std::string unit;
+    /// simulation, parameter: the box's item; goal: one of kGuiOptimizationGoals.
+    std::string item;
+    /// A stability box: the state it is clicked into (nullopt for its spinner).
+    std::optional<bool> checked;
+
+    friend bool operator==(const GuiOptimizationEdit&, const GuiOptimizationEdit&) = default;
+};
+
 /// A click on a cell of the current sub-tab's table (selectCells).
 struct GuiCell
 {
@@ -1148,12 +1397,24 @@ struct GuiScenarioStep
     std::string key;
     /// graphics: the Graphics page's edits and button.
     std::optional<GuiGraphicsAnswer> graphics;
+    /// Version 6. editExpression, deleteExpression, moveExpression name their row (0 the first,
+    /// the document's order) in @c row. newExpression, editExpression: the Expression Builder's
+    /// answer.
+    std::optional<GuiExpressionBuilderAnswer> builder;
+    /// moveExpression: "up" or "down".
+    std::string direction;
+    /// landingDispersion: the Monte Carlo setup dialog's answer.
+    std::optional<GuiLandingDispersionAnswer> landingDispersion;
+    /// componentAnalysis: the component analysis dialog's answer.
+    std::optional<GuiComponentAnalysisAnswer> componentAnalysis;
+    /// optimizationSetup: the Rocket optimization dialog's edits, in order (at least one).
+    std::vector<GuiOptimizationEdit> optimizationEdits;
 };
 
 /// The scenario of scenario.json.
 struct GuiScenario
 {
-    /// 1, 2, 3, 4 or 5.
+    /// 1, 2, 3, 4, 5 or 6.
     int                          schemaVersion{1};
     std::string                  title;
     std::vector<GuiScenarioStep> steps;
@@ -1186,7 +1447,23 @@ struct GuiScenario
 /// through guiSelectionAfterClick() where the scenario tells it), the Graphics page's Cancel (bug
 /// 123) and a drag sensitivity outside kGuiDragSensitivityMinimum to kGuiDragSensitivityMaximum
 /// (bug 124). The tool checks the rest at run time (a zoom level the selector shows already, a
-/// click after which OpenRocket's selection differs from QtRocket's rules, bug 120).
+/// click after which OpenRocket's selection differs from QtRocket's rules, bug 120). In version 6
+/// (on version 4's design view: the steps of version 5 are none of its, nor View settings' 3D
+/// controls) also the steps of the analysis tools and the settings dialog's edits of the
+/// simulation extensions (as the tool's Scenario, AnalysisTools, MonteCarloSetup,
+/// ComponentAnalysisConditions and RocketOptimization take them), and the rules the scenario
+/// shows without OpenRocket: a dialog of the Tools menu (Custom expressions, Rocket optimization)
+/// takes its own steps only while it is open, and they need it open; the Monte Carlo button needs
+/// the window's tab "simulations"; the Expression Builder's OK after an insertion not followed by
+/// a typed character (bug 148), with a symbol of other than ASCII letters and '_' (bug 147) or
+/// named like a function (bug 146), or with '&', '<' or '>' in a name, unit or typed expression
+/// (bug 153); Up on the first row; a log-normal distribution on an additive parameter; Worst left
+/// on, or the wind direction not typed, at the component analysis' Close; Start without a chosen
+/// modifier; a range or a stability limit changed after a run in the dialog (bug 164); the
+/// settings dialog's Cancel after an edit of the extensions (QtRocket's Cancel undoes it,
+/// OpenRocket's keeps it) and an undo or a redo after one (bug 137). The tool checks the rest at
+/// run time (the rows and the types of the design: bugs 144, 145, 162, 163, 167; a value outside
+/// a field's bounds; a step that changes nothing).
 [[nodiscard]] Result<GuiScenario> parseGuiScenario(std::string_view text);
 
 /// The files the answers of @p scenario name (the wind imports' and the lookup dialog's file
@@ -1210,6 +1487,14 @@ struct GuiScenario
 /// the record's designView.doubleClick, no question; View settings' 3D colours ask the colour
 /// chooser as the 2D ones).
 [[nodiscard]] std::vector<GuiQuestionKind> guiDesignStepQuestions(const GuiScenarioStep& step);
+
+/// The kinds of the questions the answer of @p step asks, in the order they open, for a step of
+/// the analysis tools (version 6; none for another step): the Expression Builder of New expression
+/// and Edit, then per edit of its expression the Operator or the Variable Selector; the Monte
+/// Carlo setup dialog; the component analysis dialog. The configurators of the settings dialog's
+/// edits of the extensions are guiSimulationStepQuestions()'s (after the settings dialog, one per
+/// edit that answers one, before the run dialog).
+[[nodiscard]] std::vector<GuiQuestionKind> guiAnalysisStepQuestions(const GuiScenarioStep& step);
 
 /// The state of the Undo or Redo action: its text ("Undo (Add Nose Cone)") and whether it is
 /// enabled.
@@ -1247,19 +1532,53 @@ struct GuiConfigTabState
     friend bool operator==(const GuiConfigTabState&, const GuiConfigTabState&) = default;
 };
 
+/// A row of the simulation options tab's extensions (version 6): its label (the extension's name)
+/// and its buttons by their icons, "configure", "help", "delete".
+struct GuiExtensionRowState
+{
+    std::string              name;
+    std::vector<std::string> buttons;
+
+    friend bool operator==(const GuiExtensionRowState&, const GuiExtensionRowState&) = default;
+};
+
+/// A submenu of "Copy extension" (version 6): its simulation's name and its items' texts (the
+/// simulation's extensions' names).
+struct GuiCopyMenuState
+{
+    std::string              simulation;
+    std::vector<std::string> extensions;
+
+    friend bool operator==(const GuiCopyMenuState&, const GuiCopyMenuState&) = default;
+};
+
+/// What the simulation options tab showed of the extensions (version 6): the rows, the line shown
+/// without extensions ("No simulation extensions defined"; nullopt with some), and the "Copy
+/// extension" submenu (nullopt while no simulation has an extension).
+struct GuiExtensionsPanelState
+{
+    std::vector<GuiExtensionRowState>            rows;
+    std::optional<std::string>                   empty;
+    std::optional<std::vector<GuiCopyMenuState>> copyMenu;
+
+    friend bool operator==(const GuiExtensionsPanelState&,
+                           const GuiExtensionsPanelState&) = default;
+};
+
 /// What the settings dialog showed (version 3): its title (with "* " once the simulation
 /// changed), the name field, the configuration box's item, the status label (OpenRocket's HTML),
 /// the current tab's id, every tab, and the multi-simulation edit's label (nullopt in a single
-/// edit).
+/// edit); in version 6 also the simulation options tab's extensions (nullopt before).
 struct GuiSettingsDialogState
 {
-    std::string                    title;
-    std::string                    name;
-    std::string                    configuration;
-    std::string                    status;
-    std::string                    tab;
-    std::vector<GuiConfigTabState> tabs;
-    std::optional<std::string>     multiSimEdit;
+    std::string                            title;
+    std::string                            name;
+    std::string                            configuration;
+    std::string                            status;
+    std::string                            tab;
+    std::vector<GuiConfigTabState>         tabs;
+    std::optional<std::string>             multiSimEdit;
+    std::optional<GuiExtensionsPanelState> extensions;
 
     friend bool operator==(const GuiSettingsDialogState&, const GuiSettingsDialogState&) = default;
 };
@@ -1412,7 +1731,7 @@ struct GuiDisplaySettingsState
     std::vector<int> text;
     bool             resetBackground{false};
     bool             resetText{false};
-    /// Version 5: the 3D rows, "3D Rendering" and the Advanced tab (nullopt in version 4).
+    /// Version 5: the 3D rows, "3D Rendering" and the Advanced tab (nullopt in versions 4 and 6).
     std::optional<GuiDisplay3DState> view3D;
 
     friend bool operator==(const GuiDisplaySettingsState&,
@@ -1440,6 +1759,99 @@ struct GuiGraphicsPageState
     bool                                                 sensitivityEnabled{false};
 
     friend bool operator==(const GuiGraphicsPageState&, const GuiGraphicsPageState&) = default;
+};
+
+/// What the Expression Builder showed (version 6): the texts of its name, symbol, unit and
+/// expression fields, its three LEDs ("OK" green or "Bad" red: the name's, the unit's, which
+/// stands for the symbol and the unit, and the expression's) and whether OK is enabled.
+struct GuiExpressionBuilderState
+{
+    std::string name;
+    std::string symbol;
+    std::string unit;
+    std::string expression;
+    std::string nameLed;
+    std::string unitLed;
+    std::string expressionLed;
+    bool        ok{false};
+
+    friend bool operator==(const GuiExpressionBuilderState&,
+                           const GuiExpressionBuilderState&) = default;
+};
+
+/// What the Operator or Variable Selector showed (version 6): its table's row count, the selected
+/// row's inserted text (the operator, the symbol; nullopt while none is selected) and whether
+/// Insert is enabled.
+struct GuiSelectorState
+{
+    int                        rows{0};
+    std::optional<std::string> selected;
+    bool                       insertEnabled{false};
+
+    friend bool operator==(const GuiSelectorState&, const GuiSelectorState&) = default;
+};
+
+/// A field of a configurator (version 6), in the dialog's order: a number row's property (one of
+/// kGuiConfiguratorFields), its model's value (SI, Java's Double.toString, or the integer) and the
+/// unit its selector shows (nullopt for a count); or the fin set name ("finSetName") and its text.
+struct GuiConfiguratorFieldState
+{
+    std::string                field;
+    std::optional<std::string> value;
+    std::optional<std::string> unit;
+    std::optional<std::string> text;
+
+    friend bool operator==(const GuiConfiguratorFieldState&,
+                           const GuiConfiguratorFieldState&) = default;
+};
+
+/// A row of the Monte Carlo setup dialog's "Input spreads" table (version 6): its parameter and
+/// distribution by the saver's names, its spread in its unit (Java's Double.toString) and the
+/// unit.
+struct GuiDispersionRowState
+{
+    std::string parameter;
+    std::string distribution;
+    std::string spread;
+    std::string unit;
+
+    friend bool operator==(const GuiDispersionRowState&, const GuiDispersionRowState&) = default;
+};
+
+/// What the Monte Carlo setup dialog showed (version 6): the run count, the seed field's text
+/// (nullopt in the dialog as it opened over a simulation without settings: a random seed) and the
+/// table's rows in the parameters' order.
+struct GuiLandingDispersionState
+{
+    int                                runs{0};
+    std::optional<std::string>         seed;
+    std::vector<GuiDispersionRowState> rows;
+
+    friend bool operator==(const GuiLandingDispersionState&,
+                           const GuiLandingDispersionState&) = default;
+};
+
+/// A condition of the component analysis dialog's General tab (version 6): its property (one of
+/// kGuiConditionFields), its model's value (SI, Java's Double.toString) and its unit.
+struct GuiConditionFieldState
+{
+    std::string field;
+    std::string value;
+    std::string unit;
+
+    friend bool operator==(const GuiConditionFieldState&, const GuiConditionFieldState&) = default;
+};
+
+/// What the component analysis dialog's General tab showed (version 6): the Worst toggle and the
+/// conditions in its order (the wind direction left out while Worst is on: its value is the
+/// worst CP's, last-bit noise).
+struct GuiComponentAnalysisState
+{
+    bool                                worst{false};
+    std::vector<GuiConditionFieldState> fields;
+
+    friend bool operator==(const GuiComponentAnalysisState&,
+                           const GuiComponentAnalysisState&) = default;
 };
 
 /// A question as it opened, with the members of its kind (the others keep their defaults). Every
@@ -1523,6 +1935,22 @@ struct GuiQuestion
     /// Version 5. The Graphics page as it opened and as its edits left it.
     GuiGraphicsPageState graphicsShown;
     GuiGraphicsPageState graphicsAnswered;
+    /// Version 6. The Expression Builder as it opened and as its answer left it (before its
+    /// button).
+    GuiExpressionBuilderState builderShown;
+    GuiExpressionBuilderState builderAnswered;
+    /// The Operator or Variable Selector as it opened and as the click on its row left it.
+    GuiSelectorState selectorShown;
+    GuiSelectorState selectorAnswered;
+    /// A configurator's fields as it opened and as its answer left them.
+    std::vector<GuiConfiguratorFieldState> configuratorShown;
+    std::vector<GuiConfiguratorFieldState> configuratorAnswered;
+    /// The Monte Carlo setup dialog as it opened and as its answer left it.
+    GuiLandingDispersionState dispersionShown;
+    GuiLandingDispersionState dispersionAnswered;
+    /// The component analysis dialog's General tab as it opened and as its answer left it.
+    GuiComponentAnalysisState conditionsShown;
+    GuiComponentAnalysisState conditionsAnswered;
 };
 
 /// A motor cell as the table's renderer draws it: the motor's text ("4× H148R-0", "None"), the
@@ -1802,6 +2230,195 @@ struct GuiDesignViewState
 [[nodiscard]] std::map<std::string, std::string, std::less<>> guiDesignViewDocumentPreferences(
     const DocumentPreferences& preferences);
 
+/// A custom expression of the document (version 6), as OpenRocket's saver writes it: its name,
+/// symbol, unit and expression, the texts as they are.
+struct GuiCustomExpressionState
+{
+    std::string name;
+    std::string symbol;
+    std::string unit;
+    std::string expression;
+
+    friend bool operator==(const GuiCustomExpressionState&,
+                           const GuiCustomExpressionState&) = default;
+};
+
+/// An entry of an extension's configuration (version 6), as OpenRocket's saver writes it without
+/// explicit number types (writeEntry()): its key (empty for an element of a list), its type
+/// ("boolean", "number", "string" or "list") and its text (Java's toString of the value: "250.0"
+/// for a Double, "20" for an Integer; a string unescaped), or a list's elements.
+struct GuiConfigEntryState
+{
+    std::string                      key;
+    std::string                      type;
+    std::string                      value;
+    std::vector<GuiConfigEntryState> elements;
+
+    friend bool operator==(const GuiConfigEntryState&, const GuiConfigEntryState&) = default;
+};
+
+/// An extension of a simulation (version 6): its id and its configuration's entries in the
+/// configuration's order.
+struct GuiExtensionState
+{
+    std::string                      id;
+    std::vector<GuiConfigEntryState> config;
+
+    friend bool operator==(const GuiExtensionState&, const GuiExtensionState&) = default;
+};
+
+/// An uncertainty of a simulation's Monte Carlo settings (version 6), as the saver writes it: the
+/// parameter and the distribution by the saver's names, the spread in SI units (Java's
+/// Double.toString).
+struct GuiUncertaintyState
+{
+    std::string parameter;
+    std::string distribution;
+    std::string spread;
+
+    friend bool operator==(const GuiUncertaintyState&, const GuiUncertaintyState&) = default;
+};
+
+/// A simulation's Monte Carlo settings (version 6), as the saver writes them: the run count, the
+/// seed and the uncertainties of the parameters that have one, in the parameters' order.
+struct GuiDispersionSettingsState
+{
+    int                              runs{0};
+    std::int64_t                     seed{0};
+    std::vector<GuiUncertaintyState> uncertainties;
+
+    friend bool operator==(const GuiDispersionSettingsState&,
+                           const GuiDispersionSettingsState&) = default;
+};
+
+/// The design view's conditions of its CP (version 6), which the component analysis sets and the
+/// design view keeps (RocketPanel.getCPAOA() ..., QtRocket's DesignPhysics cpAOA() ...): each in SI
+/// units as Java's Double.toString writes it, "NaN" for one no component analysis has set.
+struct GuiCpConditionsState
+{
+    std::string aoa;
+    std::string theta;
+    std::string mach;
+    std::string rollRate;
+
+    friend bool operator==(const GuiCpConditionsState&, const GuiCpConditionsState&) = default;
+};
+
+/// A row of the custom expressions dialog (version 6): its name's and symbol's labels as shown
+/// (with OpenRocket's space on each side), its unit selector's text, and whether its Up and Down
+/// buttons are shown.
+struct GuiCustomExpressionRowState
+{
+    std::string name;
+    std::string symbol;
+    std::string unit;
+    bool        up{false};
+    bool        down{false};
+
+    friend bool operator==(const GuiCustomExpressionRowState&,
+                           const GuiCustomExpressionRowState&) = default;
+};
+
+/// What the custom expressions dialog showed (version 6, while it is open): its title and rows.
+struct GuiCustomExpressionsDialogState
+{
+    std::string                              title;
+    std::vector<GuiCustomExpressionRowState> rows;
+
+    friend bool operator==(const GuiCustomExpressionsDialogState&,
+                           const GuiCustomExpressionsDialogState&) = default;
+};
+
+/// A row of the Rocket optimization dialog's "Parameters to optimize" table (version 6): its
+/// Parameter cell ("Nose Cone: Length"), its Current, Minimum and Maximum in the row's unit
+/// (Java's Double.toString) and the unit.
+struct GuiOptimizationModifierState
+{
+    std::string parameter;
+    std::string current;
+    std::string min;
+    std::string max;
+    std::string unit;
+
+    friend bool operator==(const GuiOptimizationModifierState&,
+                           const GuiOptimizationModifierState&) = default;
+};
+
+/// A value of the Rocket optimization dialog with its unit (version 6): the sought value or a
+/// stability limit (its box's state; the sought value has none), the value in SI units (metres
+/// for a stability in calibers; Java's Double.toString).
+struct GuiOptimizationValueState
+{
+    bool        checked{false};
+    std::string value;
+    std::string unit;
+
+    friend bool operator==(const GuiOptimizationValueState&,
+                           const GuiOptimizationValueState&) = default;
+};
+
+/// What the Rocket optimization dialog showed (version 6, while it is open): its title, the
+/// chosen modifiers' rows, the boxes' items (the goal by its id), the sought value (nullopt while
+/// it is not shown), the stability limits, the texts of "Best value:", "Step count:" and "Step
+/// size:" (not "Evaluations:", whose count depends on OpenRocket's threads), the Start toggle's
+/// text and state, and whether Plot path and Save path are enabled.
+struct GuiOptimizationDialogState
+{
+    std::string                               title;
+    std::vector<GuiOptimizationModifierState> modifiers;
+    std::string                               simulation;
+    std::string                               parameter;
+    std::string                               goal;
+    std::optional<GuiOptimizationValueState>  seek;
+    GuiOptimizationValueState                 minimumStability;
+    GuiOptimizationValueState                 maximumStability;
+    std::string                               bestValue;
+    std::string                               stepCount;
+    std::string                               stepSize;
+    std::string                               startText;
+    bool                                      startSelected{false};
+    bool                                      plotPath{false};
+    bool                                      savePath{false};
+
+    friend bool operator==(const GuiOptimizationDialogState&,
+                           const GuiOptimizationDialogState&) = default;
+};
+
+/// What the analysis tools leave after a step (version 6): the document's custom expressions,
+/// every simulation's extensions and Monte Carlo settings (nullopt for a simulation without),
+/// the design view's conditions of the CP and its figure's rotation (radians, Java's
+/// Double.toString), and the open dialog of the Tools menu (nullopt while it is closed).
+struct GuiAnalysisToolsState
+{
+    std::vector<GuiCustomExpressionState>                  customExpressions;
+    std::vector<std::vector<GuiExtensionState>>            simulationExtensions;
+    std::vector<std::optional<GuiDispersionSettingsState>> landingDispersionSettings;
+    GuiCpConditionsState                                   cpConditions;
+    std::string                                            figureRotation;
+    std::optional<GuiCustomExpressionsDialogState>         customExpressionsDialog;
+    std::optional<GuiOptimizationDialogState>              optimizationDialog;
+
+    friend bool operator==(const GuiAnalysisToolsState&, const GuiAnalysisToolsState&) = default;
+};
+
+/// The custom expressions of @p document as a record of version 6 holds them, in its order.
+[[nodiscard]] std::vector<GuiCustomExpressionState> guiCustomExpressions(
+    const OpenRocketDocument& document);
+
+/// The extensions of every simulation of @p document as a record of version 6 holds them, in its
+/// order: each one's id and the entries of its configuration, as QtRocket's saver writes them
+/// (SimulationSaver's saveExtensions(), OpenRocket's writeEntry() without explicit number types:
+/// a Boolean "true", an Integer "20", a Double in Java's Double.toString, "250.0").
+[[nodiscard]] std::vector<std::vector<GuiExtensionState>> guiSimulationExtensions(
+    const OpenRocketDocument& document);
+
+/// The Monte Carlo settings of every simulation of @p document as a record of version 6 holds
+/// them, in its order (nullopt for a simulation without): as QtRocket's saver writes
+/// <landingdispersion> (the parameters' and distributions' orkName(), the spread in Java's
+/// Double.toString).
+[[nodiscard]] std::vector<std::optional<GuiDispersionSettingsState>> guiLandingDispersionSettings(
+    const OpenRocketDocument& document);
+
 /// What a step left in OpenRocket's GUI.
 struct GuiStepRecord
 {
@@ -1842,6 +2459,9 @@ struct GuiStepRecord
     /// Version 5: the design view and its 3D view, the design's and the application's 3D settings
     /// after the step.
     std::optional<GuiDesignViewState> designView;
+    /// Version 6: what the analysis tools leave (the open dialog of the Tools menu is also the
+    /// record's window: kGuiCustomExpressionsWindow, kGuiOptimizationWindow).
+    std::optional<GuiAnalysisToolsState> analysisTools;
 };
 
 /// What OpenRocket's start-up loaded (version 2): motor sets, motors and component presets.
@@ -1855,7 +2475,7 @@ struct GuiStartup
 /// The reference of state.json.
 struct GuiReference
 {
-    /// 1, 2, 3, 4 or 5.
+    /// 1, 2, 3, 4, 5 or 6.
     int         schemaVersion{1};
     std::string openRocketCommit;
     std::string openRocketVersion;
@@ -1887,10 +2507,10 @@ struct GuiReference
     /// "<name>=<value>".
     std::vector<std::string> loadedLines;
     std::vector<std::string> loadedNumbers;
-    /// Version 5: the design's 3D document preferences as the load gives them (with the tool's fix
-    /// of bug 126), as GuiDesignViewState::documentPreferences, and the tool's fixes the load
-    /// shows (bug 126: OpenRocket's loader drops every document preference of the type integer or
-    /// double, the tool puts back those of the file's <docprefs>).
+    /// Versions 5 and 6: the design's 3D document preferences as the load gives them (with the
+    /// tool's fix of bug 126), as GuiDesignViewState::documentPreferences, and the tool's fixes the
+    /// load shows (bug 126: OpenRocket's loader drops every document preference of the type
+    /// integer or double, the tool puts back those of the file's <docprefs>).
     std::map<std::string, std::string, std::less<>> loadedDocumentPreferences;
     std::vector<GuiRecordedToolFix>                 loadedToolFixes;
 };
@@ -1973,8 +2593,14 @@ inline constexpr std::array kGuiDesignTabReloadChanges{
 /// and tab already, and no step of the scenario changes the rocket).
 inline constexpr std::array<GuiReloadChange, 0> kGuiDesignView3DReloadChanges{};
 
+/// What the save and the reload of the analysis-tools scenario's design change: nothing (its input
+/// is the design-view-3d reference, and the lengths Apply optimization gives the nose cone and the
+/// body tube are saved and loaded as they are).
+inline constexpr std::array<GuiReloadChange, 0> kGuiAnalysisToolsReloadChanges{};
+
 /// The changes of the scenario @p scenario ("from-scratch", "flight-configurations",
-/// "multi-stage", "simulations", "design-tab-edits", "design-view-3d"); none for another name.
+/// "multi-stage", "simulations", "design-tab-edits", "design-view-3d", "analysis-tools"); none for
+/// another name.
 [[nodiscard]] std::span<const GuiReloadChange> guiReloadChanges(std::string_view scenario) noexcept;
 
 /// @p tree, the tree of the design as it was saved, as its reload gives it: with each of
@@ -2322,6 +2948,91 @@ inline constexpr std::array kGuiDesignView3DToolFixes{
                            .keys     = "RocketPanel.3DRenderQuality"},
 };
 
+/// A place where the reference of the scenario of version 6 is OpenRocket's with one of QtRocket's
+/// fixes, which the tool made in OpenRocket's run (tools/openrocket-gui-reference/README.md,
+/// "QtRocket's fixes of OpenRocket's bugs (version 6)"): the record of the step @p step, or the
+/// load of the save (@p loaded: state.json's "loaded"), lists the fix of the OpenRocket bug @p bug
+/// @p times times (one per edit it fixes), for bug 126 naming the document preferences @p keys
+/// (separated by blanks, in the file's order):
+/// - bug 126: File > Open of the input and the load of the save keep the document preferences of
+///   the types integer and double (the level of detail, RocketPanel.3DRenderQuality), as
+///   QtRocket's loader does (OpenRocket's drops them);
+/// - bug 151: a change of the custom expressions marks the design modified, as QtRocket's
+///   OpenRocketDocument::setCustomExpressions() does (OpenRocket's dialog tells nobody), listed in
+///   the record of the step whose change made the saved design modified (the later records keep it
+///   modified without listing the fix again);
+/// - bug 136: an extension added, copied, configured or deleted is a change of its simulation, as
+///   QtRocket's Simulation::notifyExtensionsChanged() makes it (OpenRocket's panel tells nobody),
+///   one per edit of the extensions of the step's settings dialog;
+/// - bug 6: Apply optimization keeps the motor mounts' default ignitions, as QtRocket's copies of a
+///   rocket keep them (OpenRocket's applyDesign() moves the components of a copy of the working
+///   copy's rocket into the design, and its copy gives every mount a new default ignition,
+///   AUTOMATIC without delay: the inner tube's "Launch + 1 s" of the flight-configurations scenario
+///   would be lost).
+/// analysis_tools_reference_golden_tests.cpp checks that the reference lists exactly these.
+struct GuiAnalysisToolsToolFix
+{
+    std::string_view scenario;
+    std::size_t      step{0};
+    bool             loaded{false};
+    int              bug{0};
+    std::size_t      times{1};
+    std::string_view keys;
+};
+
+/// The fixes of the tool in the reference of the scenario of version 6 (GuiAnalysisToolsToolFix).
+inline constexpr std::array kGuiAnalysisToolsToolFixes{
+    // File > Open of the design-view-3d reference's save, which holds the level of detail.
+    GuiAnalysisToolsToolFix{.scenario = kGuiAnalysisToolsScenario,
+                            .step     = 0,
+                            .loaded   = false,
+                            .bug      = 126,
+                            .times    = 1,
+                            .keys     = "RocketPanel.3DRenderQuality"},
+    // The first new expression: the saved design becomes modified.
+    GuiAnalysisToolsToolFix{.scenario = kGuiAnalysisToolsScenario,
+                            .step     = 2,
+                            .loaded   = false,
+                            .bug      = 151,
+                            .times    = 1,
+                            .keys     = ""},
+    // Simulation 1: Air-start and Roll Control added.
+    GuiAnalysisToolsToolFix{.scenario = kGuiAnalysisToolsScenario,
+                            .step     = 13,
+                            .loaded   = false,
+                            .bug      = 136,
+                            .times    = 2,
+                            .keys     = ""},
+    // Simulation 2: Stop Simulation added, the Air-start copied.
+    GuiAnalysisToolsToolFix{.scenario = kGuiAnalysisToolsScenario,
+                            .step     = 15,
+                            .loaded   = false,
+                            .bug      = 136,
+                            .times    = 2,
+                            .keys     = ""},
+    // Simulation 2: the Stop Simulation configured, the copied Air-start deleted.
+    GuiAnalysisToolsToolFix{.scenario = kGuiAnalysisToolsScenario,
+                            .step     = 16,
+                            .loaded   = false,
+                            .bug      = 136,
+                            .times    = 2,
+                            .keys     = ""},
+    // Apply optimization: the inner tube's default ignition, Launch + 1 s.
+    GuiAnalysisToolsToolFix{.scenario = kGuiAnalysisToolsScenario,
+                            .step     = 25,
+                            .loaded   = false,
+                            .bug      = 6,
+                            .times    = 1,
+                            .keys     = ""},
+    // The reload of the save: the level of detail.
+    GuiAnalysisToolsToolFix{.scenario = kGuiAnalysisToolsScenario,
+                            .step     = 0,
+                            .loaded   = true,
+                            .bug      = 126,
+                            .times    = 1,
+                            .keys     = "RocketPanel.3DRenderQuality"},
+};
+
 /// @p lines, options lines of describeConditions() (GuiSimulationState::options), with the
 /// repository's root (the parent of data/, '/' between its names, then '/') removed where it
 /// follows "path:": a lookup table's file inside the repository as the records write it
@@ -2384,7 +3095,11 @@ inline constexpr std::array kGuiDesignView3DToolFixes{
 /// design view ("designView view: ...", "designView ribbon: ...", "designView canvas: ...",
 /// "designView camera: ..." with the camera's viewport and fitting only, "designView doubleClick:
 /// ...", "designView newWindow: ...", "designView documentPreferences: ...", "designView
-/// applicationPreferences: ..."). The tool's fixes (toolFixes) are not a line: they say where the
+/// applicationPreferences: ..."); in version 6 also the questions of the analysis tools, the
+/// settings dialog's extensions ("question 0 shown extensions: ..."), and what the analysis tools
+/// leave ("customExpression 0: ...", "simulationExtensions 0 0: ...", "landingDispersionSettings
+/// 1: ...", "cpConditions: ...", "figureRotation: ...", "customExpressionsDialog ...",
+/// "optimizationDialog ..."). The tool's fixes (toolFixes) are not a line: they say where the
 /// record came from, not what a GUI shows. None for a record of version 1.
 [[nodiscard]] std::vector<std::string> guiRecordLines(const GuiStepRecord& record);
 

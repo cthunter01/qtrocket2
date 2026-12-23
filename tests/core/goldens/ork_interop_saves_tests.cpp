@@ -22,6 +22,8 @@
 // gui-design-tab-edits.<form>.ork of DesignTabInteropSave,
 // tests/gui/exit/design_tab_exit_tests.cpp; gui-design-view-3d.<form>.ork of
 // DesignView3DInteropSave, tests/gui/exit/design_view_3d_exit_tests.cpp;
+// gui-analysis-tools.<form>.ork of AnalysisToolsInteropSave,
+// tests/gui/exit/analysis_tools_exit_tests.cpp, Milestone 7's scenario of the analysis tools;
 // gui-run-<example>.<form>.ork of FlightDataInteropSave,
 // tests/gui/exit/flight_data_interop_tests.cpp; gui-3d-docprefs.<form>.ork of
 // View3DSettingsInteropSave, tests/gui/exit/view3d_settings_interop_tests.cpp; Milestone 7's
