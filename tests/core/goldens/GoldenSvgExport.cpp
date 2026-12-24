@@ -565,9 +565,9 @@ std::vector<std::string> svgSheetDifferences(std::string_view actual, std::strin
     if (actual.ends_with('\n') != expected.ends_with('\n'))
     {
         ++found;
-        differences.push_back(expected.ends_with('\n')
-                                  ? "the last line ends without a line feed, expected one"
-                                  : "the last line ends with a line feed, expected none");
+        differences.emplace_back(expected.ends_with('\n')
+                                     ? "the last line ends without a line feed, expected one"
+                                     : "the last line ends with a line feed, expected none");
     }
     for (std::size_t index = 0; index < std::min(a.size(), e.size()); ++index)
     {
