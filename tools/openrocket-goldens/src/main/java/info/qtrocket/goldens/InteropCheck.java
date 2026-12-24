@@ -1079,7 +1079,9 @@ public final class InteropCheck {
 	// The inputs and the files
 
 	/**
-	 * The inputs of the manifest: "inputs" (examples and test rockets), then "resaves.inputs"; and last the
+	 * The inputs of the manifest: "inputs" (examples and test rockets), then "resaves.inputs" (its "rocksim", the
+	 * RockSim imports, is no input of the check: their saves are held to OpenRocket's re-saves by the C++ golden
+	 * test RockSimImportGolden, and no saver of QtRocket's writes a RockSim file); and last the
 	 * GUI's from-scratch design, the designs of the tabs' scenarios, the flights QtRocket's GUI ran, the design
 	 * with the 3D document preferences its GUI set and the examples its GUI changed ({@link #GUI_EDITS}), which the
 	 * manifest does not list. Throws IllegalStateException when the design file a scenario opens is not the one of

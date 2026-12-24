@@ -1,0 +1,25 @@
+{
+ "schema": "mass",
+ "schemaVersion": 1,
+ "input": "rocksim-finsontransitions",
+ "configurations": [
+  {
+   "index": 0,
+   "id": "ffffffff-f4f2-f1f0-0000-00000000162c",
+   "isDefault": true,
+   "name": "[No motors]",
+   "structure": {"mass": 0.06437970355500054, "cm": [0.07609465192382955, 0.0, 0.0, 0.06437970355500054], "ixx": 1.7283123722714383E-5, "iyy": 9.09797143659676E-5, "izz": 9.09797143659676E-5, "longitudinalInertia": 9.09797143659676E-5, "rotationalInertia": 1.7283123722714383E-5},
+   "launch": {"mass": 0.06437970355500054, "cm": [0.07609465192382955, 0.0, 0.0, 0.06437970355500054], "ixx": 1.7283123722714383E-5, "iyy": 9.09797143659676E-5, "izz": 9.09797143659676E-5, "longitudinalInertia": 9.09797143659676E-5, "rotationalInertia": 1.7283123722714383E-5},
+   "burnout": {"mass": 0.06437970355500054, "cm": [0.07609465192382955, 0.0, 0.0, 0.06437970355500054], "ixx": 1.7283123722714383E-5, "iyy": 9.09797143659676E-5, "izz": 9.09797143659676E-5, "longitudinalInertia": 9.09797143659676E-5, "rotationalInertia": 1.7283123722714383E-5},
+   "motor": {"mass": 0.0, "cm": [0.0, 0.0, 0.0, 0.0], "ixx": 0.0, "iyy": 0.0, "izz": 0.0, "longitudinalInertia": 0.0, "rotationalInertia": 0.0},
+   "cmAnalysis": [
+    {"kind": "component", "path": "/0", "name": "Stage", "eachMass": 0.06437970355500054, "totalCM": [0.07609465192382955, 0.0, 0.0, 0.06437970355500054]},
+    {"kind": "component", "path": "/0/0", "name": "Transition 1", "eachMass": 0.03104334101028998, "totalCM": [0.04553571428571429, 0.0, 0.0, 0.03104334101028998]},
+    {"kind": "component", "path": "/0/0/0", "name": "Fin set 1", "eachMass": 7.741844205937497E-7, "totalCM": [0.041449379178605555, 0.0, 0.0, 7.741844205937497E-7]},
+    {"kind": "component", "path": "/0/1", "name": "Transition 2", "eachMass": 0.031043341010289972, "totalCM": [0.10446428571428569, 0.0, 0.0, 0.031043341010289972]},
+    {"kind": "component", "path": "/0/1/0", "name": "Fin set 2", "eachMass": 0.00229224735, "totalCM": [0.10575555555555555, 0.0, 0.0, 0.00229224735]},
+    {"kind": "total", "path": "/", "name": "FinsOnTransitions", "eachMass": 0.06437970355500054, "totalCM": [0.07609465192382955, 0.0, 0.0, 0.06437970355500054]}
+   ]
+  }
+ ]
+}

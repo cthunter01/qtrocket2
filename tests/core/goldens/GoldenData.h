@@ -99,21 +99,31 @@ struct GoldenSimulation
     std::vector<std::string> branches;
 };
 
-/// One input design (an example file or a TestRockets factory), as listed in manifest.json.
-/// File names are relative to goldensDir().
+/// What the manifest calls the imports of the RockSim design files of tests/data/rkt (its
+/// "rocksim.inputs").
+inline constexpr std::string_view kRockSimKind = "rocksim";
+
+/// One input design (an example file or a TestRockets factory), as listed in manifest.json; or
+/// one RockSim import, as its "rocksim.inputs" lists it (GoldenManifest::rockSimImports). File
+/// names are relative to goldensDir().
 struct GoldenInput
 {
-    std::string name;    ///< e.g. "example-a-simple-model-rocket"
-    std::string kind;    ///< "example" or "testrocket"
-    std::string source;  ///< the data/examples file or the TestRockets method
-    /// The SHA-256 of the data/examples file the goldens were made from, as 64 hexadecimal
-    /// digits ("sourceSha256"); empty for a test rocket, which is not made from a file.
-    std::string                   sourceSha256;
-    std::string                   geometry;
-    std::string                   mass;
-    std::string                   aero;
-    std::string                   resave;  ///< OpenRocket's re-save of the design (XML)
-    std::string                   figure;  ///< figure.json, the 2D figure; empty if unnamed
+    std::string name;    ///< e.g. "example-a-simple-model-rocket", "rocksim-podtest"
+    std::string kind;    ///< "example", "testrocket" or kRockSimKind
+    std::string source;  ///< the data/examples or tests/data/rkt file, or the TestRockets method
+    /// The SHA-256 of the file the goldens were made from, as 64 hexadecimal digits
+    /// ("sourceSha256"); empty for a test rocket, which is not made from a file.
+    std::string sourceSha256;
+    /// A RockSim import's load.json: what OpenRocket's import gave besides the design (its
+    /// warnings, the file type, the rocket's name, stages and active stages; GoldenRockSim.h).
+    /// Empty for every other input.
+    std::string load;
+    std::string geometry;
+    std::string mass;
+    std::string aero;
+    std::string resave;  ///< OpenRocket's re-save of the design (XML)
+    std::string figure;  ///< figure.json, the 2D figure; empty if unnamed
+    /// None for a RockSim import: an import brings no simulation.
     std::vector<GoldenSimulation> simulations;
     /// The stable-step set (<input>/stable/): the same simulations, in the same order, run with
     /// GoldenManifest::stableTimeStep. Empty for an input that has none (its entry has no
@@ -144,9 +154,20 @@ struct GoldenManifest
     /// committed data is never such a dump either.
     std::string              lastBitPerturbation;
     std::vector<GoldenInput> inputs;
+    /// The imports of the RockSim design files of tests/data/rkt ("rocksim.inputs", a list of
+    /// its own: no reader of "inputs" or "resaves" meets them), each of the kind kRockSimKind, in
+    /// the manifest's order; none when the manifest has no "rocksim".
+    std::vector<GoldenInput> rockSimImports;
 
-    /// The input named @p name, or null.
+    /// The input named @p name, or null. A RockSim import is no input: findDesign().
     [[nodiscard]] const GoldenInput* find(std::string_view name) const;
+
+    /// The RockSim import named @p name, or null.
+    [[nodiscard]] const GoldenInput* findRockSimImport(std::string_view name) const;
+
+    /// The input or the RockSim import named @p name (the designs whose geometry.json, mass.json,
+    /// aero.json and figure.json the readers of their design files find by name), or null.
+    [[nodiscard]] const GoldenInput* findDesign(std::string_view name) const;
 
     /// Whether the inputs of the kind of @p input have a stable-step set.
     [[nodiscard]] bool hasStableSimulations(const GoldenInput& input) const;
@@ -160,7 +181,9 @@ struct GoldenManifest
 [[nodiscard]] Result<GoldenManifest> loadGoldenManifest();
 
 /// Interprets parsed manifest JSON (ErrorCode::PARSE when a required field is missing or has the
-/// wrong type, or when "settings.stableTimeSeriesOf" names a kind that has no stable-step set).
+/// wrong type, when "settings.stableTimeSeriesOf" names a kind that has no stable-step set, or
+/// when an entry of "rocksim.inputs" is not of the kind kRockSimKind or lacks one of the files of
+/// a RockSim import: load, geometry, mass, aero, resave and figure).
 [[nodiscard]] Result<GoldenManifest> parseGoldenManifest(const nlohmann::json& manifest);
 
 /// The results of configuration @p index of an aero.json document: that configuration's own

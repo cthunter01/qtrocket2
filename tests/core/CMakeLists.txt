@@ -62,6 +62,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenOptimizer.cpp
     goldens/GoldenPresets.cpp
     goldens/GoldenResaves.cpp
+    goldens/GoldenRockSim.cpp
     goldens/GoldenScaleDialog.cpp
     goldens/GoldenSettings.cpp
     goldens/GoldenSimulations.cpp
@@ -787,6 +788,7 @@ add_executable(QtRocket_core_tests
     goldens/ork_roundtrip_golden_tests.cpp
     goldens/preset_golden_tests.cpp
     goldens/resave_golden_tests.cpp
+    goldens/rocksim_import_golden_tests.cpp
     goldens/simulation_golden_tests.cpp
     goldens/simulation_stable_golden_tests.cpp
     goldens/simulations_reference_golden_tests.cpp

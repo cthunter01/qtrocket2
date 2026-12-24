@@ -40,7 +40,8 @@ namespace QtRocket::Test
 /// The axial method geometry.json names @p name ("BOTTOM"), or nullopt.
 [[nodiscard]] std::optional<AxialMethod> goldenAxialMethod(std::string_view name);
 
-/// The geometry.json of the golden input @p name, found through manifest.json.
+/// The geometry.json of the golden input or RockSim import @p name, found through manifest.json
+/// (GoldenManifest::findDesign()).
 [[nodiscard]] Result<nlohmann::json> loadGoldenGeometry(std::string_view name);
 
 /// loadGoldenGeometry(), read and parsed once per test run and kept: the document lives as long
@@ -55,9 +56,9 @@ namespace QtRocket::Test
 /// The names of every golden input, from manifest.json; none when it cannot be read.
 [[nodiscard]] std::vector<std::string> goldenInputNames();
 
-/// OpenRocket's re-save of the golden input @p name (<input>/resave/rocket.ork, found through
-/// manifest.json), parsed. Fails as loadGoldenGeometry() does, and with ErrorCode::PARSE when the
-/// file is not XML.
+/// OpenRocket's re-save of the golden input or RockSim import @p name (<input>/resave/rocket.ork,
+/// found through manifest.json), parsed. Fails as loadGoldenGeometry() does, and with
+/// ErrorCode::PARSE when the file is not XML.
 [[nodiscard]] Result<std::unique_ptr<pugi::xml_document>> loadGoldenResave(std::string_view name);
 
 /// The element of the component with the id @p id (the "id" of its golden entry) in the re-saved

@@ -1,0 +1,156 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>FinsOnTransitions</name>
+    <id>e5b0f500-ebf4-4539-bead-05ae627da6ba</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Stage</name>
+        <id>eea13555-a75f-4c8a-812a-048498a0fd95</id>
+
+        <subcomponents>
+          <transition>
+            <name>Transition 1</name>
+            <id>85a7fa8e-88d4-46a3-840b-9a1dc080f9a8</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="361.377" shearModulus="0.0" group="Custom">1/16 Aircraft Plywood</material>
+            <length>0.075</length>
+            <thickness>filled</thickness>
+            <shape>conical</shape>
+            <foreradius>0.0125</foreradius>
+            <aftradius>0.025</aftradius>
+            <foreshoulderradius>0.0</foreshoulderradius>
+            <foreshoulderlength>0.0</foreshoulderlength>
+            <foreshoulderthickness>0.0</foreshoulderthickness>
+            <foreshouldercapped>false</foreshouldercapped>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+
+            <subcomponents>
+              <freeformfinset>
+                <name>Fin set 1</name>
+                <id>5f88eac2-1615-4d11-8278-5858c9412175</id>
+                <appearance>
+                  <paint red="0" green="0" blue="255" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="top">0.0</axialoffset>
+                <position type="top">0.0</position>
+                <finish>polished</finish>
+                <material type="bulk" density="0.0446449" shearModulus="0.0" group="Custom">1/2 in. tubular kevlar</material>
+                <thickness>0.00318</thickness>
+                <crosssection>square</crosssection>
+                <cant>0.0</cant>
+                <tabheight>0.0075</tabheight>
+                <tablength>0.05</tablength>
+                <tabposition relativeto="front">0.01</tabposition>
+                <tabposition relativeto="top">0.01</tabposition>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.035" y="0.03"/>
+                  <point x="0.07250000000000001" y="0.03"/>
+                  <point x="0.075" y="0.0125"/>
+                </finpoints>
+              </freeformfinset>
+            </subcomponents>
+          </transition>
+
+          <transition>
+            <name>Transition 2</name>
+            <id>b679ac0c-6199-457e-b625-991624aa8dd9</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="361.377" shearModulus="0.0" group="Custom">1/16 Aircraft Plywood</material>
+            <length>0.075</length>
+            <thickness>filled</thickness>
+            <shape>conical</shape>
+            <foreradius>0.025</foreradius>
+            <aftradius>0.0125</aftradius>
+            <foreshoulderradius>0.0</foreshoulderradius>
+            <foreshoulderlength>0.0</foreshoulderlength>
+            <foreshoulderthickness>0.0</foreshoulderthickness>
+            <foreshouldercapped>false</foreshouldercapped>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+
+            <subcomponents>
+              <freeformfinset>
+                <name>Fin set 2</name>
+                <id>58869e5f-4441-453b-a041-0a6d2fe934ff</id>
+                <appearance>
+                  <paint red="126" green="150" blue="121" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="top">0.0</axialoffset>
+                <position type="top">0.0</position>
+                <finish>polished</finish>
+                <material type="bulk" density="128.148" shearModulus="0.0" group="Custom">Balsa</material>
+                <thickness>0.00318</thickness>
+                <crosssection>square</crosssection>
+                <cant>0.0</cant>
+                <tabheight>0.004999999999999999</tabheight>
+                <tablength>0.03</tablength>
+                <tabposition relativeto="front">0.0</tabposition>
+                <tabposition relativeto="top">0.0</tabposition>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.025" y="0.035"/>
+                  <point x="0.05" y="0.03"/>
+                  <point x="0.06" y="-0.01"/>
+                </finpoints>
+              </freeformfinset>
+            </subcomponents>
+          </transition>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+    <docmaterials>
+      <material>BULK|1/16 Aircraft Plywood|361.377|0.0|Custom</material>
+      <material>BULK|1/2 in. tubular kevlar|0.0446449|0.0|Custom</material>
+      <material>BULK|Balsa|128.148|0.0|Custom</material>
+    </docmaterials>
+  </docprefs>
+</openrocket>

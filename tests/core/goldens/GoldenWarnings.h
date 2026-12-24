@@ -61,4 +61,15 @@ void compareWarning(GoldenMismatches& m, const std::string& field, const nlohman
                                   const Rocket& rocket,
                                   double        parameterTolerance = kGoldenRelative);
 
+/// compareWarnings() for a list whose order is not compared: @p expected and @p actual, as many,
+/// each sorted by the texts of its warnings (the golden "text", Warning::toString()) and then by
+/// their sources (as paths), and each warning compared with the one at its place
+/// (compareWarning()). For the warnings of a calculator that meets the components in the order of
+/// their ids, which two programs drew each for itself (GoldenDesign.h, AeroWarningOrder::ANY).
+/// Returns the number of golden warnings compared.
+[[nodiscard]] int compareWarningsInAnyOrder(GoldenMismatches& m, std::string_view field,
+                                            const nlohmann::json& expected,
+                                            const WarningSet& actual, const Rocket& rocket,
+                                            double parameterTolerance = kGoldenRelative);
+
 }  // namespace QtRocket::Test

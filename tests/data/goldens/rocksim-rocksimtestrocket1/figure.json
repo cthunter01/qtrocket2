@@ -1,0 +1,573 @@
+{
+ "schema": "figure",
+ "schemaVersion": 1,
+ "input": "rocksim-rocksimtestrocket1",
+ "configuration": {"index": 0, "id": "ffffffff-f4f2-f1f0-0000-00000000162c", "isDefault": true, "name": "[No motors]"},
+ "showMarkers": false,
+ "selection": [],
+ "views": [
+  {
+   "view": "side",
+   "rotation": 0.0,
+   "figureRotation": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]},
+   "subjectBounds": [0.0, -0.2806450528776649, 1.35128, 0.5612901057553298],
+   "instances": [
+    {
+     "path": "/0/0",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 1,
+     "color": [0, 0, 255, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [0.0, 0.0, 0.3968749940395355, 0.028574999421834946, 0.3968749940395355, -0.028574999421834946, 0.0, 0.0], "visible": true},
+      {"type": "rect", "frame": [0.396875, -0.0265506, 0.058399700000000006, 0.0531012], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/1",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 0,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.396875, -0.03302, 0.36068, 0.06604], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/2",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 2,
+     "color": [0, 0, 255, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [0.7575550079345703, 0.03302000090479851, 0.8083549737930298, 0.026669999584555626, 0.8083549737930298, -0.026669999584555626, 0.7575550079345703, -0.03302000090479851], "visible": true},
+      {"type": "rect", "frame": [0.7219949999999999, -0.027559, 0.03556, 0.055118], "visible": true},
+      {"type": "rect", "frame": [0.8083549999999999, -0.026670000000000003, 0.03556, 0.053340000000000005], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 0,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.8083549999999999, -0.028194, 0.4445, 0.056388], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, 0.028193999081850052, 1.3512799739837646, 0.2123440057039261, 1.2528549432754517, 0.028193999081850052], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, 0.028193999081850052, 1.2528549432754517, 0.028193999081850052], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 1,
+     "instanceNumber": 1,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, -0.014096999540925026, 1.3512799739837646, -0.10617200285196304, 1.2528549432754517, -0.014096999540925026], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, -0.014096999540925026, 1.2528549432754517, -0.014096999540925026], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 2,
+     "instanceNumber": 2,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, -0.014096999540925026, 1.3512799739837646, -0.10617200285196304, 1.2528549432754517, -0.014096999540925026], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, -0.014096999540925026, 1.2528549432754517, -0.014096999540925026], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/1",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 5,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.8083549999999999, -0.0123952, 0.4572, 0.0247904], "visible": true}
+     ]
+    }
+   ],
+   "motors": []
+  },
+  {
+   "view": "top",
+   "rotation": 0.0,
+   "figureRotation": {"rotation": [1.0, 0.0, 0.0, 0.0, 6.123233995736766E-17, 1.0, 0.0, -1.0, 6.123233995736766E-17], "translation": [0.0, 0.0, 0.0]},
+   "subjectBounds": [0.0, -0.2806450528776649, 1.35128, 0.5612901057553298],
+   "instances": [
+    {
+     "path": "/0/0",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 1,
+     "color": [0, 0, 255, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [0.0, 0.0, 0.3968749940395355, 0.028574999421834946, 0.3968749940395355, -0.028574999421834946, 0.0, 0.0], "visible": true},
+      {"type": "rect", "frame": [0.396875, -0.0265506, 0.058399700000000006, 0.0531012], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/1",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 0,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.396875, -0.03302, 0.36068, 0.06604], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/2",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 2,
+     "color": [0, 0, 255, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [0.7575550079345703, 0.03302000090479851, 0.8083549737930298, 0.026669999584555626, 0.8083549737930298, -0.026669999584555626, 0.7575550079345703, -0.03302000090479851], "visible": true},
+      {"type": "rect", "frame": [0.7219949999999999, -0.027559, 0.03556, 0.055118], "visible": true},
+      {"type": "rect", "frame": [0.8083549999999999, -0.026670000000000003, 0.03556, 0.053340000000000005], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 0,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.8083549999999999, -0.028194, 0.4445, 0.056388], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, 1.7263845648240835E-18, 1.3512799739837646, 1.3002319699823034E-17, 1.2528549432754517, 1.7263845648240835E-18], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, 1.7263845648240835E-18, 1.2528549432754517, 1.7263845648240835E-18], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 1,
+     "instanceNumber": 1,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, 0.024416720494627953, 1.3512799739837646, 0.1838953047990799, 1.2528549432754517, 0.024416720494627953], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, 0.024416720494627953, 1.2528549432754517, 0.024416720494627953], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 2,
+     "instanceNumber": 2,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, -0.024416720494627953, 1.3512799739837646, -0.1838953047990799, 1.2528549432754517, -0.024416720494627953], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, -0.024416720494627953, 1.2528549432754517, -0.024416720494627953], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/1",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 5,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.8083549999999999, -0.0123952, 0.4572, 0.0247904], "visible": true}
+     ]
+    }
+   ],
+   "motors": []
+  },
+  {
+   "view": "back",
+   "rotation": 0.0,
+   "figureRotation": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]},
+   "subjectBounds": [-0.2806450528776649, -0.2806450528776649, 0.5612901057553298, 0.5612901057553298],
+   "instances": [
+    {
+     "path": "/0/0",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 0,
+     "color": [0, 0, 255, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "ellipse", "frame": [0.0, 0.0, 0.0, 0.0], "visible": true},
+      {"type": "ellipse", "frame": [-0.028575, -0.028575, 0.05715, 0.05715], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/1",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 1,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "ellipse", "frame": [-0.03302, -0.03302, 0.06604, 0.06604], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/2",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 2,
+     "color": [0, 0, 255, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "ellipse", "frame": [-0.03302, -0.03302, 0.06604, 0.06604], "visible": true},
+      {"type": "ellipse", "frame": [-0.026670000000000003, -0.026670000000000003, 0.053340000000000005, 0.053340000000000005], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 1,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "ellipse", "frame": [-0.028194, -0.028194, 0.056388, 0.056388], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [-7.937499904073775E-4, 0.028193999081850052, 7.937499904073775E-4, 0.028193999081850052, 7.937499904073775E-4, 0.2123440057039261, -7.937499904073775E-4, 0.2123440057039261], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 1,
+     "instanceNumber": 1,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [0.024813596159219742, -0.01340959221124649, 0.024019844830036163, -0.014784407801926136, 0.18349842727184296, -0.10685940831899643, 0.18429216742515564, -0.10548458993434906], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 2,
+     "instanceNumber": 2,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [-0.024019844830036163, -0.014784407801926136, -0.024813596159219742, -0.01340959221124649, -0.18429216742515564, -0.10548458993434906, -0.18349842727184296, -0.10685940831899643], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/1",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 14,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "ellipse", "frame": [-0.0123952, -0.0123952, 0.0247904, 0.0247904], "visible": true}
+     ]
+    }
+   ],
+   "motors": []
+  },
+  {
+   "view": "side",
+   "rotation": 0.5235987755982988,
+   "figureRotation": {"rotation": [1.0, 0.0, 0.0, 0.0, 0.8660254037844387, -0.49999999999999994, 0.0, 0.49999999999999994, 0.8660254037844387], "translation": [0.0, 0.0, 0.0]},
+   "subjectBounds": [0.0, -0.2806450528776649, 1.35128, 0.5612901057553298],
+   "instances": [
+    {
+     "path": "/0/0",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 1,
+     "color": [0, 0, 255, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [0.0, 0.0, 0.3968749940395355, 0.028574999421834946, 0.3968749940395355, -0.028574999421834946, 0.0, 0.0], "visible": true},
+      {"type": "rect", "frame": [0.396875, -0.0265506, 0.058399700000000006, 0.0531012], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/1",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 0,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.396875, -0.03302, 0.36068, 0.06604], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/2",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 2,
+     "color": [0, 0, 255, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [0.7575550079345703, 0.03302000090479851, 0.8083549737930298, 0.026669999584555626, 0.8083549737930298, -0.026669999584555626, 0.7575550079345703, -0.03302000090479851], "visible": true},
+      {"type": "rect", "frame": [0.7219949999999999, -0.027559, 0.03556, 0.055118], "visible": true},
+      {"type": "rect", "frame": [0.8083549999999999, -0.026670000000000003, 0.03556, 0.053340000000000005], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 0,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.8083549999999999, -0.028194, 0.4445, 0.056388], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, 0.024416720494627953, 1.3512799739837646, 0.1838953047990799, 1.2528549432754517, 0.024416720494627953], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, 0.024416720494627953, 1.2528549432754517, 0.024416720494627953], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 1,
+     "instanceNumber": 1,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, -0.024416720494627953, 1.3512799739837646, -0.1838953047990799, 1.2528549432754517, -0.024416720494627953], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, -0.024416720494627953, 1.2528549432754517, -0.024416720494627953], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 2,
+     "instanceNumber": 2,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, -1.734723475976807E-17, 1.3512799739837646, -1.297933996066182E-16, 1.2528549432754517, -1.734723475976807E-17], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, -1.734723475976807E-17, 1.2528549432754517, -1.734723475976807E-17], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/1",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 5,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.8083549999999999, -0.0123952, 0.4572, 0.0247904], "visible": true}
+     ]
+    }
+   ],
+   "motors": []
+  },
+  {
+   "view": "side",
+   "rotation": 3.9269908169872414,
+   "figureRotation": {"rotation": [1.0, 0.0, 0.0, 0.0, -0.7071067811865477, 0.7071067811865475, 0.0, -0.7071067811865475, -0.7071067811865477], "translation": [0.0, 0.0, 0.0]},
+   "subjectBounds": [0.0, -0.2806450528776649, 1.35128, 0.5612901057553298],
+   "instances": [
+    {
+     "path": "/0/0",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 1,
+     "color": [0, 0, 255, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [0.0, 0.0, 0.3968749940395355, 0.028574999421834946, 0.3968749940395355, -0.028574999421834946, 0.0, 0.0], "visible": true},
+      {"type": "rect", "frame": [0.396875, -0.0265506, 0.058399700000000006, 0.0531012], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/1",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 0,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.396875, -0.03302, 0.36068, 0.06604], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/2",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 2,
+     "color": [0, 0, 255, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML3Z", "coordinates": [0.7575550079345703, 0.03302000090479851, 0.8083549737930298, 0.026669999584555626, 0.8083549737930298, -0.026669999584555626, 0.7575550079345703, -0.03302000090479851], "visible": true},
+      {"type": "rect", "frame": [0.7219949999999999, -0.027559, 0.03556, 0.055118], "visible": true},
+      {"type": "rect", "frame": [0.8083549999999999, -0.026670000000000003, 0.03556, 0.053340000000000005], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 0,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.8083549999999999, -0.028194, 0.4445, 0.056388], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, -0.01993616856634617, 1.3512799739837646, -0.1501498818397522, 1.2528549432754517, -0.01993616856634617], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, -0.01993616856634617, 1.2528549432754517, -0.01993616856634617], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 1,
+     "instanceNumber": 1,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, 0.027233311906456947, 1.3512799739837646, 0.20510855317115784, 1.2528549432754517, 0.027233311906456947], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, 0.027233311906456947, 1.2528549432754517, 0.027233311906456947], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/0",
+     "extraRender": false,
+     "context": 2,
+     "instanceNumber": 2,
+     "displayOrder": 4,
+     "color": null,
+     "lineStyle": null,
+     "shapes": [
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML2", "coordinates": [1.0687049627304077, -0.007297144271433353, 1.3512799739837646, -0.05495867133140564, 1.2528549432754517, -0.007297144271433353], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "", "coordinates": [], "visible": true},
+      {"type": "path", "precision": "float", "winding": "nonZero", "segments": "ML", "coordinates": [1.0687049627304077, -0.007297144271433353, 1.2528549432754517, -0.007297144271433353], "visible": true}
+     ]
+    },
+    {
+     "path": "/0/3/1",
+     "extraRender": false,
+     "context": 0,
+     "instanceNumber": 0,
+     "displayOrder": 5,
+     "color": [0, 0, 250, 255],
+     "lineStyle": null,
+     "shapes": [
+      {"type": "rect", "frame": [0.8083549999999999, -0.0123952, 0.4572, 0.0247904], "visible": true}
+     ]
+    }
+   ],
+   "motors": []
+  }
+ ]
+}

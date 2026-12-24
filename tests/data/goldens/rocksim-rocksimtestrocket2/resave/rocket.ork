@@ -1,0 +1,568 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>Three Stage Everything Included Rocket</name>
+    <id>a3a0ca92-f29c-49a4-bec1-2017eb90e0e8</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Stage</name>
+        <id>6329acd6-a5c3-4b69-ba52-7bf001fadbec</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose cone</name>
+            <id>8c266061-1056-4d2a-9c8e-ed229fb26017</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="128.148" shearModulus="0.0" group="Custom">Balsa</material>
+            <length>0.0889</length>
+            <thickness>filled</thickness>
+            <shape>ellipsoid</shape>
+            <shapeclipped>false</shapeclipped>
+            <aftradius>0.03315</aftradius>
+            <aftshoulderradius>0.03215</aftshoulderradius>
+            <aftshoulderlength>0.0381</aftshoulderlength>
+            <aftshoulderthickness>0.03215</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+            <isflipped>false</isflipped>
+
+            <subcomponents>
+              <masscomponent>
+                <name>Clay</name>
+                <id>193e9df1-4a7f-411c-9ee0-a2e46bd8d1e9</id>
+                <color red="0" green="0" blue="255" alpha="255"/>
+                <axialoffset method="top">0.0178</axialoffset>
+                <position type="top">0.0178</position>
+                <overridemass>0.02</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <packedlength>0.0</packedlength>
+                <packedradius>0.0125</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <mass>0.02</mass>
+                <masscomponenttype>masscomponent</masscomponenttype>
+              </masscomponent>
+
+              <innertube>
+                <name>Attachment Rod</name>
+                <id>611f64e3-597b-4b15-bc0f-5acaddbedac8</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <axialoffset method="top">0.0060999999999999995</axialoffset>
+                <position type="top">0.0060999999999999995</position>
+                <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                <length>0.15769999999999998</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.00691</outerradius>
+                <thickness>3.3000000000000043E-4</thickness>
+                <clusterconfiguration>single</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+
+                <subcomponents>
+                  <centeringring>
+                    <name>Plate</name>
+                    <id>77965bcd-c3b0-4eda-bb1c-6b80f0344953</id>
+                    <color red="0" green="0" blue="250" alpha="255"/>
+                    <instancecount>1</instancecount>
+                    <instanceseparation>0.0</instanceseparation>
+                    <axialoffset method="top">0.07890000000000001</axialoffset>
+                    <position type="top">0.07890000000000001</position>
+                    <material type="bulk" density="724.996" shearModulus="0.0" group="Custom">Aircraft plywood (LOC)</material>
+                    <length>0.00317</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>0.033</outerradius>
+                    <innerradius>0.00691</innerradius>
+                  </centeringring>
+
+                  <centeringring>
+                    <name>Sleeve </name>
+                    <id>d3f14ff0-654f-4efc-ac58-80ed16f259cd</id>
+                    <color red="0" green="0" blue="255" alpha="255"/>
+                    <instancecount>1</instancecount>
+                    <instanceseparation>0.0</instanceseparation>
+                    <axialoffset method="bottom">-0.0</axialoffset>
+                    <position type="bottom">-0.0</position>
+                    <material type="bulk" density="1400.0" shearModulus="0.0" group="Custom">Carbon fiber</material>
+                    <length>0.0277</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>0.01385</outerradius>
+                    <innerradius>0.00691</innerradius>
+                  </centeringring>
+
+                  <parachute>
+                    <name>Nose Cone Parachute</name>
+                    <id>319e9099-8288-4742-b13d-92f86b5e2ac3</id>
+                    <color red="0" green="0" blue="255" alpha="255"/>
+                    <axialoffset method="top">0.1426</axialoffset>
+                    <position type="top">0.1426</position>
+                    <overridemass>0.17</overridemass>
+                    <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                    <overridecg>0.0</overridecg>
+                    <overridesubcomponentscg>false</overridesubcomponentscg>
+                    <packedlength>0.005922</packedlength>
+                    <packedradius>0.005922</packedradius>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <cd>0.95</cd>
+                    <material type="surface" density="0.06684999999999999" shearModulus="0.0" group="Custom">Rip stop nylon</material>
+                    <deployevent>ejection</deployevent>
+                    <deployaltitude>200.0</deployaltitude>
+                    <deploydelay>0.0</deploydelay>
+                    <diameter>0.4145</diameter>
+                    <linecount>16</linecount>
+                    <linelength>1.35</linelength>
+                    <linematerial type="line" density="3.2972E-4" shearModulus="0.0" group="Custom">Carpet String (Apogee 29500)</linematerial>
+                  </parachute>
+                </subcomponents>
+              </innertube>
+            </subcomponents>
+          </nosecone>
+
+          <bodytube>
+            <name>Body tube</name>
+            <id>b91c312f-1eb4-4e5d-80cc-a9b62d2a82a0</id>
+            <appearance>
+              <paint red="0" green="0" blue="250" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="54" green="250" blue="21" alpha="255"/>
+            <overridemass>0.015</overridemass>
+            <overridesubcomponentsmass>false</overridesubcomponentsmass>
+            <overridecg>0.1</overridecg>
+            <overridesubcomponentscg>false</overridesubcomponentscg>
+            <finish>polished</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.2</length>
+            <thickness>1.250000000000001E-4</thickness>
+            <radius>0.03302</radius>
+
+            <subcomponents>
+              <centeringring>
+                <name>Centering ring</name>
+                <id>5fb7e025-8df7-4866-a770-e5a26c685a88</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.19019999999999998</axialoffset>
+                <position type="top">0.19019999999999998</position>
+                <material type="bulk" density="724.996" shearModulus="0.0" group="Custom">Aircraft plywood (LOC)</material>
+                <length>0.00318</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.03251</outerradius>
+                <innerradius>0.0127</innerradius>
+              </centeringring>
+
+              <centeringring>
+                <name>Centering ring</name>
+                <id>8c975edd-4641-4123-8fb2-7860fd20af0a</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.165</axialoffset>
+                <position type="top">0.165</position>
+                <material type="bulk" density="724.996" shearModulus="0.0" group="Custom">Aircraft plywood (LOC)</material>
+                <length>0.00317</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.0325</outerradius>
+                <innerradius>0.0127</innerradius>
+              </centeringring>
+
+              <innertube>
+                <name>Body tube</name>
+                <id>fe22c678-fcad-400c-8437-1f93b48d837e</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <axialoffset method="top">0.1379</axialoffset>
+                <position type="top">0.1379</position>
+                <material type="bulk" density="958.705" shearModulus="0.0" group="Custom">Kraft phenolic</material>
+                <length>0.07</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>-90.7398989726636</radialdirection>
+                <outerradius>0.01613</outerradius>
+                <thickness>0.0015249999999999986</thickness>
+                <clusterconfiguration>single</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+                <motormount>
+                  <ignitionevent>automatic</ignitionevent>
+                  <ignitiondelay>0.0</ignitiondelay>
+                  <overhang>5.0E-4</overhang>
+                </motormount>
+              </innertube>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+
+      <stage>
+        <name>Stage</name>
+        <id>ebc24985-efaa-4fef-b4d8-ff8ad176d03f</id>
+        <separationevent>ejection</separationevent>
+        <separationaltitude>200.0</separationaltitude>
+        <separationdelay>0.0</separationdelay>
+
+        <subcomponents>
+          <bodytube>
+            <name>2nd Stage Tube</name>
+            <id>6c79b052-7e69-46da-b6d1-84cdba629710</id>
+            <appearance>
+              <paint red="0" green="0" blue="250" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="54" green="250" blue="21" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.36068</length>
+            <thickness>1.250000000000001E-4</thickness>
+            <radius>0.03302</radius>
+
+            <subcomponents>
+              <tubecoupler>
+                <name>Tube coupler</name>
+                <id>f0b26a8b-d593-40a0-afbb-14c229d87435</id>
+                <axialoffset method="top">-0.01</axialoffset>
+                <position type="top">-0.01</position>
+                <overridemass>0.015025</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                <length>0.0709</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.032895</outerradius>
+                <thickness>0.0012700000000000003</thickness>
+              </tubecoupler>
+
+              <masscomponent>
+                <name>Electronics</name>
+                <id>7a4e9970-b708-4ff1-800e-95d6fd2f7493</id>
+                <color red="0" green="0" blue="255" alpha="255"/>
+                <axialoffset method="top">0.1383</axialoffset>
+                <position type="top">0.1383</position>
+                <overridemass>0.04</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <packedlength>0.0</packedlength>
+                <packedradius>0.0125</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <mass>0.04</mass>
+                <masscomponenttype>masscomponent</masscomponenttype>
+              </masscomponent>
+
+              <trapezoidfinset>
+                <name>Fin set</name>
+                <id>30c00936-5531-4e93-a23d-588b600d5cf9</id>
+                <appearance>
+                  <paint red="0" green="0" blue="255" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">4.760001581654</angleoffset>
+                <rotation>4.760001581654</rotation>
+                <axialoffset method="top">0.2286</axialoffset>
+                <position type="top">0.2286</position>
+                <overridemass>0.0013226899999999998</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.01905</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <finish>polished</finish>
+                <material type="bulk" density="128.148" shearModulus="0.0" group="Custom">Balsa</material>
+                <thickness>0.00239</thickness>
+                <crosssection>airfoil</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <rootchord>0.0381</rootchord>
+                <tipchord>0.0249</tipchord>
+                <sweeplength>0.0066</sweeplength>
+                <height>0.045700000000000005</height>
+              </trapezoidfinset>
+
+              <centeringring>
+                <name>Centering ring</name>
+                <id>1ad2a6fe-22ed-4528-b209-7d69b212513c</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.302</axialoffset>
+                <position type="top">0.302</position>
+                <material type="bulk" density="724.996" shearModulus="0.0" group="Custom">Aircraft plywood (LOC)</material>
+                <length>0.00318</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.03251</outerradius>
+                <innerradius>0.0127</innerradius>
+              </centeringring>
+
+              <centeringring>
+                <name>Centering ring</name>
+                <id>b8b2e5fd-691f-401a-8b02-2afcf0f21912</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.3355</axialoffset>
+                <position type="top">0.3355</position>
+                <material type="bulk" density="724.996" shearModulus="0.0" group="Custom">Aircraft plywood (LOC)</material>
+                <length>0.00317</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.0325</outerradius>
+                <innerradius>0.0127</innerradius>
+              </centeringring>
+
+              <innertube>
+                <name>Body tube</name>
+                <id>261ec7d7-a58b-4dad-8ed4-22fa2618d904</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <axialoffset method="absolute">0.5873999999999999</axialoffset>
+                <position type="absolute">0.5873999999999999</position>
+                <material type="bulk" density="958.705" shearModulus="0.0" group="Custom">Kraft phenolic</material>
+                <length>0.07</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>-90.7398989726636</radialdirection>
+                <outerradius>0.01613</outerradius>
+                <thickness>0.0015249999999999986</thickness>
+                <clusterconfiguration>single</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+                <motormount>
+                  <ignitionevent>automatic</ignitionevent>
+                  <ignitiondelay>0.0</ignitiondelay>
+                  <overhang>5.0E-4</overhang>
+                </motormount>
+
+                <subcomponents>
+                  <engineblock>
+                    <name>Engine block</name>
+                    <id>7068be53-7717-419c-84b7-661f6a6ed06f</id>
+                    <axialoffset method="top">0.0</axialoffset>
+                    <position type="top">0.0</position>
+                    <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                    <length>0.00478</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>0.014605</outerradius>
+                    <thickness>0.0073</thickness>
+                  </engineblock>
+                </subcomponents>
+              </innertube>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+
+      <stage>
+        <name>Stage</name>
+        <id>491575e5-5747-4023-b118-a5f16f26aaf1</id>
+        <separationevent>ejection</separationevent>
+        <separationaltitude>200.0</separationaltitude>
+        <separationdelay>0.0</separationdelay>
+
+        <subcomponents>
+          <transition>
+            <name>Transition</name>
+            <id>efc283e9-24d7-4b34-86ae-1e160179e42c</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="128.148" shearModulus="0.0" group="Custom">Balsa</material>
+            <length>0.05715</length>
+            <thickness>0.003</thickness>
+            <shape>conical</shape>
+            <foreradius>0.03302</foreradius>
+            <aftradius>0.0207</aftradius>
+            <foreshoulderradius>0.032385</foreshoulderradius>
+            <foreshoulderlength>0.02</foreshoulderlength>
+            <foreshoulderthickness>0.003</foreshoulderthickness>
+            <foreshouldercapped>true</foreshouldercapped>
+            <aftshoulderradius>0.02069</aftshoulderradius>
+            <aftshoulderlength>0.0381</aftshoulderlength>
+            <aftshoulderthickness>0.003</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+          </transition>
+
+          <bodytube>
+            <name>Body tube</name>
+            <id>5c99666b-e70b-4b4f-b51d-25f40582745d</id>
+            <appearance>
+              <paint red="0" green="0" blue="250" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="54" green="250" blue="21" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.4184</length>
+            <thickness>5.000000000000004E-4</thickness>
+            <radius>0.023</radius>
+
+            <subcomponents>
+              <ellipticalfinset>
+                <name>Elliptical Fins</name>
+                <id>3dfc8ad9-0cbb-40b0-8c7b-28ac668bc953</id>
+                <appearance>
+                  <paint red="0" green="0" blue="255" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">-29.740004609840025</angleoffset>
+                <rotation>-29.740004609840025</rotation>
+                <axialoffset method="top">0.0697</axialoffset>
+                <position type="top">0.0697</position>
+                <finish>polished</finish>
+                <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                <thickness>0.00318</thickness>
+                <crosssection>square</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <rootchord>0.092</rootchord>
+                <height>0.0469</height>
+              </ellipticalfinset>
+
+              <freeformfinset>
+                <name>Custom Fins</name>
+                <id>d26bed97-7ae3-4098-ba76-c10a499e831b</id>
+                <appearance>
+                  <paint red="0" green="0" blue="255" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">20.50999830495954</angleoffset>
+                <rotation>20.50999830495954</rotation>
+                <axialoffset method="top">0.2417</axialoffset>
+                <position type="top">0.2417</position>
+                <overridemass>0.25629199999999996</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0789922</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <finish>polished</finish>
+                <material type="bulk" density="1905.24" shearModulus="0.0" group="Custom">G10 fiberglass</material>
+                <thickness>0.0023799999999999997</thickness>
+                <crosssection>airfoil</crosssection>
+                <cant>0.0</cant>
+                <tabheight>0.0106</tabheight>
+                <tablength>0.1016</tablength>
+                <tabposition relativeto="front">0.0356</tabposition>
+                <tabposition relativeto="top">0.0356</tabposition>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.036455" y="0.146715"/>
+                  <point x="0.126202" y="0.146715"/>
+                  <point x="0.1524" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <centeringring>
+                <name>Centering ring</name>
+                <id>17103af6-e343-4ed9-92cd-f93e847365ee</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.3795</axialoffset>
+                <position type="top">0.3795</position>
+                <material type="bulk" density="724.996" shearModulus="0.0" group="Custom">Aircraft plywood (LOC)</material>
+                <length>0.00318</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.0225</outerradius>
+                <innerradius>0.012395</innerradius>
+              </centeringring>
+
+              <centeringring>
+                <name>Centering ring</name>
+                <id>2852c841-5c82-4aa2-8e24-fce34f77905e</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.272</axialoffset>
+                <position type="top">0.272</position>
+                <material type="bulk" density="724.996" shearModulus="0.0" group="Custom">Aircraft plywood (LOC)</material>
+                <length>0.00318</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.0225</outerradius>
+                <innerradius>0.012395</innerradius>
+              </centeringring>
+
+              <innertube>
+                <name>Body tube</name>
+                <id>e1276c2e-2fb9-4827-9571-60d93cd4d0b8</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <axialoffset method="top">0.2597</axialoffset>
+                <position type="top">0.2597</position>
+                <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                <length>0.1839</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.012395</outerradius>
+                <thickness>3.3000000000000043E-4</thickness>
+                <clusterconfiguration>single</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+                <motormount>
+                  <ignitionevent>automatic</ignitionevent>
+                  <ignitiondelay>0.0</ignitiondelay>
+                  <overhang>5.0E-4</overhang>
+                </motormount>
+              </innertube>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+    <docmaterials>
+      <material>BULK|Aircraft plywood (LOC)|724.996|0.0|Custom</material>
+      <material>BULK|Balsa|128.148|0.0|Custom</material>
+      <material>BULK|Carbon fiber|1400.0|0.0|Custom</material>
+      <material>LINE|Carpet String (Apogee 29500)|3.2972E-4|0.0|Custom</material>
+      <material>BULK|G10 fiberglass|1905.24|0.0|Custom</material>
+      <material>BULK|Kraft phenolic|958.705|0.0|Custom</material>
+      <material>BULK|Paper|1121.29|0.0|Custom</material>
+      <material>SURFACE|Rip stop nylon|0.06684999999999999|0.0|Custom</material>
+    </docmaterials>
+  </docprefs>
+</openrocket>

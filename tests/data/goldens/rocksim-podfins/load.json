@@ -1,0 +1,1 @@
+{"schema": "load", "schemaVersion": 1, "input": "rocksim-podfins", "warnings": ["Trapezoidal Fin Set can not be attached to Inner Tube, ignoring component.", "Trapezoidal Fin Set can not be attached to Pod Set, ignoring component."], "fileType": "ROCKSIM", "rocketName": "Rocket", "stages": ["Stage", "Pod"], "activeStages": [0], "simulationCount": 0}

@@ -51,6 +51,7 @@ import info.openrocket.core.file.GeneralRocketLoader;
 import info.openrocket.core.file.GeneralRocketSaver;
 import info.openrocket.core.file.openrocket.OpenRocketSaver;
 import info.openrocket.core.logging.ErrorSet;
+import info.openrocket.core.logging.Warning;
 import info.openrocket.core.logging.WarningSet;
 import info.openrocket.core.models.wind.MultiLevelPinkNoiseWindModel;
 import info.openrocket.core.models.wind.PinkNoiseWindModel;
@@ -59,6 +60,7 @@ import info.openrocket.core.motor.ThrustCurveMotor;
 import info.openrocket.core.plugin.PluginModule;
 import info.openrocket.core.preset.ComponentPreset;
 import info.openrocket.core.preset.xml.OpenRocketComponentLoader;
+import info.openrocket.core.rocketcomponent.AxialStage;
 import info.openrocket.core.rocketcomponent.FlightConfiguration;
 import info.openrocket.core.rocketcomponent.Rocket;
 import info.openrocket.core.simulation.DefaultSimulationOptionFactory;
@@ -74,8 +76,8 @@ import info.openrocket.core.util.TestRockets;
  * Dumps OpenRocket reference data ("goldens") for the C++ port. See README.md for what is dumped,
  * the file formats and how to regenerate.
  * <p>
- * Usage: {@code GoldenDumper --openrocket <checkout> --examples <dir> --legacy <dir> --out <dir> --work <dir>
- * [--commit <hash>] [--preset-commit <hash>] [--dirty true|false]
+ * Usage: {@code GoldenDumper --openrocket <checkout> --examples <dir> --legacy <dir> --rocksim <dir> --out <dir>
+ * --work <dir> [--commit <hash>] [--preset-commit <hash>] [--dirty true|false]
  * [--stable-examples documents|full|none] [--uuid-salt <text>] [--last-bit <pattern>]
  * [--only <input name>]...}
  */
@@ -91,6 +93,10 @@ public final class GoldenDumper {
 	private static final String LEGACY_PREFIX = "legacy-";
 	/** The re-saves of the saver-coverage documents ({@link CoverageDocuments}). */
 	private static final String COVERAGE_PREFIX = "coverage-";
+	/** The imports of the RockSim design files of tests/data/rkt. */
+	private static final String ROCKSIM_PREFIX = "rocksim-";
+	/** What the manifest calls the RockSim imports (the kind of the entries of its "rocksim"). */
+	private static final String ROCKSIM_KIND = "rocksim";
 
 	/**
 	 * The examples whose re-save WITH simulation data is dumped as well ({@code resave-data/rocket.ork.gz}).
@@ -220,6 +226,8 @@ public final class GoldenDumper {
 		Path examples;
 		/** The directory of the legacy design files (tests/data/ork). */
 		Path legacy;
+		/** The directory of the RockSim design files (tests/data/rkt). */
+		Path rocksim;
 		Path out;
 		Path work;
 		String commit = "unknown";
@@ -250,15 +258,17 @@ public final class GoldenDumper {
 		Arguments a = parse(args);
 		Path core = a.openrocket.resolve("core");
 
-		Map<String, Path> examplesByName = inputFiles(a.examples, EXAMPLE_PREFIX);
-		Map<String, Path> legacyByName = inputFiles(a.legacy, LEGACY_PREFIX);
+		Map<String, Path> examplesByName = inputFiles(a.examples, EXAMPLE_PREFIX, ".ork");
+		Map<String, Path> legacyByName = inputFiles(a.legacy, LEGACY_PREFIX, ".ork");
 		Map<String, CoverageDocuments.Document> coverageByName = new LinkedHashMap<>();
 		for (Map.Entry<String, CoverageDocuments.Document> entry : CoverageDocuments.DOCUMENTS.entrySet()) {
 			coverageByName.put(COVERAGE_PREFIX + entry.getKey(), entry.getValue());
 		}
+		Map<String, Path> rockSimByName = inputFiles(a.rocksim, ROCKSIM_PREFIX, ".rkt");
 		List<String> fileInputs = new ArrayList<>(examplesByName.keySet());
 		fileInputs.addAll(legacyByName.keySet());
 		fileInputs.addAll(coverageByName.keySet());
+		fileInputs.addAll(rockSimByName.keySet());
 		checkOnlyNames(a.only, fileInputs);
 
 		Path processDirectory = useProcessDirectory(a.work);
@@ -309,12 +319,26 @@ public final class GoldenDumper {
 			resaveInputs.add(dumpCoverage(a, name, coverage.getValue(), processDirectory));
 		}
 
+		// The RockSim imports, after every other input (in the harness's environment, which the re-saves
+		// gave back): whatever OpenRocket's static state keeps from an import cannot reach a file of the
+		// inputs above, and the UUID sequence, reseeded per input, keeps the imports apart.
+		List<Object> rockSimInputs = Json.array();
+		for (Map.Entry<String, Path> rockSim : rockSimByName.entrySet()) {
+			String name = rockSim.getKey();
+			if (!a.only.isEmpty() && !a.only.contains(name)) {
+				continue;
+			}
+			rockSimInputs.add(dumpRockSim(a, name, rockSim.getValue()));
+		}
+
 		if (a.only.isEmpty()) {
 			Map<String, Object> resaves = Json.object();
 			resaves.put("legacyPresetDigests", new ArrayList<Object>(new TreeSet<>(EXAMPLE_PRESET_DIGESTS)));
 			resaves.put("withData", withData);
 			resaves.put("inputs", resaveInputs);
-			writeManifest(a, environment.databases(), inputs, resaves, presets);
+			Map<String, Object> rocksim = Json.object();
+			rocksim.put("inputs", rockSimInputs);
+			writeManifest(a, environment.databases(), inputs, resaves, rocksim, presets);
 		} else {
 			log("--only given: manifest.json not written");
 		}
@@ -333,6 +357,7 @@ public final class GoldenDumper {
 				case "--openrocket" -> a.openrocket = Path.of(value).toAbsolutePath().normalize();
 				case "--examples" -> a.examples = Path.of(value).toAbsolutePath().normalize();
 				case "--legacy" -> a.legacy = Path.of(value).toAbsolutePath().normalize();
+				case "--rocksim" -> a.rocksim = Path.of(value).toAbsolutePath().normalize();
 				case "--out" -> a.out = Path.of(value).toAbsolutePath().normalize();
 				case "--work" -> a.work = Path.of(value).toAbsolutePath().normalize();
 				case "--commit" -> a.commit = value;
@@ -345,9 +370,11 @@ public final class GoldenDumper {
 				default -> throw new IllegalArgumentException("Unknown option " + option);
 			}
 		}
-		if (a.openrocket == null || a.examples == null || a.legacy == null || a.out == null || a.work == null) {
+		if (a.openrocket == null || a.examples == null || a.legacy == null || a.rocksim == null || a.out == null
+				|| a.work == null) {
 			throw new IllegalArgumentException(
-					"Usage: GoldenDumper --openrocket <dir> --examples <dir> --legacy <dir> --out <dir> --work <dir> "
+					"Usage: GoldenDumper --openrocket <dir> --examples <dir> --legacy <dir> --rocksim <dir> --out <dir> "
+							+ "--work <dir> "
 							+ "[--commit <hash>] [--preset-commit <hash>] [--dirty true|false] "
 							+ "[--stable-examples documents|full|none] [--uuid-salt <text>] "
 							+ "[--last-bit <pattern>] [--only <name>]...");
@@ -364,13 +391,14 @@ public final class GoldenDumper {
 	}
 
 	/**
-	 * The design files of {@code directory} (the names ending in .ork, in any case), sorted by file name, by
-	 * their input names: {@code prefix} and the {@link #slug} of the file name without its extension.
+	 * The design files of {@code directory} (the names ending in {@code extension}, ".ork" or ".rkt", in any
+	 * case), sorted by file name, by their input names: {@code prefix} and the {@link #slug} of the file name
+	 * without its extension.
 	 */
-	private static Map<String, Path> inputFiles(Path directory, String prefix) throws IOException {
+	private static Map<String, Path> inputFiles(Path directory, String prefix, String extension) throws IOException {
 		List<Path> files;
 		try (Stream<Path> list = Files.list(directory)) {
-			files = list.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ork"))
+			files = list.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(extension))
 					.sorted(Comparator.comparing(p -> p.getFileName().toString()))
 					.toList();
 		}
@@ -782,6 +810,74 @@ public final class GoldenDumper {
 		return entry;
 	}
 
+	/**
+	 * {@code rocksim-<name>/}: the RockSim design file {@code file} of tests/data/rkt as OpenRocket imports it
+	 * (GeneralRocketLoader, in the harness's environment; the import reads no motor and no preset), in the
+	 * order of an example's default pass: {@code resave/rocket.ork} (OpenRocketSaver's XML of the design as
+	 * imported, without simulation data: an import brings no simulation), {@code load.json} (what the import
+	 * gave besides the design: {@link #rockSimLoad}), then, settled, {@code geometry.json}, {@code mass.json},
+	 * {@code aero.json} and {@code figure.json} ({@link #dumpDesign}). A RockSim file stores no component id:
+	 * the loader draws every one from the UUID sequence, reseeded from the input's name. Returns the entry of
+	 * the manifest's {@code rocksim.inputs}.
+	 */
+	private static Map<String, Object> dumpRockSim(Arguments a, String name, Path file) throws Exception {
+		log(name);
+		Map<String, Object> entry = Json.object();
+		entry.put("name", name);
+		entry.put("kind", ROCKSIM_KIND);
+		entry.put("source", "tests/data/rkt/" + file.getFileName());
+		entry.put("sourceSha256", sha256(file));
+		DeterministicUuids.reseed(name + a.uuidSalt);
+		GeneralRocketLoader loader = new GeneralRocketLoader(file.toFile());
+		OpenRocketDocument doc = loader.load();
+
+		Path dir = a.out.resolve(name);
+		resave(Pass.DEFAULT, dir, doc);
+		writeOrVerify(Pass.DEFAULT, dir.resolve("load.json"),
+				Json.bytes(rockSimLoad(name, doc, loader.getWarnings())));
+		entry.put("load", name + "/load.json");
+		Rocket rocket = doc.getRocket();
+		ComponentIndex index = new ComponentIndex(rocket);
+		dumpDesign(Pass.DEFAULT, dir, name, rocket, index, loader.getWarnings(), entry);
+		return entry;
+	}
+
+	/**
+	 * {@code load.json} of a RockSim import: the texts of the import's warnings in their order
+	 * ({@code Warning.toString()}), the file type of the document's default storage options, the rocket's
+	 * name, the names of its stages by stage number, the stage numbers of the active stages of its selected
+	 * flight configuration (sorted) and the number of the document's simulations.
+	 */
+	private static Map<String, Object> rockSimLoad(String name, OpenRocketDocument doc, WarningSet warnings) {
+		Map<String, Object> root = Json.object();
+		root.put("schema", "load");
+		root.put("schemaVersion", SCHEMA_VERSION);
+		root.put("input", name);
+		List<Object> texts = Json.array();
+		for (Warning warning : warnings) {
+			texts.add(warning.toString());
+		}
+		root.put("warnings", texts);
+		root.put("fileType", doc.getDefaultStorageOptions().getFileType().name());
+		Rocket rocket = doc.getRocket();
+		root.put("rocketName", rocket.getName());
+		List<AxialStage> stages = new ArrayList<>(rocket.getStageList());
+		stages.sort(Comparator.comparingInt(AxialStage::getStageNumber));
+		List<Object> stageNames = Json.array();
+		for (AxialStage stage : stages) {
+			stageNames.add(stage.getName());
+		}
+		root.put("stages", stageNames);
+		List<Integer> active = new ArrayList<>();
+		for (AxialStage stage : rocket.getSelectedConfiguration().getActiveStages()) {
+			active.add(stage.getStageNumber());
+		}
+		active.sort(Comparator.naturalOrder());
+		root.put("activeStages", new ArrayList<Object>(active));
+		root.put("simulationCount", doc.getSimulationCount());
+		return root;
+	}
+
 	/** One pass over an example design; returns the manifest entries of the simulations it wrote. */
 	private static List<Object> examplePass(Arguments a, String name, Path file, Pass pass, Map<String, Object> entry)
 			throws Exception {
@@ -1044,7 +1140,7 @@ public final class GoldenDumper {
 			dirs = list.filter(Files::isDirectory).filter(p -> {
 				String n = p.getFileName().toString();
 				boolean ours = n.startsWith(EXAMPLE_PREFIX) || n.startsWith(TEST_ROCKET_PREFIX)
-						|| n.startsWith(LEGACY_PREFIX) || n.startsWith(COVERAGE_PREFIX);
+						|| n.startsWith(LEGACY_PREFIX) || n.startsWith(COVERAGE_PREFIX) || n.startsWith(ROCKSIM_PREFIX);
 				return ours && (only.isEmpty() || only.contains(n));
 			}).toList();
 		}
@@ -1063,11 +1159,13 @@ public final class GoldenDumper {
 
 	/**
 	 * Writes manifest.json. {@code resaves} holds what the re-saves of the legacy files and of the
-	 * saver-coverage documents and the re-saves with simulation data add (README.md, "resaves"), and
-	 * {@code presets} the entry of the preset golden (PresetDumper.writeTo()), the last one.
+	 * saver-coverage documents and the re-saves with simulation data add (README.md, "resaves"),
+	 * {@code rocksim} the imports of the RockSim design files (README.md, "RockSim imports"), a list of its
+	 * own that no reader of "inputs" or "resaves" meets, and {@code presets} the entry of the preset golden
+	 * (PresetDumper.writeTo()), the last one.
 	 */
 	private static void writeManifest(Arguments a, Map<String, Object> databases, List<Map<String, Object>> inputs,
-			Map<String, Object> resaves, Map<String, Object> presets) throws IOException {
+			Map<String, Object> resaves, Map<String, Object> rocksim, Map<String, Object> presets) throws IOException {
 		Map<String, Object> root = Json.object();
 		root.put("schema", "manifest");
 		root.put("schemaVersion", SCHEMA_VERSION);
@@ -1123,6 +1221,7 @@ public final class GoldenDumper {
 
 		root.put("inputs", new ArrayList<Object>(inputs));
 		root.put("resaves", resaves);
+		root.put("rocksim", rocksim);
 		root.put(PresetDumper.MANIFEST_KEY, presets);
 		Json.write(a.out.resolve("manifest.json"), root);
 	}

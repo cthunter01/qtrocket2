@@ -1,0 +1,346 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>Pod Test</name>
+    <id>09491535-598b-448d-9296-17895e016209</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Stage</name>
+        <id>e1fb1691-6583-42e0-a4dd-3d6efc797bbb</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose cone 1</name>
+            <id>58bf9127-e04e-467b-b5a8-7a43651cd64a</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <overridemass>0.048194</overridemass>
+            <overridesubcomponentsmass>false</overridesubcomponentsmass>
+            <overridecg>0.1524</overridecg>
+            <overridesubcomponentscg>false</overridesubcomponentscg>
+            <finish>polished</finish>
+            <material type="bulk" density="1049.21" shearModulus="0.0" group="Custom">Polystyrene PS</material>
+            <length>0.24130000000000001</length>
+            <thickness>0.00318</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>1.0</shapeparameter>
+            <aftradius>0.02413</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.00318</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+
+            <subcomponents>
+              <masscomponent>
+                <name>Mass object 1</name>
+                <id>bfaf4266-e006-45aa-aa28-4441a9dd458a</id>
+                <color red="0" green="0" blue="255" alpha="255"/>
+                <axialoffset method="top">0.0</axialoffset>
+                <position type="top">0.0</position>
+                <overridemass>0.03</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <packedlength>0.0</packedlength>
+                <packedradius>0.0125</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <mass>0.03</mass>
+                <masscomponenttype>masscomponent</masscomponenttype>
+              </masscomponent>
+            </subcomponents>
+          </nosecone>
+
+          <bodytube>
+            <name>Body tube 1</name>
+            <id>32996bff-0d76-4305-a620-3cbe3763e15e</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.25</length>
+            <thickness>0.010000000000000002</thickness>
+            <radius>0.025</radius>
+
+            <subcomponents>
+              <parallelstage>
+                <name>Pod 2</name>
+                <id>9e37fc35-a2e9-41d8-a62b-c4f0d72056b9</id>
+                <instancecount>1</instancecount>
+                <radiusoffset method="free">0.075</radiusoffset>
+                <angleoffset method="relative">-10.864998669065802</angleoffset>
+                <axialoffset method="top">0.05</axialoffset>
+                <position type="top">0.05</position>
+                <separationevent>ejection</separationevent>
+                <separationaltitude>200.0</separationaltitude>
+                <separationdelay>0.0</separationdelay>
+
+                <subcomponents>
+                  <nosecone>
+                    <name>Nose cone 2</name>
+                    <id>4eb6b06f-2292-4505-8b1a-3ba77faed1d7</id>
+                    <appearance>
+                      <paint red="0" green="0" blue="255" alpha="255"/>
+                      <shine>0.3</shine>
+                      <opacityaffectstexture>false</opacityaffectstexture>
+                    </appearance>
+                    <color red="0" green="0" blue="255" alpha="255"/>
+                    <overridemass>0.141</overridemass>
+                    <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                    <overridecg>0.254</overridecg>
+                    <overridesubcomponentscg>false</overridesubcomponentscg>
+                    <finish>polished</finish>
+                    <material type="bulk" density="924.265" shearModulus="0.0" group="Custom">Polyethylene LDPE</material>
+                    <length>0.2</length>
+                    <thickness>0.0023599999999999997</thickness>
+                    <shape>ogive</shape>
+                    <shapeparameter>1.0</shapeparameter>
+                    <aftradius>0.025</aftradius>
+                    <aftshoulderradius>0.0</aftshoulderradius>
+                    <aftshoulderlength>0.0</aftshoulderlength>
+                    <aftshoulderthickness>0.0023599999999999997</aftshoulderthickness>
+                    <aftshouldercapped>false</aftshouldercapped>
+                    <isflipped>false</isflipped>
+
+                    <subcomponents>
+                      <masscomponent>
+                        <name>Mass object 2</name>
+                        <id>1ff8eef5-3c80-4b0b-8fdc-4405ead9d027</id>
+                        <color red="0" green="0" blue="255" alpha="255"/>
+                        <axialoffset method="top">0.0</axialoffset>
+                        <position type="top">0.0</position>
+                        <overridemass>0.0053</overridemass>
+                        <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                        <overridecg>0.0</overridecg>
+                        <overridesubcomponentscg>false</overridesubcomponentscg>
+                        <packedlength>0.0</packedlength>
+                        <packedradius>0.0125</packedradius>
+                        <radialposition>0.0</radialposition>
+                        <radialdirection>0.0</radialdirection>
+                        <mass>0.0053</mass>
+                        <masscomponenttype>masscomponent</masscomponenttype>
+                      </masscomponent>
+                    </subcomponents>
+                  </nosecone>
+
+                  <bodytube>
+                    <name>Body tube 2</name>
+                    <id>ced54ae4-979f-453d-b832-ac5291582bbc</id>
+                    <appearance>
+                      <paint red="0" green="0" blue="255" alpha="255"/>
+                      <shine>0.3</shine>
+                      <opacityaffectstexture>false</opacityaffectstexture>
+                    </appearance>
+                    <color red="0" green="0" blue="255" alpha="255"/>
+                    <finish>polished</finish>
+                    <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                    <length>0.1</length>
+                    <thickness>0.005000000000000001</thickness>
+                    <radius>0.025</radius>
+
+                    <subcomponents>
+                      <trapezoidfinset>
+                        <name>Fin set 2</name>
+                        <id>09076ed4-1288-4942-80ba-61a47cb58c5d</id>
+                        <appearance>
+                          <paint red="0" green="0" blue="255" alpha="255"/>
+                          <shine>0.3</shine>
+                          <opacityaffectstexture>false</opacityaffectstexture>
+                        </appearance>
+                        <instancecount>3</instancecount>
+                        <fincount>3</fincount>
+                        <radiusoffset method="surface">0.0</radiusoffset>
+                        <angleoffset method="relative">10.864998669065802</angleoffset>
+                        <rotation>10.864998669065802</rotation>
+                        <axialoffset method="top">0.0</axialoffset>
+                        <position type="top">0.0</position>
+                        <finish>polished</finish>
+                        <material type="bulk" density="1905.24" shearModulus="0.0" group="Custom">G10 phenolic</material>
+                        <thickness>4.1E-4</thickness>
+                        <crosssection>square</crosssection>
+                        <cant>0.0</cant>
+                        <filletradius>0.0</filletradius>
+                        <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                        <rootchord>0.0254</rootchord>
+                        <tipchord>0.0159</tipchord>
+                        <sweeplength>0.0047599999999999995</sweeplength>
+                        <height>0.0318</height>
+                      </trapezoidfinset>
+
+                      <parallelstage>
+                        <name>Pod 3</name>
+                        <id>c76932d4-dcb4-4f99-8b1d-5072baa5bf20</id>
+                        <instancecount>1</instancecount>
+                        <radiusoffset method="free">0.05</radiusoffset>
+                        <angleoffset method="relative">100.8652091282155</angleoffset>
+                        <axialoffset method="top">0.04</axialoffset>
+                        <position type="top">0.04</position>
+                        <separationevent>ejection</separationevent>
+                        <separationaltitude>200.0</separationaltitude>
+                        <separationdelay>0.0</separationdelay>
+
+                        <subcomponents>
+                          <bodytube>
+                            <name>Body tube 3</name>
+                            <id>0f0cddbb-a838-4490-95f0-f6ff3f281321</id>
+                            <appearance>
+                              <paint red="0" green="0" blue="255" alpha="255"/>
+                              <shine>0.3</shine>
+                              <opacityaffectstexture>false</opacityaffectstexture>
+                            </appearance>
+                            <color red="0" green="0" blue="255" alpha="255"/>
+                            <finish>polished</finish>
+                            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                            <length>0.3302</length>
+                            <thickness>5.050000000000002E-4</thickness>
+                            <radius>0.014985</radius>
+                          </bodytube>
+                        </subcomponents>
+                      </parallelstage>
+
+                      <launchlug>
+                        <name>Launch lug 1</name>
+                        <id>568d169c-58cc-49e2-b6a2-849a76285326</id>
+                        <appearance>
+                          <paint red="0" green="0" blue="255" alpha="255"/>
+                          <shine>0.3</shine>
+                          <opacityaffectstexture>false</opacityaffectstexture>
+                        </appearance>
+                        <color red="0" green="0" blue="255" alpha="255"/>
+                        <instancecount>1</instancecount>
+                        <instanceseparation>0.06</instanceseparation>
+                        <angleoffset method="relative">10.864998669065802</angleoffset>
+                        <radialdirection>10.864998669065802</radialdirection>
+                        <axialoffset method="top">0.0</axialoffset>
+                        <position type="top">0.0</position>
+                        <finish>polished</finish>
+                        <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                        <radius>0.006</radius>
+                        <length>0.05</length>
+                        <thickness>0.001</thickness>
+                      </launchlug>
+                    </subcomponents>
+                  </bodytube>
+
+                  <transition>
+                    <name>Transition 2</name>
+                    <id>6c0c9381-e0b6-4f93-b376-0db0a0d51297</id>
+                    <appearance>
+                      <paint red="0" green="0" blue="255" alpha="255"/>
+                      <shine>0.3</shine>
+                      <opacityaffectstexture>false</opacityaffectstexture>
+                    </appearance>
+                    <color red="0" green="0" blue="255" alpha="255"/>
+                    <finish>polished</finish>
+                    <material type="bulk" density="1049.21" shearModulus="0.0" group="Custom">Polystyrene PS</material>
+                    <length>0.0635</length>
+                    <thickness>0.00318</thickness>
+                    <shape>conical</shape>
+                    <foreradius>0.025</foreradius>
+                    <aftradius>0.05</aftradius>
+                    <foreshoulderradius>0.0</foreshoulderradius>
+                    <foreshoulderlength>0.0</foreshoulderlength>
+                    <foreshoulderthickness>0.00318</foreshoulderthickness>
+                    <foreshouldercapped>false</foreshouldercapped>
+                    <aftshoulderradius>0.0</aftshoulderradius>
+                    <aftshoulderlength>0.0</aftshoulderlength>
+                    <aftshoulderthickness>0.00318</aftshoulderthickness>
+                    <aftshouldercapped>false</aftshouldercapped>
+                  </transition>
+                </subcomponents>
+              </parallelstage>
+
+              <bulkhead>
+                <name>Bulkhead 1</name>
+                <id>e387629f-e51e-4bbe-a56b-986185c7b7aa</id>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.0</axialoffset>
+                <position type="top">0.0</position>
+                <material type="bulk" density="128.148" shearModulus="0.0" group="Custom">Balsa</material>
+                <length>0.102</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.015</outerradius>
+              </bulkhead>
+            </subcomponents>
+          </bodytube>
+
+          <transition>
+            <name>Transition 1</name>
+            <id>c3571fae-6da7-4446-8e35-9ce7e7098fe3</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="1049.21" shearModulus="0.0" group="Custom">Polystyrene PS</material>
+            <length>0.07925</length>
+            <thickness>0.00318</thickness>
+            <shape>conical</shape>
+            <foreradius>0.0287</foreradius>
+            <aftradius>0.039369999999999995</aftradius>
+            <foreshoulderradius>0.0</foreshoulderradius>
+            <foreshoulderlength>0.0</foreshoulderlength>
+            <foreshoulderthickness>0.00318</foreshoulderthickness>
+            <foreshouldercapped>false</foreshouldercapped>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.00318</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+
+            <subcomponents>
+              <masscomponent>
+                <name>Mass object 3</name>
+                <id>d516d8fa-2dbb-40a3-a308-92190d30efd9</id>
+                <color red="0" green="0" blue="255" alpha="255"/>
+                <axialoffset method="top">0.0</axialoffset>
+                <position type="top">0.0</position>
+                <overridemass>0.0085</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <packedlength>0.0</packedlength>
+                <packedradius>0.0125</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <mass>0.0085</mass>
+                <masscomponenttype>masscomponent</masscomponenttype>
+              </masscomponent>
+            </subcomponents>
+          </transition>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+    <docmaterials>
+      <material>BULK|Balsa|128.148|0.0|Custom</material>
+      <material>BULK|G10 phenolic|1905.24|0.0|Custom</material>
+      <material>BULK|Paper|1121.29|0.0|Custom</material>
+      <material>BULK|Polyethylene LDPE|924.265|0.0|Custom</material>
+      <material>BULK|Polystyrene PS|1049.21|0.0|Custom</material>
+    </docmaterials>
+  </docprefs>
+</openrocket>

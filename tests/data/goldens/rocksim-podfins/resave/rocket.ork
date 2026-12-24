@@ -1,0 +1,135 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>Rocket</name>
+    <id>2a62f64f-e636-40ca-9c60-a788debe43d9</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Stage</name>
+        <id>87d5f4fd-17b6-4215-aa2f-509ddfd835a8</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose cone</name>
+            <id>2c7750ca-0af1-4341-a47a-19f69df2ab8e</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <overridemass>0.0240999</overridemass>
+            <overridesubcomponentsmass>false</overridesubcomponentsmass>
+            <overridecg>0.0653999</overridecg>
+            <overridesubcomponentscg>false</overridesubcomponentscg>
+            <finish>polished</finish>
+            <material type="bulk" density="1049.21" shearModulus="0.0" group="Custom">Polystyrene PS</material>
+            <length>0.27299900000000005</length>
+            <thickness>0.002159</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>1.0</shapeparameter>
+            <aftradius>0.028149550000000002</aftradius>
+            <aftshoulderradius>0.0265506</aftshoulderradius>
+            <aftshoulderlength>0.058399700000000006</aftshoulderlength>
+            <aftshoulderthickness>0.002159</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Body tube</name>
+            <id>ef639ae4-ae91-4549-acf4-8bad5c77156d</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.4445</length>
+            <thickness>5.080000000000015E-4</thickness>
+            <radius>0.028194</radius>
+
+            <subcomponents>
+              <trapezoidfinset>
+                <name>Fin set</name>
+                <id>55f32592-0cb2-4440-8839-dd9b47fd3be8</id>
+                <appearance>
+                  <paint red="0" green="0" blue="255" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="top">0.27305</axialoffset>
+                <position type="top">0.27305</position>
+                <finish>polished</finish>
+                <material type="bulk" density="1905.24" shearModulus="0.0" group="Custom">G10 fiberglass</material>
+                <thickness>0.0015748</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <rootchord>0.1651</rootchord>
+                <tipchord>0.0</tipchord>
+                <sweeplength>0.1651</sweeplength>
+                <height>0.1016</height>
+              </trapezoidfinset>
+
+              <innertube>
+                <name>Body tube</name>
+                <id>466bd2ea-f017-4fac-b08c-2f9ab4237d3a</id>
+                <color red="0" green="0" blue="255" alpha="255"/>
+                <axialoffset method="top">0.10795</axialoffset>
+                <position type="top">0.10795</position>
+                <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                <length>0.111125</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.0069088000000000005</outerradius>
+                <thickness>3.30200000000001E-4</thickness>
+                <clusterconfiguration>single</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+              </innertube>
+
+              <parallelstage>
+                <name>Pod</name>
+                <id>a0ae9666-33ff-4379-80b1-4f1e41ba7edf</id>
+                <instancecount>1</instancecount>
+                <radiusoffset method="free">0.028194</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <axialoffset method="top">0.0762</axialoffset>
+                <position type="top">0.0762</position>
+                <separationevent>ejection</separationevent>
+                <separationaltitude>200.0</separationaltitude>
+                <separationdelay>0.0</separationdelay>
+              </parallelstage>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+    <docmaterials>
+      <material>BULK|G10 fiberglass|1905.24|0.0|Custom</material>
+      <material>BULK|Paper|1121.29|0.0|Custom</material>
+      <material>BULK|Polystyrene PS|1049.21|0.0|Custom</material>
+    </docmaterials>
+  </docprefs>
+</openrocket>

@@ -1,0 +1,27 @@
+{
+ "schema": "mass",
+ "schemaVersion": 1,
+ "input": "rocksim-rocksimtestrocket1",
+ "configurations": [
+  {
+   "index": 0,
+   "id": "ffffffff-f4f2-f1f0-0000-00000000162c",
+   "isDefault": true,
+   "name": "[No motors]",
+   "structure": {"mass": 0.2853839233899618, "cm": [1.0025393578767505, 0.0, 0.0, 0.2853839233899618], "ixx": 0.0016313327940650718, "iyy": 0.035048050198708575, "izz": 0.035048050198708575, "longitudinalInertia": 0.035048050198708575, "rotationalInertia": 0.0016313327940650718},
+   "launch": {"mass": 0.2853839233899618, "cm": [1.0025393578767505, 0.0, 0.0, 0.2853839233899618], "ixx": 0.0016313327940650718, "iyy": 0.035048050198708575, "izz": 0.035048050198708575, "longitudinalInertia": 0.035048050198708575, "rotationalInertia": 0.0016313327940650718},
+   "burnout": {"mass": 0.2853839233899618, "cm": [1.0025393578767505, 0.0, 0.0, 0.2853839233899618], "ixx": 0.0016313327940650718, "iyy": 0.035048050198708575, "izz": 0.035048050198708575, "longitudinalInertia": 0.035048050198708575, "rotationalInertia": 0.0016313327940650718},
+   "motor": {"mass": 0.0, "cm": [0.0, 0.0, 0.0, 0.0], "ixx": 0.0, "iyy": 0.0, "izz": 0.0, "longitudinalInertia": 0.0, "rotationalInertia": 0.0},
+   "cmAnalysis": [
+    {"kind": "component", "path": "/0", "name": "Stage", "eachMass": 0.2853839233899618, "totalCM": [1.0025393578767505, 0.0, 0.0, 0.2853839233899618]},
+    {"kind": "component", "path": "/0/0", "name": "Nose cone", "eachMass": 0.0241, "totalCM": [0.0653999, 0.0, 0.0, 0.0241]},
+    {"kind": "component", "path": "/0/1", "name": "Body tube", "eachMass": 0.010635665805772429, "totalCM": [0.577215, 0.0, 0.0, 0.010635665805772429]},
+    {"kind": "component", "path": "/0/2", "name": "Transition", "eachMass": 0.03934125212290078, "totalCM": [0.7813633524983028, 0.0, 0.0, 0.03934125212290078]},
+    {"kind": "component", "path": "/0/3", "name": "Body tube", "eachMass": 0.0444487647992875, "totalCM": [1.030605, 0.0, 0.0, 0.0444487647992875]},
+    {"kind": "component", "path": "/0/3/0", "name": "Fin set", "eachMass": 0.1538502230549868, "totalCM": [1.22428, 0.0, 0.0, 0.1538502230549868]},
+    {"kind": "component", "path": "/0/3/1", "name": "Body tube", "eachMass": 0.013008017607014309, "totalCM": [1.0369549999999998, 0.0, 0.0, 0.013008017607014309]},
+    {"kind": "total", "path": "/", "name": "FooBar Test", "eachMass": 0.2853839233899618, "totalCM": [1.0025393578767505, 0.0, 0.0, 0.2853839233899618]}
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+{"schema": "load", "schemaVersion": 1, "input": "rocksim-rocksimtestrocket1", "warnings": [], "fileType": "ROCKSIM", "rocketName": "FooBar Test", "stages": ["Stage"], "activeStages": [0], "simulationCount": 0}

@@ -166,6 +166,21 @@ struct AeroComparison
 /// reports it, cannot match the count by skipping it.
 [[nodiscard]] AeroCounts goldenCounts(const nlohmann::json& aero);
 
+/// How the warnings the aerodynamic calculator gives (the geometry warnings of a configuration
+/// and the warnings of a point) are compared with aero.json.
+enum class AeroWarningOrder
+{
+    /// In their order (compareWarnings() of GoldenWarnings.h).
+    AS_DUMPED,
+    /// In any order: the same warnings, each compared with the golden one of the same text and
+    /// sources (compareWarningsInAnyOrder()). For a design whose component ids both programs drew
+    /// for themselves, a RockSim import: OpenRocket's calculator meets the components in the
+    /// order of their hash codes (its InstanceMap is a ConcurrentHashMap keyed by the
+    /// components, whose hash code is that of their id), which then follows the ids the harness
+    /// drew, where QtRocket's meets them in the order of the tree (InstanceMap.h).
+    ANY,
+};
+
 /// One configuration under comparison: its rocket, the configuration, selected, and the
 /// calculator that is its own.
 struct AeroSubject
@@ -213,19 +228,21 @@ inline constexpr double kThetaBeforeWorstCp = 1.0;
 
 /// Compares the results of the configuration @p config of @p rocket, which is selected, with the
 /// golden @p results, making the dumper's calls in the dumper's order on a calculator of its
-/// own. @p context names the configuration in the report.
-[[nodiscard]] AeroComparison compareResults(const nlohmann::json& results, const Rocket& rocket,
-                                            const FlightConfiguration& config,
-                                            const std::string&         context);
+/// own. @p context names the configuration in the report; @p warningOrder says how the warnings
+/// of the calculator are compared.
+[[nodiscard]] AeroComparison compareResults(
+    const nlohmann::json& results, const Rocket& rocket, const FlightConfiguration& config,
+    const std::string& context, AeroWarningOrder warningOrder = AeroWarningOrder::AS_DUMPED);
 
 /// Compares @p rocket with the aero.json document @p aero: the file's values, then every
 /// configuration, each one selected while it is calculated (as the dumper selects it) and the
 /// original selection restored afterwards. @p randomConfigurationId: whether the maker of the
 /// rocket draws the id of its configuration at random; @p preferences: those the names of the
-/// configurations are made with.
-[[nodiscard]] AeroComparison compareAero(Rocket& rocket, const nlohmann::json& aero,
-                                         bool               randomConfigurationId,
-                                         const Preferences& preferences);
+/// configurations are made with; @p warningOrder: how the warnings of the calculator are
+/// compared.
+[[nodiscard]] AeroComparison compareAero(
+    Rocket& rocket, const nlohmann::json& aero, bool randomConfigurationId,
+    const Preferences& preferences, AeroWarningOrder warningOrder = AeroWarningOrder::AS_DUMPED);
 
 // =========================================================================== a loaded design
 
@@ -237,9 +254,9 @@ struct DesignGoldens
     nlohmann::json aero;
 };
 
-/// Reads geometry.json, mass.json and aero.json of the golden input @p input, found through
-/// manifest.json: ErrorCode::NOT_FOUND when the manifest has no such input, else what
-/// loadGoldenJson() fails with.
+/// Reads geometry.json, mass.json and aero.json of the golden input or RockSim import @p input,
+/// found through manifest.json (GoldenManifest::findDesign()): ErrorCode::NOT_FOUND when the
+/// manifest has no such design, else what loadGoldenJson() fails with.
 [[nodiscard]] Result<DesignGoldens> loadDesignGoldens(std::string_view input);
 
 /// How much of the design documents of an input there is to compare, or was compared.
@@ -315,9 +332,10 @@ struct DesignComparison
 /// (settleAutomaticDimensions() of AutomaticDimensions.h) and nothing asked of it before.
 /// @p preferences are those the names of the configurations and of the motors are made with
 /// (the examples: a store with setMotorNameColumn(false)); the default units are those of
-/// OpenRocket while the comparison runs.
-[[nodiscard]] DesignComparison compareLoadedDesign(Rocket& rocket, const WarningSet& loadWarnings,
-                                                   const DesignGoldens& goldens,
-                                                   const Preferences&   preferences);
+/// OpenRocket while the comparison runs. @p warningOrder: how compareAero() compares the warnings
+/// of the calculator (the warnings of the load are always compared in their order).
+[[nodiscard]] DesignComparison compareLoadedDesign(
+    Rocket& rocket, const WarningSet& loadWarnings, const DesignGoldens& goldens,
+    const Preferences& preferences, AeroWarningOrder warningOrder = AeroWarningOrder::AS_DUMPED);
 
 }  // namespace QtRocket::Test

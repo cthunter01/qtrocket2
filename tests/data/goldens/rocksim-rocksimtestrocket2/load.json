@@ -1,0 +1,1 @@
+{"schema": "load", "schemaVersion": 1, "input": "rocksim-rocksimtestrocket2", "warnings": [], "fileType": "ROCKSIM", "rocketName": "Three Stage Everything Included Rocket", "stages": ["Stage", "Stage", "Stage"], "activeStages": [0, 1, 2], "simulationCount": 0}
