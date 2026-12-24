@@ -1,0 +1,26 @@
+{
+ "schema": "svg-export",
+ "schemaVersion": 1,
+ "input": "example-3d-printable-nose-cone-and-fins",
+ "kind": "example",
+ "source": "data/examples/3D printable nose cone and fins.ork",
+ "sheets": [
+  {"options":"dialog","file":"dialog.svg","size":10968,"sha256":"e0f2dfed1b46eb321be846fab17a42fd0ce0b5d4cbf3296b7e4f21ba7a36f2ff"},
+  {"options":"crosshair","file":"crosshair.svg","size":13092,"sha256":"47b400c7779fd01dc4d4ee30ad849ea1494c9b5cc4967f6d2319eaddcfe59054"}
+ ],
+ "singles": "dialog",
+ "offered": [
+  {"path":"/","class":"info.openrocket.core.rocketcomponent.Rocket","name":"3D printable nose cone and fins","alone":{"size":10968,"sha256":"e0f2dfed1b46eb321be846fab17a42fd0ce0b5d4cbf3296b7e4f21ba7a36f2ff"}},
+  {"path":"/0","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","alone":{"size":10968,"sha256":"e0f2dfed1b46eb321be846fab17a42fd0ce0b5d4cbf3296b7e4f21ba7a36f2ff"}},
+  {"path":"/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Printable nose cone","alone":{"size":6663,"sha256":"25c0b64ab9ac9f488cf4608bced2db4b4b15c5a70f9f152dc26cb8e0cafc78e9"}},
+  {"path":"/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Paper Body Tube -- DO NOT PRINT","alone":{"size":697,"sha256":"ddf30aba0a9db28a2c9a95bb5d93feb82702db32cbffc8867b90783effd2aa43"}},
+  {"path":"/0/2","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Printable Fin Can and Motor Mount","alone":{"size":3936,"sha256":"cf0017556003ef690dd4134668043a5b6bb67c43c7cc5f53f040e849d6006d1a"}},
+  {"path":"/0/2/0","class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch lug","alone":{"size":667,"sha256":"e21d19bf6779fb6e3713bbbd5ea0c078156c785194dbdc7c016e95f83f1a16d7"}},
+  {"path":"/0/2/1","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set","alone":{"size":489,"sha256":"64c3d9281878f17731a20a49d17ce3223d7a6d8dc315b4cc42c48600b85630ae"}},
+  {"path":"/0/2/2","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":673,"sha256":"fa298a4fc722d07dcf628ae24aa2e29c2af85cdac563bbe0be68c5c250f3ec46"}},
+  {"path":"/0/2/3","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":673,"sha256":"fa298a4fc722d07dcf628ae24aa2e29c2af85cdac563bbe0be68c5c250f3ec46"}},
+  {"path":"/0/2/4","class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube","alone":{"size":1161,"sha256":"0a7f9cbf8508db05a767a3a36607dff6ead6b614b918295a166afff9cac1c788"}},
+  {"path":"/0/2/4/0","class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine block","alone":{"size":669,"sha256":"2c3798a8d59222ae1678496c977f8bf942dac6c3261b4b0e1bc41ac39b638bdf"}},
+  {"path":"/0/2/5","class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube Coupler","alone":{"size":671,"sha256":"83ce2c55ab7be86df290a0d5cd643eeca4ee932c6c87d8db32953f1ba3a12017"}}
+ ]
+}

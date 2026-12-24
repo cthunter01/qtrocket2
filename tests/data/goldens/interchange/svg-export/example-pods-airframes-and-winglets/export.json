@@ -1,0 +1,35 @@
+{
+ "schema": "svg-export",
+ "schemaVersion": 1,
+ "input": "example-pods-airframes-and-winglets",
+ "kind": "example",
+ "source": "data/examples/Pods--airframes and winglets.ork",
+ "sheets": [
+  {"options":"dialog","file":"dialog.svg","size":22709,"sha256":"e2caa500230d01392cfe9b0331b053a3150f371fc696e5433df1a7de65b49d87"},
+  {"options":"crosshair","file":"crosshair.svg","size":24703,"sha256":"ff749b020bf623cbcf0de96044d4f0373d6754874f11eb95a9743e1036a0faf8"}
+ ],
+ "singles": "dialog",
+ "offered": [
+  {"path":"/","class":"info.openrocket.core.rocketcomponent.Rocket","name":"Pods--airframes and winglets","alone":{"size":22709,"sha256":"e2caa500230d01392cfe9b0331b053a3150f371fc696e5433df1a7de65b49d87"}},
+  {"path":"/0","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","alone":{"size":22709,"sha256":"e2caa500230d01392cfe9b0331b053a3150f371fc696e5433df1a7de65b49d87"}},
+  {"path":"/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone","alone":{"size":9603,"sha256":"9e30d1b7328c1ddbe565e8325de5ca2a5ebc8b4c5a606ed72032930c3ed917bb"}},
+  {"path":"/0/0/1","class":"info.openrocket.core.rocketcomponent.FreeformFinSet","name":"Cockpit","alone":{"size":747,"sha256":"0b30c7c8f7ab245e356394b0ea09dde36de0452873a84dcfd4c0d66c037d281f"}},
+  {"path":"/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Airframe","alone":{"size":13069,"sha256":"07e3a256aa39a0a901a295d9efb668942ae230418faa3795a7cae94aa7e992f8"}},
+  {"path":"/0/1/2","class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch Lug","alone":{"size":667,"sha256":"44ed11d483dd25bec0706ce264a86013e7bde73f5057e0e053f5310dd6a1bef1"}},
+  {"path":"/0/1/3","class":"info.openrocket.core.rocketcomponent.FreeformFinSet","name":"Wings","alone":{"size":512,"sha256":"5490eb3c97b0b376adca0fb6f8218964aa8eaecec3751af55d6bbb5d6f856820"}},
+  {"path":"/0/1/4","class":"info.openrocket.core.rocketcomponent.PodSet","name":"Wing pods","alone":{"size":7711,"sha256":"c0a3c4f29c7d3ee3a34a5337609aa0f1bec70624391b614aca6941c0ff2c8c88"}},
+  {"path":"/0/1/4/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Pod nose","alone":{"size":3603,"sha256":"18589e0933f5713df12c0c62f2df9327930d90b15ff5d409bb05f72c7d26d507"}},
+  {"path":"/0/1/4/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Pod body","alone":{"size":665,"sha256":"336038e7056648b7bf3a9f97dba399ee5fb9e9311fcbbd7ed8724bfc5c9c1473"}},
+  {"path":"/0/1/4/2","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Pod tail","alone":{"size":3603,"sha256":"2a03b9da4849b2baeff387cfdb71bd315e0edc70389ee5a1bf789aa3304b293e"}},
+  {"path":"/0/1/5","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Vertical stabilizer","alone":{"size":489,"sha256":"829b0b0487f4fa4481200a4bddd29bc10a6c73326c7601811ecf8849380caa73"}},
+  {"path":"/0/1/6","class":"info.openrocket.core.rocketcomponent.PodSet","name":"Horizontal stab pod","alone":{"size":873,"sha256":"c0fac1f9eba17451134e67980a32cf59ad939a4eea56e5a3ad01997692bf511d"}},
+  {"path":"/0/1/6/0","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"(phantom body)","alone":{"size":873,"sha256":"c0fac1f9eba17451134e67980a32cf59ad939a4eea56e5a3ad01997692bf511d"}},
+  {"path":"/0/1/6/0/0","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Horizontal stabilizer","alone":{"size":491,"sha256":"da7278834f1e75efab3380bd5b695bc8b3d7a17ecd2aefd1c85c1a13bf7ff981"}},
+  {"path":"/0/1/7","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Left ventral fin","alone":{"size":486,"sha256":"2c7117abf8a2c115a4b8ff061ba68ba6f9aa5ffa5f364e1d26ab6c974347d0df"}},
+  {"path":"/0/1/8","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Right ventral fin","alone":{"size":487,"sha256":"b48cbd53b35ce40a904606b127acee6b44d9dc08c987722ddcf0355a87985e51"}},
+  {"path":"/0/1/9","class":"info.openrocket.core.rocketcomponent.InnerTube","name":"18mm Motor mount","alone":{"size":2160,"sha256":"a9f7d25a434f464350bd2d0c7d27a374578be1a3737ae8648c080182dd028f9b"}},
+  {"path":"/0/1/9/0","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Forward centering ring","alone":{"size":680,"sha256":"53b3ab5ed095839d213cb24ba5d4ccce53b97c611bf89b8b080bdfe465cda167"}},
+  {"path":"/0/1/9/1","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Aft centering ring","alone":{"size":676,"sha256":"3b3afd10dfc51ff5054160fcbd0cbbeb2ed6b8b6758271d76dae2730781c6b53"}},
+  {"path":"/0/1/9/2","class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine Block","alone":{"size":669,"sha256":"4cabd44b874ca387dc398518104b1a07af4ad58ea15282471fb7077d36394330"}}
+ ]
+}

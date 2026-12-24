@@ -1,0 +1,27 @@
+{
+ "schema": "svg-export",
+ "schemaVersion": 1,
+ "input": "synthetic-profiles",
+ "kind": "synthetic",
+ "description": "the profiles of every shape that libm computes (POWER, PARABOLIC, HAACK, an ellipsoid that is not clipped), a transition of constant radius, fore and aft shoulders, a tail cone with its shoulder (OpenRocket bug 188) and labels with XML's special characters and non-ASCII ones",
+ "source": "design.ork",
+ "sheets": [
+  {"options":"dialog","file":"dialog.svg","size":28004,"sha256":"6169528f98956dec646ff7ff7fb044e2d116e348408b4876eb65bc6c475171ed"},
+  {"options":"crosshair","file":"crosshair.svg","size":28724,"sha256":"6d3afcfa61f0a56aee226afb6f0b8e44059baf43a02539f70ad62c845fe4b8f6"},
+  {"options":"unlabelled","file":"unlabelled.svg","size":26994,"sha256":"13d4ecc180d5fdcfe20cf5f0deb1775e1202c586653d1c2671e4febe14c6039f"}
+ ],
+ "singles": null,
+ "offered": [
+  {"path":"/","class":"info.openrocket.core.rocketcomponent.Rocket","name":"Profiles"},
+  {"path":"/0","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer"},
+  {"path":"/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Power \u00bd nose <cone> & \"tip\""},
+  {"path":"/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Upper tube 'A'"},
+  {"path":"/0/2","class":"info.openrocket.core.rocketcomponent.Transition","name":"Haack transition \ud83d\ude80"},
+  {"path":"/0/3","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Lower tube \u00e9\u2013 \u0009tab"},
+  {"path":"/0/4","class":"info.openrocket.core.rocketcomponent.Transition","name":"Parabolic boat tail"},
+  {"path":"/0/5","class":"info.openrocket.core.rocketcomponent.Transition","name":"Transition of constant radius"},
+  {"path":"/0/6","class":"info.openrocket.core.rocketcomponent.Transition","name":"Ellipsoid, not clipped"},
+  {"path":"/0/7","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Aft tube"},
+  {"path":"/0/8","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Tail cone"}
+ ]
+}

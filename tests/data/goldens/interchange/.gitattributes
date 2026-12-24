@@ -1,0 +1,3 @@
+# The interchange goldens (tools/openrocket-interchange: OpenRocket's exported files and the designs it saved) are
+# compared byte for byte, line ends included: never a line-end conversion.
+* -text

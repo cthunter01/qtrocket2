@@ -67,6 +67,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenSettings.cpp
     goldens/GoldenSimulations.cpp
     goldens/GoldenStableSimulations.cpp
+    goldens/GoldenSvgExport.cpp
     goldens/GoldenWarnings.cpp
     goldens/LandingDispersionPins.cpp
     goldens/MaterialsPinChecks.cpp
@@ -767,6 +768,7 @@ add_executable(QtRocket_core_tests
     goldens/simulation_golden_tests.cpp
     goldens/simulation_stable_golden_tests.cpp
     goldens/simulations_reference_golden_tests.cpp
+    goldens/svg_export_golden_tests.cpp
     goldens/SwingEntryPinTests.cpp
     goldens/test_documents_golden_tests.cpp
     goldens/test_rockets_golden_tests.cpp

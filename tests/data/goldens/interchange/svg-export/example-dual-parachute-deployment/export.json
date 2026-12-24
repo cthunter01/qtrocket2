@@ -1,0 +1,32 @@
+{
+ "schema": "svg-export",
+ "schemaVersion": 1,
+ "input": "example-dual-parachute-deployment",
+ "kind": "example",
+ "source": "data/examples/Dual parachute deployment.ork",
+ "sheets": [
+  {"options":"dialog","file":"dialog.svg","size":23337,"sha256":"3c4c9e38eac36e3b95ea93492a7d5bd051e4f5083157d54c9c7ab2041983a4e1"},
+  {"options":"crosshair","file":"crosshair.svg","size":26836,"sha256":"d22f86d3adbcbbf5ee1f6e23ecf831a85057f4036b6e0af8e6742612370c353a"}
+ ],
+ "singles": "dialog",
+ "offered": [
+  {"path":"/","class":"info.openrocket.core.rocketcomponent.Rocket","name":"Dual parachute deployment","alone":{"size":23337,"sha256":"3c4c9e38eac36e3b95ea93492a7d5bd051e4f5083157d54c9c7ab2041983a4e1"}},
+  {"path":"/0","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","alone":{"size":23337,"sha256":"3c4c9e38eac36e3b95ea93492a7d5bd051e4f5083157d54c9c7ab2041983a4e1"}},
+  {"path":"/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone","alone":{"size":17007,"sha256":"d23a10fee3dd49ae46adb7504f72b59da4a984d1d23ccac42d2a6e62a494872f"}},
+  {"path":"/0/0/0","class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube coupler","alone":{"size":1059,"sha256":"8183c3d12fa910ffff1ad3c599b2190f32ff7f54052b7ee33a0f38f3fd68bce9"}},
+  {"path":"/0/0/0/0","class":"info.openrocket.core.rocketcomponent.Bulkhead","name":"Bulkhead","alone":{"size":565,"sha256":"9d8f5ef21695399ddb0924df51b049013a9beb34713c3a2a2b05449290fffa37"}},
+  {"path":"/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":675,"sha256":"1c65d2da6427347462af1bb19a45a999a79b8388858f32ffb3ecd6bca08c63eb"}},
+  {"path":"/0/2","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":1161,"sha256":"bc3fd947c03751bc285d8656dbd0fbaed2870f87ead8bfe05b5018f1b8360241"}},
+  {"path":"/0/2/0","class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube coupler","alone":{"size":678,"sha256":"ca519a76592a29cc24d5b7f0cefe65a25c361c23657c29af059101bc6296f793"}},
+  {"path":"/0/3","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":675,"sha256":"640a18b6f5e6987794846fad04a43cd05d0b01844ce4c31d69d41fff03192bf9"}},
+  {"path":"/0/4","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":4550,"sha256":"0dc99f741fb13f97ad2102f8a556b2b91810a660bad8573a009d555dd842affa"}},
+  {"path":"/0/4/0","class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube","alone":{"size":676,"sha256":"2bb4c4b4b434732a46888bcc629da358bfdf1ee99c9a19cc194d0ad02d1fb652"}},
+  {"path":"/0/4/1","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set","alone":{"size":525,"sha256":"5f1a7846317c4e3193389a774e50ec8e701257c8b387e46aa8f5117c7605ef2b"}},
+  {"path":"/0/4/2","class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube coupler","alone":{"size":1061,"sha256":"e37973434d4367642b5819fdc7a664c17125306a7ce7889e78047dbe2e450490"}},
+  {"path":"/0/4/2/0","class":"info.openrocket.core.rocketcomponent.Bulkhead","name":"Bulkhead","alone":{"size":565,"sha256":"9d8f5ef21695399ddb0924df51b049013a9beb34713c3a2a2b05449290fffa37"}},
+  {"path":"/0/4/3","class":"info.openrocket.core.rocketcomponent.RailButton","name":"Rail Button","alone":{"size":806,"sha256":"1f9d718ba20828a7ec8f0fc692cf4d26ea77727f254bd50b4c6a32d2b74627b1"}},
+  {"path":"/0/4/4","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring","alone":{"size":673,"sha256":"d4259f2be329fb216057c385c345a6636b30f8192c7bc1b62de87f8ecf921649"}},
+  {"path":"/0/4/5","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring","alone":{"size":673,"sha256":"d4259f2be329fb216057c385c345a6636b30f8192c7bc1b62de87f8ecf921649"}},
+  {"path":"/0/4/6","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring","alone":{"size":673,"sha256":"d4259f2be329fb216057c385c345a6636b30f8192c7bc1b62de87f8ecf921649"}}
+ ]
+}

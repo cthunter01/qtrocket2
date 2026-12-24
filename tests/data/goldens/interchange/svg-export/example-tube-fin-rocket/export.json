@@ -1,0 +1,21 @@
+{
+ "schema": "svg-export",
+ "schemaVersion": 1,
+ "input": "example-tube-fin-rocket",
+ "kind": "example",
+ "source": "data/examples/Tube fin rocket.ork",
+ "sheets": [
+  {"options":"dialog","file":"dialog.svg","size":9899,"sha256":"655e427fa32c4f3bfb1aacfcfce8ab513745eddc46edc095b451649fd4aec271"},
+  {"options":"crosshair","file":"crosshair.svg","size":10977,"sha256":"a7a22186accd8a8590a11e15ddf16ae3973423e925e4d12f0f7f3f3dbace4105"}
+ ],
+ "singles": "dialog",
+ "offered": [
+  {"path":"/","class":"info.openrocket.core.rocketcomponent.Rocket","name":"Tube fin rocket","alone":{"size":9899,"sha256":"655e427fa32c4f3bfb1aacfcfce8ab513745eddc46edc095b451649fd4aec271"}},
+  {"path":"/0","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","alone":{"size":9899,"sha256":"655e427fa32c4f3bfb1aacfcfce8ab513745eddc46edc095b451649fd4aec271"}},
+  {"path":"/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone","alone":{"size":7931,"sha256":"ab2b5c07eb2088dab1ac074393eeb07903c1c62dabe1a2450c0f537059d63738"}},
+  {"path":"/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":2132,"sha256":"3c892dfda5d86d828e80b3bcdc8fef0fa799c54c321e171b5e874e2aa91adb5d"}},
+  {"path":"/0/1/2","class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine Block","alone":{"size":670,"sha256":"514bc47ba89bd450dbca2e9fb21454e5c5dc92df4e25bd2314758ee0ffca13a6"}},
+  {"path":"/0/1/3","class":"info.openrocket.core.rocketcomponent.TubeFinSet","name":"Tube fin set","alone":{"size":675,"sha256":"120e6e6505e3b4b2988f7bd4bfb69f7924f10296b9d0fdc34c8556b84bd64372"}},
+  {"path":"/0/1/4","class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch Lug","alone":{"size":667,"sha256":"c0c4a64602e9cd79d1bf37108a35973714b1947f3cd7168cb5afd69278c3be1e"}}
+ ]
+}

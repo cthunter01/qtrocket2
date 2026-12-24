@@ -1,0 +1,28 @@
+{
+ "schema": "svg-export",
+ "schemaVersion": 1,
+ "input": "example-deployable-payload",
+ "kind": "example",
+ "source": "data/examples/Deployable payload.ork",
+ "sheets": [
+  {"options":"dialog","file":"dialog.svg","size":11289,"sha256":"d163910cf946e78407646a61187fef0337c1f1c19ed77f981fce241cdf354182"},
+  {"options":"crosshair","file":"crosshair.svg","size":13702,"sha256":"b8df9f6e3f784e9edcdc40e4b24b3cb524cd53f67fc1f2540c78c110fc5336c9"}
+ ],
+ "singles": "dialog",
+ "offered": [
+  {"path":"/","class":"info.openrocket.core.rocketcomponent.Rocket","name":"Deployable Payload Example","alone":{"size":11289,"sha256":"d163910cf946e78407646a61187fef0337c1f1c19ed77f981fce241cdf354182"}},
+  {"path":"/0","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Deployable Payload","alone":{"size":8008,"sha256":"7c3ce28c17c749a571921bb56e658c27271ba8a83ffef22317d001aa35589583"}},
+  {"path":"/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone","alone":{"size":6653,"sha256":"1a6b0f62dd8b453d26378b8c6dabe06c994dbfae9ed6e820926c93e9b9be4cd2"}},
+  {"path":"/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body Tube","alone":{"size":1549,"sha256":"879c3b785ebc87499f108f09586d939031a574157e18b73067ebe41867c1d82a"}},
+  {"path":"/0/1/1","class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube Coupler","alone":{"size":1057,"sha256":"4d668fdc9d2d320d95506a43b219a77d065767c9bbe444081323ecc1e2acace6"}},
+  {"path":"/0/1/1/0","class":"info.openrocket.core.rocketcomponent.Bulkhead","name":"Bulkhead","alone":{"size":565,"sha256":"068ba6a769723d01b53519320eac36fb944100487529b1647bc2ddbdb9cc804c"}},
+  {"path":"/1","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Booster","alone":{"size":3435,"sha256":"e889d63cad209b0084c14358070070753affa82ce30c701c2c9cbaed9a4c2c6b"}},
+  {"path":"/1/0","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":3435,"sha256":"e889d63cad209b0084c14358070070753affa82ce30c701c2c9cbaed9a4c2c6b"}},
+  {"path":"/1/0/3","class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch lug","alone":{"size":667,"sha256":"e21d19bf6779fb6e3713bbbd5ea0c078156c785194dbdc7c016e95f83f1a16d7"}},
+  {"path":"/1/0/4","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set","alone":{"size":489,"sha256":"f6b5ea1c44fe71d9bbc3ffa9d6041c4ab708616fce378cd1e9cbdc053cbed7e3"}},
+  {"path":"/1/0/5","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":672,"sha256":"7104cd53af7675e752c3ba3248f5f165514bbf0bba79993471e169bf4bf93ac2"}},
+  {"path":"/1/0/6","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":672,"sha256":"7104cd53af7675e752c3ba3248f5f165514bbf0bba79993471e169bf4bf93ac2"}},
+  {"path":"/1/0/7","class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube","alone":{"size":1160,"sha256":"0e03d66c6ee00fa5db7e251368c7e2938d56bd42e6f4fd19b5921b915ec7b305"}},
+  {"path":"/1/0/7/0","class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine block","alone":{"size":669,"sha256":"cf729e4ea69399df743d65c76d89985fa393213e597d82e51e9688db4beff4c5"}}
+ ]
+}
