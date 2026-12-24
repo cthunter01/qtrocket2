@@ -9,10 +9,19 @@
 
 #include "QtRocket/file/openrocket/ComponentHandler.h"
 #include "QtRocket/file/openrocket/LoaderWarnings.h"
+#include "QtRocket/file/rocksim/BodyTubeHandler.h"
+#include "QtRocket/file/rocksim/InnerBodyTubeHandler.h"
+#include "QtRocket/file/rocksim/LaunchLugHandler.h"
+#include "QtRocket/file/rocksim/MassObjectHandler.h"
+#include "QtRocket/file/rocksim/NoseConeHandler.h"
+#include "QtRocket/file/rocksim/RingHandler.h"
 #include "QtRocket/file/rocksim/SubAssemblyHandler.h"
+#include "QtRocket/file/rocksim/TransitionHandler.h"
+#include "QtRocket/file/rocksim/TubeFinSetHandler.h"
 #include "QtRocket/file/simplesax/ElementHandler.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/rocket/BodyTube.h"
+#include "QtRocket/rocket/PodSet.h"
 #include "QtRocket/util/Error.h"
 #include "file/openrocket/HandlerTestSupport.h"
 
@@ -126,6 +135,59 @@ TEST(AttachedPartsHandler, APartBeyondTheDeepestLevelIsNotRead)
     EXPECT_EQ(warningTexts(deeper),
               (Texts{LoaderWarnings::rockSimElementNestedTooDeeply("SubAssembly"),
                      "Ring tails are not currently supported. Ignoring."}));
+}
+
+/// Whether the handler @p result holds is a @p H.
+template <class H>
+[[nodiscard]] bool isHandlerOf(const Result<ElementHandler*>& result)
+{
+    return dynamic_cast<const H*>(handlerOf(result)) != nullptr;
+}
+
+// The parts of the body and internal components, each its handler on the component, one level
+// deeper (AttachedPartsHandler.java:56-92).
+TEST(AttachedPartsHandler, ThePartsAreReadByTheirHandlers)
+{
+    HandlerFixture       fixture;
+    BodyTube             tube;
+    AttachedPartsHandler handler(fixture.context(), tube, 2);
+    WarningSet           warnings;
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::LaunchLugHandler>(handler.openElement("LaunchLug", {}, warnings)));
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::MassObjectHandler>(handler.openElement("MassObject", {}, warnings)));
+    EXPECT_TRUE(isHandlerOf<QtRocket::RingHandler>(handler.openElement("Ring", {}, warnings)));
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::TransitionHandler>(handler.openElement("Transition", {}, warnings)));
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::NoseConeHandler>(handler.openElement("NoseCone", {}, warnings)));
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::TubeFinSetHandler>(handler.openElement("TubeFinSet", {}, warnings)));
+    const auto* const lug = dynamic_cast<const QtRocket::LaunchLugHandler*>(
+        handlerOf(handler.openElement("LaunchLug", {}, warnings)));
+    ASSERT_NE(lug, nullptr);
+    EXPECT_EQ(lug->getDepth(), 3);
+}
+
+// RockSim makes no difference between a body tube and an inner tube: a <BodyTube> is a body
+// tube below a pod set, which takes body tubes, and an inner tube below anything else.
+TEST(AttachedPartsHandler, ABodyTubeIsAnInnerTubeButInAPodSet)
+{
+    HandlerFixture       fixture;
+    BodyTube             tube;
+    QtRocket::PodSet     pods;
+    AttachedPartsHandler inTube(fixture.context(), tube, 2);
+    AttachedPartsHandler inPods(fixture.context(), pods, 3);
+    WarningSet           warnings;
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::InnerBodyTubeHandler>(inTube.openElement("BodyTube", {}, warnings)));
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::BodyTubeHandler>(inPods.openElement("BodyTube", {}, warnings)));
+    EXPECT_EQ(warnings.size(), 0U);
+    ASSERT_EQ(tube.getChildCount(), 1U);
+    EXPECT_EQ(tube.getChild(0).getComponentName(), "Inner Tube");
+    ASSERT_EQ(pods.getChildCount(), 1U);
+    EXPECT_EQ(pods.getChild(0).getComponentName(), "Body Tube");
 }
 
 }  // namespace

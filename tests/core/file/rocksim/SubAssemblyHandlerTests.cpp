@@ -7,6 +7,10 @@
 
 #include "QtRocket/file/openrocket/ComponentHandler.h"
 #include "QtRocket/file/openrocket/LoaderWarnings.h"
+#include "QtRocket/file/rocksim/BodyTubeHandler.h"
+#include "QtRocket/file/rocksim/NoseConeHandler.h"
+#include "QtRocket/file/rocksim/RingHandler.h"
+#include "QtRocket/file/rocksim/TransitionHandler.h"
 #include "QtRocket/file/simplesax/ElementHandler.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/rocket/AxialStage.h"
@@ -93,6 +97,33 @@ TEST(SubAssemblyHandler, SubAssembliesBeyondTheDeepestLevelAreNotRead)
               (Texts{LoaderWarnings::rockSimElementNestedTooDeeply("SubAssembly"),
                      LoaderWarnings::rockSimElementNestedTooDeeply("BodyTube"),
                      LoaderWarnings::rockSimElementNestedTooDeeply("NoseCone")}));
+}
+
+// The key override of the class: a <BodyTube>, <Transition> or <NoseCone> is the external
+// component on the component the <SubAssembly> stands in, one level deeper, where
+// AttachedPartsHandler would make an inner tube of a <BodyTube>.
+TEST(SubAssemblyHandler, ItsBodyTubesTransitionsAndNoseConesAreExternalParts)
+{
+    HandlerFixture     fixture;
+    AxialStage         stage;
+    SubAssemblyHandler handler(fixture.context(), stage, 2);
+    WarningSet         warnings;
+    const auto* const  tube = dynamic_cast<const QtRocket::BodyTubeHandler*>(
+        openedHandler(handler.openElement("BodyTube", {}, warnings)));
+    ASSERT_NE(tube, nullptr);
+    EXPECT_EQ(tube->getDepth(), 3);
+    EXPECT_NE(dynamic_cast<const QtRocket::TransitionHandler*>(
+                  openedHandler(handler.openElement("Transition", {}, warnings))),
+              nullptr);
+    EXPECT_NE(dynamic_cast<const QtRocket::NoseConeHandler*>(
+                  openedHandler(handler.openElement("NoseCone", {}, warnings))),
+              nullptr);
+    // The parts that are not body components are AttachedPartsHandler's.
+    EXPECT_NE(dynamic_cast<const QtRocket::RingHandler*>(
+                  openedHandler(handler.openElement("Ring", {}, warnings))),
+              nullptr);
+    EXPECT_EQ(warnings.size(), 0U);
+    EXPECT_EQ(stage.getChildCount(), 3U);
 }
 
 }  // namespace

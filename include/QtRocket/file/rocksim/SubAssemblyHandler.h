@@ -40,6 +40,12 @@ public:
     [[nodiscard]] Result<ElementHandler*> openElement(std::string_view  element,
                                                       const Attributes& attributes,
                                                       WarningSet&       warnings) override;
+
+private:
+    /// The handler of the external part @p element (<BodyTube>, <Transition> or <NoseCone>) on
+    /// the component the <SubAssembly> stands in, at the depth @p depth, kept as the handler of
+    /// the part being read.
+    ElementHandler* externalPartHandler(std::string_view element, int depth, WarningSet& warnings);
 };
 
 }  // namespace QtRocket

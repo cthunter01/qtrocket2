@@ -1,5 +1,6 @@
 #include "QtRocket/file/rocksim/RockSimLoader.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <filesystem>
@@ -263,6 +264,48 @@ TEST(RockSimLoader, TheStageOverridesOfOpenRocketsOwnExports)
               std::format("mass none, cg {}, subcomponents false true", 426.6301716552979 / 1000));
     EXPECT_EQ(stageOverrideOf("rocksimTestRocket1.rkt"),
               "mass none, cg none, subcomponents false false");
+}
+
+/// The children of the first stage of the test file @p name, each as "<component name>: <name>",
+/// with the texts of the load's warnings in @p warningLines; nothing when it does not load.
+[[nodiscard]] Texts firstStagePartsOf(std::string_view name, Texts& warningLines)
+{
+    const Result<std::vector<std::byte>> bytes =
+        QtRocket::readFile(QtRocket::Test::testDataDir() / "rkt" / name);
+    HandlerFixture fixture;
+    WarningSet     warnings;
+    if (!bytes || !RockSimLoader::load(fixture.context(), *bytes, warnings) ||
+        fixture.rocket().getChildCount() == 0)
+    {
+        return {};
+    }
+    warningLines = warningTexts(warnings);
+    Texts parts;
+    for (const QtRocket::RocketComponent* part : fixture.rocket().getChild(0).getChildren())
+    {
+        parts.push_back(part->getComponentName() + ": " + part->getName());
+    }
+    return parts;
+}
+
+// The body components of SubAssemblyTest.rkt, those of its <SubAssembly> among them, as
+// OpenRocket's import gives them (RockSimLoaderTest.testSubAssemblyRocket), and the two parts
+// that cannot be attached: a body tube to a nose cone and a transition to a transition.
+TEST(RockSimLoader, TheBodyComponentsOfTheSubAssemblyTestAreOpenRockets)
+{
+    const std::string tubeOnNose =
+        "info.openrocket.core.rocketcomponent.BodyTube can not be "
+        "attached to Nose Cone, ignoring component.";
+    const std::string transitionOnTransition =
+        "info.openrocket.core.rocketcomponent.Transition "
+        "can not be attached to Transition, ignoring "
+        "component.";
+    Texts warnings;
+    EXPECT_EQ(firstStagePartsOf("SubAssemblyTest.rkt", warnings),
+              (Texts{"Nose Cone: Nose cone 1", "Body Tube: Body tube 2", "Transition: Transition 1",
+                     "Transition: Transition 3", "Body Tube: Body tube 3"}));
+    EXPECT_EQ(std::ranges::count(warnings, tubeOnNose), 1);
+    EXPECT_EQ(std::ranges::count(warnings, transitionOnTransition), 1);
 }
 
 }  // namespace

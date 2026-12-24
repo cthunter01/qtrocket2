@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "QtRocket/file/rocksim/RockSimAppearanceBuilder.h"
@@ -14,6 +15,7 @@
 #include "QtRocket/material/Material.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/MathUtil.h"
 
 namespace QtRocket
 {
@@ -186,6 +188,58 @@ public:
 
     /// Java's Integer.parseInt (DocumentConfig::parseInt(): nothing trimmed), with its failure.
     [[nodiscard]] static Result<int> parseInt(std::string_view text);
+
+    // The numbers of a part as the try of Java's closeElement() reads them, one call per element:
+    // each gives @p set the number of @p content and returns true, or returns false, with
+    // nothing set, when @p content is no number (Java: the NumberFormatException, for which the
+    // handler adds couldNotConvert()'s warning).
+
+    /// Java's `set(Double.parseDouble(content))` (parseDouble()).
+    template <std::invocable<double> F>
+    [[nodiscard]] static bool readDouble(std::string_view content, F&& set)
+    {
+        const Result<double> value = parseDouble(content);
+        if (!value)
+        {
+            return false;
+        }
+        std::forward<F>(set)(*value);
+        return true;
+    }
+
+    /// Java's `set(Double.parseDouble(content) / divisor)`: a number of RockSim's units in
+    /// QtRocket's, @p divisor one of RockSimCommonConstants' int conversions (Java's double
+    /// divided by an int).
+    template <std::invocable<double> F>
+    [[nodiscard]] static bool readDouble(std::string_view content, int divisor, F&& set)
+    {
+        return readDouble(content, [&set, divisor](double value) {
+            std::forward<F>(set)(value / static_cast<double>(divisor));
+        });
+    }
+
+    /// Java's `set(Math.max(0, Double.parseDouble(content) / divisor))`: as readDouble(), no
+    /// less than 0 (MathUtil::javaMax(), so that -0.0 becomes 0.0 too, as in Java).
+    template <std::invocable<double> F>
+    [[nodiscard]] static bool readNonNegative(std::string_view content, int divisor, F&& set)
+    {
+        return readDouble(content, divisor, [&set](double value) {
+            std::forward<F>(set)(MathUtil::javaMax(0.0, value));
+        });
+    }
+
+    /// Java's `set(Integer.parseInt(content))` (parseInt()).
+    template <std::invocable<int> F>
+    [[nodiscard]] static bool readInt(std::string_view content, F&& set)
+    {
+        const Result<int> value = parseInt(content);
+        if (!value)
+        {
+            return false;
+        }
+        std::forward<F>(set)(*value);
+        return true;
+    }
 
     /// "Could not convert <element> value of <content>.  It is expected to be a number." (with
     /// two spaces after the first sentence): the warning of every handler of the import for a

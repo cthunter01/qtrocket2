@@ -565,7 +565,13 @@ add_executable(QtRocket_core_tests
     file/preset/OrcElementTests.cpp
     file/rocksim/AttachedPartsHandlerTests.cpp
     file/rocksim/BaseHandlerTests.cpp
+    file/rocksim/BodyTubeHandlerTests.cpp
+    file/rocksim/InnerBodyTubeHandlerTests.cpp
+    file/rocksim/LaunchLugHandlerTests.cpp
+    file/rocksim/MassObjectHandlerTests.cpp
+    file/rocksim/NoseConeHandlerTests.cpp
     file/rocksim/PositionDependentHandlerTests.cpp
+    file/rocksim/RingHandlerTests.cpp
     file/rocksim/RocketDesignHandlerTests.cpp
     file/rocksim/rocksim_test_files_tests.cpp
     file/rocksim/RockSimAppearanceBuilderTests.cpp
@@ -579,6 +585,8 @@ add_executable(QtRocket_core_tests
     file/rocksim/RockSimNoseConeCodeTests.cpp
     file/rocksim/StageHandlerTests.cpp
     file/rocksim/SubAssemblyHandlerTests.cpp
+    file/rocksim/TransitionHandlerTests.cpp
+    file/rocksim/TubeFinSetHandlerTests.cpp
     file/simplesax/AbstractElementHandlerTests.cpp
     file/simplesax/DelegatorHandlerTests.cpp
     file/simplesax/NullElementHandlerTests.cpp

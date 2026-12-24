@@ -1,9 +1,11 @@
 #pragma once
 
+#include <algorithm>
 #include <concepts>
 #include <memory>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/file/rocksim/BaseHandler.h"
@@ -16,14 +18,39 @@
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Error.h"
 
-// What the tests of the RockSim import's handler framework share: a component handler of the
-// tests' own on BaseHandler or PositionDependentHandler, which makes a component of any class
-// as the import's handlers make theirs (the component handlers of the import are the tests'
-// subjects of their own). The XML a test runs through a handler goes through runHandler() and
-// HandlerFixture of file/openrocket/HandlerTestSupport.h.
+// What the tests of the RockSim import's handlers share: a component handler of the tests' own
+// on BaseHandler or PositionDependentHandler, which makes a component of any class as the
+// import's handlers make theirs (the framework's tests use it; the component handlers of the
+// import are the subjects of tests of their own), and the calls of OpenRocket's JUnit tests of
+// the handlers (closeElementOf(), endHandlerOf(), hasChild()). The XML a test runs through a
+// handler goes through runHandler() and HandlerFixture of file/openrocket/HandlerTestSupport.h.
 
 namespace QtRocket::Test
 {
+
+/// The JUnit tests' handler.closeElement(element, attributes, content, warnings), with no
+/// attributes: true when it did not fail (Java: no SAXException, no NumberFormatException).
+[[nodiscard]] inline bool closeElementOf(ElementHandler& handler, std::string_view element,
+                                         std::string_view content, WarningSet& warnings)
+{
+    return handler.closeElement(element, {}, content, warnings).has_value();
+}
+
+/// The JUnit tests' handler.endHandler(element, attributes, null, warnings), with no attributes
+/// and no text: true when it did not fail.
+[[nodiscard]] inline bool endHandlerOf(ElementHandler& handler, std::string_view element,
+                                       WarningSet& warnings)
+{
+    return handler.endHandler(element, {}, {}, warnings).has_value();
+}
+
+/// RockSimTestBase.assertContains(child, parent.getChildren()): whether @p child is one of the
+/// children of @p parent.
+[[nodiscard]] inline bool hasChild(const RocketComponent& parent, const RocketComponent& child)
+{
+    const std::vector<const RocketComponent*> children = parent.getChildren();
+    return std::ranges::find(children, &child) != children.end();
+}
 
 /// A handler of the RockSim import that makes a component of the class @p C on @p Base
 /// (BaseHandler or PositionDependentHandler), at the depth of a part of a stage, the way the

@@ -10,10 +10,19 @@
 #include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/file/openrocket/ComponentHandler.h"
 #include "QtRocket/file/openrocket/LoaderWarnings.h"
+#include "QtRocket/file/rocksim/BodyTubeHandler.h"
+#include "QtRocket/file/rocksim/InnerBodyTubeHandler.h"
+#include "QtRocket/file/rocksim/LaunchLugHandler.h"
+#include "QtRocket/file/rocksim/MassObjectHandler.h"
+#include "QtRocket/file/rocksim/NoseConeHandler.h"
+#include "QtRocket/file/rocksim/RingHandler.h"
 #include "QtRocket/file/rocksim/RockSimCommonConstants.h"
 #include "QtRocket/file/rocksim/SubAssemblyHandler.h"
+#include "QtRocket/file/rocksim/TransitionHandler.h"
+#include "QtRocket/file/rocksim/TubeFinSetHandler.h"
 #include "QtRocket/file/simplesax/ElementHandler.h"
 #include "QtRocket/logging/WarningSet.h"
+#include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Error.h"
 
@@ -35,8 +44,8 @@ constexpr std::array<std::string_view, 13> kPartElements{
 };
 
 /// The handler of a part whose component handler is not there yet: none, with the warning of
-/// an unknown element. The component handlers of the import come in parts R3 and R4 of
-/// Milestone 8's first run, which put them in the place of this.
+/// an unknown element. The handlers of the fin sets, the recovery devices and the pods come in
+/// part R4 of Milestone 8's first run, which puts them in the place of this.
 [[nodiscard]] ElementHandler* withoutHandlerYet(std::string_view element, WarningSet& warnings)
 {
     warnings.add("Unknown element " + std::string(element) + ", ignoring.");
@@ -73,7 +82,8 @@ Result<ElementHandler*> AttachedPartsHandler::openElement(std::string_view eleme
     }
     if (element == RockSimCommonConstants::kLaunchLug)
     {
-        return withoutHandlerYet(element, warnings);
+        return keepChildHandler(
+            std::make_unique<LaunchLugHandler>(*m_context, *m_component, warnings, depth));
     }
     if (element == RockSimCommonConstants::kParachute)
     {
@@ -85,26 +95,35 @@ Result<ElementHandler*> AttachedPartsHandler::openElement(std::string_view eleme
     }
     if (element == RockSimCommonConstants::kMassObject)
     {
-        return withoutHandlerYet(element, warnings);
+        return keepChildHandler(
+            std::make_unique<MassObjectHandler>(*m_context, *m_component, warnings, depth));
     }
     if (element == RockSimCommonConstants::kRing)
     {
-        return withoutHandlerYet(element, warnings);
+        return keepChildHandler(
+            std::make_unique<RingHandler>(*m_context, *m_component, warnings, depth));
     }
     if (element == RockSimCommonConstants::kBodyTube)
     {
         // Pods can have BodyTubes as attached parts, but not inner tubes. All other components
-        // can't have BodyTubes as attached parts. (A BodyTubeHandler below a pod set, an
-        // InnerBodyTubeHandler below anything else.)
-        return withoutHandlerYet(element, warnings);
+        // can't have BodyTubes as attached parts.
+        if (m_component->kind() == ComponentKind::POD_SET)
+        {
+            return keepChildHandler(
+                std::make_unique<BodyTubeHandler>(*m_context, *m_component, warnings, depth));
+        }
+        return keepChildHandler(
+            std::make_unique<InnerBodyTubeHandler>(*m_context, *m_component, warnings, depth));
     }
     if (element == RockSimCommonConstants::kTransition)
     {
-        return withoutHandlerYet(element, warnings);
+        return keepChildHandler(
+            std::make_unique<TransitionHandler>(*m_context, *m_component, warnings, depth));
     }
     if (element == RockSimCommonConstants::kNoseCone)
     {
-        return withoutHandlerYet(element, warnings);
+        return keepChildHandler(
+            std::make_unique<NoseConeHandler>(*m_context, *m_component, warnings, depth));
     }
     if (element == RockSimCommonConstants::kSubassembly)
     {
@@ -113,7 +132,8 @@ Result<ElementHandler*> AttachedPartsHandler::openElement(std::string_view eleme
     }
     if (element == RockSimCommonConstants::kTubeFinSet)
     {
-        return withoutHandlerYet(element, warnings);
+        return keepChildHandler(
+            std::make_unique<TubeFinSetHandler>(*m_context, *m_component, warnings, depth));
     }
     if (element == RockSimCommonConstants::kExternalPod)
     {

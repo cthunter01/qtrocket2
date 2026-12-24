@@ -1,10 +1,13 @@
 #include "QtRocket/file/rocksim/SubAssemblyHandler.h"
 
-#include <string>
+#include <memory>
 #include <string_view>
 
 #include "QtRocket/file/rocksim/AttachedPartsHandler.h"
+#include "QtRocket/file/rocksim/BodyTubeHandler.h"
+#include "QtRocket/file/rocksim/NoseConeHandler.h"
 #include "QtRocket/file/rocksim/RockSimCommonConstants.h"
+#include "QtRocket/file/rocksim/TransitionHandler.h"
 #include "QtRocket/file/simplesax/ElementHandler.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/util/Error.h"
@@ -40,16 +43,31 @@ Result<ElementHandler*> SubAssemblyHandler::openElement(std::string_view  elemen
         element == RockSimCommonConstants::kNoseCone)
     {
         // Not OpenRocket's: the depth (see AttachedPartsHandler).
-        if (isNestedTooDeeply(getDepth() + 1, element, warnings))
+        const int depth = getDepth() + 1;
+        if (isNestedTooDeeply(depth, element, warnings))
         {
             return nullptr;
         }
-        // BodyTubeHandler, TransitionHandler and NoseConeHandler on getComponent() come in part
-        // R3 of Milestone 8's first run; until then the element is an unknown one.
-        warnings.add("Unknown element " + std::string(element) + ", ignoring.");
-        return nullptr;
+        return externalPartHandler(element, depth, warnings);
     }
     return AttachedPartsHandler::openElement(element, attributes, warnings);
+}
+
+ElementHandler* SubAssemblyHandler::externalPartHandler(std::string_view element, int depth,
+                                                        WarningSet& warnings)
+{
+    if (element == RockSimCommonConstants::kBodyTube)
+    {
+        return keepChildHandler(
+            std::make_unique<BodyTubeHandler>(getContext(), getComponent(), warnings, depth));
+    }
+    if (element == RockSimCommonConstants::kTransition)
+    {
+        return keepChildHandler(
+            std::make_unique<TransitionHandler>(getContext(), getComponent(), warnings, depth));
+    }
+    return keepChildHandler(
+        std::make_unique<NoseConeHandler>(getContext(), getComponent(), warnings, depth));
 }
 
 }  // namespace QtRocket

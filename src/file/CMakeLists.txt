@@ -83,7 +83,13 @@ target_sources(QtRocket_core PRIVATE
     preset/OrcElement.cpp
     rocksim/AttachedPartsHandler.cpp
     rocksim/BaseHandler.cpp
+    rocksim/BodyTubeHandler.cpp
+    rocksim/InnerBodyTubeHandler.cpp
+    rocksim/LaunchLugHandler.cpp
+    rocksim/MassObjectHandler.cpp
+    rocksim/NoseConeHandler.cpp
     rocksim/PositionDependentHandler.cpp
+    rocksim/RingHandler.cpp
     rocksim/RocketDesignHandler.cpp
     rocksim/RockSimAppearanceBuilder.cpp
     rocksim/RockSimContentHandler.cpp
@@ -95,6 +101,8 @@ target_sources(QtRocket_core PRIVATE
     rocksim/RockSimNoseConeCode.cpp
     rocksim/StageHandler.cpp
     rocksim/SubAssemblyHandler.cpp
+    rocksim/TransitionHandler.cpp
+    rocksim/TubeFinSetHandler.cpp
     simplesax/AbstractElementHandler.cpp
     simplesax/DelegatorHandler.cpp
     simplesax/NullElementHandler.cpp
