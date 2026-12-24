@@ -46,6 +46,8 @@ add_library(QtRocket_test_support STATIC
     plot/M7ChartPins.cpp
     plot/OptimizationPlotTestSupport.cpp
     plot/SimulationPlotGoldens.cpp
+    print/PrintItemTranscript.cpp
+    print/PrintTemplatesGoldens.cpp
     cli/CliRunSupport.cpp
     goldens/AppearancePanelPins.cpp
     goldens/DesignTabPins.cpp
@@ -641,6 +643,7 @@ add_executable(QtRocket_core_tests
     figure/fin_mass_shapes_design_tests.cpp
     figure/FinSetShapesTests.cpp
     figure/FinSetSnapProviderTests.cpp
+    figure/IntRectangleTests.cpp
     figure/LaunchLugShapesTests.cpp
     figure/MassComponentShapesTests.cpp
     figure/MassObjectSnapProviderTests.cpp
@@ -762,6 +765,32 @@ add_executable(QtRocket_core_tests
     plot/simulation_plot_golden_tests.cpp
     plot/SimulationPlotConfigurationTests.cpp
     plot/SimulationPlotModelTests.cpp
+    print/AbstractPrintableTests.cpp
+    print/AbstractPrintStrategyTests.cpp
+    print/CenteringRingStrategyTests.cpp
+    print/FinMarkingGuideStrategyTests.cpp
+    print/FinMarkingGuideTests.cpp
+    print/FinSetPrintStrategyTests.cpp
+    print/PageFitLayoutTests.cpp
+    print/PageTilingTests.cpp
+    print/PaperOrientationTests.cpp
+    print/PaperSizeTests.cpp
+    print/print_templates_examples_tests.cpp
+    print/print_templates_golden_tests.cpp
+    print/PrintableCenteringRingTests.cpp
+    print/PrintableComponentTests.cpp
+    print/PrintableFinSetTests.cpp
+    print/PrintableKindTests.cpp
+    print/PrintableNoseConeTests.cpp
+    print/PrintableTransitionTests.cpp
+    print/PrintItemTests.cpp
+    print/PrintSelectionTests.cpp
+    print/PrintSettingsTests.cpp
+    print/PrintStrokeTests.cpp
+    print/PrintUnitTests.cpp
+    print/RuleTests.cpp
+    print/TemplatePrintPlanTests.cpp
+    print/TransitionStrategyTests.cpp
     cli/cli_golden_tests.cpp
     cli/CliArgumentsTests.cpp
     cli/CliOutputTests.cpp

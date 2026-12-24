@@ -147,6 +147,13 @@ lint_plant(clean-tree src/optimization/RocketOptimizationFunction.cpp
 lint_plant(clean-tree src/file/CsvExport.cpp
     "#include \"QtRocket/componentanalysis/CADataBranch.h\"\n#include \"QtRocket/optimization/OptimizationPoint.h\"")
 lint_plant(clean-tree src/plot/CAPlotModel.cpp "#include \"QtRocket/componentanalysis/CADataBranch.h\"")
+# Printing (Milestone 8): the core's print/ after plot/ (its templates draw with figure/'s geometry, its reports read
+# the document and plot/'s chart models), below cli/, and any GUI area may include it.
+lint_plant(clean-tree src/print/PrintableNoseCone.cpp
+    "#include \"QtRocket/figure/TransitionShapes.h\"\n#include \"QtRocket/plot/MonteCarloMetricPlotModel.h\"\n#include \"QtRocket/document/OpenRocketDocument.h\"")
+lint_plant(clean-tree include/QtRocket/print/PrintItem.h "#include \"QtRocket/figure/FigurePath.h\"")
+lint_plant(clean-tree src/cli/Print.cpp "#include \"QtRocket/print/PrintItem.h\"")
+lint_plant(clean-tree gui/src/figure/RocketFigurePainter.cpp "#include \"QtRocket/print/PrintItem.h\"")
 lint_plant_test(clean-tree layers)
 lint_plant_test(clean-tree no-qttest-macros)
 
@@ -164,6 +171,12 @@ lint_plant(figure3d-before-plot include/QtRocket/figure3d/RocketMeshBuilder.h "#
 lint_plant_test(figure3d-before-plot layers "include/QtRocket/figure3d/RocketMeshBuilder\\.h:1: figure3d includes plot")
 lint_plant(plot-before-cli include/QtRocket/plot/PlotModel.h "#include \"QtRocket/cli/Cli.h\"")
 lint_plant_test(plot-before-cli layers "include/QtRocket/plot/PlotModel\\.h:1: plot includes cli")
+lint_plant(plot-before-print src/plot/MonteCarloMetricPlotModel.cpp "#include \"QtRocket/print/PrintItem.h\"")
+lint_plant_test(plot-before-print layers "src/plot/MonteCarloMetricPlotModel\\.cpp:1: plot includes print")
+lint_plant(figure-before-print include/QtRocket/figure/FigurePath.h "#include <vector>\n#include \"QtRocket/print/PageSize.h\"")
+lint_plant_test(figure-before-print layers "include/QtRocket/figure/FigurePath\\.h:2: figure includes print")
+lint_plant(print-before-cli include/QtRocket/print/PrintItem.h "#include \"QtRocket/cli/Cli.h\"")
+lint_plant_test(print-before-cli layers "include/QtRocket/print/PrintItem\\.h:1: print includes cli")
 lint_plant(core-before-cli src/document/Document.cpp "#include \"QtRocket/cli/Cli.h\"")
 lint_plant_test(core-before-cli layers "src/document/Document\\.cpp:1: document includes cli")
 lint_plant(simulation-before-componentanalysis src/simulation/Simulation.cpp

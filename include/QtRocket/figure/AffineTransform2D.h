@@ -32,6 +32,19 @@ public:
     [[nodiscard]] static AffineTransform2D rotation(double theta, double anchorX,
                                                     double anchorY) noexcept;
 
+    /// Concatenates a translation by (@p tx, @p ty) (AffineTransform.translate(tx, ty), as
+    /// Graphics2D.translate() changes a graphics' transform): the points are translated first,
+    /// then transformed by this. The state follows the terms (a translation that comes back to
+    /// zero no longer takes part).
+    void translate(double tx, double ty) noexcept;
+
+    /// Concatenates a rotation by @p theta radians (AffineTransform.rotate(theta), as
+    /// Graphics2D.rotate() changes a graphics' transform): the points are rotated first, then
+    /// transformed by this. The rotation's sine and cosine are rotation(theta)'s, so that a
+    /// quarter or half turn moves the terms exactly. A rotation by an angle and one by its
+    /// opposite need not give back the transform they started from (in Java neither).
+    void rotate(double theta) noexcept;
+
     [[nodiscard]] constexpr double scaleX() const noexcept { return m_scaleX; }
     [[nodiscard]] constexpr double shearY() const noexcept { return m_shearY; }
     [[nodiscard]] constexpr double shearX() const noexcept { return m_shearX; }
@@ -56,6 +69,9 @@ public:
     [[nodiscard]] constexpr bool operator==(const AffineTransform2D&) const noexcept = default;
 
 private:
+    /// The state from the terms: which of them take part in a transformation.
+    void updateState() noexcept;
+
     // Java's state bits: which terms of the matrix take part in a transformation.
     static constexpr unsigned kApplyTranslate = 1U;
     static constexpr unsigned kApplyScale     = 2U;

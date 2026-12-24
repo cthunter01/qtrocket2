@@ -1,0 +1,1921 @@
+==== 3D printable nose cone and fins.ork (settle passes 0)
+JAVA size=486x238
+JAVA tube "Printable Fin Can and Motor Mount" r=0.012395199999999999 | L:Launch lug | F:Trapezoidal fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,238 L 0,238 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,241 L 18,241 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,233 L 72,241
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,233 L 180,241
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,251 L 198,251
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,251 L 198,246 L 198,256 L 208,251 Z
+  text "Front" at 126,256 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,66 L 224,66
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,66 L 224,61 L 224,71 L 234,66 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,66 L 28,61 L 28,71 L 18,66 Z
+  text "Launch lug" at 90,64 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,55 L 224,55
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,55 L 224,50 L 224,60 L 234,55 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,55 L 28,50 L 28,60 L 18,55 Z
+  text "Trapezoidal fin set" at 90,53 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,129 L 224,129
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,129 L 224,124 L 224,134 L 234,129 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,129 L 28,124 L 28,134 L 18,129 Z
+  text "Trapezoidal fin set" at 90,127 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,203 L 224,203
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,203 L 224,198 L 224,208 L 234,203 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,203 L 28,198 L 28,208 L 18,203 Z
+  text "Trapezoidal fin set" at 90,201 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,251 L 198,251
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,251 L 198,246 L 198,256 L 208,251 Z
+  text "Front" at 126,256 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x279
+FIXED tube "Printable Fin Can and Motor Mount" r=0.012395199999999999 | L:Launch lug | F:Trapezoidal fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,279 L 0,279 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,241 L 18,241 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,233 L 72,241
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,233 L 180,241
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,251 L 198,251
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,251 L 198,246 L 198,256 L 208,251 Z
+  text "Front" at 126,256 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,66 L 224,66
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,66 L 224,61 L 224,71 L 234,66 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,66 L 28,61 L 28,71 L 18,66 Z
+  text "Launch lug" at 90,64 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,55 L 224,55
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,55 L 224,50 L 224,60 L 234,55 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,55 L 28,50 L 28,60 L 18,55 Z
+  text "Trapezoidal fin set" at 90,53 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,129 L 224,129
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,129 L 224,124 L 224,134 L 234,129 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,129 L 28,124 L 28,134 L 18,129 Z
+  text "Trapezoidal fin set" at 90,127 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,203 L 224,203
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,203 L 224,198 L 224,208 L 234,203 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,203 L 28,198 L 28,208 L 18,203 Z
+  text "Trapezoidal fin set" at 90,201 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,251 L 198,251
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,251 L 198,246 L 198,256 L 208,251 Z
+  text "Front" at 126,256 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== A simple model rocket.ork (settle passes 0)
+JAVA size=486x240
+JAVA tube "Body tube" r=0.0125 | L:Launch lug | F:Trapezoidal fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,240 L 0,240 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,243 L 18,243 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,235 L 72,243
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,235 L 180,243
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,67 L 224,67
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,67 L 224,62 L 224,72 L 234,67 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,67 L 28,62 L 28,72 L 18,67 Z
+  text "Launch lug" at 90,65 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,55 L 224,55
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,55 L 224,50 L 224,60 L 234,55 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,55 L 28,50 L 28,60 L 18,55 Z
+  text "Trapezoidal fin set" at 90,53 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,130 L 224,130
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,130 L 224,125 L 224,135 L 234,130 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,130 L 28,125 L 28,135 L 18,130 Z
+  text "Trapezoidal fin set" at 90,128 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,205 L 224,205
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,205 L 224,200 L 224,210 L 234,205 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,205 L 28,200 L 28,210 L 18,205 Z
+  text "Trapezoidal fin set" at 90,203 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x281
+FIXED tube "Body tube" r=0.0125 | L:Launch lug | F:Trapezoidal fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,281 L 0,281 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,243 L 18,243 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,235 L 72,243
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,235 L 180,243
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,67 L 224,67
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,67 L 224,62 L 224,72 L 234,67 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,67 L 28,62 L 28,72 L 18,67 Z
+  text "Launch lug" at 90,65 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,55 L 224,55
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,55 L 224,50 L 224,60 L 234,55 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,55 L 28,50 L 28,60 L 18,55 Z
+  text "Trapezoidal fin set" at 90,53 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,130 L 224,130
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,130 L 224,125 L 224,135 L 234,130 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,130 L 28,125 L 28,135 L 18,130 Z
+  text "Trapezoidal fin set" at 90,128 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,205 L 224,205
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,205 L 224,200 L 224,210 L 234,205 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,205 L 28,200 L 28,210 L 18,205 Z
+  text "Trapezoidal fin set" at 90,203 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== ARC payload rocket.ork (settle passes 0)
+JAVA size=486x519
+JAVA tube "Body tube" r=0.0281559 | F:Trapezoidal fin set #1 | F:Trapezoidal fin set #2 | F:Trapezoidal fin set #3
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,519 L 0,519 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,522 L 18,522 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,514 L 72,522
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,514 L 180,522
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,522.5 L 234,522.5 L 213,542 L 39,542 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,522.5 L 234,522.5 L 213,542 L 39,542 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,532 L 198,532
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,532 L 198,527 L 198,537 L 208,532 Z
+  text "Front" at 126,537 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,102 L 224,102
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,102 L 224,97 L 224,107 L 234,102 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,102 L 28,97 L 28,107 L 18,102 Z
+  text "Trapezoidal fin set #1" at 90,100 rot=0 font=sanserif/0/12 awtWidth=121 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,270 L 224,270
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,270 L 224,265 L 224,275 L 234,270 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,270 L 28,265 L 28,275 L 18,270 Z
+  text "Trapezoidal fin set #2" at 90,268 rot=0 font=sanserif/0/12 awtWidth=121 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,437 L 224,437
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,437 L 224,432 L 224,442 L 234,437 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,437 L 28,432 L 28,442 L 18,437 Z
+  text "Trapezoidal fin set #3" at 90,435 rot=0 font=sanserif/0/12 awtWidth=121 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,522.5 L 234,522.5 L 213,542 L 39,542 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,522.5 L 234,522.5 L 213,542 L 39,542 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,532 L 198,532
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,532 L 198,527 L 198,537 L 208,532 Z
+  text "Front" at 126,537 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x560
+FIXED tube "Body tube" r=0.0281559 | F:Trapezoidal fin set #1 | F:Trapezoidal fin set #2 | F:Trapezoidal fin set #3
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,560 L 0,560 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,522 L 18,522 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,514 L 72,522
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,514 L 180,522
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,522.5 L 234,522.5 L 213,542 L 39,542 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,522.5 L 234,522.5 L 213,542 L 39,542 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,532 L 198,532
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,532 L 198,527 L 198,537 L 208,532 Z
+  text "Front" at 126,537 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,102 L 224,102
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,102 L 224,97 L 224,107 L 234,102 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,102 L 28,97 L 28,107 L 18,102 Z
+  text "Trapezoidal fin set #1" at 90,100 rot=0 font=sanserif/0/12 awtWidth=121 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,270 L 224,270
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,270 L 224,265 L 224,275 L 234,270 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,270 L 28,265 L 28,275 L 18,270 Z
+  text "Trapezoidal fin set #2" at 90,268 rot=0 font=sanserif/0/12 awtWidth=121 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,437 L 224,437
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,437 L 224,432 L 224,442 L 234,437 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,437 L 28,432 L 28,442 L 18,437 Z
+  text "Trapezoidal fin set #3" at 90,435 rot=0 font=sanserif/0/12 awtWidth=121 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,522.5 L 234,522.5 L 213,542 L 39,542 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,522.5 L 234,522.5 L 213,542 L 39,542 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,532 L 198,532
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,532 L 198,527 L 198,537 L 208,532 Z
+  text "Front" at 126,537 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Airstart timing.ork (settle passes 0)
+JAVA size=486x1753
+JAVA tube "Body tube" r=0.09743439999999999 | F:Trapezoidal fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,1753 L 0,1753 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,1756 L 18,1756 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,1748 L 72,1756
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,1748 L 180,1756
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,1756.5 L 234,1756.5 L 213,1776 L 39,1776 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,1756.5 L 234,1756.5 L 213,1776 L 39,1776 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,1766 L 198,1766
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,1766 L 198,1761 L 198,1771 L 208,1766 Z
+  text "Front" at 126,1771 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,308 L 224,308
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,308 L 224,303 L 224,313 L 234,308 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,308 L 28,303 L 28,313 L 18,308 Z
+  text "Trapezoidal fin set" at 90,306 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,887 L 224,887
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,887 L 224,882 L 224,892 L 234,887 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,887 L 28,882 L 28,892 L 18,887 Z
+  text "Trapezoidal fin set" at 90,885 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,1466 L 224,1466
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,1466 L 224,1461 L 224,1471 L 234,1466 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,1466 L 28,1461 L 28,1471 L 18,1466 Z
+  text "Trapezoidal fin set" at 90,1464 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+FIXED size=486x1794
+FIXED tube "Body tube" r=0.09743439999999999 | F:Trapezoidal fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,1794 L 0,1794 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,1756 L 18,1756 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,1748 L 72,1756
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,1748 L 180,1756
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,1756.5 L 234,1756.5 L 213,1776 L 39,1776 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,1756.5 L 234,1756.5 L 213,1776 L 39,1776 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,1766 L 198,1766
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,1766 L 198,1761 L 198,1771 L 208,1766 Z
+  text "Front" at 126,1771 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,308 L 224,308
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,308 L 224,303 L 224,313 L 234,308 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,308 L 28,303 L 28,313 L 18,308 Z
+  text "Trapezoidal fin set" at 90,306 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,887 L 224,887
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,887 L 224,882 L 224,892 L 234,887 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,887 L 28,882 L 28,892 L 18,887 Z
+  text "Trapezoidal fin set" at 90,885 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,1466 L 224,1466
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,1466 L 224,1461 L 224,1471 L 234,1466 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,1466 L 28,1461 L 28,1471 L 18,1466 Z
+  text "Trapezoidal fin set" at 90,1464 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+==== Chute release.ork (settle passes 0)
+JAVA size=486x583
+JAVA tube "Body tube" r=0.03175 | B:Rail Button | F:Trapezoidal fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,583 L 0,583 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,586 L 18,586 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,578 L 72,586
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,578 L 180,586
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,586.5 L 234,586.5 L 213,606 L 39,606 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,586.5 L 234,586.5 L 213,606 L 39,606 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,596 L 198,596
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,596 L 198,591 L 198,601 L 208,596 Z
+  text "Front" at 126,601 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,396 L 224,396
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,396 L 224,391 L 224,401 L 234,396 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,396 L 28,391 L 28,401 L 18,396 Z
+  text "Rail Button" at 90,394 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,113 L 224,113
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,113 L 224,108 L 224,118 L 234,113 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,113 L 28,108 L 28,118 L 18,113 Z
+  text "Trapezoidal fin set" at 90,111 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,302 L 224,302
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,302 L 224,297 L 224,307 L 234,302 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,302 L 28,297 L 28,307 L 18,302 Z
+  text "Trapezoidal fin set" at 90,300 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,491 L 224,491
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,491 L 224,486 L 224,496 L 234,491 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,491 L 28,486 L 28,496 L 18,491 Z
+  text "Trapezoidal fin set" at 90,489 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,586.5 L 234,586.5 L 213,606 L 39,606 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,586.5 L 234,586.5 L 213,606 L 39,606 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,596 L 198,596
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,596 L 198,591 L 198,601 L 208,596 Z
+  text "Front" at 126,601 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x624
+FIXED tube "Body tube" r=0.03175 | B:Rail Button | F:Trapezoidal fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,624 L 0,624 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,586 L 18,586 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,578 L 72,586
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,578 L 180,586
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,586.5 L 234,586.5 L 213,606 L 39,606 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,586.5 L 234,586.5 L 213,606 L 39,606 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,596 L 198,596
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,596 L 198,591 L 198,601 L 208,596 Z
+  text "Front" at 126,601 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,396 L 224,396
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,396 L 224,391 L 224,401 L 234,396 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,396 L 28,391 L 28,401 L 18,396 Z
+  text "Rail Button" at 90,394 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,113 L 224,113
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,113 L 224,108 L 224,118 L 234,113 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,113 L 28,108 L 28,118 L 18,113 Z
+  text "Trapezoidal fin set" at 90,111 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,302 L 224,302
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,302 L 224,297 L 224,307 L 234,302 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,302 L 28,297 L 28,307 L 18,302 Z
+  text "Trapezoidal fin set" at 90,300 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,491 L 224,491
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,491 L 224,486 L 224,496 L 234,491 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,491 L 28,486 L 28,496 L 18,491 Z
+  text "Trapezoidal fin set" at 90,489 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,586.5 L 234,586.5 L 213,606 L 39,606 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,586.5 L 234,586.5 L 213,606 L 39,606 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,596 L 198,596
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,596 L 198,591 L 198,601 L 208,596 Z
+  text "Front" at 126,601 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Clustered motors.ork (settle passes 0)
+JAVA size=486x507
+JAVA tube "Body tube" r=0.0275 | L:Launch lug | L:Launch lug | F:Elliptical fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,507 L 0,507 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,510 L 18,510 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,502 L 72,510
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,502 L 180,510
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,510.5 L 234,510.5 L 213,530 L 39,530 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,510.5 L 234,510.5 L 213,530 L 39,530 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,520 L 198,520
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,520 L 198,515 L 198,525 L 208,520 Z
+  text "Front" at 126,525 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,114 L 224,114
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,114 L 224,109 L 224,119 L 234,114 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,114 L 28,109 L 28,119 L 18,114 Z
+  text "Launch lug" at 90,112 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,114 L 224,114
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,114 L 224,109 L 224,119 L 234,114 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,114 L 28,109 L 28,119 L 18,114 Z
+  text "Launch lug" at 90,112 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,100 L 224,100
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,100 L 224,95 L 224,105 L 234,100 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,100 L 28,95 L 28,105 L 18,100 Z
+  text "Elliptical fin set" at 90,98 rot=0 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,264 L 224,264
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,264 L 224,259 L 224,269 L 234,264 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,264 L 28,259 L 28,269 L 18,264 Z
+  text "Elliptical fin set" at 90,262 rot=0 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,428 L 224,428
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,428 L 224,423 L 224,433 L 234,428 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,428 L 28,423 L 28,433 L 18,428 Z
+  text "Elliptical fin set" at 90,426 rot=0 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,510.5 L 234,510.5 L 213,530 L 39,530 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,510.5 L 234,510.5 L 213,530 L 39,530 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,520 L 198,520
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,520 L 198,515 L 198,525 L 208,520 Z
+  text "Front" at 126,525 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x548
+FIXED tube "Body tube" r=0.0275 | L:Launch lug | L:Launch lug | F:Elliptical fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,548 L 0,548 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,510 L 18,510 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,502 L 72,510
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,502 L 180,510
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,510.5 L 234,510.5 L 213,530 L 39,530 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,510.5 L 234,510.5 L 213,530 L 39,530 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,520 L 198,520
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,520 L 198,515 L 198,525 L 208,520 Z
+  text "Front" at 126,525 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,114 L 224,114
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,114 L 224,109 L 224,119 L 234,114 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,114 L 28,109 L 28,119 L 18,114 Z
+  text "Launch lug" at 90,112 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,114 L 224,114
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,114 L 224,109 L 224,119 L 234,114 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,114 L 28,109 L 28,119 L 18,114 Z
+  text "Launch lug" at 90,112 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,100 L 224,100
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,100 L 224,95 L 224,105 L 234,100 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,100 L 28,95 L 28,105 L 18,100 Z
+  text "Elliptical fin set" at 90,98 rot=0 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,264 L 224,264
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,264 L 224,259 L 224,269 L 234,264 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,264 L 28,259 L 28,269 L 18,264 Z
+  text "Elliptical fin set" at 90,262 rot=0 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,428 L 224,428
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,428 L 224,423 L 224,433 L 234,428 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,428 L 28,423 L 28,433 L 18,428 Z
+  text "Elliptical fin set" at 90,426 rot=0 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,510.5 L 234,510.5 L 213,530 L 39,530 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,510.5 L 234,510.5 L 213,530 L 39,530 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,520 L 198,520
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,520 L 198,515 L 198,525 L 208,520 Z
+  text "Front" at 126,525 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Deployable payload.ork (settle passes 0)
+JAVA size=486x240
+JAVA tube "Body tube" r=0.0125 | L:Launch lug | F:Trapezoidal fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,240 L 0,240 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,243 L 18,243 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,235 L 72,243
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,235 L 180,243
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,67 L 224,67
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,67 L 224,62 L 224,72 L 234,67 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,67 L 28,62 L 28,72 L 18,67 Z
+  text "Launch lug" at 90,65 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,55 L 224,55
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,55 L 224,50 L 224,60 L 234,55 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,55 L 28,50 L 28,60 L 18,55 Z
+  text "Trapezoidal fin set" at 90,53 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,130 L 224,130
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,130 L 224,125 L 224,135 L 234,130 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,130 L 28,125 L 28,135 L 18,130 Z
+  text "Trapezoidal fin set" at 90,128 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,205 L 224,205
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,205 L 224,200 L 224,210 L 234,205 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,205 L 28,200 L 28,210 L 18,205 Z
+  text "Trapezoidal fin set" at 90,203 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x281
+FIXED tube "Body tube" r=0.0125 | L:Launch lug | F:Trapezoidal fin set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,281 L 0,281 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,243 L 18,243 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,235 L 72,243
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,235 L 180,243
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,67 L 224,67
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,67 L 224,62 L 224,72 L 234,67 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,67 L 28,62 L 28,72 L 18,67 Z
+  text "Launch lug" at 90,65 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,55 L 224,55
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,55 L 224,50 L 224,60 L 234,55 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,55 L 28,50 L 28,60 L 18,55 Z
+  text "Trapezoidal fin set" at 90,53 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,130 L 224,130
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,130 L 224,125 L 224,135 L 234,130 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,130 L 28,125 L 28,135 L 18,130 Z
+  text "Trapezoidal fin set" at 90,128 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,205 L 224,205
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,205 L 224,200 L 224,210 L 234,205 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,205 L 28,200 L 28,210 L 18,205 Z
+  text "Trapezoidal fin set" at 90,203 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Dual parachute deployment.ork (settle passes 1)
+JAVA size=486x522
+JAVA tube "Body tube" r=0.028321 | F:Trapezoidal fin set | B:Rail Button
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,522 L 0,522 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,525 L 18,525 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,517 L 72,525
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,517 L 180,525
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,525.5 L 234,525.5 L 213,545 L 39,545 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,525.5 L 234,525.5 L 213,545 L 39,545 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,535 L 198,535
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,535 L 198,530 L 198,540 L 208,535 Z
+  text "Front" at 126,540 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,102 L 224,102
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,102 L 224,97 L 224,107 L 234,102 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,102 L 28,97 L 28,107 L 18,102 Z
+  text "Trapezoidal fin set" at 90,100 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,271 L 224,271
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,271 L 224,266 L 224,276 L 234,271 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,271 L 28,266 L 28,276 L 18,271 Z
+  text "Trapezoidal fin set" at 90,269 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,440 L 224,440
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,440 L 224,435 L 224,445 L 234,440 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,440 L 28,435 L 28,445 L 18,440 Z
+  text "Trapezoidal fin set" at 90,438 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,355 L 224,355
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,355 L 224,350 L 224,360 L 234,355 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,355 L 28,350 L 28,360 L 18,355 Z
+  text "Rail Button" at 90,353 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,525.5 L 234,525.5 L 213,545 L 39,545 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,525.5 L 234,525.5 L 213,545 L 39,545 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,535 L 198,535
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,535 L 198,530 L 198,540 L 208,535 Z
+  text "Front" at 126,540 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x563
+FIXED tube "Body tube" r=0.028321 | F:Trapezoidal fin set | B:Rail Button
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,563 L 0,563 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,525 L 18,525 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,517 L 72,525
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,517 L 180,525
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,525.5 L 234,525.5 L 213,545 L 39,545 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,525.5 L 234,525.5 L 213,545 L 39,545 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,535 L 198,535
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,535 L 198,530 L 198,540 L 208,535 Z
+  text "Front" at 126,540 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,102 L 224,102
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,102 L 224,97 L 224,107 L 234,102 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,102 L 28,97 L 28,107 L 18,102 Z
+  text "Trapezoidal fin set" at 90,100 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,271 L 224,271
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,271 L 224,266 L 224,276 L 234,271 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,271 L 28,266 L 28,276 L 18,271 Z
+  text "Trapezoidal fin set" at 90,269 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,440 L 224,440
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,440 L 224,435 L 224,445 L 234,440 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,440 L 28,435 L 28,445 L 18,440 Z
+  text "Trapezoidal fin set" at 90,438 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,355 L 224,355
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,355 L 224,350 L 224,360 L 234,355 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,355 L 28,350 L 28,360 L 18,355 Z
+  text "Rail Button" at 90,353 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,525.5 L 234,525.5 L 213,545 L 39,545 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,525.5 L 234,525.5 L 213,545 L 39,545 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,535 L 198,535
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,535 L 198,530 L 198,540 L 208,535 Z
+  text "Front" at 126,540 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Parallel booster staging.ork (settle passes 0)
+JAVA size=486x317
+JAVA tube "Booster Body Tube" r=0.0168275 | F:Trapezoidal Fin Set | F:Trapezoidal Fin Set | F:Trapezoidal Fin Set | B:Rail Button
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,317 L 0,317 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,320 L 18,320 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,312 L 72,320
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,312 L 180,320
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,330 L 198,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,330 L 198,325 L 198,335 L 208,330 Z
+  text "Front" at 126,335 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,56 L 224,56
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,56 L 224,51 L 224,61 L 234,56 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,56 L 28,51 L 28,61 L 18,56 Z
+  text "Trapezoidal Fin Set" at 90,54 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,282 L 224,282
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,282 L 224,277 L 224,287 L 234,282 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,282 L 28,277 L 28,287 L 18,282 Z
+  text "Trapezoidal Fin Set" at 90,280 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,56 L 224,56
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,56 L 224,51 L 224,61 L 234,56 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,56 L 28,51 L 28,61 L 18,56 Z
+  text "Trapezoidal Fin Set" at 90,54 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,131 L 224,131
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,131 L 224,126 L 224,136 L 234,131 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,131 L 28,126 L 28,136 L 18,131 Z
+  text "Trapezoidal Fin Set" at 90,129 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,206 L 224,206
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,206 L 224,201 L 224,211 L 234,206 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,206 L 28,201 L 28,211 L 18,206 Z
+  text "Trapezoidal Fin Set" at 90,204 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,282 L 224,282
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,282 L 224,277 L 224,287 L 234,282 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,282 L 28,277 L 28,287 L 18,282 Z
+  text "Trapezoidal Fin Set" at 90,280 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,244 L 224,244
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,244 L 224,239 L 224,249 L 234,244 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,244 L 28,239 L 28,249 L 18,244 Z
+  text "Rail Button" at 90,242 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,330 L 198,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,330 L 198,325 L 198,335 L 208,330 Z
+  text "Front" at 126,335 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x569
+FIXED tube "Body Tube" r=0.028701999999999995 | F:Trapezoidal Fin Set | B:Rail Button
+FIXED tube "Booster Body Tube" r=0.0168275 | F:Trapezoidal Fin Set | F:Trapezoidal Fin Set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,569 L 0,569 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,531 L 18,531 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,523 L 72,531
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,523 L 180,531
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,531.5 L 234,531.5 L 213,551 L 39,551 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,531.5 L 234,531.5 L 213,551 L 39,551 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,541 L 198,541
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,541 L 198,536 L 198,546 L 208,541 Z
+  text "Front" at 126,546 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,82 L 224,82
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,82 L 224,77 L 224,87 L 234,82 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,82 L 28,77 L 28,87 L 18,82 Z
+  text "Trapezoidal Fin Set" at 90,80 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,210 L 224,210
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,210 L 224,205 L 224,215 L 234,210 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,210 L 28,205 L 28,215 L 18,210 Z
+  text "Trapezoidal Fin Set" at 90,208 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,339 L 224,339
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,339 L 224,334 L 224,344 L 234,339 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,339 L 28,334 L 28,344 L 18,339 Z
+  text "Trapezoidal Fin Set" at 90,337 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,467 L 224,467
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,467 L 224,462 L 224,472 L 234,467 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,467 L 28,462 L 28,472 L 18,467 Z
+  text "Trapezoidal Fin Set" at 90,465 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,403 L 224,403
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,403 L 224,398 L 224,408 L 234,403 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,403 L 28,398 L 28,408 L 18,403 Z
+  text "Rail Button" at 90,401 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,531.5 L 234,531.5 L 213,551 L 39,551 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,531.5 L 234,531.5 L 213,551 L 39,551 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,541 L 198,541
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,541 L 198,536 L 198,546 L 208,541 Z
+  text "Front" at 126,546 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,320 L 252,320 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,312 L 306,320
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,312 L 414,320
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,320.5 L 468,320.5 L 447,340 L 273,340 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,320.5 L 468,320.5 L 447,340 L 273,340 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,330 L 432,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,330 L 432,325 L 432,335 L 442,330 Z
+  text "Front" at 360,335 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,206 L 458,206
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,206 L 458,201 L 458,211 L 468,206 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,206 L 262,201 L 262,211 L 252,206 Z
+  text "Trapezoidal Fin Set" at 324,204 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,131 L 458,131
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,131 L 458,126 L 458,136 L 468,131 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,131 L 262,126 L 262,136 L 252,131 Z
+  text "Trapezoidal Fin Set" at 324,129 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,320.5 L 468,320.5 L 447,340 L 273,340 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,320.5 L 468,320.5 L 447,340 L 273,340 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,330 L 432,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,330 L 432,325 L 432,335 L 442,330 Z
+  text "Front" at 360,335 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Pods--airframes and winglets.ork (settle passes 0)
+JAVA size=486x335
+JAVA tube "Airframe" r=0.0168275 | L:Launch Lug | F:Wings
+JAVA tube "Pod body" r=0.0068707 | F:Vertical stabilizer
+JAVA tube "(phantom body)" r=0.0 | F:Horizontal stabilizer | F:Left ventral fin | F:Right ventral fin
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,335 L 0,335 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,320 L 18,320 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,312 L 72,320
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,312 L 180,320
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,330 L 198,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,330 L 198,325 L 198,335 L 208,330 Z
+  text "Front" at 126,335 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,169 L 224,169
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,169 L 224,164 L 224,174 L 234,169 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,169 L 28,164 L 28,174 L 18,169 Z
+  text "Launch Lug" at 90,167 rot=0 font=sanserif/0/12 awtWidth=63 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,93 L 224,93
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,93 L 224,88 L 224,98 L 234,93 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,93 L 28,88 L 28,98 L 18,93 Z
+  text "Wings" at 90,91 rot=0 font=sanserif/0/12 awtWidth=34 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,244 L 224,244
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,244 L 224,239 L 224,249 L 234,244 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,244 L 28,239 L 28,249 L 18,244 Z
+  text "Wings" at 90,242 rot=0 font=sanserif/0/12 awtWidth=34 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,330 L 198,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,330 L 198,325 L 198,335 L 208,330 Z
+  text "Front" at 126,335 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,143 L 252,143 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,135 L 306,143
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,135 L 414,143
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,143.5 L 468,143.5 L 447,163 L 273,163 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,143.5 L 468,143.5 L 447,163 L 273,163 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,153 L 432,153
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,153 L 432,148 L 432,158 L 442,153 Z
+  text "Front" at 360,158 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,80 L 458,80
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,80 L 458,75 L 458,85 L 468,80 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,80 L 262,75 L 262,85 L 252,80 Z
+  text "Vertical stabilizer" at 324,78 rot=0 font=sanserif/0/12 awtWidth=96 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,160 L 234,160 L 234,162 L 18,162 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,160 L 72,168
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,160 L 180,168
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,154 L 72,162
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,154 L 180,162
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,162.5 L 234,162.5 L 213,182 L 39,182 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,162.5 L 234,162.5 L 213,182 L 39,182 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,172 L 198,172
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,172 L 198,167 L 198,177 L 208,172 Z
+  text "Front" at 126,177 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,160 L 224,160
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,160 L 224,155 L 224,165 L 234,160 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,160 L 28,155 L 28,165 L 18,160 Z
+  text "Horizontal stabilizer" at 90,158 rot=0 font=sanserif/0/12 awtWidth=112 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,161 L 224,161
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,161 L 224,156 L 224,166 L 234,161 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,161 L 28,156 L 28,166 L 18,161 Z
+  text "Horizontal stabilizer" at 90,159 rot=0 font=sanserif/0/12 awtWidth=112 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,161 L 224,161
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,161 L 224,156 L 224,166 L 234,161 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,161 L 28,156 L 28,166 L 18,161 Z
+  text "Left ventral fin" at 90,159 rot=0 font=sanserif/0/12 awtWidth=80 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,161 L 224,161
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,161 L 224,156 L 224,166 L 234,161 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,161 L 28,156 L 28,166 L 18,161 Z
+  text "Right ventral fin" at 90,159 rot=0 font=sanserif/0/12 awtWidth=87 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,162.5 L 234,162.5 L 213,182 L 39,182 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,162.5 L 234,162.5 L 213,182 L 39,182 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,172 L 198,172
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,172 L 198,167 L 198,177 L 208,172 Z
+  text "Front" at 126,177 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x358
+FIXED tube "Airframe" r=0.0168275 | L:Launch Lug | F:Wings | F:Vertical stabilizer | F:Left ventral fin | F:Right ventral fin
+FIXED tube "(phantom body)" r=0.0 | F:Horizontal stabilizer
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,358 L 0,358 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,320 L 18,320 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,312 L 72,320
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,312 L 180,320
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,330 L 198,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,330 L 198,325 L 198,335 L 208,330 Z
+  text "Front" at 126,335 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,206 L 224,206
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,206 L 224,201 L 224,211 L 234,206 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,206 L 28,201 L 28,211 L 18,206 Z
+  text "Launch Lug" at 90,204 rot=0 font=sanserif/0/12 awtWidth=63 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,131 L 224,131
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,131 L 224,126 L 224,136 L 234,131 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,131 L 28,126 L 28,136 L 18,131 Z
+  text "Wings" at 90,129 rot=0 font=sanserif/0/12 awtWidth=34 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,282 L 224,282
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,282 L 224,277 L 224,287 L 234,282 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,282 L 28,277 L 28,287 L 18,282 Z
+  text "Wings" at 90,280 rot=0 font=sanserif/0/12 awtWidth=34 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,56 L 224,56
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,56 L 224,51 L 224,61 L 234,56 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,56 L 28,51 L 28,61 L 18,56 Z
+  text "Vertical stabilizer" at 90,54 rot=0 font=sanserif/0/12 awtWidth=96 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,232 L 224,232
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,232 L 224,227 L 224,237 L 234,232 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,232 L 28,227 L 28,237 L 18,232 Z
+  text "Left ventral fin" at 90,230 rot=0 font=sanserif/0/12 awtWidth=80 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,181 L 224,181
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,181 L 224,176 L 224,186 L 234,181 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,181 L 28,176 L 28,186 L 18,181 Z
+  text "Right ventral fin" at 90,179 rot=0 font=sanserif/0/12 awtWidth=87 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,320.5 L 234,320.5 L 213,340 L 39,340 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,330 L 198,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,330 L 198,325 L 198,335 L 208,330 Z
+  text "Front" at 126,335 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,20 L 252,20 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,12 L 306,20
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,12 L 414,20
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,20.5 L 468,20.5 L 447,40 L 273,40 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,20.5 L 468,20.5 L 447,40 L 273,40 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,30 L 432,30
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,30 L 432,25 L 432,35 L 442,30 Z
+  text "Front" at 360,35 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,18 L 458,18
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,18 L 458,13 L 458,23 L 468,18 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 262,13 L 262,23 L 252,18 Z
+  text "Horizontal stabilizer" at 324,16 rot=0 font=sanserif/0/12 awtWidth=112 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,19 L 458,19
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,19 L 458,14 L 458,24 L 468,19 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,19 L 262,14 L 262,24 L 252,19 Z
+  text "Horizontal stabilizer" at 324,17 rot=0 font=sanserif/0/12 awtWidth=112 awtHeight=17 color=0,0,0
+==== Pods--powered with recovery deployment.ork (settle passes 0)
+JAVA size=486x184
+JAVA tube "Body Tube" r=0.0093472 | F:Trapezoidal Fin Set | F:Trapezoidal Fin Set | L:Launch Lug
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,184 L 0,184 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,187 L 18,187 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,179 L 72,187
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,179 L 180,187
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,187.5 L 234,187.5 L 213,207 L 39,207 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,187.5 L 234,187.5 L 213,207 L 39,207 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,197 L 198,197
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,197 L 198,192 L 198,202 L 208,197 Z
+  text "Front" at 126,202 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,113 L 224,113
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,113 L 224,108 L 224,118 L 234,113 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,113 L 28,108 L 28,118 L 18,113 Z
+  text "Trapezoidal Fin Set" at 90,111 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,71 L 224,71
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,71 L 224,66 L 224,76 L 234,71 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,71 L 28,66 L 28,76 L 18,71 Z
+  text "Trapezoidal Fin Set" at 90,69 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,134 L 224,134
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,134 L 224,129 L 224,139 L 234,134 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,134 L 28,129 L 28,139 L 18,134 Z
+  text "Launch Lug" at 90,132 rot=0 font=sanserif/0/12 awtWidth=63 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,187.5 L 234,187.5 L 213,207 L 39,207 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,187.5 L 234,187.5 L 213,207 L 39,207 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,197 L 198,197
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,197 L 198,192 L 198,202 L 208,197 Z
+  text "Front" at 126,202 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x225
+FIXED tube "Body Tube" r=0.012395199999999999 | L:Launch Lug
+FIXED tube "Body Tube" r=0.0093472 | F:Trapezoidal Fin Set | F:Trapezoidal Fin Set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,225 L 0,225 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,187 L 18,187 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,179 L 72,187
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,179 L 180,187
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,187.5 L 234,187.5 L 213,207 L 39,207 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,187.5 L 234,187.5 L 213,207 L 39,207 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,197 L 198,197
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,197 L 198,192 L 198,202 L 208,197 Z
+  text "Front" at 126,202 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,123 L 224,123
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,123 L 224,118 L 224,128 L 234,123 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,123 L 28,118 L 28,128 L 18,123 Z
+  text "Trapezoidal Fin Set" at 90,121 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,81 L 224,81
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,81 L 224,76 L 224,86 L 234,81 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,81 L 28,76 L 28,86 L 18,81 Z
+  text "Trapezoidal Fin Set" at 90,79 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,187.5 L 234,187.5 L 213,207 L 39,207 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,187.5 L 234,187.5 L 213,207 L 39,207 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,197 L 198,197
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,197 L 198,192 L 198,202 L 208,197 Z
+  text "Front" at 126,202 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Simulation extensions.ork (settle passes 0)
+JAVA size=486x1264
+JAVA tube "Body tube" r=0.07 | F:CONTROL
+JAVA tube "Body tube" r=0.07 | F:Main fin set #1 | F:Main fin set #2 | F:Main fin set #3
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,1264 L 0,1264 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,1267 L 18,1267 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,1259 L 72,1267
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,1259 L 180,1267
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,1267.5 L 234,1267.5 L 213,1287 L 39,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,1267.5 L 234,1267.5 L 213,1287 L 39,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,1277 L 198,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,1277 L 198,1272 L 198,1282 L 208,1277 Z
+  text "Front" at 126,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,334 L 224,321
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,320 L 223.6769,315.7065 L 224.3714,325.6824 L 234,320 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,335 L 27.6286,329.3176 L 28.3231,339.2935 L 18,335 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,335 L 18,335
+  line w=0.7 cap=2 join=0 dash=[4,6]@0 color=220,220,220 : M 159,18 L 159,1267
+  line w=1 cap=2 join=0 color=220,220,220 : M 86,327 L 92,333
+  line w=1 cap=2 join=0 color=220,220,220 : M 86,333 L 92,327
+  text "CONTROL" at 90,328 rot=-3.982 font=sanserif/0/12 awtWidth=55 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,958 L 224,945
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,944 L 223.6769,939.7065 L 224.3714,949.6824 L 234,944 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,959 L 27.6286,953.3176 L 28.3231,963.2935 L 18,959 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,959 L 18,959
+  line w=0.7 cap=2 join=0 dash=[4,6]@0 color=220,220,220 : M 159,18 L 159,1267
+  line w=1 cap=2 join=0 color=220,220,220 : M 86,951 L 92,957
+  line w=1 cap=2 join=0 color=220,220,220 : M 86,957 L 92,951
+  text "CONTROL" at 90,952 rot=-3.982 font=sanserif/0/12 awtWidth=55 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,1267 L 252,1267 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,1259 L 306,1267
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,1259 L 414,1267
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,1277 L 432,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,1277 L 432,1272 L 432,1282 L 442,1277 Z
+  text "Front" at 360,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,214 L 458,218
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,218 L 458.0888,212.8262 L 457.9143,222.8247 L 468,218 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,214 L 262.0857,209.1753 L 261.9112,219.1738 L 252,214 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,214 L 252,214
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,223 L 957,229
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,229 L 957,223
+  text "Main fin set #1" at 324,213 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,630 L 458,634
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,634 L 458.0888,628.8262 L 457.9143,638.8247 L 468,634 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,630 L 262.0857,625.1753 L 261.9112,635.1738 L 252,630 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,630 L 252,630
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,639 L 957,645
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,645 L 957,639
+  text "Main fin set #2" at 324,629 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,1046 L 458,1050
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,1050 L 458.0888,1044.8262 L 457.9143,1054.8247 L 468,1050 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,1046 L 262.0857,1041.1753 L 261.9112,1051.1738 L 252,1046 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,1046 L 252,1046
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,1055 L 957,1061
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,1061 L 957,1055
+  text "Main fin set #3" at 324,1045 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,1277 L 432,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,1277 L 432,1272 L 432,1282 L 442,1277 Z
+  text "Front" at 360,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x1305
+FIXED tube "Body tube" r=0.07 | F:CONTROL
+FIXED tube "Body tube" r=0.07 | F:Main fin set #1 | F:Main fin set #2 | F:Main fin set #3
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,1305 L 0,1305 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,1267 L 18,1267 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,1259 L 72,1267
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,1259 L 180,1267
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,1267.5 L 234,1267.5 L 213,1287 L 39,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,1267.5 L 234,1267.5 L 213,1287 L 39,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,1277 L 198,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,1277 L 198,1272 L 198,1282 L 208,1277 Z
+  text "Front" at 126,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,334 L 224,321
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,320 L 223.6769,315.7065 L 224.3714,325.6824 L 234,320 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,335 L 27.6286,329.3176 L 28.3231,339.2935 L 18,335 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,335 L 18,335
+  line w=0.7 cap=2 join=0 dash=[4,6]@0 color=220,220,220 : M 159,18 L 159,1267
+  line w=1 cap=2 join=0 color=220,220,220 : M 86,327 L 92,333
+  line w=1 cap=2 join=0 color=220,220,220 : M 86,333 L 92,327
+  text "CONTROL" at 90,328 rot=-3.982 font=sanserif/0/12 awtWidth=55 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,958 L 224,945
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,944 L 223.6769,939.7065 L 224.3714,949.6824 L 234,944 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,959 L 27.6286,953.3176 L 28.3231,963.2935 L 18,959 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,959 L 18,959
+  line w=0.7 cap=2 join=0 dash=[4,6]@0 color=220,220,220 : M 159,18 L 159,1267
+  line w=1 cap=2 join=0 color=220,220,220 : M 86,951 L 92,957
+  line w=1 cap=2 join=0 color=220,220,220 : M 86,957 L 92,951
+  text "CONTROL" at 90,952 rot=-3.982 font=sanserif/0/12 awtWidth=55 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,1267 L 252,1267 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,1259 L 306,1267
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,1259 L 414,1267
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,1277 L 432,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,1277 L 432,1272 L 432,1282 L 442,1277 Z
+  text "Front" at 360,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,214 L 458,218
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,218 L 458.0888,212.8262 L 457.9143,222.8247 L 468,218 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,214 L 262.0857,209.1753 L 261.9112,219.1738 L 252,214 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,214 L 252,214
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,223 L 957,229
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,229 L 957,223
+  text "Main fin set #1" at 324,213 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,630 L 458,634
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,634 L 458.0888,628.8262 L 457.9143,638.8247 L 468,634 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,630 L 262.0857,625.1753 L 261.9112,635.1738 L 252,630 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,630 L 252,630
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,639 L 957,645
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,645 L 957,639
+  text "Main fin set #2" at 324,629 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,1046 L 458,1050
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,1050 L 458.0888,1044.8262 L 457.9143,1054.8247 L 468,1050 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,1046 L 262.0857,1041.1753 L 261.9112,1051.1738 L 252,1046 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,1046 L 252,1046
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,1055 L 957,1061
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,1061 L 957,1055
+  text "Main fin set #3" at 324,1045 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,1277 L 432,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,1277 L 432,1272 L 432,1282 L 442,1277 Z
+  text "Front" at 360,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Simulation scripting.ork (settle passes 0)
+JAVA size=486x1264
+JAVA tube "Body tube" r=0.07 | F:CONTROL
+JAVA tube "Body tube" r=0.07 | F:Main fin set #1 | F:Main fin set #2 | F:Main fin set #3
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,1264 L 0,1264 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,1267 L 18,1267 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,1259 L 72,1267
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,1259 L 180,1267
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,1267.5 L 234,1267.5 L 213,1287 L 39,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,1267.5 L 234,1267.5 L 213,1287 L 39,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,1277 L 198,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,1277 L 198,1272 L 198,1282 L 208,1277 Z
+  text "Front" at 126,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,330 L 224,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,330 L 224,325 L 224,335 L 234,330 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,330 L 28,325 L 28,335 L 18,330 Z
+  text "CONTROL" at 90,328 rot=0 font=sanserif/0/12 awtWidth=55 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,954 L 224,954
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,954 L 224,949 L 224,959 L 234,954 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,954 L 28,949 L 28,959 L 18,954 Z
+  text "CONTROL" at 90,952 rot=0 font=sanserif/0/12 awtWidth=55 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,1267 L 252,1267 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,1259 L 306,1267
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,1259 L 414,1267
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,1277 L 432,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,1277 L 432,1272 L 432,1282 L 442,1277 Z
+  text "Front" at 360,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,214 L 458,218
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,218 L 458.0888,212.8262 L 457.9143,222.8247 L 468,218 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,214 L 262.0857,209.1753 L 261.9112,219.1738 L 252,214 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,214 L 252,214
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,223 L 957,229
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,229 L 957,223
+  text "Main fin set #1" at 324,213 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,630 L 458,634
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,634 L 458.0888,628.8262 L 457.9143,638.8247 L 468,634 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,630 L 262.0857,625.1753 L 261.9112,635.1738 L 252,630 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,630 L 252,630
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,639 L 957,645
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,645 L 957,639
+  text "Main fin set #2" at 324,629 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,1046 L 458,1050
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,1050 L 458.0888,1044.8262 L 457.9143,1054.8247 L 468,1050 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,1046 L 262.0857,1041.1753 L 261.9112,1051.1738 L 252,1046 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,1046 L 252,1046
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,1055 L 957,1061
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,1061 L 957,1055
+  text "Main fin set #3" at 324,1045 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,1277 L 432,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,1277 L 432,1272 L 432,1282 L 442,1277 Z
+  text "Front" at 360,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x1305
+FIXED tube "Body tube" r=0.07 | F:CONTROL
+FIXED tube "Body tube" r=0.07 | F:Main fin set #1 | F:Main fin set #2 | F:Main fin set #3
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,1305 L 0,1305 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,1267 L 18,1267 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,1259 L 72,1267
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,1259 L 180,1267
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,1267.5 L 234,1267.5 L 213,1287 L 39,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,1267.5 L 234,1267.5 L 213,1287 L 39,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,1277 L 198,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,1277 L 198,1272 L 198,1282 L 208,1277 Z
+  text "Front" at 126,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,330 L 224,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,330 L 224,325 L 224,335 L 234,330 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,330 L 28,325 L 28,335 L 18,330 Z
+  text "CONTROL" at 90,328 rot=0 font=sanserif/0/12 awtWidth=55 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,954 L 224,954
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,954 L 224,949 L 224,959 L 234,954 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,954 L 28,949 L 28,959 L 18,954 Z
+  text "CONTROL" at 90,952 rot=0 font=sanserif/0/12 awtWidth=55 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,1267 L 252,1267 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,1259 L 306,1267
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,1259 L 414,1267
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,1277 L 432,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,1277 L 432,1272 L 432,1282 L 442,1277 Z
+  text "Front" at 360,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,214 L 458,218
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,218 L 458.0888,212.8262 L 457.9143,222.8247 L 468,218 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,214 L 262.0857,209.1753 L 261.9112,219.1738 L 252,214 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,214 L 252,214
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,223 L 957,229
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,229 L 957,223
+  text "Main fin set #1" at 324,213 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,630 L 458,634
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,634 L 458.0888,628.8262 L 457.9143,638.8247 L 468,634 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,630 L 262.0857,625.1753 L 261.9112,635.1738 L 252,630 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,630 L 252,630
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,639 L 957,645
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,645 L 957,639
+  text "Main fin set #2" at 324,629 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,1046 L 458,1050
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,1050 L 458.0888,1044.8262 L 457.9143,1054.8247 L 468,1050 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,1046 L 262.0857,1041.1753 L 261.9112,1051.1738 L 252,1046 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,1046 L 252,1046
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,1055 L 957,1061
+  line w=1 cap=2 join=0 color=220,220,220 : M 951,1061 L 957,1055
+  text "Main fin set #3" at 324,1045 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,1277 L 432,1277
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,1277 L 432,1272 L 432,1282 L 442,1277 Z
+  text "Front" at 360,1282 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Three stage low power rocket.ork (settle passes 0)
+JAVA size=486x480
+JAVA tube "Body tube" r=0.0125 | F:Trapezoidal fin set | L:Launch lug
+JAVA tube "Body tube" r=0.0125 | F:Freeform fin set
+JAVA tube "Body tube" r=0.0125 | F:Trapezoidal fin set | L:Launch lug
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,480 L 0,480 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,243 L 18,243 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,235 L 72,243
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,235 L 180,243
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,55 L 224,55
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,55 L 224,50 L 224,60 L 234,55 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,55 L 28,50 L 28,60 L 18,55 Z
+  text "Trapezoidal fin set" at 90,53 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,130 L 224,130
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,130 L 224,125 L 224,135 L 234,130 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,130 L 28,125 L 28,135 L 18,130 Z
+  text "Trapezoidal fin set" at 90,128 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,205 L 224,205
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,205 L 224,200 L 224,210 L 234,205 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,205 L 28,200 L 28,210 L 18,205 Z
+  text "Trapezoidal fin set" at 90,203 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,67 L 224,67
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,67 L 224,62 L 224,72 L 234,67 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,67 L 28,62 L 28,72 L 18,67 Z
+  text "Launch lug" at 90,65 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,243 L 252,243 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,235 L 306,243
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,235 L 414,243
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,243.5 L 468,243.5 L 447,263 L 273,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,243.5 L 468,243.5 L 447,263 L 273,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,253 L 432,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,253 L 432,248 L 432,258 L 442,253 Z
+  text "Front" at 360,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,55 L 458,55
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,55 L 458,50 L 458,60 L 468,55 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,55 L 262,50 L 262,60 L 252,55 Z
+  text "Freeform fin set" at 324,53 rot=0 font=sanserif/0/12 awtWidth=89 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,130 L 458,130
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,130 L 458,125 L 458,135 L 468,130 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,130 L 262,125 L 262,135 L 252,130 Z
+  text "Freeform fin set" at 324,128 rot=0 font=sanserif/0/12 awtWidth=89 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,205 L 458,205
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,205 L 458,200 L 458,210 L 468,205 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,205 L 262,200 L 262,210 L 252,205 Z
+  text "Freeform fin set" at 324,203 rot=0 font=sanserif/0/12 awtWidth=89 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,260 L 234,260 L 234,485 L 18,485 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,260 L 72,268
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,260 L 180,268
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,477 L 72,485
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,477 L 180,485
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,485.5 L 234,485.5 L 213,505 L 39,505 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,485.5 L 234,485.5 L 213,505 L 39,505 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,495 L 198,495
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,495 L 198,490 L 198,500 L 208,495 Z
+  text "Front" at 126,500 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,297 L 224,297
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,297 L 224,292 L 224,302 L 234,297 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,297 L 28,292 L 28,302 L 18,297 Z
+  text "Trapezoidal fin set" at 90,295 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,372 L 224,372
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,372 L 224,367 L 224,377 L 234,372 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,372 L 28,367 L 28,377 L 18,372 Z
+  text "Trapezoidal fin set" at 90,370 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,447 L 224,447
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,447 L 224,442 L 224,452 L 234,447 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,447 L 28,442 L 28,452 L 18,447 Z
+  text "Trapezoidal fin set" at 90,445 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,309 L 224,309
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,309 L 224,304 L 224,314 L 234,309 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,309 L 28,304 L 28,314 L 18,309 Z
+  text "Launch lug" at 90,307 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,485.5 L 234,485.5 L 213,505 L 39,505 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,485.5 L 234,485.5 L 213,505 L 39,505 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,495 L 198,495
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,495 L 198,490 L 198,500 L 208,495 Z
+  text "Front" at 126,500 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x544
+FIXED tube "Body tube" r=0.0125 | F:Trapezoidal fin set | L:Launch lug
+FIXED tube "Body tube" r=0.0125 | F:Freeform fin set
+FIXED tube "Body tube" r=0.0125 | F:Trapezoidal fin set | L:Launch lug
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,544 L 0,544 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,243 L 18,243 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,235 L 72,243
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,235 L 180,243
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,55 L 224,55
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,55 L 224,50 L 224,60 L 234,55 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,55 L 28,50 L 28,60 L 18,55 Z
+  text "Trapezoidal fin set" at 90,53 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,130 L 224,130
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,130 L 224,125 L 224,135 L 234,130 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,130 L 28,125 L 28,135 L 18,130 Z
+  text "Trapezoidal fin set" at 90,128 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,205 L 224,205
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,205 L 224,200 L 224,210 L 234,205 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,205 L 28,200 L 28,210 L 18,205 Z
+  text "Trapezoidal fin set" at 90,203 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,67 L 224,67
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,67 L 224,62 L 224,72 L 234,67 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,67 L 28,62 L 28,72 L 18,67 Z
+  text "Launch lug" at 90,65 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,243 L 252,243 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,235 L 306,243
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,235 L 414,243
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,243.5 L 468,243.5 L 447,263 L 273,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,243.5 L 468,243.5 L 447,263 L 273,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,253 L 432,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,253 L 432,248 L 432,258 L 442,253 Z
+  text "Front" at 360,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,55 L 458,55
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,55 L 458,50 L 458,60 L 468,55 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,55 L 262,50 L 262,60 L 252,55 Z
+  text "Freeform fin set" at 324,53 rot=0 font=sanserif/0/12 awtWidth=89 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,130 L 458,130
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,130 L 458,125 L 458,135 L 468,130 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,130 L 262,125 L 262,135 L 252,130 Z
+  text "Freeform fin set" at 324,128 rot=0 font=sanserif/0/12 awtWidth=89 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,205 L 458,205
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,205 L 458,200 L 458,210 L 468,205 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,205 L 262,200 L 262,210 L 252,205 Z
+  text "Freeform fin set" at 324,203 rot=0 font=sanserif/0/12 awtWidth=89 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,281 L 234,281 L 234,506 L 18,506 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,281 L 72,289
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,281 L 180,289
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,498 L 72,506
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,498 L 180,506
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,506.5 L 234,506.5 L 213,526 L 39,526 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,506.5 L 234,506.5 L 213,526 L 39,526 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,516 L 198,516
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,516 L 198,511 L 198,521 L 208,516 Z
+  text "Front" at 126,521 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,318 L 224,318
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,318 L 224,313 L 224,323 L 234,318 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,318 L 28,313 L 28,323 L 18,318 Z
+  text "Trapezoidal fin set" at 90,316 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,393 L 224,393
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,393 L 224,388 L 224,398 L 234,393 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,393 L 28,388 L 28,398 L 18,393 Z
+  text "Trapezoidal fin set" at 90,391 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,468 L 224,468
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,468 L 224,463 L 224,473 L 234,468 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,468 L 28,463 L 28,473 L 18,468 Z
+  text "Trapezoidal fin set" at 90,466 rot=0 font=sanserif/0/12 awtWidth=103 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,330 L 224,330
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,330 L 224,325 L 224,335 L 234,330 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,330 L 28,325 L 28,335 L 18,330 Z
+  text "Launch lug" at 90,328 rot=0 font=sanserif/0/12 awtWidth=60 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,506.5 L 234,506.5 L 213,526 L 39,526 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,506.5 L 234,506.5 L 213,526 L 39,526 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,516 L 198,516
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,516 L 198,511 L 198,521 L 208,516 Z
+  text "Front" at 126,521 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Tube fin rocket.ork (settle passes 0)
+JAVA size=486x238
+JAVA tube "Body tube" r=0.012395199999999999 | T:Tube fin set | L:Launch Lug
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,238 L 0,238 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,241 L 18,241 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,233 L 72,241
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,233 L 180,241
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,251 L 198,251
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,251 L 198,246 L 198,256 L 208,251 Z
+  text "Front" at 126,256 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,37 L 224,37
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,37 L 224,32 L 224,42 L 234,37 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,37 L 28,32 L 28,42 L 18,37 Z
+  text "Tube fin set" at 90,35 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,74 L 224,74
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,74 L 224,69 L 224,79 L 234,74 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,74 L 28,69 L 28,79 L 18,74 Z
+  text "Tube fin set" at 90,72 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,111 L 224,111
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,111 L 224,106 L 224,116 L 234,111 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,111 L 28,106 L 28,116 L 18,111 Z
+  text "Tube fin set" at 90,109 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,148 L 224,148
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,148 L 224,143 L 224,153 L 234,148 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,148 L 28,143 L 28,153 L 18,148 Z
+  text "Tube fin set" at 90,146 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,185 L 224,185
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,185 L 224,180 L 224,190 L 234,185 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,185 L 28,180 L 28,190 L 18,185 Z
+  text "Tube fin set" at 90,183 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,222 L 224,222
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,222 L 224,217 L 224,227 L 234,222 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,222 L 28,217 L 28,227 L 18,222 Z
+  text "Tube fin set" at 90,220 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,129 L 224,129
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,129 L 224,124 L 224,134 L 234,129 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,129 L 28,124 L 28,134 L 18,129 Z
+  text "Launch Lug" at 90,127 rot=0 font=sanserif/0/12 awtWidth=63 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,251 L 198,251
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,251 L 198,246 L 198,256 L 208,251 Z
+  text "Front" at 126,256 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x279
+FIXED tube "Body tube" r=0.012395199999999999 | T:Tube fin set | L:Launch Lug
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,279 L 0,279 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,241 L 18,241 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,233 L 72,241
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,233 L 180,241
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,251 L 198,251
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,251 L 198,246 L 198,256 L 208,251 Z
+  text "Front" at 126,256 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,37 L 224,37
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,37 L 224,32 L 224,42 L 234,37 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,37 L 28,32 L 28,42 L 18,37 Z
+  text "Tube fin set" at 90,35 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,74 L 224,74
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,74 L 224,69 L 224,79 L 234,74 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,74 L 28,69 L 28,79 L 18,74 Z
+  text "Tube fin set" at 90,72 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,111 L 224,111
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,111 L 224,106 L 224,116 L 234,111 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,111 L 28,106 L 28,116 L 18,111 Z
+  text "Tube fin set" at 90,109 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,148 L 224,148
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,148 L 224,143 L 224,153 L 234,148 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,148 L 28,143 L 28,153 L 18,148 Z
+  text "Tube fin set" at 90,146 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,185 L 224,185
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,185 L 224,180 L 224,190 L 234,185 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,185 L 28,180 L 28,190 L 18,185 Z
+  text "Tube fin set" at 90,183 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,222 L 224,222
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,222 L 224,217 L 224,227 L 234,222 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,222 L 28,217 L 28,227 L 18,222 Z
+  text "Tube fin set" at 90,220 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,129 L 224,129
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,129 L 224,124 L 224,134 L 234,129 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,129 L 28,124 L 28,134 L 18,129 Z
+  text "Launch Lug" at 90,127 rot=0 font=sanserif/0/12 awtWidth=63 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,241.5 L 234,241.5 L 213,261 L 39,261 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,251 L 198,251
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,251 L 198,246 L 198,256 L 208,251 Z
+  text "Front" at 126,256 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+==== Two stage high power rocket.ork (settle passes 0)
+JAVA size=486x1844
+JAVA tube "Sustainer Switch Band" r=0.0508 | B:Rail Button
+JAVA tube "Sustainer Fin Section" r=0.0508 | F:Trapezoidal Fin Set
+JAVA tube "Interstage" r=0.0508 | B:Rail Button
+JAVA tube "Booster fin section" r=0.0508 | F:Trapezoidal Fin Set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,1844 L 0,1844 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,925 L 18,925 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,917 L 72,925
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,917 L 180,925
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,925.5 L 234,925.5 L 213,945 L 39,945 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,925.5 L 234,925.5 L 213,945 L 39,945 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,935 L 198,935
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,935 L 198,930 L 198,940 L 208,935 Z
+  text "Front" at 126,940 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,169 L 224,169
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,169 L 224,164 L 224,174 L 234,169 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,169 L 28,164 L 28,174 L 18,169 Z
+  text "Trapezoidal Fin Set" at 90,167 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,471 L 224,471
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,471 L 224,466 L 224,476 L 234,471 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,471 L 28,466 L 28,476 L 18,471 Z
+  text "Trapezoidal Fin Set" at 90,469 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,773 L 224,773
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,773 L 224,768 L 224,778 L 234,773 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,773 L 28,768 L 28,778 L 18,773 Z
+  text "Trapezoidal Fin Set" at 90,771 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,925 L 252,925 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,917 L 306,925
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,917 L 414,925
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,925.5 L 468,925.5 L 447,945 L 273,945 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,925.5 L 468,925.5 L 447,945 L 273,945 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,935 L 432,935
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,935 L 432,930 L 432,940 L 442,935 Z
+  text "Front" at 360,940 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,169 L 458,169
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,169 L 458,164 L 458,174 L 468,169 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,169 L 262,164 L 262,174 L 252,169 Z
+  text "Trapezoidal Fin Set" at 324,167 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,471 L 458,471
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,471 L 458,466 L 458,476 L 468,471 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,471 L 262,466 L 262,476 L 252,471 Z
+  text "Trapezoidal Fin Set" at 324,469 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,773 L 458,773
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,773 L 458,768 L 458,778 L 468,773 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,773 L 262,768 L 262,778 L 252,773 Z
+  text "Trapezoidal Fin Set" at 324,771 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+FIXED size=486x963
+FIXED tube "Sustainer Switch Band" r=0.0508 | B:Rail Button
+FIXED tube "Sustainer Fin Section" r=0.0508 | F:Trapezoidal Fin Set
+FIXED tube "Interstage" r=0.0508 | B:Rail Button
+FIXED tube "Booster fin section" r=0.0508 | F:Trapezoidal Fin Set
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,963 L 0,963 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,925 L 18,925 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,917 L 72,925
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,917 L 180,925
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,925.5 L 234,925.5 L 213,945 L 39,945 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,925.5 L 234,925.5 L 213,945 L 39,945 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,935 L 198,935
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,935 L 198,930 L 198,940 L 208,935 Z
+  text "Front" at 126,940 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,169 L 224,169
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,169 L 224,164 L 224,174 L 234,169 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,169 L 28,164 L 28,174 L 18,169 Z
+  text "Trapezoidal Fin Set" at 90,167 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,471 L 224,471
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,471 L 224,466 L 224,476 L 234,471 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,471 L 28,466 L 28,476 L 18,471 Z
+  text "Trapezoidal Fin Set" at 90,469 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,773 L 224,773
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,773 L 224,768 L 224,778 L 234,773 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,773 L 28,768 L 28,778 L 18,773 Z
+  text "Trapezoidal Fin Set" at 90,771 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,925 L 252,925 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,917 L 306,925
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,917 L 414,925
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,925.5 L 468,925.5 L 447,945 L 273,945 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,925.5 L 468,925.5 L 447,945 L 273,945 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,935 L 432,935
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,935 L 432,930 L 432,940 L 442,935 Z
+  text "Front" at 360,940 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,169 L 458,169
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,169 L 458,164 L 458,174 L 468,169 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,169 L 262,164 L 262,174 L 252,169 Z
+  text "Trapezoidal Fin Set" at 324,167 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,471 L 458,471
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,471 L 458,466 L 458,476 L 468,471 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,471 L 262,466 L 262,476 L 252,471 Z
+  text "Trapezoidal Fin Set" at 324,469 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,773 L 458,773
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,773 L 458,768 L 458,778 L 468,773 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,773 L 262,768 L 262,778 L 252,773 Z
+  text "Trapezoidal Fin Set" at 324,771 rot=0 font=sanserif/0/12 awtWidth=106 awtHeight=17 color=0,0,0
+edge-fins lug angle=1.2217304763960306 button angle=3.141592653589793 fins base=0.17453292519943295 cant=0.08726646259971647 length=0.06 tf base=0.0
+==== edge-fins (settle passes 0)
+JAVA size=486x374
+JAVA tube "Body Tube" r=0.0125 | F:canted fins | L:lug | B:button
+JAVA tube "second tube" r=0.02 | T:tube fins
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,374 L 0,374 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,243 L 18,243 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,235 L 72,243
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,235 L 180,243
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,49 L 224,66
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,67 L 224.4738,61.1475 L 223.6023,71.1094 L 234,67 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,48 L 28.3977,43.8906 L 27.5262,53.8525 L 18,48 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,48 L 18,48
+  line w=0.7 cap=2 join=0 dash=[4,6]@0 color=220,220,220 : M 188,18 L 188,243
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,52 L 106,58
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,58 L 106,52
+  text "canted fins" at 90,52 rot=5 font=sanserif/0/12 awtWidth=61 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,124 L 224,141
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,142 L 224.4738,136.1475 L 223.6023,146.1094 L 234,142 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,123 L 28.3977,118.8906 L 27.5262,128.8525 L 18,123 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,123 L 18,123
+  line w=0.7 cap=2 join=0 dash=[4,6]@0 color=220,220,220 : M 188,18 L 188,243
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,127 L 106,133
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,133 L 106,127
+  text "canted fins" at 90,127 rot=5 font=sanserif/0/12 awtWidth=61 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,199 L 224,216
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,217 L 224.4738,211.1475 L 223.6023,221.1094 L 234,217 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,198 L 28.3977,193.8906 L 27.5262,203.8525 L 18,198 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,198 L 18,198
+  line w=0.7 cap=2 join=0 dash=[4,6]@0 color=220,220,220 : M 188,18 L 188,243
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,202 L 106,208
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,208 L 106,202
+  text "canted fins" at 90,202 rot=5 font=sanserif/0/12 awtWidth=61 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,93 L 224,93
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,93 L 224,88 L 224,98 L 234,93 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,93 L 28,88 L 28,98 L 18,93 Z
+  text "lug" at 90,91 rot=0 font=sanserif/0/12 awtWidth=17 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,161 L 224,161
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,161 L 224,156 L 224,166 L 234,161 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,161 L 28,156 L 28,166 L 18,161 Z
+  text "button" at 90,159 rot=0 font=sanserif/0/12 awtWidth=36 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,376 L 252,376 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,368 L 306,376
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,368 L 414,376
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,376.5 L 468,376.5 L 447,396 L 273,396 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,376.5 L 468,376.5 L 447,396 L 273,396 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,386 L 432,386
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,386 L 432,381 L 432,391 L 442,386 Z
+  text "Front" at 360,391 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,63 L 458,63
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,63 L 458,58 L 458,68 L 468,63 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,63 L 262,58 L 262,68 L 252,63 Z
+  text "tube fins" at 324,61 rot=0 font=sanserif/0/12 awtWidth=48 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,152 L 458,152
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,152 L 458,147 L 458,157 L 468,152 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,152 L 262,147 L 262,157 L 252,152 Z
+  text "tube fins" at 324,150 rot=0 font=sanserif/0/12 awtWidth=48 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,242 L 458,242
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,242 L 458,237 L 458,247 L 468,242 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,242 L 262,237 L 262,247 L 252,242 Z
+  text "tube fins" at 324,240 rot=0 font=sanserif/0/12 awtWidth=48 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,331 L 458,331
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,331 L 458,326 L 458,336 L 468,331 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,331 L 262,326 L 262,336 L 252,331 Z
+  text "tube fins" at 324,329 rot=0 font=sanserif/0/12 awtWidth=48 awtHeight=17 color=0,0,0
+FIXED size=486x414
+FIXED tube "Body Tube" r=0.0125 | F:canted fins | L:lug | B:button
+FIXED tube "second tube" r=0.02 | T:tube fins
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,414 L 0,414 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,243 L 18,243 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,235 L 72,243
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,235 L 180,243
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,49 L 224,66
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,67 L 224.4738,61.1475 L 223.6023,71.1094 L 234,67 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,48 L 28.3977,43.8906 L 27.5262,53.8525 L 18,48 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,48 L 18,48
+  line w=0.7 cap=2 join=0 dash=[4,6]@0 color=220,220,220 : M 188,18 L 188,243
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,52 L 106,58
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,58 L 106,52
+  text "canted fins" at 90,52 rot=5 font=sanserif/0/12 awtWidth=61 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,124 L 224,141
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,142 L 224.4738,136.1475 L 223.6023,146.1094 L 234,142 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,123 L 28.3977,118.8906 L 27.5262,128.8525 L 18,123 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,123 L 18,123
+  line w=0.7 cap=2 join=0 dash=[4,6]@0 color=220,220,220 : M 188,18 L 188,243
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,127 L 106,133
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,133 L 106,127
+  text "canted fins" at 90,127 rot=5 font=sanserif/0/12 awtWidth=61 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,199 L 224,216
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,217 L 224.4738,211.1475 L 223.6023,221.1094 L 234,217 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,198 L 28.3977,193.8906 L 27.5262,203.8525 L 18,198 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,198 L 18,198
+  line w=0.7 cap=2 join=0 dash=[4,6]@0 color=220,220,220 : M 188,18 L 188,243
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,202 L 106,208
+  line w=1 cap=2 join=0 color=220,220,220 : M 100,208 L 106,202
+  text "canted fins" at 90,202 rot=5 font=sanserif/0/12 awtWidth=61 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,93 L 224,93
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,93 L 224,88 L 224,98 L 234,93 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,93 L 28,88 L 28,98 L 18,93 Z
+  text "lug" at 90,91 rot=0 font=sanserif/0/12 awtWidth=17 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,161 L 224,161
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,161 L 224,156 L 224,166 L 234,161 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,161 L 28,156 L 28,166 L 18,161 Z
+  text "button" at 90,159 rot=0 font=sanserif/0/12 awtWidth=36 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,243.5 L 234,243.5 L 213,263 L 39,263 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,253 L 198,253
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,253 L 198,248 L 198,258 L 208,253 Z
+  text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,376 L 252,376 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,368 L 306,376
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,368 L 414,376
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,376.5 L 468,376.5 L 447,396 L 273,396 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,376.5 L 468,376.5 L 447,396 L 273,396 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,386 L 432,386
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,386 L 432,381 L 432,391 L 442,386 Z
+  text "Front" at 360,391 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,63 L 458,63
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,63 L 458,58 L 458,68 L 468,63 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,63 L 262,58 L 262,68 L 252,63 Z
+  text "tube fins" at 324,61 rot=0 font=sanserif/0/12 awtWidth=48 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,152 L 458,152
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,152 L 458,147 L 458,157 L 468,152 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,152 L 262,147 L 262,157 L 252,152 Z
+  text "tube fins" at 324,150 rot=0 font=sanserif/0/12 awtWidth=48 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,242 L 458,242
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,242 L 458,237 L 458,247 L 468,242 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,242 L 262,237 L 262,247 L 252,242 Z
+  text "tube fins" at 324,240 rot=0 font=sanserif/0/12 awtWidth=48 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,331 L 458,331
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,331 L 458,326 L 458,336 L 468,331 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,331 L 262,326 L 262,336 L 252,331 Z
+  text "tube fins" at 324,329 rot=0 font=sanserif/0/12 awtWidth=48 awtHeight=17 color=0,0,0
+==== fmg-three-tubes (settle passes 0)
+JAVA size=486x1549
+JAVA tube "tube 1" r=0.05 | F:fins 1
+JAVA tube "tube 2" r=0.02 | F:fins 2
+JAVA tube "tube 3" r=0.035 | F:fins 3
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,1549 L 0,1549 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,911 L 18,911 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,903 L 72,911
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,903 L 180,911
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,911.5 L 234,911.5 L 213,931 L 39,931 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,911.5 L 234,911.5 L 213,931 L 39,931 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,921 L 198,921
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,921 L 198,916 L 198,926 L 208,921 Z
+  text "Front" at 126,926 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,167 L 224,167
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,167 L 224,162 L 224,172 L 234,167 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,167 L 28,162 L 28,172 L 18,167 Z
+  text "fins 1" at 90,165 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,464 L 224,464
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,464 L 224,459 L 224,469 L 234,464 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,464 L 28,459 L 28,469 L 18,464 Z
+  text "fins 1" at 90,462 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,762 L 224,762
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,762 L 224,757 L 224,767 L 234,762 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,762 L 28,757 L 28,767 L 18,762 Z
+  text "fins 1" at 90,760 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,376 L 252,376 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,368 L 306,376
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,368 L 414,376
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,376.5 L 468,376.5 L 447,396 L 273,396 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,376.5 L 468,376.5 L 447,396 L 273,396 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,386 L 432,386
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,386 L 432,381 L 432,391 L 442,386 Z
+  text "Front" at 360,391 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,63 L 458,63
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,63 L 458,58 L 458,68 L 468,63 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,63 L 262,58 L 262,68 L 252,63 Z
+  text "fins 2" at 324,61 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,152 L 458,152
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,152 L 458,147 L 458,157 L 468,152 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,152 L 262,147 L 262,157 L 252,152 Z
+  text "fins 2" at 324,150 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,242 L 458,242
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,242 L 458,237 L 458,247 L 468,242 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,242 L 262,237 L 262,247 L 252,242 Z
+  text "fins 2" at 324,240 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,331 L 458,331
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,331 L 458,326 L 458,336 L 468,331 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,331 L 262,326 L 262,336 L 252,331 Z
+  text "fins 2" at 324,329 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,393 L 234,393 L 234,1019 L 18,1019 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,393 L 72,401
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,393 L 180,401
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,1011 L 72,1019
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,1011 L 180,1019
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,1019.5 L 234,1019.5 L 213,1039 L 39,1039 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,1019.5 L 234,1019.5 L 213,1039 L 39,1039 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,1029 L 198,1029
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,1029 L 198,1024 L 198,1034 L 208,1029 Z
+  text "Front" at 126,1034 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,456 L 224,456
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,456 L 224,451 L 224,461 L 234,456 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,456 L 28,451 L 28,461 L 18,456 Z
+  text "fins 3" at 90,454 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,581 L 224,581
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,581 L 224,576 L 224,586 L 234,581 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,581 L 28,576 L 28,586 L 18,581 Z
+  text "fins 3" at 90,579 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,706 L 224,706
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,706 L 224,701 L 224,711 L 234,706 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,706 L 28,701 L 28,711 L 18,706 Z
+  text "fins 3" at 90,704 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,831 L 224,831
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,831 L 224,826 L 224,836 L 234,831 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,831 L 28,826 L 28,836 L 18,831 Z
+  text "fins 3" at 90,829 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,956 L 224,956
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,956 L 224,951 L 224,961 L 234,956 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,956 L 28,951 L 28,961 L 18,956 Z
+  text "fins 3" at 90,954 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+FIXED size=486x1613
+FIXED tube "tube 1" r=0.05 | F:fins 1
+FIXED tube "tube 2" r=0.02 | F:fins 2
+FIXED tube "tube 3" r=0.035 | F:fins 3
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,1613 L 0,1613 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,911 L 18,911 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,903 L 72,911
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,903 L 180,911
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,911.5 L 234,911.5 L 213,931 L 39,931 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,911.5 L 234,911.5 L 213,931 L 39,931 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,921 L 198,921
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,921 L 198,916 L 198,926 L 208,921 Z
+  text "Front" at 126,926 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,167 L 224,167
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,167 L 224,162 L 224,172 L 234,167 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,167 L 28,162 L 28,172 L 18,167 Z
+  text "fins 1" at 90,165 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,464 L 224,464
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,464 L 224,459 L 224,469 L 234,464 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,464 L 28,459 L 28,469 L 18,464 Z
+  text "fins 1" at 90,462 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,762 L 224,762
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,762 L 224,757 L 224,767 L 234,762 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,762 L 28,757 L 28,767 L 18,762 Z
+  text "fins 1" at 90,760 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,376 L 252,376 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,368 L 306,376
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,368 L 414,376
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,376.5 L 468,376.5 L 447,396 L 273,396 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,376.5 L 468,376.5 L 447,396 L 273,396 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,386 L 432,386
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,386 L 432,381 L 432,391 L 442,386 Z
+  text "Front" at 360,391 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,63 L 458,63
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,63 L 458,58 L 458,68 L 468,63 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,63 L 262,58 L 262,68 L 252,63 Z
+  text "fins 2" at 324,61 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,152 L 458,152
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,152 L 458,147 L 458,157 L 468,152 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,152 L 262,147 L 262,157 L 252,152 Z
+  text "fins 2" at 324,150 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,242 L 458,242
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,242 L 458,237 L 458,247 L 468,242 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,242 L 262,237 L 262,247 L 252,242 Z
+  text "fins 2" at 324,240 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,331 L 458,331
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,331 L 458,326 L 458,336 L 468,331 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,331 L 262,326 L 262,336 L 252,331 Z
+  text "fins 2" at 324,329 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,949 L 234,949 L 234,1575 L 18,1575 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,949 L 72,957
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,949 L 180,957
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,1567 L 72,1575
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,1567 L 180,1575
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,1575.5 L 234,1575.5 L 213,1595 L 39,1595 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,1575.5 L 234,1575.5 L 213,1595 L 39,1595 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,1585 L 198,1585
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,1585 L 198,1580 L 198,1590 L 208,1585 Z
+  text "Front" at 126,1590 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,1012 L 224,1012
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,1012 L 224,1007 L 224,1017 L 234,1012 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,1012 L 28,1007 L 28,1017 L 18,1012 Z
+  text "fins 3" at 90,1010 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,1137 L 224,1137
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,1137 L 224,1132 L 224,1142 L 234,1137 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,1137 L 28,1132 L 28,1142 L 18,1137 Z
+  text "fins 3" at 90,1135 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,1262 L 224,1262
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,1262 L 224,1257 L 224,1267 L 234,1262 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,1262 L 28,1257 L 28,1267 L 18,1262 Z
+  text "fins 3" at 90,1260 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,1387 L 224,1387
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,1387 L 224,1382 L 224,1392 L 234,1387 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,1387 L 28,1382 L 28,1392 L 18,1387 Z
+  text "fins 3" at 90,1385 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,1512 L 224,1512
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,1512 L 224,1507 L 224,1517 L 234,1512 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,1512 L 28,1507 L 28,1517 L 18,1512 Z
+  text "fins 3" at 90,1510 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0
+fmg-attachments lug angle=-0.5235987755982988 button=0.7853981633974483 podFin base=0.7853981633974483 cant=-0.05235987755982989
+==== fmg-attachments (settle passes 0)
+JAVA size=486x374
+JAVA tube "lug tube" r=0.02 | L:lone lug
+JAVA tube "pod body" r=0.01 | F:single pod fin | F:negative cant | B:main button | F:boattail fins
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,374 L 0,374 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,198 L 18,198 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,190 L 72,198
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,190 L 180,198
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,198.5 L 234,198.5 L 213,218 L 39,218 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,198.5 L 234,198.5 L 213,218 L 39,218 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,208 L 198,208
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,208 L 198,203 L 198,213 L 208,208 Z
+  text "Front" at 126,213 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,63 L 224,63
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,63 L 224,58 L 224,68 L 234,63 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,63 L 28,58 L 28,68 L 18,63 Z
+  text "single pod fin" at 90,61 rot=0 font=sanserif/0/12 awtWidth=74 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,45 L 224,36
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,35 L 223.752,30.5302 L 224.2754,40.5165 L 234,35 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,46 L 27.7246,40.4835 L 28.248,50.4698 L 18,46 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,46 L 18,46
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,37 L 134,43
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,43 L 134,37
+  text "negative cant" at 90,40 rot=-3 font=sanserif/0/12 awtWidth=75 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,90 L 224,81
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,80 L 223.752,75.5302 L 224.2754,85.5165 L 234,80 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,91 L 27.7246,85.4835 L 28.248,95.4698 L 18,91 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,91 L 18,91
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,82 L 134,88
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,88 L 134,82
+  text "negative cant" at 90,85 rot=-3 font=sanserif/0/12 awtWidth=75 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,135 L 224,126
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,125 L 223.752,120.5302 L 224.2754,130.5165 L 234,125 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,136 L 27.7246,130.4835 L 28.248,140.4698 L 18,136 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,136 L 18,136
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,127 L 134,133
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,133 L 134,127
+  text "negative cant" at 90,130 rot=-3 font=sanserif/0/12 awtWidth=75 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,180 L 224,171
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,170 L 223.752,165.5302 L 224.2754,175.5165 L 234,170 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,181 L 27.7246,175.4835 L 28.248,185.4698 L 18,181 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,181 L 18,181
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,172 L 134,178
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,178 L 134,172
+  text "negative cant" at 90,175 rot=-3 font=sanserif/0/12 awtWidth=75 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,63 L 224,63
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,63 L 224,58 L 224,68 L 234,63 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,63 L 28,58 L 28,68 L 18,63 Z
+  text "main button" at 90,61 rot=0 font=sanserif/0/12 awtWidth=67 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,40 L 224,40
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,40 L 224,35 L 224,45 L 234,40 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,40 L 28,35 L 28,45 L 18,40 Z
+  text "boattail fins" at 90,38 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,100 L 224,100
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,100 L 224,95 L 224,105 L 234,100 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,100 L 28,95 L 28,105 L 18,100 Z
+  text "boattail fins" at 90,98 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,160 L 224,160
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,160 L 224,155 L 224,165 L 234,160 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,160 L 28,155 L 28,165 L 18,160 Z
+  text "boattail fins" at 90,158 rot=0 font=sanserif/0/12 awtWidth=65 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,198.5 L 234,198.5 L 213,218 L 39,218 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,198.5 L 234,198.5 L 213,218 L 39,218 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,208 L 198,208
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,208 L 198,203 L 198,213 L 208,208 Z
+  text "Front" at 126,213 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+FIXED size=486x593
+FIXED tube "lug tube" r=0.02 | L:lone lug
+FIXED tube "main tube" r=0.03 | F:negative cant | B:main button
+FIXED tube "pod body" r=0.01 | F:single pod fin
+  fillRect w=1 cap=2 join=0 color=255,255,255 : M 0,0 L 486,0 L 486,593 L 0,593 L 0,0 Z
+  draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,555 L 18,555 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 72,547 L 72,555
+  line w=1 cap=2 join=0 color=0,0,0 : M 180,547 L 180,555
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,555.5 L 234,555.5 L 213,575 L 39,575 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,555.5 L 234,555.5 L 213,575 L 39,575 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,565 L 198,565
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,565 L 198,560 L 198,570 L 208,565 Z
+  text "Front" at 126,570 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,90 L 224,81
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,80 L 223.752,75.5302 L 224.2754,85.5165 L 234,80 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,91 L 27.7246,85.4835 L 28.248,95.4698 L 18,91 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,91 L 18,91
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,82 L 134,88
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,88 L 134,82
+  text "negative cant" at 90,85 rot=-3 font=sanserif/0/12 awtWidth=75 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,224 L 224,215
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,214 L 223.752,209.5302 L 224.2754,219.5165 L 234,214 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,225 L 27.7246,219.4835 L 28.248,229.4698 L 18,225 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,225 L 18,225
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,216 L 134,222
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,222 L 134,216
+  text "negative cant" at 90,219 rot=-3 font=sanserif/0/12 awtWidth=75 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,358 L 224,349
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,348 L 223.752,343.5302 L 224.2754,353.5165 L 234,348 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,359 L 27.7246,353.4835 L 28.248,363.4698 L 18,359 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,359 L 18,359
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,350 L 134,356
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,356 L 134,350
+  text "negative cant" at 90,353 rot=-3 font=sanserif/0/12 awtWidth=75 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,492 L 224,483
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,482 L 223.752,477.5302 L 224.2754,487.5165 L 234,482 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,493 L 27.7246,487.4835 L 28.248,497.4698 L 18,493 Z
+  line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 234,493 L 18,493
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,484 L 134,490
+  line w=1 cap=2 join=0 color=220,220,220 : M 128,490 L 134,484
+  text "negative cant" at 90,487 rot=-3 font=sanserif/0/12 awtWidth=75 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 28,152 L 224,152
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 234,152 L 224,147 L 224,157 L 234,152 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 18,152 L 28,147 L 28,157 L 18,152 Z
+  text "main button" at 90,150 rot=0 font=sanserif/0/12 awtWidth=67 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=2 color=0,0,0 : M 18,555.5 L 234,555.5 L 213,575 L 39,575 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 18,555.5 L 234,555.5 L 213,575 L 39,575 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 168,565 L 198,565
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 208,565 L 198,560 L 198,570 L 208,565 Z
+  text "Front" at 126,570 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,198 L 252,198 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26
+  line w=1 cap=2 join=0 color=0,0,0 : M 306,190 L 306,198
+  line w=1 cap=2 join=0 color=0,0,0 : M 414,190 L 414,198
+  draw w=1 cap=2 join=2 color=0,0,0 : M 252,198.5 L 468,198.5 L 447,218 L 273,218 Z
+  fill w=1 cap=2 join=0 color=220,220,220 : M 252,198.5 L 468,198.5 L 447,218 L 273,218 Z
+  line w=1 cap=2 join=0 color=0,0,0 : M 402,208 L 432,208
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 442,208 L 432,203 L 432,213 L 442,208 Z
+  text "Front" at 360,213 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0
+  line w=1 cap=2 join=0 color=0,0,0 : M 262,108 L 458,108
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,108 L 458,103 L 458,113 L 468,108 Z
+  fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,108 L 262,103 L 262,113 L 252,108 Z
+  text "single pod fin" at 324,106 rot=0 font=sanserif/0/12 awtWidth=74 awtHeight=17 color=0,0,0

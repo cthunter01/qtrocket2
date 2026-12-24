@@ -1,0 +1,2 @@
+FinMarkingGuideProbe's FIXED guide is the family print-templates' FixedFinMarkingGuide: run.sh makes the copies
+with ../print-templates/fixes.py and compiles them and ../shared/PrintFixes.java with the probe.

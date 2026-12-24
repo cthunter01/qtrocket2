@@ -18,6 +18,7 @@ target_sources(QtRocket_core PRIVATE
     FigureView.cpp
     FinSetShapes.cpp
     FinSetSnapProvider.cpp
+    IntRectangle.cpp
     LaunchLugShapes.cpp
     MassComponentShapes.cpp
     MassObjectSnapProvider.cpp

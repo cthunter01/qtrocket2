@@ -1,0 +1,26 @@
+target_sources(QtRocket_core PRIVATE
+    AbstractPrintable.cpp
+    AbstractPrintStrategy.cpp
+    CenteringRingStrategy.cpp
+    FinMarkingGuide.cpp
+    FinMarkingGuideStrategy.cpp
+    FinSetPrintStrategy.cpp
+    PageFitLayout.cpp
+    PageTiling.cpp
+    PaperOrientation.cpp
+    PaperSize.cpp
+    PrintableCenteringRing.cpp
+    PrintableComponent.cpp
+    PrintableFinSet.cpp
+    PrintableKind.cpp
+    PrintableNoseCone.cpp
+    PrintableTransition.cpp
+    PrintItem.cpp
+    PrintSelection.cpp
+    PrintSettings.cpp
+    PrintStroke.cpp
+    PrintUnit.cpp
+    Rule.cpp
+    TemplatePrintPlan.cpp
+    TransitionStrategy.cpp
+)

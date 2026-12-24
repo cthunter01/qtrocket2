@@ -1662,6 +1662,70 @@ TEST(Preferences, TextureGenerationRoundTrip)
     EXPECT_EQ(prefs.get(Keys::kTextureGenerationOutlinePx), "0");
 }
 
+// ----------------------------------------------------------------------------- printing
+
+TEST(Preferences, PrintSettingsKeysAreSwingsPrintDialogs)
+{
+    // PrintDialog.getPrintSettings()/setPrintSettings() name them with string literals.
+    EXPECT_EQ(Keys::kPrintTemplateFillColor, "print.template.fillColor");
+    EXPECT_EQ(Keys::kPrintTemplateBorderColor, "print.template.borderColor");
+    EXPECT_EQ(Keys::kPrintPaperSize, "print.paper.size");
+    EXPECT_EQ(Keys::kPrintPaperOrientation, "print.paper.orientation");
+}
+
+TEST(Preferences, PrintSettingsNothingStored)
+{
+    // getColor(key, null) is null and getEnum(key, def) the default when nothing is stored.
+    const InMemoryPreferences prefs;
+    EXPECT_EQ(prefs.getPrintTemplateFillColor(), std::nullopt);
+    EXPECT_EQ(prefs.getPrintTemplateBorderColor(), std::nullopt);
+    EXPECT_EQ(prefs.getPrintPaperSizeName("LETTER"), "LETTER");
+    EXPECT_EQ(prefs.getPrintPaperOrientationName("PORTRAIT"), "PORTRAIT");
+    EXPECT_TRUE(prefs.keys().empty());
+}
+
+TEST(Preferences, PrintSettingsRoundTrip)
+{
+    InMemoryPreferences prefs;
+    const ChangeCounter counter(prefs);
+    prefs.setPrintTemplateFillColor(Color(200, 100, 50));
+    prefs.setPrintTemplateBorderColor(Color(1, 2, 3));
+    prefs.setPrintPaperSizeName("ANSI_D");
+    prefs.setPrintPaperOrientationName("LANDSCAPE");
+    EXPECT_EQ(prefs.getPrintTemplateFillColor(), Color(200, 100, 50));
+    EXPECT_EQ(prefs.getPrintTemplateBorderColor(), Color(1, 2, 3));
+    EXPECT_EQ(prefs.getPrintPaperSizeName("A4"), "ANSI_D");
+    EXPECT_EQ(prefs.getPrintPaperOrientationName("PORTRAIT"), "LANDSCAPE");
+    EXPECT_EQ(prefs.get(Keys::kPrintTemplateFillColor), "200,100,50");
+    EXPECT_EQ(prefs.get(Keys::kPrintPaperSize), "ANSI_D");
+    // putColor() and putEnum() fire no change event.
+    EXPECT_EQ(counter.count(), 0);
+}
+
+TEST(Preferences, PrintSettingsUnreadableValues)
+{
+    InMemoryPreferences prefs;
+    prefs.put(Keys::kPrintTemplateFillColor, "1,2,3,4");
+    prefs.put(Keys::kPrintTemplateBorderColor, " 1,2,3");
+    prefs.put(Keys::kPrintPaperSize, "Letter");
+    prefs.put(Keys::kPrintPaperOrientation, "landscape");
+    EXPECT_EQ(prefs.getPrintTemplateFillColor(), std::nullopt);
+    EXPECT_EQ(prefs.getPrintTemplateBorderColor(), std::nullopt);
+    EXPECT_EQ(prefs.getPrintPaperSizeName("A4"), "A4");
+    EXPECT_EQ(prefs.getPrintPaperOrientationName("PORTRAIT"), "PORTRAIT");
+}
+
+TEST(Preferences, PrintSettingsNamesAreChecked)
+{
+    InMemoryPreferences prefs;
+    EXPECT_THROW(prefs.setPrintPaperSizeName("A6"), BugError);
+    EXPECT_THROW(prefs.setPrintPaperOrientationName("Portrait"), BugError);
+    // Java's getEnum() refuses a null default with a BugException; here a name of no constant.
+    EXPECT_THROW(static_cast<void>(prefs.getPrintPaperSizeName("ANSI D")), BugError);
+    EXPECT_THROW(static_cast<void>(prefs.getPrintPaperOrientationName("")), BugError);
+    EXPECT_TRUE(prefs.keys().empty());
+}
+
 TEST(Preferences, MultiLevelWindCsvImportRoundTrip)
 {
     InMemoryPreferences prefs;

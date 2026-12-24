@@ -13,12 +13,14 @@
 #include "QtRocket/figure/PathSegment.h"
 #include "QtRocket/figure/WindingRule.h"
 #include "QtRocket/util/Geometry2D.h"
+#include "QtRocket/util/MathUtil.h"
 #include "figure/FigureTestSupport.h"
 
 namespace
 {
 
 using QtRocket::AffineTransform2D;
+namespace MathUtil = QtRocket::MathUtil;
 using QtRocket::FigureArc;
 using QtRocket::FigurePath;
 using QtRocket::FigureRect;
@@ -115,6 +117,100 @@ TEST(AffineTransform2D, AGeneralRotationUsesItsSineAndCosine)
     EXPECT_TRUE(termsNear(large, -0.8011436155469337, -0.5984721441039564, 0.5984721441039564,
                           -0.8011436155469337, 0.0, 0.0));
     // PINS-END
+}
+
+// The values of the tests of translate() and rotate() below are Java's (JDK 17, the probe
+// affine-transform of tools/openrocket-print/probes): the sequences of Graphics2D.translate() and
+// rotate() the print templates make.
+
+TEST(AffineTransform2D, QuarterAndHalfTurnsOfATranslationAreExact)
+{
+    AffineTransform2D t;
+    t.translate(57.5, 21);
+    EXPECT_FALSE(t.isIdentity());
+    t.rotate(std::numbers::pi / 2);
+    // The quarter turn's sine is exactly 1 and its cosine 0: the terms move exactly.
+    EXPECT_EQ(t.scaleX(), 0.0);
+    EXPECT_EQ(t.shearY(), 1.0);
+    EXPECT_EQ(t.shearX(), -1.0);
+    EXPECT_EQ(t.scaleY(), 0.0);
+    EXPECT_EQ(t.transform({3.25, -7.5}), (Point2D{65.0, 24.25}));
+    t.rotate(-std::numbers::pi / 2);
+    EXPECT_TRUE(termsNear(t, 1.0, 0.0, 0.0, 1.0, 57.5, 21.0));
+    EXPECT_EQ(t.transform({3.25, -7.5}), (Point2D{60.75, 13.5}));
+    t.rotate(std::numbers::pi);
+    EXPECT_EQ(t.transform({3.25, -7.5}), (Point2D{54.25, 28.5}));
+    t.rotate(std::numbers::pi);
+    EXPECT_EQ(t.transform({3.25, -7.5}), (Point2D{60.75, 13.5}));
+}
+
+TEST(AffineTransform2D, ATranslationOfARotationIsRotated)
+{
+    AffineTransform2D t;
+    t.rotate(MathUtil::javaToRadians(30));
+    EXPECT_TRUE(termsNear(t, 0.8660254037844387, 0.49999999999999994, -0.49999999999999994,
+                          0.8660254037844387, 0.0, 0.0));
+    t.translate(10, -4);
+    EXPECT_TRUE(termsNear(t, 0.8660254037844387, 0.49999999999999994, -0.49999999999999994,
+                          0.8660254037844387, 10.660254037844387, 1.5358983848622443));
+    const Point2D p = t.transform({1, 2});
+    EXPECT_TRUE(figureValueNear(p.x, 10.526279441628827, kTranscendentalTolerance));
+    EXPECT_TRUE(figureValueNear(p.y, 3.7679491924311215, kTranscendentalTolerance));
+    t.translate(-10, 4);
+    EXPECT_TRUE(termsNear(t, 0.8660254037844387, 0.49999999999999994, -0.49999999999999994,
+                          0.8660254037844387, 0.0, 0.0));
+}
+
+TEST(AffineTransform2D, ATranslationBackToZeroIsTheIdentity)
+{
+    AffineTransform2D t;
+    t.translate(5, 0);
+    t.translate(-5, 0);
+    EXPECT_TRUE(t.isIdentity());
+    t.rotate(std::numbers::pi / 2);
+    t.translate(2, 3);
+    EXPECT_EQ(t.translateX(), -3.0);
+    EXPECT_EQ(t.translateY(), 2.0);
+    EXPECT_EQ(t.transform({1, 2}), (Point2D{-5.0, 3.0}));
+    // A cosine of exactly 1 changes nothing.
+    const AffineTransform2D before = t;
+    t.rotate(0.0);
+    EXPECT_EQ(t, before);
+}
+
+TEST(AffineTransform2D, ARotationAndItsOppositeNeedNotCancel)
+{
+    // The alignment marks of a transition template (v1.6-boosted-dart.ork's first): Java turns
+    // its graphics by -theta and back by theta, which leaves it a scale of 0.9999999999999999 and
+    // a translation of 4.5e-13 that the calls after the marks are drawn with.
+    const auto        theta = static_cast<double>(8.997189F);
+    AffineTransform2D t;
+    t.translate(2254, 35);
+    t.rotate(MathUtil::javaToRadians(-theta));
+    EXPECT_TRUE(termsNear(t, 0.9876960154486601, -0.156386000226491, 0.156386000226491,
+                          0.9876960154486601, 2254.0, 35.0));
+    const Point2D mark = t.transform({-2233, 0});
+    EXPECT_TRUE(figureValueNear(mark.x, 48.47479750314187, kTranscendentalTolerance));
+    EXPECT_TRUE(figureValueNear(mark.y, 384.2099385057544, kTranscendentalTolerance));
+    t.rotate(MathUtil::javaToRadians(theta));
+    t.translate(-2254, -35);
+    // Java leaves a scale of 0.9999999999999999, a translation of (4.547473508864641E-13,
+    // 7.105427357601002E-15) and the tab at (35.00000000000045, 7.105427357601002E-15): the
+    // residues 2254 (1 - fl(cos^2 + sin^2)) of the last bit of libm's cosine. A cosine one unit in
+    // the last place away gives a scale of 1.0000000000000002 or 0.9999999999999997 and a
+    // translation of -4.5e-13 or 9.1e-13, so they are compared within absolute floors of a few
+    // units in the last place of the 1 and the 2254 points they come from, not to Java's bits.
+    constexpr double kScaleResidue  = 1e-15;
+    constexpr double kOffsetResidue = 1e-11;
+    EXPECT_NEAR(t.scaleX(), 1.0, kScaleResidue);
+    EXPECT_NEAR(t.scaleY(), 1.0, kScaleResidue);
+    EXPECT_NEAR(t.shearX(), 0.0, kScaleResidue);
+    EXPECT_NEAR(t.shearY(), 0.0, kScaleResidue);
+    EXPECT_NEAR(t.translateX(), 0.0, kOffsetResidue);
+    EXPECT_NEAR(t.translateY(), 0.0, kOffsetResidue);
+    const Point2D tab = t.transform({35, 0});
+    EXPECT_NEAR(tab.x, 35.0, kOffsetResidue);
+    EXPECT_NEAR(tab.y, 0.0, kOffsetResidue);
 }
 
 TEST(AffineTransform2D, ARotationAboutAnAnchorKeepsTheAnchor)

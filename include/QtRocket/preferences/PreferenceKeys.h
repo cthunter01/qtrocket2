@@ -213,6 +213,12 @@ inline constexpr std::string_view kTextureGenerationResetTransforms =
     "TextureGenerationResetTransforms";
 inline constexpr std::string_view kTextureGenerationOutlineColor = "TextureGenerationOutlineColor";
 
+// Print settings (the literals of Swing's PrintDialog.getPrintSettings()/setPrintSettings())
+inline constexpr std::string_view kPrintTemplateFillColor   = "print.template.fillColor";
+inline constexpr std::string_view kPrintTemplateBorderColor = "print.template.borderColor";
+inline constexpr std::string_view kPrintPaperSize           = "print.paper.size";
+inline constexpr std::string_view kPrintPaperOrientation    = "print.paper.orientation";
+
 // The per-component-class directories (nodes) ApplicationPreferences names with string literals.
 /// Node of the default line style per component class name (getDefaultLineStyle()).
 inline constexpr std::string_view kComponentStyleNode = "componentStyle";

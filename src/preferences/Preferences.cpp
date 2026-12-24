@@ -1524,6 +1524,56 @@ void Preferences::setTextureGenerationOutlineColor(const Color& color)
     putColor(Keys::kTextureGenerationOutlineColor, color);
 }
 
+// ------------------------------------------------------------------------------ printing
+
+std::optional<Color> Preferences::getPrintTemplateFillColor() const
+{
+    // SwingPreferences.getColor(key, null): getORColor(key, null), parseColor(getString(key, null))
+    const std::optional<std::string> text = get(Keys::kPrintTemplateFillColor);
+    return text.has_value() ? parseColor(*text) : std::nullopt;
+}
+
+void Preferences::setPrintTemplateFillColor(const Color& color)
+{
+    putColor(Keys::kPrintTemplateFillColor, color);
+}
+
+std::optional<Color> Preferences::getPrintTemplateBorderColor() const
+{
+    const std::optional<std::string> text = get(Keys::kPrintTemplateBorderColor);
+    return text.has_value() ? parseColor(*text) : std::nullopt;
+}
+
+void Preferences::setPrintTemplateBorderColor(const Color& color)
+{
+    putColor(Keys::kPrintTemplateBorderColor, color);
+}
+
+std::string Preferences::getPrintPaperSizeName(std::string_view defaultName) const
+{
+    // getEnum(key, def) throws a BugException for a null default
+    QTROCKET_ASSERT(isOneOf(kPrintPaperSizeNames, defaultName));
+    return getEnumName(Keys::kPrintPaperSize, kPrintPaperSizeNames, defaultName);
+}
+
+void Preferences::setPrintPaperSizeName(std::string_view name)
+{
+    QTROCKET_ASSERT(isOneOf(kPrintPaperSizeNames, name));
+    putEnumName(Keys::kPrintPaperSize, name);
+}
+
+std::string Preferences::getPrintPaperOrientationName(std::string_view defaultName) const
+{
+    QTROCKET_ASSERT(isOneOf(kPrintPaperOrientationNames, defaultName));
+    return getEnumName(Keys::kPrintPaperOrientation, kPrintPaperOrientationNames, defaultName);
+}
+
+void Preferences::setPrintPaperOrientationName(std::string_view name)
+{
+    QTROCKET_ASSERT(isOneOf(kPrintPaperOrientationNames, name));
+    putEnumName(Keys::kPrintPaperOrientation, name);
+}
+
 // ------------------------------------------------------ multi-level wind CSV import
 
 bool Preferences::isMultiLevelWindCsvImportHeader() const
