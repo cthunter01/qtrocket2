@@ -31,6 +31,10 @@ public:
     [[nodiscard]] static PrintStroke thickStroke() { return PrintStroke::thick(); }
 
     /// paintComponent(Graphics): draw()'s items moved by translate() (PrintItem::translated()).
+    /// A template whose drawing turns the graphics (the nose cone, the transition's alignment
+    /// marks) overrides it and draws through the graphics' transform as Java changes it
+    /// (AffineTransform2D's translate() and rotate()), the translation included: moving the
+    /// turned items afterwards would round otherwise than Java's one transform.
     [[nodiscard]] std::vector<PrintItem> paintComponent() const override;
 
 protected:

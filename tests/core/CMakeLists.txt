@@ -45,6 +45,7 @@ add_library(QtRocket_test_support STATIC
     plot/M7ChartPins.cpp
     plot/OptimizationPlotTestSupport.cpp
     plot/SimulationPlotGoldens.cpp
+    print/PrintItemTranscript.cpp
     cli/CliRunSupport.cpp
     goldens/AppearancePanelPins.cpp
     goldens/DesignTabPins.cpp
@@ -719,15 +720,22 @@ add_executable(QtRocket_core_tests
     plot/SimulationPlotConfigurationTests.cpp
     plot/SimulationPlotModelTests.cpp
     print/AbstractPrintableTests.cpp
+    print/CenteringRingStrategyTests.cpp
     print/PaperOrientationTests.cpp
     print/PaperSizeTests.cpp
+    print/print_templates_examples_tests.cpp
+    print/PrintableCenteringRingTests.cpp
     print/PrintableComponentTests.cpp
+    print/PrintableFinSetTests.cpp
     print/PrintableKindTests.cpp
+    print/PrintableNoseConeTests.cpp
+    print/PrintableTransitionTests.cpp
     print/PrintItemTests.cpp
     print/PrintSelectionTests.cpp
     print/PrintSettingsTests.cpp
     print/PrintStrokeTests.cpp
     print/PrintUnitTests.cpp
+    print/RuleTests.cpp
     cli/cli_golden_tests.cpp
     cli/CliArgumentsTests.cpp
     cli/CliOutputTests.cpp

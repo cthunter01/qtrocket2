@@ -66,6 +66,59 @@ AffineTransform2D AffineTransform2D::rotation(double theta, double anchorX, doub
     return result;
 }
 
+void AffineTransform2D::translate(double tx, double ty) noexcept
+{
+    // AffineTransform.translate(tx, ty): this matrix times the translation's, whose linear part
+    // is the identity, so only the translation column changes.
+    m_translateX = (tx * m_scaleX) + (ty * m_shearX) + m_translateX;
+    m_translateY = (tx * m_shearY) + (ty * m_scaleY) + m_translateY;
+    updateState();
+}
+
+void AffineTransform2D::rotate(double theta) noexcept
+{
+    // AffineTransform.rotate(theta): this matrix times the rotation's, with the sine and cosine
+    // of rotation(theta) (exact zeros and ones for a quarter or half turn); the translation
+    // column does not change.
+    const AffineTransform2D turn   = rotation(theta);
+    const double            cosine = turn.m_scaleX;
+    const double            sine   = turn.m_shearY;
+    const double            m00    = m_scaleX;
+    const double            m01    = m_shearX;
+    const double            m10    = m_shearY;
+    const double            m11    = m_scaleY;
+    m_scaleX                       = (cosine * m00) + (sine * m01);
+    m_shearX                       = (-sine * m00) + (cosine * m01);
+    m_shearY                       = (cosine * m10) + (sine * m11);
+    m_scaleY                       = (-sine * m10) + (cosine * m11);
+    updateState();
+}
+
+void AffineTransform2D::updateState() noexcept
+{
+    // Which terms take part: a shear when either shear term is not zero (then the scale terms
+    // when either is not zero), else a scale when either scale term is not one; a translation
+    // when either translation term is not zero.
+    unsigned state = 0U;
+    if (m_shearX != 0.0 || m_shearY != 0.0)
+    {
+        state = kApplyShear;
+        if (m_scaleX != 0.0 || m_scaleY != 0.0)
+        {
+            state |= kApplyScale;
+        }
+    }
+    else if (m_scaleX != 1.0 || m_scaleY != 1.0)
+    {
+        state = kApplyScale;
+    }
+    if (m_translateX != 0.0 || m_translateY != 0.0)
+    {
+        state |= kApplyTranslate;
+    }
+    m_state = state;
+}
+
 Point2D AffineTransform2D::transform(Point2D p) const noexcept
 {
     const double x = p.x;
