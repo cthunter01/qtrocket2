@@ -1,6 +1,7 @@
 target_sources(QtRocket_core PRIVATE
     AbstractPrintable.cpp
     CenteringRingStrategy.cpp
+    FinMarkingGuide.cpp
     PaperOrientation.cpp
     PaperSize.cpp
     PrintableCenteringRing.cpp

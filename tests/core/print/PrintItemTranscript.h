@@ -9,11 +9,13 @@
 //   fill w=1 cap=2 join=0 color=192,192,192 : M 65.1969,32.5984 C 65.1969,50.602 ... Z
 //   line w=1 cap=2 join=0 color=0,0,0 : M 27,32 L 37,32
 //   text "in  cm" at 6,40 rot=0 font=sanserif/0/10 awtWidth=29 awtHeight=14 color=0,0,0
-// draw, line (Graphics.drawLine()) and drawPolygon are a STROKE, fill and fillPolygon a FILL (the
-// pen of a fill is not compared), text a TEXT (its string, origin, size and rotation in degrees;
-// the AWT metrics are not compared). Coordinates are device points (y down) with at most 4
-// decimals, so a coordinate matches within kTranscriptTolerance; integers and the colour match
-// exactly.
+// draw, line (Graphics.drawLine()) and drawPolygon are a STROKE, fill, fillPolygon and fillRect a
+// FILL (the pen of a fill is not compared), text a TEXT (its string, origin, size and rotation in
+// degrees; the AWT metrics are not compared, but place an aligned text: a RIGHT or
+// HALF_LINE_BELOW TEXT, which the GUI measures, matches when its anchor is where Java measured it
+// from, the transcript's position plus awtWidth and minus awtHeight / 2). Coordinates and stroke
+// widths (floats) are printed with at most 4 decimals, so they match within kTranscriptTolerance;
+// integers and the colour match exactly.
 
 #include <span>
 #include <string_view>

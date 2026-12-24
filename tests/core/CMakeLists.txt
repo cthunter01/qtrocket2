@@ -721,6 +721,7 @@ add_executable(QtRocket_core_tests
     plot/SimulationPlotModelTests.cpp
     print/AbstractPrintableTests.cpp
     print/CenteringRingStrategyTests.cpp
+    print/FinMarkingGuideTests.cpp
     print/PaperOrientationTests.cpp
     print/PaperSizeTests.cpp
     print/print_templates_examples_tests.cpp

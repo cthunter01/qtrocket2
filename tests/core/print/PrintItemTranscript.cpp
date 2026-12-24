@@ -41,6 +41,9 @@ struct TranscriptCall
     Point2D                  origin;
     double                   pointSize{0.0};
     double                   rotationDegrees{0.0};
+    /// The text's AWT metrics where the line has them: its advance width and line height.
+    int awtWidth{0};
+    int awtHeight{0};
 };
 
 /// The parts of @p text separated by @p separator (empty parts kept).
@@ -220,10 +223,14 @@ struct TranscriptCall
     {
         return std::nullopt;
     }
-    call.origin          = *origin;
-    call.rotationDegrees = *rotation;
-    call.color           = *color;
-    call.pointSize       = *size;
+    const std::optional<int> awtWidth  = Strings::parseInt(transcriptField(tokens, "awtWidth"));
+    const std::optional<int> awtHeight = Strings::parseInt(transcriptField(tokens, "awtHeight"));
+    call.awtWidth                      = awtWidth.value_or(0);
+    call.awtHeight                     = awtHeight.value_or(0);
+    call.origin                        = *origin;
+    call.rotationDegrees               = *rotation;
+    call.color                         = *color;
+    call.pointSize                     = *size;
     return call;
 }
 
@@ -237,8 +244,9 @@ struct TranscriptCall
         return std::nullopt;
     }
     TranscriptCall call;
-    call.kind =
-        (kind == "fill" || kind == "fillPolygon") ? PrintItem::Kind::FILL : PrintItem::Kind::STROKE;
+    call.kind = (kind == "fill" || kind == "fillPolygon" || kind == "fillRect")
+                    ? PrintItem::Kind::FILL
+                    : PrintItem::Kind::STROKE;
     const std::vector<std::string_view> tokens = splitTranscriptText(rest.substr(0, colon), ' ');
     const std::optional<double> width = Strings::javaParseDouble(transcriptField(tokens, "w"));
     const std::optional<int>    cap   = Strings::parseInt(transcriptField(tokens, "cap"));
@@ -279,7 +287,7 @@ struct TranscriptCall
         return parseTranscriptText(rest);
     }
     if (kind == "draw" || kind == "line" || kind == "drawPolygon" || kind == "fill" ||
-        kind == "fillPolygon")
+        kind == "fillPolygon" || kind == "fillRect")
     {
         return parseTranscriptShape(kind, rest);
     }
@@ -325,9 +333,9 @@ struct TranscriptCall
 
 /// The first difference of a STROKE's pen, empty when there is none.
 [[nodiscard]] std::string_view strokeDifference(const PrintStroke&    stroke,
-                                                const TranscriptCall& call)
+                                                const TranscriptCall& call, double tolerance)
 {
-    if (static_cast<double>(stroke.getLineWidth()) != call.width ||
+    if (!(std::abs(static_cast<double>(stroke.getLineWidth()) - call.width) <= tolerance) ||
         static_cast<int>(stroke.getEndCap()) != call.cap ||
         static_cast<int>(stroke.getLineJoin()) != call.join)
     {
@@ -346,6 +354,25 @@ struct TranscriptCall
     return {};
 }
 
+/// Where @p item's origin is when it draws the text of @p call: the transcript's own position for
+/// a text on its origin, else the anchor Java measured the text from with its AWT metrics (Java
+/// draws a RIGHT text its width left of the anchor, and a HALF_LINE_BELOW one with its baseline
+/// half its line height, an int division, below it).
+[[nodiscard]] Point2D transcriptAnchor(const PrintItem& item, const TranscriptCall& call) noexcept
+{
+    Point2D anchor = call.origin;
+    if (item.horizontalAlignment() == PrintItem::HorizontalAlignment::RIGHT)
+    {
+        anchor.x += call.awtWidth;
+    }
+    if (item.verticalAlignment() == PrintItem::VerticalAlignment::HALF_LINE_BELOW)
+    {
+        const int halfLine = call.awtHeight / 2;
+        anchor.y -= halfLine;
+    }
+    return anchor;
+}
+
 /// The first difference of a TEXT, empty when there is none.
 [[nodiscard]] std::string textDifference(const PrintItem& item, const TranscriptCall& call,
                                          double tolerance)
@@ -354,7 +381,7 @@ struct TranscriptCall
     {
         return std::format("the text \"{}\"", item.textString());
     }
-    if (!transcriptPointNear(item.origin(), call.origin, tolerance))
+    if (!transcriptPointNear(item.origin(), transcriptAnchor(item, call), tolerance))
     {
         return std::format("the origin ({}, {})", item.origin().x, item.origin().y);
     }
@@ -387,7 +414,7 @@ struct TranscriptCall
     }
     if (item.kind() == PrintItem::Kind::STROKE)
     {
-        const std::string_view difference = strokeDifference(item.stroke(), call);
+        const std::string_view difference = strokeDifference(item.stroke(), call, tolerance);
         if (!difference.empty())
         {
             return std::string(difference);
