@@ -86,8 +86,13 @@ target_sources(QtRocket_core PRIVATE
     simplesax/NullElementHandler.cpp
     simplesax/PlainTextHandler.cpp
     simplesax/SimpleSax.cpp
+    svg/FinSvgExporter.cpp
+    svg/ProfileSvgExporter.cpp
+    svg/RailButtonSvgExporter.cpp
+    svg/RingSvgExporter.cpp
     svg/SvgBuilder.cpp
     svg/SvgExportOptions.cpp
+    svg/TubeSvgExporter.cpp
     XmlScanner.cpp
     ZipArchive.cpp
     ZipFileAttachment.cpp

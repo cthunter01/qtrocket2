@@ -29,6 +29,7 @@ add_library(QtRocket_test_support STATIC
     file/openrocket/OpenRocketSaverTestMotors.cpp
     file/preset/OrcEdgeCases.cpp
     file/preset/OrcProbeTranscript.cpp
+    file/svg/SvgExporterTestSupport.cpp
     figure/CaliperSnapPinChecks.cpp
     figure/CaliperSnapPins.cpp
     figure3d/Figure3DDesignSupport.cpp
@@ -568,8 +569,13 @@ add_executable(QtRocket_core_tests
     file/simplesax/PlainTextHandlerTests.cpp
     file/simplesax/simple_sax_bytes_tests.cpp
     file/simplesax/SimpleSaxTests.cpp
+    file/svg/FinSvgExporterTests.cpp
+    file/svg/ProfileSvgExporterTests.cpp
+    file/svg/RailButtonSvgExporterTests.cpp
+    file/svg/RingSvgExporterTests.cpp
     file/svg/SvgBuilderTests.cpp
     file/svg/SvgExportOptionsTests.cpp
+    file/svg/TubeSvgExporterTests.cpp
     file/XmlScannerTests.cpp
     file/ZipArchiveTests.cpp
     file/ZipFileAttachmentFactoryTests.cpp
