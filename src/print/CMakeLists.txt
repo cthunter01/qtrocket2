@@ -1,7 +1,12 @@
 target_sources(QtRocket_core PRIVATE
     AbstractPrintable.cpp
+    AbstractPrintStrategy.cpp
     CenteringRingStrategy.cpp
     FinMarkingGuide.cpp
+    FinMarkingGuideStrategy.cpp
+    FinSetPrintStrategy.cpp
+    PageFitLayout.cpp
+    PageTiling.cpp
     PaperOrientation.cpp
     PaperSize.cpp
     PrintableCenteringRing.cpp
@@ -16,4 +21,6 @@ target_sources(QtRocket_core PRIVATE
     PrintStroke.cpp
     PrintUnit.cpp
     Rule.cpp
+    TemplatePrintPlan.cpp
+    TransitionStrategy.cpp
 )

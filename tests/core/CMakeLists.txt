@@ -720,8 +720,13 @@ add_executable(QtRocket_core_tests
     plot/SimulationPlotConfigurationTests.cpp
     plot/SimulationPlotModelTests.cpp
     print/AbstractPrintableTests.cpp
+    print/AbstractPrintStrategyTests.cpp
     print/CenteringRingStrategyTests.cpp
+    print/FinMarkingGuideStrategyTests.cpp
     print/FinMarkingGuideTests.cpp
+    print/FinSetPrintStrategyTests.cpp
+    print/PageFitLayoutTests.cpp
+    print/PageTilingTests.cpp
     print/PaperOrientationTests.cpp
     print/PaperSizeTests.cpp
     print/print_templates_examples_tests.cpp
@@ -737,6 +742,8 @@ add_executable(QtRocket_core_tests
     print/PrintStrokeTests.cpp
     print/PrintUnitTests.cpp
     print/RuleTests.cpp
+    print/TemplatePrintPlanTests.cpp
+    print/TransitionStrategyTests.cpp
     cli/cli_golden_tests.cpp
     cli/CliArgumentsTests.cpp
     cli/CliOutputTests.cpp

@@ -3,19 +3,20 @@
 // The designs the tests of the templates print, loaded as OpenRocket's print-templates probes
 // loaded them (the examples and the test files without component presets, settled:
 // settleAutomaticDimensions()), and the components each template kind prints, in the order of
-// OpenRocket's strategies (visitor/TransitionStrategy, FinSetPrintStrategy; the centering rings'
-// is CenteringRingStrategy::goDeep()).
+// OpenRocket's strategies (TransitionStrategy::goDeep(), FinSetPrintStrategy::goDeep(); the
+// centering rings' is CenteringRingStrategy::goDeep()).
 
 #include <filesystem>
 #include <memory>
 #include <numbers>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/print/FinSetPrintStrategy.h"
+#include "QtRocket/print/TransitionStrategy.h"
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/CenteringRing.h"
@@ -45,68 +46,16 @@ namespace QtRocket::Test
                                     DesignFileEnvironment::Presets::NONE);
 }
 
-namespace Detail
-{
-
-/// TransitionStrategy.goDeep(): a NoseCone is printed in the nose cones' pass and never entered,
-/// another Transition printed in the transitions' pass, any other component's children visited.
-template <class Printed>
-void collectTransitionsToPrint(const RocketComponent& component, bool noseCones,
-                               std::vector<const Printed*>& out)
-{
-    for (const RocketComponent* const child : component.getChildren())
-    {
-        QTROCKET_ASSERT(child != nullptr);
-        if (const auto* const noseCone = dynamic_cast<const NoseCone*>(child))
-        {
-            if constexpr (std::is_same_v<Printed, NoseCone>)
-            {
-                if (noseCones)
-                {
-                    out.push_back(noseCone);
-                }
-            }
-        }
-        else if (const auto* const transition = dynamic_cast<const Transition*>(child);
-                 transition != nullptr && !noseCones)
-        {
-            if constexpr (std::is_same_v<Printed, Transition>)
-            {
-                out.push_back(transition);
-            }
-        }
-        else if (child->getChildCount() > 0)
-        {
-            collectTransitionsToPrint(*child, noseCones, out);
-        }
-    }
-}
-
-/// FinSetPrintStrategy.goDeep(): a FinSet printed and not entered, any other component's
-/// children visited.
-inline void collectFinSetsToPrint(const RocketComponent& component, std::vector<const FinSet*>& out)
-{
-    for (const RocketComponent* const child : component.getChildren())
-    {
-        QTROCKET_ASSERT(child != nullptr);
-        if (const auto* const finSet = dynamic_cast<const FinSet*>(child))
-        {
-            out.push_back(finSet);
-        }
-        else if (child->getChildCount() > 0)
-        {
-            collectFinSetsToPrint(*child, out);
-        }
-    }
-}
-
-}  // namespace Detail
-
 /// The nose cones below @p root that get a template, in TransitionStrategy's order.
 [[nodiscard]] inline std::vector<const NoseCone*> noseConesToPrint(const RocketComponent& root)
 {
     std::vector<const NoseCone*> cones;
-    Detail::collectTransitionsToPrint(root, true, cones);
+    for (const Transition* const transition : TransitionStrategy::goDeep(root, true))
+    {
+        const auto* const cone = dynamic_cast<const NoseCone*>(transition);
+        QTROCKET_ASSERT(cone != nullptr);
+        cones.push_back(cone);
+    }
     return cones;
 }
 
@@ -114,18 +63,14 @@ inline void collectFinSetsToPrint(const RocketComponent& component, std::vector<
 /// order.
 [[nodiscard]] inline std::vector<const Transition*> transitionsToPrint(const RocketComponent& root)
 {
-    std::vector<const Transition*> transitions;
-    Detail::collectTransitionsToPrint(root, false, transitions);
-    return transitions;
+    return TransitionStrategy::goDeep(root, false);
 }
 
 /// The fin sets below @p root that get a template (of every stage), in FinSetPrintStrategy's
 /// order.
 [[nodiscard]] inline std::vector<const FinSet*> finSetsToPrint(const RocketComponent& root)
 {
-    std::vector<const FinSet*> finSets;
-    Detail::collectFinSetsToPrint(root, finSets);
-    return finSets;
+    return FinSetPrintStrategy::goDeep(root);
 }
 
 /// The print-templates scout's synthetic design "edge-rings" (PrintTemplatesProbe), built as it
