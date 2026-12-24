@@ -273,6 +273,15 @@ public:
     /// DocumentConfig::kMaxWarnings: "The stored flight data holds more than 1000 warnings; the
     /// further ones were dropped."
     [[nodiscard]] static std::string tooManyStoredWarnings();
+
+    // ------------------------------------------------------------- the RockSim import
+
+    /// A part of a RockSim design (an element of <AttachedParts> or of a <SubAssembly>, such as
+    /// <BodyTube> or <SubAssembly>) that would stand more than ComponentHandler::kMaxDepth
+    /// levels deep, as the file nests its parts (AttachedPartsHandler): "The RockSim element
+    /// <element> is nested too deeply; ignoring it and everything in it." (@p element is the
+    /// element's name, "BodyTube").
+    [[nodiscard]] static std::string rockSimElementNestedTooDeeply(std::string_view element);
 };
 
 }  // namespace QtRocket

@@ -1156,7 +1156,12 @@ FlightConfigurationId DocumentConfig::configurationId(const ElementHandler::Attr
 
 std::string DocumentConfig::javaClassName(const RocketComponent& component)
 {
-    return std::format("info.openrocket.core.rocketcomponent.{}", className(component.kind()));
+    return javaClassName(component.kind());
+}
+
+std::string DocumentConfig::javaClassName(ComponentKind kind)
+{
+    return std::format("info.openrocket.core.rocketcomponent.{}", className(kind));
 }
 
 bool DocumentConfig::isSupportedVersion(std::string_view version) noexcept

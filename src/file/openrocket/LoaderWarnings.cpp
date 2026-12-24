@@ -197,4 +197,10 @@ std::string LoaderWarnings::tooManyStoredWarnings()
         DocumentConfig::kMaxWarnings);
 }
 
+std::string LoaderWarnings::rockSimElementNestedTooDeeply(std::string_view element)
+{
+    return std::format(
+        "The RockSim element {} is nested too deeply; ignoring it and everything in it.", element);
+}
+
 }  // namespace QtRocket

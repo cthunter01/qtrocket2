@@ -21,6 +21,7 @@ target_sources(QtRocket_core PRIVATE
     GeodeticComputationStrategy.cpp
     Geometry2D.cpp
     JavaCollator.cpp
+    JavaExceptionMessages.cpp
     L10N.cpp
     LinearInterpolator.cpp
     LineStyle.cpp

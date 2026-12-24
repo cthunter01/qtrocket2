@@ -267,6 +267,18 @@ TEST(LoaderWarnings, TheTextsOfTheSimulations)
               "dropped.");
 }
 
+// The texts of the RockSim import (milestone 8): QtRocket's own, as the ones above, and each a
+// sentence of its own among all of them.
+TEST(LoaderWarnings, TheTextsOfTheRockSimImport)
+{
+    EXPECT_EQ(LoaderWarnings::rockSimElementNestedTooDeeply("BodyTube"),
+              "The RockSim element BodyTube is nested too deeply; ignoring it and everything in "
+              "it.");
+    std::vector<std::string> texts = everyText();
+    texts.push_back(LoaderWarnings::rockSimElementNestedTooDeeply("SubAssembly"));
+    EXPECT_EQ(textsThatAreNotTheirOwn(texts), "");
+}
+
 // A text that names a bound takes the number from DocumentConfig: the literals above are the
 // bounds of today.
 TEST(LoaderWarnings, ATextThatNamesABoundHasTheNumberOfItsConstant)

@@ -1365,6 +1365,21 @@ TEST(DocumentConfig, AttributeIsTheValueOfAnAttributeOrNothing)
     EXPECT_EQ(DocumentConfig::attribute(ElementHandler::Attributes{}, "method"), std::nullopt);
 }
 
+// The class names of the RockSim import's warnings, which name the class of a component that
+// cannot be attached ("info.openrocket.core.rocketcomponent.PodSet can not be attached to Nose
+// Cone, ignoring component.", OpenRocket's own import of PodTest.rkt).
+TEST(DocumentConfig, JavaClassNameOfAKindIsTheNameOfItsComponentsClass)
+{
+    EXPECT_EQ(DocumentConfig::javaClassName(ComponentKind::POD_SET),
+              "info.openrocket.core.rocketcomponent.PodSet");
+    EXPECT_EQ(DocumentConfig::javaClassName(ComponentKind::PARALLEL_STAGE),
+              "info.openrocket.core.rocketcomponent.ParallelStage");
+    // The name of a component's class is the name of its kind's.
+    const QtRocket::BodyTube tube;
+    EXPECT_EQ(DocumentConfig::javaClassName(ComponentKind::BODY_TUBE),
+              DocumentConfig::javaClassName(tube));
+}
+
 /// The text of DocumentConfig::configurationId() for an element whose configid is @p configId.
 [[nodiscard]] std::string idOf(std::string_view configId)
 {

@@ -121,6 +121,15 @@ public:
                                                       const Attributes& attributes,
                                                       WarningSet&       warnings) override;
 
+    /// Completes Java's constructor of the new @p component, which is not in a tree yet, so
+    /// that nothing is fired: the materials OpenRocket's constructors ask the application's
+    /// preferences for (ComponentFactory::applyDefaultMaterials(); see the class comment).
+    /// Nothing is done without preferences in @p context or without application materials that
+    /// hold the built-in fallbacks. The RockSim import completes its new components the same
+    /// way (BaseHandler::newComponent()).
+    static void applyDefaultMaterials(RocketComponent&              component,
+                                      const DocumentLoadingContext& context);
+
 private:
     RocketComponent*              m_parent;
     const DocumentLoadingContext* m_context;

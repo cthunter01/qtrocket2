@@ -108,6 +108,7 @@ add_executable(QtRocket_core_tests
     util/Geometry2DTests.cpp
     util/InertiaTests.cpp
     util/JavaCollatorTests.cpp
+    util/JavaExceptionMessagesTests.cpp
     util/JavaRandomTests.cpp
     util/L10NTests.cpp
     util/LinearInterpolatorTests.cpp
@@ -562,12 +563,22 @@ add_executable(QtRocket_core_tests
     file/preset/orc_loader_edge_case_tests.cpp
     file/preset/OrcDocumentTests.cpp
     file/preset/OrcElementTests.cpp
+    file/rocksim/AttachedPartsHandlerTests.cpp
+    file/rocksim/BaseHandlerTests.cpp
+    file/rocksim/PositionDependentHandlerTests.cpp
+    file/rocksim/RocketDesignHandlerTests.cpp
     file/rocksim/rocksim_test_files_tests.cpp
+    file/rocksim/RockSimAppearanceBuilderTests.cpp
     file/rocksim/RockSimCommonConstantsTests.cpp
+    file/rocksim/RockSimContentHandlerTests.cpp
     file/rocksim/RockSimDensityTypeTests.cpp
     file/rocksim/RockSimFinishCodeTests.cpp
+    file/rocksim/RockSimHandlerTests.cpp
+    file/rocksim/RockSimLoaderTests.cpp
     file/rocksim/RockSimLocationModeTests.cpp
     file/rocksim/RockSimNoseConeCodeTests.cpp
+    file/rocksim/StageHandlerTests.cpp
+    file/rocksim/SubAssemblyHandlerTests.cpp
     file/simplesax/AbstractElementHandlerTests.cpp
     file/simplesax/DelegatorHandlerTests.cpp
     file/simplesax/NullElementHandlerTests.cpp

@@ -81,10 +81,20 @@ target_sources(QtRocket_core PRIVATE
     preset/OpenRocketComponentLoader.cpp
     preset/OrcDocument.cpp
     preset/OrcElement.cpp
+    rocksim/AttachedPartsHandler.cpp
+    rocksim/BaseHandler.cpp
+    rocksim/PositionDependentHandler.cpp
+    rocksim/RocketDesignHandler.cpp
+    rocksim/RockSimAppearanceBuilder.cpp
+    rocksim/RockSimContentHandler.cpp
     rocksim/RockSimDensityType.cpp
     rocksim/RockSimFinishCode.cpp
+    rocksim/RockSimHandler.cpp
+    rocksim/RockSimLoader.cpp
     rocksim/RockSimLocationMode.cpp
     rocksim/RockSimNoseConeCode.cpp
+    rocksim/StageHandler.cpp
+    rocksim/SubAssemblyHandler.cpp
     simplesax/AbstractElementHandler.cpp
     simplesax/DelegatorHandler.cpp
     simplesax/NullElementHandler.cpp
