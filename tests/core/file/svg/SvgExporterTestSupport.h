@@ -16,9 +16,9 @@ namespace QtRocket::Test
 {
 
 /// Java's text.split(delimiter).length for a @p delimiter without a regular expression's special
-/// characters (and not empty): the pieces between the occurrences of @p delimiter, the trailing
-/// empty ones dropped (an empty text is one piece, the text itself). The JUnit tests count the
-/// paths of a sheet with contents.split("<path").length - 1.
+/// characters: the pieces between the occurrences of @p delimiter, the trailing empty ones dropped
+/// (an empty text is one piece, the text itself). The JUnit tests count the paths of a sheet with
+/// contents.split("<path").length - 1. An empty @p delimiter is a BugError.
 [[nodiscard]] std::size_t javaSplitLength(std::string_view text, std::string_view delimiter);
 
 /// Whether @p text contains @p part (Java's String.contains()).

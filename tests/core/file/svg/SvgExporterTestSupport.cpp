@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 
+#include "QtRocket/util/BugError.h"
 #include "QtRocket/util/MathUtil.h"
 #include "QtRocket/util/Strings.h"
 
@@ -48,6 +49,9 @@ constexpr std::string_view kPathDataStart = "d=\"";
 
 std::size_t javaSplitLength(std::string_view text, std::string_view delimiter)
 {
+    // An empty delimiter would be found at the same place for ever (Java's split("") is a
+    // regular expression's zero-width match, which this helper does not port).
+    QTROCKET_ASSERT(!delimiter.empty());
     std::vector<std::string_view> pieces;
     std::size_t                   begin = 0;
     for (std::size_t found = text.find(delimiter); found != std::string_view::npos;

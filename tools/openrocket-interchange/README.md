@@ -18,7 +18,8 @@ writes it: each family records OpenRocket's commit in a manifest of its own.
 Each family is a directory beside this README with its program (`svg-export/SvgExportGoldens.java` and its helpers).
 The programs also compile `tools/openrocket-analysis/shared/` (`AnalysisEnvironment`: OpenRocket set up as the
 goldens' harness sets it up, with its settling of the automatic dimensions and its golden paths; `AnalysisJson`: the
-JSON writer) and `tools/openrocket-gui-pins/shared/probe/DeterministicUuids.java` from where they are, not copies.
+JSON writer) and `tools/openrocket-gui-pins/shared/probe/DeterministicUuids.java` from where they are, not copies: a
+change of those sources is followed by `tools/openrocket-interchange/generate.sh --check` as well as their own tools'.
 `tests/data/goldens/interchange/.gitattributes` keeps git from converting the files' line ends.
 
 ## How OpenRocket is run
@@ -140,10 +141,14 @@ libm, whose last bits differ between Java, glibc, Apple's libm and the UCRT; on 
 `SvgExportGoldenMutation` checks that comparison against changed sheets.
 
 The examples' numbers come from + - * / and sqrt (their nose cones and transitions are conical, ogive or ellipsoid,
-their fins trapezoidal or freeform), which every platform computes alike, except "Clustered motors"' elliptical fin
-set, whose outline comes from sin and cos written with three decimals: a rounding tie there is the only risk. Should
-macOS or Windows ever write one of its numbers one unit of the last decimal off, the test says so, and that sheet falls
-back to the structural comparison with its reason.
+their fins trapezoidal or freeform), which every platform computes alike, with two exceptions: "Clustered motors"'
+elliptical fin set, whose outline comes from cos and sin (EllipticalFinSet), and "Tube fin rocket"'s tube fin set,
+whose automatic outer radius with its 6 fins comes from sin (`TubeFinSet.getTouchingRadius()`, TubeFinSet.java:110-115):
+its circles, its side rectangle and the x of every later part of its row. Both are written with three decimals, so a
+rounding tie there is the only risk; on Linux the nearest of their printed numbers is about 1e-5 mm from a tie (the
+elliptical outline's), where libm's last bits move them by about 1e-13 mm. Should macOS or Windows ever write one of
+them one unit of the last decimal off, the test says so, and that sheet or single export falls back to the structural
+comparison with its reason.
 
 ## Running
 

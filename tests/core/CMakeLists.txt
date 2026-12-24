@@ -574,6 +574,7 @@ add_executable(QtRocket_core_tests
     file/svg/ProfileSvgExporterTests.cpp
     file/svg/RailButtonSvgExporterTests.cpp
     file/svg/RingSvgExporterTests.cpp
+    file/svg/svg_exporter_test_support_tests.cpp
     file/svg/SvgBuilderTests.cpp
     file/svg/SvgExportOptionsTests.cpp
     file/svg/SvgRocketPartsExporterTests.cpp

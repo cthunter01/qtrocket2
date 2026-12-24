@@ -65,7 +65,8 @@ class SvgExportOptions;
 /// left of it when the transition, or a flipped nose cone (a tail cone), has a fore shoulder
 /// (SVGRocketPartsExporter.java:246-256, with ProfileSvgExporter.java:78-91, which draws the fore
 /// shoulder from the origin minus its length): the shoulder lies in the padding or over the part
-/// before it, and the label sits off the part's middle by half the shoulder's length. QtRocket
+/// before it, and the label sits off the middle of what is drawn (the profile and its fore
+/// shoulder) by the shoulder's length, off the profile's own middle by half of it. QtRocket
 /// moves the profile right by its bounds' left edge (ProfileSvgExporter::Bounds::getMinX(), 0
 /// without a fore shoulder), as Java moves a fin set and a rail button by theirs: the part fills
 /// its tile, and its label is centred under it.

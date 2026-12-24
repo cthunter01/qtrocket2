@@ -189,10 +189,10 @@ fi
 
 # Compiles OpenRocket's test bootstrap class (from its test sources, not copied), the seeded UUIDs of
 # tools/openrocket-gui-pins, tools/openrocket-analysis' shared sources and a family's, then runs the family's main
-# class headless with a fixed locale, time zone, encoding and line separator, a fresh home directory and
-# java.util.prefs store (nothing written to the user's home), SQLite's native library and every other temporary file
-# in the family's work directory, and no display. $1: the family; $2: its main class; the rest: its arguments after
-# <repo> <out> <work>.
+# class headless with a fixed locale, time zone and encoding (the line separator is Linux's "\n", the only system the
+# script runs on, which the programs check), a fresh home directory and java.util.prefs store (nothing written to the
+# user's home), SQLite's native library and every other temporary file in the family's work directory, and no display.
+# $1: the family; $2: its main class; the rest: its arguments after <repo> <out> <work>.
 run_family() {
     local family="$1" main_class="$2"
     shift 2

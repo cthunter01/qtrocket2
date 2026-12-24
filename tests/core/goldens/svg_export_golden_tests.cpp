@@ -134,7 +134,9 @@ constexpr std::array<std::string_view, 2> kSyntheticDesigns{"synthetic-profiles"
 /// How QtRocket's sheet of the components @p offered of @p rocket with @p options differs from
 /// @p golden: nothing when they are the same bytes; else what differs beyond one unit of the last
 /// decimal, or that only the last decimals differ (a rounding tie that another libm breaks the
-/// other way, which the examples' sheets are not expected to have: see GoldenSvgExport.h).
+/// other way, which the examples' sheets are not expected to have: only "Clustered motors"'
+/// elliptical fins and "Tube fin rocket"'s automatic tube-fin radius come from libm, and on Linux
+/// their numbers are far from a tie; see GoldenSvgExport.h).
 [[nodiscard]] std::vector<std::string> exampleSheetDifferences(
     const QtRocket::Rocket& rocket, const std::vector<QtRocket::Uuid>& offered,
     const QtRocket::SvgExportOptions& options, const GoldenSvgSheet& golden)
@@ -553,6 +555,11 @@ TEST(SvgExportGoldenMutation, EveryChangeIsReportedAndNothingWithinTheTolerance)
     EXPECT_EQ(differenceCount(replacedOnce(sheet, " Z\"", " L1.000,2.000 Z\""), sheet), 1U);
     EXPECT_EQ(differenceCount(replacedOnce(sheet, "</svg>\n", ""), sheet), 1U);
     EXPECT_EQ(differenceCount(sheet + "\n", sheet), 1U);
+    // The final line feed: a sheet without it has the same lines.
+    ASSERT_TRUE(sheet.ends_with('\n'));
+    const std::string withoutFinalLineFeed = sheet.substr(0, sheet.size() - 1);
+    EXPECT_EQ(differenceCount(withoutFinalLineFeed, sheet), 1U);
+    EXPECT_EQ(differenceCount(sheet, withoutFinalLineFeed), 1U);
 }
 
 }  // namespace

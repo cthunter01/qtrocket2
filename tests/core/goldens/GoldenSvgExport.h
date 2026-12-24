@@ -23,12 +23,17 @@
 // Every design is exported SETTLED (loadSettledGoldenSvgExportDesign(): OpenRocket's first export
 // of "Dual parachute deployment" reads a stale automatic radius).
 //
-// The comparison (O-M8-4): an example's sheets byte for byte and its single exports by digest (the
-// examples' numbers come from + - * / and sqrt, which every platform computes alike); a synthetic
-// design's sheets by their structure (svgSheetDifferences(): the text outside the numbers
-// exactly) and each number within 0.001, one unit of its last decimal
-// (kGoldenSvgSyntheticTolerance: their POWER and HAACK profiles and the elliptical fins come from
-// libm, whose last bits differ between Java, glibc, Apple and the UCRT).
+// The comparison (O-M8-4): an example's sheets byte for byte and its single exports by digest. The
+// examples' numbers come from + - * / and sqrt, which every platform computes alike, except for
+// "Clustered motors"' elliptical fin set (cos and sin) and "Tube fin rocket"'s automatic tube-fin
+// radius (sin, TubeFinSet::getTouchingRadius()); see the tool's README: on Linux the nearest of
+// their printed numbers is about 1e-5 mm from a '%.3f' tie, and should another platform write one
+// of them a unit of the last decimal off, that sheet or single export falls back to
+// svgSheetDifferences() with its reason. A synthetic design's sheets are compared by their
+// structure (svgSheetDifferences(): the text outside the numbers exactly, the final line feed
+// too) and each number within 0.001, one unit of its last decimal (kGoldenSvgSyntheticTolerance:
+// their POWER and HAACK profiles and the elliptical fins come from libm, whose last bits differ
+// between Java, glibc, Apple and the UCRT).
 
 #include <cstddef>
 #include <filesystem>
@@ -172,8 +177,9 @@ struct GoldenSvgExportCase
 /// The size and SHA-256 of @p text's bytes.
 [[nodiscard]] GoldenSvgDigest svgDigestOf(std::string_view text);
 
-/// How the sheet @p actual differs from @p expected: line by line (the same number of lines), each
-/// line's text outside its numbers exactly and its numbers within @p tolerance. A number is what
+/// How the sheet @p actual differs from @p expected: line by line (the same number of lines, the
+/// last one ending with a line feed when the expected one does), each line's text outside its
+/// numbers exactly and its numbers within @p tolerance. A number is what
 /// SvgBuilder writes for one (Strings::formatFixed(v, 3)): an optional '-', digits, '.' and three
 /// digits, not inside a longer run of digits and dots. One line per difference, at most
 /// @p maxDifferences of them and then one that says how many more there are; none when the sheets
