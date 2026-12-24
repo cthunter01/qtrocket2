@@ -305,7 +305,7 @@ TEST(RingHandler, GetMaterialType)
                        color.has_value() ? "coloured" : "no colour");
 }
 
-// What each usage code makes (RingHandler.java:332-343): 1 a bulkhead, 2 an engine block, 4 a
+// What each usage code makes (RingHandler.java:218-229): 1 a bulkhead, 2 an engine block, 4 a
 // tube coupler, anything else (0, 3 a sleeve, 9) the centering ring itself. A converted ring
 // takes the values but its colour (RingHandler.copyValues()); the centering ring keeps it.
 TEST(RingHandler, TheUsageCodeDecidesWhatTheRingBecomes)

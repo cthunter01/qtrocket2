@@ -581,6 +581,7 @@ add_executable(QtRocket_core_tests
     file/rocksim/rocksim_loader_edge_tests.cpp
     file/rocksim/rocksim_test_files_tests.cpp
     file/rocksim/RockSimAppearanceBuilderTests.cpp
+    file/rocksim/RockSimAttachmentFactoryTests.cpp
     file/rocksim/RockSimCommonConstantsTests.cpp
     file/rocksim/RockSimContentHandlerTests.cpp
     file/rocksim/RockSimDensityTypeTests.cpp

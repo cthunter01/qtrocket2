@@ -18,6 +18,7 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/StorageOptions.h"
 #include "QtRocket/file/GeneralRocketLoader.h"
+#include "QtRocket/file/GeneralRocketSaver.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/file/openrocket/DocumentConfig.h"
 #include "QtRocket/file/openrocket/LoaderWarnings.h"
@@ -37,6 +38,7 @@
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "TestPaths.h"
+#include "file/RawZip.h"
 #include "file/RocketLoaderTestSupport.h"
 #include "file/openrocket/HandlerTestSupport.h"
 
@@ -313,6 +315,51 @@ TEST(RockSimLoaderEdge, PodsAreBoundedAsAssemblies)
                                         LoaderWarnings::tooManyAssemblies("Pod Set")}));
     EXPECT_EQ(design.rocket().getChild(0).getChild(0).getChildCount(),
               DocumentConfig::kMaxAssemblies - 1);
+}
+
+/// A RockSim design of three body tubes whose textures name the images @p first, @p second and
+/// @p third.
+[[nodiscard]] std::string designOfTextures(std::string_view first, std::string_view second,
+                                           std::string_view third)
+{
+    std::string tubes;
+    for (const std::string_view image : {first, second, third})
+    {
+        tubes += std::format(
+            "<BodyTube><Name>T</Name><OD>40</OD><Len>100</Len><Texture>file=({})|repeat=(1)"
+            "</Texture></BodyTube>",
+            image);
+    }
+    return "<RockSimDocument><DesignInformation><RocketDesign><Name>Textured</Name>"
+           "<Stage3Parts>" +
+           tubes + "</Stage3Parts></RocketDesign></DesignInformation></RockSimDocument>";
+}
+
+// OpenRocket bug 178 in an archive: a texture's image is the archive's entry of its name, taken
+// only when the archive gives it. An image the archive does not have, as RockSim's absolute paths
+// never are, is passed over without a word (OpenRocket, which looks for a file of the current
+// directory, attaches none either), so the design saves at once: no save asks for an image that
+// is not there.
+TEST(RockSimLoaderEdge, ADesignInAnArchiveGetsTheImagesTheArchiveGives)
+{
+    LoaderEnvironment            environment;
+    const std::vector<std::byte> zipped = QtRocket::Test::archive(
+        {QtRocket::Test::stored("tex.rkt", designOfTextures(R"(C:\RockSim\Textures\wood.jpg)",
+                                                            "wood2.jpg", "missing.jpg")),
+         QtRocket::Test::stored("wood2.jpg", "jpg")});
+    const Result<LoadedDocument> loaded = GeneralRocketLoader(environment.context()).load(zipped);
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+    EXPECT_EQ(warningTexts(loaded->warnings), Texts{});
+    QtRocket::OpenRocketDocument& document = *loaded->document;
+    EXPECT_EQ(document.getDecalImageCount(), 1U);
+    EXPECT_NE(document.findDecalImage("wood2.jpg"), nullptr);
+
+    QtRocket::StorageOptions options;
+    options.setFileType(QtRocket::StorageOptions::FileType::OPENROCKET);
+    QtRocket::GeneralRocketSaver         saver(environment.preferences());
+    const Result<std::vector<std::byte>> saved = saver.saveToBytes(document, options);
+    ASSERT_TRUE(saved.has_value()) << saved.error().message;
+    EXPECT_EQ(saver.getMissingDecal(), nullptr);
 }
 
 /// @p levels inner tubes within each other, as the probe's E23 nests them.

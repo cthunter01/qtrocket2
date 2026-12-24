@@ -96,6 +96,7 @@ target_sources(QtRocket_core PRIVATE
     rocksim/RingHandler.cpp
     rocksim/RocketDesignHandler.cpp
     rocksim/RockSimAppearanceBuilder.cpp
+    rocksim/RockSimAttachmentFactory.cpp
     rocksim/RockSimContentHandler.cpp
     rocksim/RockSimDensityType.cpp
     rocksim/RockSimFinishCode.cpp

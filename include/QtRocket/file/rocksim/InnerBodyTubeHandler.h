@@ -28,7 +28,7 @@ class RocketComponent;
 /// <AttachedParts> attached to it.
 ///
 /// closeElement() reads, after PositionDependentHandler's elements (<Xb>, <LocationMode>), in
-/// RockSim's units (InnerBodyTubeHandler.java:177-214):
+/// RockSim's units (InnerBodyTubeHandler.java:57-93):
 /// - <OD> and <ID>, millimetres: the outer and inner radii (half the diameters), as they are
 ///   (the inner tube's setters keep them no less than 0);
 /// - <Len>, millimetres: the length;

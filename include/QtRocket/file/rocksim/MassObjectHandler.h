@@ -23,7 +23,7 @@ class RocketComponent;
 /// The handler reads the element into a mass component that is in no tree (kept by the handler)
 /// and decides at the end. closeElement() reads, after PositionDependentHandler's elements
 /// (<Xb>, <LocationMode>; BaseHandler's <KnownMass>, <KnownCG> and <UseKnownCG> override the
-/// mass and CG), in RockSim's units (MassObjectHandler.java:439-472):
+/// mass and CG), in RockSim's units (MassObjectHandler.java:86-118):
 /// - <Len>, millimetres: the length (which the mass component keeps no less than 0);
 /// - <KnownMass>, grams: the mass of the component too;
 /// - <KnownCG>: the CG that <UseKnownCG> overrides with becomes 0, whatever the number, as RockSim
@@ -35,7 +35,7 @@ class RocketComponent;
 /// A number that cannot be read gives BaseHandler::couldNotConvert()'s warning. Every element is
 /// plain text.
 ///
-/// endHandler() (MassObjectHandler.java:474-543): the mass object is a shock cord when its
+/// endHandler() (MassObjectHandler.java:120-189): the mass object is a shock cord when its
 /// <TypeCode> is 1, or when it is at least twice as long as its parent and its <DensityType> is
 /// a line density (RockSim's databases do not always say), and the parent takes a shock cord
 /// (asked without a warning). Then a new shock cord is attached to the parent (with the warning

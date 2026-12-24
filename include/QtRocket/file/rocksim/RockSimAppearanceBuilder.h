@@ -10,6 +10,7 @@
 namespace QtRocket
 {
 
+class Attachment;
 class DocumentLoadingContext;
 
 /// Builds the appearance of a RockSim part from the elements RockSim writes for it (OpenRocket's
@@ -46,14 +47,19 @@ class DocumentLoadingContext;
 ///   relative path inside its own directory, and a name the rule refuses (an absolute path, as
 ///   RockSim writes them, a path that leaves the directory, any path of a design without a
 ///   directory) gives LoaderWarnings::decalFileOutsideDesign() (on Windows a name of a device
-///   LoaderWarnings::decalFileOfDeviceName()) and no image. A file the rule takes that does
-///   not exist is passed over without a word, as Java passes over a file it does not find; a
-///   file that exists is the decal, registered with the document under the name the registry
-///   gives it ("decals/<file name>"). The images of an archive are its entries, whatever their
-///   names, and are taken without looking whether the archive has them (as the .ork loader
-///   takes a decal of an archive); Java looks for a file of the current directory, which has
-///   nothing to do with the archive. The document's images are bounded as the .ork loader's
-///   (DocumentConfig::kMaxDecalImages, LoaderWarnings::tooManyDecalImages()).
+///   LoaderWarnings::decalFileOfDeviceName()) and no image. A file the rule takes that is not
+///   there, or is no regular file (a directory, which Java's File.exists() takes too), is passed
+///   over without a word, as Java passes over a file it does not find; a regular file is the
+///   decal, registered with the document under the name the registry gives it ("decals/<file
+///   name>"). The images of an archive are its entries, whatever their names (as the .ork
+///   loader's decals of an archive), taken only when the archive gives their contents
+///   (RockSimAttachmentFactory::hasImage(), which reads the archive once for a load of
+///   RockSimLoader; with the attachments of a context the loader did not make, the attachment is
+///   read): an entry the archive does not have, or cannot give, is passed over without a word,
+///   as a file that is not there, so that the design gets no image a save cannot write. Java
+///   looks for a file of the current directory, which has nothing to do with the archive. The
+///   document's images are bounded as the .ork loader's (DocumentConfig::kMaxDecalImages,
+///   LoaderWarnings::tooManyDecalImages()), after the image is found.
 /// - OpenRocket bug 176: a colour with a channel outside 0 to 255 is refused (parseColor()); the
 ///   warning of a <DiffuseColor> has java.awt.Color's message for it, which Java's ORColor
 ///   does not check.
@@ -102,7 +108,11 @@ private:
     /// One "name=(value)" of a texture.
     [[nodiscard]] Result<void> parseTexturePart(std::string_view part, WarningSet& warnings);
     /// The image of "file=(value)" (OpenRocket bug 178; see the class comment).
+    /// @throws BugError when the context has no document
     void attachImage(std::string_view value, WarningSet& warnings);
+    /// Whether the image @p attachment, which the document does not have yet, can be read: a
+    /// regular file, or an entry the archive gives (see the class comment).
+    [[nodiscard]] bool isGiven(const Attachment& attachment) const;
 
     bool                          m_preventSeam{false};
     bool                          m_repeat{false};

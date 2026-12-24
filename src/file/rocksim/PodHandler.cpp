@@ -59,7 +59,11 @@ void subtractAngleOffset(RocketComponent& c, double angleOffset)
 
 PodHandler::PodHandler(const DocumentLoadingContext& context, RocketComponent& c,
                        WarningSet& warnings, int depth)
-  : PositionDependentHandler(context, depth), m_parent(&c)
+  : PositionDependentHandler(context, depth),
+    m_parent(&c),
+    // Not OpenRocket's: whether Java's check refuses the stage, as opposed to the loader's
+    // bounds (see endHandler()).
+    m_parentRefusesStage(!c.isCompatible(ComponentKind::PARALLEL_STAGE))
 {
     std::unique_ptr<PodSet>        podSet        = newComponent<PodSet>();
     std::unique_ptr<ParallelStage> parallelStage = newComponent<ParallelStage>();
@@ -218,15 +222,16 @@ Result<void> PodHandler::endHandler(std::string_view element, const Attributes& 
     if (m_isDetachable || m_isEjected)
     {
         detachPod(warnings);
-        if (m_isEjected)
+        // The stage's number: its own in the rocket, and 0, the sustainer's, for a stage the
+        // parent did not take (as in Java, whose stage then is in no rocket). Not OpenRocket's: a
+        // stage the loader's bounds refused, which Java would have attached, makes no stage
+        // inactive, nor does a parent in no rocket (Java: IllegalStateException; see the class
+        // comment).
+        Rocket* const rocket = m_isEjected ? m_parent->findRocket() : nullptr;
+        if (rocket != nullptr && (m_parallelStage->getParent() != nullptr || m_parentRefusesStage))
         {
-            // Not OpenRocket's: a parent in no rocket makes no stage inactive (Java:
-            // IllegalStateException; see the class comment).
-            if (Rocket* const rocket = m_parent->findRocket(); rocket != nullptr)
-            {
-                rocket->getSelectedConfiguration().setStageActive(m_parallelStage->getStageNumber(),
-                                                                  false);
-            }
+            rocket->getSelectedConfiguration().setStageActive(m_parallelStage->getStageNumber(),
+                                                              false);
         }
     }
     else

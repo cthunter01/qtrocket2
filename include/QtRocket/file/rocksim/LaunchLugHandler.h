@@ -24,7 +24,7 @@ class RocketComponent;
 /// that is not attached is the handler's, and dies with it.
 ///
 /// closeElement() reads, after PositionDependentHandler's elements (<Xb>, <LocationMode>), in
-/// RockSim's units (LaunchLugHandler.java:291-321):
+/// RockSim's units (LaunchLugHandler.java:56-85):
 /// - <OD> and <ID>, millimetres: the outer and inner radii (half the diameters), no less than 0;
 /// - <Len>, millimetres: the length, no less than 0;
 /// - <Material>: the name of the material, which BaseHandler::endHandler() gives the lug;

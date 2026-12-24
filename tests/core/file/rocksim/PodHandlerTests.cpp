@@ -301,6 +301,28 @@ TEST(PodHandler, AStageTheBoundsRefuseIsNotPlaced)
     EXPECT_EQ(handler.getParallelStage().getChildCount(), 1U);
 }
 
+// Not OpenRocket's: a removed pod whose stage the loader's bounds refuse makes no stage inactive.
+// Java, which has no bounds, would have attached the stage and made it inactive; out of the tree
+// its stage number is 0, the sustainer's, which stays active.
+TEST(PodHandler, ARemovedPodWhoseStageTheBoundsRefuseMakesNoStageInactive)
+{
+    PodRocket rocket;
+    rocket.addStages(QtRocket::DocumentConfig::kMaxAssemblies - 2);
+    const QtRocket::FlightConfiguration& configuration =
+        rocket.fixture.rocket().getSelectedConfiguration();
+    ASSERT_TRUE(configuration.isStageActive(0));
+    const int  activeStages = configuration.getActiveStageCount();
+    WarningSet warnings;
+    PodHandler handler(rocket.fixture.context(), *rocket.tube, warnings);
+    EXPECT_EQ(warningTexts(warnings), (Texts{LoaderWarnings::tooManyAssemblies("Booster Set")}));
+    const HandlerRun run = runHandler(handler, podXml("<Removed>1</Removed>"));
+    EXPECT_TRUE(run.result.has_value());
+    EXPECT_EQ(rocket.tube->getChildCount(), 0U);
+    EXPECT_EQ(handler.getParallelStage().getParent(), nullptr);
+    EXPECT_TRUE(configuration.isStageActive(0));
+    EXPECT_EQ(configuration.getActiveStageCount(), activeStages);
+}
+
 // As in OpenRocket: a removed pod that the parent does not take makes stage 0 inactive, the
 // stage number of a stage in no rocket (PodHandler.java:111-113 asks a stage that is in no tree).
 TEST(PodHandler, ARemovedPodThatIsNotAttachedMakesStageZeroInactiveAsInJava)

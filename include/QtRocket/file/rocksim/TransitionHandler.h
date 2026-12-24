@@ -27,7 +27,7 @@ class RocketComponent;
 /// <AttachedParts> attached to it.
 ///
 /// closeElement() reads, after BaseHandler's elements, in RockSim's units
-/// (TransitionHandler.java:223-290):
+/// (TransitionHandler.java:62-128):
 /// - <ShapeCode>: the shape (rockSimNoseConeCodeFromCode(): an unknown code is an ellipsoid);
 /// - <Len>, millimetres: the length, no less than 0;
 /// - <FrontDia> and <RearDia>, millimetres: the fore and aft radii (half the diameters), no less

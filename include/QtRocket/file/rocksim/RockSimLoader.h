@@ -59,7 +59,11 @@ class DocumentLoadingContext;
 ///   BaseHandler, AttachedPartsHandler), and refuse a NaN or an infinity where a simulation
 ///   would compute with it (decision L3 of the .ork loader). OpenRocket has none of them.
 /// - OpenRocket bugs 176 and 178, and the others of the import (173-175, 177, 179), are fixed
-///   where they are made (RockSimAppearanceBuilder, BaseHandler and the component handlers).
+///   where they are made (RockSimAppearanceBuilder, BaseHandler and the component handlers). For
+///   bug 178 the handlers of a load whose attachments are an archive's (a
+///   ZipFileAttachmentFactory in the context) read them through a RockSimAttachmentFactory over
+///   it, in a copy of the context, which reads the archive once to tell the images its textures
+///   name that the archive gives.
 class RockSimLoader final
 {
 public:

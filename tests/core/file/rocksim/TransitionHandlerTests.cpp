@@ -259,7 +259,7 @@ TEST(TransitionHandler, GetMaterialType)
 
 // ------------------------------------------------------------------------- QtRocket's tests
 
-// The three shapes whose <ShapeParameter> both handlers read (TransitionHandler.java:265-267,
+// The three shapes whose <ShapeParameter> both handlers read (TransitionHandler.java:103-105,
 // NoseConeHandler.java:102-104).
 TEST(TransitionHandler, OnlyThePowerHaackAndParabolicSeriesTakeTheShapeParameter)
 {

@@ -277,7 +277,7 @@ TEST(MassObjectHandler, AShockCordOnlyWhereThePartTakesOne)
 }
 
 // A KnownCG, a number or not, makes the CG the override takes 0: RockSim's CG of a mass object
-// is the position (MassObjectHandler.java:450-462). Only the number's own warning is given.
+// is the position (MassObjectHandler.java:96-108). Only the number's own warning is given.
 TEST(MassObjectHandler, TheKnownCgIsAlwaysZero)
 {
     HandlerFixture    fixture;

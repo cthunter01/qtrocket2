@@ -14,9 +14,11 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/file/FileSystemAttachmentFactory.h"
+#include "QtRocket/file/ZipFileAttachmentFactory.h"
 #include "QtRocket/file/openrocket/DesignFiles.h"
 #include "QtRocket/file/openrocket/DocumentConfig.h"
 #include "QtRocket/file/openrocket/LoaderWarnings.h"
+#include "QtRocket/file/rocksim/RockSimAttachmentFactory.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/rocket/Appearance.h"
 #include "QtRocket/rocket/Decal.h"
@@ -25,6 +27,7 @@
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "TestTempDir.h"
+#include "file/RawZip.h"
 #include "file/openrocket/HandlerTestSupport.h"
 
 // RockSimAppearanceBuilder: the appearance of a RockSim part. The texts of the warnings are
@@ -44,6 +47,7 @@ using QtRocket::FileSystemAttachmentFactory;
 using QtRocket::LoaderWarnings;
 using QtRocket::Result;
 using QtRocket::RockSimAppearanceBuilder;
+using QtRocket::RockSimAttachmentFactory;
 using QtRocket::WarningSet;
 using QtRocket::Test::HandlerFixture;
 using QtRocket::Test::TempDir;
@@ -494,16 +498,70 @@ TEST(RockSimAppearanceBuilder, ADesignWithoutADirectoryReadsNoImage)
     EXPECT_EQ(builder.getImage(), std::nullopt);
 }
 
-// An archive's images are its entries, whatever their names, as the .ork loader takes them.
+// A file the rule takes that is no regular file, a directory of the design's directory or the
+// directory itself, is passed over as a file that is not there: it is no image a save could write
+// (Java's File.exists() takes a directory, and bug 178 then names the image "file").
+TEST(RockSimAppearanceBuilder, AFileThatIsNoRegularFileIsPassedOverWithoutAWord)
+{
+    TextureFiles             files;
+    RockSimAppearanceBuilder builder(files.context());
+    WarningSet               warnings;
+    builder.processElement("Texture", textureOf("decals"), warnings);
+    builder.processElement("Texture", textureOf("."), warnings);
+    EXPECT_EQ(warnings.size(), 0U);
+    EXPECT_EQ(builder.getImage(), std::nullopt);
+    EXPECT_EQ(files.document().getDecalImageCount(), 0U);
+}
+
+// An archive's images are its entries, whatever their names, as the .ork loader takes them,
+// when the archive gives them (the attachments of a context RockSimLoader did not make are read).
 TEST(RockSimAppearanceBuilder, TheImageOfADesignInAnArchiveIsItsEntry)
 {
-    HandlerFixture           fixture;
+    HandlerFixture fixture;
+    fixture.attachments().put("C:\\decals\\logo.png", "png");
     RockSimAppearanceBuilder builder(fixture.context());
     WarningSet               warnings;
     builder.processElement("Texture", textureOf("C:\\decals\\logo.png"), warnings);
     EXPECT_EQ(warnings.size(), 0U);
     EXPECT_EQ(builder.getImage(), std::optional<std::string>("C:\\decals\\logo.png"));
     EXPECT_EQ(fixture.attachments().asked(), (Texts{"C:\\decals\\logo.png"}));
+    EXPECT_EQ(fixture.document().getDecalImageCount(), 1U);
+}
+
+// An image the archive does not have, or cannot give, is passed over without a word, as a file
+// that is not there: the design gets no image that its save would ask for. (Java on Linux and
+// macOS attaches nothing here either: new File(value).exists() is false.)
+TEST(RockSimAppearanceBuilder, AnImageTheArchiveDoesNotGiveIsPassedOverWithoutAWord)
+{
+    HandlerFixture fixture;
+    fixture.attachments().putFailure("broken.png", ErrorCode::IO, "too long");
+    RockSimAppearanceBuilder builder(fixture.context());
+    WarningSet               warnings;
+    builder.processElement("Texture", textureOf(kRockSimPath), warnings);
+    builder.processElement("Texture", textureOf("broken.png"), warnings);
+    EXPECT_EQ(warnings.size(), 0U);
+    EXPECT_EQ(builder.getImage(), std::nullopt);
+    EXPECT_EQ(fixture.document().getDecalImageCount(), 0U);
+    EXPECT_EQ(fixture.attachments().asked(), (Texts{std::string(kRockSimPath), "broken.png"}));
+}
+
+// In a load of RockSimLoader from an archive the context's attachments are a
+// RockSimAttachmentFactory, which tells the images the archive gives.
+TEST(RockSimAppearanceBuilder, TheImagesOfAnArchiveAreAskedOfTheRockSimAttachments)
+{
+    HandlerFixture                           fixture;
+    const QtRocket::ZipFileAttachmentFactory archive(
+        QtRocket::Test::archive({QtRocket::Test::stored("design.rkt", "<RockSimDocument/>"),
+                                 QtRocket::Test::stored("logo.png", "png")}));
+    const RockSimAttachmentFactory attachments(archive);
+    fixture.context().setAttachmentFactory(&attachments);
+    RockSimAppearanceBuilder builder(fixture.context());
+    WarningSet               warnings;
+    builder.processElement("Texture", textureOf("logo.png"), warnings);
+    builder.processElement("Texture", textureOf(kRockSimPath), warnings);
+    EXPECT_EQ(warnings.size(), 0U);
+    EXPECT_EQ(builder.getImage(), std::optional<std::string>("logo.png"));
+    EXPECT_EQ(fixture.document().getDecalImageCount(), 1U);
 }
 
 TEST(RockSimAppearanceBuilder, TheImagesOfADocumentAreBoundedAsTheOrkLoadersAre)
@@ -514,6 +572,10 @@ TEST(RockSimAppearanceBuilder, TheImagesOfADocumentAreBoundedAsTheOrkLoadersAre)
     WarningSet               warnings;
     builder.processElement("Texture", textureOf("image7.png"), warnings);
     EXPECT_EQ(builder.getImage(), std::optional<std::string>("image7.png"));
+    // An image that is not there is passed over first, without a word.
+    builder.processElement("Texture", textureOf("missing.png"), warnings);
+    EXPECT_EQ(warnings.size(), 0U);
+    fixture.attachments().put("new.png", "png");
     builder.processElement("Texture", textureOf("new.png"), warnings);
     EXPECT_EQ(warningTexts(warnings), (Texts{LoaderWarnings::tooManyDecalImages()}));
     EXPECT_EQ(builder.getImage(), std::optional<std::string>("image7.png"));
@@ -533,6 +595,17 @@ TEST(RockSimAppearanceBuilder, AnImageWithoutADocumentIsAProgrammingError)
     EXPECT_EQ(warnings.size(), 0U);
     EXPECT_THROW(builder.processElement("Texture", textureOf("x.png"), warnings),
                  QtRocket::BugError);
+    EXPECT_EQ(attachments.asked(), Texts{});
+
+    // A context without attachments (the factory without a base directory) and without a
+    // design directory, whose rule would refuse the name with a warning: the missing document is
+    // found first.
+    const DocumentLoadingContext bare;
+    RockSimAppearanceBuilder     bareBuilder(bare);
+    WarningSet                   bareWarnings;
+    EXPECT_THROW(bareBuilder.processElement("Texture", textureOf("x.png"), bareWarnings),
+                 QtRocket::BugError);
+    EXPECT_EQ(bareWarnings.size(), 0U);
 }
 
 }  // namespace

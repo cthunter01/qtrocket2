@@ -59,7 +59,10 @@ class RocketComponent;
 /// - The loader's bounds of BaseHandler::attach(), on top of Java's check of the parent, may take
 ///   the pod set and refuse the stage; the stage then gets none of the setters that need a
 ///   parent (Java's ParallelStage.setAxialMethod() throws a NullPointerException without one,
-///   which with Java's checks alone cannot happen: a parent takes both or neither).
+///   which with Java's checks alone cannot happen: a parent takes both or neither), and a
+///   removed pod's stage that the bounds refused makes no stage inactive (Java, which would have
+///   attached it, makes that stage inactive; its stage number out of the tree is 0, the
+///   sustainer's).
 /// - A removed pod below a component that is in no rocket (a pod in a pod that could not be
 ///   attached) makes no stage inactive: Java's getRocket() throws an IllegalStateException
 ///   there, which keeps the design from opening. (A removed pod that could not be attached to a
@@ -131,6 +134,8 @@ private:
     ParallelStage* m_parallelStage{nullptr};
     bool           m_isDetachable{false};
     bool           m_isEjected{false};
+    /// Whether the parent does not take a parallel stage (Java's check, not the loader's bounds).
+    bool m_parentRefusesStage{false};
 };
 
 }  // namespace QtRocket

@@ -9,6 +9,8 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/StorageOptions.h"
 #include "QtRocket/file/DocumentLoadingContext.h"
+#include "QtRocket/file/ZipFileAttachmentFactory.h"
+#include "QtRocket/file/rocksim/RockSimAttachmentFactory.h"
 #include "QtRocket/file/rocksim/RockSimHandler.h"
 #include "QtRocket/file/simplesax/SimpleSax.h"
 #include "QtRocket/logging/WarningSet.h"
@@ -51,7 +53,17 @@ Result<void> RockSimLoader::load(const DocumentLoadingContext& context,
         bug("The loading context of the RockSim loader has no document");
     }
 
-    RockSimHandler handler(context);
+    // OpenRocket bug 178: the images the textures of a design in an archive name are the entries
+    // the archive gives, which the archive is read once for (RockSimAttachmentFactory).
+    DocumentLoadingContext                  loadContext = context;
+    std::optional<RockSimAttachmentFactory> archiveImages;
+    if (const auto* const archive =
+            dynamic_cast<const ZipFileAttachmentFactory*>(context.getAttachmentFactory()))
+    {
+        loadContext.setAttachmentFactory(&archiveImages.emplace(*archive));
+    }
+
+    RockSimHandler handler(loadContext);
     if (Result<void> read = SimpleSax::readXml(source, handler, warnings); !read)
     {
         return readFailure(std::move(read.error()));

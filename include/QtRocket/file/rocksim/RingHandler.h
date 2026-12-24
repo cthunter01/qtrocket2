@@ -25,7 +25,7 @@ class RocketComponent;
 /// The type is known only once the element has been read, so the handler reads it into a
 /// centering ring that is in no tree (kept by the handler) and decides at the end. closeElement()
 /// reads, after PositionDependentHandler's elements (<Xb>, <LocationMode>), in RockSim's units
-/// (RingHandler.java:178-202):
+/// (RingHandler.java:65-88):
 /// - <OD> and <ID>, millimetres: the outer and inner radii (half the diameters), as they are;
 /// - <Len>, millimetres: the length;
 /// - <Material>: the name of the material, which BaseHandler::endHandler() gives the ring;
@@ -35,7 +35,7 @@ class RocketComponent;
 ///
 /// endHandler(), after PositionDependentHandler's (the material, and the place of the ring, which
 /// is in no tree: it takes the offset as its position), makes the component of the usage code
-/// (RingHandler.java:303-344) and attaches it to the parent when the parent takes one
+/// (RingHandler.java:190-230) and attaches it to the parent when the parent takes one
 /// (BaseHandler::attach(): Java's warning "<Java class name> can not be attached to <parent>,
 /// ignoring component." otherwise, and the loader's bounds):
 /// - 1: a bulkhead (asBulkhead()), 2: an engine block (asEngineBlock()), 4: a tube coupler

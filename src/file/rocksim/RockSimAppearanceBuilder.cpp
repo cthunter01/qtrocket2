@@ -20,6 +20,7 @@
 #include "QtRocket/file/openrocket/AppearanceHandler.h"
 #include "QtRocket/file/openrocket/DocumentConfig.h"
 #include "QtRocket/file/openrocket/LoaderWarnings.h"
+#include "QtRocket/file/rocksim/RockSimAttachmentFactory.h"
 #include "QtRocket/file/rocksim/RockSimCommonConstants.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/rocket/Decal.h"
@@ -291,6 +292,11 @@ Result<void> RockSimAppearanceBuilder::parseTexturePart(std::string_view part, W
 
 void RockSimAppearanceBuilder::attachImage(std::string_view value, WarningSet& warnings)
 {
+    OpenRocketDocument* const document = m_context->getOpenRocketDocument();
+    if (document == nullptr)
+    {
+        bug("The loading context of a RockSim texture has no document");
+    }
     // OpenRocket bug 178: Java asks for the attachment named "file", the name of the part,
     // where it means the file the part names, and looks whether that file exists in the
     // current directory. Here the image is the file named, by the rule of the .ork loader's
@@ -302,19 +308,10 @@ void RockSimAppearanceBuilder::attachImage(std::string_view value, WarningSet& w
         // Refused, with the warning.
         return;
     }
-    if (const auto* const file = dynamic_cast<const FileSystemAttachment*>(attachment.get()))
+    if (!document->hasDecalImage(attachment) && !isGiven(*attachment))
     {
-        std::error_code error;
-        if (!std::filesystem::exists(file->getLocation(), error))
-        {
-            // If we can't find the file on the filesystem, we just ignore the decal.
-            return;
-        }
-    }
-    OpenRocketDocument* const document = m_context->getOpenRocketDocument();
-    if (document == nullptr)
-    {
-        bug("The loading context of a RockSim texture has no document");
+        // If we can't find the file on the filesystem, we just ignore the decal.
+        return;
     }
     // Not OpenRocket's: the images of a document are bounded, as the .ork loader bounds them.
     if (document->getDecalImageCount() >= DocumentConfig::kMaxDecalImages &&
@@ -324,6 +321,24 @@ void RockSimAppearanceBuilder::attachImage(std::string_view value, WarningSet& w
         return;
     }
     setImage(document->getDecalImage(attachment)->getName());
+}
+
+bool RockSimAppearanceBuilder::isGiven(const Attachment& attachment) const
+{
+    if (const auto* const file = dynamic_cast<const FileSystemAttachment*>(&attachment))
+    {
+        // A regular file: a directory, which Java's File.exists() takes too, is no image (nor is
+        // anything else the save could not read).
+        std::error_code error;
+        return std::filesystem::is_regular_file(file->getLocation(), error);
+    }
+    if (const auto* const archive =
+            dynamic_cast<const RockSimAttachmentFactory*>(m_context->getAttachmentFactory()))
+    {
+        return archive->hasImage(attachment.getName());
+    }
+    // The attachments of a context that RockSimLoader::load() did not make: they are read.
+    return attachment.getBytes().has_value();
 }
 
 Result<Color> RockSimAppearanceBuilder::parseColor(std::string_view s)
