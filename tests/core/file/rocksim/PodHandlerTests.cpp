@@ -323,8 +323,9 @@ TEST(PodHandler, ARemovedPodWhoseStageTheBoundsRefuseMakesNoStageInactive)
     EXPECT_EQ(configuration.getActiveStageCount(), activeStages);
 }
 
-// As in OpenRocket: a removed pod that the parent does not take makes stage 0 inactive, the
-// stage number of a stage in no rocket (PodHandler.java:111-113 asks a stage that is in no tree).
+// As in OpenRocket (its bug 206, not fixed yet): a removed pod that the parent does not take
+// makes stage 0 inactive, the stage number of a stage in no rocket (PodHandler.java:111-113 asks a
+// stage that is in no tree).
 TEST(PodHandler, ARemovedPodThatIsNotAttachedMakesStageZeroInactiveAsInJava)
 {
     HandlerFixture   fixture;

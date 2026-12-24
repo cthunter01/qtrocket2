@@ -65,9 +65,9 @@ class RocketComponent;
 ///   sustainer's).
 /// - A removed pod below a component that is in no rocket (a pod in a pod that could not be
 ///   attached) makes no stage inactive: Java's getRocket() throws an IllegalStateException
-///   there, which keeps the design from opening. (A removed pod that could not be attached to a
-///   component of the rocket makes stage 0 inactive, as in Java: a stage in no rocket has the
-///   stage number 0.)
+///   there, which keeps the design from opening (OpenRocket bug 205). (A removed pod that could
+///   not be attached to a component of the rocket makes stage 0 inactive, as in Java: a stage in
+///   no rocket has the stage number 0. That is OpenRocket bug 206, not fixed yet.)
 /// - A component that leaves the tree (the pod set or the parallel stage, a child the stage does
 ///   not take) is kept by the handler until it ends (Java: the garbage collector).
 /// - The numbers are read by BaseHandler::parseDouble(), which refuses a NaN and an infinity as a

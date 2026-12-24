@@ -20,7 +20,8 @@ tests/data/component-factory/, tests/data/fin-images/report.txt and the tables t
 OpenRocket's output, written by the Java programs in tools/, which run OpenRocket's compiled classes. Where those
 programs cannot run a part of OpenRocket as it is, they contain its code adapted line for line
 (tools/openrocket-gui-reference/: OpenRocket's GUI actions; tools/openrocket-goldens/: the geometry of its rocket
-figure), each place naming its source: part of OpenRocket, GPL version 3 or later, as above.
+figure; tools/openrocket-interchange/: the layout of its SVG parts export; tools/openrocket-print/: the glue of
+its printing), each place naming its source: part of OpenRocket, GPL version 3 or later, as above.
 
 
 Third-party software

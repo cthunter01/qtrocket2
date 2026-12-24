@@ -37,7 +37,7 @@ class DocumentLoadingContext;
 /// NaN and an infinity as a text that is no number, failing the load (decision L3 of the .ork
 /// loader). OpenRocket reads them, and an <Xb> of NaN then dies of the BugException
 /// "setAxialOffset is broken -- attempted to update as NaN" (RocketComponent.java:1528-1529),
-/// which keeps the design from opening; an infinity it stores.
+/// which keeps the design from opening (OpenRocket bug 204); an infinity it stores.
 class PositionDependentHandler : public BaseHandler
 {
 public:

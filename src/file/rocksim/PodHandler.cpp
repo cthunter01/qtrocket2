@@ -225,8 +225,8 @@ Result<void> PodHandler::endHandler(std::string_view element, const Attributes& 
         // The stage's number: its own in the rocket, and 0, the sustainer's, for a stage the
         // parent did not take (as in Java, whose stage then is in no rocket). Not OpenRocket's: a
         // stage the loader's bounds refused, which Java would have attached, makes no stage
-        // inactive, nor does a parent in no rocket (Java: IllegalStateException; see the class
-        // comment).
+        // inactive, nor does a parent in no rocket (Java: IllegalStateException, OpenRocket bug
+        // 205; see the class comment).
         Rocket* const rocket = m_isEjected ? m_parent->findRocket() : nullptr;
         if (rocket != nullptr && (m_parallelStage->getParent() != nullptr || m_parentRefusesStage))
         {

@@ -35,7 +35,8 @@ class Rocket;
 /// drawn a second time over the first when a strip carries more than one component. So is the
 /// cross of a canted fin whose root chord is longer than the strip is wide: Java draws the fore-end
 /// line only within the strip but the cross always, half the root chord right of the strip's left
-/// edge, on the strip beside it or past the width ("Simulation extensions": x 951).
+/// edge, on the strip beside it or past the width ("Simulation extensions": x 951). That is
+/// OpenRocket bug 209, not fixed yet.
 ///
 /// The guide is made from the rocket's values at construction (a snapshot: names, ids, radii,
 /// angles) and keeps no pointer into the rocket. OpenRocket bugs 192 and 193 are fixed (below);

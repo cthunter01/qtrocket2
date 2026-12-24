@@ -76,9 +76,9 @@ namespace QtRocket
 ///   separator, "\r\n" on Windows, also for a line feed inside a label.
 /// - The channels of "rgb(r,g,b)" are written with ASCII digits. Java formats them in the default
 ///   locale (String.format() without Locale.ENGLISH), which writes the locale's own digits where it
-///   has them: 128 as U+0661 U+0662 U+0668 in ar_SA, a colour no SVG reader knows. They are
-///   written as the Color holds them: Java's AWT colours cannot leave 0 to 255, the callers'
-///   colours (the SVG preferences) are clamped there.
+///   has them: 128 as U+0661 U+0662 U+0668 in ar_SA, a colour no SVG reader knows (OpenRocket bug
+///   208). They are written as the Color holds them: Java's AWT colours cannot leave 0 to 255, the
+///   callers' colours (the SVG preferences) are clamped there.
 /// - text() gives the text in memory. writeToFile() writes it with FileIo::writeTextFile(), in
 ///   place as Java writes the file, and gives ErrorCode::IO with FileIo's message where Java
 ///   throws a TransformerException.

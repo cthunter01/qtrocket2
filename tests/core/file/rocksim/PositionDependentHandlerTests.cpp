@@ -162,8 +162,8 @@ TEST(PositionDependentHandler, APositionThatCannotBeReadFailsTheLoad)
     EXPECT_NE(handler.getComponent().getName(), "Not read");
 }
 
-// Found while porting, not numbered: OpenRocket takes an <Xb> of NaN, and setAxialOffset() then
-// dies of the BugException "setAxialOffset is broken -- attempted to update as NaN"
+// OpenRocket bug 204, found while porting: OpenRocket takes an <Xb> of NaN, and setAxialOffset()
+// then dies of the BugException "setAxialOffset is broken -- attempted to update as NaN"
 // (RocketComponent.java:1528-1529), which keeps the design from opening. Here a NaN or an
 // infinity is a number that cannot be read (decision L3 of the .ork loader).
 TEST(PositionDependentHandler, APositionThatIsNotFiniteFailsTheLoad)

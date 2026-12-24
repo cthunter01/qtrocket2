@@ -185,7 +185,7 @@ struct ExpectedGuide
 
 /// The items of @p guide that reach above or below its size (empty when none does). Only the
 /// height: a long canted fin's cross lies right of its guide, Java's x (x + root chord / 2), past
-/// the width ("Simulation extensions": x 951..957).
+/// the width ("Simulation extensions": x 951..957; OpenRocket bug 209, not fixed yet).
 [[nodiscard]] std::vector<std::string> itemsAboveOrBelowTheSize(const FinMarkingGuide& guide)
 {
     std::vector<std::string>     outside;
