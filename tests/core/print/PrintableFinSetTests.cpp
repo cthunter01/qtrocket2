@@ -21,7 +21,8 @@
 
 // The fin templates against OpenRocket's (commit 5f164fd0e): "A simple model rocket" and
 // "Airstart timing" (a tab through the wall) of the print-templates scout's probe
-// (PrintTemplatesProbe of the Milestone 8 scouting, transcript-templates.txt), drawn at the
+// (PrintTemplatesProbe of the Milestone 8 scouting; the golden family print-templates of
+// tools/openrocket-print holds the same records), drawn at the
 // origin as the tiling draws them, with the default template colours; coordinates within
 // kTranscriptTolerance (4 decimals). An empty tab path is filled and outlined, which draws
 // nothing, as in OpenRocket.

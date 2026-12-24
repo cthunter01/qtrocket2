@@ -4,6 +4,8 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <span>
@@ -169,6 +171,14 @@ constexpr double kLoopGuard = 64 * kTwoPi;
         }
     }
     return nullptr;
+}
+
+/// @p value clamped to the int range: a size or position past Integer.MAX_VALUE stays the
+/// largest int (OpenRocket bug 193's sizing; Java's int sums would wrap around).
+[[nodiscard]] int saturatedInt(std::int64_t value) noexcept
+{
+    return static_cast<int>(std::clamp<std::int64_t>(value, std::numeric_limits<int>::min(),
+                                                     std::numeric_limits<int>::max()));
 }
 
 /// hasFins(list): whether a fin set or tube fin set is among @p marks.
@@ -489,11 +499,15 @@ FinMarkingGuide::FinMarkingGuide(const Rocket& rocket)
     // OpenRocket bug 193: a row as tall as its tallest guide with its tab, the next one a margin
     // below it, and the height the drawn extent and a margin (Java: the row's second guide's
     // circumference and a margin, FinMarkingGuide.java:474-479, and a height without the paper
-    // thickness, the ceiling and the tabs, counting tubes without fins, :137-156).
-    int x         = kMargin;
-    int y         = kMargin;
-    int column    = 0;
-    int rowHeight = 0;
+    // thickness, the ceiling and the tabs, counting tubes without fins, :137-156). The rows are
+    // summed in 64 bits and saturated to the int range (saturatedInt()): a guide whose length
+    // saturates at Integer.MAX_VALUE (a tube of a radius of about 120 km or more) still makes
+    // its row the tallest and the height the largest int, where Java's int sums would wrap and
+    // leave the guide out of its row.
+    int          x         = kMargin;
+    std::int64_t y         = kMargin;
+    int          column    = 0;
+    std::int64_t rowHeight = 0;
     for (Guide& guide : m_guides)
     {
         guide.drawn = hasFins(guide.marks);
@@ -505,15 +519,15 @@ FinMarkingGuide::FinMarkingGuide(const Rocket& rocket)
             toPoints(PrintUnit::METERS, (guide.outerRadius + paperThickness()) * kTwoPi);
         guide.length       = MathUtil::javaIntCast(std::ceil(guide.circumference));
         guide.x            = x;
-        guide.y            = y;
+        guide.y            = saturatedInt(y);
         guide.radialOrigin = findRadialOrigin(guide.marks);
-        rowHeight          = std::max(rowHeight, javaIntAdd(guide.length, kTabHeight));
+        rowHeight          = std::max(rowHeight, std::int64_t{guide.length} + kTabHeight);
         ++column;
         if (column % 2 == 0)
         {
             // At most two guides side by side: then down and back to the left margin.
-            x         = kMargin;
-            y         = javaIntAdd(y, javaIntAdd(rowHeight, kMargin));
+            x = kMargin;
+            y += rowHeight + kMargin;
             rowHeight = 0;
         }
         else
@@ -527,18 +541,18 @@ FinMarkingGuide::FinMarkingGuide(const Rocket& rocket)
     }
     else
     {
-        m_height = column % 2 == 0 ? y : javaIntAdd(y, javaIntAdd(rowHeight, kMargin));
+        m_height = saturatedInt(column % 2 == 0 ? y : y + rowHeight + kMargin);
     }
 }
 
 int FinMarkingGuide::getImageWidth() const noexcept
 {
-    return javaIntAdd(m_width, kImageMargin);
+    return saturatedInt(std::int64_t{m_width} + kImageMargin);
 }
 
 int FinMarkingGuide::getImageHeight() const noexcept
 {
-    return javaIntAdd(m_height, kImageMargin);
+    return saturatedInt(std::int64_t{m_height} + kImageMargin);
 }
 
 std::vector<PrintItem> FinMarkingGuide::paintComponent() const

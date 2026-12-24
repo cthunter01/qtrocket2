@@ -35,9 +35,10 @@
 
 // TemplatePrintPlan: the template pages of Print design info as OpenRocket's PrintController
 // writes them. The pages of the examples are OpenRocket's (commit 5f164fd0e), from the
-// print-templates scout's LayoutProbe of the Milestone 8 scouting (transcript-layout.txt), where
-// QtRocket fixes no OpenRocket bug: the fin marking guide's height (bug 193) changes whether it
-// fits a page and how many tiles it takes ("Two stage high power rocket": 2 tiles, OpenRocket's
+// print-templates scout's LayoutProbe of the Milestone 8 scouting (the golden family
+// print-templates of tools/openrocket-print holds the same pages: its layouts' "java" records),
+// where QtRocket fixes no OpenRocket bug: the fin marking guide's height (bug 193) changes whether
+// it fits a page and how many tiles it takes ("Two stage high power rocket": 2 tiles, OpenRocket's
 // 3), and a guide that draws nothing gets no page (bug 194). The 48 layouts of the 16 examples are
 // the print-templates golden family's.
 

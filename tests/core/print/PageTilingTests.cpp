@@ -14,8 +14,9 @@
 
 // PageTiling: OpenRocket's ITextHelper.renderImageAcrossPages(), the crops of a part too large for
 // a page. The expected crops are OpenRocket's (commit 5f164fd0e), from the print-templates scout's
-// LayoutProbe of the Milestone 8 scouting (transcript-layout.txt, which runs Java's loop on the
-// examples' parts): a part's image cut left to right, then down, each crop at most the page less
+// LayoutProbe of the Milestone 8 scouting, which ran Java's loop on the examples' parts (the golden
+// family print-templates of tools/openrocket-print holds the same crops in its layouts' "java"
+// records): a part's image cut left to right, then down, each crop at most the page less
 // twice the 21-point margin.
 
 namespace

@@ -28,7 +28,7 @@ struct BoundsCase
 };
 
 // Every answer is Java's (JDK 17, new Rectangle2D.Double(x, y, w, h).getBounds(), printed by
-// P1Probe.java of the port's scratch directory).
+// the probe print-foundation of tools/openrocket-print/probes).
 constexpr std::array<BoundsCase, 15> kBoundsCases{{
     {.rect   = {.x = 0, .y = 0, .width = 0, .height = 0},
      .bounds = {.x = 0, .y = 0, .width = 0, .height = 0}},

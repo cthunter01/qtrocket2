@@ -120,7 +120,7 @@ TEST(AffineTransform2D, AGeneralRotationUsesItsSineAndCosine)
 }
 
 // The values of the tests of translate() and rotate() below are Java's (JDK 17, the probe
-// AffineProbe.java of part P2 of Milestone 8 run 1): the sequences of Graphics2D.translate() and
+// affine-transform of tools/openrocket-print/probes): the sequences of Graphics2D.translate() and
 // rotate() the print templates make.
 
 TEST(AffineTransform2D, QuarterAndHalfTurnsOfATranslationAreExact)
@@ -194,11 +194,23 @@ TEST(AffineTransform2D, ARotationAndItsOppositeNeedNotCancel)
     EXPECT_TRUE(figureValueNear(mark.y, 384.2099385057544, kTranscendentalTolerance));
     t.rotate(MathUtil::javaToRadians(theta));
     t.translate(-2254, -35);
-    EXPECT_TRUE(termsNear(t, 0.9999999999999999, 0.0, 0.0, 0.9999999999999999,
-                          4.547473508864641E-13, 7.105427357601002E-15));
+    // Java leaves a scale of 0.9999999999999999, a translation of (4.547473508864641E-13,
+    // 7.105427357601002E-15) and the tab at (35.00000000000045, 7.105427357601002E-15): the
+    // residues 2254 (1 - fl(cos^2 + sin^2)) of the last bit of libm's cosine. A cosine one unit in
+    // the last place away gives a scale of 1.0000000000000002 or 0.9999999999999997 and a
+    // translation of -4.5e-13 or 9.1e-13, so they are compared within absolute floors of a few
+    // units in the last place of the 1 and the 2254 points they come from, not to Java's bits.
+    constexpr double kScaleResidue  = 1e-15;
+    constexpr double kOffsetResidue = 1e-11;
+    EXPECT_NEAR(t.scaleX(), 1.0, kScaleResidue);
+    EXPECT_NEAR(t.scaleY(), 1.0, kScaleResidue);
+    EXPECT_NEAR(t.shearX(), 0.0, kScaleResidue);
+    EXPECT_NEAR(t.shearY(), 0.0, kScaleResidue);
+    EXPECT_NEAR(t.translateX(), 0.0, kOffsetResidue);
+    EXPECT_NEAR(t.translateY(), 0.0, kOffsetResidue);
     const Point2D tab = t.transform({35, 0});
-    EXPECT_TRUE(figureValueNear(tab.x, 35.00000000000045, kTranscendentalTolerance));
-    EXPECT_TRUE(figureValueNear(tab.y, 7.105427357601002E-15, kTranscendentalTolerance));
+    EXPECT_NEAR(tab.x, 35.0, kOffsetResidue);
+    EXPECT_NEAR(tab.y, 0.0, kOffsetResidue);
 }
 
 TEST(AffineTransform2D, ARotationAboutAnAnchorKeepsTheAnchor)

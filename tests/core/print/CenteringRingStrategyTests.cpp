@@ -12,8 +12,9 @@
 
 // The rings CenteringRingStrategy prints and the mounts it finds for them, on the synthetic design
 // "edge-rings" of the print-templates scout's probe (PrintTemplatesProbe of the Milestone 8
-// scouting, transcript-templates.txt: its "RING ... mounts=[...]" lines); the examples' are in
-// print_templates_examples_tests.cpp.
+// scouting: its "RING ... mounts=[...]" lines; the golden family print-templates of
+// tools/openrocket-print holds the same mounts, OpenRocket's in its "java" records where
+// QtRocket's fix of bug 198 changes them); the examples' are in print_templates_examples_tests.cpp.
 
 namespace
 {

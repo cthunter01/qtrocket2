@@ -63,7 +63,7 @@ TEST(PaperSize, SizeFromString)
 // ------------------------------------------------------------------------- QtRocket's own
 //
 // The answers below are Java's (OpenRocket's PaperSize and PaperOrientation on JDK 17, printed by
-// P1Probe.java of the port's scratch directory; the file cases through PAPERCONF).
+// the probe print-foundation of tools/openrocket-print/probes; the file cases through PAPERCONF).
 
 /// A size with its Enum.name(), toString() and getSize() as Java gives them.
 struct SizeCase

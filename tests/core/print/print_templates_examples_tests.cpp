@@ -28,10 +28,11 @@
 // The templates of OpenRocket's sixteen examples: the size of every nose cone, centering ring and
 // fin template, the nose cones' x offset, the fin templates' minimum x and y, and each ring's
 // motor mounts and holes, against OpenRocket's (commit 5f164fd0e: the print-templates scout's
-// probe PrintTemplatesProbe of the Milestone 8 scouting, transcript-templates.txt, which loaded
-// the designs without component presets, as the tests do, and did not settle them; the tests
-// settle them, which changes none of these values: part P2's probe printed both states of six of
-// them, "Dual parachute deployment" among them). Sizes and offsets exactly, but where QtRocket
+// probe PrintTemplatesProbe of the Milestone 8 scouting, which loaded the designs without
+// component presets, as the tests do, and did not settle them; the tests settle them, which
+// changes none of these values: the probe part-templates of tools/openrocket-print/probes prints
+// both states of six of them, "Dual parachute deployment" among them, and the golden family
+// print-templates, settled, holds the same records). Sizes and offsets exactly, but where QtRocket
 // fixes an OpenRocket bug (kNoseConeDifferences); the holes, which the transcript prints with 4
 // decimals, within kHoleTolerance and in any order (Java's HashSet of holes has none). The full
 // drawing of every template is the print-templates golden family's.

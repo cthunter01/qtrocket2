@@ -26,9 +26,10 @@
 
 // The transition templates against OpenRocket's (commit 5f164fd0e): the edge cases of the
 // print-templates scout's probe (PrintTemplatesProbe of the Milestone 8 scouting, its synthetic
-// design "edge-transitions", transcript-templates.txt), and the transitions of the test designs
-// the scout named, through part P2's probe (P2Probe, the same notation; the designs settled):
-// sizes and fields exactly, coordinates within kTranscriptTolerance (4 decimals).
+// design "edge-transitions"; the golden family print-templates of tools/openrocket-print holds
+// the same records), and the transitions of the test designs the scout named, through the probe
+// part-templates of tools/openrocket-print/probes (the same notation; the designs settled): sizes
+// and fields exactly, coordinates within kTranscriptTolerance (4 decimals).
 
 namespace
 {
@@ -236,7 +237,7 @@ struct TestDesignTransition
     int              tick4X;
 };
 
-// NOLINTBEGIN(modernize-use-designated-initializers): P2Probe's values, row by row
+// NOLINTBEGIN(modernize-use-designated-initializers): the probe's values, row by row
 constexpr auto kTestDesignTransitions = std::to_array<TestDesignTransition>({
     {"v1.6-boosted-dart.ork", "Transition", 112, 388, 8.997189F, 2254, 35, 2233, 2190},
     {"v1.6-boosted-dart.ork", "Transition", 272, 289, 95.45634F, 248, 35, 237, 215},

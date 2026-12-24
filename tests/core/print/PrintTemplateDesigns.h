@@ -1,7 +1,8 @@
 #pragma once
 
 // The designs the tests of the templates print, loaded as OpenRocket's print-templates probes
-// loaded them (the examples and the test files without component presets, settled:
+// and the golden family print-templates load them (the examples and the test files without
+// component presets, settled:
 // settleAutomaticDimensions()), and the components each template kind prints, in the order of
 // OpenRocket's strategies (TransitionStrategy::goDeep(), FinSetPrintStrategy::goDeep(); the
 // centering rings' is CenteringRingStrategy::goDeep()).

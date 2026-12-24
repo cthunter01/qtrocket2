@@ -11,8 +11,9 @@
 
 // The rule printed with the templates against OpenRocket's (commit 5f164fd0e): its 75 drawing
 // calls with the horizontal rule at the bottom, as the print-templates scout's probe recorded them
-// (PrintTemplatesProbe of the Milestone 8 scouting, transcript-templates.txt: "Rule BOTTOM
-// drawing"), and at the top, as part P2's probe (P2Probe) did; exactly (integer coordinates).
+// (PrintTemplatesProbe of the Milestone 8 scouting: "Rule BOTTOM drawing"; the golden family
+// print-templates' rule.json holds the same calls), and at the top, as the probe part-templates of
+// tools/openrocket-print/probes prints them; exactly (integer coordinates).
 
 namespace
 {
@@ -213,7 +214,8 @@ TEST(Rule, ItsLabelsAreTheFixedTexts)
 
 TEST(Rule, AtAnOffsetEveryCallMovesByIt)
 {
-    // P2Probe: the first and the last call of each orientation at the offset (256, 221).
+    // The probe part-templates: the first and the last call of each orientation at the offset
+    // (256, 221).
     Rule bottom(Rule::Orientation::BOTTOM);
     bottom.setPrintOffset(256, 221);
     const std::vector<PrintItem> bottomItems = bottom.print();

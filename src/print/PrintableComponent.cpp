@@ -1,24 +1,14 @@
 #include "QtRocket/print/PrintableComponent.h"
 
-#include <cstdint>
 #include <vector>
 
+#include "JavaIntArithmetic.h"
 #include "QtRocket/print/PrintItem.h"
 
 namespace QtRocket
 {
 
-namespace
-{
-
-/// @p a - @p b in Java's int arithmetic, which wraps around (the conversion of an out-of-range
-/// value to int is modular since C++20).
-[[nodiscard]] int javaIntSubtract(int a, int b) noexcept
-{
-    return static_cast<int>(static_cast<std::int64_t>(a) - static_cast<std::int64_t>(b));
-}
-
-}  // namespace
+using Detail::javaIntSubtract;
 
 int PrintableComponent::compareTo(const PrintableComponent& other) const noexcept
 {

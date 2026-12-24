@@ -19,7 +19,8 @@ Run 2 of Milestone 8 adds the families `print-report` and `monte-carlo-report` h
 
 Each family is a directory beside this README with its program; `shared/` holds what every family uses:
 `PrintEnvironment` (OpenRocket set up as below), `PrintJson` (the writer), `RecordingGraphics` (the drawing calls'
-recorder) and `PrintFixes` (the switches of QtRocket's fixes).
+recorder) and `PrintFixes` (the switches of QtRocket's fixes). `probes/` holds the probes whose output tests pin by
+hand (below, "The probes").
 
 ## How OpenRocket is run
 
@@ -174,9 +175,12 @@ files):
 
 The C++ suites load each design as the generator did (`loadPrintTemplatesDesign()`: without presets, settled) and
 compare QtRocket's printables (`TransitionStrategy`, `CenteringRingStrategy`, `FinSetPrintStrategy`,
-`FinMarkingGuide`, `Rule`) and `TemplatePrintPlan` with the files (decision O-M8-4): sizes, ints, floats, kinds,
-names, colours, pens, winding rules, texts and the page plans exactly; coordinates, a nose cone's `yOffset` and a
-text's rotation within 1e-9 (`kPrintTemplatesTolerance`). On Linux every number is the same to the bit.
+`FinMarkingGuide`, `Rule`) and `TemplatePrintPlan` with the files (decision O-M8-4). Exactly: the sizes and the
+int fields (a nose cone's `xOffset`, a fin set's `minX` and `minY`), a transition's `theta`, `circleCenterX`,
+`circleCenterY`, `tick3X` and `tick4X`, a ring's mounts, the kinds and the order of the drawing calls, their colours,
+caps, joins, dashes and winding rules, the texts, the names and the page plans. Within 1e-9
+(`kPrintTemplatesTolerance`): the drawing calls' coordinates, a ring's hole centres and radii, the strokes' widths and
+miter limits, a nose cone's `yOffset` and a text's rotation. On Linux every number is the same to the bit.
 
 ## Running it
 
@@ -191,3 +195,28 @@ path with OpenRocket's Gradle wrapper, as tools/openrocket-analysis does), `ALLO
 `PRINT_WORK`. It needs Linux and python3; the family print-templates takes about fifteen seconds.
 
 The files are OpenRocket's output (GPL), as the other goldens are.
+
+## The probes
+
+`probes/` holds the Java probes whose output the print tests pin by hand (as `tools/openrocket-probes` holds the
+other milestones'), each a directory with `probe/*.java` (package `probe`, one main class per `*Probe.java`) and
+`expected.txt`, the transcript the tests were pinned from. `probes/run.sh <probe>...` compiles a probe with
+`probes/shared/RecordingGraphics.java` (the print-templates scout's recorder, in the 4-decimal notation
+`tests/core/print/PrintItemTranscript.h` reads; `-Dprobe.full` prints `Double.toString()` instead) against
+OpenRocket's classes, runs it headless with the environment of `generate.sh` (`OPENROCKET_DIR`, `JAVA`, `JAVAC`,
+`OPENROCKET_CLASSPATH`, and `PROBES_WORK` for the work files) and compares what it prints with `expected.txt`: "same",
+or the difference and exit status 1. A probe that is no longer the same is reviewed with the tests that pin it, and
+its new transcript copied over `expected.txt`.
+
+| Probe | What it prints | Pinned by |
+|---|---|---|
+| `print-foundation` | `PrintUnit`'s conversions, `PaperSize` (sizes, names, `getSizeFromString()`, `getDefaultForCountry()`, the comment regex and the papersize files through `PAPERCONF`, each read by a JVM of its own), `PaperOrientation`, `Arc2D.setArcByCenter()` with its start and end points, `Rectangle2D.getBounds()` and `Path2D.getBounds()`, `BasicStroke`'s defaults and argument checks | `tests/core/print/PrintUnitTests.cpp`, `PaperSizeTests.cpp`, `PaperOrientationTests.cpp`, `PrintStrokeTests.cpp`; `tests/core/figure/FigureArcTests.cpp`, `IntRectangleTests.cpp` |
+| `affine-transform` | `AffineTransform`'s `translate()` and `rotate()` as `Graphics2D` applies them to the templates | `tests/core/figure/AffineTransform2DTests.cpp` |
+| `part-templates` | the rule at the top and the bottom, the templates of six examples before and after they are settled, the transitions of `v1.6-boosted-dart.ork`, `v1.8-logo-rocket.ork`, `v1.6-apocd.ork` and the test rockets Falcon 9 Heavy and Beta, and two synthetic nose cones at a print offset (bugs 195 and 196); a ring's holes in the order of their calls' text | `tests/core/print/RuleTests.cpp`, `PrintableNoseConeTests.cpp`, `PrintableTransitionTests.cpp`, `print_templates_examples_tests.cpp` |
+| `fin-marking-guide` | OpenRocket's fin marking guide (`JAVA`) and the family's `FixedFinMarkingGuide` with the switches 192 and 193 on (`FIXED`; the file `needs-fixes` makes `run.sh` build the copies with `print-templates/fixes.py`) of the 16 examples and the synthetic designs `edge-fins`, `fmg-three-tubes` and `fmg-attachments` | `tests/core/print/FinMarkingGuidePins.h`, which `fin-marking-guide/gen_pins.py` writes from `expected.txt` (`--check` compares; `run.sh` runs it after the probe) |
+
+The pins the tests took from the print-templates scout's transcripts of the Milestone 8 scouting (its
+`PrintTemplatesProbe` and `LayoutProbe`: the templates of the 16 examples and of its synthetic designs, and the 48
+page layouts) are the family print-templates' records: the family holds every one of them, OpenRocket's own in a
+record's `"java"` where QtRocket fixes a bug (the scout's templates and layouts were checked against it, call by call
+and page by page, when the probes were committed).

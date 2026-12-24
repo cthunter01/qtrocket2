@@ -109,9 +109,9 @@ public:
         std::size_t part{0};
         /// Where the part is drawn: on a page-fit page its print offset (the part's print() draws
         /// it there; the rule and the templates move themselves as Java's translate() does), on
-        /// the guide's own page (0, 0), on a tile (PageTiling::kMargin - crop.x,
-        /// PageTiling::kMargin
-        /// - crop.y), what the part's drawing at offset (0, 0) is moved by.
+        /// the guide's own page (0, 0), on a tile the margin less the crop's corner, what the
+        /// part's drawing at offset (0, 0) is moved by: (m - crop.x, m - crop.y) with m the
+        /// margin PageTiling::kMargin.
         int x{0};
         int y{0};
         /// For a tile, the rectangle of the part's image the page shows (PageTiling::crops());

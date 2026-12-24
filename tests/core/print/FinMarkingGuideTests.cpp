@@ -18,6 +18,8 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/print/FinMarkingGuideStrategy.h"
+#include "QtRocket/print/PaperSize.h"
 #include "QtRocket/print/PrintItem.h"
 #include "QtRocket/print/PrintUnit.h"
 #include "QtRocket/rocket/AxialStage.h"
@@ -46,7 +48,8 @@
 // "edge-fins" (canted fins, a lug, a rail button, tube fins) and "fmg-three-tubes" (three guides
 // of different lengths), each guide's calls Java's within kTranscriptTolerance (4 decimals) and
 // the ints exactly, and where QtRocket fixes OpenRocket bugs 192 and 193 the calls of the
-// probe's FixedFinMarkingGuide (Java's drawing code with the fixes); every example's guides,
+// probe's FIXED guide (the family print-templates' FixedFinMarkingGuide: Java's drawing code with
+// the fixes; the probe fin-marking-guide of tools/openrocket-print/probes); every example's guides,
 // places and size. A guide's calls are its own wherever it is: one that bug 193 moves down is
 // compared moved back.
 
@@ -63,6 +66,7 @@ using QtRocket::LoadedDocument;
 using QtRocket::NoseCone;
 using QtRocket::OpenRocketDocument;
 using QtRocket::OpenRocketDocumentFactory;
+using QtRocket::PaperSize;
 using QtRocket::PodSet;
 using QtRocket::PrintItem;
 using QtRocket::PrintUnit;
@@ -81,8 +85,9 @@ using QtRocket::Test::itemMatchesTranscript;
 using QtRocket::Test::itemsMatchTranscript;
 using QtRocket::Test::kFinMarkingGuideExamples;
 
-namespace MathUtil = QtRocket::MathUtil;
-namespace Pins     = QtRocket::Test;
+namespace FinMarkingGuideStrategy = QtRocket::FinMarkingGuideStrategy;
+namespace MathUtil                = QtRocket::MathUtil;
+namespace Pins                    = QtRocket::Test;
 
 /// One guide's expected calls, and how far bug 193 moves QtRocket's guide down from OpenRocket's.
 struct ExpectedGuide
@@ -268,7 +273,7 @@ struct ExpectedGuide
 }
 
 /// A new design whose stage holds an ogive nose cone 0.1 long of radius 0.02 (when @p noseCone),
-/// as the scout's and P3's probes begin theirs.
+/// as the scout's probe and the probe fin-marking-guide begin theirs.
 [[nodiscard]] std::unique_ptr<OpenRocketDocument> newProbeDesign(bool noseCone)
 {
     std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
@@ -334,10 +339,11 @@ struct ExpectedGuide
     return document;
 }
 
-/// P3's "fmg-attachments" (P3Probe): a "lug tube" (radius 0.02) with only a "lone lug" at -30
-/// degrees; a "main tube" (0.03) holding a pod set of two pods 0.05 out with a "pod body" (0.01)
-/// carrying a "single pod fin" turned 45 degrees, then four fins "negative cant" canted -3
-/// degrees and a "main button" at 45; and a "boattail" transition with freeform "boattail fins".
+/// The probe fin-marking-guide's "fmg-attachments": a "lug tube" (radius 0.02) with only a "lone
+/// lug" at -30 degrees; a "main tube" (0.03) holding a pod set of two pods 0.05 out with a "pod
+/// body" (0.01) carrying a "single pod fin" turned 45 degrees, then four fins "negative cant"
+/// canted -3 degrees and a "main button" at 45; and a "boattail" transition with freeform "boattail
+/// fins".
 [[nodiscard]] std::unique_ptr<OpenRocketDocument> makeAttachmentsDesign()
 {
     std::unique_ptr<OpenRocketDocument> document = newProbeDesign(true);
@@ -650,6 +656,31 @@ TEST(FinMarkingGuide, AHugeTubeAndANaNAngleDoNotOverflow)
     EXPECT_EQ(guide.getGuides().front().length, std::numeric_limits<int>::max());
     EXPECT_TRUE(std::isnan(guide.getGuides().front().radialOrigin));
     EXPECT_FALSE(guide.paintComponent().empty());
+}
+
+TEST(FinMarkingGuide, AGuideOfASaturatedLengthStillMakesItsRowAndTheHeight)
+{
+    // OpenRocket bug 193's sizing beyond the int range: a tube of radius 200 km, whose guide's
+    // length saturates at Integer.MAX_VALUE, second in a row after an ordinary guide (200 points
+    // with its tab). Its row is as tall as it, and the height the largest int, so the guide is
+    // tiled (and a plan refuses its pages): Java's int sum of the length and the tab would wrap
+    // below the first guide's, and the height would be 236 points, one page.
+    std::unique_ptr<OpenRocketDocument> document = newProbeDesign(false);
+    AxialStage&                         stage    = *document->getRocket().getStage(0);
+    BodyTube& ordinary = stage.addChild(std::make_unique<BodyTube>(0.3, 0.01));
+    ordinary.addChild(std::make_unique<TrapezoidFinSet>(3, 0.05, 0.03, 0.02, 0.03));
+    BodyTube& huge = stage.addChild(std::make_unique<BodyTube>(0.3, 0.01));
+    huge.setOuterRadius(2e5);
+    huge.addChild(std::make_unique<TrapezoidFinSet>(3, 0.05, 0.03, 0.02, 0.03));
+    const FinMarkingGuide guide{document->getRocket()};
+    ASSERT_EQ(guide.getGuides().size(), 2U);
+    EXPECT_EQ(guide.getGuides().front().length, 180);
+    EXPECT_EQ(guide.getGuides().back().length, std::numeric_limits<int>::max());
+    EXPECT_EQ(guide.getGuides().back().y, FinMarkingGuide::kMargin);
+    EXPECT_EQ(guide.getHeight(), std::numeric_limits<int>::max());
+    EXPECT_EQ(guide.getImageHeight(), std::numeric_limits<int>::max());
+    EXPECT_EQ(FinMarkingGuideStrategy::layoutOf(guide, QtRocket::paperPageSize(PaperSize::LETTER)),
+              FinMarkingGuideStrategy::Layout::TILED);
 }
 
 /// Checks the guide of @p example against its row of the table.

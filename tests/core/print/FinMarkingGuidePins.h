@@ -1,16 +1,18 @@
 #pragma once
 
 // The fin marking guide as OpenRocket draws it (commit 5f164fd0e), in the notation of
-// PrintItemTranscript.h: part P3's probe of Milestone 8 run 1 (P3Probe, on the print-templates
-// scout's RecordingGraphics) printed the drawing calls of OpenRocket's own FinMarkingGuide of
-// the designs (loaded without component presets and settled, as the tests load them; settling
-// changes none of the guides, and the examples' calls equal the scout's transcript), and the
-// calls of FixedFinMarkingGuide, a copy of FinMarkingGuide.java whose init() and row advance
-// apply QtRocket's fixes of OpenRocket bugs 192 and 193 and whose drawing code is Java's
-// unchanged: the "Fixed" tables, for the designs where the fixes change what a guide holds.
-// Each table holds one guide's calls, from its outline to its last mark (the panel's white
-// background, the first call, depends on the size, which bug 193 changes). The full drawing of
-// every example at full precision is the print-templates golden family's.
+// PrintItemTranscript.h. Generated from the transcript of the probe fin-marking-guide
+// (tools/openrocket-print/probes/fin-marking-guide: FinMarkingGuideProbe, on the print-templates
+// scout's RecordingGraphics; its gen_pins.py writes this file, run.sh checks both): the drawing
+// calls of OpenRocket's own FinMarkingGuide of the designs (loaded without component presets and
+// settled, as the tests load them; settling changes none of the guides, and the examples' calls
+// equal the scout's transcript), and the calls of the family print-templates' FixedFinMarkingGuide
+// (FinMarkingGuide.java edited by tools/openrocket-print/print-templates/fixes.py, the switches of
+// QtRocket's fixes of OpenRocket bugs 192 and 193 on; its drawing code is Java's unchanged): the
+// "Fixed" tables, for the designs where the fixes change what a guide holds. Each table holds one
+// guide's calls, from its outline to its last mark (the panel's white background, the first call,
+// depends on the size, which bug 193 changes). The full drawing of every example at full
+// precision is the print-templates golden family's.
 
 #include <array>
 #include <string_view>
@@ -594,7 +596,7 @@ inline constexpr auto kFmgAttachmentsFixedGuide2 = std::to_array<std::string_vie
 /// always 486), OpenRocket's height for the record (the expected difference of every example's
 /// size), and its guides as FinMarkingGuideTests.cpp describes them (each tube's guide, where it
 /// is drawn and the components it marks, or "not drawn" for a tube without fins; OpenRocket bug
-/// 192), from the probe's FixedFinMarkingGuide.
+/// 192), from the probe's FIXED guide.
 struct FinMarkingGuideExampleRow
 {
     std::string_view example;

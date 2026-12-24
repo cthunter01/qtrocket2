@@ -25,11 +25,12 @@
 #include "print/PrintItemTranscript.h"
 #include "print/PrintTemplateDesigns.h"
 
-// The nose cone templates against OpenRocket's (commit 5f164fd0e): "A simple model rocket" from
-// the print-templates scout's probe (PrintTemplatesProbe of the Milestone 8 scouting,
-// transcript-templates.txt), and the cones of its synthetic design "edge-nosecones" at a print
-// offset through part P2's probe (P2Probe, the same notation), which shows OpenRocket bugs 195 and
-// 196. Coordinates within kTranscriptTolerance (4 decimals).
+// The nose cone templates against OpenRocket's (commit 5f164fd0e): "A simple model rocket" as the
+// print-templates scout's probe recorded it (PrintTemplatesProbe of the Milestone 8 scouting; the
+// golden family print-templates of tools/openrocket-print holds the same records), and the cones
+// of the synthetic design "edge-nosecones" at a print offset through the probe part-templates
+// (tools/openrocket-print/probes, the same notation), which shows OpenRocket bugs 195 and 196.
+// Coordinates within kTranscriptTolerance (4 decimals).
 
 namespace
 {
@@ -179,7 +180,8 @@ TEST(PrintableNoseCone, AWideShoulderIsDrawnInItsOwnSlot)
     // OpenRocket bug 195: the slot is as wide as the shoulder, 174 points, and the drawing moves
     // right by the shoulder's overhang, (int) toPoints(0.03 - 0.02) = 28 points. Java moves it to
     // x = 28 + 21 = 49 from the page's edge, where the page-fit layout's first column is, whatever
-    // the part's offset (P2Probe: the same drawing at the offsets (21, 21) and (218, 21)).
+    // the part's offset (the probe part-templates at the offset (218, 21), and the family's
+    // OpenRocket record at (0, 0) and (100, 50): the same x).
     const std::unique_ptr<NoseCone> cone = wideShoulderCone();
     PrintableNoseCone               part(*cone);
     EXPECT_EQ(part.getWidth(), 174);
@@ -202,7 +204,8 @@ TEST(PrintableNoseCone, ATailConesShoulderIsDrawnInItsSlot)
 {
     // OpenRocket bug 196: a flipped cone's shoulder is at its fore end, above the tip of the
     // turned profile. Java's slot is 117 x 174, without the shoulder, which it draws above the
-    // slot (P2Probe at the offset (21, 435): from y = 364.1339). Here the slot is 0.025 m (70.87
+    // slot (the probe part-templates at the offset (21, 435): from y = 364.1339). Here the slot is
+    // 0.025 m (70.87
     // points) taller and the drawing moves down by as much.
     const std::unique_ptr<NoseCone> cone = tailCone();
     PrintableNoseCone               part(*cone);

@@ -15,8 +15,9 @@ using QtRocket::PrintStroke;
 using Cap  = PrintStroke::Cap;
 using Join = PrintStroke::Join;
 
-// The answers are java.awt.BasicStroke's (JDK 17; P1Probe2.java of the port's scratch
-// directory printed its getters and the messages of the IllegalArgumentExceptions).
+// The answers are java.awt.BasicStroke's (JDK 17; the probe print-foundation of
+// tools/openrocket-print/probes, its PaperNameAndStrokeProbe, printed its getters and the
+// messages of the IllegalArgumentExceptions).
 
 TEST(PrintStroke, TheDefaultIsBasicStrokes)
 {

@@ -21,7 +21,7 @@ using QtRocket::paperPageSize;
 using QtRocket::PaperSize;
 
 // The answers are Java's: OpenRocket's PaperOrientation over iText's Rectangle (JDK 17, printed
-// by P1Probe.java of the port's scratch directory).
+// by the probe print-foundation, tools/openrocket-print/probes).
 
 TEST(PaperOrientation, NamesAreJavas)
 {

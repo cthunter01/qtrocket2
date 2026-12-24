@@ -16,8 +16,9 @@
 
 // PageFitLayout: OpenRocket's PageFitPrintStrategy, the parts that fit a page placed in rows on as
 // few pages as it can. The expected places are OpenRocket's (commit 5f164fd0e), from the
-// print-templates scout's LayoutProbe of the Milestone 8 scouting (transcript-layout.txt), with
-// stand-ins of the examples' parts' sizes in the order PrintController adds them (nose cones,
+// print-templates scout's LayoutProbe of the Milestone 8 scouting (the golden family
+// print-templates of tools/openrocket-print holds the same places in its layouts' "java" records),
+// with stand-ins of the examples' parts' sizes in the order PrintController adds them (nose cones,
 // rings, fins, then the rule).
 
 namespace

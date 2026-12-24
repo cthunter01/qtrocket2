@@ -52,7 +52,8 @@ TEST(PrintUnit, ToPoints)
 
 TEST(PrintUnit, ConstantsAreJavas)
 {
-    // Java's Double.toString of the constants (P1Probe.java of the port's scratch directory).
+    // Java's Double.toString of the constants (the probe print-foundation of
+    // tools/openrocket-print/probes).
     EXPECT_EQ(QtRocket::kPrintInchesPerMm, 0.0393700787);
     EXPECT_EQ(QtRocket::kPrintFeetPerMm, 0.0032808398916666665);
     EXPECT_EQ(QtRocket::kPrintMmPerInch, 25.400000025908);
@@ -89,10 +90,10 @@ struct UnitCase
     std::array<double, 6> converted;
 };
 
-// Every value below was printed by OpenRocket's PrintUnit (JDK 17, Double.toString; P1Probe.java
-// of the port's scratch directory). Only multiplications and divisions make them, so they are
-// compared bit for bit, signed zeros included.
-// PINS-BEGIN (P1Probe.java)
+// Every value below was printed by OpenRocket's PrintUnit (JDK 17, Double.toString; the probe
+// print-foundation of tools/openrocket-print/probes). Only multiplications and divisions make them,
+// so they are compared bit for bit, signed zeros included.
+// PINS-BEGIN (print-foundation/probe/PrintFoundationProbe.java)
 constexpr std::array<UnitCase, 66> kUnitCases{{
     {.unit        = PrintUnit::FOOT,
      .length      = 0.0,

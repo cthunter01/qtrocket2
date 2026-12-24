@@ -23,9 +23,11 @@
 
 // The centering ring templates against OpenRocket's (commit 5f164fd0e): "A simple model rocket"
 // and the synthetic design "edge-rings" of the print-templates scout's probe
-// (PrintTemplatesProbe of the Milestone 8 scouting, transcript-templates.txt), coordinates within
-// kTranscriptTolerance (4 decimals). Java's order of the holes follows identity hashes; here they
-// come in the order of the mounts and of their cluster points.
+// (PrintTemplatesProbe of the Milestone 8 scouting; the golden family print-templates of
+// tools/openrocket-print holds the same records, OpenRocket's in its "java" records where
+// QtRocket fixes bugs 197 and 198), coordinates within kTranscriptTolerance (4 decimals). Java's
+// order of the holes follows identity hashes; here they come in the order of the mounts and of
+// their cluster points.
 
 namespace
 {

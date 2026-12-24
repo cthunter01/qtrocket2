@@ -492,9 +492,10 @@ struct ByCenterCase
 };
 
 // Java's values (JDK 17, Arc2D.Double.setArcByCenter(...) with OPEN, Double.toString; printed by
-// P1Probe.java of the port's scratch directory). The first is the transition template of the
-// scout's "normal boattail" (centre (382, 35), slant radius 382, 180 degrees and theta on).
-// PINS-BEGIN (P1Probe.java)
+// the probe print-foundation of tools/openrocket-print/probes). The first is the transition
+// template of the scout's "normal boattail" (centre (382, 35), slant radius 382, 180 degrees and
+// theta on).
+// PINS-BEGIN (print-foundation/probe/PrintFoundationProbe.java)
 constexpr std::array<ByCenterCase, 8> kByCenterCases{{
     {.centerX    = 382,
      .centerY    = 35,

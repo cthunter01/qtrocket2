@@ -1,9 +1,10 @@
 #pragma once
 
 // The drawing calls of OpenRocket's print templates as the print-templates scout's Java probe
-// recorded them (its RecordingGraphics: the scouting run of Milestone 8, transcript-templates.txt;
-// part P2's probe prints the same notation), and their comparison with QtRocket's PrintItems. One
-// call is one line:
+// recorded them (its RecordingGraphics: the scouting run of Milestone 8; the probes of
+// tools/openrocket-print/probes print the same notation with the same recorder,
+// tools/openrocket-print/probes/shared/RecordingGraphics.java), and their comparison with
+// QtRocket's PrintItems. One call is one line:
 //   draw w=1 cap=2 join=0 color=0,0,0 : M 0.5669,283.4643 L 0.5712,280.315 ... Z
 //   draw w=1 cap=0 join=0 dash=[4]@0 color=0,0,0 : M 0,35 L 35,0 L 109,0 L 144,35
 //   fill w=1 cap=2 join=0 color=192,192,192 : M 65.1969,32.5984 C 65.1969,50.602 ... Z

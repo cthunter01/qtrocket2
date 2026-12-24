@@ -59,7 +59,8 @@ class Rocket;
 /// drawn, so the drawing runs past the size (a guide printed on one page loses its tab off the
 /// page). Here a row is as tall as its tallest guide with its tab, the next row starts 18 points
 /// below that, and the height is the bottom of the last row plus 18 (0 without a drawn guide), as
-/// the width holds the margins on both sides.
+/// the width holds the margins on both sides; the rows are summed without Java's int wrap, and a
+/// height past Integer.MAX_VALUE (a guide of a tube about 120 km in radius) stays the largest int.
 class FinMarkingGuide
 {
 public:
@@ -141,8 +142,9 @@ public:
     /// The height: the bottom of the last row and a margin, or 0 when no guide is drawn
     /// (OpenRocket bug 193).
     [[nodiscard]] int getHeight() const noexcept { return m_height; }
-    /// createImage()'s width and height, getWidth() + 25 and getHeight() + 25: the raster Java
-    /// tiles across pages when the guide does not fit one (FinMarkingGuideStrategy).
+    /// createImage()'s width and height, getWidth() + 25 and getHeight() + 25 (at most the
+    /// largest int): the raster Java tiles across pages when the guide does not fit one
+    /// (FinMarkingGuideStrategy).
     [[nodiscard]] int getImageWidth() const noexcept;
     [[nodiscard]] int getImageHeight() const noexcept;
 
