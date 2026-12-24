@@ -92,6 +92,7 @@ target_sources(QtRocket_core PRIVATE
     svg/RingSvgExporter.cpp
     svg/SvgBuilder.cpp
     svg/SvgExportOptions.cpp
+    svg/SvgRocketPartsExporter.cpp
     svg/TubeSvgExporter.cpp
     XmlScanner.cpp
     ZipArchive.cpp

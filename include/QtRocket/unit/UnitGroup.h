@@ -129,9 +129,10 @@ inline constexpr std::array<UnitGroupId, kUnitGroupCount> kAllUnitGroupIds{
 ///
 /// The 43 groups OpenRocket defines are process-wide instances reached through unitGroup(): they
 /// are built on first use (thread-safely) with the units, multipliers, names and order of
-/// UnitGroup.java (one multiplier excepted: kg/cm^3 of DENSITY_BULK is 1e6, where OpenRocket
-/// has 1000999, its bug 99), and never destroyed, so a unit or Value taken from them stays valid
-/// for the whole process, static destruction included. Changing a default unit (setDefaultUnit,
+/// UnitGroup.java (two multipliers excepted: kg/cm^3 of DENSITY_BULK is 1e6, where OpenRocket
+/// has 1000999, its bug 99, and um of STROKE_WIDTH is 0.001 mm, where OpenRocket has 0.1, its bug
+/// 190), and never destroyed, so a unit or Value taken from them stays valid for the whole
+/// process, static destruction included. Changing a default unit (setDefaultUnit,
 /// setDefaultMetricUnits, setDefaultImperialUnits, resetDefaultUnits) is meant for the GUI thread,
 /// as in OpenRocket; any thread may read the defaults meanwhile (getDefaultUnit, toString, ...):
 /// the index is atomic, so a reader sees the old default or the new one.

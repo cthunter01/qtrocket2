@@ -507,7 +507,10 @@ void addUnits(UnitGroup& group, UnitGroupId id)
 
         case UnitGroupId::STROKE_WIDTH:
             group.addUnit(general(1, "mm"));
-            group.addUnit(general(0.1, std::format("{}m", Chars::kMicro)));
+            // OpenRocket bug 190: UnitGroup.java:340 gives the micrometre the multiplier 0.1 in
+            // this group of millimetres, so that the SVG export's stroke width of 0.1 mm shows as
+            // "1 um" and 100 um typed in gives a stroke of 10 mm. 1 um is 0.001 mm.
+            group.addUnit(general(0.001, std::format("{}m", Chars::kMicro)));
             // OpenRocket keeps `new GeneralUnit(25.4, "in")` commented out here.
             group.addUnit(general(0.0254, "mil"));
             return;
