@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include "QtRocket/figure/PathSegment.h"
+#include "QtRocket/figure/WindingRule.h"
 #include "QtRocket/print/PrintItem.h"
 #include "QtRocket/print/PrintStroke.h"
 #include "QtRocket/util/Color.h"
@@ -44,6 +45,14 @@ struct TranscriptCall
     /// The text's AWT metrics where the line has them: its advance width and line height.
     int awtWidth{0};
     int awtHeight{0};
+    /// The golden notation's fields (the print-templates family, full precision): the miter
+    /// limit and winding rule of a shape, a text's rotation in radians and alignments (its "at"
+    /// is then the anchor the item's origin is).
+    std::optional<double>                         miterLimit;
+    std::optional<WindingRule>                    windingRule;
+    std::optional<double>                         rotationRadians;
+    std::optional<PrintItem::HorizontalAlignment> horizontalAlignment;
+    std::optional<PrintItem::VerticalAlignment>   verticalAlignment;
 };
 
 /// The parts of @p text separated by @p separator (empty parts kept).
@@ -199,7 +208,46 @@ struct TranscriptCall
     return true;
 }
 
-/// A text call: text "<string>" at x,y rot=<degrees> font=<name>/<style>/<size> ... color=...
+/// The alignments of "align=<LEFT|RIGHT>/<BASELINE|HALF_LINE_BELOW>" into @p call (false when
+/// the text is not that).
+[[nodiscard]] bool parseTranscriptAlignment(std::string_view text, TranscriptCall& call)
+{
+    const std::vector<std::string_view> parts = splitTranscriptText(text, '/');
+    if (parts.size() != 2)
+    {
+        return false;
+    }
+    if (parts[0] == "LEFT" || parts[0] == "RIGHT")
+    {
+        call.horizontalAlignment = parts[0] == "LEFT" ? PrintItem::HorizontalAlignment::LEFT
+                                                      : PrintItem::HorizontalAlignment::RIGHT;
+    }
+    if (parts[1] == "BASELINE" || parts[1] == "HALF_LINE_BELOW")
+    {
+        call.verticalAlignment = parts[1] == "BASELINE"
+                                     ? PrintItem::VerticalAlignment::BASELINE
+                                     : PrintItem::VerticalAlignment::HALF_LINE_BELOW;
+    }
+    return call.horizontalAlignment.has_value() && call.verticalAlignment.has_value();
+}
+
+/// The rotation of a text call: "rad=<radians>" (the golden notation) or "rot=<degrees>" into
+/// @p call (false when it has neither).
+[[nodiscard]] bool parseTranscriptRotation(std::span<const std::string_view> tokens,
+                                           TranscriptCall&                   call)
+{
+    if (const std::string_view radians = transcriptField(tokens, "rad"); !radians.empty())
+    {
+        call.rotationRadians = Strings::javaParseDouble(radians);
+        return call.rotationRadians.has_value();
+    }
+    const std::optional<double> degrees = Strings::javaParseDouble(transcriptField(tokens, "rot"));
+    call.rotationDegrees                = degrees.value_or(0.0);
+    return degrees.has_value();
+}
+
+/// A text call: text "<string>" at x,y [align=<h>/<v>] rot=<degrees> (or rad=<radians>)
+/// font=<name>/<style>/<size> ... color=...
 [[nodiscard]] std::optional<TranscriptCall> parseTranscriptText(std::string_view rest)
 {
     // rest: "\"<string>\" at x,y rot=..."
@@ -213,13 +261,14 @@ struct TranscriptCall
     call.text                                  = std::string(rest.substr(1, close - 1));
     const std::vector<std::string_view> tokens = splitTranscriptText(rest.substr(close + 5), ' ');
     const std::optional<Point2D>        origin = transcriptPoint(tokens.front());
-    const std::optional<double> rotation = Strings::javaParseDouble(transcriptField(tokens, "rot"));
-    const std::optional<Color>  color    = transcriptColor(transcriptField(tokens, "color"));
+    const std::optional<Color>          color  = transcriptColor(transcriptField(tokens, "color"));
     const std::vector<std::string_view> font =
         splitTranscriptText(transcriptField(tokens, "font"), '/');
     const std::optional<double> size =
         font.size() == 3 ? Strings::javaParseDouble(font[2]) : std::nullopt;
-    if (!origin || !rotation || !color || !size)
+    const std::string_view align = transcriptField(tokens, "align");
+    if (!origin || !parseTranscriptRotation(tokens, call) || !color || !size ||
+        (!align.empty() && !parseTranscriptAlignment(align, call)))
     {
         return std::nullopt;
     }
@@ -228,13 +277,24 @@ struct TranscriptCall
     call.awtWidth                      = awtWidth.value_or(0);
     call.awtHeight                     = awtHeight.value_or(0);
     call.origin                        = *origin;
-    call.rotationDegrees               = *rotation;
     call.color                         = *color;
     call.pointSize                     = *size;
     return call;
 }
 
-/// A call that draws or fills a shape: "<kind> w=.. cap=.. join=.. [dash=..] color=.. : <path>".
+/// The winding rule of "wind=EVEN_ODD" or "wind=NON_ZERO" into @p call (false for another text).
+[[nodiscard]] bool parseTranscriptWindingRule(std::string_view text, TranscriptCall& call)
+{
+    if (text == "EVEN_ODD" || text == "NON_ZERO")
+    {
+        call.windingRule = text == "EVEN_ODD" ? WindingRule::EVEN_ODD : WindingRule::NON_ZERO;
+        return true;
+    }
+    return false;
+}
+
+/// A call that draws or fills a shape: "<kind> w=.. cap=.. join=.. [miter=..] [dash=..] color=..
+/// [wind=..] : <path>".
 [[nodiscard]] std::optional<TranscriptCall> parseTranscriptShape(std::string_view kind,
                                                                  std::string_view rest)
 {
@@ -254,9 +314,17 @@ struct TranscriptCall
     const std::optional<Color>  color = transcriptColor(transcriptField(tokens, "color"));
     const std::optional<std::vector<PathSegment>> segments =
         transcriptSegments(rest.substr(colon + 2));
-    const std::string_view dash = transcriptField(tokens, "dash");
+    const std::string_view dash  = transcriptField(tokens, "dash");
+    const std::string_view miter = transcriptField(tokens, "miter");
+    const std::string_view wind  = transcriptField(tokens, "wind");
+    if (!miter.empty())
+    {
+        call.miterLimit = Strings::javaParseDouble(miter);
+    }
     if (!width || !cap || !join || !color || !segments ||
-        (!dash.empty() && !parseTranscriptDash(dash, call)))
+        (!dash.empty() && !parseTranscriptDash(dash, call)) ||
+        (!miter.empty() && !call.miterLimit) ||
+        (!wind.empty() && !parseTranscriptWindingRule(wind, call)))
     {
         return std::nullopt;
     }
@@ -341,6 +409,11 @@ struct TranscriptCall
     {
         return "another width, cap or join";
     }
+    if (call.miterLimit &&
+        !(std::abs(static_cast<double>(stroke.getMiterLimit()) - *call.miterLimit) <= tolerance))
+    {
+        return "another miter limit";
+    }
     std::vector<double> dash;
     for (const float length : stroke.getDashArray())
     {
@@ -355,12 +428,17 @@ struct TranscriptCall
 }
 
 /// Where @p item's origin is when it draws the text of @p call: the transcript's own position for
-/// a text on its origin, else the anchor Java measured the text from with its AWT metrics (Java
-/// draws a RIGHT text its width left of the anchor, and a HALF_LINE_BELOW one with its baseline
-/// half its line height, an int division, below it).
+/// a text on its origin or a line with its alignments (the golden notation writes the anchor),
+/// else the anchor Java measured the text from with its AWT metrics (Java draws a RIGHT text its
+/// width left of the anchor, and a HALF_LINE_BELOW one with its baseline half its line height, an
+/// int division, below it).
 [[nodiscard]] Point2D transcriptAnchor(const PrintItem& item, const TranscriptCall& call) noexcept
 {
     Point2D anchor = call.origin;
+    if (call.horizontalAlignment.has_value())
+    {
+        return anchor;
+    }
     if (item.horizontalAlignment() == PrintItem::HorizontalAlignment::RIGHT)
     {
         anchor.x += call.awtWidth;
@@ -389,9 +467,18 @@ struct TranscriptCall
     {
         return std::format("the size {}", item.pointSize());
     }
-    if (!(std::abs(MathUtil::rad2deg(item.rotation()) - call.rotationDegrees) <= tolerance))
+    const bool rotationNear =
+        call.rotationRadians
+            ? std::abs(item.rotation() - *call.rotationRadians) <= tolerance
+            : std::abs(MathUtil::rad2deg(item.rotation()) - call.rotationDegrees) <= tolerance;
+    if (!rotationNear)
     {
         return std::format("the rotation {} rad", item.rotation());
+    }
+    if ((call.horizontalAlignment && item.horizontalAlignment() != *call.horizontalAlignment) ||
+        (call.verticalAlignment && item.verticalAlignment() != *call.verticalAlignment))
+    {
+        return "another alignment";
     }
     return {};
 }
@@ -419,6 +506,11 @@ struct TranscriptCall
         {
             return std::string(difference);
         }
+    }
+    else if (call.windingRule && item.path().windingRule() != *call.windingRule)
+    {
+        // A FILL's winding rule decides what it covers; a STROKE's does not matter.
+        return "another winding rule";
     }
     return segmentDifference(item.path().segments(), call.segments, tolerance);
 }

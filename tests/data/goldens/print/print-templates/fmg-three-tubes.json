@@ -1,0 +1,598 @@
+{
+  "design": "fmg-three-tubes",
+  "source": "tests/data/goldens/print/print-templates/designs/fmg-three-tubes.ork",
+  "rocket": "fmg-three-tubes",
+  "stages": [0],
+  "parts": [
+    {
+      "kind": "FIN_SET",
+      "name": "fins 1",
+      "stage": 0,
+      "width": 142,
+      "height": 86,
+      "fields": {"minX":0,"minY":0},
+      "items": [
+        "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO : M 0.0,0.0 L 56.69291305541992,85.03936767578125 L 141.73228454589844,85.03936767578125 L 141.73228454589844,0.0 L 141.73228454589844,0.0 L 0.0,0.0 Z",
+        "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO :",
+        "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO : M 0.0,0.0 L 56.69291305541992,85.03936767578125 L 141.73228454589844,85.03936767578125 L 141.73228454589844,0.0 L 141.73228454589844,0.0 L 0.0,0.0 Z",
+        "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO :"
+      ],
+      "printed": {
+        "x": 100,
+        "y": 50,
+        "items": [
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO : M 100.0,50.0 L 156.69291305541992,135.03936767578125 L 241.73228454589844,135.03936767578125 L 241.73228454589844,50.0 L 241.73228454589844,50.0 L 100.0,50.0 Z",
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO :",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO : M 100.0,50.0 L 156.69291305541992,135.03936767578125 L 241.73228454589844,135.03936767578125 L 241.73228454589844,50.0 L 241.73228454589844,50.0 L 100.0,50.0 Z",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO :"
+        ]
+      }
+    },
+    {
+      "kind": "FIN_SET",
+      "name": "fins 2",
+      "stage": 0,
+      "width": 142,
+      "height": 86,
+      "fields": {"minX":0,"minY":0},
+      "items": [
+        "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO : M 0.0,0.0 L 56.69291305541992,85.03936767578125 L 141.73228454589844,85.03936767578125 L 141.73228454589844,0.0 L 141.73228454589844,0.0 L 0.0,0.0 Z",
+        "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO :",
+        "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO : M 0.0,0.0 L 56.69291305541992,85.03936767578125 L 141.73228454589844,85.03936767578125 L 141.73228454589844,0.0 L 141.73228454589844,0.0 L 0.0,0.0 Z",
+        "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO :"
+      ],
+      "printed": {
+        "x": 100,
+        "y": 50,
+        "items": [
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO : M 100.0,50.0 L 156.69291305541992,135.03936767578125 L 241.73228454589844,135.03936767578125 L 241.73228454589844,50.0 L 241.73228454589844,50.0 L 100.0,50.0 Z",
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO :",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO : M 100.0,50.0 L 156.69291305541992,135.03936767578125 L 241.73228454589844,135.03936767578125 L 241.73228454589844,50.0 L 241.73228454589844,50.0 L 100.0,50.0 Z",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO :"
+        ]
+      }
+    },
+    {
+      "kind": "FIN_SET",
+      "name": "fins 3",
+      "stage": 0,
+      "width": 142,
+      "height": 86,
+      "fields": {"minX":0,"minY":0},
+      "items": [
+        "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO : M 0.0,0.0 L 56.69291305541992,85.03936767578125 L 141.73228454589844,85.03936767578125 L 141.73228454589844,0.0 L 141.73228454589844,0.0 L 0.0,0.0 Z",
+        "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO :",
+        "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO : M 0.0,0.0 L 56.69291305541992,85.03936767578125 L 141.73228454589844,85.03936767578125 L 141.73228454589844,0.0 L 141.73228454589844,0.0 L 0.0,0.0 Z",
+        "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO :"
+      ],
+      "printed": {
+        "x": 100,
+        "y": 50,
+        "items": [
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO : M 100.0,50.0 L 156.69291305541992,135.03936767578125 L 241.73228454589844,135.03936767578125 L 241.73228454589844,50.0 L 241.73228454589844,50.0 L 100.0,50.0 Z",
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=192,192,192 wind=NON_ZERO :",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO : M 100.0,50.0 L 156.69291305541992,135.03936767578125 L 241.73228454589844,135.03936767578125 L 241.73228454589844,50.0 L 241.73228454589844,50.0 L 100.0,50.0 Z",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=64,64,64 wind=NON_ZERO :"
+        ]
+      }
+    },
+    {
+      "kind": "FIN_MARKING_GUIDE",
+      "width": 486,
+      "height": 1613,
+      "items": [
+        "fillRect w=1.0 cap=2 join=0 miter=10.0 color=255,255,255 wind=NON_ZERO : M 0.0,0.0 L 486.0,0.0 L 486.0,1613.0 L 0.0,1613.0 L 0.0,0.0 Z",
+        "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,18.0 L 234.0,18.0 L 234.0,911.0 L 18.0,911.0 Z",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,18.0 L 72.0,26.0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,18.0 L 180.0,26.0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,903.0 L 72.0,911.0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,903.0 L 180.0,911.0",
+        "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,911.5 L 234.0,911.5 L 213.0,931.0 L 39.0,931.0 Z",
+        "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 18.0,911.5 L 234.0,911.5 L 213.0,931.0 L 39.0,931.0 Z",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 168.0,921.0 L 198.0,921.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 208.0,921.0 L 198.0,916.0 L 198.0,926.0 L 208.0,921.0 Z",
+        "text \"Front\" at 155.0,918.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,167.0 L 224.0,167.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,167.0 L 224.0,162.0 L 224.0,172.0 L 234.0,167.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,167.0 L 28.0,162.0 L 28.0,172.0 L 18.0,167.0 Z",
+        "text \"fins 1\" at 90.0,165.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,464.0 L 224.0,464.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,464.0 L 224.0,459.0 L 224.0,469.0 L 234.0,464.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,464.0 L 28.0,459.0 L 28.0,469.0 L 18.0,464.0 Z",
+        "text \"fins 1\" at 90.0,462.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,762.0 L 224.0,762.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,762.0 L 224.0,757.0 L 224.0,767.0 L 234.0,762.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,762.0 L 28.0,757.0 L 28.0,767.0 L 18.0,762.0 Z",
+        "text \"fins 1\" at 90.0,760.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,18.0 L 468.0,18.0 L 468.0,376.0 L 252.0,376.0 Z",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 306.0,18.0 L 306.0,26.0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 414.0,18.0 L 414.0,26.0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 306.0,368.0 L 306.0,376.0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 414.0,368.0 L 414.0,376.0",
+        "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,376.5 L 468.0,376.5 L 447.0,396.0 L 273.0,396.0 Z",
+        "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 252.0,376.5 L 468.0,376.5 L 447.0,396.0 L 273.0,396.0 Z",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 402.0,386.0 L 432.0,386.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 442.0,386.0 L 432.0,381.0 L 432.0,391.0 L 442.0,386.0 Z",
+        "text \"Front\" at 389.0,383.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,63.0 L 458.0,63.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,63.0 L 458.0,58.0 L 458.0,68.0 L 468.0,63.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,63.0 L 262.0,58.0 L 262.0,68.0 L 252.0,63.0 Z",
+        "text \"fins 2\" at 324.0,61.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,152.0 L 458.0,152.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,152.0 L 458.0,147.0 L 458.0,157.0 L 468.0,152.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,152.0 L 262.0,147.0 L 262.0,157.0 L 252.0,152.0 Z",
+        "text \"fins 2\" at 324.0,150.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,242.0 L 458.0,242.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,242.0 L 458.0,237.0 L 458.0,247.0 L 468.0,242.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,242.0 L 262.0,237.0 L 262.0,247.0 L 252.0,242.0 Z",
+        "text \"fins 2\" at 324.0,240.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,331.0 L 458.0,331.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,331.0 L 458.0,326.0 L 458.0,336.0 L 468.0,331.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,331.0 L 262.0,326.0 L 262.0,336.0 L 252.0,331.0 Z",
+        "text \"fins 2\" at 324.0,329.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,949.0 L 234.0,949.0 L 234.0,1575.0 L 18.0,1575.0 Z",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,949.0 L 72.0,957.0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,949.0 L 180.0,957.0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,1567.0 L 72.0,1575.0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,1567.0 L 180.0,1575.0",
+        "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1575.5 L 234.0,1575.5 L 213.0,1595.0 L 39.0,1595.0 Z",
+        "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 18.0,1575.5 L 234.0,1575.5 L 213.0,1595.0 L 39.0,1595.0 Z",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 168.0,1585.0 L 198.0,1585.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 208.0,1585.0 L 198.0,1580.0 L 198.0,1590.0 L 208.0,1585.0 Z",
+        "text \"Front\" at 155.0,1582.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,1012.0 L 224.0,1012.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,1012.0 L 224.0,1007.0 L 224.0,1017.0 L 234.0,1012.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1012.0 L 28.0,1007.0 L 28.0,1017.0 L 18.0,1012.0 Z",
+        "text \"fins 3\" at 90.0,1010.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,1137.0 L 224.0,1137.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,1137.0 L 224.0,1132.0 L 224.0,1142.0 L 234.0,1137.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1137.0 L 28.0,1132.0 L 28.0,1142.0 L 18.0,1137.0 Z",
+        "text \"fins 3\" at 90.0,1135.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,1262.0 L 224.0,1262.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,1262.0 L 224.0,1257.0 L 224.0,1267.0 L 234.0,1262.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1262.0 L 28.0,1257.0 L 28.0,1267.0 L 18.0,1262.0 Z",
+        "text \"fins 3\" at 90.0,1260.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,1387.0 L 224.0,1387.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,1387.0 L 224.0,1382.0 L 224.0,1392.0 L 234.0,1387.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1387.0 L 28.0,1382.0 L 28.0,1392.0 L 18.0,1387.0 Z",
+        "text \"fins 3\" at 90.0,1385.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+        "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,1512.0 L 224.0,1512.0",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,1512.0 L 224.0,1507.0 L 224.0,1517.0 L 234.0,1512.0 Z",
+        "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1512.0 L 28.0,1507.0 L 28.0,1517.0 L 18.0,1512.0 Z",
+        "text \"fins 3\" at 90.0,1510.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0"
+      ],
+      "printed": {
+        "x": 0,
+        "y": 0,
+        "items": [
+          "fillRect w=1.0 cap=2 join=0 miter=10.0 color=255,255,255 wind=NON_ZERO : M 0.0,0.0 L 486.0,0.0 L 486.0,1613.0 L 0.0,1613.0 L 0.0,0.0 Z",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,18.0 L 234.0,18.0 L 234.0,911.0 L 18.0,911.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,18.0 L 72.0,26.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,18.0 L 180.0,26.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,903.0 L 72.0,911.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,903.0 L 180.0,911.0",
+          "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,911.5 L 234.0,911.5 L 213.0,931.0 L 39.0,931.0 Z",
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 18.0,911.5 L 234.0,911.5 L 213.0,931.0 L 39.0,931.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 168.0,921.0 L 198.0,921.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 208.0,921.0 L 198.0,916.0 L 198.0,926.0 L 208.0,921.0 Z",
+          "text \"Front\" at 155.0,918.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,167.0 L 224.0,167.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,167.0 L 224.0,162.0 L 224.0,172.0 L 234.0,167.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,167.0 L 28.0,162.0 L 28.0,172.0 L 18.0,167.0 Z",
+          "text \"fins 1\" at 90.0,165.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,464.0 L 224.0,464.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,464.0 L 224.0,459.0 L 224.0,469.0 L 234.0,464.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,464.0 L 28.0,459.0 L 28.0,469.0 L 18.0,464.0 Z",
+          "text \"fins 1\" at 90.0,462.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,762.0 L 224.0,762.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,762.0 L 224.0,757.0 L 224.0,767.0 L 234.0,762.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,762.0 L 28.0,757.0 L 28.0,767.0 L 18.0,762.0 Z",
+          "text \"fins 1\" at 90.0,760.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,18.0 L 468.0,18.0 L 468.0,376.0 L 252.0,376.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 306.0,18.0 L 306.0,26.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 414.0,18.0 L 414.0,26.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 306.0,368.0 L 306.0,376.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 414.0,368.0 L 414.0,376.0",
+          "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,376.5 L 468.0,376.5 L 447.0,396.0 L 273.0,396.0 Z",
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 252.0,376.5 L 468.0,376.5 L 447.0,396.0 L 273.0,396.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 402.0,386.0 L 432.0,386.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 442.0,386.0 L 432.0,381.0 L 432.0,391.0 L 442.0,386.0 Z",
+          "text \"Front\" at 389.0,383.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,63.0 L 458.0,63.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,63.0 L 458.0,58.0 L 458.0,68.0 L 468.0,63.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,63.0 L 262.0,58.0 L 262.0,68.0 L 252.0,63.0 Z",
+          "text \"fins 2\" at 324.0,61.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,152.0 L 458.0,152.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,152.0 L 458.0,147.0 L 458.0,157.0 L 468.0,152.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,152.0 L 262.0,147.0 L 262.0,157.0 L 252.0,152.0 Z",
+          "text \"fins 2\" at 324.0,150.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,242.0 L 458.0,242.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,242.0 L 458.0,237.0 L 458.0,247.0 L 468.0,242.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,242.0 L 262.0,237.0 L 262.0,247.0 L 252.0,242.0 Z",
+          "text \"fins 2\" at 324.0,240.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,331.0 L 458.0,331.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,331.0 L 458.0,326.0 L 458.0,336.0 L 468.0,331.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,331.0 L 262.0,326.0 L 262.0,336.0 L 252.0,331.0 Z",
+          "text \"fins 2\" at 324.0,329.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,949.0 L 234.0,949.0 L 234.0,1575.0 L 18.0,1575.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,949.0 L 72.0,957.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,949.0 L 180.0,957.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,1567.0 L 72.0,1575.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,1567.0 L 180.0,1575.0",
+          "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1575.5 L 234.0,1575.5 L 213.0,1595.0 L 39.0,1595.0 Z",
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 18.0,1575.5 L 234.0,1575.5 L 213.0,1595.0 L 39.0,1595.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 168.0,1585.0 L 198.0,1585.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 208.0,1585.0 L 198.0,1580.0 L 198.0,1590.0 L 208.0,1585.0 Z",
+          "text \"Front\" at 155.0,1582.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,1012.0 L 224.0,1012.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,1012.0 L 224.0,1007.0 L 224.0,1017.0 L 234.0,1012.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1012.0 L 28.0,1007.0 L 28.0,1017.0 L 18.0,1012.0 Z",
+          "text \"fins 3\" at 90.0,1010.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,1137.0 L 224.0,1137.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,1137.0 L 224.0,1132.0 L 224.0,1142.0 L 234.0,1137.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1137.0 L 28.0,1132.0 L 28.0,1142.0 L 18.0,1137.0 Z",
+          "text \"fins 3\" at 90.0,1135.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,1262.0 L 224.0,1262.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,1262.0 L 224.0,1257.0 L 224.0,1267.0 L 234.0,1262.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1262.0 L 28.0,1257.0 L 28.0,1267.0 L 18.0,1262.0 Z",
+          "text \"fins 3\" at 90.0,1260.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,1387.0 L 224.0,1387.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,1387.0 L 224.0,1382.0 L 224.0,1392.0 L 234.0,1387.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1387.0 L 28.0,1382.0 L 28.0,1392.0 L 18.0,1387.0 Z",
+          "text \"fins 3\" at 90.0,1385.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,1512.0 L 224.0,1512.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,1512.0 L 224.0,1507.0 L 224.0,1517.0 L 234.0,1512.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1512.0 L 28.0,1507.0 L 28.0,1517.0 L 18.0,1512.0 Z",
+          "text \"fins 3\" at 90.0,1510.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0"
+        ]
+      },
+      "java": {
+        "kind": "FIN_MARKING_GUIDE",
+        "width": 486,
+        "height": 1549,
+        "items": [
+          "fillRect w=1.0 cap=2 join=0 miter=10.0 color=255,255,255 wind=NON_ZERO : M 0.0,0.0 L 486.0,0.0 L 486.0,1549.0 L 0.0,1549.0 L 0.0,0.0 Z",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,18.0 L 234.0,18.0 L 234.0,911.0 L 18.0,911.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,18.0 L 72.0,26.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,18.0 L 180.0,26.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,903.0 L 72.0,911.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,903.0 L 180.0,911.0",
+          "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,911.5 L 234.0,911.5 L 213.0,931.0 L 39.0,931.0 Z",
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 18.0,911.5 L 234.0,911.5 L 213.0,931.0 L 39.0,931.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 168.0,921.0 L 198.0,921.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 208.0,921.0 L 198.0,916.0 L 198.0,926.0 L 208.0,921.0 Z",
+          "text \"Front\" at 155.0,918.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,167.0 L 224.0,167.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,167.0 L 224.0,162.0 L 224.0,172.0 L 234.0,167.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,167.0 L 28.0,162.0 L 28.0,172.0 L 18.0,167.0 Z",
+          "text \"fins 1\" at 90.0,165.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,464.0 L 224.0,464.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,464.0 L 224.0,459.0 L 224.0,469.0 L 234.0,464.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,464.0 L 28.0,459.0 L 28.0,469.0 L 18.0,464.0 Z",
+          "text \"fins 1\" at 90.0,462.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,762.0 L 224.0,762.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,762.0 L 224.0,757.0 L 224.0,767.0 L 234.0,762.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,762.0 L 28.0,757.0 L 28.0,767.0 L 18.0,762.0 Z",
+          "text \"fins 1\" at 90.0,760.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,18.0 L 468.0,18.0 L 468.0,376.0 L 252.0,376.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 306.0,18.0 L 306.0,26.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 414.0,18.0 L 414.0,26.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 306.0,368.0 L 306.0,376.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 414.0,368.0 L 414.0,376.0",
+          "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,376.5 L 468.0,376.5 L 447.0,396.0 L 273.0,396.0 Z",
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 252.0,376.5 L 468.0,376.5 L 447.0,396.0 L 273.0,396.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 402.0,386.0 L 432.0,386.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 442.0,386.0 L 432.0,381.0 L 432.0,391.0 L 442.0,386.0 Z",
+          "text \"Front\" at 389.0,383.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,63.0 L 458.0,63.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,63.0 L 458.0,58.0 L 458.0,68.0 L 468.0,63.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,63.0 L 262.0,58.0 L 262.0,68.0 L 252.0,63.0 Z",
+          "text \"fins 2\" at 324.0,61.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,152.0 L 458.0,152.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,152.0 L 458.0,147.0 L 458.0,157.0 L 468.0,152.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,152.0 L 262.0,147.0 L 262.0,157.0 L 252.0,152.0 Z",
+          "text \"fins 2\" at 324.0,150.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,242.0 L 458.0,242.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,242.0 L 458.0,237.0 L 458.0,247.0 L 468.0,242.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,242.0 L 262.0,237.0 L 262.0,247.0 L 252.0,242.0 Z",
+          "text \"fins 2\" at 324.0,240.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,331.0 L 458.0,331.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,331.0 L 458.0,326.0 L 458.0,336.0 L 468.0,331.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,331.0 L 262.0,326.0 L 262.0,336.0 L 252.0,331.0 Z",
+          "text \"fins 2\" at 324.0,329.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,393.0 L 234.0,393.0 L 234.0,1019.0 L 18.0,1019.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,393.0 L 72.0,401.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,393.0 L 180.0,401.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,1011.0 L 72.0,1019.0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,1011.0 L 180.0,1019.0",
+          "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1019.5 L 234.0,1019.5 L 213.0,1039.0 L 39.0,1039.0 Z",
+          "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 18.0,1019.5 L 234.0,1019.5 L 213.0,1039.0 L 39.0,1039.0 Z",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 168.0,1029.0 L 198.0,1029.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 208.0,1029.0 L 198.0,1024.0 L 198.0,1034.0 L 208.0,1029.0 Z",
+          "text \"Front\" at 155.0,1026.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,456.0 L 224.0,456.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,456.0 L 224.0,451.0 L 224.0,461.0 L 234.0,456.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,456.0 L 28.0,451.0 L 28.0,461.0 L 18.0,456.0 Z",
+          "text \"fins 3\" at 90.0,454.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,581.0 L 224.0,581.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,581.0 L 224.0,576.0 L 224.0,586.0 L 234.0,581.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,581.0 L 28.0,576.0 L 28.0,586.0 L 18.0,581.0 Z",
+          "text \"fins 3\" at 90.0,579.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,706.0 L 224.0,706.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,706.0 L 224.0,701.0 L 224.0,711.0 L 234.0,706.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,706.0 L 28.0,701.0 L 28.0,711.0 L 18.0,706.0 Z",
+          "text \"fins 3\" at 90.0,704.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,831.0 L 224.0,831.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,831.0 L 224.0,826.0 L 224.0,836.0 L 234.0,831.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,831.0 L 28.0,826.0 L 28.0,836.0 L 18.0,831.0 Z",
+          "text \"fins 3\" at 90.0,829.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0",
+          "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,956.0 L 224.0,956.0",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,956.0 L 224.0,951.0 L 224.0,961.0 L 234.0,956.0 Z",
+          "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,956.0 L 28.0,951.0 L 28.0,961.0 L 18.0,956.0 Z",
+          "text \"fins 3\" at 90.0,954.0 align=LEFT/BASELINE rad=0.0 font=sanserif/0/12.0 color=0,0,0"
+        ],
+        "printed": {
+          "x": 0,
+          "y": 0,
+          "items": [
+            "fillRect w=1.0 cap=2 join=0 miter=10.0 color=255,255,255 wind=NON_ZERO : M 0.0,0.0 L 486.0,0.0 L 486.0,1549.0 L 0.0,1549.0 L 0.0,0.0 Z",
+            "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,18.0 L 234.0,18.0 L 234.0,911.0 L 18.0,911.0 Z",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,18.0 L 72.0,26.0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,18.0 L 180.0,26.0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,903.0 L 72.0,911.0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,903.0 L 180.0,911.0",
+            "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,911.5 L 234.0,911.5 L 213.0,931.0 L 39.0,931.0 Z",
+            "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 18.0,911.5 L 234.0,911.5 L 213.0,931.0 L 39.0,931.0 Z",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 168.0,921.0 L 198.0,921.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 208.0,921.0 L 198.0,916.0 L 198.0,926.0 L 208.0,921.0 Z",
+            "text \"Front\" at 155.0,918.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,167.0 L 224.0,167.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,167.0 L 224.0,162.0 L 224.0,172.0 L 234.0,167.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,167.0 L 28.0,162.0 L 28.0,172.0 L 18.0,167.0 Z",
+            "text \"fins 1\" at 90.0,165.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,464.0 L 224.0,464.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,464.0 L 224.0,459.0 L 224.0,469.0 L 234.0,464.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,464.0 L 28.0,459.0 L 28.0,469.0 L 18.0,464.0 Z",
+            "text \"fins 1\" at 90.0,462.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,762.0 L 224.0,762.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,762.0 L 224.0,757.0 L 224.0,767.0 L 234.0,762.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,762.0 L 28.0,757.0 L 28.0,767.0 L 18.0,762.0 Z",
+            "text \"fins 1\" at 90.0,760.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,18.0 L 468.0,18.0 L 468.0,376.0 L 252.0,376.0 Z",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 306.0,18.0 L 306.0,26.0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 414.0,18.0 L 414.0,26.0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 306.0,368.0 L 306.0,376.0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 414.0,368.0 L 414.0,376.0",
+            "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,376.5 L 468.0,376.5 L 447.0,396.0 L 273.0,396.0 Z",
+            "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 252.0,376.5 L 468.0,376.5 L 447.0,396.0 L 273.0,396.0 Z",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 402.0,386.0 L 432.0,386.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 442.0,386.0 L 432.0,381.0 L 432.0,391.0 L 442.0,386.0 Z",
+            "text \"Front\" at 389.0,383.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,63.0 L 458.0,63.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,63.0 L 458.0,58.0 L 458.0,68.0 L 468.0,63.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,63.0 L 262.0,58.0 L 262.0,68.0 L 252.0,63.0 Z",
+            "text \"fins 2\" at 324.0,61.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,152.0 L 458.0,152.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,152.0 L 458.0,147.0 L 458.0,157.0 L 468.0,152.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,152.0 L 262.0,147.0 L 262.0,157.0 L 252.0,152.0 Z",
+            "text \"fins 2\" at 324.0,150.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,242.0 L 458.0,242.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,242.0 L 458.0,237.0 L 458.0,247.0 L 468.0,242.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,242.0 L 262.0,237.0 L 262.0,247.0 L 252.0,242.0 Z",
+            "text \"fins 2\" at 324.0,240.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 262.0,331.0 L 458.0,331.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 468.0,331.0 L 458.0,326.0 L 458.0,336.0 L 468.0,331.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 252.0,331.0 L 262.0,326.0 L 262.0,336.0 L 252.0,331.0 Z",
+            "text \"fins 2\" at 324.0,329.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,393.0 L 234.0,393.0 L 234.0,1019.0 L 18.0,1019.0 Z",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,393.0 L 72.0,401.0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,393.0 L 180.0,401.0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 72.0,1011.0 L 72.0,1019.0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 180.0,1011.0 L 180.0,1019.0",
+            "draw w=1.0 cap=2 join=2 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,1019.5 L 234.0,1019.5 L 213.0,1039.0 L 39.0,1039.0 Z",
+            "fill w=1.0 cap=2 join=0 miter=10.0 color=220,220,220 wind=EVEN_ODD : M 18.0,1019.5 L 234.0,1019.5 L 213.0,1039.0 L 39.0,1039.0 Z",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 168.0,1029.0 L 198.0,1029.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 208.0,1029.0 L 198.0,1024.0 L 198.0,1034.0 L 208.0,1029.0 Z",
+            "text \"Front\" at 155.0,1026.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,456.0 L 224.0,456.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,456.0 L 224.0,451.0 L 224.0,461.0 L 234.0,456.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,456.0 L 28.0,451.0 L 28.0,461.0 L 18.0,456.0 Z",
+            "text \"fins 3\" at 90.0,454.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,581.0 L 224.0,581.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,581.0 L 224.0,576.0 L 224.0,586.0 L 234.0,581.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,581.0 L 28.0,576.0 L 28.0,586.0 L 18.0,581.0 Z",
+            "text \"fins 3\" at 90.0,579.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,706.0 L 224.0,706.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,706.0 L 224.0,701.0 L 224.0,711.0 L 234.0,706.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,706.0 L 28.0,701.0 L 28.0,711.0 L 18.0,706.0 Z",
+            "text \"fins 3\" at 90.0,704.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,831.0 L 224.0,831.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,831.0 L 224.0,826.0 L 224.0,836.0 L 234.0,831.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,831.0 L 28.0,826.0 L 28.0,836.0 L 18.0,831.0 Z",
+            "text \"fins 3\" at 90.0,829.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0",
+            "line w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 28.0,956.0 L 224.0,956.0",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 234.0,956.0 L 224.0,951.0 L 224.0,961.0 L 234.0,956.0 Z",
+            "fillPolygon w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=EVEN_ODD : M 18.0,956.0 L 28.0,951.0 L 28.0,961.0 L 18.0,956.0 Z",
+            "text \"fins 3\" at 90.0,954.0 align=LEFT/BASELINE rad=0.0 font=Dialog/0/12.0 color=0,0,0"
+          ]
+        }
+      }
+    }
+  ],
+  "layouts": [
+    {
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "pageWidth": 612.0,
+      "pageHeight": 792.0,
+      "parts": [
+        {"kind":"FIN_SET","name":"fins 1","width":142,"height":86},
+        {"kind":"FIN_SET","name":"fins 2","width":142,"height":86},
+        {"kind":"FIN_SET","name":"fins 3","width":142,"height":86},
+        {"kind":"FIN_MARKING_GUIDE","name":"","width":486,"height":1613},
+        {"kind":"RULE","name":"","width":176,"height":176}
+      ],
+      "sections": [
+        {
+          "item": "NOSE_CONE_TEMPLATE",
+          "pages": []
+        },
+        {
+          "item": "TRANSITION_TEMPLATE",
+          "pages": []
+        },
+        {
+          "item": "CENTERING_RING_TEMPLATE",
+          "pages": []
+        },
+        {
+          "item": "FIN_TEMPLATE",
+          "pages": []
+        },
+        {
+          "item": "FIN_MARKING_GUIDE",
+          "pages": [
+            {
+              "kind": "TILE",
+              "placements": [
+                {
+                  "part": 3,
+                  "x": 21,
+                  "y": 21,
+                  "crop": [0,0,511,750]
+                }
+              ]
+            },
+            {
+              "kind": "TILE",
+              "placements": [
+                {
+                  "part": 3,
+                  "x": 21,
+                  "y": -729,
+                  "crop": [0,750,511,750]
+                }
+              ]
+            },
+            {
+              "kind": "TILE",
+              "placements": [
+                {
+                  "part": 3,
+                  "x": 21,
+                  "y": -1479,
+                  "crop": [0,1500,511,138]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "item": null,
+          "pages": [
+            {
+              "kind": "PAGE_FIT",
+              "placements": [
+                {"part":4,"x":21,"y":21},
+                {"part":0,"x":218,"y":21},
+                {"part":1,"x":381,"y":21},
+                {"part":2,"x":21,"y":239}
+              ]
+            }
+          ]
+        }
+      ],
+      "pageCount": 4,
+      "java": {
+        "paper": "LETTER",
+        "orientation": "PORTRAIT",
+        "pageWidth": 612.0,
+        "pageHeight": 792.0,
+        "parts": [
+          {"kind":"FIN_SET","name":"fins 1","width":142,"height":86},
+          {"kind":"FIN_SET","name":"fins 2","width":142,"height":86},
+          {"kind":"FIN_SET","name":"fins 3","width":142,"height":86},
+          {"kind":"FIN_MARKING_GUIDE","name":"","width":486,"height":1549},
+          {"kind":"RULE","name":"","width":176,"height":176}
+        ],
+        "sections": [
+          {
+            "item": "NOSE_CONE_TEMPLATE",
+            "pages": []
+          },
+          {
+            "item": "TRANSITION_TEMPLATE",
+            "pages": []
+          },
+          {
+            "item": "CENTERING_RING_TEMPLATE",
+            "pages": []
+          },
+          {
+            "item": "FIN_TEMPLATE",
+            "pages": []
+          },
+          {
+            "item": "FIN_MARKING_GUIDE",
+            "pages": [
+              {
+                "kind": "TILE",
+                "placements": [
+                  {
+                    "part": 3,
+                    "x": 21,
+                    "y": 21,
+                    "crop": [0,0,511,750]
+                  }
+                ]
+              },
+              {
+                "kind": "TILE",
+                "placements": [
+                  {
+                    "part": 3,
+                    "x": 21,
+                    "y": -729,
+                    "crop": [0,750,511,750]
+                  }
+                ]
+              },
+              {
+                "kind": "TILE",
+                "placements": [
+                  {
+                    "part": 3,
+                    "x": 21,
+                    "y": -1479,
+                    "crop": [0,1500,511,74]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "item": null,
+            "pages": [
+              {
+                "kind": "PAGE_FIT",
+                "placements": [
+                  {"part":4,"x":21,"y":21},
+                  {"part":0,"x":218,"y":21},
+                  {"part":1,"x":381,"y":21},
+                  {"part":2,"x":21,"y":239}
+                ]
+              }
+            ]
+          }
+        ],
+        "pageCount": 4
+      }
+    }
+  ],
+  "toolFixes": [
+    {
+      "bug": "193",
+      "values": ["/parts/3","/layouts/0"]
+    }
+  ]
+}

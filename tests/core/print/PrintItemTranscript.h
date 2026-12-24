@@ -16,6 +16,15 @@
 // from, the transcript's position plus awtWidth and minus awtHeight / 2). Coordinates and stroke
 // widths (floats) are printed with at most 4 decimals, so they match within kTranscriptTolerance;
 // integers and the colour match exactly.
+//
+// The golden family print-templates (tools/openrocket-print, PrintTemplatesGoldens.h) writes the
+// same calls at full precision (Double.toString()) with four more fields, each compared where a
+// line has it: "miter=" a STROKE's miter limit, "wind=EVEN_ODD" or "wind=NON_ZERO" a shape's
+// winding rule (compared for a FILL, whose cover it decides), "rad=" a text's rotation in radians
+// (in place of "rot="), and "align=<LEFT|RIGHT>/<BASELINE|HALF_LINE_BELOW>" a text's alignments,
+// whose "at" is then the anchor, the item's origin, without AWT metrics:
+//   draw w=1.0 cap=2 join=0 miter=10.0 color=0,0,0 wind=NON_ZERO : M 0.5669291700347401,... Z
+//   text "Front" at 151.0,1013.0 align=RIGHT/HALF_LINE_BELOW rad=0.0 font=sanserif/0/12.0 ...
 
 #include <span>
 #include <string_view>

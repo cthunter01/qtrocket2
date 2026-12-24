@@ -1,0 +1,219 @@
+{
+  "family": "print-templates",
+  "openrocket": {
+    "commit": "5f164fd0e05d6e188857b0185601293b7a6e9eaf",
+    "buildVersion": "26.xx-SNAPSHOT-5f164fd0e",
+    "dirty": false
+  },
+  "constants": {"pointsPerMetre":2834.6456664,"pageFitMargin":21,"printedX":100,"printedY":50},
+  "papers": [
+    {"name":"A1","width":1684.0,"height":2384.0},
+    {"name":"A2","width":1191.0,"height":1684.0},
+    {"name":"A3","width":842.0,"height":1191.0},
+    {"name":"A4","width":595.0,"height":842.0},
+    {"name":"A5","width":420.0,"height":595.0},
+    {"name":"ANSI_D","width":1584.0,"height":2448.0},
+    {"name":"ANSI_C","width":1224.0,"height":1584.0},
+    {"name":"TABLOID","width":792.0,"height":1224.0},
+    {"name":"LEGAL","width":612.0,"height":1008.0},
+    {"name":"LETTER","width":612.0,"height":792.0}
+  ],
+  "toolFixes": [
+    {
+      "bug": "192",
+      "source": "FinMarkingGuide.java:116-154 (init)",
+      "java": "Each fin set, tube fin set, launch lug and rail button goes on the guide of the last body tube met in the rocket's pre-order, not on its own: in 'Parallel booster staging' the booster tube's guide carries the sustainer's fins and rail button and the sustainer has none; in 'Pods--airframes and winglets' the vertical stabilizer is on 'Pod body'.",
+      "qtrocket": "Each goes on the guide of its nearest ancestor body tube; one with no body tube above it (fins on a nose cone or a transition) gets no guide.",
+      "rule": "The guides are the body tubes that carry such a component, in the tubes' pre-order; each lists them in pre-order (FixedFinMarkingGuide.fixedInit())."
+    },
+    {
+      "bug": "193",
+      "source": "FinMarkingGuide.java:474-479 (paintFinMarkingGuide) and :137-156 (init)",
+      "java": "The next row of guides starts below the row's second guide (y += its circumference + 18), so a taller first guide is overlapped and every row overlaps the 'Front' tabs above it; the size counts (int) toPoints(R * 2 pi) + 18 per row, without the paper allowance, the rounding up and the tab, and counts tubes without fins.",
+      "qtrocket": "A row is as tall as its tallest guide with its 20-point 'Front' tab, the next row 18 points below it; the height is the last row's bottom plus 18, or 0 when no guide is drawn.",
+      "rule": "Per drawn guide (a tube whose list has a fin set or tube fin set): rowHeight = max(rowHeight, length + 20), length = (int) ceil(toPoints((R + 0.1 mm) * 2 pi)); every second guide y += rowHeight + 18 and rowHeight = 0; height = 0 without a drawn guide, else y after an even count, else y + rowHeight + 18 (y starting at 18)."
+    },
+    {
+      "bug": "194",
+      "source": "FinMarkingGuideStrategy.java:66-82 and :107-114 (render, printOnOnePage)",
+      "java": "A rocket without fins (or whose body tubes carry only launch lugs or rail buttons) gets a blank page for its fin marking guide.",
+      "qtrocket": "A guide that draws nothing gets no page.",
+      "rule": "The guide whose width or height is not positive is neither printed on a page nor tiled (TemplateLayoutDriver.renderFinMarkingGuide()); the rule is still added."
+    },
+    {
+      "bug": "195",
+      "source": "PrintableNoseCone.java:44-48 and :74-80 (init, translate)",
+      "java": "A nose cone whose shoulder is wider than the cone is drawn at x = (int) toPoints(overhang) + 21 from the page's edge, wherever its place on the page.",
+      "qtrocket": "It is drawn at its own place, moved right by the overhang alone.",
+      "rule": "xOffset = (int) toPoints(shoulder radius - radius); translate(offsetX + xOffset, offsetY)."
+    },
+    {
+      "bug": "196",
+      "source": "PrintableNoseCone.java:39-50 (init)",
+      "java": "A flipped nose cone (a tail cone) has its shoulder at the fore end, which the size does not count: the shoulder is drawn above its place.",
+      "qtrocket": "The fore shoulder counts as the aft one does, and the drawing moves down by its length.",
+      "rule": "The shoulder radius is the larger of the aft and fore shoulders' (the fore one when the aft one is smaller); the height is (int) toPoints(length + aft shoulder length + fore shoulder length) + 4; yOffset = fore shoulder length * toPoints(1); translate(x, offsetY + yOffset)."
+    },
+    {
+      "bug": "197",
+      "source": "PrintableCenteringRing.java:50-56 (the constructor of a single mount)",
+      "java": "A ring whose only motor mount is a single tube off the axis gets its hole at its centre, with the ring's inner radius.",
+      "qtrocket": "The hole is where the tube is, with the tube's outer radius.",
+      "rule": "A single mount whose radial shift (y or z) is not 0 takes the cluster branch: its cluster points with x its outer radius."
+    },
+    {
+      "bug": "198",
+      "source": "CenteringRingStrategy.java:89-102 (overlaps)",
+      "java": "A ring finds a sibling inner tube only when one of the ring's ends lies within the tube: a ring longer than the tube it encloses finds no mount, and a cluster's holes are lost.",
+      "qtrocket": "A ring supports every sibling inner tube that overlaps it along the axis.",
+      "rule": "overlaps() is crTop <= mmBottom && crBottom >= mmTop (TemplateLayoutDriver.overlaps())."
+    }
+  ],
+  "designs": [
+    {
+      "name": "example-3d-printable-nose-cone-and-fins",
+      "kind": "example",
+      "source": "data/examples/3D printable nose cone and fins.ork",
+      "file": "example-3d-printable-nose-cone-and-fins.json"
+    },
+    {
+      "name": "example-a-simple-model-rocket",
+      "kind": "example",
+      "source": "data/examples/A simple model rocket.ork",
+      "file": "example-a-simple-model-rocket.json"
+    },
+    {
+      "name": "example-arc-payload-rocket",
+      "kind": "example",
+      "source": "data/examples/ARC payload rocket.ork",
+      "file": "example-arc-payload-rocket.json"
+    },
+    {
+      "name": "example-airstart-timing",
+      "kind": "example",
+      "source": "data/examples/Airstart timing.ork",
+      "file": "example-airstart-timing.json"
+    },
+    {
+      "name": "example-chute-release",
+      "kind": "example",
+      "source": "data/examples/Chute release.ork",
+      "file": "example-chute-release.json"
+    },
+    {
+      "name": "example-clustered-motors",
+      "kind": "example",
+      "source": "data/examples/Clustered motors.ork",
+      "file": "example-clustered-motors.json"
+    },
+    {
+      "name": "example-deployable-payload",
+      "kind": "example",
+      "source": "data/examples/Deployable payload.ork",
+      "file": "example-deployable-payload.json"
+    },
+    {
+      "name": "example-dual-parachute-deployment",
+      "kind": "example",
+      "source": "data/examples/Dual parachute deployment.ork",
+      "file": "example-dual-parachute-deployment.json"
+    },
+    {
+      "name": "example-parallel-booster-staging",
+      "kind": "example",
+      "source": "data/examples/Parallel booster staging.ork",
+      "file": "example-parallel-booster-staging.json"
+    },
+    {
+      "name": "example-pods-airframes-and-winglets",
+      "kind": "example",
+      "source": "data/examples/Pods--airframes and winglets.ork",
+      "file": "example-pods-airframes-and-winglets.json"
+    },
+    {
+      "name": "example-pods-powered-with-recovery-deployment",
+      "kind": "example",
+      "source": "data/examples/Pods--powered with recovery deployment.ork",
+      "file": "example-pods-powered-with-recovery-deployment.json"
+    },
+    {
+      "name": "example-simulation-extensions",
+      "kind": "example",
+      "source": "data/examples/Simulation extensions.ork",
+      "file": "example-simulation-extensions.json"
+    },
+    {
+      "name": "example-simulation-scripting",
+      "kind": "example",
+      "source": "data/examples/Simulation scripting.ork",
+      "file": "example-simulation-scripting.json"
+    },
+    {
+      "name": "example-three-stage-low-power-rocket",
+      "kind": "example",
+      "source": "data/examples/Three stage low power rocket.ork",
+      "file": "example-three-stage-low-power-rocket.json"
+    },
+    {
+      "name": "example-tube-fin-rocket",
+      "kind": "example",
+      "source": "data/examples/Tube fin rocket.ork",
+      "file": "example-tube-fin-rocket.json"
+    },
+    {
+      "name": "example-two-stage-high-power-rocket",
+      "kind": "example",
+      "source": "data/examples/Two stage high power rocket.ork",
+      "file": "example-two-stage-high-power-rocket.json"
+    },
+    {
+      "name": "edge-nosecones",
+      "kind": "synthetic",
+      "source": "tests/data/goldens/print/print-templates/designs/edge-nosecones.ork",
+      "about": "nose cones: a plain one, one whose shoulder is wider than the cone (bug 195) and a flipped one, a tail cone with a fore shoulder (bug 196); no fins (bug 194)",
+      "file": "edge-nosecones.json"
+    },
+    {
+      "name": "edge-transitions",
+      "kind": "synthetic",
+      "source": "tests/data/goldens/print/print-templates/designs/edge-transitions.ork",
+      "about": "transitions: equal radii (size 0 x 35, nothing drawn), steep (theta >= 270), medium (180 <= theta < 270), a boattail and a pointed one; no fins (bug 194)",
+      "file": "edge-transitions.json"
+    },
+    {
+      "name": "edge-fins",
+      "kind": "synthetic",
+      "source": "tests/data/goldens/print/print-templates/designs/edge-fins.ork",
+      "about": "canted trapezoidal fins with a tab, a launch lug and a rail button on one tube, tube fins on another",
+      "file": "edge-fins.json"
+    },
+    {
+      "name": "edge-rings",
+      "kind": "synthetic",
+      "source": "tests/data/goldens/print/print-templates/designs/edge-rings.ork",
+      "about": "centering rings: a clustered mount, a split cluster of two mounts, a single mount off the axis (bug 197) and a ring longer than the mount it encloses (bug 198); no fins (bug 194)",
+      "file": "edge-rings.json"
+    },
+    {
+      "name": "fmg-three-tubes",
+      "kind": "synthetic",
+      "source": "tests/data/goldens/print/print-templates/designs/fmg-three-tubes.ork",
+      "about": "three finned tubes, the first wider than the second: the third guide's row (bug 193)",
+      "file": "fmg-three-tubes.json"
+    },
+    {
+      "name": "fmg-attachments",
+      "kind": "synthetic",
+      "source": "tests/data/goldens/print/print-templates/designs/fmg-attachments.ork",
+      "about": "a tube with a lug alone, a pod's finned body inside a finned tube with a rail button, negatively canted fins, a single fin and fins on a transition (bug 192)",
+      "file": "fmg-attachments.json"
+    },
+    {
+      "name": "big-parts",
+      "kind": "synthetic",
+      "source": "tests/data/goldens/print/print-templates/designs/big-parts.ork",
+      "about": "a fin set and a fin marking guide too large for a page: their tiles",
+      "file": "big-parts.json"
+    }
+  ]
+}
