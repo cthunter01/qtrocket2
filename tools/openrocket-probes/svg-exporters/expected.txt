@@ -1,0 +1,158 @@
+BOUNDS tube: width 0.26 height 0.05 maxAbsY 0.025
+-- tube (568 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="50.100mm" version="1.1" viewBox="9.950 9.950 260.100 50.100" width="260.100mm">\n
+    <path d="M10.000,60.000 L210.000,60.000 L210.000,10.000 L10.000,10.000 L10.000,60.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <circle cx="245.000" cy="35.000" fill="none" r="25.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <circle cx="245.000" cy="35.000" fill="none" r="24.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+</svg>\n
+
+-- tube-crosshair (834 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="50.100mm" version="1.1" viewBox="9.950 9.950 260.100 50.100" width="260.100mm">\n
+    <path d="M10.000,60.000 L210.000,60.000 L210.000,10.000 L10.000,10.000 L10.000,60.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <circle cx="245.000" cy="35.000" fill="none" r="25.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <circle cx="245.000" cy="35.000" fill="none" r="24.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="244.000" x2="246.000" y1="35.000" y2="35.000"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="245.000" x2="245.000" y1="34.000" y2="36.000"/>\n
+</svg>\n
+
+-- lug-crosshair-minimum (811 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="1.100mm" version="1.1" viewBox="-0.050 -0.550 41.100 1.100" width="41.100mm">\n
+    <path d="M0.000,0.500 L30.000,0.500 L30.000,-0.500 L0.000,-0.500 L0.000,0.500 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <circle cx="40.500" cy="0.000" fill="none" r="0.500" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <circle cx="40.500" cy="0.000" fill="none" r="0.400" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="40.000" x2="41.000" y1="0.000" y2="0.000"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="40.500" x2="40.500" y1="-0.500" y2="0.500"/>\n
+</svg>\n
+
+-- tube-crosshair-maximum (842 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="200.100mm" version="1.1" viewBox="-0.050 -100.050 510.100 200.100" width="510.100mm">\n
+    <path d="M0.000,100.000 L300.000,100.000 L300.000,-100.000 L0.000,-100.000 L0.000,100.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <circle cx="410.000" cy="0.000" fill="none" r="100.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <circle cx="410.000" cy="0.000" fill="none" r="98.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="360.000" x2="460.000" y1="0.000" y2="0.000"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="410.000" x2="410.000" y1="-50.000" y2="50.000"/>\n
+</svg>\n
+
+filled-lug: inner radius 0.0
+-- filled-lug (454 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="10.100mm" version="1.1" viewBox="-0.050 -5.050 60.100 10.100" width="60.100mm">\n
+    <path d="M0.000,5.000 L40.000,5.000 L40.000,-5.000 L0.000,-5.000 L0.000,5.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <circle cx="55.000" cy="0.000" fill="none" r="5.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+</svg>\n
+
+filled-body-tube: inner radius 0.0
+-- filled-body-tube (466 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="40.100mm" version="1.1" viewBox="-0.050 -20.050 150.100 40.100" width="150.100mm">\n
+    <path d="M0.000,20.000 L100.000,20.000 L100.000,-20.000 L0.000,-20.000 L0.000,20.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <circle cx="130.000" cy="0.000" fill="none" r="20.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+</svg>\n
+
+bulkhead: inner radius 0.0
+-- bulkhead (459 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="40.100mm" version="1.1" viewBox="-0.050 -20.050 55.100 40.100" width="55.100mm">\n
+    <path d="M0.000,20.000 L5.000,20.000 L5.000,-20.000 L0.000,-20.000 L0.000,20.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <circle cx="35.000" cy="0.000" fill="none" r="20.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+</svg>\n
+
+-- body-tube-profile (367 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="100.100mm" version="1.1" viewBox="9.950 9.950 200.100 100.100" width="200.100mm">\n
+    <path d="M10.000,110.000 L210.000,110.000 L210.000,10.000 L10.000,10.000 L10.000,110.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+</svg>\n
+
+BOUNDS transition-shoulders: width 0.042 height 0.03 maxAbsY 0.015
+-- transition-shoulders (3567 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="30.100mm" version="1.1" viewBox="19.950 4.950 42.100 30.100" width="42.100mm">\n
+    <path d="M30.000,30.000 L30.200,30.050 L30.400,30.100 L30.600,30.150 L30.800,30.200 L31.000,30.250 L31.200,30.300 L31.400,30.350 L31.600,30.400 L31.800,30.450 L32.000,30.500 L32.200,30.550 L32.400,30.600 L32.600,30.650 L32.800,30.700 L33.000,30.750 L33.200,30.800 L33.400,30.850 L33.600,30.900 L33.800,30.950 L34.000,31.000 L34.200,31.050 L34.400,31.100 L34.600,31.150 L34.800,31.200 L35.000,31.250 L35.200,31.300 L35.400,31.350 L35.600,31.400 L35.800,31.450 L36.000,31.500 L36.200,31.550 L36.400,31.600 L36.600,31.650 L36.800,31.700 L37.000,31.750 L37.200,31.800 L37.400,31.850 L37.600,31.900 L37.800,31.950 L38.000,32.000 L38.200,32.050 L38.400,32.100 L38.600,32.150 L38.800,32.200 L39.000,32.250 L39.200,32.300 L39.400,32.350 L39.600,32.400 L39.800,32.450 L40.000,32.500 L40.200,32.550 L40.400,32.600 L40.600,32.650 L40.800,32.700 L41.000,32.750 L41.200,32.800 L41.400,32.850 L41.600,32.900 L41.800,32.950 L42.000,33.000 L42.200,33.050 L42.400,33.100 L42.600,33.150 L42.800,33.200 L43.000,33.250 L43.200,33.300 L43.400,33.350 L43.600,33.400 L43.800,33.450 L44.000,33.500 L44.200,33.550 L44.400,33.600 L44.600,33.650 L44.800,33.700 L45.000,33.750 L45.200,33.800 L45.400,33.850 L45.600,33.900 L45.800,33.950 L46.000,34.000 L46.200,34.050 L46.400,34.100 L46.600,34.150 L46.800,34.200 L47.000,34.250 L47.200,34.300 L47.400,34.350 L47.600,34.400 L47.800,34.450 L48.000,34.500 L48.200,34.550 L48.400,34.600 L48.600,34.650 L48.800,34.700 L49.000,34.750 L49.200,34.800 L49.400,34.850 L49.600,34.900 L49.800,34.950 L50.000,35.000 L50.000,5.000 L49.800,5.050 L49.600,5.100 L49.400,5.150 L49.200,5.200 L49.000,5.250 L48.800,5.300 L48.600,5.350 L48.400,5.400 L48.200,5.450 L48.000,5.500 L47.800,5.550 L47.600,5.600 L47.400,5.650 L47.200,5.700 L47.000,5.750 L46.800,5.800 L46.600,5.850 L46.400,5.900 L46.200,5.950 L46.000,6.000 L45.800,6.050 L45.600,6.100 L45.400,6.150 L45.200,6.200 L45.000,6.250 L44.800,6.300 L44.600,6.350 L44.400,6.400 L44.200,6.450 L44.000,6.500 L43.800,6.550 L43.600,6.600 L43.400,6.650 L43.200,6.700 L43.000,6.750 L42.800,6.800 L42.600,6.850 L42.400,6.900 L42.200,6.950 L42.000,7.000 L41.800,7.050 L41.600,7.100 L41.400,7.150 L41.200,7.200 L41.000,7.250 L40.800,7.300 L40.600,7.350 L40.400,7.400 L40.200,7.450 L40.000,7.500 L39.800,7.550 L39.600,7.600 L39.400,7.650 L39.200,7.700 L39.000,7.750 L38.800,7.800 L38.600,7.850 L38.400,7.900 L38.200,7.950 L38.000,8.000 L37.800,8.050 L37.600,8.100 L37.400,8.150 L37.200,8.200 L37.000,8.250 L36.800,8.300 L36.600,8.350 L36.400,8.400 L36.200,8.450 L36.000,8.500 L35.800,8.550 L35.600,8.600 L35.400,8.650 L35.200,8.700 L35.000,8.750 L34.800,8.800 L34.600,8.850 L34.400,8.900 L34.200,8.950 L34.000,9.000 L33.800,9.050 L33.600,9.100 L33.400,9.150 L33.200,9.200 L33.000,9.250 L32.800,9.300 L32.600,9.350 L32.400,9.400 L32.200,9.450 L32.000,9.500 L31.800,9.550 L31.600,9.600 L31.400,9.650 L31.200,9.700 L31.000,9.750 L30.800,9.800 L30.600,9.850 L30.400,9.900 L30.200,9.950 L30.000,10.000 L30.000,30.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <path d="M20.000,29.000 L30.000,29.000 L30.000,11.000 L20.000,11.000 L20.000,29.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <path d="M50.000,34.000 L62.000,34.000 L62.000,6.000 L50.000,6.000 L50.000,34.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+</svg>\n
+
+tail-cone: fore radius 0.02 aft radius 0.0 fore shoulder 0.01/0.019 aft shoulder 0.0/0.0
+BOUNDS tail-cone: width 0.04 height 0.04 maxAbsY 0.02
+-- tail-cone (3471 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="40.100mm" version="1.1" viewBox="9.950 4.950 40.100 40.100" width="40.100mm">\n
+    <path d="M20.000,45.000 L20.300,44.800 L20.600,44.600 L20.900,44.400 L21.200,44.200 L21.500,44.000 L21.800,43.800 L22.100,43.600 L22.400,43.400 L22.700,43.200 L23.000,43.000 L23.300,42.800 L23.600,42.600 L23.900,42.400 L24.200,42.200 L24.500,42.000 L24.800,41.800 L25.100,41.600 L25.400,41.400 L25.700,41.200 L26.000,41.000 L26.300,40.800 L26.600,40.600 L26.900,40.400 L27.200,40.200 L27.500,40.000 L27.800,39.800 L28.100,39.600 L28.400,39.400 L28.700,39.200 L29.000,39.000 L29.300,38.800 L29.600,38.600 L29.900,38.400 L30.200,38.200 L30.500,38.000 L30.800,37.800 L31.100,37.600 L31.400,37.400 L31.700,37.200 L32.000,37.000 L32.300,36.800 L32.600,36.600 L32.900,36.400 L33.200,36.200 L33.500,36.000 L33.800,35.800 L34.100,35.600 L34.400,35.400 L34.700,35.200 L35.000,35.000 L35.300,34.800 L35.600,34.600 L35.900,34.400 L36.200,34.200 L36.500,34.000 L36.800,33.800 L37.100,33.600 L37.400,33.400 L37.700,33.200 L38.000,33.000 L38.300,32.800 L38.600,32.600 L38.900,32.400 L39.200,32.200 L39.500,32.000 L39.800,31.800 L40.100,31.600 L40.400,31.400 L40.700,31.200 L41.000,31.000 L41.300,30.800 L41.600,30.600 L41.900,30.400 L42.200,30.200 L42.500,30.000 L42.800,29.800 L43.100,29.600 L43.400,29.400 L43.700,29.200 L44.000,29.000 L44.300,28.800 L44.600,28.600 L44.900,28.400 L45.200,28.200 L45.500,28.000 L45.800,27.800 L46.100,27.600 L46.400,27.400 L46.700,27.200 L47.000,27.000 L47.300,26.800 L47.600,26.600 L47.900,26.400 L48.200,26.200 L48.500,26.000 L48.800,25.800 L49.100,25.600 L49.400,25.400 L49.700,25.200 L50.000,25.000 L50.000,25.000 L49.700,24.800 L49.400,24.600 L49.100,24.400 L48.800,24.200 L48.500,24.000 L48.200,23.800 L47.900,23.600 L47.600,23.400 L47.300,23.200 L47.000,23.000 L46.700,22.800 L46.400,22.600 L46.100,22.400 L45.800,22.200 L45.500,22.000 L45.200,21.800 L44.900,21.600 L44.600,21.400 L44.300,21.200 L44.000,21.000 L43.700,20.800 L43.400,20.600 L43.100,20.400 L42.800,20.200 L42.500,20.000 L42.200,19.800 L41.900,19.600 L41.600,19.400 L41.300,19.200 L41.000,19.000 L40.700,18.800 L40.400,18.600 L40.100,18.400 L39.800,18.200 L39.500,18.000 L39.200,17.800 L38.900,17.600 L38.600,17.400 L38.300,17.200 L38.000,17.000 L37.700,16.800 L37.400,16.600 L37.100,16.400 L36.800,16.200 L36.500,16.000 L36.200,15.800 L35.900,15.600 L35.600,15.400 L35.300,15.200 L35.000,15.000 L34.700,14.800 L34.400,14.600 L34.100,14.400 L33.800,14.200 L33.500,14.000 L33.200,13.800 L32.900,13.600 L32.600,13.400 L32.300,13.200 L32.000,13.000 L31.700,12.800 L31.400,12.600 L31.100,12.400 L30.800,12.200 L30.500,12.000 L30.200,11.800 L29.900,11.600 L29.600,11.400 L29.300,11.200 L29.000,11.000 L28.700,10.800 L28.400,10.600 L28.100,10.400 L27.800,10.200 L27.500,10.000 L27.200,9.800 L26.900,9.600 L26.600,9.400 L26.300,9.200 L26.000,9.000 L25.700,8.800 L25.400,8.600 L25.100,8.400 L24.800,8.200 L24.500,8.000 L24.200,7.800 L23.900,7.600 L23.600,7.400 L23.300,7.200 L23.000,7.000 L22.700,6.800 L22.400,6.600 L22.100,6.400 L21.800,6.200 L21.500,6.000 L21.200,5.800 L20.900,5.600 L20.600,5.400 L20.300,5.200 L20.000,5.000 L20.000,45.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <path d="M10.000,44.000 L20.000,44.000 L20.000,6.000 L10.000,6.000 L10.000,44.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+</svg>\n
+
+SEGMENTS conical nose cone of length 0.02: 203 points
+SEGMENTS conical nose cone of length 0.0499: 203 points
+SEGMENTS conical nose cone of length 0.05: 203 points
+SEGMENTS conical nose cone of length 0.0501: 205 points
+SEGMENTS conical nose cone of length 0.1: 403 points
+SEGMENTS conical nose cone of length 0.25: 1003 points
+SEGMENTS conical nose cone of length 0.2501: 1003 points
+SEGMENTS conical nose cone of length 1.0: 1003 points
+fin-tab-inside: tab offset 0.01 beyond false fin front (0.25000,0.02500,0.00000)
+BOUNDS fin-tab-inside: width 0.05 height 0.05 minX 0.0 minY -0.01
+-- fin-tab-inside (416 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="50.100mm" version="1.1" viewBox="-0.050 -10.050 50.100 50.100" width="50.100mm">\n
+    <path d="M0.000,0.000 L20.000,40.000 L50.000,40.000 L50.000,0.000 L30.000,0.000 L30.000,-10.000 L10.000,-10.000 L10.000,0.000 L0.000,0.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+</svg>\n
+
+fin-tab-beyond: tab offset 0.07 beyond true fin front (0.25000,0.02500,0.00000)
+BOUNDS fin-tab-beyond: width 0.34 height 0.04 minX 0.0 minY 0.0
+-- fin-tab-beyond (546 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="40.100mm" version="1.1" viewBox="-0.050 -0.050 340.100 40.100" width="340.100mm">\n
+    <path d="M0.000,0.000 L20.000,40.000 L50.000,40.000 L50.000,0.000 L50.000,0.000 L0.000,0.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <path d="M320.000,25.000 L320.000,15.000 L340.000,15.000 L340.000,25.000 L320.000,25.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+</svg>\n
+
+BOUNDS rail-button: width 0.0097 height 0.0097 minX -0.00485 minY 0.0
+-- rail-button (686 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="9.800mm" version="1.1" viewBox="5.100 19.950 9.800 9.800" width="9.800mm">\n
+    <path d="M5.150,20.000 L14.850,20.000 L14.850,22.000 L5.150,22.000 L5.150,20.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <path d="M6.000,22.000 L14.000,22.000 L14.000,27.700 L6.000,27.700 L6.000,22.000 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+    <path d="M5.150,27.700 L14.850,27.700 L14.850,29.700 L5.150,29.700 L5.150,27.700 Z" fill="none" stroke="rgb(0,0,0)" stroke-linecap="square" stroke-width="0.100"/>\n
+</svg>\n
+
+-- ring-holes-crosshair (1279 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="80.100mm" version="1.1" viewBox="9.950 19.950 80.100 80.100" width="80.100mm">\n
+    <circle cx="50.000" cy="60.000" fill="none" r="40.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="49.000" x2="51.000" y1="60.000" y2="60.000"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="50.000" x2="50.000" y1="59.000" y2="61.000"/>\n
+    <circle cx="60.000" cy="55.000" fill="none" r="0.300" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="59.500" x2="60.500" y1="55.000" y2="55.000"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="60.000" x2="60.000" y1="54.500" y2="55.500"/>\n
+    <circle cx="30.000" cy="60.000" fill="none" r="9.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="29.000" x2="31.000" y1="60.000" y2="60.000"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="30.000" x2="30.000" y1="59.000" y2="61.000"/>\n
+</svg>\n
+
+HOLE double-cluster: -0.009 0.0 0.009
+HOLE double-cluster: 0.009 0.0 0.009
+-- centering-ring (591 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="60.100mm" version="1.1" viewBox="-30.050 -30.050 60.100 60.100" width="60.100mm">\n
+    <circle cx="0.000" cy="0.000" fill="none" r="30.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <circle cx="0.000" cy="0.000" fill="none" r="10.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <circle cx="-9.000" cy="0.000" fill="none" r="9.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <circle cx="9.000" cy="0.000" fill="none" r="9.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+</svg>\n
+
+HOLE radial-shift: 0.005 0.003 0.004
+-- bulkhead-holes (901 bytes)
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n
+<svg xmlns="http://www.w3.org/2000/svg" height="40.100mm" version="1.1" viewBox="-20.050 -20.050 40.100 40.100" width="40.100mm">\n
+    <circle cx="0.000" cy="0.000" fill="none" r="20.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="-1.000" x2="1.000" y1="0.000" y2="0.000"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="0.000" x2="0.000" y1="-1.000" y2="1.000"/>\n
+    <circle cx="5.000" cy="3.000" fill="none" r="4.000" stroke="rgb(0,0,0)" stroke-width="0.100"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="4.000" x2="6.000" y1="3.000" y2="3.000"/>\n
+    <line stroke="rgb(128,128,128)" stroke-linecap="square" stroke-width="0.100" x1="5.000" x2="5.000" y1="2.000" y2="4.000"/>\n
+</svg>\n
+

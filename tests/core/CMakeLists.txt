@@ -29,6 +29,7 @@ add_library(QtRocket_test_support STATIC
     file/openrocket/OpenRocketSaverTestMotors.cpp
     file/preset/OrcEdgeCases.cpp
     file/preset/OrcProbeTranscript.cpp
+    file/svg/SvgExporterTestSupport.cpp
     figure/CaliperSnapPinChecks.cpp
     figure/CaliperSnapPins.cpp
     figure3d/Figure3DDesignSupport.cpp
@@ -67,6 +68,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenSettings.cpp
     goldens/GoldenSimulations.cpp
     goldens/GoldenStableSimulations.cpp
+    goldens/GoldenSvgExport.cpp
     goldens/GoldenWarnings.cpp
     goldens/LandingDispersionPins.cpp
     goldens/MaterialsPinChecks.cpp
@@ -601,6 +603,15 @@ add_executable(QtRocket_core_tests
     file/simplesax/PlainTextHandlerTests.cpp
     file/simplesax/simple_sax_bytes_tests.cpp
     file/simplesax/SimpleSaxTests.cpp
+    file/svg/FinSvgExporterTests.cpp
+    file/svg/ProfileSvgExporterTests.cpp
+    file/svg/RailButtonSvgExporterTests.cpp
+    file/svg/RingSvgExporterTests.cpp
+    file/svg/svg_exporter_test_support_tests.cpp
+    file/svg/SvgBuilderTests.cpp
+    file/svg/SvgExportOptionsTests.cpp
+    file/svg/SvgRocketPartsExporterTests.cpp
+    file/svg/TubeSvgExporterTests.cpp
     file/TipShapeCodeTests.cpp
     file/XmlScannerTests.cpp
     file/ZipArchiveTests.cpp
@@ -793,6 +804,7 @@ add_executable(QtRocket_core_tests
     goldens/simulation_golden_tests.cpp
     goldens/simulation_stable_golden_tests.cpp
     goldens/simulations_reference_golden_tests.cpp
+    goldens/svg_export_golden_tests.cpp
     goldens/SwingEntryPinTests.cpp
     goldens/test_documents_golden_tests.cpp
     goldens/test_rockets_golden_tests.cpp

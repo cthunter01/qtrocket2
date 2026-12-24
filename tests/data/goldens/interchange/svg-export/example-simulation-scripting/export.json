@@ -1,0 +1,32 @@
+{
+ "schema": "svg-export",
+ "schemaVersion": 1,
+ "input": "example-simulation-scripting",
+ "kind": "example",
+ "source": "data/examples/Simulation scripting.ork",
+ "sheets": [
+  {"options":"dialog","file":"dialog.svg","size":28745,"sha256":"2259975e5a3b5b9045d67ec9aa51fb40f23c77bff9a31269fefc38977cb158f0"},
+  {"options":"crosshair","file":"crosshair.svg","size":31636,"sha256":"c70b5cbd532c0a4966f1b1b7842c1b1b4b6bbe826f5b250064b84a66336a7987"}
+ ],
+ "singles": "dialog",
+ "offered": [
+  {"path":"/","class":"info.openrocket.core.rocketcomponent.Rocket","name":"Simulation scripting","alone":{"size":28745,"sha256":"2259975e5a3b5b9045d67ec9aa51fb40f23c77bff9a31269fefc38977cb158f0"}},
+  {"path":"/0","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Primary stage","alone":{"size":28745,"sha256":"2259975e5a3b5b9045d67ec9aa51fb40f23c77bff9a31269fefc38977cb158f0"}},
+  {"path":"/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone","alone":{"size":16874,"sha256":"8e54ac485201d8481b9dd0df689b2731590e1013421907d33173f7493cfc5514"}},
+  {"path":"/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":1862,"sha256":"d67d96a0eaf62bdbff5711dcefef7e27b3ac7faaa3f828c7e4bb4d9c5d0df6e6"}},
+  {"path":"/0/1/3","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"CONTROL","alone":{"size":482,"sha256":"80a107a7be763935659b76d31e3bd9dbd6a992dc5808af80a8867ac996f5b44d"}},
+  {"path":"/0/1/4","class":"info.openrocket.core.rocketcomponent.Bulkhead","name":"Bulkhead","alone":{"size":573,"sha256":"8d83c75f31b33d2bd40b4ffea99472048ba85028614a91e3054b4e9ef778e6d3"}},
+  {"path":"/0/1/5","class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube coupler","alone":{"size":684,"sha256":"4ebe4cf5c240fdb8ede2748a737fd6d3131189a61dcb0aa0986d673fa3067236"}},
+  {"path":"/0/2","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":1568,"sha256":"35457e13d1575767490bd64b5c4b7f702cd6c61caaf3d57cccb082514281fc0e"}},
+  {"path":"/0/2/2","class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube coupler","alone":{"size":684,"sha256":"4ebe4cf5c240fdb8ede2748a737fd6d3131189a61dcb0aa0986d673fa3067236"}},
+  {"path":"/0/2/3","class":"info.openrocket.core.rocketcomponent.Bulkhead","name":"Bulkhead","alone":{"size":573,"sha256":"e1c7b3c3389a80f4b661999d237e4747f76a6fe159496966270b48aded2665db"}},
+  {"path":"/0/3","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":8649,"sha256":"3b7a7be3cb746ffbd6dc61ef230b85130769f4c4bcfc1dafcffc7ac19ad89f23"}},
+  {"path":"/0/3/0","class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube","alone":{"size":676,"sha256":"618b9d353325d0c04c56ed2b3717d41a2cfc361c6a928fc8128b4822c9400370"}},
+  {"path":"/0/3/1","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":681,"sha256":"a5649b35045f087dec2ef5aee305103872e2ed1f8e6e94ab15a606cb2fe0938f"}},
+  {"path":"/0/3/2","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":681,"sha256":"a5649b35045f087dec2ef5aee305103872e2ed1f8e6e94ab15a606cb2fe0938f"}},
+  {"path":"/0/3/3","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":681,"sha256":"a5649b35045f087dec2ef5aee305103872e2ed1f8e6e94ab15a606cb2fe0938f"}},
+  {"path":"/0/3/4","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Main fin set #1","alone":{"size":2063,"sha256":"94a6988f42b22bd2cc694e774ae1e93d926236e49abff8c55bed3f7b8e977f2a"}},
+  {"path":"/0/3/5","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Main fin set #2","alone":{"size":2063,"sha256":"d441055db6ec4eb8835ef20cd45161700fea00e69061d58856212d1c94a7f1e8"}},
+  {"path":"/0/3/6","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Main fin set #3","alone":{"size":2063,"sha256":"af75098ae59a46b1c51ae6840bb87764b8583a4774bf25d3fa0258730d5d5d6f"}}
+ ]
+}

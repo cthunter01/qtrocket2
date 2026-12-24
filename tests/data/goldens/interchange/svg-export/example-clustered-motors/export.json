@@ -1,0 +1,28 @@
+{
+ "schema": "svg-export",
+ "schemaVersion": 1,
+ "input": "example-clustered-motors",
+ "kind": "example",
+ "source": "data/examples/Clustered motors.ork",
+ "sheets": [
+  {"options":"dialog","file":"dialog.svg","size":12418,"sha256":"90aed256b2c5d8cd5d9f23246d2c21bc0b705c5a0376f18c520b71e3d68a684b"},
+  {"options":"crosshair","file":"crosshair.svg","size":15126,"sha256":"ae84dfe68178b7a17a93086496933fc6dd8add06ed085578d5df1c175e087697"}
+ ],
+ "singles": "dialog",
+ "offered": [
+  {"path":"/","class":"info.openrocket.core.rocketcomponent.Rocket","name":"Clustered motors","alone":{"size":12418,"sha256":"90aed256b2c5d8cd5d9f23246d2c21bc0b705c5a0376f18c520b71e3d68a684b"}},
+  {"path":"/0","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","alone":{"size":12418,"sha256":"90aed256b2c5d8cd5d9f23246d2c21bc0b705c5a0376f18c520b71e3d68a684b"}},
+  {"path":"/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone","alone":{"size":6653,"sha256":"abcad6052dd8b79a07d8fdcc9dc5ac95025d8c16761ab2d365a684d848b766cb"}},
+  {"path":"/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":5947,"sha256":"3fdf5c19dad43dec5fe220362ad8a5528248267947f90c86960ada67accdf5d5"}},
+  {"path":"/0/1/0","class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Clustered Inner Tube","alone":{"size":1170,"sha256":"d27f53f2dd245e807e5d44b58f33aef61a62903e5fdb85e89118687197eee98b"}},
+  {"path":"/0/1/0/0","class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine block","alone":{"size":669,"sha256":"cf729e4ea69399df743d65c76d89985fa393213e597d82e51e9688db4beff4c5"}},
+  {"path":"/0/1/1","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":672,"sha256":"99dfe8213507cf965a012dbfe6e91c6883b03f12cf33fb4060757205823ec214"}},
+  {"path":"/0/1/2","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":672,"sha256":"99dfe8213507cf965a012dbfe6e91c6883b03f12cf33fb4060757205823ec214"}},
+  {"path":"/0/1/6","class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch lug","alone":{"size":667,"sha256":"e21d19bf6779fb6e3713bbbd5ea0c078156c785194dbdc7c016e95f83f1a16d7"}},
+  {"path":"/0/1/7","class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch lug","alone":{"size":667,"sha256":"e21d19bf6779fb6e3713bbbd5ea0c078156c785194dbdc7c016e95f83f1a16d7"}},
+  {"path":"/0/1/8","class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Pressure distribution tube","alone":{"size":691,"sha256":"616a6fba9f422a1726ee077d2ba31870afc737e2b017faaab5db54f225f596b9"}},
+  {"path":"/0/1/9","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":673,"sha256":"396c0df8fe2fd88950fce4a93ae487f3fb33756ec4debf6532aa5e50f6dfcafc"}},
+  {"path":"/0/1/10","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":673,"sha256":"396c0df8fe2fd88950fce4a93ae487f3fb33756ec4debf6532aa5e50f6dfcafc"}},
+  {"path":"/0/1/11","class":"info.openrocket.core.rocketcomponent.EllipticalFinSet","name":"Elliptical fin set","alone":{"size":893,"sha256":"c7c5b292cc485ad6b5f890cfb02ff46f12ff9680950834e69db653b426cb8212"}}
+ ]
+}

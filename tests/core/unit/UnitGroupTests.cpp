@@ -285,7 +285,10 @@ std::vector<ExpectedGroup> expectedGroups()
         {UnitGroupId::STROKE_WIDTH,
          "STROKE_WIDTH",
          "mm",
-         {{"mm", 1}, {micro + "m", 0.1}, {"mil", 0.0254}}},
+         {{"mm", 1},
+          // OpenRocket bug 190, fixed: UnitGroup.java gives 0.1 (TheStrokeWidthsMicrometre...).
+          {micro + "m", 0.001},
+          {"mil", 0.0254}}},
     };
 }
 
@@ -773,6 +776,24 @@ TEST_F(UnitGroupTest, FromStringParsesValueAndOptionalUnit)
                                  "12.5 mm km", "- 5 cm", "--5"});
     EXPECT_EQ(length.fromString("abc").error().message, "string did not match required pattern");
     EXPECT_EQ(length.fromString("12 furlong").error().message, "unknown unit furlong");
+}
+
+// OpenRocket bug 190: UnitGroup.java:340 makes the stroke width's micrometre 0.1 mm, so that
+// OpenRocket's SVG options show the default stroke of 0.1 mm as "1 um" and take 100 um for 10 mm,
+// the largest stroke. A micrometre is a thousandth of a millimetre, the group's SI unit.
+TEST_F(UnitGroupTest, TheStrokeWidthsMicrometreIsAThousandthOfAMillimetre)
+{
+    const UnitGroup& strokeWidth = unitGroup(UnitGroupId::STROKE_WIDTH);
+    const Unit*      micrometre  = strokeWidth.getUnit(std::string(kMicro) + "m");
+    ASSERT_NE(micrometre, nullptr);
+    EXPECT_EQ(micrometre->getMultiplier(), 0.001);
+    EXPECT_DOUBLE_EQ(micrometre->toUnit(0.1), 100.0);
+    EXPECT_DOUBLE_EQ(micrometre->fromUnit(100.0), 0.1);
+    EXPECT_DOUBLE_EQ(strokeWidth.fromString("250 " + std::string(kMicro) + "m").value(), 0.25);
+    // The mil, a thousandth of an inch, is 0.0254 mm, as in Java.
+    const Unit* mil = strokeWidth.getUnit("mil");
+    ASSERT_NE(mil, nullptr);
+    EXPECT_DOUBLE_EQ(mil->toUnit(0.0254), 1.0);
 }
 
 TEST_F(UnitGroupTest, FromStringMatchesUnitsAsJavasEqualsIgnoreCase)

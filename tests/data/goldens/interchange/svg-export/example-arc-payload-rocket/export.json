@@ -1,0 +1,28 @@
+{
+ "schema": "svg-export",
+ "schemaVersion": 1,
+ "input": "example-arc-payload-rocket",
+ "kind": "example",
+ "source": "data/examples/ARC payload rocket.ork",
+ "sheets": [
+  {"options":"dialog","file":"dialog.svg","size":15952,"sha256":"b4aad236b59e9c39799266ab17ddb175d9cd6741316dd6ed1bb756675774ae7c"},
+  {"options":"crosshair","file":"crosshair.svg","size":17844,"sha256":"eeea3ec213f4ba6c96eee589144d4ff8a3255113c4e202dd89bb7114f9b48079"}
+ ],
+ "singles": "dialog",
+ "offered": [
+  {"path":"/","class":"info.openrocket.core.rocketcomponent.Rocket","name":"ARC payload rocket","alone":{"size":15952,"sha256":"b4aad236b59e9c39799266ab17ddb175d9cd6741316dd6ed1bb756675774ae7c"}},
+  {"path":"/0","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Payload","alone":{"size":13025,"sha256":"b544f73b696907cf6a8d763fe74e0812f00eb363b2c4a4cb0ea5a547594112da"}},
+  {"path":"/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone","alone":{"size":11644,"sha256":"3515ef16cb3e11fca7062d1732be0924cc501c53d24ed30f2b1af56275a1ba03"}},
+  {"path":"/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":1563,"sha256":"2fa6fe5cb045aa53f357b7a255083970366907f48aa57f1d5a692dbf80dbaf8c"}},
+  {"path":"/0/1/1","class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube coupler","alone":{"size":1061,"sha256":"e41662c693b5f15f5c8cf0123d1ccaada8397ce215dc09f79133acc76b9b7d65"}},
+  {"path":"/0/1/1/0","class":"info.openrocket.core.rocketcomponent.Bulkhead","name":"Bulkhead","alone":{"size":565,"sha256":"580eb50a31d0aa7cc23dacbe9ebb7ca9f061d512c69b47aa1e9a7c2eab3eb015"}},
+  {"path":"/1","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Booster stage","alone":{"size":3127,"sha256":"89629ffad5dc0f27d28a4fd8f5268e042fa6c82db54f67ea5bc344b9bd96ef02"}},
+  {"path":"/1/0","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube","alone":{"size":3127,"sha256":"89629ffad5dc0f27d28a4fd8f5268e042fa6c82db54f67ea5bc344b9bd96ef02"}},
+  {"path":"/1/0/1","class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube","alone":{"size":676,"sha256":"212027a0c62dcc3a3ca322b79cb62b63ae269d95f1dbbf938c0371993b5b37ce"}},
+  {"path":"/1/0/2","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":673,"sha256":"6deb1233f1e34b967eedf92a34b83f440688d1fac51521e53ca2e227d2f88471"}},
+  {"path":"/1/0/3","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring","alone":{"size":673,"sha256":"6deb1233f1e34b967eedf92a34b83f440688d1fac51521e53ca2e227d2f88471"}},
+  {"path":"/1/0/4","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set #1","alone":{"size":492,"sha256":"0a7f57b78c48e072cb82667b176aebc470f85f55b12abed09104a6e8ceca4b2a"}},
+  {"path":"/1/0/5","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set #2","alone":{"size":492,"sha256":"6a36bf4b89ab46ae1b188c20f2c512b6526f00620609d97c23774d49c294a811"}},
+  {"path":"/1/0/6","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set #3","alone":{"size":492,"sha256":"91ead797a345453aac3f5a9a78e3c87d40c030eda1c82147b454a948908b3503"}}
+ ]
+}

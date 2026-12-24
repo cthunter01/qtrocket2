@@ -1,0 +1,29 @@
+{
+ "schema": "svg-export",
+ "schemaVersion": 1,
+ "input": "example-parallel-booster-staging",
+ "kind": "example",
+ "source": "data/examples/Parallel booster staging.ork",
+ "sheets": [
+  {"options":"dialog","file":"dialog.svg","size":24498,"sha256":"0b0631de219b1adf102d6561ac807e273293dd731fdcd4a4a84dfddf062c7190"},
+  {"options":"crosshair","file":"crosshair.svg","size":26161,"sha256":"251244b4e0b845dc1d83061dec3a316128de8075ca175ef6454f99ee7859bb15"}
+ ],
+ "singles": "dialog",
+ "offered": [
+  {"path":"/","class":"info.openrocket.core.rocketcomponent.Rocket","name":"Parallel booster staging","alone":{"size":24498,"sha256":"0b0631de219b1adf102d6561ac807e273293dd731fdcd4a4a84dfddf062c7190"}},
+  {"path":"/0","class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","alone":{"size":24498,"sha256":"0b0631de219b1adf102d6561ac807e273293dd731fdcd4a4a84dfddf062c7190"}},
+  {"path":"/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone","alone":{"size":16290,"sha256":"5454db18035462a4a0727d6df7565f0764a5dcbf14f0571a3ab8fe116a96476b"}},
+  {"path":"/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body Tube","alone":{"size":8390,"sha256":"7c7c18b62020b8ec7207f87f8cb9a3bc229d16148d9e0f412f0955c2a9a0cba3"}},
+  {"path":"/0/1/0","class":"info.openrocket.core.rocketcomponent.ParallelStage","name":"Booster Set","alone":{"size":6709,"sha256":"6c4567125a5ee60cdcfdb365726a7064f91541f50cd452f442330898beb24d3f"}},
+  {"path":"/0/1/0/0","class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone","alone":{"size":3604,"sha256":"18a26086987fc1d14c792ead00fa3c84e990f80eb17ee8de97289466e465da4a"}},
+  {"path":"/0/1/0/1","class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Booster Body Tube","alone":{"size":3293,"sha256":"91c80d7c4f456630babc0054228e3601671987b448c6f61f18a33f1e107e01f6"}},
+  {"path":"/0/1/0/1/0","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set","alone":{"size":489,"sha256":"69688a1aa86e8bfc41fbaf32f8116b35116c5c357fcefa6fff05a011835b9b3f"}},
+  {"path":"/0/1/0/1/1","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set","alone":{"size":489,"sha256":"69688a1aa86e8bfc41fbaf32f8116b35116c5c357fcefa6fff05a011835b9b3f"}},
+  {"path":"/0/1/0/1/2","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring","alone":{"size":673,"sha256":"74e45a6b1dcece4b3d5d2edbd5c1155ace319d3e224c3b27ef4809e90114524f"}},
+  {"path":"/0/1/0/1/3","class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring","alone":{"size":673,"sha256":"74e45a6b1dcece4b3d5d2edbd5c1155ace319d3e224c3b27ef4809e90114524f"}},
+  {"path":"/0/1/0/1/4","class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Booster Motor Tube","alone":{"size":1173,"sha256":"97e68845348ed7e726566cf9d3a65c8970f321a88bf7f4b3d3b2c6d83ebbd3f6"}},
+  {"path":"/0/1/0/1/4/0","class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine Block","alone":{"size":670,"sha256":"a956856d7a5f283993c142d9ae3f8620b06d1fb5382efbc284df10c3339698f0"}},
+  {"path":"/0/1/1","class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set","alone":{"size":489,"sha256":"69688a1aa86e8bfc41fbaf32f8116b35116c5c357fcefa6fff05a011835b9b3f"}},
+  {"path":"/0/1/4","class":"info.openrocket.core.rocketcomponent.RailButton","name":"Rail Button","alone":{"size":806,"sha256":"1f9d718ba20828a7ec8f0fc692cf4d26ea77727f254bd50b4c6a32d2b74627b1"}}
+ ]
+}
