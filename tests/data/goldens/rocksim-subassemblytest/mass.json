@@ -1,0 +1,42 @@
+{
+ "schema": "mass",
+ "schemaVersion": 1,
+ "input": "rocksim-subassemblytest",
+ "configurations": [
+  {
+   "index": 0,
+   "id": "ffffffff-f4f2-f1f0-0000-00000000162c",
+   "isDefault": true,
+   "name": "[No motors]",
+   "structure": {"mass": 2.5229892775506504, "cm": [0.11359493762317008, 6.432214116427242E-4, 0.0, 2.5229892775506504], "ixx": 0.0013341586597750191, "iyy": 0.022858127734660484, "izz": 0.022858127734660484, "longitudinalInertia": 0.022858127734660484, "rotationalInertia": 0.0013341586597750191},
+   "launch": {"mass": 2.5229892775506504, "cm": [0.11359493762317008, 6.432214116427242E-4, 0.0, 2.5229892775506504], "ixx": 0.0013341586597750191, "iyy": 0.022858127734660484, "izz": 0.022858127734660484, "longitudinalInertia": 0.022858127734660484, "rotationalInertia": 0.0013341586597750191},
+   "burnout": {"mass": 2.5229892775506504, "cm": [0.11359493762317008, 6.432214116427242E-4, 0.0, 2.5229892775506504], "ixx": 0.0013341586597750191, "iyy": 0.022858127734660484, "izz": 0.022858127734660484, "longitudinalInertia": 0.022858127734660484, "rotationalInertia": 0.0013341586597750191},
+   "motor": {"mass": 0.0, "cm": [0.0, 0.0, 0.0, 0.0], "ixx": 0.0, "iyy": 0.0, "izz": 0.0, "longitudinalInertia": 0.0, "rotationalInertia": 0.0},
+   "cmAnalysis": [
+    {"kind": "component", "path": "/0", "name": "Stage", "eachMass": 2.5229892775506504, "totalCM": [0.11359493762317008, 6.432214116427242E-4, 0.0, 2.5229892775506504]},
+    {"kind": "component", "path": "/0/0", "name": "Nose cone 1", "eachMass": 0.0235, "totalCM": [0.0635, 0.0, 0.0, 0.0235]},
+    {"kind": "component", "path": "/0/0/0", "name": "Mass object 1", "eachMass": 0.0414, "totalCM": [0.0, 0.0, 0.0, 0.0414]},
+    {"kind": "component", "path": "/0/1", "name": "Body tube 2", "eachMass": 0.011621043156168223, "totalCM": [0.12595, 0.0, 0.0, 0.011621043156168223]},
+    {"kind": "component", "path": "/0/1/0", "name": "Mass object 2", "eachMass": 0.0068, "totalCM": [0.0635, 0.0, 0.0, 0.0068]},
+    {"kind": "component", "path": "/0/1/1", "name": "Launch lug 1", "eachMass": 0.07854988986764695, "totalCM": [0.2159, 0.02066, 0.0, 0.07854988986764695]},
+    {"kind": "component", "path": "/0/1/2", "name": "Centering ring 1", "eachMass": 5.770493506912734E-4, "totalCM": [0.064135, 0.0, 0.0, 5.770493506912734E-4]},
+    {"kind": "component", "path": "/0/1/3", "name": "Tube coupler 1", "eachMass": 0.063786, "totalCM": [0.0635, 0.0, 0.0, 0.063786]},
+    {"kind": "component", "path": "/0/1/4", "name": "Fin set 1", "eachMass": 0.0025512190373104195, "totalCM": [0.15459614998402482, 0.0, 0.0, 0.0025512190373104195]},
+    {"kind": "component", "path": "/0/1/5", "name": "Fin set 2", "eachMass": 0.056459949262552794, "totalCM": [0.17357157120078498, 0.0, 0.0, 0.056459949262552794]},
+    {"kind": "component", "path": "/0/1/6", "name": "Parachute 1", "eachMass": 0.0075, "totalCM": [0.0635, 0.0, 0.0, 0.0075]},
+    {"kind": "component", "path": "/0/1/7", "name": "Streamer 1", "eachMass": 1.8917123456, "totalCM": [0.076, 0.0, 0.0, 1.8917123456]},
+    {"kind": "component", "path": "/0/1/8", "name": "Bulkhead 1", "eachMass": 0.001513846597592313, "totalCM": [0.065085, 0.0, 0.0, 0.001513846597592313]},
+    {"kind": "component", "path": "/0/1/9", "name": "Engine block 1", "eachMass": 0.0018, "totalCM": [0.0635, 0.0, 0.0, 0.0018]},
+    {"kind": "component", "path": "/0/1/10", "name": "Tube fins 1", "eachMass": 0.005171876677950416, "totalCM": [0.1016, 0.0, 0.0, 0.005171876677950416]},
+    {"kind": "component", "path": "/0/1/11", "name": "Sleeve 1", "eachMass": 0.0054, "totalCM": [0.0635, 0.0, 0.0, 0.0054]},
+    {"kind": "component", "path": "/0/2", "name": "Transition 1", "eachMass": 0.054365751822361044, "totalCM": [0.23019783497193447, 0.0, 0.0, 0.054365751822361044]},
+    {"kind": "component", "path": "/0/2/0", "name": "Mass object 3", "eachMass": 0.0085, "totalCM": [0.1884, 0.0, 0.0, 0.0085]},
+    {"kind": "component", "path": "/0/2/1", "name": "Fin set 3", "eachMass": 0.001456084714229281, "totalCM": [0.20095402429483414, 0.0, 0.0, 0.001456084714229281]},
+    {"kind": "component", "path": "/0/2/2", "name": "Fin set 4", "eachMass": 0.06421837282391521, "totalCM": [0.3071436076662508, 0.0, 0.0, 0.06421837282391521]},
+    {"kind": "component", "path": "/0/3", "name": "Transition 3", "eachMass": 0.19075573057971398, "totalCM": [0.364696818120476, 0.0, 0.0, 0.19075573057971398]},
+    {"kind": "component", "path": "/0/4", "name": "Body tube 3", "eachMass": 0.005350118060518852, "totalCM": [0.5498500000000001, 0.0, 0.0, 0.005350118060518852]},
+    {"kind": "total", "path": "/", "name": "SubAssembly Test", "eachMass": 2.5229892775506504, "totalCM": [0.11359493762317008, 6.432214116427242E-4, 0.0, 2.5229892775506504]}
+   ]
+  }
+ ]
+}

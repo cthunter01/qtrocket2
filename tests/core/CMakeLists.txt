@@ -62,6 +62,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenOptimizer.cpp
     goldens/GoldenPresets.cpp
     goldens/GoldenResaves.cpp
+    goldens/GoldenRockSim.cpp
     goldens/GoldenScaleDialog.cpp
     goldens/GoldenSettings.cpp
     goldens/GoldenSimulations.cpp
@@ -108,6 +109,7 @@ add_executable(QtRocket_core_tests
     util/Geometry2DTests.cpp
     util/InertiaTests.cpp
     util/JavaCollatorTests.cpp
+    util/JavaExceptionMessagesTests.cpp
     util/JavaRandomTests.cpp
     util/L10NTests.cpp
     util/LinearInterpolatorTests.cpp
@@ -562,12 +564,44 @@ add_executable(QtRocket_core_tests
     file/preset/orc_loader_edge_case_tests.cpp
     file/preset/OrcDocumentTests.cpp
     file/preset/OrcElementTests.cpp
+    file/rocksim/AttachedPartsHandlerTests.cpp
+    file/rocksim/BaseHandlerTests.cpp
+    file/rocksim/BodyTubeHandlerTests.cpp
+    file/rocksim/FinSetHandlerTests.cpp
+    file/rocksim/InnerBodyTubeHandlerTests.cpp
+    file/rocksim/LaunchLugHandlerTests.cpp
+    file/rocksim/MassObjectHandlerTests.cpp
+    file/rocksim/NoseConeHandlerTests.cpp
+    file/rocksim/ParachuteHandlerTests.cpp
+    file/rocksim/PodHandlerTests.cpp
+    file/rocksim/PositionDependentHandlerTests.cpp
+    file/rocksim/RecoveryDeviceHandlerTests.cpp
+    file/rocksim/RingHandlerTests.cpp
+    file/rocksim/RocketDesignHandlerTests.cpp
+    file/rocksim/rocksim_loader_edge_tests.cpp
+    file/rocksim/rocksim_test_files_tests.cpp
+    file/rocksim/RockSimAppearanceBuilderTests.cpp
+    file/rocksim/RockSimAttachmentFactoryTests.cpp
+    file/rocksim/RockSimCommonConstantsTests.cpp
+    file/rocksim/RockSimContentHandlerTests.cpp
+    file/rocksim/RockSimDensityTypeTests.cpp
+    file/rocksim/RockSimFinishCodeTests.cpp
+    file/rocksim/RockSimHandlerTests.cpp
+    file/rocksim/RockSimLoaderTests.cpp
+    file/rocksim/RockSimLocationModeTests.cpp
+    file/rocksim/RockSimNoseConeCodeTests.cpp
+    file/rocksim/StageHandlerTests.cpp
+    file/rocksim/StreamerHandlerTests.cpp
+    file/rocksim/SubAssemblyHandlerTests.cpp
+    file/rocksim/TransitionHandlerTests.cpp
+    file/rocksim/TubeFinSetHandlerTests.cpp
     file/simplesax/AbstractElementHandlerTests.cpp
     file/simplesax/DelegatorHandlerTests.cpp
     file/simplesax/NullElementHandlerTests.cpp
     file/simplesax/PlainTextHandlerTests.cpp
     file/simplesax/simple_sax_bytes_tests.cpp
     file/simplesax/SimpleSaxTests.cpp
+    file/TipShapeCodeTests.cpp
     file/XmlScannerTests.cpp
     file/ZipArchiveTests.cpp
     file/ZipFileAttachmentFactoryTests.cpp
@@ -755,6 +789,7 @@ add_executable(QtRocket_core_tests
     goldens/ork_roundtrip_golden_tests.cpp
     goldens/preset_golden_tests.cpp
     goldens/resave_golden_tests.cpp
+    goldens/rocksim_import_golden_tests.cpp
     goldens/simulation_golden_tests.cpp
     goldens/simulation_stable_golden_tests.cpp
     goldens/simulations_reference_golden_tests.cpp

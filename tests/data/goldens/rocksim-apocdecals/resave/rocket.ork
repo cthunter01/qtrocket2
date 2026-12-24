@@ -1,0 +1,812 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>apocalypse</name>
+    <id>f35deb95-2265-4707-85d6-8fcae9e07de3</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Stage</name>
+        <id>f0e21240-574a-4801-8a8c-b62034217827</id>
+        <overridemass>4.0</overridemass>
+        <overridesubcomponentsmass>true</overridesubcomponentsmass>
+        <overridecg>1.05829</overridecg>
+        <overridesubcomponentscg>true</overridesubcomponentscg>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose cone</name>
+            <id>b91c7630-57f8-4d19-bd9b-631d7677fd43</id>
+            <appearance>
+              <paint red="187" green="187" blue="187" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <overridemass>0.283495</overridemass>
+            <overridesubcomponentsmass>false</overridesubcomponentsmass>
+            <overridecg>0.2286</overridecg>
+            <overridesubcomponentscg>false</overridesubcomponentscg>
+            <finish>smooth</finish>
+            <material type="bulk" density="1049.21" shearModulus="0.0" group="Custom">Polystyrene PS</material>
+            <length>0.42545</length>
+            <thickness>0.00318</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>1.0</shapeparameter>
+            <aftradius>0.05</aftradius>
+            <aftshoulderradius>0.049215</aftshoulderradius>
+            <aftshoulderlength>0.0762</aftshoulderlength>
+            <aftshoulderthickness>0.00318</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Body tube sup</name>
+            <id>1d4bda21-adec-4f0b-beca-575b2d5e1dd2</id>
+            <appearance>
+              <paint red="187" green="187" blue="187" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <finish>smooth</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.6317999999999999</length>
+            <thickness>9.699999999999986E-4</thickness>
+            <radius>0.05</radius>
+
+            <subcomponents>
+              <tubecoupler>
+                <name>Tube coupler</name>
+                <id>fbd6cdc4-dc5b-4bbe-9d71-d1afef844951</id>
+                <axialoffset method="top">0.3556</axialoffset>
+                <position type="top">0.3556</position>
+                <overridemass>0.07370879999999999</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <material type="bulk" density="958.705" shearModulus="0.0" group="Custom">Kraft phenolic</material>
+                <length>0.1524</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.049030000000000004</outerradius>
+                <thickness>0.0010748000000000077</thickness>
+              </tubecoupler>
+
+              <parachute>
+                <name>Main Parachute</name>
+                <id>3430cfc8-0aa5-43a4-b4a2-bbdac0adaa87</id>
+                <axialoffset method="top">0.0968</axialoffset>
+                <position type="top">0.0968</position>
+                <overridemass>0.08788299999999999</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <packedlength>0.045000000000000005</packedlength>
+                <packedradius>0.045000000000000005</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <cd>0.75</cd>
+                <material type="surface" density="2.7098958420476206E-5" shearModulus="0.0" group="Custom">1.9 oz. Ripstop Nylon (SkyAngle)</material>
+                <deployevent>ejection</deployevent>
+                <deployaltitude>200.0</deployaltitude>
+                <deploydelay>0.0</deploydelay>
+                <diameter>0.9144</diameter>
+                <linecount>8</linecount>
+                <linelength>0.6858</linelength>
+                <linematerial type="line" density="0.00102" shearModulus="0.0" group="Custom">1/16 In. braided nylon</linematerial>
+              </parachute>
+            </subcomponents>
+          </bodytube>
+
+          <bodytube>
+            <name>Elec Bay</name>
+            <id>2e05b430-bdeb-4963-aee1-bb4d5d6ad899</id>
+            <appearance>
+              <paint red="187" green="187" blue="187" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <finish>smooth</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.1118</length>
+            <thickness>9.699999999999986E-4</thickness>
+            <radius>0.05</radius>
+
+            <subcomponents>
+              <tubecoupler>
+                <name>Tube coupler</name>
+                <id>4f88f63b-0d47-455b-8a51-2791e16e58d9</id>
+                <axialoffset method="top">0.3556</axialoffset>
+                <position type="top">0.3556</position>
+                <overridemass>0.07370879999999999</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <material type="bulk" density="958.705" shearModulus="0.0" group="Custom">Kraft phenolic</material>
+                <length>0.1524</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.049030000000000004</outerradius>
+                <thickness>0.0010748000000000077</thickness>
+              </tubecoupler>
+            </subcomponents>
+          </bodytube>
+
+          <bodytube>
+            <name>Body tube inf1</name>
+            <id>4ec0dac3-0f07-4ded-8e87-b2bff2ff5710</id>
+            <appearance>
+              <paint red="187" green="187" blue="187" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <finish>smooth</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.2018</length>
+            <thickness>9.699999999999986E-4</thickness>
+            <radius>0.05</radius>
+
+            <subcomponents>
+              <tubecoupler>
+                <name>Tube coupler</name>
+                <id>dfe75261-33b9-43d8-ad95-8ca98078c84a</id>
+                <axialoffset method="top">0.3556</axialoffset>
+                <position type="top">0.3556</position>
+                <overridemass>0.07370879999999999</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <material type="bulk" density="958.705" shearModulus="0.0" group="Custom">Kraft phenolic</material>
+                <length>0.1524</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.049030000000000004</outerradius>
+                <thickness>0.0010748000000000077</thickness>
+              </tubecoupler>
+
+              <parachute>
+                <name>drogue Parachute</name>
+                <id>806ae88c-5c20-4a46-ae65-9e5764ab9ddc</id>
+                <axialoffset method="top">0.12029999999999999</axialoffset>
+                <position type="top">0.12029999999999999</position>
+                <overridemass>0.08788299999999999</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+                <overridecg>0.0</overridecg>
+                <overridesubcomponentscg>false</overridesubcomponentscg>
+                <packedlength>0.045000000000000005</packedlength>
+                <packedradius>0.045000000000000005</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <cd>0.75</cd>
+                <material type="surface" density="6.663512241985066E-4" shearModulus="0.0" group="Custom">1.9 oz. Ripstop Nylon (SkyAngle)</material>
+                <deployevent>ejection</deployevent>
+                <deployaltitude>200.0</deployaltitude>
+                <deploydelay>0.0</deploydelay>
+                <diameter>0.1844</diameter>
+                <linecount>8</linecount>
+                <linelength>0.6858</linelength>
+                <linematerial type="line" density="0.00102" shearModulus="0.0" group="Custom">1/16 In. braided nylon</linematerial>
+              </parachute>
+            </subcomponents>
+          </bodytube>
+
+          <bodytube>
+            <name>Body tube inf2</name>
+            <id>eec42b8f-e968-41c5-b7e8-1e75f406ac9c</id>
+            <appearance>
+              <paint red="187" green="187" blue="187" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <finish>smooth</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.5636</length>
+            <thickness>9.699999999999986E-4</thickness>
+            <radius>0.05</radius>
+
+            <subcomponents>
+              <innertube>
+                <name>Body tube</name>
+                <id>06a18ed1-c8b2-471c-8efc-4a4f487eb3dc</id>
+                <axialoffset method="bottom">0.0</axialoffset>
+                <position type="bottom">0.0</position>
+                <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                <length>0.4606</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.02743</outerradius>
+                <thickness>2.500000000000002E-4</thickness>
+                <clusterconfiguration>single</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+                <motormount>
+                  <ignitionevent>automatic</ignitionevent>
+                  <ignitiondelay>0.0</ignitiondelay>
+                  <overhang>0.0</overhang>
+                </motormount>
+              </innertube>
+
+              <freeformfinset>
+                <name>Custom Fin-1</name>
+                <id>9bc3ce98-fb22-48e1-bc0c-dc4275cfa5e3</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="top">0.127</axialoffset>
+                <position type="top">0.127</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <tabheight>0.023370000000000002</tabheight>
+                <tablength>0.4147</tablength>
+                <tabposition relativeto="front">0.0</tabposition>
+                <tabposition relativeto="top">0.0</tabposition>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0136306" y="0.0152533"/>
+                  <point x="0.117158" y="0.0253139"/>
+                  <point x="0.2284" y="0.128"/>
+                  <point x="0.258" y="0.119"/>
+                  <point x="0.282" y="0.025"/>
+                  <point x="0.32" y="0.022"/>
+                  <point x="0.354" y="0.067"/>
+                  <point x="0.382" y="0.058"/>
+                  <point x="0.395" y="0.013"/>
+                  <point x="0.398" y="0.011300000000000001"/>
+                  <point x="0.406" y="0.002"/>
+                  <point x="0.406" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Contre fins 1a</name>
+                <id>6500476c-7afa-4fa4-a6a8-435110cf31a0</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">-2.8650009700383143</angleoffset>
+                <rotation>-2.8650009700383143</rotation>
+                <axialoffset method="top">0.1349</axialoffset>
+                <position type="top">0.1349</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0038" y="0.007"/>
+                  <point x="0.114111" y="0.019915600000000002"/>
+                  <point x="0.272906" y="0.02"/>
+                  <point x="0.381787" y="0.01"/>
+                  <point x="0.38726900000000003" y="0.009"/>
+                  <point x="0.391" y="0.004"/>
+                  <point x="0.3921009999999999" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Contre fins 1b</name>
+                <id>38f9c656-57b7-43c5-9ef9-206af067b98b</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">3.009999399252072</angleoffset>
+                <rotation>3.009999399252072</rotation>
+                <axialoffset method="top">0.1349</axialoffset>
+                <position type="top">0.1349</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0038" y="0.007"/>
+                  <point x="0.114" y="0.02"/>
+                  <point x="0.272906" y="0.02"/>
+                  <point x="0.381787" y="0.01"/>
+                  <point x="0.38726900000000003" y="0.009"/>
+                  <point x="0.391" y="0.004"/>
+                  <point x="0.3921009999999999" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Custom Fin-2</name>
+                <id>781ccb4d-23a4-42da-b6aa-a8ec36534118</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">90.0002104591497</angleoffset>
+                <rotation>90.0002104591497</rotation>
+                <axialoffset method="top">0.127</axialoffset>
+                <position type="top">0.127</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <tabheight>0.023370000000000002</tabheight>
+                <tablength>0.3175</tablength>
+                <tabposition relativeto="front">0.0</tabposition>
+                <tabposition relativeto="top">0.0</tabposition>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0136306" y="0.0152533"/>
+                  <point x="0.117158" y="0.0253139"/>
+                  <point x="0.2284" y="0.128"/>
+                  <point x="0.258" y="0.119"/>
+                  <point x="0.282" y="0.025"/>
+                  <point x="0.32" y="0.022"/>
+                  <point x="0.354" y="0.067"/>
+                  <point x="0.382" y="0.058"/>
+                  <point x="0.395" y="0.013"/>
+                  <point x="0.398" y="0.011300000000000001"/>
+                  <point x="0.406" y="0.002"/>
+                  <point x="0.406" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Contre fins 2a</name>
+                <id>cb96917b-9079-49fa-960e-2d0f91cc556f</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">86.13503717319718</angleoffset>
+                <rotation>86.13503717319718</rotation>
+                <axialoffset method="top">0.1349</axialoffset>
+                <position type="top">0.1349</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0038" y="0.007"/>
+                  <point x="0.114" y="0.02"/>
+                  <point x="0.272906" y="0.02"/>
+                  <point x="0.381787" y="0.01"/>
+                  <point x="0.38726900000000003" y="0.009"/>
+                  <point x="0.391" y="0.004"/>
+                  <point x="0.3921009999999999" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Contre fins 2b</name>
+                <id>112c2027-57f6-4a5f-8fa7-7d2fbec6cf95</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">93.38524511278261</angleoffset>
+                <rotation>93.38524511278261</rotation>
+                <axialoffset method="top">0.1349</axialoffset>
+                <position type="top">0.1349</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0038" y="0.007"/>
+                  <point x="0.114" y="0.02"/>
+                  <point x="0.272906" y="0.02"/>
+                  <point x="0.381787" y="0.01"/>
+                  <point x="0.38726900000000003" y="0.009"/>
+                  <point x="0.391" y="0.004"/>
+                  <point x="0.3921009999999999" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Custom Fin-3</name>
+                <id>902b1afe-5b91-4f46-af54-b29a4e641a5d</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">179.99984796050427</angleoffset>
+                <rotation>179.99984796050427</rotation>
+                <axialoffset method="top">0.127</axialoffset>
+                <position type="top">0.127</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <tabheight>0.023370000000000002</tabheight>
+                <tablength>0.3175</tablength>
+                <tabposition relativeto="front">0.0</tabposition>
+                <tabposition relativeto="top">0.0</tabposition>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0136306" y="0.0152533"/>
+                  <point x="0.117158" y="0.0253139"/>
+                  <point x="0.2284" y="0.128"/>
+                  <point x="0.258" y="0.119"/>
+                  <point x="0.282" y="0.025"/>
+                  <point x="0.32" y="0.022"/>
+                  <point x="0.354" y="0.067"/>
+                  <point x="0.382" y="0.058"/>
+                  <point x="0.395" y="0.013"/>
+                  <point x="0.398" y="0.011300000000000001"/>
+                  <point x="0.406" y="0.002"/>
+                  <point x="0.406" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Contre fins 3a</name>
+                <id>73f38486-0eaa-4bb9-96ca-67bfabb8500e</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">176.00976987521324</angleoffset>
+                <rotation>176.00976987521324</rotation>
+                <axialoffset method="top">0.1349</axialoffset>
+                <position type="top">0.1349</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0038" y="0.007"/>
+                  <point x="0.114" y="0.02"/>
+                  <point x="0.272906" y="0.02"/>
+                  <point x="0.381787" y="0.01"/>
+                  <point x="0.38726900000000003" y="0.009"/>
+                  <point x="0.391" y="0.004"/>
+                  <point x="0.3921009999999999" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Contre fins 3b</name>
+                <id>75b78c1d-13db-4d16-8916-b86f5c1588da</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">-177.2399102613591</angleoffset>
+                <rotation>-177.2399102613591</rotation>
+                <axialoffset method="top">0.1349</axialoffset>
+                <position type="top">0.1349</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0038" y="0.007"/>
+                  <point x="0.114" y="0.02"/>
+                  <point x="0.272906" y="0.02"/>
+                  <point x="0.381787" y="0.01"/>
+                  <point x="0.38726900000000003" y="0.009"/>
+                  <point x="0.391" y="0.004"/>
+                  <point x="0.3921009999999999" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Custom Fin-4</name>
+                <id>d97e42bb-2553-4dcd-854f-936187671bc6</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">-90.0002104591497</angleoffset>
+                <rotation>-90.0002104591497</rotation>
+                <axialoffset method="top">0.127</axialoffset>
+                <position type="top">0.127</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <tabheight>0.023370000000000002</tabheight>
+                <tablength>0.3175</tablength>
+                <tabposition relativeto="front">0.0</tabposition>
+                <tabposition relativeto="top">0.0</tabposition>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0136306" y="0.0152533"/>
+                  <point x="0.117158" y="0.0253139"/>
+                  <point x="0.2284" y="0.128"/>
+                  <point x="0.258" y="0.119"/>
+                  <point x="0.282" y="0.025"/>
+                  <point x="0.32" y="0.022"/>
+                  <point x="0.354" y="0.067"/>
+                  <point x="0.382" y="0.058"/>
+                  <point x="0.395" y="0.013"/>
+                  <point x="0.398" y="0.011300000000000001"/>
+                  <point x="0.406" y="0.002"/>
+                  <point x="0.406" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Contre fins 4a</name>
+                <id>9d8d6785-3658-4ab7-97c7-c959b76910af</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">-86.49027100617829</angleoffset>
+                <rotation>-86.49027100617829</rotation>
+                <axialoffset method="top">0.1349</axialoffset>
+                <position type="top">0.1349</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0038" y="0.007"/>
+                  <point x="0.114" y="0.02"/>
+                  <point x="0.272906" y="0.02"/>
+                  <point x="0.381787" y="0.01"/>
+                  <point x="0.38726900000000003" y="0.009"/>
+                  <point x="0.391" y="0.004"/>
+                  <point x="0.3921009999999999" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <freeformfinset>
+                <name>Contre fins 4b</name>
+                <id>eeace94b-db58-4126-aa48-5ad1dfadf7f0</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <fincount>1</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">-94.48990774179484</angleoffset>
+                <rotation>-94.48990774179484</rotation>
+                <axialoffset method="top">0.1349</axialoffset>
+                <position type="top">0.1349</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <thickness>0.00478</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.0038" y="0.007"/>
+                  <point x="0.114" y="0.02"/>
+                  <point x="0.272906" y="0.02"/>
+                  <point x="0.381787" y="0.01"/>
+                  <point x="0.38726900000000003" y="0.009"/>
+                  <point x="0.391" y="0.004"/>
+                  <point x="0.3921009999999999" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <centeringring>
+                <name>Ring</name>
+                <id>de06f74b-e62f-4365-a13a-acb29fc334ff</id>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.10790000000000001</axialoffset>
+                <position type="top">0.10790000000000001</position>
+                <material type="bulk" density="724.996" shearModulus="0.0" group="Custom">Aircraft plywood (Birch)</material>
+                <length>0.00318</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.049030000000000004</outerradius>
+                <innerradius>0.02743</innerradius>
+              </centeringring>
+
+              <centeringring>
+                <name>Ring</name>
+                <id>5489c7f1-547e-4b06-a7c1-865ec5feab99</id>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.5596</axialoffset>
+                <position type="top">0.5596</position>
+                <material type="bulk" density="724.996" shearModulus="0.0" group="Custom">Aircraft plywood (Birch)</material>
+                <length>0.00318</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.049030000000000004</outerradius>
+                <innerradius>0.02743</innerradius>
+              </centeringring>
+
+              <bulkhead>
+                <name>Bulkhead</name>
+                <id>1d779adb-19fb-43ba-b02a-4a4d4d729ea9</id>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.0</axialoffset>
+                <position type="top">0.0</position>
+                <material type="bulk" density="680.785" shearModulus="0.0" group="Custom">Birch</material>
+                <length>0.0030499999999999998</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.049030000000000004</outerradius>
+              </bulkhead>
+
+              <launchlug>
+                <name>Launch lug</name>
+                <id>8a41c682-aa3a-4698-ac00-117f63f5a134</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.06</instanceseparation>
+                <angleoffset method="relative">-134.99974273092943</angleoffset>
+                <radialdirection>-134.99974273092943</radialdirection>
+                <axialoffset method="top">0.54</axialoffset>
+                <position type="top">0.54</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="1199.78" shearModulus="0.0" group="Custom">Polycarbonate</material>
+                <radius>0.006715</radius>
+                <length>0.01</length>
+                <thickness>0.001</thickness>
+              </launchlug>
+
+              <launchlug>
+                <name>Launch lug</name>
+                <id>552bd270-9623-442a-901c-445b10e2da39</id>
+                <appearance>
+                  <paint red="187" green="187" blue="187" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.06</instanceseparation>
+                <angleoffset method="relative">-134.99974273092943</angleoffset>
+                <radialdirection>-134.99974273092943</radialdirection>
+                <axialoffset method="top">0.0125</axialoffset>
+                <position type="top">0.0125</position>
+                <finish>smooth</finish>
+                <material type="bulk" density="1199.78" shearModulus="0.0" group="Custom">Polycarbonate</material>
+                <radius>0.006715</radius>
+                <length>0.01</length>
+                <thickness>0.001</thickness>
+              </launchlug>
+            </subcomponents>
+          </bodytube>
+
+          <transition>
+            <name>Transition</name>
+            <id>a677cf84-b55c-45b7-a01c-3b009183ded5</id>
+            <appearance>
+              <paint red="187" green="187" blue="187" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <finish>polished</finish>
+            <material type="bulk" density="847.056" shearModulus="0.0" group="Custom">Urethane</material>
+            <length>0.04445</length>
+            <thickness>0.00521</thickness>
+            <shape>conical</shape>
+            <foreradius>0.05</foreradius>
+            <aftradius>0.03975</aftradius>
+            <foreshoulderradius>0.049530000000000005</foreshoulderradius>
+            <foreshoulderlength>0.00635</foreshoulderlength>
+            <foreshoulderthickness>0.00521</foreshoulderthickness>
+            <foreshouldercapped>true</foreshouldercapped>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.00521</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+          </transition>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+    <docmaterials>
+      <material>SURFACE|1.9 oz. Ripstop Nylon (SkyAngle)|2.7098958420476206E-5|0.0|Custom</material>
+      <material>SURFACE|1.9 oz. Ripstop Nylon (SkyAngle)|6.663512241985066E-4|0.0|Custom</material>
+      <material>LINE|1/16 In. braided nylon|0.00102|0.0|Custom</material>
+      <material>BULK|Aircraft plywood (Birch)|724.996|0.0|Custom</material>
+      <material>BULK|Birch|680.785|0.0|Custom</material>
+      <material>BULK|Kraft phenolic|958.705|0.0|Custom</material>
+      <material>BULK|Paper|1121.29|0.0|Custom</material>
+      <material>BULK|Polycarbonate|1199.78|0.0|Custom</material>
+      <material>BULK|Polystyrene PS|1049.21|0.0|Custom</material>
+      <material>BULK|Urethane|847.056|0.0|Custom</material>
+    </docmaterials>
+  </docprefs>
+</openrocket>

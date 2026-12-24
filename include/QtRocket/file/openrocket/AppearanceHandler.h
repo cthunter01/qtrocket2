@@ -168,6 +168,15 @@ public:
     [[nodiscard]] Result<void> endHandler(std::string_view element, const Attributes& attributes,
                                           std::string_view content, WarningSet& warnings) override;
 
+    /// The attachment of the image a design loaded with @p context names as @p name: the
+    /// attachment factory's for an entry of an archive, whatever its name; for a file, the
+    /// FileSystemAttachment of the file DesignFiles::fileOfDesign() gives for the name, or null
+    /// with the warning for the refusal (decision D8 of 2026-10-14; see the class comment).
+    /// The RockSim import reads the image of a <Texture> by the same rule
+    /// (RockSimAppearanceBuilder, OpenRocket bug 178).
+    [[nodiscard]] static std::shared_ptr<const Attachment> readableImage(
+        std::string_view name, const DocumentLoadingContext& context, WarningSet& warnings);
+
 protected:
     /// Gives the component the appearance the element holds (Java: setAppearance()): here its
     /// outside appearance.
@@ -186,12 +195,6 @@ private:
     /// when it lacks one of the three, names an image file the design may not read, or would
     /// give the document too many images, and is to be ignored.
     [[nodiscard]] Result<bool> openDecal(const Attributes& attributes, WarningSet& warnings);
-    /// The attachment of the image a <decal> names as @p name: the attachment factory's for an
-    /// entry of an archive, whatever its name; for a file, the FileSystemAttachment of the file
-    /// DesignFiles::fileOfDesign() gives for the name, or null with the warning for the
-    /// refusal (decision D8 of 2026-10-14; see the class comment).
-    [[nodiscard]] std::shared_ptr<const Attachment> readableImage(std::string_view name,
-                                                                  WarningSet&      warnings) const;
     /// A <paint> closes.
     void closePaint(const Attributes& attributes);
     /// A <shine> closes.

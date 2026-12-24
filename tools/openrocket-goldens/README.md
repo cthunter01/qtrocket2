@@ -3,7 +3,8 @@
 `tools/openrocket-goldens` runs OpenRocket (Java) on a fixed set of rocket designs and writes what it
 computes into `tests/data/goldens/`: geometry and mass properties, extended-Barrowman aerodynamics,
 complete simulations, OpenRocket's own re-save of each design and what its 2D rocket figure draws,
-and the component presets it reads from its bundled `.orc` files.
+the component presets it reads from its bundled `.orc` files, and its imports of RockSim design
+files.
 QtRocket's golden tests (`tests/core/goldens/*_golden_tests.cpp`, plan section 6.4) compare the C++
 port against these files. The data is committed; neither CMake nor CI ever needs Java.
 
@@ -56,9 +57,12 @@ the component presets the examples name, OpenRocket's test preferences.
 | Test rockets | the 13 `info.openrocket.core.util.TestRockets` factories `makeEstesAlphaIII`, `makeBeta`, `makeSimple2Stage`, `makeBigBlue`, `makeIsoHaisu`, `makeFalcon9Heavy`, `makeMultiStageEventTestRocket`, `makeEndPlateRocket`, `makeEstesAlphaIIIWithPods`, `makeEstesAlphaIIIWithMotorPods`, `makeEstesAlphaIIIWithSecondMotor`, `makeEstesAlphaIIIwithInlinePod`, `makeClusterPods` | `testrocket-estes-alpha-iii`, `testrocket-beta`, ..., `testrocket-cluster-pods` (see `GoldenDumper.TEST_ROCKETS`) |
 | Legacy files (re-save alone) | the 18 design files of `tests/data/ork` (OpenRocket 0.9 to 23.09, file formats 1.0 to 1.9; `tests/data/ork/README.md`) | `legacy-<file name, as for the examples>`: `legacy-simplerocket`, `legacy-v1-0-roll-stabilized`, ..., `legacy-v1-9-chute-release` |
 | Saver-coverage documents (re-save alone) | the documents `CoverageDocuments` builds: `kitchenSink()`, `storedFlight()` | `coverage-kitchen-sink`, `coverage-stored-flight` |
+| RockSim imports (no simulation) | the 11 RockSim design files of `tests/data/rkt` (OpenRocket's ten RockSim test files and its old export `test-writing/apocdecals.rkt`; `tests/data/rkt/README.md`) | `rocksim-<file name, as for the examples>`: `rocksim-bodytubechildrentest`, ..., `rocksim-rocksimtestrocket3` |
 
 Each input directory of an example or a test rocket holds (the directory of a re-save alone holds
-its `resave/rocket.ork` and nothing else; see [Re-saves alone](#re-saves-alone)):
+its `resave/rocket.ork` and nothing else, see [Re-saves alone](#re-saves-alone); that of a RockSim
+import its `load.json`, `resave/rocket.ork`, `geometry.json`, `mass.json`, `aero.json` and
+`figure.json`, see [RockSim imports](#rocksim-imports)):
 
 | File | Content |
 |---|---|
@@ -216,7 +220,7 @@ file-system safe the same way as the directory names.
 Conventions for every JSON file:
 
 - Every file starts with `"schema"` (`"manifest"`, `"geometry"`, `"mass"`, `"aero"`,
-  `"figure"`, `"simulation"`, `"presets"`), `"schemaVersion"` (currently 1,
+  `"figure"`, `"simulation"`, `"presets"`, `"load"`), `"schemaVersion"` (currently 1,
   `GoldenDumper.SCHEMA_VERSION` and `kGoldenSchemaVersion` in `GoldenData.h`) and, except the
   manifest and `presets/presets.json`, which belong to no input, `"input"` (the input's name).
   The version is raised when a field changes its meaning or disappears, not for an addition: the
@@ -283,7 +287,11 @@ re-save with simulation data of an example) and `inputs`: per re-save alone its 
 `archiveEntries` (the entries of OpenRocket's `.ork` archive of the design as loaded, saved with the
 simulation data, in their order) and `archiveError` (when that archive cannot be saved:
 `DecalNotFoundException: <the decal's name>`; then `archiveEntries` is null), a coverage document
-`saveSimulationData` (how its re-save was saved). The last entry, `presets`, is the preset
+`saveSimulationData` (how its re-save was saved). Then `rocksim`, which the RockSim imports add (see
+[RockSim imports](#rocksim-imports)), a list of its own that no reader of `inputs` or `resaves`
+meets: `inputs`, per import its `name`, `kind` (`rocksim`), `source` (the `tests/data/rkt` file),
+`sourceSha256` and the paths of `load`, `geometry`, `mass`, `aero`, `resave` and `figure` (no
+simulations). The last entry, `presets`, is the preset
 golden's (see [presets/presets.json](#presetspresetsjson)): `json` (`presets/presets.json`), its
 `sha256`, `fileCount` (31), `presetCount` (5231) and `databaseCount` (5228); the full run writes
 it, and `generate.sh --presets` replaces its line.
@@ -680,6 +688,57 @@ then), loads it back and compares the state of the reload with the state of the 
 probe of run 10b, `LegacyRoundTripProbe`, in the same lines), but for the same decisions.
 `goldens_schema_tests.cpp` checks the entries of `resaves` against the files.
 
+### RockSim imports
+
+OpenRocket's import of each RockSim design file (`.rkt`) of `tests/data/rkt`: its ten RockSim test
+files (`core/src/test/resources/file/rocksim/importt/`, which its `RockSimLoaderTest` reads) and its
+own old export `test-writing/apocdecals.rkt` (31 components, among them twelve freeform fin sets on
+one body tube; no decal or texture despite its name), byte for byte (`tests/data/rkt/README.md`
+lists them with their SHA-256). The harness imports them after every other input, the re-saves
+alone included, in its own environment (that of the examples; an import looks up no motor and no
+component preset), so that nothing an import leaves in OpenRocket's static state can reach another
+input's file: with them added, every other file of `tests/data/goldens` but `manifest.json`, which
+lists them under `rocksim` before `presets`, is byte-identical to before (checked file by file, and
+two full runs give the same bytes). Per file (`GoldenDumper.dumpRockSim`), the UUID sequence
+reseeded from the input's name (a RockSim file stores no id: the loader draws every component's;
+so a run with `--only rocksim-<file>` can give the components after the import's first warning
+other ids than the full run, and the sums over them other last bits: OpenRocket's class `Warning`
+draws an id for each of its constants when the process first uses it, which in a full run happened
+long before; commit the full run's output, as for every input):
+
+- `GeneralRocketLoader` loads the file, as OpenRocket's File > Open and File > Import do;
+- `resave/rocket.ork`: `OpenRocketSaver`'s XML of the imported design without simulation data (an
+  import brings none), the first thing done to the design;
+- `load.json` (`"schema": "load"`): what the import gave besides the design: `warnings`, the texts
+  of the import's warnings in their order (`Warning.toString()`; they are also in `geometry.json`'s
+  `loadWarnings` with their classes and priorities), `fileType` (the document's default storage
+  options: `ROCKSIM`), `rocketName`, `stages` (the names of the rocket's stages by stage number),
+  `activeStages` (the stage numbers of the active stages of the selected configuration, ascending)
+  and `simulationCount` (0);
+- then, the automatic dimensions settled as for every other input, `geometry.json`, `mass.json`,
+  `aero.json` and `figure.json`, in the format and order of the examples' (the default
+  configuration is the only one: an import makes no flight configuration).
+
+None of the eleven files meets one of the OpenRocket bugs QtRocket fixes in its import (173 to 179:
+a fin set's unknown shape code, a fin set without a location mode or a finish code, a custom fin
+set without a point that can be read, a colour with fewer than three numbers or a channel outside
+0 to 255, a texture that names an existing image file, a parachute or streamer without area whose
+density is 0): their fin sets have the shape codes 0, 1 and 2, each its location mode and finish
+code, and every custom fin set its points; every colour is a name or three numbers of 0 to 255;
+all 147 textures name no file (`file=()`); every parachute and streamer has an area. So the data is
+OpenRocket's own result, and records no tool fix.
+
+What QtRocket's tests do with them: `tests/core/goldens/rocksim_import_golden_tests.cpp`
+(`RockSimImportGolden`) imports each file through `GeneralRocketLoader` in the same environment
+(`DesignFileEnvironment`, `GoldenRockSim.h`) and compares its save with the re-save line by line
+(the creator aside, the drawn ids numbered by their first occurrence on both sides), what it gives
+with `load.json` exactly, the settled design with `geometry.json`, `mass.json` and `aero.json` as
+the examples' are compared (the components' ids, drawn on both sides, taken over by path; the
+warnings of the aerodynamic calculator compared in any order, since OpenRocket's calculator meets
+the components in the order of the hash codes of the ids it drew), and the same file as a gzip
+stream with the file; `figure_golden_tests.cpp` (`FigureGoldenRockSimImports`) compares its figure
+with `figure.json`, and `goldens_schema_tests.cpp` checks the entries of `rocksim` against the files.
+
 ## Tolerances
 
 As planned (section 6.4); `manifest.json` `tolerances` records all but the last row (the motor
@@ -926,8 +985,8 @@ checkout's commit differs from the one in the existing `manifest.json`. It then 
 `core` (and `ServicesForTesting`, the figure's shape providers and the 3D view's quality settings) into
 `tools/openrocket-goldens/build/`, runs `GoldenDumper` with a fixed locale and time zone, and prints
 the size of the data. A run takes a few minutes. It deletes
-and rewrites only the `example-*`, `testrocket-*`, `legacy-*` and `coverage-*` directories,
-`presets/presets.json` and `manifest.json`.
+and rewrites only the `example-*`, `testrocket-*`, `legacy-*`, `coverage-*` and `rocksim-*`
+directories, `presets/presets.json` and `manifest.json`.
 
 `generate.sh --presets` runs `PresetDumper` alone, with the same checks of the checkout, in a few
 seconds: it rewrites `presets/presets.json` and the line of its entry in `manifest.json` (which must
@@ -946,9 +1005,9 @@ always 9 characters long (`git rev-parse --short=9`): git's automatic length dep
 the clone, and the goldens must not.
 
 `--only` rewrites just the named inputs and leaves `manifest.json` alone (an input of a re-save
-alone, `legacy-*` or `coverage-*`, can be named too; an example with a re-save with data writes it
-with its passes); a name that matches no input is an error (before anything is deleted). Commit only
-the output of a full run: OpenRocket keeps
+alone, `legacy-*` or `coverage-*`, or a RockSim import, `rocksim-*`, can be named too; an example
+with a re-save with data writes it with its passes); a name that matches no input is an error
+(before anything is deleted). Commit only the output of a full run: OpenRocket keeps
 process-wide state (the flight data type registry, the UUID sequence of earlier inputs), so a
 partial run can differ in labels such as a custom column's symbol.
 
@@ -1021,7 +1080,8 @@ is about 53 MB (JSON 12.4 MB, of which the figures 3.0 MB; time series 37.7 MB; 
 coverage documents 0.03 MB; the re-saves with simulation data 0.4 MB), of which the
 stable-step set of the test rockets is 13.4 MB (103 files: JSON 0.6 MB, time series 12.8 MB) and
 that of the example designs 0.9 MB (54 documents); the preset golden `presets/presets.json` adds
-4.3 MB; `motors.json`, which the motor harness writes, is another 1.5 MB.
+4.3 MB; the RockSim imports 3.6 MB (their aerodynamics 1.6 MB, figures 1.1 MB, geometry 0.6 MB,
+re-saves 0.2 MB); `motors.json`, which the motor harness writes, is another 1.5 MB.
 
 After regenerating, run the C++ tests (`goldens_schema_tests.cpp` checks the structure; the golden
 comparison tests check the values) and review the diff: a change of OpenRocket's results changes the
@@ -1032,7 +1092,10 @@ reference for the port.
 Plan section 7 asks that a design QtRocket saved opens in OpenRocket without a warning. `InteropCheck`
 asks more of every file: that OpenRocket gets from QtRocket's save the design it gets from its own
 save of the same input. It is run by hand, at a milestone exit or after a change to the saver; CI
-has no Java and never runs it. Two steps:
+has no Java and never runs it. Its inputs are those of the manifest's `inputs` and
+`resaves.inputs` and the GUI's (below); the RockSim imports of `rocksim` are none (no saver of
+QtRocket's writes a RockSim file yet, and an import's `.ork` save is held to OpenRocket's re-save
+by `RockSimImportGolden`). Two steps:
 
 ```sh
 # 1. QtRocket writes its saves (DISABLED_ tests, which ctest and CI never run), the core's first:

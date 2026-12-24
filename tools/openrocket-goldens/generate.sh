@@ -211,6 +211,7 @@ fi
     -Dfile.encoding=UTF-8 \
     -cp "$(cat "$here/build/goldens-classpath.txt")" info.qtrocket.goldens.GoldenDumper \
     --openrocket "$openrocket" --examples "$repo/data/examples" --legacy "$repo/tests/data/ork" \
+    --rocksim "$repo/tests/data/rkt" \
     --out "$out" --work "$work" \
     --commit "$commit" --preset-commit "$preset_commit" --dirty "$dirty" \
     --stable-examples "$stable_examples" --uuid-salt "$uuid_salt" --last-bit "$last_bit" \

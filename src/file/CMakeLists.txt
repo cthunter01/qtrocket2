@@ -81,11 +81,40 @@ target_sources(QtRocket_core PRIVATE
     preset/OpenRocketComponentLoader.cpp
     preset/OrcDocument.cpp
     preset/OrcElement.cpp
+    rocksim/AttachedPartsHandler.cpp
+    rocksim/BaseHandler.cpp
+    rocksim/BodyTubeHandler.cpp
+    rocksim/FinSetHandler.cpp
+    rocksim/InnerBodyTubeHandler.cpp
+    rocksim/LaunchLugHandler.cpp
+    rocksim/MassObjectHandler.cpp
+    rocksim/NoseConeHandler.cpp
+    rocksim/ParachuteHandler.cpp
+    rocksim/PodHandler.cpp
+    rocksim/PositionDependentHandler.cpp
+    rocksim/RecoveryDeviceHandler.cpp
+    rocksim/RingHandler.cpp
+    rocksim/RocketDesignHandler.cpp
+    rocksim/RockSimAppearanceBuilder.cpp
+    rocksim/RockSimAttachmentFactory.cpp
+    rocksim/RockSimContentHandler.cpp
+    rocksim/RockSimDensityType.cpp
+    rocksim/RockSimFinishCode.cpp
+    rocksim/RockSimHandler.cpp
+    rocksim/RockSimLoader.cpp
+    rocksim/RockSimLocationMode.cpp
+    rocksim/RockSimNoseConeCode.cpp
+    rocksim/StageHandler.cpp
+    rocksim/StreamerHandler.cpp
+    rocksim/SubAssemblyHandler.cpp
+    rocksim/TransitionHandler.cpp
+    rocksim/TubeFinSetHandler.cpp
     simplesax/AbstractElementHandler.cpp
     simplesax/DelegatorHandler.cpp
     simplesax/NullElementHandler.cpp
     simplesax/PlainTextHandler.cpp
     simplesax/SimpleSax.cpp
+    TipShapeCode.cpp
     XmlScanner.cpp
     ZipArchive.cpp
     ZipFileAttachment.cpp

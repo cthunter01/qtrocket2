@@ -1,0 +1,34 @@
+{
+ "schema": "mass",
+ "schemaVersion": 1,
+ "input": "rocksim-tubefins1",
+ "configurations": [
+  {
+   "index": 0,
+   "id": "ffffffff-f4f2-f1f0-0000-00000000162c",
+   "isDefault": true,
+   "name": "[No motors]",
+   "structure": {"mass": 0.3169788806910044, "cm": [0.43634882249857093, 0.0, 0.0, 0.3169788806910044], "ixx": 0.017780771034651723, "iyy": 0.04215102175218502, "izz": 0.04215102175218502, "longitudinalInertia": 0.04215102175218502, "rotationalInertia": 0.017780771034651723},
+   "launch": {"mass": 0.3169788806910044, "cm": [0.43634882249857093, 0.0, 0.0, 0.3169788806910044], "ixx": 0.017780771034651723, "iyy": 0.04215102175218502, "izz": 0.04215102175218502, "longitudinalInertia": 0.04215102175218502, "rotationalInertia": 0.017780771034651723},
+   "burnout": {"mass": 0.3169788806910044, "cm": [0.43634882249857093, 0.0, 0.0, 0.3169788806910044], "ixx": 0.017780771034651723, "iyy": 0.04215102175218502, "izz": 0.04215102175218502, "longitudinalInertia": 0.04215102175218502, "rotationalInertia": 0.017780771034651723},
+   "motor": {"mass": 0.0, "cm": [0.0, 0.0, 0.0, 0.0], "ixx": 0.0, "iyy": 0.0, "izz": 0.0, "longitudinalInertia": 0.0, "rotationalInertia": 0.0},
+   "cmAnalysis": [
+    {"kind": "component", "path": "/0", "name": "Stage", "eachMass": 0.3169788806910044, "totalCM": [0.43634882249857093, 0.0, 0.0, 0.3169788806910044]},
+    {"kind": "component", "path": "/0/0", "name": "Nose cone", "eachMass": 0.011800000000000001, "totalCM": [0.0729996, 0.0, 0.0, 0.011800000000000001]},
+    {"kind": "component", "path": "/0/1", "name": "Forward Fuselage Tube", "eachMass": 0.010713884086685367, "totalCM": [0.20960099999999998, 0.0, 0.0, 0.010713884086685367]},
+    {"kind": "component", "path": "/0/1/0", "name": "Parachute", "eachMass": 0.00805786819169382, "totalCM": [0.1750697, 0.0, 0.0, 0.00805786819169382]},
+    {"kind": "component", "path": "/0/1/1", "name": "Shock Cord (Mass Object)", "eachMass": 4.83998016E-4, "totalCM": [0.295072, 0.0, 0.0, 4.83998016E-4]},
+    {"kind": "component", "path": "/0/1/2", "name": "Tube coupler", "eachMass": 0.063786, "totalCM": [0.279451, 0.0, 0.0, 0.063786]},
+    {"kind": "component", "path": "/0/2", "name": "Aft Fuselage Tube", "eachMass": 0.013392355108356702, "totalCM": [0.438201, 0.0, 0.0, 0.013392355108356702]},
+    {"kind": "component", "path": "/0/2/0", "name": "Engine Mount Tube", "eachMass": 0.0021702542355766454, "totalCM": [0.5842510000000001, 0.0, 0.0, 0.0021702542355766454]},
+    {"kind": "component", "path": "/0/2/0/0", "name": "Engine block", "eachMass": 4.4E-4, "totalCM": [0.571551, 0.0, 0.0, 4.4E-4]},
+    {"kind": "component", "path": "/0/2/0/1", "name": "Engine hook (mass object)", "eachMass": 0.0014, "totalCM": [0.606476, 0.0, 0.0, 0.0014]},
+    {"kind": "component", "path": "/0/2/1", "name": "Front Engine Mount Centering Ring", "eachMass": 0.00164, "totalCM": [0.533451, 0.0, 0.0, 0.00164]},
+    {"kind": "component", "path": "/0/2/2", "name": "Rear Engine Mount Centering Ring", "eachMass": 0.00164, "totalCM": [0.558851, 0.0, 0.0, 0.00164]},
+    {"kind": "component", "path": "/0/2/3", "name": "Tube fins", "eachMass": 0.19354169085996462, "totalCM": [0.5223385, 0.0, 0.0, 0.19354169085996462]},
+    {"kind": "component", "path": "/0/3", "name": "Rear Boattail (transition)", "eachMass": 0.007912830192727214, "totalCM": [0.5946094631583081, 0.0, 0.0, 0.007912830192727214]},
+    {"kind": "total", "path": "/", "name": "Airplane Look-A-Like Design", "eachMass": 0.3169788806910044, "totalCM": [0.43634882249857093, 0.0, 0.0, 0.3169788806910044]}
+   ]
+  }
+ ]
+}

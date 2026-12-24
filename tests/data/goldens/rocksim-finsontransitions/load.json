@@ -1,0 +1,1 @@
+{"schema": "load", "schemaVersion": 1, "input": "rocksim-finsontransitions", "warnings": [], "fileType": "ROCKSIM", "rocketName": "FinsOnTransitions", "stages": ["Stage"], "activeStages": [0], "simulationCount": 0}

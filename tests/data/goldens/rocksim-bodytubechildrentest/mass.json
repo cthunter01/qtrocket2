@@ -1,0 +1,39 @@
+{
+ "schema": "mass",
+ "schemaVersion": 1,
+ "input": "rocksim-bodytubechildrentest",
+ "configurations": [
+  {
+   "index": 0,
+   "id": "ffffffff-f4f2-f1f0-0000-00000000162c",
+   "isDefault": true,
+   "name": "[No motors]",
+   "structure": {"mass": 0.053516980926573796, "cm": [0.4266301716552979, -5.082376194511715E-9, 1.835801116407289E-9, 0.053516980926573796], "ixx": 1.5920646856416877E-5, "iyy": 0.003826957270671421, "izz": 0.003826957270671421, "longitudinalInertia": 0.003826957270671421, "rotationalInertia": 1.5920646856416877E-5},
+   "launch": {"mass": 0.053516980926573796, "cm": [0.4266301716552979, -5.082376194511715E-9, 1.835801116407289E-9, 0.053516980926573796], "ixx": 1.5920646856416877E-5, "iyy": 0.003826957270671421, "izz": 0.003826957270671421, "longitudinalInertia": 0.003826957270671421, "rotationalInertia": 1.5920646856416877E-5},
+   "burnout": {"mass": 0.053516980926573796, "cm": [0.4266301716552979, -5.082376194511715E-9, 1.835801116407289E-9, 0.053516980926573796], "ixx": 1.5920646856416877E-5, "iyy": 0.003826957270671421, "izz": 0.003826957270671421, "longitudinalInertia": 0.003826957270671421, "rotationalInertia": 1.5920646856416877E-5},
+   "motor": {"mass": 0.0, "cm": [0.0, 0.0, 0.0, 0.0], "ixx": 0.0, "iyy": 0.0, "izz": 0.0, "longitudinalInertia": 0.0, "rotationalInertia": 0.0},
+   "cmAnalysis": [
+    {"kind": "component", "path": "/0", "name": "Stage", "eachMass": 0.053516980926573796, "totalCM": [0.4266301716552979, -5.082376194511715E-9, 1.835801116407289E-9, 0.053516980926573796]},
+    {"kind": "component", "path": "/0/0", "name": "Nose cone", "eachMass": 0.006492585125205762, "totalCM": [0.056119217717867056, 0.0, 0.0, 0.006492585125205762]},
+    {"kind": "component", "path": "/0/1", "name": "Forward Body tube", "eachMass": 0.015040422946044567, "totalCM": [0.3048, 0.0, 0.0, 0.015040422946044567]},
+    {"kind": "component", "path": "/0/1/0", "name": "Tube coupler", "eachMass": 0.0, "totalCM": [0.22860000000000003, 0.0, 0.0, 0.0]},
+    {"kind": "component", "path": "/0/1/1", "name": "Streamer", "eachMass": 8.687520044279999E-4, "totalCM": [0.13315, 0.0, 0.0, 8.687520044279999E-4]},
+    {"kind": "component", "path": "/0/1/2", "name": "Shock Cord", "eachMass": 0.0012996672000000003, "totalCM": [0.263525, 0.0, 0.0, 0.0012996672000000003]},
+    {"kind": "component", "path": "/0/1/3", "name": "Mass object - 2.549 g", "eachMass": 0.002549, "totalCM": [0.35877499999999996, 0.0, 0.0, 0.002549]},
+    {"kind": "component", "path": "/0/1/4", "name": "Centering ring", "eachMass": 0.0011277286611933457, "totalCM": [0.46354999999999996, 0.0, 0.0, 0.0011277286611933457]},
+    {"kind": "component", "path": "/0/1/5", "name": "Centering ring", "eachMass": 0.0011277286611933457, "totalCM": [0.43814999999999993, 0.0, 0.0, 0.0011277286611933457]},
+    {"kind": "component", "path": "/0/1/6", "name": "Centering ring", "eachMass": 0.0011277286611933457, "totalCM": [0.36829999999999996, 0.0, 0.0, 0.0011277286611933457]},
+    {"kind": "component", "path": "/0/2", "name": "Aft Body tube", "eachMass": 0.013498613632777842, "totalCM": [0.6985, 0.0, 0.0, 0.013498613632777842]},
+    {"kind": "component", "path": "/0/2/0", "name": "Engine block", "eachMass": 0.0012508466886913701, "totalCM": [0.7893049999999999, 0.0, 0.0, 0.0012508466886913701]},
+    {"kind": "component", "path": "/0/2/1", "name": "Fin set-1", "eachMass": 9.977479979838833E-4, "totalCM": [0.8453043906077348, 0.03710757569060774, 0.0, 9.977479979838833E-4]},
+    {"kind": "component", "path": "/0/2/2", "name": "Fin set", "eachMass": 0.0028874580315239994, "totalCM": [0.7408333333333333, 0.0, 0.0, 0.0028874580315239994]},
+    {"kind": "component", "path": "/0/2/3", "name": "Fin set-2", "eachMass": 9.977479979838833E-4, "totalCM": [0.8453043906077348, -1.3630373639955963E-7, 0.03710757569035741, 9.977479979838833E-4]},
+    {"kind": "component", "path": "/0/2/4", "name": "Fin set-3", "eachMass": 9.977479979838833E-4, "totalCM": [0.8453043906077348, -0.037107575690477096, 9.846828410866058E-8, 9.977479979838833E-4]},
+    {"kind": "component", "path": "/0/2/5", "name": "Fin set-4", "eachMass": 9.977479979838833E-4, "totalCM": [0.8453043906077348, -1.3630373639955963E-7, -0.03710757569035741, 9.977479979838833E-4]},
+    {"kind": "component", "path": "/0/2/6", "name": "Centering ring", "eachMass": 0.0011277286611933457, "totalCM": [0.536575, 0.0, 0.0, 0.0011277286611933457]},
+    {"kind": "component", "path": "/0/2/7", "name": "Centering ring", "eachMass": 0.0011277286611933457, "totalCM": [0.57785, 0.0, 0.0, 0.0011277286611933457]},
+    {"kind": "total", "path": "/", "name": "Body Tube Children Test", "eachMass": 0.053516980926573796, "totalCM": [0.4266301716552979, -5.082376194511715E-9, 1.835801116407289E-9, 0.053516980926573796]}
+   ]
+  }
+ ]
+}

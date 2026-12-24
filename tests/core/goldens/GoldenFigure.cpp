@@ -671,7 +671,7 @@ Result<GoldenFigure> loadGoldenFigure(std::string_view name)
     {
         return std::unexpected(manifest.error());
     }
-    const GoldenInput* input = manifest->find(name);
+    const GoldenInput* input = manifest->findDesign(name);
     if (input == nullptr || input->figure.empty())
     {
         return fail(ErrorCode::NOT_FOUND,

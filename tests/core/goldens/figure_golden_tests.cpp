@@ -3,9 +3,11 @@
 // RocketFigure draws of the design (tools/openrocket-goldens, FigureDumper; README.md has the
 // format). The sixteen examples are loaded and settled as the golden harness loads them
 // (GoldenExamples.h), the thirteen test rockets built by their makers (TestRockets.h) and
-// settled; the figure is that of the rocket's selected flight configuration, in the five views of
-// the goldens (side, top and back at rotation 0, the side view at 30 and at 225 degrees), with
-// RocketFigure's "only show pod set/booster markers when selected" off and nothing selected.
+// settled, and the eleven RockSim design files of tests/data/rkt imported as the harness imported
+// them (GoldenRockSim.h) and settled; the figure is that of the rocket's selected flight
+// configuration, in the five views of the goldens (side, top and back at rotation 0, the side view
+// at 30 and at 225 degrees), with RocketFigure's "only show pod set/booster markers when selected"
+// off and nothing selected.
 //
 // Compared per view:
 // - the subject bounds;
@@ -98,6 +100,7 @@
 #include "goldens/GoldenExamples.h"
 #include "goldens/GoldenFigure.h"
 #include "goldens/GoldenGeometry.h"
+#include "goldens/GoldenRockSim.h"
 #include "rocket/TestRockets.h"
 
 namespace
@@ -684,6 +687,32 @@ TEST_P(FigureGoldenTestRockets, AsOpenRocket)
 INSTANTIATE_TEST_SUITE_P(Makers, FigureGoldenTestRockets,
                          ::testing::ValuesIn(QtRocket::Test::testRocketMakers()), makerTestName);
 
+class FigureGoldenRockSimImports : public ::testing::TestWithParam<std::string>
+{ };
+
+// The RockSim design files of tests/data/rkt, imported as RockSimImportGolden imports them and
+// settled, against OpenRocket's figure of its own import (GoldenRockSim.h).
+TEST_P(FigureGoldenRockSimImports, AsOpenRocket)
+{
+    const QtRocket::Result<QtRocket::Test::GoldenInput> input =
+        QtRocket::Test::goldenRockSimImport(GetParam());
+    ASSERT_TRUE(input.has_value()) << input.error().message;
+    const QtRocket::Result<QtRocket::Test::ImportedRockSim> imported =
+        QtRocket::Test::importRockSim(*input);
+    ASSERT_TRUE(imported.has_value()) << imported.error().message;
+    const Rocket&               rocket  = imported->loaded.document->getRocket();
+    const QtRocket::Result<int> settled = QtRocket::settleAutomaticDimensions(rocket);
+    ASSERT_TRUE(settled.has_value()) << settled.error().message;
+    const FigureComparison comparison = compareFigure(rocket, input->name);
+    recordCounts(comparison);
+    EXPECT_EQ(comparison.report, "");
+    EXPECT_GT(comparison.shapes, 0);
+}
+
+INSTANTIATE_TEST_SUITE_P(RockSimImports, FigureGoldenRockSimImports,
+                         ::testing::ValuesIn(QtRocket::Test::rockSimImportNames()),
+                         QtRocket::Test::rockSimImportTestName);
+
 // ================================================================ the files and the comparisons
 
 /// The views of every figure.json (FigureDumper.VIEWS): the view and the rotation.
@@ -724,16 +753,14 @@ constexpr std::array<std::pair<FigureView, double>, 5> kGoldenViews{{
     return problems;
 }
 
-TEST(FigureGoldenSchema, EveryDesignHasItsFigureInTheFiveViews)
+/// goldenFigureProblems() of every design of @p designs, each of which has a figure to draw, into
+/// @p problems; returns how many figures it checked.
+int checkGoldenFigures(const std::vector<QtRocket::Test::GoldenInput>& designs,
+                       std::string&                                    problems)
 {
-    const QtRocket::Result<QtRocket::Test::GoldenManifest> manifest =
-        QtRocket::Test::loadGoldenManifest();
-    ASSERT_TRUE(manifest.has_value()) << manifest.error().message;
-    int         figures = 0;
-    std::string problems;
-    for (const QtRocket::Test::GoldenInput& input : manifest->inputs)
+    int figures = 0;
+    for (const QtRocket::Test::GoldenInput& input : designs)
     {
-        // The inputs of both kinds have a design to draw.
         if (input.figure != input.name + "/figure.json")
         {
             problems +=
@@ -743,8 +770,20 @@ TEST(FigureGoldenSchema, EveryDesignHasItsFigureInTheFiveViews)
         problems += goldenFigureProblems(input.name);
         ++figures;
     }
+    return figures;
+}
+
+TEST(FigureGoldenSchema, EveryDesignHasItsFigureInTheFiveViews)
+{
+    const QtRocket::Result<QtRocket::Test::GoldenManifest> manifest =
+        QtRocket::Test::loadGoldenManifest();
+    ASSERT_TRUE(manifest.has_value()) << manifest.error().message;
+    std::string problems;
+    // The inputs of both kinds have a design to draw, and so has every RockSim import.
+    EXPECT_EQ(checkGoldenFigures(manifest->inputs, problems),
+              29);  // the 16 examples and the 13 test rockets
+    EXPECT_EQ(checkGoldenFigures(manifest->rockSimImports, problems), 11);
     EXPECT_EQ(problems, "");
-    EXPECT_EQ(figures, 29);  // the 16 examples and the 13 test rockets
 }
 
 TEST(FigureGoldenComparison, ParsesEveryPrimitive)

@@ -72,7 +72,7 @@ namespace
     {
         return std::unexpected(manifest.error());
     }
-    const GoldenInput* input = manifest->find(name);
+    const GoldenInput* input = manifest->findDesign(name);
     if (input == nullptr)
     {
         return std::unexpected(Error{.code    = ErrorCode::NOT_FOUND,

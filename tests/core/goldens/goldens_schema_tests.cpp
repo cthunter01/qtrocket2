@@ -12,6 +12,9 @@
 // says which kinds of inputs have a stable-step set and which of those have time series, and a
 // branch without one is accepted only there.
 //
+// The imports of the RockSim design files of tests/data/rkt ("rocksim" of the manifest, a list of
+// its own) have the design files of an input and a load.json, and no simulation.
+//
 // The checks here are of the files alone. Comparing QtRocket with the documents is the business
 // of the golden tests. The designs of the examples, loaded by the .ork loader through the
 // fixture of GoldenExamples.h, are compared by example_design_golden_tests.cpp. QtRocket's runs
@@ -22,6 +25,7 @@
 // tools/openrocket-goldens/README.md) and are stated at its top.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
@@ -53,6 +57,7 @@
 #include "goldens/GoldenData.h"
 #include "goldens/GoldenMismatches.h"
 #include "goldens/GoldenResaves.h"
+#include "goldens/GoldenRockSim.h"
 #include "rocket/preset/ExamplePresets.h"
 
 namespace
@@ -2016,5 +2021,242 @@ INSTANTIATE_TEST_SUITE_P(Goldens, GoldenInputSchema, ::testing::ValuesIn(goldenI
                              std::ranges::replace(name, '-', '_');
                              return name;
                          });
+
+// ---- the RockSim imports of "rocksim" ----
+
+/// The RockSim imports of the committed goldens, in the manifest's order (tools/openrocket-goldens'
+/// README, "RockSim imports"): the eleven files of tests/data/rkt, sorted by their names as Java
+/// compares them (capitals first), each named "rocksim-" and its name without the extension in
+/// lower case.
+constexpr std::array<std::string_view, 11> kRockSimImportNames{"rocksim-bodytubechildrentest",
+                                                               "rocksim-finsontransitions",
+                                                               "rocksim-podfins",
+                                                               "rocksim-podtest",
+                                                               "rocksim-subassemblytest",
+                                                               "rocksim-tubefins1",
+                                                               "rocksim-tubefins2",
+                                                               "rocksim-apocdecals",
+                                                               "rocksim-rocksimtestrocket1",
+                                                               "rocksim-rocksimtestrocket2",
+                                                               "rocksim-rocksimtestrocket3"};
+
+/// @p text in lower case (ASCII).
+[[nodiscard]] std::string asciiLowerCase(std::string_view text)
+{
+    std::string lower{text};
+    std::ranges::transform(lower, lower.begin(), [](char c) {
+        return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+    });
+    return lower;
+}
+
+/// What is wrong with the RockSim import @p input, one line each: its name and its source (the
+/// file of tests/data/rkt it is named after, by its SHA-256), its kind and simulations, and the
+/// paths of its six files, each in its directory.
+[[nodiscard]] std::string rockSimImportProblems(const GoldenInput& input)
+{
+    std::string                                    problems;
+    const std::filesystem::path                    file  = QtRocket::Test::rockSimFileOf(input);
+    const QtRocket::Result<std::vector<std::byte>> bytes = QtRocket::readFile(file);
+    if (!input.source.starts_with("tests/data/rkt/") || file.extension() != ".rkt" || !bytes ||
+        QtRocket::sha256Hex(*bytes) != input.sourceSha256 ||
+        input.name != "rocksim-" + asciiLowerCase(file.stem().string()))
+    {
+        problems += std::format("{}: not the import of the file it names\n", input.name);
+    }
+    if (input.kind != QtRocket::Test::kRockSimKind || !input.simulations.empty() ||
+        !input.stableSimulations.empty())
+    {
+        problems += std::format("{}: of another kind, or with simulations\n", input.name);
+    }
+    for (const auto& [listed, expected] :
+         {std::pair{&input.load, "load.json"}, std::pair{&input.geometry, "geometry.json"},
+          std::pair{&input.mass, "mass.json"}, std::pair{&input.aero, "aero.json"},
+          std::pair{&input.resave, "resave/rocket.ork"}, std::pair{&input.figure, "figure.json"}})
+    {
+        if (*listed != std::format("{}/{}", input.name, expected))
+        {
+            problems += std::format("{}: lists {} for its {}\n", input.name, *listed, expected);
+        }
+    }
+    return problems;
+}
+
+/// The RockSim design files (*.rkt) of tests/data/rkt.
+[[nodiscard]] std::size_t countRockSimFiles()
+{
+    std::size_t count = 0;
+    for (const auto& entry :
+         std::filesystem::directory_iterator(QtRocket::Test::testDataDir() / "rkt"))
+    {
+        if (entry.path().extension() == ".rkt")
+        {
+            ++count;
+        }
+    }
+    return count;
+}
+
+/// The names of the RockSim imports of @p manifest, in its order; adds what is wrong with each
+/// (rockSimImportProblems()) to @p problems.
+[[nodiscard]] std::vector<std::string> rockSimImportNamesOf(const GoldenManifest& manifest,
+                                                            std::string&          problems)
+{
+    std::vector<std::string> names;
+    for (const GoldenInput& input : manifest.rockSimImports)
+    {
+        names.push_back(input.name);
+        problems += rockSimImportProblems(input);
+    }
+    return names;
+}
+
+// "rocksim" of the manifest: the import of each RockSim design file of tests/data/rkt, made from
+// the file of the repository (by its SHA-256), named after it, of the kind "rocksim", without a
+// simulation, with its six files in its directory; no file of tests/data/rkt without its import.
+TEST(GoldenSchema, ManifestListsTheRockSimImports)
+{
+    const GoldenManifest           manifest = loadManifestOrFail();
+    std::string                    problems;
+    const std::vector<std::string> names = rockSimImportNamesOf(manifest, problems);
+    EXPECT_EQ(problems, "");
+    EXPECT_EQ(names,
+              std::vector<std::string>(kRockSimImportNames.begin(), kRockSimImportNames.end()));
+    EXPECT_EQ(countRockSimFiles(), names.size());
+    // A RockSim import is no input of "inputs": no reader of those meets one.
+    EXPECT_EQ(manifest.find(kRockSimImportNames.front()), nullptr);
+    EXPECT_NE(manifest.findDesign(kRockSimImportNames.front()), nullptr);
+}
+
+/// The files of the RockSim import @p input, as the manifest lists them.
+[[nodiscard]] std::set<std::string> rockSimImportFiles(const GoldenInput& input)
+{
+    return {input.load, input.geometry, input.mass, input.aero, input.resave, input.figure};
+}
+
+// Every directory of a RockSim import is one, and holds nothing but its six files.
+TEST(GoldenSchema, EveryRockSimDirectoryIsAnImport)
+{
+    const GoldenManifest manifest    = loadManifestOrFail();
+    std::size_t          directories = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(QtRocket::Test::goldensDir()))
+    {
+        const std::string name = entry.path().filename().string();
+        if (!entry.is_directory() || !name.starts_with("rocksim-"))
+        {
+            continue;
+        }
+        ++directories;
+        const GoldenInput* input = manifest.findRockSimImport(name);
+        ASSERT_NE(input, nullptr) << "not a RockSim import of manifest.json: " << name;
+        expectDirectoryListed(name, rockSimImportFiles(*input));
+    }
+    EXPECT_EQ(directories, manifest.rockSimImports.size());
+}
+
+/// What is wrong with the load.json of the RockSim import @p input: what OpenRocket's import gave
+/// has to be a document of the file type ROCKSIM without a simulation, with the warnings of
+/// geometry.json and its rocket's name, and active stages that are stages of the rocket.
+[[nodiscard]] std::string rockSimLoadProblems(const GoldenInput& input)
+{
+    const QtRocket::Result<QtRocket::Test::GoldenRockSimLoad> load =
+        QtRocket::Test::loadGoldenRockSimLoad(input);
+    if (!load)
+    {
+        return load.error().toString() + "\n";
+    }
+    const json geometry              = loadJsonOrFail(input.geometry);
+    const bool activeStagesAreStages = std::ranges::all_of(load->activeStages, [&load](int stage) {
+        return stage >= 0 && std::cmp_less(stage, load->stages.size());
+    });
+    if (load->fileType != "ROCKSIM" || load->simulationCount != 0 ||
+        load->rocketName != geometry.value("rocketName", "") ||
+        load->warnings.size() != geometry.value("loadWarnings", json::array()).size() ||
+        load->stages.empty() || !activeStagesAreStages)
+    {
+        return std::format("{}: load.json is not that of a RockSim import of its geometry.json\n",
+                           input.name);
+    }
+    return "";
+}
+
+/// The files of the RockSim import @p input: its design files as an input's (but for its
+/// simulations: none), and its load.json (rockSimLoadProblems()).
+void checkRockSimImportFiles(const GoldenInput& input)
+{
+    checkGeometryFile(input);
+    checkMassFile(input);
+    checkAeroFile(input);
+    checkResaveFile(input);
+    EXPECT_EQ(rockSimLoadProblems(input), "");
+}
+
+TEST(GoldenSchema, RockSimImportFilesHaveTheRequiredKeys)
+{
+    const GoldenManifest manifest = loadManifestOrFail();
+    for (const GoldenInput& input : manifest.rockSimImports)
+    {
+        checkRockSimImportFiles(input);
+    }
+    EXPECT_EQ(manifest.rockSimImports.size(), kRockSimImportNames.size());
+}
+
+/// A manifest with a RockSim import (the complete manifest of the parse tests and "rocksim").
+[[nodiscard]] json manifestWithARockSimImport()
+{
+    json manifest       = completeManifest();
+    manifest["rocksim"] = json::parse(R"({"inputs": [
+        {"name": "rocksim-x", "kind": "rocksim", "source": "tests/data/rkt/X.rkt",
+         "sourceSha256": "00", "load": "rocksim-x/load.json", "geometry": "rocksim-x/geometry.json",
+         "mass": "rocksim-x/mass.json", "aero": "rocksim-x/aero.json",
+         "resave": "rocksim-x/resave/rocket.ork", "figure": "rocksim-x/figure.json"}]})");
+    return manifest;
+}
+
+// "rocksim" of a manifest: the RockSim imports, which find() does not find and findDesign() does;
+// a manifest without "rocksim" has none.
+TEST(GoldenData, ParsesTheRockSimImportsOfAManifest)
+{
+    const auto parsed = QtRocket::Test::parseGoldenManifest(manifestWithARockSimImport());
+    ASSERT_TRUE(parsed.has_value()) << parsed.error().toString();
+    ASSERT_EQ(parsed->rockSimImports.size(), 1U);
+    const GoldenInput& rockSim = parsed->rockSimImports[0];
+    EXPECT_EQ(rockSim.kind, QtRocket::Test::kRockSimKind);
+    EXPECT_EQ(rockSim.source, "tests/data/rkt/X.rkt");
+    EXPECT_EQ(rockSim.sourceSha256, "00");
+    EXPECT_EQ(rockSim.load, "rocksim-x/load.json");
+    EXPECT_EQ(rockSim.figure, "rocksim-x/figure.json");
+    EXPECT_TRUE(rockSim.simulations.empty());
+    EXPECT_EQ(QtRocket::Test::rockSimFileOf(rockSim),
+              QtRocket::Test::testDataDir() / "rkt" / "X.rkt");
+    EXPECT_EQ(parsed->find("rocksim-x"), nullptr);
+    EXPECT_EQ(parsed->findRockSimImport("rocksim-x"), &rockSim);
+    EXPECT_EQ(parsed->findDesign("rocksim-x"), &rockSim);
+    EXPECT_EQ(parsed->findDesign("n"), parsed->find("n"));
+    EXPECT_EQ(parsed->findRockSimImport("n"), nullptr);
+
+    const auto none = QtRocket::Test::parseGoldenManifest(completeManifest());
+    ASSERT_TRUE(none.has_value()) << none.error().toString();
+    EXPECT_TRUE(none->rockSimImports.empty());
+}
+
+// A RockSim rockSim of another kind, without one of its files, or not an object, and a "rocksim"
+// that is no object or has no list, are refused.
+TEST(GoldenData, RejectsMalformedRockSimImports)
+{
+    std::vector<json> broken(7, manifestWithARockSimImport());
+    broken[0]["rocksim"]["inputs"][0]["kind"] = "example";
+    broken[1]["rocksim"]["inputs"][0].erase("load");
+    broken[2]["rocksim"]["inputs"][0].erase("figure");
+    broken[3]["rocksim"]["inputs"][0].erase("geometry");
+    broken[4]["rocksim"]["inputs"][0] = "rocksim-x";
+    broken[5]["rocksim"]              = json::array();
+    broken[6]["rocksim"].erase("inputs");
+    for (const json& manifest : broken)
+    {
+        EXPECT_EQ(errorCode(QtRocket::Test::parseGoldenManifest(manifest)), ErrorCode::PARSE)
+            << manifest.at("rocksim");
+    }
+}
 
 }  // namespace

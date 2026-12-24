@@ -1,0 +1,2344 @@
+{
+ "schema": "geometry",
+ "schemaVersion": 1,
+ "input": "rocksim-rocksimtestrocket2",
+ "rocketName": "Three Stage Everything Included Rocket",
+ "selectedConfiguration": "ffffffff-f4f2-f1f0-0000-00000000162c",
+ "loadWarnings": [],
+ "components": [
+  {
+   "path": "/",
+   "type": "Rocket",
+   "name": "Three Stage Everything Included Rocket",
+   "id": "a3a0ca92-f29c-49a4-bec1-2017eb90e0e8",
+   "stageNumber": -1,
+   "length": 1.15033,
+   "axialMethod": "ABSOLUTE",
+   "axialOffset": 0.0,
+   "position": [0.0, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": false,
+   "componentMass": 0.0,
+   "componentCG": [0.0, 0.0, 0.0, 0.0],
+   "longitudinalUnitInertia": 0.0,
+   "rotationalUnitInertia": 0.0,
+   "mass": 0.0,
+   "sectionMass": 0.7343860027292082,
+   "cg": [0.0, 0.0, 0.0, 0.0],
+   "longitudinalInertia": 0.0,
+   "rotationalInertia": 0.0,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.0, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.0, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "instanceBoundingBox": {"min": [1.7976931348623157E308, 1.7976931348623157E308, 1.7976931348623157E308], "max": [-1.7976931348623157E308, -1.7976931348623157E308, -1.7976931348623157E308]},
+    "motorMount": false,
+    "referenceType": "MAXIMUM",
+    "customReferenceLength": 0.01,
+    "perfectFinish": false
+   }
+  },
+  {
+   "path": "/0",
+   "type": "AxialStage",
+   "name": "Stage",
+   "id": "6329acd6-a5c3-4b69-ba52-7bf001fadbec",
+   "stageNumber": 0,
+   "length": 0.28890000000000005,
+   "axialMethod": "AFTER",
+   "axialOffset": 0.0,
+   "position": [0.0, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": false,
+   "componentMass": 0.0,
+   "componentCG": [0.0, 0.0, 0.0, 0.0],
+   "longitudinalUnitInertia": 0.0,
+   "rotationalUnitInertia": 0.0,
+   "mass": 0.0,
+   "sectionMass": 0.2974468849889746,
+   "cg": [0.0, 0.0, 0.0, 0.0],
+   "longitudinalInertia": 0.0,
+   "rotationalInertia": 0.0,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.0, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.0, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "instanceBoundingBox": {"min": [1.7976931348623157E308, 1.7976931348623157E308, 1.7976931348623157E308], "max": [-1.7976931348623157E308, -1.7976931348623157E308, -1.7976931348623157E308]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/0/0",
+   "type": "NoseCone",
+   "name": "Nose cone",
+   "id": "8c266061-1056-4d2a-9c8e-ed229fb26017",
+   "stageNumber": 0,
+   "length": 0.0889,
+   "axialMethod": "AFTER",
+   "axialOffset": 0.0,
+   "position": [0.0, 0.0, 0.0],
+   "isAerodynamic": true,
+   "isMassive": true,
+   "componentMass": 0.04207284790108246,
+   "componentCG": [0.07530566731620264, 0.0, 0.0, 0.042072847901082455],
+   "longitudinalUnitInertia": 0.001216670408774735,
+   "rotationalUnitInertia": 4.686857013211222E-4,
+   "mass": 0.04207284790108246,
+   "sectionMass": 0.2596165475225411,
+   "cg": [0.07530566731620264, 0.0, 0.0, 0.042072847901082455],
+   "longitudinalInertia": 5.118878905412725E-5,
+   "rotationalInertia": 1.971894222509574E-5,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.0, -0.0],
+    [0.0, 0.0, -0.0],
+    [0.0, 0.0, 0.0],
+    [0.0, -0.0, 0.0],
+    [0.01778, -0.019889999999999998, -0.019889999999999998],
+    [0.01778, 0.019889999999999998, -0.019889999999999998],
+    [0.01778, 0.019889999999999998, 0.019889999999999998],
+    [0.01778, -0.019889999999999998, 0.019889999999999998],
+    [0.03556, -0.02652, -0.02652],
+    [0.03556, 0.02652, -0.02652],
+    [0.03556, 0.02652, 0.02652],
+    [0.03556, -0.02652, 0.02652],
+    [0.05334000000000001, -0.03038247685755722, -0.03038247685755722],
+    [0.05334000000000001, 0.03038247685755722, -0.03038247685755722],
+    [0.05334000000000001, 0.03038247685755722, 0.03038247685755722],
+    [0.05334000000000001, -0.03038247685755722, 0.03038247685755722],
+    [0.07112, -0.03248023398930494, -0.03248023398930494],
+    [0.07112, 0.03248023398930494, -0.03248023398930494],
+    [0.07112, 0.03248023398930494, 0.03248023398930494],
+    [0.07112, -0.03248023398930494, 0.03248023398930494],
+    [0.0889, -0.03315, -0.03315],
+    [0.0889, 0.03315, -0.03315],
+    [0.0889, 0.03315, 0.03315],
+    [0.0889, -0.03315, 0.03315],
+    [0.127, -0.03215, -0.03215],
+    [0.127, 0.03215, -0.03215],
+    [0.127, 0.03215, 0.03215],
+    [0.127, -0.03215, 0.03215]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.0, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.0, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "componentVolume": 3.2831451057435516E-4,
+    "fullVolume": 2.0459539609086225E-4,
+    "componentWetArea": 0.015311690707258517,
+    "componentPlanformArea": 0.00462799546126028,
+    "foreRadius": 0.0,
+    "aftRadius": 0.03315,
+    "maxRadius": 0.03315,
+    "innerRadius": 0.0,
+    "thickness": 0.03315,
+    "filled": true,
+    "shapeType": "ELLIPSOID",
+    "shapeParameter": 0.0,
+    "clipped": false,
+    "foreShoulderRadius": 0.0,
+    "foreShoulderLength": 0.0,
+    "foreShoulderThickness": 0.0,
+    "foreShoulderCapped": false,
+    "aftShoulderRadius": 0.03215,
+    "aftShoulderLength": 0.0381,
+    "aftShoulderThickness": 0.03215,
+    "aftShoulderCapped": true,
+    "finish": "POLISHED",
+    "material": {"name": "Balsa", "type": "BULK", "density": 128.148},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.03315, -0.03315], "max": [0.0889, 0.03315, 0.03315]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/0/0/0",
+   "type": "MassComponent",
+   "name": "Clay",
+   "id": "193e9df1-4a7f-411c-9ee0-a2e46bd8d1e9",
+   "stageNumber": 0,
+   "length": 0.0,
+   "axialMethod": "TOP",
+   "axialOffset": 0.0178,
+   "position": [0.0178, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.02,
+   "componentCG": [0.0, 0.0, 0.0, 0.02],
+   "longitudinalUnitInertia": 3.906250000000001E-5,
+   "rotationalUnitInertia": 7.812500000000002E-5,
+   "mass": 0.02,
+   "sectionMass": 0.02,
+   "cg": [0.0, 0.0, 0.0, 0.02],
+   "longitudinalInertia": 7.812500000000001E-7,
+   "rotationalInertia": 1.5625000000000003E-6,
+   "overrides": {"massOverridden": true, "overrideMass": 0.02, "cgOverridden": true, "overrideCGX": 0.0, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.0125, -0.0125],
+    [0.0, 0.0125, -0.0125],
+    [0.0, 0.0125, 0.0125],
+    [0.0, -0.0125, 0.0125],
+    [0.0, -0.0125, -0.0125],
+    [0.0, 0.0125, -0.0125],
+    [0.0, 0.0125, 0.0125],
+    [0.0, -0.0125, 0.0125]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.0178, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.0178, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {"radius": 0.0125, "radiusMethod": "COAXIAL", "radiusOffset": 0.0, "angleOffset": 0.0, "radialPosition": 0.0, "radialDirection": 0.0, "motorMount": false}
+  },
+  {
+   "path": "/0/0/1",
+   "type": "InnerTube",
+   "name": "Attachment Rod",
+   "id": "611f64e3-597b-4b15-bc0f-5acaddbedac8",
+   "stageNumber": 0,
+   "length": 0.15769999999999998,
+   "axialMethod": "TOP",
+   "axialOffset": 0.0060999999999999995,
+   "position": [0.0060999999999999995, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.0024730073354730328,
+   "componentCG": [0.07884999999999999, 0.0, 0.0, 0.0024730073354730328],
+   "longitudinalUnitInertia": 0.002095201958333333,
+   "rotationalUnitInertia": 4.5522250000000006E-5,
+   "mass": 0.0024730073354730328,
+   "sectionMass": 0.19754369962145862,
+   "cg": [0.07884999999999999, 0.0, 0.0, 0.0024730073354730328],
+   "longitudinalInertia": 5.181449812255796E-6,
+   "rotationalInertia": 1.1257685817723728E-7,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.00691, -0.00691],
+    [0.0, 0.00691, -0.00691],
+    [0.0, 0.00691, 0.00691],
+    [0.0, -0.00691, 0.00691],
+    [0.15769999999999998, -0.00691, -0.00691],
+    [0.15769999999999998, 0.00691, -0.00691],
+    [0.15769999999999998, 0.00691, 0.00691],
+    [0.15769999999999998, -0.00691, 0.00691]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.0060999999999999995, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.0060999999999999995, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.00691,
+    "innerRadius": 0.00658,
+    "thickness": 3.3000000000000043E-4,
+    "material": {"name": "Paper", "type": "BULK", "density": 1121.29},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.00691, -0.00691], "max": [0.15769999999999998, 0.00691, 0.00691]},
+    "motorMount": false,
+    "motorOverhang": 5.0E-4,
+    "clusterConfiguration": "single",
+    "clusterScale": 1.0,
+    "clusterRotation": 0.0
+   }
+  },
+  {
+   "path": "/0/0/1/0",
+   "type": "CenteringRing",
+   "name": "Plate",
+   "id": "77965bcd-c3b0-4eda-bb1c-6b80f0344953",
+   "stageNumber": 0,
+   "length": 0.00317,
+   "axialMethod": "TOP",
+   "axialOffset": 0.07890000000000001,
+   "position": [0.07890000000000001, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.007517969375035922,
+   "componentCG": [0.001585, 0.0, 0.0, 0.007517969375035922],
+   "longitudinalUnitInertia": 2.8502443333333334E-4,
+   "rotationalUnitInertia": 5.683740500000001E-4,
+   "mass": 0.007517969375035922,
+   "sectionMass": 0.007517969375035922,
+   "cg": [0.001585, 0.0, 0.0, 0.007517969375035922],
+   "longitudinalInertia": 2.1428049609369678E-6,
+   "rotationalInertia": 4.273018701465137E-6,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.033, -0.033],
+    [0.0, 0.033, -0.033],
+    [0.0, 0.033, 0.033],
+    [0.0, -0.033, 0.033],
+    [0.00317, -0.033, -0.033],
+    [0.00317, 0.033, -0.033],
+    [0.00317, 0.033, 0.033],
+    [0.00317, -0.033, 0.033]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.07890000000000001, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.085, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.033,
+    "innerRadius": 0.00691,
+    "thickness": 0.026090000000000002,
+    "material": {"name": "Aircraft plywood (LOC)", "type": "BULK", "density": 724.996},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceSeparation": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.033, -0.033], "max": [0.00317, 0.033, 0.033]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/0/0/1/1",
+   "type": "CenteringRing",
+   "name": "Sleeve ",
+   "id": "d3f14ff0-654f-4efc-ac58-80ed16f259cd",
+   "stageNumber": 0,
+   "length": 0.0277,
+   "axialMethod": "BOTTOM",
+   "axialOffset": -0.0,
+   "position": [0.12999999999999998, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.017552722910949652,
+   "componentCG": [0.01385, 0.0, 0.0, 0.017552722910949652],
+   "longitudinalUnitInertia": 1.2383348333333332E-4,
+   "rotationalUnitInertia": 1.1978529999999999E-4,
+   "mass": 0.017552722910949652,
+   "sectionMass": 0.017552722910949652,
+   "cg": [0.01385, 0.0, 0.0, 0.017552722910949652],
+   "longitudinalInertia": 2.1736148200477017E-6,
+   "rotationalInertia": 2.102558179704977E-6,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.01385, -0.01385],
+    [0.0, 0.01385, -0.01385],
+    [0.0, 0.01385, 0.01385],
+    [0.0, -0.01385, 0.01385],
+    [0.0277, -0.01385, -0.01385],
+    [0.0277, 0.01385, -0.01385],
+    [0.0277, 0.01385, 0.01385],
+    [0.0277, -0.01385, 0.01385]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.12999999999999998, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.13609999999999997, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.01385,
+    "innerRadius": 0.00691,
+    "thickness": 0.006939999999999999,
+    "material": {"name": "Carbon fiber", "type": "BULK", "density": 1400.0},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceSeparation": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.01385, -0.01385], "max": [0.0277, 0.01385, 0.01385]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/0/0/1/2",
+   "type": "Parachute",
+   "name": "Nose Cone Parachute",
+   "id": "319e9099-8288-4742-b13d-92f86b5e2ac3",
+   "stageNumber": 0,
+   "length": 0.005922,
+   "axialMethod": "TOP",
+   "axialOffset": 0.1426,
+   "position": [0.1426, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.01614265455357095,
+   "componentCG": [0.002961, 0.0, 0.0, 0.01614265455357095],
+   "longitudinalUnitInertia": 1.1690028000000002E-5,
+   "rotationalUnitInertia": 1.7535042000000002E-5,
+   "mass": 0.17,
+   "sectionMass": 0.17,
+   "cg": [0.0, 0.0, 0.0, 0.17],
+   "longitudinalInertia": 1.9873047600000003E-6,
+   "rotationalInertia": 2.9809571400000007E-6,
+   "overrides": {"massOverridden": true, "overrideMass": 0.17, "cgOverridden": true, "overrideCGX": 0.0, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.005922, -0.005922],
+    [0.0, 0.005922, -0.005922],
+    [0.0, 0.005922, 0.005922],
+    [0.0, -0.005922, 0.005922],
+    [0.005922, -0.005922, -0.005922],
+    [0.005922, 0.005922, -0.005922],
+    [0.005922, 0.005922, 0.005922],
+    [0.005922, -0.005922, 0.005922]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.1426, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.1487, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "radius": 0.005922,
+    "material": {"name": "Rip stop nylon", "type": "SURFACE", "density": 0.06684999999999999},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "motorMount": false,
+    "diameter": 0.4145,
+    "cd": 0.95,
+    "lineCount": 16,
+    "lineLength": 1.35
+   }
+  },
+  {
+   "path": "/0/1",
+   "type": "BodyTube",
+   "name": "Body tube",
+   "id": "b91c312f-1eb4-4e5d-80cc-a9b62d2a82a0",
+   "stageNumber": 0,
+   "length": 0.2,
+   "axialMethod": "AFTER",
+   "axialOffset": 0.0,
+   "position": [0.0889, 0.0, 0.0],
+   "isAerodynamic": true,
+   "isMassive": true,
+   "componentMass": 0.005804864501390777,
+   "componentCG": [0.1, 0.0, 0.0, 0.005804864501390777],
+   "longitudinalUnitInertia": 0.003876433689583334,
+   "rotationalUnitInertia": 0.0010862007125,
+   "mass": 0.015,
+   "sectionMass": 0.037830337466433495,
+   "cg": [0.1, 0.0, 0.0, 0.015],
+   "longitudinalInertia": 5.814650534375001E-5,
+   "rotationalInertia": 1.62930106875E-5,
+   "overrides": {"massOverridden": true, "overrideMass": 0.015, "cgOverridden": true, "overrideCGX": 0.1, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.03302, -0.03302],
+    [0.0, 0.03302, -0.03302],
+    [0.0, 0.03302, 0.03302],
+    [0.0, -0.03302, 0.03302],
+    [0.04, -0.03302, -0.03302],
+    [0.04, 0.03302, -0.03302],
+    [0.04, 0.03302, 0.03302],
+    [0.04, -0.03302, 0.03302],
+    [0.08, -0.03302, -0.03302],
+    [0.08, 0.03302, -0.03302],
+    [0.08, 0.03302, 0.03302],
+    [0.08, -0.03302, 0.03302],
+    [0.12000000000000002, -0.03302, -0.03302],
+    [0.12000000000000002, 0.03302, -0.03302],
+    [0.12000000000000002, 0.03302, 0.03302],
+    [0.12000000000000002, -0.03302, 0.03302],
+    [0.16, -0.03302, -0.03302],
+    [0.16, 0.03302, -0.03302],
+    [0.16, 0.03302, 0.03302],
+    [0.16, -0.03302, 0.03302],
+    [0.2, -0.03302, -0.03302],
+    [0.2, 0.03302, -0.03302],
+    [0.2, 0.03302, 0.03302],
+    [0.2, -0.03302, 0.03302]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.0889, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.0889, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "componentVolume": 5.1769519940343504E-6,
+    "fullVolume": 6.850685117398178E-4,
+    "componentWetArea": 0.04149415576861399,
+    "componentPlanformArea": 0.013208000000000001,
+    "foreRadius": 0.03302,
+    "aftRadius": 0.03302,
+    "maxRadius": 0.03302,
+    "outerRadius": 0.03302,
+    "innerRadius": 0.032895,
+    "thickness": 1.250000000000001E-4,
+    "filled": false,
+    "finish": "POLISHED",
+    "material": {"name": "Paper", "type": "BULK", "density": 1121.29},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.03302, -0.03302], "max": [0.2, 0.03302, 0.03302]},
+    "motorMount": false,
+    "motorOverhang": 5.0E-4,
+    "clusterConfiguration": "single"
+   }
+  },
+  {
+   "path": "/0/1/0",
+   "type": "CenteringRing",
+   "name": "Centering ring",
+   "id": "5fb7e025-8df7-4866-a770-e5a26c685a88",
+   "stageNumber": 0,
+   "length": 0.00318,
+   "axialMethod": "TOP",
+   "axialOffset": 0.19019999999999998,
+   "position": [0.19019999999999998, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.006486816096554762,
+   "componentCG": [0.00159, 0.0, 0.0, 0.006486816096554762],
+   "longitudinalUnitInertia": 3.053902249999999E-4,
+   "rotationalUnitInertia": 6.090950499999998E-4,
+   "mass": 0.006486816096554762,
+   "sectionMass": 0.006486816096554762,
+   "cg": [0.00159, 0.0, 0.0, 0.006486816096554762],
+   "longitudinalInertia": 1.98101022726048E-6,
+   "rotationalInertia": 3.951087574671826E-6,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.03251, -0.03251],
+    [0.0, 0.03251, -0.03251],
+    [0.0, 0.03251, 0.03251],
+    [0.0, -0.03251, 0.03251],
+    [0.00318, -0.03251, -0.03251],
+    [0.00318, 0.03251, -0.03251],
+    [0.00318, 0.03251, 0.03251],
+    [0.00318, -0.03251, 0.03251]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.19019999999999998, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.2791, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.03251,
+    "innerRadius": 0.0127,
+    "thickness": 0.019809999999999998,
+    "material": {"name": "Aircraft plywood (LOC)", "type": "BULK", "density": 724.996},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceSeparation": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.03251, -0.03251], "max": [0.00318, 0.03251, 0.03251]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/0/1/1",
+   "type": "CenteringRing",
+   "name": "Centering ring",
+   "id": "8c975edd-4641-4123-8fb2-7860fd20af0a",
+   "stageNumber": 0,
+   "length": 0.00317,
+   "axialMethod": "TOP",
+   "axialOffset": 0.165,
+   "position": [0.165, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.006461723500223287,
+   "componentCG": [0.001585, 0.0, 0.0, 0.006461723500223287],
+   "longitudinalUnitInertia": 3.052224083333333E-4,
+   "rotationalUnitInertia": 6.0877E-4,
+   "mass": 0.006461723500223287,
+   "sectionMass": 0.006461723500223287,
+   "cg": [0.001585, 0.0, 0.0, 0.006461723500223287],
+   "longitudinalInertia": 1.972262808722248E-6,
+   "rotationalInertia": 3.93370341523093E-6,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.0325, -0.0325],
+    [0.0, 0.0325, -0.0325],
+    [0.0, 0.0325, 0.0325],
+    [0.0, -0.0325, 0.0325],
+    [0.00317, -0.0325, -0.0325],
+    [0.00317, 0.0325, -0.0325],
+    [0.00317, 0.0325, 0.0325],
+    [0.00317, -0.0325, 0.0325]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.165, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.2539, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.0325,
+    "innerRadius": 0.0127,
+    "thickness": 0.0198,
+    "material": {"name": "Aircraft plywood (LOC)", "type": "BULK", "density": 724.996},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceSeparation": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.0325, -0.0325], "max": [0.00317, 0.0325, 0.0325]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/0/1/2",
+   "type": "InnerTube",
+   "name": "Body tube",
+   "id": "fe22c678-fcad-400c-8437-1f93b48d837e",
+   "stageNumber": 0,
+   "length": 0.07,
+   "axialMethod": "TOP",
+   "axialOffset": 0.1379,
+   "position": [0.1379, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.009881797869655439,
+   "componentCG": [0.035, 0.0, 0.0, 0.009881797869655439],
+   "longitudinalUnitInertia": 5.267040645833334E-4,
+   "rotationalUnitInertia": 2.367414625E-4,
+   "mass": 0.009881797869655439,
+   "sectionMass": 0.009881797869655439,
+   "cg": [0.035, 0.0, 0.0, 0.009881797869655439],
+   "longitudinalInertia": 5.204783103338445E-6,
+   "rotationalInertia": 2.339431279791613E-6,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.01613, -0.01613],
+    [0.0, 0.01613, -0.01613],
+    [0.0, 0.01613, 0.01613],
+    [0.0, -0.01613, 0.01613],
+    [0.07, -0.01613, -0.01613],
+    [0.07, 0.01613, -0.01613],
+    [0.07, 0.01613, 0.01613],
+    [0.07, -0.01613, 0.01613]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, -0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.1379, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.2268, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.01613,
+    "innerRadius": 0.014605,
+    "thickness": 0.0015249999999999986,
+    "material": {"name": "Kraft phenolic", "type": "BULK", "density": 958.705},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": -1.58371,
+    "instanceBoundingBox": {"min": [0.0, -0.01613, -0.01613], "max": [0.07, 0.01613, 0.01613]},
+    "motorMount": true,
+    "motorOverhang": 5.0E-4,
+    "clusterConfiguration": "single",
+    "clusterScale": 1.0,
+    "clusterRotation": 0.0
+   }
+  },
+  {
+   "path": "/1",
+   "type": "AxialStage",
+   "name": "Stage",
+   "id": "ebc24985-efaa-4fef-b4d8-ff8ad176d03f",
+   "stageNumber": 1,
+   "length": 0.36068,
+   "axialMethod": "AFTER",
+   "axialOffset": 0.28890000000000005,
+   "position": [0.28890000000000005, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": false,
+   "componentMass": 0.0,
+   "componentCG": [0.0, 0.0, 0.0, 0.0],
+   "longitudinalUnitInertia": 0.0,
+   "rotationalUnitInertia": 0.0,
+   "mass": 0.0,
+   "sectionMass": 0.09233967266974148,
+   "cg": [0.0, 0.0, 0.0, 0.0],
+   "longitudinalInertia": 0.0,
+   "rotationalInertia": 0.0,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.28890000000000005, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.28890000000000005, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "instanceBoundingBox": {"min": [1.7976931348623157E308, 1.7976931348623157E308, 1.7976931348623157E308], "max": [-1.7976931348623157E308, -1.7976931348623157E308, -1.7976931348623157E308]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/1/0",
+   "type": "BodyTube",
+   "name": "2nd Stage Tube",
+   "id": "6c79b052-7e69-46da-b6d1-84cdba629710",
+   "stageNumber": 1,
+   "length": 0.36068,
+   "axialMethod": "AFTER",
+   "axialOffset": 0.0,
+   "position": [0.0, 0.0, 0.0],
+   "isAerodynamic": true,
+   "isMassive": true,
+   "componentMass": 0.010468492641808162,
+   "componentCG": [0.18034, 0.0, 0.0, 0.010468492641808162],
+   "longitudinalUnitInertia": 0.011383938889583334,
+   "rotationalUnitInertia": 0.0010862007125,
+   "mass": 0.010468492641808162,
+   "sectionMass": 0.09233967266974148,
+   "cg": [0.18034, 0.0, 0.0, 0.010468492641808162],
+   "longitudinalInertia": 1.1917268050039691E-4,
+   "rotationalInertia": 1.1370884166333033E-5,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.03302, -0.03302],
+    [0.0, 0.03302, -0.03302],
+    [0.0, 0.03302, 0.03302],
+    [0.0, -0.03302, 0.03302],
+    [0.072136, -0.03302, -0.03302],
+    [0.072136, 0.03302, -0.03302],
+    [0.072136, 0.03302, 0.03302],
+    [0.072136, -0.03302, 0.03302],
+    [0.144272, -0.03302, -0.03302],
+    [0.144272, 0.03302, -0.03302],
+    [0.144272, 0.03302, 0.03302],
+    [0.144272, -0.03302, 0.03302],
+    [0.21640800000000002, -0.03302, -0.03302],
+    [0.21640800000000002, 0.03302, -0.03302],
+    [0.21640800000000002, 0.03302, 0.03302],
+    [0.21640800000000002, -0.03302, 0.03302],
+    [0.288544, -0.03302, -0.03302],
+    [0.288544, 0.03302, -0.03302],
+    [0.288544, 0.03302, 0.03302],
+    [0.288544, -0.03302, 0.03302],
+    [0.36068, -0.03302, -0.03302],
+    [0.36068, 0.03302, -0.03302],
+    [0.36068, 0.03302, 0.03302],
+    [0.36068, -0.03302, 0.03302]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.0, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.28890000000000005, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "componentVolume": 9.336115226041579E-6,
+    "fullVolume": 0.001235452554071586,
+    "componentWetArea": 0.07483056051311847,
+    "componentPlanformArea": 0.0238193072,
+    "foreRadius": 0.03302,
+    "aftRadius": 0.03302,
+    "maxRadius": 0.03302,
+    "outerRadius": 0.03302,
+    "innerRadius": 0.032895,
+    "thickness": 1.250000000000001E-4,
+    "filled": false,
+    "finish": "POLISHED",
+    "material": {"name": "Paper", "type": "BULK", "density": 1121.29},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.03302, -0.03302], "max": [0.36068, 0.03302, 0.03302]},
+    "motorMount": false,
+    "motorOverhang": 5.0E-4,
+    "clusterConfiguration": "single"
+   }
+  },
+  {
+   "path": "/1/0/0",
+   "type": "TubeCoupler",
+   "name": "Tube coupler",
+   "id": "f0b26a8b-d593-40a0-afbb-14c229d87435",
+   "stageNumber": 1,
+   "length": 0.0709,
+   "axialMethod": "TOP",
+   "axialOffset": -0.01,
+   "position": [-0.01, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.020465018263250322,
+   "componentCG": [0.03545, 0.0, 0.0, 0.020465018263250322],
+   "longitudinalUnitInertia": 9.394562458333334E-4,
+   "rotationalUnitInertia": 0.001041110825,
+   "mass": 0.015025,
+   "sectionMass": 0.015025,
+   "cg": [0.0, 0.0, 0.0, 0.015025],
+   "longitudinalInertia": 1.4115330093645834E-5,
+   "rotationalInertia": 1.5642690145625E-5,
+   "overrides": {"massOverridden": true, "overrideMass": 0.015025, "cgOverridden": true, "overrideCGX": 0.0, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.032895, -0.032895],
+    [0.0, 0.032895, -0.032895],
+    [0.0, 0.032895, 0.032895],
+    [0.0, -0.032895, 0.032895],
+    [0.0709, -0.032895, -0.032895],
+    [0.0709, 0.032895, -0.032895],
+    [0.0709, 0.032895, 0.032895],
+    [0.0709, -0.032895, 0.032895]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [-0.01, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.27890000000000004, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.032895,
+    "innerRadius": 0.031625,
+    "thickness": 0.0012700000000000003,
+    "material": {"name": "Paper", "type": "BULK", "density": 1121.29},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.032895, -0.032895], "max": [0.0709, 0.032895, 0.032895]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/1/0/1",
+   "type": "MassComponent",
+   "name": "Electronics",
+   "id": "7a4e9970-b708-4ff1-800e-95d6fd2f7493",
+   "stageNumber": 1,
+   "length": 0.0,
+   "axialMethod": "TOP",
+   "axialOffset": 0.1383,
+   "position": [0.1383, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.04,
+   "componentCG": [0.0, 0.0, 0.0, 0.04],
+   "longitudinalUnitInertia": 3.906250000000001E-5,
+   "rotationalUnitInertia": 7.812500000000002E-5,
+   "mass": 0.04,
+   "sectionMass": 0.04,
+   "cg": [0.0, 0.0, 0.0, 0.04],
+   "longitudinalInertia": 1.5625000000000003E-6,
+   "rotationalInertia": 3.1250000000000006E-6,
+   "overrides": {"massOverridden": true, "overrideMass": 0.04, "cgOverridden": true, "overrideCGX": 0.0, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.0125, -0.0125],
+    [0.0, 0.0125, -0.0125],
+    [0.0, 0.0125, 0.0125],
+    [0.0, -0.0125, 0.0125],
+    [0.0, -0.0125, -0.0125],
+    [0.0, 0.0125, -0.0125],
+    [0.0, 0.0125, 0.0125],
+    [0.0, -0.0125, 0.0125]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.1383, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.4272, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {"radius": 0.0125, "radiusMethod": "COAXIAL", "radiusOffset": 0.0, "angleOffset": 0.0, "radialPosition": 0.0, "radialDirection": 0.0, "motorMount": false}
+  },
+  {
+   "path": "/1/0/2",
+   "type": "TrapezoidFinSet",
+   "name": "Fin set",
+   "id": "30c00936-5531-4e93-a23d-588b600d5cf9",
+   "stageNumber": 1,
+   "length": 0.0381,
+   "axialMethod": "TOP",
+   "axialOffset": 0.2286,
+   "position": [0.2286, 0.0, 0.0],
+   "isAerodynamic": true,
+   "isMassive": true,
+   "componentMass": 0.0011242856507463,
+   "componentCG": [0.019049999999999997, 0.0, 0.0, 0.0011242856507463],
+   "longitudinalUnitInertia": 0.001619007219103814,
+   "rotationalUnitInertia": 0.0030379894382076282,
+   "mass": 0.0013226899999999998,
+   "sectionMass": 0.0013226899999999998,
+   "cg": [0.01905, 0.0, 0.0, 0.0013226899999999998],
+   "longitudinalInertia": 2.1414446586364237E-6,
+   "rotationalInertia": 4.018318250022847E-6,
+   "overrides": {"massOverridden": true, "overrideMass": 0.0013226899999999998, "cgOverridden": true, "overrideCGX": 0.01905, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.07872000000000001, -0.07872000000000001],
+    [0.5556000000000001, 0.07872000000000001, 0.07872000000000001]
+   ],
+   "instanceCount": 3,
+   "instanceOffsets": [
+    [0.0, 0.032906115085550726, 0.0027400711626691266],
+    [0.0, -0.018826028777823984, 0.027127496022606716],
+    [0.0, -0.014080086307726763, -0.029867567185275827]
+   ],
+   "instanceAngles": [0.0830777, 2.1774728023931953, 4.27186790478639],
+   "instanceLocations": [
+    [0.2286, 0.032906115085550726, 0.0027400711626691266],
+    [0.2286, -0.018826028777823984, 0.027127496022606716],
+    [0.2286, -0.014080086307726763, -0.029867567185275827]
+   ],
+   "componentLocations": [
+    [0.5175000000000001, 0.032906115085550726, 0.0027400711626691266],
+    [0.5175000000000001, -0.018826028777823984, 0.027127496022606716],
+    [0.5175000000000001, -0.014080086307726763, -0.029867567185275827]
+   ],
+   "componentAngles": [
+    [0.0830777, 0.0, 0.0],
+    [2.1774728023931953, 0.0, 0.0],
+    [4.27186790478639, 0.0, 0.0]
+   ],
+   "details": {
+    "componentVolume": 8.773337475000001E-6,
+    "planformArea": 0.00143955,
+    "thickness": 0.00239,
+    "bodyRadius": 0.03302,
+    "finCount": 3,
+    "cantAngle": 0.0,
+    "baseRotation": 0.0830777,
+    "crossSection": "AIRFOIL",
+    "span": 0.045700000000000005,
+    "rootChord": 0.0381,
+    "tipChord": 0.0249,
+    "height": 0.045700000000000005,
+    "sweep": 0.0066,
+    "sweepAngle": 0.14342844697518842,
+    "tabHeight": 0.0,
+    "tabLength": 0.0,
+    "tabOffset": 0.0,
+    "filletRadius": 0.0,
+    "finPoints": [
+     [0.0, 0.0, 0.0],
+     [0.0066, 0.045700000000000005, 0.0],
+     [0.0315, 0.045700000000000005, 0.0],
+     [0.038099999999999995, 0.0, 0.0]
+    ],
+    "rootPoints": [
+     [0.0, 0.0, 0.0],
+     [0.038099999999999995, 0.0, 0.0]
+    ],
+    "tabPoints": [
+     [0.0, 0.0, 0.0],
+     [0.0, 0.0, 0.0],
+     [0.0, 0.0, 0.0],
+     [0.0, 0.0, 0.0]
+    ],
+    "finish": "POLISHED",
+    "material": {"name": "Balsa", "type": "BULK", "density": 128.148},
+    "filletMaterial": {"name": "Cardboard", "type": "BULK", "density": 680.0},
+    "radiusMethod": "SURFACE",
+    "radiusOffset": 0.0,
+    "angleMethod": "RELATIVE",
+    "angleOffset": 0.0830777,
+    "instanceBoundingBox": {"min": [0.0, 0.0, -0.001195], "max": [0.038099999999999995, 0.045700000000000005, 0.001195]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/1/0/3",
+   "type": "CenteringRing",
+   "name": "Centering ring",
+   "id": "1ad2a6fe-22ed-4528-b209-7d69b212513c",
+   "stageNumber": 1,
+   "length": 0.00318,
+   "axialMethod": "TOP",
+   "axialOffset": 0.302,
+   "position": [0.302, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.006486816096554762,
+   "componentCG": [0.00159, 0.0, 0.0, 0.006486816096554762],
+   "longitudinalUnitInertia": 3.053902249999999E-4,
+   "rotationalUnitInertia": 6.090950499999998E-4,
+   "mass": 0.006486816096554762,
+   "sectionMass": 0.006486816096554762,
+   "cg": [0.00159, 0.0, 0.0, 0.006486816096554762],
+   "longitudinalInertia": 1.98101022726048E-6,
+   "rotationalInertia": 3.951087574671826E-6,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.03251, -0.03251],
+    [0.0, 0.03251, -0.03251],
+    [0.0, 0.03251, 0.03251],
+    [0.0, -0.03251, 0.03251],
+    [0.00318, -0.03251, -0.03251],
+    [0.00318, 0.03251, -0.03251],
+    [0.00318, 0.03251, 0.03251],
+    [0.00318, -0.03251, 0.03251]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.302, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.5909, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.03251,
+    "innerRadius": 0.0127,
+    "thickness": 0.019809999999999998,
+    "material": {"name": "Aircraft plywood (LOC)", "type": "BULK", "density": 724.996},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceSeparation": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.03251, -0.03251], "max": [0.00318, 0.03251, 0.03251]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/1/0/4",
+   "type": "CenteringRing",
+   "name": "Centering ring",
+   "id": "b8b2e5fd-691f-401a-8b02-2afcf0f21912",
+   "stageNumber": 1,
+   "length": 0.00317,
+   "axialMethod": "TOP",
+   "axialOffset": 0.3355,
+   "position": [0.3355, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.006461723500223287,
+   "componentCG": [0.001585, 0.0, 0.0, 0.006461723500223287],
+   "longitudinalUnitInertia": 3.052224083333333E-4,
+   "rotationalUnitInertia": 6.0877E-4,
+   "mass": 0.006461723500223287,
+   "sectionMass": 0.006461723500223287,
+   "cg": [0.001585, 0.0, 0.0, 0.006461723500223287],
+   "longitudinalInertia": 1.972262808722248E-6,
+   "rotationalInertia": 3.93370341523093E-6,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.0325, -0.0325],
+    [0.0, 0.0325, -0.0325],
+    [0.0, 0.0325, 0.0325],
+    [0.0, -0.0325, 0.0325],
+    [0.00317, -0.0325, -0.0325],
+    [0.00317, 0.0325, -0.0325],
+    [0.00317, 0.0325, 0.0325],
+    [0.00317, -0.0325, 0.0325]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.3355, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.6244000000000001, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.0325,
+    "innerRadius": 0.0127,
+    "thickness": 0.0198,
+    "material": {"name": "Aircraft plywood (LOC)", "type": "BULK", "density": 724.996},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceSeparation": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.0325, -0.0325], "max": [0.00317, 0.0325, 0.0325]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/1/0/5",
+   "type": "InnerTube",
+   "name": "Body tube",
+   "id": "261ec7d7-a58b-4dad-8ed4-22fa2618d904",
+   "stageNumber": 1,
+   "length": 0.07,
+   "axialMethod": "ABSOLUTE",
+   "axialOffset": 0.5873999999999999,
+   "position": [0.2984999999999999, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.009881797869655439,
+   "componentCG": [0.035, 0.0, 0.0, 0.009881797869655439],
+   "longitudinalUnitInertia": 5.267040645833334E-4,
+   "rotationalUnitInertia": 2.367414625E-4,
+   "mass": 0.009881797869655439,
+   "sectionMass": 0.012574950431155285,
+   "cg": [0.035, 0.0, 0.0, 0.009881797869655439],
+   "longitudinalInertia": 5.204783103338445E-6,
+   "rotationalInertia": 2.339431279791613E-6,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.01613, -0.01613],
+    [0.0, 0.01613, -0.01613],
+    [0.0, 0.01613, 0.01613],
+    [0.0, -0.01613, 0.01613],
+    [0.07, -0.01613, -0.01613],
+    [0.07, 0.01613, -0.01613],
+    [0.07, 0.01613, 0.01613],
+    [0.07, -0.01613, 0.01613]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, -0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.2984999999999999, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.5873999999999999, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.01613,
+    "innerRadius": 0.014605,
+    "thickness": 0.0015249999999999986,
+    "material": {"name": "Kraft phenolic", "type": "BULK", "density": 958.705},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": -1.58371,
+    "instanceBoundingBox": {"min": [0.0, -0.01613, -0.01613], "max": [0.07, 0.01613, 0.01613]},
+    "motorMount": true,
+    "motorOverhang": 5.0E-4,
+    "clusterConfiguration": "single",
+    "clusterScale": 1.0,
+    "clusterRotation": 0.0
+   }
+  },
+  {
+   "path": "/1/0/5/0",
+   "type": "EngineBlock",
+   "name": "Engine block",
+   "id": "7068be53-7717-419c-84b7-661f6a6ed06f",
+   "stageNumber": 1,
+   "length": 0.00478,
+   "axialMethod": "TOP",
+   "axialOffset": 0.0,
+   "position": [0.0, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.002693152561499845,
+   "componentCG": [0.00239, 0.0, 0.0, 0.002693152561499845],
+   "longitudinalUnitInertia": 6.857129583333334E-5,
+   "rotationalUnitInertia": 1.33334525E-4,
+   "mass": 0.002693152561499845,
+   "sectionMass": 0.002693152561499845,
+   "cg": [0.00239, 0.0, 0.0, 0.002693152561499845],
+   "longitudinalInertia": 1.8467296101890534E-7,
+   "rotationalInertia": 3.590902175401151E-7,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.014605, -0.014605],
+    [0.0, 0.014605, -0.014605],
+    [0.0, 0.014605, 0.014605],
+    [0.0, -0.014605, 0.014605],
+    [0.00478, -0.014605, -0.014605],
+    [0.00478, 0.014605, -0.014605],
+    [0.00478, 0.014605, 0.014605],
+    [0.00478, -0.014605, 0.014605]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.0, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.5873999999999999, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.014605,
+    "innerRadius": 0.007305,
+    "thickness": 0.0073,
+    "material": {"name": "Paper", "type": "BULK", "density": 1121.29},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.014605, -0.014605], "max": [0.00478, 0.014605, 0.014605]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/2",
+   "type": "AxialStage",
+   "name": "Stage",
+   "id": "491575e5-5747-4023-b118-a5f16f26aaf1",
+   "stageNumber": 2,
+   "length": 0.47555,
+   "axialMethod": "AFTER",
+   "axialOffset": 0.64958,
+   "position": [0.64958, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": false,
+   "componentMass": 0.0,
+   "componentCG": [0.0, 0.0, 0.0, 0.0],
+   "longitudinalUnitInertia": 0.0,
+   "rotationalUnitInertia": 0.0,
+   "mass": 0.0,
+   "sectionMass": 0.3445994450704921,
+   "cg": [0.0, 0.0, 0.0, 0.0],
+   "longitudinalInertia": 0.0,
+   "rotationalInertia": 0.0,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.64958, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.64958, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "instanceBoundingBox": {"min": [1.7976931348623157E308, 1.7976931348623157E308, 1.7976931348623157E308], "max": [-1.7976931348623157E308, -1.7976931348623157E308, -1.7976931348623157E308]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/2/0",
+   "type": "Transition",
+   "name": "Transition",
+   "id": "efc283e9-24d7-4b34-86ae-1e160179e42c",
+   "stageNumber": 2,
+   "length": 0.05715,
+   "axialMethod": "AFTER",
+   "axialOffset": 0.0,
+   "position": [0.0, 0.0, 0.0],
+   "isAerodynamic": true,
+   "isMassive": true,
+   "componentMass": 0.008255444876850992,
+   "componentCG": [0.027824822003835986, 0.0, 0.0, 0.00825544487685099],
+   "longitudinalUnitInertia": 0.0016825187648704843,
+   "rotationalUnitInertia": 6.090964987957925E-4,
+   "mass": 0.008255444876850992,
+   "sectionMass": 0.008255444876850992,
+   "cg": [0.027824822003835986, 0.0, 0.0, 0.00825544487685099],
+   "longitudinalInertia": 1.3889940917655698E-5,
+   "rotationalInertia": 5.028362570491601E-6,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.03302, -0.03302],
+    [0.0, 0.03302, -0.03302],
+    [0.0, 0.03302, 0.03302],
+    [0.0, -0.03302, 0.03302],
+    [0.01143, -0.030556, -0.030556],
+    [0.01143, 0.030556, -0.030556],
+    [0.01143, 0.030556, 0.030556],
+    [0.01143, -0.030556, 0.030556],
+    [0.02286, -0.028092, -0.028092],
+    [0.02286, 0.028092, -0.028092],
+    [0.02286, 0.028092, 0.028092],
+    [0.02286, -0.028092, 0.028092],
+    [0.03429, -0.025627999999999998, -0.025627999999999998],
+    [0.03429, 0.025627999999999998, -0.025627999999999998],
+    [0.03429, 0.025627999999999998, 0.025627999999999998],
+    [0.03429, -0.025627999999999998, 0.025627999999999998],
+    [0.04572, -0.023164, -0.023164],
+    [0.04572, 0.023164, -0.023164],
+    [0.04572, 0.023164, 0.023164],
+    [0.04572, -0.023164, 0.023164],
+    [0.05715, -0.0207, -0.0207],
+    [0.05715, 0.0207, -0.0207],
+    [0.05715, 0.0207, 0.0207],
+    [0.05715, -0.0207, 0.0207],
+    [-0.02, -0.032385, -0.032385],
+    [-0.02, 0.032385, -0.032385],
+    [-0.02, 0.032385, 0.032385],
+    [-0.02, -0.032385, 0.032385],
+    [0.09525, -0.02069, -0.02069],
+    [0.09525, 0.02069, -0.02069],
+    [0.09525, 0.02069, 0.02069],
+    [0.09525, -0.02069, 0.02069]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.0, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.64958, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "componentVolume": 6.442117611551482E-5,
+    "fullVolume": 1.3180325726916246E-4,
+    "componentWetArea": 0.009866562335707445,
+    "componentPlanformArea": 0.0030700979999999994,
+    "foreRadius": 0.03302,
+    "aftRadius": 0.0207,
+    "maxRadius": 0.03302,
+    "innerRadius": 0.0,
+    "thickness": 0.003,
+    "filled": false,
+    "shapeType": "CONICAL",
+    "shapeParameter": 0.0,
+    "clipped": false,
+    "foreShoulderRadius": 0.032385,
+    "foreShoulderLength": 0.02,
+    "foreShoulderThickness": 0.003,
+    "foreShoulderCapped": true,
+    "aftShoulderRadius": 0.02069,
+    "aftShoulderLength": 0.0381,
+    "aftShoulderThickness": 0.003,
+    "aftShoulderCapped": true,
+    "finish": "POLISHED",
+    "material": {"name": "Balsa", "type": "BULK", "density": 128.148},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.03302, -0.03302], "max": [0.05715, 0.03302, 0.03302]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/2/1",
+   "type": "BodyTube",
+   "name": "Body tube",
+   "id": "5c99666b-e70b-4b4f-b51d-25f40582745d",
+   "stageNumber": 2,
+   "length": 0.4184,
+   "axialMethod": "AFTER",
+   "axialOffset": 0.0,
+   "position": [0.05715, 0.0, 0.0],
+   "isAerodynamic": true,
+   "isMassive": true,
+   "componentMass": 0.033530567089698905,
+   "componentCG": [0.2092, 0.0, 0.0, 0.033530567089698905],
+   "longitudinalUnitInertia": 0.014847025833333333,
+   "rotationalUnitInertia": 5.17625E-4,
+   "mass": 0.033530567089698905,
+   "sectionMass": 0.33634400019364113,
+   "cg": [0.2092, 0.0, 0.0, 0.033530567089698905],
+   "longitudinalInertia": 4.978291957870761E-4,
+   "rotationalInertia": 1.7356259789805395E-5,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.023, -0.023],
+    [0.0, 0.023, -0.023],
+    [0.0, 0.023, 0.023],
+    [0.0, -0.023, 0.023],
+    [0.08368, -0.023, -0.023],
+    [0.08368, 0.023, -0.023],
+    [0.08368, 0.023, 0.023],
+    [0.08368, -0.023, 0.023],
+    [0.16736, -0.023, -0.023],
+    [0.16736, 0.023, -0.023],
+    [0.16736, 0.023, 0.023],
+    [0.16736, -0.023, 0.023],
+    [0.25104, -0.023, -0.023],
+    [0.25104, 0.023, -0.023],
+    [0.25104, 0.023, 0.023],
+    [0.25104, -0.023, 0.023],
+    [0.33472, -0.023, -0.023],
+    [0.33472, 0.023, -0.023],
+    [0.33472, 0.023, 0.023],
+    [0.33472, -0.023, 0.023],
+    [0.4184, -0.023, -0.023],
+    [0.4184, 0.023, -0.023],
+    [0.4184, 0.023, 0.023],
+    [0.4184, -0.023, 0.023]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.05715, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.7067300000000001, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "componentVolume": 2.990356383245985E-5,
+    "fullVolume": 6.953400117525806E-4,
+    "componentWetArea": 0.060464348848050596,
+    "componentPlanformArea": 0.0192464,
+    "foreRadius": 0.023,
+    "aftRadius": 0.023,
+    "maxRadius": 0.023,
+    "outerRadius": 0.023,
+    "innerRadius": 0.0225,
+    "thickness": 5.000000000000004E-4,
+    "filled": false,
+    "finish": "POLISHED",
+    "material": {"name": "Paper", "type": "BULK", "density": 1121.29},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.023, -0.023], "max": [0.4184, 0.023, 0.023]},
+    "motorMount": false,
+    "motorOverhang": 5.0E-4,
+    "clusterConfiguration": "single"
+   }
+  },
+  {
+   "path": "/2/1/0",
+   "type": "EllipticalFinSet",
+   "name": "Elliptical Fins",
+   "id": "3dfc8ad9-0cbb-40b0-8c7b-28ac668bc953",
+   "stageNumber": 2,
+   "length": 0.092,
+   "axialMethod": "TOP",
+   "axialOffset": 0.0697,
+   "position": [0.0697, 0.0, 0.0],
+   "isAerodynamic": true,
+   "isMassive": true,
+   "componentMass": 0.03618452057113003,
+   "componentCG": [0.046000000000000006, 0.0, 0.0, 0.03618452057113003],
+   "longitudinalUnitInertia": 0.0015824076101449759,
+   "rotationalUnitInertia": 0.002058904078918178,
+   "mass": 0.03618452057113003,
+   "sectionMass": 0.03618452057113003,
+   "cg": [0.046000000000000006, 0.0, 0.0, 0.03618452057113003],
+   "longitudinalInertia": 5.7258660721203586E-5,
+   "rotationalInertia": 7.450045699759833E-5,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.06989999999999999, -0.06989999999999999],
+    [0.86843, 0.06989999999999999, 0.06989999999999999]
+   ],
+   "instanceCount": 3,
+   "instanceOffsets": [
+    [0.0, 0.01997056345184109, -0.011409495844076063],
+    [0.0, -1.0436848057769157E-4, 0.02299976319922146],
+    [0.0, -0.019866194971263396, -0.011590267355145395]
+   ],
+   "instanceAngles": [5.7641243071795865, 1.5753341023931953, 3.6697292047863908],
+   "instanceLocations": [
+    [0.0697, 0.01997056345184109, -0.011409495844076063],
+    [0.0697, -1.0436848057769157E-4, 0.02299976319922146],
+    [0.0697, -0.019866194971263396, -0.011590267355145395]
+   ],
+   "componentLocations": [
+    [0.7764300000000001, 0.01997056345184109, -0.011409495844076063],
+    [0.7764300000000001, -1.0436848057769157E-4, 0.02299976319922146],
+    [0.7764300000000001, -0.019866194971263396, -0.011590267355145395]
+   ],
+   "componentAngles": [
+    [5.7641243071795865, 0.0, 0.0],
+    [1.5753341023931953, 0.0, 0.0],
+    [3.6697292047863908, 0.0, 0.0]
+   ],
+   "details": {
+    "componentVolume": 3.227043902213524E-5,
+    "planformArea": 0.003382645599804533,
+    "thickness": 0.00318,
+    "bodyRadius": 0.023,
+    "finCount": 3,
+    "cantAngle": 0.0,
+    "baseRotation": -0.519061,
+    "crossSection": "SQUARE",
+    "span": 0.0469,
+    "height": 0.0469,
+    "tabHeight": 0.0,
+    "tabLength": 0.0,
+    "tabOffset": 0.0,
+    "filletRadius": 0.0,
+    "finPoints": [
+     [0.0, 0.0, 0.0],
+     [2.5199281305942354E-4, 0.0049023849272529394, 0.0],
+     [0.0010052103662449383, 0.00975105829935291, 0.0],
+     [0.0022514002504229374, 0.014492897036185037, 0.0],
+     [0.003976908948440355, 0.019075948560255022, 0.0],
+     [0.00616283142591582, 0.023449999999999995, 0.0],
+     [0.008785218258752421, 0.027567128332516993, 0.0],
+     [0.011815338028039874, 0.03138222543823045, 0.0],
+     [0.015219992107492536, 0.0348534923148898, 0.0],
+     [0.01896187839454624, 0.03794289703618503, 0.0],
+     [0.02300000000000001, 0.04061659143749017, 0.0],
+     [0.027290114418513197, 0.04284528196343798, 0.0],
+     [0.03178521825875242, 0.044604550614242705, 0.0],
+     [0.03643606222238307, 0.04587512247441548, 0.0],
+     [0.04119169068968795, 0.04664307689277202, 0.0],
+     [0.046000000000000006, 0.0469, 0.0],
+     [0.050808309310312064, 0.046643076892772015, 0.0],
+     [0.05556393777761692, 0.04587512247441548, 0.0],
+     [0.06021478174124758, 0.0446045506142427, 0.0],
+     [0.06470988558148681, 0.04284528196343798, 0.0],
+     [0.069, 0.04061659143749017, 0.0],
+     [0.07303812160545377, 0.03794289703618503, 0.0],
+     [0.07678000789250748, 0.03485349231488978, 0.0],
+     [0.08018466197196013, 0.03138222543823045, 0.0],
+     [0.08321478174124758, 0.02756712833251699, 0.0],
+     [0.08583716857408419, 0.023449999999999995, 0.0],
+     [0.08802309105155963, 0.019075948560255025, 0.0],
+     [0.08974859974957707, 0.014492897036185032, 0.0],
+     [0.09099478963375505, 0.00975105829935291, 0.0],
+     [0.09174800718694057, 0.004902384927252947, 0.0],
+     [0.09200000000000001, 0.0, 0.0]
+    ],
+    "rootPoints": [
+     [0.0, 0.0, 0.0],
+     [0.09200000000000001, 0.0, 0.0]
+    ],
+    "tabPoints": [
+     [0.0, 0.0, 0.0],
+     [0.0, 0.0, 0.0],
+     [0.0, 0.0, 0.0],
+     [0.0, 0.0, 0.0]
+    ],
+    "finish": "POLISHED",
+    "material": {"name": "Paper", "type": "BULK", "density": 1121.29},
+    "filletMaterial": {"name": "Cardboard", "type": "BULK", "density": 680.0},
+    "radiusMethod": "SURFACE",
+    "radiusOffset": 0.0,
+    "angleMethod": "RELATIVE",
+    "angleOffset": -0.519061,
+    "instanceBoundingBox": {"min": [0.0, 0.0, -0.00159], "max": [0.09200000000000001, 0.0469, 0.00159]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/2/1/1",
+   "type": "FreeformFinSet",
+   "name": "Custom Fins",
+   "id": "d26bed97-7ae3-4098-ba76-c10a499e831b",
+   "stageNumber": 2,
+   "length": 0.1524,
+   "axialMethod": "TOP",
+   "axialOffset": 0.2417,
+   "position": [0.2417, 0.0, 0.0],
+   "isAerodynamic": true,
+   "isMassive": true,
+   "componentMass": 0.22004560485410396,
+   "componentCG": [0.0790661944420939, 0.0, 0.0, 0.22004560485410396],
+   "longitudinalUnitInertia": 0.006156095043213098,
+   "rotationalUnitInertia": 0.009236923186426197,
+   "mass": 0.25629199999999996,
+   "sectionMass": 0.25629199999999996,
+   "cg": [0.0789922, 0.0, 0.0, 0.25629199999999996],
+   "longitudinalInertia": 0.0015777579108151713,
+   "rotationalInertia": 0.0023673495172955423,
+   "overrides": {"massOverridden": true, "overrideMass": 0.25629199999999996, "cgOverridden": true, "overrideCGX": 0.0789922, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.169715, -0.169715],
+    [1.1008300000000002, 0.169715, 0.169715]
+   ],
+   "instanceCount": 3,
+   "instanceOffsets": [
+    [0.0, 0.021542054440468864, 0.008058529052120848],
+    [0.0, -0.017749918096506015, 0.014626701869092987],
+    [0.0, -0.0037921363439628467, -0.022685230921213828]
+   ],
+   "instanceAngles": [0.357967, 2.452362102393195, 4.546757204786391],
+   "instanceLocations": [
+    [0.2417, 0.021542054440468864, 0.008058529052120848],
+    [0.2417, -0.017749918096506015, 0.014626701869092987],
+    [0.2417, -0.0037921363439628467, -0.022685230921213828]
+   ],
+   "componentLocations": [
+    [0.9484300000000001, 0.021542054440468864, 0.008058529052120848],
+    [0.9484300000000001, -0.017749918096506015, 0.014626701869092987],
+    [0.9484300000000001, -0.0037921363439628467, -0.022685230921213828]
+   ],
+   "componentAngles": [
+    [0.357967, 0.0, 0.0],
+    [2.452362102393195, 0.0, 0.0],
+    [4.546757204786391, 0.0, 0.0]
+   ],
+   "details": {
+    "componentVolume": 1.1549495331512248E-4,
+    "planformArea": 0.0177632985525,
+    "thickness": 0.0023799999999999997,
+    "bodyRadius": 0.023,
+    "finCount": 3,
+    "cantAngle": 0.0,
+    "baseRotation": 0.357967,
+    "crossSection": "AIRFOIL",
+    "span": 0.146715,
+    "tabHeight": 0.0106,
+    "tabLength": 0.1016,
+    "tabOffset": 0.0356,
+    "filletRadius": 0.0,
+    "finPoints": [
+     [0.0, 0.0, 0.0],
+     [0.036455, 0.146715, 0.0],
+     [0.126202, 0.146715, 0.0],
+     [0.1524, 0.0, 0.0]
+    ],
+    "rootPoints": [
+     [0.0, 0.0, 0.0],
+     [0.1524, 0.0, 0.0]
+    ],
+    "tabPoints": [
+     [0.0356, 0.0, 0.0],
+     [0.0356, -0.0106, 0.0],
+     [0.1372, -0.0106, 0.0],
+     [0.1372, 0.0, 0.0]
+    ],
+    "finish": "POLISHED",
+    "material": {"name": "G10 fiberglass", "type": "BULK", "density": 1905.24},
+    "filletMaterial": {"name": "Cardboard", "type": "BULK", "density": 680.0},
+    "radiusMethod": "SURFACE",
+    "radiusOffset": 0.0,
+    "angleMethod": "RELATIVE",
+    "angleOffset": 0.357967,
+    "instanceBoundingBox": {"min": [0.0, 0.0, -0.0011899999999999999], "max": [0.1524, 0.146715, 0.0011899999999999999]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/2/1/2",
+   "type": "CenteringRing",
+   "name": "Centering ring",
+   "id": "17103af6-e343-4ed9-92cd-f93e847365ee",
+   "stageNumber": 2,
+   "length": 0.00318,
+   "axialMethod": "TOP",
+   "axialOffset": 0.3795,
+   "position": [0.3795, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.002553948430126189,
+   "componentCG": [0.00159, 0.0, 0.0, 0.002553948430126189],
+   "longitudinalUnitInertia": 1.6581420624999998E-4,
+   "rotationalUnitInertia": 3.2994301249999997E-4,
+   "mass": 0.002553948430126189,
+   "sectionMass": 0.002553948430126189,
+   "cg": [0.00159, 0.0, 0.0, 0.002553948430126189],
+   "longitudinalInertia": 4.234809317448076E-7,
+   "rotationalInertia": 8.426574388054804E-7,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.0225, -0.0225],
+    [0.0, 0.0225, -0.0225],
+    [0.0, 0.0225, 0.0225],
+    [0.0, -0.0225, 0.0225],
+    [0.00318, -0.0225, -0.0225],
+    [0.00318, 0.0225, -0.0225],
+    [0.00318, 0.0225, 0.0225],
+    [0.00318, -0.0225, 0.0225]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.3795, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [1.08623, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.0225,
+    "innerRadius": 0.012395,
+    "thickness": 0.010105,
+    "material": {"name": "Aircraft plywood (LOC)", "type": "BULK", "density": 724.996},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceSeparation": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.0225, -0.0225], "max": [0.00318, 0.0225, 0.0225]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/2/1/3",
+   "type": "CenteringRing",
+   "name": "Centering ring",
+   "id": "2852c841-5c82-4aa2-8e24-fce34f77905e",
+   "stageNumber": 2,
+   "length": 0.00318,
+   "axialMethod": "TOP",
+   "axialOffset": 0.272,
+   "position": [0.272, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.002553948430126189,
+   "componentCG": [0.00159, 0.0, 0.0, 0.002553948430126189],
+   "longitudinalUnitInertia": 1.6581420624999998E-4,
+   "rotationalUnitInertia": 3.2994301249999997E-4,
+   "mass": 0.002553948430126189,
+   "sectionMass": 0.002553948430126189,
+   "cg": [0.00159, 0.0, 0.0, 0.002553948430126189],
+   "longitudinalInertia": 4.234809317448076E-7,
+   "rotationalInertia": 8.426574388054804E-7,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.0225, -0.0225],
+    [0.0, 0.0225, -0.0225],
+    [0.0, 0.0225, 0.0225],
+    [0.0, -0.0225, 0.0225],
+    [0.00318, -0.0225, -0.0225],
+    [0.00318, 0.0225, -0.0225],
+    [0.00318, 0.0225, 0.0225],
+    [0.00318, -0.0225, 0.0225]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.272, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.9787300000000001, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.0225,
+    "innerRadius": 0.012395,
+    "thickness": 0.010105,
+    "material": {"name": "Aircraft plywood (LOC)", "type": "BULK", "density": 724.996},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceSeparation": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.0225, -0.0225], "max": [0.00318, 0.0225, 0.0225]},
+    "motorMount": false
+   }
+  },
+  {
+   "path": "/2/1/4",
+   "type": "InnerTube",
+   "name": "Body tube",
+   "id": "e1276c2e-2fb9-4827-9571-60d93cd4d0b8",
+   "stageNumber": 2,
+   "length": 0.1839,
+   "axialMethod": "TOP",
+   "axialOffset": 0.2597,
+   "position": [0.2597, 0.0, 0.0],
+   "isAerodynamic": false,
+   "isMassive": true,
+   "componentMass": 0.00522901567255991,
+   "componentCG": [0.09195, 0.0, 0.0, 0.00522901567255991],
+   "longitudinalUnitInertia": 0.0028930675625,
+   "rotationalUnitInertia": 1.49600125E-4,
+   "mass": 0.00522901567255991,
+   "sectionMass": 0.00522901567255991,
+   "cg": [0.09195, 0.0, 0.0, 0.00522901567255991],
+   "longitudinalInertia": 1.5127895626087197E-5,
+   "rotationalInertia": 7.822613982419216E-7,
+   "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
+   "componentBounds": [
+    [0.0, -0.012395, -0.012395],
+    [0.0, 0.012395, -0.012395],
+    [0.0, 0.012395, 0.012395],
+    [0.0, -0.012395, 0.012395],
+    [0.1839, -0.012395, -0.012395],
+    [0.1839, 0.012395, -0.012395],
+    [0.1839, 0.012395, 0.012395],
+    [0.1839, -0.012395, 0.012395]
+   ],
+   "instanceCount": 1,
+   "instanceOffsets": [
+    [0.0, 0.0, 0.0]
+   ],
+   "instanceAngles": [0.0],
+   "instanceLocations": [
+    [0.2597, 0.0, 0.0]
+   ],
+   "componentLocations": [
+    [0.9664300000000001, 0.0, 0.0]
+   ],
+   "componentAngles": [
+    [0.0, 0.0, 0.0]
+   ],
+   "details": {
+    "outerRadius": 0.012395,
+    "innerRadius": 0.012065,
+    "thickness": 3.3000000000000043E-4,
+    "material": {"name": "Paper", "type": "BULK", "density": 1121.29},
+    "radiusMethod": "COAXIAL",
+    "radiusOffset": 0.0,
+    "angleOffset": 0.0,
+    "radialPosition": 0.0,
+    "radialDirection": 0.0,
+    "instanceBoundingBox": {"min": [0.0, -0.012395, -0.012395], "max": [0.1839, 0.012395, 0.012395]},
+    "motorMount": true,
+    "motorOverhang": 5.0E-4,
+    "clusterConfiguration": "single",
+    "clusterScale": 1.0,
+    "clusterRotation": 0.0
+   }
+  }
+ ],
+ "configurations": [
+  {
+   "index": 0,
+   "id": "ffffffff-f4f2-f1f0-0000-00000000162c",
+   "isDefault": true,
+   "name": "[No motors]",
+   "stageCount": 3,
+   "activeStages": [0, 1, 2],
+   "referenceLength": 0.0663,
+   "referenceArea": 0.003452366852864529,
+   "length": 1.15033,
+   "lengthAerodynamic": 1.12513,
+   "boundingBox": {"min": [0.0, -0.13173187499881475, -0.1675885481757879], "max": [1.15033, 0.15854000520835435, 0.10701079587731627]},
+   "boundingBoxAerodynamic": {"min": [0.0, -0.13173187499881475, -0.1675885481757879], "max": [1.12513, 0.15854000520835435, 0.10701079587731627]},
+   "hasMotors": false,
+   "hasRecoveryDevice": true,
+   "motors": [],
+   "activeComponents": ["/", "/0", "/0/0", "/0/0/0", "/0/0/1", "/0/0/1/0", "/0/0/1/1", "/0/0/1/2", "/0/1", "/0/1/0", "/0/1/1", "/0/1/2", "/1", "/1/0", "/1/0/0", "/1/0/1", "/1/0/2", "/1/0/3", "/1/0/4", "/1/0/5", "/1/0/5/0", "/2", "/2/0", "/2/1", "/2/1/0", "/2/1/1", "/2/1/2", "/2/1/3", "/2/1/4"],
+   "instances": [
+    {
+     "path": "/",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.0, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.0, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0/0",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.0, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0/0/0",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.0178, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0178, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0/0/1",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.0060999999999999995, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0060999999999999995, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0/0/1/0",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.085, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.085, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0060999999999999995, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0/0/1/1",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.13609999999999997, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.13609999999999997, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0060999999999999995, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0/0/1/2",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.1487, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.1487, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0060999999999999995, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0/1",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.0889, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0889, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0/1/0",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.2791, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.2791, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0889, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0/1/1",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.2539, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.2539, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0889, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/0/1/2",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.2268, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.2268, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0889, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/1",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.28890000000000005, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/1/0",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.28890000000000005, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/1/0/0",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.27890000000000004, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.27890000000000004, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/1/0/1",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.4272, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.4272, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/1/0/2",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.5175000000000001, 0.032906115085550726, 0.0027400711626691266],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 0.9965510322698584, -0.0829821672522449, 0.0, 0.0829821672522449, 0.9965510322698584], "translation": [0.5175000000000001, 0.032906115085550726, 0.0027400711626691266]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]}
+      },
+      {
+       "instanceNumber": 1,
+       "location": [0.5175000000000001, -0.018826028777823984, 0.027127496022606716],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, -0.5701401810364622, -0.8215474264871809, 0.0, 0.8215474264871809, -0.5701401810364622], "translation": [0.5175000000000001, -0.018826028777823984, 0.027127496022606716]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]}
+      },
+      {
+       "instanceNumber": 2,
+       "location": [0.5175000000000001, -0.014080086307726763, -0.029867567185275827],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, -0.4264108512333968, 0.9045295937394254, 0.0, -0.9045295937394254, -0.4264108512333968], "translation": [0.5175000000000001, -0.014080086307726763, -0.029867567185275827]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/1/0/3",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.5909, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.5909, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/1/0/4",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.6244000000000001, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.6244000000000001, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/1/0/5",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.5873999999999999, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.5873999999999999, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.28890000000000005, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/1/0/5/0",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.5873999999999999, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.5873999999999999, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.5873999999999999, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/2",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.64958, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.64958, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/2/0",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.64958, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.64958, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.64958, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/2/1",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.7067300000000001, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.7067300000000001, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.64958, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/2/1/0",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.7764300000000001, 0.01997056345184109, -0.011409495844076063],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 0.8682853674713517, 0.4960650366989593, 0.0, -0.4960650366989593, 0.8682853674713517], "translation": [0.7764300000000001, 0.01997056345184109, -0.011409495844076063]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.7067300000000001, 0.0, 0.0]}
+      },
+      {
+       "instanceNumber": 1,
+       "location": [0.7764300000000001, -1.0436848057769157E-4, 0.02299976319922146],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, -0.004537760025117025, -0.9999897043139766, 0.0, 0.9999897043139766, -0.004537760025117025], "translation": [0.7764300000000001, -1.0436848057769157E-4, 0.02299976319922146]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.7067300000000001, 0.0, 0.0]}
+      },
+      {
+       "instanceNumber": 2,
+       "location": [0.7764300000000001, -0.019866194971263396, -0.011590267355145395],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, -0.8637476074462346, 0.5039246676150172, 0.0, -0.5039246676150172, -0.8637476074462346], "translation": [0.7764300000000001, -0.019866194971263396, -0.011590267355145395]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.7067300000000001, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/2/1/1",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.9484300000000001, 0.021542054440468864, 0.008058529052120848],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 0.936611062629081, -0.3503708283530803, 0.0, 0.3503708283530803, 0.936611062629081], "translation": [0.9484300000000001, 0.021542054440468864, 0.008058529052120848]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.7067300000000001, 0.0, 0.0]}
+      },
+      {
+       "instanceNumber": 1,
+       "location": [0.9484300000000001, -0.017749918096506015, 0.014626701869092987],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, -0.771735569413305, -0.6359435595257821, 0.0, 0.6359435595257821, -0.771735569413305], "translation": [0.9484300000000001, -0.017749918096506015, 0.014626701869092987]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.7067300000000001, 0.0, 0.0]}
+      },
+      {
+       "instanceNumber": 2,
+       "location": [0.9484300000000001, -0.0037921363439628467, -0.022685230921213828],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, -0.16487549321577594, 0.9863143878788622, 0.0, -0.9863143878788622, -0.16487549321577594], "translation": [0.9484300000000001, -0.0037921363439628467, -0.022685230921213828]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.7067300000000001, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/2/1/2",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [1.08623, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [1.08623, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.7067300000000001, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/2/1/3",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.9787300000000001, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.9787300000000001, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.7067300000000001, 0.0, 0.0]}
+      }
+     ]
+    },
+    {
+     "path": "/2/1/4",
+     "instances": [
+      {
+       "instanceNumber": 0,
+       "location": [0.9664300000000001, 0.0, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.9664300000000001, 0.0, 0.0]},
+       "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.7067300000000001, 0.0, 0.0]}
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1387,11 +1387,23 @@ void compareForces(Mismatches& m, std::string_view what, const json& expected,
 
 // ----------------------------------------------------------------------------- configuration
 
+/// compareWarnings() or compareWarningsInAnyOrder() of the warnings @p actual of the calculator,
+/// as @p order says.
+[[nodiscard]] int compareCalculatorWarnings(Mismatches& m, std::string_view field,
+                                            const json& expected, const WarningSet& actual,
+                                            const Rocket& rocket, AeroWarningOrder order)
+{
+    return order == AeroWarningOrder::ANY
+               ? compareWarningsInAnyOrder(m, field, expected, actual, rocket)
+               : compareWarnings(m, field, expected, actual, rocket);
+}
+
 /// Calculates the golden point @p expected, the one of index @p index, as the dumper does
 /// (getCP(), getAerodynamicForces() and getForceAnalysis() with one warning set) and compares
-/// everything it records. Adds what was compared to @p counts.
+/// everything it records, the warnings as @p warningOrder says. Adds what was compared to
+/// @p counts.
 void comparePoint(Mismatches& m, std::size_t index, const json& expected,
-                  const AeroSubject& subject, AeroCounts& counts)
+                  const AeroSubject& subject, AeroWarningOrder warningOrder, AeroCounts& counts)
 {
     const json& expectedConditions = expected.at("conditions");
     compareWithDumperPoint(m, index, expectedConditions);
@@ -1420,8 +1432,8 @@ void comparePoint(Mismatches& m, std::size_t index, const json& expected,
         // is one: OpenRocket's own analysis dies there, and so would its dumper.
         m.note(std::format("components: no force analysis: {}", analysis.error().message));
     }
-    counts.warnings +=
-        compareWarnings(m, "warnings", expected.at("warnings"), warnings, *subject.rocket);
+    counts.warnings += compareCalculatorWarnings(m, "warnings", expected.at("warnings"), warnings,
+                                                 *subject.rocket, warningOrder);
     noteUncomparedKeys(m, "", expected, kPointKeys);
     counts.points++;
 }
@@ -1813,7 +1825,8 @@ bool compareWorstTheta(Mismatches& m, const AeroSubject& subject, const json& ex
 }
 
 AeroComparison compareResults(const json& results, const Rocket& rocket,
-                              const FlightConfiguration& config, const std::string& context)
+                              const FlightConfiguration& config, const std::string& context,
+                              AeroWarningOrder warningOrder)
 {
     AeroComparison      result;
     BarrowmanCalculator calculator;
@@ -1822,8 +1835,9 @@ AeroComparison compareResults(const json& results, const Rocket& rocket,
     Mismatches geometry(context + " geometry warnings");
     WarningSet geometryWarnings;
     calculator.checkGeometry(config, rocket, &geometryWarnings);
-    result.compared.warnings += compareWarnings(
-        geometry, "geometryWarnings", results.at("geometryWarnings"), geometryWarnings, rocket);
+    result.compared.warnings +=
+        compareCalculatorWarnings(geometry, "geometryWarnings", results.at("geometryWarnings"),
+                                  geometryWarnings, rocket, warningOrder);
     result.report += geometry.report();
 
     // The dumper calculates the structure CG here, for the pitch centre of point 23, and takes
@@ -1856,7 +1870,7 @@ AeroComparison compareResults(const json& results, const Rocket& rocket,
         Mismatches  m(std::format("{} point {} (Mach {}, angle of attack {})", context, i,
                                   goldenValue(conditions.at("mach")),
                                   goldenValue(conditions.at("aoa"))));
-        comparePoint(m, i, points.at(i), subject, result.compared);
+        comparePoint(m, i, points.at(i), subject, warningOrder, result.compared);
         result.report += m.report();
     }
 
@@ -1866,7 +1880,7 @@ AeroComparison compareResults(const json& results, const Rocket& rocket,
 }
 
 AeroComparison compareAero(Rocket& rocket, const json& aero, bool randomConfigurationId,
-                           const Preferences& preferences)
+                           const Preferences& preferences, AeroWarningOrder warningOrder)
 {
     const QtRocket::Test::DefaultUnitsGuard units;  // checkGeometry() prints lengths
     AeroComparison                          result;
@@ -1894,7 +1908,8 @@ AeroComparison compareAero(Rocket& rocket, const json& aero, bool randomConfigur
         compareHeader(m, configurations.at(i), config, randomConfigurationId, preferences);
         result.report += m.report();
 
-        const AeroComparison compared = compareResults(*results, rocket, config, context);
+        const AeroComparison compared =
+            compareResults(*results, rocket, config, context, warningOrder);
         result.compared += compared.compared;
         result.report += compared.report;
     }
@@ -1956,7 +1971,7 @@ Result<DesignGoldens> loadDesignGoldens(std::string_view input)
     {
         return std::unexpected(manifest.error());
     }
-    const GoldenInput* entry = manifest->find(input);
+    const GoldenInput* entry = manifest->findDesign(input);
     if (entry == nullptr)
     {
         return fail(ErrorCode::NOT_FOUND, std::format("no golden input named {}", input));
@@ -2035,7 +2050,8 @@ DesignComparison compareLoadedGeometry(Rocket& rocket, const WarningSet& loadWar
 }
 
 DesignComparison compareLoadedDesign(Rocket& rocket, const WarningSet& loadWarnings,
-                                     const DesignGoldens& goldens, const Preferences& preferences)
+                                     const DesignGoldens& goldens, const Preferences& preferences,
+                                     AeroWarningOrder warningOrder)
 {
     const QtRocket::Test::DefaultUnitsGuard units;
     DesignComparison                        result =
@@ -2056,7 +2072,7 @@ DesignComparison compareLoadedDesign(Rocket& rocket, const WarningSet& loadWarni
         result.report += std::format("mass.json:\n  {}\n", failures.GetTestPartResult(i).message());
     }
 
-    const AeroComparison aero = compareAero(rocket, goldens.aero, false, preferences);
+    const AeroComparison aero = compareAero(rocket, goldens.aero, false, preferences, warningOrder);
     result.compared.aero      = aero.compared;
     result.report += aero.report;
     return result;

@@ -1,0 +1,25 @@
+{
+ "schema": "mass",
+ "schemaVersion": 1,
+ "input": "rocksim-podfins",
+ "configurations": [
+  {
+   "index": 0,
+   "id": "ffffffff-f4f2-f1f0-0000-00000000162c",
+   "isDefault": true,
+   "name": "[No motors]",
+   "structure": {"mass": 0.1450301640544646, "cm": [0.506013356016694, 0.0, 0.0, 0.1450301640544646], "ixx": 3.868538099395166E-4, "iyy": 0.00755171914802955, "izz": 0.00755171914802955, "longitudinalInertia": 0.00755171914802955, "rotationalInertia": 3.868538099395166E-4},
+   "launch": {"mass": 0.1450301640544646, "cm": [0.506013356016694, 0.0, 0.0, 0.1450301640544646], "ixx": 3.868538099395166E-4, "iyy": 0.00755171914802955, "izz": 0.00755171914802955, "longitudinalInertia": 0.00755171914802955, "rotationalInertia": 3.868538099395166E-4},
+   "burnout": {"mass": 0.1450301640544646, "cm": [0.506013356016694, 0.0, 0.0, 0.1450301640544646], "ixx": 3.868538099395166E-4, "iyy": 0.00755171914802955, "izz": 0.00755171914802955, "longitudinalInertia": 0.00755171914802955, "rotationalInertia": 3.868538099395166E-4},
+   "motor": {"mass": 0.0, "cm": [0.0, 0.0, 0.0, 0.0], "ixx": 0.0, "iyy": 0.0, "izz": 0.0, "longitudinalInertia": 0.0, "rotationalInertia": 0.0},
+   "cmAnalysis": [
+    {"kind": "component", "path": "/0", "name": "Stage", "eachMass": 0.1450301640544646, "totalCM": [0.506013356016694, 0.0, 0.0, 0.1450301640544646]},
+    {"kind": "component", "path": "/0/0", "name": "Nose cone", "eachMass": 0.0240999, "totalCM": [0.0653999, 0.0, 0.0, 0.0240999]},
+    {"kind": "component", "path": "/0/1", "name": "Body tube", "eachMass": 0.0444487647992875, "totalCM": [0.49524900000000005, 0.0, 0.0, 0.0444487647992875]},
+    {"kind": "component", "path": "/0/1/0", "name": "Fin set", "eachMass": 0.07473814798580505, "totalCM": [0.6561156666666668, 0.0, 0.0, 0.07473814798580505]},
+    {"kind": "component", "path": "/0/1/1", "name": "Body tube", "eachMass": 0.001743351269372049, "totalCM": [0.43651150000000005, 0.0, 0.0, 0.001743351269372049]},
+    {"kind": "total", "path": "/", "name": "Rocket", "eachMass": 0.1450301640544646, "totalCM": [0.506013356016694, 0.0, 0.0, 0.1450301640544646]}
+   ]
+  }
+ ]
+}

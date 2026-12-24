@@ -414,6 +414,14 @@ public:
     /// "info.openrocket.core.rocketcomponent.TrapezoidFinSet".
     [[nodiscard]] static std::string javaClassName(const RocketComponent& component);
 
+    /// The name of the Java class of the kind @p kind, as javaClassName(const RocketComponent&)
+    /// gives it for a component of that kind. For the classes of components, all of them
+    /// top-level classes, Class.getName() is the canonical name too: the RockSim import's
+    /// warnings name the class of a component that is not attached this way (Java:
+    /// BaseHandler.isCompatible(), child.getName()), e.g.
+    /// "info.openrocket.core.rocketcomponent.PodSet".
+    [[nodiscard]] static std::string javaClassName(ComponentKind kind);
+
     /// Whether @p version is one of kSupportedVersions, compared exactly ("1.10" is, "1.1 "
     /// and "01.1" are not).
     [[nodiscard]] static bool isSupportedVersion(std::string_view version) noexcept;

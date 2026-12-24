@@ -100,9 +100,10 @@ struct GoldenFigure
 /// or has the wrong type, or the schema is not "figure" of kGoldenSchemaVersion).
 [[nodiscard]] Result<GoldenFigure> parseGoldenFigure(const nlohmann::json& figure);
 
-/// The figure.json of the golden input @p name, found through manifest.json ("figure" of the
-/// input). Fails as loadGoldenJson() does, with ErrorCode::NOT_FOUND when the manifest names no
-/// figure for the input, and as parseGoldenFigure() does.
+/// The figure.json of the golden input or RockSim import @p name, found through manifest.json
+/// ("figure" of the input; GoldenManifest::findDesign()). Fails as loadGoldenJson() does, with
+/// ErrorCode::NOT_FOUND when the manifest names no figure for the input, and as parseGoldenFigure()
+/// does.
 [[nodiscard]] Result<GoldenFigure> loadGoldenFigure(std::string_view name);
 
 /// The parameters of @p shape that a comparison holds against another shape's.

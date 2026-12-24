@@ -94,7 +94,8 @@ Result<bool> AppearanceHandler::openDecal(const Attributes& attributes, WarningS
     // The name is there, or the decal was ignored above.
     const std::string_view decalName = name.value_or(std::string_view{});
     // Not OpenRocket's (decision D8 of 2026-10-14; see the class comment).
-    const std::shared_ptr<const Attachment> attachment = readableImage(decalName, warnings);
+    const std::shared_ptr<const Attachment> attachment =
+        readableImage(decalName, *m_context, warnings);
     if (attachment == nullptr)
     {
         return false;
@@ -134,10 +135,10 @@ Result<bool> AppearanceHandler::openDecal(const Attributes& attributes, WarningS
     return true;
 }
 
-std::shared_ptr<const Attachment> AppearanceHandler::readableImage(std::string_view name,
-                                                                   WarningSet&      warnings) const
+std::shared_ptr<const Attachment> AppearanceHandler::readableImage(
+    std::string_view name, const DocumentLoadingContext& context, WarningSet& warnings)
 {
-    const AttachmentFactory& factory = *m_context->getAttachmentFactory();
+    const AttachmentFactory& factory = *context.getAttachmentFactory();
     if (!factory.readsFileSystem())
     {
         // The entries of an archive, whatever their names.
@@ -146,7 +147,7 @@ std::shared_ptr<const Attachment> AppearanceHandler::readableImage(std::string_v
     // Spelled as Java's File spells it, as FileSystemAttachmentFactory does, before the rule.
     const std::filesystem::path spelled = withoutRedundantSeparators(pathFromUtf8(name));
     const std::expected<std::filesystem::path, DesignFiles::Refusal> file =
-        DesignFiles::fileOfDesign(m_context->getDesignDirectory(), spelled);
+        DesignFiles::fileOfDesign(context.getDesignDirectory(), spelled);
     if (!file.has_value())
     {
         warnings.add(file.error() == DesignFiles::Refusal::DEVICE_NAME

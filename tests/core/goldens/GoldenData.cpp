@@ -202,6 +202,78 @@ Result<GoldenInput> parseInput(const nlohmann::json& json)
     return input;
 }
 
+/// Parses one entry of "rocksim.inputs": a RockSim import, with the strings of an input (its kind
+/// kRockSimKind), its optional "sourceSha256" and its load.json and figure.json, which a RockSim
+/// import always has; it has no simulation.
+Result<GoldenInput> parseRockSimImport(const nlohmann::json& json)
+{
+    if (!json.is_object())
+    {
+        return fail(ErrorCode::PARSE, "manifest.json: a RockSim import is not an object");
+    }
+    GoldenInput input;
+    auto        name = requireString(json, "name", "manifest.json RockSim import");
+    if (!name)
+    {
+        return std::unexpected(name.error());
+    }
+    input.name                = std::move(*name);
+    const std::string context = std::format(R"(manifest.json RockSim import "{}")", input.name);
+    if (auto strings = readInputStrings(json, context, input); !strings)
+    {
+        return std::unexpected(strings.error());
+    }
+    if (input.kind != kRockSimKind)
+    {
+        return fail(ErrorCode::PARSE, std::format(R"({}: the kind "{}" is not "{}")", context,
+                                                  input.kind, kRockSimKind));
+    }
+    if (auto hash = readOptionalString(json, "sourceSha256", context, input.sourceSha256); !hash)
+    {
+        return std::unexpected(hash.error());
+    }
+    for (auto [key, target] : {std::pair{"load", &input.load}, std::pair{"figure", &input.figure}})
+    {
+        auto value = requireString(json, key, context);
+        if (!value)
+        {
+            return std::unexpected(value.error());
+        }
+        *target = std::move(*value);
+    }
+    return input;
+}
+
+/// Reads the RockSim imports of @p manifest ("rocksim.inputs") into @p result; a manifest without
+/// "rocksim" has none.
+Result<void> readRockSimImports(const nlohmann::json& manifest, GoldenManifest& result)
+{
+    const auto rockSim = manifest.find("rocksim");
+    if (rockSim == manifest.end())
+    {
+        return {};
+    }
+    if (!rockSim->is_object())
+    {
+        return fail(ErrorCode::PARSE, R"(manifest.json: "rocksim" is not an object)");
+    }
+    const auto inputs = requireArray(*rockSim, "inputs", "manifest.json rocksim");
+    if (!inputs)
+    {
+        return std::unexpected(inputs.error());
+    }
+    for (const auto& inputJson : **inputs)
+    {
+        auto input = parseRockSimImport(inputJson);
+        if (!input)
+        {
+            return std::unexpected(input.error());
+        }
+        result.rockSimImports.push_back(std::move(*input));
+    }
+    return {};
+}
+
 constexpr std::string_view kSettingsContext = "manifest.json settings";
 
 /// Reads the list of input kinds @p key of the manifest's @p settings into @p kinds.
@@ -546,6 +618,18 @@ const GoldenInput* GoldenManifest::find(std::string_view name) const
     return nullptr;
 }
 
+const GoldenInput* GoldenManifest::findRockSimImport(std::string_view name) const
+{
+    const auto found = std::ranges::find(rockSimImports, name, &GoldenInput::name);
+    return found == rockSimImports.end() ? nullptr : &*found;
+}
+
+const GoldenInput* GoldenManifest::findDesign(std::string_view name) const
+{
+    const GoldenInput* input = find(name);
+    return input != nullptr ? input : findRockSimImport(name);
+}
+
 bool GoldenManifest::hasStableSimulations(const GoldenInput& input) const
 {
     return std::ranges::find(stableSimulationsOf, input.kind) != stableSimulationsOf.end();
@@ -605,6 +689,10 @@ Result<GoldenManifest> parseGoldenManifest(const nlohmann::json& manifest)
             return std::unexpected(input.error());
         }
         result.inputs.push_back(std::move(*input));
+    }
+    if (auto rockSim = readRockSimImports(manifest, result); !rockSim)
+    {
+        return std::unexpected(rockSim.error());
     }
     return result;
 }

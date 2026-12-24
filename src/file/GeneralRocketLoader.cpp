@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -29,6 +30,7 @@
 #include "QtRocket/file/openrocket/DocumentConfig.h"
 #include "QtRocket/file/openrocket/LoaderWarnings.h"
 #include "QtRocket/file/openrocket/OpenRocketLoader.h"
+#include "QtRocket/file/rocksim/RockSimLoader.h"
 #include "QtRocket/logging/Warning.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -340,11 +342,13 @@ struct UnpackedDocument
     return fail(failure.code, "I/O error: " + failure.message);
 }
 
-/// Reads @p document, which is OpenRocket's by its first bytes, into the document of
-/// @p context (loadUsing() with the OpenRocket loader).
-[[nodiscard]] Result<void> loadOpenRocketDocument(DocumentLoadingContext& context,
-                                                  const UnpackedDocument& document,
-                                                  WarningSet&             warnings)
+/// Reads @p document into the document of @p context with @p load, the load() of the loader of
+/// the document's format (OpenRocketLoader or RockSimLoader) on the document's bytes (Java:
+/// loadUsing(), RocketLoader.load()). The stream a document came from ends, and a loader fails,
+/// alike for every format: Java's loaders read the stream through the same SAX parser.
+template <std::invocable<std::span<const std::byte>> Load>
+[[nodiscard]] Result<void> loadUsing(Load&& load, const DocumentLoadingContext& context,
+                                     const UnpackedDocument& document)
 {
     if (document.end == StreamEnd::LOSES_ITS_END)
     {
@@ -360,7 +364,7 @@ struct UnpackedDocument
         return failureWhileParsing(document.failure);
     }
     // A stream that just ends is, to the parser, a document that ends there: complete or not.
-    if (Result<void> loaded = OpenRocketLoader::load(context, document.bytes, warnings); !loaded)
+    if (Result<void> loaded = std::forward<Load>(load)(document.bytes); !loaded)
     {
         const ErrorCode code = loaded.error().code;
         if (code == ErrorCode::PARSE || code == ErrorCode::IO ||
@@ -402,14 +406,21 @@ struct UnpackedDocument
     // Check for OpenRocket
     if (hasOpenRocketSignature(start))
     {
-        return loadOpenRocketDocument(context, document, warnings);
+        return loadUsing(
+            [&context, &warnings](std::span<const std::byte> bytes) {
+                return OpenRocketLoader::load(context, bytes, warnings);
+            },
+            context, document);
     }
 
     // Check for RockSim
     if (startsWith(start, kRockSimSignature))
     {
-        // HOOK(rocksim): the RockSim loader.
-        return fail(ErrorCode::UNSUPPORTED_FORMAT, "RockSim design files are not supported.");
+        return loadUsing(
+            [&context, &warnings](std::span<const std::byte> bytes) {
+                return RockSimLoader::load(context, bytes, warnings);
+            },
+            context, document);
     }
 
     // Check for RASAero

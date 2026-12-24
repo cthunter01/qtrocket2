@@ -1,0 +1,1 @@
+{"schema": "load", "schemaVersion": 1, "input": "rocksim-apocdecals", "warnings": [], "fileType": "ROCKSIM", "rocketName": "apocalypse", "stages": ["Stage"], "activeStages": [0], "simulationCount": 0}

@@ -1,0 +1,169 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>FooBar Test</name>
+    <id>dc03b992-d27f-4773-9e8a-5699652b1e50</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Stage</name>
+        <id>7632a98c-c91d-4697-83d6-4549911c028d</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose cone</name>
+            <id>5385b27d-0079-4ef3-b2d7-b627f4098cca</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <overridemass>0.0241</overridemass>
+            <overridesubcomponentsmass>false</overridesubcomponentsmass>
+            <overridecg>0.0653999</overridecg>
+            <overridesubcomponentscg>false</overridesubcomponentscg>
+            <finish>polished</finish>
+            <material type="bulk" density="1049.21" shearModulus="0.0" group="Custom">Polystyrene PS</material>
+            <length>0.396875</length>
+            <thickness>0.002159</thickness>
+            <shape>conical</shape>
+            <aftradius>0.028575</aftradius>
+            <aftshoulderradius>0.0265506</aftshoulderradius>
+            <aftshoulderlength>0.058399700000000006</aftshoulderlength>
+            <aftshoulderthickness>0.002159</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Body tube</name>
+            <id>df0aeaad-dc15-40c0-ae34-18c20fb78aa0</id>
+            <appearance>
+              <paint red="0" green="0" blue="250" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="250" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.36068</length>
+            <thickness>1.270000000000021E-4</thickness>
+            <radius>0.03302</radius>
+          </bodytube>
+
+          <transition>
+            <name>Transition</name>
+            <id>5be79f17-378f-4dbf-a0c9-26c7ba92c9b7</id>
+            <appearance>
+              <paint red="0" green="0" blue="255" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="255" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="128.148" shearModulus="0.0" group="Custom">Balsa</material>
+            <length>0.0508</length>
+            <thickness>filled</thickness>
+            <shape>conical</shape>
+            <foreradius>0.03302</foreradius>
+            <aftradius>0.026670000000000003</aftradius>
+            <foreshoulderradius>0.027559</foreshoulderradius>
+            <foreshoulderlength>0.03556</foreshoulderlength>
+            <foreshoulderthickness>0.027559</foreshoulderthickness>
+            <foreshouldercapped>true</foreshouldercapped>
+            <aftshoulderradius>0.026670000000000003</aftshoulderradius>
+            <aftshoulderlength>0.03556</aftshoulderlength>
+            <aftshoulderthickness>0.026670000000000003</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+          </transition>
+
+          <bodytube>
+            <name>Body tube</name>
+            <id>cc16392b-3d63-45a8-aab9-5128b1a80db3</id>
+            <appearance>
+              <paint red="0" green="0" blue="250" alpha="255"/>
+              <shine>0.3</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="0" green="0" blue="250" alpha="255"/>
+            <finish>polished</finish>
+            <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+            <length>0.4445</length>
+            <thickness>5.080000000000015E-4</thickness>
+            <radius>0.028194</radius>
+
+            <subcomponents>
+              <trapezoidfinset>
+                <name>Fin set</name>
+                <id>36da8e61-962a-40fa-bb46-a26052a73164</id>
+                <appearance>
+                  <paint red="0" green="0" blue="255" alpha="255"/>
+                  <shine>0.3</shine>
+                  <opacityaffectstexture>false</opacityaffectstexture>
+                </appearance>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="top">0.26035</axialoffset>
+                <position type="top">0.26035</position>
+                <finish>polished</finish>
+                <material type="bulk" density="1905.24" shearModulus="0.0" group="Custom">G10 fiberglass</material>
+                <thickness>0.0015875</thickness>
+                <crosssection>square</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <rootchord>0.18415</rootchord>
+                <tipchord>0.0</tipchord>
+                <sweeplength>0.28257499999999997</sweeplength>
+                <height>0.18415</height>
+              </trapezoidfinset>
+
+              <innertube>
+                <name>Body tube</name>
+                <id>0a44bb4e-c99d-48d9-a4ed-9d63a4fdd5d2</id>
+                <color red="0" green="0" blue="250" alpha="255"/>
+                <axialoffset method="top">0.0</axialoffset>
+                <position type="top">0.0</position>
+                <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
+                <length>0.4572</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.0123952</outerradius>
+                <thickness>3.30200000000001E-4</thickness>
+                <clusterconfiguration>single</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+                <motormount>
+                  <ignitionevent>automatic</ignitionevent>
+                  <ignitiondelay>0.0</ignitiondelay>
+                  <overhang>0.0127</overhang>
+                </motormount>
+              </innertube>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+    <docmaterials>
+      <material>BULK|Balsa|128.148|0.0|Custom</material>
+      <material>BULK|G10 fiberglass|1905.24|0.0|Custom</material>
+      <material>BULK|Paper|1121.29|0.0|Custom</material>
+      <material>BULK|Polystyrene PS|1049.21|0.0|Custom</material>
+    </docmaterials>
+  </docprefs>
+</openrocket>
