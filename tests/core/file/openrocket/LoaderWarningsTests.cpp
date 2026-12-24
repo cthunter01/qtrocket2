@@ -274,8 +274,16 @@ TEST(LoaderWarnings, TheTextsOfTheRockSimImport)
     EXPECT_EQ(LoaderWarnings::rockSimElementNestedTooDeeply("BodyTube"),
               "The RockSim element BodyTube is nested too deeply; ignoring it and everything in "
               "it.");
+    // OpenRocket bugs 173 and 179.
+    EXPECT_EQ(LoaderWarnings::rockSimUnknownFinShape(3),
+              "A RockSim fin set has the unknown shape code 3; ignoring the fin set.");
+    EXPECT_EQ(LoaderWarnings::rockSimDensityNotComputable("Streamer"),
+              "The density of the material of Streamer cannot be computed from the RockSim file; "
+              "using 0.");
     std::vector<std::string> texts = everyText();
     texts.push_back(LoaderWarnings::rockSimElementNestedTooDeeply("SubAssembly"));
+    texts.push_back(LoaderWarnings::rockSimUnknownFinShape(3));
+    texts.push_back(LoaderWarnings::rockSimDensityNotComputable("Streamer"));
     EXPECT_EQ(textsThatAreNotTheirOwn(texts), "");
 }
 

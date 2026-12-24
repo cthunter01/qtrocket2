@@ -16,8 +16,9 @@ namespace QtRocket
 /// Loads a design file: the public entry of the file subsystem (OpenRocket's
 /// file/GeneralRocketLoader). It finds out what a file is, unpacks a gzip stream or a zip
 /// archive, chooses where the attachments of the design come from and hands the document to
-/// OpenRocketLoader. A load gives a new OpenRocketDocument and the warnings of the load
-/// (LoadedDocument), or the Error that says why there is none.
+/// OpenRocketLoader, or to RockSimLoader for a RockSim design (.rkt). A load gives a new
+/// OpenRocketDocument and the warnings of the load (LoadedDocument), or the Error that says why
+/// there is none.
 ///
 /// THE ENVIRONMENT. The loader is made with a DocumentLoadingContext in which the caller has
 /// set what it has (Java takes all of it from the application's global objects):
@@ -53,9 +54,11 @@ namespace QtRocket
 /// The document, unpacked, is then looked at again: fewer than 10 bytes are "Unsupported or
 /// corrupt file."; "<openrocket" anywhere in its first 300 bytes makes it an OpenRocket
 /// document (found by Java's matcher, which starts over at a byte that does not fit without
-/// trying that byte as a first one, so "<<openrocket" is not found); "<RockSimDoc" or
-/// "<RASAeroDoc" as its first 11 bytes make it a document of that program, which QtRocket
-/// does not read; everything else is "Unsupported or corrupt file.". So a document whose root
+/// trying that byte as a first one, so "<<openrocket" is not found); "<RockSimDoc" as its first
+/// 11 bytes makes it a RockSim document, read by RockSimLoader (so a RockSim document behind an
+/// XML declaration or a byte order mark is "Unsupported or corrupt file.", as in OpenRocket);
+/// "<RASAeroDoc" as its first 11 bytes makes it a document of RASAero, which QtRocket does not
+/// read; everything else is "Unsupported or corrupt file.". So a document whose root
 /// element starts after byte 300, one in UTF-16 and one with a prefixed root
 /// (<or:openrocket>) are not recognised, a gzip stream in a gzip stream or in an archive is
 /// not unpacked twice, and a document whose root is <openrocketx> is read (and gives "Unknown
@@ -86,7 +89,8 @@ namespace QtRocket
 ///
 /// AFTER THE DOCUMENT IS READ, in OpenRocket's order: the steps of OpenRocketLoader (stage
 /// activeness, the simulations' modification ids, the storage options, documentLoaded() of
-/// the extensions, the undo history cleared), then the document's materials are collected
+/// the extensions, the undo history cleared) or of RockSimLoader (no file, the undo history
+/// cleared, the file type ROCKSIM), then the document's materials are collected
 /// from the components (OpenRocketDocument::reloadDocumentMaterials()), then the rocket is
 /// updated (Rocket::enableEvents(): the events were on all along). The document that is
 /// returned
@@ -95,7 +99,8 @@ namespace QtRocket
 ///   calls setFile() and setSaved(true), as OpenRocket's file actions do;
 /// - has an undo history of one state, the loaded one, with nothing to undo or redo;
 /// - has the storage options of a design file: OPENROCKET, not explicitly set, and saving the
-///   simulated data when a simulation came with stored data.
+///   simulated data when a simulation came with stored data; a RockSim design has the file type
+///   ROCKSIM (RockSimLoader), and no simulation, motor or flight configuration.
 ///
 /// FAILURES. A failed load returns no document. The texts are OpenRocket's:
 /// - "Exception loading file: <file> , <reason>", ErrorCode::IO: the file cannot be opened or
@@ -107,8 +112,8 @@ namespace QtRocket
 /// - "Exception loading stream: <message>", ErrorCode::INVALID_ARGUMENT: a handler or setter
 ///   refused a value that fails the load in OpenRocket too, <message> being the message of
 ///   Java's exception ("Invalid UUID string: x", "Attempted to set the configuration to an
-///   error id. Not Allowed!"). The message can be empty, and the text is then the prefix
-///   alone;
+///   error id. Not Allowed!", a RockSim <Xb> that is no number: 'For input string: "abc"'). The
+///   message can be empty, and the text is then the prefix alone;
 /// - "Exception loading stream: Base file for FileSystemAttachmentFactory is not a directory",
 ///   ErrorCode::INVALID_ARGUMENT: load(bytes, baseDirectory) of a plain or gzip document with a
 ///   base directory that is none (it does not exist, or is a file). It is found before the
@@ -125,7 +130,7 @@ namespace QtRocket
 ///     stream, however short the document: Java's first read does not get that far;
 ///   - further on, in a stream whose first 300 bytes are not a document's: "Unsupported or
 ///     corrupt file.", the damage unseen;
-///   - further on in an OpenRocket document:
+///   - further on in an OpenRocket or RockSim document:
 ///     - the data of a gzip stream, or of an archive entry (its data descriptor included),
 ///       ends too early: "Malformed XML in input.", whatever could be unpacked. Java's XML
 ///       parser takes the end of such a stream for the end of its input, and the bytes that
@@ -140,8 +145,8 @@ namespace QtRocket
 ///       entry, a stored entry that is cut short): "I/O error: <reason>".
 /// - a document beyond the document bound, ErrorCode::IO: "Exception loading stream: Input
 ///   exceeds maximum size of <n> bytes";
-/// - a RockSim or RASAero document, ErrorCode::UNSUPPORTED_FORMAT, with a text that names the
-///   program;
+/// - a RASAero document, ErrorCode::UNSUPPORTED_FORMAT: "RASAero design files are not
+///   supported.";
 /// - a document type declaration with declarations of its own (an internal subset) or with
 ///   an external subset (a SYSTEM or PUBLIC identifier), ErrorCode::UNSUPPORTED_FORMAT with
 ///   XmlScanner's text. OpenRocket reads the former, and for the latter tries to read the file
@@ -216,7 +221,7 @@ namespace QtRocket
 ///     Java's exception has no message (a header, a check sum or a data descriptor that is
 ///     cut off: "Exception loading stream: null") the reason is "Unexpected end of GZIP data"
 ///     or "Unexpected end of ZIP data".
-/// - RockSim and RASAero documents are not read (not part of this milestone).
+/// - RASAero documents are not read (out of QtRocket's scope, decision U-M8-2).
 /// - The bounds above, those on the warnings included.
 /// - A number of a simulation's conditions, and a delay or an altitude of an ignition, a
 ///   motor, a deployment or a separation, is applied only when it lies in the range a

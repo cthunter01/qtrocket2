@@ -308,6 +308,12 @@ protected:
     /// Sets the centre of gravity that <UseKnownCG> overrides with (Java: setCG()).
     void setCG(double theCG) noexcept { m_cg = theCG; }
 
+    /// The mass, kilograms, and the centre of gravity, metres, that <UseKnownCG> overrides with
+    /// (Java's private fields mass and cg; not Java's accessors: PodHandler gives the pod's
+    /// parallel stage the override its pod set gets, as Java's configuration listener does).
+    [[nodiscard]] double getMass() const noexcept { return m_mass; }
+    [[nodiscard]] double getCG() const noexcept { return m_cg; }
+
     /// Sets the name of the material of the part (Java: setMaterialName()).
     void setMaterialName(std::string_view content) { m_materialName = content; }
 

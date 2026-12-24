@@ -203,4 +203,17 @@ std::string LoaderWarnings::rockSimElementNestedTooDeeply(std::string_view eleme
         "The RockSim element {} is nested too deeply; ignoring it and everything in it.", element);
 }
 
+std::string LoaderWarnings::rockSimUnknownFinShape(int shapeCode)
+{
+    return std::format("A RockSim fin set has the unknown shape code {}; ignoring the fin set.",
+                       shapeCode);
+}
+
+std::string LoaderWarnings::rockSimDensityNotComputable(std::string_view componentName)
+{
+    return std::format(
+        "The density of the material of {} cannot be computed from the RockSim file; using 0.",
+        componentName);
+}
+
 }  // namespace QtRocket

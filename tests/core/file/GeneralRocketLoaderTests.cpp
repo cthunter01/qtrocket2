@@ -31,6 +31,7 @@
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/document/StorageOptions.h"
 #include "QtRocket/file/AttachmentFactory.h"
 #include "QtRocket/file/DatabaseMotorFinder.h"
 #include "QtRocket/file/DocumentLoadingContext.h"
@@ -1896,18 +1897,27 @@ TEST(GeneralRocketLoader, TheLoadersOwnFailuresHaveJavasTexts)
         "PARSE: Malformed XML in input.");
 }
 
-// A design of RockSim or RASAero is recognised by its first eleven bytes, as in OpenRocket,
-// which reads it; QtRocket does not, and says which program's file it is.
-TEST(GeneralRocketLoader, ARockSimOrRasAeroDesignIsRecognisedAndRefused)
+// A design of RockSim or RASAero is recognised by its first eleven bytes, as in OpenRocket. A
+// RockSim design is read (RockSimLoader), also as a gzip stream and as the first entry of an
+// archive; a RASAero one is refused, out of QtRocket's scope (decision U-M8-2). Before Milestone 8
+// this test pinned the refusal of RockSim designs too.
+TEST(GeneralRocketLoader, ARockSimDesignIsReadAndARasAeroDesignRefused)
 {
-    LoaderEnvironment         environment;
-    const GeneralRocketLoader loader(environment.context());
+    LoaderEnvironment          environment;
+    const GeneralRocketLoader  loader(environment.context());
+    constexpr std::string_view kRockSim =
+        "<RockSimDocument><DesignInformation><RocketDesign><Name>Imported</Name>"
+        "<Stage3Parts></Stage3Parts></RocketDesign></DesignInformation></RockSimDocument>";
 
-    const Result<LoadedDocument> rockSim =
-        loader.load(stringToBytes("<RockSimDocument><DesignInformation/></RockSimDocument>"));
-    ASSERT_FALSE(rockSim.has_value());
-    EXPECT_EQ(rockSim.error().code, ErrorCode::UNSUPPORTED_FORMAT);
-    EXPECT_EQ(rockSim.error().message, "RockSim design files are not supported.");
+    const Result<LoadedDocument> rockSim = loader.load(stringToBytes(kRockSim));
+    ASSERT_TRUE(rockSim.has_value()) << rockSim.error().message;
+    EXPECT_EQ(rockSim->document->getRocket().getName(), "Imported");
+    EXPECT_EQ(rockSim->document->getRocket().getChildCount(), 1U);
+    EXPECT_EQ(rockSim->document->getDefaultStorageOptions().getFileType(),
+              QtRocket::StorageOptions::FileType::ROCKSIM);
+    EXPECT_EQ(rockSim->document->getFile(), std::nullopt);
+    EXPECT_FALSE(rockSim->document->isUndoAvailable());
+    EXPECT_THAT(rockSim->warnings, IsEmpty());
 
     const Result<LoadedDocument> rasAero = loader.load(
         stringToBytes("<RASAeroDocument><FileVersion>2</FileVersion></RASAeroDocument>"));
@@ -1915,17 +1925,44 @@ TEST(GeneralRocketLoader, ARockSimOrRasAeroDesignIsRecognisedAndRefused)
     EXPECT_EQ(rasAero.error().code, ErrorCode::UNSUPPORTED_FORMAT);
     EXPECT_EQ(rasAero.error().message, "RASAero design files are not supported.");
 
-    // The signature has to be the very start of the document: behind an XML declaration, as
-    // RockSim writes its files, OpenRocket does not recognise it either.
+    // The signature has to be the very start of the document: behind an XML declaration (which
+    // none of the RockSim files OpenRocket tests with has: the scout's probe E05) or a byte order
+    // mark (E21), OpenRocket does not recognise it either.
     const Result<LoadedDocument> declared =
         loader.load(stringToBytes("<?xml version='1.0'?><RockSimDocument></RockSimDocument>"));
     ASSERT_FALSE(declared.has_value());
     EXPECT_EQ(declared.error().message, "Unsupported or corrupt file.");
-    // In an archive the entry named *.rkt is looked at.
-    const Result<LoadedDocument> archived = loader.load(
-        zipOf({textItem("design.rkt", "<RockSimDocument><DesignInformation/></RockSimDocument>")}));
-    ASSERT_FALSE(archived.has_value());
-    EXPECT_EQ(archived.error().message, "RockSim design files are not supported.");
+    const Result<LoadedDocument> marked =
+        loader.load(stringToBytes("\xEF\xBB\xBF<RockSimDocument></RockSimDocument>"));
+    ASSERT_FALSE(marked.has_value());
+    EXPECT_EQ(marked.error().message, "Unsupported or corrupt file.");
+
+    // A gzip stream (.rkt.gz, the probe's E06) is unpacked, and in an archive the first entry
+    // named *.rkt is the document.
+    const Result<LoadedDocument> packed = loader.load(gzipOf(stringToBytes(kRockSim)));
+    ASSERT_TRUE(packed.has_value()) << packed.error().message;
+    EXPECT_EQ(packed->document->getRocket().getName(), "Imported");
+    const Result<LoadedDocument> archived = loader.load(zipOf({textItem("design.RKT", kRockSim)}));
+    ASSERT_TRUE(archived.has_value()) << archived.error().message;
+    EXPECT_EQ(archived->document->getRocket().getName(), "Imported");
+    EXPECT_EQ(archived->document->getDefaultStorageOptions().getFileType(),
+              QtRocket::StorageOptions::FileType::ROCKSIM);
+}
+
+// The failures of a RockSim design are the .ork design's: the XML, and a handler's failure with
+// "Exception loading stream: " in front of Java's message (the probe's E03).
+TEST(GeneralRocketLoader, ARockSimDesignFailsAsAnOpenRocketDesignDoes)
+{
+    LoaderEnvironment         environment;
+    const GeneralRocketLoader loader(environment.context());
+    EXPECT_EQ(failureOf(loader, "<RockSimDocument><DesignInformation></RockSimDocument>"),
+              "PARSE: Malformed XML in input.");
+    EXPECT_EQ(failureOf(loader,
+                        "<RockSimDocument><RocketDesign><Stage3Parts><BodyTube>"
+                        "<AttachedParts><BodyTube><Xb>abc</Xb></BodyTube>"
+                        "</AttachedParts></BodyTube></Stage3Parts></RocketDesign>"
+                        "</RockSimDocument>"),
+              "INVALID_ARGUMENT: Exception loading stream: For input string: \"abc\"");
 }
 
 // A failed load gives no document, and what the loader was building is gone: the next load of

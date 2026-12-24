@@ -1,6 +1,5 @@
 #include "QtRocket/file/rocksim/RockSimLoader.h"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <filesystem>
@@ -17,35 +16,53 @@
 #include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/file/openrocket/LoaderWarnings.h"
 #include "QtRocket/logging/WarningSet.h"
+#include "QtRocket/rocket/ComponentKind.h"
+#include "QtRocket/rocket/FreeformFinSet.h"
+#include "QtRocket/rocket/LaunchLug.h"
+#include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/rocket/Transition.h"
+#include "QtRocket/rocket/TransitionShape.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Coordinate.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
+#include "QtRocket/util/MathUtil.h"
 #include "TestPaths.h"
 #include "file/openrocket/HandlerTestSupport.h"
 
-// RockSimLoader: a RockSim document read into a document. OpenRocket's RockSimLoaderTest needs the
-// component handlers, which come with them; here is what the loader does around the handlers,
-// on small documents and on the rocket and stages of OpenRocket's test files (the names and
-// stages OpenRocket's import gives them: the scout's probe-output-clean.txt and
-// extra-output.txt).
+// RockSimLoader: a RockSim document read into a document. First what the loader does around the
+// handlers, on small documents and on the rocket and stages of OpenRocket's test files (the names
+// and stages OpenRocket's import gives them: the scout's probe-output-clean.txt and
+// extra-output.txt); then the ports of OpenRocket's RockSimLoaderTest, on the test files of
+// tests/data/rkt/ (Java loads each file twice, through its helper loadRockSimRocket() and again
+// through the same code inline: one load here; Java's DocumentLoadingContext with a document and
+// a motor finder is HandlerFixture's context).
 
 namespace
 {
 
+using QtRocket::ComponentKind;
+using QtRocket::Coordinate;
 using QtRocket::DocumentLoadingContext;
 using QtRocket::ErrorCode;
+using QtRocket::FreeformFinSet;
 using QtRocket::LoaderWarnings;
 using QtRocket::Result;
+using QtRocket::RocketComponent;
 using QtRocket::RockSimLoader;
 using QtRocket::StorageOptions;
 using QtRocket::stringToBytes;
+using QtRocket::Transition;
+using QtRocket::TransitionShape;
 using QtRocket::WarningSet;
 using QtRocket::Test::HandlerFixture;
 using QtRocket::Test::warningTexts;
 
 using Texts = std::vector<std::string>;
+
+constexpr double kEpsilon = QtRocket::MathUtil::kEpsilon;
 
 /// Loads @p text into the document of @p fixture.
 [[nodiscard]] Result<void> loadText(HandlerFixture& fixture, std::string_view text,
@@ -289,23 +306,390 @@ TEST(RockSimLoader, TheStageOverridesOfOpenRocketsOwnExports)
 }
 
 // The body components of SubAssemblyTest.rkt, those of its <SubAssembly> among them, as
-// OpenRocket's import gives them (RockSimLoaderTest.testSubAssemblyRocket), and the two parts
-// that cannot be attached: a body tube to a nose cone and a transition to a transition.
+// OpenRocket's import gives them (RockSimLoaderTest.testSubAssemblyRocket), and its only two
+// warnings, the parts that cannot be attached: a body tube to a nose cone and a transition to a
+// transition.
 TEST(RockSimLoader, TheBodyComponentsOfTheSubAssemblyTestAreOpenRockets)
 {
-    const std::string tubeOnNose =
-        "info.openrocket.core.rocketcomponent.BodyTube can not be "
-        "attached to Nose Cone, ignoring component.";
-    const std::string transitionOnTransition =
-        "info.openrocket.core.rocketcomponent.Transition "
-        "can not be attached to Transition, ignoring "
-        "component.";
     Texts warnings;
     EXPECT_EQ(firstStagePartsOf("SubAssemblyTest.rkt", warnings),
               (Texts{"Nose Cone: Nose cone 1", "Body Tube: Body tube 2", "Transition: Transition 1",
                      "Transition: Transition 3", "Body Tube: Body tube 3"}));
-    EXPECT_EQ(std::ranges::count(warnings, tubeOnNose), 1);
-    EXPECT_EQ(std::ranges::count(warnings, transitionOnTransition), 1);
+    EXPECT_EQ(warnings, (Texts{"info.openrocket.core.rocketcomponent.BodyTube can not be "
+                               "attached to Nose Cone, ignoring component.",
+                               "info.openrocket.core.rocketcomponent.Transition can not be "
+                               "attached to Transition, ignoring component."}));
+}
+
+// ------------------------------------------------------------- RockSimLoaderTest's ports
+
+/// One of OpenRocket's RockSim test files (tests/data/rkt/), loaded into a document of its own
+/// (RockSimLoaderTest.loadRockSimRocket()).
+class RockSimTestFile
+{
+public:
+    explicit RockSimTestFile(std::string_view name)
+    {
+        const Result<std::vector<std::byte>> bytes =
+            QtRocket::readFile(QtRocket::Test::testDataDir() / "rkt" / name);
+        m_loaded = bytes.has_value() &&
+                   RockSimLoader::load(m_fixture.context(), *bytes, m_warnings).has_value();
+    }
+
+    /// Whether the file was read and loaded.
+    [[nodiscard]] bool              loaded() const noexcept { return m_loaded; }
+    [[nodiscard]] QtRocket::Rocket& rocket() { return m_fixture.rocket(); }
+    /// The warnings of the load (Java: loader.getWarnings()).
+    [[nodiscard]] const WarningSet& warnings() const noexcept { return m_warnings; }
+    /// The child @p n of the rocket, a stage.
+    [[nodiscard]] QtRocket::RocketComponent& stage(std::size_t n) { return rocket().getChild(n); }
+
+private:
+    HandlerFixture m_fixture;
+    WarningSet     m_warnings;
+    bool           m_loaded{false};
+};
+
+// Port of RockSimLoaderTest.testFinsOnInnerTube: a bug reported via automated bug report (a fin
+// set hanging off an inner body tube), reproduced by a modified RockSim file.
+TEST(RockSimLoader, FinsOnInnerTube)
+{
+    const RockSimTestFile file("PodFins.rkt");
+    ASSERT_TRUE(file.loaded()) << "Could not open PodFins.rkt";
+    EXPECT_EQ(file.warnings().size(), 2U);
+}
+
+// Port of RockSimLoaderTest.testFinsOnTransitions.
+TEST(RockSimLoader, FinsOnTransitions)
+{
+    RockSimTestFile file("FinsOnTransitions.rkt");
+    ASSERT_TRUE(file.loaded()) << "Could not open FinsOnTransitions.rkt";
+    EXPECT_EQ(file.rocket().getName(), "FinsOnTransitions");
+    EXPECT_TRUE(file.warnings().empty());
+    EXPECT_EQ(1U, file.rocket().getStageCount());
+    RocketComponent& stage1 = file.stage(0);
+
+    const auto* const transition1 = dynamic_cast<const Transition*>(&stage1.getChild(0));
+    const auto* const transition2 = dynamic_cast<const Transition*>(&stage1.getChild(1));
+    ASSERT_NE(transition1, nullptr);
+    ASSERT_NE(transition2, nullptr);
+    EXPECT_EQ(transition1->kind(), ComponentKind::TRANSITION)
+        << " Component should have been transition";
+    EXPECT_EQ(transition2->kind(), ComponentKind::TRANSITION)
+        << " Component should have been transition";
+    EXPECT_EQ(transition1->getName(), "Transition 1");
+    EXPECT_EQ(transition2->getName(), "Transition 2");
+    EXPECT_EQ(1U, transition1->getChildCount());
+    EXPECT_EQ(1U, transition2->getChildCount());
+
+    EXPECT_NEAR(0.075, transition1->getLength(), kEpsilon) << " Transition 1 length does not match";
+    EXPECT_NEAR(0.0125, transition1->getForeRadius(), kEpsilon)
+        << " Transition 1 fore radius does not match";
+    EXPECT_NEAR(0.025, transition1->getAftRadius(), kEpsilon)
+        << " Transition 1 aft radius does not match";
+    EXPECT_EQ(TransitionShape::CONICAL, transition1->getShapeType())
+        << " Transition 1 shape does not match";
+
+    EXPECT_NEAR(0.075, transition2->getLength(), kEpsilon) << " Transition 2 length does not match";
+    EXPECT_NEAR(0.025, transition2->getForeRadius(), kEpsilon)
+        << " Transition 2 fore radius does not match";
+    EXPECT_NEAR(0.0125, transition2->getAftRadius(), kEpsilon)
+        << " Transition 2 aft radius does not match";
+    EXPECT_EQ(TransitionShape::CONICAL, transition2->getShapeType())
+        << " Transition 2 shape does not match";
+
+    const auto* const freeformFinSet1 =
+        dynamic_cast<const FreeformFinSet*>(&transition1->getChild(0));
+    const auto* const freeformFinSet2 =
+        dynamic_cast<const FreeformFinSet*>(&transition2->getChild(0));
+    ASSERT_NE(freeformFinSet1, nullptr) << " Component should have been free form fin set";
+    ASSERT_NE(freeformFinSet2, nullptr) << " Component should have been free form fin set";
+    EXPECT_EQ(freeformFinSet1->kind(), ComponentKind::FREEFORM_FIN_SET);
+    EXPECT_EQ(freeformFinSet2->kind(), ComponentKind::FREEFORM_FIN_SET);
+    EXPECT_EQ(freeformFinSet1->getName(), "Fin set 1");
+    EXPECT_EQ(freeformFinSet2->getName(), "Fin set 2");
+
+    EXPECT_EQ(3, freeformFinSet1->getFinCount());
+    EXPECT_EQ(3, freeformFinSet2->getFinCount());
+
+    // Java's assertArrayEquals compares with Coordinate.equals(), as Coordinate's == does.
+    const std::vector<Coordinate> expectedPoints1{
+        Coordinate(0.0, 0.0, 0.0), Coordinate(0.035, 0.03, 0.0), Coordinate(0.07250, 0.03, 0.0),
+        Coordinate(0.07500, 0.01250, 0.0)};
+    EXPECT_TRUE(freeformFinSet1->getFinPoints() == expectedPoints1)
+        << " Fin set 1 fin points do not match";
+    EXPECT_NEAR(0.05, freeformFinSet1->getTabLength(), kEpsilon)
+        << " Fin set 1 fin tab length does not match";
+    EXPECT_NEAR(0.0075, freeformFinSet1->getTabHeight(), kEpsilon)
+        << " Fin set 1 fin tab height does not match";
+    EXPECT_NEAR(0.01, freeformFinSet1->getTabOffset(), kEpsilon)
+        << " Fin set 1 fin tab offset does not match";
+
+    const std::vector<Coordinate> expectedPoints2{
+        Coordinate(0.0, 0.0, 0.0), Coordinate(0.025, 0.035, 0.0), Coordinate(0.05, 0.03, 0.0),
+        Coordinate(0.06, -0.01, 0.0)};
+    EXPECT_TRUE(freeformFinSet2->getFinPoints() == expectedPoints2)
+        << " Fin set 2 fin points do not match";
+    EXPECT_NEAR(0.03, freeformFinSet2->getTabLength(), kEpsilon)
+        << " Fin set 2 fin tab length does not match";
+    EXPECT_NEAR(0.005, freeformFinSet2->getTabHeight(), kEpsilon)
+        << " Fin set 2 fin tab height does not match";
+    EXPECT_NEAR(0, freeformFinSet2->getTabOffset(), kEpsilon)
+        << " Fin set 2 fin tab offset does not match";
+}
+
+// Port of RockSimLoaderTest.testLoadFromStream: a single stage rocket.
+TEST(RockSimLoader, LoadFromStreamOfASingleStageRocket)
+{
+    RockSimTestFile file("rocksimTestRocket1.rkt");
+    ASSERT_TRUE(file.loaded());
+    EXPECT_EQ(file.rocket().getName(), "FooBar Test");
+    EXPECT_TRUE(file.warnings().empty());
+}
+
+// Port of RockSimLoaderTest.testLoadFromStream, its second file. Do some simple asserts; the
+// important thing here is just validating that the mass and cg were not overridden for each
+// stage.
+TEST(RockSimLoader, LoadFromStreamOfAThreeStageRocket)
+{
+    RockSimTestFile file("rocksimTestRocket2.rkt");
+    ASSERT_TRUE(file.loaded()) << "Could not open rocksimTestRocket2.rkt";
+    EXPECT_EQ(file.rocket().getName(), "Three Stage Everything Included Rocket");
+    EXPECT_EQ(0U, file.warnings().size());
+    EXPECT_EQ(3U, file.rocket().getStageCount());
+    EXPECT_FALSE(file.stage(0).isMassOverridden());
+    EXPECT_FALSE(file.stage(0).isCGOverridden());
+    EXPECT_FALSE(file.stage(1).isMassOverridden());
+    EXPECT_FALSE(file.stage(1).isCGOverridden());
+    EXPECT_FALSE(file.stage(2).isMassOverridden());
+    EXPECT_FALSE(file.stage(2).isCGOverridden());
+}
+
+// Port of RockSimLoaderTest.testLoadFromStream, its third file. Do some 1st level and simple
+// asserts; the idea here is to not do a deep validation as that should have been covered
+// elsewhere. Assert that the stage overrides are correct.
+TEST(RockSimLoader, LoadFromStreamOfARocketWithStageOverrides)
+{
+    RockSimTestFile file("rocksimTestRocket3.rkt");
+    ASSERT_TRUE(file.loaded()) << "Could not open rocksimTestRocket3.rkt";
+    EXPECT_EQ(file.rocket().getName(),
+              "Three Stage Everything Included Rocket - Override Total Mass/CG");
+    EXPECT_EQ(4U, file.rocket().getStageCount());
+    RocketComponent& stage1 = file.stage(0);
+    RocketComponent& stage2 = file.stage(1);
+    RocketComponent& stage3 = file.stage(2);
+
+    ASSERT_EQ(2U, stage1.getChildCount());
+    EXPECT_EQ(stage1.getChild(0).getName(), "Nose cone");
+    EXPECT_EQ(stage1.getChild(1).getName(), "Body tube");
+    EXPECT_TRUE(stage1.isMassOverridden());
+    EXPECT_NEAR(0.185, stage1.getOverrideMass(), 0.001);
+    EXPECT_TRUE(stage1.isCGOverridden());
+    EXPECT_NEAR(0.3, stage1.getOverrideCG().x, 0.001);
+    EXPECT_EQ(2U, file.warnings().size());
+
+    RocketComponent& nc = stage1.getChild(0);
+    EXPECT_EQ(nc.kind(), ComponentKind::NOSE_CONE);
+    ASSERT_EQ(2U, nc.getChildCount());
+    EXPECT_EQ(nc.getChild(0).getName(), "Clay");
+    RocketComponent& it = nc.getChild(1);
+    EXPECT_EQ(it.kind(), ComponentKind::INNER_TUBE);
+    EXPECT_EQ(it.getName(), "Attachment Rod");
+
+    ASSERT_EQ(3U, it.getChildCount());
+    EXPECT_EQ(it.getChild(0).kind(), ComponentKind::CENTERING_RING);
+    EXPECT_EQ(it.getChild(0).getName(), "Plate");
+    EXPECT_EQ(it.getChild(1).kind(), ComponentKind::CENTERING_RING);
+    EXPECT_EQ(it.getChild(1).getName(), "Sleeve ");
+    EXPECT_EQ(it.getChild(2).kind(), ComponentKind::PARACHUTE);
+    EXPECT_EQ(it.getChild(2).getName(), "Nose Cone Parachute");
+
+    RocketComponent& bt1 = stage1.getChild(1);
+    EXPECT_EQ(bt1.kind(), ComponentKind::BODY_TUBE);
+    ASSERT_EQ(5U, bt1.getChildCount());
+    EXPECT_EQ(bt1.getChild(0).getName(), "Centering ring");
+    EXPECT_EQ(bt1.getChild(1).getName(), "Centering ring");
+    EXPECT_EQ(bt1.getChild(2).kind(), ComponentKind::INNER_TUBE);
+    EXPECT_EQ(bt1.getChild(2).getName(), "Body tube");
+    EXPECT_EQ(bt1.getChild(3).getName(), "Launch lug");
+    EXPECT_EQ(bt1.getChild(4).getName(), "Pod");
+
+    RocketComponent& pod = bt1.getChild(4);
+    EXPECT_EQ(pod.kind(), ComponentKind::PARALLEL_STAGE);
+    ASSERT_EQ(1U, pod.getChildCount());
+    EXPECT_EQ(pod.getChild(0).kind(), ComponentKind::BODY_TUBE);
+    EXPECT_EQ(pod.getChild(0).getName(), "Body tube");
+
+    ASSERT_EQ(1U, stage2.getChildCount());
+    EXPECT_EQ(stage2.getChild(0).getName(), "2nd Stage Tube");
+    EXPECT_TRUE(stage2.isMassOverridden());
+    EXPECT_NEAR(0.21, stage2.getOverrideMass(), 0.001);
+    EXPECT_TRUE(stage2.isCGOverridden());
+    EXPECT_NEAR(0.4, stage2.getOverrideCG().x, 0.001);
+
+    RocketComponent&  bt2 = stage2.getChild(0);
+    const auto* const ll  = dynamic_cast<const QtRocket::LaunchLug*>(&bt2.getChild(6));
+    ASSERT_NE(ll, nullptr);
+    EXPECT_NEAR(1.22, ll->getAngleOffset(), 0.001);
+
+    ASSERT_EQ(2U, stage3.getChildCount());
+    EXPECT_EQ(stage3.getChild(0).getName(), "Transition");
+    EXPECT_EQ(stage3.getChild(1).getName(), "Body tube");
+    // Java asserts stage2's overrides here again, and stage3's values.
+    EXPECT_TRUE(stage2.isMassOverridden());
+    EXPECT_NEAR(0.33, stage3.getOverrideMass(), 0.001);
+    EXPECT_TRUE(stage2.isCGOverridden());
+    EXPECT_NEAR(0.5, stage3.getOverrideCG().x, 0.001);
+}
+
+// Port of RockSimLoaderTest.testBodyTubeChildrenRocket.
+TEST(RockSimLoader, BodyTubeChildrenRocket)
+{
+    RockSimTestFile file("BodyTubeChildrenTest.rkt");
+    ASSERT_TRUE(file.loaded()) << "Could not open BodyTubeChildrenTest.rkt";
+    EXPECT_EQ(file.rocket().getName(), "Body Tube Children Test");
+    EXPECT_TRUE(file.warnings().empty());
+    EXPECT_EQ(1U, file.rocket().getStageCount());
+    RocketComponent& stage1 = file.stage(0);
+    ASSERT_EQ(3U, stage1.getChildCount());
+    EXPECT_EQ(stage1.getChild(0).getName(), "Nose cone");
+    EXPECT_EQ(stage1.getChild(1).getName(), "Forward Body tube");
+    EXPECT_EQ(stage1.getChild(2).getName(), "Aft Body tube");
+
+    RocketComponent& subassemblyBodyTube = stage1.getChild(2);
+    EXPECT_EQ(subassemblyBodyTube.kind(), ComponentKind::BODY_TUBE);
+    ASSERT_EQ(8U, subassemblyBodyTube.getChildCount());
+    EXPECT_EQ(subassemblyBodyTube.getChild(0).getName(), "Engine block");
+    EXPECT_EQ(subassemblyBodyTube.getChild(1).getName(), "Fin set-1");
+    EXPECT_EQ(subassemblyBodyTube.getChild(2).getName(), "Fin set");
+    EXPECT_EQ(subassemblyBodyTube.getChild(3).getName(), "Fin set-2");
+    EXPECT_EQ(subassemblyBodyTube.getChild(4).getName(), "Fin set-3");
+    EXPECT_EQ(subassemblyBodyTube.getChild(5).getName(), "Fin set-4");
+    EXPECT_EQ(subassemblyBodyTube.getChild(6).getName(), "Centering ring");
+    EXPECT_EQ(subassemblyBodyTube.getChild(7).getName(), "Centering ring");
+}
+
+// Port of RockSimLoaderTest.testSubAssemblyRocket.
+TEST(RockSimLoader, SubAssemblyRocket)
+{
+    RockSimTestFile file("SubAssemblyTest.rkt");
+    ASSERT_TRUE(file.loaded()) << "Could not open SubAssemblyTest.rkt";
+    EXPECT_EQ(file.rocket().getName(), "SubAssembly Test");
+    // can't add BodyTube to NoseCone, and can't add Transition to Transition
+    EXPECT_EQ(2U, file.warnings().size());
+    EXPECT_EQ(1U, file.rocket().getStageCount());
+    RocketComponent& stage1 = file.stage(0);
+
+    ASSERT_EQ(5U, stage1.getChildCount());
+    RocketComponent& noseCone1   = stage1.getChild(0);
+    RocketComponent& bodyTube2   = stage1.getChild(1);
+    RocketComponent& transition1 = stage1.getChild(2);
+    RocketComponent& transition3 = stage1.getChild(3);
+    RocketComponent& bodyTube3   = stage1.getChild(4);
+    EXPECT_EQ(noseCone1.kind(), ComponentKind::NOSE_CONE);
+    EXPECT_EQ(bodyTube2.kind(), ComponentKind::BODY_TUBE);
+    EXPECT_NE(dynamic_cast<const Transition*>(&transition1), nullptr);
+    EXPECT_NE(dynamic_cast<const Transition*>(&transition3), nullptr);
+    EXPECT_EQ(bodyTube3.kind(), ComponentKind::BODY_TUBE);
+    EXPECT_EQ(noseCone1.getName(), "Nose cone 1");
+    EXPECT_EQ(bodyTube2.getName(), "Body tube 2");
+    EXPECT_EQ(transition1.getName(), "Transition 1");
+    EXPECT_EQ(transition3.getName(), "Transition 3");
+    EXPECT_EQ(bodyTube3.getName(), "Body tube 3");
+
+    ASSERT_EQ(1U, noseCone1.getChildCount());
+    EXPECT_EQ(noseCone1.getChild(0).getName(), "Mass object 1");
+
+    ASSERT_EQ(12U, bodyTube2.getChildCount());
+    EXPECT_EQ(bodyTube2.getChild(0).getName(), "Mass object 2");
+    EXPECT_EQ(bodyTube2.getChild(1).getName(), "Launch lug 1");
+    EXPECT_EQ(bodyTube2.getChild(2).getName(), "Centering ring 1");
+    EXPECT_EQ(bodyTube2.getChild(3).getName(), "Tube coupler 1");
+    EXPECT_EQ(bodyTube2.getChild(4).getName(), "Fin set 1");
+    EXPECT_EQ(bodyTube2.getChild(5).getName(), "Fin set 2");
+    EXPECT_EQ(bodyTube2.getChild(6).getName(), "Parachute 1");
+    EXPECT_EQ(bodyTube2.getChild(7).getName(), "Streamer 1");
+    EXPECT_EQ(bodyTube2.getChild(8).getName(), "Bulkhead 1");
+    EXPECT_EQ(bodyTube2.getChild(9).getName(), "Engine block 1");
+    EXPECT_EQ(bodyTube2.getChild(10).getName(), "Tube fins 1");
+    EXPECT_EQ(bodyTube2.getChild(11).getName(), "Sleeve 1");
+
+    ASSERT_EQ(3U, transition1.getChildCount());
+    EXPECT_EQ(transition1.getChild(0).getName(), "Mass object 3");
+    EXPECT_EQ(transition1.getChild(1).getName(), "Fin set 3");
+    EXPECT_EQ(transition1.getChild(2).getName(), "Fin set 4");
+
+    EXPECT_EQ(0U, transition3.getChildCount());
+
+    EXPECT_EQ(0U, bodyTube3.getChildCount());
+}
+
+// Port of RockSimLoaderTest.testPodRocket.
+TEST(RockSimLoader, PodRocket)
+{
+    RockSimTestFile file("PodTest.rkt");
+    ASSERT_TRUE(file.loaded()) << "Could not open PodTest.rkt";
+    EXPECT_EQ("Pod Test", file.rocket().getName());
+    EXPECT_EQ(5U, file.warnings().size());
+    EXPECT_EQ(3U, file.rocket().getStageCount());
+    RocketComponent& stage1 = file.stage(0);
+
+    ASSERT_EQ(3U, stage1.getChildCount());
+    RocketComponent& noseCone1   = stage1.getChild(0);
+    RocketComponent& bodyTube1   = stage1.getChild(1);
+    RocketComponent& transition1 = stage1.getChild(2);
+    EXPECT_EQ(noseCone1.kind(), ComponentKind::NOSE_CONE);
+    EXPECT_EQ(bodyTube1.kind(), ComponentKind::BODY_TUBE);
+    EXPECT_EQ(transition1.kind(), ComponentKind::TRANSITION);
+    EXPECT_EQ("Nose cone 1", noseCone1.getName());
+    EXPECT_EQ("Body tube 1", bodyTube1.getName());
+    EXPECT_EQ("Transition 1", transition1.getName());
+
+    ASSERT_EQ(1U, noseCone1.getChildCount());
+    EXPECT_EQ(noseCone1.getChild(0).kind(), ComponentKind::MASS_COMPONENT);
+    EXPECT_EQ("Mass object 1", noseCone1.getChild(0).getName());
+
+    ASSERT_EQ(2U, bodyTube1.getChildCount());
+    RocketComponent& pod2 = bodyTube1.getChild(0);
+    EXPECT_EQ(pod2.kind(), ComponentKind::PARALLEL_STAGE);
+    EXPECT_EQ("Pod 2", pod2.getName());
+    EXPECT_EQ(bodyTube1.getChild(1).kind(), ComponentKind::BULKHEAD);
+    EXPECT_EQ("Bulkhead 1", bodyTube1.getChild(1).getName());
+
+    ASSERT_EQ(3U, pod2.getChildCount());
+    RocketComponent& noseCone2 = pod2.getChild(0);
+    EXPECT_EQ(noseCone2.kind(), ComponentKind::NOSE_CONE);
+    EXPECT_EQ("Nose cone 2", noseCone2.getName());
+    RocketComponent& bodyTube2 = pod2.getChild(1);
+    EXPECT_EQ(bodyTube2.kind(), ComponentKind::BODY_TUBE);
+    EXPECT_EQ("Body tube 2", bodyTube2.getName());
+    EXPECT_EQ(pod2.getChild(2).kind(), ComponentKind::TRANSITION);
+    EXPECT_EQ("Transition 2", pod2.getChild(2).getName());
+
+    ASSERT_EQ(1U, noseCone2.getChildCount());
+    EXPECT_EQ(noseCone2.getChild(0).kind(), ComponentKind::MASS_COMPONENT);
+    EXPECT_EQ("Mass object 2", noseCone2.getChild(0).getName());
+
+    ASSERT_EQ(3U, bodyTube2.getChildCount());
+    EXPECT_EQ(bodyTube2.getChild(0).kind(), ComponentKind::TRAPEZOID_FIN_SET);
+    EXPECT_EQ("Fin set 2", bodyTube2.getChild(0).getName());
+    RocketComponent& pod3 = bodyTube2.getChild(1);
+    EXPECT_EQ(pod3.kind(), ComponentKind::PARALLEL_STAGE);
+    EXPECT_EQ("Pod 3", pod3.getName());
+    EXPECT_EQ(bodyTube2.getChild(2).kind(), ComponentKind::LAUNCH_LUG);
+    EXPECT_EQ("Launch lug 1", bodyTube2.getChild(2).getName());
+
+    ASSERT_EQ(1U, pod3.getChildCount());
+    EXPECT_EQ(pod3.getChild(0).kind(), ComponentKind::BODY_TUBE);
+    EXPECT_EQ("Body tube 3", pod3.getChild(0).getName());
+    const auto& pod3Stage = dynamic_cast<const QtRocket::ParallelStage&>(pod3);
+    EXPECT_NEAR(0.04, pod3Stage.getAxialOffset(), kEpsilon);
+    EXPECT_NEAR(1.76043, pod3Stage.getAngleOffset(), 0.0001);
+    EXPECT_NEAR(0.05, pod3Stage.getRadiusOffset(), kEpsilon);
+
+    ASSERT_EQ(1U, transition1.getChildCount());
+    EXPECT_EQ(transition1.getChild(0).kind(), ComponentKind::MASS_COMPONENT);
+    EXPECT_EQ("Mass object 3", transition1.getChild(0).getName());
 }
 
 }  // namespace

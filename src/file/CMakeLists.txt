@@ -84,11 +84,15 @@ target_sources(QtRocket_core PRIVATE
     rocksim/AttachedPartsHandler.cpp
     rocksim/BaseHandler.cpp
     rocksim/BodyTubeHandler.cpp
+    rocksim/FinSetHandler.cpp
     rocksim/InnerBodyTubeHandler.cpp
     rocksim/LaunchLugHandler.cpp
     rocksim/MassObjectHandler.cpp
     rocksim/NoseConeHandler.cpp
+    rocksim/ParachuteHandler.cpp
+    rocksim/PodHandler.cpp
     rocksim/PositionDependentHandler.cpp
+    rocksim/RecoveryDeviceHandler.cpp
     rocksim/RingHandler.cpp
     rocksim/RocketDesignHandler.cpp
     rocksim/RockSimAppearanceBuilder.cpp
@@ -100,6 +104,7 @@ target_sources(QtRocket_core PRIVATE
     rocksim/RockSimLocationMode.cpp
     rocksim/RockSimNoseConeCode.cpp
     rocksim/StageHandler.cpp
+    rocksim/StreamerHandler.cpp
     rocksim/SubAssemblyHandler.cpp
     rocksim/TransitionHandler.cpp
     rocksim/TubeFinSetHandler.cpp

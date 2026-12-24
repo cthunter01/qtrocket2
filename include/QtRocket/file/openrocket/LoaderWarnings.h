@@ -282,6 +282,19 @@ public:
     /// <element> is nested too deeply; ignoring it and everything in it." (@p element is the
     /// element's name, "BodyTube").
     [[nodiscard]] static std::string rockSimElementNestedTooDeeply(std::string_view element);
+
+    /// A <FinSet> or <CustomFinSet> of RockSim whose <ShapeCode> is none of 0 (trapezoidal), 1
+    /// (elliptical) and 2 (free form), which the import ignores (FinSetHandler; OpenRocket bug
+    /// 173: OpenRocket dies of a NullPointerException): "A RockSim fin set has the unknown shape
+    /// code <shapeCode>; ignoring the fin set."
+    [[nodiscard]] static std::string rockSimUnknownFinShape(int shapeCode);
+
+    /// A <Parachute> or <Streamer> of RockSim whose material's density cannot be computed as a
+    /// finite number, as when the file gives no density and the part has no area to compute one
+    /// from its mass (RecoveryDeviceHandler; OpenRocket bug 179: OpenRocket takes 0 / 0, a NaN):
+    /// "The density of the material of <componentName> cannot be computed from the RockSim file;
+    /// using 0." (@p componentName is the part's name, "Streamer").
+    [[nodiscard]] static std::string rockSimDensityNotComputable(std::string_view componentName);
 };
 
 }  // namespace QtRocket

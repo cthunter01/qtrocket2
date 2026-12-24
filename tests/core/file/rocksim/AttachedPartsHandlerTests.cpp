@@ -10,11 +10,15 @@
 #include "QtRocket/file/openrocket/ComponentHandler.h"
 #include "QtRocket/file/openrocket/LoaderWarnings.h"
 #include "QtRocket/file/rocksim/BodyTubeHandler.h"
+#include "QtRocket/file/rocksim/FinSetHandler.h"
 #include "QtRocket/file/rocksim/InnerBodyTubeHandler.h"
 #include "QtRocket/file/rocksim/LaunchLugHandler.h"
 #include "QtRocket/file/rocksim/MassObjectHandler.h"
 #include "QtRocket/file/rocksim/NoseConeHandler.h"
+#include "QtRocket/file/rocksim/ParachuteHandler.h"
+#include "QtRocket/file/rocksim/PodHandler.h"
 #include "QtRocket/file/rocksim/RingHandler.h"
+#include "QtRocket/file/rocksim/StreamerHandler.h"
 #include "QtRocket/file/rocksim/SubAssemblyHandler.h"
 #include "QtRocket/file/rocksim/TransitionHandler.h"
 #include "QtRocket/file/rocksim/TubeFinSetHandler.h"
@@ -144,8 +148,7 @@ template <class H>
     return dynamic_cast<const H*>(handlerOf(result)) != nullptr;
 }
 
-// The parts of the body and internal components, each its handler on the component, one level
-// deeper (AttachedPartsHandler.java:56-92).
+// The parts, each its handler on the component, one level deeper (AttachedPartsHandler.java:49-96).
 TEST(AttachedPartsHandler, ThePartsAreReadByTheirHandlers)
 {
     HandlerFixture       fixture;
@@ -163,6 +166,19 @@ TEST(AttachedPartsHandler, ThePartsAreReadByTheirHandlers)
         isHandlerOf<QtRocket::NoseConeHandler>(handler.openElement("NoseCone", {}, warnings)));
     EXPECT_TRUE(
         isHandlerOf<QtRocket::TubeFinSetHandler>(handler.openElement("TubeFinSet", {}, warnings)));
+    EXPECT_TRUE(isHandlerOf<QtRocket::FinSetHandler>(handler.openElement("FinSet", {}, warnings)));
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::FinSetHandler>(handler.openElement("CustomFinSet", {}, warnings)));
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::ParachuteHandler>(handler.openElement("Parachute", {}, warnings)));
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::StreamerHandler>(handler.openElement("Streamer", {}, warnings)));
+    EXPECT_TRUE(
+        isHandlerOf<QtRocket::PodHandler>(handler.openElement("ExternalPod", {}, warnings)));
+    const auto* const pod = dynamic_cast<const QtRocket::PodHandler*>(
+        handlerOf(handler.openElement("ExternalPod", {}, warnings)));
+    ASSERT_NE(pod, nullptr);
+    EXPECT_EQ(pod->getDepth(), 3);
     const auto* const lug = dynamic_cast<const QtRocket::LaunchLugHandler*>(
         handlerOf(handler.openElement("LaunchLug", {}, warnings)));
     ASSERT_NE(lug, nullptr);

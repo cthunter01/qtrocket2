@@ -20,8 +20,8 @@
 
 // PositionDependentHandler: where a RockSim part stands along its owner. The cases of
 // OpenRocket's StreamerHandlerTest.testEndHandler() for the position (StreamerHandler is a
-// PositionDependentHandler; its own port is part R4's), and the failures of OpenRocket's import
-// of E03-innertube-xb-abc.rkt.
+// PositionDependentHandler; its own port is in StreamerHandlerTests.cpp), and the failures of
+// OpenRocket's import of E03-innertube-xb-abc.rkt.
 
 namespace
 {

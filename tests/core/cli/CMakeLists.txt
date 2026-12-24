@@ -109,6 +109,16 @@ qtrocket_cli_test(info_with_presets EXIT 0
     STDOUT "\\nRocket: Pods With Recovery\\n" "\\nFlight configurations: 2\\n"
     EMPTY_STDERR LF_ONLY)
 
+# 0: 'info' of a RockSim design (Milestone 8), which the program reads through GeneralRocketLoader as
+# it reads an .ork file: OpenRocket's test file PodTest.rkt, with the five warnings of OpenRocket's
+# import on the standard error (two of them name Java classes, as OpenRocket's do) and its three
+# stages, the two parallel stages of its detachable pods among them.
+qtrocket_cli_test(info_rocksim EXIT 0 ARGS info "${PROJECT_SOURCE_DIR}/tests/data/rkt/PodTest.rkt"
+    STDOUT "\\nRocket: Pod Test\\n" "\\nStages: 3\\n" "\\nSimulations: 0\\n" "\\nFlight configurations: 1\\n"
+    STDERR "^warning: info\\.openrocket\\.core\\.rocketcomponent\\.PodSet can not be attached to Nose Cone, ignoring component\\.\\n"
+        "\\nwarning: Trapezoidal Fin Set can not be attached to Pod Set, ignoring component\\.\\n"
+    LF_ONLY)
+
 # 0: the exit check of Milestone 1 (plan section 7) as the plan writes it, with a relative CSV path;
 # cli_golden_tests.cpp compares the apogee with its golden (50.482784669989435 m) within 1e-4.
 qtrocket_cli_test(milestone EXIT 0
