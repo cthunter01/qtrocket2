@@ -48,6 +48,7 @@ add_library(QtRocket_test_support STATIC
     plot/SimulationPlotGoldens.cpp
     print/PrintItemTranscript.cpp
     print/PrintTemplatesGoldens.cpp
+    print/ReportLayoutProbeTranscript.cpp
     cli/CliRunSupport.cpp
     goldens/AppearancePanelPins.cpp
     goldens/DesignTabPins.cpp
@@ -788,6 +789,11 @@ add_executable(QtRocket_core_tests
     print/PrintSettingsTests.cpp
     print/PrintStrokeTests.cpp
     print/PrintUnitTests.cpp
+    print/ReportFlowTests.cpp
+    print/ReportFontMetricsTests.cpp
+    print/ReportParagraphTests.cpp
+    print/ReportTableTests.cpp
+    print/ReportTextMeasurerTests.cpp
     print/RuleTests.cpp
     print/TemplatePrintPlanTests.cpp
     print/TransitionStrategyTests.cpp

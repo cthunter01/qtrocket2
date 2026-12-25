@@ -115,6 +115,11 @@ for probe in "$@"; do
         python3 -I "${here}/../print-templates/fixes.py" "${openrocket}" "${work}/${probe}/fixed"
         sources+=("${work}/${probe}"/fixed/*.java "${here}/../shared/PrintFixes.java")
     fi
+    # A probe that reads back the PDF it wrote (the reports' layout) has the file needs-readback beside its probe/
+    # directory: it is compiled with the families' PdfReadBack.
+    if [[ -f "${here}/${probe}/needs-readback" ]]; then
+        sources+=("${here}/../shared/PdfReadBack.java")
+    fi
     "${javac}" --release 17 -encoding UTF-8 -nowarn -proc:none -cp "${classpath}" -d "${work}/${probe}/classes" \
         "${sources[@]}" 2> "${work}/${probe}/javac.log" || {
         cat "${work}/${probe}/javac.log" >&2

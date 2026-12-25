@@ -19,8 +19,10 @@ Run 2 of Milestone 8 adds the families `print-report` and `monte-carlo-report` h
 
 Each family is a directory beside this README with its program; `shared/` holds what every family uses:
 `PrintEnvironment` (OpenRocket set up as below), `PrintJson` (the writer), `RecordingGraphics` (the drawing calls'
-recorder) and `PrintFixes` (the switches of QtRocket's fixes). `probes/` holds the probes whose output tests pin by
-hand (below, "The probes").
+recorder), `PrintFixes` (the switches of QtRocket's fixes) and `PdfReadBack` (a PDF that iText wrote read back with
+iText's own parser: its pages, texts, lines, paths and images as lines of text in the frame of QtRocket's
+`PrintItem`s, points with the origin at the top left corner of the page as it is shown, a rotated page turned).
+`probes/` holds the probes whose output tests pin by hand (below, "The probes").
 
 ## How OpenRocket is run
 
@@ -208,12 +210,17 @@ OpenRocket's classes, runs it headless with the environment of `generate.sh` (`O
 or the difference and exit status 1. A probe that is no longer the same is reviewed with the tests that pin it, and
 its new transcript copied over `expected.txt`.
 
+A probe whose directory holds the (empty) file `needs-fixes` is compiled with the family print-templates' copies of
+OpenRocket's printables (`print-templates/fixes.py`) and `shared/PrintFixes.java`, one that holds `needs-readback`
+with `shared/PdfReadBack.java`.
+
 | Probe | What it prints | Pinned by |
 |---|---|---|
 | `print-foundation` | `PrintUnit`'s conversions, `PaperSize` (sizes, names, `getSizeFromString()`, `getDefaultForCountry()`, the comment regex and the papersize files through `PAPERCONF`, each read by a JVM of its own), `PaperOrientation`, `Arc2D.setArcByCenter()` with its start and end points, `Rectangle2D.getBounds()` and `Path2D.getBounds()`, `BasicStroke`'s defaults and argument checks | `tests/core/print/PrintUnitTests.cpp`, `PaperSizeTests.cpp`, `PaperOrientationTests.cpp`, `PrintStrokeTests.cpp`; `tests/core/figure/FigureArcTests.cpp`, `IntRectangleTests.cpp` |
 | `affine-transform` | `AffineTransform`'s `translate()` and `rotate()` as `Graphics2D` applies them to the templates | `tests/core/figure/AffineTransform2DTests.cpp` |
 | `part-templates` | the rule at the top and the bottom, the templates of six examples before and after they are settled, the transitions of `v1.6-boosted-dart.ork`, `v1.8-logo-rocket.ork`, `v1.6-apocd.ork` and the test rockets Falcon 9 Heavy and Beta, and two synthetic nose cones at a print offset (bugs 195 and 196); a ring's holes in the order of their calls' text | `tests/core/print/RuleTests.cpp`, `PrintableNoseConeTests.cpp`, `PrintableTransitionTests.cpp`, `print_templates_examples_tests.cpp` |
 | `fin-marking-guide` | OpenRocket's fin marking guide (`JAVA`) and the family's `FixedFinMarkingGuide` with the switches 192 and 193 on (`FIXED`; the file `needs-fixes` makes `run.sh` build the copies with `print-templates/fixes.py`) of the 16 examples and the synthetic designs `edge-fins`, `fmg-three-tubes` and `fmg-attachments` | `tests/core/print/FinMarkingGuidePins.h`, which `fin-marking-guide/gen_pins.py` writes from `expected.txt` (`--check` compares; `run.sh` runs it after the probe) |
+| `report-layout` | what iText 5.5.13.3 makes of the reports' font and layout (the file `needs-readback`): DejaVu Serif's glyph widths (every code point of the Basic Multilingual Plane that has a glyph, four beyond it), the widths of some texts, the ascent and the descent, `PrintUtilities`' four fonts and iText's default leadings; then 85 documents, each written to a PDF in memory with OpenRocket's own `ITextHelper`, `PrintUtilities` and the reports' helper methods and read back by `PdfReadBack`: paragraphs with their leadings and spacings at the top, the foot and over the end of a page, cells in text mode and in composite mode, borders, column spans, nested tables, line breaking in a cell and on the page (hyphens, dates, zero width spaces, blanks at a line's end, line feeds, runs of several styles), cells aligned to the middle of their row, tables over pages with their header rows, rows higher than the rest of a page or than a page, the design report's configurations until a heading is left alone at a page's foot, images, new pages and a new page last in a document, a text the font lacks characters for, a phrase before a table and the parts detail's rows | `tests/core/print/ReportLayoutProbeTranscript.h` (the transcript's reader, in `QtRocket_test_support`), `ReportFontMetricsTests.cpp`, `ReportTextMeasurerTests.cpp`, `ReportParagraphTests.cpp`, `ReportTableTests.cpp` and `ReportFlowTests.cpp`, which build every document again but `phrase-then-table` (a phrase on a line that stays open and the tab before it: the parts detail's, built again with that report) |
 
 The pins the tests took from the print-templates scout's transcripts of the Milestone 8 scouting (its
 `PrintTemplatesProbe` and `LayoutProbe`: the templates of the 16 examples and of its synthetic designs, and the 48

@@ -57,8 +57,11 @@ QtRocket_configure_target(QtRocket_core)
 # every subsystem before it: a template is a list of drawing items in PDF points that it computes
 # from the rocket model with figure/'s geometry (the nose cone's outline is the 2D figure's), and
 # the reports' models will read the document, its simulations and plot/'s Monte Carlo chart
-# models. It is Qt-free, as the whole core: the GUI's area print paints its items and writes the
-# PDF with Qt, and nothing of the core uses it.
+# models. A report is laid out here too, where OpenRocket leaves that to iText: its paragraphs,
+# tables and pictures become the same drawing items, page by page, measured with the metrics of
+# the bundled DejaVu Serif (data/fonts/dejavu/, read without a font library). It is Qt-free, as
+# the whole core: the GUI's area print paints its items and writes the PDF with Qt, and nothing
+# of the core uses it.
 add_subdirectory(util)
 add_subdirectory(unit)
 add_subdirectory(logging)

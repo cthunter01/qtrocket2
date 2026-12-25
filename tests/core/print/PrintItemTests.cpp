@@ -12,6 +12,7 @@
 #include "QtRocket/figure/PathSegment.h"
 #include "QtRocket/figure/WindingRule.h"
 #include "QtRocket/print/PrintStroke.h"
+#include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Geometry2D.h"
@@ -21,11 +22,13 @@ namespace
 
 using QtRocket::BugError;
 using QtRocket::Color;
+using QtRocket::ComponentKind;
 using QtRocket::FigurePath;
 using QtRocket::PathSegment;
 using QtRocket::Point2D;
 using QtRocket::PrintItem;
 using QtRocket::PrintStroke;
+using QtRocket::Rectangle2D;
 using QtRocket::WindingRule;
 using Kind = PrintItem::Kind;
 using Text = PrintItem::Text;
@@ -170,6 +173,187 @@ TEST(PrintItem, PrintsForAFailureMessage)
     stroke << PrintItem::stroke(floatTriangle(), PrintStroke(), Color::black());
     EXPECT_NE(stroke.str().find("STROKE"), std::string::npos);
     EXPECT_NE(stroke.str().find(" | M "), std::string::npos);
+}
+
+/// The text of @p item as a failure message shows it.
+[[nodiscard]] std::string printed(const PrintItem& item)
+{
+    std::ostringstream text;
+    text << item;
+    return text.str();
+}
+
+TEST(PrintItem, ATemplatesTextIsSansSerifAndPrintsAsBefore)
+{
+    // The reports' additions leave the templates' texts as they were: the sans-serif font,
+    // not bold, no measured width, and the text of a failure message unchanged.
+    const PrintItem key = PrintItem::text(Text::RULE_IN, {170, 202}, 10.0F, Color::black());
+    EXPECT_EQ(key.font(), PrintItem::Font::SANS_SERIF);
+    EXPECT_FALSE(key.bold());
+    EXPECT_EQ(key.width(), 0.0F);
+    EXPECT_FALSE(key.isBox());
+    EXPECT_EQ(key.bounds(), Rectangle2D{});
+    EXPECT_EQ(key.reference(), 0);
+    EXPECT_TRUE(printed(key).starts_with("TEXT ")) << printed(key);
+    EXPECT_TRUE(printed(key).ends_with(" \"in\" at (170, 202) size 10 rotation 0 alignment 0 0"))
+        << printed(key);
+    const PrintItem name = PrintItem::verbatimText("Fins", {90, 40}, 12.0F, Color::black());
+    EXPECT_EQ(name.font(), PrintItem::Font::SANS_SERIF);
+    EXPECT_EQ(printed(name).find(" report "), std::string::npos);
+    const PrintItem stroke = PrintItem::stroke(floatTriangle(), PrintStroke(), Color::black());
+    EXPECT_EQ(stroke.font(), PrintItem::Font::SANS_SERIF);
+    EXPECT_FALSE(stroke.isBox());
+    EXPECT_THROW(static_cast<void>(stroke.iconKind()), BugError);
+}
+
+TEST(PrintItem, AReportTextKeepsItsStyleAndWidth)
+{
+    const PrintItem title =
+        PrintItem::reportText("Rocket Design", {36, 54}, 12.0F, true, Color(0, 0, 255), 88.032F);
+    EXPECT_EQ(title.kind(), Kind::TEXT);
+    EXPECT_EQ(title.text(), Text::VERBATIM);
+    EXPECT_EQ(title.textString(), "Rocket Design");
+    EXPECT_EQ(title.font(), PrintItem::Font::REPORT_SERIF);
+    EXPECT_TRUE(title.bold());
+    EXPECT_EQ(title.width(), 88.032F);
+    EXPECT_EQ(title.pointSize(), 12.0F);
+    EXPECT_EQ(title.color(), Color(0, 0, 255));
+    EXPECT_EQ(title.origin(), Point2D(36.0, 54.0));
+    EXPECT_EQ(title.rotation(), 0.0);
+    EXPECT_EQ(title.horizontalAlignment(), PrintItem::HorizontalAlignment::LEFT);
+    EXPECT_EQ(title.verticalAlignment(), PrintItem::VerticalAlignment::BASELINE);
+    EXPECT_FALSE(title.isBox());
+    // iText's simulated bold: a line of a thirtieth of the size (0.3 points at 9, 0.4 at 12).
+    EXPECT_EQ(PrintItem::reportBoldStrokeWidth(12.0F), 0.4F);
+    EXPECT_EQ(PrintItem::reportBoldStrokeWidth(9.0F), 0.3F);
+    EXPECT_FLOAT_EQ(PrintItem::kReportBoldStrokeFactor * 12.0F, 0.4F);
+    EXPECT_FLOAT_EQ(PrintItem::kReportBoldStrokeFactor * 9.0F, 0.3F);
+
+    const PrintItem plain =
+        PrintItem::reportText("Rocket Design", {36, 54}, 12.0F, false, Color(0, 0, 255), 88.032F);
+    EXPECT_FALSE(plain.bold());
+    EXPECT_NE(plain, title);
+    EXPECT_NE(
+        PrintItem::reportText("Rocket Design", {36, 54}, 12.0F, true, Color(0, 0, 255), 88.0F),
+        title);
+    EXPECT_NE(PrintItem::verbatimText("Rocket Design", {36, 54}, 12.0F, Color(0, 0, 255)), plain);
+    EXPECT_EQ(
+        PrintItem::reportText("Rocket Design", {36, 54}, 12.0F, true, Color(0, 0, 255), 88.032F),
+        title);
+    // An empty text is one, as a verbatim text's.
+    EXPECT_EQ(PrintItem::reportText("", {0, 0}, 9.0F, false, Color::black(), 0.0F).textString(),
+              "");
+}
+
+TEST(PrintItem, AReportTextPrintsItsStyleAndWidth)
+{
+    const std::string bold =
+        printed(PrintItem::reportText("Altitude", {36, 54.5}, 9.0F, true, Color::black(), 36.25F));
+    EXPECT_TRUE(
+        bold.ends_with(" \"Altitude\" at (36, 54.5) size 9 rotation 0 alignment 0 0 "
+                       "report bold width 36.25"))
+        << bold;
+    const std::string plain =
+        printed(PrintItem::reportText("m", {0, 0}, 6.0F, false, Color::black(), 5.5F));
+    EXPECT_TRUE(
+        plain.ends_with(" \"m\" at (0, 0) size 6 rotation 0 alignment 0 0 "
+                        "report plain width 5.5"))
+        << plain;
+}
+
+TEST(PrintItem, TranslatingAReportTextMovesItsOrigin)
+{
+    const PrintItem text =
+        PrintItem::reportText("Body tube", {72, 50}, 9.0F, true, Color::black(), 40.5F);
+    const PrintItem moved = text.translated(18.0, 300.5);
+    EXPECT_EQ(moved.origin(), Point2D(90.0, 350.5));
+    EXPECT_EQ(moved.font(), PrintItem::Font::REPORT_SERIF);
+    EXPECT_TRUE(moved.bold());
+    EXPECT_EQ(moved.width(), 40.5F);
+    EXPECT_EQ(text.translated(0, 0), text);
+}
+
+TEST(PrintItem, ABoxIsAFigureAChartOrAnIcon)
+{
+    const Rectangle2D bounds{.x = 98.5, .y = 69.0, .width = 100.0, .height = 150.0};
+    const PrintItem   figure = PrintItem::box(Kind::FIGURE, bounds, 0);
+    EXPECT_EQ(figure.kind(), Kind::FIGURE);
+    EXPECT_TRUE(figure.isBox());
+    EXPECT_EQ(figure.bounds(), bounds);
+    EXPECT_EQ(figure.reference(), 0);
+    EXPECT_TRUE(figure.path().segments().empty());
+    EXPECT_EQ(figure.font(), PrintItem::Font::SANS_SERIF);
+    EXPECT_THROW(static_cast<void>(figure.iconKind()), BugError);
+
+    const PrintItem chart = PrintItem::box(Kind::CHART, bounds, 7);
+    EXPECT_EQ(chart.kind(), Kind::CHART);
+    EXPECT_TRUE(chart.isBox());
+    EXPECT_EQ(chart.reference(), 7);
+    EXPECT_NE(chart, figure);
+    EXPECT_NE(chart, PrintItem::box(Kind::CHART, bounds, 8));
+    EXPECT_NE(chart, PrintItem::box(Kind::FIGURE, bounds, 7));
+    EXPECT_EQ(chart, PrintItem::box(Kind::CHART, bounds, 7));
+
+    // Only the three kinds are boxes.
+    EXPECT_THROW(static_cast<void>(PrintItem::box(Kind::TEXT, bounds, 0)), BugError);
+    EXPECT_THROW(static_cast<void>(PrintItem::box(Kind::STROKE, bounds, 0)), BugError);
+    EXPECT_THROW(static_cast<void>(PrintItem::box(Kind::FILL, bounds, 0)), BugError);
+}
+
+TEST(PrintItem, AnIconNamesItsComponentKind)
+{
+    const Rectangle2D bounds{.x = 36.0, .y = 54.8, .width = 14.4, .height = 14.4};
+    const PrintItem   icon = PrintItem::icon(bounds, ComponentKind::BODY_TUBE);
+    EXPECT_EQ(icon.kind(), Kind::ICON);
+    EXPECT_TRUE(icon.isBox());
+    EXPECT_EQ(icon.bounds(), bounds);
+    EXPECT_EQ(icon.iconKind(), ComponentKind::BODY_TUBE);
+    EXPECT_EQ(icon.reference(), static_cast<int>(ComponentKind::BODY_TUBE));
+    EXPECT_EQ(icon, PrintItem::box(Kind::ICON, bounds, static_cast<int>(ComponentKind::BODY_TUBE)));
+    EXPECT_NE(icon, PrintItem::icon(bounds, ComponentKind::NOSE_CONE));
+    for (const ComponentKind kind : QtRocket::kAllComponentKinds)
+    {
+        EXPECT_EQ(PrintItem::icon(bounds, kind).iconKind(), kind);
+    }
+    // A reference that names no kind of component.
+    EXPECT_THROW(static_cast<void>(PrintItem::box(Kind::ICON, bounds, -1)), BugError);
+    EXPECT_THROW(static_cast<void>(PrintItem::box(
+                     Kind::ICON, bounds, static_cast<int>(QtRocket::kAllComponentKinds.size()))),
+                 BugError);
+}
+
+TEST(PrintItem, ABoxNeitherTurnsNorAligns)
+{
+    const PrintItem chart =
+        PrintItem::box(Kind::CHART, {.x = 1, .y = 2, .width = 3, .height = 4}, 0);
+    EXPECT_THROW(static_cast<void>(chart.rotated(1.0)), BugError);
+    EXPECT_THROW(static_cast<void>(chart.aligned(PrintItem::HorizontalAlignment::RIGHT,
+                                                 PrintItem::VerticalAlignment::HALF_LINE_BELOW)),
+                 BugError);
+}
+
+TEST(PrintItem, TranslatingABoxMovesItsBounds)
+{
+    const PrintItem chart =
+        PrintItem::box(Kind::CHART, {.x = 36, .y = 70.5, .width = 300, .height = 200}, 2);
+    const PrintItem moved = chart.translated(10.0, -20.25);
+    EXPECT_EQ(moved.bounds(),
+              (Rectangle2D{.x = 46.0, .y = 50.25, .width = 300.0, .height = 200.0}));
+    EXPECT_EQ(moved.kind(), Kind::CHART);
+    EXPECT_EQ(moved.reference(), 2);
+    EXPECT_EQ(chart.translated(0, 0), chart);
+}
+
+TEST(PrintItem, ABoxPrintsItsReferenceAndBounds)
+{
+    const std::string chart =
+        printed(PrintItem::box(Kind::CHART, {.x = 36, .y = 70.5, .width = 300, .height = 200}, 2));
+    EXPECT_TRUE(chart.starts_with("CHART ")) << chart;
+    EXPECT_NE(chart.find(" reference 2 in "), std::string::npos) << chart;
+    EXPECT_NE(chart.find("70.5"), std::string::npos) << chart;
+    EXPECT_TRUE(printed(PrintItem::box(Kind::FIGURE, {}, 0)).starts_with("FIGURE ")) << chart;
+    EXPECT_TRUE(
+        printed(PrintItem::icon({}, ComponentKind::TRAPEZOID_FIN_SET)).starts_with("ICON "));
 }
 
 }  // namespace

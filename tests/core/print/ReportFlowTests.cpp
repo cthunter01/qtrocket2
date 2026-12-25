@@ -1,0 +1,926 @@
+#include "QtRocket/print/ReportFlow.h"
+
+#include <format>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "QtRocket/print/PageSize.h"
+#include "QtRocket/print/PrintItem.h"
+#include "QtRocket/print/ReportParagraph.h"
+#include "QtRocket/print/ReportTable.h"
+#include "QtRocket/print/ReportTextStyle.h"
+#include "QtRocket/util/Color.h"
+#include "QtRocket/util/Geometry2D.h"
+#include "print/ReportLayoutProbeTranscript.h"
+
+// The pages of the printed reports. The cases named in the comments are those of
+// tools/openrocket-print/probes/report-layout/probe/ReportLayoutProbe.java: each is built again
+// here with the same texts and compared with what iText made of it. An A6 page has 348 points
+// between its top and bottom margins and 225 between the side ones.
+
+namespace
+{
+
+using QtRocket::Color;
+using QtRocket::PageSize;
+using QtRocket::PrintItem;
+using QtRocket::Rectangle2D;
+using QtRocket::ReportCell;
+using QtRocket::ReportFlow;
+using QtRocket::ReportParagraph;
+using QtRocket::ReportTable;
+using QtRocket::ReportTextStyle;
+using QtRocket::Test::addProbeConfiguration;
+using QtRocket::Test::addProbeHeaderRow;
+using QtRocket::Test::addProbeLabelValue;
+using QtRocket::Test::addProbeLines;
+using QtRocket::Test::bundledReportMeasurer;
+using QtRocket::Test::kProbeA5Landscape;
+using QtRocket::Test::kProbeA6;
+using QtRocket::Test::kProbeA6Landscape;
+using QtRocket::Test::kProbeLongText;
+using QtRocket::Test::probeBodyCell;
+using QtRocket::Test::probeFlow;
+using QtRocket::Test::probeHeading;
+using QtRocket::Test::probeLine;
+using QtRocket::Test::probeParagraph;
+using QtRocket::Test::probeSubheading;
+using QtRocket::Test::probeTable;
+using QtRocket::Test::reportFlowMatchesProbe;
+
+/// A paragraph without text, with spacings (DesignReport.java:288-293).
+[[nodiscard]] ReportParagraph emptyParagraph(float before, float after)
+{
+    ReportParagraph paragraph;
+    paragraph.spacingBefore = before;
+    paragraph.spacingAfter  = after;
+    return paragraph;
+}
+
+/// ITextHelper.createParagraph(text, BOLD) with a leading and DesignReport's spacing after of 3.
+[[nodiscard]] ReportParagraph configurationHeading(std::string_view text, float leading,
+                                                   float after)
+{
+    ReportParagraph paragraph =
+        ReportParagraph::ofText(std::string(text), ReportTextStyle::boldStyle(), leading);
+    paragraph.spacingAfter = after;
+    return paragraph;
+}
+
+/// table() with one label and value.
+[[nodiscard]] ReportTable labelValueTable(std::string_view label, std::string_view value)
+{
+    ReportTable table = probeTable({1.2F, 2.3F});
+    addProbeLabelValue(table, label, value);
+    return table;
+}
+
+/// image(): a picture in the flow.
+void addImage(ReportFlow& flow, float width, float height)
+{
+    flow.addBox(PrintItem::Kind::CHART, width, height, 0);
+}
+
+/// absoluteText(): a text in the normal style placed at (@p x, @p y).
+void addAbsoluteText(ReportFlow& flow, std::string_view text, double x, double y)
+{
+    const ReportTextStyle normal = ReportTextStyle::normalStyle();
+    flow.addItem(PrintItem::reportText(std::string(text), {x, y}, normal.size, false,
+                                       Color::black(),
+                                       bundledReportMeasurer().textWidth(text, normal)));
+}
+
+// ---- the flow itself
+
+TEST(ReportFlow, StartsOnAnEmptyPageBetweenMarginsOf36Points)
+{
+    const ReportFlow flow = probeFlow(kProbeA6);
+    EXPECT_EQ(ReportFlow::kMargin, 36.0F);
+    EXPECT_EQ(ReportFlow::left(), 36.0F);
+    EXPECT_EQ(flow.pageSize(), kProbeA6);
+    EXPECT_EQ(flow.contentWidth(), 225.0F);
+    EXPECT_EQ(flow.contentHeight(), 348.0F);
+    EXPECT_EQ(flow.y(), 36.0F);
+    EXPECT_TRUE(flow.isPageEmpty());
+    EXPECT_EQ(flow.currentLeading(), 16.0F);
+    // The page that is being filled is no page yet.
+    EXPECT_TRUE(flow.pages().empty());
+}
+
+TEST(ReportFlow, AParagraphsLinesGoOneLeadingBelowEachOther)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeLine("one\ntwo", 10.0F, 0.0F, 4.0F));
+    EXPECT_FALSE(flow.isPageEmpty());
+    EXPECT_EQ(flow.currentLeading(), 10.0F);
+    EXPECT_EQ(flow.y(), 36.0F + 20.0F + 4.0F);
+    ASSERT_EQ(flow.pages().size(), 1U);
+    const std::vector<PrintItem>& page = flow.pages().front();
+    ASSERT_EQ(page.size(), 2U);
+    EXPECT_EQ(page[0].origin().x, 36.0);
+    EXPECT_EQ(page[0].origin().y, 46.0);
+    EXPECT_EQ(page[1].origin().y, 56.0);
+    EXPECT_EQ(page[1].font(), PrintItem::Font::REPORT_SERIF);
+}
+
+TEST(ReportFlow, AParagraphWithoutTextLeavesItsLeadingAndNoLine)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(emptyParagraph(0.0F, 50.0F));
+    // Its spacing counts for nothing on an empty page, and the page stays empty.
+    EXPECT_TRUE(flow.isPageEmpty());
+    EXPECT_EQ(flow.y(), 36.0F);
+    flow.add(probeLine("x", 10.0F, 0.0F, 0.0F));
+    ReportParagraph empty = emptyParagraph(0.0F, 50.0F);
+    empty.leading         = 30.0F;
+    flow.add(empty);
+    EXPECT_EQ(flow.y(), 36.0F + 10.0F + 50.0F);
+    EXPECT_EQ(flow.currentLeading(), 30.0F);
+}
+
+TEST(ReportFlow, ANewPageThatIsNotForcedLeavesAnEmptyPage)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.newPage(false);
+    flow.add(probeLine("first", 16.0F, 0.0F, 0.0F));
+    EXPECT_EQ(flow.pages().size(), 1U);
+    flow.newPage(false);
+    flow.newPage(false);
+    EXPECT_TRUE(flow.isPageEmpty());
+    EXPECT_EQ(flow.y(), 36.0F);
+    // The new page is none before something is on it.
+    EXPECT_EQ(flow.pages().size(), 1U);
+    flow.add(probeLine("second", 16.0F, 0.0F, 0.0F));
+    EXPECT_EQ(flow.pages().size(), 2U);
+}
+
+TEST(ReportFlow, AForcedNewPageAlwaysStartsAPage)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.newPage(true);
+    flow.newPage(true);
+    flow.add(probeLine("third page", 16.0F, 0.0F, 0.0F));
+    ASSERT_EQ(flow.pages().size(), 3U);
+    EXPECT_TRUE(flow.pages()[0].empty());
+    EXPECT_TRUE(flow.pages()[1].empty());
+    EXPECT_EQ(flow.pages()[2].size(), 1U);
+}
+
+TEST(ReportFlow, AnItemPlacedOnAPageMakesItAPage)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.placeBox(PrintItem::Kind::FIGURE, {40.0, 50.0, 200.0, 100.0}, 2);
+    EXPECT_FALSE(flow.isPageEmpty());
+    // The flow has not moved, and a paragraph's spacing before still counts for nothing.
+    EXPECT_EQ(flow.y(), 36.0F);
+    flow.add(probeLine("below the top", 16.0F, 30.0F, 0.0F));
+    ASSERT_EQ(flow.pages().size(), 1U);
+    ASSERT_EQ(flow.pages().front().size(), 2U);
+    EXPECT_EQ(flow.pages().front()[0],
+              PrintItem::box(PrintItem::Kind::FIGURE, {40.0, 50.0, 200.0, 100.0}, 2));
+    EXPECT_EQ(flow.pages().front()[1].origin().y, 52.0);
+    // A new page that is not forced leaves a page with a placed item alone behind it.
+    ReportFlow placedOnly = probeFlow(kProbeA6);
+    addAbsoluteText(placedOnly, "placed", 100.0, 300.0);
+    placedOnly.newPage(false);
+    EXPECT_TRUE(placedOnly.isPageEmpty());
+    EXPECT_EQ(placedOnly.pages().size(), 1U);
+}
+
+TEST(ReportFlow, APictureInTheFlowIsCentredHalfALeadingBelow)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeLine("leading 10", 10.0F, 0.0F, 0.0F));
+    const Rectangle2D bounds = flow.addBox(PrintItem::Kind::CHART, 40.0F, 20.0F, 5);
+    EXPECT_EQ(bounds, (Rectangle2D{128.5, 51.0, 40.0, 20.0}));
+    EXPECT_EQ(flow.y(), 71.0F);
+    ASSERT_EQ(flow.pages().size(), 1U);
+    EXPECT_EQ(flow.pages().front().back(), PrintItem::box(PrintItem::Kind::CHART, bounds, 5));
+}
+
+// ---- keeping a heading with its table (QtRocket's own rule: iText has none)
+
+/// footTable(): a table of one column with @p headerRows header rows and @p rows rows.
+[[nodiscard]] ReportTable footTable(float before, float after, int headerRows, int rows,
+                                    std::string_view tag)
+{
+    ReportTable table = ReportTable::ofColumns(1);
+    table.setSpacingBefore(before);
+    table.setSpacingAfter(after);
+    for (int i = 0; i < headerRows; ++i)
+    {
+        table.addCell(probeBodyCell(std::format("{} head {}", tag, i)));
+    }
+    table.setHeaderRows(headerRows);
+    for (int i = 0; i < rows; ++i)
+    {
+        table.addCell(probeBodyCell(std::format("{} row {}", tag, i)));
+    }
+    return table;
+}
+
+/// The texts of @p page with their baselines, each "text@y".
+[[nodiscard]] std::vector<std::string> textsOn(const std::vector<PrintItem>& page)
+{
+    std::vector<std::string> texts;
+    for (const PrintItem& item : page)
+    {
+        texts.push_back(std::format("{}@{}", item.textString(), item.origin().y));
+    }
+    return texts;
+}
+
+using Texts = std::vector<std::string>;
+
+// The case "tables-at-page-foot/heading-left-alone" is what iText makes of DesignReport's heading
+// and table at a page's foot. With 19 lines above, the heading (25), its spacing (3) and the
+// first row (12) still fit, and add(heading, table) changes nothing.
+TEST(ReportFlow, AHeadingThatFitsWithItsTablesFirstRowStaysWhereItIs)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addProbeLines(flow, 19, 16.0F);
+    flow.add(configurationHeading("[A8-3]", 25.0F, 3.0F), footTable(0.0F, 0.0F, 0, 3, "T"));
+    flow.add(probeLine("after the table", 13.5F, 0.0F, 0.0F));
+    EXPECT_TRUE(reportFlowMatchesProbe(flow, "tables-at-page-foot/heading-left-alone"));
+}
+
+// With 20 lines above (320 of 348 points), the heading fits (345) and its table's first row does
+// not (348 + 12): iText leaves the heading alone at the foot; QtRocket takes it to the next page.
+TEST(ReportFlow, AHeadingGoesToTheNextPageWithItsTable)
+{
+    ReportFlow alone = probeFlow(kProbeA6);
+    addProbeLines(alone, 20, 16.0F);
+    alone.add(configurationHeading("[A8-3]", 25.0F, 3.0F));
+    alone.add(footTable(0.0F, 0.0F, 0, 2, "T"));
+    ASSERT_EQ(alone.pages().size(), 2U);
+    EXPECT_EQ(textsOn(alone.pages()[0]).back(), "[A8-3]@381");
+    EXPECT_EQ(textsOn(alone.pages()[1]), (Texts{"T row 0@45", "T row 1@57"}));
+
+    ReportFlow kept = probeFlow(kProbeA6);
+    addProbeLines(kept, 20, 16.0F);
+    kept.add(configurationHeading("[A8-3]", 25.0F, 3.0F), footTable(0.0F, 0.0F, 0, 2, "T"));
+    ASSERT_EQ(kept.pages().size(), 2U);
+    EXPECT_EQ(textsOn(kept.pages()[0]).back(), "line 19@356");
+    EXPECT_EQ(textsOn(kept.pages()[1]), (Texts{"[A8-3]@61", "T row 0@73", "T row 1@85"}));
+}
+
+TEST(ReportFlow, AHeadingsTableCountsWithItsHeaderRowsAndItsFirstRow)
+{
+    // 19 lines: 304. The heading (25 + 3), a header row (12) and a row (12) are 356.
+    ReportFlow kept = probeFlow(kProbeA6);
+    addProbeLines(kept, 19, 16.0F);
+    kept.add(configurationHeading("[A8-3]", 25.0F, 3.0F), footTable(0.0F, 0.0F, 1, 1, "T"));
+    ASSERT_EQ(kept.pages().size(), 2U);
+    EXPECT_EQ(textsOn(kept.pages()[1]), (Texts{"[A8-3]@61", "T head 0@73", "T row 0@85"}));
+    // 18 lines: 288, and 340 with them: everything stays.
+    ReportFlow stays = probeFlow(kProbeA6);
+    addProbeLines(stays, 18, 16.0F);
+    stays.add(configurationHeading("[A8-3]", 25.0F, 3.0F), footTable(0.0F, 0.0F, 1, 1, "T"));
+    EXPECT_EQ(stays.pages().size(), 1U);
+}
+
+TEST(ReportFlow, AHeadingOnAnEmptyPageStartsNoPage)
+{
+    // A first row higher than a page: no page would hold the heading and the row.
+    std::string words;
+    for (int i = 0; i < 600; ++i)
+    {
+        words += std::format("word{} ", i);
+    }
+    ReportTable table = ReportTable::ofColumns(1);
+    table.addCell(probeBodyCell(words));
+    ReportFlow flow = probeFlow(kProbeA6);
+    // The page is not empty, so that a new page would be one; yet the flow has all its room.
+    flow.placeBox(PrintItem::Kind::FIGURE, {40.0, 50.0, 200.0, 100.0}, 0);
+    flow.add(configurationHeading("[A8-0]", 0.0F, 3.0F), table);
+    ASSERT_GE(flow.pages().size(), 2U);
+    ASSERT_EQ(flow.pages()[0].size(), 2U);
+    EXPECT_EQ(flow.pages()[0][1].textString(), "[A8-0]");
+    EXPECT_EQ(flow.pages()[0][1].origin().y, 36.0);
+}
+
+TEST(ReportFlow, AHeadingWhoseTableIsNotPrintedIsAddedAlone)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addProbeLines(flow, 20, 16.0F);
+    flow.add(configurationHeading("[A8-3]", 25.0F, 3.0F), footTable(0.0F, 0.0F, 1, 0, "T"));
+    ASSERT_EQ(flow.pages().size(), 1U);
+    EXPECT_EQ(textsOn(flow.pages()[0]).back(), "[A8-3]@381");
+}
+
+// ---- the probe's cases
+
+// spacingAtPageTop(): spacings at the top of a page; a table first on a page.
+[[nodiscard]] ReportFlow spacingAtPageTopCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeHeading("Top heading"));
+    flow.add(labelValueTable("Seed", "1234"));
+    flow.add(probeSubheading("Input uncertainties"));
+    flow.newPage(true);
+    flow.add(labelValueTable("Dispersed runs", "2"));
+    flow.add(probeParagraph("After the first table"));
+    flow.newPage(true);
+    flow.add(emptyParagraph(0.0F, 20.0F));
+    flow.add(configurationHeading("[A8-0]", 0.0F, 3.0F));
+    flow.add(labelValueTable("After", "heading"));
+    flow.newPage(true);
+    flow.add(configurationHeading("[A8-5]", 0.0F, 0.0F));
+    flow.add(labelValueTable("After", "zero"));
+    flow.newPage(true);
+    flow.add(configurationHeading("[A8-7]", 0.0F, 0.0F));
+    flow.add(probeSubheading("After a heading of leading 0"));
+    return flow;
+}
+
+TEST(ReportFlow, LeavesOutSpacingsAtAPagesTopAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(spacingAtPageTopCase(), "spacing-at-page-top"));
+}
+
+// emptyParagraph(): an empty paragraph's spacings and the leading it leaves.
+[[nodiscard]] ReportFlow emptyParagraphCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeLine("leading 10", 10.0F, 0.0F, 0.0F));
+    flow.add(emptyParagraph(0.0F, 50.0F));
+    addImage(flow, 40.0F, 20.0F);
+    flow.add(probeLine("after the image", 10.0F, 0.0F, 0.0F));
+    flow.add(emptyParagraph(7.0F, 9.0F));
+    flow.add(probeLine("after spacings 7 and 9", 12.0F, 0.0F, 0.0F));
+    return flow;
+}
+
+TEST(ReportFlow, TakesAnEmptyParagraphsSpacingsAndLeadingAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(emptyParagraphCase(), "empty-paragraph"));
+}
+
+// absoluteContent(): content at coordinates of its own and the page's emptiness.
+[[nodiscard]] ReportFlow absoluteContentCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addAbsoluteText(flow, "absolute 1", 100.0, 300.0);
+    flow.add(probeHeading("After absolute content"));
+    flow.newPage(false);
+    addAbsoluteText(flow, "absolute 2", 100.0, 300.0);
+    flow.newPage(false);
+    flow.add(probeHeading("After an unforced new page"));
+    flow.newPage(false);
+    flow.newPage(false);
+    flow.add(probeLine("after two unforced new pages", 10.0F, 0.0F, 0.0F));
+    flow.newPage(true);
+    flow.newPage(true);
+    flow.add(probeLine("after two forced new pages", 10.0F, 0.0F, 0.0F));
+    return flow;
+}
+
+TEST(ReportFlow, StartsNewPagesAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(absoluteContentCase(), "absolute-content"));
+}
+
+// absoluteContent(), "trailing-new-page/...": the page a new page starts last in the document is
+// not written, forced or not; an empty page before it is.
+TEST(ReportFlow, WritesNoEmptyLastPage)
+{
+    ReportFlow unforced = probeFlow(kProbeA6);
+    unforced.add(probeLine("before an unforced new page", 10.0F, 0.0F, 0.0F));
+    unforced.newPage(false);
+    EXPECT_TRUE(reportFlowMatchesProbe(unforced, "trailing-new-page/unforced"));
+
+    ReportFlow forced = probeFlow(kProbeA6);
+    forced.add(probeLine("before a forced new page", 10.0F, 0.0F, 0.0F));
+    forced.newPage(true);
+    EXPECT_TRUE(reportFlowMatchesProbe(forced, "trailing-new-page/forced"));
+
+    ReportFlow twice = probeFlow(kProbeA6);
+    twice.add(probeLine("before two forced new pages", 10.0F, 0.0F, 0.0F));
+    twice.newPage(true);
+    twice.newPage(true);
+    EXPECT_TRUE(reportFlowMatchesProbe(twice, "trailing-new-page/forced-twice"));
+}
+
+// tableOverPages(): a table longer than a page, its header rows again on each page.
+[[nodiscard]] ReportFlow tableOverPagesCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeHeading("Heading"));
+    ReportTable table = probeTable({2.4F, 1.4F, 1.2F});
+    addProbeHeaderRow(table, {"Parameter", "Distribution", "Spread"});
+    for (int i = 0; i < 60; ++i)
+    {
+        table.addCell(probeBodyCell(std::format("row {}", i)));
+        table.addCell(probeBodyCell("Uniform"));
+        table.addCell(probeBodyCell("5"));
+    }
+    flow.add(table);
+    flow.add(probeParagraph("After the long table"));
+    ReportTable plain = probeTable({1.0F, 1.0F});
+    for (int i = 0; i < 40; ++i)
+    {
+        addProbeLabelValue(plain, std::format("label {}", i), std::format("value {}", i));
+    }
+    flow.add(plain);
+    flow.add(probeParagraph("After the plain table"));
+    return flow;
+}
+
+TEST(ReportFlow, TakesATableOverPagesAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(tableOverPagesCase(), "table-over-pages"));
+}
+
+/// The motor rows "M0", "M1", ... of the oversize rows' motor tables.
+[[nodiscard]] std::vector<std::vector<std::string>> numberedMotors(int count)
+{
+    std::vector<std::vector<std::string>> motors;
+    for (int i = 0; i < count; ++i)
+    {
+        motors.push_back(
+            {std::format("M{}", i), "1 N", "2 s", "3 N", "4 Ns", "5:1", "6 g", "7 mm"});
+    }
+    return motors;
+}
+
+// tablesUntilTheBreak(): DesignReport's configurations, one after the other, on A5 landscape.
+[[nodiscard]] ReportFlow tablesUntilTheBreakCase()
+{
+    ReportFlow flow = probeFlow(kProbeA5Landscape);
+    for (int k = 0; k < 5; ++k)
+    {
+        addProbeConfiguration(flow, std::format("[CFG-{}]", k), k == 0 ? 0.0F : 25.0F, 4 + k,
+                              {{"E12 (\u00d72)", "3.48 N", "0.663 s", "9.73 N", "2.32 Ns", "5.49:1",
+                                "3.3 g", "54/156 mm"}},
+                              k % 2 == 0);
+    }
+    return flow;
+}
+
+TEST(ReportFlow, TakesTheDesignReportsConfigurationsOverPagesAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(tablesUntilTheBreakCase(), "tables-until-the-break"));
+}
+
+/// oversizeTable(): a table whose first row holds a label and @p words words, both in a box.
+[[nodiscard]] ReportTable oversizeTable(int words)
+{
+    std::string longText;
+    for (int i = 0; i < words; ++i)
+    {
+        longText += std::format("word{} ", i);
+    }
+    ReportTable table = probeTable({1.0F, 3.0F});
+    ReportCell  label = probeBodyCell("A row higher than a page");
+    label.setBorders(true, true, true, true);
+    table.addCell(label);
+    ReportCell text = probeBodyCell(longText);
+    text.setBorders(true, true, true, true);
+    table.addCell(text);
+    table.addCell(probeBodyCell("next row"));
+    table.addCell(probeBodyCell("its value"));
+    return table;
+}
+
+// oversizeRow(), "oversize-row/text": a row higher than a page, after a subheading.
+[[nodiscard]] ReportFlow oversizeTextCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeSubheading("Before"));
+    flow.add(oversizeTable(450));
+    flow.add(probeParagraph("After the table"));
+    return flow;
+}
+
+// "oversize-row/text-first-on-the-page": the page stays, the row is split on it.
+[[nodiscard]] ReportFlow oversizeTextFirstCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(oversizeTable(450));
+    flow.add(probeParagraph("After the table"));
+    return flow;
+}
+
+// "oversize-row/text-that-fits-a-page": the row moves as a whole.
+[[nodiscard]] ReportFlow oversizeTextThatFitsCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addProbeLines(flow, 15, 16.0F);
+    flow.add(oversizeTable(150));
+    flow.add(probeParagraph("After the table"));
+    return flow;
+}
+
+// "oversize-row/nested": DesignReport's row of two nested tables, higher than a page.
+[[nodiscard]] ReportFlow oversizeNestedCase()
+{
+    ReportFlow                                  flow   = probeFlow(kProbeA6Landscape);
+    const std::vector<std::vector<std::string>> motors = numberedMotors(14);
+    addProbeConfiguration(flow, "[CFG-0]", 0.0F, 12, motors, true);
+    addProbeConfiguration(flow, "[CFG-1]", 25.0F, 2, {motors.front()}, false);
+    return flow;
+}
+
+// "oversize-row/nested-after-text".
+[[nodiscard]] ReportFlow oversizeNestedAfterTextCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6Landscape);
+    flow.add(ReportParagraph::ofText("Rocket Design", ReportTextStyle::bigBoldStyle(),
+                                     ReportParagraph::kDefaultLeading));
+    flow.add(emptyParagraph(0.0F, 60.0F));
+    addProbeConfiguration(flow, "[CFG-0]", 0.0F, 16, numberedMotors(3), true);
+    flow.add(ReportParagraph::ofText("after the split table", ReportTextStyle::normalStyle(),
+                                     ReportParagraph::kDefaultLeading));
+    return flow;
+}
+
+TEST(ReportFlow, SplitsARowHigherThanAPageAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(oversizeTextCase(), "oversize-row/text"));
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(oversizeTextFirstCase(), "oversize-row/text-first-on-the-page"));
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(oversizeTextThatFitsCase(), "oversize-row/text-that-fits-a-page"));
+}
+
+TEST(ReportFlow, SplitsARowOfNestedTablesAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(oversizeNestedCase(), "oversize-row/nested"));
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(oversizeNestedAfterTextCase(), "oversize-row/nested-after-text"));
+}
+
+// paragraphOverPages(): a paragraph longer than a page.
+[[nodiscard]] ReportFlow paragraphOverPagesCase()
+{
+    std::string longText;
+    for (int i = 0; i < 260; ++i)
+    {
+        longText += std::format("word{} ", i);
+    }
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeHeading("Heading"));
+    flow.add(probeParagraph(longText));
+    flow.add(probeParagraph("After the long paragraph"));
+    return flow;
+}
+
+TEST(ReportFlow, TakesAParagraphOverPagesAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(paragraphOverPagesCase(), "paragraph-over-pages"));
+}
+
+/// spacingAtPageFoot()'s cases of @p count lines of 16 points and then the paragraphs @p then.
+[[nodiscard]] ReportFlow linesThen(int count, std::initializer_list<ReportParagraph> then)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addProbeLines(flow, count, 16.0F);
+    for (const ReportParagraph& paragraph : then)
+    {
+        flow.add(paragraph);
+    }
+    return flow;
+}
+
+// spacingAtPageFoot(): a spacing after that does not fit starts a new page, without it.
+TEST(ReportFlow, DropsASpacingAfterThatDoesNotFit)
+{
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(linesThen(20, {probeLine("X after 20", 16.0F, 0.0F, 20.0F),
+                                              probeLine("Y leading 10", 10.0F, 0.0F, 0.0F)}),
+                               "spacing-at-page-foot/after-20-then-leading-10"));
+    EXPECT_TRUE(reportFlowMatchesProbe(linesThen(20, {probeLine("X after 8", 16.0F, 0.0F, 8.0F),
+                                                      probeLine("Y leading 4", 4.0F, 0.0F, 0.0F),
+                                                      probeLine("Z leading 4", 4.0F, 0.0F, 0.0F)}),
+                                       "spacing-at-page-foot/after-8-then-leading-4"));
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(linesThen(20, {probeLine("X after 12", 16.0F, 0.0F, 12.0F),
+                                              probeLine("Y leading 0", 0.0F, 0.0F, 0.0F),
+                                              probeLine("Z leading 16", 16.0F, 0.0F, 0.0F)}),
+                               "spacing-at-page-foot/after-12-exactly"));
+}
+
+/// DesignReport's empty paragraph with a spacing after of @p after, below its title.
+[[nodiscard]] ReportFlow emptyParagraphAfter(float after)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeLine("title", 16.0F, 0.0F, 0.0F));
+    flow.add(emptyParagraph(0.0F, after));
+    flow.add(probeLine("heading leading 0", 0.0F, 0.0F, 3.0F));
+    flow.add(probeLine("next", 16.0F, 0.0F, 0.0F));
+    return flow;
+}
+
+TEST(ReportFlow, AnEmptyParagraphsSpacingAfterFitsOrStartsAPage)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(emptyParagraphAfter(400.0F),
+                                       "spacing-at-page-foot/empty-paragraph-after-400"));
+    EXPECT_TRUE(reportFlowMatchesProbe(emptyParagraphAfter(200.0F),
+                                       "spacing-at-page-foot/empty-paragraph-after-200"));
+}
+
+// spacingAtPageFoot(): a spacing before starts a new page without it when the leading of the
+// paragraph above no longer fits, and is carried over when it does not fit itself.
+TEST(ReportFlow, TakesASpacingBeforeAtAPagesFootAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(
+        linesThen(21, {probeLine("X before 12 leading 10", 10.0F, 12.0F, 0.0F)}),
+        "spacing-at-page-foot/before-12-leading-10-after-21-lines"));
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(linesThen(21, {probeLine("X leading 10", 10.0F, 0.0F, 0.0F)}),
+                               "spacing-at-page-foot/no-spacing-leading-10-after-21-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(
+        linesThen(20, {probeLine("S6", 6.0F, 0.0F, 0.0F), probeLine("S6b", 6.0F, 0.0F, 0.0F),
+                       probeLine("X before 8 leading 13.5", 13.5F, 8.0F, 0.0F)}),
+        "spacing-at-page-foot/before-8-previous-leading-6"));
+    EXPECT_TRUE(reportFlowMatchesProbe(
+        linesThen(20, {probeLine("S6", 6.0F, 0.0F, 0.0F), probeLine("S6b", 6.0F, 0.0F, 0.0F),
+                       probeLine("X before 8 leading 8", 8.0F, 8.0F, 0.0F)}),
+        "spacing-at-page-foot/before-8-previous-leading-6-fits"));
+    EXPECT_TRUE(reportFlowMatchesProbe(linesThen(20, {probeLine("X before 20", 16.0F, 20.0F, 0.0F),
+                                                      probeLine("Y", 16.0F, 0.0F, 0.0F)}),
+                                       "spacing-at-page-foot/before-20-after-20-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(linesThen(19, {probeLine("X before 20", 16.0F, 20.0F, 0.0F),
+                                                      probeLine("Y", 16.0F, 0.0F, 0.0F)}),
+                                       "spacing-at-page-foot/before-20-after-19-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(linesThen(20, {probeLine("X before 30", 16.0F, 30.0F, 0.0F),
+                                                      probeLine("Y", 16.0F, 0.0F, 0.0F)}),
+                                       "spacing-at-page-foot/before-30-after-20-lines"));
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(linesThen(21, {probeLine("X before 30", 16.0F, 30.0F, 0.0F)}),
+                               "spacing-at-page-foot/before-30-after-21-lines"));
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(linesThen(20, {probeLine("X before 28 leading 0", 0.0F, 28.0F, 0.0F),
+                                              probeLine("Y", 16.0F, 0.0F, 0.0F)}),
+                               "spacing-at-page-foot/before-28-exactly"));
+}
+
+// spacingAtPageFoot(): MonteCarloReport's heading, subheading and paragraph at a foot.
+TEST(ReportFlow, TakesTheMonteCarloReportsHeadingsAtAPagesFootAsITextDoes)
+{
+    const std::initializer_list<ReportParagraph> headings = {
+        probeHeading("Heading"), probeSubheading("Subheading"), probeParagraph("Paragraph"),
+        probeSubheading("Second subheading")};
+    EXPECT_TRUE(reportFlowMatchesProbe(linesThen(19, headings),
+                                       "spacing-at-page-foot/headings-after-19-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(linesThen(20, headings),
+                                       "spacing-at-page-foot/headings-after-20-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(linesThen(21, headings),
+                                       "spacing-at-page-foot/headings-after-21-lines"));
+}
+
+/// tablesAtPageFoot()'s first five cases for a table with @p headerRows header rows.
+[[nodiscard]] ReportFlow footTableCase(int which, int headerRows)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    switch (which)
+    {
+        case 0:  // the spacing before does not fit
+            addProbeLines(flow, 21, 16.0F);
+            flow.add(footTable(20.0F, 0.0F, headerRows, 1, "T"));
+            return flow;
+        case 1:  // the spacing fits, the first row (or the header row) does not
+            addProbeLines(flow, 21, 16.0F);
+            flow.add(footTable(5.0F, 0.0F, headerRows, 2, "T"));
+            break;
+        case 2:  // the spacing and one row fit
+            addProbeLines(flow, 20, 16.0F);
+            flow.add(footTable(5.0F, 10.0F, headerRows, 3, "T"));
+            break;
+        case 3:  // the spacing and two rows fit
+            addProbeLines(flow, 19, 16.0F);
+            flow.add(footTable(5.0F, 10.0F, headerRows, 6, "T"));
+            break;
+        default:  // two tables, the second moves
+            addProbeLines(flow, 19, 16.0F);
+            flow.add(footTable(5.0F, 10.0F, headerRows, 2 - headerRows, "A"));
+            flow.add(footTable(5.0F, 10.0F, headerRows, 2, "B"));
+            flow.add(probeLine("after B", 13.5F, 0.0F, 0.0F));
+            return flow;
+    }
+    flow.add(probeLine("after the table", 13.5F, 0.0F, 0.0F));
+    return flow;
+}
+
+// tablesAtPageFoot(): where a table without header rows starts that does not fit.
+TEST(ReportFlow, MovesATableWithoutHeaderRowsAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(footTableCase(0, 0),
+                                       "tables-at-page-foot/plain-before-20-after-21-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(footTableCase(1, 0),
+                                       "tables-at-page-foot/plain-before-5-after-21-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(footTableCase(2, 0),
+                                       "tables-at-page-foot/plain-before-5-after-20-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(footTableCase(3, 0),
+                                       "tables-at-page-foot/plain-before-5-after-19-lines"));
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(footTableCase(4, 0), "tables-at-page-foot/plain-two-tables"));
+}
+
+// tablesAtPageFoot(): the same for a table with a header row, whose spacing before is not added
+// again once it fit.
+TEST(ReportFlow, MovesATableWithAHeaderRowAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(footTableCase(0, 1),
+                                       "tables-at-page-foot/header-before-20-after-21-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(footTableCase(1, 1),
+                                       "tables-at-page-foot/header-before-5-after-21-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(footTableCase(2, 1),
+                                       "tables-at-page-foot/header-before-5-after-20-lines"));
+    EXPECT_TRUE(reportFlowMatchesProbe(footTableCase(3, 1),
+                                       "tables-at-page-foot/header-before-5-after-19-lines"));
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(footTableCase(4, 1), "tables-at-page-foot/header-two-tables"));
+}
+
+/// footTableWithLongRow(): footTable() whose body row @p longRow holds a text of three lines.
+[[nodiscard]] ReportTable footTableWithLongRow(int headerRows, int longRow, int rows)
+{
+    ReportTable table = ReportTable::ofColumns(1);
+    table.setSpacingBefore(5.0F);
+    table.setSpacingAfter(10.0F);
+    for (int i = 0; i < headerRows; ++i)
+    {
+        table.addCell(probeBodyCell(std::format("T head {}", i)));
+    }
+    table.setHeaderRows(headerRows);
+    for (int i = 0; i < rows; ++i)
+    {
+        table.addCell(probeBodyCell(i == longRow
+                                        ? std::format("T long row {}: {}", i, kProbeLongText)
+                                        : std::format("T row {}", i)));
+    }
+    return table;
+}
+
+/// tablesAtPageFoot()'s cases of a long row: @p count lines, a line of leading 8 or not, the
+/// table.
+[[nodiscard]] ReportFlow longRowCase(int count, bool leadingEight, const ReportTable& table)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addProbeLines(flow, count, 16.0F);
+    if (leadingEight)
+    {
+        flow.add(probeLine("leading 8", 8.0F, 0.0F, 0.0F));
+    }
+    flow.add(table);
+    flow.add(probeLine("after the table", 13.5F, 0.0F, 0.0F));
+    return flow;
+}
+
+// tablesAtPageFoot(): a row of three lines of which two would fit the rest of the page.
+TEST(ReportFlow, SplitsARowAtAPagesFootOnlyWhereITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(longRowCase(20, false, footTableWithLongRow(0, 0, 2)),
+                                       "tables-at-page-foot/plain-long-first-row"));
+    EXPECT_TRUE(reportFlowMatchesProbe(longRowCase(19, true, footTableWithLongRow(1, 0, 2)),
+                                       "tables-at-page-foot/header-long-first-row"));
+    EXPECT_TRUE(reportFlowMatchesProbe(longRowCase(19, true, footTableWithLongRow(0, 1, 3)),
+                                       "tables-at-page-foot/plain-long-second-row"));
+    EXPECT_TRUE(reportFlowMatchesProbe(longRowCase(19, false, footTableWithLongRow(1, 1, 3)),
+                                       "tables-at-page-foot/header-long-second-row"));
+}
+
+/// tablesAtPageFoot()'s cases of a table with a spacing after of 10 below 20 lines.
+[[nodiscard]] ReportFlow tableAfterTenCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addProbeLines(flow, 20, 16.0F);
+    flow.add(footTable(0.0F, 10.0F, 0, 2, "T"));
+    return flow;
+}
+
+// tablesAtPageFoot(): a table's spacing after is no more than the page has left.
+TEST(ReportFlow, CutsATablesSpacingAfterAtThePagesFoot)
+{
+    ReportFlow zero = tableAfterTenCase();
+    zero.add(probeLine("after the table, leading 0", 0.0F, 0.0F, 0.0F));
+    zero.add(probeLine("next", 16.0F, 0.0F, 0.0F));
+    EXPECT_TRUE(reportFlowMatchesProbe(zero, "tables-at-page-foot/after-10-then-leading-0"));
+    ReportFlow six = tableAfterTenCase();
+    six.add(probeLine("after the table, leading 6", 6.0F, 0.0F, 0.0F));
+    EXPECT_TRUE(reportFlowMatchesProbe(six, "tables-at-page-foot/after-10-then-leading-6"));
+    ReportFlow three = tableAfterTenCase();
+    three.add(probeLine("after the table, leading 3", 3.0F, 0.0F, 0.0F));
+    EXPECT_TRUE(reportFlowMatchesProbe(three, "tables-at-page-foot/after-10-then-leading-3"));
+    ReportFlow table = tableAfterTenCase();
+    table.add(footTable(5.0F, 10.0F, 0, 2, "U"));
+    EXPECT_TRUE(reportFlowMatchesProbe(table, "tables-at-page-foot/after-10-then-a-table"));
+}
+
+// tablesAtPageFoot(), "exactly" and "heading-left-alone".
+TEST(ReportFlow, ATableMayEndExactlyAtThePagesFoot)
+{
+    ReportTable three = footTable(0.0F, 0.0F, 0, 3, "T");
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(longRowCase(19, true, three), "tables-at-page-foot/exactly"));
+    ReportFlow flow = probeFlow(kProbeA6);
+    addProbeLines(flow, 19, 16.0F);
+    flow.add(configurationHeading("[A8-3]", 25.0F, 3.0F));
+    flow.add(three);
+    flow.add(probeLine("after the table", 13.5F, 0.0F, 0.0F));
+    EXPECT_TRUE(reportFlowMatchesProbe(flow, "tables-at-page-foot/heading-left-alone"));
+}
+
+/// boxes()'s cases of 15 lines of 16 points and an image 100 wide.
+[[nodiscard]] ReportFlow imageAfterFifteenLines(float height)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addProbeLines(flow, 15, 16.0F);
+    addImage(flow, 100.0F, height);
+    flow.add(probeLine("after the image", 16.0F, 0.0F, 0.0F));
+    return flow;
+}
+
+// boxes(), "boxes/fitting": images in the flow.
+[[nodiscard]] ReportFlow boxesFittingCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeHeading("Heading"));
+    addImage(flow, 100.0F, 150.0F);
+    flow.add(probeLine("after the image", 16.0F, 0.0F, 0.0F));
+    addImage(flow, 225.0F, 30.0F);
+    addImage(flow, 60.0F, 30.0F);
+    flow.add(probeSubheading("After three images"));
+    return flow;
+}
+
+TEST(ReportFlow, PutsPicturesIntoTheFlowAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(boxesFittingCase(), "boxes/fitting"));
+    ReportFlow notFitting = imageAfterFifteenLines(150.0F);
+    notFitting.newPage(true);
+    notFitting.add(probeLine("next page", 16.0F, 0.0F, 0.0F));
+    EXPECT_TRUE(reportFlowMatchesProbe(notFitting, "boxes/not-fitting"));
+    // The fit: the picture's height against the room left, without the half leading above it.
+    EXPECT_TRUE(reportFlowMatchesProbe(imageAfterFifteenLines(108.0F), "boxes/fits-exactly"));
+    EXPECT_TRUE(reportFlowMatchesProbe(imageAfterFifteenLines(108.5F), "boxes/just-too-high"));
+}
+
+// boxes(): an image higher than a page.
+TEST(ReportFlow, PutsAPictureHigherThanAPageAsITextDoes)
+{
+    ReportFlow first = probeFlow(kProbeA6);
+    first.add(probeLine("first", 16.0F, 0.0F, 0.0F));
+    first.newPage(true);
+    addImage(first, 100.0F, 400.0F);
+    first.add(probeLine("after the high image", 16.0F, 0.0F, 0.0F));
+    EXPECT_TRUE(reportFlowMatchesProbe(first, "boxes/higher-than-a-page-first"));
+
+    ReportFlow afterText = probeFlow(kProbeA6);
+    afterText.add(probeLine("heading", 16.0F, 0.0F, 0.0F));
+    addImage(afterText, 100.0F, 400.0F);
+    afterText.add(probeLine("after the high image", 16.0F, 0.0F, 0.0F));
+    afterText.newPage(true);
+    afterText.add(probeLine("next page", 16.0F, 0.0F, 0.0F));
+    EXPECT_TRUE(reportFlowMatchesProbe(afterText, "boxes/higher-than-a-page-after-text"));
+
+    // After a paragraph of leading 0 at the page's top nothing of the page's height is used.
+    ReportFlow atTheTop = probeFlow(kProbeA6);
+    atTheTop.add(probeLine("leading 0", 0.0F, 0.0F, 0.0F));
+    addImage(atTheTop, 100.0F, 400.0F);
+    atTheTop.add(probeLine("after the high image", 16.0F, 0.0F, 0.0F));
+    EXPECT_TRUE(reportFlowMatchesProbe(atTheTop, "boxes/after-leading-0-at-the-top"));
+}
+
+// boxes(), "boxes/heading-table-image": MonteCarloReport's landing page.
+[[nodiscard]] ReportFlow headingTableImageCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeHeading("Landing dispersion: Sustainer"));
+    ReportTable table = probeTable({1.4F, 1.4F, 1.4F, 1.4F});
+    for (int i = 0; i < 12; ++i)
+    {
+        addProbeLabelValue(table, std::format("L{}", i), std::format("v{}", i));
+    }
+    flow.add(table);
+    addImage(flow, 225.0F, 131.79F);
+    flow.newPage(true);
+    flow.add(probeHeading("Flight metrics: Sustainer"));
+    return flow;
+}
+
+// boxes(), "boxes/table-after-image".
+[[nodiscard]] ReportFlow tableAfterImageCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeHeading("Heading"));
+    addImage(flow, 100.0F, 50.0F);
+    ReportTable table = probeTable({1.0F, 1.0F});
+    addProbeLabelValue(table, "label", "value");
+    flow.add(table);
+    addImage(flow, 100.0F, 50.0F);
+    flow.add(probeHeading("After the image"));
+    return flow;
+}
+
+TEST(ReportFlow, PutsPicturesAndTablesBelowEachOtherAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(headingTableImageCase(), "boxes/heading-table-image"));
+    EXPECT_TRUE(reportFlowMatchesProbe(tableAfterImageCase(), "boxes/table-after-image"));
+}
+
+}  // namespace

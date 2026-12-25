@@ -20,6 +20,11 @@ target_sources(QtRocket_core PRIVATE
     PrintSettings.cpp
     PrintStroke.cpp
     PrintUnit.cpp
+    ReportFlow.cpp
+    ReportFontMetrics.cpp
+    ReportParagraph.cpp
+    ReportTable.cpp
+    ReportTextMeasurer.cpp
     Rule.cpp
     TemplatePrintPlan.cpp
     TransitionStrategy.cpp

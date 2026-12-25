@@ -7,6 +7,8 @@
 # Gzip fixtures and goldens (tests/data/csv, tests/data/goldens): never a line-end conversion, whatever
 # their first bytes look like.
 *.gz   binary
+# Fonts (data/fonts): never a line-end conversion.
+*.ttf  binary
 
 # Motor test files whose exact bytes are the point (CRLF and CR line ends, byte-order marks,
 # malformed UTF-8): no line-end conversion.
@@ -25,6 +27,11 @@ tests/data/cli/crlf-lines.txt -text
 # byte for byte as OpenRocket ships them: their SHA-256 are pinned (bundled_preset_files_tests.cpp,
 # tests/data/goldens/manifest.json), so git must never convert their line ends.
 data/components/** -text
+
+# The font of the printed reports with its LICENSE and README, shipped byte for byte as OpenRocket ships
+# them (swing/src/main/resources/dejavu-font/): the font's size and SHA-256 are pinned
+# (tests/core/print/ReportFontMetricsTests.cpp), so git must never convert a line end.
+data/fonts/** -text
 
 # The .orc fixtures of the component preset loader's tests (tests/data/presets/README.md): the probe
 # tools/openrocket-probes/orc-loader prints the size and the SHA-256 of each, which the tests pin.

@@ -11,6 +11,7 @@
 #include "QtRocket/figure/FigurePath.h"
 #include "QtRocket/figure/PathSegment.h"
 #include "QtRocket/print/PrintStroke.h"
+#include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Geometry2D.h"
@@ -31,6 +32,12 @@ namespace
             return "FILL";
         case PrintItem::Kind::TEXT:
             return "TEXT";
+        case PrintItem::Kind::FIGURE:
+            return "FIGURE";
+        case PrintItem::Kind::CHART:
+            return "CHART";
+        case PrintItem::Kind::ICON:
+            return "ICON";
     }
     return "STROKE";  // not reached: the switch covers every kind
 }
@@ -80,6 +87,43 @@ PrintItem PrintItem::verbatimText(std::string content, Point2D origin, float poi
     return item;
 }
 
+PrintItem PrintItem::reportText(std::string content, Point2D baselineStart, float pointSize,
+                                bool bold, const Color& color, float width)
+{
+    PrintItem item = verbatimText(std::move(content), baselineStart, pointSize, color);
+    item.m_font    = Font::REPORT_SERIF;
+    item.m_bold    = bold;
+    item.m_width   = width;
+    return item;
+}
+
+PrintItem PrintItem::box(Kind kind, const Rectangle2D& bounds, int reference)
+{
+    PrintItem item;
+    item.m_kind = kind;
+    QTROCKET_ASSERT(item.isBox());
+    if (kind == Kind::ICON)
+    {
+        // An icon's reference names a kind of component.
+        QTROCKET_ASSERT(reference >= 0 &&
+                        static_cast<std::size_t>(reference) < kAllComponentKinds.size());
+    }
+    item.m_bounds    = bounds;
+    item.m_reference = reference;
+    return item;
+}
+
+PrintItem PrintItem::icon(const Rectangle2D& bounds, ComponentKind component)
+{
+    return box(Kind::ICON, bounds, static_cast<int>(component));
+}
+
+ComponentKind PrintItem::iconKind() const
+{
+    QTROCKET_ASSERT(m_kind == Kind::ICON);
+    return kAllComponentKinds.at(static_cast<std::size_t>(m_reference));
+}
+
 PrintItem PrintItem::rotated(double rotation) const
 {
     QTROCKET_ASSERT(m_kind == Kind::TEXT);
@@ -107,6 +151,14 @@ PrintItem PrintItem::translated(double dx, double dy) const
     if (m_kind == Kind::TEXT)
     {
         item.m_origin = {m_origin.x + dx, m_origin.y + dy};
+        return item;
+    }
+    if (isBox())
+    {
+        item.m_bounds = {.x      = m_bounds.x + dx,
+                         .y      = m_bounds.y + dy,
+                         .width  = m_bounds.width,
+                         .height = m_bounds.height};
         return item;
     }
     std::vector<PathSegment> segments = m_path.segments();
@@ -175,6 +227,15 @@ std::ostream& operator<<(std::ostream& os, const PrintItem& item)
                           item.textString(), item.origin().x, item.origin().y, item.pointSize(),
                           item.rotation(), static_cast<int>(item.horizontalAlignment()),
                           static_cast<int>(item.verticalAlignment()));
+        if (item.font() == PrintItem::Font::REPORT_SERIF)
+        {
+            os << std::format(" report {} width {}", item.bold() ? "bold" : "plain", item.width());
+        }
+        return os;
+    }
+    if (item.isBox())
+    {
+        os << std::format(" reference {} in ", item.reference()) << item.bounds();
         return os;
     }
     if (item.kind() == PrintItem::Kind::STROKE)
