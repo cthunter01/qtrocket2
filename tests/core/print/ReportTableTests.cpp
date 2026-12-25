@@ -2,6 +2,8 @@
 
 #include <array>
 #include <cstddef>
+#include <format>
+#include <initializer_list>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -11,13 +13,13 @@
 #include <gtest/gtest.h>
 
 #include "QtRocket/figure/PathSegment.h"
-#include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PrintItem.h"
 #include "QtRocket/print/ReportFlow.h"
 #include "QtRocket/print/ReportParagraph.h"
 #include "QtRocket/print/ReportTextStyle.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Color.h"
 #include "QtRocket/util/Geometry2D.h"
 #include "print/ReportLayoutProbeTranscript.h"
 
@@ -431,7 +433,7 @@ TEST(ReportTableRow, SplitsIntoTheLinesThatFitAndTheRest)
     EXPECT_EQ(strokesAt(drawn), (Texts{"36,150-136,150", "136,150-236,150"}));
     const std::optional<std::pair<ReportTableRow, ReportTableRow>> one = row.split(30.9F);
     ASSERT_TRUE(one.has_value());
-    EXPECT_EQ(one.has_value() ? one->second.height() : 0.0F, 2.0F + 3.0F * 13.5F + 2.0F);
+    EXPECT_EQ(one.has_value() ? one->second.height() : 0.0F, 2.0F + (3.0F * 13.5F) + 2.0F);
 }
 
 TEST(ReportTableRow, IsNotSplitWhenNothingOfItFits)
@@ -656,7 +658,7 @@ TEST(ReportTable, KeepsADatesHyphensAsITextDoes)
 {
     const ReportTextStyle normal = ReportTextStyle::normalStyle();
     const float           room   = bundledReportMeasurer().textWidth("abcdefgh", normal) +
-                                   blanks * bundledReportMeasurer().textWidth(" ", normal) + 1.0F;
+                                   (blanks * bundledReportMeasurer().textWidth(" ", normal)) + 1.0F;
     ReportFlow flow = probeFlow({.width = 72.0F + 4.0F + room, .height = 300.0F, .rotation = 0});
     flow.add(oneColumnOf({"abcdefgh   ij", "abcdefgh   ", "next"}));
     return flow;
@@ -1014,8 +1016,8 @@ TEST(ReportTable, KeepsTheCharactersTheFontLacks)
     // The widths iText leaves out: one character on the page, two in each cell of the first
     // table.
     EXPECT_NEAR(page.texts[0].width, 57.438 + 5.4, 0.001);
-    EXPECT_NEAR(page.texts[1].width, 25.788 + 2.0 * 3.6, 0.001);
-    EXPECT_NEAR(page.texts[2].width, 93.771 + 2.0 * 5.4, 0.001);
+    EXPECT_NEAR(page.texts[1].width, 25.788 + (2.0 * 3.6), 0.001);
+    EXPECT_NEAR(page.texts[2].width, 93.771 + (2.0 * 5.4), 0.001);
     // What iText makes of it is not what QtRocket makes of it.
     EXPECT_FALSE(reportFlowMatchesProbe(flow, "missing-glyph"));
 }

@@ -3,12 +3,15 @@
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
 #include "QtRocket/print/PrintItem.h"
 #include "QtRocket/print/ReportParagraph.h"
 #include "QtRocket/print/ReportTextMeasurer.h"
+#include "QtRocket/print/ReportTextStyle.h"
+#include "QtRocket/rocket/ComponentKind.h"
 
 namespace QtRocket
 {

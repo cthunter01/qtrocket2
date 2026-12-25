@@ -1,6 +1,9 @@
 #include "QtRocket/print/ReportFlow.h"
 
+#include <algorithm>
+#include <cstddef>
 #include <format>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -50,6 +53,8 @@ using QtRocket::Test::probeParagraph;
 using QtRocket::Test::probeSubheading;
 using QtRocket::Test::probeTable;
 using QtRocket::Test::reportFlowMatchesProbe;
+using QtRocket::Test::reportProbeCase;
+using QtRocket::Test::reportProbeCaseNames;
 
 /// A paragraph without text, with spacings (DesignReport.java:288-293).
 [[nodiscard]] ReportParagraph emptyParagraph(float before, float after)
@@ -91,6 +96,18 @@ void addAbsoluteText(ReportFlow& flow, std::string_view text, double x, double y
     flow.addItem(PrintItem::reportText(std::string(text), {x, y}, normal.size, false,
                                        Color::black(),
                                        bundledReportMeasurer().textWidth(text, normal)));
+}
+
+// Every case of the transcript is built again by a test of ReportParagraph, ReportTable or
+// ReportFlow, but "phrase-then-table": the parts detail's phrases on a line of the document that
+// stays open and the tabs before them, which ReportFlow does not have yet. A case added to the
+// probe is one more here, and one more test.
+TEST(ReportFlow, TheTranscriptHoldsTheCasesTheTestsBuild)
+{
+    const std::vector<std::string> names = reportProbeCaseNames();
+    EXPECT_EQ(names.size(), 85U);
+    EXPECT_EQ(std::ranges::count(names, "phrase-then-table"), 1);
+    EXPECT_EQ(reportProbeCase("phrase-then-table").pages.size(), 2U);
 }
 
 // ---- the flow itself
@@ -172,7 +189,8 @@ TEST(ReportFlow, AForcedNewPageAlwaysStartsAPage)
 TEST(ReportFlow, AnItemPlacedOnAPageMakesItAPage)
 {
     ReportFlow flow = probeFlow(kProbeA6);
-    flow.placeBox(PrintItem::Kind::FIGURE, {40.0, 50.0, 200.0, 100.0}, 2);
+    flow.placeBox(PrintItem::Kind::FIGURE, {.x = 40.0, .y = 50.0, .width = 200.0, .height = 100.0},
+                  2);
     EXPECT_FALSE(flow.isPageEmpty());
     // The flow has not moved, and a paragraph's spacing before still counts for nothing.
     EXPECT_EQ(flow.y(), 36.0F);
@@ -180,7 +198,8 @@ TEST(ReportFlow, AnItemPlacedOnAPageMakesItAPage)
     ASSERT_EQ(flow.pages().size(), 1U);
     ASSERT_EQ(flow.pages().front().size(), 2U);
     EXPECT_EQ(flow.pages().front()[0],
-              PrintItem::box(PrintItem::Kind::FIGURE, {40.0, 50.0, 200.0, 100.0}, 2));
+              PrintItem::box(PrintItem::Kind::FIGURE,
+                             {.x = 40.0, .y = 50.0, .width = 200.0, .height = 100.0}, 2));
     EXPECT_EQ(flow.pages().front()[1].origin().y, 52.0);
     // A new page that is not forced leaves a page with a placed item alone behind it.
     ReportFlow placedOnly = probeFlow(kProbeA6);
@@ -226,6 +245,7 @@ TEST(ReportFlow, APictureInTheFlowIsCentredHalfALeadingBelow)
 [[nodiscard]] std::vector<std::string> textsOn(const std::vector<PrintItem>& page)
 {
     std::vector<std::string> texts;
+    texts.reserve(page.size());
     for (const PrintItem& item : page)
     {
         texts.push_back(std::format("{}@{}", item.textString(), item.origin().y));
@@ -294,7 +314,8 @@ TEST(ReportFlow, AHeadingOnAnEmptyPageStartsNoPage)
     table.addCell(probeBodyCell(words));
     ReportFlow flow = probeFlow(kProbeA6);
     // The page is not empty, so that a new page would be one; yet the flow has all its room.
-    flow.placeBox(PrintItem::Kind::FIGURE, {40.0, 50.0, 200.0, 100.0}, 0);
+    flow.placeBox(PrintItem::Kind::FIGURE, {.x = 40.0, .y = 50.0, .width = 200.0, .height = 100.0},
+                  0);
     flow.add(configurationHeading("[A8-0]", 0.0F, 3.0F), table);
     ASSERT_GE(flow.pages().size(), 2U);
     ASSERT_EQ(flow.pages()[0].size(), 2U);
@@ -438,6 +459,7 @@ TEST(ReportFlow, TakesATableOverPagesAsITextDoes)
 [[nodiscard]] std::vector<std::vector<std::string>> numberedMotors(int count)
 {
     std::vector<std::vector<std::string>> motors;
+    motors.reserve(static_cast<std::size_t>(count));
     for (int i = 0; i < count; ++i)
     {
         motors.push_back(

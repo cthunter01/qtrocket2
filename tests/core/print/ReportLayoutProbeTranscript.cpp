@@ -199,7 +199,7 @@ void addEntry(std::string_view line, ReportProbePage& page)
                               .size   = static_cast<float>(numberOf(line, "size=")),
                               .bold   = fieldOf(line, "mode=") == "2",
                               .text   = quotedText(line)});
-        if (line.find("\" angle=") != std::string_view::npos)
+        if (line.contains("\" angle="))
         {
             ADD_FAILURE() << "a text of the probe that does not run to the right: " << line;
         }
@@ -442,7 +442,7 @@ void listDifferences(const std::vector<Entry>& actual, const std::vector<Entry>&
     {
         return lines;
     }
-    const double  width = static_cast<double>(item.stroke().getLineWidth());
+    const auto    width = static_cast<double>(item.stroke().getLineWidth());
     const Point2D start = segments.front().points.front();
     Point2D       from  = start;
     for (std::size_t i = 1; i < segments.size(); ++i)
@@ -715,7 +715,7 @@ namespace
     static constexpr std::array<std::string_view, 8> kValues{
         "50.6 m", "22.4 s", "3.01 s", "1.24 s", "14.2 m/s", "30.7 m/s", "2.64 m/s", "7.36 m/s"};
     ReportTable labels({3.0F, 2.0F});
-    for (std::size_t i = 0; i < static_cast<std::size_t>(labelRows); ++i)
+    for (std::size_t i = 0; std::cmp_less(i, labelRows); ++i)
     {
         labels.addCell(probeCreatedCell(kLabels.at(i % kLabels.size())));
         labels.addCell(probeCreatedCell(kValues.at(i % kValues.size())));
@@ -801,6 +801,7 @@ void addProbeConfiguration(ReportFlow& flow, std::optional<std::string_view> hea
 std::vector<std::string> reportProbeTexts(const ReportProbePage& page)
 {
     std::vector<std::string> texts;
+    texts.reserve(page.texts.size());
     for (const ReportProbeText& text : page.texts)
     {
         texts.push_back(text.text);

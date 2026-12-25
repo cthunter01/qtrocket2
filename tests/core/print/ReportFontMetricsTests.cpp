@@ -1,8 +1,10 @@
 #include "QtRocket/print/ReportFontMetrics.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <optional>
 #include <span>
 #include <string>
@@ -28,7 +30,6 @@
 namespace
 {
 
-using QtRocket::Error;
 using QtRocket::ErrorCode;
 using QtRocket::ReportFontMetrics;
 using QtRocket::Result;
@@ -273,8 +274,9 @@ TEST(ReportFontMetrics, EveryGlyphOfTheBasicMultilingualPlaneIsAsWideAsITextRead
         if (!font.hasGlyph(codePoint) || font.glyphWidth(codePoint) != width)
         {
             ++wrong;
-            ADD_FAILURE() << "U+" << std::hex << static_cast<std::uint32_t>(codePoint) << std::dec
-                          << ": " << font.glyphWidth(codePoint) << ", iText reads " << width;
+            ADD_FAILURE() << std::format("U+{:04X}: {}, iText reads {}",
+                                         static_cast<std::uint32_t>(codePoint),
+                                         font.glyphWidth(codePoint), width);
         }
         ASSERT_LT(wrong, 10U);
     }
@@ -287,17 +289,24 @@ TEST(ReportFontMetrics, EveryGlyphOfTheBasicMultilingualPlaneIsAsWideAsITextRead
     EXPECT_EQ(withGlyph, probe.glyphs.size());
 }
 
-TEST(ReportFontMetrics, ReadsTheGlyphsBeyondTheBasicMultilingualPlane)
+/// Fails for each of the probe's code points beyond the Basic Multilingual Plane that @p font
+/// reads another way than iText.
+void expectTheProbedSupplementaryGlyphs(const ReportFontMetrics& font)
 {
-    // The font's character map of platform 3 and encoding 10 (format 12).
-    const ReportFontMetrics& font = bundledReportFont();
-    ASSERT_EQ(reportProbeFont().supplementary.size(), 4U);
     for (const ReportProbeFont::Supplementary& probed : reportProbeFont().supplementary)
     {
         SCOPED_TRACE(static_cast<std::uint32_t>(probed.codePoint));
         EXPECT_EQ(font.hasGlyph(probed.codePoint), probed.exists);
         EXPECT_EQ(font.glyphWidth(probed.codePoint), probed.width);
     }
+}
+
+TEST(ReportFontMetrics, ReadsTheGlyphsBeyondTheBasicMultilingualPlane)
+{
+    // The font's character map of platform 3 and encoding 10 (format 12).
+    const ReportFontMetrics& font = bundledReportFont();
+    ASSERT_EQ(reportProbeFont().supplementary.size(), 4U);
+    expectTheProbedSupplementaryGlyphs(font);
     EXPECT_TRUE(font.hasGlyph(U'\U0001D7D8'));
     EXPECT_EQ(font.glyphWidth(U'\U0001D7D8'), 695);
     EXPECT_FALSE(font.hasGlyph(U'\U0001F600'));
@@ -379,6 +388,7 @@ TEST(ReportFontMetrics, AFontFileCutOffAnywhereIsRefusedOrReadWithinItsBytes)
     ASSERT_TRUE(whole.has_value());
     // Every length up to the table directory's end and beyond it, then lengths across the file.
     std::vector<std::size_t> lengths;
+    lengths.reserve(400 + (whole->size() / 1987) + 1);
     for (std::size_t length = 0; length < 400; ++length)
     {
         lengths.push_back(length);
@@ -480,7 +490,7 @@ TEST(ReportFontMetrics, PrefersTheCharacterMapOfFormat12)
 TEST(ReportFontMetrics, ADamagedFontIsRefused)
 {
     // A table that lies outside the file.
-    FontFile               outside = smallFont(smallFormat4());
+    const FontFile         outside = smallFont(smallFormat4());
     std::vector<std::byte> bytes   = outside.bytes();
     bytes.resize(bytes.size() - 1);
     EXPECT_EQ(errorOf(ReportFontMetrics::fromBytes(bytes)), ErrorCode::PARSE);
@@ -512,11 +522,15 @@ TEST(ReportFontMetrics, ADamagedFontIsRefused)
     EXPECT_EQ(errorOf(ReportFontMetrics::fromBytes(smallFont(shortMap).bytes())), ErrorCode::PARSE);
 }
 
+/// The small font with a character map of format 12 of @p groups, as ReportFontMetrics reads it.
+[[nodiscard]] Result<ReportFontMetrics> fontWith(
+    const std::vector<std::vector<std::uint32_t>>& groups)
+{
+    return ReportFontMetrics::fromBytes(smallFont(cmapOf(10, format12Of(groups))).bytes());
+}
+
 TEST(ReportFontMetrics, ADamagedCharacterMapOfFormat12IsRefused)
 {
-    const auto fontWith = [](const std::vector<std::vector<std::uint32_t>>& groups) {
-        return ReportFontMetrics::fromBytes(smallFont(cmapOf(10, format12Of(groups))).bytes());
-    };
     EXPECT_TRUE(fontWith({{'A', 'B', 1}, {'D', 'D', 2}}).has_value());
     // Groups out of order, overlapping, backwards or beyond Unicode.
     EXPECT_EQ(errorOf(fontWith({{'D', 'D', 2}, {'A', 'B', 1}})), ErrorCode::PARSE);
@@ -525,10 +539,7 @@ TEST(ReportFontMetrics, ADamagedCharacterMapOfFormat12IsRefused)
     EXPECT_EQ(errorOf(fontWith({{'A', 0x110000, 1}})), ErrorCode::PARSE);
     // More groups than the subtable holds: a count of 0xFFFFFFFF is refused, not looped over.
     std::vector<std::uint8_t> subtable = format12Of({{'A', 'B', 1}});
-    for (std::size_t i = 12; i < 16; ++i)
-    {
-        subtable.at(i) = 0xFF;
-    }
+    std::ranges::fill(std::span(subtable).subspan(12, 4), std::uint8_t{0xFF});
     EXPECT_EQ(errorOf(ReportFontMetrics::fromBytes(smallFont(cmapOf(10, subtable)).bytes())),
               ErrorCode::PARSE);
     // A length beyond the table.

@@ -145,7 +145,7 @@ void ReportFlow::add(const ReportParagraph& heading, const ReportTable& table)
         const std::size_t lines =
             heading.lines(contentWidth(), *m_measurer, ReportLineBreaking::PAGE).size();
         const std::size_t headerRows = static_cast<std::size_t>(std::max(table.headerRows(), 0));
-        const float needed = static_cast<float>(lines) * heading.leading + heading.spacingAfter +
+        const float needed = (static_cast<float>(lines) * heading.leading) + heading.spacingAfter +
                              heightOf(std::span(rows).first(headerRows + 1));
         if (m_used + needed > contentHeight())
         {
@@ -229,10 +229,12 @@ Rectangle2D ReportFlow::addBox(PrintItem::Kind kind, float width, float height, 
     {
         newPage(false);
     }
-    const float       top = m_used + m_leading / 2.0F;
-    const Rectangle2D bounds{static_cast<double>(kMargin + (contentWidth() - width) / 2.0F),
-                             static_cast<double>(kMargin + top), static_cast<double>(width),
-                             static_cast<double>(height)};
+    const float       top  = m_used + (m_leading / 2.0F);
+    const float       left = kMargin + ((contentWidth() - width) / 2.0F);
+    const Rectangle2D bounds{.x      = static_cast<double>(left),
+                             .y      = static_cast<double>(kMargin + top),
+                             .width  = static_cast<double>(width),
+                             .height = static_cast<double>(height)};
     page().push_back(PrintItem::box(kind, bounds, reference));
     m_used      = top + height;
     m_flowEmpty = false;

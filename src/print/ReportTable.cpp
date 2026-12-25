@@ -254,15 +254,14 @@ struct ReportTableRow::Cell
         }
         if (frame.box.has_value())
         {
-            const float shift = frame.horizontalAlignment == ReportAlignment::CENTER
-                                    ? (innerWidth() - frame.box->width) / 2.0F
-                                    : 0.0F;
-            items.push_back(PrintItem::box(
-                frame.box->kind,
-                Rectangle2D{static_cast<double>(x + frame.paddingLeft + shift),
-                            static_cast<double>(y), static_cast<double>(frame.box->width),
-                            static_cast<double>(frame.box->height)},
-                frame.box->reference));
+            const float       shift = frame.horizontalAlignment == ReportAlignment::CENTER
+                                          ? (innerWidth() - frame.box->width) / 2.0F
+                                          : 0.0F;
+            const Rectangle2D bounds{.x      = static_cast<double>(x + frame.paddingLeft + shift),
+                                     .y      = static_cast<double>(y),
+                                     .width  = static_cast<double>(frame.box->width),
+                                     .height = static_cast<double>(frame.box->height)};
+            items.push_back(PrintItem::box(frame.box->kind, bounds, frame.box->reference));
         }
         appendBorders(frame, x, x + width, top, bottom, items);
     }
@@ -413,7 +412,7 @@ std::vector<ReportTableRow> ReportTable::layOut(float                     width,
     std::vector<float> edges{0.0F};
     for (const float relative : m_relativeWidths)
     {
-        edges.push_back(edges.back() + width * relative / total);
+        edges.push_back(edges.back() + (width * relative / total));
     }
     std::vector<ReportTableRow> rows;
     for (std::size_t r = 0; r < completeRowCount(); ++r)

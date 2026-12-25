@@ -7,11 +7,11 @@
 
 #include <gtest/gtest.h>
 
-#include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PrintItem.h"
 #include "QtRocket/print/ReportFlow.h"
 #include "QtRocket/print/ReportTextMeasurer.h"
 #include "QtRocket/print/ReportTextStyle.h"
+#include "QtRocket/util/Color.h"
 #include "print/ReportLayoutProbeTranscript.h"
 
 // The paragraphs of the printed reports and their two line breakers. The cases named in the
@@ -21,14 +21,12 @@
 namespace
 {
 
-using QtRocket::PageSize;
 using QtRocket::PrintItem;
 using QtRocket::ReportAlignment;
 using QtRocket::ReportFlow;
 using QtRocket::ReportLine;
 using QtRocket::ReportLineBreaking;
 using QtRocket::ReportParagraph;
-using QtRocket::ReportTextMeasurer;
 using QtRocket::ReportTextStyle;
 using QtRocket::Test::bundledReportMeasurer;
 using QtRocket::Test::kProbeA4;
@@ -138,14 +136,15 @@ TEST(ReportParagraph, BlanksAtALinesEndGoWithItButOnThePageOneMayStay)
               (Lines{"abcdefgh", "  ij"}));
     EXPECT_EQ(linesOf("abcdefgh   ij", word + blank + 1.0F, ReportLineBreaking::PAGE),
               (Lines{"abcdefgh", "ij"}));
-    EXPECT_EQ(linesOf("abcdefgh   ij", word + 2.0F * blank + 1.0F, ReportLineBreaking::PAGE),
+    EXPECT_EQ(linesOf("abcdefgh   ij", word + (2.0F * blank) + 1.0F, ReportLineBreaking::PAGE),
               (Lines{"abcdefgh", "ij"}));
     for (const float blanks : {0.0F, 1.0F, 2.0F})
     {
-        EXPECT_EQ(linesOf("abcdefgh   ij", word + blanks * blank + 1.0F, ReportLineBreaking::CELL),
-                  (Lines{"abcdefgh", "ij"}))
+        EXPECT_EQ(
+            linesOf("abcdefgh   ij", word + (blanks * blank) + 1.0F, ReportLineBreaking::CELL),
+            (Lines{"abcdefgh", "ij"}))
             << blanks;
-        EXPECT_EQ(linesOf("abcdefgh   ", word + blanks * blank + 1.0F, ReportLineBreaking::CELL),
+        EXPECT_EQ(linesOf("abcdefgh   ", word + (blanks * blank) + 1.0F, ReportLineBreaking::CELL),
                   (Lines{"abcdefgh"}))
             << blanks;
     }
@@ -161,7 +160,7 @@ TEST(ReportParagraph, BlanksThatMoveOnAreALineOfTheirOwnOnThePage)
               (Lines{"abcdefgh", "  "}));
     EXPECT_EQ(linesOf("abcdefgh   ", word + blank + 1.0F, ReportLineBreaking::PAGE),
               (Lines{"abcdefgh", " "}));
-    EXPECT_EQ(linesOf("abcdefgh   ", word + 2.0F * blank + 1.0F, ReportLineBreaking::PAGE),
+    EXPECT_EQ(linesOf("abcdefgh   ", word + (2.0F * blank) + 1.0F, ReportLineBreaking::PAGE),
               (Lines{"abcdefgh"}));
 }
 
@@ -412,7 +411,7 @@ TEST(ReportParagraph, BreaksLinesOnThePageAsITextDoes)
 // wrappingEdges(), "wrapping-edges/page-blank-N": the room for the word, N - 1 blanks and a point.
 [[nodiscard]] ReportFlow pageBlankCase(float blanks)
 {
-    const float room = normalWidth("abcdefgh") + blanks * normalWidth(" ") + 1.0F;
+    const float room = normalWidth("abcdefgh") + (blanks * normalWidth(" ")) + 1.0F;
     ReportFlow  flow = probeFlow({.width = 72.0F + room, .height = 300.0F, .rotation = 0});
     flow.add(ReportParagraph::ofText("abcdefgh   ij", ReportTextStyle::normalStyle()));
     flow.add(ReportParagraph::ofText("abcdefgh   ", ReportTextStyle::normalStyle()));

@@ -116,10 +116,13 @@ public:
     /// The left margin's x.
     [[nodiscard]] static constexpr float left() noexcept { return kMargin; }
     /// The width and the height between the margins.
-    [[nodiscard]] float contentWidth() const noexcept { return m_pageSize.width - 2.0F * kMargin; }
+    [[nodiscard]] float contentWidth() const noexcept
+    {
+        return m_pageSize.width - (2.0F * kMargin);
+    }
     [[nodiscard]] float contentHeight() const noexcept
     {
-        return m_pageSize.height - 2.0F * kMargin;
+        return m_pageSize.height - (2.0F * kMargin);
     }
 
 private:

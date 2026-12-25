@@ -175,7 +175,7 @@ void appendCharacters(const ReportParagraph& paragraph, std::size_t run,
                              std::size_t position) noexcept
 {
     const char32_t c = text[position].codePoint;
-    return isSplitCharacter(c) && !(c == kHyphen && inDate[position]);
+    return isSplitCharacter(c) && (c != kHyphen || !inDate[position]);
 }
 
 /// The position behind the line end at @p position: "\r\n" is one.

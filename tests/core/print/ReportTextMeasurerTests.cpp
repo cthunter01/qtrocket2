@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -48,7 +49,7 @@ constexpr std::string_view kWithChinese =
         {
             const ReportTextStyle style{
                 .size = text.size, .bold = text.bold, .color = Color::black()};
-            const double width =
+            const auto width =
                 static_cast<double>(bundledReportMeasurer().textWidth(text.text, style));
             if (std::abs(width - text.width) <= kReportWidthTolerance)
             {
@@ -79,21 +80,27 @@ TEST(ReportTextStyle, TheStylesArePrintUtilitiesFonts)
     EXPECT_NE(ReportTextStyle::normalStyle(), ReportTextStyle::boldStyle());
 }
 
-TEST(ReportTextMeasurer, MeasuresAsTheFontsMetrics)
+/// Fails where the reports' measurer gives @p text another width than the font's metrics.
+void expectMeasuredAsTheFont(std::string_view text)
 {
     const ReportTextMeasurer& measurer = bundledReportMeasurer();
     const ReportFontMetrics&  font     = bundledReportFont();
-    for (const std::string_view text :
-         {"Altitude", "Rocket Design", "", " ", "\xC3\x97", "1.5 m/s\xC2\xB2"})
-    {
-        SCOPED_TRACE(std::string(text));
-        EXPECT_EQ(measurer.textWidth(text, ReportTextStyle::normalStyle()),
-                  font.textWidth(text, 9.0F));
-        EXPECT_EQ(measurer.textWidth(text, ReportTextStyle::smallStyle()),
-                  font.textWidth(text, 6.0F));
-        EXPECT_EQ(measurer.textWidth(text, ReportTextStyle::bigBoldStyle()),
-                  font.textWidth(text, 12.0F));
-    }
+    SCOPED_TRACE(std::string(text));
+    EXPECT_EQ(measurer.textWidth(text, ReportTextStyle::normalStyle()), font.textWidth(text, 9.0F));
+    EXPECT_EQ(measurer.textWidth(text, ReportTextStyle::smallStyle()), font.textWidth(text, 6.0F));
+    EXPECT_EQ(measurer.textWidth(text, ReportTextStyle::bigBoldStyle()),
+              font.textWidth(text, 12.0F));
+}
+
+TEST(ReportTextMeasurer, MeasuresAsTheFontsMetrics)
+{
+    const ReportTextMeasurer& measurer = bundledReportMeasurer();
+    expectMeasuredAsTheFont("Altitude");
+    expectMeasuredAsTheFont("Rocket Design");
+    expectMeasuredAsTheFont("");
+    expectMeasuredAsTheFont(" ");
+    expectMeasuredAsTheFont("\xC3\x97");
+    expectMeasuredAsTheFont("1.5 m/s\xC2\xB2");
     // The probe's "style" lines: new Chunk("Rocket Design", font).getWidthPoint().
     EXPECT_EQ(measurer.textWidth("Rocket Design", ReportTextStyle::normalStyle()), 66.024F);
     EXPECT_EQ(measurer.textWidth("Rocket Design", ReportTextStyle::smallStyle()), 44.016003F);
@@ -163,8 +170,8 @@ TEST(ReportTextMeasurer, KeepsACopyOfTheMetrics)
 {
     std::unique_ptr<ReportTextMeasurer> measurer;
     {
-        const ReportFontMetrics copy = bundledReportFont();
-        measurer                     = ReportTextMeasurer::forFont(copy);
+        ReportFontMetrics copy = bundledReportFont();
+        measurer               = ReportTextMeasurer::forFont(std::move(copy));
     }
     EXPECT_EQ(measurer->textWidth("Altitude", ReportTextStyle::normalStyle()), 36.333F);
 }
