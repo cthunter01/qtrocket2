@@ -1,0 +1,30 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "example-chute-release",
+ "kind": "example",
+ "description": null,
+ "source": "data/examples/Chute release.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":30369,"sha256":"ba5dc55640730a73458579af951476c6b338eff453b7a33fa1992c5d6b582bbc","openRocket":{"size":30342,"sha256":"719da46a2a8214e7c7502b1d12b652a96393fbb37939880aceddcd9cc23923db"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Chute release"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ShockCord","name":"Shock cord"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Reefed Parachute"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Opened Elliptical Parachute [Cd 1.55 (3.1 oz) 15.9 in^3]"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Wadding"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube Coupler"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube"}
+ ]
+}

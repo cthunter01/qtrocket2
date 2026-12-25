@@ -14,8 +14,10 @@ writes it: each family records OpenRocket's commit in a manifest of its own.
 | Family | Files | Read by |
 |---|---|---|
 | `svg-export` | `tests/data/goldens/interchange/svg-export/`: `manifest.json` and a directory per input (16 examples, 2 synthetic designs) with `export.json` and its sheets `<options>.svg`, a synthetic design's `design.ork` too (59 files, about 1 MB) | `tests/core/goldens/svg_export_golden_tests.cpp` (`SvgExportGoldenTables`, `SvgExportGolden`, `SvgExportGoldenSynthetic`, `SvgExportGoldenMutation`) through `tests/core/goldens/GoldenSvgExport.h` (in `QtRocket_test_support`, so that the GUI's tests of the SVG export compare with the same sheets) |
+| `rocksim-export` | `tests/data/goldens/interchange/rocksim-export/`: `manifest.json` and a directory per input (16 examples, 4 synthetic designs, `text-rules`) with `export.json` and its export `export.rkt` (`text-rules`: `hand-made.rkt` and `texts.rkt`), a synthetic design's `design.ork` too (48 files, about 1.4 MB) | `tests/core/goldens/rocksim_export_golden_tests.cpp` (`RockSimExportGoldenTables`, `RockSimExportGoldenText`, and the suite `RockSimExportGolden` of the export itself) and `tests/core/file/rocksim/export/RockSimXmlWriterTests.cpp` through `tests/core/goldens/GoldenRockSimExport.h` (in `QtRocket_test_support`) |
 
-Each family is a directory beside this README with its program (`svg-export/SvgExportGoldens.java` and its helpers).
+Each family is a directory beside this README with its program (`svg-export/SvgExportGoldens.java`,
+`rocksim-export/RockSimExportGoldens.java`, and their helpers).
 The programs also compile `tools/openrocket-analysis/shared/` (`AnalysisEnvironment`: OpenRocket set up as the
 goldens' harness sets it up, with its settling of the automatic dimensions and its golden paths; `AnalysisJson`: the
 JSON writer) and `tools/openrocket-gui-pins/shared/probe/DeterministicUuids.java` from where they are, not copies: a
@@ -150,10 +152,133 @@ elliptical outline's), where libm's last bits move them by about 1e-13 mm. Shoul
 them one unit of the last decimal off, the test says so, and that sheet or single export falls back to the structural
 comparison with its reason.
 
+## The family rocksim-export
+
+`RockSimExportGoldens` exports with OpenRocket's RockSim export: core `file/rocksim/export` (`RockSimSaver` and the 29
+classes beside it, its data transfer objects, which JAXB marshals as a formatted fragment), which QtRocket writes by
+hand (`file/rocksim/export/`, over `RockSimXmlWriter`). Its 21 inputs, in the manifest's order:
+
+- **The 16 examples** (`data/examples`, loaded with `GeneralRocketLoader`, in the order of the goldens' manifest),
+  settled.
+- **Four synthetic designs**, built with OpenRocket's API (`rocksim-export/RockSimSyntheticDesigns.java`), saved by
+  `OpenRocketSaver` (GoldenDumper's `saveXml()`, without simulation data) as `<input>/design.ork`, loaded back from that
+  file without a warning, settled and checked against the built design (the same tree, flight configurations and
+  simulations):
+  - `synthetic-airframe`: four stages (the export writes three), a stage with a mass and a CG override and one with a
+    CG override alone; nose cones of the six shapes (a shoulder, a filled one, a flipped one), transitions with both
+    shoulders, a body tube that is a motor mount with an overhang; a mass override, a CG override and both; line
+    colours, a paint with alpha, a material of RockSim's prefix, the nine finishes; names with XML's special characters,
+    quotes, non-ASCII characters and one that was set empty (OpenRocket gives it its kind's name: no component of
+    OpenRocket has an empty name, and `text-rules` shows the empty element);
+  - `synthetic-attachments`: one stage whose nose cone, transition and body tube hold every kind the export attaches:
+    a bulkhead, a mass component and a parachute in the nose cone; a freeform fin set, an inner tube and a ring on the
+    transition; in the body tube a motor mount with an engine block and a ring, a cluster of three, the tube couplers of
+    `RockSimDocumentDTOTest.makeTubeCouplerRocket()` with their children, rings, a bulkhead, an engine block, launch
+    lugs of one and of two instances, rail buttons, a parachute whose materials carry RockSim's prefix, a streamer, a
+    shock cord, mass components at each axial method (top, middle, bottom, absolute), and trapezoidal (tab, cant),
+    elliptical, freeform and tube fin sets; and a second body tube whose mass override covers its subcomponents;
+  - `synthetic-pods-and-boosters`: the three pod sets of `RockSimDocumentDTOTest.makePodsRocket()`, the second with a
+    nose cone, a body tube with fins and a nested pod set of two, and a flipped tail; a pod with a mass override; a
+    parallel stage of two boosters with a motor mount; a lower stage;
+  - `synthetic-simulations`: two axial stages and a parallel stage of two boosters, each with a motor mount (the
+    sustainer's a cluster of two), a parachute and a streamer; motors of the bundled database alone, found by
+    manufacturer and designation; five flight configurations (every ignition event, plugged and delayed motors, every
+    separation and deployment event, one without motors) and seven simulations that never ran: the defaults, an average
+    wind launched into the wind with every launch value off its default, an average wind with a rod direction, a
+    multi-level wind of two levels above sea level, one of 26 levels above the ground of a site at 350 m (RockSim's
+    table holds 25), a motor that never ignites, and no motors. A simulation with a multi-level wind does not launch
+    into the wind.
+- **`text-rules`** (kind `text-rules`): two trees of the data transfer objects made by hand
+  (`rocksim-export/RockSimTextRules.java`) and marshalled as `RockSimSaver.marshalToRockSim()` marshals a document's.
+  `hand-made.rkt` is the tree of `RockSimDocumentDTOTest.testDTO()` after `BasePartDTO.resetCurrentSerialNumber()`: a
+  part's and a design's fields at Java's defaults, the empty stages, the absent simulation list. `texts.rkt` holds a
+  nose cone per rule, the rule's text as its name and the rule's double as its base diameter: quotes, a tab, a line
+  feed, carriage returns, `&`, `<`, `>`, `]]>`, outer blanks, an empty and a null text, non-ASCII characters and one
+  outside the BMP, U+007F, U+0085, the characters XML 1.0 forbids (U+0000, U+0001, U+001F, U+FFFE, U+FFFF), a text that
+  looks like an entity; and 0.0, -0.0, both bounds of Double.toString()'s plain notation, the smallest and the largest
+  double, NaN and the infinities (`INF`, `-INF`).
+
+A new `Simulation` takes its conditions from the preferences, and the tools' test preferences answer 0, false and null
+(a time step of 0, which the `.ork` loader refuses with a warning; no launch into the wind). The synthetic simulations
+therefore start from the conditions of an installed OpenRocket (`rocksim-export/InstalledPreferences.java`: every
+getter answers the default it is given, as `tools/openrocket-goldens`' ApplicationDefaultsPreferences).
+
+Every export is made the following ways (`RockSimExportGoldens.export()`): by OpenRocket's own classes
+(`new RockSimSaver().marshalToRockSim(document)`); by the copies of those classes with every tool fix off, which must
+write the same text (the program stops otherwise); by the copies with every fix on, the file recorded (UTF-8, LF, no
+XML declaration and no final line end, as JAXB writes a fragment); and by the copies with each fix off alone: the
+exports whose bytes a fix changes are listed with it in the manifest. The recorded file is then read back by
+OpenRocket's `GeneralRocketLoader`, and its warnings and component tree are recorded. That reimport is OpenRocket's
+reading of the fixed text: it is recorded, not judged (the import has defects of its own, and it warns of `INF`).
+
+### Tool fixes
+
+`rocksim-export/fixes.py OPENROCKET_DIR OUT_DIR` copies the 30 sources of
+`core/src/main/java/info/openrocket/core/file/rocksim/export/` into the work directory, changes their package line (to
+`interchange.rocksimexport`) and applies its edits: each replaces a text that occurs exactly once with one that does
+the same unless `RockSimExportFixes.on(id)`. It writes `fixes.txt`, the table the manifest's `toolFixes` come from.
+The files hold QtRocket's exports, made with OpenRocket's own code and these six fixes (the group's other fixes are
+save warnings, which change no byte):
+
+- **`stage-cg`**, bug 183: the CG of the whole structure is written as Stage3CG, Stage32CG or Stage321CG
+  (RockSimSaver.java:129-140), and the import reads a Stage3CG above zero as a CG override of the stage. The fix writes
+  the computed CG nowhere: Stage3CG, Stage2CGAlone and Stage1CGAlone come only from a stage's own CG override
+  (StageDTO.java:59-90), else 0.0. It changes the 20 designs' exports.
+- **`stage-count`**, RockSimSaver.java:143: StageCount is min(count, 3). It changes `synthetic-airframe`.
+  OpenRocket bug (to be numbered): A design of more than three stages is exported with its real StageCount but three stages
+- **`mass-object-location-mode`**, MassObjectDTO.java:33-41: LocationMode is `RockSimLocationMode.toCode()` of the
+  axial method. It changes three examples and `synthetic-attachments`.
+  OpenRocket bug (to be numbered): A mass object is exported without its LocationMode
+- **`shock-cord`**, MassObjectDTO.java:18 and :33-41: TypeCode 1, Len the cord length in mm, Material the cord
+  material's name without the prefix "RS: ", Density its density times ROCKSIM_TO_OPENROCKET_LINE_DENSITY, DensityType
+  2. It changes eleven examples and `synthetic-attachments`.
+  OpenRocket bug (to be numbered): A shock cord is exported as a plain mass object
+- **`streamer-length`**, StreamerDTO.java:45-52: Len is the strip length in mm. It changes one example,
+  `synthetic-attachments` and `synthetic-simulations`.
+  OpenRocket bug (to be numbered): A streamer's Len is its packed length, not its strip's
+- **`forbidden-characters`**, RockSimSaver.java:48-64: the characters below U+0020 other than tab, line feed and
+  carriage return, and U+FFFE and U+FFFF, are removed (here from the marshalled text, where JAXB wrote them raw;
+  QtRocket's writer drops them from each text and counts them). It changes `text-rules/texts.rkt` alone.
+  OpenRocket bug (to be numbered): A character XML 1.0 forbids in a name makes an export no reader opens
+
+A switch that changes is followed by `generate.sh rocksim-export`: the family is regenerated by its name, never by a
+bare `generate.sh`, which would also rewrite svg-export's manifest for a Java version.
+
+### The tables
+
+Numbers and strings as svg-export's. The exports are the files as JAXB writes them, with the fixes.
+
+`manifest.json`: `schema` (`"rocksim-export-manifest"`), `schemaVersion`, `generator`, `openrocket` (commit, version,
+dirty; no Java version, so that `--check` stays exact with another patch release of JDK 17: nothing in these files
+depends on it), `toolFixes` (each: `id`, the switch; `bug`, a string, "183" or the marker of a defect that has no
+number yet; `title`; `source`, OpenRocket's lines; `java`, what OpenRocket writes; `qtrocket`, what the fix writes; and
+`changes`, the exports whose bytes the fix changes, as `<input>/<file>`) and `inputs` (`name`, `kind`, `example`,
+`synthetic` or `text-rules`, and `table`, the input's `export.json`).
+
+`<input>/export.json`: `schema` (`"rocksim-export"`), `schemaVersion`, `input`, `kind`, `description` (null for an
+example), `source` (an example's file in the repository, a synthetic design's `design.ork`, null for `text-rules`),
+`exports` (each: `file`; `description`, null for a design's; `size` and `sha256` of the file; `openRocket`, the `size`
+and `sha256` of OpenRocket's own text, without the fixes), `reimports` (each: `file`; `loads`; `error`, the exception
+of a load that failed, else null; `warnings`, the loader's, in its order) and `reimportComponents` (the reimported
+trees in pre-order, each line: `file`, `depth`, 0 for the rocket, `class`, the Java class's canonical name, and
+`name`).
+
+### What the C++ tests compare
+
+`RockSimExportGoldenTables` checks the manifest (OpenRocket's commit of the goldens, not dirty), the 21 inputs in
+their order, each export's size and SHA-256 and that it has no final line feed, the six fixes by id and bug text and
+what they change, and that each `design.ork` loads without a warning and settles. `RockSimExportGoldenText` checks the
+comparison the export's tests use, `rockSimTextDifferences()`: the same lines and the same end; a line that holds only
+doubles (one, or several between commas or bars) in an element that is not a text's (Name, Material,
+ShroudLineMaterial, Comments, SimulationName, EngineCode, EngineMfg) compared number by number within a relative 1e-9
+(the masses, CGs and angles come from libm, whose last bits differ between Java, glibc, Apple's libm and the UCRT),
+every other line exactly. `RockSimXmlWriterTests` writes `hand-made.rkt` and `texts.rkt` call by call, byte for byte.
+`RockSimExportGolden` compares QtRocket's export of each design with its `export.rkt`.
+
 ## Running
 
 Requirements: Linux, JDK 17, python3 and an OpenRocket checkout at the commit of `tests/data/goldens/manifest.json`
-(5f164fd0e), which the files record and `SvgExportGoldenTables` requires.
+(5f164fd0e), which the files record and `SvgExportGoldenTables` and `RockSimExportGoldenTables` require.
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-interchange/generate.sh [--check] [family...]
@@ -167,12 +292,14 @@ the rest of the environment (`JAVA`, `JAVAC`, `ALLOW_DIRTY`, `ALLOW_OTHER_COMMIT
 
 Each file is written into the work directory and compared with the committed one byte for byte: an equal file leaves
 the committed one alone, another replaces it, and a committed file the family no longer writes is removed (`--check`
-only compares and exits with status 1). The family svg-export takes a few seconds.
+only compares and exits with status 1). A family takes a few seconds. Name the family: a `generate.sh` without one
+writes all of them, and svg-export's manifest records the Java version it ran with.
 
 A new family is a directory with its program, an entry in `all_families` and in the `case` of `generate.sh`, a row in
 the table above, a section here and its files under `tests/data/goldens/interchange/<family>/`.
 
 ## Licence
 
-The files are OpenRocket's output (GPLv3), as the other goldens are: the sheets OpenRocket's SVG export writes, with
-the tool fixes above, and the designs its saver writes.
+The files are OpenRocket's output (GPLv3), as the other goldens are: the sheets OpenRocket's SVG export and the
+designs its RockSim export write, with the tool fixes above, and the designs its saver writes. The copies of
+OpenRocket's export sources that `rocksim-export/fixes.py` makes stay in the work directory and are never committed.

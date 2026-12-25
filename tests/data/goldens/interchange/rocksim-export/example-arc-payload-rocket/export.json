@@ -1,0 +1,33 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "example-arc-payload-rocket",
+ "kind": "example",
+ "description": null,
+ "source": "data/examples/ARC payload rocket.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":29369,"sha256":"5fa3aa14bddc9c907d36191efd424fdd0bd474d0493b89ec70eb02a42f888c71","openRocket":{"size":29382,"sha256":"03967ca7aabf152dacc1d829581ee9a8231f552c5c4336bd4aad7a6b928c09ce"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"ARC payload rocket"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Mass component"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube coupler"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Bulkhead","name":"Bulkhead"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Elliptical 12-Gore 12\" Parachute"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Elliptical 12-Gore 15\" Parachute"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set #1"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set #2"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set #3"}
+ ]
+}

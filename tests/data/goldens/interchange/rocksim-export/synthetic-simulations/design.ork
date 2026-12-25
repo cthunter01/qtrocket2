@@ -1,0 +1,784 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>Simulations</name>
+    <id>622b709f-7b3d-423c-9aef-1721a6ec1221</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <motorconfiguration configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c" default="true">
+      <name>A: burnout &amp; upper ignition</name>
+      <stage number="0" active="true"/>
+      <stage number="1" active="true"/>
+      <stage number="2" active="true"/>
+    </motorconfiguration>
+    <motorconfiguration configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+      <name>B: ejection &amp; burnout</name>
+      <stage number="0" active="true"/>
+      <stage number="1" active="true"/>
+      <stage number="2" active="true"/>
+    </motorconfiguration>
+    <motorconfiguration configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+      <name>C: ejection (plugged) &amp; never</name>
+      <stage number="0" active="true"/>
+      <stage number="1" active="true"/>
+      <stage number="2" active="true"/>
+    </motorconfiguration>
+    <motorconfiguration configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+      <name>D: launch &amp; ejection, a motor that never ignites</name>
+      <stage number="0" active="true"/>
+      <stage number="1" active="true"/>
+      <stage number="2" active="true"/>
+    </motorconfiguration>
+    <motorconfiguration configid="a78739c5-9524-4d1f-a8ca-91572956666e">
+      <name>E: no motors</name>
+      <stage number="0" active="true"/>
+      <stage number="1" active="true"/>
+      <stage number="2" active="true"/>
+    </motorconfiguration>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Sustainer</name>
+        <id>6cf5f6e0-9606-4b5b-9e87-b0390f4e369f</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose</name>
+            <id>4448942e-4c48-490d-b8b3-146c48515242</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.15</length>
+            <thickness>0.002</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>0.0</shapeparameter>
+            <aftradius>0.033</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Sustainer body</name>
+            <id>4d2f20ac-04e3-41c4-8990-3287ec7e548d</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.5</length>
+            <thickness>0.001</thickness>
+            <radius>0.033</radius>
+
+            <subcomponents>
+              <innertube>
+                <name>Sustainer mount</name>
+                <id>e6460e57-c460-4d69-b06f-e84ccd3423a7</id>
+                <axialoffset method="bottom">0.0</axialoffset>
+                <position type="bottom">0.0</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.1</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.0125</outerradius>
+                <thickness>5.000000000000004E-4</thickness>
+                <clusterconfiguration>double</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+                <motormount>
+                  <ignitionevent>automatic</ignitionevent>
+                  <ignitiondelay>0.0</ignitiondelay>
+                  <overhang>0.005</overhang>
+                  <motor configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c">
+                    <type>single</type>
+                    <manufacturer>Estes</manufacturer>
+                    <digest>c26987c1c7e95810bbb6f2e284861494</digest>
+                    <designation>D12</designation>
+                    <diameter>0.024</diameter>
+                    <length>0.07</length>
+                    <delay>none</delay>
+                  </motor>
+                  <ignitionconfiguration configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c">
+                    <ignitionevent>burnout</ignitionevent>
+                    <ignitiondelay>1.25</ignitiondelay>
+                  </ignitionconfiguration>
+                  <motor configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+                    <type>single</type>
+                    <manufacturer>Estes</manufacturer>
+                    <digest>7baff5a049a60829dbb8316d1b183e86</digest>
+                    <designation>E12</designation>
+                    <diameter>0.024</diameter>
+                    <length>0.095</length>
+                    <delay>6.0</delay>
+                  </motor>
+                  <ignitionconfiguration configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+                    <ignitionevent>ejectioncharge</ignitionevent>
+                    <ignitiondelay>3.0</ignitiondelay>
+                  </ignitionconfiguration>
+                  <motor configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+                    <type>reload</type>
+                    <manufacturer>Cesaroni Technology</manufacturer>
+                    <digest>c408207759a6e350bc6d60133464461d</digest>
+                    <designation>74F85-15A</designation>
+                    <diameter>0.024</diameter>
+                    <length>0.133</length>
+                    <delay>8.0</delay>
+                  </motor>
+                  <ignitionconfiguration configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+                    <ignitionevent>automatic</ignitionevent>
+                    <ignitiondelay>0.2</ignitiondelay>
+                  </ignitionconfiguration>
+                  <motor configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+                    <type>single</type>
+                    <manufacturer>Estes</manufacturer>
+                    <digest>c26987c1c7e95810bbb6f2e284861494</digest>
+                    <designation>D12</designation>
+                    <diameter>0.024</diameter>
+                    <length>0.07</length>
+                    <delay>5.0</delay>
+                  </motor>
+                  <ignitionconfiguration configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+                    <ignitionevent>never</ignitionevent>
+                    <ignitiondelay>0.0</ignitiondelay>
+                  </ignitionconfiguration>
+                </motormount>
+              </innertube>
+
+              <parachute>
+                <name>Main</name>
+                <id>ba4a8ae2-f706-40c9-bb78-ca465f970e6b</id>
+                <axialoffset method="top">0.05</axialoffset>
+                <position type="top">0.05</position>
+                <packedlength>0.025</packedlength>
+                <packedradius>0.0125</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <cd>auto</cd>
+                <material type="surface" density="0.067" group="Fabrics">Ripstop nylon</material>
+                <deployevent>ejection</deployevent>
+                <deployaltitude>200.0</deployaltitude>
+                <deploydelay>0.0</deploydelay>
+                <deploymentconfiguration configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c">
+                  <deployevent>altitude</deployevent>
+                  <deployaltitude>250.0</deployaltitude>
+                  <deploydelay>0.0</deploydelay>
+                </deploymentconfiguration>
+                <deploymentconfiguration configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+                  <deployevent>apogee</deployevent>
+                  <deployaltitude>0.0</deployaltitude>
+                  <deploydelay>0.0</deploydelay>
+                </deploymentconfiguration>
+                <deploymentconfiguration configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+                  <deployevent>launch</deployevent>
+                  <deployaltitude>0.0</deployaltitude>
+                  <deploydelay>1.5</deploydelay>
+                </deploymentconfiguration>
+                <deploymentconfiguration configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+                  <deployevent>lowerstageseparation</deployevent>
+                  <deployaltitude>0.0</deployaltitude>
+                  <deploydelay>0.0</deploydelay>
+                </deploymentconfiguration>
+                <diameter>0.6</diameter>
+                <linecount>6</linecount>
+                <linelength>auto</linelength>
+                <linematerial type="line" density="0.0018" group="Elastics">Elastic cord (round 2 mm, 1/16 in)</linematerial>
+              </parachute>
+
+              <streamer>
+                <name>Drogue</name>
+                <id>56b59e70-70c0-4a92-9aef-b52057b51463</id>
+                <axialoffset method="top">0.12</axialoffset>
+                <position type="top">0.12</position>
+                <packedlength>0.025</packedlength>
+                <packedradius>0.0125</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <cd>auto</cd>
+                <material type="surface" density="0.067" group="Fabrics">Ripstop nylon</material>
+                <deployevent>ejection</deployevent>
+                <deployaltitude>200.0</deployaltitude>
+                <deploydelay>0.0</deploydelay>
+                <deploymentconfiguration configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c">
+                  <deployevent>apogee</deployevent>
+                  <deployaltitude>0.0</deployaltitude>
+                  <deploydelay>2.0</deploydelay>
+                </deploymentconfiguration>
+                <deploymentconfiguration configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+                  <deployevent>ejection</deployevent>
+                  <deployaltitude>0.0</deployaltitude>
+                  <deploydelay>1.0</deploydelay>
+                </deploymentconfiguration>
+                <deploymentconfiguration configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+                  <deployevent>never</deployevent>
+                  <deployaltitude>0.0</deployaltitude>
+                  <deploydelay>0.0</deploydelay>
+                </deploymentconfiguration>
+                <deploymentconfiguration configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+                  <deployevent>altitude</deployevent>
+                  <deployaltitude>150.0</deployaltitude>
+                  <deploydelay>0.5</deploydelay>
+                </deploymentconfiguration>
+                <striplength>0.6</striplength>
+                <stripwidth>0.05</stripwidth>
+              </streamer>
+
+              <parallelstage>
+                <name>Boosters</name>
+                <id>fb446d6c-ae23-4251-95ee-af3e8fc1d10b</id>
+                <instancecount>2</instancecount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">90.0</angleoffset>
+                <axialoffset method="bottom">0.0</axialoffset>
+                <position type="bottom">0.0</position>
+                <separationevent>ejection</separationevent>
+                <separationaltitude>200.0</separationaltitude>
+                <separationdelay>0.0</separationdelay>
+                <separationconfiguration configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c">
+                    <separationevent>burnout</separationevent>
+                    <separationaltitude>200.0</separationaltitude>
+                    <separationdelay>0.5</separationdelay>
+                </separationconfiguration>
+                <separationconfiguration configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+                    <separationevent>ejection</separationevent>
+                    <separationaltitude>200.0</separationaltitude>
+                    <separationdelay>1.0</separationdelay>
+                </separationconfiguration>
+                <separationconfiguration configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+                    <separationevent>ejection</separationevent>
+                    <separationaltitude>200.0</separationaltitude>
+                    <separationdelay>0.5</separationdelay>
+                </separationconfiguration>
+                <separationconfiguration configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+                    <separationevent>launch</separationevent>
+                    <separationaltitude>200.0</separationaltitude>
+                    <separationdelay>0.0</separationdelay>
+                </separationconfiguration>
+
+                <subcomponents>
+                  <nosecone>
+                    <name>Booster nose</name>
+                    <id>b579aa61-6119-49b6-bfe8-f8482c871f6c</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.05</length>
+                    <thickness>0.002</thickness>
+                    <shape>ogive</shape>
+                    <shapeparameter>0.0</shapeparameter>
+                    <aftradius>0.0125</aftradius>
+                    <aftshoulderradius>0.0</aftshoulderradius>
+                    <aftshoulderlength>0.0</aftshoulderlength>
+                    <aftshoulderthickness>0.0</aftshoulderthickness>
+                    <aftshouldercapped>false</aftshouldercapped>
+                    <isflipped>false</isflipped>
+                  </nosecone>
+
+                  <bodytube>
+                    <name>Booster body</name>
+                    <id>ac600a17-2de7-40df-ab56-1d92017cf504</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.2</length>
+                    <thickness>5.0E-4</thickness>
+                    <radius>0.0125</radius>
+
+                    <subcomponents>
+                      <innertube>
+                        <name>Booster mount</name>
+                        <id>b9405ead-ada2-48ac-9f48-5fca36154d8b</id>
+                        <axialoffset method="bottom">0.0</axialoffset>
+                        <position type="bottom">0.0</position>
+                        <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                        <length>0.07</length>
+                        <radialposition>0.0</radialposition>
+                        <radialdirection>0.0</radialdirection>
+                        <outerradius>0.0095</outerradius>
+                        <thickness>5.000000000000004E-4</thickness>
+                        <clusterconfiguration>single</clusterconfiguration>
+                        <clusterscale>1.0</clusterscale>
+                        <clusterrotation>0.0</clusterrotation>
+                        <motormount>
+                          <ignitionevent>automatic</ignitionevent>
+                          <ignitiondelay>0.0</ignitiondelay>
+                          <overhang>0.002</overhang>
+                          <motor configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c">
+                            <type>single</type>
+                            <manufacturer>Estes</manufacturer>
+                            <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                            <designation>C6</designation>
+                            <diameter>0.018</diameter>
+                            <length>0.07</length>
+                            <delay>3.0</delay>
+                          </motor>
+                          <ignitionconfiguration configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c">
+                            <ignitionevent>automatic</ignitionevent>
+                            <ignitiondelay>0.3</ignitiondelay>
+                          </ignitionconfiguration>
+                          <motor configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+                            <type>single</type>
+                            <manufacturer>Estes</manufacturer>
+                            <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                            <designation>B6</designation>
+                            <diameter>0.018</diameter>
+                            <length>0.07</length>
+                            <delay>4.0</delay>
+                          </motor>
+                          <ignitionconfiguration configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+                            <ignitionevent>burnout</ignitionevent>
+                            <ignitiondelay>0.5</ignitiondelay>
+                          </ignitionconfiguration>
+                          <motor configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+                            <type>single</type>
+                            <manufacturer>AeroTech</manufacturer>
+                            <digest>87cdeb3fcaa050209091a1600ce1df11</digest>
+                            <designation>D21T</designation>
+                            <diameter>0.018</diameter>
+                            <length>0.07</length>
+                            <delay>none</delay>
+                          </motor>
+                          <ignitionconfiguration configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+                            <ignitionevent>launch</ignitionevent>
+                            <ignitiondelay>0.0</ignitiondelay>
+                          </ignitionconfiguration>
+                          <motor configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+                            <type>single</type>
+                            <manufacturer>Estes</manufacturer>
+                            <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                            <designation>C6</designation>
+                            <diameter>0.018</diameter>
+                            <length>0.07</length>
+                            <delay>5.0</delay>
+                          </motor>
+                          <ignitionconfiguration configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+                            <ignitionevent>automatic</ignitionevent>
+                            <ignitiondelay>1.5</ignitiondelay>
+                          </ignitionconfiguration>
+                        </motormount>
+                      </innertube>
+                    </subcomponents>
+                  </bodytube>
+                </subcomponents>
+              </parallelstage>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+
+      <stage>
+        <name>Lower stage</name>
+        <id>3bfc0729-ba50-42fc-87ca-5ba12442e4c3</id>
+        <separationevent>ejection</separationevent>
+        <separationaltitude>200.0</separationaltitude>
+        <separationdelay>0.0</separationdelay>
+        <separationconfiguration configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c">
+            <separationevent>upperignition</separationevent>
+            <separationaltitude>200.0</separationaltitude>
+            <separationdelay>0.25</separationdelay>
+        </separationconfiguration>
+        <separationconfiguration configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+            <separationevent>burnout</separationevent>
+            <separationaltitude>200.0</separationaltitude>
+            <separationdelay>2.0</separationdelay>
+        </separationconfiguration>
+        <separationconfiguration configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+            <separationevent>never</separationevent>
+            <separationaltitude>200.0</separationaltitude>
+            <separationdelay>0.0</separationdelay>
+        </separationconfiguration>
+        <separationconfiguration configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+            <separationevent>ejection</separationevent>
+            <separationaltitude>200.0</separationaltitude>
+            <separationdelay>0.0</separationdelay>
+        </separationconfiguration>
+
+        <subcomponents>
+          <bodytube>
+            <name>Lower body</name>
+            <id>2b3c61c0-ec34-44cc-ac5b-8a2d8331f261</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.25</length>
+            <thickness>0.001</thickness>
+            <radius>0.033</radius>
+
+            <subcomponents>
+              <innertube>
+                <name>Lower mount</name>
+                <id>6eb8010d-6015-41da-a5de-6310c7c48084</id>
+                <axialoffset method="bottom">0.0</axialoffset>
+                <position type="bottom">0.0</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.13</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.0155</outerradius>
+                <thickness>5.000000000000004E-4</thickness>
+                <clusterconfiguration>single</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+                <motormount>
+                  <ignitionevent>automatic</ignitionevent>
+                  <ignitiondelay>0.0</ignitiondelay>
+                  <overhang>0.008</overhang>
+                  <motor configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c">
+                    <type>reload</type>
+                    <manufacturer>AeroTech</manufacturer>
+                    <digest>dd922d98ecf5096482946d8671b647e3</digest>
+                    <designation>F52T</designation>
+                    <diameter>0.029</diameter>
+                    <length>0.124</length>
+                    <delay>4.0</delay>
+                  </motor>
+                  <ignitionconfiguration configid="6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c">
+                    <ignitionevent>launch</ignitionevent>
+                    <ignitiondelay>0.0</ignitiondelay>
+                  </ignitionconfiguration>
+                  <motor configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+                    <type>single</type>
+                    <manufacturer>AeroTech</manufacturer>
+                    <digest>11451b10e5228e503f764de829fe9399</digest>
+                    <designation>G80T</designation>
+                    <diameter>0.029</diameter>
+                    <length>0.124</length>
+                    <delay>7.0</delay>
+                  </motor>
+                  <ignitionconfiguration configid="dcee86e6-6f14-4c99-b53d-dd439db2c99c">
+                    <ignitionevent>automatic</ignitionevent>
+                    <ignitiondelay>0.2</ignitiondelay>
+                  </ignitionconfiguration>
+                  <motor configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+                    <type>reload</type>
+                    <manufacturer>Cesaroni Technology</manufacturer>
+                    <digest>a8a6b73342c6a92638e41b86e6838958</digest>
+                    <designation>116G126-13A</designation>
+                    <diameter>0.029</diameter>
+                    <length>0.142</length>
+                    <delay>6.0</delay>
+                  </motor>
+                  <ignitionconfiguration configid="e7d7815e-3d19-401a-9c1c-e295d4732865">
+                    <ignitionevent>launch</ignitionevent>
+                    <ignitiondelay>0.0</ignitiondelay>
+                  </ignitionconfiguration>
+                  <motor configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+                    <type>reload</type>
+                    <manufacturer>AeroTech</manufacturer>
+                    <digest>dd922d98ecf5096482946d8671b647e3</digest>
+                    <designation>F52T</designation>
+                    <diameter>0.029</diameter>
+                    <length>0.124</length>
+                    <delay>0.0</delay>
+                  </motor>
+                  <ignitionconfiguration configid="6f780173-fadb-4f68-9d14-8713c010fe70">
+                    <ignitionevent>automatic</ignitionevent>
+                    <ignitiondelay>0.0</ignitiondelay>
+                  </ignitionconfiguration>
+                </motormount>
+              </innertube>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+    <simulation status="notsimulated">
+      <name>Defaults</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>2.0</windaverage>
+        <windturbulence>0.1</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>2.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.2</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+    </simulation>
+
+    <simulation status="notsimulated">
+      <name>Average wind, into the wind</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>dcee86e6-6f14-4c99-b53d-dd439db2c99c</configid>
+        <launchrodlength>3.048</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>5.0</launchrodangle>
+        <launchroddirection>210.0</launchroddirection>
+        <windaverage>7.5</windaverage>
+        <windturbulence>0.16</windturbulence>
+        <winddirection>3.6651914291880923</winddirection>
+        <wind model="average">
+          <speed>7.5</speed>
+          <direction>3.6651914291880923</direction>
+          <standarddeviation>1.2</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>350.0</launchaltitude>
+        <launchlatitude>50.9</launchlatitude>
+        <launchlongitude>4.4</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="extendedisa">
+          <basetemperature>285.15</basetemperature>
+          <basepressure>95000.0</basepressure>
+          <baserelativehumidity>0.65</baserelativehumidity>
+        </atmosphere>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>600.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+    </simulation>
+
+    <simulation status="notsimulated">
+      <name>Average wind &amp; a rod direction &lt;123&gt;</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>e7d7815e-3d19-401a-9c1c-e295d4732865</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>false</launchintowind>
+        <launchrodangle>-3.0</launchrodangle>
+        <launchroddirection>123.00000000000001</launchroddirection>
+        <windaverage>0.0</windaverage>
+        <windturbulence>0.0</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>0.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.0</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>-33.5</launchlatitude>
+        <launchlongitude>-70.25</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+    </simulation>
+
+    <simulation status="notsimulated">
+      <name>Multi-level wind, two levels above sea level</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>6a31b1e0-bb76-4a25-8dbe-e1e8c6555f8c</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>false</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>10.0</launchroddirection>
+        <windaverage>2.0</windaverage>
+        <windturbulence>0.1</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>2.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.2</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="3.0" direction="0.7853981633974483" standarddeviation="0.3"/>
+          <windlevel altitude="1000.0" speed="9.0" direction="4.71238898038469" standarddeviation="0.9"/>
+        </wind>
+        <windmodeltype>MultiLevel</windmodeltype>
+        <launchaltitude>100.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+    </simulation>
+
+    <simulation status="notsimulated">
+      <name>Multi-level wind, 26 levels above ground</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>6f780173-fadb-4f68-9d14-8713c010fe70</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>false</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>2.0</windaverage>
+        <windturbulence>0.1</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>2.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.2</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="agl">
+          <windlevel altitude="0.0" speed="2.0" direction="0.0" standarddeviation="0.1"/>
+          <windlevel altitude="200.0" speed="2.25" direction="0.2617993877991494" standarddeviation="0.15000000000000002"/>
+          <windlevel altitude="400.0" speed="2.5" direction="0.5235987755982988" standarddeviation="0.2"/>
+          <windlevel altitude="600.0" speed="2.75" direction="0.7853981633974483" standarddeviation="0.25"/>
+          <windlevel altitude="800.0" speed="3.0" direction="1.0471975511965976" standarddeviation="0.30000000000000004"/>
+          <windlevel altitude="1000.0" speed="3.25" direction="1.3089969389957472" standarddeviation="0.35"/>
+          <windlevel altitude="1200.0" speed="3.5" direction="1.5707963267948966" standarddeviation="0.4"/>
+          <windlevel altitude="1400.0" speed="3.75" direction="1.8325957145940461" standarddeviation="0.45000000000000007"/>
+          <windlevel altitude="1600.0" speed="4.0" direction="2.0943951023931953" standarddeviation="0.5"/>
+          <windlevel altitude="1800.0" speed="4.25" direction="2.356194490192345" standarddeviation="0.55"/>
+          <windlevel altitude="2000.0" speed="4.5" direction="2.6179938779914944" standarddeviation="0.6"/>
+          <windlevel altitude="2200.0" speed="4.75" direction="2.8797932657906435" standarddeviation="0.65"/>
+          <windlevel altitude="2400.0" speed="5.0" direction="3.141592653589793" standarddeviation="0.7000000000000001"/>
+          <windlevel altitude="2600.0" speed="5.25" direction="3.4033920413889427" standarddeviation="0.75"/>
+          <windlevel altitude="2800.0" speed="5.5" direction="3.6651914291880923" standarddeviation="0.8"/>
+          <windlevel altitude="3000.0" speed="5.75" direction="3.9269908169872414" standarddeviation="0.85"/>
+          <windlevel altitude="3200.0" speed="6.0" direction="4.1887902047863905" standarddeviation="0.9"/>
+          <windlevel altitude="3400.0" speed="6.25" direction="4.4505895925855405" standarddeviation="0.9500000000000001"/>
+          <windlevel altitude="3600.0" speed="6.5" direction="4.71238898038469" standarddeviation="1.0"/>
+          <windlevel altitude="3800.0" speed="6.75" direction="4.974188368183839" standarddeviation="1.05"/>
+          <windlevel altitude="4000.0" speed="7.0" direction="5.235987755982989" standarddeviation="1.1"/>
+          <windlevel altitude="4200.0" speed="7.25" direction="5.497787143782138" standarddeviation="1.1500000000000001"/>
+          <windlevel altitude="4400.0" speed="7.5" direction="5.759586531581287" standarddeviation="1.2000000000000002"/>
+          <windlevel altitude="4600.0" speed="7.75" direction="6.021385919380437" standarddeviation="1.2500000000000002"/>
+          <windlevel altitude="4800.0" speed="8.0" direction="0.0" standarddeviation="1.3000000000000003"/>
+          <windlevel altitude="5000.0" speed="8.25" direction="0.2617993877991494" standarddeviation="1.35"/>
+        </wind>
+        <windmodeltype>MultiLevel</windmodeltype>
+        <launchaltitude>350.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+    </simulation>
+
+    <simulation status="notsimulated">
+      <name>A motor that never ignites</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>6f780173-fadb-4f68-9d14-8713c010fe70</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>2.0</windaverage>
+        <windturbulence>0.1</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>2.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.2</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+    </simulation>
+
+    <simulation status="notsimulated">
+      <name>No motors</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>a78739c5-9524-4d1f-a8ca-91572956666e</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>2.0</windaverage>
+        <windturbulence>0.1</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>2.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.2</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+    </simulation>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+  </docprefs>
+</openrocket>

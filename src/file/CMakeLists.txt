@@ -84,6 +84,7 @@ target_sources(QtRocket_core PRIVATE
     rocksim/AttachedPartsHandler.cpp
     rocksim/BaseHandler.cpp
     rocksim/BodyTubeHandler.cpp
+    rocksim/export/RockSimXmlWriter.cpp
     rocksim/FinSetHandler.cpp
     rocksim/InnerBodyTubeHandler.cpp
     rocksim/LaunchLugHandler.cpp

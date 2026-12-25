@@ -66,6 +66,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenPresets.cpp
     goldens/GoldenResaves.cpp
     goldens/GoldenRockSim.cpp
+    goldens/GoldenRockSimExport.cpp
     goldens/GoldenScaleDialog.cpp
     goldens/GoldenSettings.cpp
     goldens/GoldenSimulations.cpp
@@ -571,6 +572,7 @@ add_executable(QtRocket_core_tests
     file/rocksim/AttachedPartsHandlerTests.cpp
     file/rocksim/BaseHandlerTests.cpp
     file/rocksim/BodyTubeHandlerTests.cpp
+    file/rocksim/export/RockSimXmlWriterTests.cpp
     file/rocksim/FinSetHandlerTests.cpp
     file/rocksim/InnerBodyTubeHandlerTests.cpp
     file/rocksim/LaunchLugHandlerTests.cpp
@@ -829,6 +831,7 @@ add_executable(QtRocket_core_tests
     goldens/ork_roundtrip_golden_tests.cpp
     goldens/preset_golden_tests.cpp
     goldens/resave_golden_tests.cpp
+    goldens/rocksim_export_golden_tests.cpp
     goldens/rocksim_import_golden_tests.cpp
     goldens/simulation_golden_tests.cpp
     goldens/simulation_stable_golden_tests.cpp

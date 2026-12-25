@@ -1,0 +1,25 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "example-tube-fin-rocket",
+ "kind": "example",
+ "description": null,
+ "source": "data/examples/Tube fin rocket.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":16018,"sha256":"8c5b73d575508651eeb98878b6c1a45b4d4107e079ad605fb749ceb654ca60f9","openRocket":{"size":15982,"sha256":"8b054d9390b4275907a23015081cfeb1b6b690db1fdc803d2bb489c0e91777a3"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Tube fin rocket"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ShockCord","name":"Shock Cord"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Parachute kit, plastic, 12 in., PN 85564"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine Block"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TubeFinSet","name":"Tube fin set"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch Lug"}
+ ]
+}

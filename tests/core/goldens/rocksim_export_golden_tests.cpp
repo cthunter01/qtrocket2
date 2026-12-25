@@ -1,0 +1,928 @@
+// The RockSim export goldens (tests/data/goldens/interchange/rocksim-export,
+// tools/openrocket-interchange's family rocksim-export; GoldenRockSimExport.h): the tables as the
+// generator wrote them (RockSimExportGoldenTables) and the comparison the export's tests use,
+// rockSimTextDifferences() (RockSimExportGoldenText). The suite RockSimExportGolden, QtRocket's
+// export of each design against its export.rkt, comes with the export itself.
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <format>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/util/Error.h"
+#include "goldens/GoldenData.h"
+#include "goldens/GoldenExamples.h"
+#include "goldens/GoldenRockSimExport.h"
+
+namespace
+{
+
+using QtRocket::Test::GoldenRockSimExportCase;
+using QtRocket::Test::GoldenRockSimExportFile;
+using QtRocket::Test::GoldenRockSimExportManifest;
+using QtRocket::Test::GoldenRockSimInputEntry;
+using QtRocket::Test::GoldenRockSimInputKind;
+using QtRocket::Test::GoldenRockSimToolFix;
+using QtRocket::Test::RockSimExportDesignCase;
+
+/// The synthetic designs of the family, in the manifest's order.
+constexpr std::array<std::string_view, 4> kSyntheticDesigns{
+    "synthetic-airframe", "synthetic-attachments", "synthetic-pods-and-boosters",
+    "synthetic-simulations"};
+
+/// The input of the trees made by hand, the manifest's last.
+constexpr std::string_view kTextRules = "text-rules";
+
+/// A tool fix as the manifest must hold it: its switch and its OpenRocket bug.
+struct ExpectedToolFix
+{
+    std::string_view id;
+    std::string_view bug;
+};
+
+// The six fixes in the manifest's order. Bug 183 by its number; the others by their marker until
+// they have one (each marker stays on one line).
+// clang-format off
+constexpr std::array<ExpectedToolFix, 6> kToolFixes{{
+    {.id = "stage-cg", .bug = "183"},
+    {.id = "stage-count", .bug = "OpenRocket bug (to be numbered): A design of more than three stages is exported with its real StageCount but three stages"},
+    {.id = "mass-object-location-mode", .bug = "OpenRocket bug (to be numbered): A mass object is exported without its LocationMode"},
+    {.id = "shock-cord", .bug = "OpenRocket bug (to be numbered): A shock cord is exported as a plain mass object"},
+    {.id = "streamer-length", .bug = "OpenRocket bug (to be numbered): A streamer's Len is its packed length, not its strip's"},
+    {.id = "forbidden-characters", .bug = "OpenRocket bug (to be numbered): A character XML 1.0 forbids in a name makes an export no reader opens"},
+}};
+// clang-format on
+
+/// The manifest, or an empty one after reporting why it cannot be read.
+[[nodiscard]] const GoldenRockSimExportManifest& rktManifestOrFail()
+{
+    static const GoldenRockSimExportManifest             kEmpty;
+    const QtRocket::Result<GoldenRockSimExportManifest>& manifest =
+        QtRocket::Test::goldenRockSimExportManifest();
+    if (!manifest)
+    {
+        ADD_FAILURE() << manifest.error().toString();
+        return kEmpty;
+    }
+    return *manifest;
+}
+
+/// The table of @p input, or an empty one after reporting why it cannot be read.
+[[nodiscard]] GoldenRockSimExportCase rktCaseOrFail(std::string_view input)
+{
+    QtRocket::Result<GoldenRockSimExportCase> golden =
+        QtRocket::Test::loadGoldenRockSimExportCase(input);
+    if (!golden)
+    {
+        ADD_FAILURE() << golden.error().toString();
+        return {};
+    }
+    return std::move(*golden);
+}
+
+/// The text of the export @p file of @p input, or an empty one after reporting that there is
+/// none.
+[[nodiscard]] std::string exportTextOrFail(std::string_view input, std::string_view file)
+{
+    const GoldenRockSimExportCase        golden = rktCaseOrFail(input);
+    const GoldenRockSimExportFile* const found  = golden.findExport(file);
+    if (found == nullptr)
+    {
+        ADD_FAILURE() << input << " has no export " << file;
+        return {};
+    }
+    return found->text;
+}
+
+/// The golden inputs of the sixteen examples, in the goldens' order.
+[[nodiscard]] std::vector<std::string> exampleInputs()
+{
+    std::vector<std::string> names;
+    for (const QtRocket::Test::GoldenExample& example : QtRocket::Test::goldenExamples())
+    {
+        names.push_back(example.name);
+    }
+    return names;
+}
+
+/// The twenty design inputs: the examples, then the synthetic designs.
+[[nodiscard]] std::vector<std::string> designInputs()
+{
+    std::vector<std::string> names = exampleInputs();
+    names.insert(names.end(), kSyntheticDesigns.begin(), kSyntheticDesigns.end());
+    return names;
+}
+
+/// The twenty-one inputs: the designs, then the text rules.
+[[nodiscard]] std::vector<std::string> everyInput()
+{
+    std::vector<std::string> names = designInputs();
+    names.emplace_back(kTextRules);
+    return names;
+}
+
+/// The kind an input of the name @p name must have.
+[[nodiscard]] GoldenRockSimInputKind kindOfInput(std::string_view name)
+{
+    if (name == kTextRules)
+    {
+        return GoldenRockSimInputKind::TEXT_RULES;
+    }
+    return name.starts_with("synthetic-") ? GoldenRockSimInputKind::SYNTHETIC
+                                          : GoldenRockSimInputKind::EXAMPLE;
+}
+
+// ============================================================================== the tables
+
+TEST(RockSimExportGoldenTables, TheManifestIsOpenRocketsOfTheGoldensCommit)
+{
+    const GoldenRockSimExportManifest& manifest = rktManifestOrFail();
+    EXPECT_EQ(manifest.schemaVersion, QtRocket::Test::kGoldenRockSimExportSchemaVersion);
+    const QtRocket::Result<QtRocket::Test::GoldenManifest> goldens =
+        QtRocket::Test::loadGoldenManifest();
+    ASSERT_TRUE(goldens.has_value()) << goldens.error().message;
+    EXPECT_EQ(manifest.openrocketCommit, goldens->openrocketCommit);
+    EXPECT_EQ(manifest.openrocketVersion, goldens->openrocketVersion);
+    EXPECT_FALSE(manifest.dirty);
+}
+
+/// How the manifest's inputs are not @p names in their order, each with the kind of its name and
+/// its table in its directory.
+[[nodiscard]] std::vector<std::string> inputProblems(const GoldenRockSimExportManifest& manifest,
+                                                     const std::vector<std::string>&    names)
+{
+    std::vector<std::string> problems;
+    if (manifest.inputs.size() != names.size())
+    {
+        problems.push_back(
+            std::format("{} inputs, expected {}", manifest.inputs.size(), names.size()));
+    }
+    for (std::size_t i = 0; i < std::min(manifest.inputs.size(), names.size()); ++i)
+    {
+        const GoldenRockSimInputEntry& input = manifest.inputs[i];
+        if (input.name != names[i] || input.kind != kindOfInput(names[i]) ||
+            input.table != names[i] + "/export.json")
+        {
+            problems.push_back(std::format("input {}: {} with the table {}, expected {}", i + 1,
+                                           input.name, input.table, names[i]));
+        }
+    }
+    return problems;
+}
+
+// The 21 inputs in their order: the sixteen examples in the order of the goldens' manifest, the
+// four synthetic designs, and the text rules.
+TEST(RockSimExportGoldenTables, TheInputsAreTheExamplesTheSyntheticDesignsAndTheTextRules)
+{
+    const std::vector<std::string> names = everyInput();
+    EXPECT_EQ(names.size(), 21U);
+    EXPECT_EQ(inputProblems(rktManifestOrFail(), names), std::vector<std::string>{});
+}
+
+/// How the export @p exported of @p input is not the file its table records: its size and
+/// SHA-256, JAXB's fragment (the root element first and last, no final line feed) and no carriage
+/// return, which JAXB writes as a reference.
+[[nodiscard]] std::vector<std::string> exportProblems(std::string_view               input,
+                                                      const GoldenRockSimExportFile& exported)
+{
+    std::vector<std::string> problems;
+    const std::string        label = std::format("{}/{}", input, exported.file);
+    if (QtRocket::Test::rockSimDigestOf(exported.text) != exported.digest)
+    {
+        problems.push_back(label + ": not the text its size and SHA-256 record");
+    }
+    if (exported.text.ends_with('\n'))
+    {
+        problems.push_back(label + ": a final line feed");
+    }
+    if (!exported.text.starts_with("<RockSimDocument>\n") ||
+        !exported.text.ends_with("\n</RockSimDocument>"))
+    {
+        problems.push_back(label + ": not a RockSimDocument alone");
+    }
+    if (exported.text.contains('\r'))
+    {
+        problems.push_back(label + ": a carriage return");
+    }
+    if (exported.openRocketDigest.size == 0 || exported.openRocketDigest.sha256.size() != 64)
+    {
+        problems.push_back(label + ": no digest of OpenRocket's own text");
+    }
+    return problems;
+}
+
+/// The files of the exports of an input of @p kind.
+[[nodiscard]] std::vector<std::string> exportFilesOf(GoldenRockSimInputKind kind)
+{
+    if (kind == GoldenRockSimInputKind::TEXT_RULES)
+    {
+        return {"hand-made.rkt", "texts.rkt"};
+    }
+    return {"export.rkt"};
+}
+
+/// Whether @p golden's source and description are those of an input of @p kind: an example's file
+/// of data/examples without a description, a synthetic design's design.ork and the text rules'
+/// none with one.
+[[nodiscard]] bool hasTheSourceOfItsKind(const GoldenRockSimExportCase& golden)
+{
+    switch (golden.kind)
+    {
+        case GoldenRockSimInputKind::EXAMPLE:
+            return golden.source.starts_with("data/examples/") && golden.description.empty();
+        case GoldenRockSimInputKind::SYNTHETIC:
+            return golden.source == "design.ork" && !golden.description.empty();
+        case GoldenRockSimInputKind::TEXT_RULES:
+            return golden.source.empty() && !golden.description.empty();
+    }
+    return false;
+}
+
+/// How the table of @p input is not what its kind calls for: its name, kind and schema, its
+/// source, the exports of its kind with the texts their digests record, and a reimport of each.
+[[nodiscard]] std::vector<std::string> tableProblems(const GoldenRockSimInputEntry& input)
+{
+    const GoldenRockSimExportCase golden = rktCaseOrFail(input.name);
+    std::vector<std::string>      problems;
+    if (golden.input != input.name || golden.kind != input.kind ||
+        golden.schemaVersion != QtRocket::Test::kGoldenRockSimExportSchemaVersion ||
+        !hasTheSourceOfItsKind(golden))
+    {
+        problems.push_back(input.name + ": another input, kind, schema version or source");
+    }
+    std::vector<std::string> files;
+    for (const GoldenRockSimExportFile& exported : golden.exports)
+    {
+        files.push_back(exported.file);
+        const std::vector<std::string> ofExport = exportProblems(input.name, exported);
+        problems.insert(problems.end(), ofExport.begin(), ofExport.end());
+        // The reimport is OpenRocket's reading of the export, recorded and not judged: a tree
+        // when it loaded, the exception when it did not.
+        if (exported.reimport.loads ? exported.reimport.components.empty()
+                                    : !exported.reimport.error.has_value())
+        {
+            problems.push_back(
+                std::format("{}/{}: no record of its reimport", input.name, exported.file));
+        }
+    }
+    if (files != exportFilesOf(input.kind))
+    {
+        problems.push_back(input.name + ": other exports");
+    }
+    return problems;
+}
+
+/// tableProblems() of every input of the manifest.
+[[nodiscard]] std::vector<std::string> everyTablesProblems()
+{
+    std::vector<std::string> problems;
+    for (const GoldenRockSimInputEntry& input : rktManifestOrFail().inputs)
+    {
+        const std::vector<std::string> ofTable = tableProblems(input);
+        problems.insert(problems.end(), ofTable.begin(), ofTable.end());
+    }
+    return problems;
+}
+
+// Every table holds the exports of its kind (a design's export.rkt, the text rules' two trees),
+// each the file its size and SHA-256 record: JAXB's fragment, which ends with its last tag and
+// not with a line feed.
+TEST(RockSimExportGoldenTables, EveryTableHoldsItsExportsWithoutAFinalLineFeed)
+{
+    EXPECT_EQ(rktManifestOrFail().inputs.size(), 21U);
+    EXPECT_EQ(everyTablesProblems(), std::vector<std::string>{});
+}
+
+/// How the manifest's tool fixes are not kToolFixes in their order, each with a title (a marker's
+/// own), OpenRocket's lines and what the two programs write.
+[[nodiscard]] std::vector<std::string> toolFixProblems(const GoldenRockSimExportManifest& manifest)
+{
+    std::vector<std::string> problems;
+    if (manifest.toolFixes.size() != kToolFixes.size())
+    {
+        problems.push_back(std::format("{} tool fixes, expected {}", manifest.toolFixes.size(),
+                                       kToolFixes.size()));
+    }
+    for (std::size_t i = 0; i < std::min(manifest.toolFixes.size(), kToolFixes.size()); ++i)
+    {
+        const GoldenRockSimToolFix& fix      = manifest.toolFixes[i];
+        const ExpectedToolFix&      expected = kToolFixes.at(i);
+        if (fix.id != expected.id || fix.bug != expected.bug)
+        {
+            problems.push_back(std::format(R"(fix {}: {} of "{}", expected {} of "{}")", i + 1,
+                                           fix.id, fix.bug, expected.id, expected.bug));
+        }
+        // A defect without a number is named by its marker, which ends with its title.
+        if (expected.bug != "183" && !fix.bug.ends_with(": " + fix.title))
+        {
+            problems.push_back(fix.id + ": the marker does not end with the title");
+        }
+        if (fix.title.empty() || fix.source.empty() || fix.java.empty() || fix.qtrocket.empty())
+        {
+            problems.push_back(fix.id + ": no title, source, java or qtrocket");
+        }
+    }
+    return problems;
+}
+
+// The six fixes by their switch and their OpenRocket bug: 183 by its number, the five without a
+// number yet by their marker, which ends with the defect's title.
+TEST(RockSimExportGoldenTables, TheToolFixesAreTheSixByIdAndBug)
+{
+    EXPECT_EQ(toolFixProblems(rktManifestOrFail()), std::vector<std::string>{});
+}
+
+/// "<input>/<file>" of every export of the inputs @p inputs, in their order.
+[[nodiscard]] std::vector<std::string> exportLabelsOf(const std::vector<std::string>& inputs)
+{
+    std::vector<std::string> labels;
+    for (const std::string& input : inputs)
+    {
+        for (const std::string& file : exportFilesOf(kindOfInput(input)))
+        {
+            labels.push_back(std::format("{}/{}", input, file));
+        }
+    }
+    return labels;
+}
+
+/// The exports the fix @p id changes, or none after reporting that the manifest has no such fix.
+[[nodiscard]] std::vector<std::string> changesOfFix(std::string_view id)
+{
+    const GoldenRockSimToolFix* const fix = rktManifestOrFail().findToolFix(id);
+    if (fix == nullptr)
+    {
+        ADD_FAILURE() << "no tool fix " << id;
+        return {};
+    }
+    return fix->changes;
+}
+
+/// Whether the fix @p id changes the export.rkt of @p input.
+[[nodiscard]] bool fixChangesDesign(std::string_view id, std::string_view input)
+{
+    const std::vector<std::string> changes = changesOfFix(id);
+    return std::ranges::find(changes, std::format("{}/export.rkt", input)) != changes.end();
+}
+
+/// The changes of the manifest's fixes that are no export of an input, or that a fix lists out of
+/// the inputs' order or twice.
+[[nodiscard]] std::vector<std::string> changeProblems(const GoldenRockSimExportManifest& manifest)
+{
+    const std::vector<std::string> labels = exportLabelsOf(everyInput());
+    std::vector<std::string>       problems;
+    for (const GoldenRockSimToolFix& fix : manifest.toolFixes)
+    {
+        std::ptrdiff_t last = -1;
+        for (const std::string& change : fix.changes)
+        {
+            const auto found = std::ranges::find(labels, change);
+            if (found == labels.end() || found - labels.begin() <= last)
+            {
+                problems.push_back(std::format("{}: {}", fix.id, change));
+                continue;
+            }
+            last = found - labels.begin();
+        }
+        if (fix.changes.empty())
+        {
+            problems.push_back(fix.id + ": changes no export");
+        }
+    }
+    return problems;
+}
+
+// Each fix changes at least one export, and what it lists are exports of the inputs, in their
+// order.
+TEST(RockSimExportGoldenTables, EveryToolFixChangesExportsOfTheInputs)
+{
+    EXPECT_EQ(changeProblems(rktManifestOrFail()), std::vector<std::string>{});
+}
+
+// The computed CG is in every design's export (bug 183): its fix changes all twenty and neither
+// tree of the text rules, which are made without RockSimSaver.
+TEST(RockSimExportGoldenTables, TheStageCgFixChangesEveryDesign)
+{
+    EXPECT_EQ(changesOfFix("stage-cg"), exportLabelsOf(designInputs()));
+    EXPECT_EQ(changesOfFix("stage-cg").size(), 20U);
+}
+
+// No name of a design holds a character XML 1.0 forbids (OpenRocket's own loader would not have
+// read one from design.ork): only the text rules' texts.rkt shows the fix.
+TEST(RockSimExportGoldenTables, TheForbiddenCharactersFixChangesOnlyTheTextRules)
+{
+    EXPECT_EQ(changesOfFix("forbidden-characters"),
+              std::vector<std::string>{"text-rules/texts.rkt"});
+}
+
+// The synthetic designs show the fixes they were made for: four stages, mass components at every
+// axial method, a shock cord and a streamer.
+TEST(RockSimExportGoldenTables, TheSyntheticDesignsShowTheOtherFixes)
+{
+    EXPECT_EQ(changesOfFix("stage-count"),
+              std::vector<std::string>{"synthetic-airframe/export.rkt"});
+    EXPECT_TRUE(fixChangesDesign("mass-object-location-mode", "synthetic-attachments"));
+    EXPECT_TRUE(fixChangesDesign("shock-cord", "synthetic-attachments"));
+    EXPECT_TRUE(fixChangesDesign("shock-cord", "example-a-simple-model-rocket"));
+    EXPECT_TRUE(fixChangesDesign("streamer-length", "synthetic-attachments"));
+    EXPECT_TRUE(fixChangesDesign("streamer-length", "synthetic-simulations"));
+}
+
+// hand-made.rkt is OpenRocket's own text, byte for byte; texts.rkt is OpenRocket's without the
+// five forbidden characters of its names: U+0000, U+0001 and U+001F, one byte each, U+FFFE and
+// U+FFFF, three each.
+TEST(RockSimExportGoldenTables, TheTextRulesAreOpenRocketsTextWithoutTheForbiddenCharacters)
+{
+    const GoldenRockSimExportCase        golden   = rktCaseOrFail(kTextRules);
+    const GoldenRockSimExportFile* const handMade = golden.findExport("hand-made.rkt");
+    const GoldenRockSimExportFile* const texts    = golden.findExport("texts.rkt");
+    ASSERT_NE(handMade, nullptr);
+    ASSERT_NE(texts, nullptr);
+    EXPECT_EQ(handMade->digest, handMade->openRocketDigest);
+    EXPECT_EQ(texts->digest.size + 9, texts->openRocketDigest.size);
+    EXPECT_NE(texts->digest.sha256, texts->openRocketDigest.sha256);
+}
+
+/// The inputs of rockSimExportDesignCases(), in their order.
+[[nodiscard]] std::vector<std::string> designCaseInputs()
+{
+    std::vector<std::string> inputs;
+    for (const RockSimExportDesignCase& design : QtRocket::Test::rockSimExportDesignCases())
+    {
+        inputs.push_back(design.input);
+    }
+    return inputs;
+}
+
+/// What GoogleTest prints for @p design.
+[[nodiscard]] std::string printedCase(const RockSimExportDesignCase& design)
+{
+    std::ostringstream out;
+    PrintTo(design, &out);
+    return out.str();
+}
+
+// The cases of the export's golden tests: the twenty designs, without the text rules; a case
+// prints its input's name.
+TEST(RockSimExportGoldenTables, TheDesignCasesAreTheTwentyDesigns)
+{
+    EXPECT_EQ(designCaseInputs(), designInputs());
+    EXPECT_EQ(printedCase({.input = "synthetic-airframe"}), "synthetic-airframe");
+}
+
+/// Why the design of the synthetic input @p input does not load from its design.ork without a
+/// warning and settle into a rocket with a stage; empty when it does.
+[[nodiscard]] std::string syntheticDesignProblem(std::string_view input)
+{
+    const GoldenRockSimExportCase golden = rktCaseOrFail(input);
+    if (golden.kind != GoldenRockSimInputKind::SYNTHETIC)
+    {
+        return std::format("{}: not a synthetic design", input);
+    }
+    const QtRocket::Result<QtRocket::LoadedDocument> loaded =
+        QtRocket::Test::loadSettledGoldenRockSimExportDesign(golden);
+    if (!loaded)
+    {
+        return std::format("{}: {}", input, loaded.error().toString());
+    }
+    if (!loaded->warnings.empty())
+    {
+        return std::format("{}: {} warnings, the first: {}", input, loaded->warnings.size(),
+                           loaded->warnings.begin()->toString());
+    }
+    if (loaded->document->getRocket().getChildCount() == 0)
+    {
+        return std::format("{}: a rocket without a stage", input);
+    }
+    return {};
+}
+
+/// syntheticDesignProblem() of every synthetic design that has one.
+[[nodiscard]] std::vector<std::string> syntheticDesignProblems()
+{
+    std::vector<std::string> problems;
+    for (const std::string_view input : kSyntheticDesigns)
+    {
+        if (std::string problem = syntheticDesignProblem(input); !problem.empty())
+        {
+            problems.push_back(std::move(problem));
+        }
+    }
+    return problems;
+}
+
+// Each design.ork OpenRocket saved loads without a warning in the examples' environment and
+// settles.
+TEST(RockSimExportGoldenTables, EachSyntheticDesignLoadsAndSettles)
+{
+    EXPECT_EQ(syntheticDesignProblems(), std::vector<std::string>{});
+}
+
+// An example is loaded as the goldens load it, and settled; the text rules have no design.
+TEST(RockSimExportGoldenTables, AnExampleLoadsSettledAndTheTextRulesHaveNoDesign)
+{
+    const QtRocket::Result<QtRocket::LoadedDocument> example =
+        QtRocket::Test::loadSettledGoldenRockSimExportDesign(
+            rktCaseOrFail("example-a-simple-model-rocket"));
+    ASSERT_TRUE(example.has_value()) << example.error().toString();
+    EXPECT_EQ(example->document->getRocket().getName(), "A simple model rocket");
+
+    const QtRocket::Result<QtRocket::LoadedDocument> textRules =
+        QtRocket::Test::loadSettledGoldenRockSimExportDesign(rktCaseOrFail(kTextRules));
+    ASSERT_FALSE(textRules.has_value());
+    EXPECT_EQ(textRules.error().code, QtRocket::ErrorCode::NOT_FOUND);
+}
+
+// An input the manifest does not list is not found.
+TEST(RockSimExportGoldenTables, AnUnknownInputIsNotFound)
+{
+    const QtRocket::Result<GoldenRockSimExportCase> golden =
+        QtRocket::Test::loadGoldenRockSimExportCase("example-no-such-design");
+    ASSERT_FALSE(golden.has_value());
+    EXPECT_EQ(golden.error().code, QtRocket::ErrorCode::NOT_FOUND);
+}
+
+// ============================================================================== the comparison
+
+/// rockSimTextDifferences() of @p actual against @p expected with the goldens' tolerances.
+[[nodiscard]] std::vector<std::string> differencesOf(std::string_view actual,
+                                                     std::string_view expected)
+{
+    return QtRocket::Test::rockSimTextDifferences(actual, expected);
+}
+
+/// The number of differences rockSimTextDifferences() reports for @p actual against @p expected.
+[[nodiscard]] std::size_t differenceCount(std::string_view actual, std::string_view expected)
+{
+    return differencesOf(actual, expected).size();
+}
+
+/// One line: the element @p name with the text @p text, at one level.
+[[nodiscard]] std::string elementLine(std::string_view name, std::string_view text)
+{
+    return std::format("    <{}>{}</{}>", name, text, name);
+}
+
+/// Whether the text @p actual of an element @p name is reported against @p expected.
+[[nodiscard]] bool isReported(std::string_view name, std::string_view actual,
+                              std::string_view expected)
+{
+    return differenceCount(elementLine(name, actual), elementLine(name, expected)) == 1;
+}
+
+/// Whether the text @p actual of an element @p name agrees with @p expected.
+[[nodiscard]] bool agrees(std::string_view name, std::string_view actual, std::string_view expected)
+{
+    return differenceCount(elementLine(name, actual), elementLine(name, expected)) == 0;
+}
+
+/// The exports of the goldens that differ from themselves.
+[[nodiscard]] std::vector<std::string> exportsThatDifferFromThemselves()
+{
+    std::vector<std::string> differing;
+    for (const GoldenRockSimInputEntry& input : rktManifestOrFail().inputs)
+    {
+        for (const GoldenRockSimExportFile& exported : rktCaseOrFail(input.name).exports)
+        {
+            if (exported.text.empty() || differenceCount(exported.text, exported.text) != 0)
+            {
+                differing.push_back(std::format("{}/{}", input.name, exported.file));
+            }
+        }
+    }
+    return differing;
+}
+
+TEST(RockSimExportGoldenText, EqualTextsDoNotDiffer)
+{
+    EXPECT_EQ(differenceCount("", ""), 0U);
+    EXPECT_EQ(differenceCount("<A/>", "<A/>"), 0U);
+    EXPECT_EQ(exportsThatDifferFromThemselves(), std::vector<std::string>{});
+}
+
+// A double agrees within 1e-9 of the expected one's magnitude: 5e-10 off does, 2e-9 off does not,
+// either way.
+TEST(RockSimExportGoldenText, ADoubleAgreesWithinTheRelativeTolerance)
+{
+    EXPECT_TRUE(agrees("KnownCG", "103.87720099084208", "103.87720099084208"));
+    EXPECT_TRUE(agrees("KnownCG", "103.87720104278068", "103.87720099084208"));
+    EXPECT_TRUE(agrees("KnownCG", "103.87720093890348", "103.87720099084208"));
+    EXPECT_TRUE(isReported("KnownCG", "103.87720119859648", "103.87720099084208"));
+    EXPECT_TRUE(isReported("KnownCG", "103.87720078308767", "103.87720099084208"));
+    // The scientific notation, and a negative number.
+    EXPECT_TRUE(agrees("Len", "1.0000000005E7", "1.0E7"));
+    EXPECT_TRUE(isReported("Len", "1.000000002E7", "1.0E7"));
+    EXPECT_TRUE(agrees("RadialAngle", "-3.1415926551", "-3.141592653589793"));
+    EXPECT_TRUE(isReported("RadialAngle", "-3.14159266", "-3.141592653589793"));
+    EXPECT_TRUE(isReported("RadialAngle", "3.141592653589793", "-3.141592653589793"));
+    // Another notation of the same value agrees: the digits are compared by value.
+    EXPECT_TRUE(agrees("Len", "10000000.0", "1.0E7"));
+    EXPECT_TRUE(agrees("Len", "1.50", "1.5"));
+}
+
+// Below 1e-9 the absolute floor decides: a value that is zero but for rounding agrees with zero.
+TEST(RockSimExportGoldenText, ADoubleAgreesWithinTheAbsoluteFloor)
+{
+    EXPECT_TRUE(agrees("Xb", "5.0E-10", "0.0"));
+    EXPECT_TRUE(agrees("Xb", "0.0", "5.0E-10"));
+    EXPECT_TRUE(agrees("Xb", "-5.0E-10", "0.0"));
+    EXPECT_TRUE(agrees("Xb", "3.0E-12", "1.0E-12"));
+    EXPECT_TRUE(isReported("Xb", "2.0E-9", "0.0"));
+    EXPECT_TRUE(isReported("Xb", "0.0", "2.0E-9"));
+    EXPECT_TRUE(isReported("Density", "3.4E-4", "3.3E-4"));
+}
+
+// Two zeros agree only with the same sign: RockSim's Xb of a part at the bottom is "-0.0".
+TEST(RockSimExportGoldenText, ZerosAgreeOnlyWithTheSameSign)
+{
+    EXPECT_TRUE(agrees("Xb", "-0.0", "-0.0"));
+    EXPECT_TRUE(agrees("Xb", "0.0", "0.0"));
+    EXPECT_TRUE(isReported("Xb", "-0.0", "0.0"));
+    EXPECT_TRUE(isReported("Xb", "0.0", "-0.0"));
+    EXPECT_TRUE(isReported("PointList", "0.0,-0.0|", "0.0,0.0|"));
+}
+
+/// The elements of @p names in which "1.50" is not reported against "1.5".
+[[nodiscard]] std::vector<std::string> elementsComparedByValue(
+    const std::vector<std::string>& names)
+{
+    std::vector<std::string> byValue;
+    for (const std::string& name : names)
+    {
+        if (!isReported(name, "1.50", "1.5"))
+        {
+            byValue.push_back(name);
+        }
+    }
+    return byValue;
+}
+
+// A text of the design is compared exactly, whatever it looks like: a part named "1.50" is not
+// one named "1.5", and a simulation's name holds its motors' delays.
+TEST(RockSimExportGoldenText, ATextOfTheDesignIsComparedExactly)
+{
+    EXPECT_TRUE(isReported("Name", "1.50", "1.5"));
+    EXPECT_TRUE(isReported("SimulationName", "-0.30", "-0.3"));
+    EXPECT_TRUE(isReported("SimulationName", "[C6-0.5-0.30] ", "[C6-0.5-0.3] "));
+    EXPECT_EQ(elementsComparedByValue({"Name", "Material", "ShroudLineMaterial", "Comments",
+                                       "SimulationName", "EngineCode", "EngineMfg"}),
+              std::vector<std::string>{});
+    EXPECT_EQ(elementsComparedByValue({"Len", "KnownMass", "Names", "name"}),
+              (std::vector<std::string>{"Len", "KnownMass", "Names", "name"}));
+}
+
+TEST(RockSimExportGoldenText, AChangedTextIsReported)
+{
+    EXPECT_TRUE(isReported("Material", "Balsa", "Basswood"));
+    EXPECT_TRUE(isReported("Name", "Nose cone", "Nose Cone"));
+    EXPECT_TRUE(isReported("Name", "a &amp; b", "a & b"));
+    EXPECT_TRUE(isReported("Color", "rgb(0,0,240)", "rgb(0,0,241)"));
+    EXPECT_TRUE(isReported("Name", "", "x"));
+    // Another element, another indentation, another kind of tag: also around equal numbers.
+    EXPECT_EQ(differenceCount("    <Len>1.0</Len>", "    <Length>1.0</Length>"), 1U);
+    EXPECT_EQ(differenceCount("        <Len>1.0</Len>", "    <Len>1.0</Len>"), 1U);
+    EXPECT_EQ(differenceCount("        <Len>1.0000000001</Len>", "    <Len>1.0</Len>"), 1U);
+    EXPECT_EQ(differenceCount("    <Len>1.0</Len> ", "    <Len>1.0</Len>"), 1U);
+    EXPECT_EQ(differenceCount("    <AttachedParts/>", "    <AttachedParts></AttachedParts>"), 1U);
+    EXPECT_EQ(differenceCount("    <Len>1.0</Len>\r", "    <Len>1.0</Len>"), 1U);
+}
+
+// The same lines: one missing or one more is reported, with every line it moves.
+TEST(RockSimExportGoldenText, AMissingOrAnExtraLineIsReported)
+{
+    const std::string_view expected = "<A>\n    <B>1.0</B>\n    <C>2.0</C>\n</A>";
+    EXPECT_EQ(differenceCount(expected, expected), 0U);
+    EXPECT_EQ(differencesOf("<A>\n    <B>1.0</B>\n    <C>2.0</C>", expected),
+              std::vector<std::string>{"3 lines, expected 4"});
+    EXPECT_EQ(differencesOf("<A>\n    <B>1.0</B>\n    <C>2.0</C>\n</A>\n</A>", expected),
+              std::vector<std::string>{"5 lines, expected 4"});
+    EXPECT_EQ(differencesOf("<A>\n    <C>2.0</C>\n</A>", expected),
+              (std::vector<std::string>{"3 lines, expected 4",
+                                        R"(line 2: "<C>2.0</C>" where "<B>1.0</B>" is expected)",
+                                        R"(line 3: "</A>" where "<C>2.0</C>" is expected)"}));
+    EXPECT_EQ(differencesOf("", expected), std::vector<std::string>{"0 lines, expected 4"});
+    // An empty line is a line.
+    EXPECT_EQ(differenceCount("<A>\n\n</A>", "<A>\n</A>"), 2U);
+}
+
+// The same end: JAXB writes nothing after the last tag, and a final line feed is no line.
+TEST(RockSimExportGoldenText, AFinalLineFeedIsReported)
+{
+    const std::string_view expected = "<A>\n    <B>1.0</B>\n</A>";
+    EXPECT_EQ(differencesOf("<A>\n    <B>1.0</B>\n</A>\n", expected),
+              std::vector<std::string>{"the text ends with a line feed, expected none"});
+    EXPECT_EQ(differencesOf(expected, "<A>\n    <B>1.0</B>\n</A>\n"),
+              std::vector<std::string>{"the text ends without a line feed, expected one"});
+    EXPECT_EQ(differenceCount("<A>\n    <B>1.0</B>\n</A>\n", "<A>\n    <B>1.0</B>\n</A>\n"), 0U);
+}
+
+// Double.toString() always writes a decimal point: an int is no double, and neither is compared
+// by value with the other.
+TEST(RockSimExportGoldenText, AnIntegerWrittenAsADoubleIsReported)
+{
+    EXPECT_TRUE(isReported("SerialNo", "3.0", "3"));
+    EXPECT_TRUE(isReported("SerialNo", "3", "3.0"));
+    EXPECT_TRUE(isReported("StageCount", "4", "3"));
+    EXPECT_TRUE(isReported("Len", "1", "1.0"));
+    EXPECT_TRUE(isReported("Len", "1.", "1.0"));
+    EXPECT_TRUE(isReported("Len", ".5", "0.5"));
+    EXPECT_TRUE(isReported("Len", "1.0e7", "1.0E7"));
+    EXPECT_TRUE(isReported("Len", "1.0E+7", "1.0E7"));
+    EXPECT_TRUE(isReported("Len", "+1.0", "1.0"));
+    EXPECT_TRUE(isReported("Len", " 1.0", "1.0"));
+    EXPECT_TRUE(isReported("Len", "1.0E", "1.0"));
+    EXPECT_TRUE(isReported("Len", "0x1.0p0", "1.0"));
+}
+
+// NaN, INF and -INF are compared as texts: each agrees only with itself.
+TEST(RockSimExportGoldenText, ANaNOrAnInfinityAgreesOnlyWithItself)
+{
+    EXPECT_TRUE(agrees("BaseDia", "NaN", "NaN"));
+    EXPECT_TRUE(agrees("BaseDia", "INF", "INF"));
+    EXPECT_TRUE(agrees("BaseDia", "-INF", "-INF"));
+    EXPECT_TRUE(isReported("BaseDia", "NaN", "1.0"));
+    EXPECT_TRUE(isReported("BaseDia", "1.0", "NaN"));
+    EXPECT_TRUE(isReported("BaseDia", "NaN", "0.0"));
+    EXPECT_TRUE(isReported("BaseDia", "INF", "-INF"));
+    EXPECT_TRUE(isReported("BaseDia", "INF", "NaN"));
+    EXPECT_TRUE(isReported("BaseDia", "INF", "1.7976931348623157E308"));
+    EXPECT_TRUE(isReported("BaseDia", "-INF", "-1.7976931348623157E308"));
+    // Java's own texts of the infinities are not JAXB's.
+    EXPECT_TRUE(isReported("BaseDia", "Infinity", "INF"));
+    EXPECT_TRUE(isReported("BaseDia", "-Infinity", "-INF"));
+    EXPECT_TRUE(isReported("PointList", "1.0,NaN|", "1.0,2.0|"));
+    EXPECT_TRUE(agrees("PointList", "1.0000000001,NaN|", "1.0,NaN|"));
+}
+
+// A PointList ("x,y|x,y|") and a wind table ("a,b,c") are compared number by number, with the same
+// separators and the same count.
+TEST(RockSimExportGoldenText, AListOfDoublesIsComparedNumberByNumber)
+{
+    const std::string_view points = "59.99999999999999,7.5|50.0,30.0|20.0,30.0|0.0,0.0|";
+    EXPECT_TRUE(agrees("PointList", "60.0,7.5|50.0,30.0|20.0,30.0|0.0,0.0|", points));
+    EXPECT_TRUE(agrees("PointList", "60.0,7.5|50.00000000001,30.0|20.0,30.0|0.0,0.0|", points));
+    EXPECT_TRUE(isReported("PointList", "60.1,7.5|50.0,30.0|20.0,30.0|0.0,0.0|", points));
+    EXPECT_TRUE(isReported("PointList", "60.0,7.5|50.0,30.0|20.0,30.1|0.0,0.0|", points));
+    // Another separator, a missing last bar, a point more or less.
+    EXPECT_TRUE(isReported("PointList", "60.0,7.5,50.0,30.0|20.0,30.0|0.0,0.0|", points));
+    EXPECT_TRUE(isReported("PointList", "60.0,7.5|50.0,30.0|20.0,30.0|0.0,0.0", points));
+    EXPECT_TRUE(isReported("PointList", "60.0,7.5|50.0,30.0|20.0,30.0|", points));
+    EXPECT_TRUE(isReported("PointList", "60.0,7.5|50.0,30.0|20.0,30.0|0.0,0.0|0.0,0.0|", points));
+    EXPECT_TRUE(isReported("PointList", "60.0,7.5|50.0,30.0|20.0,30.0|0.0,0.0||", points));
+    EXPECT_TRUE(isReported("PointList", "", points));
+
+    EXPECT_TRUE(agrees("LaunchWindSpeedTable", "3.0,9.000000001,0.0", "3.0,9.0,0.0"));
+    EXPECT_TRUE(isReported("LaunchWindSpeedTable", "3.0,9.1,0.0", "3.0,9.0,0.0"));
+    EXPECT_TRUE(isReported("LaunchWindSpeedTable", "3.0,9.0", "3.0,9.0,0.0"));
+    EXPECT_TRUE(isReported("LaunchWindSpeedTable", "3.0,9,0.0", "3.0,9.0,0.0"));
+    EXPECT_TRUE(isReported("LaunchWindSpeedTable", "3.0, 9.0,0.0", "3.0,9.0,0.0"));
+}
+
+// A difference names its line (from 1), the element and the two numbers, or shows the two lines
+// without their indentation.
+TEST(RockSimExportGoldenText, ADifferenceNamesItsLineAndWhatDiffers)
+{
+    EXPECT_EQ(
+        differencesOf("<A>\n    <Len>2.0</Len>\n</A>", "<A>\n    <Len>1.0</Len>\n</A>"),
+        std::vector<std::string>{"line 2 (<Len>): 2.0 where 1.0 is expected (number 1 of 1)"});
+    EXPECT_EQ(differencesOf(elementLine("PointList", "1.0,2.0|3.0,4.5|"),
+                            elementLine("PointList", "1.0,2.0|3.0,4.0|")),
+              std::vector<std::string>{
+                  "line 1 (<PointList>): 4.5 where 4.0 is expected (number 4 of 4)"});
+    EXPECT_EQ(differencesOf(elementLine("Name", "Nose"), elementLine("Name", "Tail")),
+              std::vector<std::string>{
+                  R"(line 1: "<Name>Nose</Name>" where "<Name>Tail</Name>" is expected)"});
+}
+
+/// @p count lines of an element Len with the numbers from @p first on.
+[[nodiscard]] std::string lengthLines(int count, int first)
+{
+    std::string text;
+    for (int i = 0; i < count; ++i)
+    {
+        text += std::format("{}<Len>{}.0</Len>", i == 0 ? "" : "\n", first + i);
+    }
+    return text;
+}
+
+// At most the asked number of differences is listed, then how many more there are.
+TEST(RockSimExportGoldenText, TheListOfDifferencesIsBounded)
+{
+    const std::string actual   = lengthLines(30, 100);
+    const std::string expected = lengthLines(30, 200);
+    EXPECT_EQ(differenceCount(actual, expected), 21U);
+    EXPECT_EQ(differencesOf(actual, expected).back(), "and 10 more");
+
+    const std::vector<std::string> five =
+        QtRocket::Test::rockSimTextDifferences(actual, expected, 1e-9, 1e-9, 5);
+    ASSERT_EQ(five.size(), 6U);
+    EXPECT_EQ(five.front(), "line 1 (<Len>): 100.0 where 200.0 is expected (number 1 of 1)");
+    EXPECT_EQ(five.back(), "and 25 more");
+    EXPECT_EQ(QtRocket::Test::rockSimTextDifferences(actual, expected, 1e-9, 1e-9, 30).size(), 30U);
+}
+
+// The tolerances are the caller's: a wider one lets more agree, none lets only equal values.
+TEST(RockSimExportGoldenText, TheTolerancesAreTheCallers)
+{
+    const std::string actual   = elementLine("Len", "100.001");
+    const std::string expected = elementLine("Len", "100.0");
+    EXPECT_EQ(QtRocket::Test::rockSimTextDifferences(actual, expected).size(), 1U);
+    EXPECT_EQ(QtRocket::Test::rockSimTextDifferences(actual, expected, 1e-4).size(), 0U);
+    EXPECT_EQ(QtRocket::Test::rockSimTextDifferences(actual, expected, 0.0, 0.01).size(), 0U);
+    EXPECT_EQ(QtRocket::Test::rockSimTextDifferences(actual, expected, 0.0, 0.0).size(), 1U);
+    EXPECT_EQ(
+        QtRocket::Test::rockSimTextDifferences(elementLine("Len", "100.00"), expected, 0.0, 0.0)
+            .size(),
+        0U);
+}
+
+/// @p text with the first occurrence of @p from replaced by @p to.
+[[nodiscard]] std::string replacedOnce(std::string text, std::string_view from, std::string_view to)
+{
+    const std::size_t position = text.find(from);
+    EXPECT_NE(position, std::string::npos) << from;
+    if (position != std::string::npos)
+    {
+        text.replace(position, from.size(), to);
+    }
+    return text;
+}
+
+/// The number of differences of @p golden with its first @p from replaced by @p to, against
+/// @p golden.
+[[nodiscard]] std::size_t mutationCount(const std::string& golden, std::string_view from,
+                                        std::string_view to)
+{
+    return differenceCount(replacedOnce(golden, from, to), golden);
+}
+
+// The comparison of a design's export reports what differs and nothing within the tolerance: the
+// export of the attachments against itself changed once at a time.
+TEST(RockSimExportGoldenText, EveryChangeOfAnExportIsReportedAndNothingWithinTheTolerance)
+{
+    const std::string golden = exportTextOrFail("synthetic-attachments", "export.rkt");
+    ASSERT_FALSE(golden.empty());
+
+    EXPECT_EQ(differenceCount(golden, golden), 0U);
+    // A double: its last bits, then more than the tolerance; a negative zero.
+    EXPECT_EQ(mutationCount(golden, ">-3.141592653589793<", ">-3.1415926535897936<"), 0U);
+    EXPECT_EQ(mutationCount(golden, ">-3.141592653589793<", ">-3.141592654<"), 0U);
+    EXPECT_EQ(mutationCount(golden, ">-3.141592653589793<", ">-3.1415927<"), 1U);
+    EXPECT_EQ(mutationCount(golden, ">-3.141592653589793<", ">3.141592653589793<"), 1U);
+    EXPECT_EQ(mutationCount(golden, "<Density>3.3E-4<", "<Density>3.30000000001E-4<"), 0U);
+    EXPECT_EQ(mutationCount(golden, "<Density>3.3E-4<", "<Density>3.4E-4<"), 1U);
+    EXPECT_EQ(mutationCount(golden, "<Xb>-0.0</Xb>", "<Xb>0.0</Xb>"), 1U);
+    // A list of doubles.
+    EXPECT_EQ(mutationCount(golden, ">59.99999999999999,7.5|", ">60.0,7.5|"), 0U);
+    EXPECT_EQ(mutationCount(golden, ">59.99999999999999,7.5|", ">59.0,7.5|"), 1U);
+    EXPECT_EQ(mutationCount(golden, ">59.99999999999999,7.5|", ">59.99999999999999,7.5,"), 1U);
+    // An int and the texts exactly.
+    EXPECT_EQ(mutationCount(golden, "<LastSerialNumber>50<", "<LastSerialNumber>50.0<"), 1U);
+    EXPECT_EQ(mutationCount(golden, "<LastSerialNumber>50<", "<LastSerialNumber>51<"), 1U);
+    EXPECT_EQ(mutationCount(golden, "Nose bulkhead", "Nose Bulkhead"), 1U);
+    EXPECT_EQ(mutationCount(golden, R"(("birch"))", "(&quot;birch&quot;)"), 1U);
+    EXPECT_EQ(mutationCount(golden, "Kevlar thread &lt;138&gt;", "Kevlar thread &lt;138.0&gt;"),
+              1U);
+    EXPECT_EQ(mutationCount(golden, "<AttachedParts/>", "<AttachedParts></AttachedParts>"), 1U);
+    EXPECT_EQ(mutationCount(golden, "    <FileVersion>", "<FileVersion>"), 1U);
+    // A line more or less, and the end.
+    EXPECT_EQ(mutationCount(golden, "\n</RockSimDocument>", ""), 1U);
+    EXPECT_EQ(differenceCount(golden + "\n", golden), 1U);
+    EXPECT_EQ(differenceCount(golden + "\n</RockSimDocument>", golden), 1U);
+    EXPECT_GT(mutationCount(golden, "            <UseKnownMass>0</UseKnownMass>\n", ""), 1U);
+}
+
+// The same on the export of the simulations: the names of the simulations and of the motors are
+// texts, the wind tables lists of doubles.
+TEST(RockSimExportGoldenText, EveryChangeOfASimulationIsReportedAndNothingWithinTheTolerance)
+{
+    const std::string golden = exportTextOrFail("synthetic-simulations", "export.rkt");
+    ASSERT_FALSE(golden.empty());
+
+    EXPECT_EQ(differenceCount(golden, golden), 0U);
+    EXPECT_EQ(mutationCount(golden, "[C6-0.5-0.30, ", "[C6-0.5-0.3, "), 1U);
+    EXPECT_EQ(mutationCount(golden, "<EngineCode>D12<", "<EngineCode>D12.0<"), 1U);
+    EXPECT_EQ(mutationCount(golden, "<EngineMfg>Estes<", "<EngineMfg>estes<"), 1U);
+    EXPECT_EQ(mutationCount(golden, "<Comments>Defaults<", "<Comments>defaults<"), 1U);
+    EXPECT_EQ(mutationCount(golden, "Table>3.0,9.0,0.0,", "Table>3.0,9.000000001,0.0,"), 0U);
+    EXPECT_EQ(mutationCount(golden, "Table>3.0,9.0,0.0,", "Table>3.0,9.5,0.0,"), 1U);
+    EXPECT_EQ(mutationCount(golden, "Table>3.0,9.0,0.0,", "Table>3.0,9.0,-0.0,"), 1U);
+    EXPECT_EQ(mutationCount(golden, "Table>3.0,9.0,0.0,", "Table>3.0,9.0,"), 1U);
+    EXPECT_EQ(mutationCount(golden, ">0.08726646259971647<", ">0.08726646259971648<"), 0U);
+    EXPECT_EQ(mutationCount(golden, ">0.08726646259971647<", ">0.0872665<"), 1U);
+    EXPECT_EQ(mutationCount(golden, ">712.5585985689613<", ">712.5585985<"), 0U);
+    EXPECT_EQ(mutationCount(golden, ">712.5585985689613<", ">712.55<"), 1U);
+}
+
+}  // namespace

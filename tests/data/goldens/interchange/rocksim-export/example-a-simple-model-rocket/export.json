@@ -1,0 +1,29 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "example-a-simple-model-rocket",
+ "kind": "example",
+ "description": null,
+ "source": "data/examples/A simple model rocket.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":37740,"sha256":"de9bc8407ad5e45308481131abc930f9668f3806b6d11aaa24d5af5e44c7d932","openRocket":{"size":37731,"sha256":"273f1da7813ca94c3fc528af3ef336c22976ec7e20c2f7308f90bf2a0002094c"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"A simple model rocket"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Parachute"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ShockCord","name":"Shock cord"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Wadding"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch lug"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine block"}
+ ]
+}

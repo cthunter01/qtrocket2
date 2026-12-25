@@ -1,0 +1,36 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "example-airstart-timing",
+ "kind": "example",
+ "description": null,
+ "source": "data/examples/Airstart timing.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":64340,"sha256":"4bc90f8494199a2641895533a6cddd5409a318781fad87fe132e62f97bc1a231","openRocket":{"size":64354,"sha256":"11119d17e9822521e713fe0078bb9ef8b085d80453613b9b0d24d1a79248c6af"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Airstart timing"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Mass component"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Elliptical 16-Gore 96\" Parachute"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"AV Bay"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube coupler"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Bulkhead","name":"Bulkhead"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Bulkhead","name":"Bulkhead"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"electronics"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Elliptical 12-Gore 18\" Parachute"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"54mm center"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"38mm airstart #1"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"38mm airstart #2"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"38mm airstart #3"}
+ ]
+}

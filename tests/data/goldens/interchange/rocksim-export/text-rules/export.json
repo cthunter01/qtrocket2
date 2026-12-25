@@ -1,0 +1,43 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "text-rules",
+ "kind": "text-rules",
+ "description": "two trees of the export's data transfer objects made by hand, marshalled as RockSimSaver marshals a document's: the layout and defaults of a nearly empty tree, and how JAXB writes texts (quotes, tab, line feed, carriage return, & < >, ]]>, outer blanks, an empty and a null text, non-ASCII characters, U+007F, U+0085 and the characters XML 1.0 forbids, which QtRocket's fix removes) and doubles (zeros, the bounds of the plain notation, the smallest, NaN and the infinities)",
+ "source": null,
+ "exports": [
+  {"file":"hand-made.rkt","description":"the tree of RockSimDocumentDTOTest.testDTO() (a design named Test whose first stage holds a nose cone with a base diameter of 10 and a calculated CG of 1.3) after BasePartDTO.resetCurrentSerialNumber(): the fields of a part and of a design at Java's defaults, the empty stages and the absent simulation list","size":2673,"sha256":"db69e47359f3303252585fed045a1b79e710b088bb7cf2c6f79f654b81fdab43","openRocket":{"size":2673,"sha256":"db69e47359f3303252585fed045a1b79e710b088bb7cf2c6f79f654b81fdab43"}},
+  {"file":"texts.rkt","description":"a design whose first stage holds a nose cone per rule, the rule's text as its name and the rule's double as its base diameter; the design's own name and a material show that the rules are every text's","size":26874,"sha256":"c864e4176fe7d5be222bbc9bd086fc0b7ad4dba5dd486a29885571fad7e2f811","openRocket":{"size":26883,"sha256":"60af2b0c7cd65daef63fc6e5339af9c65463d4c51cc021ef279012b189ea2e8b"}}
+ ],
+ "reimports": [
+  {"file":"hand-made.rkt","loads":true,"error":null,"warnings":[]},
+  {"file":"texts.rkt","loads":true,"error":null,"warnings":["Could not convert BaseDia value of INF.  It is expected to be a number.","Could not convert BaseDia value of -INF.  It is expected to be a number."]}
+ ],
+ "reimportComponents": [
+  {"file":"hand-made.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Test"},
+  {"file":"hand-made.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"hand-made.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone"},
+  {"file":"texts.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Texts & <doubles> \"as JAXB writes them\""},
+  {"file":"texts.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Plain"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"\"double\" and 'single' quotes"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"a tab\u0009inside"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"a line\nfeed"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"a carriage\u000dreturn and a pair\u000d\nof both"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"fish & chips <b>bold</b> a > b"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"the end of a CDATA section ]]> in a text"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"  outer blanks  "},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"caf\u00e9"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"rocket \ud83d\ude80"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"delete\u007fd"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"next\u0085line"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"start of headingremoved"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"unit separatorremoved"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"noncharacter FFFEremoved"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"noncharacter FFFFremoved"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"nulremoved"},
+  {"file":"texts.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"an entity &amp; a reference &#65; stay texts"}
+ ]
+}

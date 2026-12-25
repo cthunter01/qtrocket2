@@ -1,0 +1,44 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "example-pods-airframes-and-winglets",
+ "kind": "example",
+ "description": null,
+ "source": "data/examples/Pods--airframes and winglets.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":68945,"sha256":"8d97f3fcaded14d477cd1cdf5846d98e268a12385d9dce7668b6c454e7b37a25","openRocket":{"size":68900,"sha256":"d8f497ccd0364b249cd4baabcd68f0c6a0b0505815faf334832f390f5f315079"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Pods--airframes and winglets"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Mass Component"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.FreeformFinSet","name":"Cockpit"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Airframe"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Parachute kit, plastic, 12 in., PN 2263"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ShockCord","name":"Shock Cord"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch Lug"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.FreeformFinSet","name":"Wings"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.PodSet","name":"Wing pods #1"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Pod nose"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Pod body"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.Transition","name":"Pod tail"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.PodSet","name":"Wing pods #2"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Pod nose"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Pod body"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.Transition","name":"Pod tail"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Vertical stabilizer"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.PodSet","name":"Horizontal stab pod"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"(phantom body)"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Horizontal stabilizer"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Left ventral fin"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Right ventral fin"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"18mm Motor mount"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Forward centering ring"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Aft centering ring"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine Block"}
+ ]
+}

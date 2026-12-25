@@ -1,0 +1,40 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "example-pods-powered-with-recovery-deployment",
+ "kind": "example",
+ "description": null,
+ "source": "data/examples/Pods--powered with recovery deployment.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":50097,"sha256":"4d68db416a762cded890088d42096db2ded9808d36003509cced7bba75e802d2","openRocket":{"size":50111,"sha256":"739fef6865d0e49bc065c393c06be6ff0d69b8b8ed861f8d7fea124dec24afdf"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Pods With Recovery"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body Tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.PodSet","name":"Pod Set #1"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body Tube"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.Streamer","name":"Streamer"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.PodSet","name":"Pod Set #2"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body Tube"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.Streamer","name":"Streamer"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch Lug"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube"}
+ ]
+}

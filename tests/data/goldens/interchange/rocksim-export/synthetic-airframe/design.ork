@@ -1,0 +1,341 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>Airframe: &lt;four&gt; stages &amp; &quot;shapes&quot;</name>
+    <id>442a09ed-0d21-4f39-ab54-5300fa63c452</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Sustainer</name>
+        <id>11634a4a-8de2-4bd9-8267-313b448b1ed8</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Ogive nose, shoulder</name>
+            <id>ca913822-5f5e-4cc6-83ad-bedec293c86d</id>
+            <finish>polished</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.12</length>
+            <thickness>0.002</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>0.0</shapeparameter>
+            <aftradius>0.025</aftradius>
+            <aftshoulderradius>0.0235</aftshoulderradius>
+            <aftshoulderlength>0.03</aftshoulderlength>
+            <aftshoulderthickness>0.002</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Payload tube, café</name>
+            <id>c0695c75-012e-4c38-b65b-27029dc38e1f</id>
+            <overridemass>0.08</overridemass>
+            <overridesubcomponentsmass>false</overridesubcomponentsmass>
+            <finish>smooth</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.2</length>
+            <thickness>0.001</thickness>
+            <radius>0.025</radius>
+          </bodytube>
+
+          <transition>
+            <name>Transition &lt;fore &amp; aft shoulders&gt;</name>
+            <id>0d7c5250-af42-49c1-866d-7f6f9500293a</id>
+            <overridecg>0.03</overridecg>
+            <overridesubcomponentscg>false</overridesubcomponentscg>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.06</length>
+            <thickness>0.0015</thickness>
+            <shape>conical</shape>
+            <foreradius>0.025</foreradius>
+            <aftradius>0.033</aftradius>
+            <foreshoulderradius>0.024</foreshoulderradius>
+            <foreshoulderlength>0.02</foreshoulderlength>
+            <foreshoulderthickness>0.001</foreshoulderthickness>
+            <foreshouldercapped>true</foreshouldercapped>
+            <aftshoulderradius>0.032</aftshoulderradius>
+            <aftshoulderlength>0.025</aftshoulderlength>
+            <aftshoulderthickness>0.0012</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+          </transition>
+
+          <bodytube>
+            <name>Motor tube &#39;mount&#39;</name>
+            <id>d66381e0-60d6-498f-a37c-b5a9132c9458</id>
+            <overridemass>0.12</overridemass>
+            <overridesubcomponentsmass>false</overridesubcomponentsmass>
+            <overridecg>0.14</overridecg>
+            <overridesubcomponentscg>false</overridesubcomponentscg>
+            <finish>unfinished</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.3</length>
+            <thickness>0.0015</thickness>
+            <radius>0.033</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.003</overhang>
+            </motormount>
+          </bodytube>
+
+          <nosecone>
+            <name>Parabolic cone</name>
+            <id>cff24fa6-f5f7-4bfe-a920-08247fac9c8f</id>
+            <finish>rough</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.07</length>
+            <thickness>0.002</thickness>
+            <shape>parabolic</shape>
+            <shapeparameter>0.7</shapeparameter>
+            <aftradius>0.033</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Body Tube</name>
+            <id>0322f3e7-b026-456d-8162-657dcfb77761</id>
+            <finish>roughunfinished</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.1</length>
+            <thickness>0.001</thickness>
+            <radius>0.033</radius>
+          </bodytube>
+        </subcomponents>
+      </stage>
+
+      <stage>
+        <name>Second</name>
+        <id>d5ca233b-e2b0-4b27-87bf-ad4660330e6b</id>
+        <overridemass>0.25</overridemass>
+        <overridesubcomponentsmass>false</overridesubcomponentsmass>
+        <overridecg>0.11</overridecg>
+        <overridesubcomponentscg>false</overridesubcomponentscg>
+        <separationevent>ejection</separationevent>
+        <separationaltitude>200.0</separationaltitude>
+        <separationdelay>0.0</separationdelay>
+
+        <subcomponents>
+          <nosecone>
+            <name>Solid cone 中文</name>
+            <id>416c88c2-e8c9-4a6a-adba-4a1e083d75b3</id>
+            <finish>optimum</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>filled</thickness>
+            <shape>conical</shape>
+            <aftradius>0.033</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Second tube</name>
+            <id>67809f05-578b-4d26-9e1d-23486bb13d89</id>
+            <color red="255" green="128" blue="0" alpha="64"/>
+            <finish>finishpolished</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.25</length>
+            <thickness>0.001</thickness>
+            <radius>0.033</radius>
+          </bodytube>
+
+          <transition>
+            <name>Power transition</name>
+            <id>4a26bb4b-7655-4c52-a63a-f54c8e4305da</id>
+            <appearance>
+              <paint red="10" green="200" blue="30" alpha="128"/>
+              <shine>0.4</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <finish>mirror</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.07</length>
+            <thickness>0.0015</thickness>
+            <shape>power</shape>
+            <shapeclipped>true</shapeclipped>
+            <shapeparameter>0.5</shapeparameter>
+            <foreradius>0.033</foreradius>
+            <aftradius>0.04</aftradius>
+            <foreshoulderradius>0.032</foreshoulderradius>
+            <foreshoulderlength>0.015</foreshoulderlength>
+            <foreshoulderthickness>0.001</foreshoulderthickness>
+            <foreshouldercapped>true</foreshouldercapped>
+            <aftshoulderradius>0.039</aftshoulderradius>
+            <aftshoulderlength>0.02</aftshoulderlength>
+            <aftshoulderthickness>0.001</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+          </transition>
+
+          <bodytube>
+            <name>Second aft tube</name>
+            <id>d4236754-ec42-4b65-90ee-c129a9f948b4</id>
+            <finish>normal</finish>
+            <material type="bulk" density="950.0" shearModulus="0.0" group="Custom">RS: Phenolic &amp; paper</material>
+            <length>0.15</length>
+            <thickness>0.002</thickness>
+            <radius>0.04</radius>
+          </bodytube>
+        </subcomponents>
+      </stage>
+
+      <stage>
+        <name>Third</name>
+        <id>1d849ea5-baa3-4fb3-902e-79a540232203</id>
+        <overridecg>0.07</overridecg>
+        <overridesubcomponentscg>false</overridesubcomponentscg>
+        <separationevent>ejection</separationevent>
+        <separationaltitude>200.0</separationaltitude>
+        <separationdelay>0.0</separationdelay>
+
+        <subcomponents>
+          <nosecone>
+            <name>Power nose</name>
+            <id>ec55c672-6ab3-4d22-a354-c31a741c94bc</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.1</length>
+            <thickness>0.002</thickness>
+            <shape>power</shape>
+            <shapeclipped>false</shapeclipped>
+            <shapeparameter>0.5</shapeparameter>
+            <aftradius>0.04</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Third tube</name>
+            <id>7d4eb71a-88fe-4e80-b48c-d0639672a26e</id>
+            <appearance>
+              <paint red="250" green="240" blue="230" alpha="255"/>
+              <shine>0.1</shine>
+              <opacityaffectstexture>false</opacityaffectstexture>
+            </appearance>
+            <color red="20" green="40" blue="60" alpha="200"/>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.2</length>
+            <thickness>0.002</thickness>
+            <radius>0.04</radius>
+          </bodytube>
+
+          <nosecone>
+            <name>Haack cone</name>
+            <id>8454782f-512b-450d-81fd-c940fc3dccea</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.09</length>
+            <thickness>0.002</thickness>
+            <shape>haack</shape>
+            <shapeclipped>false</shapeclipped>
+            <shapeparameter>0.33</shapeparameter>
+            <aftradius>0.04</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <transition>
+            <name>Ogive transition</name>
+            <id>7137e8f3-aa19-4459-bea0-160d18c5026c</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.05</length>
+            <thickness>0.0015</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>0.0</shapeparameter>
+            <foreradius>0.04</foreradius>
+            <aftradius>0.03</aftradius>
+            <foreshoulderradius>0.038</foreshoulderradius>
+            <foreshoulderlength>0.01</foreshoulderlength>
+            <foreshoulderthickness>0.0015</foreshoulderthickness>
+            <foreshouldercapped>true</foreshouldercapped>
+            <aftshoulderradius>0.028</aftshoulderradius>
+            <aftshoulderlength>0.012</aftshoulderlength>
+            <aftshoulderthickness>0.0015</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+          </transition>
+
+          <nosecone>
+            <name>Tail cone (flipped)</name>
+            <id>f616b5ca-538e-49b6-b9d9-5f8ec5bcfef5</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.05</length>
+            <thickness>0.002</thickness>
+            <shape>ellipsoid</shape>
+            <shapeclipped>false</shapeclipped>
+            <aftradius>0.03</aftradius>
+            <aftshoulderradius>0.028</aftshoulderradius>
+            <aftshoulderlength>0.015</aftshoulderlength>
+            <aftshoulderthickness>0.002</aftshoulderthickness>
+            <aftshouldercapped>true</aftshouldercapped>
+            <isflipped>true</isflipped>
+          </nosecone>
+        </subcomponents>
+      </stage>
+
+      <stage>
+        <name>Fourth</name>
+        <id>c63ee48a-5cdd-47d5-be45-6028e4b93867</id>
+        <separationevent>ejection</separationevent>
+        <separationaltitude>200.0</separationaltitude>
+        <separationdelay>0.0</separationdelay>
+
+        <subcomponents>
+          <nosecone>
+            <name>Fourth nose</name>
+            <id>9e7a1569-d747-4c7d-bc56-497c27a8fe2d</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.06</length>
+            <thickness>0.002</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>0.0</shapeparameter>
+            <aftradius>0.03</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Fourth tube</name>
+            <id>8826d9bd-ce00-414e-a8a9-32082c5a693e</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.1</length>
+            <thickness>0.001</thickness>
+            <radius>0.03</radius>
+          </bodytube>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+  </docprefs>
+</openrocket>

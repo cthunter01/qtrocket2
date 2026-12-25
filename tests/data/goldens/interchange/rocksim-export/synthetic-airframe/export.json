@@ -1,0 +1,35 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "synthetic-airframe",
+ "kind": "synthetic",
+ "description": "four stages (the file holds three), the second with a mass and a CG override and the third with a CG override; nose cones of all six shapes (one filled, one with a shoulder, one flipped), transitions with both shoulders, a body tube as a motor mount with an overhang; parts with a mass override, a CG override and both, a line colour, a paint of alpha 128, a material with RockSim's prefix, every finish, and names with XML's special characters, quotes and non-ASCII letters (a name set empty is the component's own in OpenRocket)",
+ "source": "design.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":23459,"sha256":"10109466b6912784373c75ef5775f8d646a1d17f6f89687d88f6cc46d09b1ec3","openRocket":{"size":23473,"sha256":"b2dd7496c9a83c6c55b89dbeff43c7fcfc14c3f1c05d1f167ad89b4e9c1e4f1c"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Airframe: <four> stages & \"shapes\""},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Ogive nose, shoulder"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Payload tube, caf\u00e9"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.Transition","name":"Transition <fore & aft shoulders>"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Motor tube 'mount'"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Parabolic cone"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body Tube"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Solid cone \u4e2d\u6587"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Second tube"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.Transition","name":"Power transition"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Second aft tube"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Power nose"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Third tube"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Haack cone"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.Transition","name":"Ogive transition"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.Transition","name":"Tail cone (flipped)"}
+ ]
+}

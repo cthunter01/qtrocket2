@@ -1,0 +1,787 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>Attachments</name>
+    <id>3125a6bc-006f-4589-8339-96a007af046c</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Stage</name>
+        <id>717da3a8-f4cd-4a4b-a780-dc622aa9bd85</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose</name>
+            <id>d9656669-abdd-49c4-8972-aed8d9567e7a</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.15</length>
+            <thickness>0.002</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>0.0</shapeparameter>
+            <aftradius>0.03</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+
+            <subcomponents>
+              <bulkhead>
+                <name>Nose bulkhead</name>
+                <id>b7507719-246c-495f-8478-a12140b68e21</id>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.11</axialoffset>
+                <position type="top">0.11</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.003</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.02</outerradius>
+              </bulkhead>
+
+              <masscomponent>
+                <name>Nose weight</name>
+                <id>1d0f72af-ddd8-4b51-998f-e89dfc4b6c14</id>
+                <axialoffset method="top">0.06</axialoffset>
+                <position type="top">0.06</position>
+                <packedlength>0.03</packedlength>
+                <packedradius>0.01</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <mass>0.025</mass>
+                <masscomponenttype>masscomponent</masscomponenttype>
+              </masscomponent>
+
+              <parachute>
+                <name>Nose parachute</name>
+                <id>f8ef0daa-5148-401c-a4ce-5f864a6c1b83</id>
+                <axialoffset method="bottom">-0.01</axialoffset>
+                <position type="bottom">-0.01</position>
+                <packedlength>0.025</packedlength>
+                <packedradius>0.0125</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <cd>auto</cd>
+                <material type="surface" density="0.067" group="Fabrics">Ripstop nylon</material>
+                <deployevent>ejection</deployevent>
+                <deployaltitude>200.0</deployaltitude>
+                <deploydelay>0.0</deploydelay>
+                <diameter>0.25</diameter>
+                <linecount>6</linecount>
+                <linelength>auto</linelength>
+                <linematerial type="line" density="0.0018" group="Elastics">Elastic cord (round 2 mm, 1/16 in)</linematerial>
+              </parachute>
+            </subcomponents>
+          </nosecone>
+
+          <transition>
+            <name>Shroud</name>
+            <id>613ca023-c10b-4596-91ae-6cb56072e1c5</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.0015</thickness>
+            <shape>conical</shape>
+            <foreradius>0.03</foreradius>
+            <aftradius>0.04</aftradius>
+            <foreshoulderradius>0.0</foreshoulderradius>
+            <foreshoulderlength>0.0</foreshoulderlength>
+            <foreshoulderthickness>0.0</foreshoulderthickness>
+            <foreshouldercapped>false</foreshouldercapped>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+
+            <subcomponents>
+              <freeformfinset>
+                <name>Shroud fins</name>
+                <id>32a559f4-3741-4204-8dc3-f73f1a8a6026</id>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="top">0.01</axialoffset>
+                <position type="top">0.01</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <thickness>0.002</thickness>
+                <crosssection>square</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.02" y="0.03"/>
+                  <point x="0.05" y="0.03"/>
+                  <point x="0.05999999999999999" y="0.0075"/>
+                </finpoints>
+              </freeformfinset>
+
+              <innertube>
+                <name>Shroud inner tube</name>
+                <id>dc757465-c7ef-4f9c-bfdb-dbe0d9ef736e</id>
+                <axialoffset method="top">0.005</axialoffset>
+                <position type="top">0.005</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.07</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.012</outerradius>
+                <thickness>5.000000000000004E-4</thickness>
+                <clusterconfiguration>single</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+              </innertube>
+
+              <centeringring>
+                <name>Shroud ring</name>
+                <id>78a09284-1724-4bfe-b9be-716ea8cab517</id>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.002</axialoffset>
+                <position type="top">0.002</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.004</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.029</outerradius>
+                <innerradius>0.012</innerradius>
+              </centeringring>
+            </subcomponents>
+          </transition>
+
+          <bodytube>
+            <name>Airframe</name>
+            <id>1bf7e7f2-22d1-410a-aaf7-9e089f048659</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.6</length>
+            <thickness>0.001</thickness>
+            <radius>0.04</radius>
+
+            <subcomponents>
+              <innertube>
+                <name>Motor mount</name>
+                <id>6d26be38-3879-4559-9761-41898cc5fb4e</id>
+                <axialoffset method="bottom">0.0</axialoffset>
+                <position type="bottom">0.0</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.15</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.0125</outerradius>
+                <thickness>5.000000000000004E-4</thickness>
+                <clusterconfiguration>single</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>0.0</clusterrotation>
+                <motormount>
+                  <ignitionevent>automatic</ignitionevent>
+                  <ignitiondelay>0.0</ignitiondelay>
+                  <overhang>0.004</overhang>
+                </motormount>
+
+                <subcomponents>
+                  <engineblock>
+                    <name>Mount block</name>
+                    <id>7c45a528-48e3-408a-8a71-3818cf73a168</id>
+                    <axialoffset method="top">0.01</axialoffset>
+                    <position type="top">0.01</position>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.005</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>auto</outerradius>
+                    <thickness>0.0</thickness>
+                  </engineblock>
+
+                  <centeringring>
+                    <name>Ring in the mount</name>
+                    <id>cd0e7dbf-6160-4de7-8a66-e8e2845f75e1</id>
+                    <instancecount>1</instancecount>
+                    <instanceseparation>0.0</instanceseparation>
+                    <axialoffset method="bottom">-0.02</axialoffset>
+                    <position type="bottom">-0.02</position>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.003</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>auto</outerradius>
+                    <innerradius>auto</innerradius>
+                  </centeringring>
+                </subcomponents>
+              </innertube>
+
+              <innertube>
+                <name>Cluster</name>
+                <id>b416b08c-7665-48e6-8bd6-229ce77ba7e9</id>
+                <axialoffset method="top">0.25</axialoffset>
+                <position type="top">0.25</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.1</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>0.0065</outerradius>
+                <thickness>5.000000000000004E-4</thickness>
+                <clusterconfiguration>3-ring</clusterconfiguration>
+                <clusterscale>1.0</clusterscale>
+                <clusterrotation>29.999999999999996</clusterrotation>
+                <motormount>
+                  <ignitionevent>automatic</ignitionevent>
+                  <ignitiondelay>0.0</ignitiondelay>
+                  <overhang>0.002</overhang>
+                </motormount>
+
+                <subcomponents>
+                  <engineblock>
+                    <name>Cluster block</name>
+                    <id>e592bbf9-617d-42ee-a856-2308f4ca2e3e</id>
+                    <axialoffset method="top">0.005</axialoffset>
+                    <position type="top">0.005</position>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.004</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>auto</outerradius>
+                    <thickness>0.0</thickness>
+                  </engineblock>
+                </subcomponents>
+              </innertube>
+
+              <tubecoupler>
+                <name>Tube coupler 1</name>
+                <id>4a87b386-2ad7-4c09-8f24-06d84e5fd768</id>
+                <axialoffset method="top">0.03</axialoffset>
+                <position type="top">0.03</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.12</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>auto</outerradius>
+                <thickness>0.0</thickness>
+
+                <subcomponents>
+                  <innertube>
+                    <name>Inner Tube</name>
+                    <id>19a17016-a73c-42f1-a9fb-4d5bca7ced0c</id>
+                    <axialoffset method="top">0.01</axialoffset>
+                    <position type="top">0.01</position>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.07</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>0.0095</outerradius>
+                    <thickness>5.000000000000004E-4</thickness>
+                    <clusterconfiguration>single</clusterconfiguration>
+                    <clusterscale>1.0</clusterscale>
+                    <clusterrotation>0.0</clusterrotation>
+                  </innertube>
+
+                  <tubecoupler>
+                    <name>Tube Coupler 2</name>
+                    <id>5642396e-2b77-49c6-8401-ce15f55619db</id>
+                    <axialoffset method="bottom">-0.005</axialoffset>
+                    <position type="bottom">-0.005</position>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.06</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>auto</outerradius>
+                    <thickness>0.0</thickness>
+                  </tubecoupler>
+
+                  <centeringring>
+                    <name>Centering Ring</name>
+                    <id>d23107ee-7473-4613-a295-6a1107f8dcd1</id>
+                    <instancecount>1</instancecount>
+                    <instanceseparation>0.0</instanceseparation>
+                    <axialoffset method="middle">0.0</axialoffset>
+                    <position type="middle">0.0</position>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.002</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>auto</outerradius>
+                    <innerradius>auto</innerradius>
+                  </centeringring>
+
+                  <bulkhead>
+                    <name>Bulkhead</name>
+                    <id>ae6a126f-2360-4855-b379-00d0ff4416c0</id>
+                    <instancecount>1</instancecount>
+                    <instanceseparation>0.0</instanceseparation>
+                    <axialoffset method="bottom">0.0</axialoffset>
+                    <position type="bottom">0.0</position>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.002</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>auto</outerradius>
+                  </bulkhead>
+
+                  <engineblock>
+                    <name>Engine Block</name>
+                    <id>77f11293-dd96-4122-b78f-466a17f2e544</id>
+                    <axialoffset method="bottom">0.0</axialoffset>
+                    <position type="bottom">0.0</position>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.005</length>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <outerradius>auto</outerradius>
+                    <thickness>0.0</thickness>
+                  </engineblock>
+
+                  <parachute>
+                    <name>Parachute 1</name>
+                    <id>bdf547f7-4ee0-4b92-b06b-8a6c709037ed</id>
+                    <axialoffset method="top">0.0</axialoffset>
+                    <position type="top">0.0</position>
+                    <packedlength>0.025</packedlength>
+                    <packedradius>0.0125</packedradius>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <cd>auto</cd>
+                    <material type="surface" density="0.067" group="Fabrics">Ripstop nylon</material>
+                    <deployevent>ejection</deployevent>
+                    <deployaltitude>200.0</deployaltitude>
+                    <deploydelay>0.0</deploydelay>
+                    <diameter>0.3</diameter>
+                    <linecount>6</linecount>
+                    <linelength>auto</linelength>
+                    <linematerial type="line" density="0.0018" group="Elastics">Elastic cord (round 2 mm, 1/16 in)</linematerial>
+                  </parachute>
+
+                  <streamer>
+                    <name>Streamer</name>
+                    <id>e2f8d6ce-7174-4e1c-9986-bb7eed510a3b</id>
+                    <axialoffset method="top">0.04</axialoffset>
+                    <position type="top">0.04</position>
+                    <packedlength>0.025</packedlength>
+                    <packedradius>0.0125</packedradius>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <cd>auto</cd>
+                    <material type="surface" density="0.067" group="Fabrics">Ripstop nylon</material>
+                    <deployevent>ejection</deployevent>
+                    <deployaltitude>200.0</deployaltitude>
+                    <deploydelay>0.0</deploydelay>
+                    <striplength>0.5</striplength>
+                    <stripwidth>0.05</stripwidth>
+                  </streamer>
+
+                  <shockcord>
+                    <name>Shock Cord</name>
+                    <id>330ef6aa-0d3b-4d2f-964c-c03b5ea727c9</id>
+                    <axialoffset method="bottom">-0.01</axialoffset>
+                    <position type="bottom">-0.01</position>
+                    <packedlength>0.025</packedlength>
+                    <packedradius>0.0125</packedradius>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <cordlength>auto</cordlength>
+                    <material type="line" density="0.0018" group="Elastics">Elastic cord (round 2 mm, 1/16 in)</material>
+                  </shockcord>
+
+                  <masscomponent>
+                    <name>Mass Component</name>
+                    <id>3c88f1c2-8210-4d9b-ac7f-0f04e11c2359</id>
+                    <axialoffset method="middle">0.01</axialoffset>
+                    <position type="middle">0.01</position>
+                    <packedlength>0.025</packedlength>
+                    <packedradius>0.0125</packedradius>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <mass>0.0</mass>
+                    <masscomponenttype>masscomponent</masscomponenttype>
+                  </masscomponent>
+                </subcomponents>
+              </tubecoupler>
+
+              <tubecoupler>
+                <name>Tube Coupler 3</name>
+                <id>166c1c1c-88f4-4ab9-bc0b-0a1461181483</id>
+                <axialoffset method="middle">0.02</axialoffset>
+                <position type="middle">0.02</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.06</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>auto</outerradius>
+                <thickness>0.0</thickness>
+
+                <subcomponents>
+                  <parachute>
+                    <name>Parachute 2</name>
+                    <id>57a74eae-c512-413c-b29a-3b3884185111</id>
+                    <axialoffset method="top">0.0</axialoffset>
+                    <position type="top">0.0</position>
+                    <packedlength>0.025</packedlength>
+                    <packedradius>0.0125</packedradius>
+                    <radialposition>0.0</radialposition>
+                    <radialdirection>0.0</radialdirection>
+                    <cd>auto</cd>
+                    <material type="surface" density="0.067" group="Fabrics">Ripstop nylon</material>
+                    <deployevent>ejection</deployevent>
+                    <deployaltitude>200.0</deployaltitude>
+                    <deploydelay>0.0</deploydelay>
+                    <diameter>0.3</diameter>
+                    <linecount>6</linecount>
+                    <linelength>auto</linelength>
+                    <linematerial type="line" density="0.0018" group="Elastics">Elastic cord (round 2 mm, 1/16 in)</linematerial>
+                  </parachute>
+                </subcomponents>
+              </tubecoupler>
+
+              <centeringring>
+                <name>Fore ring</name>
+                <id>861d526d-a83a-41de-8826-c5782f5f182b</id>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="bottom">-0.14</axialoffset>
+                <position type="bottom">-0.14</position>
+                <material type="bulk" density="725.0" shearModulus="0.0" group="Custom">RS: Aircraft plywood (&quot;birch&quot;)</material>
+                <length>0.006</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>auto</outerradius>
+                <innerradius>0.0125</innerradius>
+              </centeringring>
+
+              <bulkhead>
+                <name>Airframe bulkhead</name>
+                <id>827b4a19-5ec5-4a08-8845-64d4c083dc99</id>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.02</axialoffset>
+                <position type="top">0.02</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.004</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>auto</outerradius>
+              </bulkhead>
+
+              <engineblock>
+                <name>Airframe block</name>
+                <id>13db6b43-3e32-4fa1-bbd2-483477a4fdf5</id>
+                <axialoffset method="absolute">0.6</axialoffset>
+                <position type="absolute">0.6</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.006</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>auto</outerradius>
+                <thickness>0.004</thickness>
+              </engineblock>
+
+              <launchlug>
+                <name>Lug</name>
+                <id>a25a0b18-c7d8-4e9f-8fdd-d389951a4c08</id>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.06</instanceseparation>
+                <angleoffset method="relative">45.0</angleoffset>
+                <radialdirection>45.0</radialdirection>
+                <axialoffset method="top">0.1</axialoffset>
+                <position type="top">0.1</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <radius>0.0035</radius>
+                <length>0.04</length>
+                <thickness>3.0E-4</thickness>
+              </launchlug>
+
+              <launchlug>
+                <name>Two lugs</name>
+                <id>0c3eded1-e35a-48ee-8665-44ea3f001567</id>
+                <instancecount>2</instancecount>
+                <instanceseparation>0.3</instanceseparation>
+                <angleoffset method="relative">-90.0</angleoffset>
+                <radialdirection>-90.0</radialdirection>
+                <axialoffset method="middle">0.0</axialoffset>
+                <position type="middle">0.0</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <radius>0.003</radius>
+                <length>0.02</length>
+                <thickness>4.0E-4</thickness>
+              </launchlug>
+
+              <railbutton>
+                <name>Rail buttons</name>
+                <id>b8c8c9fe-7077-46dd-b097-fcbda7b0d688</id>
+                <instancecount>2</instancecount>
+                <instanceseparation>0.2</instanceseparation>
+                <angleoffset method="relative">180.0</angleoffset>
+                <axialoffset method="middle">0.0</axialoffset>
+                <position type="middle">0.0</position>
+                <finish>normal</finish>
+                <material type="bulk" density="1420.0" shearModulus="9.46E8" group="Plastics">Delrin</material>
+                <outerdiameter>0.0097</outerdiameter>
+                <innerdiameter>0.008</innerdiameter>
+                <height>0.0097</height>
+                <baseheight>0.002</baseheight>
+                <flangeheight>0.002</flangeheight>
+                <screwheight>0.0</screwheight>
+              </railbutton>
+
+              <parachute>
+                <name>Main parachute</name>
+                <id>eb240efb-fb00-4a36-9bf5-a3c16ca6fabf</id>
+                <axialoffset method="top">0.16</axialoffset>
+                <position type="top">0.16</position>
+                <packedlength>0.025</packedlength>
+                <packedradius>0.0125</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <cd>0.75</cd>
+                <material type="surface" density="0.045" shearModulus="0.0" group="Custom">RS: Ripstop nylon &amp; silk</material>
+                <deployevent>ejection</deployevent>
+                <deployaltitude>200.0</deployaltitude>
+                <deploydelay>0.0</deploydelay>
+                <diameter>0.45</diameter>
+                <linecount>8</linecount>
+                <linelength>0.5</linelength>
+                <linematerial type="line" density="1.7E-4" shearModulus="0.0" group="Custom">RS: Kevlar thread &lt;138&gt;</linematerial>
+              </parachute>
+
+              <streamer>
+                <name>Streamer of 0.9 m</name>
+                <id>5aec67d9-cefc-4572-8a20-bed2415ce4a0</id>
+                <axialoffset method="top">0.21</axialoffset>
+                <position type="top">0.21</position>
+                <packedlength>0.025</packedlength>
+                <packedradius>0.0125</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <cd>0.4</cd>
+                <material type="surface" density="0.067" group="Fabrics">Ripstop nylon</material>
+                <deployevent>ejection</deployevent>
+                <deployaltitude>200.0</deployaltitude>
+                <deploydelay>0.0</deploydelay>
+                <striplength>0.9</striplength>
+                <stripwidth>0.045</stripwidth>
+              </streamer>
+
+              <shockcord>
+                <name>Shock cord of 1.25 m</name>
+                <id>00266984-2c2e-40bd-a643-9556cd137b26</id>
+                <axialoffset method="bottom">-0.2</axialoffset>
+                <position type="bottom">-0.2</position>
+                <packedlength>0.03</packedlength>
+                <packedradius>0.012</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <cordlength>1.25</cordlength>
+                <material type="line" density="3.3E-4" shearModulus="0.0" group="Custom">RS: Kevlar #100 &amp; elastic</material>
+              </shockcord>
+
+              <masscomponent>
+                <name>Mass from the top</name>
+                <id>32cd0328-da91-4831-b13b-d2a4d2a64e6b</id>
+                <axialoffset method="top">0.05</axialoffset>
+                <position type="top">0.05</position>
+                <packedlength>0.03</packedlength>
+                <packedradius>0.012</packedradius>
+                <radialposition>0.01</radialposition>
+                <radialdirection>59.99999999999999</radialdirection>
+                <mass>0.02</mass>
+                <masscomponenttype>masscomponent</masscomponenttype>
+              </masscomponent>
+
+              <masscomponent>
+                <name>Mass from the middle</name>
+                <id>ef354d1f-e18d-4efd-810c-0cde90c6d54c</id>
+                <axialoffset method="middle">-0.02</axialoffset>
+                <position type="middle">-0.02</position>
+                <packedlength>0.04</packedlength>
+                <packedradius>0.012</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <mass>0.03</mass>
+                <masscomponenttype>masscomponent</masscomponenttype>
+              </masscomponent>
+
+              <masscomponent>
+                <name>Mass from the bottom</name>
+                <id>7ce2228b-92d9-42d7-ab3a-3b4d6b4d46bd</id>
+                <axialoffset method="bottom">-0.07</axialoffset>
+                <position type="bottom">-0.07</position>
+                <packedlength>0.05</packedlength>
+                <packedradius>0.012</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <mass>0.04</mass>
+                <masscomponenttype>masscomponent</masscomponenttype>
+              </masscomponent>
+
+              <masscomponent>
+                <name>Altimeter, absolute</name>
+                <id>309eceff-ca61-41f3-bd1d-9528cb866ebd</id>
+                <axialoffset method="absolute">0.5</axialoffset>
+                <position type="absolute">0.5</position>
+                <packedlength>0.02</packedlength>
+                <packedradius>0.012</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <mass>0.05</mass>
+                <masscomponenttype>altimeter</masscomponenttype>
+              </masscomponent>
+
+              <trapezoidfinset>
+                <name>Trapezoidal fins, tab &amp; cant</name>
+                <id>8cf1501b-77ad-4e3c-b23b-1eb6439100ed</id>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">29.999999999999996</angleoffset>
+                <rotation>29.999999999999996</rotation>
+                <axialoffset method="bottom">-0.01</axialoffset>
+                <position type="bottom">-0.01</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <thickness>0.003</thickness>
+                <crosssection>airfoil</crosssection>
+                <cant>2.0</cant>
+                <tabheight>0.01</tabheight>
+                <tablength>0.04</tablength>
+                <tabposition relativeto="center">0.005000000000000001</tabposition>
+                <tabposition relativeto="middle">0.005000000000000001</tabposition>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <rootchord>0.08</rootchord>
+                <tipchord>0.04</tipchord>
+                <sweeplength>0.03</sweeplength>
+                <height>0.06</height>
+              </trapezoidfinset>
+
+              <ellipticalfinset>
+                <name>Elliptical fins</name>
+                <id>8e43d660-5a86-4894-a042-8271f43e2fb3</id>
+                <instancecount>4</instancecount>
+                <fincount>4</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="top">0.3</axialoffset>
+                <position type="top">0.3</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <thickness>0.0025</thickness>
+                <crosssection>rounded</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <rootchord>0.055</rootchord>
+                <height>0.042</height>
+              </ellipticalfinset>
+
+              <freeformfinset>
+                <name>Freeform fins</name>
+                <id>463c4c09-0eea-4111-b43d-b37633188e35</id>
+                <instancecount>2</instancecount>
+                <fincount>2</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="middle">0.05</axialoffset>
+                <position type="middle">0.05</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <thickness>0.003</thickness>
+                <crosssection>square</crosssection>
+                <cant>0.0</cant>
+                <tabheight>0.008</tabheight>
+                <tablength>0.02</tablength>
+                <tabposition relativeto="front">0.01</tabposition>
+                <tabposition relativeto="top">0.01</tabposition>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <finpoints>
+                  <point x="0.0" y="0.0"/>
+                  <point x="0.02" y="0.04"/>
+                  <point x="0.05" y="0.045"/>
+                  <point x="0.07" y="0.0"/>
+                </finpoints>
+              </freeformfinset>
+
+              <tubefinset>
+                <name>Tube fins</name>
+                <id>a93c520a-4887-4e50-a200-b9be69641c8e</id>
+                <instancecount>6</instancecount>
+                <fincount>6</fincount>
+                <radiusoffset method="coaxial">0.0</radiusoffset>
+                <angleoffset method="fixed">14.999999999999998</angleoffset>
+                <rotation>14.999999999999998</rotation>
+                <axialoffset method="bottom">-0.1</axialoffset>
+                <position type="bottom">-0.1</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <fincount>6</fincount>
+                <rotation>14.999999999999998</rotation>
+                <radius>0.008</radius>
+                <length>0.05</length>
+                <thickness>5.0E-4</thickness>
+              </tubefinset>
+            </subcomponents>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube with a covering mass override</name>
+            <id>a4ff18ed-5f4b-42ad-9604-35753b5d7dfd</id>
+            <overridemass>0.15</overridemass>
+            <overridesubcomponentsmass>true</overridesubcomponentsmass>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.2</length>
+            <thickness>0.001</thickness>
+            <radius>0.04</radius>
+
+            <subcomponents>
+              <bulkhead>
+                <name>Covered bulkhead</name>
+                <id>74b8720b-0fc4-4d95-af1c-ae14eaefdda1</id>
+                <instancecount>1</instancecount>
+                <instanceseparation>0.0</instanceseparation>
+                <axialoffset method="top">0.05</axialoffset>
+                <position type="top">0.05</position>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <length>0.005</length>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <outerradius>auto</outerradius>
+              </bulkhead>
+
+              <masscomponent>
+                <name>Covered mass</name>
+                <id>344296db-7959-484f-adc6-fa00fbb02a98</id>
+                <axialoffset method="top">0.1</axialoffset>
+                <position type="top">0.1</position>
+                <packedlength>0.04</packedlength>
+                <packedradius>0.015</packedradius>
+                <radialposition>0.0</radialposition>
+                <radialdirection>0.0</radialdirection>
+                <mass>0.06</mass>
+                <masscomponenttype>masscomponent</masscomponenttype>
+              </masscomponent>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+  </docprefs>
+</openrocket>
