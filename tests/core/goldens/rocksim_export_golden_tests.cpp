@@ -1,8 +1,9 @@
 // The RockSim export goldens (tests/data/goldens/interchange/rocksim-export,
 // tools/openrocket-interchange's family rocksim-export; GoldenRockSimExport.h): the tables as the
-// generator wrote them (RockSimExportGoldenTables) and the comparison the export's tests use,
-// rockSimTextDifferences() (RockSimExportGoldenText). The suite RockSimExportGolden, QtRocket's
-// export of each design against its export.rkt, comes with the export itself.
+// generator wrote them (RockSimExportGoldenTables), the comparison the export's tests use,
+// rockSimTextDifferences() (RockSimExportGoldenText), and QtRocket's export of each design against
+// its export.rkt (RockSimExportGolden): of the designs the export is ported for so far, while the
+// others are refused (RockSimExportGoldenGaps).
 
 #include <algorithm>
 #include <array>
@@ -18,6 +19,10 @@
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/file/rocksim/export/RockSimExportContext.h"
+#include "QtRocket/file/rocksim/export/RockSimSaver.h"
+#include "QtRocket/logging/Warning.h"
+#include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Error.h"
@@ -923,6 +928,153 @@ TEST(RockSimExportGoldenText, EveryChangeOfASimulationIsReportedAndNothingWithin
     EXPECT_EQ(mutationCount(golden, ">0.08726646259971647<", ">0.0872665<"), 1U);
     EXPECT_EQ(mutationCount(golden, ">712.5585985689613<", ">712.5585985<"), 0U);
     EXPECT_EQ(mutationCount(golden, ">712.5585985689613<", ">712.55<"), 1U);
+}
+
+// ============================================================================== the export
+
+/// The designs the export is ported for so far, in the manifest's order: those whose parts are
+/// all of the kinds RockSimSaver writes. A part of the export that ports more kinds adds its
+/// designs here; the others are refused (RockSimExportGoldenGaps).
+constexpr std::array<std::string_view, 1> kPortedDesigns{"synthetic-airframe"};
+
+/// The cases of kPortedDesigns.
+[[nodiscard]] std::vector<RockSimExportDesignCase> portedDesignCases()
+{
+    std::vector<RockSimExportDesignCase> cases;
+    cases.reserve(kPortedDesigns.size());
+    for (const std::string_view input : kPortedDesigns)
+    {
+        cases.push_back({.input = std::string{input}});
+    }
+    return cases;
+}
+
+/// The warnings the export of the design @p input gives, in their order: the stage the
+/// airframe's file cannot hold, its fourth.
+[[nodiscard]] std::vector<std::string> expectedExportWarnings(std::string_view input)
+{
+    if (input == "synthetic-airframe")
+    {
+        return {QtRocket::RockSimExportContext::stageLeftOut("Fourth")};
+    }
+    return {};
+}
+
+/// The differences of the export of the design @p input from OpenRocket's that come from outside
+/// the export (another subsystem's number beyond the comparison's tolerance), pinned as
+/// rockSimTextDifferences() words them: none so far. A difference is pinned here with its cause,
+/// never met by a wider tolerance.
+[[nodiscard]] std::vector<std::string> pinnedExportDifferences(std::string_view /*input*/)
+{
+    return {};
+}
+
+/// What QtRocket's export of a design of the goldens gave: its text and its warnings, or why
+/// there is none.
+struct DesignExport
+{
+    std::string              text;
+    std::vector<std::string> warnings;
+    bool                     unsupported{false};
+    std::string              error;
+};
+
+/// RockSimSaver::marshalToRockSim() of the design @p input, loaded and settled as the generator
+/// exported it.
+[[nodiscard]] DesignExport exportOfDesign(std::string_view input)
+{
+    const QtRocket::Result<QtRocket::LoadedDocument> loaded =
+        QtRocket::Test::loadSettledGoldenRockSimExportDesign(rktCaseOrFail(input));
+    DesignExport exported;
+    if (!loaded)
+    {
+        exported.error = loaded.error().toString();
+        return exported;
+    }
+    QtRocket::WarningSet          warnings;
+    QtRocket::Result<std::string> text =
+        QtRocket::RockSimSaver::marshalToRockSim(*loaded->document, warnings);
+    for (const QtRocket::Warning& warning : warnings)
+    {
+        exported.warnings.push_back(warning.toString());
+    }
+    if (!text)
+    {
+        exported.unsupported = text.error().code == QtRocket::ErrorCode::UNSUPPORTED_FORMAT;
+        exported.error       = text.error().toString();
+        return exported;
+    }
+    exported.text = std::move(*text);
+    return exported;
+}
+
+class RockSimExportGolden : public ::testing::TestWithParam<RockSimExportDesignCase>
+{ };
+
+// QtRocket's export of a design is OpenRocket's with QtRocket's fixes, export.rkt: the same
+// lines, the doubles within the goldens' tolerance and everything else exactly; and its warnings
+// are exactly the expected ones.
+TEST_P(RockSimExportGolden, TheExportIsOpenRocketsWithQtRocketsFixes)
+{
+    const std::string& input    = GetParam().input;
+    const std::string  expected = exportTextOrFail(input, "export.rkt");
+    ASSERT_FALSE(expected.empty());
+    const DesignExport exported = exportOfDesign(input);
+    ASSERT_EQ(exported.error, "");
+    EXPECT_EQ(QtRocket::Test::rockSimTextDifferences(exported.text, expected),
+              pinnedExportDifferences(input));
+    EXPECT_EQ(exported.warnings, expectedExportWarnings(input));
+}
+
+INSTANTIATE_TEST_SUITE_P(Ported, RockSimExportGolden, ::testing::ValuesIn(portedDesignCases()),
+                         QtRocket::Test::rockSimExportDesignCaseTestName);
+
+/// The ported designs that are no design case of the goldens.
+[[nodiscard]] std::vector<std::string> portedDesignsThatAreNoCase()
+{
+    const std::vector<std::string> inputs = designCaseInputs();
+    std::vector<std::string>       unknown;
+    for (const std::string_view input : kPortedDesigns)
+    {
+        if (std::ranges::find(inputs, std::string{input}) == inputs.end())
+        {
+            unknown.emplace_back(input);
+        }
+    }
+    return unknown;
+}
+
+/// The design cases outside kPortedDesigns whose export is not refused as unsupported: one that
+/// gives a text (which nothing compares) or fails another way.
+[[nodiscard]] std::vector<std::string> otherDesignsThatAreNotRefused()
+{
+    std::vector<std::string> notRefused;
+    for (const std::string& input : designCaseInputs())
+    {
+        if (std::ranges::find(kPortedDesigns, std::string_view{input}) != kPortedDesigns.end())
+        {
+            continue;
+        }
+        const DesignExport exported = exportOfDesign(input);
+        if (!exported.unsupported || !exported.warnings.empty())
+        {
+            notRefused.push_back(exported.error.empty() ? input : input + ": " + exported.error);
+        }
+    }
+    return notRefused;
+}
+
+TEST(RockSimExportGoldenGaps, ThePortedDesignsAreDesignCases)
+{
+    EXPECT_EQ(portedDesignsThatAreNoCase(), std::vector<std::string>{});
+}
+
+// Until the export is complete, every design that is not ported holds a kind the export refuses
+// (an attached part, a pod set, a parallel stage or a simulation): none of them is exported in
+// part, without a word. A design that is no longer refused belongs in kPortedDesigns.
+TEST(RockSimExportGoldenGaps, EveryOtherDesignIsRefusedUntilItsPartsArePorted)
+{
+    EXPECT_EQ(otherDesignsThatAreNotRefused(), std::vector<std::string>{});
 }
 
 }  // namespace

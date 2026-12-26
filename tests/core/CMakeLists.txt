@@ -572,7 +572,15 @@ add_executable(QtRocket_core_tests
     file/rocksim/AttachedPartsHandlerTests.cpp
     file/rocksim/BaseHandlerTests.cpp
     file/rocksim/BodyTubeHandlerTests.cpp
+    file/rocksim/export/BasePartDtoTests.cpp
+    file/rocksim/export/BodyTubeDtoTests.cpp
+    file/rocksim/export/NoseConeDtoTests.cpp
+    file/rocksim/export/RockSimDocumentDtoTests.cpp
+    file/rocksim/export/RockSimExportContextTests.cpp
+    file/rocksim/export/RockSimSaverTests.cpp
     file/rocksim/export/RockSimXmlWriterTests.cpp
+    file/rocksim/export/StageDtoTests.cpp
+    file/rocksim/export/TransitionDtoTests.cpp
     file/rocksim/FinSetHandlerTests.cpp
     file/rocksim/InnerBodyTubeHandlerTests.cpp
     file/rocksim/LaunchLugHandlerTests.cpp

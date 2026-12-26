@@ -84,7 +84,18 @@ target_sources(QtRocket_core PRIVATE
     rocksim/AttachedPartsHandler.cpp
     rocksim/BaseHandler.cpp
     rocksim/BodyTubeHandler.cpp
+    rocksim/export/AbstractTransitionDto.cpp
+    rocksim/export/BasePartDto.cpp
+    rocksim/export/BodyTubeDto.cpp
+    rocksim/export/NoseConeDto.cpp
+    rocksim/export/RocketDesignDto.cpp
+    rocksim/export/RockSimDesignDto.cpp
+    rocksim/export/RockSimDocumentDto.cpp
+    rocksim/export/RockSimExportContext.cpp
+    rocksim/export/RockSimSaver.cpp
     rocksim/export/RockSimXmlWriter.cpp
+    rocksim/export/StageDto.cpp
+    rocksim/export/TransitionDto.cpp
     rocksim/FinSetHandler.cpp
     rocksim/InnerBodyTubeHandler.cpp
     rocksim/LaunchLugHandler.cpp
