@@ -770,6 +770,11 @@ add_executable(QtRocket_core_tests
     print/AbstractPrintableTests.cpp
     print/AbstractPrintStrategyTests.cpp
     print/CenteringRingStrategyTests.cpp
+    print/design_report_golden_tests.cpp
+    print/DesignReportFigureTests.cpp
+    print/DesignReportPhysicsTests.cpp
+    print/DesignReportSimulationsTests.cpp
+    print/DesignReportTests.cpp
     print/FinMarkingGuideStrategyTests.cpp
     print/FinMarkingGuideTests.cpp
     print/FinSetPrintStrategyTests.cpp

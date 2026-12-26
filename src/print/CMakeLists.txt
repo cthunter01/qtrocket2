@@ -2,6 +2,10 @@ target_sources(QtRocket_core PRIVATE
     AbstractPrintable.cpp
     AbstractPrintStrategy.cpp
     CenteringRingStrategy.cpp
+    DesignReport.cpp
+    DesignReportFigure.cpp
+    DesignReportPhysics.cpp
+    DesignReportSimulations.cpp
     FinMarkingGuide.cpp
     FinMarkingGuideStrategy.cpp
     FinSetPrintStrategy.cpp
