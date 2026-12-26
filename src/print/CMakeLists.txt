@@ -13,6 +13,7 @@ target_sources(QtRocket_core PRIVATE
     PageTiling.cpp
     PaperOrientation.cpp
     PaperSize.cpp
+    PartsDetail.cpp
     PrintableCenteringRing.cpp
     PrintableComponent.cpp
     PrintableFinSet.cpp

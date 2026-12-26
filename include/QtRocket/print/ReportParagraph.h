@@ -66,6 +66,31 @@ struct ReportLine
                      std::vector<PrintItem>& items) const;
 };
 
+/// A line of the page that is still open (ReportFlow::addPhrase()), as the next phrase finds it.
+struct ReportOpenLine
+{
+    /// The width the line has left.
+    float room{0.0F};
+    /// True when the line holds something already, a text or a tab.
+    bool occupied{false};
+};
+
+/// A phrase broken for a line of the page that is open (ReportParagraph::linesFrom()).
+struct ReportPhraseLines
+{
+    /// The lines that ended, from the top. The first is the open line with what the phrase put
+    /// on it, which may be nothing; the others are the phrase's own. Each of them takes its
+    /// height, also one without a piece.
+    std::vector<ReportLine> ended;
+    /// What the phrase leaves on the line that stays open: on the line it found when none
+    /// ended, on a new one otherwise.
+    ReportLine open;
+    /// True when the phrase's first run moved on to a new line as a whole: what stands last on
+    /// the line it found then loses one blank from its end (lines()' rule for ReportLineBreaking::
+    /// PAGE, here for a text that is not the phrase's own).
+    bool trimsLineBefore{false};
+};
+
 /// A paragraph of a printed report (an iText Paragraph, or a Phrase in a table's cell): runs of
 /// text, the distance between its lines' baselines and the room it keeps above and below.
 /// ReportFlow lays a paragraph out on the page, ReportTable in a cell.
@@ -139,6 +164,15 @@ struct ReportParagraph
     /// The first line and the first after a line feed are shorter by indent.
     [[nodiscard]] std::vector<ReportLine> lines(float width, const ReportTextMeasurer& measurer,
                                                 ReportLineBreaking breaking) const;
+
+    /// The paragraph as a phrase on a line of the page that is open (an iText Phrase added to
+    /// the Document itself, which ends no line: neither the one it finds nor its own last one),
+    /// broken as ReportLineBreaking::PAGE breaks it. Its first run goes on with @p start: it has
+    /// the room that line has left, and a run that has no place to break in that room moves to
+    /// the next line as a whole when the line is occupied. The lines after it are @p width
+    /// wide. The indent counts for nothing here.
+    [[nodiscard]] ReportPhraseLines linesFrom(const ReportOpenLine& start, float width,
+                                              const ReportTextMeasurer& measurer) const;
 };
 
 }  // namespace QtRocket

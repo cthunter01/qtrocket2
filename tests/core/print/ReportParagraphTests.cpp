@@ -26,7 +26,9 @@ using QtRocket::ReportAlignment;
 using QtRocket::ReportFlow;
 using QtRocket::ReportLine;
 using QtRocket::ReportLineBreaking;
+using QtRocket::ReportOpenLine;
 using QtRocket::ReportParagraph;
+using QtRocket::ReportPhraseLines;
 using QtRocket::ReportTextStyle;
 using QtRocket::Test::bundledReportMeasurer;
 using QtRocket::Test::kProbeA4;
@@ -449,6 +451,104 @@ TEST(ReportParagraph, APageNarrowerThanACharacterTakesOneOnEachLine)
     ReportFlow flow = probeFlow({.width = 77.0F, .height = 300.0F, .rotation = 0});
     flow.add(ReportParagraph::ofText("WW i", ReportTextStyle::normalStyle()));
     EXPECT_TRUE(reportFlowMatchesProbe(flow, "wrapping-edges/page-too-narrow"));
+}
+
+// linesFrom(): a phrase on a line of the page that is open (ReportFlow::addPhrase(), whose
+// tests compare the pages with iText's; these say what the breaker hands the flow).
+
+/// The phrase @p text in the normal style broken from a line with @p room left, occupied or
+/// not, the lines after it 100 points wide.
+[[nodiscard]] ReportPhraseLines phraseLinesFrom(std::string_view text, float room, bool occupied)
+{
+    return ReportParagraph::ofText(std::string(text), ReportTextStyle::normalStyle())
+        .linesFrom(ReportOpenLine{.room = room, .occupied = occupied}, 100.0F,
+                   bundledReportMeasurer());
+}
+
+/// The one text of @p line; all its pieces joined by '|'.
+[[nodiscard]] std::string textOf(const ReportLine& line)
+{
+    return textsOf({line}).front();
+}
+
+TEST(ReportParagraph, APhraseThatFitsStaysOnTheOpenLine)
+{
+    // No line ends: neither the one the phrase finds nor its own.
+    const ReportPhraseLines lines = phraseLinesFrom("Stage: One", 100.0F, false);
+    EXPECT_EQ(textsOf(lines.ended), Lines{});
+    EXPECT_EQ(textOf(lines.open), "Stage: One");
+    EXPECT_EQ(lines.open.indent, 0.0F);
+    EXPECT_FALSE(lines.trimsLineBefore);
+
+    // ... also behind what the line holds already, with room for it and no more.
+    const ReportPhraseLines behind =
+        phraseLinesFrom("Stage: One", normalWidth("Stage: One") + 0.5F, true);
+    EXPECT_EQ(textsOf(behind.ended), Lines{});
+    EXPECT_EQ(textOf(behind.open), "Stage: One");
+    EXPECT_FALSE(behind.trimsLineBefore);
+}
+
+TEST(ReportParagraph, APhraseBreaksForTheRoomTheOpenLineHasLeft)
+{
+    // Room for the first word alone: it ends the line it found, and the others go on on lines
+    // of the whole width, the last of which stays open.
+    const ReportPhraseLines lines =
+        phraseLinesFrom("Stage: Booster stage", normalWidth("Stage: ") + 1.0F, true);
+    EXPECT_EQ(textsOf(lines.ended), Lines{"Stage:"});
+    EXPECT_EQ(textOf(lines.open), "Booster stage");
+    EXPECT_FALSE(lines.trimsLineBefore);
+
+    // The width of the lines after the first: 100 points take "Stage: Booster stage" whole but
+    // not with another word.
+    const ReportPhraseLines longer =
+        phraseLinesFrom("Stage: Booster stage and more", normalWidth("Stage: ") + 1.0F, false);
+    EXPECT_EQ(textsOf(longer.ended), (Lines{"Stage:", "Booster stage and"}));
+    EXPECT_EQ(textOf(longer.open), "more");
+}
+
+TEST(ReportParagraph, APhraseWithoutABreakPlaceMovesOffAnOccupiedLineAsAWhole)
+{
+    // The line holds something and has no room for the word: the line ends as it is, without a
+    // piece of the phrase, and what stands last on it loses a blank (the flow's to take off).
+    const ReportPhraseLines moved = phraseLinesFrom("Unbroken", 10.0F, true);
+    EXPECT_EQ(textsOf(moved.ended), Lines{""});
+    EXPECT_EQ(textOf(moved.open), "Unbroken");
+    EXPECT_TRUE(moved.trimsLineBefore);
+
+    // A line that holds nothing keeps what fits of the word, as a paragraph's does.
+    const ReportPhraseLines split = phraseLinesFrom("Unbroken", normalWidth("Unb") + 0.5F, false);
+    EXPECT_EQ(textsOf(split.ended), Lines{"Unb"});
+    EXPECT_EQ(textOf(split.open), "roken");
+    EXPECT_FALSE(split.trimsLineBefore);
+}
+
+TEST(ReportParagraph, ALineFeedEndsAPhrasesLine)
+{
+    // The line feed ends the line; what stays open is a new one, without a piece when the feed
+    // is the phrase's last character.
+    const ReportPhraseLines last = phraseLinesFrom("One\n", 100.0F, false);
+    EXPECT_EQ(textsOf(last.ended), Lines{"One"});
+    EXPECT_TRUE(last.open.pieces.empty());
+
+    const ReportPhraseLines between = phraseLinesFrom("One\nTwo", 100.0F, true);
+    EXPECT_EQ(textsOf(between.ended), Lines{"One"});
+    EXPECT_EQ(textOf(between.open), "Two");
+
+    // A feed alone on a line that holds something ends that line; on one that holds nothing
+    // it still ends a line, which takes its height.
+    EXPECT_EQ(textsOf(phraseLinesFrom("\n", 40.0F, true).ended), Lines{""});
+    EXPECT_EQ(textsOf(phraseLinesFrom("\n", 100.0F, false).ended), Lines{""});
+}
+
+TEST(ReportParagraph, APhrasesIndentCountsForNothing)
+{
+    ReportParagraph phrase = ReportParagraph::ofText("One\nTwo", ReportTextStyle::normalStyle());
+    phrase.indent          = 30.0F;
+    const ReportPhraseLines lines = phrase.linesFrom(
+        ReportOpenLine{.room = 100.0F, .occupied = false}, 100.0F, bundledReportMeasurer());
+    ASSERT_EQ(lines.ended.size(), 1U);
+    EXPECT_EQ(lines.ended.front().indent, 0.0F);
+    EXPECT_EQ(lines.open.indent, 0.0F);
 }
 
 }  // namespace

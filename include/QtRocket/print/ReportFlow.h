@@ -37,6 +37,8 @@ namespace QtRocket
 /// - A table (add(const ReportTable&)) and a picture (addBox()) are placed as they say.
 /// - A page is empty while it has neither content of the flow nor an item placed on it
 ///   (addItem(), placeBox()); a new page that is not forced leaves an empty page as it is.
+/// - A phrase (addPhrase()) and a tab (addTab()) go on a line that stays open, as they say: the
+///   parts detail's lines of a stage, a pod set or a booster set.
 class ReportFlow
 {
 public:
@@ -48,11 +50,52 @@ public:
     ReportFlow(const PageSize& pageSize, const ReportTextMeasurer& measurer);
 
     /// Adds @p paragraph below what is there, its lines broken as ReportLineBreaking::PAGE
-    /// breaks them for the width between the margins.
+    /// breaks them for the width between the margins. A line that is open (addPhrase()) ends
+    /// first.
     void add(const ReportParagraph& paragraph);
 
+    /// Adds @p phrase to the line that is open, behind what stands there (an iText Phrase added
+    /// to the Document itself, as PartsDetailVisitorStrategy adds an assembly's line): it ends
+    /// neither that line nor its own last one. Its spacings, alignment and indent count for
+    /// nothing; its leading becomes the current one.
+    ///
+    /// - The open line starts at the left margin with nothing on it, as wide as the page between
+    ///   its margins. The phrase is broken for what the line has left
+    ///   (ReportParagraph::linesFrom()); a line of it that ends, by a line feed or because the
+    ///   next word does not fit, is ended as below, and the rest goes on a new open line.
+    /// - A line is as high as the highest leading of what was put on it: of a phrase its own
+    ///   leading, of a tab the current leading (a text of one blank alone does not count, nor
+    ///   does the line feed a line ends with; without anything that counts it is the leading
+    ///   that was current when the line started). Its baseline is that height below what is
+    ///   used.
+    /// - A line ends with a line feed in a phrase, with a phrase's word that does not fit, with
+    ///   a paragraph and with a printed table. A line that holds nothing just goes. Another one
+    ///   takes its height: when what is used, its height and, where that is not the current
+    ///   leading, the current leading too pass the room while something of the page's height is
+    ///   used, the line moves to a new page first.
+    /// - A printed table that follows a phrase or a tab (add(const ReportTable&)) ends the line
+    ///   and starts one current leading lower, whether that fits the page or not, when a line
+    ///   was ended since the last table, picture or new page (so not below a phrase without
+    ///   text right after a table). A table that is not printed leaves the line open: the next
+    ///   phrase goes on with it. (In iText a printed table right after such a table is drawn
+    ///   over the open line, and what follows stands lower by the line's height. No report has
+    ///   that sequence, and QtRocket ends the line there as after a phrase.)
+    /// - A new page, and so the end of the report, leaves the open line where it is, its
+    ///   height below what is used, also below the bottom margin: iText checks no room there.
+    ///   A picture (addBox()) ends the line first; no report has one after a phrase.
+    void addPhrase(const ReportParagraph& phrase);
+
+    /// Adds a tab to the line that is open (an iText Chunk of a VerticalPositionMark with a
+    /// position, added to the Document itself: the parts detail's indent of an assembly's line
+    /// by its level): what follows starts @p position right of the left margin, also when that
+    /// is left of where the line's texts end, and has the page's width between its margins less
+    /// @p position. The line holds something from then on, so that a phrase whose first word
+    /// does not fit behind the tab starts on the next line.
+    void addTab(float position);
+
     /// Adds @p table, as wide as the page between its margins. A table that is not printed
-    /// (ReportTable::isPrinted()) changes nothing. Otherwise:
+    /// (ReportTable::isPrinted()) changes nothing. Otherwise (after a phrase or a tab: below
+    /// the open line, addPhrase()):
     /// - its spacing before is left out for good when nothing of the page's height is used as
     ///   it is added. Else it is added on each page the table tries, as long as no row has been
     ///   placed; a table with header rows adds it only until it once fit. A spacing that passes
@@ -99,7 +142,8 @@ public:
     void newPage(bool forced);
 
     /// The pages so far, each its items in the order they were added: without the current page
-    /// while it is empty, as iText writes no empty last page.
+    /// while it is empty, as iText writes no empty last page. A line that is open is on its
+    /// page, where the page's end would leave it.
     [[nodiscard]] std::span<const std::vector<PrintItem>> pages() const noexcept;
 
     /// The y where the flow goes on: the top margin and what is used of the current page.
@@ -108,9 +152,12 @@ public:
     /// True while the current page is empty.
     [[nodiscard]] bool isPageEmpty() const noexcept { return m_flowEmpty && !m_hasPlacedItems; }
 
-    /// The leading of the last paragraph added (ReportParagraph::kDefaultLeading before the
-    /// first): a new page keeps it.
+    /// The leading of the last paragraph or phrase added (ReportParagraph::kDefaultLeading
+    /// before the first): a new page keeps it.
     [[nodiscard]] float currentLeading() const noexcept { return m_leading; }
+
+    /// True while the open line holds something, a text or a tab.
+    [[nodiscard]] bool isLineOpen() const noexcept { return m_line.occupied; }
 
     [[nodiscard]] const PageSize& pageSize() const noexcept { return m_pageSize; }
     /// The left margin's x.
@@ -126,9 +173,33 @@ public:
     }
 
 private:
+    /// The line that is open.
+    struct OpenLine
+    {
+        /// Its texts in stretches that each start at their indent, right of the left margin: a
+        /// tab starts a new one.
+        std::vector<ReportLine> stretches;
+        /// Where the items that draw the stretches are in the current page's.
+        std::vector<std::size_t> items;
+        /// The width it has left.
+        float room{0.0F};
+        float height{0.0F};
+        /// True once it holds a text or a tab.
+        bool occupied{false};
+        /// True while a tab is the last on it.
+        bool endsWithTab{false};
+    };
+
     void addSpacingBefore(float spacing);
     void addSpacingAfter(float spacing);
     void addRows(const ReportTable& table, std::vector<ReportTableRow> rows);
+    void appendToLine(const ReportLine& line);
+    void trimLine();
+    void eraseLine();
+    void drawLine();
+    void endLine();
+    void startLine();
+    void startPage();
     [[nodiscard]] std::vector<PrintItem>& page() noexcept { return m_pages.back(); }
 
     PageSize                            m_pageSize;
@@ -139,8 +210,13 @@ private:
     /// False once the flow put something on the current page.
     bool m_flowEmpty{true};
     /// True once an item was placed on the current page outside the flow.
-    bool  m_hasPlacedItems{false};
-    float m_leading{ReportParagraph::kDefaultLeading};
+    bool     m_hasPlacedItems{false};
+    float    m_leading{ReportParagraph::kDefaultLeading};
+    OpenLine m_line;
+    /// True when a phrase or a tab was the last that was added.
+    bool m_afterPhrase{false};
+    /// True when a line ended since the last table, picture or new page.
+    bool m_linesEnded{false};
 };
 
 }  // namespace QtRocket

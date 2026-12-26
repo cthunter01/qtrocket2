@@ -79,6 +79,8 @@ public class ReportLayoutProbe {
 		indentAndLineFeed();
 		phraseThenTable();
 		partsDetailRow();
+		phraseAtThePageFoot();
+		phraseTabsAndLeadings();
 	}
 
 	// ---- the font
@@ -1309,6 +1311,171 @@ public class ReportLayoutProbe {
 			grid.addCell(cell);
 			grid.addCell(ITextHelper.createCell("Mass: 12.5 g", PdfPCell.BOTTOM));
 			d.add(grid);
+		});
+	}
+
+	// ---- the parts detail's document level at its edges (Milestone 8 run 2, part M4)
+
+	/**
+	 * Two paragraphs of one line each, the second with the baseline {@code used} points below the top margin and a
+	 * leading of 16, as the parts detail's title and phrases have it: the page filled so far.
+	 */
+	static void fill(Document d, float used) throws Exception {
+		d.add(new Paragraph(used - 16, "Filled", PrintUtilities.NORMAL));
+		d.add(new Paragraph(16, "to " + used, PrintUtilities.NORMAL));
+	}
+
+	/** The tab before an assembly's phrase at a level (PartsDetailVisitorStrategy.handle(), 160-163). */
+	static Chunk tab(int level) {
+		return new Chunk(new VerticalPositionMark(), (level - 1) * 10, false);
+	}
+
+	/**
+	 * An assembly's phrase on the open line where the page ends. An A6 page has 348 points between its top and
+	 * bottom margins; a grid's row is 44.5 high there.
+	 */
+	static void phraseAtThePageFoot() throws Exception {
+		// The line does not fit when the grid ends it: 340 + 16 > 348.
+		run("phrase-foot-line", PageSize.A6, (d, w) -> {
+			fill(d, 340);
+			d.add(tab(2));
+			d.add(ITextHelper.createPhrase("Pod set: Pods"));
+			d.add(grid("Pod body"));
+		});
+		// The line fits, the leading below it does not: 325 + 16 + 16 > 348.
+		run("phrase-foot-leading", PageSize.A6, (d, w) -> {
+			fill(d, 325);
+			d.add(ITextHelper.createPhrase("Stage: Booster"));
+			d.add(grid("Body tube"));
+		});
+		// The line and the leading fit, the grid's row does not: 310 + 16 + 16 + 44.5 > 348.
+		run("phrase-foot-row", PageSize.A6, (d, w) -> {
+			fill(d, 310);
+			d.add(ITextHelper.createPhrase("Stage: Booster"));
+			d.add(grid("Body tube"));
+		});
+		// Everything fits, to the point: 271.5 + 16 + 16 + 44.5 = 348.
+		run("phrase-foot-fits", PageSize.A6, (d, w) -> {
+			fill(d, 271.5f);
+			d.add(ITextHelper.createPhrase("Stage: Booster"));
+			d.add(grid("Body tube"));
+		});
+		// A line that no grid ends: the page's end writes it where it is, also below the bottom margin; what
+		// follows the parts detail starts on a new page.
+		run("phrase-foot-open", PageSize.A6, (d, w) -> {
+			fill(d, 340);
+			d.add(ITextHelper.createPhrase("Stage: Empty"));
+			d.add(emptyGrid());
+			d.newPage();
+			PrintUtilities.addText(d, PrintUtilities.BIG_BOLD, "Parts Detail");
+			d.add(ITextHelper.createPhrase("Stage: Another empty one"));
+			d.add(emptyGrid());
+		});
+		// A phrase that wraps where the page ends: its first line does not fit.
+		run("phrase-foot-wrap", PageSize.A6, (d, w) -> {
+			fill(d, 340);
+			d.add(ITextHelper.createPhrase("Stage: A stage whose name is long enough to need a second line "
+					+ "on a page as narrow as this one"));
+			d.add(grid("Nose cone"));
+		});
+		// The same with room for one line: the first stays, the second starts the next page.
+		run("phrase-foot-wrap-second", PageSize.A6, (d, w) -> {
+			fill(d, 330);
+			d.add(ITextHelper.createPhrase("Stage: A stage whose name is long enough to need a second line "
+					+ "on a page as narrow as this one"));
+			d.add(grid("Nose cone"));
+		});
+		// Two phrases of different leadings on one line, 16 and then 10, where the line of 16 still fits and one
+		// of 16 + 10 does not: 328 + 16 <= 348 < 328 + 26.
+		run("phrase-foot-leadings", PageSize.A6, (d, w) -> {
+			fill(d, 328);
+			d.add(ITextHelper.createPhrase("Stage: Sixteen "));
+			d.add(new Phrase(10f, "and ten", PrintUtilities.NORMAL));
+			d.add(grid("Nose cone"));
+		});
+	}
+
+	/** The open line's tabs, wraps, leadings and line feeds, and what ends it. */
+	static void phraseTabsAndLeadings() throws Exception {
+		run("phrase-tab-wrap", PageSize.A6, (d, w) -> {
+			// A tab and a phrase that wraps: its first line starts at the tab, the second at the margin.
+			d.add(tab(3));
+			d.add(ITextHelper.createPhrase("Booster set: A booster whose name is long enough to need a second "
+					+ "line on a page as narrow as this one"));
+			d.add(grid("Body tube"));
+			// A phrase after another whose first word does not fit what the line has left.
+			d.add(ITextHelper.createPhrase("Stage: A name that takes most of it "));
+			d.add(ITextHelper.createPhrase("Unbreakablewordthatdoesnotfit and more"));
+			d.add(grid("Nose cone"));
+			// A tab far to the right and a word longer than what is left of the line, then one longer than a line.
+			d.add(new Chunk(new VerticalPositionMark(), 200, false));
+			d.add(ITextHelper.createPhrase("Awordlongerthantherest of the line"));
+			d.add(grid("Transition"));
+			d.add(new Chunk(new VerticalPositionMark(), 200, false));
+			d.add(ITextHelper.createPhrase("AnUnbreakableWordThatIsLongerThanAWholeLineOfThisNarrowPageIsWide"));
+			d.add(grid("Fins"));
+			// A tab behind a phrase: back over it, and forward.
+			d.add(ITextHelper.createPhrase("Stage: Over"));
+			d.add(tab(2));
+			d.add(ITextHelper.createPhrase("printed"));
+			d.add(tab(16));
+			d.add(ITextHelper.createPhrase("and on"));
+			d.add(grid("Launch lug"));
+		});
+		run("phrase-leadings", PageSize.A6, (d, w) -> {
+			PrintUtilities.addText(d, PrintUtilities.BIG_BOLD, "Parts Detail");
+			// Two phrases on one line, the second with a higher leading; then one with a lower leading.
+			d.add(ITextHelper.createPhrase("Stage: Sixteen "));
+			d.add(new Phrase(24f, "and twenty-four", PrintUtilities.NORMAL));
+			d.add(grid("Nose cone"));
+			d.add(new Phrase(24f, "Stage: Twenty-four ", PrintUtilities.NORMAL));
+			d.add(new Phrase(10f, "and ten", PrintUtilities.NORMAL));
+			d.add(grid("Body tube"));
+			// A tab under one leading and a phrase with a lower one.
+			d.add(new Phrase(24f, "Stage: Twenty-four", PrintUtilities.NORMAL));
+			d.add(grid("Transition"));
+			d.add(tab(2));
+			d.add(new Phrase(10f, "Pod set: Ten", PrintUtilities.NORMAL));
+			d.add(grid("Pod body"));
+			// A paragraph ends the open line, and a phrase after it starts a new one.
+			d.add(ITextHelper.createPhrase("Stage: Before a paragraph"));
+			d.add(new Paragraph("A paragraph", PrintUtilities.NORMAL));
+			d.add(ITextHelper.createPhrase("Stage: After it"));
+			d.add(grid("Fins"));
+		});
+		run("phrase-empty", PageSize.A6, (d, w) -> {
+			// A phrase without a chunk after a grid, and then a grid: nothing between them.
+			d.add(grid("Nose cone"));
+			d.add(new Phrase());
+			d.add(grid("Body tube"));
+			// The same after a paragraph.
+			d.add(new Paragraph("A paragraph", PrintUtilities.NORMAL));
+			d.add(new Phrase());
+			d.add(grid("Transition"));
+		});
+		// A grid without a row between a phrase and a grid, which the parts detail never has (a phrase follows
+		// every grid but the last).
+		run("phrase-unprinted-grid", PageSize.A6, (d, w) -> {
+			PrintUtilities.addText(d, PrintUtilities.BIG_BOLD, "Parts Detail");
+			d.add(ITextHelper.createPhrase("Stage: Before two grids"));
+			d.add(emptyGrid());
+			d.add(grid("Nose cone"));
+			d.add(new Paragraph("A paragraph", PrintUtilities.NORMAL));
+		});
+		run("phrase-line-feed", PageSize.A6, (d, w) -> {
+			PrintUtilities.addText(d, PrintUtilities.BIG_BOLD, "Parts Detail");
+			// A line feed in a name, at its end, and two of them.
+			d.add(ITextHelper.createPhrase("Stage: Two\nlines"));
+			d.add(grid("Nose cone"));
+			d.add(ITextHelper.createPhrase("Stage: Ends with a line feed\n"));
+			d.add(emptyGrid());
+			d.add(tab(2));
+			d.add(ITextHelper.createPhrase("Pod set: Next"));
+			d.add(grid("Pod body"));
+			d.add(ITextHelper.createPhrase("Stage: Ends with one before a grid\n"));
+			d.add(grid("Body tube"));
+			d.add(ITextHelper.createPhrase("Stage: Two\n\nline feeds"));
+			d.add(grid("Transition"));
 		});
 	}
 

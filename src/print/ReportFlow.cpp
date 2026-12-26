@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <utility>
 #include <vector>
@@ -71,10 +72,13 @@ struct TableFit
 ReportFlow::ReportFlow(const PageSize& pageSize, const ReportTextMeasurer& measurer)
   : m_pageSize(pageSize), m_measurer(&measurer), m_pages(1)
 {
+    startLine();
 }
 
 void ReportFlow::add(const ReportParagraph& paragraph)
 {
+    endLine();
+    m_afterPhrase = false;
     addSpacingBefore(paragraph.spacingBefore);
     m_leading = paragraph.leading;
     for (const ReportLine& line :
@@ -86,9 +90,148 @@ void ReportFlow::add(const ReportParagraph& paragraph)
         }
         m_used += m_leading;
         line.appendItems(paragraph.alignment, kMargin, contentWidth(), kMargin + m_used, page());
-        m_flowEmpty = false;
+        m_flowEmpty  = false;
+        m_linesEnded = true;
     }
     addSpacingAfter(paragraph.spacingAfter);
+    // The open line that follows starts under the paragraph's leading.
+    startLine();
+}
+
+void ReportFlow::addPhrase(const ReportParagraph& phrase)
+{
+    m_leading                     = phrase.leading;
+    m_afterPhrase                 = true;
+    const ReportPhraseLines lines = phrase.linesFrom(
+        {.room = m_line.room, .occupied = m_line.occupied}, contentWidth(), *m_measurer);
+    if (lines.trimsLineBefore)
+    {
+        trimLine();
+    }
+    for (const ReportLine& ended : lines.ended)
+    {
+        appendToLine(ended);
+        // A line that ended holds something, be it the blank iText leaves of a line feed alone.
+        m_line.occupied = true;
+        m_flowEmpty     = false;
+        endLine();
+    }
+    appendToLine(lines.open);
+}
+
+void ReportFlow::addTab(float position)
+{
+    if (m_line.height < m_leading || !m_line.occupied)
+    {
+        m_line.height = m_leading;
+    }
+    ReportLine stretch;
+    stretch.indent = position;
+    m_line.stretches.push_back(std::move(stretch));
+    m_line.room        = contentWidth() - position;
+    m_line.occupied    = true;
+    m_line.endsWithTab = true;
+    m_afterPhrase      = true;
+    m_flowEmpty        = false;
+    // The line's height may have changed.
+    drawLine();
+}
+
+void ReportFlow::appendToLine(const ReportLine& line)
+{
+    if (line.pieces.empty())
+    {
+        return;
+    }
+    if (m_line.stretches.empty())
+    {
+        m_line.stretches.emplace_back();
+    }
+    for (const ReportLinePiece& piece : line.pieces)
+    {
+        // A blank alone leaves the line's height as it is.
+        if (piece.text != " " && (m_line.height < m_leading || !m_line.occupied))
+        {
+            m_line.height = m_leading;
+        }
+        m_line.stretches.back().pieces.push_back(piece);
+        m_line.room -= piece.width;
+        m_line.occupied = true;
+    }
+    m_line.endsWithTab = false;
+    m_flowEmpty        = false;
+    drawLine();
+}
+
+void ReportFlow::trimLine()
+{
+    if (m_line.endsWithTab || m_line.stretches.empty() || m_line.stretches.back().pieces.empty())
+    {
+        return;
+    }
+    ReportLinePiece& last = m_line.stretches.back().pieces.back();
+    if (last.text.size() > 1 && last.text.ends_with(' '))
+    {
+        last.text.pop_back();
+        last.width = m_measurer->textWidth(last.text, last.style);
+        drawLine();
+    }
+}
+
+void ReportFlow::eraseLine()
+{
+    std::vector<PrintItem>& items = page();
+    for (const std::size_t index : std::views::reverse(m_line.items))
+    {
+        items.erase(items.begin() + static_cast<std::ptrdiff_t>(index));
+    }
+    m_line.items.clear();
+}
+
+void ReportFlow::drawLine()
+{
+    eraseLine();
+    std::vector<PrintItem>& items    = page();
+    const std::size_t       before   = items.size();
+    const float             baseline = kMargin + (m_used + m_line.height);
+    for (const ReportLine& stretch : m_line.stretches)
+    {
+        stretch.appendItems(ReportAlignment::LEFT, kMargin, contentWidth(), baseline, items);
+    }
+    for (std::size_t index = before; index < items.size(); ++index)
+    {
+        m_line.items.push_back(index);
+    }
+}
+
+void ReportFlow::endLine()
+{
+    if (m_line.occupied)
+    {
+        float needed = m_line.height;
+        if (m_line.height != m_leading)
+        {
+            needed += m_leading;
+        }
+        if (m_used != 0.0F && m_used + needed > contentHeight())
+        {
+            // The line moves to a new page: off this one, and drawn again there.
+            eraseLine();
+            startPage();
+            drawLine();
+            m_flowEmpty = false;
+        }
+        m_used += m_line.height;
+        m_linesEnded = true;
+    }
+    startLine();
+}
+
+void ReportFlow::startLine()
+{
+    m_line        = OpenLine{};
+    m_line.room   = contentWidth();
+    m_line.height = m_leading;
 }
 
 void ReportFlow::addSpacingBefore(float spacing)
@@ -108,6 +251,7 @@ void ReportFlow::addSpacingBefore(float spacing)
         newPage(false);
         m_used = spacing;
     }
+    m_linesEnded = true;
 }
 
 void ReportFlow::addSpacingAfter(float spacing)
@@ -122,18 +266,32 @@ void ReportFlow::addSpacingAfter(float spacing)
         return;
     }
     m_used += spacing;
+    m_linesEnded = true;
 }
 
 void ReportFlow::add(const ReportTable& table)
 {
-    if (table.isPrinted())
+    if (!table.isPrinted())
     {
-        addRows(table, table.layOut(contentWidth(), *m_measurer));
+        return;
     }
+    if (m_afterPhrase)
+    {
+        // The table starts on a new line: the open one ends, and the next is left empty.
+        m_afterPhrase = false;
+        endLine();
+        if (m_linesEnded)
+        {
+            m_used += m_leading;
+        }
+    }
+    addRows(table, table.layOut(contentWidth(), *m_measurer));
 }
 
 void ReportFlow::add(const ReportParagraph& heading, const ReportTable& table)
 {
+    endLine();
+    m_afterPhrase = false;
     if (!table.isPrinted())
     {
         add(heading);
@@ -161,6 +319,7 @@ void ReportFlow::addRows(const ReportTable& table, std::vector<ReportTableRow> r
     const std::size_t headerRows   = static_cast<std::size_t>(std::max(table.headerRows(), 0));
     const float       headerHeight = heightOf(std::span(rows).first(headerRows));
     const float       room         = contentHeight();
+    m_linesEnded                   = false;
     // Nothing of the page's height used: no spacing before, on this page or a later one.
     bool        spacingDue = m_used != 0.0F && table.spacingBefore() != 0.0F;
     bool        firstPage  = true;
@@ -221,10 +380,13 @@ void ReportFlow::addRows(const ReportTable& table, std::vector<ReportTableRow> r
         }
     }
     m_used = std::min(m_used + table.spacingAfter(), room);
+    startLine();
 }
 
 Rectangle2D ReportFlow::addBox(PrintItem::Kind kind, float width, float height, int reference)
 {
+    endLine();
+    m_afterPhrase = false;
     if (m_used != 0.0F && m_used + height > contentHeight())
     {
         newPage(false);
@@ -236,8 +398,10 @@ Rectangle2D ReportFlow::addBox(PrintItem::Kind kind, float width, float height, 
                              .width  = static_cast<double>(width),
                              .height = static_cast<double>(height)};
     page().push_back(PrintItem::box(kind, bounds, reference));
-    m_used      = top + height;
-    m_flowEmpty = false;
+    m_used       = top + height;
+    m_flowEmpty  = false;
+    m_linesEnded = false;
+    startLine();
     return bounds;
 }
 
@@ -258,10 +422,18 @@ void ReportFlow::newPage(bool forced)
     {
         return;
     }
+    // A line that is open stays on the page that ends, where it was drawn.
+    startPage();
+    startLine();
+}
+
+void ReportFlow::startPage()
+{
     m_pages.emplace_back();
     m_used           = 0.0F;
     m_flowEmpty      = true;
     m_hasPlacedItems = false;
+    m_linesEnded     = false;
 }
 
 std::span<const std::vector<PrintItem>> ReportFlow::pages() const noexcept

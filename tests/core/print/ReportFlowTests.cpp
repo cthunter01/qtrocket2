@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <format>
 #include <initializer_list>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -29,8 +30,10 @@ namespace
 
 using QtRocket::Color;
 using QtRocket::PageSize;
+using QtRocket::Point2D;
 using QtRocket::PrintItem;
 using QtRocket::Rectangle2D;
+using QtRocket::ReportAlignment;
 using QtRocket::ReportCell;
 using QtRocket::ReportFlow;
 using QtRocket::ReportParagraph;
@@ -46,15 +49,18 @@ using QtRocket::Test::kProbeA6;
 using QtRocket::Test::kProbeA6Landscape;
 using QtRocket::Test::kProbeLongText;
 using QtRocket::Test::probeBodyCell;
+using QtRocket::Test::probeCreatedCell;
 using QtRocket::Test::probeFlow;
 using QtRocket::Test::probeHeading;
 using QtRocket::Test::probeLine;
+using QtRocket::Test::probeNameCell;
 using QtRocket::Test::probeParagraph;
 using QtRocket::Test::probeSubheading;
 using QtRocket::Test::probeTable;
 using QtRocket::Test::reportFlowMatchesProbe;
 using QtRocket::Test::reportProbeCase;
 using QtRocket::Test::reportProbeCaseNames;
+using QtRocket::Test::reportProbeTexts;
 
 /// A paragraph without text, with spacings (DesignReport.java:288-293).
 [[nodiscard]] ReportParagraph emptyParagraph(float before, float after)
@@ -99,13 +105,13 @@ void addAbsoluteText(ReportFlow& flow, std::string_view text, double x, double y
 }
 
 // Every case of the transcript is built again by a test of ReportParagraph, ReportTable or
-// ReportFlow, but "phrase-then-table": the parts detail's phrases on a line of the document that
-// stays open and the tabs before them, which ReportFlow does not have yet. A case added to the
-// probe is one more here, and one more test.
+// ReportFlow; "phrase-unprinted-grid" is the one whose pages QtRocket does not make as iText
+// does (ATableThatIsNotPrintedLeavesTheLineOpen). A case added to the probe is one more here, and
+// one more test.
 TEST(ReportFlow, TheTranscriptHoldsTheCasesTheTestsBuild)
 {
     const std::vector<std::string> names = reportProbeCaseNames();
-    EXPECT_EQ(names.size(), 85U);
+    EXPECT_EQ(names.size(), 98U);
     EXPECT_EQ(std::ranges::count(names, "phrase-then-table"), 1);
     EXPECT_EQ(reportProbeCase("phrase-then-table").pages.size(), 2U);
 }
@@ -943,6 +949,387 @@ TEST(ReportFlow, PutsPicturesAndTablesBelowEachOtherAsITextDoes)
 {
     EXPECT_TRUE(reportFlowMatchesProbe(headingTableImageCase(), "boxes/heading-table-image"));
     EXPECT_TRUE(reportFlowMatchesProbe(tableAfterImageCase(), "boxes/table-after-image"));
+}
+
+// ---- the open line: the parts detail's phrases and tabs
+
+/// ITextHelper.createCell(text, BOTTOM).
+[[nodiscard]] ReportCell gridCell(std::string_view text)
+{
+    ReportCell cell   = probeCreatedCell(text);
+    cell.borderBottom = true;
+    return cell;
+}
+
+/// emptyGrid(): the parts detail's grid, without a row.
+[[nodiscard]] ReportTable emptyGrid()
+{
+    return ReportTable::ofColumns(7);
+}
+
+/// grid(): a grid with one row, an empty icon cell, a name over two columns and four cells with
+/// a bottom border. On an A6 page it is 44.5 high.
+[[nodiscard]] ReportTable gridOf(std::string_view name)
+{
+    ReportTable grid = emptyGrid();
+    ReportCell  icon;
+    icon.horizontalAlignment = ReportAlignment::CENTER;
+    icon.verticalAlignment   = ReportCell::VerticalAlignment::MIDDLE;
+    grid.addCell(icon);
+    grid.addCell(probeNameCell(name, 2, std::nullopt));
+    grid.addCell(gridCell("Cardboard"));
+    ReportCell empty;
+    empty.borderBottom = true;
+    grid.addCell(empty);
+    grid.addCell(gridCell("Len: 10 cm"));
+    grid.addCell(gridCell("Mass: 12.5 g"));
+    return grid;
+}
+
+/// ITextHelper.createPhrase(text), or new Phrase(leading, text, NORMAL).
+[[nodiscard]] ReportParagraph phraseOf(std::string_view text,
+                                       float            leading = ReportParagraph::kDefaultLeading)
+{
+    return ReportParagraph::ofText(std::string(text), ReportTextStyle::normalStyle(), leading);
+}
+
+/// PrintUtilities.addText(d, BIG_BOLD, "Parts Detail").
+void addPartsDetailTitle(ReportFlow& flow)
+{
+    flow.add(ReportParagraph::ofText("Parts Detail", ReportTextStyle::bigBoldStyle(),
+                                     ReportParagraph::kDefaultLeading));
+}
+
+/// tab(): the tab before an assembly's phrase at @p level.
+void addLevelTab(ReportFlow& flow, int level)
+{
+    flow.addTab(static_cast<float>((level - 1) * 10));
+}
+
+/// fill(): two paragraphs of one line, the second's baseline @p used below the top margin.
+void fillTo(ReportFlow& flow, float used)
+{
+    const ReportTextStyle normal = ReportTextStyle::normalStyle();
+    flow.add(ReportParagraph::ofText("Filled", normal, used - 16.0F));
+    flow.add(ReportParagraph::ofText(std::format("to {:.1f}", used), normal, 16.0F));
+}
+
+constexpr std::string_view kLongStage =
+    "Stage: A stage whose name is long enough to need a second line on a page as narrow as this "
+    "one";
+
+// phraseThenTable(): the parts detail's document level.
+[[nodiscard]] ReportFlow phraseThenTableCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addPartsDetailTitle(flow);
+    // A stage at level 1: no tab.
+    flow.addPhrase(phraseOf("Stage: Sustainer"));
+    // A pod set at level 2: the grid so far, a tab, the phrase.
+    flow.add(gridOf("Nose cone"));
+    addLevelTab(flow, 2);
+    flow.addPhrase(phraseOf("Pod set: Pods"));
+    // A booster at level 3, and in it an assembly without a part: its grid is empty.
+    flow.add(gridOf("Pod body"));
+    addLevelTab(flow, 3);
+    flow.addPhrase(phraseOf("Booster set: Boosters"));
+    flow.add(emptyGrid());
+    addLevelTab(flow, 4);
+    flow.addPhrase(phraseOf("Pod set: Empty pods"));
+    // The next stage at level 1: no tab, the phrase goes on the open line.
+    flow.add(emptyGrid());
+    flow.addPhrase(phraseOf("Stage: Booster"));
+    flow.add(gridOf("Body tube"));
+    // What follows the parts detail: a new page.
+    flow.newPage(false);
+    addPartsDetailTitle(flow);
+    flow.addPhrase(phraseOf(kLongStage));
+    flow.add(gridOf("Nose cone"));
+    flow.addPhrase(phraseOf("Stage: Last"));
+    return flow;
+}
+
+TEST(ReportFlow, PutsThePartsDetailsPhrasesAndGridsAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(phraseThenTableCase(), "phrase-then-table"));
+}
+
+TEST(ReportFlow, APhraseStaysOnALineThatIsOpen)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    EXPECT_FALSE(flow.isLineOpen());
+    flow.addPhrase(phraseOf("Stage: One ", 20.0F));
+    EXPECT_TRUE(flow.isLineOpen());
+    EXPECT_FALSE(flow.isPageEmpty());
+    EXPECT_EQ(flow.currentLeading(), 20.0F);
+    // Nothing of the page's height is used until the line ends, and the line is on its page.
+    EXPECT_EQ(flow.y(), 36.0F);
+    ASSERT_EQ(flow.pages().size(), 1U);
+    ASSERT_EQ(flow.pages().front().size(), 1U);
+    EXPECT_EQ(flow.pages().front().front().textString(), "Stage: One ");
+    EXPECT_EQ(flow.pages().front().front().origin(), (Point2D{36.0, 56.0}));
+    // The next phrase goes on behind it; a higher leading lowers the whole line.
+    flow.addPhrase(phraseOf("and more", 30.0F));
+    ASSERT_EQ(flow.pages().front().size(), 2U);
+    EXPECT_EQ(flow.pages().front()[0].origin().y, 66.0);
+    EXPECT_EQ(flow.pages().front()[1].origin().y, 66.0);
+    EXPECT_EQ(flow.pages().front()[1].origin().x,
+              static_cast<double>(36.0F + flow.pages().front()[0].width()));
+    // A table ends the line and starts one leading lower.
+    flow.add(gridOf("Nose cone"));
+    EXPECT_FALSE(flow.isLineOpen());
+    EXPECT_EQ(flow.y(), 36.0F + 30.0F + 30.0F + 44.5F);
+}
+
+TEST(ReportFlow, ATabMovesWhatFollowsOnTheOpenLine)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.addTab(20.0F);
+    // A tab alone holds the line and the page, with nothing to draw.
+    EXPECT_TRUE(flow.isLineOpen());
+    EXPECT_FALSE(flow.isPageEmpty());
+    ASSERT_EQ(flow.pages().size(), 1U);
+    EXPECT_TRUE(flow.pages().front().empty());
+    flow.addPhrase(phraseOf("Pod set: Pods"));
+    ASSERT_EQ(flow.pages().front().size(), 1U);
+    EXPECT_EQ(flow.pages().front().front().origin(), (Point2D{56.0, 52.0}));
+}
+
+// phraseAtThePageFoot(): an assembly's phrase where the page ends.
+TEST(ReportFlow, AnOpenLineThatDoesNotFitMovesToANewPageWhenItEnds)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    fillTo(flow, 340.0F);
+    addLevelTab(flow, 2);
+    flow.addPhrase(phraseOf("Pod set: Pods"));
+    // Until the grid ends it, the line stands below the page's foot.
+    ASSERT_EQ(flow.pages().size(), 1U);
+    EXPECT_EQ(flow.pages().front().back().origin(), (Point2D{46.0, 392.0}));
+    flow.add(gridOf("Pod body"));
+    EXPECT_TRUE(reportFlowMatchesProbe(flow, "phrase-foot-line"));
+}
+
+/// A phrase and a grid on a page filled to @p used.
+[[nodiscard]] ReportFlow phraseAtTheFootCase(float used)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    fillTo(flow, used);
+    flow.addPhrase(phraseOf("Stage: Booster"));
+    flow.add(gridOf("Body tube"));
+    return flow;
+}
+
+TEST(ReportFlow, AGridBelowAnOpenLineAtThePageFootGoesToTheNextPage)
+{
+    // The line fits, the leading below it does not: 325 + 16 + 16 > 348.
+    EXPECT_TRUE(reportFlowMatchesProbe(phraseAtTheFootCase(325.0F), "phrase-foot-leading"));
+    // The line and the leading fit, the grid's row does not: 310 + 16 + 16 + 44.5 > 348.
+    EXPECT_TRUE(reportFlowMatchesProbe(phraseAtTheFootCase(310.0F), "phrase-foot-row"));
+    // Everything fits, to the point: 271.5 + 16 + 16 + 44.5 = 348.
+    EXPECT_TRUE(reportFlowMatchesProbe(phraseAtTheFootCase(271.5F), "phrase-foot-fits"));
+}
+
+TEST(ReportFlow, ANewPageLeavesTheOpenLineWhereItIsAlsoBelowTheFoot)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    fillTo(flow, 340.0F);
+    flow.addPhrase(phraseOf("Stage: Empty"));
+    flow.add(emptyGrid());
+    flow.newPage(false);
+    EXPECT_FALSE(flow.isLineOpen());
+    addPartsDetailTitle(flow);
+    flow.addPhrase(phraseOf("Stage: Another empty one"));
+    flow.add(emptyGrid());
+    EXPECT_TRUE(reportFlowMatchesProbe(flow, "phrase-foot-open"));
+}
+
+/// A phrase that wraps and a grid on a page filled to @p used.
+[[nodiscard]] ReportFlow wrappedPhraseAtTheFootCase(float used)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    fillTo(flow, used);
+    flow.addPhrase(phraseOf(kLongStage));
+    flow.add(gridOf("Nose cone"));
+    return flow;
+}
+
+TEST(ReportFlow, APhraseThatWrapsAtThePageFootGoesOnOnTheNextPage)
+{
+    // Its first line does not fit.
+    EXPECT_TRUE(reportFlowMatchesProbe(wrappedPhraseAtTheFootCase(340.0F), "phrase-foot-wrap"));
+    // Its first line fits, the second starts the next page.
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(wrappedPhraseAtTheFootCase(330.0F), "phrase-foot-wrap-second"));
+}
+
+TEST(ReportFlow, AnOpenLineUnderALowerLeadingNeedsRoomForBoth)
+{
+    // The line of 16 fits, 328 + 16 <= 348, but under the leading of 10 that is current when it
+    // ends it needs 26.
+    ReportFlow flow = probeFlow(kProbeA6);
+    fillTo(flow, 328.0F);
+    flow.addPhrase(phraseOf("Stage: Sixteen "));
+    flow.addPhrase(phraseOf("and ten", 10.0F));
+    flow.add(gridOf("Nose cone"));
+    EXPECT_TRUE(reportFlowMatchesProbe(flow, "phrase-foot-leadings"));
+}
+
+// phraseTabsAndLeadings(), "phrase-tab-wrap".
+[[nodiscard]] ReportFlow phraseTabWrapCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    // A tab and a phrase that wraps: its first line starts at the tab, the second at the margin.
+    addLevelTab(flow, 3);
+    flow.addPhrase(
+        phraseOf("Booster set: A booster whose name is long enough to need a second "
+                 "line on a page as narrow as this one"));
+    flow.add(gridOf("Body tube"));
+    // A phrase after another whose first word does not fit what the line has left.
+    flow.addPhrase(phraseOf("Stage: A name that takes most of it "));
+    flow.addPhrase(phraseOf("Unbreakablewordthatdoesnotfit and more"));
+    flow.add(gridOf("Nose cone"));
+    // A tab far to the right and a word longer than what is left of the line, then one longer
+    // than a line.
+    flow.addTab(200.0F);
+    flow.addPhrase(phraseOf("Awordlongerthantherest of the line"));
+    flow.add(gridOf("Transition"));
+    flow.addTab(200.0F);
+    flow.addPhrase(phraseOf("AnUnbreakableWordThatIsLongerThanAWholeLineOfThisNarrowPageIsWide"));
+    flow.add(gridOf("Fins"));
+    // A tab behind a phrase: back over it, and forward.
+    flow.addPhrase(phraseOf("Stage: Over"));
+    addLevelTab(flow, 2);
+    flow.addPhrase(phraseOf("printed"));
+    addLevelTab(flow, 16);
+    flow.addPhrase(phraseOf("and on"));
+    flow.add(gridOf("Launch lug"));
+    return flow;
+}
+
+TEST(ReportFlow, BreaksAPhraseForWhatTheOpenLineHasLeft)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(phraseTabWrapCase(), "phrase-tab-wrap"));
+}
+
+// phraseTabsAndLeadings(), "phrase-leadings".
+[[nodiscard]] ReportFlow phraseLeadingsCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addPartsDetailTitle(flow);
+    // Two phrases on one line, the second with a higher leading; then one with a lower leading.
+    flow.addPhrase(phraseOf("Stage: Sixteen "));
+    flow.addPhrase(phraseOf("and twenty-four", 24.0F));
+    flow.add(gridOf("Nose cone"));
+    flow.addPhrase(phraseOf("Stage: Twenty-four ", 24.0F));
+    flow.addPhrase(phraseOf("and ten", 10.0F));
+    flow.add(gridOf("Body tube"));
+    // A tab under one leading and a phrase with a lower one.
+    flow.addPhrase(phraseOf("Stage: Twenty-four", 24.0F));
+    flow.add(gridOf("Transition"));
+    addLevelTab(flow, 2);
+    flow.addPhrase(phraseOf("Pod set: Ten", 10.0F));
+    flow.add(gridOf("Pod body"));
+    // A paragraph ends the open line, and a phrase after it starts a new one.
+    flow.addPhrase(phraseOf("Stage: Before a paragraph"));
+    flow.add(ReportParagraph::ofText("A paragraph", ReportTextStyle::normalStyle()));
+    flow.addPhrase(phraseOf("Stage: After it"));
+    flow.add(gridOf("Fins"));
+    return flow;
+}
+
+TEST(ReportFlow, AnOpenLineIsAsHighAsTheHighestLeadingOnIt)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(phraseLeadingsCase(), "phrase-leadings"));
+}
+
+// phraseTabsAndLeadings(), "phrase-empty".
+TEST(ReportFlow, AGridBelowAPhraseWithoutTextStartsLowerOnlyAfterALine)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    // A phrase without a chunk after a grid, and then a grid: nothing between them.
+    flow.add(gridOf("Nose cone"));
+    flow.addPhrase(ReportParagraph{});
+    EXPECT_FALSE(flow.isLineOpen());
+    flow.add(gridOf("Body tube"));
+    // The same after a paragraph: the phrase's leading between them.
+    flow.add(ReportParagraph::ofText("A paragraph", ReportTextStyle::normalStyle()));
+    flow.addPhrase(ReportParagraph{});
+    flow.add(gridOf("Transition"));
+    EXPECT_TRUE(reportFlowMatchesProbe(flow, "phrase-empty"));
+}
+
+// phraseTabsAndLeadings(), "phrase-line-feed".
+[[nodiscard]] ReportFlow phraseLineFeedCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addPartsDetailTitle(flow);
+    // A line feed in a name, at its end, and two of them.
+    flow.addPhrase(phraseOf("Stage: Two\nlines"));
+    flow.add(gridOf("Nose cone"));
+    flow.addPhrase(phraseOf("Stage: Ends with a line feed\n"));
+    flow.add(emptyGrid());
+    addLevelTab(flow, 2);
+    flow.addPhrase(phraseOf("Pod set: Next"));
+    flow.add(gridOf("Pod body"));
+    flow.addPhrase(phraseOf("Stage: Ends with one before a grid\n"));
+    flow.add(gridOf("Body tube"));
+    flow.addPhrase(phraseOf("Stage: Two\n\nline feeds"));
+    flow.add(gridOf("Transition"));
+    return flow;
+}
+
+TEST(ReportFlow, ALineFeedInAPhraseEndsTheOpenLine)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(phraseLineFeedCase(), "phrase-line-feed"));
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.addPhrase(phraseOf("Stage: Ends with a line feed\n"));
+    EXPECT_FALSE(flow.isLineOpen());
+    EXPECT_EQ(flow.y(), 52.0F);
+}
+
+/// Where the first text @p text of @p flow's first page starts; (-1, -1) and a failure when the
+/// page has none.
+[[nodiscard]] Point2D originOf(const ReportFlow& flow, std::string_view text)
+{
+    for (const PrintItem& item : flow.pages().front())
+    {
+        if (item.kind() == PrintItem::Kind::TEXT && item.textString() == text)
+        {
+            return item.origin();
+        }
+    }
+    ADD_FAILURE() << "no text \"" << text << "\" on the page";
+    return {-1.0, -1.0};
+}
+
+// phraseTabsAndLeadings(), "phrase-unprinted-grid": a grid without a row and then one with a row
+// behind a phrase, which no report has (in the parts detail a phrase follows every grid but the
+// last). iText forgets the phrase there: it draws the grid over the open line, from where the
+// title ends, and puts what follows lower by the line's height. QtRocket ends the line as after a
+// phrase, so that the grid stands below it.
+TEST(ReportFlow, ATableThatIsNotPrintedLeavesTheLineOpen)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    addPartsDetailTitle(flow);
+    flow.addPhrase(phraseOf("Stage: Before two grids"));
+    flow.add(emptyGrid());
+    EXPECT_TRUE(flow.isLineOpen());
+    flow.add(gridOf("Nose cone"));
+    EXPECT_FALSE(flow.isLineOpen());
+    // The grid from 84 to 128.5, the paragraph 13.5 below it.
+    EXPECT_EQ(flow.y(), 128.5F);
+    flow.add(ReportParagraph::ofText("A paragraph", ReportTextStyle::normalStyle()));
+    ASSERT_EQ(flow.pages().size(), 1U);
+    EXPECT_EQ(originOf(flow, "Parts Detail"), (Point2D{36.0, 52.0}));
+    EXPECT_EQ(originOf(flow, "Stage: Before two grids"), (Point2D{36.0, 68.0}));
+    EXPECT_EQ(originOf(flow, "Nose cone").y, 98.0);
+    EXPECT_EQ(originOf(flow, "A paragraph"), (Point2D{36.0, 142.0}));
+    // What iText makes of it is not what QtRocket makes of it: the grid from 52, the paragraph
+    // at 126.
+    EXPECT_FALSE(reportFlowMatchesProbe(flow, "phrase-unprinted-grid"));
+    const std::vector<std::string> iText =
+        reportProbeTexts(reportProbeCase("phrase-unprinted-grid").pages.front());
+    EXPECT_EQ(std::ranges::count(iText, "Stage: Before two grids"), 1);
 }
 
 }  // namespace

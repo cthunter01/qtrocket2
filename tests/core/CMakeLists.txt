@@ -782,6 +782,8 @@ add_executable(QtRocket_core_tests
     print/PageTilingTests.cpp
     print/PaperOrientationTests.cpp
     print/PaperSizeTests.cpp
+    print/parts_detail_golden_tests.cpp
+    print/PartsDetailTests.cpp
     print/print_report_golden_tests.cpp
     print/print_templates_examples_tests.cpp
     print/print_templates_golden_tests.cpp

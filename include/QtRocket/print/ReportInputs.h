@@ -1,0 +1,45 @@
+#pragma once
+
+#include "QtRocket/print/DesignReportTexts.h"
+#include "QtRocket/print/PartsDetailTexts.h"
+
+namespace QtRocket
+{
+
+class OpenRocketDocument;
+class Preferences;
+class ReportTextMeasurer;
+
+/// What the reports of Print design info are made from, for TemplatePrintPlan::create(): the
+/// design report (DesignReport) and the parts detail (PartsDetail). The caller owns what the
+/// references name, and keeps it while create() runs; the plan it gives holds values alone.
+///
+/// The print dialog's choices are not here: the items and their stages are the PrintSelection,
+/// the paper and its orientation the PrintSettings.
+struct ReportInputs
+{
+    /// The design: the design report reads its rocket, its simulations and their flight data,
+    /// the parts detail its rocket.
+    // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members): a call's arguments
+    const OpenRocketDocument& document;
+
+    /// How far the design report's figure is turned about the rocket's axis, in radians (the
+    /// design view's rotation).
+    double figureRotation{0.0};
+
+    /// The application's preferences, which the design report reads (the stability's second
+    /// unit).
+    // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members): a call's arguments
+    const Preferences& preferences;
+
+    /// The widths of the reports' texts in the font they are printed in.
+    // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members): a call's arguments
+    const ReportTextMeasurer& measurer;
+
+    /// The reports' labels: OpenRocket's English constants unless the caller gives its own
+    /// (the GUI's tr() of each).
+    DesignReportTexts designReportTexts{};
+    PartsDetailTexts  partsDetailTexts{};
+};
+
+}  // namespace QtRocket

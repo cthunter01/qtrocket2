@@ -7,19 +7,24 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
+#include <string>
 #include <utility>
 #include <vector>
 
 #include "JavaIntArithmetic.h"
+#include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/figure/IntRectangle.h"
 #include "QtRocket/print/AbstractPrintStrategy.h"
 #include "QtRocket/print/CenteringRingStrategy.h"
+#include "QtRocket/print/DesignReport.h"
 #include "QtRocket/print/FinMarkingGuide.h"
 #include "QtRocket/print/FinMarkingGuideStrategy.h"
 #include "QtRocket/print/FinSetPrintStrategy.h"
 #include "QtRocket/print/PageFitLayout.h"
 #include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PageTiling.h"
+#include "QtRocket/print/PartsDetail.h"
 #include "QtRocket/print/PrintItem.h"
 #include "QtRocket/print/PrintSelection.h"
 #include "QtRocket/print/PrintSettings.h"
@@ -27,6 +32,7 @@
 #include "QtRocket/print/PrintableComponent.h"
 #include "QtRocket/print/PrintableFinSet.h"
 #include "QtRocket/print/PrintableKind.h"
+#include "QtRocket/print/ReportInputs.h"
 #include "QtRocket/print/Rule.h"
 #include "QtRocket/print/TransitionStrategy.h"
 #include "QtRocket/rocket/CenteringRing.h"
@@ -59,10 +65,32 @@ namespace
 class TemplatePrintPlan::Builder
 {
 public:
-    Builder(const Rocket& rocket, const PrintSettings& settings)
-      : m_rocket(&rocket), m_settings(settings), m_pageFit(settings.getPageSize())
+    /// A plan of @p rocket; with the reports' pages when @p reports is given (its design's
+    /// rocket is then @p rocket).
+    Builder(const Rocket& rocket, const PrintSettings& settings, const ReportInputs* reports)
+      : m_rocket(&rocket),
+        m_reports(reports),
+        m_settings(settings),
+        m_pageFit(settings.getPageSize())
     {
         m_plan.m_pageSize = settings.getPageSize();
+    }
+
+    /// PrintController's walk of @p selection's items of @p rocket, then the page-fit pages.
+    [[nodiscard]] static Result<TemplatePrintPlan> plan(const Rocket&         rocket,
+                                                        const PrintSelection& selection,
+                                                        const PrintSettings&  settings,
+                                                        const ReportInputs*   reports)
+    {
+        Builder builder(rocket, settings, reports);
+        for (const PrintSelection::Entry& entry : selection.entries())
+        {
+            if (Result<void> printed = builder.printItem(entry); !printed)
+            {
+                return std::unexpected(std::move(printed.error()));
+            }
+        }
+        return builder.finish();
     }
 
     /// PrintController's branch of @p entry: its section, its tiled pages, its parts that fit
@@ -74,9 +102,13 @@ public:
         switch (entry.kind)
         {
             case PrintableKind::DESIGN_REPORT:
+                printed = printDesignReport(section.pages);
+                break;
             case PrintableKind::MONTE_CARLO_REPORT:
+                printed = printMonteCarloReport();
+                break;
             case PrintableKind::PARTS_DETAIL:
-                // The report printer's pages go here.
+                printed = printPartsDetail(entry.stages, section.pages);
                 break;
             case PrintableKind::NOSE_CONE_TEMPLATE:
                 printed = printTransitions(true, section.pages);
@@ -133,6 +165,73 @@ public:
     }
 
 private:
+    /// The design report's pages (PrintController.java:101-105); none in a plan without the
+    /// reports. An error when the report cannot be laid out on the page.
+    [[nodiscard]] Result<void> printDesignReport(std::vector<Page>& pages)
+    {
+        if (m_reports == nullptr)
+        {
+            return {};
+        }
+        Result<DesignReport> report = DesignReport::create(
+            m_reports->document, m_plan.m_pageSize, m_reports->figureRotation,
+            m_reports->preferences, m_reports->measurer, m_reports->designReportTexts);
+        if (!report)
+        {
+            return std::unexpected(std::move(report.error()));
+        }
+        addReportPages(report->pages(), pages);
+        m_plan.m_designReportFigure = report->figure();
+        return {};
+    }
+
+    /// The Monte Carlo report (PrintController.java:106-112): nothing in a plan without the
+    /// reports, and an error in one with them, as the report is not made yet.
+    [[nodiscard]] Result<void> printMonteCarloReport() const
+    {
+        if (m_reports == nullptr)
+        {
+            return {};
+        }
+        return fail(ErrorCode::INVALID_ARGUMENT, monteCarloReportRefusal());
+    }
+
+    /// The parts detail's pages, of the stages @p stages (PrintController.java:113-124); none in
+    /// a plan without the reports. An error when the report cannot be laid out on the page.
+    [[nodiscard]] Result<void> printPartsDetail(const std::set<int>& stages,
+                                                std::vector<Page>&   pages)
+    {
+        if (m_reports == nullptr)
+        {
+            return {};
+        }
+        Result<PartsDetail> report = PartsDetail::create(
+            *m_rocket, stages, m_plan.m_pageSize, m_reports->measurer, m_reports->partsDetailTexts);
+        if (!report)
+        {
+            return std::unexpected(std::move(report.error()));
+        }
+        addReportPages(report->pages(), pages);
+        return {};
+    }
+
+    /// A report's pages @p reportPages as pages of the plan. What follows them starts on a new
+    /// page, as after PrintController's idoc.newPage().
+    static void addReportPages(std::span<const std::vector<PrintItem>> reportPages,
+                               std::vector<Page>&                      pages)
+    {
+        for (const std::vector<PrintItem>& items : reportPages)
+        {
+            pages.push_back(reportPage(items));
+        }
+    }
+
+    /// A report's page that draws @p items.
+    [[nodiscard]] static Page reportPage(const std::vector<PrintItem>& items)
+    {
+        return Page{.kind = PageKind::REPORT, .placements = {}, .items = items};
+    }
+
     /// The nose cones' (@p noseCones) or the transitions' templates (TransitionStrategy); the
     /// rule is added when one was made.
     [[nodiscard]] Result<void> printTransitions(bool noseCones, std::vector<Page>& pages)
@@ -295,10 +394,12 @@ private:
     }
 
     /// The rocket the plan is of (not null).
-    const Rocket*     m_rocket;
-    PrintSettings     m_settings;
-    TemplatePrintPlan m_plan;
-    PageFitLayout     m_pageFit;
+    const Rocket* m_rocket;
+    /// What the reports are made from; null in a plan of the templates alone.
+    const ReportInputs* m_reports;
+    PrintSettings       m_settings;
+    TemplatePrintPlan   m_plan;
+    PageFitLayout       m_pageFit;
     /// The part of each component added to the page-fit layout, in its order.
     std::vector<std::size_t> m_pageFitParts;
     /// The pages the tiles take so far.
@@ -309,15 +410,20 @@ Result<TemplatePrintPlan> TemplatePrintPlan::create(const Rocket&         rocket
                                                     const PrintSelection& selection,
                                                     const PrintSettings&  settings)
 {
-    Builder builder(rocket, settings);
-    for (const PrintSelection::Entry& entry : selection.entries())
-    {
-        if (Result<void> printed = builder.printItem(entry); !printed)
-        {
-            return std::unexpected(std::move(printed.error()));
-        }
-    }
-    return builder.finish();
+    return Builder::plan(rocket, selection, settings, nullptr);
+}
+
+Result<TemplatePrintPlan> TemplatePrintPlan::create(const ReportInputs&   inputs,
+                                                    const PrintSelection& selection,
+                                                    const PrintSettings&  settings)
+{
+    return Builder::plan(inputs.document.getRocket(), selection, settings, &inputs);
+}
+
+std::string TemplatePrintPlan::monteCarloReportRefusal()
+{
+    return std::format("Print design info cannot print the Monte Carlo report yet (the item {}).",
+                       printableKindName(PrintableKind::MONTE_CARLO_REPORT));
 }
 
 std::vector<const TemplatePrintPlan::Page*> TemplatePrintPlan::getPages() const

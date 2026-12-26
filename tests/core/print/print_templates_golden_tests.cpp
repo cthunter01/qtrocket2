@@ -499,6 +499,8 @@ void addTemplateDrawingDifferences(const MadePart& part, const nlohmann::json& e
             return "ONE_PAGE";
         case TemplatePrintPlan::PageKind::PAGE_FIT:
             return "PAGE_FIT";
+        case TemplatePrintPlan::PageKind::REPORT:
+            return "REPORT";
     }
     return "?";
 }

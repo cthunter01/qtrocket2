@@ -391,9 +391,20 @@ class PageLines
 {
 public:
     PageLines(const ReportParagraph& paragraph, float width, const ReportTextMeasurer& measurer)
-      : m_paragraph(&paragraph), m_width(width), m_measurer(&measurer)
+      : m_paragraph(&paragraph), m_width(width), m_indent(paragraph.indent), m_measurer(&measurer)
     {
         startLine(true);
+    }
+
+    /// The lines of a phrase whose first line is the open line @p start (which has no indent).
+    PageLines(const ReportParagraph& paragraph, const ReportOpenLine& start, float width,
+              const ReportTextMeasurer& measurer)
+      : m_paragraph(&paragraph),
+        m_width(width),
+        m_measurer(&measurer),
+        m_room(start.room),
+        m_holdsEarlier(start.occupied)
+    {
     }
 
     void addRun(std::span<const Character> text)
@@ -427,15 +438,31 @@ public:
         return std::move(m_lines);
     }
 
+    /// The lines that ended and the one that stays open.
+    [[nodiscard]] ReportPhraseLines finishPhrase()
+    {
+        return {.ended           = std::move(m_lines),
+                .open            = std::move(m_line),
+                .trimsLineBefore = m_trimsLineBefore};
+    }
+
 private:
     /// Ends the line at a character of @p rest that does not fit; how many characters of
     /// @p rest are done with.
     [[nodiscard]] std::size_t breakRun(std::span<const Character> rest, const RunSplit& split)
     {
-        if (!split.breakAt.has_value() && !m_line.pieces.empty())
+        if (!split.breakAt.has_value() && (m_holdsEarlier || !m_line.pieces.empty()))
         {
             // The run moves to the next line as a whole.
-            dropOneTrailingBlank();
+            if (m_line.pieces.empty())
+            {
+                // What holds the line is not the phrase's: its owner drops the blank.
+                m_trimsLineBefore = true;
+            }
+            else
+            {
+                dropOneTrailingBlank();
+            }
             endLine(false);
             return 0;
         }
@@ -466,10 +493,11 @@ private:
         }
     }
 
-    /// A line a line feed ended counts even when it is empty; another one only with a piece.
+    /// A line a line feed ended counts even when it is empty; another one only with a piece, or
+    /// as the open line that held something before the phrase.
     void endLine(bool lineFeed)
     {
-        if (lineFeed || !m_line.pieces.empty())
+        if (lineFeed || m_holdsEarlier || !m_line.pieces.empty())
         {
             m_lines.push_back(std::move(m_line));
         }
@@ -478,17 +506,23 @@ private:
 
     void startLine(bool afterLineFeed)
     {
-        m_line        = ReportLine{};
-        m_line.indent = afterLineFeed ? m_paragraph->indent : 0.0F;
-        m_room        = m_width - m_line.indent;
+        m_line         = ReportLine{};
+        m_line.indent  = afterLineFeed ? m_indent : 0.0F;
+        m_room         = m_width - m_line.indent;
+        m_holdsEarlier = false;
     }
 
-    const ReportParagraph*    m_paragraph;
-    float                     m_width;
+    const ReportParagraph* m_paragraph;
+    float                  m_width;
+    /// The paragraph's indent; none for a phrase on an open line.
+    float                     m_indent{0.0F};
     const ReportTextMeasurer* m_measurer;
     std::vector<ReportLine>   m_lines;
     ReportLine                m_line;
     float                     m_room{0.0F};
+    /// True while the line is the open line a phrase found, and that line held something.
+    bool m_holdsEarlier{false};
+    bool m_trimsLineBefore{false};
 };
 
 [[nodiscard]] std::vector<ReportLine> pageLines(const ReportParagraph& paragraph, float width,
@@ -566,6 +600,20 @@ std::vector<ReportLine> ReportParagraph::lines(float width, const ReportTextMeas
 {
     return breaking == ReportLineBreaking::CELL ? cellLines(*this, width, measurer)
                                                 : pageLines(*this, width, measurer);
+}
+
+ReportPhraseLines ReportParagraph::linesFrom(const ReportOpenLine& start, float width,
+                                             const ReportTextMeasurer& measurer) const
+{
+    PageLines              lines(*this, start, width, measurer);
+    std::vector<Character> text;
+    for (std::size_t run = 0; run < runs.size(); ++run)
+    {
+        text.clear();
+        appendCharacters(*this, run, measurer, false, text);
+        lines.addRun(text);
+    }
+    return lines.finishPhrase();
 }
 
 }  // namespace QtRocket

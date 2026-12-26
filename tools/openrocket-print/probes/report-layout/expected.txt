@@ -7014,3 +7014,428 @@ text x=486.290 y=98.700 w=52.596 size=9.0 mode=0 color=0,0,0 "Mass: 1.2 g"
 text x=122.710 y=135.600 w=77.346 size=9.0 mode=0 color=0,0,0 "Mass component"
 text x=336.860 y=137.100 w=49.023 size=9.0 mode=0 color=0,0,0 "Dia 2.5 cm"
 text x=486.290 y=137.100 w=58.320 size=9.0 mode=0 color=0,0,0 "Mass: 12.5 g"
+== case phrase-foot-line
+-- page 1 297.000x420.000
+text x=36.000 y=360.000 w=25.929 size=9.0 mode=0 color=0,0,0 "Filled"
+text x=36.000 y=376.000 w=37.629 size=9.0 mode=0 color=0,0,0 "to 340.0"
+-- page 2 297.000x420.000
+text x=46.000 y=52.000 w=61.344 size=9.0 mode=0 color=0,0,0 "Pod set: Pods"
+line x1=68.140 y1=112.500 x2=132.430 y2=112.500 w=0.500 color=0,0,0
+line x1=132.430 y1=112.500 x2=164.570 y2=112.500 w=0.500 color=0,0,0
+line x1=164.570 y1=112.500 x2=196.710 y2=112.500 w=0.500 color=0,0,0
+line x1=196.710 y1=112.500 x2=228.860 y2=112.500 w=0.500 color=0,0,0
+line x1=228.860 y1=112.500 x2=261.000 y2=112.500 w=0.500 color=0,0,0
+text x=70.140 y=82.000 w=42.093 size=9.0 mode=0 color=0,0,0 "Pod body"
+text x=134.430 y=83.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=97.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=83.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=97.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=83.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=97.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=110.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-foot-leading
+-- page 1 297.000x420.000
+text x=36.000 y=345.000 w=25.929 size=9.0 mode=0 color=0,0,0 "Filled"
+text x=36.000 y=361.000 w=37.629 size=9.0 mode=0 color=0,0,0 "to 325.0"
+text x=36.000 y=377.000 w=67.383 size=9.0 mode=0 color=0,0,0 "Stage: Booster"
+-- page 2 297.000x420.000
+line x1=68.140 y1=80.500 x2=132.430 y2=80.500 w=0.500 color=0,0,0
+line x1=132.430 y1=80.500 x2=164.570 y2=80.500 w=0.500 color=0,0,0
+line x1=164.570 y1=80.500 x2=196.710 y2=80.500 w=0.500 color=0,0,0
+line x1=196.710 y1=80.500 x2=228.860 y2=80.500 w=0.500 color=0,0,0
+line x1=228.860 y1=80.500 x2=261.000 y2=80.500 w=0.500 color=0,0,0
+text x=70.140 y=50.000 w=46.197 size=9.0 mode=0 color=0,0,0 "Body tube"
+text x=134.430 y=51.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=65.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=51.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=65.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=51.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=65.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=78.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-foot-row
+-- page 1 297.000x420.000
+text x=36.000 y=330.000 w=25.929 size=9.0 mode=0 color=0,0,0 "Filled"
+text x=36.000 y=346.000 w=37.629 size=9.0 mode=0 color=0,0,0 "to 310.0"
+text x=36.000 y=362.000 w=67.383 size=9.0 mode=0 color=0,0,0 "Stage: Booster"
+-- page 2 297.000x420.000
+line x1=68.140 y1=80.500 x2=132.430 y2=80.500 w=0.500 color=0,0,0
+line x1=132.430 y1=80.500 x2=164.570 y2=80.500 w=0.500 color=0,0,0
+line x1=164.570 y1=80.500 x2=196.710 y2=80.500 w=0.500 color=0,0,0
+line x1=196.710 y1=80.500 x2=228.860 y2=80.500 w=0.500 color=0,0,0
+line x1=228.860 y1=80.500 x2=261.000 y2=80.500 w=0.500 color=0,0,0
+text x=70.140 y=50.000 w=46.197 size=9.0 mode=0 color=0,0,0 "Body tube"
+text x=134.430 y=51.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=65.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=51.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=65.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=51.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=65.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=78.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-foot-fits
+-- page 1 297.000x420.000
+text x=36.000 y=291.500 w=25.929 size=9.0 mode=0 color=0,0,0 "Filled"
+text x=36.000 y=307.500 w=37.629 size=9.0 mode=0 color=0,0,0 "to 271.5"
+text x=36.000 y=323.500 w=67.383 size=9.0 mode=0 color=0,0,0 "Stage: Booster"
+line x1=68.140 y1=384.000 x2=132.430 y2=384.000 w=0.500 color=0,0,0
+line x1=132.430 y1=384.000 x2=164.570 y2=384.000 w=0.500 color=0,0,0
+line x1=164.570 y1=384.000 x2=196.710 y2=384.000 w=0.500 color=0,0,0
+line x1=196.710 y1=384.000 x2=228.860 y2=384.000 w=0.500 color=0,0,0
+line x1=228.860 y1=384.000 x2=261.000 y2=384.000 w=0.500 color=0,0,0
+text x=70.140 y=353.500 w=46.197 size=9.0 mode=0 color=0,0,0 "Body tube"
+text x=134.430 y=355.000 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=368.500 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=355.000 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=368.500 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=355.000 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=368.500 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=382.000 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-foot-open
+-- page 1 297.000x420.000
+text x=36.000 y=360.000 w=25.929 size=9.0 mode=0 color=0,0,0 "Filled"
+text x=36.000 y=376.000 w=37.629 size=9.0 mode=0 color=0,0,0 "to 340.0"
+text x=36.000 y=392.000 w=61.632 size=9.0 mode=0 color=0,0,0 "Stage: Empty"
+-- page 2 297.000x420.000
+text x=36.000 y=52.000 w=72.048 size=12.0 mode=2 stroke=0.400 color=0,0,0 "Parts Detail"
+text x=36.000 y=68.000 w=119.367 size=9.0 mode=0 color=0,0,0 "Stage: Another empty one"
+== case phrase-foot-wrap
+-- page 1 297.000x420.000
+text x=36.000 y=360.000 w=25.929 size=9.0 mode=0 color=0,0,0 "Filled"
+text x=36.000 y=376.000 w=37.629 size=9.0 mode=0 color=0,0,0 "to 340.0"
+-- page 2 297.000x420.000
+text x=36.000 y=52.000 w=207.333 size=9.0 mode=0 color=0,0,0 "Stage: A stage whose name is long enough to"
+text x=36.000 y=68.000 w=213.408 size=9.0 mode=0 color=0,0,0 "need a second line on a page as narrow as this"
+text x=36.000 y=84.000 w=16.533 size=9.0 mode=0 color=0,0,0 "one"
+line x1=68.140 y1=144.500 x2=132.430 y2=144.500 w=0.500 color=0,0,0
+line x1=132.430 y1=144.500 x2=164.570 y2=144.500 w=0.500 color=0,0,0
+line x1=164.570 y1=144.500 x2=196.710 y2=144.500 w=0.500 color=0,0,0
+line x1=196.710 y1=144.500 x2=228.860 y2=144.500 w=0.500 color=0,0,0
+line x1=228.860 y1=144.500 x2=261.000 y2=144.500 w=0.500 color=0,0,0
+text x=70.140 y=114.000 w=47.655 size=9.0 mode=0 color=0,0,0 "Nose cone"
+text x=134.430 y=115.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=129.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=115.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=129.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=115.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=129.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=142.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-foot-wrap-second
+-- page 1 297.000x420.000
+text x=36.000 y=350.000 w=25.929 size=9.0 mode=0 color=0,0,0 "Filled"
+text x=36.000 y=366.000 w=37.629 size=9.0 mode=0 color=0,0,0 "to 330.0"
+text x=36.000 y=382.000 w=207.333 size=9.0 mode=0 color=0,0,0 "Stage: A stage whose name is long enough to"
+-- page 2 297.000x420.000
+text x=36.000 y=52.000 w=213.408 size=9.0 mode=0 color=0,0,0 "need a second line on a page as narrow as this"
+text x=36.000 y=68.000 w=16.533 size=9.0 mode=0 color=0,0,0 "one"
+line x1=68.140 y1=128.500 x2=132.430 y2=128.500 w=0.500 color=0,0,0
+line x1=132.430 y1=128.500 x2=164.570 y2=128.500 w=0.500 color=0,0,0
+line x1=164.570 y1=128.500 x2=196.710 y2=128.500 w=0.500 color=0,0,0
+line x1=196.710 y1=128.500 x2=228.860 y2=128.500 w=0.500 color=0,0,0
+line x1=228.860 y1=128.500 x2=261.000 y2=128.500 w=0.500 color=0,0,0
+text x=70.140 y=98.000 w=47.655 size=9.0 mode=0 color=0,0,0 "Nose cone"
+text x=134.430 y=99.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=113.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=99.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=113.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=99.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=113.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=126.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-foot-leadings
+-- page 1 297.000x420.000
+text x=36.000 y=348.000 w=25.929 size=9.0 mode=0 color=0,0,0 "Filled"
+text x=36.000 y=364.000 w=37.629 size=9.0 mode=0 color=0,0,0 "to 328.0"
+-- page 2 297.000x420.000
+text x=36.000 y=52.000 w=69.093 size=9.0 mode=0 color=0,0,0 "Stage: Sixteen "
+text x=105.093 y=52.000 w=34.497 size=9.0 mode=0 color=0,0,0 "and ten"
+line x1=68.140 y1=106.500 x2=132.430 y2=106.500 w=0.500 color=0,0,0
+line x1=132.430 y1=106.500 x2=164.570 y2=106.500 w=0.500 color=0,0,0
+line x1=164.570 y1=106.500 x2=196.710 y2=106.500 w=0.500 color=0,0,0
+line x1=196.710 y1=106.500 x2=228.860 y2=106.500 w=0.500 color=0,0,0
+line x1=228.860 y1=106.500 x2=261.000 y2=106.500 w=0.500 color=0,0,0
+text x=70.140 y=76.000 w=47.655 size=9.0 mode=0 color=0,0,0 "Nose cone"
+text x=134.430 y=77.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=91.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=77.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=91.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=77.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=91.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=104.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-tab-wrap
+-- page 1 297.000x420.000
+text x=56.000 y=52.000 w=193.959 size=9.0 mode=0 color=0,0,0 "Booster set: A booster whose name is long"
+text x=36.000 y=68.000 w=193.716 size=9.0 mode=0 color=0,0,0 "enough to need a second line on a page as"
+text x=36.000 y=84.000 w=84.843 size=9.0 mode=0 color=0,0,0 "narrow as this one"
+text x=36.000 y=160.500 w=160.857 size=9.0 mode=0 color=0,0,0 "Stage: A name that takes most of it"
+text x=36.000 y=176.500 w=192.375 size=9.0 mode=0 color=0,0,0 "Unbreakablewordthatdoesnotfit and more"
+text x=36.000 y=269.000 w=161.163 size=9.0 mode=0 color=0,0,0 "Awordlongerthantherest of the line"
+text x=36.000 y=361.500 w=224.343 size=9.0 mode=0 color=0,0,0 "AnUnbreakableWordThatIsLongerThanAWholeLi"
+text x=36.000 y=377.500 w=129.906 size=9.0 mode=0 color=0,0,0 "neOfThisNarrowPageIsWide"
+line x1=68.140 y1=144.500 x2=132.430 y2=144.500 w=0.500 color=0,0,0
+line x1=132.430 y1=144.500 x2=164.570 y2=144.500 w=0.500 color=0,0,0
+line x1=164.570 y1=144.500 x2=196.710 y2=144.500 w=0.500 color=0,0,0
+line x1=196.710 y1=144.500 x2=228.860 y2=144.500 w=0.500 color=0,0,0
+line x1=228.860 y1=144.500 x2=261.000 y2=144.500 w=0.500 color=0,0,0
+text x=70.140 y=114.000 w=46.197 size=9.0 mode=0 color=0,0,0 "Body tube"
+text x=134.430 y=115.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=129.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=115.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=129.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=115.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=129.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=142.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+line x1=68.140 y1=237.000 x2=132.430 y2=237.000 w=0.500 color=0,0,0
+line x1=132.430 y1=237.000 x2=164.570 y2=237.000 w=0.500 color=0,0,0
+line x1=164.570 y1=237.000 x2=196.710 y2=237.000 w=0.500 color=0,0,0
+line x1=196.710 y1=237.000 x2=228.860 y2=237.000 w=0.500 color=0,0,0
+line x1=228.860 y1=237.000 x2=261.000 y2=237.000 w=0.500 color=0,0,0
+text x=70.140 y=206.500 w=47.655 size=9.0 mode=0 color=0,0,0 "Nose cone"
+text x=134.430 y=208.000 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=221.500 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=208.000 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=221.500 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=208.000 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=221.500 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=235.000 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+line x1=68.140 y1=329.500 x2=132.430 y2=329.500 w=0.500 color=0,0,0
+line x1=132.430 y1=329.500 x2=164.570 y2=329.500 w=0.500 color=0,0,0
+line x1=164.570 y1=329.500 x2=196.710 y2=329.500 w=0.500 color=0,0,0
+line x1=196.710 y1=329.500 x2=228.860 y2=329.500 w=0.500 color=0,0,0
+line x1=228.860 y1=329.500 x2=261.000 y2=329.500 w=0.500 color=0,0,0
+text x=70.140 y=299.000 w=46.638 size=9.0 mode=0 color=0,0,0 "Transition"
+text x=134.430 y=300.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=314.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=300.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=314.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=300.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=314.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=327.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+-- page 2 297.000x420.000
+text x=36.000 y=96.500 w=54.162 size=9.0 mode=0 color=0,0,0 "Stage: Over"
+text x=46.000 y=96.500 w=33.417 size=9.0 mode=0 color=0,0,0 "printed"
+text x=186.000 y=96.500 w=30.987 size=9.0 mode=0 color=0,0,0 "and on"
+line x1=68.140 y1=80.500 x2=132.430 y2=80.500 w=0.500 color=0,0,0
+line x1=132.430 y1=80.500 x2=164.570 y2=80.500 w=0.500 color=0,0,0
+line x1=164.570 y1=80.500 x2=196.710 y2=80.500 w=0.500 color=0,0,0
+line x1=196.710 y1=80.500 x2=228.860 y2=80.500 w=0.500 color=0,0,0
+line x1=228.860 y1=80.500 x2=261.000 y2=80.500 w=0.500 color=0,0,0
+text x=70.140 y=50.000 w=19.521 size=9.0 mode=0 color=0,0,0 "Fins"
+text x=134.430 y=51.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=65.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=51.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=65.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=51.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=65.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=78.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+line x1=68.140 y1=157.000 x2=132.430 y2=157.000 w=0.500 color=0,0,0
+line x1=132.430 y1=157.000 x2=164.570 y2=157.000 w=0.500 color=0,0,0
+line x1=164.570 y1=157.000 x2=196.710 y2=157.000 w=0.500 color=0,0,0
+line x1=196.710 y1=157.000 x2=228.860 y2=157.000 w=0.500 color=0,0,0
+line x1=228.860 y1=157.000 x2=261.000 y2=157.000 w=0.500 color=0,0,0
+text x=70.140 y=126.500 w=51.048 size=9.0 mode=0 color=0,0,0 "Launch lug"
+text x=134.430 y=128.000 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=141.500 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=128.000 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=141.500 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=128.000 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=141.500 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=155.000 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-leadings
+-- page 1 297.000x420.000
+text x=36.000 y=52.000 w=72.048 size=12.0 mode=2 stroke=0.400 color=0,0,0 "Parts Detail"
+text x=36.000 y=76.000 w=69.093 size=9.0 mode=0 color=0,0,0 "Stage: Sixteen "
+text x=105.093 y=76.000 w=72.756 size=9.0 mode=0 color=0,0,0 "and twenty-four"
+text x=36.000 y=168.500 w=90.315 size=9.0 mode=0 color=0,0,0 "Stage: Twenty-four "
+text x=126.315 y=168.500 w=34.497 size=9.0 mode=0 color=0,0,0 "and ten"
+text x=36.000 y=247.000 w=87.462 size=9.0 mode=0 color=0,0,0 "Stage: Twenty-four"
+text x=46.000 y=339.500 w=56.610 size=9.0 mode=0 color=0,0,0 "Pod set: Ten"
+line x1=68.140 y1=144.500 x2=132.430 y2=144.500 w=0.500 color=0,0,0
+line x1=132.430 y1=144.500 x2=164.570 y2=144.500 w=0.500 color=0,0,0
+line x1=164.570 y1=144.500 x2=196.710 y2=144.500 w=0.500 color=0,0,0
+line x1=196.710 y1=144.500 x2=228.860 y2=144.500 w=0.500 color=0,0,0
+line x1=228.860 y1=144.500 x2=261.000 y2=144.500 w=0.500 color=0,0,0
+text x=70.140 y=114.000 w=47.655 size=9.0 mode=0 color=0,0,0 "Nose cone"
+text x=134.430 y=115.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=129.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=115.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=129.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=115.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=129.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=142.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+line x1=68.140 y1=223.000 x2=132.430 y2=223.000 w=0.500 color=0,0,0
+line x1=132.430 y1=223.000 x2=164.570 y2=223.000 w=0.500 color=0,0,0
+line x1=164.570 y1=223.000 x2=196.710 y2=223.000 w=0.500 color=0,0,0
+line x1=196.710 y1=223.000 x2=228.860 y2=223.000 w=0.500 color=0,0,0
+line x1=228.860 y1=223.000 x2=261.000 y2=223.000 w=0.500 color=0,0,0
+text x=70.140 y=192.500 w=46.197 size=9.0 mode=0 color=0,0,0 "Body tube"
+text x=134.430 y=194.000 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=207.500 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=194.000 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=207.500 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=194.000 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=207.500 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=221.000 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+line x1=68.140 y1=315.500 x2=132.430 y2=315.500 w=0.500 color=0,0,0
+line x1=132.430 y1=315.500 x2=164.570 y2=315.500 w=0.500 color=0,0,0
+line x1=164.570 y1=315.500 x2=196.710 y2=315.500 w=0.500 color=0,0,0
+line x1=196.710 y1=315.500 x2=228.860 y2=315.500 w=0.500 color=0,0,0
+line x1=228.860 y1=315.500 x2=261.000 y2=315.500 w=0.500 color=0,0,0
+text x=70.140 y=285.000 w=46.638 size=9.0 mode=0 color=0,0,0 "Transition"
+text x=134.430 y=286.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=300.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=286.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=300.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=286.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=300.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=313.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+-- page 2 297.000x420.000
+text x=36.000 y=96.500 w=121.230 size=9.0 mode=0 color=0,0,0 "Stage: Before a paragraph"
+text x=36.000 y=110.000 w=57.123 size=9.0 mode=0 color=0,0,0 "A paragraph"
+text x=36.000 y=126.000 w=64.485 size=9.0 mode=0 color=0,0,0 "Stage: After it"
+line x1=68.140 y1=80.500 x2=132.430 y2=80.500 w=0.500 color=0,0,0
+line x1=132.430 y1=80.500 x2=164.570 y2=80.500 w=0.500 color=0,0,0
+line x1=164.570 y1=80.500 x2=196.710 y2=80.500 w=0.500 color=0,0,0
+line x1=196.710 y1=80.500 x2=228.860 y2=80.500 w=0.500 color=0,0,0
+line x1=228.860 y1=80.500 x2=261.000 y2=80.500 w=0.500 color=0,0,0
+text x=70.140 y=50.000 w=42.093 size=9.0 mode=0 color=0,0,0 "Pod body"
+text x=134.430 y=51.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=65.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=51.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=65.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=51.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=65.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=78.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+line x1=68.140 y1=186.500 x2=132.430 y2=186.500 w=0.500 color=0,0,0
+line x1=132.430 y1=186.500 x2=164.570 y2=186.500 w=0.500 color=0,0,0
+line x1=164.570 y1=186.500 x2=196.710 y2=186.500 w=0.500 color=0,0,0
+line x1=196.710 y1=186.500 x2=228.860 y2=186.500 w=0.500 color=0,0,0
+line x1=228.860 y1=186.500 x2=261.000 y2=186.500 w=0.500 color=0,0,0
+text x=70.140 y=156.000 w=19.521 size=9.0 mode=0 color=0,0,0 "Fins"
+text x=134.430 y=157.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=171.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=157.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=171.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=157.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=171.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=184.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-empty
+-- page 1 297.000x420.000
+text x=36.000 y=138.500 w=57.123 size=9.0 mode=0 color=0,0,0 "A paragraph"
+line x1=68.140 y1=80.500 x2=132.430 y2=80.500 w=0.500 color=0,0,0
+line x1=132.430 y1=80.500 x2=164.570 y2=80.500 w=0.500 color=0,0,0
+line x1=164.570 y1=80.500 x2=196.710 y2=80.500 w=0.500 color=0,0,0
+line x1=196.710 y1=80.500 x2=228.860 y2=80.500 w=0.500 color=0,0,0
+line x1=228.860 y1=80.500 x2=261.000 y2=80.500 w=0.500 color=0,0,0
+text x=70.140 y=50.000 w=47.655 size=9.0 mode=0 color=0,0,0 "Nose cone"
+text x=134.430 y=51.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=65.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=51.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=65.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=51.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=65.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=78.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+line x1=68.140 y1=125.000 x2=132.430 y2=125.000 w=0.500 color=0,0,0
+line x1=132.430 y1=125.000 x2=164.570 y2=125.000 w=0.500 color=0,0,0
+line x1=164.570 y1=125.000 x2=196.710 y2=125.000 w=0.500 color=0,0,0
+line x1=196.710 y1=125.000 x2=228.860 y2=125.000 w=0.500 color=0,0,0
+line x1=228.860 y1=125.000 x2=261.000 y2=125.000 w=0.500 color=0,0,0
+text x=70.140 y=94.500 w=46.197 size=9.0 mode=0 color=0,0,0 "Body tube"
+text x=134.430 y=96.000 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=109.500 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=96.000 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=109.500 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=96.000 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=109.500 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=123.000 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+line x1=68.140 y1=199.000 x2=132.430 y2=199.000 w=0.500 color=0,0,0
+line x1=132.430 y1=199.000 x2=164.570 y2=199.000 w=0.500 color=0,0,0
+line x1=164.570 y1=199.000 x2=196.710 y2=199.000 w=0.500 color=0,0,0
+line x1=196.710 y1=199.000 x2=228.860 y2=199.000 w=0.500 color=0,0,0
+line x1=228.860 y1=199.000 x2=261.000 y2=199.000 w=0.500 color=0,0,0
+text x=70.140 y=168.500 w=46.638 size=9.0 mode=0 color=0,0,0 "Transition"
+text x=134.430 y=170.000 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=183.500 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=170.000 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=183.500 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=170.000 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=183.500 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=197.000 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-unprinted-grid
+-- page 1 297.000x420.000
+text x=36.000 y=52.000 w=72.048 size=12.0 mode=2 stroke=0.400 color=0,0,0 "Parts Detail"
+text x=36.000 y=68.000 w=108.126 size=9.0 mode=0 color=0,0,0 "Stage: Before two grids"
+text x=36.000 y=126.000 w=57.123 size=9.0 mode=0 color=0,0,0 "A paragraph"
+line x1=68.140 y1=96.500 x2=132.430 y2=96.500 w=0.500 color=0,0,0
+line x1=132.430 y1=96.500 x2=164.570 y2=96.500 w=0.500 color=0,0,0
+line x1=164.570 y1=96.500 x2=196.710 y2=96.500 w=0.500 color=0,0,0
+line x1=196.710 y1=96.500 x2=228.860 y2=96.500 w=0.500 color=0,0,0
+line x1=228.860 y1=96.500 x2=261.000 y2=96.500 w=0.500 color=0,0,0
+text x=70.140 y=66.000 w=47.655 size=9.0 mode=0 color=0,0,0 "Nose cone"
+text x=134.430 y=67.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=81.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=67.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=81.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=67.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=81.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=94.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+== case phrase-line-feed
+-- page 1 297.000x420.000
+text x=36.000 y=52.000 w=72.048 size=12.0 mode=2 stroke=0.400 color=0,0,0 "Parts Detail"
+text x=36.000 y=68.000 w=51.201 size=9.0 mode=0 color=0,0,0 "Stage: Two"
+text x=36.000 y=84.000 w=21.474 size=9.0 mode=0 color=0,0,0 "lines"
+text x=36.000 y=160.500 w=128.160 size=9.0 mode=0 color=0,0,0 "Stage: Ends with a line feed"
+text x=46.000 y=176.500 w=61.371 size=9.0 mode=0 color=0,0,0 "Pod set: Next"
+text x=36.000 y=253.000 w=159.102 size=9.0 mode=0 color=0,0,0 "Stage: Ends with one before a grid"
+text x=36.000 y=329.500 w=51.201 size=9.0 mode=0 color=0,0,0 "Stage: Two"
+text x=36.000 y=361.500 w=44.055 size=9.0 mode=0 color=0,0,0 "line feeds"
+line x1=68.140 y1=144.500 x2=132.430 y2=144.500 w=0.500 color=0,0,0
+line x1=132.430 y1=144.500 x2=164.570 y2=144.500 w=0.500 color=0,0,0
+line x1=164.570 y1=144.500 x2=196.710 y2=144.500 w=0.500 color=0,0,0
+line x1=196.710 y1=144.500 x2=228.860 y2=144.500 w=0.500 color=0,0,0
+line x1=228.860 y1=144.500 x2=261.000 y2=144.500 w=0.500 color=0,0,0
+text x=70.140 y=114.000 w=47.655 size=9.0 mode=0 color=0,0,0 "Nose cone"
+text x=134.430 y=115.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=129.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=115.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=129.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=115.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=129.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=142.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+line x1=68.140 y1=237.000 x2=132.430 y2=237.000 w=0.500 color=0,0,0
+line x1=132.430 y1=237.000 x2=164.570 y2=237.000 w=0.500 color=0,0,0
+line x1=164.570 y1=237.000 x2=196.710 y2=237.000 w=0.500 color=0,0,0
+line x1=196.710 y1=237.000 x2=228.860 y2=237.000 w=0.500 color=0,0,0
+line x1=228.860 y1=237.000 x2=261.000 y2=237.000 w=0.500 color=0,0,0
+text x=70.140 y=206.500 w=42.093 size=9.0 mode=0 color=0,0,0 "Pod body"
+text x=134.430 y=208.000 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=221.500 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=208.000 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=221.500 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=208.000 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=221.500 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=235.000 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+line x1=68.140 y1=313.500 x2=132.430 y2=313.500 w=0.500 color=0,0,0
+line x1=132.430 y1=313.500 x2=164.570 y2=313.500 w=0.500 color=0,0,0
+line x1=164.570 y1=313.500 x2=196.710 y2=313.500 w=0.500 color=0,0,0
+line x1=196.710 y1=313.500 x2=228.860 y2=313.500 w=0.500 color=0,0,0
+line x1=228.860 y1=313.500 x2=261.000 y2=313.500 w=0.500 color=0,0,0
+text x=70.140 y=283.000 w=46.197 size=9.0 mode=0 color=0,0,0 "Body tube"
+text x=134.430 y=284.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=298.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=284.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=298.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=284.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=298.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=311.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
+-- page 2 297.000x420.000
+line x1=68.140 y1=80.500 x2=132.430 y2=80.500 w=0.500 color=0,0,0
+line x1=132.430 y1=80.500 x2=164.570 y2=80.500 w=0.500 color=0,0,0
+line x1=164.570 y1=80.500 x2=196.710 y2=80.500 w=0.500 color=0,0,0
+line x1=196.710 y1=80.500 x2=228.860 y2=80.500 w=0.500 color=0,0,0
+line x1=228.860 y1=80.500 x2=261.000 y2=80.500 w=0.500 color=0,0,0
+text x=70.140 y=50.000 w=46.638 size=9.0 mode=0 color=0,0,0 "Transition"
+text x=134.430 y=51.500 w=28.071 size=9.0 mode=0 color=0,0,0 "Cardb"
+text x=134.430 y=65.000 w=20.844 size=9.0 mode=0 color=0,0,0 "oard"
+text x=198.710 y=51.500 w=20.115 size=9.0 mode=0 color=0,0,0 "Len:"
+text x=198.710 y=65.000 w=27.873 size=9.0 mode=0 color=0,0,0 "10 cm"
+text x=230.860 y=51.500 w=26.829 size=9.0 mode=0 color=0,0,0 "Mass:"
+text x=230.860 y=65.000 w=20.025 size=9.0 mode=0 color=0,0,0 "12.5"
+text x=230.860 y=78.500 w=5.760 size=9.0 mode=0 color=0,0,0 "g"
