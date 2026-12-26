@@ -26,6 +26,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     RecentFilesTests.cpp
     rocket_panel_window_tests.cpp
     RocketActionsTests.cpp
+    rocksim_import_tests.cpp
     RockSimExportRequestsTests.cpp
     SaveFileNamesTests.cpp
     simulations_window_tests.cpp

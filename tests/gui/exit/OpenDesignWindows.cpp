@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <system_error>
 
 #include <QAction>
@@ -84,26 +85,55 @@ OpenDesignWindows::~OpenDesignWindows()
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
-MainWindow* OpenDesignWindows::openThroughFileOpen(const std::filesystem::path& file,
-                                                   ScriptedUserPrompts&         prompts)
+namespace
 {
-    const QPointer<MainWindow> start = &m_windows->newDesign();
+
+/// The item of the File menu a design is opened through.
+enum class FileItem
+{
+    OPEN,            ///< File > Open
+    IMPORT_ROCKSIM,  ///< File > Import > RockSim (.rkt)
+};
+
+/// The name of @p item, for a failure's text.
+[[nodiscard]] std::string_view itemName(FileItem item) noexcept
+{
+    return item == FileItem::OPEN ? "File > Open" : "File > Import > RockSim";
+}
+
+/// The item @p item of @p menus.
+[[nodiscard]] QAction& itemOf(const MainMenus& menus, FileItem item)
+{
+    QAction* const action =
+        item == FileItem::OPEN ? menus.openAction() : menus.importRockSimAction();
+    QTROCKET_ASSERT(action != nullptr);
+    return *action;
+}
+
+/// Opens @p file through @p item of a New design's window of @p windows, the file chooser
+/// answered by @p prompts, and returns the window it opened in, which took the New design's place
+/// (settled); null, with a test failure, when none did or its design has another file.
+[[nodiscard]] MainWindow* openThroughItem(WindowManager& windows, FileItem item,
+                                          const std::filesystem::path& file,
+                                          ScriptedUserPrompts&         prompts)
+{
+    const QPointer<MainWindow> start = &windows.newDesign();
     settleWindows();
     const MainWindow* const newDesign = start.data();
     QTROCKET_ASSERT(newDesign != nullptr);
     prompts.answerOpenFiles(
         UserPrompts::OpenFileAnswer{.files = {file}, .directory = file.parent_path()});
-    newDesign->menus().openAction()->trigger();
+    itemOf(newDesign->menus(), item).trigger();
     settleWindows();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     // The design took the place of the New design, whose window is gone.
-    if (m_windows->windowCount() != 1U || !start.isNull())
+    if (windows.windowCount() != 1U || !start.isNull())
     {
-        ADD_FAILURE() << m_windows->windowCount()
-                      << " windows after File > Open, the New design's closed: " << start.isNull();
+        ADD_FAILURE() << windows.windowCount() << " windows after " << itemName(item)
+                      << ", the New design's closed: " << start.isNull();
         return nullptr;
     }
-    MainWindow* const                          window = m_windows->windows().front();
+    MainWindow* const                          window = windows.windows().front();
     const std::optional<std::filesystem::path> opened = window->document().getFile();
     std::error_code                            error;
     if (!opened.has_value() || !std::filesystem::equivalent(*opened, file, error))
@@ -112,6 +142,20 @@ MainWindow* OpenDesignWindows::openThroughFileOpen(const std::filesystem::path& 
         return nullptr;
     }
     return window;
+}
+
+}  // namespace
+
+MainWindow* OpenDesignWindows::openThroughFileOpen(const std::filesystem::path& file,
+                                                   ScriptedUserPrompts&         prompts)
+{
+    return openThroughItem(*m_windows, FileItem::OPEN, file, prompts);
+}
+
+MainWindow* OpenDesignWindows::openThroughFileImport(const std::filesystem::path& file,
+                                                     ScriptedUserPrompts&         prompts)
+{
+    return openThroughItem(*m_windows, FileItem::IMPORT_ROCKSIM, file, prompts);
 }
 
 }  // namespace QtRocket::Gui::Test

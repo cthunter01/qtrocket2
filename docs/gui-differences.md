@@ -1044,6 +1044,59 @@ core, `dialogs/optimization/OptimizationWorker.h`):
   evaluating points its search no longer needs after the optimization has ended or been stopped. QtRocket's runs
   leave nothing behind.
 
+### RockSim import
+
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug 173"). All are
+about what a RockSim design (`.rkt`) becomes when it is read, and the user decided to fix them. How such a design
+is opened and saved (File > Import > RockSim), and QtRocket's other differences there, are in the section Files.
+
+173. **A fin set of an unknown shape.** A RockSim fin set whose shape code is none of RockSim's three (trapezoidal,
+     elliptical, free form) keeps the whole design from opening: OpenRocket fails with an internal error. QtRocket
+     opens the design without that fin set, with the warning "A RockSim fin set has the unknown shape code ...;
+     ignoring the fin set." (`file/rocksim/FinSetHandler.h` in the core).
+174. **A fin set without a location mode.** A fin set whose file gives it no `<LocationMode>` keeps the design from
+     opening in OpenRocket, with an internal error. QtRocket places such a fin set from the front of its parent, as
+     it and OpenRocket place every other part without one (`file/rocksim/FinSetHandler.h` in the core).
+175. **A free form fin set without points.** A free form fin set whose point list is missing, or holds no point
+     that can be read, keeps the design from opening in OpenRocket, with an internal error. In QtRocket the fin set
+     keeps the outline of a new free form fin set, with the warning "Illegal fin points specification, ignoring."
+     (`file/rocksim/FinSetHandler.h` in the core).
+176. **A colour with too few or too large numbers.** A part's colour with fewer than three numbers keeps the design
+     from opening in OpenRocket, with an internal error, and a colour with a number outside 0 to 255 is kept as it
+     is. QtRocket warns of both as of a number it cannot read, and the part keeps the colour it had; so for the
+     colour of a part's appearance (`file/rocksim/BaseHandler.h` and `file/rocksim/RockSimAppearanceBuilder.h` in
+     the core).
+177. **A fin set without a finish.** A fin set whose file gives it no `<FinishCode>` opens in OpenRocket without a
+     finish, and the design can then not be saved: the save fails with an internal error. In QtRocket the fin set
+     has the finish "Regular paint", that of a new fin set (`file/rocksim/FinSetHandler.h` in the core).
+178. **The image of a texture.** When a part's texture names an image file, OpenRocket looks for a file of that
+     name from the folder the program was started in, not from the design's, and then gives the part a decal named
+     "file", whatever the image's name: an image that is not there. QtRocket reads the image the texture names by
+     the rule of a plain design file's decals (see Files): a relative path inside the folder of the RockSim file is
+     that file, which becomes the part's decal and is saved with the design; an absolute path (as RockSim writes
+     them) or a path that leaves the folder is not read, and the design opens with a warning for it; a file that is
+     not there is passed over without a word, as in OpenRocket. The images of a RockSim design inside a zip archive
+     are the archive's entries (`file/rocksim/RockSimAppearanceBuilder.h`,
+     `file/rocksim/RockSimAttachmentFactory.h` and `file/openrocket/AppearanceHandler.h` in the core).
+179. **A streamer without an area.** For a recovery device whose file gives the density 0, OpenRocket computes the
+     density from the device's mass and area. A streamer whose width or length is 0 has no area, so its density,
+     its mass and with it the mass of the whole rocket are no numbers. QtRocket gives such a material the density
+     0, with the warning "The density of the material of ... cannot be computed from the RockSim file; using 0."
+     (`file/rocksim/RecoveryDeviceHandler.h` and `file/rocksim/StreamerHandler.h` in the core).
+
+Found while porting, and numbered later:
+
+204. **A position that is no number.** A part whose distance along its parent (`<Xb>`) is written "NaN" keeps the
+     design from opening in OpenRocket, with the internal error "setAxialOffset is broken -- attempted to update as
+     NaN". QtRocket takes "NaN" there as it and OpenRocket take any text that is no number: the design does not
+     open, and the message says why ("Unable to open file '...': Exception loading stream: For input string:
+     "NaN"") (`file/rocksim/PositionDependentHandler.h` in the core).
+205. **A removed pod inside a pod that could not be attached.** A pod marked as removed takes its stage out of the
+     active stages. When the part it belongs to is in no rocket (a pod inside a pod that its own parent could not
+     take), OpenRocket fails there with an internal error, and the design does not open. QtRocket opens the design,
+     with the warnings of the parts that could not be attached, and changes no stage for such a pod
+     (`file/rocksim/PodHandler.h` in the core).
+
 ## Editing several components at once
 
 In OpenRocket, a dialog for several selected components forwards each edit to the other components. Values
@@ -1130,6 +1183,17 @@ component's wall, mass or sweep. Also:
   *.CDX1)", "OpenRocket designs (*.ork)" and "RockSim designs (*.rkt)", which take the `.gz` names too. "All
   rocket designs" is without RASAero's `*.CDX1`, which QtRocket does not read. As in OpenRocket, either item
   opens a design of either program: what a file holds decides how it is read, not the item it was chosen from.
+- A RockSim design (`.rkt`, also gzipped) opens as in OpenRocket, through File > Import > RockSim, File > Open, the
+  command line, File > Open recent and, with "Open last design file on startup", at the start: its window has the
+  title of any opened design, the design counts as saved and has no undo history, the import's warnings are shown
+  once, before the window ("Warnings while opening file"), and the file goes to the top of the recent files. A
+  RockSim file that is already open brings its window to the front, as an `.ork` does (bug 10). File > Save of an
+  imported design is Save as, as in OpenRocket: "Save Design Info", then the file, for which the RockSim file's
+  name with `.ork` is proposed, then the overwrite question for a file that exists. Only then is the design an
+  OpenRocket design of that `.ork` file, which the next Save writes; a Save as that is cancelled or fails leaves it
+  the RockSim design it was (see the bugs of the Design tab, files and preferences above). Closing an imported
+  design asks nothing until it is changed. What QtRocket reads differently from a RockSim file is in the list
+  "RockSim import" of the bugs above.
 - The platform's native file dialogs are used, but for two that are Qt's own: Save as on macOS (the native panel
   would ask whether to overwrite before QtRocket forces the `.ork` extension) and Import from image (it shows
   OpenRocket's description of the import beside the files).
