@@ -1,0 +1,220 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>report-parallel</name>
+    <id>e6e8e4b1-2af9-4fcd-a849-e6c81be3b041</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <motorconfiguration configid="9bb88ede-fc9b-4e88-9ae6-d09003133874" default="true">
+      <stage number="0" active="true"/>
+      <stage number="1" active="true"/>
+    </motorconfiguration>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Sustainer</name>
+        <id>c1a05877-f652-4e33-a245-2a87d3e728c9</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose cone</name>
+            <id>de079d0c-fdc1-45dd-8cb1-97400983a045</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.07</length>
+            <thickness>0.002</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>1.0</shapeparameter>
+            <aftradius>0.0125</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Body tube</name>
+            <id>41ffc2b8-f42e-4a93-997f-7c83f0b33a8f</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.4</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="9bb88ede-fc9b-4e88-9ae6-d09003133874">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="9bb88ede-fc9b-4e88-9ae6-d09003133874">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+
+            <subcomponents>
+              <trapezoidfinset>
+                <name>Fins</name>
+                <id>9c6b6965-d2ba-4bce-8ce9-824837385834</id>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="bottom">0.0</axialoffset>
+                <position type="bottom">0.0</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <thickness>0.003</thickness>
+                <crosssection>square</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <rootchord>0.05</rootchord>
+                <tipchord>0.03</tipchord>
+                <sweeplength>0.02</sweeplength>
+                <height>0.04</height>
+              </trapezoidfinset>
+
+              <parallelstage>
+                <name>Boosters</name>
+                <id>e0ba8165-d996-4663-ae02-044eb14d97f4</id>
+                <instancecount>3</instancecount>
+                <radiusoffset method="relative">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <axialoffset method="bottom">0.0</axialoffset>
+                <position type="bottom">0.0</position>
+                <separationevent>ejection</separationevent>
+                <separationaltitude>200.0</separationaltitude>
+                <separationdelay>0.0</separationdelay>
+
+                <subcomponents>
+                  <nosecone>
+                    <name>Booster nose</name>
+                    <id>17af5e57-d6d8-49e3-ba2d-8583376adb58</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.05</length>
+                    <thickness>0.002</thickness>
+                    <shape>conical</shape>
+                    <aftradius>0.0125</aftradius>
+                    <aftshoulderradius>0.0</aftshoulderradius>
+                    <aftshoulderlength>0.0</aftshoulderlength>
+                    <aftshoulderthickness>0.0</aftshoulderthickness>
+                    <aftshouldercapped>false</aftshouldercapped>
+                    <isflipped>false</isflipped>
+                  </nosecone>
+
+                  <bodytube>
+                    <name>Booster tube</name>
+                    <id>7082640d-a6cf-4088-9cb3-dff2cd0d3e40</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.15</length>
+                    <thickness>0.002</thickness>
+                    <radius>0.0125</radius>
+                    <motormount>
+                      <ignitionevent>automatic</ignitionevent>
+                      <ignitiondelay>0.0</ignitiondelay>
+                      <overhang>0.0</overhang>
+                      <motor configid="9bb88ede-fc9b-4e88-9ae6-d09003133874">
+                        <type>single</type>
+                        <manufacturer>Estes</manufacturer>
+                        <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                        <designation>B6</designation>
+                        <diameter>0.018</diameter>
+                        <length>0.07</length>
+                        <delay>0.0</delay>
+                      </motor>
+                      <ignitionconfiguration configid="9bb88ede-fc9b-4e88-9ae6-d09003133874">
+                        <ignitionevent>automatic</ignitionevent>
+                        <ignitiondelay>0.0</ignitiondelay>
+                      </ignitionconfiguration>
+                    </motormount>
+                  </bodytube>
+                </subcomponents>
+              </parallelstage>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+    <simulation status="external">
+      <name>Core and boosters</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>9bb88ede-fc9b-4e88-9ae6-d09003133874</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>0.0</windaverage>
+        <windturbulence>0.0</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>0.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.0</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+      <flightdata maxaltitude="242" maxvelocity="125" maxacceleration="240" maxmach="0.375" timetoapogee="4" flighttime="18" groundhitvelocity="18" launchrodvelocity="50" deploymentvelocity="10" optimumdelay="3.75">
+        <databranch name="Sustainer" optimumAltitude="243.0" timeToOptimumAltitude="4.25" types="time,altitude,velocity_total,acceleration_total,mach_number">
+          <event time="0" type="launch" id="573171ae-6211-44ef-9287-a4979d216521"/>
+          <event time="0" type="ignition" id="48509fd8-7d23-4417-a565-921b75273954"/>
+          <event time="0" type="liftoff" id="0d4ebd7e-9463-4b88-b366-8334a0fb195c"/>
+          <event time="0.25" type="launchrod" id="92062d60-5252-431f-886f-81a3d08fcda9"/>
+          <event time="0.5" type="burnout" id="a1d888cf-cb89-4269-95df-5836f8534f72"/>
+          <event time="3.5" type="ejectioncharge" id="bf6a34d2-bc03-4772-a293-294135b0250b"/>
+          <event time="3.5" type="recoverydevicedeployment" id="35697452-1600-4802-83a6-106fecb87ab3"/>
+          <event time="4" type="apogee" id="6c91fb39-bd4f-41e9-895b-f3772f81c9cb"/>
+          <event time="18" type="groundhit" id="7e9eec8a-8c07-42d1-bbed-063d64af237f"/>
+          <event time="18" type="simulationend" id="08eb3535-9cdf-4473-863f-389f2838299b"/>
+          <datapoint>0,0,0,0,0</datapoint>
+          <datapoint>0.25,6,50,240,0.15</datapoint>
+          <datapoint>0.5,25,100,160,0.3</datapoint>
+          <datapoint>1,82,125,-48,0.375</datapoint>
+          <datapoint>2,180,70,-42,0.21</datapoint>
+          <datapoint>3.5,241,10,-39,0.03</datapoint>
+          <datapoint>4,242,2,-39,0.006</datapoint>
+          <datapoint>6,208,17,6,0.051</datapoint>
+          <datapoint>18,0,18,0,0.054</datapoint>
+        </databranch>
+      </flightdata>
+    </simulation>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+  </docprefs>
+</openrocket>

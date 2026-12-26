@@ -47,6 +47,7 @@ add_library(QtRocket_test_support STATIC
     plot/OptimizationPlotTestSupport.cpp
     plot/SimulationPlotGoldens.cpp
     print/PrintItemTranscript.cpp
+    print/PrintReportGoldens.cpp
     print/PrintTemplatesGoldens.cpp
     print/ReportLayoutProbeTranscript.cpp
     cli/CliRunSupport.cpp
@@ -776,6 +777,7 @@ add_executable(QtRocket_core_tests
     print/PageTilingTests.cpp
     print/PaperOrientationTests.cpp
     print/PaperSizeTests.cpp
+    print/print_report_golden_tests.cpp
     print/print_templates_examples_tests.cpp
     print/print_templates_golden_tests.cpp
     print/PrintableCenteringRingTests.cpp
@@ -785,6 +787,7 @@ add_executable(QtRocket_core_tests
     print/PrintableNoseConeTests.cpp
     print/PrintableTransitionTests.cpp
     print/PrintItemTests.cpp
+    print/PrintReportGoldensTests.cpp
     print/PrintSelectionTests.cpp
     print/PrintSettingsTests.cpp
     print/PrintStrokeTests.cpp

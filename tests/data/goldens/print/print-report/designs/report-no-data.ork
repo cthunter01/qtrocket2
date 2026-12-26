@@ -1,0 +1,291 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>report-no-data</name>
+    <id>6435286e-fe5b-460b-b39d-9ba69e1e1527</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <motorconfiguration configid="0966cb8e-daa6-4f7a-8400-a852ffe0f2a8" default="true">
+      <stage number="0" active="true"/>
+    </motorconfiguration>
+    <motorconfiguration configid="38d13c30-4f8d-4e8d-9aa5-d5a7ace583e6">
+      <stage number="0" active="true"/>
+    </motorconfiguration>
+    <motorconfiguration configid="c1f74ea9-e42e-4de2-bd75-09b663e1bea9">
+      <stage number="0" active="true"/>
+    </motorconfiguration>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Sustainer</name>
+        <id>3c7ba005-ad8d-4efa-bad0-661117df2b12</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose cone</name>
+            <id>9f9b4068-c01c-4f3f-be66-c83aa55a60e2</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.07</length>
+            <thickness>0.002</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>1.0</shapeparameter>
+            <aftradius>0.0125</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Body tube</name>
+            <id>0d17dd67-c469-4236-93a6-db57811679c0</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.3</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="0966cb8e-daa6-4f7a-8400-a852ffe0f2a8">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="0966cb8e-daa6-4f7a-8400-a852ffe0f2a8">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+              <motor configid="38d13c30-4f8d-4e8d-9aa5-d5a7ace583e6">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="38d13c30-4f8d-4e8d-9aa5-d5a7ace583e6">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+              <motor configid="c1f74ea9-e42e-4de2-bd75-09b663e1bea9">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="c1f74ea9-e42e-4de2-bd75-09b663e1bea9">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+
+            <subcomponents>
+              <trapezoidfinset>
+                <name>Fins</name>
+                <id>00c2c6b4-9cd2-44da-8de3-595bfdfd4a68</id>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="bottom">0.0</axialoffset>
+                <position type="bottom">0.0</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <thickness>0.003</thickness>
+                <crosssection>square</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <rootchord>0.05</rootchord>
+                <tipchord>0.03</tipchord>
+                <sweeplength>0.02</sweeplength>
+                <height>0.04</height>
+              </trapezoidfinset>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+    <simulation status="external">
+      <name>With data</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>0966cb8e-daa6-4f7a-8400-a852ffe0f2a8</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>0.0</windaverage>
+        <windturbulence>0.0</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>0.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.0</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+      <flightdata maxaltitude="60.5" maxvelocity="31.25" maxacceleration="60" maxmach="0.09375" timetoapogee="4" flighttime="18" groundhitvelocity="4.5" launchrodvelocity="12.5" deploymentvelocity="2.5" optimumdelay="3.75">
+        <databranch name="Sustainer" optimumAltitude="60.75" timeToOptimumAltitude="4.25" types="time,altitude,velocity_total,acceleration_total,mach_number">
+          <event time="0" type="launch" id="db0b0464-ab3a-44ad-a9c4-c563eccc31eb"/>
+          <event time="0" type="ignition" id="ebafe79a-3017-4aae-b08a-2543f1c75de1"/>
+          <event time="0" type="liftoff" id="e1a6480d-15d5-4c1e-bdab-e933ac5f7550"/>
+          <event time="0.25" type="launchrod" id="e2a6b22c-dd36-40df-95c0-2a1ae10c2c45"/>
+          <event time="0.5" type="burnout" id="273260c7-07e2-4305-a0f5-03df0f1d2b8e"/>
+          <event time="3.5" type="ejectioncharge" id="249a76dc-5e0d-433f-a8bd-cf52e17a4f70"/>
+          <event time="3.5" type="recoverydevicedeployment" id="ec905c3f-8f40-40e1-9f59-d762ea0917ec"/>
+          <event time="4" type="apogee" id="d3ec9d09-fcf8-449f-a67f-e2629289db5d"/>
+          <event time="18" type="groundhit" id="5482d58c-cf47-463a-8ca5-246e4a33e469"/>
+          <event time="18" type="simulationend" id="3538409a-51bd-4ce8-94a2-d95e07883690"/>
+          <datapoint>0,0,0,0,0</datapoint>
+          <datapoint>0.25,1.5,12.5,60,0.0375</datapoint>
+          <datapoint>0.5,6.25,25,40,0.075</datapoint>
+          <datapoint>1,20.5,31.25,-12,0.09375</datapoint>
+          <datapoint>2,45,17.5,-10.5,0.0525</datapoint>
+          <datapoint>3.5,60.25,2.5,-9.75,0.0075</datapoint>
+          <datapoint>4,60.5,0.5,-9.75,0.0015</datapoint>
+          <datapoint>6,52,4.25,1.5,0.01275</datapoint>
+          <datapoint>18,0,4.5,0,0.0135</datapoint>
+        </databranch>
+      </flightdata>
+    </simulation>
+
+    <simulation status="notsimulated">
+      <name>Never run</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>38d13c30-4f8d-4e8d-9aa5-d5a7ace583e6</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>0.0</windaverage>
+        <windturbulence>0.0</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>0.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.0</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+    </simulation>
+
+    <simulation status="outdated">
+      <name>Run</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>38d13c30-4f8d-4e8d-9aa5-d5a7ace583e6</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>0.0</windaverage>
+        <windturbulence>0.0</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>0.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.0</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+      <flightdata maxaltitude="121" maxvelocity="62.5" maxacceleration="120" maxmach="0.1875" timetoapogee="4" flighttime="18" groundhitvelocity="9" launchrodvelocity="25" deploymentvelocity="5" optimumdelay="3.75">
+        <databranch name="Sustainer" optimumAltitude="121.5" timeToOptimumAltitude="4.25" types="time,altitude,velocity_total,acceleration_total,mach_number">
+          <event time="0" type="launch" id="e9b92a0a-7b35-4fb6-bbcd-bbd8ec00a2b5"/>
+          <event time="0" type="ignition" id="346c9d94-cd59-4508-b8b2-99ec4997099f"/>
+          <event time="0" type="liftoff" id="1588c04c-5eec-4f96-8508-f202c457a934"/>
+          <event time="0.25" type="launchrod" id="df7fac93-3430-427d-9e90-e0d4d5744544"/>
+          <event time="0.5" type="burnout" id="a812f9ab-d502-4936-88f8-0e1e778c13f6"/>
+          <event time="3.5" type="ejectioncharge" id="e7b19f6f-1d7b-415c-94ea-087c1b1506c8"/>
+          <event time="3.5" type="recoverydevicedeployment" id="581dec1b-5221-4a1b-a4ec-823fe0252d61"/>
+          <event time="4" type="apogee" id="235980ed-7514-474c-aeb9-172f010e5f1a"/>
+          <event time="18" type="groundhit" id="3c621fff-dab0-4277-bf29-f8c88f6f8e95"/>
+          <event time="18" type="simulationend" id="0c4544cb-fa8b-49d3-83de-451e5fd15a01"/>
+          <datapoint>0,0,0,0,0</datapoint>
+          <datapoint>0.25,3,25,120,0.075</datapoint>
+          <datapoint>0.5,12.5,50,80,0.15</datapoint>
+          <datapoint>1,41,62.5,-24,0.1875</datapoint>
+          <datapoint>2,90,35,-21,0.105</datapoint>
+          <datapoint>3.5,120.5,5,-19.5,0.015</datapoint>
+          <datapoint>4,121,1,-19.5,0.003</datapoint>
+          <datapoint>6,104,8.5,3,0.0255</datapoint>
+          <datapoint>18,0,9,0,0.027</datapoint>
+        </databranch>
+      </flightdata>
+    </simulation>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+  </docprefs>
+</openrocket>

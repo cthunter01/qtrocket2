@@ -9,6 +9,9 @@
 #   print-templates   the templates, the fin marking guide, the rule and their page layouts (PrintTemplatesGoldens),
 #                     with QtRocket's fixes of OpenRocket's bugs 192-198 made by copies of OpenRocket's sources that
 #                     print-templates/fixes.py edits
+#   print-report      the design report and the parts detail, read back from the PDF OpenRocket writes
+#                     (PrintReportGoldens), with QtRocket's fixes of seven OpenRocket bugs (to be numbered) made by
+#                     copies of OpenRocket's sources that print-report/fixes.py edits
 #
 # Every file is written into the work directory first and compared with the committed file byte for byte: an equal
 # file leaves the committed one as it is, another one replaces it, and a committed file the family no longer writes
@@ -36,10 +39,10 @@
 # motor database byte for byte, which the script checks against the digest the goldens' manifest records, and
 # data/examples) and nothing of the user's: they run headless, with a home directory, a java.util.prefs store and a
 # temporary directory of their own in the work directory (only Linux's java.util.prefs implementation reads that
-# store from there). The family print-templates takes about fifteen seconds.
+# store from there). The family print-templates takes about fifteen seconds, print-report about three minutes.
 set -euo pipefail
 
-all_families=(print-templates)
+all_families=(print-templates print-report)
 
 check=false
 families=()
@@ -274,6 +277,15 @@ for family in "${families[@]}"; do
             python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/${family}-sources"
             run_family print-templates "${work}/${family}-sources" printgoldens.PrintTemplatesGoldens \
                 "${work}/${family}-sources/fixes.txt" "${commit}" "${build_version}" "${dirty}" "${inputs[@]}"
+            ;;
+        print-report)
+            # QtRocket's fixes of seven OpenRocket bugs of the design report and the parts detail: copies of
+            # OpenRocket's sources, edited behind switches (the fixes' texts in fixes.txt, what is kept as OpenRocket
+            # has it in kept.txt), with hooks that record what the PDF does not tell.
+            python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/${family}-sources"
+            run_family print-report "${work}/${family}-sources" printgoldens.PrintReportGoldens \
+                "${work}/${family}-sources/fixes.txt" "${work}/${family}-sources/kept.txt" "${commit}" \
+                "${build_version}" "${dirty}" "${inputs[@]}"
             ;;
     esac
     compare_files "tests/data/goldens/print/${family}" "${work}/${family}/out"

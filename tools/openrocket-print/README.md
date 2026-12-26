@@ -1,9 +1,9 @@
 # What OpenRocket prints: the print goldens
 
 `tools/openrocket-print` runs Java programs against OpenRocket's compiled classes and writes what OpenRocket's Print
-design info (Milestone 8: the templates, the fin marking guide, the rule and their pages) prints of the designs, as
-the JSON files QtRocket's core is compared with. The files are committed; neither CMake nor CI ever needs Java. They
-change only through this tool.
+design info (Milestone 8: the templates, the fin marking guide, the rule and their pages; the design report and the
+parts detail) prints of the designs, as the JSON files QtRocket's core is compared with. The files are committed;
+neither CMake nor CI ever needs Java. They change only through this tool.
 
 The tool is separate from `tools/openrocket-goldens` (GoldenDumper draws the components' UUIDs from one seeded
 sequence, which a new dump would move) and from the other tools of Milestone 8 (decision O-M8-2: no two parts of a
@@ -15,7 +15,9 @@ OpenRocket's commit in a manifest of its own.
 |---|---|---|
 | `print-templates` | `tests/data/goldens/print/print-templates/`: `manifest.json`, one `<design>.json` per design (23 files), `rule.json` and `designs/` (the 7 synthetic designs as `.ork` files); about 1.7 MB | `tests/core/print/print_templates_golden_tests.cpp` (`PrintTemplatesGolden`, `PrintTemplatesGoldenLayouts`, `PrintTemplatesGoldenRule`, `PrintTemplatesGoldenTables`) through `tests/core/print/PrintTemplatesGoldens.h` and `PrintItemTranscript.h` (in `QtRocket_test_support`, so that the GUI's tests of the printed pages can compare with the same files) |
 
-Run 2 of Milestone 8 adds the families `print-report` and `monte-carlo-report` here.
+| `print-report` | `tests/data/goldens/print/print-report/`: `manifest.json`, one `<kind>-<case>.json` per case (34 design reports, 19 parts details) and `designs/` (the 10 synthetic designs as `.ork` files); about 2.7 MB | `tests/core/print/print_report_golden_tests.cpp` (`PrintReportGolden`, `PrintReportGoldenCase`, `PrintReportGoldenDesignReport`, `PrintReportGoldenPartsDetail`: the family as it is committed) through `tests/core/print/PrintReportGoldens.h` (in `QtRocket_test_support`), whose `printReportPageDifferences()` the reports' models are compared with |
+
+Run 2 of Milestone 8 adds the family `monte-carlo-report` here.
 
 Each family is a directory beside this README with its program; `shared/` holds what every family uses:
 `PrintEnvironment` (OpenRocket set up as below), `PrintJson` (the writer), `RecordingGraphics` (the drawing calls'
@@ -184,6 +186,212 @@ caps, joins, dashes and winding rules, the texts, the names and the page plans. 
 (`kPrintTemplatesTolerance`): the drawing calls' coordinates, a ring's hole centres and radii, the strokes' widths and
 miter limits, a nose cone's `yOffset` and a text's rotation. On Linux every number is the same to the bit.
 
+## The family print-report
+
+`print-report/PrintReportGoldens.java` prints the design report and the parts detail of every case with OpenRocket's
+own code into a PDF in memory, reads the PDF back (`shared/PdfReadBack`) and writes what it holds: the family pins
+what a report **looks like** (every text run, every border line, the figure's and the icons' boxes, page by page),
+with QtRocket's fixes of seven OpenRocket bugs (below). The reports' models in QtRocket's core are compared with it.
+
+### The cases
+
+A case is a report of a design on a paper.
+
+**The design report, 34 cases** (`design-report-<case>.json`):
+
+- the 16 examples on Letter with the figure's rotation 0 (the case has the example's name:
+  `example-a-simple-model-rocket`);
+- 'A simple model rocket', 'Three stage low power rocket' and 'Parallel booster staging' also on A4 (`-a4`), on A3
+  landscape (`-a3-landscape`) and on Letter with the figure turned by pi/2 (`-letter-rotated`): 9 cases;
+- 9 synthetic designs on Letter (`print-report/ReportSyntheticDesigns.java`, saved by `OpenRocketSaver` as plain XML
+  with their simulations' data, `designs/<name>.ork`, and loaded again from that file):
+
+| Design | What it holds |
+|---|---|
+| `report-no-data` | three configurations: one with flight data, one whose first simulation has none and whose second has, one without a simulation |
+| `report-inactive-stage` | two stages, the booster inactive in the selected configuration |
+| `report-many-configurations` | twelve configurations with flight data: their tables run over several pages, and OpenRocket leaves a heading alone at a page's foot |
+| `report-no-motors` | a configuration without motors, selected ('Mass (Empty)'), beside one with a motor and flight data |
+| `report-empty` | one empty stage: no figure, 'Stability: 0 cal / NaN %' |
+| `report-slim` | 3 m long and 24 mm wide: a figure 6 points high |
+| `report-wide` | fins of 1 m span on a rocket 0.3 m long: a figure taller than the page |
+| `report-brackets` | configurations named 'Test [calm]' and '[A8-3] windy', and one with its default name |
+| `report-parallel` | three parallel boosters around a sustainer, motors in both stages: the Total row |
+
+A synthetic design's flight data is made by hand (nine rows of fixed values and the flight's events, saved with the
+simulation); nothing is ever flown.
+
+**The parts detail, 19 cases** (`parts-detail-<case>.json`): the 16 examples on Letter with every stage ticked;
+`parts-every-kind` (a synthetic design: every kind of component the parts detail has a row for, three levels deep, in
+a stage, a pod set and a booster, with names that wrap); `example-three-stage-low-power-rocket-stage-2` ('Three stage
+low power rocket' with only its second stage ticked, stage number 1); and `parts-presets` ('Pods--powered with
+recovery deployment' loaded **with** the component presets its parts refer to, so that its rows have their
+'manufacturer, part number' line: the generator adds the presets of `data/components/database/estes_classic.orc` to
+the bootstrap's empty preset database for that load alone, and QtRocket's tests load the case with
+`DesignFileEnvironment::Presets::EXAMPLES`, the same six presets; the case has `"presets": "examples"`).
+
+A case's name is unique among the cases of its kind (the examples are cases of both).
+
+### How a case is written
+
+As `PrintController.print()` writes it, line for line: an iText `Document` of the paper's size in the orientation
+(`PaperOrientation.orient()`: a landscape page is the portrait one turned, rotation 90),
+`setStrictImageSequence(true)`, the two viewer preferences; the design report through its six-argument constructor
+(no out-of-date simulation is run, no window) and `writeToDocument()`, followed by `restoreUITheme()`; the parts
+detail with its stages,
+`writeToDocument(rocket)` and `close()`; then the new page, the page-fit strategy's (empty) `writeToDocument()` and
+the closing calls. The design view's background flight is off (`setComputeFlightInBackground(false)`, set right after
+the bootstrap: the report's constructor makes a `RocketPanel`, which would fly out-of-date simulations on threads
+that never end), and the program ends with `System.exit()`. Every writing takes the design loaded anew and settled:
+printing changes it.
+
+`print-report/fixes.py` copies `DesignReport` and `PartsDetailVisitorStrategy` as `FixedDesignReport` and
+`FixedPartsDetailVisitorStrategy` (in OpenRocket's packages) and edits the copies: the fixes, each behind its switch
+(`printgoldens.PrintFixes.on("<switch>")`), and recording hooks (`print-report/ReportRecorder.java`), which change
+nothing of what is written. The generator writes each case
+
+1. with OpenRocket's own classes and with the copies under no switch: the two read-backs must be the same, line for
+   line (**the self-check**, made for every case; a difference fails the run);
+2. with the copies under no switch, recording: OpenRocket's pages (`javaPages`);
+3. with the copies under every switch, recording: QtRocket's pages (`pages`), the figure's numbers and the raw
+   values;
+4. with the copies under each switch alone and under every switch but one: which fix changes the case (`fixes`). A
+   fix is named when its switch alone changes OpenRocket's pages; the run fails when a switch changes a case of the
+   other report, when a case is changed only by switches together, or when a switch that changes nothing alone
+   changes QtRocket's pages.
+
+In a recording pass the design report's figure is drawn on `shared/RecordingGraphics` instead of iText's
+`PdfGraphics2D` (the one place where the copy asks the recorder for its Graphics2D): the page then holds the tables'
+border lines alone, where OpenRocket's own PDF holds the figure's strokes among them, and the figure's drawing calls
+are kept. The recording pass is checked against OpenRocket's own PDF: the same pages, the same texts in the same
+order, and no line that PDF lacks.
+
+**Near ties are refused**, so that no golden pins what another platform's last bits could decide the other way: the
+recorder fails the run when the figure's two scales are within 1e-6 of each other, when a value that an `(int)` cast
+cuts is within 1e-6 of a whole number (and not 0), when the figure's bottom is within 1e-6 of the first data line or,
+below it, of a whole number, and when a heading with its table fits the rest of a page by less than 0.05 points or
+misses it by less.
+
+### The files
+
+`manifest.json`: the family, OpenRocket's commit, build version and whether its checkout was dirty, iText's release
+(5.5.13.3), the constants (`pointsPerMetre`, `iconScale`: an icon is drawn at 0.6 of its pixels), the papers (each
+`PaperSize`'s portrait size in points), the fixes (`toolFixes`: each switch with its marker (`bug`), the kind of case
+it changes, where OpenRocket makes the defect, what Java does, what QtRocket does, the rule and the names of the
+cases it changes), what is kept as OpenRocket has it (`kept`: the design report's case that shows it and the text),
+the synthetic designs (`designs`: name, file, what it holds) and the cases (name, kind, design, paper, orientation,
+the figure's `rotation` or the ticked `stages`, `presets` for the one case, file, page count). No Java version and no
+date: `--check` is exact.
+
+`<kind>-<case>.json`:
+
+- **`case`**, **`kind`** (`design-report` or `parts-detail`), **`design`** (the file, relative to the repository),
+  **`paper`**, **`orientation`**, **`pageSize`** (width, height, and iText's rotation: 90 for a landscape page),
+  **`rotation`** (a design report's figure rotation in radians) or **`stages`** (a parts detail's ticked stage
+  numbers), **`presets`** (`parts-presets` alone).
+- **`fixes`**: the switches that change the case, in the manifest's order.
+- **`pages`**: QtRocket's pages (every switch on), each with
+  - `texts`: `text`, `x` and `y` (where the baseline starts), `width`, `size`, `bold`, `color` ([r, g, b]). A text is
+    one run per chunk and line, as iText wrote it: a line of several chunks ('Stages: ' and '1') is several runs, a
+    wrapped name one run per line, and a run keeps its blanks. iText draws the bold style of the reports' font, which
+    has no bold face, by stroking the glyphs with a line of a thirtieth of the size: such a run is `bold`;
+  - `lines`: `x1`, `y1`, `x2`, `y2`, `width`: the cells' border lines, all black. Two cells that share a side each
+    draw it: a line may be there twice;
+  - `boxes`: `kind`, `x`, `y`, `width`, `height`. `figure`: the design report's figure, the rocket's bounds
+    (`PrintFigure.getDimensions()`, the subject without the figure's margins) under the transform from metres to the
+    page; none for a design without components. `icon`: a component's icon of the parts detail, with its
+    `component` (the Java class's simple name: `NoseCone`) and its size in pixels (`pixelWidth`, `pixelHeight`).
+
+  Everything is in the frame of QtRocket's `PrintItem`s: points, the origin at the top left corner of the page as it
+  is shown, y down.
+- **`javaPages`**: OpenRocket's own pages, only when `fixes` is not empty.
+- **`figure`** (a design report): the numbers of the figure with the fixes: `pageImageableWidth` and
+  `pageImageableHeight` (PW and PH), `scale` (pixels per metre) and `heightLimited` (whether the figure's height set
+  it), `figureWidth` and `figureHeight` in metres, `figHeightPts`, `diagramHeight`, `translation` ([20, 72], before
+  the scale of 0.4), `originPixels` (the figure's origin), `subjectBounds` ([x, y, width, height] in metres),
+  `graphicsOffsetY` (where the Graphics2D's origin is below the page's top: the page's height minus 2 x PH),
+  `transform` (from metres to the page: `AffineTransform`'s m00, m10, m01, m11, m02, m12), `cg` and `cp` (the carets'
+  positions in metres; "NaN" for the empty design), `figureBottom` and `firstLine` (the fix's B and L0, below) and,
+  for a case on Letter portrait with rotation 0, `drawing`: the figure's drawing calls in the page's frame, in
+  `shared/RecordingGraphics`' notation (the family print-templates', above; the strokes' widths are in metres, as the
+  figure sets them under its scale). The drawing is for the figure's painter (Milestone 8 run 3); no test of the
+  core compares it.
+- **`values`** (a design report): the raw doubles behind the printed numbers, in SI units: `stageCount`,
+  `configurationStageCount`, `hasMotors`, `mass`, `cg`, `cp`, `stability` and it in the two stability units
+  (`stabilityPrimary`, `stabilitySecondary`), and per configuration (`configurations`, in the rocket's order: `id`,
+  `heading`) its `flight` (`maxAltitude`, `flightTime`, `timeToApogee`, `optimumDelay`, `launchRodVelocity`,
+  `maxVelocity`, `deploymentVelocity`, `groundHitVelocity`; null without flight data), each motor row (`motors`:
+  `stage`, `stageMass`, `designation`, `count`, `averageThrust`, `burnTime`, `maxThrust`, `totalImpulse`,
+  `thrustToWeight`, `propellantMass`, `diameter`, `length`) and the Total row (`total`: `stage`, `motorCount`,
+  `totalImpulse`, `thrustToWeight`, `propellantMass`; null unless the configuration has more than one motor). A value
+  JSON has no number for is the string "NaN", "Infinity" or "-Infinity".
+
+A text, a line or a box is one line of the file (`print-report/ReportJson.java`: `shared/PrintJson`'s values, an
+object or array of at most 200 characters on one line), so that a change of the goldens is read line by line.
+
+### QtRocket's fixes
+
+Seven defects of OpenRocket's reports are fixed in QtRocket (the user's decision of Milestone 8 run 2; none has a bug
+number yet, each is named by its marker). The files hold QtRocket's output, made with OpenRocket's own code and the
+fixes (tool fixes); a case a fix changes also holds OpenRocket's own pages. `print-report/fixes.py` holds each fix as
+exact edits of the copies; the manifest's `rule` states it exactly, and the edit is the rule.
+
+- `design-report-dropped-configuration` (`DesignReport.java:297-316`, `:532-591`):
+  OpenRocket bug (to be numbered): The design report drops a configuration that has no simulation data
+  (iText drops the parent table's row, which lacks the flight table's cell: neither the heading nor the motors are
+  printed. QtRocket prints the heading always and an empty cell in place of the flight table's.) It changes
+  `report-no-data` and `report-no-motors`.
+- `design-report-first-simulation-with-data` (`DesignReport.java:602-612`):
+  OpenRocket bug (to be numbered): The first simulation of a configuration is taken even when it has no data
+  (QtRocket takes the configuration's first simulation that has data.) It changes `report-no-data`.
+- `design-report-all-stages` (`DesignReport.java:209`, `:231-243`):
+  OpenRocket bug (to be numbered): The design report's mass, stability, CG and CP are of the stages active in the design view
+  (The figure shows every stage, the numbers and the carets are of the stages that were active. QtRocket computes
+  them with every stage of the selected configuration active.) It changes `report-inactive-stage`.
+- `design-report-figure-band` (`DesignReport.java:243-251`, `:344-346`):
+  OpenRocket bug (to be numbered): A slim rocket's data lines are printed over the figure; a wide rocket pushes the text off the page
+  (QtRocket's scale is min(PW x 2.2 / figureWidth, PH / (0.4 x figureHeight)), with figHeightPts = PH when the
+  second is the smaller; and with B, the figure's bottom below the Graphics2D's origin, and L0 = 70 + figHeightPts +
+  16, the first line is at L0 unless L0 < B, and then at ceil(B) + 9.) It changes 13 cases: six examples on Letter,
+  the three examples on A4, 'Parallel booster staging' turned, `report-empty`, `report-slim` and `report-wide`.
+- `design-report-strip-brackets` (`DesignReport.java:765-789`):
+  OpenRocket bug (to be numbered): stripBrackets removes every bracket of a configuration's name
+  (QtRocket removes one '[' and one ']' around a name of at least two characters, and nothing else.) It changes
+  `report-brackets`.
+- `parts-detail-stage-selection` (`PartsDetailVisitorStrategy.java:89`, `:117-122`):
+  OpenRocket bug (to be numbered): The parts detail ignores the stage selection
+  (QtRocket skips a stage that is not ticked with everything below it.) It changes
+  `example-three-stage-low-power-rocket-stage-2`.
+- `design-report-heading-with-table` (`DesignReport.java:552`, `:313`):
+  OpenRocket bug (to be numbered): A configuration's heading is left alone at a page's foot
+  (QtRocket starts a new page before a heading whose table does not fit below it on a page that is not empty:
+  `ReportFlow::add(heading, table)`.) It changes 14 cases: eight examples on Letter, five of the three examples'
+  other papers and rotations, and `report-many-configurations`.
+
+**Kept as OpenRocket has them**, each with a case that shows it (the manifest's `kept`): the Total row's
+thrust-to-weight is the last stage's alone, also for parallel stages that burn together (`report-parallel`);
+'Mass (with motors): ' or 'Mass (with motor): ' is chosen by the configuration's stage count, not by its motor count
+(`example-clustered-motors`: one stage, four motors, 'Mass (with motor): '); the empty design's stability is printed
+as it is computed, '0 cal / NaN %' (`report-empty`).
+
+### The comparison
+
+`tests/core/print/PrintReportGoldens.h` reads the family: `printReportManifest()`, `printReportCases(kind)`,
+`loadPrintReportCase()` (each file parsed once per process), `loadPrintReportDesign()` (the design as the generator
+loaded it, settled) and `printReportPageDifferences(page, items)`: what a page of the family and the `PrintItem`s of
+a page differ in, matched by content and position, never by order. A text is a report's text of the same string,
+size, style and colour whose baseline starts within 0.05 points (`kPrintReportPositionTolerance`) and whose width is
+within 0.001 points (`kPrintReportWidthTolerance`); a line a black stroke of one segment of the same width, its ends
+within 0.05 points in either direction; a box a FIGURE, CHART or ICON of its kind (an icon of its component) within
+0.05 points on every side; an item that is none of them, or one too many, is a difference. The raw values compare
+within 1e-9, relative (`kPrintReportValueRelative`).
+
+`PrintReportGolden` checks the family as it is committed: its cases and files, the seven fixes with their markers and
+cases, that a case names a fix exactly when OpenRocket's pages differ from QtRocket's, that every design loads and
+settles, that every text is as wide as QtRocket's `ReportTextMeasurer` makes it (so no golden holds a character
+DejaVu Serif lacks), a design report's title, six data lines and figure record, a parts detail's title, and what is
+kept.
+
 ## Running it
 
 ```
@@ -194,7 +402,8 @@ writes the files (or with `--check` only compares them: the exit status is 1 whe
 stale). `generate.sh` says which environment variables it reads: `OPENROCKET_DIR`, `JAVA`, `JAVAC` (Java 17: the
 files hold Java 17's `Double.toString()`), `OPENROCKET_CLASSPATH` (when it is not set, the script builds the class
 path with OpenRocket's Gradle wrapper, as tools/openrocket-analysis does), `ALLOW_DIRTY`, `ALLOW_OTHER_COMMIT` and
-`PRINT_WORK`. It needs Linux and python3; the family print-templates takes about fifteen seconds.
+`PRINT_WORK`. It needs Linux and python3; the family print-templates takes about fifteen seconds, print-report about
+three minutes.
 
 The files are OpenRocket's output (GPL), as the other goldens are.
 

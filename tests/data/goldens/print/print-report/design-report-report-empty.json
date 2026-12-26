@@ -1,0 +1,75 @@
+{
+  "case": "report-empty",
+  "kind": "design-report",
+  "design": "tests/data/goldens/print/print-report/designs/report-empty.ork",
+  "paper": "LETTER",
+  "orientation": "PORTRAIT",
+  "pageSize": {"width":612.0,"height":792.0,"rotation":0},
+  "rotation": 0.0,
+  "fixes": ["design-report-figure-band"],
+  "pages": [
+    {
+      "texts": [
+        {"text":"Rocket Design","x":36.0,"y":52.0,"width":88.032,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"report-empty","x":35.0,"y":159.0,"width":60.039,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"Stages: ","x":35.0,"y":175.0,"width":36.711,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"1","x":71.711,"y":175.0,"width":5.724,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"Mass (Empty): ","x":35.0,"y":191.0,"width":69.093,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"0 g","x":104.093,"y":191.0,"width":14.337,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"Stability: ","x":35.0,"y":207.0,"width":44.073,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"0 cal / NaN %","x":79.073,"y":207.0,"width":63.099,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"CG: ","x":35.0,"y":223.0,"width":19.944,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"0 cm","x":54.944,"y":223.0,"width":22.149,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"CP: ","x":35.0,"y":239.0,"width":18.81,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"0 cm","x":53.81,"y":239.0,"width":22.149,"size":9.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [],
+      "boxes": []
+    }
+  ],
+  "javaPages": [
+    {
+      "texts": [
+        {"text":"Rocket Design","x":36.0,"y":52.0,"width":88.032,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"report-empty","x":35.0,"y":84.0,"width":60.039,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"Stages: ","x":35.0,"y":100.0,"width":36.711,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"1","x":71.711,"y":100.0,"width":5.724,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"Mass (Empty): ","x":35.0,"y":116.0,"width":69.093,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"0 g","x":104.093,"y":116.0,"width":14.337,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"Stability: ","x":35.0,"y":132.0,"width":44.073,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"0 cal / NaN %","x":79.073,"y":132.0,"width":63.099,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"CG: ","x":35.0,"y":148.0,"width":19.944,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"0 cm","x":54.944,"y":148.0,"width":22.149,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"CP: ","x":35.0,"y":164.0,"width":18.81,"size":9.0,"bold":false,"color":[0,0,0]},
+        {"text":"0 cm","x":53.81,"y":164.0,"width":22.149,"size":9.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [],
+      "boxes": []
+    }
+  ],
+  "figure": {
+    "scale": 1350.8000000000002,
+    "heightLimited": false,
+    "figureWidth": 1.0,
+    "figureHeight": 0.0,
+    "translation": [20,72],
+    "originPixels": [0,198],
+    "subjectBounds": [0.0,-0.0,1.0,0.0],
+    "graphicsOffsetY": -2.0,
+    "transform": [540.32,0.0,0.0,-540.32,20.0,149.2],
+    "cg": ["NaN","NaN"],
+    "cp": ["NaN","NaN"],
+    "figureBottom": 151.2,
+    "firstLine": 86,
+    "pageImageableWidth": 614,
+    "pageImageableHeight": 397,
+    "figHeightPts": 0,
+    "diagramHeight": 649,
+    "drawing": [
+      "fillRect w=1.0 cap=2 join=0 miter=10.0 color=255,255,255 wind=NON_ZERO : M 20.0,70.0 L 265.6,70.0 L 265.6,228.8 L 20.0,228.8 L 20.0,70.0 Z",
+      "fill w=7.403020281344652E-4 cap=0 join=2 miter=10.0 color=255,0,0 wind=NON_ZERO :",
+      "fill w=7.403020281344652E-4 cap=0 join=2 miter=10.0 color=0,0,255 wind=NON_ZERO :"
+    ]
+  },
+  "values": {"stageCount":1,"configurationStageCount":1,"hasMotors":false,"mass":0.0,"cg":0.0,"cp":0.0,"stability":0.0,"stabilityPrimary":0.0,"stabilitySecondary":"NaN","configurations":[]}
+}
