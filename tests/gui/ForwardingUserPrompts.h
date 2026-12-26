@@ -175,6 +175,11 @@ public:
     {
         return m_delegate->askOkCancel(parent, question);
     }
+    [[nodiscard]] std::optional<SvgExportChoice> askSvgExportOptions(
+        QWidget* parent, const SvgExportOptionsRequest& request) override
+    {
+        return m_delegate->askSvgExportOptions(parent, request);
+    }
     void showMessage(QWidget* parent, const Message& message) override
     {
         m_delegate->showMessage(parent, message);

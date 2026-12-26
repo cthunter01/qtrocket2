@@ -1676,6 +1676,11 @@ public:
     {
         return false;
     }
+    [[nodiscard]] std::optional<SvgExportChoice> askSvgExportOptions(
+        QWidget* /*parent*/, const SvgExportOptionsRequest& /*request*/) override
+    {
+        return std::nullopt;
+    }
     void showMessage(QWidget* /*parent*/, const Message& /*message*/) override { }
     void showWarnings(QWidget* /*parent*/, const WarningsMessage& /*message*/) override { }
     void showErrorsAndWarnings(QWidget* /*parent*/,

@@ -211,6 +211,14 @@ std::vector<Uuid> SelectableComponentTreeView::selectedComponentIds() const
     return ids;
 }
 
+void SelectableComponentTreeView::setSelectedComponentIds(const std::vector<Uuid>& ids)
+{
+    // DefaultTreeSelectionModel.setSelectionPaths(): the paths given, in their order, in place of
+    // the selection; none of them (or clearSelection()) leaves it empty.
+    selectionModel()->clearSelection();
+    selectIds(ids);
+}
+
 void SelectableComponentTreeView::selectAll()
 {
     // ComponentTree's key listener: setSelectionInterval(1, getRowCount()), row 0 the Rocket,
