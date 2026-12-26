@@ -3,11 +3,10 @@
 // The state of one RockSim export (OpenRocket's RockSimExportContext, with the serial numbers
 // Java counts in BasePartDTO's static field): the serial numbers, the motor mounts' and recovery
 // devices' serial numbers by component id, the copies of a split tree filed under their source,
-// and what QtRocket adds, the export's warnings and the first kind that is not ported yet.
+// and what QtRocket adds, the export's warnings.
 // OpenRocket has no JUnit test of the class: the expectations are the Java source's.
 
 #include <memory>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -142,8 +141,27 @@ TEST(RockSimExportContext, TheWarningsTexts)
     EXPECT_EQ(RockSimExportContext::kNonFiniteNumbers,
               "The RockSim file holds numbers that are not finite (NaN, INF or -INF); RockSim and "
               "QtRocket may not open it.");
-    EXPECT_EQ(RockSimExportContext::unportedKind("LaunchLug"),
-              "QtRocket cannot export a LaunchLug to the RockSim format yet.");
+}
+
+// The warnings of a simulation's engines: one that Java files under a stage of the file that
+// does not hold its mount, and one the file's record lacks, with its reason.
+TEST(RockSimExportContext, TheWarningsOfASimulationsEngines)
+{
+    EXPECT_EQ(
+        RockSimExportContext::motorMisfiled("C6", "Booster mount", "Flight 1", "Stage2Engines"),
+        "The motor C6 of 'Booster mount' in the simulation 'Flight 1' is filed under "
+        "Stage2Engines, a RockSim stage that does not hold its mount.");
+    EXPECT_EQ(RockSimExportContext::kMotorNeverIgnites, "it never ignites");
+    EXPECT_EQ(RockSimExportContext::kMotorMountNotInFile, "its mount is not in the file");
+    EXPECT_EQ(RockSimExportContext::kMotorStageBeyondThird, "its stage is beyond the third");
+    EXPECT_EQ(RockSimExportContext::motorLeftOut("D12", "Sustainer mount", "Flight 2",
+                                                 RockSimExportContext::kMotorNeverIgnites),
+              "The motor D12 of 'Sustainer mount' in the simulation 'Flight 2' was left out of "
+              "the RockSim file: it never ignites.");
+    EXPECT_EQ(RockSimExportContext::motorLeftOut("", "", "",
+                                                 RockSimExportContext::kMotorStageBeyondThird),
+              "The motor  of '' in the simulation '' was left out of the RockSim file: its stage "
+              "is beyond the third.");
 }
 
 // The export's warnings are collected in the order they arise.
@@ -159,17 +177,6 @@ TEST(RockSimExportContext, TheWarningsAreCollectedInTheirOrder)
                   RockSimExportContext::stageLeftOut("Fourth"),
                   std::string{RockSimExportContext::kNonFiniteNumbers},
               }));
-}
-
-// The first kind that is not ported yet is the one the export is refused for.
-TEST(RockSimExportContext, TheFirstUnportedKindIsKept)
-{
-    RockSimExportContext context;
-    EXPECT_EQ(context.firstUnported(), std::nullopt);
-    context.reportUnported("LaunchLug");
-    context.reportUnported("Parachute");
-    context.reportUnported("Simulation");
-    EXPECT_EQ(context.firstUnported(), "LaunchLug");
 }
 
 }  // namespace

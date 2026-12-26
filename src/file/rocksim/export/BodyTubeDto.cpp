@@ -16,6 +16,8 @@
 #include "QtRocket/file/rocksim/export/LaunchLugDto.h"
 #include "QtRocket/file/rocksim/export/MassObjectDto.h"
 #include "QtRocket/file/rocksim/export/ParachuteDto.h"
+#include "QtRocket/file/rocksim/export/ParallelStageDto.h"
+#include "QtRocket/file/rocksim/export/PodSetDto.h"
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/file/rocksim/export/RockSimXmlWriter.h"
 #include "QtRocket/file/rocksim/export/StreamerDto.h"
@@ -42,18 +44,6 @@
 
 namespace QtRocket
 {
-
-namespace
-{
-
-/// Whether @p component is a T (Java: instanceof).
-template <class T>
-[[nodiscard]] bool isInstanceOf(const RocketComponent& component)
-{
-    return dynamic_cast<const T*>(&component) != nullptr;
-}
-
-}  // namespace
 
 BodyTubeDto::BodyTubeDto(const InnerTube& theORInnerTube, RockSimExportContext& context)
   : BasePartDto(theORInnerTube, context)
@@ -86,8 +76,7 @@ BodyTubeDto::BodyTubeDto(BodyTube& theORBodyTube, RockSimExportContext& context)
 void BodyTubeDto::addChild(RocketComponent& child, RockSimExportContext& context)
 {
     context.warnOfSubcomponentOverride(child);
-    // Java's instanceof tests, in their order (BodyTubeDTO.java:121-163). The kinds that are not
-    // ported yet report their Java class.
+    // Java's instanceof tests, in their order (BodyTubeDTO.java:121-163).
     if (auto* const innerTube = dynamic_cast<InnerTube*>(&child))
     {
         InnerBodyTubeDto::attachTo(*innerTube, *this, context);
@@ -144,13 +133,21 @@ void BodyTubeDto::addChild(RocketComponent& child, RockSimExportContext& context
     {
         BodyTubeDto::addAttachedPart(std::make_unique<TubeFinSetDto>(*tubeFinSet, context));
     }
-    else if (isInstanceOf<PodSet>(child))
+    else if (auto* const podSet = dynamic_cast<PodSet*>(&child))
     {
-        context.reportUnported("PodSet");
+        for (std::unique_ptr<PodSetDto>& podSetDto :
+             PodSetDto::generatePodSetDtos(*podSet, context))
+        {
+            BodyTubeDto::addAttachedPart(std::move(podSetDto));
+        }
     }
-    else if (isInstanceOf<ParallelStage>(child))
+    else if (auto* const parallelStage = dynamic_cast<ParallelStage*>(&child))
     {
-        context.reportUnported("ParallelStage");
+        for (std::unique_ptr<ParallelStageDto>& parallelStageDto :
+             ParallelStageDto::generateParallelStageDtos(*parallelStage, context))
+        {
+            BodyTubeDto::addAttachedPart(std::move(parallelStageDto));
+        }
     }
     else
     {

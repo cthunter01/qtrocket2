@@ -14,6 +14,7 @@
 
 #include <gtest/gtest.h>
 
+#include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/Bulkhead.h"
@@ -138,8 +139,8 @@ TEST(BodyTubeDto, AnInfiniteOverhangIsWrittenAsJaxbWritesIt)
 
 /// What the export makes of a new @p C on a body tube: the name of the element attached to the
 /// tube, with the usage code of a ring and the type code of a mass object ("Ring 2",
-/// "MassObject 1"), "-" when nothing is attached, and after it what the context holds: " unported
-/// <Java class>" for a kind that is not ported yet and " warned" for a warning.
+/// "MassObject 1"), "-" when nothing is attached, and after it " warned" when the context holds
+/// a warning.
 template <class C>
 [[nodiscard]] std::string partOfATubeWithANew()
 {
@@ -162,10 +163,6 @@ template <class C>
     if (kind == "MassObject")
     {
         kind += " " + rktElementText(part, "TypeCode").value_or("?");
-    }
-    if (context.firstUnported().has_value())
-    {
-        kind += " unported " + *context.firstUnported();
     }
     if (!context.warnings().empty())
     {
@@ -196,24 +193,33 @@ TEST(BodyTubeDto, EachKindOfChildMakesItsPart)
     EXPECT_EQ(partOfATubeWithANew<QtRocket::TubeFinSet>(), "TubeFinSet");
 }
 
-// Not ported yet: a pod set and a parallel stage are reported by their Java classes, and nothing
-// is attached for them.
-TEST(BodyTubeDto, APodSetAndAParallelStageAreNotPortedYet)
+// A pod set and a parallel stage are attached as one pod for each of their instances
+// (BodyTubeDTO.java:155-162), where their set is among the tube's children: the pods of a set of
+// two are named by the split, a booster is a pod that can be detached. The set must be in a
+// rocket to be split, so the tube is a design's.
+TEST(BodyTubeDto, APodSetAndAParallelStageAreAttachedAsAPodForEachInstance)
 {
-    EXPECT_EQ(partOfATubeWithANew<QtRocket::PodSet>(), "- unported PodSet");
-    EXPECT_EQ(partOfATubeWithANew<QtRocket::ParallelStage>(), "- unported ParallelStage");
-}
-
-// The kind of the first child in the tube's order is the one reported.
-TEST(BodyTubeDto, TheFirstKindThatIsNotPortedIsTheOneReported)
-{
-    BodyTube tube(0.3, 0.0125, 0.001);
-    tube.addChild(std::make_unique<QtRocket::LaunchLug>());
-    tube.addChild(std::make_unique<QtRocket::ParallelStage>());
-    tube.addChild(std::make_unique<QtRocket::PodSet>());
+    const std::unique_ptr<QtRocket::OpenRocketDocument> document =
+        QtRocket::Test::rktDocumentOfATube();
+    BodyTube& tube = QtRocket::Test::rktTubeOf(*document);
+    tube.addChild(std::make_unique<QtRocket::LaunchLug>()).setName("Lug");
+    tube.addChild(std::make_unique<QtRocket::ParallelStage>()).setName("Boosters");
+    tube.addChild(std::make_unique<QtRocket::PodSet>()).setName("Pods");
+    tube.addChild(std::make_unique<QtRocket::Bulkhead>()).setName("Bulkhead");
     RockSimExportContext context;
-    const BodyTubeDto    part(tube, context);
-    EXPECT_EQ(context.firstUnported(), "ParallelStage");
+    const std::string    text = rktTextOf(BodyTubeDto(tube, context));
+    EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "Name"),
+              (std::vector<std::string>{"Tube", "Lug", "Boosters #1", "Boosters #2", "Pods #1",
+                                        "Pods #2", "Bulkhead"}));
+    EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "SerialNo"),
+              (std::vector<std::string>{"1", "2", "3", "4", "5", "6", "7"}));
+    // The tube's own parts: the pods' AttachedParts are empty elements.
+    EXPECT_EQ(rktFieldNames(QtRocket::Test::rktElementsNamed(text, "AttachedParts").front()),
+              (std::vector<std::string>{"LaunchLug", "ExternalPod", "ExternalPod", "ExternalPod",
+                                        "ExternalPod", "Ring"}));
+    EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "Detachable"),
+              (std::vector<std::string>{"1", "1", "0", "0"}));
+    EXPECT_TRUE(context.warnings().empty());
 }
 
 // The children are attached in their order, whatever their kinds, and the serial numbers run in
@@ -250,8 +256,7 @@ TEST(BodyTubeDto, TheWarningOfAComponentLeftOutNamesIt)
 }
 
 // Java has no branch for a rail button, and leaves it out without a word: here it makes no part
-// either, it takes no serial number, and the export says so. It is not a kind that waits to be
-// ported.
+// either, it takes no serial number, and the export says so.
 TEST(BodyTubeDto, ARailButtonMakesNoPartAndTheExportSaysSo)
 {
     EXPECT_EQ(partOfATubeWithANew<QtRocket::RailButton>(), "- warned");
@@ -265,7 +270,6 @@ TEST(BodyTubeDto, ARailButtonMakesNoPartAndTheExportSaysSo)
     EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "Name"),
               (std::vector<std::string>{"Body Tube", "Lug", "Bulkhead"}));
     EXPECT_EQ(context.lastSerialNumber(), 3);
-    EXPECT_EQ(context.firstUnported(), std::nullopt);
     EXPECT_EQ(QtRocket::Test::warningTexts(context.warnings()),
               std::vector<std::string>{RockSimExportContext::componentLeftOut("Button")});
 }
@@ -367,7 +371,6 @@ TEST(BodyTubeDto, TheConstructorForAnInnerTubeMakesTheBasePartAlone)
     EXPECT_EQ(rktElementText(text, "IsInsideTube"), "0");
     EXPECT_TRUE(text.ends_with("    <AttachedParts/>\n</BodyTube>"));
     EXPECT_EQ(context.getMotorMountSerialNumbers(inner.getId()), std::vector<int>{});
-    EXPECT_EQ(context.firstUnported(), std::nullopt);
 }
 
 }  // namespace

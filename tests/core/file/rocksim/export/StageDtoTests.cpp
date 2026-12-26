@@ -105,7 +105,6 @@ TEST(StageDto, TheChildrenBecomeThePartsInTheirOrder)
     // The serial numbers in the order the parts are made.
     EXPECT_EQ(rktElementTexts(text, "SerialNo"), (std::vector<std::string>{"1", "2", "3", "4"}));
     EXPECT_EQ(context.lastSerialNumber(), 4);
-    EXPECT_EQ(context.firstUnported(), std::nullopt);
 }
 
 // A flipped nose cone, a tail cone, is written as a transition (StageDTO.java:104-109): RockSim

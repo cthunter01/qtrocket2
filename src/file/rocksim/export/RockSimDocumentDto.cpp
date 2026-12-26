@@ -17,9 +17,10 @@ void RockSimDocumentDto::write(RockSimXmlWriter& writer) const
         m_design->write(writer);
         writer.endElement();
     }
-    if (m_hasSimulationResultsList)
+    if (m_simulationResultsList.has_value())
     {
         writer.startElement(RockSimCommonConstants::kSimulationResultsList);
+        m_simulationResultsList->write(writer);
         writer.endElement();
     }
     writer.endElement();

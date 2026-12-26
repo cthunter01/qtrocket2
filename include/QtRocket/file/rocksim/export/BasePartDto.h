@@ -94,6 +94,7 @@ protected:
     // field of the base part in RockSim's units.
     void setKnownCG(double theKnownCG) noexcept { m_knownCG = theKnownCG; }
     void setUseKnownCG(int theUseKnownCG) noexcept { m_useKnownCG = theUseKnownCG; }
+    void setXb(double theXb) noexcept { m_xb = theXb; }
     void setCalcMass(double theCalcMass) noexcept { m_calcMass = theCalcMass; }
     void setRadialLoc(double theRadialLoc) noexcept { m_radialLoc = theRadialLoc; }
     void setRadialAngle(double theRadialAngle) noexcept { m_radialAngle = theRadialAngle; }

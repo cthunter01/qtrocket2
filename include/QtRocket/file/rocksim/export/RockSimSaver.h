@@ -27,8 +27,10 @@ class OpenRocketDocument;
 /// What is exported: a copy of the document's rocket that keeps the ids
 /// (Rocket::copyRocketWithOriginalId(); Java: copyWithOriginalID(), RockSimSaver.java:100), as
 /// making the data transfer objects changes the components (the children of a tube coupler are
-/// placed absolutely; the later parts of the export split the pods), and the document's own
-/// simulations (RockSimSaver.java:110). The document is left as it was, and two exports of one
+/// placed absolutely; a pod set and a parallel stage are split into their instances), and the
+/// document's own simulations (RockSimSaver.java:110), made after the design with the context
+/// the design filled: by the id of a motor mount or of a recovery device it gives the serial
+/// numbers of the parts made for it. The document is left as it was, and two exports of one
 /// document give the same text.
 ///
 /// The design (toRocketDesignDTO(), RockSimSaver.java:125-157): the rocket's name; the rocket's
@@ -59,11 +61,11 @@ class OpenRocketDocument;
 ///
 /// The third (fixed): a value of the design that is NaN or an infinity is written as JAXB writes
 /// it, "NaN", "INF" or "-INF", which RockSim's elements cannot hold; an export that wrote any
-/// gives one warning, RockSimExportContext::kNonFiniteNumbers. And a failed export is an
-/// ordinary failure: marshalToRockSim() returns it (Java logs the exception, returns null, and
-/// save() then throws a BugException, "Could not export RockSim file.", which is OpenRocket's
-/// bug report dialog). An invariant broken while the design is read is still a BugError, which
-/// is not caught here.
+/// gives one warning, RockSimExportContext::kNonFiniteNumbers. And a failed export would be an
+/// ordinary failure, which marshalToRockSim() returns (Java logs the exception, returns null,
+/// and save() then throws a BugException, "Could not export RockSim file.", which is OpenRocket's
+/// bug report dialog). QtRocket's export has no failure of its own: every design is written. An
+/// invariant broken while the design is read is still a BugError, which is not caught here.
 ///
 /// The parts attached to the airframe (the inner tubes and clusters, the rings and couplers, the
 /// launch lugs, the mass objects, the recovery devices and the fins) are their classes'
@@ -73,10 +75,12 @@ class OpenRocketDocument;
 /// RockSimExportContext::subcomponentOverride() and a launch lug of several instances
 /// RockSimExportContext::launchLugInstances().
 ///
-/// Not ported yet (the export is built part by part): the pods and parallel stages, and the
-/// simulations. A design that holds one of them is refused with ErrorCode::UNSUPPORTED_FORMAT
-/// and RockSimExportContext::unportedKind() of the first kind met (the design's kinds in the
-/// order of the export, then "Simulation"); nothing is written and no warning is given.
+/// A pod set and a parallel stage are written as one <ExternalPod> for each of their instances
+/// (PodSetDto, ParallelStageDto). The simulations are SimulationResultsListDto's, each a
+/// SimulationResultsDto with its launch conditions, its engines (EngineSetDto) and its recovery
+/// events (SimulationEventDto); an engine that Java files under a stage of the file that does
+/// not hold its mount gives RockSimExportContext::motorMisfiled(), and a motor the file's record
+/// lacks RockSimExportContext::motorLeftOut().
 ///
 /// Differences from Java:
 /// - The functions are static: Java's saver has no state.
@@ -93,13 +97,14 @@ public:
 
     /// Marshals @p document to RockSim-compliant XML: the element <RockSimDocument>, without an
     /// XML declaration and without a final line end (RockSimXmlWriter). The export's warnings
-    /// are added to @p warnings, in the order they arose; a failure adds none and returns the
-    /// error the class comment gives.
+    /// are added to @p warnings, in the order they arose. No design makes the export fail; the
+    /// Result is for the caller that writes the text (GeneralRocketSaver) and a failure a later
+    /// change may give.
     [[nodiscard]] static Result<std::string> marshalToRockSim(const OpenRocketDocument& document,
                                                               WarningSet&               warnings);
 
-    /// The size of the file of @p document, in bytes: the length of marshalToRockSim()'s text,
-    /// and 0 when the export fails.
+    /// The size of the file of @p document, in bytes: the length of marshalToRockSim()'s text
+    /// (0 for an export that fails, which none does).
     [[nodiscard]] static std::int64_t estimateFileSize(const OpenRocketDocument& document);
 };
 

@@ -204,7 +204,6 @@ template <class C>
     RockSimExportContext context;
     const std::string    text = rktTextOf(NoseConeDto(noseCone, context));
     const std::string    part = QtRocket::Test::rktPartNamed(text, "Child");
-    EXPECT_EQ(context.firstUnported(), std::nullopt);
     EXPECT_EQ(QtRocket::Test::warningTexts(context.warnings()), std::vector<std::string>{});
     if (part.empty())
     {
@@ -274,7 +273,7 @@ TEST(NoseConeDto, ANoseConeWithoutAChildReportsNothing)
     NoseCone             noseCone(TransitionShape::OGIVE, 0.1, 0.0125);
     RockSimExportContext context;
     const NoseConeDto    part(noseCone, context);
-    EXPECT_EQ(context.firstUnported(), std::nullopt);
+    EXPECT_TRUE(context.warnings().empty());
     EXPECT_EQ(context.lastSerialNumber(), 1);
 }
 

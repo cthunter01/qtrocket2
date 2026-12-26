@@ -14,6 +14,7 @@
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/file/rocksim/export/RockSimXmlWriter.h"
 #include "QtRocket/file/rocksim/export/RocketDesignDto.h"
+#include "QtRocket/file/rocksim/export/SimulationResultsListDto.h"
 #include "QtRocket/file/rocksim/export/StageDto.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/rocket/AxialStage.h"
@@ -116,20 +117,9 @@ Result<std::string> RockSimSaver::marshalToRockSim(const OpenRocketDocument& doc
     RockSimExportContext          context;
     RockSimDocumentDto            result;
     result.setDesign(toRockSimDesignDto(*exportRocket, context));
-    // Java: result.setSimulationResultsList(new SimulationResultsListDTO(doc, context)), of the
-    // document's own simulations. Not ported yet: a document without a simulation gets the empty
-    // list Java writes for it, one with a simulation is refused.
-    if (document.getSimulationCount() > 0)
-    {
-        context.reportUnported("Simulation");
-    }
-    result.setEmptySimulationResultsList();
-
-    if (context.firstUnported().has_value())
-    {
-        return fail(ErrorCode::UNSUPPORTED_FORMAT,
-                    RockSimExportContext::unportedKind(*context.firstUnported()));
-    }
+    // The simulations are the document's own, whose rocket is not the copy: the context the
+    // design has filled joins the two, by the components' ids.
+    result.setSimulationResultsList(SimulationResultsListDto(document, context));
 
     // Java: JAXB's marshaller, a fragment with formatted output.
     RockSimXmlWriter writer;

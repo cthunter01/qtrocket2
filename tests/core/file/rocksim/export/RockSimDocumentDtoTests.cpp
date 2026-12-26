@@ -4,7 +4,8 @@
 // OpenRocket's RockSimDocumentDTOTest.testDTO(), whose tree is written byte for byte as JAXB
 // writes it (the goldens' text-rules/hand-made.rkt, tools/openrocket-interchange), and the rules
 // of RockSimDocumentDTO, RockSimDesignDTO and RocketDesignDTO one by one. The other methods of
-// RockSimDocumentDTOTest export designs with parts that come with the export's later parts.
+// RockSimDocumentDTOTest export whole designs: TubeCouplerDtoTests.cpp, InnerBodyTubeDtoTests.cpp
+// and PodSetDtoTests.cpp port them, but testRoundTrip, which saves a file.
 
 #include <cstddef>
 #include <memory>
@@ -20,6 +21,7 @@
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/file/rocksim/export/RockSimXmlWriter.h"
 #include "QtRocket/file/rocksim/export/RocketDesignDto.h"
+#include "QtRocket/file/rocksim/export/SimulationResultsListDto.h"
 #include "QtRocket/file/rocksim/export/StageDto.h"
 #include "QtRocket/util/Error.h"
 #include "file/rocksim/export/RockSimExportTestSupport.h"
@@ -122,7 +124,7 @@ TEST(RockSimDocumentDto, ADocumentWithoutADesignWritesItsVersionAlone)
 TEST(RockSimDocumentDto, AnEmptySimulationListIsAnEmptyElementAfterTheDesign)
 {
     RockSimDocumentDto document;
-    document.setEmptySimulationResultsList();
+    document.setSimulationResultsList(QtRocket::SimulationResultsListDto());
     EXPECT_EQ(documentTextOf(document),
               "<RockSimDocument>\n"
               "    <FileVersion>4</FileVersion>\n"

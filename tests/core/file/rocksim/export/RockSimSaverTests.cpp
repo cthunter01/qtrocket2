@@ -1,13 +1,14 @@
 #include "QtRocket/file/rocksim/export/RockSimSaver.h"
 
 // The RockSim export of a design, rule by rule (OpenRocket's RockSimSaver.java:95-157), with
-// QtRocket's fixes of OpenRocket bug 183 and of the three defects RockSimSaver.h names, and what
-// waits for the export's later parts. Of OpenRocket's JUnit tests of the export,
-// RockSimDocumentDTOTest's testTubeCouplerChildrenExport is ported in TubeCouplerDtoTests.cpp
-// and the cluster half of testInstancedComponentsExportPreservesMiddleOffsets in
-// InnerBodyTubeDtoTests.cpp; testRoundTrip, testPodsExport, the pod half of that test and
-// RockSimSimulationExportTest export designs with parts that are not ported yet: they come with
-// those parts. The golden suite RockSimExportGolden compares a whole export with OpenRocket's.
+// QtRocket's fixes of OpenRocket bug 183 and of the three defects RockSimSaver.h names. Of
+// OpenRocket's JUnit tests of the export, RockSimDocumentDTOTest's testTubeCouplerChildrenExport
+// is ported in TubeCouplerDtoTests.cpp, the cluster half of
+// testInstancedComponentsExportPreservesMiddleOffsets in InnerBodyTubeDtoTests.cpp, testPodsExport
+// and that test whole in PodSetDtoTests.cpp, and RockSimSimulationExportTest in
+// rocksim_simulation_export_tests.cpp; testRoundTrip saves a file and comes with
+// GeneralRocketSaver's RockSim format. The golden suite RockSimExportGolden compares a whole
+// export with OpenRocket's.
 
 #include <cstddef>
 #include <cstdint>
@@ -644,7 +645,7 @@ TEST(RockSimSaver, TwoExportsGiveTheSameTextAndLeaveTheDocumentAsItWas)
 }
 
 // estimateFileSize() is the size of the text in bytes (Java counts UTF-16 code units, one less
-// for this name), and 0 for an export that fails.
+// for this name), whatever the design holds: no design makes the export fail.
 TEST(RockSimSaver, EstimateFileSizeIsTheTextsSizeInBytes)
 {
     const std::unique_ptr<OpenRocketDocument> document = documentOfStages(2);
@@ -656,7 +657,13 @@ TEST(RockSimSaver, EstimateFileSizeIsTheTextsSizeInBytes)
               static_cast<std::int64_t>(exported.text.size()));
 
     tubeOf(*document, 1).addChild(std::make_unique<QtRocket::PodSet>());
-    EXPECT_EQ(RockSimSaver::estimateFileSize(*document), 0);
+    document->addSimulation(
+        std::make_shared<QtRocket::Simulation>(document.get(), document->getRocket()));
+    const Exported withAPodAndASimulation = exportOf(*document);
+    ASSERT_EQ(withAPodAndASimulation.errorMessage, "");
+    EXPECT_GT(withAPodAndASimulation.text.size(), exported.text.size());
+    EXPECT_EQ(RockSimSaver::estimateFileSize(*document),
+              static_cast<std::int64_t>(withAPodAndASimulation.text.size()));
 }
 
 // ============================================================================== what Java leaves
@@ -737,40 +744,66 @@ TEST(RockSimSaver, ThePartsWarningsComeInTheOrderOfTheDesign)
                                  }));
 }
 
-// ============================================================================== what is not ported
-// yet
+// ============================================================================== the pods and the
+// simulations
 
-// The pods and the parallel stages come with the export's next part: until then a design with
-// one is refused, by the kind of the first one met, and nothing is written.
-TEST(RockSimSaver, APodSetWaitsForX4)
+// A pod set on a body tube is an <ExternalPod> among the tube's parts, after the parts before it,
+// and takes the serial number after theirs; the warnings of the design around it are given as
+// without it.
+TEST(RockSimSaver, APodSetIsAPartOfItsTube)
 {
     const std::unique_ptr<OpenRocketDocument> document = documentOfStages(4);
     BodyTube&                                 tube     = tubeOf(*document, 1);
-    tube.addChild(std::make_unique<QtRocket::RailButton>());
-    tube.addChild(std::make_unique<QtRocket::PodSet>());
+    tube.addChild(std::make_unique<QtRocket::RailButton>()).setName("Button");
+    tube.addChild(std::make_unique<QtRocket::PodSet>()).setName("Pods");
     const Exported exported = exportOf(*document);
-    EXPECT_TRUE(exported.errorCode == ErrorCode::UNSUPPORTED_FORMAT);
-    EXPECT_EQ(exported.errorMessage, "QtRocket cannot export a PodSet to the RockSim format yet.");
-    EXPECT_EQ(exported.errorMessage, RockSimExportContext::unportedKind("PodSet"));
-    EXPECT_EQ(exported.text, "");
-    // A refused export gives no warning: neither the rail button's nor the fourth stage's.
-    EXPECT_EQ(exported.warnings, std::vector<std::string>{});
+    ASSERT_EQ(exported.errorMessage, "");
+    EXPECT_TRUE(exported.errorCode == std::nullopt);
+    EXPECT_EQ(exported.warnings, (std::vector<std::string>{
+                                     RockSimExportContext::componentLeftOut("Button"),
+                                     RockSimExportContext::stageLeftOut("Stage 4"),
+                                 }));
+    // The default pod set has two instances: one pod each, named by the split.
+    EXPECT_EQ(partNamesIn(exported.text, "Stage3Parts"),
+              (std::vector<std::string>{"Nose 1", "Tube 1", "Pods #1", "Pods #2"}));
+    EXPECT_EQ(rktElementTexts(exported.text, "Detachable"), (std::vector<std::string>{"0", "0"}));
+    EXPECT_EQ(rktElementText(exported.text, "LastSerialNumber"), "6");
 }
 
-// And so do the simulations: a design with one is refused, after the kinds of its parts.
-TEST(RockSimSaver, ASimulationWaitsForX4)
+// A design's simulations follow its design, one <SimulationResults> each in the document's
+// order (RockSimSaver.java:110); a design without one has the empty list.
+TEST(RockSimSaver, TheSimulationsFollowTheDesign)
 {
     const std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
-    document->addSimulation(
-        std::make_shared<QtRocket::Simulation>(document.get(), document->getRocket()));
-    const Exported exported = exportOf(*document);
-    EXPECT_TRUE(exported.errorCode == ErrorCode::UNSUPPORTED_FORMAT);
-    EXPECT_EQ(exported.errorMessage,
-              "QtRocket cannot export a Simulation to the RockSim format yet.");
+    const Exported                            without  = exportOf(*document);
+    ASSERT_EQ(without.errorMessage, "");
+    EXPECT_TRUE(without.text.contains("    </DesignInformation>\n    <SimulationResultsList/>\n"));
+    EXPECT_EQ(rktElementTexts(without.text, "Comments"), std::vector<std::string>{});
 
-    tubeOf(*document, 1).addChild(std::make_unique<QtRocket::PodSet>());
-    EXPECT_EQ(exportOf(*document).errorMessage,
-              "QtRocket cannot export a PodSet to the RockSim format yet.");
+    for (const std::string_view name : {"First flight", "Second flight"})
+    {
+        auto simulation =
+            std::make_shared<QtRocket::Simulation>(document.get(), document->getRocket());
+        simulation->setName(name);
+        document->addSimulation(std::move(simulation));
+    }
+    const Exported exported = exportOf(*document);
+    ASSERT_EQ(exported.errorMessage, "");
+    EXPECT_EQ(exported.warnings, std::vector<std::string>{});
+    EXPECT_TRUE(
+        exported.text.contains("    </DesignInformation>\n"
+                               "    <SimulationResultsList>\n"
+                               "        <SimulationResults>\n"));
+    EXPECT_TRUE(
+        exported.text.ends_with("        </SimulationResults>\n"
+                                "    </SimulationResultsList>\n"
+                                "</RockSimDocument>"));
+    EXPECT_EQ(rktElementTexts(exported.text, "Comments"),
+              (std::vector<std::string>{"First flight", "Second flight"}));
+    // The design before the simulations is the one of the export without them.
+    const std::size_t designEnd = without.text.find("    <SimulationResultsList/>");
+    ASSERT_NE(designEnd, std::string::npos);
+    EXPECT_EQ(exported.text.substr(0, designEnd), without.text.substr(0, designEnd));
 }
 
 }  // namespace

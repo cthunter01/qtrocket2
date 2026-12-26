@@ -91,18 +91,24 @@ target_sources(QtRocket_core PRIVATE
     rocksim/export/CenteringRingDto.cpp
     rocksim/export/CustomFinSetDto.cpp
     rocksim/export/EngineBlockDto.cpp
+    rocksim/export/EngineSetDto.cpp
     rocksim/export/FinSetDto.cpp
     rocksim/export/InnerBodyTubeDto.cpp
     rocksim/export/LaunchLugDto.cpp
     rocksim/export/MassObjectDto.cpp
     rocksim/export/NoseConeDto.cpp
     rocksim/export/ParachuteDto.cpp
+    rocksim/export/ParallelStageDto.cpp
+    rocksim/export/PodSetDto.cpp
     rocksim/export/RocketDesignDto.cpp
     rocksim/export/RockSimDesignDto.cpp
     rocksim/export/RockSimDocumentDto.cpp
     rocksim/export/RockSimExportContext.cpp
     rocksim/export/RockSimSaver.cpp
     rocksim/export/RockSimXmlWriter.cpp
+    rocksim/export/SimulationEventDto.cpp
+    rocksim/export/SimulationResultsDto.cpp
+    rocksim/export/SimulationResultsListDto.cpp
     rocksim/export/StageDto.cpp
     rocksim/export/StreamerDto.cpp
     rocksim/export/TransitionDto.cpp

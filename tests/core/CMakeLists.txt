@@ -578,16 +578,22 @@ add_executable(QtRocket_core_tests
     file/rocksim/export/CenteringRingDtoTests.cpp
     file/rocksim/export/CustomFinSetDtoTests.cpp
     file/rocksim/export/EngineBlockDtoTests.cpp
+    file/rocksim/export/EngineSetDtoTests.cpp
     file/rocksim/export/FinSetDtoTests.cpp
     file/rocksim/export/InnerBodyTubeDtoTests.cpp
     file/rocksim/export/LaunchLugDtoTests.cpp
     file/rocksim/export/MassObjectDtoTests.cpp
     file/rocksim/export/NoseConeDtoTests.cpp
     file/rocksim/export/ParachuteDtoTests.cpp
+    file/rocksim/export/ParallelStageDtoTests.cpp
+    file/rocksim/export/PodSetDtoTests.cpp
+    file/rocksim/export/rocksim_simulation_export_tests.cpp
     file/rocksim/export/RockSimDocumentDtoTests.cpp
     file/rocksim/export/RockSimExportContextTests.cpp
     file/rocksim/export/RockSimSaverTests.cpp
     file/rocksim/export/RockSimXmlWriterTests.cpp
+    file/rocksim/export/SimulationEventDtoTests.cpp
+    file/rocksim/export/SimulationResultsDtoTests.cpp
     file/rocksim/export/StageDtoTests.cpp
     file/rocksim/export/StreamerDtoTests.cpp
     file/rocksim/export/TransitionDtoTests.cpp

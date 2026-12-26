@@ -120,17 +120,23 @@ void RockSimExportContext::warnOfSubcomponentOverride(const RocketComponent& com
     }
 }
 
-void RockSimExportContext::reportUnported(std::string_view kind)
+std::string RockSimExportContext::motorMisfiled(std::string_view code, std::string_view mountName,
+                                                std::string_view simulationName,
+                                                std::string_view element)
 {
-    if (!m_firstUnported.has_value())
-    {
-        m_firstUnported.emplace(kind);
-    }
+    return std::format(
+        "The motor {} of '{}' in the simulation '{}' is filed under {}, a RockSim stage that does "
+        "not hold its mount.",
+        code, mountName, simulationName, element);
 }
 
-std::string RockSimExportContext::unportedKind(std::string_view kind)
+std::string RockSimExportContext::motorLeftOut(std::string_view code, std::string_view mountName,
+                                               std::string_view simulationName,
+                                               std::string_view reason)
 {
-    return std::format("QtRocket cannot export a {} to the RockSim format yet.", kind);
+    return std::format(
+        "The motor {} of '{}' in the simulation '{}' was left out of the RockSim file: {}.", code,
+        mountName, simulationName, reason);
 }
 
 }  // namespace QtRocket

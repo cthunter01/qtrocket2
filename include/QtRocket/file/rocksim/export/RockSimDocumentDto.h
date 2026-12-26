@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "QtRocket/file/rocksim/export/RockSimDesignDto.h"
+#include "QtRocket/file/rocksim/export/SimulationResultsListDto.h"
 
 namespace QtRocket
 {
@@ -19,10 +20,8 @@ class RockSimXmlWriter;
 /// A document made by hand has neither design nor list, and writes neither element (Java's null
 /// fields; RockSimDocumentDTOTest.testDTO sets the design alone).
 ///
-/// The simulations are not ported yet: until they are, the list is either absent or the empty
-/// element OpenRocket writes for a design without a simulation, which
-/// setEmptySimulationResultsList() asks for. RockSimSaver refuses a document that has
-/// simulations (RockSimExportContext::reportUnported("Simulation")).
+/// A list without a simulation is the empty element, <SimulationResultsList/>, which OpenRocket
+/// writes for a design without a simulation.
 class RockSimDocumentDto final
 {
 public:
@@ -35,16 +34,18 @@ public:
     /// Sets the subordinate design.
     void setDesign(RockSimDesignDto theDesign) { m_design.emplace(std::move(theDesign)); }
 
-    /// Gives the document a simulation list without a simulation: <SimulationResultsList/>
-    /// (Java: setSimulationResultsList() of the list of a design without simulations).
-    void setEmptySimulationResultsList() noexcept { m_hasSimulationResultsList = true; }
+    /// Sets the document's simulations.
+    void setSimulationResultsList(SimulationResultsListDto theSimulationResultsList)
+    {
+        m_simulationResultsList.emplace(std::move(theSimulationResultsList));
+    }
 
     /// Writes the document as the element <RockSimDocument>.
     void write(RockSimXmlWriter& writer) const;
 
 private:
-    std::optional<RockSimDesignDto> m_design;
-    bool                            m_hasSimulationResultsList{false};
+    std::optional<RockSimDesignDto>         m_design;
+    std::optional<SimulationResultsListDto> m_simulationResultsList;
 };
 
 }  // namespace QtRocket

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <map>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -20,6 +19,8 @@ class RocketComponent;
 // OpenRocket bug (to be numbered): Rail buttons are left out of the RockSim export without a word
 // OpenRocket bug (to be numbered): An override that covers subcomponents is lost in the export
 // OpenRocket bug (to be numbered): A launch lug of several instances is exported as one
+// OpenRocket bug (to be numbered): A simulation's engines are filed by a stage number that counts parallel stages
+// OpenRocket bug (to be numbered): The export leaves motors out without telling (a fourth stage, a motor that never ignites)
 // clang-format on
 
 /// The state of one RockSim export (OpenRocket's file/rocksim/export/RockSimExportContext): what
@@ -45,11 +46,6 @@ class RocketComponent;
 ///   may not take, in the order it meets them. Their texts are QtRocket's own English, made by
 ///   the static functions here, so that the tests pin them in one place. A WarningSet keeps one
 ///   of equal texts: two stages of one name that are left out give one warning.
-/// - The kinds the export cannot write yet (reportUnported(), firstUnported()): while the export
-///   is being built part by part, a branch of OpenRocket's that is not ported reports the Java
-///   class it stands for, and RockSimSaver::marshalToRockSim() then fails with
-///   ErrorCode::UNSUPPORTED_FORMAT and unportedKind() of the first kind reported, rather than
-///   write a file that silently lacks the parts.
 class RockSimExportContext final
 {
 public:
@@ -58,6 +54,11 @@ public:
     static constexpr std::string_view kNonFiniteNumbers =
         "The RockSim file holds numbers that are not finite (NaN, INF or -INF); RockSim and "
         "QtRocket may not open it.";
+
+    /// The reasons of motorLeftOut(), in the order the export asks for them.
+    static constexpr std::string_view kMotorNeverIgnites{"it never ignites"};
+    static constexpr std::string_view kMotorMountNotInFile{"its mount is not in the file"};
+    static constexpr std::string_view kMotorStageBeyondThird{"its stage is beyond the third"};
 
     RockSimExportContext() = default;
 
@@ -145,22 +146,26 @@ public:
     /// its stage, which the import reads as one that covers the stage's subcomponents.
     void warnOfSubcomponentOverride(const RocketComponent& component);
 
-    // ---- the kinds that are not ported yet
+    /// The save warning for a motor, of the code @p code in the mount named @p mountName, that a
+    /// simulation named @p simulationName files under @p element (Stage3Engines, Stage2Engines or
+    /// Stage1Engines), the engines of a stage of the file that does not hold the mount: "The
+    /// motor <code> of '<mount>' in the simulation '<simulation>' is filed under <element>, a
+    /// RockSim stage that does not hold its mount." The fourth defect named above this class
+    /// (kept as Java files the engines, with the warning): SimulationResultsDto.
+    [[nodiscard]] static std::string motorMisfiled(std::string_view code,
+                                                   std::string_view mountName,
+                                                   std::string_view simulationName,
+                                                   std::string_view element);
 
-    /// Reports that the export met something of the kind @p kind (the name of the Java class
-    /// OpenRocket's branch tests for: "LaunchLug", "PodSet", "Simulation") that it cannot write
-    /// yet. The first kind reported is kept.
-    void reportUnported(std::string_view kind);
-
-    /// The first kind reportUnported() was given, or nullopt when the export met none.
-    [[nodiscard]] const std::optional<std::string>& firstUnported() const noexcept
-    {
-        return m_firstUnported;
-    }
-
-    /// The message of an export that fails for a kind that is not ported: "QtRocket cannot export
-    /// a <kind> to the RockSim format yet."
-    [[nodiscard]] static std::string unportedKind(std::string_view kind);
+    /// The save warning for a motor, of the code @p code in the mount named @p mountName, that a
+    /// simulation named @p simulationName has and the file's record of it lacks, for the reason
+    /// @p reason (kMotorNeverIgnites, kMotorMountNotInFile or kMotorStageBeyondThird): "The motor
+    /// <code> of '<mount>' in the simulation '<simulation>' was left out of the RockSim file:
+    /// <reason>." The fifth defect named above this class (fixed by the warning; the file is
+    /// Java's): SimulationResultsDto.
+    [[nodiscard]] static std::string motorLeftOut(std::string_view code, std::string_view mountName,
+                                                  std::string_view simulationName,
+                                                  std::string_view reason);
 
 private:
     /// The id of the source of the component @p componentId: what registerSplitComponentTree()
@@ -172,7 +177,6 @@ private:
     std::map<Uuid, std::vector<int>> m_recoveryDeviceSerialNumbers;
     int                              m_nextSerialNumber{1};
     WarningSet                       m_warnings;
-    std::optional<std::string>       m_firstUnported;
 };
 
 }  // namespace QtRocket

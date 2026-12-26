@@ -182,7 +182,6 @@ template <class C>
     RockSimExportContext context;
     const std::string    text = rktTextOf(TransitionDto(transition, context));
     const std::string    part = QtRocket::Test::rktPartNamed(text, "Child");
-    EXPECT_EQ(context.firstUnported(), std::nullopt);
     EXPECT_EQ(QtRocket::Test::warningTexts(context.warnings()), std::vector<std::string>{});
     if (part.empty())
     {

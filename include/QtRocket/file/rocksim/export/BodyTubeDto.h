@@ -40,13 +40,14 @@ class RocketComponent;
 /// Before a child's part is made the context is asked for the warning of an override that
 /// covers the child's subcomponents (RockSimExportContext::warnOfSubcomponentOverride()).
 ///
-/// Not ported yet: the branches of PodSet and ParallelStage report their Java class to the
-/// context (RockSimExportContext::reportUnported()), and the export fails.
+/// A pod set and a parallel stage are attached as one pod for each of their instances
+/// (PodSetDto::generatePodSetDtos(), ParallelStageDto::generateParallelStageDtos()), in the
+/// instances' order.
 ///
 /// Making the data transfer object may change the component it is made from (a tube coupler
-/// places its children absolutely; with the later parts of the export a pod set and a parallel
-/// stage are split into their instances), which is why the constructor takes it without const:
-/// RockSimSaver exports a copy of the design's rocket.
+/// places its children absolutely; a pod set and a parallel stage are split into their
+/// instances), which is why the constructor takes it without const: RockSimSaver exports a copy
+/// of the design's rocket.
 class BodyTubeDto : public BasePartDto, public AttachableParts
 {
 public:

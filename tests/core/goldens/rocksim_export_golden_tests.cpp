@@ -2,8 +2,8 @@
 // tools/openrocket-interchange's family rocksim-export; GoldenRockSimExport.h): the tables as the
 // generator wrote them (RockSimExportGoldenTables), the comparison the export's tests use,
 // rockSimTextDifferences() (RockSimExportGoldenText), and QtRocket's export of each design against
-// its export.rkt (RockSimExportGolden): of the designs the export is ported for so far, while the
-// others are refused (RockSimExportGoldenGaps).
+// its export.rkt (RockSimExportGolden): of the four synthetic designs so far, while the examples
+// are exported and not yet compared (RockSimExportGoldenGaps).
 
 #include <algorithm>
 #include <array>
@@ -932,11 +932,12 @@ TEST(RockSimExportGoldenText, EveryChangeOfASimulationIsReportedAndNothingWithin
 
 // ============================================================================== the export
 
-/// The designs the export is ported for so far, in the manifest's order: those whose parts are
-/// all of the kinds RockSimSaver writes. A part of the export that ports more kinds adds its
-/// designs here; the others are refused (RockSimExportGoldenGaps).
-constexpr std::array<std::string_view, 2> kPortedDesigns{"synthetic-airframe",
-                                                         "synthetic-attachments"};
+/// The designs whose export is compared with OpenRocket's so far, in the manifest's order: the
+/// four synthetic designs. The export writes every kind of part and the simulations; the 16
+/// examples join when their comparison is settled (RockSimExportGoldenGaps).
+constexpr std::array<std::string_view, 4> kPortedDesigns{
+    "synthetic-airframe", "synthetic-attachments", "synthetic-pods-and-boosters",
+    "synthetic-simulations"};
 
 /// The cases of kPortedDesigns.
 [[nodiscard]] std::vector<RockSimExportDesignCase> portedDesignCases()
@@ -950,12 +951,84 @@ constexpr std::array<std::string_view, 2> kPortedDesigns{"synthetic-airframe",
     return cases;
 }
 
+/// What the export of one simulation of the design synthetic-simulations warns of. The design
+/// has the stages Sustainer, Boosters (a parallel stage on the sustainer's tube) and Lower stage,
+/// numbered 0, 1 and 2, of which the file holds two: Stage3Parts, the sustainer with its
+/// boosters, and Stage2Parts, the lower stage.
+struct SimulationsFlight
+{
+    /// The simulation's name.
+    std::string_view simulation;
+    /// The code of the sustainer's motor when it never ignites, else empty.
+    std::string_view sustainerThatNeverIgnites;
+    /// The code of the boosters' motor, which is filed under Stage2Engines.
+    std::string_view booster;
+    /// The code of the lower stage's motor, which is filed under Stage1Engines.
+    std::string_view lower;
+};
+
+/// The simulations of the design synthetic-simulations that have motors, in the document's
+/// order (the seventh, "No motors", has none and gives no warning).
+constexpr std::array<SimulationsFlight, 6> kSimulationsFlights{{
+    {.simulation = "Defaults", .sustainerThatNeverIgnites = "", .booster = "C6", .lower = "F52T"},
+    {.simulation                = "Average wind, into the wind",
+     .sustainerThatNeverIgnites = "",
+     .booster                   = "B6",
+     .lower                     = "G80T"},
+    {.simulation                = "Average wind & a rod direction <123>",
+     .sustainerThatNeverIgnites = "",
+     .booster                   = "D21T",
+     .lower                     = "116G126-13A"},
+    {.simulation                = "Multi-level wind, two levels above sea level",
+     .sustainerThatNeverIgnites = "",
+     .booster                   = "C6",
+     .lower                     = "F52T"},
+    {.simulation                = "Multi-level wind, 26 levels above ground",
+     .sustainerThatNeverIgnites = "D12",
+     .booster                   = "C6",
+     .lower                     = "F52T"},
+    {.simulation                = "A motor that never ignites",
+     .sustainerThatNeverIgnites = "D12",
+     .booster                   = "C6",
+     .lower                     = "F52T"},
+}};
+
+/// The warnings of the design synthetic-simulations: for each simulation, in the order of its
+/// motors, the sustainer's motor that never ignites and is left out, the boosters' motor, which
+/// Java files under Stage2Engines though the boosters are parts of the file's first stage (one
+/// warning for the two boosters: equal texts), and the lower stage's, which Java files under
+/// Stage1Engines, a stage the file does not have.
+[[nodiscard]] std::vector<std::string> simulationsExportWarnings()
+{
+    using QtRocket::RockSimExportContext;
+    std::vector<std::string> warnings;
+    for (const SimulationsFlight& flight : kSimulationsFlights)
+    {
+        if (!flight.sustainerThatNeverIgnites.empty())
+        {
+            warnings.push_back(RockSimExportContext::motorLeftOut(
+                flight.sustainerThatNeverIgnites, "Sustainer mount", flight.simulation,
+                RockSimExportContext::kMotorNeverIgnites));
+        }
+        warnings.push_back(RockSimExportContext::motorMisfiled(flight.booster, "Booster mount",
+                                                               flight.simulation, "Stage2Engines"));
+        warnings.push_back(RockSimExportContext::motorMisfiled(flight.lower, "Lower mount",
+                                                               flight.simulation, "Stage1Engines"));
+    }
+    return warnings;
+}
+
 /// The warnings the export of the design @p input gives, in their order: the stage the
-/// airframe's file cannot hold, its fourth; and of the attachments, in the order of the design,
-/// the launch lug of two instances, the rail button and the body tube whose mass override covers
-/// its subcomponents.
+/// airframe's file cannot hold, its fourth; of the attachments, in the order of the design, the
+/// launch lug of two instances, the rail button and the body tube whose mass override covers
+/// its subcomponents; none of the pods and boosters (the heavy pod's override covers no
+/// subcomponent); and of the simulations those of their engines (simulationsExportWarnings()).
 [[nodiscard]] std::vector<std::string> expectedExportWarnings(std::string_view input)
 {
+    if (input == "synthetic-simulations")
+    {
+        return simulationsExportWarnings();
+    }
     if (input == "synthetic-airframe")
     {
         return {QtRocket::RockSimExportContext::stageLeftOut("Fourth")};
@@ -987,7 +1060,6 @@ struct DesignExport
 {
     std::string              text;
     std::vector<std::string> warnings;
-    bool                     unsupported{false};
     std::string              error;
 };
 
@@ -1012,8 +1084,7 @@ struct DesignExport
     }
     if (!text)
     {
-        exported.unsupported = text.error().code == QtRocket::ErrorCode::UNSUPPORTED_FORMAT;
-        exported.error       = text.error().toString();
+        exported.error = text.error().toString();
         return exported;
     }
     exported.text = std::move(*text);
@@ -1056,11 +1127,10 @@ INSTANTIATE_TEST_SUITE_P(Ported, RockSimExportGolden, ::testing::ValuesIn(ported
     return unknown;
 }
 
-/// The design cases outside kPortedDesigns whose export is not refused as unsupported: one that
-/// gives a text (which nothing compares) or fails another way.
-[[nodiscard]] std::vector<std::string> otherDesignsThatAreNotRefused()
+/// The design cases outside kPortedDesigns whose export gives no text: each with its error.
+[[nodiscard]] std::vector<std::string> otherDesignsThatAreNotExported()
 {
-    std::vector<std::string> notRefused;
+    std::vector<std::string> notExported;
     for (const std::string& input : designCaseInputs())
     {
         if (std::ranges::find(kPortedDesigns, std::string_view{input}) != kPortedDesigns.end())
@@ -1068,12 +1138,13 @@ INSTANTIATE_TEST_SUITE_P(Ported, RockSimExportGolden, ::testing::ValuesIn(ported
             continue;
         }
         const DesignExport exported = exportOfDesign(input);
-        if (!exported.unsupported || !exported.warnings.empty())
+        if (!exported.error.empty() || !exported.text.starts_with("<RockSimDocument>\n") ||
+            !exported.text.ends_with("\n</RockSimDocument>"))
         {
-            notRefused.push_back(exported.error.empty() ? input : input + ": " + exported.error);
+            notExported.push_back(exported.error.empty() ? input : input + ": " + exported.error);
         }
     }
-    return notRefused;
+    return notExported;
 }
 
 TEST(RockSimExportGoldenGaps, ThePortedDesignsAreDesignCases)
@@ -1081,12 +1152,11 @@ TEST(RockSimExportGoldenGaps, ThePortedDesignsAreDesignCases)
     EXPECT_EQ(portedDesignsThatAreNoCase(), std::vector<std::string>{});
 }
 
-// Until the export is complete, every design that is not ported holds a kind the export refuses
-// (a pod set, a parallel stage or a simulation): none of them is exported in part, without a
-// word. A design that is no longer refused belongs in kPortedDesigns.
-TEST(RockSimExportGoldenGaps, EveryOtherDesignIsRefusedUntilItsPartsArePorted)
+// The export writes every design: none of the designs that are not compared yet, the examples
+// with their pods, boosters and simulations, is refused.
+TEST(RockSimExportGoldenGaps, EveryOtherDesignIsExported)
 {
-    EXPECT_EQ(otherDesignsThatAreNotRefused(), std::vector<std::string>{});
+    EXPECT_EQ(otherDesignsThatAreNotExported(), std::vector<std::string>{});
 }
 
 }  // namespace
