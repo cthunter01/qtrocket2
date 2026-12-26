@@ -31,6 +31,7 @@
 #include <gtest/gtest.h>
 
 #include "ExpectedQtMessage.h"
+#include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
 #include "ImageReadback.h"
 #include "QtRocket/document/Attachment.h"
@@ -209,6 +210,13 @@ protected:
         return m_directory.copy(QtRocket::Test::dataDir() / "examples" / file, file);
     }
 
+    /// A copy of OpenRocket's RockSim test file @p name (tests/data/rkt) in the directory.
+    [[nodiscard]] std::filesystem::path copyRockSimDesign(std::string_view name) const
+    {
+        const std::filesystem::path file = pathFromUtf8(name);
+        return m_directory.copy(QtRocket::Test::testDataDir() / "rkt" / file, file);
+    }
+
     /// The name and the directory Save as proposes for a design whose file is @p file, asked for
     /// a window of its own and cancelled.
     [[nodiscard]] Proposal proposalFor(const std::filesystem::path& file)
@@ -278,13 +286,21 @@ TEST_F(DocumentFileOperationsTest, TheFiltersAreTheDesignsAndAllFiles)
     // FileHelper.OPENROCKET_DESIGN_FILTER ("OpenRocket designs (*.ork)", which takes .ork.gz
     // too) and Swing's accept-all filter "All Files", which JFileChooser lists first (the JDK
     // probe of BasicFrame.openAction()'s calls: All Files, All rocket designs, OpenRocket
-    // designs; the second comes with RockSim in Milestone 8).
+    // designs), each text with every pattern its filter takes; the filter of all designs is
+    // without RASAero's *.CDX1, which QtRocket does not read.
     EXPECT_EQ(DocumentFileOperations::openRocketDesignFilter(),
               QStringLiteral("OpenRocket designs (*.ork *.ork.gz)"));
     EXPECT_EQ(DocumentFileOperations::allFilesFilter(), QStringLiteral("All Files (*)"));
     EXPECT_EQ(DocumentFileOperations::openFilters(),
               (QStringList{QStringLiteral("All Files (*)"),
+                           QStringLiteral("All rocket designs (*.ork *.ork.gz *.rkt *.rkt.gz)"),
                            QStringLiteral("OpenRocket designs (*.ork *.ork.gz)")}));
+    // BasicFrame.importRockSimAction(): the same chooser with FileHelper.ROCKSIM_DESIGN_FILTER
+    // ("RockSim designs (*.rkt)", which takes .rkt.gz too) in the place of OpenRocket's designs.
+    EXPECT_EQ(DocumentFileOperations::rockSimImportFilters(),
+              (QStringList{QStringLiteral("All Files (*)"),
+                           QStringLiteral("All rocket designs (*.ork *.ork.gz *.rkt *.rkt.gz)"),
+                           QStringLiteral("RockSim designs (*.rkt *.rkt.gz)")}));
 }
 
 // ------------------------------------------------------------------ open
@@ -466,6 +482,61 @@ TEST_F(DocumentFileOperationsTest, AFileOpenedFromANewDesignTakesItsPlace)
     deleteLaterNow();
     ASSERT_EQ(manager().windowCount(), 1U);
     EXPECT_EQ(manager().windows().front()->document().getRocket().getName(), "Mars");
+}
+
+TEST_F(DocumentFileOperationsTest, ImportRockSimAsksWithItsFiltersAndOpensTheDesigns)
+{
+    // BasicFrame.importRockSimAction(): openAction(parent, ROCKSIM_DESIGN_FILTER), the chooser of
+    // File > Open with the RockSim designs chosen: several files, the default directory, which
+    // the chooser's directory then becomes. A RockSim design opens as any design file does, with
+    // its file and the file type ROCKSIM (RockSimLoader), and is told as an opened file.
+    const std::filesystem::path rkt    = copyRockSimDesign("PodTest.rkt");
+    const std::filesystem::path ork    = writeDesign("rocket.ork", "Mars");
+    const std::filesystem::path chosen = directory().resolve("chosen");
+    preferences().setDefaultDirectory(directory().path());
+    QStringList opened;
+    QObject::connect(&operations(), &DocumentFileOperations::designFileOpened, &operations(),
+                     RecordFiles{.files = &opened});
+
+    prompts().answerOpenFiles(
+        UserPrompts::OpenFileAnswer{.files = {rkt, ork}, .directory = chosen});
+    operations().importRockSimAction(nullptr);
+    ASSERT_EQ(prompts().openFileRequests().size(), 1U);
+    const UserPrompts::OpenFileRequest& request = prompts().openFileRequests().front();
+    EXPECT_TRUE(request.title.isEmpty());
+    EXPECT_EQ(request.nameFilters, DocumentFileOperations::rockSimImportFilters());
+    EXPECT_EQ(request.selectedNameFilter, QStringLiteral("RockSim designs (*.rkt *.rkt.gz)"));
+    EXPECT_EQ(request.directory, directory().path());
+    EXPECT_TRUE(request.multipleFiles);
+    EXPECT_TRUE(request.description.isEmpty());
+    EXPECT_EQ(preferences().getDefaultDirectory(), std::optional(chosen));
+
+    // Both files open, whatever the chosen filter: what a file holds decides how it is read.
+    ASSERT_EQ(manager().windowCount(), 2U);
+    const MainWindow* const   first    = manager().windows().front();
+    const MainWindow* const   second   = manager().windows().back();
+    const OpenRocketDocument& imported = first->document();
+    EXPECT_EQ(imported.getRocket().getName(), "Pod Test");
+    EXPECT_EQ(imported.getFile(), std::optional(FileNames::absoluteFile(rkt)));
+    EXPECT_TRUE(imported.isSaved());
+    EXPECT_EQ(imported.getDefaultStorageOptions().getFileType(), StorageOptions::FileType::ROCKSIM);
+    const OpenRocketDocument& design = second->document();
+    EXPECT_EQ(design.getRocket().getName(), "Mars");
+    EXPECT_EQ(design.getDefaultStorageOptions().getFileType(),
+              StorageOptions::FileType::OPENROCKET);
+    EXPECT_EQ(opened, (QStringList{QtStrings::fromPath(FileNames::absoluteFile(rkt)),
+                                   QtStrings::fromPath(FileNames::absoluteFile(ork))}));
+}
+
+TEST_F(DocumentFileOperationsTest, ACancelledImportOpensNothing)
+{
+    preferences().setDefaultDirectory(directory().path());
+    prompts().answerOpenFiles(std::nullopt);
+    operations().importRockSimAction(nullptr);
+    EXPECT_EQ(manager().windowCount(), 0U);
+    ASSERT_EQ(asked().size(), 1U);
+    EXPECT_EQ(asked().front().kind, PromptKind::OPEN_FILES);
+    EXPECT_EQ(preferences().getDefaultDirectory(), std::optional(directory().path()));
 }
 
 TEST_F(DocumentFileOperationsTest, OpenFilesOpensEachAndTellsWhetherAnyOpened)
@@ -721,6 +792,74 @@ TEST_F(DocumentFileOperationsTest, AFailedSaveOfADesignWithAFileKeepsItsFile)
     EXPECT_EQ(QGuiApplication::overrideCursor(), nullptr);
 }
 
+TEST_F(DocumentFileOperationsTest, AFailedSaveOfARockSimDesignLeavesItARockSimDesign)
+{
+    // OpenRocket bug (to be numbered): Save as sets the file type to OPENROCKET before a save that
+    // can fail. BasicFrame.java:2234 sets the type before the save, so after a failed save of a
+    // design opened from a RockSim file the next Save took the design for an OpenRocket file and
+    // wrote "PodTest.rkt.ork" beside the RockSim file, without a file question. Here the type
+    // changes only once the file is written.
+    const std::filesystem::path rkt    = copyRockSimDesign("PodTest.rkt");
+    MainWindow* const           window = operations().open(rkt, nullptr);
+    ASSERT_NE(window, nullptr);
+    const OpenRocketDocument& document = window->document();
+    const StorageOptions&     options  = document.getDefaultStorageOptions();
+    ASSERT_EQ(options.getFileType(), StorageOptions::FileType::ROCKSIM);
+    const std::optional<std::filesystem::path> opened  = document.getFile();
+    const std::ptrdiff_t                       entries = entryCount(directory().path());
+
+    // Save of a RockSim design asks for an OpenRocket file (BasicFrame.saveAction()); the save
+    // into a directory that is not there fails.
+    prompts().answerSaveFile(
+        UserPrompts::SaveFileAnswer{.file               = directory().resolve("nowhere") / "x",
+                                    .directory          = directory().path(),
+                                    .saveSimulationData = std::nullopt});
+    EXPECT_FALSE(operations().save(*window));
+    ASSERT_EQ(prompts().saveFileRequests().size(), 1U);
+    EXPECT_EQ(asked().back().kind, PromptKind::MESSAGE);
+    EXPECT_EQ(asked().back().title, QStringLiteral("Saving failed"));
+    EXPECT_EQ(options.getFileType(), StorageOptions::FileType::ROCKSIM);
+    EXPECT_EQ(document.getFile(), opened);
+    EXPECT_FALSE(options.getPreviewImage().has_value());
+
+    // So the next Save asks for a file again, and nothing is written beside the RockSim file.
+    prompts().answerSaveFile(std::nullopt);
+    EXPECT_FALSE(operations().save(*window));
+    EXPECT_EQ(prompts().saveFileRequests().size(), 2U);
+    EXPECT_EQ(asked().back().kind, PromptKind::SAVE_FILE);
+    EXPECT_FALSE(std::filesystem::exists(directory().resolve("PodTest.rkt.ork")));
+    EXPECT_EQ(entryCount(directory().path()), entries);
+    EXPECT_EQ(options.getFileType(), StorageOptions::FileType::ROCKSIM);
+}
+
+TEST_F(DocumentFileOperationsTest, ASavedRockSimDesignIsAnOpenRocketDesign)
+{
+    // BasicFrame.saveAsOpenRocket(): the file type OPENROCKET, here once the file is written.
+    // The next Save then writes that file without a question.
+    const std::filesystem::path rkt    = copyRockSimDesign("PodTest.rkt");
+    MainWindow* const           window = operations().open(rkt, nullptr);
+    ASSERT_NE(window, nullptr);
+    const StorageOptions& options = window->document().getDefaultStorageOptions();
+    ASSERT_EQ(options.getFileType(), StorageOptions::FileType::ROCKSIM);
+
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{.file      = directory().resolve("saved"),
+                                                         .directory = directory().path(),
+                                                         .saveSimulationData = std::nullopt});
+    EXPECT_TRUE(operations().save(*window));
+    const std::filesystem::path saved = directory().resolve("saved.ork");
+    EXPECT_EQ(options.getFileType(), StorageOptions::FileType::OPENROCKET);
+    EXPECT_EQ(window->document().getFile(), std::optional(saved));
+    EXPECT_TRUE(window->document().isSaved());
+    EXPECT_FALSE(options.getPreviewImage().has_value());
+    EXPECT_EQ(savedRocketName(saved), "Pod Test");
+
+    window->document().getRocket().setName("Venus");
+    EXPECT_TRUE(operations().save(*window));
+    EXPECT_EQ(prompts().saveFileRequests().size(), 1U);
+    EXPECT_EQ(savedRocketName(saved), "Venus");
+    EXPECT_EQ(Gui::Test::savedPreviewDifferenceOfFile(saved), "");
+}
+
 TEST_F(DocumentFileOperationsTest, TheSaversWarningsAreShownAfterTheSave)
 {
     // Decision U4: GeneralRocketSaver's warnings, here the read-only file it replaced, with the
@@ -890,6 +1029,73 @@ TEST_F(DocumentFileOperationsTest, AMissingDecalFileNotLookedForIsLeftOutOfTheSa
     EXPECT_TRUE(entryText(directory().resolve("decal.ork"), "rocket.ork").has_value());
     EXPECT_FALSE(design.image->isIgnored());
     EXPECT_EQ(preferences().getDefaultDirectory(), std::nullopt);
+}
+
+/// Prompts that note the file type of a design at each question for a missing decal file, and
+/// pass every question on to the test's prompts.
+class TypeAtDecalQuestion final : public Gui::Test::ForwardingUserPrompts
+{
+public:
+    using ForwardingUserPrompts::ForwardingUserPrompts;
+
+    /// The design whose file type is noted.
+    void watch(const OpenRocketDocument& document) noexcept { m_document = &document; }
+
+    /// The design's file type at each decal question so far.
+    [[nodiscard]] const std::vector<StorageOptions::FileType>& types() const noexcept
+    {
+        return m_types;
+    }
+
+    [[nodiscard]] std::optional<OpenFileAnswer> askDecalFile(
+        QWidget* parent, const QString& message, const std::filesystem::path& directory) override
+    {
+        if (m_document != nullptr)
+        {
+            m_types.push_back(m_document->getDefaultStorageOptions().getFileType());
+        }
+        return ForwardingUserPrompts::askDecalFile(parent, message, directory);
+    }
+
+private:
+    const OpenRocketDocument*             m_document{nullptr};
+    std::vector<StorageOptions::FileType> m_types;
+};
+
+TEST_F(DocumentFileOperationsTest, AMissingDecalIsAskedForWhileTheDesignKeepsItsFileType)
+{
+    // OpenRocket bug (to be numbered): Save as sets the file type to OPENROCKET before a save that
+    // can fail. The save that meets a missing decal file has written nothing yet: at the
+    // DecalNotFoundDialog's question the design is still the RockSim design it was (a window
+    // closed there leaves it so), and it is an OpenRocket design once the save, tried again
+    // without the image, has written the file.
+    MissingDecal design(directory().resolve("gone.png"));
+    design.document->setFile(directory().resolve("decal.rkt"));
+    design.document->getDefaultStorageOptions().setFileType(StorageOptions::FileType::ROCKSIM);
+    TypeAtDecalQuestion    noting(prompts());
+    const GuiServices      noted = Gui::Test::withPrompts(services(), noting);
+    WindowManager          windows(noted);
+    DocumentFileOperations fileOperations(windows, noted);
+    MainWindow&            window = windows.addDocument(std::move(design.document));
+    noting.watch(window.document());
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{.file      = directory().resolve("decal"),
+                                                         .directory = directory().path(),
+                                                         .saveSimulationData = std::nullopt});
+    prompts().answerDecalFile(std::nullopt);
+
+    EXPECT_TRUE(fileOperations.save(window));
+    ASSERT_EQ(noting.types().size(), 1U);
+    EXPECT_EQ(noting.types().front(), StorageOptions::FileType::ROCKSIM);
+    EXPECT_EQ(window.document().getDefaultStorageOptions().getFileType(),
+              StorageOptions::FileType::OPENROCKET);
+    EXPECT_TRUE(window.document().isSaved());
+    const std::filesystem::path saved = directory().resolve("decal.ork");
+    EXPECT_EQ(window.document().getFile(), std::optional(saved));
+    EXPECT_EQ(entryText(saved, "decals/logo.png"), std::nullopt);
+    EXPECT_TRUE(entryText(saved, "rocket.ork").has_value());
+    // The retried save holds the preview of the first try.
+    EXPECT_TRUE(entryText(saved, "preview.png").has_value());
+    EXPECT_FALSE(design.image->isIgnored());
 }
 
 // ------------------------------------------------------------------ the preview
@@ -1221,6 +1427,52 @@ TEST_F(DocumentFileOperationsTest, TheFileMenuOpensSavesAndShowsTheProperties)
                      RecordDialogRequests{.components = &requested});
     menus.propertiesAction()->trigger();
     EXPECT_EQ(requested, std::vector<RocketComponent*>{&window.document().getRocket()});
+}
+
+TEST_F(DocumentFileOperationsTest, TheFileMenuImportsARockSimDesign)
+{
+    // File > Import > RockSim (.rkt) of a window, enabled as Open: a design imported from a new
+    // design takes its place (BasicFrame.closeIfReplaceable()).
+    const std::filesystem::path rkt    = copyRockSimDesign("PodTest.rkt");
+    const MainWindow&           window = manager().newDesign();
+    const MainMenus&            menus  = window.menus();
+    EXPECT_TRUE(menus.importRockSimAction()->isEnabled());
+    prompts().answerOpenFiles(
+        UserPrompts::OpenFileAnswer{.files = {rkt}, .directory = directory().path()});
+    menus.importRockSimAction()->trigger();
+    deleteLaterNow();
+    ASSERT_EQ(prompts().openFileRequests().size(), 1U);
+    EXPECT_EQ(prompts().openFileRequests().front().nameFilters,
+              DocumentFileOperations::rockSimImportFilters());
+    EXPECT_EQ(prompts().openFileRequests().front().selectedNameFilter,
+              FileNames::rockSimDesignFilter());
+    ASSERT_EQ(manager().windowCount(), 1U);
+    EXPECT_EQ(manager().windows().front()->document().getRocket().getName(), "Pod Test");
+}
+
+TEST_F(DocumentFileOperationsTest, TheMenusOfNoWindowImportRockSimDesigns)
+{
+    // macOS without a window (DummyFrameMenuOSX: BasicFrame.addFileCreateAndOpenMenuItems()):
+    // File > Import > RockSim (.rkt).
+    const std::filesystem::path rkt    = copyRockSimDesign("PodTest.rkt");
+    MainWindow&                 window = manager(LastWindowBehaviour::KEEP_RUNNING).newDesign();
+    static_cast<void>(operations());
+    EXPECT_TRUE(manager().close(window));
+    deleteLaterNow();
+    const MainMenus* const menus = manager().noWindowMenus();
+    ASSERT_NE(menus, nullptr);
+    EXPECT_TRUE(menus->importRockSimAction()->isEnabled());
+    prompts().answerOpenFiles(
+        UserPrompts::OpenFileAnswer{.files = {rkt}, .directory = directory().path()});
+    menus->importRockSimAction()->trigger();
+    ASSERT_EQ(prompts().openFileRequests().size(), 1U);
+    EXPECT_EQ(prompts().openFileRequests().front().selectedNameFilter,
+              FileNames::rockSimDesignFilter());
+    ASSERT_EQ(manager().windowCount(), 1U);
+    const MainWindow* const   opened   = manager().windows().front();
+    const OpenRocketDocument& imported = opened->document();
+    EXPECT_EQ(imported.getRocket().getName(), "Pod Test");
+    EXPECT_EQ(imported.getDefaultStorageOptions().getFileType(), StorageOptions::FileType::ROCKSIM);
 }
 
 TEST_F(DocumentFileOperationsTest, TheMenusOfNoWindowOpenFiles)

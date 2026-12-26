@@ -35,8 +35,11 @@
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OptimizationRequests.h"
+#include "QtRocket/gui/main/PrintRequests.h"
 #include "QtRocket/gui/main/RecentFiles.h"
 #include "QtRocket/gui/main/RecentFilesMenu.h"
+#include "QtRocket/gui/main/RockSimExportRequests.h"
+#include "QtRocket/gui/main/SvgExportRequests.h"
 #include "QtRocket/gui/main/WindowManager.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
@@ -87,6 +90,11 @@ ApplicationSession::ApplicationSession(Application&                        appli
         m_componentAnalysisRequests = std::make_unique<ComponentAnalysisRequests>(*m_windows);
         m_optimizationRequests      = std::make_unique<OptimizationRequests>(*m_windows);
         m_customExpressionRequests  = std::make_unique<CustomExpressionRequests>(*m_windows);
+        // BasicFrame's File > Export as > RockSim and SVG and File > Print design info, the same
+        // way (Milestone 8).
+        m_rockSimExportRequests = std::make_unique<RockSimExportRequests>(*m_windows);
+        m_svgExportRequests     = std::make_unique<SvgExportRequests>(*m_windows);
+        m_printRequests         = std::make_unique<PrintRequests>(*m_windows);
         // The services' opener of the preferences dialog (the context's) opens it over the
         // windows from now on.
         m_preferencesOpener = std::make_unique<WindowPreferencesOpener>(*m_windows);

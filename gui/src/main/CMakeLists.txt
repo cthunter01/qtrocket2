@@ -16,11 +16,14 @@ target_sources(QtRocket_gui PRIVATE
     MainWindow.cpp ${gui_include_dir}/main/MainWindow.h
     OpenRocketClipboard.cpp ${gui_include_dir}/main/OpenRocketClipboard.h
     OptimizationRequests.cpp ${gui_include_dir}/main/OptimizationRequests.h
+    PrintRequests.cpp ${gui_include_dir}/main/PrintRequests.h
     RecentFiles.cpp ${gui_include_dir}/main/RecentFiles.h
     RecentFilesMenu.cpp ${gui_include_dir}/main/RecentFilesMenu.h
     RocketActions.cpp ${gui_include_dir}/main/RocketActions.h
+    RockSimExportRequests.cpp ${gui_include_dir}/main/RockSimExportRequests.h
     SaveFileNames.cpp ${gui_include_dir}/main/SaveFileNames.h
     SplitPane.cpp ${gui_include_dir}/main/SplitPane.h
+    SvgExportRequests.cpp ${gui_include_dir}/main/SvgExportRequests.h
     UndoRedoActions.cpp ${gui_include_dir}/main/UndoRedoActions.h
     WidgetUserPrompts.cpp ${gui_include_dir}/main/WidgetUserPrompts.h
     WindowManager.cpp ${gui_include_dir}/main/WindowManager.h

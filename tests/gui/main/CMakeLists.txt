@@ -21,13 +21,16 @@ target_sources(QtRocket_gui_tests PRIVATE
     OptimizationRequestsTests.cpp
     preferences_dialog_golden_tests.cpp
     preferences_window_tests.cpp
+    PrintRequestsTests.cpp
     RecentFilesMenuTests.cpp
     RecentFilesTests.cpp
     rocket_panel_window_tests.cpp
     RocketActionsTests.cpp
+    RockSimExportRequestsTests.cpp
     SaveFileNamesTests.cpp
     simulations_window_tests.cpp
     SplitPaneTests.cpp
+    SvgExportRequestsTests.cpp
     UndoRedoActionsTests.cpp
     WidgetUserPromptsTests.cpp
     window_shortcuts_tests.cpp

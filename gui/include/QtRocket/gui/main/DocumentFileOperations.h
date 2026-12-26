@@ -26,14 +26,14 @@ class MainMenus;
 class MainWindow;
 class WindowManager;
 
-/// The file operations of the design windows (BasicFrame's openAction(), open(), saveAction(),
-/// saveAsAction(), saveAsOpenRocket() and the helpers of FileHelper, OpenFileWorker,
-/// SaveFileWorker and StorageOptionChooser), for the windows of one WindowManager: File > Open,
-/// Save and Save as of every window (and Open of the menus of no window), the Save of the "Design
-/// not saved" question (WindowManager's save hook), the design files of the command line and of
-/// the platform (ApplicationSession), the recent files and the examples (built on open() and
-/// openExample()). Every question goes through UserPrompts; the load and the save run at once,
-/// under a wait cursor (decision O15).
+/// The file operations of the design windows (BasicFrame's openAction(), importRockSimAction(),
+/// open(), saveAction(), saveAsAction(), saveAsOpenRocket() and the helpers of FileHelper,
+/// OpenFileWorker, SaveFileWorker and StorageOptionChooser), for the windows of one WindowManager:
+/// File > Open, Import > RockSim, Save and Save as of every window (and Open and Import > RockSim
+/// of the menus of no window), the Save of the "Design not saved" question (WindowManager's save
+/// hook), the design files of the command line and of the platform (ApplicationSession), the
+/// recent files and the examples (built on open() and openExample()). Every question goes through
+/// UserPrompts; the load and the save run at once, under a wait cursor (decision O15).
 ///
 /// OPEN (open()): a file already open in a window activates that window (decision U4); otherwise
 /// the file is loaded (GeneralRocketLoader with the services' loading context). A file that
@@ -45,9 +45,14 @@ class WindowManager;
 /// have been loaded correctly.", then each warning). The document gets the file and is saved
 /// (OpenFileWorker), and opens in a window of its own, which takes the place of the window the
 /// open came from when that one is a New design still saved (WindowManager::addDocument()).
-/// openAction() asks for the files first (File > Open: "All Files (*)" and "OpenRocket designs
-/// (*.ork *.ork.gz)" in JFileChooser's order, the designs chosen, several at once, starting in the
-/// default directory, which the directory the user ended in becomes) and opens each. A file
+/// openAction() asks for the files first (File > Open: "All Files (*)", "All rocket designs (*.ork
+/// *.ork.gz *.rkt *.rkt.gz)" and "OpenRocket designs (*.ork *.ork.gz)" in JFileChooser's order,
+/// the last chosen, several files at once, starting in the default directory, which the directory
+/// the user ended in becomes) and opens each. importRockSimAction() (File > Import > RockSim) is
+/// the same question with "RockSim designs (*.rkt *.rkt.gz)" in the place of OpenRocket's designs,
+/// and opens each file the same way: what a file is decides how it is read (GeneralRocketLoader),
+/// not the item it was chosen from, so either opens a design of either program. A RockSim design
+/// keeps its file and the file type ROCKSIM, for which Save asks for an .ork file (SAVE). A file
 /// opened gets the absolute path of what was opened, with the platform's separators. openExample()
 /// opens an example design as BasicFrame's open(URL): read as bytes without a directory
 /// (GeneralRocketLoader(URL)), without a file, saved, and the rocket's configuration dialog is
@@ -79,18 +84,20 @@ class WindowManager;
 /// are not set explicitly and the design holds simulated data (verifyStorageOptions(): "Save
 /// options"; Cancel cancels the save); the preview image (previewImage(): the PNG of the window's
 /// design view in the view the preference FilePreviewViewType names, by default the side view's 2D
-/// figure) set into the options, or the options' image cleared when there is none, as BasicFrame
-/// does (GeneralRocketSaver writes it as the archive's entry "preview.png", right after
-/// "rocket.ork", and clears the options' image once the file is written); the file type
-/// OPENROCKET; GeneralRocketSaver. A save that succeeds sets the document's file, marks it saved
-/// and renews the window's title; then the saver's warnings are shown (decision U4: "Warnings while
+/// figure) and the file type OPENROCKET set into a copy of the document's storage options, which
+/// the save takes (GeneralRocketSaver::save(file, document, options) writes the image as the
+/// archive's entry "preview.png", right after "rocket.ork"); the document's own options hold no
+/// preview image afterwards, as after BasicFrame's save. A save that succeeds gives the
+/// document's options the file type OPENROCKET, sets the document's file, marks it saved and
+/// renews the window's title; then the saver's warnings are shown (decision U4: "Warnings while
 /// saving file", "The following problems were encountered while saving '<name>'." and "Some design
 /// features may not have exported correctly.", then each warning), or its errors with its warnings
 /// ("Errors/Warnings while saving file", "<html>Please <b>correct the errors</b>.</html>"). A decal
 /// image whose source file is missing asks for it (UserPrompts::askDecalFile(),
 /// DecalNotFoundDialog): the chosen file becomes the image's source (and its directory the default
-/// one), else the image is left out; then the save is tried again, with the same preview. Any other
-/// failure is "An I/O error occurred while saving:" and the error's text, titled "Saving failed".
+/// one), else the image is left out; then the save is tried again, with the same options and
+/// preview. Any other failure is "An I/O error occurred while saving:" and the error's text,
+/// titled "Saving failed"; the document keeps its file and its file type.
 ///
 /// The window of a file operation may be closed while one of its questions is open (another
 /// window's event); the operation then stops, as if cancelled.
@@ -106,15 +113,23 @@ class WindowManager;
 /// preview.png"); the save tried again after the decal question keeps its preview (Java draws it
 /// again: the same figure); the storage option is offered only when the design holds simulated
 /// data, as a question after the file dialog (Java's Save As chooser always has it beside the
-/// files; it marks the options explicitly set in both); the filter's text lists both of its
+/// files; it marks the options explicitly set in both); a filter's text lists each of its
 /// patterns ("OpenRocket designs (*.ork *.ork.gz)"; Java: "OpenRocket designs (*.ork)", which takes
-/// ".ork.gz" too); the decal question has the window as its parent (Java: none); a missing decal
-/// that names no image of the document (which no design QtRocket loads can have) fails as an I/O
-/// error, where Java would ask again forever; the text of an I/O error is QtRocket's error text
-/// (Java: the exception's toString(), "java.io.IOException: ..."); the window does not ask for the
-/// focus back after the questions (BasicFrame.restoreFocus(), for macOS: Qt gives it back when a
-/// modal dialog closes); a load and a save run on the GUI thread under a wait cursor, without
-/// SwingWorkerDialog's progress dialog and its Cancel (O15).
+/// ".ork.gz" too; so with FileNames::allDesignsFilter() and rockSimDesignFilter(), and the filter
+/// of all designs is without RASAero's *.CDX1, which QtRocket does not read);
+/// OpenRocket bug (to be numbered): Save as sets the file type to OPENROCKET before a save that
+/// can fail (BasicFrame.java:2234: after a failed Save as of a design opened from a RockSim file
+/// the document's type stayed OPENROCKET, so the next Save wrote "<name>.rkt.ork" beside the
+/// RockSim file without a file question; here the document's type changes only after the save
+/// succeeded, saveAsOpenRocket(), and after a failed save the document's options hold no preview
+/// image, where Java's keep the one of the failed save until the next); the decal question has
+/// the window as its parent (Java: none); a missing decal that names no image of the document
+/// (which no design QtRocket loads can have) fails as an I/O error, where Java would ask again
+/// forever; the text of an I/O error is QtRocket's error text (Java: the exception's toString(),
+/// "java.io.IOException: ..."); the window does not ask for the focus back after the questions
+/// (BasicFrame.restoreFocus(), for macOS: Qt gives it back when a modal dialog closes); a load and
+/// a save run on the GUI thread under a wait cursor, without SwingWorkerDialog's progress dialog
+/// and its Cancel (O15).
 class DocumentFileOperations final : public QObject
 {
     Q_OBJECT
@@ -139,9 +154,14 @@ public:
     [[nodiscard]] static QString openRocketDesignFilter();
     /// The file chooser's accept-all filter: "All Files (*)".
     [[nodiscard]] static QString allFilesFilter();
-    /// The name filters of File > Open, in JFileChooser's order (its accept-all filter first);
-    /// openAction() chooses openRocketDesignFilter().
+    /// The name filters of File > Open, in JFileChooser's order (BasicFrame.java:1465-1470: its
+    /// accept-all filter first, then FileNames::allDesignsFilter(), then
+    /// openRocketDesignFilter()); openAction() chooses openRocketDesignFilter().
     [[nodiscard]] static QStringList openFilters();
+    /// The name filters of File > Import > RockSim, as openFilters() with
+    /// FileNames::rockSimDesignFilter() in the place of OpenRocket's designs
+    /// (BasicFrame.java:1507-1510); importRockSimAction() chooses the RockSim designs.
+    [[nodiscard]] static QStringList rockSimImportFilters();
 
     /// Whether @p document holds simulated data the storage options decide about
     /// (verifyStorageOptions()): a simulation that is not NOT_SIMULATED or EXTERNAL, with
@@ -174,14 +194,18 @@ public:
 
     // ------------------------------------------------------------------ the operations
 
-    /// Connects File > Open of @p menus and, for the menus of @p window (null for the menus of
-    /// no window), Save, Save as and Properties (the rocket's configuration dialog:
-    /// MainWindow::requestConfigDialog()), and enables them.
+    /// Connects File > Open and File > Import > RockSim of @p menus and, for the menus of
+    /// @p window (null for the menus of no window), Save, Save as and Properties (the rocket's
+    /// configuration dialog: MainWindow::requestConfigDialog()), and enables them.
     void connectMenus(MainMenus& menus, MainWindow* window);
 
     /// BasicFrame.openAction(): asks for the design files and opens each (open()) from
     /// @p origin, the window the request came from (null for none).
     void openAction(MainWindow* origin);
+
+    /// BasicFrame.importRockSimAction() (BasicFrame.java:1507-1510): openAction() with
+    /// rockSimImportFilters(), the RockSim designs chosen.
+    void importRockSimAction(MainWindow* origin);
 
     /// BasicFrame.open(File, parent): opens @p file (see the class comment) from @p origin
     /// (null for none, as from the command line). The window of the file, or null when it could
@@ -224,8 +248,12 @@ private:
     [[nodiscard]] std::unique_ptr<OpenRocketDocument> load(const std::filesystem::path& file,
                                                            const QString&               displayName,
                                                            MainWindow* parent, bool asBytes);
+    /// BasicFrame.openAction(parent, filter): asks for the design files with the name filters
+    /// @p filters, @p chosenFilter chosen, and opens each (open()) from @p origin.
+    void askAndOpen(MainWindow* origin, const QStringList& filters, const QString& chosenFilter);
     /// BasicFrame.saveAsOpenRocket(): writes the design of @p window to @p target (the extension
-    /// forced).
+    /// forced), with a copy of the document's storage options, whose file type becomes OPENROCKET
+    /// only once the file is written (see the class comment).
     [[nodiscard]] bool saveAsOpenRocket(MainWindow& window, const std::filesystem::path& target);
     /// StorageOptionChooser.verifyStorageOptions(); false when the user cancelled.
     [[nodiscard]] bool verifyStorageOptions(MainWindow& window);

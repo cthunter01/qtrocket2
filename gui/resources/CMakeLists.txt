@@ -42,6 +42,7 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/actions/copy.svg
     icons/actions/dispersion.svg
     icons/actions/ellipsis-vertical.svg
+    icons/actions/export.svg
     icons/actions/eye-off.svg
     icons/actions/eye.svg
     icons/actions/file-clock.svg
@@ -62,6 +63,7 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/actions/move.svg
     icons/actions/play-filled.svg
     icons/actions/power.svg
+    icons/actions/printer.svg
     icons/actions/redo.svg
     icons/actions/refresh-ccw.svg
     icons/actions/rename.svg

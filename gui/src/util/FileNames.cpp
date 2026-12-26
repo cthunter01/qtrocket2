@@ -92,6 +92,33 @@ QString FileNames::csvFilter()
     return tr("Comma Separated Files (*.csv)");
 }
 
+QString FileNames::allDesignsFilter()
+{
+    // FileHelper.ALL_DESIGNS_FILTER (".ork", ".ork.gz", ".rkt", ".rkt.gz" and RASAero's ".CDX1" and
+    // ".CDX1.gz", which QtRocket does not read), its patterns spelled out.
+    //: FileHelper.ALL_DESIGNS_FILTER
+    return tr("All rocket designs") + QStringLiteral(" (*.ork *.ork.gz *.rkt *.rkt.gz)");
+}
+
+QString FileNames::rockSimDesignFilter()
+{
+    // FileHelper.ROCKSIM_DESIGN_FILTER (".rkt", ".rkt.gz"), its patterns spelled out.
+    //: FileHelper.ROCKSIM_DESIGN_FILTER
+    return tr("RockSim designs") + QStringLiteral(" (*.rkt *.rkt.gz)");
+}
+
+QString FileNames::svgFilter()
+{
+    //: FileHelper.SVG_FILTER
+    return tr("SVG files (*.svg)");
+}
+
+QString FileNames::pdfFilter()
+{
+    //: FileHelper.PDF_FILTER
+    return tr("PDF files (*.pdf)");
+}
+
 QString FileNames::imageFilter()
 {
     QStringList patterns;

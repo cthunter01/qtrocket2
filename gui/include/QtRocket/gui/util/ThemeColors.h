@@ -18,8 +18,9 @@ namespace QtRocket::Gui
 /// TABLE_FLASH and TABLE_SELECTION for the wind levels' table with ROW_LIGHTER; the design view's
 /// flight data in FLIGHTDATA_TEXT_ACTIVE and _INACTIVE; the status colours ERROR, WARNING and
 /// TEXT through util/SimulationStatusColors; ICONS_PLAY, ICONS_PLOT and ICONS_WARNING_* for
-/// util/Icons; ICONS_EXPORT, OR.icons.export, is FILE_EXPORT's, whose icon comes later: the
-/// simulation table's export icon, SIM_TABLE_EXPORT, draws in ICONS_DEFAULT), and from Milestone 5
+/// util/Icons; ICONS_EXPORT, OR.icons.export, is FILE_EXPORT's, the icon of File > Export as and
+/// its items from Milestone 8: the simulation table's export icon, SIM_TABLE_EXPORT, draws in
+/// ICONS_DEFAULT), and from Milestone 5
 /// the image icons' ICONS_IMAGE_MOUNTAIN and ICONS_IMAGE_SUN (SAVE_DECAL, IMAGE_NEW) and the
 /// design view's capture icon's ICONS_CAMERA (SCREENSHOT), and from Milestone 7 the Monte Carlo
 /// charts' data colours (the MONTE_CARLO_* keys, OR.colors.monteCarlo.*, but the PDF report's

@@ -460,6 +460,36 @@ TEST_F(MainWindowTest, TheToolsItemsComeOutAsRequestsTheirRequestFilesAnswer)
     EXPECT_EQ(customExpressions.count(), 2);
 }
 
+TEST_F(MainWindowTest, TheExportsAndPrintComeOutAsRequestsTheirRequestFilesAnswer)
+{
+    // File > Export as > RockSim and SVG and File > Print design info, as the Tools items.
+    // Disabled, as nothing serves them here: a trigger does nothing.
+    const MainMenus& menus = window().menus();
+    const QSignalSpy rockSim(&window(), &MainWindow::rockSimExportRequested);
+    const QSignalSpy svg(&window(), &MainWindow::svgExportRequested);
+    const QSignalSpy print(&window(), &MainWindow::printRequested);
+    QAction* const   rockSimItem = menus.exportRockSimAction();
+    QAction* const   svgItem     = menus.exportSvgAction();
+    QAction* const   printItem   = menus.printAction();
+    rockSimItem->trigger();
+    svgItem->trigger();
+    printItem->trigger();
+    EXPECT_EQ(rockSim.count() + svg.count() + print.count(), 0);
+    // Enabled, as a request file does: each item its own request.
+    rockSimItem->setEnabled(true);
+    svgItem->setEnabled(true);
+    printItem->setEnabled(true);
+    rockSimItem->trigger();
+    EXPECT_EQ(rockSim.count(), 1);
+    EXPECT_EQ(svg.count() + print.count(), 0);
+    svgItem->trigger();
+    printItem->trigger();
+    printItem->trigger();
+    EXPECT_EQ(rockSim.count(), 1);
+    EXPECT_EQ(svg.count(), 1);
+    EXPECT_EQ(print.count(), 2);
+}
+
 TEST_F(MainWindowTest, MarkedClosedItTellsItOnce)
 {
     const QSignalSpy closed(&window(), &MainWindow::closed);

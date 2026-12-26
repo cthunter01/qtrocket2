@@ -696,18 +696,9 @@ TEST_F(DecalExportTest, TheWindowManagersWindowsHaveIt)
     return lines;
 }
 
-/// Whether @p entry is an item QtRocket leaves out of the File menu: Import (Milestone 8),
-/// Export as (Milestone 8) and Print design info (Milestone 8).
-[[nodiscard]] bool isLeftOut(const QtRocket::Test::SwingEntryPin& entry)
-{
-    const std::string_view key = entry.key();
-    return key == "main.menu.file.import" || key == "main.menu.file.exportAs" ||
-           key == "main.menu.file.print";
-}
-
-/// The top-level items of the pins' File menu of the surface @p surfaceId, as fileMenuLines()
-/// prints QtRocket's, without the items of later milestones; @p decalItemEnabled is set to
-/// whether its Save decal images... is enabled.
+/// The top-level items of the pins' File menu of the surface @p surfaceId, every one, as
+/// fileMenuLines() prints QtRocket's; @p decalItemEnabled is set to whether its Save decal
+/// images... is enabled.
 [[nodiscard]] Lines pinnedFileMenuLines(std::string_view surfaceId, bool& decalItemEnabled)
 {
     const Result<QtRocket::Test::DesignTabPins>& pins = QtRocket::Test::designTabPins();
@@ -728,7 +719,7 @@ TEST_F(DecalExportTest, TheWindowManagersWindowsHaveIt)
     Lines lines;
     for (const QtRocket::Test::SwingEntryPin& entry : surface->entries)
     {
-        if (entry.parent != menu || isLeftOut(entry))
+        if (entry.parent != menu)
         {
             continue;
         }
@@ -743,12 +734,13 @@ TEST_F(DecalExportTest, TheWindowManagersWindowsHaveIt)
     return lines;
 }
 
-TEST_F(DecalExportGolden, TheFileMenuIsOpenRocketsButForTheLaterMilestones)
+TEST_F(DecalExportGolden, TheFileMenuIsOpenRockets)
 {
     // DesignTabInventoryProbe's menu bar of a new design and of "A simple model rocket" (a real
-    // BasicFrame): the File menu's items and separators in their order, with their texts and
-    // icons, Save decal images... disabled without decals and enabled with them, as QtRocket's;
-    // Import, Export as and Print design info (Milestone 8) left out.
+    // BasicFrame): the whole top level of the File menu, its items, submenus and separators in
+    // their order, with their texts and icons, Save decal images... disabled without decals and
+    // enabled with them, as QtRocket's (Import, Export as and Print design info among them, from
+    // Milestone 8).
     const std::unique_ptr<OpenRocketDocument> document =
         OpenRocketDocumentFactory::createNewRocket();
     const ExportWindow newDesign(*document);

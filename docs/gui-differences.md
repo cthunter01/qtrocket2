@@ -84,6 +84,11 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
   name as it is (`main/WidgetUserPrompts.h`).
 - **A paste that fits nowhere.** OpenRocket adds an empty undo step, whose name then labels the next change.
   QtRocket adds none (`main/ComponentEditing.h`).
+- **OpenRocket bug (to be numbered): Save as sets the file type to OPENROCKET before a save that can fail.**
+  OpenRocket marks a design as an OpenRocket file before it writes it. When the Save as of a design opened from a
+  RockSim file then fails ("Saving failed"), the next Save no longer asks for a file: it writes
+  `<name>.rkt.ork` beside the RockSim file. In QtRocket the design becomes an OpenRocket file only once it is
+  written, so after a failed save Save asks for the file again (`main/DocumentFileOperations.h`).
 
 ### Motors, flight configurations and component presets
 
@@ -1097,6 +1102,13 @@ component's wall, mass or sweep. Also:
   shows it in both menus (the user's decision U-M5-7).
 - The Tools menu holds Component analysis, Rocket optimization and Custom expressions, without OpenRocket's Photo
   Studio and the "Banana for scale" that Alt shows (neither is planned).
+- The File menu holds Import and "Export as" without their RASAero II items and without "Wavefront OBJ (.obj)"
+  (none is planned): Import holds "RockSim (.rkt)", and "Export as" holds "RockSim (.rkt)" and "SVG (.svg)" with
+  OpenRocket's separator between them. "Export as"'s two items and "Print design info" are shown disabled until
+  the milestone's later parts serve them (see the last section).
+- Import's and "Export as"'s RockSim items and "Export as"'s SVG item show the generic import and export icons
+  of their menus, where OpenRocket shows the logos of RockSim and of SVG (the user's decision: QtRocket ships no
+  logo of another program).
 - Left out until later milestones, or for good: the menu items listed in the last section, with the separators
   that would then stand between nothing (Help's two, and the one before the exports in the components' popup
   menu and in the configuration dialog's menu).
@@ -1111,7 +1123,13 @@ component's wall, mass or sweep. Also:
   anywhere, OpenRocket's file chooser included.
 - The storage options ("Save options") are asked only for a design that holds simulated data, as a question
   after the file dialog. OpenRocket's Save as dialog always shows them beside the files.
-- File > Open's filter is "OpenRocket designs (*.ork *.ork.gz)". The RockSim filter comes with Milestone 8.
+- File > Open offers the filters "All Files (*)", "All rocket designs (*.ork *.ork.gz *.rkt *.rkt.gz)" and
+  "OpenRocket designs (*.ork *.ork.gz)", the last chosen. File > Import > RockSim offers "All Files (*)", "All
+  rocket designs (*.ork *.ork.gz *.rkt *.rkt.gz)" and "RockSim designs (*.rkt *.rkt.gz)", the last chosen. A
+  filter's text spells out every pattern it takes, where OpenRocket's are "All rocket designs (*.ork; *.rkt,
+  *.CDX1)", "OpenRocket designs (*.ork)" and "RockSim designs (*.rkt)", which take the `.gz` names too. "All
+  rocket designs" is without RASAero's `*.CDX1`, which QtRocket does not read. As in OpenRocket, either item
+  opens a design of either program: what a file holds decides how it is read, not the item it was chosen from.
 - The platform's native file dialogs are used, but for two that are Qt's own: Save as on macOS (the native panel
   would ask whether to overwrite before QtRocket forces the `.ork` extension) and Import from image (it shows
   OpenRocket's description of the import beside the files).
@@ -2021,9 +2039,10 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
 
 These come with later milestones of QtRocket:
 
-- Milestone 8: RockSim import and export (File > Import and Export as), SVG export (also in the components'
-  popup menu and the configuration dialog's menu), printing (File > Print design info, with its Monte Carlo
-  analysis report).
+- Milestone 8, what is left of it: the RockSim export (File > Export as > RockSim), the SVG export (File >
+  Export as > SVG, also in the components' popup menu and the configuration dialog's menu) and printing (File >
+  Print design info, with its Monte Carlo analysis report). The three File items are shown, disabled; the SVG
+  items of the popup menu and of the configuration dialog's menu are not shown yet.
 - Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.
 
 Not planned for QtRocket: RASAero import and export, Wavefront OBJ export, Photo Studio (with the motors' flames

@@ -719,6 +719,34 @@ TEST_F(ApplicationSessionTest, TheToolsMenusRequestFilesKeepItsItemsDisabledUnti
     EXPECT_TRUE(firstWindow(session).menus().toolsMenu()->menuAction()->isEnabled());
 }
 
+/// Whether the File items of Milestone 8 of @p window are enabled: Import > RockSim, Export as >
+/// RockSim, Export as > SVG and Print design info, in the menu's order.
+[[nodiscard]] std::array<bool, 4> interchangeItemsEnabled(const MainWindow& window)
+{
+    const MainMenus& menus = window.menus();
+    return {menus.importRockSimAction()->isEnabled(), menus.exportRockSimAction()->isEnabled(),
+            menus.exportSvgAction()->isEnabled(), menus.printAction()->isEnabled()};
+}
+
+TEST_F(ApplicationSessionTest, TheFileMenusRequestFilesKeepItsItemsDisabledUntilTheyServeThem)
+{
+    // BasicFrame's File > Import, Export as and Print design info: Import > RockSim is served by
+    // the file operations, as Open; each of the other three is answered by its own request file,
+    // which the session makes and owns, in the first window and in one opened later, and stays
+    // disabled until that file serves it (main/RockSimExportRequests: Milestone 8 run 3's E1;
+    // main/SvgExportRequests: run 2's G4; main/PrintRequests: run 4), which then turns its false
+    // here into true.
+    constexpr std::array      kServed{true, false, false, false};
+    const ApplicationSession& session = start();
+    EXPECT_EQ(interchangeItemsEnabled(firstWindow(session)), kServed);
+    const MainWindow& second = session.windows().newDesign();
+    EXPECT_EQ(interchangeItemsEnabled(second), kServed);
+    // The submenus open, whatever their items.
+    const MainMenus& menus = firstWindow(session).menus();
+    EXPECT_TRUE(menus.importMenu()->menuAction()->isEnabled());
+    EXPECT_TRUE(menus.exportAsMenu()->menuAction()->isEnabled());
+}
+
 TEST_F(ApplicationSessionTest, FilesOpenedAndSavedAsGoToTheTopOfTheRecentFiles)
 {
     // BasicFrame: MRUDesignFile.addFile() after an open and after a Save as.
