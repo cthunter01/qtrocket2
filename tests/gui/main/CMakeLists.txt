@@ -32,6 +32,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     simulations_window_tests.cpp
     SplitPaneTests.cpp
     SvgExportRequestsTests.cpp
+    SvgExportTests.cpp
     UndoRedoActionsTests.cpp
     WidgetUserPromptsTests.cpp
     window_shortcuts_tests.cpp

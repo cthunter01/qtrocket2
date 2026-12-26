@@ -12,9 +12,9 @@ namespace QtRocket::Gui
 
 /// A menu that is a button of three vertical dots (OpenRocket's KebabMenu, swing
 /// gui/widgets/KebabMenu.java: a JMenu painted as a JButton with Icons.MORE_OPTIONS): the
-/// configuration dialog's header menu, after the preset row (RocketComponentConfig.java:183-260,
-/// Milestone 5: Scale, which the design window hands in; Java's "Export as OBJ" is not in
-/// QtRocket and "Export as SVG" comes with Milestone 8).
+/// configuration dialog's header menu, after the preset row (RocketComponentConfig.java:183-260:
+/// Scale, a separator and "Export as SVG", which the design window hands in; Java's "Export as
+/// OBJ" is not in QtRocket).
 ///
 /// A QToolButton showing the icon Icons::Id::MORE_OPTIONS alone (no text, no menu arrow) that
 /// takes the focus by click and by Tab (Java: setFocusable(true), requestFocusInWindow() on a
@@ -28,8 +28,8 @@ namespace QtRocket::Gui
 /// is visible). A press on the button while its menu is shown closes the menu without showing it
 /// again (Java: mousePressed() hides it and the release does nothing; Qt: the menu does not replay
 /// that press to the button, QMenu::setNoReplayFor()). The menu hides a separator that ends it, or
-/// that follows another (QMenu's separatorsCollapsible), so that a menu of Scale alone shows no
-/// trailing separator while Java's "Export as SVG" is missing.
+/// that follows another (QMenu's separatorsCollapsible), so that a menu whose last items went
+/// (their owner's actions deleted) shows no trailing separator.
 ///
 /// Deviations from OpenRocket: the button's border, background and margins are the platform
 /// style's tool button (Java copies its look and feel's Button.border and colours and sets margins

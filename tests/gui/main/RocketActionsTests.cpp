@@ -1,7 +1,8 @@
 // The component actions of a design window (RocketActions): the Edit menu's actions connected and
 // enabled by OpenRocket's rules, its own actions (Move up, Move down, the popup's Hide/Show, the
-// stages' Disable/Enable), the popup menu, the requests for the configuration dialog, and what the
-// visibility and stage actions do, compared with OpenRocket's transcripts: the enables of the M2
+// stages' Disable/Enable, Export as SVG with its rule, OpenRocket bug 191, and its request), the
+// popup menu, the requests for the configuration dialog, and what the visibility and stage
+// actions do, compared with OpenRocket's transcripts: the enables of the M2
 // component-tree scout's ActionsProbe (tools/openrocket-gui-pins/component-editing) and the
 // visibility and stage sections of T4Probe (Milestone 2 run 2, part T4: OpenRocket 5f164fd0e run
 // headless with JDK 17, RocketActions' inner actions made by their own constructors), on the
@@ -34,6 +35,7 @@
 #include <QList>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMetaObject>
 #include <QObject>
 #include <QPointer>
 #include <QSignalSpy>
@@ -69,6 +71,8 @@
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
+#include "QtRocket/rocket/ComponentFactory.h"
+#include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -349,6 +353,10 @@ TEST_F(RocketActionsTest, DrivesTheEditMenusActionsAndHasItsOwn)
     EXPECT_EQ(actions.scaleAction(), menus.scaleAction());
     EXPECT_EQ(actions.toggleVisibilityAction(), menus.toggleVisibilityAction());
     EXPECT_EQ(actions.showAllComponentsAction(), menus.showAllComponentsAction());
+    // Export as SVG is its own (ExportSVGAction), never the File menu's Export as > SVG.
+    ASSERT_NE(actions.exportSvgAction(), nullptr);
+    EXPECT_NE(actions.exportSvgAction(), menus.exportSvgAction());
+    EXPECT_EQ(actions.exportSvgAction()->parent(), &actions);
     EXPECT_EQ(&actions.selection(), &window.selection());
     // It belongs to the selection, so that it never outlives it.
     EXPECT_EQ(actions.parent(), &window.selection());
@@ -381,6 +389,16 @@ TEST_F(RocketActionsTest, OwnActionsHaveOpenRocketsTextsTooltipsAndIcons)
     EXPECT_EQ(state(*actions.toggleActiveAction()),
               "'Disable' ttip='Disable selected component(s) in the current flight "
               "configuration.' icon=COMPONENT_DISABLED enabled=false");
+    // ExportSVGAction (RocketActions.java:1337-1346), with the generic export icon where Java
+    // has the SVG logo; disabled with nothing selected.
+    const QAction& exportSvg = *actions.exportSvgAction();
+    EXPECT_EQ(exportSvg.objectName(), QStringLiteral("exportSvgSelectionAction"));
+    EXPECT_EQ(exportSvg.text(), QStringLiteral("Export as SVG (.svg)"));
+    EXPECT_EQ(exportSvg.toolTip(),
+              QStringLiteral("Export the selected components as an SVG file."));
+    EXPECT_EQ(drawnIcon(exportSvg.icon()), drawnIcon(Icons::icon(Icons::Id::FILE_EXPORT)));
+    EXPECT_TRUE(exportSvg.shortcuts().isEmpty());
+    EXPECT_FALSE(exportSvg.isEnabled());
 }
 
 /// The menus of no window, in their own menu bar.
@@ -1252,6 +1270,199 @@ TEST_F(RocketActionsTest, AreEvaluatedAgainAtEveryChangeOfTheRocket)
     EXPECT_EQ(window.selectionNames(), "[Booster]");
 }
 
+// ====================================================================== Export as SVG
+
+/// "<kind>=<enabled>" of Export as SVG for each component of @p window's design selected alone,
+/// in tree order.
+[[nodiscard]] Lines exportSvgRuleByKind(const Window& window)
+{
+    Lines lines;
+    for (const RocketComponent* const component : preOrder(window.rocket()))
+    {
+        window.selection().setSelectedComponent(*component);
+        lines.push_back(std::string(displayName(component->kind())) + "=" +
+                        javaBool(window.actions().exportSvgAction()->isEnabled()));
+    }
+    return lines;
+}
+
+TEST_F(RocketActionsTest, ExportAsSvgIsEnabledForEveryKindTheExportDraws)
+{
+    // OpenRocket bug 191: Java's ExportSVGAction asks its own list of six kinds
+    // (RocketActions.java:1377-1384: centering rings, bulkheads, fin sets, transitions and nose
+    // cones, body tubes, rail buttons), so that a tube fin set, a launch lug, an inner tube, a
+    // tube coupler or an engine block selected alone leaves it disabled although the export
+    // draws the part. QtRocket asks the export (SvgRocketPartsExporter::exportsAnyPart()). The
+    // design-tab pins' design: a stage with a nose cone, a body tube holding one component of
+    // every other kind (the booster set and the pod set empty) and a transition.
+    const std::unique_ptr<OpenRocketDocument> document = Gui::Test::designTabNewDesign();
+    const Window                              window(*document);
+    // In tree order. Bug 191's five: the tube fin set, the launch lug, the inner tube, the tube
+    // coupler and the engine block.
+    const Lines expected{"Rocket=true",
+                         "Stage=true",
+                         "Nose Cone=true",
+                         "Body Tube=true",
+                         "Trapezoidal Fin Set=true",
+                         "Elliptical Fin Set=true",
+                         "Freeform Fin Set=true",
+                         "Tube Fin Set=true",
+                         "Launch Lug=true",
+                         "Rail Button=true",
+                         "Inner Tube=true",
+                         "Tube Coupler=true",
+                         "Centering Ring=true",
+                         "Bulkhead=true",
+                         "Engine Block=true",
+                         "Parachute=false",
+                         "Streamer=false",
+                         "Shock Cord=false",
+                         "Mass Component=false",
+                         "Booster Set=false",
+                         "Pod Set=false",
+                         "Transition=true"};
+    EXPECT_EQ(exportSvgRuleByKind(window), expected);
+}
+
+/// Whether Export as SVG is enabled with @p selection selected in @p window.
+[[nodiscard]] bool exportSvgEnabledFor(const Window& window, const Names& selection)
+{
+    window.select(selection);
+    return window.actions().exportSvgAction()->isEnabled();
+}
+
+TEST_F(RocketActionsTest, ExportAsSvgIsEnabledWhileASelectedComponentHasAPartItselfOrBelowIt)
+{
+    // hasExportableComponent(): a selected component or one of its subtree (getAllChildren()).
+    // The probes' design: the stage "Booster" holds BBT, which holds the booster set "Side
+    // boosters" with PBT.
+    const ProbeDesign design;
+    const Window      window(design.document());
+    EXPECT_FALSE(exportSvgEnabledFor(window, {}));
+    EXPECT_TRUE(exportSvgEnabledFor(window, {"Rocket"}));
+    EXPECT_TRUE(exportSvgEnabledFor(window, {"Sustainer"}));
+    EXPECT_TRUE(exportSvgEnabledFor(window, {"Side boosters"}));
+    EXPECT_TRUE(exportSvgEnabledFor(window, {"BT2"}));
+    EXPECT_FALSE(exportSvgEnabledFor(window, {"Chute"}));
+    // The inner tube and its engine block: bug 191.
+    EXPECT_TRUE(exportSvgEnabledFor(window, {"IT"}));
+    EXPECT_TRUE(exportSvgEnabledFor(window, {"EB"}));
+    // Any of several.
+    EXPECT_TRUE(exportSvgEnabledFor(window, {"Chute", "CR1"}));
+    EXPECT_TRUE(exportSvgEnabledFor(window, {"Fins", "Chute"}));
+}
+
+TEST_F(RocketActionsTest, ExportAsSvgIsDisabledForAStageWithoutAPartBelowIt)
+{
+    const ProbeDesign design(ProbeDesign::Booster::EMPTY);
+    const Window      window(design.document());
+    EXPECT_FALSE(exportSvgEnabledFor(window, {"Booster"}));
+    EXPECT_FALSE(exportSvgEnabledFor(window, {"Booster", "Chute"}));
+    EXPECT_TRUE(exportSvgEnabledFor(window, {"Booster", "Sustainer"}));
+    EXPECT_TRUE(exportSvgEnabledFor(window, {"Sustainer"}));
+}
+
+TEST_F(RocketActionsTest, ExportAsSvgFollowsTheSelectionAndTheRocket)
+{
+    const ProbeDesign design(ProbeDesign::Booster::EMPTY);
+    const Window      window(design.document());
+    const QAction&    item = *window.actions().exportSvgAction();
+    window.select({"BT1"});
+    EXPECT_TRUE(item.isEnabled());
+    window.select({"Chute"});
+    EXPECT_FALSE(item.isEnabled());
+    window.selection().clearComponentSelection();
+    EXPECT_FALSE(item.isEnabled());
+    // A change of the rocket that leaves the selection as it is: the empty stage gets a body
+    // tube, and loses it.
+    window.select({"Booster"});
+    EXPECT_FALSE(item.isEnabled());
+    const RocketComponent& tube = design.find("Booster").addChild(
+        ComponentFactory::createWithBuiltinMaterials(ComponentKind::BODY_TUBE));
+    EXPECT_EQ(window.selectionNames(), "[Booster]");
+    EXPECT_TRUE(item.isEnabled());
+    static_cast<void>(design.find("Booster").removeChild(&tube));
+    EXPECT_EQ(window.selectionNames(), "[Booster]");
+    EXPECT_FALSE(item.isEnabled());
+}
+
+/// The requests for an SVG export of a RocketActions while it lives, each as the names of its
+/// components in @p design ("[BT2, NC]").
+class SvgExportRequestLog
+{
+public:
+    SvgExportRequestLog(const RocketActions& actions, const ProbeDesign& design)
+      : m_connection(QObject::connect(&actions, &RocketActions::svgExportRequested, &actions,
+                                      [this, &design](const std::vector<Uuid>& ids) {
+                                          m_requests.push_back(names(design, ids));
+                                      }))
+    {
+    }
+    ~SvgExportRequestLog() { QObject::disconnect(m_connection); }
+    SvgExportRequestLog(const SvgExportRequestLog&)            = delete;
+    SvgExportRequestLog& operator=(const SvgExportRequestLog&) = delete;
+    SvgExportRequestLog(SvgExportRequestLog&&)                 = delete;
+    SvgExportRequestLog& operator=(SvgExportRequestLog&&)      = delete;
+
+    [[nodiscard]] const Lines& requests() const noexcept { return m_requests; }
+
+private:
+    [[nodiscard]] static std::string names(const ProbeDesign& design, const std::vector<Uuid>& ids)
+    {
+        std::vector<RocketComponent*> components;
+        components.reserve(ids.size());
+        for (const Uuid& id : ids)
+        {
+            components.push_back(design.rocket().findComponent(id));
+        }
+        return namesOf(components);
+    }
+
+    Lines                   m_requests;
+    QMetaObject::Connection m_connection;
+};
+
+TEST_F(RocketActionsTest, ExportAsSvgAsksForTheExportOfTheSelectedComponents)
+{
+    // ExportSVGAction.actionPerformed(): parentFrame.exportSVGAction(), the export of the tree's
+    // selection. The ids, in the order of their selection; the action opens nothing itself and
+    // changes nothing.
+    const ProbeDesign         design;
+    const Window              window(design.document());
+    const std::string         tree = design.tree();
+    const std::string         undo = undoText(design.document());
+    const SvgExportRequestLog log(window.actions(), design);
+    window.select({"BT2", "NC"});
+    window.actions().exportSvgAction()->trigger();
+    EXPECT_EQ(log.requests(), Lines{"[BT2, NC]"});
+    window.select({"Fins"});
+    window.actions().exportSvgAction()->trigger();
+    EXPECT_EQ(log.requests(), (Lines{"[BT2, NC]", "[Fins]"}));
+    EXPECT_EQ(design.tree(), tree);
+    EXPECT_EQ(window.selectionNames(), "[Fins]");
+    EXPECT_EQ(undoText(design.document()), undo);
+    EXPECT_TRUE(window.edits().empty());
+}
+
+TEST_F(RocketActionsTest, ExportAsSvgAsksForNothingWithoutASelectionOrAPart)
+{
+    const ProbeDesign         design;
+    const Window              window(design.document());
+    const SvgExportRequestLog log(window.actions(), design);
+    QAction&                  item = *window.actions().exportSvgAction();
+    // Disabled: nothing selected, and a parachute, which draws no part.
+    item.trigger();
+    window.select({"Chute"});
+    item.trigger();
+    EXPECT_TRUE(log.requests().empty());
+    // The action looks at the selection itself too (actionPerformed(): "if
+    // (selection.isEmpty()) return"): triggered although nothing is selected, it asks nothing.
+    window.selection().clearComponentSelection();
+    item.setEnabled(true);
+    item.trigger();
+    EXPECT_TRUE(log.requests().empty());
+}
+
 // ======================================================================= what they do
 
 /// What the design, the clipboard and the undo history are after an action:
@@ -1391,6 +1602,7 @@ TEST_F(RocketActionsTest, AsksToCloseTheDialogWhereJavasActionDisposesIt)
     EXPECT_EQ(closeRequestsOf(window, actions.showAllComponentsAction(), {"BT1"}), 0);
     EXPECT_EQ(closeRequestsOf(window, actions.toggleActiveAction(), {"Booster"}), 0);
     EXPECT_EQ(closeRequestsOf(window, actions.deselectAllAction(), {"BT1"}), 0);
+    EXPECT_EQ(closeRequestsOf(window, actions.exportSvgAction(), {"BT1"}), 0);
     // A disabled action does nothing: Move up of the first stage.
     EXPECT_EQ(closeRequestsOf(window, actions.moveUpAction(), {"Sustainer"}), 0);
 }
@@ -1431,6 +1643,7 @@ TEST_F(RocketActionsTest, AsksForTheDesignTabWhereJavasActionSelectsIt)
     EXPECT_EQ(designTabRequestsOf(window, actions.showAllComponentsAction(), {"BT1"}), 0);
     EXPECT_EQ(designTabRequestsOf(window, actions.toggleActiveAction(), {"Booster"}), 0);
     EXPECT_EQ(designTabRequestsOf(window, actions.deselectAllAction(), {"BT1"}), 0);
+    EXPECT_EQ(designTabRequestsOf(window, actions.exportSvgAction(), {"BT1"}), 0);
     // An action whose rule says no: Copy and Delete with the Rocket selected.
     EXPECT_EQ(designTabRequestsOf(window, actions.copyAction(), {"Rocket"}), 0);
     EXPECT_EQ(designTabRequestsOf(window, actions.deleteAction(), {"Rocket"}), 0);
@@ -2114,7 +2327,8 @@ TEST_F(RocketActionsTest, ThePopupMenuHasOpenRocketsItemsInItsOrder)
     EXPECT_EQ(itemNames(popup),
               (Lines{"editAction", "cutAction", "copyAction", "pasteAction", "duplicateAction",
                      "deleteAction", "---", "componentTreePopupSelectMenu", "---", "scaleAction",
-                     "toggleVisibilityContextMenuAction", "toggleActiveAction"}));
+                     "toggleVisibilityContextMenuAction", "toggleActiveAction", "---",
+                     "exportSvgSelectionAction"}));
     const QMenu* select = popup.findChild<QMenu*>(QStringLiteral("componentTreePopupSelectMenu"));
     ASSERT_NE(select, nullptr);
     EXPECT_EQ(select->title(), QStringLiteral("Select"));
@@ -2133,6 +2347,35 @@ TEST_F(RocketActionsTest, ThePopupShowsDisableAndEnableForStagesOnly)
     EXPECT_FALSE(popupShowsTheStageItemFor(window, {"Sustainer", "NC"}));
     EXPECT_FALSE(popupShowsTheStageItemFor(window, {"Rocket"}));
     EXPECT_FALSE(popupShowsTheStageItemFor(window, {"BT1"}));
+}
+
+/// The names of the items of @p window's popup from Scale on, with @p selection selected
+/// (prepared as it is before it shows).
+[[nodiscard]] Lines popupItemsFromScaleOn(const Window& window, const Names& selection)
+{
+    window.select(selection);
+    window.actions().prepareContextMenu();
+    const Lines names = itemNames(*window.actions().contextMenu());
+    const auto  scale = std::ranges::find(names, "scaleAction");
+    return {scale, names.end()};
+}
+
+TEST_F(RocketActionsTest, ThePopupPutsDisableAndEnableBackBeforeTheExportsSeparator)
+{
+    // BasicFrame.java:291-294: Disable/Enable after Hide/Show, then the separator and the
+    // exports. The item is taken out and put back, never added at the menu's end.
+    const ProbeDesign design;
+    const Window      window(design.document());
+    const Lines       withoutIt{"scaleAction", "toggleVisibilityContextMenuAction", "---",
+                                "exportSvgSelectionAction"};
+    const Lines withIt{"scaleAction", "toggleVisibilityContextMenuAction", "toggleActiveAction",
+                       "---", "exportSvgSelectionAction"};
+    EXPECT_EQ(popupItemsFromScaleOn(window, {"BT1"}), withoutIt);
+    EXPECT_EQ(popupItemsFromScaleOn(window, {"Sustainer"}), withIt);
+    EXPECT_EQ(popupItemsFromScaleOn(window, {"Sustainer", "Booster"}), withIt);
+    EXPECT_EQ(popupItemsFromScaleOn(window, {"NC"}), withoutIt);
+    EXPECT_EQ(popupItemsFromScaleOn(window, {}), withoutIt);
+    EXPECT_EQ(popupItemsFromScaleOn(window, {"Booster"}), withIt);
 }
 
 // ================================================================ the items of Milestone 5
@@ -2242,17 +2485,15 @@ void addMenuLines(const QMenu& menu, const std::string& indent, Lines& lines)
     }
 }
 
-/// Whether the design-tab pins' entry @p entry is one of the popup's items QtRocket leaves out:
-/// Export as OBJ (not in QtRocket) and Export as SVG (Milestone 8).
+/// Whether the design-tab pins' entry @p entry is the popup's item QtRocket leaves out: Export as
+/// OBJ (not in QtRocket).
 [[nodiscard]] bool isLeftOutExport(const QtRocket::Test::SwingEntryPin& entry)
 {
-    const std::string_view key = entry.key();
-    return key == "RocketActions.ExportOBJAct.ExportOBJ" ||
-           key == "RocketActions.ExportSVGAct.ExportSVG";
+    return entry.key() == "RocketActions.ExportOBJAct.ExportOBJ";
 }
 
 /// The lines of the entries below the entry @p parent (nullopt: the top level) of the pins'
-/// @p surface as addMenuLines() prints QtRocket's, the hidden ones and the left-out exports left
+/// @p surface as addMenuLines() prints QtRocket's, the hidden ones and the left-out export left
 /// out.
 void addPinnedLines(const QtRocket::Test::DesignTabSurfacePin& surface,
                     std::optional<std::size_t> parent, const std::string& indent, Lines& lines)
@@ -2279,11 +2520,6 @@ void addPinnedLines(const QtRocket::Test::DesignTabSurfacePin& surface,
             lines.push_back(indent + itemLine(entry.text.value_or(""), entry.tip.value_or(""),
                                               entry.enabled, entry.icon));
         }
-    }
-    // A separator that ends the menu is not shown (the one before the exports).
-    while (!lines.empty() && lines.back() == indent + "---")
-    {
-        lines.pop_back();
     }
 }
 
@@ -2319,12 +2555,12 @@ void addPinnedLines(const QtRocket::Test::DesignTabSurfacePin& surface,
     return lines;
 }
 
-TEST_F(RocketActionsTest, ThePopupIsOpenRocketsButForTheExportsForTheDesignTabPinsSelections)
+TEST_F(RocketActionsTest, ThePopupIsOpenRocketsButForExportAsObjForTheDesignTabPinsSelections)
 {
     // The tree's popup of the design-tab pins' design "new" (DesignTabInventoryProbe, a real
     // BasicFrame) with its four selections: every item with its text, tooltip, state and icon,
-    // Components of same color and Scale among them; Export as OBJ and Export as SVG (and the
-    // separator before them) are left out (not in QtRocket, Milestone 8).
+    // Components of same color, Scale and, after the last separator, Export as SVG among them;
+    // Export as OBJ alone is left out (not in QtRocket).
     const std::unique_ptr<OpenRocketDocument> document = Gui::Test::designTabNewDesign();
     const Window                              window(*document);
     Rocket&                                   rocket = document->getRocket();

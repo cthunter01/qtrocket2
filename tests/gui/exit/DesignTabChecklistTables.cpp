@@ -13,19 +13,19 @@ namespace
 
 using F = ChecklistField;
 
-// The rows' reasons name the plan's milestones still to come (Milestone 8: the RockSim export,
-// the SVG export and printing; 9: the releases and the bug report) and docs/gui-differences.md
+// The rows' reasons name the plan's milestones still to come (Milestone 8: the RockSim export
+// and printing; 9: the releases and the bug report) and docs/gui-differences.md
 // ("Not in QtRocket yet" lists what is not planned: "out"). Milestone 6's rows are gone: QtRocket
 // has its 3D views, whose surfaces DesignTabChecklistGolden walks in a window switched to "3D
 // Figure" (design_tab_checklist_exit_tests.cpp, run 4's E3). So are Milestone 7's: QtRocket has
 // its analysis tools, and the Tools menu's Component analysis, Rocket optimization and Custom
 // expressions are served. Of Milestone 8 the File menu has every item (Import with its RockSim
-// item, which is served; Export as with RockSim and SVG, and Print design info), so its three
-// absences are gone: the three items not yet served are shown disabled, each a row of kChanged
-// that the part which serves the item deletes (the request files' class comments say so:
-// main/RockSimExportRequests.h, SvgExportRequests.h and PrintRequests.h). The components' popup
-// and the configuration dialog's menu get their SVG item with the part that serves the SVG
-// export (their four "M8" rows).
+// item and Export as > SVG, which are served; Export as > RockSim and Print design info), so its
+// three absences are gone: the two items not yet served are shown disabled, each a row of
+// kChanged that the part which serves the item deletes (the request files' class comments say
+// so: main/RockSimExportRequests.h and PrintRequests.h). The components' popup and the
+// configuration dialog's menu have their Export as SVG with its separator (their four "M8" rows
+// are gone, and no row is labelled "M8" any more): only Export as OBJ stays out.
 
 // What QtRocket does not have: until a later milestone, or for good ("out"). A row's entry takes
 // the entries inside it along (a menu's items, a tab's widgets), unless they have rows of their
@@ -79,27 +79,14 @@ constexpr std::array kAbsent{
                      .milestone = "M9",
                      .reason    = "the separator before License comes back with Bug report "
                                   "(Milestone 9), which it then follows"},
-    // The tree's popup and the configuration dialog's header menu (O-M5-18).
-    ChecklistAbsence{
-        .pattern   = "*/popup/separator:#3",
-        .milestone = "M8",
-        .reason    = "the separator before the exports comes with Export as SVG (Milestone 8)"},
+    // The tree's popup and the configuration dialog's header menu (O-M5-18): the separator before
+    // the exports is followed by Export as SVG alone.
     ChecklistAbsence{.pattern   = "*/popup/item:RocketActions.ExportOBJAct.ExportOBJ",
                      .milestone = "out",
                      .reason    = "Wavefront OBJ export is not planned"},
-    ChecklistAbsence{.pattern   = "*/popup/item:RocketActions.ExportSVGAct.ExportSVG",
-                     .milestone = "M8",
-                     .reason    = "SVG export comes with Milestone 8"},
-    ChecklistAbsence{
-        .pattern   = "*/config/*/kebab:/separator:",
-        .milestone = "M8",
-        .reason    = "the separator before the exports comes with Export as SVG (Milestone 8)"},
     ChecklistAbsence{.pattern   = "*/config/*/kebab:/item:RocketActions.ExportOBJAct.ExportOBJ",
                      .milestone = "out",
                      .reason    = "Wavefront OBJ export is not planned"},
-    ChecklistAbsence{.pattern   = "*/config/*/kebab:/item:RocketActions.ExportSVGAct.ExportSVG",
-                     .milestone = "M8",
-                     .reason    = "SVG export comes with Milestone 8"},
     // The preferences: the UI page's font style and spacing (U-M5-4).
     ChecklistAbsence{
         .pattern   = "new/preferences/tabs:/tab:pref.dlg.tab.UI/label:generalprefs.lbl.FontStyle",
@@ -126,7 +113,8 @@ constexpr std::array kAbsent{
 // What QtRocket shows otherwise.
 constexpr std::array kChanged{
     // The File menu's items of Milestone 8 that are not served yet: shown, disabled. Each row is
-    // deleted by the part that serves its item (it fails once the item is enabled).
+    // deleted by the part that serves its item (it fails once the item is enabled). Export as >
+    // SVG is served (main/SvgExportRequests): its row is gone.
     // Deleted by Milestone 8 run 3's part E1 (main/RockSimExportRequests serves the item).
     ChecklistChange{.pattern = "*/menubar/menu:main.menu.file/menu:main.menu.file.exportAs/"
                                "item:main.menu.file.exportAs.RockSim",
@@ -134,20 +122,69 @@ constexpr std::array kChanged{
                     .shown   = "false",
                     .reason  = "the RockSim export comes with Milestone 8's run 3: its item is "
                                "shown disabled until then (main/RockSimExportRequests.h)"},
-    // Deleted by Milestone 8 run 2's part G4 (main/SvgExportRequests serves the item).
-    ChecklistChange{.pattern = "*/menubar/menu:main.menu.file/menu:main.menu.file.exportAs/"
-                               "item:main.menu.file.exportAs.SVGProfiles",
-                    .field   = F::ENABLED,
-                    .shown   = "false",
-                    .reason  = "the SVG export's dialog comes with a later part of Milestone 8's "
-                               "run 2: its item is shown disabled until then "
-                               "(main/SvgExportRequests.h)"},
     // Deleted by Milestone 8 run 4 (main/PrintRequests serves the item).
     ChecklistChange{.pattern = "*/menubar/menu:main.menu.file/item:main.menu.file.print",
                     .field   = F::ENABLED,
                     .shown   = "false",
                     .reason  = "printing comes with Milestone 8's run 4: Print design info is "
                                "shown disabled until then (main/PrintRequests.h)"},
+    // The configuration dialog's header menu: Export as SVG is enabled by the window's selection
+    // (RocketActions' rule, as OpenRocket's ExportSVGAction), not by the dialog's component. The
+    // pins' probe opened every dialog with the stage selected, whose subtree draws parts, so its
+    // item is enabled in all of them; QtRocket's walk selects the dialog's component and then
+    // chooses Edit, as a user does, so the item is disabled in the six dialogs whose component
+    // draws no part itself or below it.
+    ChecklistChange{
+        .pattern = "new/config/Parachute/kebab:/item:RocketActions.ExportSVGAct.ExportSVG",
+        .field   = F::ENABLED,
+        .shown   = "false",
+        .reason  = "Export as SVG follows the window's selection: OpenRocket's probe kept the "
+                   "stage selected while it walked this dialog, and QtRocket's walk "
+                   "(editSelection()) selects the dialog's own component, a parachute, which draws "
+                   "no part of the SVG export (main/RocketActions.h)"},
+    ChecklistChange{
+        .pattern = "new/config/Streamer/kebab:/item:RocketActions.ExportSVGAct.ExportSVG",
+        .field   = F::ENABLED,
+        .shown   = "false",
+        .reason  = "Export as SVG follows the window's selection: OpenRocket's probe kept the "
+                   "stage selected while it walked this dialog, and QtRocket's walk "
+                   "(editSelection()) selects the dialog's own component, a streamer, which draws "
+                   "no part of the SVG export (main/RocketActions.h)"},
+    ChecklistChange{
+        .pattern = "new/config/ShockCord/kebab:/item:RocketActions.ExportSVGAct.ExportSVG",
+        .field   = F::ENABLED,
+        .shown   = "false",
+        .reason  = "Export as SVG follows the window's selection: OpenRocket's probe kept the "
+                   "stage selected while it walked this dialog, and QtRocket's walk "
+                   "(editSelection()) selects the dialog's own component, a shock cord, which draws "
+                   "no part of the SVG export (main/RocketActions.h)"},
+    ChecklistChange{
+        .pattern = "new/config/MassComponent/kebab:/item:RocketActions.ExportSVGAct.ExportSVG",
+        .field   = F::ENABLED,
+        .shown   = "false",
+        .reason =
+            "Export as SVG follows the window's selection: OpenRocket's probe kept the "
+            "stage selected while it walked this dialog, and QtRocket's walk "
+            "(editSelection()) selects the dialog's own component, a mass component, which draws "
+            "no part of the SVG export (main/RocketActions.h)"},
+    ChecklistChange{
+        .pattern = "new/config/ParallelStage/kebab:/item:RocketActions.ExportSVGAct.ExportSVG",
+        .field   = F::ENABLED,
+        .shown   = "false",
+        .reason  = "Export as SVG follows the window's selection: OpenRocket's probe kept the "
+                   "stage selected while it walked this dialog, and QtRocket's walk "
+                   "(editSelection()) selects the dialog's own component, an empty booster set, "
+                   "which draws "
+                   "no part of the SVG export (main/RocketActions.h)"},
+    ChecklistChange{
+        .pattern = "new/config/PodSet/kebab:/item:RocketActions.ExportSVGAct.ExportSVG",
+        .field   = F::ENABLED,
+        .shown   = "false",
+        .reason =
+            "Export as SVG follows the window's selection: OpenRocket's probe kept the "
+            "stage selected while it walked this dialog, and QtRocket's walk "
+            "(editSelection()) selects the dialog's own component, an empty pod set, which draws "
+            "no part of the SVG export (main/RocketActions.h)"},
     // The Appearance tab (docs/gui-differences.md, "The Appearance tab and decals").
     ChecklistChange{
         .pattern = "new/config/*/border:AppearanceCfg.TitledBorder.3DAppearance/unit:Rotation",

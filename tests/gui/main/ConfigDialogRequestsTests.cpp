@@ -33,6 +33,7 @@
 #include <QTest>
 #include <Qt>
 #include <QtCore/qtestsupport_core.h>
+#include <QtTypes>
 
 #include <gtest/gtest.h>
 
@@ -49,6 +50,8 @@
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
+#include "QtRocket/gui/main/RocketActions.h"
+#include "QtRocket/gui/main/SvgExportRequests.h"
 #include "QtRocket/gui/main/UndoRedoActions.h"
 #include "QtRocket/gui/main/WindowManager.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
@@ -573,26 +576,106 @@ TEST_F(ConfigDialogRequestsTest, ASavedDesignWithoutAnEditClosesWithoutAQuestion
 
 // =========================================================================== the header menu
 
-TEST_F(ConfigDialogRequestsTest, TheDialogsHeaderMenuHoldsTheWindowsScale)
+/// The header actions installed for @p window as "<object name>" each, "---" for a separator,
+/// with "!" before one that is neither the window's Scale nor the Export as SVG of its
+/// RocketActions (the File menu's Export as > SVG would be one).
+[[nodiscard]] std::vector<std::string> headerActionNames(const MainWindow& window)
 {
-    // RocketComponentConfig.createHeaderActionMenu(): the owner BasicFrame's RocketActions'
-    // Scale, alone until Milestone 8 (Java's separator, Export as OBJ and Export as SVG).
+    const DesignPanel* const panel = window.componentDesignPanel();
+    const QAction* const     scale = window.menus().scaleAction();
+    const QAction* const     exportSvg =
+        panel != nullptr ? panel->rocketActions().exportSvgAction() : nullptr;
+    std::vector<std::string> names;
+    for (const QAction* const action : ConfigDialogHeaderActions::of(window))
+    {
+        const bool known = action->isSeparator() || action == scale || action == exportSvg;
+        names.push_back(std::string(known ? "" : "!") +
+                        (action->isSeparator() ? "---" : QtStrings::toUtf8(action->objectName())));
+    }
+    return names;
+}
+
+TEST_F(ConfigDialogRequestsTest, TheDialogsHeaderMenuHoldsTheWindowsScaleAndExportAsSvg)
+{
+    // RocketComponentConfig.createHeaderActionMenu() (RocketComponentConfig.java:251-256): the
+    // owner BasicFrame's RocketActions' Scale, a separator and its Export as SVG (the popup's
+    // action, never the File menu's Export as > SVG); Java's Export as OBJ is not in QtRocket.
     const MainWindow& window = open();
     doubleClickRow(window, "BT1");
     const ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
     ASSERT_NE(dialog, nullptr);
     const KebabMenu* const menu = dialog->configurator().headerMenu();
     ASSERT_NE(menu, nullptr);
-    QAction* const scale = window.menus().scaleAction();
-    EXPECT_EQ(menu->popupMenu().actions(), QList<QAction*>{scale});
+    QAction* const        scale     = window.menus().scaleAction();
+    QAction* const        exportSvg = panelOf(window).rocketActions().exportSvgAction();
+    const QList<QAction*> shown     = menu->popupMenu().actions();
+    ASSERT_EQ(shown.size(), 3);
+    EXPECT_EQ(shown.at(0), scale);
+    EXPECT_TRUE(shown.at(1)->isSeparator());
+    EXPECT_EQ(shown.at(1)->parent(), &window);
+    EXPECT_EQ(shown.at(2), exportSvg);
+    EXPECT_NE(exportSvg, window.menus().exportSvgAction());
+    EXPECT_EQ(shown, ConfigDialogHeaderActions::of(window));
     EXPECT_EQ(scale->text(), QStringLiteral("Scale"));
     EXPECT_EQ(scale->toolTip(), QStringLiteral("Scale parts of the rocket design"));
     EXPECT_FALSE(scale->icon().isNull());
     EXPECT_TRUE(scale->isEnabled());
+    EXPECT_EQ(exportSvg->text(), QStringLiteral("Export as SVG (.svg)"));
+    EXPECT_EQ(exportSvg->toolTip(),
+              QStringLiteral("Export the selected components as an SVG file."));
+    EXPECT_FALSE(exportSvg->icon().isNull());
     // Each window hands its own in, those opened later too.
-    const MainWindow& second = open();
-    EXPECT_EQ(ConfigDialogHeaderActions::of(second), QList<QAction*>{second.menus().scaleAction()});
-    EXPECT_EQ(ConfigDialogHeaderActions::of(window), QList<QAction*>{scale});
+    const MainWindow&              second = open();
+    const std::vector<std::string> names{"scaleAction", "---", "exportSvgSelectionAction"};
+    EXPECT_EQ(headerActionNames(second), names);
+    EXPECT_EQ(headerActionNames(window), names);
+    EXPECT_NE(ConfigDialogHeaderActions::of(second), ConfigDialogHeaderActions::of(window));
+}
+
+/// The item at @p index of the header menu of the open configuration dialog, or null when no
+/// dialog is open or its menu has no such item.
+[[nodiscard]] QAction* headerMenuItem(qsizetype index)
+{
+    const ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    const KebabMenu* const menu = dialog != nullptr ? dialog->configurator().headerMenu() : nullptr;
+    if (menu == nullptr || menu->popupMenu().actions().size() <= index)
+    {
+        return nullptr;
+    }
+    return menu->popupMenu().actions().at(index);
+}
+
+TEST_F(ConfigDialogRequestsTest, TheHeaderMenusExportAsSvgFollowsTheWindowsSelection)
+{
+    // The action is the window's, enabled by RocketActions' rule for the selection (OpenRocket
+    // bug 191's): the dialog's own component after a double-click. A parachute draws no part:
+    // its dialog shows the item disabled; a body tube's, and an engine block's (bug 191), enabled.
+    const MainWindow& window    = open();
+    QAction* const    exportSvg = panelOf(window).rocketActions().exportSvgAction();
+    doubleClickRow(window, "Chute");
+    QCoreApplication::processEvents();
+    EXPECT_EQ(openDialog(), "Parachute configuration: Chute [] General");
+    EXPECT_EQ(headerMenuItem(2), exportSvg);
+    EXPECT_FALSE(exportSvg->isEnabled());
+    // Scale is there for every component.
+    EXPECT_EQ(headerMenuItem(0), window.menus().scaleAction());
+    EXPECT_TRUE(window.menus().scaleAction()->isEnabled());
+
+    ComponentConfigDialog::disposeDialog();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    doubleClickRow(window, "BT1");
+    QCoreApplication::processEvents();
+    EXPECT_EQ(openDialog(), "Body Tube configuration: BT1 [] General");
+    EXPECT_EQ(headerMenuItem(2), exportSvg);
+    EXPECT_TRUE(exportSvg->isEnabled());
+
+    ComponentConfigDialog::disposeDialog();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    doubleClickRow(window, "EB");
+    QCoreApplication::processEvents();
+    EXPECT_EQ(openDialog(), "Engine Block configuration: EB [] General");
+    EXPECT_EQ(headerMenuItem(2), exportSvg);
+    EXPECT_TRUE(exportSvg->isEnabled());
 }
 
 /// A line of a header menu: @p indent, @p kind, then " <text>" and " (<tooltip>)" unless empty,
@@ -613,12 +696,10 @@ TEST_F(ConfigDialogRequestsTest, TheDialogsHeaderMenuHoldsTheWindowsScale)
     return line + (icon ? " [icon]" : "");
 }
 
-/// The entries of OpenRocket's header menu that QtRocket leaves out (O-M5-18): the separator and
-/// Export as SVG until Milestone 8, Export as OBJ for good (QtRocket exports no OBJ), by the ends
-/// of their ids.
-constexpr std::array<std::string_view, 3> kLeftOutHeaderEntries{
-    "/separator:", "/item:RocketActions.ExportOBJAct.ExportOBJ",
-    "/item:RocketActions.ExportSVGAct.ExportSVG"};
+/// The entries of OpenRocket's header menu that QtRocket leaves out (O-M5-18): Export as OBJ
+/// alone (QtRocket exports no OBJ), by the end of its id.
+constexpr std::array<std::string_view, 1> kLeftOutHeaderEntries{
+    "/item:RocketActions.ExportOBJAct.ExportOBJ"};
 
 /// The header menu of the design-tab pins' configuration dialog @p surface ("new/config/BodyTube":
 /// OpenRocket's dialog of a design window): the kebab ("KEBAB [icon]") and each of its items
@@ -718,11 +799,12 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 9> kHeaderMe
     {"Chute", "new/config/Parachute"},
 }};
 
-TEST_F(ConfigDialogRequestsGolden, TheHeaderMenuIsOpenRocketsButForMilestoneEightsExports)
+TEST_F(ConfigDialogRequestsGolden, TheHeaderMenuIsOpenRocketsButForExportAsObj)
 {
     // RocketComponentConfig.createHeaderActionMenu() as the design-tab pins walked it in the
-    // dialog of each kind: the kebab with Scale (the Rocket's dialog has none), then the
-    // separator, Export as OBJ and Export as SVG, which Milestone 8 brings (O-M5-18).
+    // dialog of each kind: the kebab with Scale (the Rocket's dialog has none), the separator
+    // and Export as SVG; Export as OBJ between them is not in QtRocket (O-M5-18). The lines
+    // carry no enabled state (the pins' walk kept the stage selected: the checklist's rows).
     const MainWindow&        window  = open();
     std::size_t              leftOut = 0;
     std::vector<std::string> shown;
@@ -737,8 +819,8 @@ TEST_F(ConfigDialogRequestsGolden, TheHeaderMenuIsOpenRocketsButForMilestoneEigh
         appendSurfaceLines(pinned, surface, pinnedHeaderMenuLines(surface, leftOut));
     }
     EXPECT_EQ(shown, pinned);
-    // The three entries left out of each of the eight dialogs that have the menu.
-    EXPECT_EQ(leftOut, 3U * (kHeaderMenuDialogs.size() - 1));
+    // The one entry left out of each of the eight dialogs that have the menu.
+    EXPECT_EQ(leftOut, kHeaderMenuDialogs.size() - 1);
 }
 
 /// The scale of the selected components alone by @p multiplier, their masses and not their
@@ -751,9 +833,9 @@ TEST_F(ConfigDialogRequestsGolden, TheHeaderMenuIsOpenRocketsButForMilestoneEigh
             .scaleOffsets = false};
 }
 
-/// Chooses Scale in the header menu of the open dialog as a user does: the menu shown, the item
-/// clicked (which closes the menu); whether it was there to choose.
-[[nodiscard]] bool chooseScaleInTheHeaderMenu(const MainWindow& window)
+/// Chooses @p item in the header menu of the open dialog as a user does: the menu shown, the
+/// item clicked (which closes the menu); whether it was there to choose.
+[[nodiscard]] bool chooseInTheHeaderMenu(QAction* item)
 {
     const ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
     KebabMenu* const menu = dialog != nullptr ? dialog->configurator().headerMenu() : nullptr;
@@ -764,13 +846,64 @@ TEST_F(ConfigDialogRequestsGolden, TheHeaderMenuIsOpenRocketsButForMilestoneEigh
     QMenu&                                  popup = menu->popupMenu();
     const Gui::Test::OffscreenPopupWarnings warnings;
     menu->showPopup();
-    if (!popup.isVisible())
+    if (!popup.isVisible() || !popup.actions().contains(item))
     {
+        popup.hide();
         return false;
     }
-    QTest::mouseClick(&popup, Qt::LeftButton, Qt::NoModifier,
-                      popup.actionGeometry(window.menus().scaleAction()).center());
+    QTest::mouseClick(&popup, Qt::LeftButton, Qt::NoModifier, popup.actionGeometry(item).center());
     return !popup.isVisible();
+}
+
+/// Chooses Scale in the header menu of the open dialog of @p window (chooseInTheHeaderMenu()).
+[[nodiscard]] bool chooseScaleInTheHeaderMenu(const MainWindow& window)
+{
+    return chooseInTheHeaderMenu(window.menus().scaleAction());
+}
+
+TEST_F(ConfigDialogRequestsTest, ExportAsSvgChosenInTheHeaderMenuAsksForTheExportOfTheSelection)
+{
+    // RocketActions' ExportSVGAction from the dialog: BasicFrame.exportSVGAction() of the
+    // window's selection, the dialog's component; answered by the application's
+    // SvgExportRequests one turn of the event loop later, over the window. The dialog stays
+    // open, and nothing of the design changes.
+    const MainWindow&       window = open();
+    const SvgExportRequests exports(manager());
+    doubleClickRow(window, "BT1");
+    ASSERT_EQ(openDialog(), "Body Tube configuration: BT1 [] General");
+    prompts().answerSvgExportOptions(std::nullopt);
+    ASSERT_TRUE(chooseInTheHeaderMenu(panelOf(window).rocketActions().exportSvgAction()));
+    EXPECT_TRUE(prompts().prompts().empty());
+    QCoreApplication::processEvents();
+    ASSERT_EQ(prompts().svgExportOptionsQuestions().size(), 1U);
+    EXPECT_EQ(prompts().svgExportOptionsQuestions().front().document, &window.document());
+    EXPECT_EQ(prompts().svgExportOptionsQuestions().front().initialSelection,
+              std::vector<Uuid>{find(window, "BT1").getId()});
+    EXPECT_EQ(openDialog(), "Body Tube configuration: BT1 [] General");
+    EXPECT_EQ(nextUndo(window), std::optional<std::string>("Modify Body Tube"));
+}
+
+TEST_F(ConfigDialogRequestsTest, ADisabledExportAsSvgInTheHeaderMenuAsksNothing)
+{
+    // A parachute's dialog: the item is there, disabled; a click on it does nothing.
+    const MainWindow&       window = open();
+    const SvgExportRequests exports(manager());
+    doubleClickRow(window, "Chute");
+    ASSERT_EQ(openDialog(), "Parachute configuration: Chute [] General");
+    const ComponentConfigDialog* const dialog = ComponentConfigDialog::dialog();
+    KebabMenu* const                   menu   = dialog->configurator().headerMenu();
+    ASSERT_NE(menu, nullptr);
+    QAction* const item = panelOf(window).rocketActions().exportSvgAction();
+    {
+        const Gui::Test::OffscreenPopupWarnings warnings;
+        menu->showPopup();
+        ASSERT_TRUE(menu->popupMenu().isVisible());
+        QTest::mouseClick(&menu->popupMenu(), Qt::LeftButton, Qt::NoModifier,
+                          menu->popupMenu().actionGeometry(item).center());
+        menu->popupMenu().hide();
+    }
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(prompts().prompts().empty());
 }
 
 TEST_F(ConfigDialogRequestsTest, CancelAfterAScaleFromTheHeaderMenuUndoesTheScaleAlone)

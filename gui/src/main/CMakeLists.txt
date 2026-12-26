@@ -23,6 +23,7 @@ target_sources(QtRocket_gui PRIVATE
     RockSimExportRequests.cpp ${gui_include_dir}/main/RockSimExportRequests.h
     SaveFileNames.cpp ${gui_include_dir}/main/SaveFileNames.h
     SplitPane.cpp ${gui_include_dir}/main/SplitPane.h
+    SvgExport.cpp ${gui_include_dir}/main/SvgExport.h
     SvgExportRequests.cpp ${gui_include_dir}/main/SvgExportRequests.h
     UndoRedoActions.cpp ${gui_include_dir}/main/UndoRedoActions.h
     WidgetUserPrompts.cpp ${gui_include_dir}/main/WidgetUserPrompts.h

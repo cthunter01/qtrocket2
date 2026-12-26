@@ -22,6 +22,7 @@
 #include <QWidget>
 
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/file/svg/SvgRocketPartsExporter.h"
 #include "QtRocket/gui/main/ComponentEditing.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
@@ -341,6 +342,13 @@ void RocketActions::createOwnActions()
                    //: RocketActions.StageActiveAct.ttip.DisableSelected
                    tr("Disable selected component(s) in the current flight configuration."),
                    Icons::Id::COMPONENT_DISABLED);
+    // ExportSVGAction: the generic export icon where Java has Icons.EXPORT_SVG, the SVG logo (the
+    // class comment's deviations).
+    m_exportSvg =
+        //: RocketActions.ExportSVGAct.ExportSVG
+        makeAction(this, QStringLiteral("exportSvgSelectionAction"), tr("Export as SVG (.svg)"),
+                   //: RocketActions.ExportSVGAct.ttip.ExportSVG
+                   tr("Export the selected components as an SVG file."), Icons::Id::FILE_EXPORT);
 }
 
 void RocketActions::connectActions()
@@ -423,11 +431,13 @@ void RocketActions::connectActions()
             guarded([this] { showAll(); }, QStringLiteral("Show all")));
     connect(m_toggleActive, &QAction::triggered, this,
             guarded([this] { toggleActive(); }, QStringLiteral("Disable/Enable")));
+    connect(m_exportSvg, &QAction::triggered, this,
+            guarded([this] { exportSvg(); }, QStringLiteral("Export as SVG")));
 }
 
 void RocketActions::createContextMenu()
 {
-    // BasicFrame's popupMenu, with the items of later milestones left out (see the class
+    // BasicFrame's popupMenu (BasicFrame.java:272-295), without Export as OBJ (see the class
     // comment).
     m_contextMenu = makeChild<QMenu>(&m_selection->view());
     m_contextMenu->setObjectName(QStringLiteral("componentTreePopupMenu"));
@@ -452,6 +462,9 @@ void RocketActions::createContextMenu()
     m_contextMenu->addAction(m_scale.data());
     m_contextMenu->addAction(m_contextToggleVisibility);
     m_contextMenu->addAction(m_toggleActive);
+    // The exports: Export as SVG alone.
+    m_exportSeparator = m_contextMenu->addSeparator();
+    m_contextMenu->addAction(m_exportSvg);
     connect(m_contextMenu.data(), &QMenu::aboutToShow, this,
             guarded([this] { prepareContextMenu(); }, QStringLiteral("Component tree popup")));
 }
@@ -478,11 +491,12 @@ void RocketActions::prepareContextMenu()
         return;
     }
     // The item, not the action, is shown or not (JMenuItem.setVisible()): a hidden QAction would
-    // be disabled too.
+    // be disabled too. Its place is Java's: after Hide/Show, before the separator of the exports
+    // (at the menu's end only if that separator went, which nothing takes out).
     const bool inMenu = m_contextMenu->actions().contains(m_toggleActive);
     if (onlyStages && !inMenu)
     {
-        m_contextMenu->addAction(m_toggleActive);
+        m_contextMenu->insertAction(m_exportSeparator.data(), m_toggleActive);
     }
     else if (!onlyStages && inMenu)
     {
@@ -510,6 +524,7 @@ void RocketActions::updateActions()
     setEnabled(m_showAll,
                !std::ranges::all_of(all, [](const RocketComponent* c) { return c->isVisible(); }));
     updateToggleActiveAction();
+    updateExportSvgAction();
 }
 
 void RocketActions::updateEditActions()
@@ -628,6 +643,18 @@ void RocketActions::updateToggleActiveAction()
                 Icons::Id::COMPONENT_ENABLED);
         m_toggleActive->setEnabled(true);
     }
+}
+
+void RocketActions::updateExportSvgAction()
+{
+    // ExportSVGAction.clipboardChanged(): hasExportableComponent() of the selection, a selected
+    // component or one below it. OpenRocket bug 191: Java asks its own list of six kinds
+    // (isExportable()), which lacks kinds the export draws (inner tubes, tube couplers, engine
+    // blocks, launch lugs, tube fin sets); QtRocket asks the export.
+    const std::vector<RocketComponent*> selected = m_selection->selectedComponents();
+    m_exportSvg->setEnabled(std::ranges::any_of(selected, [](const RocketComponent* component) {
+        return SvgRocketPartsExporter::exportsAnyPart(*component);
+    }));
 }
 
 bool RocketActions::isRocketSelected(const Rocket&                           rocket,
@@ -784,6 +811,21 @@ void RocketActions::askScale(const std::vector<Uuid>& selection)
         return;
     }
     static_cast<void>(DesignScaling::apply(document, selection, *choice));
+}
+
+void RocketActions::exportSvg()
+{
+    // ExportSVGAction.actionPerformed(): nothing for no selection, else
+    // parentFrame.exportSVGAction(), which reads the tree's selection again (the same one) and
+    // gives it to exportSvgProfilesAction(components). The ids, in the order of their selection:
+    // whoever answers asks its questions a turn of the event loop later, when a component may
+    // have gone.
+    const std::vector<Uuid> ids = m_selection->selectedComponentIds();
+    if (ids.empty())
+    {
+        return;
+    }
+    Q_EMIT svgExportRequested(ids);
 }
 
 bool RocketActions::runClosingDialog(bool allowed, bool (ComponentEditing::*operation)())

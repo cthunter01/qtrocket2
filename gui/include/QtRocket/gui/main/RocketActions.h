@@ -39,9 +39,9 @@ class UserPrompts;
 
 /// The actions of a design window on its components and simulations (OpenRocket's
 /// RocketActions): Edit, Cut, Copy, Paste, Duplicate, Delete, Components of same color, Deselect
-/// all, Scale, Move up, Move down, Hide/Show selected, Show all and the stages' Disable/Enable,
-/// with their texts, keys, icons and tooltips, the rules that enable them, and the component
-/// tree's popup menu made of them.
+/// all, Scale, Move up, Move down, Hide/Show selected, Show all, the stages' Disable/Enable and
+/// Export as SVG, with their texts, keys, icons and tooltips, the rules that enable them, and the
+/// component tree's popup menu made of them.
 ///
 /// The Edit menu's actions are the window's MainMenus' (Edit, Cut, Copy, Paste, Duplicate,
 /// Delete, Components of same color, Deselect all, Scale, Hide selected, Show all), which made
@@ -49,7 +49,9 @@ class UserPrompts;
 /// states (and the changing text,
 /// tooltip and icon of Hide/Show selected). Its own actions are those the Edit menu does not
 /// have: Move up and Move down (the buttons beside the tree, DesignPanel), the popup's Hide/Show
-/// (ContextMenuToggleVisibilityAction) and the stages' Disable/Enable (ToggleActiveAction).
+/// (ContextMenuToggleVisibilityAction), the stages' Disable/Enable (ToggleActiveAction) and
+/// Export as SVG (ExportSVGAction: the popup's and the configuration dialog's kebab menu's; the
+/// File menu's Export as > SVG is another action, MainMenus::exportSvgAction()).
 ///
 /// Every action is re-evaluated (updateActions(), Java's updateActions()) when the selection
 /// changes (DocumentSelectionModel::changed()), when the clipboard changes and at every change
@@ -63,9 +65,9 @@ class UserPrompts;
 /// (decision O12), editRequested() for Edit, and closeConfigDialogRequested() first where Java's
 /// action disposes the dialog (ComponentConfigDialog.disposeDialog()): Edit, Cut, Paste,
 /// Duplicate, Delete, Move up and Move down. Copy, Components of same color, Deselect all, Scale,
-/// the visibility actions and the stage action leave it open, as in Java (the dialog's kebab menu
-/// shows Scale: main/ConfigDialogRequests; its Cancel then undoes the scale alone, Java's one
-/// document.undo(), O-M5-23).
+/// the visibility actions, the stage action and Export as SVG leave it open, as in Java (the
+/// dialog's kebab menu shows Scale and Export as SVG: main/ConfigDialogRequests; its Cancel after
+/// a scale undoes the scale alone, Java's one document.undo(), O-M5-23).
 ///
 /// The window's tabs are the window's too: after Cut, Copy, Paste, Duplicate and Delete have done
 /// their work this object asks for the design tab (designTabRequested(): Java's
@@ -116,10 +118,20 @@ class UserPrompts;
 ///   action and StageSelector do. No undo position (decision O17, as in Java). A selection of
 ///   stages the force analysis cannot do (an active booster set below two inactive stages) is
 ///   the user's to make: whoever shows a force analysis then shows its Error.
-/// - The popup menu (contextMenu(), BasicFrame's popupMenu): Edit, Cut, Copy, Paste, Duplicate,
-///   Delete | Select > (Components of same color, Deselect all) | Scale, Hide/Show,
-///   Disable/Enable; Disable/Enable is shown only while every selected component is a stage
-///   (popupMenuWillBecomeVisible()).
+/// - Export as SVG (ExportSVGAction, RocketActions.java:1337-1386; exportSvgAction()): enabled
+///   while a selected component draws a part of the SVG parts export itself or has one below it
+///   (SvgRocketPartsExporter::exportsAnyPart(): OpenRocket bug 191, see the deviations).
+///   Triggered with a selection it asks for the export of the selected components
+///   (svgExportRequested() with their ids in the order of their selection: Java's
+///   parentFrame.exportSVGAction(), which reads the tree's selection again); with none it does
+///   nothing. It opens nothing itself: the window's part that serves the SVG export answers
+///   (main/SvgExportRequests: the options dialog, the file question and the sheet,
+///   main/SvgExport), and without it the request goes unanswered, as editRequested() does
+///   without main/ConfigDialogRequests. It asks for no dialog to close and for no tab.
+/// - The popup menu (contextMenu(), BasicFrame's popupMenu, BasicFrame.java:272-295): Edit, Cut,
+///   Copy, Paste, Duplicate, Delete | Select > (Components of same color, Deselect all) | Scale,
+///   Hide/Show, Disable/Enable | Export as SVG; Disable/Enable is shown only while every
+///   selected component is a stage (popupMenuWillBecomeVisible()).
 ///
 /// THE SIMULATIONS (setSimulationPanel(): the window's "Flight simulations" tab, a
 /// SimulationPanel; RocketActions.java:478-1000): while simulations are selected in its table
@@ -142,8 +154,18 @@ class UserPrompts;
 /// (QPointer), the popup menu belongs to the selection's view.
 ///
 /// Deviations from OpenRocket:
-/// - The items of later milestones are left out of the popup menu, with the separator that would
-///   stand alone: Export as OBJ (not in QtRocket) and Export as SVG (Milestone 8).
+/// - Export as OBJ is left out of the popup menu (QtRocket exports no Wavefront OBJ): the
+///   separator after Disable/Enable is followed by Export as SVG alone.
+/// - OpenRocket bug 191: Java's ExportSVGAction is enabled by a list of six kinds
+///   (isExportable(), RocketActions.java:1377-1384: centering rings, bulkheads, fin sets,
+///   transitions and nose cones, body tubes, rail buttons), fewer than the export draws
+///   (SVGRocketPartsExporter.collectRecursive(): every ring component, so inner tubes, tube
+///   couplers and engine blocks too, launch lugs and tube fin sets), so that with one of those
+///   selected alone the item is disabled although the export would draw the part. QtRocket asks
+///   the export itself (SvgRocketPartsExporter::exportsAnyPart()).
+/// - Export as SVG shows the generic export icon (Icons::Id::FILE_EXPORT), not OpenRocket's
+///   svg-logo.png (the user's decision for Milestone 8: no third-party logo), as the File menu's
+///   item.
 /// - Scale's dialog opens over the window (U-M5-7; Java's has no parent and opens in the middle of
 ///   the screen) one turn of the event loop after the action (a modal dialog runs after the menu
 ///   that started it has closed), and the scale is applied after the dialog has closed, to the
@@ -157,9 +179,9 @@ class UserPrompts;
 ///   it shows or hides (and two more, the stage's and the Rocket's, for each component): the
 ///   window repaints once, and no listener can change the tree between two changes. The result
 ///   is the same.
-/// - The popup's Disable/Enable item is taken out of the menu and put back
-///   (prepareContextMenu()), where Java hides the JMenuItem: a hidden QAction would be disabled
-///   too (Qt 6), and the action's state is its rule's.
+/// - The popup's Disable/Enable item is taken out of the menu and put back before the separator
+///   of the exports (prepareContextMenu()), where Java hides the JMenuItem: a hidden QAction
+///   would be disabled too (Qt 6), and the action's state is its rule's.
 /// - An action whose rule says no does nothing (Java's actions cannot be triggered then, and
 ///   QActions cannot either).
 /// - OpenRocket bug 27 (the Edit menu's half; the tab's is SimulationPanel's): Paste pastes the
@@ -243,6 +265,10 @@ public:
     [[nodiscard]] QAction* showAllComponentsAction() const noexcept { return m_showAll; }
     /// Disable/Enable ("toggleActiveAction"), this object's.
     [[nodiscard]] QAction* toggleActiveAction() const noexcept { return m_toggleActive; }
+    /// Export as SVG (.svg) ("exportSvgSelectionAction": getExportSVGAction()), this object's:
+    /// the popup's item and the configuration dialog's kebab menu's. The File menu's Export as >
+    /// SVG is MainMenus::exportSvgAction(), another action.
+    [[nodiscard]] QAction* exportSvgAction() const noexcept { return m_exportSvg; }
 
     // ------------------------------------------------------------------- the popup menu
 
@@ -254,8 +280,8 @@ public:
     void showContextMenu(const QPoint& globalPosition);
 
     /// Makes the popup menu's items what the selection asks for (popupMenuWillBecomeVisible()):
-    /// Disable/Enable, its last item, is there only while every selected component is a stage.
-    /// The menu does it each time before it shows.
+    /// Disable/Enable, after Hide/Show and before the separator of the exports, is there only
+    /// while every selected component is a stage. The menu does it each time before it shows.
     void prepareContextMenu();
 
     // ------------------------------------------------------------------- the rules
@@ -311,6 +337,13 @@ Q_SIGNALS:
     /// window is to show its simulations tab (BasicFrame.selectTab(SIMULATION_TAB)).
     void simulationTabRequested();
 
+    /// Export as SVG was triggered with a selection (BasicFrame.exportSVGAction()): the SVG
+    /// parts export of the components @p componentIds, the selected ones in the order of their
+    /// selection (never empty), is to be asked for (main/SvgExportRequests; it runs an event
+    /// loop, so whoever answers queues it to a later turn). Emitted while the menu that
+    /// triggered the action closes.
+    void svgExportRequested(const std::vector<QtRocket::Uuid>& componentIds);
+
 private:
     /// Makes the actions this object owns.
     void createOwnActions();
@@ -358,6 +391,8 @@ private:
     void showAll();
     /// Disable/Enable (ToggleActiveAction.actionPerformed()).
     void toggleActive();
+    /// Export as SVG (ExportSVGAction.actionPerformed()).
+    void exportSvg();
 
     /// The enabled states of Edit, Cut, Copy, Paste, Duplicate and Delete: the components' rule
     /// or the simulations tab's action.
@@ -366,6 +401,9 @@ private:
     void updateVisibilityActions();
     /// The text, tooltip, icon and enabled state of Disable/Enable.
     void updateToggleActiveAction();
+    /// The enabled state of Export as SVG (ExportSVGAction.clipboardChanged(), with QtRocket's
+    /// rule: OpenRocket bug 191).
+    void updateExportSvgAction();
     /// The rocket's change event.
     void rocketChanged(const ComponentChangeEvent& event);
 
@@ -387,9 +425,12 @@ private:
     QAction*                  m_moveDown{nullptr};
     QAction*                  m_contextToggleVisibility{nullptr};
     QAction*                  m_toggleActive{nullptr};
+    QAction*                  m_exportSvg{nullptr};
     QPointer<QMenu>           m_contextMenu;
     QPointer<SimulationPanel> m_simulationPanel;
     std::function<bool()>     m_isSimulationTabCurrent;
+    /// The popup's separator before Export as SVG, the menu's own: Disable/Enable goes before it.
+    QPointer<QAction> m_exportSeparator;
     /// The connections to the simulations tab's table and actions.
     std::vector<QMetaObject::Connection>    m_simulationConnections;
     ComponentChangeSignal::ScopedConnection m_rocketChanges;

@@ -12,9 +12,11 @@
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
+#include "QtRocket/gui/main/RocketActions.h"
 #include "QtRocket/gui/main/UndoRedoActions.h"
 #include "QtRocket/gui/main/WindowManager.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/rocket/RocketComponent.h"
 
 namespace QtRocket::Gui
@@ -27,6 +29,29 @@ namespace
 [[nodiscard]] QString context()
 {
     return QStringLiteral("Component configuration");
+}
+
+/// The actions of the header menu of the configuration dialogs shown for @p window
+/// (RocketComponentConfig.createHeaderActionMenu(), RocketComponentConfig.java:251-256, of the
+/// owner BasicFrame's RocketActions): the window's Scale (RocketActions' ScaleAction, the Edit
+/// menu's item), a separator and Export as SVG, RocketActions' own action (getExportSVGAction():
+/// the popup's, not the File menu's Export as > SVG); Java's Export as OBJ between them is not in
+/// QtRocket. The separator is an action of @p window's, so that it outlives the menus of the
+/// window's dialogs. Scale alone for a window without a design panel (no RocketActions).
+[[nodiscard]] QList<QAction*> headerActions(MainWindow& window)
+{
+    QList<QAction*>          actions{window.menus().scaleAction()};
+    const DesignPanel* const panel = window.componentDesignPanel();
+    if (panel == nullptr)
+    {
+        return actions;
+    }
+    auto* separator = makeChild<QAction>(&window);
+    separator->setObjectName(QStringLiteral("configDialogHeaderSeparator"));
+    separator->setSeparator(true);
+    actions.append(separator);
+    actions.append(panel->rocketActions().exportSvgAction());
+    return actions;
 }
 
 }  // namespace
@@ -66,11 +91,7 @@ void ConfigDialogRequests::connectWindow(MainWindow& window)
     {
         panel->setConfigDialogVisible([] { return ComponentConfigDialog::isDialogVisible(); });
     }
-    // The dialog's header menu (RocketComponentConfig.createHeaderActionMenu(): the owner
-    // BasicFrame's RocketActions): the window's Scale (RocketActions' ScaleAction, the Edit menu's
-    // item), alone until Milestone 8's Export as SVG (O-M5-18; Java's Export as OBJ is not in
-    // QtRocket, and so neither is the separator before it).
-    ConfigDialogHeaderActions::install(window, QList<QAction*>{window.menus().scaleAction()});
+    ConfigDialogHeaderActions::install(window, headerActions(window));
 }
 
 }  // namespace QtRocket::Gui

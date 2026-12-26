@@ -733,10 +733,11 @@ TEST_F(ApplicationSessionTest, TheFileMenusRequestFilesKeepItsItemsDisabledUntil
     // BasicFrame's File > Import, Export as and Print design info: Import > RockSim is served by
     // the file operations, as Open; each of the other three is answered by its own request file,
     // which the session makes and owns, in the first window and in one opened later, and stays
-    // disabled until that file serves it (main/RockSimExportRequests: Milestone 8 run 3's E1;
-    // main/SvgExportRequests: run 2's G4; main/PrintRequests: run 4), which then turns its false
-    // here into true.
-    constexpr std::array      kServed{true, false, false, false};
+    // disabled until that file serves it. Export as > SVG is served (main/SvgExportRequests);
+    // Export as > RockSim and Print design info are not yet (main/RockSimExportRequests:
+    // Milestone 8 run 3's E1; main/PrintRequests: run 4), each of which then turns its false here
+    // into true.
+    constexpr std::array      kServed{true, false, true, false};
     const ApplicationSession& session = start();
     EXPECT_EQ(interchangeItemsEnabled(firstWindow(session)), kServed);
     const MainWindow& second = session.windows().newDesign();
