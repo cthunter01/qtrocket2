@@ -28,17 +28,25 @@ class RocketComponent;
 /// The children are taken in their order, each by the first of Java's instanceof tests it meets
 /// (BodyTubeDTO.java:120-164): InnerTube, BodyTube, Transition, EngineBlock, TubeCoupler,
 /// CenteringRing, Bulkhead, LaunchLug, Streamer, Parachute, MassObject, FreeformFinSet, FinSet,
-/// TubeFinSet, PodSet, ParallelStage. A child of a kind Java has no test for (a rail button)
-/// makes no part, as in Java. A design holds neither a body tube nor a transition in a body tube
-/// (BodyTube::isCompatible() refuses them): those two branches are Java's, kept.
+/// TubeFinSet, PodSet, ParallelStage. An inner tube is attached by InnerBodyTubeDto::attachTo()
+/// (a cluster as its tubes) and a tube coupler by TubeCouplerDto::attachTo() (the coupler's ring
+/// and, after it, the parts of the coupler's children, in this tube). A design holds neither a
+/// body tube nor a transition in a body tube (BodyTube::isCompatible() refuses them): those two
+/// branches are Java's, kept.
 ///
-/// Not ported yet: the branches of the kinds other than BodyTube and Transition report their
-/// Java class to the context (RockSimExportContext::reportUnported()), and the export fails.
+/// A child of a kind Java has no test for, which in a design is a rail button, makes no part;
+/// Java leaves it out without a word, and here the export gives the warning
+/// RockSimExportContext::componentLeftOut() (the defect is named in RockSimExportContext.h).
+/// Before a child's part is made the context is asked for the warning of an override that
+/// covers the child's subcomponents (RockSimExportContext::warnOfSubcomponentOverride()).
 ///
-/// Making the data transfer object may change the component it is made from (with the later
-/// parts of the export: a pod set and a parallel stage are split into their instances), which is
-/// why the constructor takes it without const: RockSimSaver exports a copy of the design's
-/// rocket.
+/// Not ported yet: the branches of PodSet and ParallelStage report their Java class to the
+/// context (RockSimExportContext::reportUnported()), and the export fails.
+///
+/// Making the data transfer object may change the component it is made from (a tube coupler
+/// places its children absolutely; with the later parts of the export a pod set and a parallel
+/// stage are split into their instances), which is why the constructor takes it without const:
+/// RockSimSaver exports a copy of the design's rocket.
 class BodyTubeDto : public BasePartDto, public AttachableParts
 {
 public:
@@ -54,6 +62,18 @@ protected:
     /// RockSimExportContext), "used by subclasses"): the base part of @p theORInnerTube alone;
     /// the tube's own fields keep Java's defaults (0) and nothing is attached.
     BodyTubeDto(const InnerTube& theORInnerTube, RockSimExportContext& context);
+
+    // Java's bean setters that the subclass of an inner tube calls: the diameters and the
+    // overhang in mm, the flags as Java's setMotorMount(boolean) and setInsideTube(boolean).
+    void setOD(double theOd) noexcept { m_od = theOd; }
+    void setID(double theId) noexcept { m_id = theId; }
+    void setMotorMount(bool motorMount) noexcept { m_isMotorMount = motorMount ? 1 : 0; }
+    void setMotorDia(double theMotorDia) noexcept { m_motorDia = theMotorDia; }
+    void setEngineOverhang(double theEngineOverhang) noexcept
+    {
+        m_engineOverhang = theEngineOverhang;
+    }
+    void setInsideTube(bool inside) noexcept { m_isInsideTube = inside ? 1 : 0; }
 
     /// "BodyTube".
     [[nodiscard]] std::string_view elementName() const noexcept override;

@@ -24,7 +24,12 @@ class RocketDesignDto;
 /// UseKnownMass 1, and a CG override as Stage3CG, Stage2CGAlone or Stage1CGAlone
 /// (getOverrideCGX(), in mm). The stage's children become its parts in their order, by Java's
 /// tests in Java's order: a NoseCone (a flipped one as a TransitionDto, a tail cone), then a
-/// BodyTube, then a Transition; a stage holds nothing else (AxialStage::isCompatible()).
+/// BodyTube, then a Transition; a stage holds nothing else (AxialStage::isCompatible()), and a
+/// child of another kind would be left out with the warning
+/// RockSimExportContext::componentLeftOut(), where Java leaves it out without a word. Before a
+/// child's part is made the context is asked for the warning of an override that covers the
+/// child's subcomponents (RockSimExportContext::warnOfSubcomponentOverride()); the stage's own
+/// override is the design's known mass of the stage and gives none.
 ///
 /// write() writes the parts alone: the element around them is the design's.
 ///

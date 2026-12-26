@@ -1,8 +1,11 @@
 #include "QtRocket/file/rocksim/export/BodyTubeDto.h"
 
-// The body tube of the RockSim export, rule by rule (OpenRocket's BodyTubeDTO.java:92-166).
-// OpenRocket's JUnit tests pin none of this: the expectations are the Java source's.
+// The body tube of the RockSim export, rule by rule (OpenRocket's BodyTubeDTO.java:92-166), with
+// QtRocket's warnings for a child the format has no place for and for an override that covers
+// subcomponents, the defects RockSimExportContext.h names. OpenRocket's JUnit tests pin none of
+// this: the expectations are the Java source's.
 
+#include <cstddef>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -25,11 +28,14 @@
 #include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/PodSet.h"
 #include "QtRocket/rocket/RailButton.h"
+#include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/rocket/ShockCord.h"
 #include "QtRocket/rocket/Streamer.h"
 #include "QtRocket/rocket/TrapezoidFinSet.h"
 #include "QtRocket/rocket/TubeCoupler.h"
 #include "QtRocket/rocket/TubeFinSet.h"
+#include "file/openrocket/HandlerTestSupport.h"
+#include "file/rocksim/export/RockSimAttachedPartsTestSupport.h"
 #include "file/rocksim/export/RockSimExportTestSupport.h"
 
 namespace
@@ -130,61 +136,194 @@ TEST(BodyTubeDto, AnInfiniteOverhangIsWrittenAsJaxbWritesIt)
     EXPECT_EQ(rktElementText(bodyTubeTextOf(tube), "EngineOverhang"), "-INF");
 }
 
-/// The Java class the export reports as not ported yet for a body tube with a new @p C on it, or
-/// "" when it reports none.
+/// What the export makes of a new @p C on a body tube: the name of the element attached to the
+/// tube, with the usage code of a ring and the type code of a mass object ("Ring 2",
+/// "MassObject 1"), "-" when nothing is attached, and after it what the context holds: " unported
+/// <Java class>" for a kind that is not ported yet and " warned" for a warning.
 template <class C>
-[[nodiscard]] std::string unportedOfATubeWithANew()
+[[nodiscard]] std::string partOfATubeWithANew()
 {
     BodyTube tube(0.3, 0.0125, 0.001);
-    tube.addChild(std::make_unique<C>());
+    tube.addChild(std::make_unique<C>()).setName("Child");
     RockSimExportContext context;
-    const BodyTubeDto    part(tube, context);
-    // Nothing is attached for a kind that is not ported.
-    EXPECT_TRUE(rktTextOf(part).contains("    <AttachedParts/>\n"));
-    EXPECT_EQ(context.lastSerialNumber(), 1);
-    return context.firstUnported().value_or("");
+    const std::string    text = rktTextOf(BodyTubeDto(tube, context));
+    const std::string    part = QtRocket::Test::rktPartNamed(text, "Child");
+    std::string          kind = "-";
+    if (!part.empty())
+    {
+        const std::size_t from = part.find('<');
+        kind                   = part.substr(from + 1, part.find('>') - from - 1);
+        EXPECT_EQ(context.lastSerialNumber(), 2);
+    }
+    if (kind == "Ring")
+    {
+        kind += " " + rktElementText(part, "UsageCode").value_or("?");
+    }
+    if (kind == "MassObject")
+    {
+        kind += " " + rktElementText(part, "TypeCode").value_or("?");
+    }
+    if (context.firstUnported().has_value())
+    {
+        kind += " unported " + *context.firstUnported();
+    }
+    if (!context.warnings().empty())
+    {
+        kind += " warned";
+    }
+    return kind;
 }
 
-// Not ported yet: each kind Java attaches to a body tube (BodyTubeDTO.java:121-163) is reported
-// by its Java class: a mass component and a shock cord as the MassObject they are, a trapezoidal
-// and an elliptical fin set as the FinSet they are.
-TEST(BodyTubeDto, AnAttachedPartOfAKindThatIsNotPortedYetIsReported)
+// Each kind Java attaches to a body tube makes its part, by the first of Java's tests it meets
+// (BodyTubeDTO.java:121-163): an inner tube a body tube, the rings by their usage codes, a
+// streamer and a parachute their own elements before the MassObject they are, a mass component
+// and a shock cord a MassObject, a freeform fin set a CustomFinSet before the FinSet it is.
+TEST(BodyTubeDto, EachKindOfChildMakesItsPart)
 {
-    EXPECT_EQ(unportedOfATubeWithANew<InnerTube>(), "InnerTube");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::EngineBlock>(), "EngineBlock");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::TubeCoupler>(), "TubeCoupler");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::CenteringRing>(), "CenteringRing");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::Bulkhead>(), "Bulkhead");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::LaunchLug>(), "LaunchLug");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::Streamer>(), "Streamer");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::Parachute>(), "Parachute");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::MassComponent>(), "MassObject");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::ShockCord>(), "MassObject");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::FreeformFinSet>(), "FreeformFinSet");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::TrapezoidFinSet>(), "FinSet");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::EllipticalFinSet>(), "FinSet");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::TubeFinSet>(), "TubeFinSet");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::PodSet>(), "PodSet");
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::ParallelStage>(), "ParallelStage");
+    EXPECT_EQ(partOfATubeWithANew<InnerTube>(), "BodyTube");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::EngineBlock>(), "Ring 2");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::TubeCoupler>(), "Ring 4");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::CenteringRing>(), "Ring 0");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::Bulkhead>(), "Ring 1");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::LaunchLug>(), "LaunchLug");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::Streamer>(), "Streamer");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::Parachute>(), "Parachute");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::MassComponent>(), "MassObject 0");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::ShockCord>(), "MassObject 1");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::FreeformFinSet>(), "CustomFinSet");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::TrapezoidFinSet>(), "FinSet");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::EllipticalFinSet>(), "FinSet");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::TubeFinSet>(), "TubeFinSet");
 }
 
-// Java has no branch for a rail button: it makes no part, and it is not a kind that waits to be
-// ported.
-TEST(BodyTubeDto, ARailButtonMakesNoPartAsInJava)
+// Not ported yet: a pod set and a parallel stage are reported by their Java classes, and nothing
+// is attached for them.
+TEST(BodyTubeDto, APodSetAndAParallelStageAreNotPortedYet)
 {
-    EXPECT_EQ(unportedOfATubeWithANew<QtRocket::RailButton>(), "");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::PodSet>(), "- unported PodSet");
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::ParallelStage>(), "- unported ParallelStage");
 }
 
 // The kind of the first child in the tube's order is the one reported.
 TEST(BodyTubeDto, TheFirstKindThatIsNotPortedIsTheOneReported)
 {
     BodyTube tube(0.3, 0.0125, 0.001);
-    tube.addChild(std::make_unique<QtRocket::RailButton>());
     tube.addChild(std::make_unique<QtRocket::LaunchLug>());
-    tube.addChild(std::make_unique<QtRocket::Parachute>());
+    tube.addChild(std::make_unique<QtRocket::ParallelStage>());
+    tube.addChild(std::make_unique<QtRocket::PodSet>());
     RockSimExportContext context;
     const BodyTubeDto    part(tube, context);
-    EXPECT_EQ(context.firstUnported(), "LaunchLug");
+    EXPECT_EQ(context.firstUnported(), "ParallelStage");
+}
+
+// The children are attached in their order, whatever their kinds, and the serial numbers run in
+// that order.
+TEST(BodyTubeDto, TheChildrenAreAttachedInTheirOrder)
+{
+    BodyTube tube(0.3, 0.0125, 0.001);
+    tube.setName("Tube");
+    tube.addChild(std::make_unique<QtRocket::TubeFinSet>()).setName("a");
+    tube.addChild(std::make_unique<QtRocket::MassComponent>()).setName("b");
+    tube.addChild(std::make_unique<InnerTube>()).setName("c");
+    tube.addChild(std::make_unique<QtRocket::LaunchLug>()).setName("d");
+    tube.addChild(std::make_unique<QtRocket::TrapezoidFinSet>()).setName("e");
+    RockSimExportContext context;
+    const std::string    text = rktTextOf(BodyTubeDto(tube, context));
+    EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "Name"),
+              (std::vector<std::string>{"Tube", "a", "b", "c", "d", "e"}));
+    EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "SerialNo"),
+              (std::vector<std::string>{"1", "2", "3", "4", "5", "6"}));
+    EXPECT_EQ(
+        rktFieldNames(QtRocket::Test::rktElementsNamed(text, "AttachedParts").front()),
+        (std::vector<std::string>{"TubeFinSet", "MassObject", "BodyTube", "LaunchLug", "FinSet"}));
+}
+
+// ============================================================================== what Java leaves
+// out
+
+// The warning's text.
+TEST(BodyTubeDto, TheWarningOfAComponentLeftOutNamesIt)
+{
+    EXPECT_EQ(RockSimExportContext::componentLeftOut("Button"),
+              "The component 'Button' was left out of the RockSim file: the format has no place "
+              "for it there.");
+}
+
+// Java has no branch for a rail button, and leaves it out without a word: here it makes no part
+// either, it takes no serial number, and the export says so. It is not a kind that waits to be
+// ported.
+TEST(BodyTubeDto, ARailButtonMakesNoPartAndTheExportSaysSo)
+{
+    EXPECT_EQ(partOfATubeWithANew<QtRocket::RailButton>(), "- warned");
+
+    BodyTube tube(0.3, 0.0125, 0.001);
+    tube.addChild(std::make_unique<QtRocket::LaunchLug>()).setName("Lug");
+    tube.addChild(std::make_unique<QtRocket::RailButton>()).setName("Button");
+    tube.addChild(std::make_unique<QtRocket::Bulkhead>()).setName("Bulkhead");
+    RockSimExportContext context;
+    const std::string    text = rktTextOf(BodyTubeDto(tube, context));
+    EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "Name"),
+              (std::vector<std::string>{"Body Tube", "Lug", "Bulkhead"}));
+    EXPECT_EQ(context.lastSerialNumber(), 3);
+    EXPECT_EQ(context.firstUnported(), std::nullopt);
+    EXPECT_EQ(QtRocket::Test::warningTexts(context.warnings()),
+              std::vector<std::string>{RockSimExportContext::componentLeftOut("Button")});
+}
+
+// A tube without a rail button gives no warning, and two rail buttons of one name give one: a
+// WarningSet keeps one of equal texts.
+TEST(BodyTubeDto, ATubeWithoutARailButtonGivesNoWarningAndTwoOfOneNameGiveOne)
+{
+    BodyTube tube(0.3, 0.0125, 0.001);
+    tube.addChild(std::make_unique<QtRocket::LaunchLug>());
+    RockSimExportContext without;
+    const BodyTubeDto    plain(tube, without);
+    EXPECT_EQ(QtRocket::Test::warningTexts(without.warnings()), std::vector<std::string>{});
+
+    tube.addChild(std::make_unique<QtRocket::RailButton>()).setName("Button");
+    tube.addChild(std::make_unique<QtRocket::RailButton>()).setName("Button");
+    tube.addChild(std::make_unique<QtRocket::RailButton>()).setName("Another");
+    RockSimExportContext with;
+    const BodyTubeDto    part(tube, with);
+    EXPECT_EQ(QtRocket::Test::warningTexts(with.warnings()),
+              (std::vector<std::string>{RockSimExportContext::componentLeftOut("Button"),
+                                        RockSimExportContext::componentLeftOut("Another")}));
+    EXPECT_EQ(with.lastSerialNumber(), 2);
+}
+
+// ============================================================================== an override that
+// covers the subcomponents
+
+/// Gives @p component a mass override, which covers its subcomponents when @p covering.
+void overrideTheMassOf(QtRocket::RocketComponent& component, bool covering)
+{
+    component.setOverrideMass(0.05);
+    component.setMassOverridden(true);
+    component.setSubcomponentsOverriddenMass(covering);
+}
+
+// A child whose override covers what it holds: the file has the child's and its subcomponents'
+// own masses, and the export says so, once for the child. A child that holds nothing, or whose
+// override is its own, gives no warning.
+TEST(BodyTubeDto, AChildWhoseOverrideCoversItsSubcomponentsGivesTheWarning)
+{
+    BodyTube   tube(0.3, 0.0125, 0.001);
+    InnerTube& covering = tube.addChild(std::make_unique<InnerTube>());
+    covering.setName("Covering");
+    covering.addChild(std::make_unique<QtRocket::EngineBlock>());
+    overrideTheMassOf(covering, true);
+    InnerTube& own = tube.addChild(std::make_unique<InnerTube>());
+    own.setName("Own");
+    own.addChild(std::make_unique<QtRocket::EngineBlock>());
+    overrideTheMassOf(own, false);
+    QtRocket::MassComponent& childless = tube.addChild(std::make_unique<QtRocket::MassComponent>());
+    childless.setName("Childless");
+    overrideTheMassOf(childless, true);
+    RockSimExportContext context;
+    const BodyTubeDto    part(tube, context);
+    EXPECT_EQ(QtRocket::Test::warningTexts(context.warnings()),
+              std::vector<std::string>{RockSimExportContext::subcomponentOverride("Covering")});
+    EXPECT_EQ(context.lastSerialNumber(), 6);
 }
 
 // addAttachedPart() appends: the parts are written in the order they were attached, inside

@@ -5,6 +5,7 @@
 // OpenRocket's JUnit tests pin none of this but the tree of RockSimDocumentDTOTest.testDTO(),
 // whose nose cone the first test makes: the expectations are the Java source's.
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
@@ -15,6 +16,7 @@
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/rocket/Bulkhead.h"
 #include "QtRocket/rocket/CenteringRing.h"
+#include "QtRocket/rocket/ClusterConfiguration.h"
 #include "QtRocket/rocket/EngineBlock.h"
 #include "QtRocket/rocket/Finish.h"
 #include "QtRocket/rocket/FreeformFinSet.h"
@@ -26,6 +28,8 @@
 #include "QtRocket/rocket/Streamer.h"
 #include "QtRocket/rocket/TransitionShape.h"
 #include "QtRocket/rocket/TubeCoupler.h"
+#include "file/openrocket/HandlerTestSupport.h"
+#include "file/rocksim/export/RockSimAttachedPartsTestSupport.h"
 #include "file/rocksim/export/RockSimExportTestSupport.h"
 
 namespace
@@ -189,36 +193,79 @@ TEST(NoseConeDto, ANoseConeIsABasePart)
     EXPECT_TRUE(text.ends_with("\n</NoseCone>"));
 }
 
-/// The Java class the export reports as not ported yet for a nose cone with a new @p C in it, or
-/// "" when it reports none.
+/// What the export makes of a new @p C in a nose cone: the name of the element attached to the
+/// nose cone, with the usage code of a ring and the type code of a mass object ("Ring 2",
+/// "MassObject 1"), or "-" when nothing is attached.
 template <class C>
-[[nodiscard]] std::string unportedOfANoseConeWithANew()
+[[nodiscard]] std::string partOfANoseConeWithANew()
 {
     NoseCone noseCone(TransitionShape::OGIVE, 0.1, 0.0125);
-    noseCone.addChild(std::make_unique<C>());
+    noseCone.addChild(std::make_unique<C>()).setName("Child");
     RockSimExportContext context;
-    const NoseConeDto    part(noseCone, context);
-    // Nothing is attached for a kind that is not ported.
-    EXPECT_EQ(rktElementText(rktTextOf(part), "SerialNo"), "1");
-    EXPECT_TRUE(rktTextOf(part).contains("    <AttachedParts/>\n"));
-    return context.firstUnported().value_or("");
+    const std::string    text = rktTextOf(NoseConeDto(noseCone, context));
+    const std::string    part = QtRocket::Test::rktPartNamed(text, "Child");
+    EXPECT_EQ(context.firstUnported(), std::nullopt);
+    EXPECT_EQ(QtRocket::Test::warningTexts(context.warnings()), std::vector<std::string>{});
+    if (part.empty())
+    {
+        return "-";
+    }
+    // The part is attached to the nose cone, with the next serial number.
+    EXPECT_EQ(rktElementText(part, "SerialNo"), "2");
+    const std::size_t from = part.find('<');
+    std::string       kind = part.substr(from + 1, part.find('>') - from - 1);
+    if (kind == "Ring")
+    {
+        kind += " " + rktElementText(part, "UsageCode").value_or("?");
+    }
+    if (kind == "MassObject")
+    {
+        kind += " " + rktElementText(part, "TypeCode").value_or("?");
+    }
+    return kind;
 }
 
-// Not ported yet: each kind Java attaches to a nose cone or a transition
-// (AbstractTransitionDTO.java:93-121) is reported by its Java class, a mass component and a
-// shock cord as the MassObject they are.
-TEST(NoseConeDto, AnAttachedPartOfAKindThatIsNotPortedYetIsReported)
+// Each kind Java attaches to a nose cone or a transition makes its part, by the first of Java's
+// tests it meets (AbstractTransitionDTO.java:93-121): an inner tube a body tube, the rings by
+// their usage codes, a parachute and a streamer their own elements before the MassObject they
+// are, a mass component and a shock cord a MassObject, a freeform fin set a CustomFinSet.
+TEST(NoseConeDto, EachKindOfChildMakesItsPart)
 {
-    EXPECT_EQ(unportedOfANoseConeWithANew<QtRocket::InnerTube>(), "InnerTube");
-    EXPECT_EQ(unportedOfANoseConeWithANew<QtRocket::EngineBlock>(), "EngineBlock");
-    EXPECT_EQ(unportedOfANoseConeWithANew<QtRocket::TubeCoupler>(), "TubeCoupler");
-    EXPECT_EQ(unportedOfANoseConeWithANew<QtRocket::CenteringRing>(), "CenteringRing");
-    EXPECT_EQ(unportedOfANoseConeWithANew<QtRocket::Bulkhead>(), "Bulkhead");
-    EXPECT_EQ(unportedOfANoseConeWithANew<QtRocket::Parachute>(), "Parachute");
-    EXPECT_EQ(unportedOfANoseConeWithANew<QtRocket::Streamer>(), "Streamer");
-    EXPECT_EQ(unportedOfANoseConeWithANew<QtRocket::MassComponent>(), "MassObject");
-    EXPECT_EQ(unportedOfANoseConeWithANew<QtRocket::ShockCord>(), "MassObject");
-    EXPECT_EQ(unportedOfANoseConeWithANew<QtRocket::FreeformFinSet>(), "FreeformFinSet");
+    EXPECT_EQ(partOfANoseConeWithANew<QtRocket::InnerTube>(), "BodyTube");
+    EXPECT_EQ(partOfANoseConeWithANew<QtRocket::EngineBlock>(), "Ring 2");
+    EXPECT_EQ(partOfANoseConeWithANew<QtRocket::TubeCoupler>(), "Ring 4");
+    EXPECT_EQ(partOfANoseConeWithANew<QtRocket::CenteringRing>(), "Ring 0");
+    EXPECT_EQ(partOfANoseConeWithANew<QtRocket::Bulkhead>(), "Ring 1");
+    EXPECT_EQ(partOfANoseConeWithANew<QtRocket::Parachute>(), "Parachute");
+    EXPECT_EQ(partOfANoseConeWithANew<QtRocket::Streamer>(), "Streamer");
+    EXPECT_EQ(partOfANoseConeWithANew<QtRocket::MassComponent>(), "MassObject 0");
+    EXPECT_EQ(partOfANoseConeWithANew<QtRocket::ShockCord>(), "MassObject 1");
+    EXPECT_EQ(partOfANoseConeWithANew<QtRocket::FreeformFinSet>(), "CustomFinSet");
+}
+
+// A tube coupler in a nose cone is moved out into the nose cone with its children, a cluster is
+// split into it, and a child whose override covers what it holds gives the warning.
+TEST(NoseConeDto, ACouplerAndAClusterInANoseConeAreFlattenedIntoIt)
+{
+    NoseCone noseCone(TransitionShape::OGIVE, 0.1, 0.0125);
+    noseCone.setName("Nose");
+    QtRocket::TubeCoupler& coupler = noseCone.addChild(std::make_unique<QtRocket::TubeCoupler>());
+    coupler.setName("Coupler");
+    coupler.addChild(std::make_unique<QtRocket::MassComponent>()).setName("Moved");
+    coupler.setOverrideMass(0.03);
+    coupler.setMassOverridden(true);
+    coupler.setSubcomponentsOverriddenMass(true);
+    QtRocket::InnerTube& cluster = noseCone.addChild(std::make_unique<QtRocket::InnerTube>());
+    cluster.setName("Cluster");
+    cluster.setClusterConfiguration(QtRocket::ClusterConfiguration::configurations()[1]);
+    RockSimExportContext context;
+    const std::string    text = rktTextOf(NoseConeDto(noseCone, context));
+    EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "Name"),
+              (std::vector<std::string>{"Nose", "Coupler", "Moved", "Cluster #1", "Cluster #2"}));
+    EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "SerialNo"),
+              (std::vector<std::string>{"1", "2", "3", "5", "6"}));
+    EXPECT_EQ(QtRocket::Test::warningTexts(context.warnings()),
+              std::vector<std::string>{RockSimExportContext::subcomponentOverride("Coupler")});
 }
 
 // A nose cone without a child reports nothing.

@@ -4,6 +4,7 @@
 // AbstractTransitionDTO.java:78-123, the fields a transition shares with a nose cone).
 // OpenRocket's JUnit tests pin none of this: the expectations are the Java source's.
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
@@ -26,6 +27,8 @@
 #include "QtRocket/rocket/Transition.h"
 #include "QtRocket/rocket/TransitionShape.h"
 #include "QtRocket/rocket/TubeCoupler.h"
+#include "file/openrocket/HandlerTestSupport.h"
+#include "file/rocksim/export/RockSimAttachedPartsTestSupport.h"
 #include "file/rocksim/export/RockSimExportTestSupport.h"
 
 namespace
@@ -167,48 +170,80 @@ TEST(TransitionDto, AFlippedNoseConeIsATransitionWithItsBaseInFront)
     EXPECT_EQ(rktElementText(text, "BaseDia"), std::nullopt);
 }
 
-/// The Java class the export reports as not ported yet for a transition with a new @p C in it,
-/// or "" when it reports none.
+/// What the export makes of a new @p C in a transition: the name of the element attached to the
+/// transition, with the usage code of a ring and the type code of a mass object ("Ring 2",
+/// "MassObject 1"), or "-" when nothing is attached.
 template <class C>
-[[nodiscard]] std::string unportedOfATransitionWithANew()
+[[nodiscard]] std::string partOfATransitionWithANew()
 {
     Transition transition;
     shape(transition);
-    transition.addChild(std::make_unique<C>());
+    transition.addChild(std::make_unique<C>()).setName("Child");
     RockSimExportContext context;
-    const TransitionDto  part(transition, context);
-    // Nothing is attached for a kind that is not ported.
-    EXPECT_TRUE(rktTextOf(part).contains("    <AttachedParts/>\n"));
-    EXPECT_EQ(context.lastSerialNumber(), 1);
-    return context.firstUnported().value_or("");
+    const std::string    text = rktTextOf(TransitionDto(transition, context));
+    const std::string    part = QtRocket::Test::rktPartNamed(text, "Child");
+    EXPECT_EQ(context.firstUnported(), std::nullopt);
+    EXPECT_EQ(QtRocket::Test::warningTexts(context.warnings()), std::vector<std::string>{});
+    if (part.empty())
+    {
+        return "-";
+    }
+    // The part is attached to the transition, with the next serial number.
+    EXPECT_EQ(context.lastSerialNumber(), 2);
+    const std::size_t from = part.find('<');
+    std::string       kind = part.substr(from + 1, part.find('>') - from - 1);
+    if (kind == "Ring")
+    {
+        kind += " " + rktElementText(part, "UsageCode").value_or("?");
+    }
+    if (kind == "MassObject")
+    {
+        kind += " " + rktElementText(part, "TypeCode").value_or("?");
+    }
+    return kind;
 }
 
-// Not ported yet: each kind Java attaches to a transition (AbstractTransitionDTO.java:93-121) is
-// reported by its Java class, a mass component and a shock cord as the MassObject they are.
-TEST(TransitionDto, AnAttachedPartOfAKindThatIsNotPortedYetIsReported)
+// Each kind Java attaches to a transition makes its part, by the first of Java's tests it meets
+// (AbstractTransitionDTO.java:93-121): an inner tube a body tube, the rings by their usage
+// codes, a parachute and a streamer their own elements before the MassObject they are, a mass
+// component and a shock cord a MassObject, a freeform fin set a CustomFinSet.
+TEST(TransitionDto, EachKindOfChildMakesItsPart)
 {
-    EXPECT_EQ(unportedOfATransitionWithANew<QtRocket::InnerTube>(), "InnerTube");
-    EXPECT_EQ(unportedOfATransitionWithANew<QtRocket::EngineBlock>(), "EngineBlock");
-    EXPECT_EQ(unportedOfATransitionWithANew<QtRocket::TubeCoupler>(), "TubeCoupler");
-    EXPECT_EQ(unportedOfATransitionWithANew<QtRocket::CenteringRing>(), "CenteringRing");
-    EXPECT_EQ(unportedOfATransitionWithANew<QtRocket::Bulkhead>(), "Bulkhead");
-    EXPECT_EQ(unportedOfATransitionWithANew<QtRocket::Parachute>(), "Parachute");
-    EXPECT_EQ(unportedOfATransitionWithANew<QtRocket::Streamer>(), "Streamer");
-    EXPECT_EQ(unportedOfATransitionWithANew<QtRocket::MassComponent>(), "MassObject");
-    EXPECT_EQ(unportedOfATransitionWithANew<QtRocket::ShockCord>(), "MassObject");
-    EXPECT_EQ(unportedOfATransitionWithANew<QtRocket::FreeformFinSet>(), "FreeformFinSet");
+    EXPECT_EQ(partOfATransitionWithANew<QtRocket::InnerTube>(), "BodyTube");
+    EXPECT_EQ(partOfATransitionWithANew<QtRocket::EngineBlock>(), "Ring 2");
+    EXPECT_EQ(partOfATransitionWithANew<QtRocket::TubeCoupler>(), "Ring 4");
+    EXPECT_EQ(partOfATransitionWithANew<QtRocket::CenteringRing>(), "Ring 0");
+    EXPECT_EQ(partOfATransitionWithANew<QtRocket::Bulkhead>(), "Ring 1");
+    EXPECT_EQ(partOfATransitionWithANew<QtRocket::Parachute>(), "Parachute");
+    EXPECT_EQ(partOfATransitionWithANew<QtRocket::Streamer>(), "Streamer");
+    EXPECT_EQ(partOfATransitionWithANew<QtRocket::MassComponent>(), "MassObject 0");
+    EXPECT_EQ(partOfATransitionWithANew<QtRocket::ShockCord>(), "MassObject 1");
+    EXPECT_EQ(partOfATransitionWithANew<QtRocket::FreeformFinSet>(), "CustomFinSet");
 }
 
-// The kind of the first child in the transition's order is the one reported.
-TEST(TransitionDto, TheFirstKindThatIsNotPortedIsTheOneReported)
+// The children are attached in their order, and the serial numbers run in that order; a child
+// whose override covers what it holds gives the warning.
+TEST(TransitionDto, TheChildrenAreAttachedInTheirOrder)
 {
     Transition transition;
     shape(transition);
-    transition.addChild(std::make_unique<QtRocket::Parachute>());
-    transition.addChild(std::make_unique<QtRocket::InnerTube>());
+    transition.setName("Transition");
+    transition.addChild(std::make_unique<QtRocket::Parachute>()).setName("a");
+    QtRocket::InnerTube& tube = transition.addChild(std::make_unique<QtRocket::InnerTube>());
+    tube.setName("b");
+    tube.addChild(std::make_unique<QtRocket::EngineBlock>()).setName("c");
+    tube.setOverrideCGX(0.01);
+    tube.setCGOverridden(true);
+    tube.setSubcomponentsOverriddenCG(true);
+    transition.addChild(std::make_unique<QtRocket::FreeformFinSet>()).setName("d");
     RockSimExportContext context;
-    const TransitionDto  part(transition, context);
-    EXPECT_EQ(context.firstUnported(), "Parachute");
+    const std::string    text = rktTextOf(TransitionDto(transition, context));
+    EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "Name"),
+              (std::vector<std::string>{"Transition", "a", "b", "c", "d"}));
+    EXPECT_EQ(QtRocket::Test::rktElementTexts(text, "SerialNo"),
+              (std::vector<std::string>{"1", "2", "3", "4", "5"}));
+    EXPECT_EQ(QtRocket::Test::warningTexts(context.warnings()),
+              std::vector<std::string>{RockSimExportContext::subcomponentOverride("b")});
 }
 
 }  // namespace

@@ -8,6 +8,7 @@
 #include "QtRocket/file/rocksim/export/BasePartDto.h"
 #include "QtRocket/file/rocksim/export/BodyTubeDto.h"
 #include "QtRocket/file/rocksim/export/NoseConeDto.h"
+#include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/file/rocksim/export/RocketDesignDto.h"
 #include "QtRocket/file/rocksim/export/TransitionDto.h"
 #include "QtRocket/rocket/AxialStage.h"
@@ -87,6 +88,7 @@ StageDto::StageDto(AxialStage& theORStage, RocketDesignDto& design, int stageNum
 
 void StageDto::addChild(RocketComponent& child, RockSimExportContext& context)
 {
+    context.warnOfSubcomponentOverride(child);
     // Java's instanceof tests, in their order (StageDTO.java:93-99): a NoseCone is a Transition,
     // so it is tested first.
     if (auto* const nc = dynamic_cast<NoseCone*>(&child))
@@ -108,6 +110,15 @@ void StageDto::addChild(RocketComponent& child, RockSimExportContext& context)
     else if (auto* const tran = dynamic_cast<Transition*>(&child))
     {
         addExternalPart(std::make_unique<TransitionDto>(*tran, context));
+    }
+    else
+    {
+        // clang-format off
+        // OpenRocket bug (to be numbered): Rail buttons are left out of the RockSim export without a word
+        // clang-format on
+        // Fixed: Java's chain ends without an else. A stage admits no child of another kind, so
+        // this is a safety net.
+        context.warnings().add(RockSimExportContext::componentLeftOut(child.getName()));
     }
 }
 

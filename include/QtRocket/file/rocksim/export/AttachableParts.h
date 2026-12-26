@@ -14,7 +14,7 @@ class BasePartDto;
 ///     <AttachedParts></AttachedParts>
 ///
 /// and the classes that write one implement this interface (the nose cones and transitions, the
-/// body tubes, and with the later parts of the export the inner tubes and the pods).
+/// body tubes and the inner tubes, and with the later parts of the export the pods).
 ///
 /// Differences from Java:
 /// - A part is handed over (std::unique_ptr): the container owns its parts, in the order they
@@ -22,8 +22,10 @@ class BasePartDto;
 /// - Java's addAttachedPart() ignores a part the container already holds (its contains() guard),
 ///   and removeAttachedPart() takes one out again. Both exist for the constructors that add
 ///   themselves or their siblings to the container of their parent (a tube coupler, the members
-///   of a cluster). A part that was handed over cannot be handed over twice, so the guard goes;
-///   removeAttachedPart() comes with the classes that need it.
+///   of a cluster). A part that was handed over cannot be handed over twice, so the guard goes:
+///   a tube coupler is attached once, by TubeCouplerDto::attachTo(). And removeAttachedPart() is
+///   not ported: its one call (InnerBodyTubeDTO.java:76) removes the part of a cluster, which no
+///   caller has attached, and here that part is never handed over (InnerBodyTubeDto::attachTo()).
 class AttachableParts
 {
 public:

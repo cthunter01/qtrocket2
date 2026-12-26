@@ -87,7 +87,16 @@ target_sources(QtRocket_core PRIVATE
     rocksim/export/AbstractTransitionDto.cpp
     rocksim/export/BasePartDto.cpp
     rocksim/export/BodyTubeDto.cpp
+    rocksim/export/BulkheadDto.cpp
+    rocksim/export/CenteringRingDto.cpp
+    rocksim/export/CustomFinSetDto.cpp
+    rocksim/export/EngineBlockDto.cpp
+    rocksim/export/FinSetDto.cpp
+    rocksim/export/InnerBodyTubeDto.cpp
+    rocksim/export/LaunchLugDto.cpp
+    rocksim/export/MassObjectDto.cpp
     rocksim/export/NoseConeDto.cpp
+    rocksim/export/ParachuteDto.cpp
     rocksim/export/RocketDesignDto.cpp
     rocksim/export/RockSimDesignDto.cpp
     rocksim/export/RockSimDocumentDto.cpp
@@ -95,7 +104,10 @@ target_sources(QtRocket_core PRIVATE
     rocksim/export/RockSimSaver.cpp
     rocksim/export/RockSimXmlWriter.cpp
     rocksim/export/StageDto.cpp
+    rocksim/export/StreamerDto.cpp
     rocksim/export/TransitionDto.cpp
+    rocksim/export/TubeCouplerDto.cpp
+    rocksim/export/TubeFinSetDto.cpp
     rocksim/FinSetHandler.cpp
     rocksim/InnerBodyTubeHandler.cpp
     rocksim/LaunchLugHandler.cpp

@@ -2,11 +2,12 @@
 
 // The RockSim export of a design, rule by rule (OpenRocket's RockSimSaver.java:95-157), with
 // QtRocket's fixes of OpenRocket bug 183 and of the three defects RockSimSaver.h names, and what
-// waits for the export's later parts. OpenRocket's JUnit tests of the export
-// (RockSimDocumentDTOTest's testRoundTrip, testPodsExport, testTubeCouplerChildrenExport and
-// testInstancedComponentsExportPreservesMiddleOffsets, RockSimSimulationExportTest) export
-// designs with parts that are not ported yet: they come with those parts. The golden suite
-// RockSimExportGolden compares a whole export with OpenRocket's.
+// waits for the export's later parts. Of OpenRocket's JUnit tests of the export,
+// RockSimDocumentDTOTest's testTubeCouplerChildrenExport is ported in TubeCouplerDtoTests.cpp
+// and the cluster half of testInstancedComponentsExportPreservesMiddleOffsets in
+// InnerBodyTubeDtoTests.cpp; testRoundTrip, testPodsExport, the pod half of that test and
+// RockSimSimulationExportTest export designs with parts that are not ported yet: they come with
+// those parts. The golden suite RockSimExportGolden compares a whole export with OpenRocket's.
 
 #include <cstddef>
 #include <cstdint>
@@ -654,52 +655,106 @@ TEST(RockSimSaver, EstimateFileSizeIsTheTextsSizeInBytes)
     EXPECT_EQ(RockSimSaver::estimateFileSize(*document),
               static_cast<std::int64_t>(exported.text.size()));
 
-    tubeOf(*document, 1).addChild(std::make_unique<QtRocket::LaunchLug>());
+    tubeOf(*document, 1).addChild(std::make_unique<QtRocket::PodSet>());
     EXPECT_EQ(RockSimSaver::estimateFileSize(*document), 0);
 }
 
 // ============================================================================== what Java leaves
 // out
 
-// Java has no branch for a rail button on a body tube: the export leaves it out, as OpenRocket's.
-TEST(RockSimSaver, ARailButtonIsLeftOutAsInJava)
+// Java has no branch for a rail button on a body tube and leaves it out without a word: the
+// export leaves it out too, as RockSim has no rail button, and says so.
+TEST(RockSimSaver, ARailButtonIsLeftOutWithAWarning)
 {
     const std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
+    tubeOf(*document, 1).addChild(std::make_unique<QtRocket::LaunchLug>()).setName("Lug");
+    const Exported without = exportOf(*document);
+    ASSERT_EQ(without.errorMessage, "");
+    EXPECT_EQ(without.warnings, std::vector<std::string>{});
+    EXPECT_EQ(rktElementText(without.text, "LastSerialNumber"), "3");
+
     tubeOf(*document, 1).addChild(std::make_unique<QtRocket::RailButton>()).setName("Button");
     const Exported exported = exportOf(*document);
     ASSERT_EQ(exported.errorMessage, "");
-    EXPECT_EQ(exported.warnings, std::vector<std::string>{});
+    EXPECT_EQ(exported.warnings,
+              std::vector<std::string>{"The component 'Button' was left out of the RockSim file: "
+                                       "the format has no place for it there."});
+    EXPECT_EQ(exported.warnings,
+              std::vector<std::string>{RockSimExportContext::componentLeftOut("Button")});
     EXPECT_FALSE(exported.text.contains("Button"));
-    EXPECT_EQ(rktElementText(exported.text, "LastSerialNumber"), "2");
+    // The rest of the file is the one without the rail button.
+    EXPECT_EQ(exported.text, without.text);
+    EXPECT_EQ(rktElementText(exported.text, "LastSerialNumber"), "3");
+}
+
+// A stage's own override is the design's known mass or CG of the stage, which the file holds
+// (Stage3Mass, Stage3CG): it gives no warning, whatever it covers. A part of the stage whose
+// override covers what it holds does.
+TEST(RockSimSaver, AStagesOverrideGivesNoWarningAndAPartsCoveringOverrideDoes)
+{
+    const std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
+    RocketComponent&                          stage    = stageOf(*document, 1);
+    stage.setOverrideMass(0.5);
+    stage.setMassOverridden(true);
+    stage.setSubcomponentsOverriddenMass(true);
+    stage.setOverrideCGX(0.12);
+    stage.setCGOverridden(true);
+    stage.setSubcomponentsOverriddenCG(true);
+    const Exported ofTheStage = exportOf(*document);
+    ASSERT_EQ(ofTheStage.errorMessage, "");
+    EXPECT_EQ(ofTheStage.warnings, std::vector<std::string>{});
+    EXPECT_EQ(rktElementText(ofTheStage.text, "Stage3Mass"), "500.0");
+    EXPECT_EQ(rktElementText(ofTheStage.text, "Stage3CG"), "120.0");
+
+    BodyTube& tube = tubeOf(*document, 1);
+    tube.addChild(std::make_unique<QtRocket::LaunchLug>());
+    tube.setOverrideMass(0.2);
+    tube.setMassOverridden(true);
+    tube.setSubcomponentsOverriddenMass(true);
+    const Exported ofTheTube = exportOf(*document);
+    ASSERT_EQ(ofTheTube.errorMessage, "");
+    EXPECT_EQ(ofTheTube.warnings,
+              std::vector<std::string>{RockSimExportContext::subcomponentOverride("Tube 1")});
+    // The tube's override is its part's known mass, and the lug keeps its own.
+    EXPECT_EQ(rktElementTexts(ofTheTube.text, "KnownMass").at(1), "200.0");
+}
+
+// The warnings of the parts come in the order the parts are met, before those of the design.
+TEST(RockSimSaver, ThePartsWarningsComeInTheOrderOfTheDesign)
+{
+    const std::unique_ptr<OpenRocketDocument> document = documentOfStages(4);
+    tubeOf(*document, 2).addChild(std::make_unique<QtRocket::RailButton>()).setName("Button");
+    QtRocket::LaunchLug& lug =
+        tubeOf(*document, 1).addChild(std::make_unique<QtRocket::LaunchLug>());
+    lug.setName("Lugs");
+    lug.setInstanceCount(2);
+    const Exported exported = exportOf(*document);
+    ASSERT_EQ(exported.errorMessage, "");
+    EXPECT_EQ(exported.warnings, (std::vector<std::string>{
+                                     RockSimExportContext::launchLugInstances("Lugs", 2),
+                                     RockSimExportContext::componentLeftOut("Button"),
+                                     RockSimExportContext::stageLeftOut("Stage 4"),
+                                 }));
 }
 
 // ============================================================================== what is not ported
 // yet
 
-// The parts attached to the airframe come with the export's next part: until then a design with
+// The pods and the parallel stages come with the export's next part: until then a design with
 // one is refused, by the kind of the first one met, and nothing is written.
-TEST(RockSimSaver, AnAttachedPartWaitsForX3)
-{
-    const std::unique_ptr<OpenRocketDocument> document = documentOfStages(4);
-    tubeOf(*document, 1).addChild(std::make_unique<QtRocket::LaunchLug>());
-    const Exported exported = exportOf(*document);
-    EXPECT_TRUE(exported.errorCode == ErrorCode::UNSUPPORTED_FORMAT);
-    EXPECT_EQ(exported.errorMessage,
-              "QtRocket cannot export a LaunchLug to the RockSim format yet.");
-    EXPECT_EQ(exported.errorMessage, RockSimExportContext::unportedKind("LaunchLug"));
-    EXPECT_EQ(exported.text, "");
-    // A refused export gives no warning: not even the fourth stage's.
-    EXPECT_EQ(exported.warnings, std::vector<std::string>{});
-}
-
-// The pods and the parallel stages come with the part after that.
 TEST(RockSimSaver, APodSetWaitsForX4)
 {
-    const std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
-    tubeOf(*document, 1).addChild(std::make_unique<QtRocket::PodSet>());
+    const std::unique_ptr<OpenRocketDocument> document = documentOfStages(4);
+    BodyTube&                                 tube     = tubeOf(*document, 1);
+    tube.addChild(std::make_unique<QtRocket::RailButton>());
+    tube.addChild(std::make_unique<QtRocket::PodSet>());
     const Exported exported = exportOf(*document);
     EXPECT_TRUE(exported.errorCode == ErrorCode::UNSUPPORTED_FORMAT);
     EXPECT_EQ(exported.errorMessage, "QtRocket cannot export a PodSet to the RockSim format yet.");
+    EXPECT_EQ(exported.errorMessage, RockSimExportContext::unportedKind("PodSet"));
+    EXPECT_EQ(exported.text, "");
+    // A refused export gives no warning: neither the rail button's nor the fourth stage's.
+    EXPECT_EQ(exported.warnings, std::vector<std::string>{});
 }
 
 // And so do the simulations: a design with one is refused, after the kinds of its parts.
@@ -713,9 +768,9 @@ TEST(RockSimSaver, ASimulationWaitsForX4)
     EXPECT_EQ(exported.errorMessage,
               "QtRocket cannot export a Simulation to the RockSim format yet.");
 
-    tubeOf(*document, 1).addChild(std::make_unique<QtRocket::LaunchLug>());
+    tubeOf(*document, 1).addChild(std::make_unique<QtRocket::PodSet>());
     EXPECT_EQ(exportOf(*document).errorMessage,
-              "QtRocket cannot export a LaunchLug to the RockSim format yet.");
+              "QtRocket cannot export a PodSet to the RockSim format yet.");
 }
 
 }  // namespace

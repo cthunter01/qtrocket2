@@ -25,16 +25,19 @@ class Transition;
 /// The children are taken in their order, each by the first of Java's instanceof tests it meets
 /// (AbstractTransitionDTO.java:91-122): InnerTube, BodyTube, Transition, EngineBlock,
 /// TubeCoupler, CenteringRing, Bulkhead, Parachute, Streamer, MassObject, FreeformFinSet,
-/// FinSet. A child of a kind Java has no test for makes no part, as in Java. A design holds
-/// neither a body tube nor a transition in a transition (Transition::isCompatible() admits
-/// internal components and freeform fin sets): those two branches are Java's, kept.
+/// FinSet. An inner tube is attached by InnerBodyTubeDto::attachTo() (a cluster as its tubes)
+/// and a tube coupler by TubeCouplerDto::attachTo() (the coupler's ring and, after it, the parts
+/// of the coupler's children, in this transition). A design holds neither a body tube nor a
+/// transition nor a fin set that is not freeform in a transition (Transition::isCompatible()
+/// admits internal components and freeform fin sets): those three branches are Java's, kept.
+/// These are all the kinds a transition admits; a child of another kind would be left out with
+/// the warning RockSimExportContext::componentLeftOut(), where Java leaves it out without a
+/// word. Before a child's part is made the context is asked for the warning of an override that
+/// covers the child's subcomponents (RockSimExportContext::warnOfSubcomponentOverride()).
 ///
-/// Not ported yet: the branches of the kinds other than BodyTube and Transition report their
-/// Java class to the context (RockSimExportContext::reportUnported()), and the export fails.
-///
-/// Making the data transfer object may change the component it is made from (with the later
-/// parts of the export: a tube coupler places its children absolutely), which is why the
-/// constructor takes it without const: RockSimSaver exports a copy of the design's rocket.
+/// Making the data transfer object may change the component it is made from (a tube coupler
+/// places its children absolutely), which is why the constructor takes it without const:
+/// RockSimSaver exports a copy of the design's rocket.
 class AbstractTransitionDto : public BasePartDto, public AttachableParts
 {
 public:

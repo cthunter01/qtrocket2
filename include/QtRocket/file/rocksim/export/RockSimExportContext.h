@@ -14,6 +14,14 @@ namespace QtRocket
 
 class RocketComponent;
 
+// The defects of OpenRocket's RockSim export for which the export gives a save warning, by their
+// markers until they have numbers (each marker stays on one line):
+// clang-format off
+// OpenRocket bug (to be numbered): Rail buttons are left out of the RockSim export without a word
+// OpenRocket bug (to be numbered): An override that covers subcomponents is lost in the export
+// OpenRocket bug (to be numbered): A launch lug of several instances is exported as one
+// clang-format on
+
 /// The state of one RockSim export (OpenRocket's file/rocksim/export/RockSimExportContext): what
 /// links the motor mounts and recovery devices of the design to the serial numbers of the RockSim
 /// parts made for them. RockSim writes each member of a cluster or of a component assembly as a
@@ -101,6 +109,41 @@ public:
     /// The save warning for a direct stage of the rocket beyond the third, named @p name: "The
     /// stage '<name>' was left out of the RockSim file: the format holds three stages."
     [[nodiscard]] static std::string stageLeftOut(std::string_view name);
+
+    /// The save warning for a component, named @p name, of a kind the export makes no part of
+    /// where it is: "The component '<name>' was left out of the RockSim file: the format has no
+    /// place for it there." The first defect named above this class (fixed): Java's chains of
+    /// instanceof tests end without an else, so a child of a kind they do not test for is left
+    /// out without a word. In a design a user can make that is a rail button on a body tube
+    /// (every other parent admits only kinds its chain has a branch for); the final else of
+    /// every chain gives the warning.
+    [[nodiscard]] static std::string componentLeftOut(std::string_view name);
+
+    /// The save warning for a component, named @p name, whose mass or CG override covers its
+    /// subcomponents: "The override of '<name>' covers its subcomponents, which the RockSim file
+    /// cannot say: they are exported with their own masses." See warnOfSubcomponentOverride().
+    [[nodiscard]] static std::string subcomponentOverride(std::string_view name);
+
+    /// The save warning for a launch lug, named @p name, of @p count instances: "The launch lug
+    /// '<name>' has <count> instances; the RockSim file holds one." The third defect named above
+    /// this class (fixed by the warning; the file holds one lug, as Java writes it).
+    [[nodiscard]] static std::string launchLugInstances(std::string_view name, int count);
+
+    /// Gives the warning subcomponentOverride() of @p component when it has at least one child
+    /// and its mass override covers its subcomponents (isMassOverridden() and
+    /// isSubcomponentsOverriddenMass()) or its CG override does (isCGOverridden() and
+    /// isSubcomponentsOverriddenCG()). The second defect named above this class (fixed by the
+    /// warning): RockSim has an override of a part and none that stands for the parts inside it,
+    /// so Java exports the component with its override and each of its subcomponents with its
+    /// own mass and CG, without a word, and the file's rocket is heavier than the design's.
+    ///
+    /// Every chain that takes the children of a component calls this for each child before it
+    /// makes the child's part: for the component of the design, before a cluster, a pod set or
+    /// a parallel stage is split, so never for a split copy named "<name> #<n>" (the children
+    /// of the split copies keep their names, and a WarningSet keeps one of equal texts). The
+    /// rocket's direct stages are not asked: a stage's override is the design's known mass of
+    /// its stage, which the import reads as one that covers the stage's subcomponents.
+    void warnOfSubcomponentOverride(const RocketComponent& component);
 
     // ---- the kinds that are not ported yet
 

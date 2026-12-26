@@ -8,9 +8,19 @@
 #include "QtRocket/file/rocksim/RockSimNoseConeCode.h"
 #include "QtRocket/file/rocksim/export/BasePartDto.h"
 #include "QtRocket/file/rocksim/export/BodyTubeDto.h"
+#include "QtRocket/file/rocksim/export/BulkheadDto.h"
+#include "QtRocket/file/rocksim/export/CenteringRingDto.h"
+#include "QtRocket/file/rocksim/export/CustomFinSetDto.h"
+#include "QtRocket/file/rocksim/export/EngineBlockDto.h"
+#include "QtRocket/file/rocksim/export/FinSetDto.h"
+#include "QtRocket/file/rocksim/export/InnerBodyTubeDto.h"
+#include "QtRocket/file/rocksim/export/MassObjectDto.h"
+#include "QtRocket/file/rocksim/export/ParachuteDto.h"
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/file/rocksim/export/RockSimXmlWriter.h"
+#include "QtRocket/file/rocksim/export/StreamerDto.h"
 #include "QtRocket/file/rocksim/export/TransitionDto.h"
+#include "QtRocket/file/rocksim/export/TubeCouplerDto.h"
 #include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/Bulkhead.h"
 #include "QtRocket/rocket/CenteringRing.h"
@@ -28,18 +38,6 @@
 
 namespace QtRocket
 {
-
-namespace
-{
-
-/// Whether @p component is a T (Java: instanceof).
-template <class T>
-[[nodiscard]] bool isInstanceOf(const RocketComponent& component)
-{
-    return dynamic_cast<const T*>(&component) != nullptr;
-}
-
-}  // namespace
 
 AbstractTransitionDto::AbstractTransitionDto(RockSimExportContext& context) : BasePartDto(context)
 {
@@ -68,11 +66,11 @@ AbstractTransitionDto::AbstractTransitionDto(Transition& nc, RockSimExportContex
 
 void AbstractTransitionDto::addChild(RocketComponent& child, RockSimExportContext& context)
 {
-    // Java's instanceof tests, in their order (AbstractTransitionDTO.java:93-121). The kinds
-    // that are not ported yet report their Java class.
-    if (isInstanceOf<InnerTube>(child))
+    context.warnOfSubcomponentOverride(child);
+    // Java's instanceof tests, in their order (AbstractTransitionDTO.java:93-121).
+    if (auto* const innerTube = dynamic_cast<InnerTube*>(&child))
     {
-        context.reportUnported("InnerTube");
+        InnerBodyTubeDto::attachTo(*innerTube, *this, context);
     }
     else if (auto* const bodyTube = dynamic_cast<BodyTube*>(&child))
     {
@@ -83,41 +81,54 @@ void AbstractTransitionDto::addChild(RocketComponent& child, RockSimExportContex
         AbstractTransitionDto::addAttachedPart(
             std::make_unique<TransitionDto>(*transition, context));
     }
-    else if (isInstanceOf<EngineBlock>(child))
+    else if (const auto* const engineBlock = dynamic_cast<const EngineBlock*>(&child))
     {
-        context.reportUnported("EngineBlock");
+        AbstractTransitionDto::addAttachedPart(
+            std::make_unique<EngineBlockDto>(*engineBlock, context));
     }
-    else if (isInstanceOf<TubeCoupler>(child))
+    else if (auto* const tubeCoupler = dynamic_cast<TubeCoupler*>(&child))
     {
-        context.reportUnported("TubeCoupler");
+        TubeCouplerDto::attachTo(*tubeCoupler, *this, context);
     }
-    else if (isInstanceOf<CenteringRing>(child))
+    else if (const auto* const centeringRing = dynamic_cast<const CenteringRing*>(&child))
     {
-        context.reportUnported("CenteringRing");
+        AbstractTransitionDto::addAttachedPart(
+            std::make_unique<CenteringRingDto>(*centeringRing, context));
     }
-    else if (isInstanceOf<Bulkhead>(child))
+    else if (const auto* const bulkhead = dynamic_cast<const Bulkhead*>(&child))
     {
-        context.reportUnported("Bulkhead");
+        AbstractTransitionDto::addAttachedPart(std::make_unique<BulkheadDto>(*bulkhead, context));
     }
-    else if (isInstanceOf<Parachute>(child))
+    else if (const auto* const parachute = dynamic_cast<const Parachute*>(&child))
     {
-        context.reportUnported("Parachute");
+        AbstractTransitionDto::addAttachedPart(std::make_unique<ParachuteDto>(*parachute, context));
     }
-    else if (isInstanceOf<Streamer>(child))
+    else if (const auto* const streamer = dynamic_cast<const Streamer*>(&child))
     {
-        context.reportUnported("Streamer");
+        AbstractTransitionDto::addAttachedPart(std::make_unique<StreamerDto>(*streamer, context));
     }
-    else if (isInstanceOf<MassObject>(child))
+    else if (const auto* const massObject = dynamic_cast<const MassObject*>(&child))
     {
-        context.reportUnported("MassObject");
+        AbstractTransitionDto::addAttachedPart(
+            std::make_unique<MassObjectDto>(*massObject, context));
     }
-    else if (isInstanceOf<FreeformFinSet>(child))
+    else if (const auto* const freeform = dynamic_cast<const FreeformFinSet*>(&child))
     {
-        context.reportUnported("FreeformFinSet");
+        AbstractTransitionDto::addAttachedPart(
+            std::make_unique<CustomFinSetDto>(*freeform, context));
     }
-    else if (isInstanceOf<FinSet>(child))
+    else if (const auto* const finSet = dynamic_cast<const FinSet*>(&child))
     {
-        context.reportUnported("FinSet");
+        AbstractTransitionDto::addAttachedPart(std::make_unique<FinSetDto>(*finSet, context));
+    }
+    else
+    {
+        // clang-format off
+        // OpenRocket bug (to be numbered): Rail buttons are left out of the RockSim export without a word
+        // clang-format on
+        // Fixed: Java's chain ends without an else. A transition admits no child of another
+        // kind, so this is a safety net.
+        context.warnings().add(RockSimExportContext::componentLeftOut(child.getName()));
     }
 }
 

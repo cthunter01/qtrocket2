@@ -26,9 +26,10 @@ class OpenRocketDocument;
 ///
 /// What is exported: a copy of the document's rocket that keeps the ids
 /// (Rocket::copyRocketWithOriginalId(); Java: copyWithOriginalID(), RockSimSaver.java:100), as
-/// making the data transfer objects changes the components (the later parts of the export split
-/// the pods and clusters), and the document's own simulations (RockSimSaver.java:110). The
-/// document is left as it was, and two exports of one document give the same text.
+/// making the data transfer objects changes the components (the children of a tube coupler are
+/// placed absolutely; the later parts of the export split the pods), and the document's own
+/// simulations (RockSimSaver.java:110). The document is left as it was, and two exports of one
+/// document give the same text.
 ///
 /// The design (toRocketDesignDTO(), RockSimSaver.java:125-157): the rocket's name; the rocket's
 /// direct stages, of which the first is RockSim's Stage3Parts (the top stage, even if it is the
@@ -64,11 +65,18 @@ class OpenRocketDocument;
 /// bug report dialog). An invariant broken while the design is read is still a BugError, which
 /// is not caught here.
 ///
-/// Not ported yet (the export is built part by part): the parts attached to the airframe, the
-/// pods and parallel stages, and the simulations. A design that holds one of them is refused
-/// with ErrorCode::UNSUPPORTED_FORMAT and RockSimExportContext::unportedKind() of the first kind
-/// met (the design's kinds in the order of the export, then "Simulation"); nothing is written
-/// and no warning is given.
+/// The parts attached to the airframe (the inner tubes and clusters, the rings and couplers, the
+/// launch lugs, the mass objects, the recovery devices and the fins) are their classes'
+/// (InnerBodyTubeDto, TubeCouplerDto, ...), with the fixes and the warnings those name: a
+/// component RockSim has no place for (a rail button) is left out with
+/// RockSimExportContext::componentLeftOut(), an override that covers subcomponents gives
+/// RockSimExportContext::subcomponentOverride() and a launch lug of several instances
+/// RockSimExportContext::launchLugInstances().
+///
+/// Not ported yet (the export is built part by part): the pods and parallel stages, and the
+/// simulations. A design that holds one of them is refused with ErrorCode::UNSUPPORTED_FORMAT
+/// and RockSimExportContext::unportedKind() of the first kind met (the design's kinds in the
+/// order of the export, then "Simulation"); nothing is written and no warning is given.
 ///
 /// Differences from Java:
 /// - The functions are static: Java's saver has no state.

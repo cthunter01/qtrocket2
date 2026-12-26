@@ -935,7 +935,8 @@ TEST(RockSimExportGoldenText, EveryChangeOfASimulationIsReportedAndNothingWithin
 /// The designs the export is ported for so far, in the manifest's order: those whose parts are
 /// all of the kinds RockSimSaver writes. A part of the export that ports more kinds adds its
 /// designs here; the others are refused (RockSimExportGoldenGaps).
-constexpr std::array<std::string_view, 1> kPortedDesigns{"synthetic-airframe"};
+constexpr std::array<std::string_view, 2> kPortedDesigns{"synthetic-airframe",
+                                                         "synthetic-attachments"};
 
 /// The cases of kPortedDesigns.
 [[nodiscard]] std::vector<RockSimExportDesignCase> portedDesignCases()
@@ -950,12 +951,23 @@ constexpr std::array<std::string_view, 1> kPortedDesigns{"synthetic-airframe"};
 }
 
 /// The warnings the export of the design @p input gives, in their order: the stage the
-/// airframe's file cannot hold, its fourth.
+/// airframe's file cannot hold, its fourth; and of the attachments, in the order of the design,
+/// the launch lug of two instances, the rail button and the body tube whose mass override covers
+/// its subcomponents.
 [[nodiscard]] std::vector<std::string> expectedExportWarnings(std::string_view input)
 {
     if (input == "synthetic-airframe")
     {
         return {QtRocket::RockSimExportContext::stageLeftOut("Fourth")};
+    }
+    if (input == "synthetic-attachments")
+    {
+        return {
+            QtRocket::RockSimExportContext::launchLugInstances("Two lugs", 2),
+            QtRocket::RockSimExportContext::componentLeftOut("Rail buttons"),
+            QtRocket::RockSimExportContext::subcomponentOverride(
+                "Tube with a covering mass override"),
+        };
     }
     return {};
 }
@@ -1070,8 +1082,8 @@ TEST(RockSimExportGoldenGaps, ThePortedDesignsAreDesignCases)
 }
 
 // Until the export is complete, every design that is not ported holds a kind the export refuses
-// (an attached part, a pod set, a parallel stage or a simulation): none of them is exported in
-// part, without a word. A design that is no longer refused belongs in kPortedDesigns.
+// (a pod set, a parallel stage or a simulation): none of them is exported in part, without a
+// word. A design that is no longer refused belongs in kPortedDesigns.
 TEST(RockSimExportGoldenGaps, EveryOtherDesignIsRefusedUntilItsPartsArePorted)
 {
     EXPECT_EQ(otherDesignsThatAreNotRefused(), std::vector<std::string>{});

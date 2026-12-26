@@ -58,7 +58,8 @@ class RocketComponent;
 /// - Java's branch for a part without any colour (Opacity 1.0, BasePartDTO.java:216-218) cannot
 ///   be reached, as the default colour is never null; it is not ported.
 /// - Only the setters and getters something uses exist: setCalcCG() (RockSimDocumentDTOTest's
-///   tree) and getSerialNumber().
+///   tree), getSerialNumber(), and for the classes of the parts, protected, the setters their
+///   Java constructors call and getXb().
 class BasePartDto
 {
 public:
@@ -88,6 +89,20 @@ protected:
 
     /// The name of the part's element (Java: the class's @XmlRootElement).
     [[nodiscard]] virtual std::string_view elementName() const noexcept = 0;
+
+    // Java's bean setters and getter that the constructors of the parts' classes call, each a
+    // field of the base part in RockSim's units.
+    void setKnownCG(double theKnownCG) noexcept { m_knownCG = theKnownCG; }
+    void setUseKnownCG(int theUseKnownCG) noexcept { m_useKnownCG = theUseKnownCG; }
+    void setCalcMass(double theCalcMass) noexcept { m_calcMass = theCalcMass; }
+    void setRadialLoc(double theRadialLoc) noexcept { m_radialLoc = theRadialLoc; }
+    void setRadialAngle(double theRadialAngle) noexcept { m_radialAngle = theRadialAngle; }
+    void setLocationMode(int theLocationMode) noexcept { m_locationMode = theLocationMode; }
+    void setLen(double theLen) noexcept { m_len = theLen; }
+    void setDensity(double theDensity) noexcept { m_density = theDensity; }
+    void setDensityType(int theDensityType) noexcept { m_densityType = theDensityType; }
+    void setMaterial(std::string_view theMaterial) { m_material = theMaterial; }
+    [[nodiscard]] double getXb() const noexcept { return m_xb; }
 
     /// Writes the part's fields into its open element: here the 21 of every part. A subclass
     /// writes its base's first, then its own.

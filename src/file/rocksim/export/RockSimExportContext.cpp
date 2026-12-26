@@ -78,6 +78,48 @@ std::string RockSimExportContext::stageLeftOut(std::string_view name)
         "The stage '{}' was left out of the RockSim file: the format holds three stages.", name);
 }
 
+std::string RockSimExportContext::componentLeftOut(std::string_view name)
+{
+    return std::format(
+        "The component '{}' was left out of the RockSim file: the format has no place for it "
+        "there.",
+        name);
+}
+
+std::string RockSimExportContext::subcomponentOverride(std::string_view name)
+{
+    return std::format(
+        "The override of '{}' covers its subcomponents, which the RockSim file "
+        "cannot say: they are exported with their own masses.",
+        name);
+}
+
+std::string RockSimExportContext::launchLugInstances(std::string_view name, int count)
+{
+    return std::format("The launch lug '{}' has {} instances; the RockSim file holds one.", name,
+                       count);
+}
+
+void RockSimExportContext::warnOfSubcomponentOverride(const RocketComponent& component)
+{
+    if (component.getChildCount() == 0)
+    {
+        return;
+    }
+    // clang-format off
+    // OpenRocket bug (to be numbered): An override that covers subcomponents is lost in the export
+    // clang-format on
+    // Fixed by the warning: the file holds the component's override and its subcomponents' own
+    // masses, as Java writes them.
+    const bool massCovers =
+        component.isMassOverridden() && component.isSubcomponentsOverriddenMass();
+    const bool cgCovers = component.isCGOverridden() && component.isSubcomponentsOverriddenCG();
+    if (massCovers || cgCovers)
+    {
+        m_warnings.add(subcomponentOverride(component.getName()));
+    }
+}
+
 void RockSimExportContext::reportUnported(std::string_view kind)
 {
     if (!m_firstUnported.has_value())

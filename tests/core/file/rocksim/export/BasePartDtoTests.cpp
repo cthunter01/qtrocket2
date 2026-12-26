@@ -2,8 +2,10 @@
 
 // The base part of the RockSim export, rule by rule (OpenRocket's BasePartDTO.java:121-219), on a
 // part of the tests' own (TestPartDto) for the components the export's first parts do not make
-// one of, and on the real ones where they can show the rule. OpenRocket's JUnit tests pin none of
-// this: the expectations are the Java source's.
+// one of, and on the real ones where they can show the rule; and the rule of QtRocket's warning
+// for an override that covers subcomponents (RockSimExportContext::warnOfSubcomponentOverride()),
+// which every chain of the export gives for the children it converts. OpenRocket's JUnit tests
+// pin none of this: the expectations are the Java source's.
 
 #include <memory>
 #include <optional>
@@ -19,6 +21,7 @@
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/CenteringRing.h"
+#include "QtRocket/rocket/EngineBlock.h"
 #include "QtRocket/rocket/Finish.h"
 #include "QtRocket/rocket/InnerTube.h"
 #include "QtRocket/rocket/LaunchLug.h"
@@ -36,6 +39,7 @@
 #include "QtRocket/rocket/TubeFinSet.h"
 #include "QtRocket/rocket/position/AxialMethod.h"
 #include "QtRocket/util/Color.h"
+#include "file/openrocket/HandlerTestSupport.h"
 #include "file/rocksim/export/RockSimExportTestSupport.h"
 
 namespace
@@ -539,6 +543,138 @@ TEST(BasePartDto, ABodyTubesElementStartsWithTheBasePartsFields)
     EXPECT_EQ(fields.front(), "KnownMass");
     // No appearance: no AbientColor, and the Color is the twentieth.
     EXPECT_EQ(fields.at(19), "Color");
+}
+
+// ============================================================================== an override that
+// covers the subcomponents
+
+/// The warnings the export's context gives for the inner tube of a body tube, a child with a
+/// child of its own (an engine block) when @p withAChild, after @p change changed it.
+template <class Change>
+[[nodiscard]] std::vector<std::string> overrideWarningsAfter(bool withAChild, Change change)
+{
+    BodyTube   tube(0.3, 0.0125, 0.001);
+    InnerTube& inner = tube.addChild(std::make_unique<InnerTube>());
+    inner.setName("Mount");
+    if (withAChild)
+    {
+        inner.addChild(std::make_unique<QtRocket::EngineBlock>());
+    }
+    change(inner);
+    RockSimExportContext context;
+    context.warnOfSubcomponentOverride(inner);
+    return QtRocket::Test::warningTexts(context.warnings());
+}
+
+// The warning's text.
+TEST(BasePartDto, TheWarningOfACoveringOverrideNamesTheComponent)
+{
+    EXPECT_EQ(RockSimExportContext::subcomponentOverride("Mount"),
+              "The override of 'Mount' covers its subcomponents, which the RockSim file cannot "
+              "say: they are exported with their own masses.");
+}
+
+// A mass override that covers the subcomponents: RockSim's part has a known mass of its own
+// alone, so the file holds the component's and its subcomponents' own masses, and the export
+// says so.
+TEST(BasePartDto, AMassOverrideThatCoversTheSubcomponentsGivesTheWarning)
+{
+    EXPECT_EQ(overrideWarningsAfter(true,
+                                    [](InnerTube& inner) {
+                                        inner.setOverrideMass(0.05);
+                                        inner.setMassOverridden(true);
+                                        inner.setSubcomponentsOverriddenMass(true);
+                                    }),
+              std::vector<std::string>{RockSimExportContext::subcomponentOverride("Mount")});
+}
+
+// So does a CG override that covers the subcomponents.
+TEST(BasePartDto, ACGOverrideThatCoversTheSubcomponentsGivesTheWarning)
+{
+    EXPECT_EQ(overrideWarningsAfter(true,
+                                    [](InnerTube& inner) {
+                                        inner.setOverrideCGX(0.02);
+                                        inner.setCGOverridden(true);
+                                        inner.setSubcomponentsOverriddenCG(true);
+                                    }),
+              std::vector<std::string>{RockSimExportContext::subcomponentOverride("Mount")});
+}
+
+// Both together give the one warning.
+TEST(BasePartDto, AMassAndACGOverrideThatCoverTheSubcomponentsGiveOneWarning)
+{
+    EXPECT_EQ(overrideWarningsAfter(true,
+                                    [](InnerTube& inner) {
+                                        inner.setOverrideMass(0.05);
+                                        inner.setMassOverridden(true);
+                                        inner.setSubcomponentsOverriddenMass(true);
+                                        inner.setOverrideCGX(0.02);
+                                        inner.setCGOverridden(true);
+                                        inner.setSubcomponentsOverriddenCG(true);
+                                    }),
+              std::vector<std::string>{RockSimExportContext::subcomponentOverride("Mount")});
+}
+
+// An override of the component alone is what RockSim's known mass and CG say: no warning. Nor
+// for a component that is to cover its subcomponents but is not overridden, nor for an override
+// of the drag coefficient, of which the file holds nothing.
+TEST(BasePartDto, AnOverrideThatCoversNoSubcomponentGivesNoWarning)
+{
+    EXPECT_EQ(overrideWarningsAfter(true, [](InnerTube&) { }), std::vector<std::string>{});
+    EXPECT_EQ(overrideWarningsAfter(true,
+                                    [](InnerTube& inner) {
+                                        inner.setOverrideMass(0.05);
+                                        inner.setMassOverridden(true);
+                                        inner.setOverrideCGX(0.02);
+                                        inner.setCGOverridden(true);
+                                    }),
+              std::vector<std::string>{});
+    EXPECT_EQ(overrideWarningsAfter(true,
+                                    [](InnerTube& inner) {
+                                        inner.setSubcomponentsOverriddenMass(true);
+                                        inner.setSubcomponentsOverriddenCG(true);
+                                    }),
+              std::vector<std::string>{});
+    EXPECT_EQ(overrideWarningsAfter(true,
+                                    [](InnerTube& inner) {
+                                        inner.setCDOverridden(true);
+                                        inner.setSubcomponentsOverriddenCD(true);
+                                    }),
+              std::vector<std::string>{});
+}
+
+// A component that holds nothing has no subcomponent to cover: no warning.
+TEST(BasePartDto, ACoveringOverrideOfAComponentWithoutAChildGivesNoWarning)
+{
+    EXPECT_EQ(overrideWarningsAfter(false,
+                                    [](InnerTube& inner) {
+                                        inner.setOverrideMass(0.05);
+                                        inner.setMassOverridden(true);
+                                        inner.setSubcomponentsOverriddenMass(true);
+                                        inner.setOverrideCGX(0.02);
+                                        inner.setCGOverridden(true);
+                                        inner.setSubcomponentsOverriddenCG(true);
+                                    }),
+              std::vector<std::string>{});
+}
+
+// The warning is given where a component's children are converted, once for each child that is
+// a component of the design: a base part made by itself gives none, so the tubes a cluster is
+// written as, which are made that way, give none of their own.
+TEST(BasePartDto, MakingABasePartGivesNoWarning)
+{
+    BodyTube   tube(0.3, 0.0125, 0.001);
+    InnerTube& inner = tube.addChild(std::make_unique<InnerTube>());
+    inner.addChild(std::make_unique<QtRocket::EngineBlock>());
+    inner.setOverrideMass(0.05);
+    inner.setMassOverridden(true);
+    inner.setSubcomponentsOverriddenMass(true);
+    RockSimExportContext context;
+    const TestPartDto    part(inner, context);
+    EXPECT_EQ(QtRocket::Test::warningTexts(context.warnings()), std::vector<std::string>{});
+    // The file's numbers are the component's own, as Java's: its override as the known mass.
+    EXPECT_EQ(rktElementText(rktTextOf(part), "KnownMass"), "50.0");
+    EXPECT_EQ(rktElementText(rktTextOf(part), "UseKnownCG"), "1");
 }
 
 }  // namespace
