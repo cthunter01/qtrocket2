@@ -23,6 +23,7 @@
 #include <vector>
 
 #include <gtest/gtest.h>
+#include <nlohmann/json_fwd.hpp>
 
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/print/PageSize.h"
@@ -127,6 +128,9 @@ struct PrintReportBox
     /// An icon's size in pixels (its bounds are 0.6 times it); 0 for the others.
     int pixelWidth{0};
     int pixelHeight{0};
+    /// A chart's index in its case's list of charts (the family monte-carlo-report, whose boxes
+    /// of the kind "chart" have the key "chart"); -1 for a box without one.
+    int chart{-1};
 };
 
 /// One page of a case.
@@ -339,6 +343,14 @@ struct PrintReportManifest
 /// component presets (loadSettledPrintDesign() of PrintTemplateDesigns.h), or for a case with
 /// examplePresets with the examples' presets.
 [[nodiscard]] Result<LoadedDocument> loadPrintReportDesign(const PrintReportCase& reportCase);
+
+/// The pages of the array @p pages of a file of the print goldens (a case's "pages" or
+/// "javaPages"; the family monte-carlo-report's files hold theirs in this family's form), each
+/// named @p what and its number in what goes into @p problems: a member that is missing or of
+/// another type.
+[[nodiscard]] std::vector<PrintReportPage> printReportPagesOf(const nlohmann::json&     pages,
+                                                              std::string_view          what,
+                                                              std::vector<std::string>& problems);
 
 /// The items a page of the family describes: a report's text for each text (PrintItem::
 /// reportText()), a stroke of one segment for each line, and a FIGURE, CHART or ICON for each

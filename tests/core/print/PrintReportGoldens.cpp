@@ -411,6 +411,10 @@ void readCaseKeys(const Fields& fields, PrintReportCase& reportCase)
         box.pixelWidth  = fields.integer("pixelWidth");
         box.pixelHeight = fields.integer("pixelHeight");
     }
+    if (box.kind == kChartBox && fields.has("chart"))
+    {
+        box.chart = fields.integer("chart");
+    }
     return box;
 }
 
@@ -1017,6 +1021,12 @@ Result<LoadedDocument> loadPrintReportDesign(const PrintReportCase& reportCase)
         .name = reportCase.name, .file = reportCase.name, .original = path, .resave = path};
     return loadSettledGoldenExample(design, ExampleSource::ORIGINAL,
                                     DesignFileEnvironment::Presets::EXAMPLES);
+}
+
+std::vector<PrintReportPage> printReportPagesOf(const nlohmann::json& pages, std::string_view what,
+                                                std::vector<std::string>& problems)
+{
+    return pagesOf(pages, what, problems);
 }
 
 std::vector<PrintItem> printReportItemsOf(const PrintReportPage& page)

@@ -19,8 +19,9 @@ databases) and never writes it: each family records OpenRocket's commit in a man
 Each family is a directory beside this README with its program (`component-analysis/ComponentAnalysisGoldens.java`,
 `optimizer/OptimizerGoldens.java`, `monte-carlo/MonteCarloGoldens.java`);
 `shared/` holds what every family uses: `AnalysisEnvironment` (OpenRocket set up as the goldens' harness sets it
-up) and `AnalysisJson` (the writer). Its sources are also compiled by `tools/openrocket-interchange`: a change there
-is followed by `tools/openrocket-interchange/generate.sh --check`.
+up) and `AnalysisJson` (the writer). Its sources are also compiled by `tools/openrocket-interchange`, and with those of
+`monte-carlo/` by `tools/openrocket-print` (its family monte-carlo-report): a change there is followed by
+`tools/openrocket-interchange/generate.sh --check` and `tools/openrocket-print/generate.sh --check monte-carlo-report`.
 
 ## How OpenRocket is run
 

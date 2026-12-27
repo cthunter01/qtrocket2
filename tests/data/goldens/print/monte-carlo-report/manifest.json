@@ -1,0 +1,209 @@
+{
+  "family": "monte-carlo-report",
+  "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf","buildVersion":"26.xx-SNAPSHOT-5f164fd0e","dirty":false},
+  "itext": "5.5.13.3",
+  "constants": {"chartPixelWidth":1400,"chartPixelHeight":820,"chartPairGapPixels":24,"chartMaximumWidth":520.0,"chartMaximumHeight":430.0,"pairMaximumHeight":680.0,"nearTie":1.0E-9},
+  "papers": [
+    {"name":"A1","width":1684.0,"height":2384.0},
+    {"name":"A2","width":1191.0,"height":1684.0},
+    {"name":"A3","width":842.0,"height":1191.0},
+    {"name":"A4","width":595.0,"height":842.0},
+    {"name":"A5","width":420.0,"height":595.0},
+    {"name":"ANSI_D","width":1584.0,"height":2448.0},
+    {"name":"ANSI_C","width":1224.0,"height":1584.0},
+    {"name":"TABLOID","width":792.0,"height":1224.0},
+    {"name":"LEGAL","width":612.0,"height":1008.0},
+    {"name":"LETTER","width":612.0,"height":792.0}
+  ],
+  "toolFixes": [
+    {
+      "switch": "mc-report-empty-table",
+      "bug": "OpenRocket bug (to be numbered): A table without a body row is not printed",
+      "source": "MonteCarloReport.java:123-140 (writeSimulationOverview) and :203-236 (addMetricSummary)",
+      "java": "The outcomes table of a result without a landing body and a flight branch, and the metrics table of a flight branch none of whose metrics has a value, hold their header row alone, and iText does not print a table that has no row but its header rows: the subheading 'Trajectory outcomes' and the heading 'Flight metrics - <branch>' stand over nothing.",
+      "qtrocket": "Such a table is printed with one row that says why it has no other.",
+      "rule": "The outcomes table of a result that has neither a landing body nor a flight branch gets one body cell over its 4 columns with the text 'No landing body or flight branch was observed.' (QtRocket's own); the metrics table of a branch without a metric that has a value gets one body cell over its 8 columns with the text of LandingDispersionResultsDlg.metrics.noMetric, 'No flight metric available'. A body cell: SMALL, no border, padding 3, aligned left.",
+      "cases": ["edge-all-failed","edge-empty-branch"]
+    },
+    {
+      "switch": "mc-report-locale",
+      "bug": "OpenRocket bug (to be numbered): The report's numbers follow the JVM's locale",
+      "source": "MonteCarloReport.java:49 (NUMBER_FORMAT)",
+      "java": "new DecimalFormat(\"0.###\") takes the decimal separator of the JVM's default locale: a report printed under a German locale holds '1,5 s' beside the units' own texts, which OpenRocket formats with a point.",
+      "qtrocket": "The report's numbers have a point as their decimal separator in every locale.",
+      "rule": "Every number of the report that Java formats with NUMBER_FORMAT is formatted with the pattern 0.### and Locale.ROOT's symbols (QtRocket's util/DecimalFormat, which has no locale). The generator runs in en_US, whose symbols are the same: the switch changes no case of the family.",
+      "cases": []
+    },
+    {
+      "switch": "mc-report-degrees",
+      "bug": "OpenRocket bug (to be numbered): Degrees are printed two ways in one report",
+      "source": "MonteCarloReport.java:302-304 (format) against :171, :177 and :185 (the bearings)",
+      "java": "format() puts a blank between a number and every unit's name, so that the spread of an angle is '5 \u00b0', while the bearings of the same report are written as the number with '\u00b0' right after it, '5\u00b0', as OpenRocket's degree unit itself prints (Unit.hasSpace() is false for it).",
+      "qtrocket": "A number and its unit are separated as the unit says: degrees follow their number without a blank everywhere in the report.",
+      "rule": "format(value, unit) is the number, then, unless the unit's name is blank, a blank where Unit.hasSpace() is true and the unit's name: '5\u00b0', '1.25 m/s'.",
+      "cases": ["junit-a4","simple-default-spreads","simple-mixed-distributions","two-stage-high-power","dual-parachute-deployment","edge-two-entries","edge-one-landing","edge-every-spread"]
+    }
+  ],
+  "kept": [
+    {
+      "case": "junit-a4",
+      "kept": "A metric without a unit is labelled with empty parentheses: the maximum Mach number's unit has the name U+200B, a zero width space, which is not printed: 'Maximum Mach number ()'."
+    }
+  ],
+  "cases": [
+    {
+      "name": "junit-a4",
+      "kind": "junit",
+      "about": "The scenario of OpenRocket's MonteCarloReportTest: TestRockets.makeEstesAlphaIII(), the simulation 'Report simulation' of the configuration TEST_FCID_0, 2 runs with the seed 1234 and a uniform wind direction uncertainty of 5 degrees, flown at the stable options (a time step of 0.01 s, no turbulence)",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "junit-a4.json",
+      "pages": 10
+    },
+    {
+      "name": "simple-default-spreads",
+      "kind": "monte-carlo",
+      "about": "A simple model rocket: 20 runs of the 13 parameters at the dialog's default spreads, all normal",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "simple-default-spreads.json",
+      "pages": 10
+    },
+    {
+      "name": "simple-mixed-distributions",
+      "kind": "monte-carlo",
+      "about": "A simple model rocket: 20 runs of the 13 parameters at the default spreads, uniform and log-normal where OpenRocket allows them",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "simple-mixed-distributions.json",
+      "pages": 10
+    },
+    {
+      "name": "two-stage-high-power",
+      "kind": "monte-carlo",
+      "about": "Two stage high power rocket: 10 runs of the 13 parameters at the default spreads, two landing bodies",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "two-stage-high-power.json",
+      "pages": 19
+    },
+    {
+      "name": "dual-parachute-deployment",
+      "kind": "monte-carlo",
+      "about": "Dual parachute deployment: 10 runs of the 13 parameters at the default spreads, a drogue and a main parachute",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "dual-parachute-deployment.json",
+      "pages": 10
+    },
+    {
+      "name": "edge-no-results",
+      "kind": "hand-made",
+      "about": "No entry and no omitted simulation: the title and the paragraph that says so.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 0,
+      "omitted": 0,
+      "file": "edge-no-results.json",
+      "pages": 1
+    },
+    {
+      "name": "edge-omitted",
+      "kind": "hand-made",
+      "about": "No entry and two omitted simulations: their heading and paragraph come before the paragraph that says there are no results.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 0,
+      "omitted": 2,
+      "file": "edge-omitted.json",
+      "pages": 1
+    },
+    {
+      "name": "edge-two-entries",
+      "kind": "hand-made",
+      "about": "Two entries and an omitted simulation: the second entry starts a page; the first has a runtime of 1.5 s and a branch with two metrics, the second two landing bodies and two branches, a negative seed and a configuration with a name of its own.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 2,
+      "omitted": 1,
+      "file": "edge-two-entries.json",
+      "pages": 14
+    },
+    {
+      "name": "edge-all-failed",
+      "kind": "hand-made",
+      "about": "Every trajectory failed, the nominal one too: no landing body and no flight branch, so the outcomes table has its header row alone (QtRocket's fix: one cell that says so), and no landing or metrics section follows.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-all-failed.json",
+      "pages": 1
+    },
+    {
+      "name": "edge-one-landing",
+      "kind": "hand-made",
+      "about": "One landing point of two runs: its statistics are of one point (the radii and the ellipses are 0), and every metric has one value (a standard deviation of 0).",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-one-landing.json",
+      "pages": 10
+    },
+    {
+      "name": "edge-empty-branch",
+      "kind": "hand-made",
+      "about": "A landing body without a landing point (its section is the paragraph that says so, without a table or a chart) and a flight branch without a metric value (its metrics table has its header row alone; QtRocket's fix: one cell that says so), after a body and a branch that have theirs.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-empty-branch.json",
+      "pages": 6
+    },
+    {
+      "name": "edge-no-nominal",
+      "kind": "hand-made",
+      "about": "The nominal trajectory failed: the nominal range, the nominal bearing and every metric's nominal value are '-'.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-no-nominal.json",
+      "pages": 10
+    },
+    {
+      "name": "edge-every-spread",
+      "kind": "hand-made",
+      "about": "An uncertainty of each of the 13 parameters, in the three distributions: every spread's unit (a percentage, the wind speed's, the angle's, the motor dimensions', the short time's). The spreads of the three angles are where OpenRocket writes '7.5 \u00b0' and QtRocket '7.5\u00b0'. Its branch has the landing velocity alone.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-every-spread.json",
+      "pages": 4
+    },
+    {
+      "name": "edge-no-uncertainties",
+      "kind": "hand-made",
+      "about": "No uncertainty: the uncertainties table's one cell that says so; every run is the nominal trajectory (a landing cloud of one point, a metric of one value).",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-no-uncertainties.json",
+      "pages": 4
+    }
+  ]
+}

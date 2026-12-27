@@ -1,0 +1,405 @@
+{
+  "case": "edge-empty-branch",
+  "kind": "hand-made",
+  "about": "A landing body without a landing point (its section is the paragraph that says so, without a table or a chart) and a flight branch without a metric value (its metrics table has its header row alone; QtRocket's fix: one cell that says so), after a body and a branch that have theirs.",
+  "paper": "A4",
+  "orientation": "PORTRAIT",
+  "pageSize": {"width":595.0,"height":842.0,"rotation":0},
+  "fixes": ["mc-report-empty-table"],
+  "omitted": [],
+  "entries": [
+    {
+      "simulation": "Booster lost",
+      "configuration": "[A8-0]",
+      "elapsedMillis": 800,
+      "result": {
+        "schema": "monte-carlo",
+        "schemaVersion": 1,
+        "case": "edge-empty-branch",
+        "description": "A landing body without a landing point (its section is the paragraph that says so, without a table or a chart) and a flight branch without a metric value (its metrics table has its header row alone; QtRocket's fix: one cell that says so), after a body and a branch that have theirs.",
+        "input": "",
+        "example": "",
+        "simulation": {"index":0,"name":"Booster lost"},
+        "flightOptions": {"timeStep":0.05,"windModel":"AVERAGE","windAverage":2.0,"windDirection":1.5707963267948966,"windStandardDeviation":0.2,"windLevels":1},
+        "settings": {"runCount":2,"seed":5150,"threadCount":1,"uncertainties":[["RECOVERY_DRAG","LOG_NORMAL",0.15]]},
+        "nominal": {
+          "run": 0,
+          "simulationSeed": 159650,
+          "variations": [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+          "failure": null,
+          "maximumAltitude": 634.2281,
+          "flightTime": "NaN",
+          "landingPoints": [["hand-made-sustainer",0,"Sustainer",44.1273,71.8164],["hand-made-booster",1,"Booster",6.2218,9.4173]],
+          "bodyFailures": [],
+          "branches": [["hand-made-sustainer",0,"Sustainer",[634.2281,null,null,null,null,null,null],null],["hand-made-booster",1,"Booster",[121.4417,null,null,null,null,null,null],null]]
+        },
+        "runs": [
+          {
+            "run": 1,
+            "simulationSeed": 159651,
+            "variations": [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.028335065338127404,0.0],
+            "failure": null,
+            "maximumAltitude": 628.9174,
+            "flightTime": "NaN",
+            "landingPoints": [["hand-made-sustainer",0,"Sustainer",39.8426,77.2291]],
+            "bodyFailures": [["hand-made-booster",1,"Booster","Simulation aborted: the recovery device was deployed at too high a speed"]],
+            "branches": [
+              ["hand-made-sustainer",0,"Sustainer",[628.9174,null,null,null,null,null,null],null],
+              ["hand-made-booster",1,"Booster",[null,null,null,null,null,null,null],"Simulation aborted: the recovery device was deployed at too high a speed"]
+            ]
+          },
+          {
+            "run": 2,
+            "simulationSeed": 159652,
+            "variations": [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.08635643460547461,0.0],
+            "failure": null,
+            "maximumAltitude": 641.7326,
+            "flightTime": "NaN",
+            "landingPoints": [["hand-made-sustainer",0,"Sustainer",48.3317,66.4182]],
+            "bodyFailures": [["hand-made-booster",1,"Booster","Simulation aborted: the recovery device was deployed at too high a speed"]],
+            "branches": [
+              ["hand-made-sustainer",0,"Sustainer",[641.7326,null,null,null,null,null,null],null],
+              ["hand-made-booster",1,"Booster",[null,null,null,null,null,null,null],"Simulation aborted: the recovery device was deployed at too high a speed"]
+            ]
+          }
+        ],
+        "landingBodies": [["hand-made-sustainer",0,"Sustainer",2,0],["hand-made-booster",1,"Booster",0,2]],
+        "flightBranches": [["hand-made-sustainer",0,"Sustainer"],["hand-made-booster",1,"Booster"]],
+        "dispersion": [
+          {
+            "bodyId": "hand-made-sustainer",
+            "sampleCount": 2,
+            "meanEast": 44.087149999999994,
+            "meanNorth": 71.82365,
+            "covarianceEastEast": 36.03240940500001,
+            "covarianceNorthNorth": 58.43777940500004,
+            "covarianceEastNorth": -45.88740559500002,
+            "meanRangeFromPad": 84.27522467751123,
+            "meanBearing": 0.5505229519672907,
+            "majorAxisBearing": 2.4759196577749663,
+            "containmentRadii": [[0.5,6.87277923441456],[0.9,6.872779234414565],[0.95,6.872779234414565]],
+            "ellipses": [
+              [1.0,44.087149999999994,71.82365,9.719577604505252,8.429369702178807E-8,-0.9051233309800697],
+              [2.0,44.087149999999994,71.82365,19.439155209010504,1.6858739404357614E-7,-0.9051233309800697],
+              [3.0,44.087149999999994,71.82365,29.158732813515755,2.528810910653642E-7,-0.9051233309800697]
+            ]
+          }
+        ],
+        "metrics": [
+          ["hand-made-sustainer","APOGEE_ALTITUDE",2,0,628.9174,641.7326,635.325,635.325,9.061714822261846,[[0.05,628.9174],[0.95,641.7326]]],
+          ["hand-made-sustainer","MAXIMUM_VELOCITY",0,2],
+          ["hand-made-sustainer","MAXIMUM_MACH",0,2],
+          ["hand-made-sustainer","MAXIMUM_ACCELERATION",0,2],
+          ["hand-made-sustainer","TIME_TO_APOGEE",0,2],
+          ["hand-made-sustainer","FLIGHT_TIME",0,2],
+          ["hand-made-sustainer","LANDING_VELOCITY",0,2],
+          ["hand-made-booster","APOGEE_ALTITUDE",0,2],
+          ["hand-made-booster","MAXIMUM_VELOCITY",0,2],
+          ["hand-made-booster","MAXIMUM_MACH",0,2],
+          ["hand-made-booster","MAXIMUM_ACCELERATION",0,2],
+          ["hand-made-booster","TIME_TO_APOGEE",0,2],
+          ["hand-made-booster","FLIGHT_TIME",0,2],
+          ["hand-made-booster","LANDING_VELOCITY",0,2]
+        ],
+        "csv": "\"analysis_seed\",\"configured_run_count\",\"uncertainty_settings_si\",\"run\",\"simulation_seed\",\"status\",\"failure_message\",\"branch_id\",\"branch_index\",\"branch_name\",\"east_m\",\"north_m\",\"range_from_pad_m\",\"apogee_altitude_m\",\"maximum_velocity_m_per_s\",\"maximum_mach_coefficient\",\"maximum_acceleration_m_per_s2\",\"time_to_apogee_s\",\"flight_time_s\",\"landing_velocity_m_per_s\",\"wind_speed_delta_m_per_s\",\"wind_direction_delta_rad\",\"air_density_delta_relative\",\"launch_guide_angle_delta_rad\",\"launch_guide_direction_delta_rad\",\"total_mass_delta_relative\",\"cg_axial_delta_m\",\"axial_drag_delta_relative\",\"normal_force_delta_relative\",\"thrust_delta_relative\",\"ignition_delay_delta_s\",\"recovery_drag_delta_relative\",\"deployment_delay_delta_s\"\n\"5150\",\"2\",\"RECOVERY_DRAG:LOG_NORMAL:0.15\",\"0\",\"159650\",\"nominal\",\"\",\"hand-made-sustainer\",\"0\",\"Sustainer\",\"44.1273\",\"71.8164\",\"84.29005821714682\",\"634.2281\",\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\"\n\"5150\",\"2\",\"RECOVERY_DRAG:LOG_NORMAL:0.15\",\"0\",\"159650\",\"nominal\",\"\",\"hand-made-booster\",\"1\",\"Booster\",\"6.2218\",\"9.4173\",\"11.286998473021956\",\"121.4417\",\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\"\n\"5150\",\"2\",\"RECOVERY_DRAG:LOG_NORMAL:0.15\",\"1\",\"159651\",\"success\",\"\",\"hand-made-sustainer\",\"0\",\"Sustainer\",\"39.8426\",\"77.2291\",\"86.90090138525606\",\"628.9174\",\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.028335065338127404\",\"0.0\"\n\"5150\",\"2\",\"RECOVERY_DRAG:LOG_NORMAL:0.15\",\"1\",\"159651\",\"failed\",\"Simulation aborted: the recovery device was deployed at too high a speed\",\"hand-made-booster\",\"1\",\"Booster\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.028335065338127404\",\"0.0\"\n\"5150\",\"2\",\"RECOVERY_DRAG:LOG_NORMAL:0.15\",\"2\",\"159652\",\"success\",\"\",\"hand-made-sustainer\",\"0\",\"Sustainer\",\"48.3317\",\"66.4182\",\"82.14213605775053\",\"641.7326\",\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.08635643460547461\",\"0.0\"\n\"5150\",\"2\",\"RECOVERY_DRAG:LOG_NORMAL:0.15\",\"2\",\"159652\",\"failed\",\"Simulation aborted: the recovery device was deployed at too high a speed\",\"hand-made-booster\",\"1\",\"Booster\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.08635643460547461\",\"0.0\"\n"
+      }
+    }
+  ],
+  "charts": [
+    {"kind":"LANDING","entry":0,"body":"hand-made-sustainer"},
+    {"kind":"HISTOGRAM","entry":0,"branch":"hand-made-sustainer","metric":"APOGEE_ALTITUDE"},
+    {"kind":"BOX_PLOT","entry":0,"branch":"hand-made-sustainer","metric":"APOGEE_ALTITUDE"}
+  ],
+  "pages": [
+    {
+      "texts": [
+        {"text":"Monte Carlo analysis report","x":36.0,"y":54.0,"width":170.712,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Booster lost","x":36.0,"y":88.0,"width":72.876,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Input uncertainties","x":36.0,"y":169.5,"width":87.678,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"Trajectory outcomes","x":36.0,"y":233.0,"width":93.816,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"Flight","x":39.0,"y":111.0,"width":27.144,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"configuration","x":39.0,"y":120.0,"width":61.371,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"[A8-0]","x":128.66,"y":108.0,"width":18.666,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Seed","x":300.5,"y":111.0,"width":22.563,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"5150","x":390.16,"y":108.0,"width":15.264,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Dispersed runs","x":39.0,"y":135.0,"width":69.138,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"2","x":128.66,"y":132.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Analysis runtime","x":300.5,"y":135.0,"width":76.788,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"0.8 s","x":390.16,"y":132.0,"width":14.514,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Parameter","x":145.47,"y":186.5,"width":32.106,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Distribution","x":342.02,"y":186.5,"width":36.486,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Spread","x":485.35,"y":186.5,"width":21.78,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Recovery drag area","x":39.0,"y":198.5,"width":59.706,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Log-normal (1\u03c3 of log)","x":290.04,"y":198.5,"width":68.472,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"15%","x":436.48,"y":198.5,"width":13.332,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Flight branch or landing body","x":106.7,"y":250.0,"width":91.044,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Valid","x":309.08,"y":250.0,"width":15.576,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Failed or missing","x":387.42,"y":250.0,"width":52.608,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Total","x":502.82,"y":250.0,"width":15.504,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Sustainer - landing","x":39.0,"y":262.0,"width":57.864,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":271.44,"y":262.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"0","x":368.3,"y":262.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":465.15,"y":262.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Booster - landing","x":39.0,"y":274.0,"width":52.164,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"0","x":271.44,"y":274.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":368.3,"y":274.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":465.15,"y":274.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Sustainer - flight metrics","x":39.0,"y":286.0,"width":75.972,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":271.44,"y":286.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"0","x":368.3,"y":286.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":465.15,"y":286.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Booster - flight metrics","x":39.0,"y":298.0,"width":70.272,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"0","x":271.44,"y":298.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":368.3,"y":298.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":465.15,"y":298.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [
+        {"x1":36.0,"y1":189.5,"x2":287.04,"y2":189.5,"width":0.5},
+        {"x1":287.04,"y1":189.5,"x2":433.48,"y2":189.5,"width":0.5},
+        {"x1":433.48,"y1":189.5,"x2":559.0,"y2":189.5,"width":0.5},
+        {"x1":36.0,"y1":253.0,"x2":268.44,"y2":253.0,"width":0.5},
+        {"x1":268.44,"y1":253.0,"x2":365.3,"y2":253.0,"width":0.5},
+        {"x1":365.3,"y1":253.0,"x2":462.15,"y2":253.0,"width":0.5},
+        {"x1":462.15,"y1":253.0,"x2":559.0,"y2":253.0,"width":0.5}
+      ],
+      "boxes": []
+    },
+    {
+      "texts": [
+        {"text":"Landing dispersion - Sustainer","x":36.0,"y":54.0,"width":186.78,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Valid landing runs","x":39.0,"y":77.0,"width":83.799,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"2 / 2","x":169.75,"y":74.0,"width":13.452,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Mean range from launch","x":300.5,"y":77.0,"width":113.031,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"pad","x":300.5,"y":86.0,"width":16.884,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"84.275 m","x":431.25,"y":74.0,"width":28.572,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"R50","x":39.0,"y":101.0,"width":18.216,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"6.873 m","x":169.75,"y":98.0,"width":24.756,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"R90","x":300.5,"y":101.0,"width":18.216,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"6.873 m","x":431.25,"y":98.0,"width":24.756,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"R95","x":39.0,"y":116.0,"width":18.216,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"6.873 m","x":169.75,"y":113.0,"width":24.756,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Mean bearing","x":300.5,"y":116.0,"width":63.711,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"31.543\u00b0","x":431.25,"y":113.0,"width":23.982,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Nominal range from","x":39.0,"y":131.0,"width":92.556,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"launch pad","x":39.0,"y":140.0,"width":50.4,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"84.29 m","x":169.75,"y":128.0,"width":24.756,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Nominal bearing","x":300.5,"y":131.0,"width":76.752,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"31.568\u00b0","x":431.25,"y":128.0,"width":23.982,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"1\u03c3 ellipse (major \u00d7 minor)","x":39.0,"y":155.0,"width":120.78,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"19.439 m \u00d7 0 m","x":169.75,"y":152.0,"width":48.804,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2\u03c3 ellipse (major \u00d7 minor)","x":300.5,"y":155.0,"width":120.78,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"38.878 m \u00d7 0 m","x":431.25,"y":152.0,"width":48.804,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"3\u03c3 ellipse (major \u00d7 minor)","x":39.0,"y":170.0,"width":120.78,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"58.317 m \u00d7 0 m","x":169.75,"y":167.0,"width":48.804,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Major-axis bearing","x":300.5,"y":170.0,"width":86.058,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"141.86\u00b0","x":431.25,"y":167.0,"width":23.982,"size":6.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [],
+      "boxes": [{"kind":"chart","x":37.5,"y":192.0,"width":520.0,"height":304.57142857142856,"chart":0}]
+    },
+    {
+      "texts": [
+        {"text":"Landing dispersion - Booster","x":36.0,"y":54.0,"width":175.38,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"No dispersed run produced a landing for this body.","x":36.0,"y":73.5,"width":233.883,"size":9.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [],
+      "boxes": []
+    },
+    {
+      "texts": [
+        {"text":"Flight metrics - Sustainer","x":36.0,"y":54.0,"width":155.82,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Metric","x":88.42,"y":74.0,"width":20.232,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Nominal","x":176.58,"y":74.0,"width":25.818,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Mean","x":237.77,"y":74.0,"width":17.124,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Median","x":291.75,"y":74.0,"width":22.878,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Std. dev.","x":346.62,"y":74.0,"width":26.832,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"P5","x":412.96,"y":74.0,"width":7.848,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"P95","x":467.9,"y":74.0,"width":11.664,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Valid runs","x":515.0,"y":74.0,"width":31.152,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Apogee (m)","x":39.0,"y":86.0,"width":34.986,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"634.228","x":164.07,"y":86.0,"width":24.798,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"635.325","x":220.91,"y":86.0,"width":24.798,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"635.325","x":277.76,"y":86.0,"width":24.798,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"9.062","x":334.61,"y":86.0,"width":17.166,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"628.917","x":391.46,"y":86.0,"width":24.798,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"641.733","x":448.3,"y":86.0,"width":24.798,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2 / 2","x":505.15,"y":86.0,"width":13.452,"size":6.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [
+        {"x1":36.0,"y1":77.0,"x2":161.07,"y2":77.0,"width":0.5},
+        {"x1":161.07,"y1":77.0,"x2":217.91,"y2":77.0,"width":0.5},
+        {"x1":217.91,"y1":77.0,"x2":274.76,"y2":77.0,"width":0.5},
+        {"x1":274.76,"y1":77.0,"x2":331.61,"y2":77.0,"width":0.5},
+        {"x1":331.61,"y1":77.0,"x2":388.46,"y2":77.0,"width":0.5},
+        {"x1":388.46,"y1":77.0,"x2":445.3,"y2":77.0,"width":0.5},
+        {"x1":445.3,"y1":77.0,"x2":502.15,"y2":77.0,"width":0.5},
+        {"x1":502.15,"y1":77.0,"x2":559.0,"y2":77.0,"width":0.5}
+      ],
+      "boxes": []
+    },
+    {
+      "texts": [],
+      "lines": [],
+      "boxes": [{"kind":"chart","x":37.5,"y":45.0,"width":520.0,"height":304.57142857142856,"chart":1},{"kind":"chart","x":37.5,"y":358.4857142857143,"width":520.0,"height":304.57142857142856,"chart":2}]
+    },
+    {
+      "texts": [
+        {"text":"Flight metrics - Booster","x":36.0,"y":54.0,"width":144.42,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Metric","x":88.42,"y":74.0,"width":20.232,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Nominal","x":176.58,"y":74.0,"width":25.818,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Mean","x":237.77,"y":74.0,"width":17.124,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Median","x":291.75,"y":74.0,"width":22.878,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Std. dev.","x":346.62,"y":74.0,"width":26.832,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"P5","x":412.96,"y":74.0,"width":7.848,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"P95","x":467.9,"y":74.0,"width":11.664,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Valid runs","x":515.0,"y":74.0,"width":31.152,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"No flight metric available","x":39.0,"y":86.0,"width":77.748,"size":6.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [
+        {"x1":36.0,"y1":77.0,"x2":161.07,"y2":77.0,"width":0.5},
+        {"x1":161.07,"y1":77.0,"x2":217.91,"y2":77.0,"width":0.5},
+        {"x1":217.91,"y1":77.0,"x2":274.76,"y2":77.0,"width":0.5},
+        {"x1":274.76,"y1":77.0,"x2":331.61,"y2":77.0,"width":0.5},
+        {"x1":331.61,"y1":77.0,"x2":388.46,"y2":77.0,"width":0.5},
+        {"x1":388.46,"y1":77.0,"x2":445.3,"y2":77.0,"width":0.5},
+        {"x1":445.3,"y1":77.0,"x2":502.15,"y2":77.0,"width":0.5},
+        {"x1":502.15,"y1":77.0,"x2":559.0,"y2":77.0,"width":0.5}
+      ],
+      "boxes": []
+    }
+  ],
+  "javaPages": [
+    {
+      "texts": [
+        {"text":"Monte Carlo analysis report","x":36.0,"y":54.0,"width":170.712,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Booster lost","x":36.0,"y":88.0,"width":72.876,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Input uncertainties","x":36.0,"y":169.5,"width":87.678,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"Trajectory outcomes","x":36.0,"y":233.0,"width":93.816,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"Flight","x":39.0,"y":111.0,"width":27.144,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"configuration","x":39.0,"y":120.0,"width":61.371,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"[A8-0]","x":128.66,"y":108.0,"width":18.666,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Seed","x":300.5,"y":111.0,"width":22.563,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"5150","x":390.16,"y":108.0,"width":15.264,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Dispersed runs","x":39.0,"y":135.0,"width":69.138,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"2","x":128.66,"y":132.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Analysis runtime","x":300.5,"y":135.0,"width":76.788,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"0.8 s","x":390.16,"y":132.0,"width":14.514,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Parameter","x":145.47,"y":186.5,"width":32.106,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Distribution","x":342.02,"y":186.5,"width":36.486,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Spread","x":485.35,"y":186.5,"width":21.78,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Recovery drag area","x":39.0,"y":198.5,"width":59.706,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Log-normal (1\u03c3 of log)","x":290.04,"y":198.5,"width":68.472,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"15%","x":436.48,"y":198.5,"width":13.332,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Flight branch or landing body","x":106.7,"y":250.0,"width":91.044,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Valid","x":309.08,"y":250.0,"width":15.576,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Failed or missing","x":387.42,"y":250.0,"width":52.608,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Total","x":502.82,"y":250.0,"width":15.504,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Sustainer - landing","x":39.0,"y":262.0,"width":57.864,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":271.44,"y":262.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"0","x":368.3,"y":262.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":465.15,"y":262.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Booster - landing","x":39.0,"y":274.0,"width":52.164,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"0","x":271.44,"y":274.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":368.3,"y":274.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":465.15,"y":274.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Sustainer - flight metrics","x":39.0,"y":286.0,"width":75.972,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":271.44,"y":286.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"0","x":368.3,"y":286.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":465.15,"y":286.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Booster - flight metrics","x":39.0,"y":298.0,"width":70.272,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"0","x":271.44,"y":298.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":368.3,"y":298.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2","x":465.15,"y":298.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [
+        {"x1":36.0,"y1":189.5,"x2":287.04,"y2":189.5,"width":0.5},
+        {"x1":287.04,"y1":189.5,"x2":433.48,"y2":189.5,"width":0.5},
+        {"x1":433.48,"y1":189.5,"x2":559.0,"y2":189.5,"width":0.5},
+        {"x1":36.0,"y1":253.0,"x2":268.44,"y2":253.0,"width":0.5},
+        {"x1":268.44,"y1":253.0,"x2":365.3,"y2":253.0,"width":0.5},
+        {"x1":365.3,"y1":253.0,"x2":462.15,"y2":253.0,"width":0.5},
+        {"x1":462.15,"y1":253.0,"x2":559.0,"y2":253.0,"width":0.5}
+      ],
+      "boxes": []
+    },
+    {
+      "texts": [
+        {"text":"Landing dispersion - Sustainer","x":36.0,"y":54.0,"width":186.78,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Valid landing runs","x":39.0,"y":77.0,"width":83.799,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"2 / 2","x":169.75,"y":74.0,"width":13.452,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Mean range from launch","x":300.5,"y":77.0,"width":113.031,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"pad","x":300.5,"y":86.0,"width":16.884,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"84.275 m","x":431.25,"y":74.0,"width":28.572,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"R50","x":39.0,"y":101.0,"width":18.216,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"6.873 m","x":169.75,"y":98.0,"width":24.756,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"R90","x":300.5,"y":101.0,"width":18.216,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"6.873 m","x":431.25,"y":98.0,"width":24.756,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"R95","x":39.0,"y":116.0,"width":18.216,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"6.873 m","x":169.75,"y":113.0,"width":24.756,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Mean bearing","x":300.5,"y":116.0,"width":63.711,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"31.543\u00b0","x":431.25,"y":113.0,"width":23.982,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Nominal range from","x":39.0,"y":131.0,"width":92.556,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"launch pad","x":39.0,"y":140.0,"width":50.4,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"84.29 m","x":169.75,"y":128.0,"width":24.756,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Nominal bearing","x":300.5,"y":131.0,"width":76.752,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"31.568\u00b0","x":431.25,"y":128.0,"width":23.982,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"1\u03c3 ellipse (major \u00d7 minor)","x":39.0,"y":155.0,"width":120.78,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"19.439 m \u00d7 0 m","x":169.75,"y":152.0,"width":48.804,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2\u03c3 ellipse (major \u00d7 minor)","x":300.5,"y":155.0,"width":120.78,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"38.878 m \u00d7 0 m","x":431.25,"y":152.0,"width":48.804,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"3\u03c3 ellipse (major \u00d7 minor)","x":39.0,"y":170.0,"width":120.78,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"58.317 m \u00d7 0 m","x":169.75,"y":167.0,"width":48.804,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Major-axis bearing","x":300.5,"y":170.0,"width":86.058,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"141.86\u00b0","x":431.25,"y":167.0,"width":23.982,"size":6.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [],
+      "boxes": [{"kind":"chart","x":37.5,"y":192.0,"width":520.0,"height":304.57142857142856,"chart":0}]
+    },
+    {
+      "texts": [
+        {"text":"Landing dispersion - Booster","x":36.0,"y":54.0,"width":175.38,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"No dispersed run produced a landing for this body.","x":36.0,"y":73.5,"width":233.883,"size":9.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [],
+      "boxes": []
+    },
+    {
+      "texts": [
+        {"text":"Flight metrics - Sustainer","x":36.0,"y":54.0,"width":155.82,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Metric","x":88.42,"y":74.0,"width":20.232,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Nominal","x":176.58,"y":74.0,"width":25.818,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Mean","x":237.77,"y":74.0,"width":17.124,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Median","x":291.75,"y":74.0,"width":22.878,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Std. dev.","x":346.62,"y":74.0,"width":26.832,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"P5","x":412.96,"y":74.0,"width":7.848,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"P95","x":467.9,"y":74.0,"width":11.664,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Valid runs","x":515.0,"y":74.0,"width":31.152,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Apogee (m)","x":39.0,"y":86.0,"width":34.986,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"634.228","x":164.07,"y":86.0,"width":24.798,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"635.325","x":220.91,"y":86.0,"width":24.798,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"635.325","x":277.76,"y":86.0,"width":24.798,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"9.062","x":334.61,"y":86.0,"width":17.166,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"628.917","x":391.46,"y":86.0,"width":24.798,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"641.733","x":448.3,"y":86.0,"width":24.798,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2 / 2","x":505.15,"y":86.0,"width":13.452,"size":6.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [
+        {"x1":36.0,"y1":77.0,"x2":161.07,"y2":77.0,"width":0.5},
+        {"x1":161.07,"y1":77.0,"x2":217.91,"y2":77.0,"width":0.5},
+        {"x1":217.91,"y1":77.0,"x2":274.76,"y2":77.0,"width":0.5},
+        {"x1":274.76,"y1":77.0,"x2":331.61,"y2":77.0,"width":0.5},
+        {"x1":331.61,"y1":77.0,"x2":388.46,"y2":77.0,"width":0.5},
+        {"x1":388.46,"y1":77.0,"x2":445.3,"y2":77.0,"width":0.5},
+        {"x1":445.3,"y1":77.0,"x2":502.15,"y2":77.0,"width":0.5},
+        {"x1":502.15,"y1":77.0,"x2":559.0,"y2":77.0,"width":0.5}
+      ],
+      "boxes": []
+    },
+    {
+      "texts": [],
+      "lines": [],
+      "boxes": [{"kind":"chart","x":37.5,"y":45.0,"width":520.0,"height":304.57142857142856,"chart":1},{"kind":"chart","x":37.5,"y":358.4857142857143,"width":520.0,"height":304.57142857142856,"chart":2}]
+    },
+    {"texts":[{"text":"Flight metrics - Booster","x":36.0,"y":54.0,"width":144.42,"size":12.0,"bold":true,"color":[0,0,0]}],"lines":[],"boxes":[]}
+  ]
+}

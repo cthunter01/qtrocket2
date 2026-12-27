@@ -12,6 +12,12 @@
 #   print-report      the design report and the parts detail, read back from the PDF OpenRocket writes
 #                     (PrintReportGoldens), with QtRocket's fixes of seven OpenRocket bugs (to be numbered) made by
 #                     copies of OpenRocket's sources that print-report/fixes.py edits
+#   monte-carlo-report  the Monte Carlo report, read back from the PDF OpenRocket writes (MonteCarloReportGoldens),
+#                     of analyses flown here (the four cases of tools/openrocket-analysis' family monte-carlo among
+#                     them, which must come out as their committed goldens) and of results made by hand, with
+#                     QtRocket's fixes of three OpenRocket bugs (to be numbered) made by a copy of OpenRocket's
+#                     source that monte-carlo-report/fixes.py edits; it compiles tools/openrocket-analysis' shared/
+#                     and monte-carlo/ sources and print-report's ReportJson
 #
 # Every file is written into the work directory first and compared with the committed file byte for byte: an equal
 # file leaves the committed one as it is, another one replaces it, and a committed file the family no longer writes
@@ -39,10 +45,11 @@
 # motor database byte for byte, which the script checks against the digest the goldens' manifest records, and
 # data/examples) and nothing of the user's: they run headless, with a home directory, a java.util.prefs store and a
 # temporary directory of their own in the work directory (only Linux's java.util.prefs implementation reads that
-# store from there). The family print-templates takes about fifteen seconds, print-report about three minutes.
+# store from there). The family print-templates takes about fifteen seconds, print-report about three minutes,
+# monte-carlo-report about two minutes.
 set -euo pipefail
 
-all_families=(print-templates print-report)
+all_families=(print-templates print-report monte-carlo-report)
 
 check=false
 families=()
@@ -176,20 +183,26 @@ if [[ "${build_hash}" == "${build_version}" || ! "${build_hash}" =~ ^[0-9a-f]{7,
     fi
 fi
 
-# Compiles the shared sources, a family's, its extra sources (a directory, or none) and OpenRocket's test bootstrap
-# class (from its test sources, not copied) with the seeded UUIDs of tools/openrocket-gui-pins, then runs the
-# family's main class headless with a fixed locale, time zone and encoding, a fresh home directory and
-# java.util.prefs store (nothing written to the user's home), SQLite's native library and every other temporary file
-# in the family's work directory, and no display. $1: the family; $2: its extra sources' directory ("" for none); $3:
-# its main class; the rest: its arguments after <repo> <out> <work>.
+# Compiles the shared sources, a family's, its extra sources and OpenRocket's test bootstrap class (from its test
+# sources, not copied) with the seeded UUIDs of tools/openrocket-gui-pins, then runs the family's main class headless
+# with a fixed locale, time zone and encoding, a fresh home directory and java.util.prefs store (nothing written to
+# the user's home), SQLite's native library and every other temporary file in the family's work directory, and no
+# display. $1: the family; $2: its main class; then its extra sources, each a directory (every .java file in it) or
+# one .java file, up to an argument "--"; the rest: the program's arguments after <repo> <out> <work>.
 run_family() {
-    local family="$1" extra="$2" main_class="$3"
-    shift 3
+    local family="$1" main_class="$2"
+    shift 2
     local dir="${work}/${family}"
     local sources=("${services}" "${uuids}" "${here}"/shared/*.java "${here}/${family}"/*.java)
-    if [[ -n "${extra}" ]]; then
-        sources+=("${extra}"/*.java)
-    fi
+    while [[ "$1" != -- ]]; do
+        if [[ -d "$1" ]]; then
+            sources+=("$1"/*.java)
+        else
+            sources+=("$1")
+        fi
+        shift
+    done
+    shift
     rm -rf "${dir}"
     mkdir -p "${dir}/classes" "${dir}/tmp" "${dir}/prefs" "${dir}/home" "${dir}/out"
     echo "running ${main_class}" >&2
@@ -275,7 +288,7 @@ for family in "${families[@]}"; do
             # QtRocket's fixes of OpenRocket's bugs 192, 193, 195, 196 and 197: copies of OpenRocket's sources,
             # edited behind switches (the fixes' texts in fixes.txt).
             python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/${family}-sources"
-            run_family print-templates "${work}/${family}-sources" printgoldens.PrintTemplatesGoldens \
+            run_family print-templates printgoldens.PrintTemplatesGoldens "${work}/${family}-sources" -- \
                 "${work}/${family}-sources/fixes.txt" "${commit}" "${build_version}" "${dirty}" "${inputs[@]}"
             ;;
         print-report)
@@ -283,7 +296,20 @@ for family in "${families[@]}"; do
             # OpenRocket's sources, edited behind switches (the fixes' texts in fixes.txt, what is kept as OpenRocket
             # has it in kept.txt), with hooks that record what the PDF does not tell.
             python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/${family}-sources"
-            run_family print-report "${work}/${family}-sources" printgoldens.PrintReportGoldens \
+            run_family print-report printgoldens.PrintReportGoldens "${work}/${family}-sources" -- \
+                "${work}/${family}-sources/fixes.txt" "${work}/${family}-sources/kept.txt" "${commit}" \
+                "${build_version}" "${dirty}" "${inputs[@]}"
+            ;;
+        monte-carlo-report)
+            # QtRocket's fixes of three OpenRocket bugs of the Monte Carlo report: a copy of OpenRocket's source,
+            # edited behind switches (the fixes' texts in fixes.txt, what is kept as OpenRocket has it in kept.txt),
+            # with hooks that record what the PDF does not tell. The program flies the analyses itself, with
+            # tools/openrocket-analysis' own sources of the family monte-carlo (read only), and writes its files in
+            # print-report's layout (ReportJson).
+            python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/${family}-sources"
+            run_family monte-carlo-report info.openrocket.swing.gui.print.MonteCarloReportGoldens \
+                "${work}/${family}-sources" "${repo}/tools/openrocket-analysis/shared" \
+                "${repo}/tools/openrocket-analysis/monte-carlo" "${here}/print-report/ReportJson.java" -- \
                 "${work}/${family}-sources/fixes.txt" "${work}/${family}-sources/kept.txt" "${commit}" \
                 "${build_version}" "${dirty}" "${inputs[@]}"
             ;;

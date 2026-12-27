@@ -1,9 +1,9 @@
 # What OpenRocket prints: the print goldens
 
 `tools/openrocket-print` runs Java programs against OpenRocket's compiled classes and writes what OpenRocket's Print
-design info (Milestone 8: the templates, the fin marking guide, the rule and their pages; the design report and the
-parts detail) prints of the designs, as the JSON files QtRocket's core is compared with. The files are committed;
-neither CMake nor CI ever needs Java. They change only through this tool.
+design info (Milestone 8: the templates, the fin marking guide, the rule and their pages; the design report, the
+parts detail and the Monte Carlo report) prints of the designs, as the JSON files QtRocket's core is compared with.
+The files are committed; neither CMake nor CI ever needs Java. They change only through this tool.
 
 The tool is separate from `tools/openrocket-goldens` (GoldenDumper draws the components' UUIDs from one seeded
 sequence, which a new dump would move) and from the other tools of Milestone 8 (decision O-M8-2: no two parts of a
@@ -17,7 +17,7 @@ OpenRocket's commit in a manifest of its own.
 
 | `print-report` | `tests/data/goldens/print/print-report/`: `manifest.json`, one `<kind>-<case>.json` per case (34 design reports, 19 parts details) and `designs/` (the 10 synthetic designs as `.ork` files); about 2.7 MB | `tests/core/print/print_report_golden_tests.cpp` (`PrintReportGolden`, `PrintReportGoldenCase`, `PrintReportGoldenDesignReport`, `PrintReportGoldenPartsDetail`: the family as it is committed) through `tests/core/print/PrintReportGoldens.h` (in `QtRocket_test_support`), whose `printReportPageDifferences()` the reports' models are compared with |
 
-Run 2 of Milestone 8 adds the family `monte-carlo-report` here.
+| `monte-carlo-report` | `tests/data/goldens/print/monte-carlo-report/`: `manifest.json` and one `<case>.json` per case (14 files); about 0.7 MB | `tests/core/print/monte_carlo_report_golden_tests.cpp` (`MonteCarloReportGolden`: the family as it is committed; `MonteCarloReportGoldenPages`: `MonteCarloReportModel` against every case) through `tests/core/print/MonteCarloReportGoldens.h` (in `QtRocket_test_support`) and `PrintReportGoldens.h`' `printReportPageDifferences()` |
 
 Each family is a directory beside this README with its program; `shared/` holds what every family uses:
 `PrintEnvironment` (OpenRocket set up as below), `PrintJson` (the writer), `RecordingGraphics` (the drawing calls'
@@ -392,6 +392,167 @@ settles, that every text is as wide as QtRocket's `ReportTextMeasurer` makes it 
 DejaVu Serif lacks), a design report's title, six data lines and figure record, a parts detail's title, and what is
 kept.
 
+## The family monte-carlo-report
+
+`monte-carlo-report/MonteCarloReportGoldens.java` prints the Monte Carlo report of every case with OpenRocket's own
+code (`MonteCarloReport`, its real charts) into a PDF in memory, reads the PDF back (`shared/PdfReadBack`) and writes
+what it holds: every text run, every border line and the place of every chart, page by page, with QtRocket's fixes of
+three OpenRocket bugs (below). `MonteCarloReportModel` in QtRocket's core is compared with it. What a chart shows is
+not in the family: a chart is its box and which chart it is.
+
+### The cases
+
+A case is a report of some analyses (the report's entries, each a simulation's name, its configuration's name and a
+`MonteCarloResult`) and of the simulations left out, on a paper, upright. 14 cases:
+
+- **`junit-a4`** (kind `junit`, A4): the scenario of OpenRocket's `MonteCarloReportTest`:
+  `TestRockets.makeEstesAlphaIII()`, the simulation 'Report simulation' of `TEST_FCID_0`, 2 runs of the seed 1234
+  with the wind direction uniform within 5 degrees. It is flown here at the stable options (0.01 s, no turbulence,
+  one thread; the test flies at the default options, whose flights are not reproducible).
+- **the four cases of `tools/openrocket-analysis`' family `monte-carlo`** (kind `monte-carlo`, Letter), under their
+  names there: `simple-default-spreads`, `simple-mixed-distributions`, `two-stage-high-power` and
+  `dual-parachute-deployment`. Each is flown again as `MonteCarloGoldens.run()` flies it (the bridge, below), and the
+  run fails unless the result, written in that family's schema, is the committed
+  `tests/data/goldens/analysis/monte-carlo/<case>.json` byte for byte: the report is of the very result QtRocket's
+  Monte Carlo goldens hold.
+- **nine results made by hand** (kind `hand-made`, A4; `MonteCarloReportHandMade.java`: nothing is flown, the
+  numbers are made up, a body 'Sustainer' and a body 'Booster'):
+
+| Case | What it holds |
+|---|---|
+| `edge-no-results` | no entry and no omitted simulation: the title and the paragraph that says so |
+| `edge-omitted` | no entry and two omitted simulations: their heading and paragraph come before the paragraph that says there are no results |
+| `edge-two-entries` | two entries and an omitted simulation: the second entry starts a page; a runtime of 1.5 s, a negative seed, a configuration with a name of its own, two landing bodies and two flight branches |
+| `edge-all-failed` | every trajectory failed, the nominal one too: no landing body and no flight branch (the outcomes table without a body row), and no landing or metrics section |
+| `edge-one-landing` | one landing point of two runs: statistics of one point (the radii and the ellipses are 0), every metric with one value |
+| `edge-empty-branch` | a landing body without a landing point (its page says so, without a table or a chart) and a flight branch without a value of any metric (the metrics table without a body row) |
+| `edge-no-nominal` | the nominal trajectory failed: the nominal range, the nominal bearing and every metric's nominal value are '-' |
+| `edge-every-spread` | the 13 parameters uncertain, in the three distributions: every way a spread is printed |
+| `edge-no-uncertainties` | no uncertainty: the uncertainties table's one cell that says so; every run is the nominal trajectory |
+
+A hand-made case's simulation is of `TestRockets.makeEstesAlphaIII()` (the report reads its name and its
+configuration's name alone). A flown result is handed on with an elapsed time of 0 (the runner's is the wall
+clock's), so the five flown cases print an analysis runtime of '0 s'; the hand-made ones have runtimes of their own.
+
+### The bridge
+
+OpenRocket's Monte Carlo goldens are made by `tools/openrocket-analysis` (`shared/` and `monte-carlo/`), whose
+sources `generate.sh` compiles into this family's program, read only: `MonteCarloReportBridge.java` (in their
+package `analysis`) sets OpenRocket up as `AnalysisEnvironment.bootstrap()` does, then binds `SwingPreferences` as the
+application's preferences over the same preset and motor databases (the report is Swing's); it flies a case with
+`MonteCarloGoldens`' own set-up, refusals (bug 158, the last-bit decisions of rules E and T) and JSON, and checks it
+against the committed golden. `junit-a4` is flown **without** the refusal of last-bit decisions: the JUnit scenario's
+rocket deploys its parachute 0.46 s before its apogee (rule E), and the scenario is the test's, not ours to change.
+Nothing replays its trajectories in QtRocket: the file holds OpenRocket's result, and QtRocket's own flight of the
+scenario is `MonteCarloReportModelThreading`'s, structure only. `MonteCarloReportSamples.java` (in OpenRocket's
+package `montecarlo`) makes the hand-made cases' samples, whose constructor is package-private.
+
+A change of `tools/openrocket-analysis`' `shared/` or `monte-carlo/` sources is followed by
+`tools/openrocket-print/generate.sh --check monte-carlo-report`.
+
+### How a case is written
+
+As `PrintController.print()` writes it, line for line (the family print-report's, above), for the one printable:
+`new MonteCarloReport(document, writer, data).writeToDocument()`.
+
+`monte-carlo-report/fixes.py` copies `MonteCarloReport` as `FixedMonteCarloReport` (in OpenRocket's package) and edits
+the copy: the fixes, each behind its switch (`printgoldens.PrintFixes.on("<switch>")`), and recording hooks
+(`MonteCarloReportRecorder.java`: which entry is written, which chart each image is, and every number the report
+formats), which change nothing of what is written. The generator writes each case
+
+1. with OpenRocket's own class and with the copy under no switch, both with the real charts: the two read-backs must
+   be the same, line for line (**the self-check**, made for every case; a difference fails the run). The copy's
+   recording gives OpenRocket's pages (`javaPages`);
+2. with the copy under every switch: QtRocket's pages (`pages`) and the charts (`charts`). From here on the copy
+   draws a blank image of a chart's size in place of each chart (the charts are slow, and only their boxes are
+   written); the charts must be the same as OpenRocket's;
+3. with the copy under each switch alone, and where needed under every switch but one: which fix changes the case
+   (`fixes`). A fix is named when its switch alone changes OpenRocket's pages; the run fails when a case is changed
+   only by switches together, when `mc-report-locale` changes a case (the generator runs in en_US, whose numbers have
+   Locale.ROOT's symbols: no case can show that fix) and when another fix changes none.
+
+An image of the PDF becomes a chart's box, or the two boxes of a metric's pair: OpenRocket draws a histogram and a
+box plot of 1400 x 820 pixels into one image of 1400 x 1664 (24 pixels between them), which iText fits into 520 x 680
+points. The file holds the two charts' boxes at the fitted scale (520 x 304.571 each, the second 313.486 below the
+first), each checked against the image's place as it is read back.
+
+**Near ties are refused**: the recorder fails the run when a number the report formats is within 1e-9 (relative) of
+the middle between two neighbours of the pattern `0.###`, so that no golden pins a digit another platform's last bits
+could round the other way (QtRocket's `DispersionStatistics` and `MetricStatistics` equal OpenRocket's within 1e-12).
+
+### The files
+
+`manifest.json`: the family, OpenRocket's commit, build version and whether its checkout was dirty, iText's release,
+the constants (`chartPixelWidth` 1400, `chartPixelHeight` 820, `chartPairGapPixels` 24, `chartMaximumWidth` 520,
+`chartMaximumHeight` 430, `pairMaximumHeight` 680, `nearTie`), the papers, the fixes (`toolFixes`: each switch with
+its marker (`bug`), where OpenRocket makes the defect, what Java does, what QtRocket does, the rule and the names of
+the cases it changes; none for `mc-report-locale`), what is kept as OpenRocket has it (`kept`) and the cases (name,
+kind, what it is there for, paper, orientation, the counts of its entries and omitted simulations, file, page
+count). No Java version and no date: `--check` is exact.
+
+`<case>.json`:
+
+- **`case`**, **`kind`** (`junit`, `monte-carlo` or `hand-made`), **`about`**, **`paper`**, **`orientation`**,
+  **`pageSize`** (width, height, iText's rotation).
+- **`fixes`**: the switches that change the case, in the manifest's order.
+- **`omitted`**: the names of the simulations left out.
+- **`entries`**: per entry `simulation` and `configuration` (the two names the report prints), `elapsedMillis` and
+  `result`: the analysis' result in the schema of `tools/openrocket-analysis`' family `monte-carlo` (its README: the
+  settings, the nominal trajectory, every run with its sample, landing points, body failures and branch results,
+  the statistics and the CSV), from which QtRocket's tests make the `MonteCarloResult` the model is given.
+- **`charts`**: the report's charts in the order it adds them, each `kind` (`LANDING`, `HISTOGRAM` or `BOX_PLOT`),
+  `entry` (the entry's index) and `body` (a landing chart's body id) or `branch` and `metric` (a metric chart's
+  branch id and the metric's name). A metric's histogram comes right before its box plot.
+- **`pages`**: QtRocket's pages (every switch on), in the family print-report's form: `texts`, `lines` and `boxes`,
+  a box of the `kind` `chart` with `x`, `y`, `width`, `height` and `chart`, its index in `charts`.
+- **`javaPages`**: OpenRocket's own pages, only when `fixes` is not empty.
+
+### QtRocket's fixes
+
+Three defects of OpenRocket's Monte Carlo report are fixed in QtRocket (the user's decision of Milestone 8 run 2; none
+has a bug number yet, each is named by its marker). `monte-carlo-report/fixes.py` holds each fix as exact edits of the
+copy; the manifest's `rule` states it exactly.
+
+- `mc-report-empty-table` (`MonteCarloReport.java:123-140`, `:203-236`):
+  OpenRocket bug (to be numbered): A table without a body row is not printed
+  (The outcomes table of a result without a landing body and a flight branch, and the metrics table of a branch
+  without a value of any metric, hold their header row alone, and iText prints nothing of such a table: a subheading
+  or a heading stands over nothing. QtRocket gives the table one row: a cell over the metrics table's 8 columns with
+  'No flight metric available' (`LandingDispersionResultsDlg.metrics.noMetric`), a cell over the outcomes table's 4
+  columns with QtRocket's own text 'No landing body or flight branch was observed.'.) It changes `edge-all-failed`
+  and `edge-empty-branch`.
+- `mc-report-locale` (`MonteCarloReport.java:49`):
+  OpenRocket bug (to be numbered): The report's numbers follow the JVM's locale
+  (`new DecimalFormat("0.###")` takes the decimal separator of the JVM's default locale: '1,5 s' under a German one.
+  QtRocket's numbers have a point in every locale.) It changes no case: the generator's locale has a point too, and
+  the manifest's entry names none. `MonteCarloReportModelTests` pins QtRocket's rule under a locale with a decimal
+  comma.
+- `mc-report-degrees` (`MonteCarloReport.java:302-304`):
+  OpenRocket bug (to be numbered): Degrees are printed two ways in one report
+  (`format()` puts a blank before every unit's name, so an angle's spread is '5', a blank and the degree sign, while
+  the bearings of the same report have the sign right after the number. QtRocket puts the blank only where the unit
+  has one, `Unit.hasSpace()`.) It changes the eight
+  cases with an uncertain angle: `junit-a4`, the four Monte Carlo goldens' cases, `edge-two-entries`,
+  `edge-one-landing` and `edge-every-spread`.
+
+**Kept as OpenRocket has it** (the manifest's `kept`, shown by `junit-a4`): a metric's label is its name and its
+unit's name in parentheses, also for a metric without a unit: the Mach number's unit has a zero width space as its
+name, which iText does not print, and the label is 'Maximum Mach number ()'.
+
+### The comparison
+
+`tests/core/print/MonteCarloReportGoldens.h` reads the family: `monteCarloReportManifest()`,
+`monteCarloReportCases()`, `loadMonteCarloReportCase()` (each file parsed once per process: the pages as the family
+print-report's `PrintReportPage`s, the charts, and the `MonteCarloReportData` made from the embedded results) and
+`monteCarloReportChartDifferences()` (each chart box's index against the reference of the CHART item at its place).
+The pages are compared with `printReportPageDifferences()`, at the family print-report's tolerances.
+
+`MonteCarloReportGolden` checks the family as it is committed: its cases and files, the three fixes with their
+markers and cases, that a case names a fix exactly when it holds OpenRocket's own pages, that every text is as wide
+as QtRocket's `ReportTextMeasurer` makes it, the charts' sizes and order, and what is kept.
+`MonteCarloReportGoldenPages` lays every case out with `MonteCarloReportModel`: the same page count, no difference on
+any page, the same charts.
+
 ## Running it
 
 ```
@@ -403,7 +564,7 @@ stale). `generate.sh` says which environment variables it reads: `OPENROCKET_DIR
 files hold Java 17's `Double.toString()`), `OPENROCKET_CLASSPATH` (when it is not set, the script builds the class
 path with OpenRocket's Gradle wrapper, as tools/openrocket-analysis does), `ALLOW_DIRTY`, `ALLOW_OTHER_COMMIT` and
 `PRINT_WORK`. It needs Linux and python3; the family print-templates takes about fifteen seconds, print-report about
-three minutes.
+three minutes, monte-carlo-report about two.
 
 The files are OpenRocket's output (GPL), as the other goldens are.
 
