@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -11,12 +12,17 @@
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/print/DesignReport.h"
 #include "QtRocket/rocket/FlightConfigurationId.h"
+#include "QtRocket/rocket/MotorMount.h"
 #include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/util/Error.h"
 #include "print/DesignReportTestSupport.h"
+#include "print/ReportLayoutProbeTranscript.h"
 
 // DesignReportSimulations: what OpenRocket's DesignReport.getSimulations() does with a simulation
 // of each status, and which flight data the report prints for a configuration.
@@ -29,13 +35,21 @@
 namespace
 {
 
+using QtRocket::DesignReport;
 using QtRocket::DesignReportSimulations;
 using QtRocket::FlightConfigurationId;
 using QtRocket::FlightData;
+using QtRocket::InMemoryPreferences;
 using QtRocket::LoadedDocument;
+using QtRocket::MotorMount;
 using QtRocket::OpenRocketDocument;
 using QtRocket::Result;
+using QtRocket::Rocket;
+using QtRocket::RocketComponent;
 using QtRocket::Simulation;
+using QtRocket::Test::bundledReportMeasurer;
+using QtRocket::Test::designReportLetter;
+using QtRocket::Test::designReportTextAfter;
 using QtRocket::Test::loadDesignReportDesign;
 
 using UpdateAction = DesignReportSimulations::UpdateAction;
@@ -67,6 +81,18 @@ using UpdateAction = DesignReportSimulations::UpdateAction;
         }
     }
     return names;
+}
+
+/// Takes every motor of the flight configuration @p id out of @p rocket.
+void removeMotorsOf(Rocket& rocket, const FlightConfigurationId& id)
+{
+    for (RocketComponent* const component : rocket.getAllChildren())
+    {
+        if (auto* const mount = dynamic_cast<MotorMount*>(component); mount != nullptr)
+        {
+            mount->setMotorConfig(std::nullopt, id);
+        }
+    }
 }
 
 }  // namespace
@@ -137,6 +163,54 @@ TEST(DesignReportSimulations, PassesASimulationWithoutDataForALaterOneWithData)
     EXPECT_EQ(document.getSimulation(2)->getId(), ids[1]);
 
     EXPECT_EQ(printedApogeeOf(document, 1), 121.0);
+}
+
+// The rule of a report that ran the simulations that were out of date: one that is used wins over
+// one that was run, whichever comes first (getSimulations(), updateActionOf()). The report of the
+// document alone, OpenRocket's runOutOfDateSimulations off, has no such order: the first of the
+// configuration in the document that has data, whatever its status.
+TEST(DesignReportSimulations, TheFirstSimulationInTheDocumentWinsWhateverItsStatus)
+{
+    const Result<LoadedDocument> loaded = loadDesignReportDesign("report-no-data");
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().toString();
+    OpenRocketDocument&                      document = *loaded->document;
+    const std::vector<FlightConfigurationId> ids      = document.getRocket().getIds();
+    ASSERT_EQ(ids.size(), 3U);
+    // "Run" (OUTDATED, 121 m) goes before "With data" (EXTERNAL, 60.5 m), both of the first
+    // configuration.
+    const std::shared_ptr<Simulation> run = document.removeSimulation(2);
+    ASSERT_NE(run, nullptr);
+    run->setFlightConfigurationId(ids[0]);
+    document.addSimulation(run, 0);
+    ASSERT_EQ(simulationsWithData(document), (std::vector<std::string>{"Run", "With data"}));
+    ASSERT_EQ(DesignReportSimulations::updateActionOf(*run), UpdateAction::RUN);
+    ASSERT_EQ(DesignReportSimulations::updateActionOf(*document.getSimulation(1)),
+              UpdateAction::USE);
+
+    EXPECT_EQ(printedApogeeOf(document, 0), 121.0);
+}
+
+// ... and so the data of a simulation that cannot run is printed: its configuration has lost its
+// motors since it flew. (A report that runs the simulations leaves it out, UpdateAction::SKIP.)
+TEST(DesignReportSimulations, PrintsTheDataOfASimulationThatCannotRun)
+{
+    const Result<LoadedDocument> loaded = loadDesignReportDesign("report-no-data");
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().toString();
+    OpenRocketDocument&         document = *loaded->document;
+    const FlightConfigurationId id       = document.getRocket().getIds().front();
+    removeMotorsOf(document.getRocket(), id);
+    Simulation& withData = *document.getSimulation(0);
+    ASSERT_EQ(withData.getId(), id);
+    ASSERT_EQ(withData.getStatus(), Simulation::Status::CANT_RUN);
+    ASSERT_EQ(DesignReportSimulations::updateActionOf(withData), UpdateAction::SKIP);
+
+    EXPECT_EQ(printedApogeeOf(document, 0), 60.5);
+    // The design report: the configuration's heading and its flight data, without a motor.
+    const InMemoryPreferences  preferences;
+    const Result<DesignReport> report = DesignReport::create(document, designReportLetter(), 0.0,
+                                                             preferences, bundledReportMeasurer());
+    ASSERT_TRUE(report.has_value()) << report.error().toString();
+    EXPECT_EQ(designReportTextAfter(report->pages().front(), "Altitude"), "60.5 m");
 }
 
 TEST(DesignReportSimulations, AConfigurationWithoutASimulationHasNoData)

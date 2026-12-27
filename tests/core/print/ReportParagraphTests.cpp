@@ -37,6 +37,8 @@ using QtRocket::Test::kProbeLongText;
 using QtRocket::Test::kProbeWrappingTexts;
 using QtRocket::Test::probeFlow;
 using QtRocket::Test::probeHeading;
+using QtRocket::Test::probeHugeWord;
+using QtRocket::Test::probeLine;
 using QtRocket::Test::probeParagraph;
 using QtRocket::Test::probeSubheading;
 using QtRocket::Test::probeTitle;
@@ -225,6 +227,20 @@ TEST(ReportParagraph, BlanksBeforeALineFeedGoAndThoseAfterItStay)
     EXPECT_EQ(linesOf("a\n\nb", 66.0F, ReportLineBreaking::CELL), (Lines{"a", "", "b"}));
     EXPECT_EQ(linesOf("c \n d", 66.0F, ReportLineBreaking::CELL), (Lines{"c", " d"}));
     EXPECT_EQ(linesOf("g \n h", 72.0F, ReportLineBreaking::PAGE), (Lines{"g", " h"}));
+}
+
+// The case "wrapping-edges/cell-leading-blank": the first word does not fit behind the blank at the
+// text's start or after a line feed, and the line stays empty; blanks alone are a line with nothing
+// on it.
+TEST(ReportParagraph, ABlankBeforeAWordThatDoesNotFitIsALine)
+{
+    EXPECT_EQ(linesOf(" supercalifragilistic", 64.0F, ReportLineBreaking::CELL),
+              (Lines{"", "supercalifragi", "listic"}));
+    EXPECT_EQ(linesOf("\n supercalifragilistic", 64.0F, ReportLineBreaking::CELL),
+              (Lines{"", "", "supercalifragi", "listic"}));
+    EXPECT_EQ(linesOf("   ", 64.0F, ReportLineBreaking::CELL), (Lines{""}));
+    EXPECT_EQ(linesOf("a\n   ", 64.0F, ReportLineBreaking::CELL), (Lines{"a", ""}));
+    EXPECT_EQ(linesOf(" a b", 64.0F, ReportLineBreaking::CELL), (Lines{" a b"}));
 }
 
 // The same case's runs with a date each: in a cell the date is the paragraph's first, on the
@@ -443,6 +459,16 @@ TEST(ReportParagraph, ALineOfBlanksAloneTakesItsLeadingOnThePage)
 TEST(ReportParagraph, RunsOnThePageMoveAsITextMovesThem)
 {
     EXPECT_TRUE(reportFlowMatchesProbe(pageRunsCase(), "wrapping-edges/page-runs"));
+}
+
+// blanksAndHugeWords(), "wrapping-edges/page-huge-word": a word longer than a page of lines.
+TEST(ReportParagraph, BreaksAWordOfManyLinesOnThePageAsITextDoes)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeLine("before", 13.5F, 0.0F, 0.0F));
+    flow.add(probeLine(probeHugeWord(1500), 13.5F, 0.0F, 0.0F));
+    flow.add(probeLine("next", 13.5F, 0.0F, 0.0F));
+    EXPECT_TRUE(reportFlowMatchesProbe(flow, "wrapping-edges/page-huge-word"));
 }
 
 // wrappingEdges(), "wrapping-edges/page-too-narrow".

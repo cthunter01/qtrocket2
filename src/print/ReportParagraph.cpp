@@ -316,10 +316,9 @@ struct CellLineEnd
         appendPieces(paragraph,
                      withoutTrailingWhiteSpace(std::span(text).subspan(start, end.end - start)),
                      measurer, line);
-        if (end.lineFeed || !line.pieces.empty())
-        {
-            lines.push_back(std::move(line));
-        }
+        // A line of blanks alone, which only the text's start or a line feed leaves (a wrapped line
+        // begins behind its blanks), is an empty line.
+        lines.push_back(std::move(line));
         position      = end.next;
         afterLineFeed = end.lineFeed;
     }

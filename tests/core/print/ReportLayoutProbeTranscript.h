@@ -137,7 +137,8 @@ struct ReportProbeFont
 /// empty section when the file cannot be read).
 [[nodiscard]] const ReportProbeFont& reportProbeFont();
 
-/// The names of the transcript's cases, in its order.
+/// The names of the transcript's cases, in its order. ReportFlowTests.cpp checks that every one
+/// is built by a test (EveryCaseOfTheTranscriptIsBuiltByATest).
 [[nodiscard]] std::vector<std::string> reportProbeCaseNames();
 
 /// The case @p name of the transcript (a failure of the current test and a case without pages
@@ -214,6 +215,9 @@ void addProbeLabelValue(ReportTable& table, std::string_view label, std::string_
 [[nodiscard]] ReportParagraph probeLine(std::string_view text, float leading, float before,
                                         float after);
 
+/// hugeWord(): the letters a to z again and again, @p length of them.
+[[nodiscard]] std::string probeHugeWord(int length);
+
 /// lines(): @p count paragraphs "line 0", "line 1", ... of the leading @p leading.
 void addProbeLines(ReportFlow& flow, int count, float leading);
 
@@ -227,10 +231,12 @@ void addProbeLines(ReportFlow& flow, int count, float leading);
                                        std::optional<std::string_view> preset);
 
 /// designReportConfiguration(): one configuration of DesignReport, its heading (none: no flight
-/// data either), the table of @p labelRows labels and values and the motor table.
+/// data either), the table of @p labelRows labels and values and the motor table. With
+/// @p keptTogether (the probe's splitsAtOnce) heading and table are added as QtRocket's report
+/// adds them, ReportFlow::add(heading, table), which needs a heading.
 void addProbeConfiguration(ReportFlow& flow, std::optional<std::string_view> heading, float leading,
                            int labelRows, const std::vector<std::vector<std::string>>& motors,
-                           bool total);
+                           bool total, bool keptTogether = false);
 
 /// The texts of @p page as the transcript orders them, for a test that compares the texts alone.
 [[nodiscard]] std::vector<std::string> reportProbeTexts(const ReportProbePage& page);

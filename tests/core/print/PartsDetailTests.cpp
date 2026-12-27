@@ -12,14 +12,12 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
-#include "QtRocket/document/events/DocumentChangeEvent.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PartsDetailIconSizes.h"
@@ -28,7 +26,6 @@
 #include "QtRocket/print/ReportFlow.h"
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/BodyTube.h"
-#include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/InnerTube.h"
 #include "QtRocket/rocket/MassComponent.h"
@@ -41,10 +38,9 @@
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Geometry2D.h"
-#include "QtRocket/util/ModId.h"
-#include "QtRocket/util/Signal.h"
 #include "print/DesignReportTestSupport.h"
 #include "print/PrintReportGoldens.h"
+#include "print/PrintedDesignState.h"
 #include "print/ReportLayoutProbeTranscript.h"
 #include "unit/DefaultUnitsGuard.h"
 
@@ -68,16 +64,12 @@ namespace
 using QtRocket::AxialStage;
 using QtRocket::BodyTube;
 using QtRocket::Color;
-using QtRocket::ComponentChangeEvent;
-using QtRocket::ComponentChangeSignal;
 using QtRocket::ComponentKind;
-using QtRocket::DocumentChangeEvent;
 using QtRocket::ErrorCode;
 using QtRocket::InnerTube;
 using QtRocket::kAllComponentKinds;
 using QtRocket::LoadedDocument;
 using QtRocket::MassComponent;
-using QtRocket::ModId;
 using QtRocket::OpenRocketDocument;
 using QtRocket::OpenRocketDocumentFactory;
 using QtRocket::PageSize;
@@ -100,10 +92,13 @@ using QtRocket::Test::DefaultUnitsGuard;
 using QtRocket::Test::designReportLetter;
 using QtRocket::Test::designReportTextOrigin;
 using QtRocket::Test::designReportTextsOf;
+using QtRocket::Test::editAPart;
 using QtRocket::Test::kPrintReportPartsDetail;
+using QtRocket::Test::leavesTheDesignAsItWas;
 using QtRocket::Test::loadPrintReportDesign;
 using QtRocket::Test::PrintReportCase;
 using QtRocket::Test::printReportCases;
+using QtRocket::Test::storesAnOldStatus;
 
 using Texts = std::vector<std::string>;
 
@@ -351,63 +346,32 @@ constexpr double kNear = 1e-3;
     return found;
 }
 
-/// Counts the change events of a design: its rocket's and its document's.
-class PartsDetailChangeCounter
-{
-public:
-    explicit PartsDetailChangeCounter(OpenRocketDocument& document)
-      : m_rocket(document.getRocket().addComponentChangeListener(
-            [this](const ComponentChangeEvent&) { ++m_count; })),
-        m_document(
-            document.documentChanged().connect([this](const DocumentChangeEvent&) { ++m_count; }))
-    {
-    }
-
-    PartsDetailChangeCounter(const PartsDetailChangeCounter&)            = delete;
-    PartsDetailChangeCounter& operator=(const PartsDetailChangeCounter&) = delete;
-    PartsDetailChangeCounter(PartsDetailChangeCounter&&)                 = delete;
-    PartsDetailChangeCounter& operator=(PartsDetailChangeCounter&&)      = delete;
-    ~PartsDetailChangeCounter()                                          = default;
-
-    [[nodiscard]] int count() const noexcept { return m_count; }
-
-private:
-    /// Declared before the connections, which are so disconnected before it goes.
-    int                                                            m_count{0};
-    ComponentChangeSignal::ScopedConnection                        m_rocket;
-    QtRocket::Signal<const DocumentChangeEvent&>::ScopedConnection m_document;
-};
-
-/// The change events a parts detail of the design of the case @p name fires, and whether the
-/// rocket's modification ids and the document's saved state are afterwards as they were; -1
-/// events after a failure of the current test.
-[[nodiscard]] std::pair<int, bool> eventsAndSamenessAfterAPartsDetailOf(std::string_view name)
+/// Success when a parts detail of the design of the case @p name fires no change event and leaves
+/// the design as it was (leavesTheDesignAsItWas()); with @p edited the design is edited after it
+/// was loaded, so that its simulations' stored statuses are not what Simulation::getStatus()
+/// finds.
+[[nodiscard]] ::testing::AssertionResult aPartsDetailChangesNothingOf(std::string_view name,
+                                                                      bool             edited)
 {
     const PrintReportCase        reportCase = partsDetailCaseNamed(name);
     const Result<LoadedDocument> loaded     = loadPrintReportDesign(reportCase);
     if (!loaded.has_value())
     {
-        ADD_FAILURE() << loaded.error().toString();
-        return {-1, false};
+        return ::testing::AssertionFailure() << loaded.error().toString();
     }
-    OpenRocketDocument&            document   = *loaded->document;
-    const Rocket&                  rocket     = document.getRocket();
-    const ModId                    modId      = rocket.getModId();
-    const ModId                    functional = rocket.getFunctionalModId();
-    const bool                     saved      = document.isSaved();
-    const PartsDetailChangeCounter changes(document);
-
-    const std::set<int>       stages(reportCase.stages.begin(), reportCase.stages.end());
-    const Result<PartsDetail> report = letterPartsDetailOf(rocket, stages);
-
-    if (!report.has_value())
+    OpenRocketDocument& document = *loaded->document;
+    if (edited)
     {
-        ADD_FAILURE() << report.error().toString();
-        return {-1, false};
+        editAPart(document);
     }
-    return {changes.count(), rocket.getModId() == modId &&
-                                 rocket.getFunctionalModId() == functional &&
-                                 document.isSaved() == saved};
+    const std::set<int>              stages(reportCase.stages.begin(), reportCase.stages.end());
+    const ::testing::AssertionResult unchanged = leavesTheDesignAsItWas(
+        document, [&] { return letterPartsDetailOf(document.getRocket(), stages); });
+    if (unchanged && edited && !storesAnOldStatus(document))
+    {
+        return ::testing::AssertionFailure() << name << " stores no status a report could renew";
+    }
+    return unchanged;
 }
 
 /// The kinds, by their class names, whose icon in @p icons is not PartsDetail::kIconScale of the
@@ -666,12 +630,16 @@ TEST(PartsDetail, PrintsAPresetsManufacturerAndPartNumberBelowTheName)
 }
 
 // The report reads the rocket and changes nothing: no change event of the rocket or of the
-// document, the rocket's modification ids and the document's saved state as they were.
+// document, the rocket's modification ids, the active stages, the simulations' stored statuses
+// and the document's saved state as they were.
 TEST(PartsDetail, ChangesNothingOfTheDesign)
 {
-    EXPECT_EQ(eventsAndSamenessAfterAPartsDetailOf(kEveryKind), std::pair(0, true));
-    EXPECT_EQ(eventsAndSamenessAfterAPartsDetailOf(kThreeStages), std::pair(0, true));
-    EXPECT_EQ(eventsAndSamenessAfterAPartsDetailOf(kPresets), std::pair(0, true));
+    EXPECT_TRUE(aPartsDetailChangesNothingOf(kEveryKind, false));
+    EXPECT_TRUE(aPartsDetailChangesNothingOf(kThreeStages, false));
+    EXPECT_TRUE(aPartsDetailChangesNothingOf(kPresets, false));
+    // A design edited after it was loaded, whose simulations have not stored that they are out
+    // of date.
+    EXPECT_TRUE(aPartsDetailChangesNothingOf(kThreeStages, true));
 }
 
 // The defect "The reports' labels are English constants without message keys": the report

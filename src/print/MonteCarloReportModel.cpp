@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
@@ -282,13 +283,11 @@ private:
             return;
         }
         addHeading(m_texts->omittedTitle);
-        std::string names;
-        for (const std::string& name : data.omittedSimulations)
+        // String.join(", ", names): a separator between any two names, empty ones too.
+        std::string names = data.omittedSimulations.front();
+        for (const std::string& name : data.omittedSimulations | std::views::drop(1))
         {
-            if (!names.empty())
-            {
-                names += ", ";
-            }
+            names += ", ";
             names += name;
         }
         addParagraph(filled(m_texts->omittedText, names));

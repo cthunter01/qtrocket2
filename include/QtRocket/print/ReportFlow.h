@@ -30,8 +30,10 @@ namespace QtRocket
 /// - A paragraph's spacing, before or after, is left out while nothing of the flow is on the
 ///   page yet. The spacing before: when the leading of the paragraph before this one (the
 ///   current leading) no longer fits, a new page starts and the spacing is dropped; otherwise it
-///   is added, and when that passes the room a new page starts with the spacing at its top. The
-///   spacing after: when it does not fit, a new page starts without it.
+///   is added, and when that passes the room a new page starts with the spacing at its top. That
+///   page is then used as if text stood there: a line that does not fit below the spacing goes on
+///   to one more page and leaves this one blank. The spacing after: when it does not fit, a new
+///   page starts without it.
 /// - A paragraph without text has no line; its spacings count, and its leading becomes the
 ///   current one.
 /// - A table (add(const ReportTable&)) and a picture (addBox()) are placed as they say.
@@ -72,7 +74,11 @@ public:
     ///   a paragraph and with a printed table. A line that holds nothing just goes. Another one
     ///   takes its height: when what is used, its height and, where that is not the current
     ///   leading, the current leading too pass the room while something of the page's height is
-    ///   used, the line moves to a new page first.
+    ///   used, the line moves to a new page first. A paragraph's leading, or its spacing before
+    ///   where it has one, is the current one by then: a line at the page's foot moves along with
+    ///   the paragraph below it, although the line itself still fits. But where a paragraph with
+    ///   a spacing before starts a new page (as above, with that height for the leading), the
+    ///   line stays.
     /// - A printed table that follows a phrase or a tab (add(const ReportTable&)) ends the line
     ///   and starts one current leading lower, whether that fits the page or not, when a line
     ///   was ended since the last table, picture or new page (so not below a phrase without
@@ -82,7 +88,8 @@ public:
     ///   that sequence, and QtRocket ends the line there as after a phrase.)
     /// - A new page, and so the end of the report, leaves the open line where it is, its
     ///   height below what is used, also below the bottom margin: iText checks no room there.
-    ///   A picture (addBox()) ends the line first; no report has one after a phrase.
+    /// - A picture (addBox()) ends the line first and stands below it. (iText does not end it: it
+    ///   draws the picture over the open line. No report has a picture after a phrase.)
     void addPhrase(const ReportParagraph& phrase);
 
     /// Adds a tab to the line that is open (an iText Chunk of a VerticalPositionMark with a
@@ -107,7 +114,9 @@ public:
     ///   first row a page is to take is split instead (ReportTableRow::split(): its first part
     ///   goes down to the page's foot), except in a table without header rows on the first page
     ///   that table tries: there the table moves to a new page (and stays, if the page is
-    ///   empty), and is split only from then on. A row of which nothing fits starts a new page;
+    ///   empty), and is split only from then on. A row that iText does not start in the room it
+    ///   has (ReportTableRow::startsWithin(): a first line exactly at the foot is not enough)
+    ///   starts a new page, with its header rows;
     /// - its spacing after is added, but no further than the page's foot.
     ///
     /// Where iText would loop forever (a row of which nothing fits an empty page), the row is
@@ -117,7 +126,9 @@ public:
     /// Adds @p heading and @p table as add() adds one after the other, but keeps the heading
     /// from standing alone at a page's foot: when the heading's lines, its spacing after and the
     /// table's header rows and first row do not fit what a page that is not empty has left, a
-    /// new page starts before the heading. (iText has no such rule: OpenRocket's design report
+    /// new page starts before the heading. Where they do not fit an empty page either, the first
+    /// row is split below the heading, also in a table without header rows
+    /// (PdfPTable.setSplitLate(false)). (iText has no such rule: OpenRocket's design report
     /// leaves a configuration's heading behind, which QtRocket's does not.)
     void add(const ReportParagraph& heading, const ReportTable& table);
 
@@ -192,14 +203,19 @@ private:
 
     void addSpacingBefore(float spacing);
     void addSpacingAfter(float spacing);
-    void addRows(const ReportTable& table, std::vector<ReportTableRow> rows);
+    /// @p splitsAtOnce: also a table without header rows splits its first row on the first page
+    /// it tries.
+    void addRows(const ReportTable& table, std::vector<ReportTableRow> rows, bool splitsAtOnce);
     void appendToLine(const ReportLine& line);
     void trimLine();
     void eraseLine();
     void drawLine();
-    void endLine();
-    void startLine();
-    void startPage();
+    /// What the open line takes of the page's height when it ends: its height and, where that is
+    /// not the current leading, the current leading too.
+    [[nodiscard]] float                   lineRoom() const noexcept;
+    void                                  endLine();
+    void                                  startLine();
+    void                                  startPage();
     [[nodiscard]] std::vector<PrintItem>& page() noexcept { return m_pages.back(); }
 
     PageSize                            m_pageSize;

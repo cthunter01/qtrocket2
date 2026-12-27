@@ -63,11 +63,14 @@
         "example-tube-fin-rocket",
         "example-a-simple-model-rocket-a4",
         "example-three-stage-low-power-rocket-a4",
+        "example-three-stage-low-power-rocket-a5",
         "example-parallel-booster-staging-a4",
         "example-parallel-booster-staging-letter-rotated",
+        "example-parallel-booster-staging-a5",
         "report-empty",
         "report-slim",
-        "report-wide"
+        "report-wide",
+        "report-many-motors"
       ]
     },
     {
@@ -77,7 +80,7 @@
       "source": "DesignReport.java:765-789 (stripBrackets, stripLeftBracket, stripRightBracket)",
       "java": "Every '[' and every ']' of the configuration's name is removed, wherever it is: 'Test [calm]' is printed as 'Test calm' and '[A8-3] windy' as 'A8-3 windy'.",
       "qtrocket": "Only the brackets around the whole name are removed.",
-      "rule": "When the name is at least two characters long, starts with '[' and ends with ']', its first and its last character are removed (one of each); any other name is printed as it is.",
+      "rule": "When the name starts with '[' and that bracket is closed by the name's last character, a ']' (the count of '[' less that of ']' reaches 0 there and not before), its first and its last character are removed (one of each: '[[x]]' gives '[x]'); any other name is printed as it is, '[A8-3] [calm]' with its two pairs side by side among them.",
       "cases": ["report-brackets"]
     },
     {
@@ -96,8 +99,8 @@
       "kind": "design-report",
       "source": "DesignReport.java:552 (addFlightData) and :313 (writeToDocument)",
       "java": "The heading is added to the document before its table is built; iText moves a table whose first row does not fit the page's rest to the next page and leaves the heading behind, alone at the page's foot.",
-      "qtrocket": "A heading starts a new page when its table does not fit below it.",
-      "rule": "The parent table is built first. On a page that is not empty, when the heading's lines (each its leading high), its spacing after (3) and the parent's row together are higher than what is left of the page above the bottom margin, a new page starts before the heading; then the heading and the parent are added as ever (QtRocket's ReportFlow::add(heading, table)).",
+      "qtrocket": "A heading starts a new page when its table does not fit below it, and a table higher than a page starts below its heading.",
+      "rule": "The parent table is built first. On a page that is not empty, when the heading's lines (each its leading high), its spacing after (3) and the parent's row together are higher than what is left of the page above the bottom margin, a new page starts before the heading; then the heading and the parent are added as ever, but the parent may split its row on the first page it tries (PdfPTable.setSplitLate(false)): a row that does not fit below its heading on an empty page either is split there and goes on to the next page, where iText as OpenRocket uses it would move the row whole and leave the heading alone (QtRocket's ReportFlow::add(heading, table)).",
       "cases": [
         "example-3d-printable-nose-cone-and-fins",
         "example-a-simple-model-rocket",
@@ -109,10 +112,21 @@
         "example-three-stage-low-power-rocket",
         "example-a-simple-model-rocket-a4",
         "example-a-simple-model-rocket-letter-rotated",
+        "example-a-simple-model-rocket-a5",
+        "example-a-simple-model-rocket-letter-landscape",
+        "example-a-simple-model-rocket-a5-landscape",
         "example-three-stage-low-power-rocket-a4",
         "example-three-stage-low-power-rocket-a3-landscape",
         "example-three-stage-low-power-rocket-letter-rotated",
-        "report-many-configurations"
+        "example-three-stage-low-power-rocket-a5",
+        "example-three-stage-low-power-rocket-letter-landscape",
+        "example-three-stage-low-power-rocket-a4-landscape",
+        "example-three-stage-low-power-rocket-a5-landscape",
+        "example-parallel-booster-staging-letter-landscape",
+        "example-parallel-booster-staging-a4-landscape",
+        "example-parallel-booster-staging-a5-landscape",
+        "report-many-configurations",
+        "report-many-motors"
       ]
     }
   ],
@@ -144,8 +158,17 @@
     {"name":"report-empty","source":"tests/data/goldens/print/print-report/designs/report-empty.ork","about":"one empty stage: no figure, 'Stability: 0 cal / NaN %'"},
     {"name":"report-slim","source":"tests/data/goldens/print/print-report/designs/report-slim.ork","about":"3 m long and 24 mm wide: a figure 6 points high"},
     {"name":"report-wide","source":"tests/data/goldens/print/print-report/designs/report-wide.ork","about":"fins of 1 m span on a rocket 0.3 m long: a figure taller than the page"},
-    {"name":"report-brackets","source":"tests/data/goldens/print/print-report/designs/report-brackets.ork","about":"configurations named 'Test [calm]' and '[A8-3] windy', and one with its default name"},
+    {
+      "name": "report-brackets",
+      "source": "tests/data/goldens/print/print-report/designs/report-brackets.ork",
+      "about": "configurations named 'Test [calm]', '[A8-3] windy' and '[A8-3] [calm]', and one with its default name"
+    },
     {"name":"report-parallel","source":"tests/data/goldens/print/print-report/designs/report-parallel.ork","about":"three parallel boosters around a sustainer, motors in both stages: the Total row"},
+    {
+      "name": "report-many-motors",
+      "source": "tests/data/goldens/print/print-report/designs/report-many-motors.ork",
+      "about": "a configuration with a motor in each of 60 tubes, whose table is higher than a page of any paper but A3, between two of one motor"
+    },
     {
       "name": "parts-every-kind",
       "source": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
@@ -344,6 +367,46 @@
       "pages": 2
     },
     {
+      "name": "example-a-simple-model-rocket-a5",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "A5",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket-a5.json",
+      "pages": 6
+    },
+    {
+      "name": "example-a-simple-model-rocket-letter-landscape",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "LETTER",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket-letter-landscape.json",
+      "pages": 3
+    },
+    {
+      "name": "example-a-simple-model-rocket-a4-landscape",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "A4",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket-a4-landscape.json",
+      "pages": 3
+    },
+    {
+      "name": "example-a-simple-model-rocket-a5-landscape",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "A5",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket-a5-landscape.json",
+      "pages": 6
+    },
+    {
       "name": "example-three-stage-low-power-rocket-a4",
       "kind": "design-report",
       "design": "data/examples/Three stage low power rocket.ork",
@@ -374,6 +437,46 @@
       "pages": 2
     },
     {
+      "name": "example-three-stage-low-power-rocket-a5",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "A5",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket-a5.json",
+      "pages": 4
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-letter-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "LETTER",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket-letter-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-a4-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "A4",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket-a4-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-a5-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "A5",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket-a5-landscape.json",
+      "pages": 4
+    },
+    {
       "name": "example-parallel-booster-staging-a4",
       "kind": "design-report",
       "design": "data/examples/Parallel booster staging.ork",
@@ -402,6 +505,46 @@
       "rotation": 1.5707963267948966,
       "file": "design-report-example-parallel-booster-staging-letter-rotated.json",
       "pages": 1
+    },
+    {
+      "name": "example-parallel-booster-staging-a5",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "A5",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging-a5.json",
+      "pages": 3
+    },
+    {
+      "name": "example-parallel-booster-staging-letter-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "LETTER",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging-letter-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "example-parallel-booster-staging-a4-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "A4",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging-a4-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "example-parallel-booster-staging-a5-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "A5",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging-a5-landscape.json",
+      "pages": 3
     },
     {
       "name": "report-no-data",
@@ -492,6 +635,16 @@
       "rotation": 0.0,
       "file": "design-report-report-parallel.json",
       "pages": 1
+    },
+    {
+      "name": "report-many-motors",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-many-motors.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-many-motors.json",
+      "pages": 3
     },
     {
       "name": "example-3d-printable-nose-cone-and-fins",
@@ -662,6 +815,56 @@
       "stages": [0,1,2],
       "file": "parts-detail-parts-every-kind.json",
       "pages": 2
+    },
+    {
+      "name": "parts-every-kind-a4",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind-a4.json",
+      "pages": 2
+    },
+    {
+      "name": "parts-every-kind-a5",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "A5",
+      "orientation": "PORTRAIT",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind-a5.json",
+      "pages": 4
+    },
+    {
+      "name": "parts-every-kind-letter-landscape",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "LETTER",
+      "orientation": "LANDSCAPE",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind-letter-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "parts-every-kind-a4-landscape",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "A4",
+      "orientation": "LANDSCAPE",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind-a4-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "parts-every-kind-a5-landscape",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "A5",
+      "orientation": "LANDSCAPE",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind-a5-landscape.json",
+      "pages": 4
     },
     {
       "name": "example-three-stage-low-power-rocket-stage-2",

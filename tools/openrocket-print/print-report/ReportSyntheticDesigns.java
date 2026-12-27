@@ -96,11 +96,15 @@ final class ReportSyntheticDesigns {
 				"fins of 1 m span on a rocket 0.3 m long: a figure taller than the page",
 				ReportSyntheticDesigns::reportWide));
 		designs.add(new Design("report-brackets",
-				"configurations named 'Test [calm]' and '[A8-3] windy', and one with its default name",
+				"configurations named 'Test [calm]', '[A8-3] windy' and '[A8-3] [calm]', and one with its default name",
 				ReportSyntheticDesigns::reportBrackets));
 		designs.add(new Design("report-parallel",
 				"three parallel boosters around a sustainer, motors in both stages: the Total row",
 				ReportSyntheticDesigns::reportParallel));
+		designs.add(new Design("report-many-motors",
+				"a configuration with a motor in each of 60 tubes, whose table is higher than a page of any paper but "
+						+ "A3, between two of one motor",
+				ReportSyntheticDesigns::reportManyMotors));
 		return designs;
 	}
 
@@ -321,12 +325,44 @@ final class ReportSyntheticDesigns {
 		FlightConfigurationId windy = configuration(rocket);
 		load(tube, windy, "A8", 3);
 		rocket.getFlightConfiguration(windy).setName("[A8-3] windy");
+		FlightConfigurationId pairs = configuration(rocket);
+		load(tube, pairs, "A8", 3);
+		rocket.getFlightConfiguration(pairs).setName("[A8-3] [calm]");
 		FlightConfigurationId plain = configuration(rocket);
 		load(tube, plain, "B6", 4);
 		rocket.setSelectedConfiguration(calm);
 		simulate(doc, calm, "Calm", flight(1.0));
 		simulate(doc, windy, "Windy", flight(0.75));
+		simulate(doc, pairs, "Two pairs", flight(1.25));
 		simulate(doc, plain, "Default name", flight(2.0));
+	}
+
+	private static void reportManyMotors(OpenRocketDocument doc) {
+		Rocket rocket = doc.getRocket();
+		AxialStage stage = rocket.getStage(0);
+		BodyTube first = simpleRocket(stage, 0.1, 0.0125);
+		List<BodyTube> tubes = new ArrayList<>(List.of(first));
+		while (tubes.size() < 60) {
+			BodyTube tube = new BodyTube(0.08, 0.0125);
+			tube.setName("Tube " + (tubes.size() + 1));
+			tube.setMotorMount(true);
+			stage.addChild(tube);
+			tubes.add(tube);
+		}
+		FlightConfigurationId before = configuration(rocket);
+		load(first, before, "A8", 3);
+		FlightConfigurationId many = configuration(rocket);
+		String[] motors = { "A8", "B4", "B6", "C6" };
+		double[] delays = { 5, 4, 6, 3 };
+		for (int i = 0; i < tubes.size(); i++) {
+			load(tubes.get(i), many, motors[i % motors.length], delays[i % delays.length]);
+		}
+		FlightConfigurationId after = configuration(rocket);
+		load(first, after, "B6", 2);
+		rocket.setSelectedConfiguration(before);
+		simulate(doc, before, "One motor", flight(1.0));
+		simulate(doc, many, "Sixty motors", flight(4.0));
+		simulate(doc, after, "One motor again", flight(1.5));
 	}
 
 	private static void reportParallel(OpenRocketDocument doc) {

@@ -81,6 +81,11 @@ public class ReportLayoutProbe {
 		partsDetailRow();
 		phraseAtThePageFoot();
 		phraseTabsAndLeadings();
+		carriedSpacing();
+		blanksAndHugeWords();
+		oneLineAtTheFoot();
+		nestedRowHigherThanAPage();
+		paragraphAfterAPhrase();
 	}
 
 	// ---- the font
@@ -333,7 +338,14 @@ public class ReportLayoutProbe {
 	 */
 	static void designReportConfiguration(Document d, String heading, int leading, int labelRows, String[][] motors,
 			boolean total) throws Exception {
+		designReportConfiguration(d, heading, leading, labelRows, motors, total, false);
+	}
+
+	/** With {@code splitsAtOnce} the parent table splits its row on the first page it tries: QtRocket's fix. */
+	static void designReportConfiguration(Document d, String heading, int leading, int labelRows, String[][] motors,
+			boolean total, boolean splitsAtOnce) throws Exception {
 		PdfPTable parent = new PdfPTable(2);
+		parent.setSplitLate(!splitsAtOnce);
 		parent.setWidthPercentage(100);
 		parent.setHorizontalAlignment(Element.ALIGN_LEFT);
 		parent.setSpacingBefore(0);
@@ -1476,6 +1488,210 @@ public class ReportLayoutProbe {
 			d.add(grid("Body tube"));
 			d.add(ITextHelper.createPhrase("Stage: Two\n\nline feeds"));
 			d.add(grid("Transition"));
+		});
+	}
+
+	// ---- the edges the review of Milestone 8 run 2 asked for
+
+	/**
+	 * A spacing before that moves to a new page and leaves the paragraph's line no room there: the page stays blank
+	 * and the paragraph starts one more, without the spacing. A6 has 348 points between its margins.
+	 */
+	static void carriedSpacing() throws Exception {
+		for (int before : new int[] {400, 340}) {
+			run("spacing-at-page-foot/before-" + before + "-after-a-line", PageSize.A6, (d, w) -> {
+				d.add(line("first", 13.5f, 0, 0));
+				d.add(line("spaced", 13.5f, before, 0));
+				d.add(line("next", 13.5f, 0, 0));
+			});
+		}
+	}
+
+	/** A word of {@code length} letters without a place to break it. */
+	static String hugeWord(int length) {
+		StringBuilder word = new StringBuilder();
+		for (int i = 0; i < length; i++) {
+			word.append((char) ('a' + i % 26));
+		}
+		return word.toString();
+	}
+
+	/** Cells that begin with a blank or hold nothing else, and words of more lines than a page has. */
+	static void blanksAndHugeWords() throws Exception {
+		// The first word does not fit behind the blank: the line stays empty, at the text's start as after a line
+		// feed. Blanks alone are a line.
+		run("wrapping-edges/cell-leading-blank", new Rectangle(72 + 4 + 68, 400), (d, w) -> {
+			PdfPTable table = new PdfPTable(1);
+			table.setWidthPercentage(100);
+			for (String text : new String[] {" supercalifragilistic", " ", "   ", " a b", "\n supercalifragilistic", "a\n   "}) {
+				table.addCell(bodyCell(text));
+				table.addCell(ITextHelper.createCell(text, Rectangle.BOX));
+			}
+			table.addCell(bodyCell("next"));
+			d.add(table);
+		});
+		run("wrapping-edges/page-huge-word", PageSize.A6, (d, w) -> {
+			d.add(line("before", 13.5f, 0, 0));
+			d.add(line(hugeWord(1500), 13.5f, 0, 0));
+			d.add(line("next", 13.5f, 0, 0));
+		});
+		run("wrapping-edges/cell-huge-word", PageSize.A6, (d, w) -> {
+			d.add(line("before", 13.5f, 0, 0));
+			PdfPTable table = new PdfPTable(4);
+			table.setWidthPercentage(100);
+			table.addCell(bodyCell(hugeWord(700)));
+			table.addCell(ITextHelper.createCell(hugeWord(300), Rectangle.BOX));
+			table.addCell(bodyCell("short"));
+			table.addCell(bodyCell("cell"));
+			d.add(table);
+			d.add(line("next", 13.5f, 0, 0));
+		});
+	}
+
+	/**
+	 * Below a header row (12 high), a row of which exactly the first line, exactly the first two lines, or a cell's
+	 * first line beside another cell's higher one ends at the page's foot, 348 points below the top margin.
+	 */
+	static void oneLineAtTheFoot() throws Exception {
+		run("tables-at-page-foot/header-one-line-exactly", PageSize.A6, (d, w) -> {
+			// 16 + 308 + 12 + 12 = 348.
+			d.add(line("first", 16, 0, 308));
+			PdfPTable table = new PdfPTable(1);
+			table.setWidthPercentage(100);
+			table.addCell(bodyCell("head"));
+			table.setHeaderRows(1);
+			table.addCell(bodyCell("one\ntwo"));
+			table.addCell(bodyCell("last row"));
+			d.add(table);
+			d.add(line("after the table", 13.5f, 0, 0));
+		});
+		run("tables-at-page-foot/header-two-lines-exactly", PageSize.A6, (d, w) -> {
+			// 16 + 302 + 12 + 18 = 348.
+			d.add(line("first", 16, 0, 302));
+			PdfPTable table = new PdfPTable(1);
+			table.setWidthPercentage(100);
+			table.addCell(bodyCell("head"));
+			table.setHeaderRows(1);
+			table.addCell(bodyCell("one\ntwo\nthree"));
+			table.addCell(bodyCell("last row"));
+			d.add(table);
+			d.add(line("after the table", 13.5f, 0, 0));
+		});
+		run("tables-at-page-foot/header-one-line-exactly-beside-another", PageSize.A6, (d, w) -> {
+			// 16 + 302.5 + 12 + 17.5 = 348: the left cell's first line needs 17.5, the right one's 12.
+			d.add(line("first", 16, 0, 302.5f));
+			PdfPTable table = new PdfPTable(2);
+			table.setWidthPercentage(100);
+			table.addCell(bodyCell("head"));
+			table.addCell(bodyCell("head"));
+			table.setHeaderRows(1);
+			table.addCell(ITextHelper.createCell("one\ntwo"));
+			table.addCell(bodyCell("small one\nsmall two\nsmall three"));
+			d.add(table);
+			d.add(line("after the table", 13.5f, 0, 0));
+		});
+	}
+
+	/** A table of one column whose rows hold {@code lines} lines each. */
+	static PdfPTable rowsOfLines(int... lines) {
+		PdfPTable table = new PdfPTable(1);
+		for (int row = 0; row < lines.length; row++) {
+			StringBuilder text = new StringBuilder("row " + row + " line 0");
+			for (int i = 1; i < lines[row]; i++) {
+				text.append("\nrow ").append(row).append(" line ").append(i);
+			}
+			PdfPCell cell = bodyCell(text.toString());
+			cell.setBorder(Rectangle.BOX);
+			table.addCell(cell);
+		}
+		return table;
+	}
+
+	/** A table in a cell with a row higher than a page (70 lines of 6 on 348 points), and what is beside it. */
+	static void nestedRowHigherThanAPage() throws Exception {
+		run("oversize-row/nested-row", PageSize.A6, (d, w) -> {
+			d.add(line("before", 13.5f, 0, 0));
+			PdfPTable table = new PdfPTable(1);
+			table.setWidthPercentage(100);
+			table.addCell(new PdfPCell(rowsOfLines(70, 1)));
+			d.add(table);
+			d.add(line("next", 13.5f, 0, 0));
+		});
+		run("oversize-row/nested-row-after-a-row", PageSize.A6, (d, w) -> {
+			d.add(line("before", 13.5f, 0, 0));
+			PdfPTable table = new PdfPTable(1);
+			table.setWidthPercentage(100);
+			table.addCell(new PdfPCell(rowsOfLines(1, 70, 1)));
+			d.add(table);
+			d.add(line("next", 13.5f, 0, 0));
+		});
+		run("oversize-row/nested-row-beside-lines", PageSize.A6, (d, w) -> {
+			d.add(line("before", 13.5f, 0, 0));
+			PdfPTable table = new PdfPTable(2);
+			table.setWidthPercentage(100);
+			table.addCell(new PdfPCell(rowsOfLines(70, 1)));
+			StringBuilder text = new StringBuilder("beside 0");
+			for (int i = 1; i < 40; i++) {
+				text.append("\nbeside ").append(i);
+			}
+			table.addCell(bodyCell(text.toString()));
+			d.add(table);
+			d.add(line("next", 13.5f, 0, 0));
+		});
+		// QtRocket's fix of the heading left alone, where the table is higher than a page: the page its heading
+		// starts is written here (ReportFlow::add(heading, table) decides it), the split is iText's.
+		run("oversize-row/nested-below-its-heading", PageSize.A6.rotate(), (d, w) -> {
+			lines(d, 2, 16);
+			d.newPage();
+			String[][] motors = new String[14][];
+			for (int i = 0; i < motors.length; i++) {
+				motors[i] = new String[] {"M" + i, "1 N", "2 s", "3 N", "4 Ns", "5:1", "6 g", "7 mm"};
+			}
+			designReportConfiguration(d, "[CFG-0]", 25, 12, motors, true, true);
+			designReportConfiguration(d, "[CFG-1]", 25, 2, new String[][] {motors[0]}, false, true);
+		});
+	}
+
+	/** An open line at a page's foot and the paragraph (or the picture) that ends it. */
+	static void paragraphAfterAPhrase() throws Exception {
+		// The line fits, the paragraph's leading below it does not: both go to the next page.
+		run("phrase-foot-paragraph", PageSize.A6, (d, w) -> {
+			fill(d, 325);
+			d.add(ITextHelper.createPhrase("Stage: Booster"));
+			d.add(line("next", 13.5f, 0, 0));
+		});
+		// Both fit: 317 + 16 + 13.5 <= 348.
+		run("phrase-foot-paragraph-fits", PageSize.A6, (d, w) -> {
+			fill(d, 317);
+			d.add(ITextHelper.createPhrase("Stage: Booster"));
+			d.add(line("next", 13.5f, 0, 0));
+		});
+		// With a spacing before: the line fits but the spacing below it does not, and both go on; a line that itself
+		// does not fit stays, and the paragraph starts the next page without the spacing.
+		run("phrase-foot-spaced-paragraph", PageSize.A6, (d, w) -> {
+			fill(d, 330);
+			d.add(ITextHelper.createPhrase("Stage: Booster"));
+			d.add(line("next", 13.5f, 6, 0));
+		});
+		run("phrase-foot-spaced-paragraph-alone", PageSize.A6, (d, w) -> {
+			fill(d, 340);
+			d.add(ITextHelper.createPhrase("Stage: Booster"));
+			d.add(line("next", 13.5f, 6, 0));
+		});
+		// The line of 16 fits, 328 + 16 <= 348, but under the leading of 10 that is current it needs 26: it stays.
+		run("phrase-foot-spaced-paragraph-leadings", PageSize.A6, (d, w) -> {
+			fill(d, 328);
+			d.add(ITextHelper.createPhrase("Stage: Sixteen "));
+			d.add(new Phrase(10f, "and ten", PrintUtilities.NORMAL));
+			d.add(line("next", 13.5f, 6, 0));
+		});
+		// A picture does not end the line: iText draws it over the line. No report has this sequence, and QtRocket's
+		// picture stands below the line.
+		run("phrase-then-image", PageSize.A6, (d, w) -> {
+			d.add(line("first", 16, 0, 0));
+			d.add(ITextHelper.createPhrase("Stage: Sustainer"));
+			d.add(image(100, 50));
+			d.add(line("next", 13.5f, 0, 0));
 		});
 	}
 

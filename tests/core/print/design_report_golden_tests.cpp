@@ -25,7 +25,7 @@
 #include "print/ReportLayoutProbeTranscript.h"
 
 // The design report's model against the golden family print-report (tools/openrocket-print): for
-// each of the family's 34 design reports, DesignReport::create() of the case's design on the
+// each of the family's 47 design reports, DesignReport::create() of the case's design on the
 // case's paper with the case's figure rotation gives the family's pages (every text, border line
 // and box, printReportPageDifferences()), the family's figure record and the raw values behind
 // the printed numbers. The family is OpenRocket's own report read back from iText's PDF, with
@@ -442,9 +442,9 @@ class DesignReportGolden : public ::testing::TestWithParam<PrintReportCase>
 
 }  // namespace
 
-TEST(DesignReportGoldenFamily, HasTheThirtyFourDesignReports)
+TEST(DesignReportGoldenFamily, HasTheFortySevenDesignReports)
 {
-    EXPECT_EQ(printReportCases(kPrintReportDesignReport).size(), 34U);
+    EXPECT_EQ(printReportCases(kPrintReportDesignReport).size(), 47U);
 }
 
 TEST_P(DesignReportGolden, PrintsTheFamilysPages)

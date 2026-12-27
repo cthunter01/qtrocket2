@@ -267,6 +267,9 @@ struct PrintReportCaseData
     PrintReportCase info;
     /// The switches of the fixes that change the case, in the manifest's order.
     std::vector<std::string> fixes;
+    /// The switches that change the case only where another one does, too (an example on a paper
+    /// where a figure that keeps its band moves a heading to the page's foot); most often none.
+    std::vector<std::string> fixesWithOthers;
     /// The pages with every fix: what QtRocket prints.
     std::vector<PrintReportPage> pages;
     /// OpenRocket's own pages; empty unless a fix changes the case.

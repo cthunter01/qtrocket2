@@ -12,30 +12,25 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "QtRocket/document/OpenRocketDocument.h"
-#include "QtRocket/document/events/DocumentChangeEvent.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/print/DesignReportFigure.h"
 #include "QtRocket/print/DesignReportTexts.h"
 #include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PrintItem.h"
-#include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/Rocket.h"
-#include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Chars.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Geometry2D.h"
-#include "QtRocket/util/ModId.h"
-#include "QtRocket/util/Signal.h"
 #include "print/DesignReportTestSupport.h"
+#include "print/PrintedDesignState.h"
 #include "print/ReportLayoutProbeTranscript.h"
 #include "unit/DefaultUnitsGuard.h"
 
@@ -62,24 +57,18 @@
 namespace
 {
 
-using QtRocket::ComponentChangeEvent;
-using QtRocket::ComponentChangeSignal;
 using QtRocket::DesignReport;
 using QtRocket::DesignReportFigure;
 using QtRocket::DesignReportTexts;
-using QtRocket::DocumentChangeEvent;
 using QtRocket::ErrorCode;
 using QtRocket::FlightConfiguration;
 using QtRocket::InMemoryPreferences;
 using QtRocket::LoadedDocument;
-using QtRocket::ModId;
 using QtRocket::OpenRocketDocument;
 using QtRocket::PageSize;
 using QtRocket::Point2D;
 using QtRocket::PrintItem;
 using QtRocket::Result;
-using QtRocket::Rocket;
-using QtRocket::Simulation;
 using QtRocket::unitGroup;
 using QtRocket::UnitGroupId;
 namespace Chars = QtRocket::Chars;
@@ -89,7 +78,10 @@ using QtRocket::Test::designReportLetter;
 using QtRocket::Test::designReportTextAfter;
 using QtRocket::Test::designReportTextOrigin;
 using QtRocket::Test::designReportTextsOf;
+using QtRocket::Test::editAPart;
+using QtRocket::Test::leavesTheDesignAsItWas;
 using QtRocket::Test::loadDesignReportDesign;
+using QtRocket::Test::storesAnOldStatus;
 
 using Texts = std::vector<std::string>;
 
@@ -290,99 +282,28 @@ using Texts = std::vector<std::string>;
     return found;
 }
 
-/// Counts the change events of a design: its rocket's and its document's.
-class ChangeCounter
-{
-public:
-    explicit ChangeCounter(OpenRocketDocument& document)
-      : m_rocket(document.getRocket().addComponentChangeListener(
-            [this](const ComponentChangeEvent&) { ++m_count; })),
-        m_document(
-            document.documentChanged().connect([this](const DocumentChangeEvent&) { ++m_count; }))
-    {
-    }
-
-    ChangeCounter(const ChangeCounter&)            = delete;
-    ChangeCounter& operator=(const ChangeCounter&) = delete;
-    ChangeCounter(ChangeCounter&&)                 = delete;
-    ChangeCounter& operator=(ChangeCounter&&)      = delete;
-    ~ChangeCounter()                               = default;
-
-    [[nodiscard]] int count() const noexcept { return m_count; }
-
-private:
-    /// Declared before the connections, which are so disconnected before it goes.
-    int                                                            m_count{0};
-    ComponentChangeSignal::ScopedConnection                        m_rocket;
-    QtRocket::Signal<const DocumentChangeEvent&>::ScopedConnection m_document;
-};
-
-/// What a print must leave as it is: the statuses of the simulations, the active stages of
-/// every configuration and the rocket's modification ids.
-struct DesignState
-{
-    std::vector<Simulation::Status> statuses;
-    std::vector<std::vector<bool>>  activeStages;
-    ModId                           modId;
-    ModId                           functionalModId;
-
-    [[nodiscard]] bool operator==(const DesignState&) const = default;
-};
-
-/// The stages of @p configuration that are active.
-[[nodiscard]] std::vector<bool> activeStagesOf(const FlightConfiguration& configuration)
-{
-    std::vector<bool> active;
-    active.reserve(static_cast<std::size_t>(configuration.getStageCount()));
-    for (int stage = 0; stage < configuration.getStageCount(); ++stage)
-    {
-        active.push_back(configuration.isStageActive(stage));
-    }
-    return active;
-}
-
-/// The state of @p document, its statuses worked out anew (Simulation::getStatus()): a design
-/// whose rocket changed has its simulations out of date.
-[[nodiscard]] DesignState stateOf(const OpenRocketDocument& document)
-{
-    const Rocket& rocket = document.getRocket();
-    DesignState   state{.statuses        = {},
-                        .activeStages    = {activeStagesOf(rocket.getSelectedConfiguration())},
-                        .modId           = rocket.getModId(),
-                        .functionalModId = rocket.getFunctionalModId()};
-    for (const std::shared_ptr<Simulation>& simulation : document.getSimulations())
-    {
-        state.statuses.push_back(simulation->getStatus());
-    }
-    for (const auto& fcid : rocket.getIds())
-    {
-        state.activeStages.push_back(activeStagesOf(rocket.getFlightConfiguration(fcid)));
-    }
-    return state;
-}
-
-/// The change events a report of @p name's design fires, and whether the design is afterwards as
-/// it was; -1 events after a failure of the current test.
-[[nodiscard]] std::pair<int, bool> eventsAndSamenessAfterAReportOf(std::string_view name)
+/// Success when the report of @p name's design fires no change event and leaves the design as it
+/// was (leavesTheDesignAsItWas()); with @p edited the design is edited after it was loaded, so
+/// that its simulations' stored statuses are not what Simulation::getStatus() finds.
+[[nodiscard]] ::testing::AssertionResult aReportChangesNothingOf(std::string_view name, bool edited)
 {
     const Result<LoadedDocument> loaded = loadDesignReportDesign(name);
     if (!loaded.has_value())
     {
-        ADD_FAILURE() << loaded.error().toString();
-        return {-1, false};
+        return ::testing::AssertionFailure() << loaded.error().toString();
     }
     OpenRocketDocument& document = *loaded->document;
-    const DesignState   before   = stateOf(document);
-    const ChangeCounter changes(document);
-
-    const Result<DesignReport> report = letterReportOf(document);
-
-    if (!report.has_value())
+    if (edited)
     {
-        ADD_FAILURE() << report.error().toString();
-        return {-1, false};
+        editAPart(document);
     }
-    return {changes.count(), stateOf(document) == before};
+    const ::testing::AssertionResult unchanged =
+        leavesTheDesignAsItWas(document, [&document] { return letterReportOf(document); });
+    if (unchanged && edited && !storesAnOldStatus(document))
+    {
+        return ::testing::AssertionFailure() << name << " stores no status a report could renew";
+    }
+    return unchanged;
 }
 
 /// True when the empty design has no report on a page of @p page, by an Error of the code
@@ -651,7 +572,12 @@ TEST(DesignReport, StripsTheBracketsAroundAWholeNameAlone)
     EXPECT_EQ(DesignReport::strippedOfBrackets("]"), "]");
     EXPECT_EQ(DesignReport::strippedOfBrackets(""), "");
     EXPECT_EQ(DesignReport::strippedOfBrackets("A8-3"), "A8-3");
-    EXPECT_EQ(DesignReport::strippedOfBrackets("[a][b]"), "a][b");
+    // Two pairs of brackets are not one around the whole.
+    EXPECT_EQ(DesignReport::strippedOfBrackets("[a][b]"), "[a][b]");
+    EXPECT_EQ(DesignReport::strippedOfBrackets("[A8-3] [calm]"), "[A8-3] [calm]");
+    EXPECT_EQ(DesignReport::strippedOfBrackets("[[A8-3] [calm]]"), "[A8-3] [calm]");
+    EXPECT_EQ(DesignReport::strippedOfBrackets("[]]"), "[]]");
+    EXPECT_EQ(DesignReport::strippedOfBrackets("[[]"), "[[]");
 }
 
 // ... in the report: a name the user gave keeps its brackets, the default name loses its pair.
@@ -660,29 +586,33 @@ TEST(DesignReport, AHeadingKeepsTheBracketsInsideItsName)
     const Result<DesignReport> report = letterReportOfDesign("report-brackets");
     ASSERT_TRUE(report.has_value()) << report.error().toString();
 
-    EXPECT_EQ(headingsOf(*report), (Texts{"Test [calm]", "[A8-3] windy", "B6-4"}));
+    EXPECT_EQ(headingsOf(*report), (Texts{"Test [calm]", "[A8-3] windy", "[A8-3] [calm]", "B6-4"}));
     EXPECT_EQ(headingsByPage(*report),
-              (std::vector<Texts>{{"Test [calm]", "[A8-3] windy"}, {"B6-4"}}));
+              (std::vector<Texts>{{"Test [calm]", "[A8-3] windy"}, {"[A8-3] [calm]", "B6-4"}}));
 }
 
 // The defect "Printing the design report changes the design: every simulation out of date, the
 // active stages reset": no change event of the rocket or of the document, the simulations'
-// statuses, the configurations' active stages and the rocket's modification ids as they were.
+// stored statuses, the configurations' active stages and the rocket's modification ids as they
+// were.
 TEST(DesignReport, ChangesNothingOfTheDesign)
 {
     // The booster inactive in the design; a simulation with data.
-    EXPECT_EQ(eventsAndSamenessAfterAReportOf("report-inactive-stage"), std::pair(0, true));
+    EXPECT_TRUE(aReportChangesNothingOf("report-inactive-stage", false));
     // Three configurations, simulations of three statuses.
-    EXPECT_EQ(eventsAndSamenessAfterAReportOf("report-no-data"), std::pair(0, true));
+    EXPECT_TRUE(aReportChangesNothingOf("report-no-data", false));
     // Two stages that burn together.
-    EXPECT_EQ(eventsAndSamenessAfterAReportOf("report-parallel"), std::pair(0, true));
+    EXPECT_TRUE(aReportChangesNothingOf("report-parallel", false));
+    // An example with loaded simulations, three stages and five configurations.
+    EXPECT_TRUE(aReportChangesNothingOf("example-three-stage-low-power-rocket", false));
 }
 
-// ... nor of an example with loaded simulations, three stages and five configurations.
-TEST(DesignReport, ChangesNothingOfAnExample)
+// ... nor of a design that was edited after it was loaded: its simulations are out of date, and
+// have not stored it yet. The report does not ask for their statuses, which would store it.
+TEST(DesignReport, DoesNotWorkOutTheSimulationsStatuses)
 {
-    EXPECT_EQ(eventsAndSamenessAfterAReportOf("example-three-stage-low-power-rocket"),
-              std::pair(0, true));
+    EXPECT_TRUE(aReportChangesNothingOf("example-a-simple-model-rocket", true));
+    EXPECT_TRUE(aReportChangesNothingOf("example-three-stage-low-power-rocket", true));
 }
 
 // The defect "An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero figure
@@ -732,7 +662,7 @@ TEST(DesignReport, PrintsTheTextsItIsGiven)
     EXPECT_EQ(designReportTextAfter(empty->pages().front(), "t04"), "0 g");
 }
 
-// OpenRocket's English constants (DesignReport.java:89-126), the defaults.
+// OpenRocket's English constants (DesignReport.java:145-168), the defaults.
 TEST(DesignReport, ItsDefaultTextsAreOpenRocketsConstants)
 {
     EXPECT_EQ(allOf(DesignReportTexts{}), (std::array<std::string, 25>{"Rocket Design",

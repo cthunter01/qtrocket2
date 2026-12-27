@@ -592,7 +592,11 @@ void readCaseKeys(const Fields& fields, PrintReportCase& reportCase)
                                   .height   = static_cast<float>(size.number("height")),
                                   .rotation = size.integer("rotation")};
 
-    data.fixes      = fields.texts("fixes");
+    data.fixes = fields.texts("fixes");
+    if (fields.has("fixesWithOthers"))
+    {
+        data.fixesWithOthers = fields.texts("fixesWithOthers");
+    }
     data.pages      = pagesOf(fields.array("pages"), "page", problems);
     data.info.pages = static_cast<int>(data.pages.size());
     if (fields.has("javaPages"))

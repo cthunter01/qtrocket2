@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <format>
 #include <memory>
 #include <optional>
@@ -365,6 +366,28 @@ struct MotorTable
     return everyStage.getName(preferences);
 }
 
+/// True when the first character of @p name is a '[' that its last one closes.
+[[nodiscard]] bool isInOnePairOfBrackets(std::string_view name) noexcept
+{
+    if (!name.starts_with('['))
+    {
+        return false;
+    }
+    int depth = 0;
+    for (std::size_t i = 0; i < name.size(); ++i)
+    {
+        if (name[i] == '[')
+        {
+            ++depth;
+        }
+        else if (name[i] == ']' && --depth == 0)
+        {
+            return i + 1 == name.size();
+        }
+    }
+    return false;
+}
+
 /// True for a length a page can have.
 [[nodiscard]] bool isPageLength(float length) noexcept
 {
@@ -375,7 +398,7 @@ struct MotorTable
 
 std::string DesignReport::strippedOfBrackets(std::string_view name)
 {
-    if (name.size() >= 2 && name.starts_with('[') && name.ends_with(']'))
+    if (isInOnePairOfBrackets(name))
     {
         name.remove_prefix(1);
         name.remove_suffix(1);

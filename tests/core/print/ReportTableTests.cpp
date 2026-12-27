@@ -55,6 +55,8 @@ using QtRocket::Test::probeBodyCell;
 using QtRocket::Test::probeCreatedCell;
 using QtRocket::Test::probeFlow;
 using QtRocket::Test::probeHeading;
+using QtRocket::Test::probeHugeWord;
+using QtRocket::Test::probeLine;
 using QtRocket::Test::probeNameCell;
 using QtRocket::Test::probeSubheading;
 using QtRocket::Test::probeTable;
@@ -443,6 +445,62 @@ TEST(ReportTableRow, IsNotSplitWhenNothingOfItFits)
     EXPECT_FALSE(rowOfLines(4).split(0.0F).has_value());
 }
 
+// iText starts a row where a cell's first line ends above the room's foot, not exactly at it; once
+// it does, a line may end exactly there.
+TEST(ReportTableRow, StartsOnlyWhereALineEndsAboveTheFoot)
+{
+    const ReportTableRow lines = rowOfLines(4);
+    EXPECT_FALSE(lines.startsWithin(0.0F));
+    EXPECT_FALSE(lines.startsWithin(17.4F));
+    EXPECT_FALSE(lines.startsWithin(17.5F));
+    EXPECT_TRUE(lines.startsWithin(17.51F));
+    // A cell of a smaller style beside it: 3 + 6 + 3.
+    ReportTable table = ReportTable::ofColumns(2);
+    table.addCell(probeCreatedCell("one\ntwo"));
+    table.addCell(probeBodyCell("small"));
+    const ReportTableRow both = rowsOf(table).front();
+    EXPECT_FALSE(both.startsWithin(12.0F));
+    EXPECT_TRUE(both.startsWithin(12.5F));
+}
+
+TEST(ReportTableRow, StartsWhereAPictureFitsOrANestedTableHasRoom)
+{
+    ReportTable picture = ReportTable::ofColumns(1);
+    picture.addCell(ReportCell::ofBox({.width = 50.0F, .height = 20.0F}));
+    EXPECT_FALSE(rowsOf(picture).front().startsWithin(19.9F));
+    EXPECT_TRUE(rowsOf(picture).front().startsWithin(20.0F));
+    // A nested table starts whether a row of it fits or not.
+    ReportTable nested = ReportTable::ofColumns(1);
+    nested.addCell(probeCreatedCell("one"));
+    ReportTable table = ReportTable::ofColumns(1);
+    table.addCell(ReportCell::ofTable(nested));
+    EXPECT_FALSE(rowsOf(table).front().startsWithin(0.0F));
+    EXPECT_TRUE(rowsOf(table).front().startsWithin(1.0F));
+}
+
+// A nested row that does not fit is left to the second part, and split only when that part is
+// split again.
+TEST(ReportTableRow, SplitsANestedRowThatWasLeftToTheNextPage)
+{
+    ReportTable nested = ReportTable::ofColumns(1);
+    nested.addCell(probeCreatedCell("one\ntwo\nthree\nfour"));
+    ReportTable table = ReportTable::ofColumns(1);
+    table.addCell(ReportCell::ofTable(nested));
+    const ReportTableRow                                           row   = rowsOf(table).front();
+    const std::optional<std::pair<ReportTableRow, ReportTableRow>> parts = row.split(31.0F);
+    ASSERT_TRUE(parts.has_value());
+    const ReportTableRow left = parts.has_value() ? parts->second : ReportTableRow{};
+    EXPECT_EQ(textsAt(itemsOf(parts.has_value() ? parts->first : row)), Texts{});
+    EXPECT_EQ(left.height(), row.height());
+    // The part that was left is split at its lines, below the nested cell's padding.
+    const std::optional<std::pair<ReportTableRow, ReportTableRow>> again = left.split(31.0F);
+    ASSERT_TRUE(again.has_value());
+    EXPECT_EQ(textsAt(itemsOf(again.has_value() ? again->first : row)),
+              (Texts{"one@38,115.5", "two@38,129"}));
+    EXPECT_EQ(textsAt(itemsOf(again.has_value() ? again->second : row)),
+              (Texts{"three@38,115.5", "four@38,129"}));
+}
+
 TEST(ReportTableRow, KeepsTheRowsOfANestedTableWhole)
 {
     ReportTable nested = ReportTable::ofColumns(1);
@@ -459,7 +517,12 @@ TEST(ReportTableRow, KeepsTheRowsOfANestedTableWhole)
     EXPECT_EQ(textsAt(itemsOf(parts.has_value() ? parts->first : ReportTableRow{})),
               (Texts{"a@38,115.5"}));
     EXPECT_EQ(parts.has_value() ? parts->second.height() : 0.0F, 48.5F);
-    EXPECT_FALSE(row.split(17.0F).has_value());
+    // Room for less than the first row: iText leaves the first part empty (the probe's case
+    // "oversize-row/nested-row") and all of it to the rest.
+    const std::optional<std::pair<ReportTableRow, ReportTableRow>> none = row.split(17.0F);
+    ASSERT_TRUE(none.has_value());
+    EXPECT_EQ(textsAt(itemsOf(none.has_value() ? none->first : row)), Texts{});
+    EXPECT_EQ(none.has_value() ? none->second.height() : 0.0F, row.height());
 }
 
 TEST(ReportTableRow, APictureGoesWhereItFitsAsAWhole)
@@ -669,6 +732,55 @@ TEST(ReportTable, ACellsLineLosesTheBlanksAtItsEnds)
     EXPECT_TRUE(reportFlowMatchesProbe(cellBlankCase(0.0F), "wrapping-edges/cell-blank-1"));
     EXPECT_TRUE(reportFlowMatchesProbe(cellBlankCase(1.0F), "wrapping-edges/cell-blank-2"));
     EXPECT_TRUE(reportFlowMatchesProbe(cellBlankCase(2.0F), "wrapping-edges/cell-blank-3"));
+}
+
+// blanksAndHugeWords(), "wrapping-edges/cell-leading-blank": a text that begins with a blank, or
+// goes on with one after a line feed, and whose next word does not fit behind it leaves the line
+// empty, and blanks alone are a line.
+[[nodiscard]] ReportFlow cellLeadingBlankCase()
+{
+    ReportFlow  flow  = probeFlow({.width = 72.0F + 4.0F + 68.0F, .height = 400.0F, .rotation = 0});
+    ReportTable table = ReportTable::ofColumns(1);
+    for (const std::string_view text :
+         {" supercalifragilistic", " ", "   ", " a b", "\n supercalifragilistic", "a\n   "})
+    {
+        table.addCell(probeBodyCell(text));
+        ReportCell boxed = probeCreatedCell(text);
+        boxed.setBorders(true, true, true, true);
+        table.addCell(boxed);
+    }
+    table.addCell(probeBodyCell("next"));
+    flow.add(table);
+    return flow;
+}
+
+TEST(ReportTable, ABlankBeforeAWordThatDoesNotFitLeavesALineAsITextDoes)
+{
+    EXPECT_TRUE(
+        reportFlowMatchesProbe(cellLeadingBlankCase(), "wrapping-edges/cell-leading-blank"));
+}
+
+// blanksAndHugeWords(), "wrapping-edges/cell-huge-word": a word of several lines, and the row
+// they make over the page's foot.
+[[nodiscard]] ReportFlow cellHugeWordCase()
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeLine("before", 13.5F, 0.0F, 0.0F));
+    ReportTable table = ReportTable::ofColumns(4);
+    table.addCell(probeBodyCell(probeHugeWord(700)));
+    ReportCell boxed = probeCreatedCell(probeHugeWord(300));
+    boxed.setBorders(true, true, true, true);
+    table.addCell(boxed);
+    table.addCell(probeBodyCell("short"));
+    table.addCell(probeBodyCell("cell"));
+    flow.add(table);
+    flow.add(probeLine("next", 13.5F, 0.0F, 0.0F));
+    return flow;
+}
+
+TEST(ReportTable, BreaksAWordOfManyLinesInACellAsITextDoes)
+{
+    EXPECT_TRUE(reportFlowMatchesProbe(cellHugeWordCase(), "wrapping-edges/cell-huge-word"));
 }
 
 // wrappingEdges(), "wrapping-edges/cell-too-narrow".

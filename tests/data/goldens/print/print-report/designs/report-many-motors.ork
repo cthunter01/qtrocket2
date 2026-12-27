@@ -1,0 +1,1966 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>report-many-motors</name>
+    <id>3f3c8924-8062-4ea3-ad90-11530cf64808</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <motorconfiguration configid="aeb84c9f-7495-4784-aa4c-6fe8ad43dc66" default="true">
+      <stage number="0" active="true"/>
+    </motorconfiguration>
+    <motorconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+      <stage number="0" active="true"/>
+    </motorconfiguration>
+    <motorconfiguration configid="78693dc3-dbc9-4dd5-af85-fba08c358be4">
+      <stage number="0" active="true"/>
+    </motorconfiguration>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Sustainer</name>
+        <id>4baa179b-c680-4f40-9500-2f6a1bba836d</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose cone</name>
+            <id>3e37cc46-3d4a-4bf0-b93f-38df18d65c89</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.07</length>
+            <thickness>0.002</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>1.0</shapeparameter>
+            <aftradius>0.0125</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Body tube</name>
+            <id>3e5c7cb3-4865-4d3b-b3fc-a03920e63606</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.1</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="aeb84c9f-7495-4784-aa4c-6fe8ad43dc66">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="aeb84c9f-7495-4784-aa4c-6fe8ad43dc66">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+              <motor configid="78693dc3-dbc9-4dd5-af85-fba08c358be4">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>2.0</delay>
+              </motor>
+              <ignitionconfiguration configid="78693dc3-dbc9-4dd5-af85-fba08c358be4">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+
+            <subcomponents>
+              <trapezoidfinset>
+                <name>Fins</name>
+                <id>13087a6a-0587-480f-9768-999ea0e104f9</id>
+                <instancecount>3</instancecount>
+                <fincount>3</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="bottom">0.0</axialoffset>
+                <position type="bottom">0.0</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <thickness>0.003</thickness>
+                <crosssection>square</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <rootchord>0.05</rootchord>
+                <tipchord>0.03</tipchord>
+                <sweeplength>0.02</sweeplength>
+                <height>0.04</height>
+              </trapezoidfinset>
+            </subcomponents>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 2</name>
+            <id>e7704c6f-c1db-4d41-98e6-8daae47a3876</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 3</name>
+            <id>4dbe7d47-ae02-4ed8-aaef-a53eed637e24</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 4</name>
+            <id>84cf0ae6-d390-417b-a80e-db98868c3939</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 5</name>
+            <id>fba11278-434f-4223-b810-6b6399ad2bf0</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 6</name>
+            <id>171c370e-91a8-4d14-add9-f6cebeb5ca07</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 7</name>
+            <id>3440f9bc-82f9-4b00-ac7a-d16314eba72b</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 8</name>
+            <id>ea0b779a-04b9-4f69-9169-190954d646a7</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 9</name>
+            <id>91879109-5fab-4aa0-9307-70f5224b0fbb</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 10</name>
+            <id>06cae5dd-aa94-4639-a5d4-c163a621e78b</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 11</name>
+            <id>aef46be9-7f1e-4201-9ff5-d3305b75b5c9</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 12</name>
+            <id>ba6b3b90-f2e4-4903-9dee-710a267ddaca</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 13</name>
+            <id>acce23b1-bede-4097-a7bc-60d1aa50c447</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 14</name>
+            <id>1a75beee-c194-4a30-92a4-ead9da2e7afb</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 15</name>
+            <id>b2739494-aadc-4c2a-a56e-2916cf197de9</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 16</name>
+            <id>7d6d31a3-f00a-46bf-bedf-6a0fdbdbf5af</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 17</name>
+            <id>67b5bb2c-05d0-4f7a-b6a3-6533ddc9153c</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 18</name>
+            <id>ff832e0e-cb34-46ed-8300-b30cd6d6101f</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 19</name>
+            <id>7a45db2f-466a-4db4-9eff-63d6bccc6c29</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 20</name>
+            <id>fd43a30e-9360-48a7-a5e8-ceae8ebeca71</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 21</name>
+            <id>1b32ab1e-1959-4d51-813f-1cd8a8070d71</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 22</name>
+            <id>9b595e24-fde7-44ce-8b92-e8b3586c0de9</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 23</name>
+            <id>7f72af71-db18-43ca-abdb-c2dcb02f3c32</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 24</name>
+            <id>4166e1d7-b2aa-41d1-8238-a5329d32bab8</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 25</name>
+            <id>5f830262-1e97-4d5e-8937-004938700da0</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 26</name>
+            <id>1ae5e8a5-cd58-49b5-ba0d-cf335b6bb006</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 27</name>
+            <id>791327c1-2ba5-4863-ae61-ada77761b25d</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 28</name>
+            <id>941f5c49-608d-418a-8789-4d15a556a7f5</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 29</name>
+            <id>0ec0b273-7b3a-4aaa-8f65-3855fa4e84ce</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 30</name>
+            <id>e2319722-efb8-490d-a139-ae7b1f49f504</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 31</name>
+            <id>62e1e30a-3d87-4500-8729-12081fce7fda</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 32</name>
+            <id>7d1f41a7-f2db-4c83-a433-c03d822a9e57</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 33</name>
+            <id>406774a9-d4d6-4d51-94e3-c7979ba42c45</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 34</name>
+            <id>9ff71f3a-5811-40dd-9104-04e41e4443a6</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 35</name>
+            <id>74c53bd8-5642-43b8-9814-aa36f5fe2bba</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 36</name>
+            <id>c6099d86-ffe8-47db-8b3f-f20b535fceb8</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 37</name>
+            <id>4ef0712f-0e33-437d-991f-232c08f7e61f</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 38</name>
+            <id>372aeb7f-3d92-4e38-9b93-5a3d1734f245</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 39</name>
+            <id>2569a5c1-fab4-463d-8161-1f00856a1796</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 40</name>
+            <id>79060170-5ad6-44d7-ad73-5d867327daff</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 41</name>
+            <id>d25ab605-4d99-4863-9ee8-28f26f2125c3</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 42</name>
+            <id>d689d916-13e3-4796-9150-c280065aa366</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 43</name>
+            <id>31c66895-ee68-4db0-a3b4-18899d4491b8</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 44</name>
+            <id>dd51acb6-19e5-459b-bb61-ac39800679b2</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 45</name>
+            <id>a4be5f76-f826-47c5-a682-7f023b24eac3</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 46</name>
+            <id>e232100e-9072-4b02-82fc-efd228306ec8</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 47</name>
+            <id>8fb693cb-38e3-4e83-a030-286b494e01f7</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 48</name>
+            <id>7dcc39ad-90c5-4345-a57d-8a9b57a16eb6</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 49</name>
+            <id>dddb95bd-b21c-4ebc-b0af-55341af55d0f</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 50</name>
+            <id>072ec8c7-a8c6-4514-81c0-fecafb39e1a3</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 51</name>
+            <id>79843220-1df4-41ab-9881-9e2bd7a525aa</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 52</name>
+            <id>208bd1a0-56e7-4728-9c27-9801158ed57d</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 53</name>
+            <id>d6aa44dc-622e-42cc-bec7-87d5fa4ef55e</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 54</name>
+            <id>2c0022f3-90cc-442b-9e37-d62d3bd4d6e6</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 55</name>
+            <id>687acc6c-2107-46e9-adea-414dd3966471</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 56</name>
+            <id>d166de43-3ec9-4a1d-92bd-827d1724be1b</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 57</name>
+            <id>29ec9ace-2bd3-4094-91c3-28f607822d46</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>bd060845629e4cfceec7e9b19297ab9f</digest>
+                <designation>A8</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>5.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 58</name>
+            <id>7a3afde1-bd28-405e-aa87-348fe5041e90</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>be11a726b56813c4b1aea0574c8302b2</digest>
+                <designation>B4</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>4.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 59</name>
+            <id>1573241a-0973-40f9-bf5e-e97d0b6a32ae</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>74472299ac7ffc451f7b434d6c81b89c</digest>
+                <designation>B6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>6.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+
+          <bodytube>
+            <name>Tube 60</name>
+            <id>d78c4771-5d49-461a-b8ad-402ff94b21fe</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.08</length>
+            <thickness>0.002</thickness>
+            <radius>0.0125</radius>
+            <motormount>
+              <ignitionevent>automatic</ignitionevent>
+              <ignitiondelay>0.0</ignitiondelay>
+              <overhang>0.0</overhang>
+              <motor configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <type>single</type>
+                <manufacturer>Estes</manufacturer>
+                <digest>2967cd7a160b396ef96f09695429d8e9</digest>
+                <designation>C6</designation>
+                <diameter>0.018</diameter>
+                <length>0.07</length>
+                <delay>3.0</delay>
+              </motor>
+              <ignitionconfiguration configid="5b0ad443-e486-4514-b669-5c89374bf786">
+                <ignitionevent>automatic</ignitionevent>
+                <ignitiondelay>0.0</ignitiondelay>
+              </ignitionconfiguration>
+            </motormount>
+          </bodytube>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+    <simulation status="external">
+      <name>One motor</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>aeb84c9f-7495-4784-aa4c-6fe8ad43dc66</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>0.0</windaverage>
+        <windturbulence>0.0</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>0.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.0</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+      <flightdata maxaltitude="60.5" maxvelocity="31.25" maxacceleration="60" maxmach="0.09375" timetoapogee="4" flighttime="18" groundhitvelocity="4.5" launchrodvelocity="12.5" deploymentvelocity="2.5" optimumdelay="3.75">
+        <databranch name="Sustainer" optimumAltitude="60.75" timeToOptimumAltitude="4.25" types="time,altitude,velocity_total,acceleration_total,mach_number">
+          <event time="0" type="launch" id="bd0e2e71-0af5-4b81-bf81-71de994f274a"/>
+          <event time="0" type="ignition" id="7e119a10-e062-4f85-8ad2-06d69b7e1399"/>
+          <event time="0" type="liftoff" id="77c99a8e-fbe9-4844-933e-677cad6f658b"/>
+          <event time="0.25" type="launchrod" id="cc08a3e2-db28-476c-9fd4-d1b7a2ac806d"/>
+          <event time="0.5" type="burnout" id="4a722e28-d858-4fed-97f3-e1eb14aac217"/>
+          <event time="3.5" type="ejectioncharge" id="f26f19d4-55dc-4b71-b292-c48bbd229913"/>
+          <event time="3.5" type="recoverydevicedeployment" id="b88da39e-36fc-48be-931b-3b060554521c"/>
+          <event time="4" type="apogee" id="883cf6a2-8e88-4b7a-af99-ffe8dbefdb28"/>
+          <event time="18" type="groundhit" id="894126da-9d50-445d-b2fb-33ecc7d79e09"/>
+          <event time="18" type="simulationend" id="a455468a-f9a5-4eba-a3af-c0dc40f5f2e1"/>
+          <datapoint>0,0,0,0,0</datapoint>
+          <datapoint>0.25,1.5,12.5,60,0.0375</datapoint>
+          <datapoint>0.5,6.25,25,40,0.075</datapoint>
+          <datapoint>1,20.5,31.25,-12,0.09375</datapoint>
+          <datapoint>2,45,17.5,-10.5,0.0525</datapoint>
+          <datapoint>3.5,60.25,2.5,-9.75,0.0075</datapoint>
+          <datapoint>4,60.5,0.5,-9.75,0.0015</datapoint>
+          <datapoint>6,52,4.25,1.5,0.01275</datapoint>
+          <datapoint>18,0,4.5,0,0.0135</datapoint>
+        </databranch>
+      </flightdata>
+    </simulation>
+
+    <simulation status="outdated">
+      <name>Sixty motors</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>5b0ad443-e486-4514-b669-5c89374bf786</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>0.0</windaverage>
+        <windturbulence>0.0</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>0.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.0</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+      <flightdata maxaltitude="242" maxvelocity="125" maxacceleration="240" maxmach="0.375" timetoapogee="4" flighttime="18" groundhitvelocity="18" launchrodvelocity="50" deploymentvelocity="10" optimumdelay="3.75">
+        <databranch name="Sustainer" optimumAltitude="243.0" timeToOptimumAltitude="4.25" types="time,altitude,velocity_total,acceleration_total,mach_number">
+          <event time="0" type="launch" id="47b98556-0a5f-470b-85df-24a43ac38770"/>
+          <event time="0" type="ignition" id="65c0bd2b-bb0c-4d5d-800e-7d27035dd31a"/>
+          <event time="0" type="liftoff" id="c19a7d69-6d57-41f9-81df-aa7c4f2663fe"/>
+          <event time="0.25" type="launchrod" id="6cdcd302-2fb7-4eba-9d3c-d33d91600635"/>
+          <event time="0.5" type="burnout" id="8c8a0948-2cfb-44bb-bc3c-162f8b417cdf"/>
+          <event time="3.5" type="ejectioncharge" id="5eb07a03-6454-4211-b466-b63a285fd422"/>
+          <event time="3.5" type="recoverydevicedeployment" id="7dc0f43b-9ed7-45f7-b443-1b23898449d8"/>
+          <event time="4" type="apogee" id="6346c376-9daa-4375-a351-757a5d444c5b"/>
+          <event time="18" type="groundhit" id="30ac17af-9150-423b-88cb-872375dcf356"/>
+          <event time="18" type="simulationend" id="aa180160-d0c9-4bb5-acde-7e28973e6138"/>
+          <datapoint>0,0,0,0,0</datapoint>
+          <datapoint>0.25,6,50,240,0.15</datapoint>
+          <datapoint>0.5,25,100,160,0.3</datapoint>
+          <datapoint>1,82,125,-48,0.375</datapoint>
+          <datapoint>2,180,70,-42,0.21</datapoint>
+          <datapoint>3.5,241,10,-39,0.03</datapoint>
+          <datapoint>4,242,2,-39,0.006</datapoint>
+          <datapoint>6,208,17,6,0.051</datapoint>
+          <datapoint>18,0,18,0,0.054</datapoint>
+        </databranch>
+      </flightdata>
+    </simulation>
+
+    <simulation status="outdated">
+      <name>One motor again</name>
+      <simulator>RK4Simulator</simulator>
+      <calculator>BarrowmanCalculator</calculator>
+      <conditions>
+        <configid>78693dc3-dbc9-4dd5-af85-fba08c358be4</configid>
+        <launchrodlength>1.0</launchrodlength>
+        <launchintowind>true</launchintowind>
+        <launchrodangle>0.0</launchrodangle>
+        <launchroddirection>90.0</launchroddirection>
+        <windaverage>0.0</windaverage>
+        <windturbulence>0.0</windturbulence>
+        <winddirection>1.5707963267948966</winddirection>
+        <wind model="average">
+          <speed>0.0</speed>
+          <direction>1.5707963267948966</direction>
+          <standarddeviation>0.0</standarddeviation>
+        </wind>
+        <wind model="multilevel" altituderef="msl">
+          <windlevel altitude="0.0" speed="2.0" direction="1.5707963267948966" standarddeviation="0.2"/>
+        </wind>
+        <windmodeltype>Average</windmodeltype>
+        <launchaltitude>0.0</launchaltitude>
+        <launchlatitude>28.61</launchlatitude>
+        <launchlongitude>-80.6</launchlongitude>
+        <geodeticmethod>spherical</geodeticmethod>
+        <simulationsteppermethod>rk4</simulationsteppermethod>
+        <atmosphere model="isa"/>
+        <gravity model="wgs"/>
+        <timestep>0.05</timestep>
+        <maxtime>1200.0</maxtime>
+        <recoveryspeedwarning>20.0</recoveryspeedwarning>
+        <drogueLowspeedwarning>3.048</drogueLowspeedwarning>
+        <recoverydroguemainhighspeedwarning>30.48</recoverydroguemainhighspeedwarning>
+        <recoverydroguemainlowspeedwarning>15.24</recoverydroguemainlowspeedwarning>
+      </conditions>
+      <flightdata maxaltitude="90.75" maxvelocity="46.875" maxacceleration="90" maxmach="0.140625" timetoapogee="4" flighttime="18" groundhitvelocity="6.75" launchrodvelocity="18.75" deploymentvelocity="3.75" optimumdelay="3.75">
+        <databranch name="Sustainer" optimumAltitude="91.125" timeToOptimumAltitude="4.25" types="time,altitude,velocity_total,acceleration_total,mach_number">
+          <event time="0" type="launch" id="84a9f52d-c57a-4431-bd39-ff4991520998"/>
+          <event time="0" type="ignition" id="e38d3eb5-280e-45d0-b415-06a491c5986d"/>
+          <event time="0" type="liftoff" id="1dc5ac47-6fc6-4382-ba1c-ffe5b3fa74ba"/>
+          <event time="0.25" type="launchrod" id="c385147e-84f2-4c47-87cd-e741dcf002db"/>
+          <event time="0.5" type="burnout" id="e190693d-b779-4189-8c52-aea9c5311648"/>
+          <event time="3.5" type="ejectioncharge" id="84f5367c-f5b2-4d7e-92d4-739c5a1e77fd"/>
+          <event time="3.5" type="recoverydevicedeployment" id="7b08d1c7-3afb-4926-a3c4-3875442c9149"/>
+          <event time="4" type="apogee" id="62944859-44bf-496d-a8b6-fb53c4e84ea2"/>
+          <event time="18" type="groundhit" id="dc8512d5-88ec-4433-93ad-b9afc2d43275"/>
+          <event time="18" type="simulationend" id="1f98c775-69fd-4236-bf0a-49dd256e1952"/>
+          <datapoint>0,0,0,0,0</datapoint>
+          <datapoint>0.25,2.25,18.75,90,0.05625</datapoint>
+          <datapoint>0.5,9.375,37.5,60,0.1125</datapoint>
+          <datapoint>1,30.75,46.875,-18,0.140625</datapoint>
+          <datapoint>2,67.5,26.25,-15.75,0.07875</datapoint>
+          <datapoint>3.5,90.375,3.75,-14.625,0.01125</datapoint>
+          <datapoint>4,90.75,0.75,-14.625,0.00225</datapoint>
+          <datapoint>6,78,6.375,2.25,0.019125</datapoint>
+          <datapoint>18,0,6.75,0,0.02025</datapoint>
+        </databranch>
+      </flightdata>
+    </simulation>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+  </docprefs>
+</openrocket>

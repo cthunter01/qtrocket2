@@ -67,6 +67,16 @@ public final class PrintReportGoldens {
 	private static final String DESIGN_REPORT = "design-report";
 	private static final String PARTS_DETAIL = "parts-detail";
 
+	/** A paper in an orientation and the end of the names of the cases on it. */
+	private record Paper(String suffix, PaperSize size, PaperOrientation orientation) {
+	}
+
+	/** The papers beside Letter portrait, of the examples VARIED and of the parts detail's synthetic design. */
+	private static final List<Paper> PAPERS = List.of(new Paper("-a5", PaperSize.A5, PaperOrientation.PORTRAIT),
+			new Paper("-letter-landscape", PaperSize.LETTER, PaperOrientation.LANDSCAPE),
+			new Paper("-a4-landscape", PaperSize.A4, PaperOrientation.LANDSCAPE),
+			new Paper("-a5-landscape", PaperSize.A5, PaperOrientation.LANDSCAPE));
+
 	/** The examples whose design report is also printed on the other papers and with a turned figure. */
 	private static final List<String> VARIED = List.of("example-a-simple-model-rocket",
 			"example-three-stage-low-power-rocket", "example-parallel-booster-staging");
@@ -267,6 +277,10 @@ public final class PrintReportGoldens {
 					PaperOrientation.LANDSCAPE, 0.0, null, false));
 			cases.add(new Case(name + "-letter-rotated", DESIGN_REPORT, example, PaperSize.LETTER,
 					PaperOrientation.PORTRAIT, Math.PI / 2, null, false));
+			for (Paper paper : PAPERS) {
+				cases.add(new Case(name + paper.suffix(), DESIGN_REPORT, example, paper.size(), paper.orientation(),
+						0.0, null, false));
+			}
 		}
 		for (Input design : reports) {
 			cases.add(new Case(design.name(), DESIGN_REPORT, design, PaperSize.LETTER, PaperOrientation.PORTRAIT,
@@ -280,6 +294,12 @@ public final class PrintReportGoldens {
 		for (Input design : parts) {
 			cases.add(new Case(design.name(), PARTS_DETAIL, design, PaperSize.LETTER, PaperOrientation.PORTRAIT,
 					0.0, null, false));
+			cases.add(new Case(design.name() + "-a4", PARTS_DETAIL, design, PaperSize.A4, PaperOrientation.PORTRAIT,
+					0.0, null, false));
+			for (Paper paper : PAPERS) {
+				cases.add(new Case(design.name() + paper.suffix(), PARTS_DETAIL, design, paper.size(),
+						paper.orientation(), 0.0, null, false));
+			}
 		}
 		// The dialog's tree with only the second of three stages ticked: a stage before it and one after it.
 		Input threeStages = examples.stream().filter(e -> e.name().equals("example-three-stage-low-power-rocket"))
@@ -426,8 +446,10 @@ public final class PrintReportGoldens {
 		String fixedText = PrintJson.compact(fixedPages);
 
 		// A fix changes the case when its switch alone changes OpenRocket's pages. One that does so only together
-		// with another (turned off alone, it changes QtRocket's pages) is refused.
+		// with another (turned off alone, it changes QtRocket's pages) is refused for a synthetic design, which is made
+		// to show it, and named apart (fixesWithOthers) for an example, which is as it is.
 		List<Object> caseFixes = PrintJson.array();
+		List<Object> withOthers = PrintJson.array();
 		for (Fix fix : fixes) {
 			String alone = PrintJson.compact(pages(c, write(c, false, Set.of(fix.id()), true, report)));
 			if (!alone.equals(javaText)) {
@@ -441,8 +463,11 @@ public final class PrintReportGoldens {
 				others.remove(fix.id());
 				String without = PrintJson.compact(pages(c, write(c, false, others, true, report)));
 				if (!without.equals(fixedText)) {
-					throw new IllegalStateException(c.file() + ": " + fix.id()
-							+ " changes the case only together with another fix: change the design");
+					if (!c.design().kind().equals("example")) {
+						throw new IllegalStateException(c.file() + ": " + fix.id()
+								+ " changes the case only together with another fix: change the design");
+					}
+					withOthers.add(fix.id());
 				}
 			}
 		}
@@ -466,6 +491,9 @@ public final class PrintReportGoldens {
 			m.put("presets", "examples");
 		}
 		m.put("fixes", caseFixes);
+		if (!withOthers.isEmpty()) {
+			m.put("fixesWithOthers", withOthers);
+		}
 		m.put("pages", fixedPages);
 		if (!caseFixes.isEmpty()) {
 			m.put("javaPages", javaPages);

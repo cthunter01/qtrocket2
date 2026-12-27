@@ -15,7 +15,7 @@ OpenRocket's commit in a manifest of its own.
 |---|---|---|
 | `print-templates` | `tests/data/goldens/print/print-templates/`: `manifest.json`, one `<design>.json` per design (23 files), `rule.json` and `designs/` (the 7 synthetic designs as `.ork` files); about 1.7 MB | `tests/core/print/print_templates_golden_tests.cpp` (`PrintTemplatesGolden`, `PrintTemplatesGoldenLayouts`, `PrintTemplatesGoldenRule`, `PrintTemplatesGoldenTables`) through `tests/core/print/PrintTemplatesGoldens.h` and `PrintItemTranscript.h` (in `QtRocket_test_support`, so that the GUI's tests of the printed pages can compare with the same files) |
 
-| `print-report` | `tests/data/goldens/print/print-report/`: `manifest.json`, one `<kind>-<case>.json` per case (34 design reports, 19 parts details) and `designs/` (the 10 synthetic designs as `.ork` files); about 2.7 MB | `tests/core/print/print_report_golden_tests.cpp` (`PrintReportGolden`, `PrintReportGoldenCase`, `PrintReportGoldenDesignReport`, `PrintReportGoldenPartsDetail`: the family as it is committed) through `tests/core/print/PrintReportGoldens.h` (in `QtRocket_test_support`), whose `printReportPageDifferences()` the reports' models are compared with |
+| `print-report` | `tests/data/goldens/print/print-report/`: `manifest.json`, one `<kind>-<case>.json` per case (47 design reports, 24 parts details) and `designs/` (the 11 synthetic designs as `.ork` files); about 3.8 MB | `tests/core/print/print_report_golden_tests.cpp` (`PrintReportGolden`, `PrintReportGoldenCase`, `PrintReportGoldenDesignReport`, `PrintReportGoldenPartsDetail`: the family as it is committed) through `tests/core/print/PrintReportGoldens.h` (in `QtRocket_test_support`), whose `printReportPageDifferences()` the reports' models are compared with |
 
 | `monte-carlo-report` | `tests/data/goldens/print/monte-carlo-report/`: `manifest.json` and one `<case>.json` per case (19 files); about 1.4 MB | `tests/core/print/monte_carlo_report_golden_tests.cpp` (`MonteCarloReportGolden`: the family as it is committed; `MonteCarloReportGoldenPages`: `MonteCarloReportModel` against every case) and `monte_carlo_report_charts_golden_tests.cpp` (`MonteCarloReportChartsGolden`, `MonteCarloReportChartsGoldenCase`: `MonteCarloReportCharts` against every chart) through `tests/core/print/MonteCarloReportGoldens.h` (in `QtRocket_test_support`) and `PrintReportGoldens.h`' `printReportPageDifferences()` |
 
@@ -197,13 +197,14 @@ with QtRocket's fixes of seven OpenRocket bugs (below). The reports' models in Q
 
 A case is a report of a design on a paper.
 
-**The design report, 34 cases** (`design-report-<case>.json`):
+**The design report, 47 cases** (`design-report-<case>.json`):
 
 - the 16 examples on Letter with the figure's rotation 0 (the case has the example's name:
   `example-a-simple-model-rocket`);
 - 'A simple model rocket', 'Three stage low power rocket' and 'Parallel booster staging' also on A4 (`-a4`), on A3
-  landscape (`-a3-landscape`) and on Letter with the figure turned by pi/2 (`-letter-rotated`): 9 cases;
-- 9 synthetic designs on Letter (`print-report/ReportSyntheticDesigns.java`, saved by `OpenRocketSaver` as plain XML
+  landscape (`-a3-landscape`), on Letter with the figure turned by pi/2 (`-letter-rotated`), on A5 (`-a5`) and on
+  Letter, A4 and A5 landscape (`-letter-landscape`, `-a4-landscape`, `-a5-landscape`): 21 cases;
+- 10 synthetic designs on Letter (`print-report/ReportSyntheticDesigns.java`, saved by `OpenRocketSaver` as plain XML
   with their simulations' data, `designs/<name>.ork`, and loaded again from that file):
 
 | Design | What it holds |
@@ -215,15 +216,17 @@ A case is a report of a design on a paper.
 | `report-empty` | one empty stage: no figure, 'Stability: 0 cal / NaN %' |
 | `report-slim` | 3 m long and 24 mm wide: a figure 6 points high |
 | `report-wide` | fins of 1 m span on a rocket 0.3 m long: a figure taller than the page |
-| `report-brackets` | configurations named 'Test [calm]' and '[A8-3] windy', and one with its default name |
+| `report-brackets` | configurations named 'Test [calm]', '[A8-3] windy' and '[A8-3] [calm]', and one with its default name |
 | `report-parallel` | three parallel boosters around a sustainer, motors in both stages: the Total row |
+| `report-many-motors` | a configuration with a motor in each of 60 tubes, whose table is higher than a page of any paper but A3, between two of one motor: the table is split below its heading |
 
 A synthetic design's flight data is made by hand (nine rows of fixed values and the flight's events, saved with the
 simulation); nothing is ever flown.
 
-**The parts detail, 19 cases** (`parts-detail-<case>.json`): the 16 examples on Letter with every stage ticked;
+**The parts detail, 24 cases** (`parts-detail-<case>.json`): the 16 examples on Letter with every stage ticked;
 `parts-every-kind` (a synthetic design: every kind of component the parts detail has a row for, three levels deep, in
-a stage, a pod set and a booster, with names that wrap); `example-three-stage-low-power-rocket-stage-2` ('Three stage
+a stage, a pod set and a booster, with names that wrap) on Letter and on A4, A5 and Letter, A4 and A5 landscape (the
+design report's name endings); `example-three-stage-low-power-rocket-stage-2` ('Three stage
 low power rocket' with only its second stage ticked, stage number 1); and `parts-presets` ('Pods--powered with
 recovery deployment' loaded **with** the component presets its parts refer to, so that its rows have their
 'manufacturer, part number' line: the generator adds the presets of `data/components/database/estes_classic.orc` to
@@ -258,7 +261,8 @@ nothing of what is written. The generator writes each case
 4. with the copies under each switch alone and under every switch but one: which fix changes the case (`fixes`). A
    fix is named when its switch alone changes OpenRocket's pages; the run fails when a switch changes a case of the
    other report, when a case is changed only by switches together, or when a switch that changes nothing alone
-   changes QtRocket's pages.
+   changes QtRocket's pages of a synthetic design, which is made to show it. An example is as it is: such a switch is
+   named apart (`fixesWithOthers`).
 
 In a recording pass the design report's figure is drawn on `shared/RecordingGraphics` instead of iText's
 `PdfGraphics2D` (the one place where the copy asks the recorder for its Graphics2D): the page then holds the tables'
@@ -290,6 +294,8 @@ date: `--check` is exact.
   **`rotation`** (a design report's figure rotation in radians) or **`stages`** (a parts detail's ticked stage
   numbers), **`presets`** (`parts-presets` alone).
 - **`fixes`**: the switches that change the case, in the manifest's order.
+- **`fixesWithOthers`**: the switches that change the case only where another one does, too; left out when there is
+  none. One case has it: on A5 'Parallel booster staging' has a heading left alone only once the figure keeps its band.
 - **`pages`**: QtRocket's pages (every switch on), each with
   - `texts`: `text`, `x` and `y` (where the baseline starts), `width`, `size`, `bold`, `color` ([r, g, b]). A text is
     one run per chunk and line, as iText wrote it: a line of several chunks ('Stages: ' and '1') is several runs, a
@@ -352,21 +358,24 @@ exact edits of the copies; the manifest's `rule` states it exactly, and the edit
   OpenRocket bug (to be numbered): A slim rocket's data lines are printed over the figure; a wide rocket pushes the text off the page
   (QtRocket's scale is min(PW x 2.2 / figureWidth, PH / (0.4 x figureHeight)), with figHeightPts = PH when the
   second is the smaller; and with B, the figure's bottom below the Graphics2D's origin, and L0 = 70 + figHeightPts +
-  16, the first line is at L0 unless L0 < B, and then at ceil(B) + 9.) It changes 13 cases: six examples on Letter,
-  the three examples on A4, 'Parallel booster staging' turned, `report-empty`, `report-slim` and `report-wide`.
+  16, the first line is at L0 unless L0 < B, and then at ceil(B) + 9.) It changes 16 cases: six examples on Letter,
+  three on A4 and two on A5, 'Parallel booster staging' turned, `report-empty`, `report-slim`, `report-wide` and
+  `report-many-motors`.
 - `design-report-strip-brackets` (`DesignReport.java:765-789`):
   OpenRocket bug (to be numbered): stripBrackets removes every bracket of a configuration's name
-  (QtRocket removes one '[' and one ']' around a name of at least two characters, and nothing else.) It changes
-  `report-brackets`.
+  (QtRocket removes the one '[' and the one ']' around the whole name, those that belong together, and nothing else:
+  '[A8-3]' is printed as 'A8-3', and '[A8-3] [calm]' as it is.) It changes `report-brackets`.
 - `parts-detail-stage-selection` (`PartsDetailVisitorStrategy.java:89`, `:117-122`):
   OpenRocket bug (to be numbered): The parts detail ignores the stage selection
   (QtRocket skips a stage that is not ticked with everything below it.) It changes
   `example-three-stage-low-power-rocket-stage-2`.
 - `design-report-heading-with-table` (`DesignReport.java:552`, `:313`):
   OpenRocket bug (to be numbered): A configuration's heading is left alone at a page's foot
-  (QtRocket starts a new page before a heading whose table does not fit below it on a page that is not empty:
-  `ReportFlow::add(heading, table)`.) It changes 14 cases: eight examples on Letter, five of the three examples'
-  other papers and rotations, and `report-many-configurations`.
+  (QtRocket starts a new page before a heading whose table does not fit below it on a page that is not empty, and
+  splits a table that does not fit below its heading on an empty page either there, `PdfPTable.setSplitLate(false)`,
+  where OpenRocket moves it on whole: `ReportFlow::add(heading, table)`.) It changes 25 cases: eight examples on
+  Letter, 15 of the three examples' other papers and rotations, `report-many-configurations` and
+  `report-many-motors`.
 
 **Kept as OpenRocket has them**, each with a case that shows it (the manifest's `kept`): the Total row's
 thrust-to-weight is the last stage's alone, also for parallel stages that burn together (`report-parallel`);
@@ -658,7 +667,7 @@ with `shared/PdfReadBack.java`.
 | `affine-transform` | `AffineTransform`'s `translate()` and `rotate()` as `Graphics2D` applies them to the templates | `tests/core/figure/AffineTransform2DTests.cpp` |
 | `part-templates` | the rule at the top and the bottom, the templates of six examples before and after they are settled, the transitions of `v1.6-boosted-dart.ork`, `v1.8-logo-rocket.ork`, `v1.6-apocd.ork` and the test rockets Falcon 9 Heavy and Beta, and two synthetic nose cones at a print offset (bugs 195 and 196); a ring's holes in the order of their calls' text | `tests/core/print/RuleTests.cpp`, `PrintableNoseConeTests.cpp`, `PrintableTransitionTests.cpp`, `print_templates_examples_tests.cpp` |
 | `fin-marking-guide` | OpenRocket's fin marking guide (`JAVA`) and the family's `FixedFinMarkingGuide` with the switches 192 and 193 on (`FIXED`; the file `needs-fixes` makes `run.sh` build the copies with `print-templates/fixes.py`) of the 16 examples and the synthetic designs `edge-fins`, `fmg-three-tubes` and `fmg-attachments` | `tests/core/print/FinMarkingGuidePins.h`, which `fin-marking-guide/gen_pins.py` writes from `expected.txt` (`--check` compares; `run.sh` runs it after the probe) |
-| `report-layout` | what iText 5.5.13.3 makes of the reports' font and layout (the file `needs-readback`): DejaVu Serif's glyph widths (every code point of the Basic Multilingual Plane that has a glyph, four beyond it), the widths of some texts, the ascent and the descent, `PrintUtilities`' four fonts and iText's default leadings; then 98 documents, each written to a PDF in memory with OpenRocket's own `ITextHelper`, `PrintUtilities` and the reports' helper methods and read back by `PdfReadBack`: paragraphs with their leadings and spacings at the top, the foot and over the end of a page, cells in text mode and in composite mode, borders, column spans, nested tables, line breaking in a cell and on the page (hyphens, dates, zero width spaces, blanks at a line's end, line feeds, runs of several styles), cells aligned to the middle of their row, tables over pages with their header rows, rows higher than the rest of a page or than a page, the design report's configurations until a heading is left alone at a page's foot, images, new pages and a new page last in a document, a text the font lacks characters for, a phrase before a table and the parts detail's rows, and the parts detail's document level at its edges (a phrase on a line that stays open, behind a tab, at a page's foot: the line, the leading below it or the grid's first row moved to the next page, a line left open at a new page, a phrase that wraps there, lines of several leadings, a phrase without text, a line feed, and a grid without rows between a phrase and a grid) | `tests/core/print/ReportLayoutProbeTranscript.h` (the transcript's reader, in `QtRocket_test_support`), `ReportFontMetricsTests.cpp`, `ReportTextMeasurerTests.cpp`, `ReportParagraphTests.cpp`, `ReportTableTests.cpp` and `ReportFlowTests.cpp`, which build every document again; of `phrase-unprinted-grid` (iText draws a grid over the open line when a grid without rows stands between them, which no report does) `ReportFlowTests.cpp` pins what QtRocket makes instead |
+| `report-layout` | what iText 5.5.13.3 makes of the reports' font and layout (the file `needs-readback`): DejaVu Serif's glyph widths (every code point of the Basic Multilingual Plane that has a glyph, four beyond it), the widths of some texts, the ascent and the descent, `PrintUtilities`' four fonts and iText's default leadings; then 116 documents, each written to a PDF in memory with OpenRocket's own `ITextHelper`, `PrintUtilities` and the reports' helper methods and read back by `PdfReadBack`: paragraphs with their leadings and spacings at the top, the foot and over the end of a page, cells in text mode and in composite mode, borders, column spans, nested tables, line breaking in a cell and on the page (hyphens, dates, zero width spaces, blanks at a line's end, line feeds, runs of several styles), cells aligned to the middle of their row, tables over pages with their header rows, rows and nested rows higher than the rest of a page or than a page, a row of which exactly one line would fit, a spacing higher than a page, words of many lines, the design report's configurations until a heading is left alone at a page's foot, images, new pages and a new page last in a document, a text the font lacks characters for, a phrase before a table and the parts detail's rows, and the parts detail's document level at its edges (a phrase on a line that stays open, behind a tab, at a page's foot: the line, the leading below it or the grid's first row moved to the next page, a line left open at a new page, a phrase that wraps there, lines of several leadings, a phrase without text, a line feed, a paragraph or a picture that ends the open line, and a grid without rows between a phrase and a grid) | `tests/core/print/ReportLayoutProbeTranscript.h` (the transcript's reader, in `QtRocket_test_support`), `ReportFontMetricsTests.cpp`, `ReportTextMeasurerTests.cpp`, `ReportParagraphTests.cpp`, `ReportTableTests.cpp` and `ReportFlowTests.cpp`, which build every document again (`ReportFlow.EveryCaseOfTheTranscriptIsBuiltByATest` fails for one that no test names); of `phrase-unprinted-grid` and `phrase-then-image` (iText draws a grid over the open line when a grid without rows stands between them, and a picture over the line itself, which no report does) `ReportFlowTests.cpp` pins what QtRocket makes instead |
 
 The pins the tests took from the print-templates scout's transcripts of the Milestone 8 scouting (its
 `PrintTemplatesProbe` and `LayoutProbe`: the templates of the 16 examples and of its synthetic designs, and the 48

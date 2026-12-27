@@ -18,7 +18,7 @@
 #include "print/ReportLayoutProbeTranscript.h"
 
 // The parts detail's model against the golden family print-report (tools/openrocket-print): for
-// each of the family's 19 parts details, PartsDetail::create() of the case's design on the case's
+// each of the family's 24 parts details, PartsDetail::create() of the case's design on the case's
 // paper with the case's stages gives the family's pages (every text, border line and icon box,
 // printReportPageDifferences()). The family is OpenRocket's own report read back from iText's
 // PDF, with QtRocket's fix of the stage selection applied by the generator (PrintReportGoldens.h;
@@ -102,9 +102,9 @@ class PartsDetailGolden : public ::testing::TestWithParam<PrintReportCase>
 
 }  // namespace
 
-TEST(PartsDetailGoldenFamily, HasTheNineteenPartsDetails)
+TEST(PartsDetailGoldenFamily, HasTheTwentyFourPartsDetails)
 {
-    EXPECT_EQ(printReportCases(kPrintReportPartsDetail).size(), 19U);
+    EXPECT_EQ(printReportCases(kPrintReportPartsDetail).size(), 24U);
 }
 
 TEST_P(PartsDetailGolden, HasTheFamilysPageCount)

@@ -117,18 +117,27 @@ constexpr std::array<std::string_view, 3> kVariedExamples{
     "example-three-stage-low-power-rocket",
     "example-parallel-booster-staging",
 };
-constexpr std::array<std::string_view, 3> kVariants{"-a4", "-a3-landscape", "-letter-rotated"};
+constexpr std::array<std::string_view, 7> kVariants{
+    "-a4",           "-a3-landscape", "-letter-rotated", "-a5", "-letter-landscape",
+    "-a4-landscape", "-a5-landscape",
+};
 
 /// The synthetic designs of the design report.
-constexpr std::array<std::string_view, 9> kSyntheticReports{
-    "report-no-data",   "report-inactive-stage", "report-many-configurations",
-    "report-no-motors", "report-empty",          "report-slim",
-    "report-wide",      "report-brackets",       "report-parallel",
+constexpr std::array<std::string_view, 10> kSyntheticReports{
+    "report-no-data",     "report-inactive-stage", "report-many-configurations",
+    "report-no-motors",   "report-empty",          "report-slim",
+    "report-wide",        "report-brackets",       "report-parallel",
+    "report-many-motors",
 };
 
 /// The parts detail's cases beside the 16 examples.
-constexpr std::array<std::string_view, 3> kOtherPartsDetails{
+constexpr std::array<std::string_view, 8> kOtherPartsDetails{
     "parts-every-kind",
+    "parts-every-kind-a4",
+    "parts-every-kind-a5",
+    "parts-every-kind-letter-landscape",
+    "parts-every-kind-a4-landscape",
+    "parts-every-kind-a5-landscape",
     "example-three-stage-low-power-rocket-stage-2",
     "parts-presets",
 };
@@ -205,16 +214,26 @@ constexpr std::array<std::string_view, 3> kOtherPartsDetails{
     return names;
 }
 
-/// The paper the name of a case ends with: Letter when it names none.
+constexpr std::string_view kLandscape = "-landscape";
+
+/// The paper the name of a case ends with, before its orientation: Letter when it names none.
 [[nodiscard]] PaperSize paperNamedBy(std::string_view name)
 {
+    if (name.ends_with(kLandscape))
+    {
+        name.remove_suffix(kLandscape.size());
+    }
+    if (name.ends_with("-a3"))
+    {
+        return PaperSize::A3;
+    }
     if (name.ends_with("-a4"))
     {
         return PaperSize::A4;
     }
-    if (name.ends_with("-a3-landscape"))
+    if (name.ends_with("-a5"))
     {
-        return PaperSize::A3;
+        return PaperSize::A5;
     }
     return PaperSize::LETTER;
 }
@@ -226,10 +245,9 @@ constexpr std::array<std::string_view, 3> kOtherPartsDetails{
     for (const PrintReportCase& reportCase : manifest.cases)
     {
         const std::string_view name      = reportCase.name;
-        const bool             a3        = name.ends_with("-a3-landscape");
         const bool             turned    = name.ends_with("-letter-rotated");
         const bool             landscape = reportCase.orientation == PaperOrientation::LANDSCAPE;
-        if (reportCase.paper != paperNamedBy(name) || landscape != a3)
+        if (reportCase.paper != paperNamedBy(name) || landscape != name.ends_with(kLandscape))
         {
             problems.push_back(std::format("{}: another paper or orientation", name));
         }
@@ -663,14 +681,15 @@ TEST(PrintReportGolden, TheManifestNamesTheFamily)
 TEST(PrintReportGolden, TheCasesAreThePlans)
 {
     const PrintReportManifest& manifest = manifestOrFail();
-    // 34 design reports: the 16 examples, three of them on A4, on A3 landscape and turned, and
-    // nine synthetic designs.
+    // 47 design reports: the 16 examples, three of them on six other papers and orientations and
+    // turned, and ten synthetic designs.
     const std::vector<std::string> reports = namesOf(printReportCases(kPrintReportDesignReport));
-    EXPECT_EQ(reports.size(), 34U);
+    EXPECT_EQ(reports.size(), 47U);
     EXPECT_EQ(reports, plannedDesignReports());
-    // 19 parts details: the 16 examples, every kind of part, one stage of three, and the presets.
+    // 24 parts details: the 16 examples, every kind of part on six papers and orientations, one
+    // stage of three, and the presets.
     const std::vector<std::string> parts = namesOf(printReportCases(kPrintReportPartsDetail));
-    EXPECT_EQ(parts.size(), 19U);
+    EXPECT_EQ(parts.size(), 24U);
     EXPECT_EQ(parts, plannedPartsDetails());
     // No case of another kind.
     EXPECT_EQ(manifest.cases.size(), reports.size() + parts.size());
@@ -692,10 +711,10 @@ TEST(PrintReportGolden, ThePartsDetailsPrintEveryStageButOne)
 TEST(PrintReportGolden, EveryFileOfTheFamilyIsACasesOrADesigns)
 {
     const PrintReportManifest& manifest = manifestOrFail();
-    // 53 case files, the manifest and the ten synthetic designs, and nothing else.
+    // 71 case files, the manifest and the eleven synthetic designs, and nothing else.
     const std::set<std::string> promised = promisedFiles(manifest);
     EXPECT_EQ(promised.size(), 1U + manifest.cases.size() + manifest.designs.size());
-    EXPECT_EQ(manifest.designs.size(), 10U);
+    EXPECT_EQ(manifest.designs.size(), 11U);
     EXPECT_EQ(filesBelow(printReportGoldenDir()), promised);
 }
 
@@ -828,6 +847,13 @@ TEST_P(PrintReportGoldenCase, NamesAFixExactlyWhenOpenRocketPrintsOtherwise)
     {
         EXPECT_FALSE(samePages(data.pages, data.javaPages));
     }
+    // A fix that shows only beside another one is named apart, once: the figure that keeps its
+    // band moves a heading of this example to the foot of an A5 page.
+    const bool withOthers = reportCase.kind == kPrintReportDesignReport &&
+                            reportCase.name == "example-parallel-booster-staging-a5";
+    EXPECT_EQ(data.fixesWithOthers,
+              withOthers ? std::vector<std::string>{"design-report-heading-with-table"}
+                         : std::vector<std::string>{});
 }
 
 TEST_P(PrintReportGoldenCase, ItsDesignLoadsAndSettles)

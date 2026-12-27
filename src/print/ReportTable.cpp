@@ -172,6 +172,9 @@ struct ReportTableRow::Cell
     /// The paragraphs' lines, or the nested table's rows.
     std::vector<Line>           lines;
     std::vector<ReportTableRow> rows;
+    /// True of what a page before left of a cell with a nested table: only then is a nested
+    /// row that is higher than the page's room split.
+    bool resumed{false};
 
     /// The width between the side paddings.
     [[nodiscard]] float innerWidth() const noexcept
@@ -266,8 +269,19 @@ struct ReportTableRow::Cell
         appendBorders(frame, x, x + width, top, bottom, items);
     }
 
+    /// ReportTableRow::startsWithin() of this cell.
+    [[nodiscard]] bool startsWithin(float available) const noexcept
+    {
+        if (lines.empty() && rows.empty())
+        {
+            return frame.box.has_value() && height() <= available;
+        }
+        const float foot = (frame.paddingBottom - available) + kFootTolerance;
+        return -frame.paddingTop - (lines.empty() ? 0.0F : lines.front().leading) >= foot;
+    }
+
     /// Parts this cell for a room of @p available points into @p first and @p rest; true when
-    /// @p first got anything.
+    /// @p first got anything or @p rest goes on otherwise than this cell.
     [[nodiscard]] bool splitInto(float available, Cell& first, Cell& rest) const
     {
         first.frame = frame;
@@ -276,6 +290,7 @@ struct ReportTableRow::Cell
         first.frame.box.reset();
         first.frame.fixedHeight = 0.0F;
         rest                    = first;
+        rest.resumed            = !rows.empty();
         const float room        = available - frame.paddingTop - frame.paddingBottom;
         float       used        = 0.0F;
         std::size_t keptLines   = 0;
@@ -296,6 +311,8 @@ struct ReportTableRow::Cell
         rest.lines.assign(allLines.begin() + asOffset(keptLines), allLines.end());
         first.rows.assign(allRows.begin(), allRows.begin() + asOffset(keptRows));
         rest.rows.assign(allRows.begin() + asOffset(keptRows), allRows.end());
+        const bool splitsRow =
+            keptRows == 0 && !rows.empty() && resumed && splitFirstRow(room, first, rest);
         const bool boxFits = frame.box.has_value() && height() <= available;
         if (frame.box.has_value())
         {
@@ -303,13 +320,31 @@ struct ReportTableRow::Cell
             holder.frame.box         = frame.box;
             holder.frame.fixedHeight = frame.fixedHeight;
         }
-        return keptLines > 0 || keptRows > 0 || boxFits;
+        return keptLines > 0 || keptRows > 0 || splitsRow || (!rows.empty() && !resumed) || boxFits;
+    }
+
+    /// Splits this cell's first nested row for a room of @p available points: its first part is
+    /// @p first's row, the rest is @p rest's first. False when it cannot be split there.
+    [[nodiscard]] bool splitFirstRow(float available, Cell& first, Cell& rest) const
+    {
+        std::optional<std::pair<ReportTableRow, ReportTableRow>> parts =
+            rows.front().split(available);
+        if (!parts.has_value())
+        {
+            return false;
+        }
+        first.rows.push_back(std::move(parts->first));
+        rest.rows.front() = std::move(parts->second);
+        return true;
     }
 
     [[nodiscard]] static std::ptrdiff_t asOffset(std::size_t count) noexcept
     {
         return static_cast<std::ptrdiff_t>(count);
     }
+
+    /// What a line must stand above the foot for startsWithin() (iText's PdfPRow.splitRow()).
+    static constexpr float kFootTolerance = 0.00001F;
 };
 
 ReportTableRow::ReportTableRow()                                           = default;
@@ -336,6 +371,12 @@ void ReportTableRow::appendItems(float left, float top, float height,
     {
         cell.appendItems(left, top, height, items);
     }
+}
+
+bool ReportTableRow::startsWithin(float available) const noexcept
+{
+    return std::ranges::any_of(
+        m_cells, [available](const Cell& cell) { return cell.startsWithin(available); });
 }
 
 std::optional<std::pair<ReportTableRow, ReportTableRow>> ReportTableRow::split(

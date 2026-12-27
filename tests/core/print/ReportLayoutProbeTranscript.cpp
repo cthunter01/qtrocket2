@@ -672,6 +672,17 @@ ReportParagraph probeLine(std::string_view text, float leading, float before, fl
     return paragraph;
 }
 
+std::string probeHugeWord(int length)
+{
+    std::string word;
+    word.reserve(static_cast<std::size_t>(length));
+    for (int i = 0; i < length; ++i)
+    {
+        word += static_cast<char>('a' + (i % 26));
+    }
+    return word;
+}
+
 void addProbeLines(ReportFlow& flow, int count, float leading)
 {
     for (int i = 0; i < count; ++i)
@@ -777,15 +788,19 @@ namespace
 
 void addProbeConfiguration(ReportFlow& flow, std::optional<std::string_view> heading, float leading,
                            int labelRows, const std::vector<std::vector<std::string>>& motors,
-                           bool total)
+                           bool total, bool keptTogether)
 {
-    ReportTable parent({1.0F, 3.0F});
+    ReportTable     parent({1.0F, 3.0F});
+    ReportParagraph paragraph;
     if (heading.has_value())
     {
-        ReportParagraph paragraph =
+        paragraph =
             ReportParagraph::ofText(std::string(*heading), ReportTextStyle::boldStyle(), leading);
         paragraph.spacingAfter = 3.0F;
-        flow.add(paragraph);
+        if (!keptTogether)
+        {
+            flow.add(paragraph);
+        }
         ReportCell labels   = ReportCell::ofTable(probeLabelTable(labelRows));
         labels.borderRight  = true;
         labels.insetBorders = true;
@@ -795,6 +810,11 @@ void addProbeConfiguration(ReportFlow& flow, std::optional<std::string_view> hea
     motorCell.borderLeft   = true;
     motorCell.insetBorders = true;
     parent.addCell(std::move(motorCell));
+    if (keptTogether)
+    {
+        flow.add(paragraph, parent);
+        return;
+    }
     flow.add(parent);
 }
 

@@ -141,10 +141,19 @@ public:
     /// row of a nested table).
     void appendItems(float left, float top, float height, std::vector<PrintItem>& items) const;
 
+    /// True when iText starts the row in a room of @p available points rather than leave it to
+    /// the next page: a cell's first line ends above the room's foot (not exactly at it, where
+    /// split() still takes it), a cell's picture fits, or a cell that holds a table has any room,
+    /// whether a row of that table fits or not.
+    [[nodiscard]] bool startsWithin(float available) const noexcept;
+
     /// The row in two parts, the first for a room of @p available points: of every cell the
-    /// lines, the nested rows (each whole) or the picture that fit there between its paddings,
-    /// and the rest in the second part, whose cells keep their paddings. Nothing when no cell
-    /// has anything that fits.
+    /// lines, the nested rows or the picture that fit there between its paddings, and the rest in
+    /// the second part, whose cells keep their paddings. A nested row goes into a part whole;
+    /// only where a second part is split again and even its first nested row does not fit is that
+    /// one split in the same way. (So a cell whose first nested row does not fit leaves the
+    /// first part empty and splits the row in the second, as iText does.) Nothing when no cell
+    /// has anything that fits or would go on otherwise in the second part.
     [[nodiscard]] std::optional<std::pair<ReportTableRow, ReportTableRow>> split(
         float available) const;
 

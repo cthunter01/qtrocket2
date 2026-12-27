@@ -77,7 +77,8 @@ namespace QtRocket
 ///
 /// OpenRocket adds the heading before its table is made (:552, :313), and iText moves a table
 /// that does not fit to the next page without it. Here a heading starts a new page when its
-/// table's first row does not fit below it (ReportFlow::add(heading, table)).
+/// table's row does not fit below it, and a table higher than a page starts below its heading
+/// (ReportFlow::add(heading, table)).
 ///
 /// Two more defects of OpenRocket's report have nothing to port, as the report is a model
 /// without a view or a theme and its texts are black:
@@ -184,9 +185,9 @@ public:
     // The comment is formatted by hand: the marker stays on one line, unbroken.
     // clang-format off
     /// The heading of a configuration named @p name: without the brackets around the whole name.
-    /// A name of two characters or more that starts with '[' and ends with ']' loses its first
-    /// and its last character (one of each: "[A8-3]" gives "A8-3", "[[x]]" gives "[x]"); any
-    /// other name stays ("Test [calm]", "[A8-3] windy").
+    /// A name whose first character is a '[' that its last character, a ']', closes loses the
+    /// two (one of each: "[A8-3]" gives "A8-3", "[[x]]" gives "[x]"); any other name stays
+    /// ("Test [calm]", "[A8-3] windy", and "[A8-3] [calm]", where two pairs stand side by side).
     ///
     /// OpenRocket bug (to be numbered): stripBrackets removes every bracket of a configuration's name
     ///

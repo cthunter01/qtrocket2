@@ -538,6 +538,21 @@ TEST(MonteCarloReportModel, TheOmittedSimulationsComeBeforeTheMissingResults)
     EXPECT_TRUE(heading.bold);
 }
 
+// addOmittedSimulations(): a ", " before every name but the first, by its place and not by what is
+// written so far: a simulation without a name is one as well (Java's String.join()).
+TEST(MonteCarloReportModel, AnOmittedSimulationWithoutANameKeepsItsSeparator)
+{
+    MonteCarloReportData data;
+    data.omittedSimulations        = {"", "Second", ""};
+    std::vector<std::string> texts = textsOf(modelOf(data));
+    ASSERT_EQ(texts.size(), 4U);
+    EXPECT_EQ(texts[2], "No valid cached results were available for: , Second, .");
+    data.omittedSimulations = {""};
+    texts                   = textsOf(modelOf(data));
+    ASSERT_EQ(texts.size(), 4U);
+    EXPECT_EQ(texts[2], "No valid cached results were available for: .");
+}
+
 // With entries the omitted simulations stand between the title and the first entry's heading.
 TEST(MonteCarloReportModel, TheOmittedSimulationsStandBeforeTheFirstEntry)
 {

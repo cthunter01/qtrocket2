@@ -47,6 +47,7 @@
 #include "TestPaths.h"
 #include "print/MonteCarloReportTestSupport.h"
 #include "print/PrintTemplateDesigns.h"
+#include "print/PrintedDesignState.h"
 #include "print/ReportLayoutProbeTranscript.h"
 
 // TemplatePrintPlan: the template pages of Print design info as OpenRocket's PrintController
@@ -580,9 +581,12 @@ using QtRocket::PageSize;
 using QtRocket::PartsDetail;
 using QtRocket::ReportInputs;
 using QtRocket::Test::bundledReportMeasurer;
+using QtRocket::Test::editAPart;
 using QtRocket::Test::handMadeLandingAt;
 using QtRocket::Test::handMadeReportData;
 using QtRocket::Test::handMadeResult;
+using QtRocket::Test::leavesTheDesignAsItWas;
+using QtRocket::Test::storesAnOldStatus;
 
 using PlanPages = std::vector<std::vector<PrintItem>>;
 
@@ -874,6 +878,40 @@ TEST(TemplatePrintPlan, TheDesignReportAloneIsDesignReportsPages)
     EXPECT_EQ(figures.front().reference(), DesignReport::kFigureReference);
     EXPECT_EQ(figures.front().bounds(), report->figure().bounds());
     EXPECT_EQ(figureItemsIn({pages.front()}).size(), 1U);
+}
+
+/// Success when the plan of every template and both reports of the example @p file, edited after
+/// it was loaded, fires no change event and leaves the design as it was, the statuses its
+/// simulations have stored among it (leavesTheDesignAsItWas()).
+[[nodiscard]] ::testing::AssertionResult aPlanChangesNothingOf(std::string_view file)
+{
+    const std::unique_ptr<OpenRocketDocument> design = loadExample(file);
+    if (design == nullptr)
+    {
+        return ::testing::AssertionFailure() << file << " does not load";
+    }
+    OpenRocketDocument& document = *design;
+    editAPart(document);
+    const InMemoryPreferences        preferences;
+    const PrintSelection             selection = everyTemplateAndBothReports(document.getRocket());
+    const ::testing::AssertionResult unchanged = leavesTheDesignAsItWas(document, [&] {
+        return TemplatePrintPlan::create(reportInputsOf(document, preferences), selection,
+                                         PrintSettings(PaperSize::LETTER));
+    });
+    if (unchanged && !storesAnOldStatus(document))
+    {
+        return ::testing::AssertionFailure() << file << " stores no status a plan could renew";
+    }
+    return unchanged;
+}
+
+// The reports' and the templates' models read the design: no change event, the active stages, the
+// modification ids and the simulations' stored statuses as they were (OpenRocket's design report
+// leaves the simulations out of date and the active stages reset, DesignReport.h).
+TEST(TemplatePrintPlan, ThePlanOfTheReportsChangesNothingOfTheDesign)
+{
+    EXPECT_TRUE(aPlanChangesNothingOf("A simple model rocket.ork"));
+    EXPECT_TRUE(aPlanChangesNothingOf("Three stage low power rocket.ork"));
 }
 
 TEST(TemplatePrintPlan, TheReportsAreLaidOutOnThePlansPage)

@@ -121,8 +121,10 @@ FIXES = [
         "java": "Every '[' and every ']' of the configuration's name is removed, wherever it is: 'Test [calm]' "
                 "is printed as 'Test calm' and '[A8-3] windy' as 'A8-3 windy'.",
         "qtrocket": "Only the brackets around the whole name are removed.",
-        "rule": "When the name is at least two characters long, starts with '[' and ends with ']', its first "
-                "and its last character are removed (one of each); any other name is printed as it is.",
+        "rule": "When the name starts with '[' and that bracket is closed by the name's last character, a ']' "
+                "(the count of '[' less that of ']' reaches 0 there and not before), its first and its last "
+                "character are removed (one of each: '[[x]]' gives '[x]'); any other name is printed as it is, "
+                "'[A8-3] [calm]' with its two pairs side by side among them.",
     },
     {
         "id": "parts-detail-stage-selection",
@@ -142,11 +144,16 @@ FIXES = [
         "java": "The heading is added to the document before its table is built; iText moves a table whose "
                 "first row does not fit the page's rest to the next page and leaves the heading behind, alone "
                 "at the page's foot.",
-        "qtrocket": "A heading starts a new page when its table does not fit below it.",
+        "qtrocket": "A heading starts a new page when its table does not fit below it, and a table higher than a "
+                    "page starts below its heading.",
         "rule": "The parent table is built first. On a page that is not empty, when the heading's lines (each "
                 "its leading high), its spacing after (3) and the parent's row together are higher than what "
                 "is left of the page above the bottom margin, a new page starts before the heading; then the "
-                "heading and the parent are added as ever (QtRocket's ReportFlow::add(heading, table)).",
+                "heading and the parent are added as ever, but the parent may split its row on the first page "
+                "it tries (PdfPTable.setSplitLate(false)): a row that does not fit below its heading on an empty "
+                "page either is split there and goes on to the next page, where iText as OpenRocket uses it "
+                "would move the row whole and leave the heading alone (QtRocket's ReportFlow::add(heading, "
+                "table)).",
     },
 ]
 
@@ -204,9 +211,11 @@ DESIGN_REPORT_MEMBERS = (
     "\n"
     "\t/**\n"
     "\t * Starts a new page when {@code heading} and the row of {@code parent} do not fit what is left of a page\n"
-    "\t * that is not empty (fixes.py, design-report-heading-with-table).\n"
+    "\t * that is not empty, and lets the row be split where it does not fit an empty page either (fixes.py,\n"
+    "\t * design-report-heading-with-table).\n"
     "\t */\n"
     "\tprivate void fixedKeepWithTable(Paragraph heading, PdfPTable parent, PdfWriter writer) throws DocumentException {\n"
+    "\t\tparent.setSplitLate(false);\n"
     "\t\tif (writer.isPageEmpty()) {\n"
     "\t\t\treturn;\n"
     "\t\t}\n"
@@ -385,15 +394,18 @@ DESIGN_REPORT_EDITS = [
      "\t\t\t\t\tcontinue;\n"
      "\t\t\t\t}\n"
      "\t\t\t\tbreak;\n"),
-    # design-report-strip-brackets: only the brackets around the whole name.
+    # design-report-strip-brackets: only the one pair of brackets around the whole name.
     (DESIGN_REPORT,
      "\tprivate String stripBrackets(String target) {\n",
      "\tprivate String stripBrackets(String target) {\n"
      "\t\tif (" + ON.format("design-report-strip-brackets") + ") {\n"
-     "\t\t\tif (target.length() >= 2 && target.startsWith(\"[\") && target.endsWith(\"]\")) {\n"
-     "\t\t\t\treturn target.substring(1, target.length() - 1);\n"
+     "\t\t\tint depth = 0;\n"
+     "\t\t\tint closed = -1;\n"
+     "\t\t\tfor (int i = 0; i < target.length() && target.startsWith(\"[\") && closed < 0; i++) {\n"
+     "\t\t\t\tdepth += target.charAt(i) == '[' ? 1 : target.charAt(i) == ']' ? -1 : 0;\n"
+     "\t\t\t\tclosed = depth == 0 ? i : -1;\n"
      "\t\t\t}\n"
-     "\t\t\treturn target;\n"
+     "\t\t\treturn closed >= 0 && closed == target.length() - 1 ? target.substring(1, closed) : target;\n"
      "\t\t}\n"),
 ]
 

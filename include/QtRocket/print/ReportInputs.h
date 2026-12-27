@@ -31,8 +31,9 @@ struct ReportInputs
     /// design view's rotation).
     double figureRotation{0.0};
 
-    /// The application's preferences, which the design report reads (the stability's second
-    /// unit).
+    /// The application's preferences, of which the design report reads three: the default Mach
+    /// number (of the stability's CP), the stability's second unit and how motors are named in a
+    /// configuration's name.
     // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members): a call's arguments
     const Preferences& preferences;
 

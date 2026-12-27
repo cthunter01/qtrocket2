@@ -44,7 +44,7 @@ struct TableFit
         fit.bottom += rows[fit.behind].height();
         ++fit.behind;
     }
-    if (fit.behind != next || !maySplit)
+    if (fit.behind != next || !maySplit || (!alone && !rows[next].startsWithin(room - top)))
     {
         return fit;
     }
@@ -77,10 +77,11 @@ ReportFlow::ReportFlow(const PageSize& pageSize, const ReportTextMeasurer& measu
 
 void ReportFlow::add(const ReportParagraph& paragraph)
 {
+    addSpacingBefore(paragraph.spacingBefore);
+    // A line that is still open ends under the paragraph's leading.
+    m_leading = paragraph.leading;
     endLine();
     m_afterPhrase = false;
-    addSpacingBefore(paragraph.spacingBefore);
-    m_leading = paragraph.leading;
     for (const ReportLine& line :
          paragraph.lines(contentWidth(), *m_measurer, ReportLineBreaking::PAGE))
     {
@@ -204,16 +205,16 @@ void ReportFlow::drawLine()
     }
 }
 
+float ReportFlow::lineRoom() const noexcept
+{
+    return m_line.height == m_leading ? m_line.height : m_line.height + m_leading;
+}
+
 void ReportFlow::endLine()
 {
     if (m_line.occupied)
     {
-        float needed = m_line.height;
-        if (m_line.height != m_leading)
-        {
-            needed += m_leading;
-        }
-        if (m_used != 0.0F && m_used + needed > contentHeight())
+        if (m_used != 0.0F && m_used + lineRoom() > contentHeight())
         {
             // The line moves to a new page: off this one, and drawn again there.
             eraseLine();
@@ -240,16 +241,22 @@ void ReportFlow::addSpacingBefore(float spacing)
     {
         return;
     }
-    if (m_used + m_leading > contentHeight())
+    if (m_used + (m_line.occupied ? lineRoom() : m_leading) > contentHeight())
     {
         newPage(false);
         return;
     }
+    // A line that is open ends under the spacing, which is a leading to iText.
+    const float leading = std::exchange(m_leading, spacing);
+    endLine();
+    m_leading = leading;
     m_used += spacing;
     if (m_used > contentHeight())
     {
         newPage(false);
         m_used = spacing;
+        // The spacing has used the page: what does not fit below it goes on to the next one.
+        m_flowEmpty = false;
     }
     m_linesEnded = true;
 }
@@ -285,7 +292,7 @@ void ReportFlow::add(const ReportTable& table)
             m_used += m_leading;
         }
     }
-    addRows(table, table.layOut(contentWidth(), *m_measurer));
+    addRows(table, table.layOut(contentWidth(), *m_measurer), false);
 }
 
 void ReportFlow::add(const ReportParagraph& heading, const ReportTable& table)
@@ -311,10 +318,11 @@ void ReportFlow::add(const ReportParagraph& heading, const ReportTable& table)
         }
     }
     add(heading);
-    addRows(table, std::move(rows));
+    addRows(table, std::move(rows), true);
 }
 
-void ReportFlow::addRows(const ReportTable& table, std::vector<ReportTableRow> rows)
+void ReportFlow::addRows(const ReportTable& table, std::vector<ReportTableRow> rows,
+                         bool splitsAtOnce)
 {
     const std::size_t headerRows   = static_cast<std::size_t>(std::max(table.headerRows(), 0));
     const float       headerHeight = heightOf(std::span(rows).first(headerRows));
@@ -342,7 +350,8 @@ void ReportFlow::addRows(const ReportTable& table, std::vector<ReportTableRow> r
         TableFit    fit{.behind = next, .bottom = top, .parts = std::nullopt};
         if (top <= room || m_flowEmpty)
         {
-            fit = fitRows(rows, next, top, room, headerRows > 0 || !firstPage, m_flowEmpty);
+            fit = fitRows(rows, next, top, room, headerRows > 0 || !firstPage || splitsAtOnce,
+                          m_flowEmpty);
         }
         firstPage = false;
         if (fit.behind == next && !fit.parts.has_value())
