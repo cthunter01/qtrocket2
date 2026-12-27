@@ -2,9 +2,9 @@
 
 // The SVG Export Options dialog (dialogs/SvgOptionsDialog) and its options (dialogs/
 // SvgOptionPanel) as text, widget by widget in Java's order, for the tests that compare them with
-// OpenRocket's dialog: line by line with the Java source for now, and with a walk of OpenRocket's
-// own dialog once a pin table of it exists (the gui-pins family svg-options-dialog needs a
-// display to be generated).
+// OpenRocket's dialog: line by line with the Java source (SvgOptionsDialogTests.cpp,
+// SvgOptionPanelTests.cpp) and with the walk of OpenRocket's own dialog in the gui-pins family
+// svg-options-dialog (SvgOptionsDialogPins.h; svg_options_dialog_golden_tests.cpp).
 
 #include <string>
 #include <vector>

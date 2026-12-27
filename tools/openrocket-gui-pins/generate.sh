@@ -105,6 +105,11 @@
 #                      extensions, list rows and "Copy extension" submenu, the dialog of each row's Configure, and the
 #                      edits of SimulationExtensionsExitGolden, with QtRocket's fixes of OpenRocket's bugs 136, 139 and
 #                      140 applied by the generator; the probe runs under xvfb-run)
+#   svg-options-dialog tests/data/goldens/gui/svg-options-dialog/svg-options-dialog.json (OpenRocket's SVG Export Options
+#                      dialog over the example "A simple model rocket", made with the first stage and with nothing
+#                      selected, with the SVG preferences at their defaults and with the option set "crosshair" of the SVG
+#                      export goldens stored: its options' rows, tab, tree and buttons, and the rows selected after Select
+#                      All and Select None; the probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -140,7 +145,8 @@
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
 # simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials,
-# optimizer, landing-dispersion, component-analysis, custom-expressions and simulation-extensions, xvfb-run.
+# optimizer, landing-dispersion, component-analysis, custom-expressions, simulation-extensions and
+# svg-options-dialog, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
@@ -150,7 +156,8 @@ all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-fig
     landing-dispersion
     component-analysis
     custom-expressions
-    simulation-extensions)
+    simulation-extensions
+    svg-options-dialog)
 
 check=false
 families=()
@@ -215,9 +222,9 @@ for family in rocket-panel thrust-curves flight-config preset-chooser open-desig
         exit 1
     fi
 done
-# The families of Milestone 5, run 1, group N, and of Milestone 7 that need a display.
+# The families of Milestone 5, run 1, group N, of Milestone 7 and of Milestone 8 that need a display.
 for family in design-tab appearance-panel materials optimizer landing-dispersion component-analysis \
-    custom-expressions simulation-extensions; do
+    custom-expressions simulation-extensions svg-options-dialog; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -847,6 +854,21 @@ for family in "${families[@]}"; do
         file=tests/data/goldens/gui/simulation-extensions/simulation-extensions.json
         python3 -I "${here}/${family}/gen_simulation_extensions_pins.py" "${work}/SimulationExtensionsProbe.txt" \
             "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    svg-options-dialog)
+        # OpenRocket's SVG Export Options dialog over the example "A simple model rocket" (a JDialog, which a headless AWT
+        # refuses to make; it is never shown), made as File > Export as > SVG makes it with the first stage and with
+        # nothing selected, with the SVG preferences at their defaults and with the option set "crosshair" of the SVG
+        # export goldens stored. The probe loads the design in the family optimizer's environment (its
+        # OptimizerEnvironment); the generator checks the stored options and the offered components against the SVG
+        # export goldens (tools/openrocket-interchange, family svg-export). A JSON document, written whole (nothing to
+        # copy first).
+        probe_sources=("${here}/optimizer/probe/OptimizerEnvironment.java")
+        run_probe "${family}" SvgOptionsDialogProbe xvfb "${repo}" "${repo}/data/components"
+        probe_sources=()
+        file=tests/data/goldens/gui/svg-options-dialog/svg-options-dialog.json
+        python3 -I "${here}/${family}/gen_svg_options_dialog_pins.py" "${work}/SvgOptionsDialogProbe.txt" \
+            "${repo}/tests/data/goldens/interchange/svg-export" "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac
     finish "${file}"

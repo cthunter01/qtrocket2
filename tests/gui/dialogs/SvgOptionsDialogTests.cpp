@@ -1,8 +1,8 @@
 // The SVG Export Options dialog (dialogs/SvgOptionsDialog) against OpenRocket's SvgOptionsDialog
 // (swing gui/export/SvgOptionsDialog.java) and its texts (core l10n/messages.properties): every
-// expectation names the Java line it is read from. A walk of OpenRocket's own dialog (a pin
-// table) needs a display to be generated and comes later; svgOptionsDialogLines()
-// (SvgOptionsDialogTestSupport.h) is the form it will be compared in.
+// expectation names the Java line it is read from. svg_options_dialog_golden_tests.cpp compares
+// the dialog, in the same form (svgOptionsDialogLines(), SvgOptionsDialogTestSupport.h), with a
+// walk of OpenRocket's own dialog over an example design (SvgOptionsDialogPins.h).
 //
 // The design: a new rocket's stage with a nose cone and a body tube holding a fin set and a
 // parachute, and a booster stage with a body tube. The export offers all of them but the

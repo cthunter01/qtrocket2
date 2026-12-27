@@ -1097,6 +1097,68 @@ Found while porting, and numbered later:
      with the warnings of the parts that could not be attached, and changes no stage for such a pod
      (`file/rocksim/PodHandler.h` in the core).
 
+### SVG export
+
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug" and the
+number). All are about the sheet of parts the SVG export writes, its options and its menu items, and the user
+decided to fix them. The export itself (File > Export as > SVG, and "Export as SVG (.svg)" of the components' popup
+menu and of the configuration dialog's menu), and QtRocket's other differences there, are in the section SVG
+export.
+
+187. **A fin tab ahead of its fin or behind it.** A fin tab that lies entirely ahead of its fin, or behind it, is
+     drawn as an outline of its own. OpenRocket draws it too far to the right by the fin's distance from the front
+     of the part it sits on, and too low by that part's radius (for a fin 0.25 m down a tube of 25 mm radius, 250
+     mm and 25 mm), and the fin takes that much more room on the sheet. QtRocket draws the tab in line with the
+     fin's root, where the fin set has it (`file/svg/FinSvgExporter.h` in the core).
+188. **A fore shoulder.** OpenRocket draws a transition, or a flipped nose cone (a tail cone), that has a fore
+     shoulder with the shoulder left of the room the part has on the sheet: the shoulder lies in the margin or over
+     the part before it, and the part's name is not centred under what is drawn. QtRocket moves the part right by
+     the shoulder's length, so that it fills its room and its name is centred under it
+     (`file/svg/SvgRocketPartsExporter.h` in the core).
+189. **The part spacing after the first part of a row.** OpenRocket leaves the "Part spacing:" out between the
+     first two parts of every row, which stand closer together than the others by that spacing. QtRocket leaves the
+     same distance between all the parts of a row (`file/svg/SvgRocketPartsExporter.h` in the core).
+190. **The stroke width in micrometres.** Among the units of "Stroke width:", OpenRocket takes the micrometre for a
+     tenth of a millimetre: the default stroke of 0.1 mm shows as 1 micrometre, and 100 micrometres typed in give a
+     stroke of 10 mm. In QtRocket a micrometre is 0.001 mm, and 0.1 mm shows as 100 micrometres (`unit/UnitGroup.h`
+     in the core).
+191. **"Export as SVG" disabled for a part the export draws.** In the components' popup menu and in the
+     configuration dialog's menu, OpenRocket enables "Export as SVG (.svg)" by a list of kinds that is shorter than
+     what the export draws: with an inner tube, a tube coupler, an engine block, a launch lug or a tube fin set
+     selected alone the item is disabled, although the export draws the part, as File > Export as > SVG shows.
+     QtRocket enables the item whenever a selected component, or one below it, is a part the export draws
+     (`main/RocketActions.h`; `file/svg/SvgRocketPartsExporter.h` in the core).
+
+Found while porting, and numbered later:
+
+208. **A colour's numbers in the digits of the system's language.** OpenRocket writes the three numbers of a colour
+     ("rgb(128,128,128)") in the digits of the language the system is set to. Where that language has digits of its
+     own (Arabic as in Saudi Arabia), the sheet names colours that no SVG reader knows. QtRocket writes the digits
+     0 to 9 in every language (`file/svg/SvgBuilder.h` in the core).
+
+More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
+
+- **OpenRocket bug (to be numbered): SvgOptionsDialog's title and buttons are hard-coded English; no Escape.**
+  The title "SVG Export Options" and the buttons "Cancel" and "OK" of OpenRocket's options dialog are English in
+  every language, where the dialog's other texts are translated, and Escape does nothing. In QtRocket the three
+  texts can be translated as the others, and Escape closes the dialog as Cancel does
+  (`dialogs/SvgOptionsDialog.h`).
+- **OpenRocket bug (to be numbered): The SVG options are stored in two halves.**
+  OpenRocket stores the part spacing and the crosshair size when the options dialog's OK is pressed, and the other
+  six options only after the file was chosen and, for a file that exists, its overwrite confirmed: an export
+  cancelled at the file keeps two of the options chosen and loses six. QtRocket stores all eight once the options
+  dialog is accepted, and none when it is cancelled (`main/SvgExport.h`).
+- **OpenRocket bug (to be numbered): An SVG export of nothing is refused only after the file was chosen and its overwrite confirmed.**
+  When the components chosen draw no part (only a stage without components), OpenRocket says "This design does not
+  contain components to export." only after the user chose a file and agreed to replace it. QtRocket says so right
+  after the options dialog and asks for no file (`main/SvgExport.h`).
+- **OpenRocket bug (to be numbered): The proposed SVG file name is the component's or rocket's name as it is.**
+  OpenRocket proposes the component's or the rocket's name followed by "-profile.svg", whatever the name holds: for
+  a name with a path separator ("Fins 1/4") that is a file of a folder that does not exist, which its file chooser
+  answers by going up to a folder that does and proposing the rest of the name. QtRocket proposes a name only when
+  it holds none of `/ \ : * ? " < > |`, and otherwise what both propose for a blank name: the component's kind
+  ("Trapezoidal Fin Set") or "rocket" (`main/SvgExport.h`).
+
 ## Editing several components at once
 
 In OpenRocket, a dialog for several selected components forwards each edit to the other components. Values
@@ -1157,17 +1219,17 @@ component's wall, mass or sweep. Also:
   Studio and the "Banana for scale" that Alt shows (neither is planned).
 - The File menu holds Import and "Export as" without their RASAero II items and without "Wavefront OBJ (.obj)"
   (none is planned): Import holds "RockSim (.rkt)", and "Export as" holds "RockSim (.rkt)" and "SVG (.svg)" with
-  OpenRocket's separator between them. "Export as"'s two items and "Print design info" are shown disabled until
+  OpenRocket's separator between them. "Export as"'s RockSim item and "Print design info" are shown disabled until
   the milestone's later parts serve them (see the last section).
 - Import's and "Export as"'s RockSim items and "Export as"'s SVG item show the generic import and export icons
   of their menus, where OpenRocket shows the logos of RockSim and of SVG (the user's decision: QtRocket ships no
   logo of another program).
-- Left out until later milestones, or for good: the menu items listed in the last section, with the separators
-  that would then stand between nothing (Help's two, and the one before the exports in the components' popup
-  menu and in the configuration dialog's menu).
-- Scale and "Save decal images..." begin once their menu has closed. If the window is closed before that, or
-  while one of their dialogs is open, nothing more is asked, written or scaled. OpenRocket runs them inside the
-  menu item.
+- Left out until later milestones, or for good: the menu items listed in the last section, with the separators that
+  would then stand between nothing (Help's two). The components' popup menu and the configuration dialog's menu end
+  with OpenRocket's separator and "Export as SVG (.svg)", without the "Export as OBJ (.obj)" between the two.
+- Scale, "Save decal images..." and the SVG export begin once their menu has closed. If the window is closed before
+  that, or while one of their dialogs is open, nothing more is asked, stored, written or scaled. OpenRocket runs
+  them inside the menu item.
 
 ## Files
 
@@ -1333,16 +1395,52 @@ component's wall, mass or sweep. Also:
   folder dialog for several images opens in the default directory, OpenRocket's in its parent with the default
   directory selected; accepted as it opens, both save into the default directory (`main/DecalExport.h`).
 
+## SVG export
+
+File > Export as > SVG, and "Export as SVG (.svg)" of the components' popup menu and of the configuration dialog's
+menu (the three dots beside the preset), write OpenRocket's sheet of parts: "SVG Export Options" asks with
+OpenRocket's options and its tree of the components to draw, in which the components selected in the window are
+selected at first, and then the file is asked for. The OpenRocket bugs QtRocket fixes there, in the sheet as in the
+dialogs, are in the list SVG export of the bugs above.
+
+- The popup's and the configuration dialog's "Export as SVG (.svg)" show the generic export icon, as the File
+  menu's item does (see Windows, menus and keys), where OpenRocket shows the SVG logo (`main/RocketActions.h`).
+- Escape closes "SVG Export Options" as Cancel does; OpenRocket's dialog has no key for it. Return presses no
+  button, as in OpenRocket (`dialogs/SvgOptionsDialog.h`).
+- The options chosen are stored once "SVG Export Options" is accepted, an export that would draw nothing is refused
+  before a file is asked for, and a name that cannot be a file's is not proposed for the file: each is one of the
+  bugs above (`main/SvgExport.h`).
+- In "SVG Export Options", the component tree is that of the component analysis' "Select Components", with its
+  differences from OpenRocket's (see Component analysis): a click anywhere in a row, Shift with a click, the arrow
+  keys and Space, and Ctrl+A (Cmd+A), which selects the components offered. The parts are drawn in the order their
+  components were selected in, as in OpenRocket, and keep that order after a component is unselected, where
+  OpenRocket's order then is that of a hash table. A drag moves no component of the design (bug 134)
+  (`tree/SelectableComponentTreeView.h`).
+- Widening "SVG Export Options" widens its two sides in proportion to their widths, about half each as the dialog
+  opens; OpenRocket gives the options 40 % of the added width (`dialogs/SvgOptionsDialog.h`).
+- "Stroke width:" shows the stroke the export draws. For a stored stroke width outside the field's 0.001 to 10 mm
+  (a preference edited by hand), OpenRocket's field shows the nearest bound while its export draws the stored
+  width; QtRocket's shows the stored width until the field is edited. A unit beside a field opens its menu by a
+  click on the unit itself; OpenRocket's also by a click in the empty width to its right
+  (`dialogs/SvgOptionPanel.h`).
+- The file dialog is the platform's, with its title; OpenRocket's is titled "Save" (`main/SvgExport.h`).
+- A sheet that cannot be written shows QtRocket's reason in "Could not export SVG profiles: ...", where OpenRocket
+  shows the Java exception's message (`main/SvgExport.h`).
+- The lines of the SVG file end with a line feed on every platform; OpenRocket's end as the platform's text files
+  do, on Windows with a carriage return and a line feed. Characters that XML allows in no document (the control
+  characters a component's name can hold) are left out of the file, where OpenRocket writes them as references,
+  which make viewers refuse the whole file (`file/svg/SvgBuilder.h` in the core).
+
 ## The scale dialog
 
 - Edit > Scale, the Scale of the component tree's and the design view's popup menus and that of the
   configuration dialog's menu open the dialog over its design window (the user's decision U-M5-7). OpenRocket's
   opens in the middle of the screen. Scale Fin's opens over the configuration dialog, as in OpenRocket
   (`dialogs/ScaleDialog.h`).
-- The configuration dialog's menu (the three dots beside the preset) holds Scale alone: OpenRocket's separator,
-  "Export as OBJ (.obj)", which QtRocket does not have, and "Export as SVG (.svg)", which comes with Milestone 8,
-  are left out. As in OpenRocket, the Rocket's dialog has no such menu
-  (`configdialog/ConfigDialogHeaderActions.h`).
+- The configuration dialog's menu (the three dots beside the preset) holds Scale, OpenRocket's separator and
+  "Export as SVG (.svg)" (see SVG export): only "Export as OBJ (.obj)", which QtRocket does not have, is left out.
+  As in OpenRocket, the two items act on the components selected in the window, and the Rocket's dialog has no such
+  menu (`configdialog/ConfigDialogHeaderActions.h`).
 - Scale Fin with several freeform fin sets selected scales each by its own values (the user's decision U-M5-7).
   OpenRocket scales the main fin set and gives the others its scaled values (`util/DesignScaling.h`).
 
@@ -2103,10 +2201,8 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
 
 These come with later milestones of QtRocket:
 
-- Milestone 8, what is left of it: the RockSim export (File > Export as > RockSim), the SVG export (File >
-  Export as > SVG, also in the components' popup menu and the configuration dialog's menu) and printing (File >
-  Print design info, with its Monte Carlo analysis report). The three File items are shown, disabled; the SVG
-  items of the popup menu and of the configuration dialog's menu are not shown yet.
+- Milestone 8, what is left of it: the RockSim export (File > Export as > RockSim) and printing (File > Print
+  design info, with its Monte Carlo analysis report). The two File items are shown, disabled.
 - Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.
 
 Not planned for QtRocket: RASAero import and export, Wavefront OBJ export, Photo Studio (with the motors' flames

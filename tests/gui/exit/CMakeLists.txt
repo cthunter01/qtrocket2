@@ -52,6 +52,11 @@
 # tests/data/rkt, against OpenRocket's own import of each (the goldens rocksim-<file>: its warnings and design,
 # load.json, and its re-save; RockSimImportExitGolden, rocksim_import_exit_tests.cpp, whose windows open a file
 # through OpenDesignWindows::openThroughFileImport()).
+# Milestone 8: the SVG parts export through File > Export as > SVG, the tree's popup menu and the configuration dialog's
+# menu over the 18 inputs of the SVG export goldens (the 16 examples and two synthetic designs), each opened through
+# File > Open and exported as it opens, against OpenRocket's own sheets and single exports (SvgExportExitGolden with
+# SvgExportExitGoldenSingles, SvgExportExitGoldenDialog and SvgExportExitGoldenInputs, svg_export_exit_tests.cpp, whose
+# windows' exports the application's SvgExportRequests answers).
 target_sources(QtRocket_gui_tests PRIVATE
     analysis_interop_tests.cpp
     analysis_tools_exit_tests.cpp
@@ -104,5 +109,6 @@ target_sources(QtRocket_gui_tests PRIVATE
     SimulationsPrompts.cpp
     SimulationsScenario.cpp
     SimulationsScenarioTests.cpp
+    svg_export_exit_tests.cpp
     view3d_settings_interop_tests.cpp
 )

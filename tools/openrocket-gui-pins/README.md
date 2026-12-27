@@ -40,6 +40,7 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `component-analysis` | `tests/data/goldens/gui/component-analysis/component-analysis.json` | `ComponentAnalysisDialogProbe` | `gen_component_analysis_pins.py` (and `open-designs/designs.py`; the numbers checked against `tests/data/goldens/analysis/component-analysis/`) | `tests/core/componentanalysis/ComponentAnalysisDialogPins.h` (`QtRocket_test_support`): `component_analysis_dialog_pins_golden_tests.cpp` (`ComponentAnalysisDialogPinsGolden`: the rows and warnings of the core goldens); Milestone 7's run 4: `ComponentAnalysisExitGolden` (`tests/gui/exit/component_analysis_exit_tests.cpp`, through `ComponentAnalysisDialogPinChecks.h`) |
 | `custom-expressions` | `tests/data/goldens/gui/custom-expressions/` (`custom-expressions.json` and the three designs OpenRocket saved, `builder-probe.ork`, `simple-model-rocket.ork`, `unparsable.ork`, with `decals/`) | `CustomExpressionsDialogProbe` | `gen_custom_expressions_pins.py` | `tests/core/simulation/customexpression/CustomExpressionsDialogPins.h` (`QtRocket_test_support`): `custom_expressions_dialog_pins_golden_tests.cpp` (`CustomExpressionsDialogPinsGolden`: the designs load in QtRocket with OpenRocket's expressions, the LEDs are QtRocket's checks, the units and the run's custom types the expressions' types'); Milestone 7's run 4: `CustomExpressionsExitGolden` (`tests/gui/exit/custom_expressions_exit_tests.cpp`, through `CustomExpressionsDialogPinChecks.h`) |
 | `simulation-extensions` | `tests/data/goldens/gui/simulation-extensions/simulation-extensions.json` | `SimulationExtensionsProbe` | `gen_simulation_extensions_pins.py` | `tests/core/simulation/extension/SimulationExtensionsDialogPins.h` (`QtRocket_test_support`): `simulation_extensions_dialog_pins_golden_tests.cpp` (`SimulationExtensionsDialogPinsGolden`: the examples load in QtRocket with OpenRocket's extensions, the edits' names and configurations are QtRocket's extensions'); Milestone 7's run 4: `SimulationExtensionsExitGolden` (`tests/gui/exit/simulation_extensions_exit_tests.cpp`, through `SimulationExtensionsDialogPinChecks.h`) |
+| `svg-options-dialog` | `tests/data/goldens/gui/svg-options-dialog/svg-options-dialog.json` | `SvgOptionsDialogProbe` (with `optimizer`'s `OptimizerEnvironment`) | `gen_svg_options_dialog_pins.py` (the stored options and the offered components checked against `tests/data/goldens/interchange/svg-export/`) | `SvgOptionsDialogGolden` (`tests/gui/dialogs/svg_options_dialog_golden_tests.cpp`, through `SvgOptionsDialogPins.h`): QtRocket's `dialogs/SvgOptionsDialog` |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -1625,6 +1626,68 @@ extensions, ids, names and configurations; the edits' configurations give QtRock
 The exit compares every text, state and slider position exactly, through File > Open, the Flight simulations tab's Edit
 and the settings dialog's widgets; the menu itself against `extension-menu`'s pins.
 
+## svg-options-dialog
+
+Milestone 8's run 2, part G5: what OpenRocket's SVG Export Options dialog shows (`gui/export/SvgOptionsDialog` with its
+options, `gui/components/SVGOptionPanel`, and its tree, `gui/main/componenttree/SelectableComponentTree`), for
+QtRocket's `dialogs/SvgOptionsDialog`. One JSON document,
+`tests/data/goldens/gui/svg-options-dialog/svg-options-dialog.json`, written whole, from `SvgOptionsDialogProbe` (under
+`xvfb-run`: a JDialog, made and never shown, over an owner never shown) in the family `optimizer`'s environment
+(`optimizer/probe/OptimizerEnvironment.java`, compiled with it: `probe_sources` in `generate.sh`).
+
+The probe loads the example "A simple model rocket" and settles it, anew for each case, and makes the dialog as
+`BasicFrame.exportSvgProfilesAction()` makes it (`new SvgOptionsDialog(frame, document, components)`, then
+`setFromPreferences(preferences)`). Four cases: the components the dialog is made with are the design's first stage (a
+click on the stage in the window's tree before File > Export as > SVG) or none, and the SVG preferences are at their
+defaults (the eight keys removed from the store) or hold the option set "crosshair" of the SVG export goldens
+(`tests/data/goldens/interchange/svg-export/manifest.json`: every option another than its default: a red stroke of
+0.25 mm, a blue crosshair of 5 mm, green labels, no part spacing), stored through `ApplicationPreferences`' setters.
+
+`svg-options-dialog.json` holds "design" (the example's file, its rocket's name and the number of its components),
+"noSelection" (the title and the text of the message that OK shows with no component selected, `SVGOptionPanel.
+noSelection.title` and `.message`; the probe never opens it) and "cases", per case:
+- "name", "preferences" ("defaults" or "crosshair") and "selection" (the components the dialog was made with, each by
+  its golden path: "/" the rocket, "/0/1/3" the child indices from the rocket down);
+- "stored": the eight SVG preferences as the store answers them (the colours as [r, g, b], the numbers Java's
+  `Double.toString()`);
+- "dialog": its title ("SVG Export Options", a literal of the Java source), modality, whether it is resizable, its
+  default button's text (null: it has none), whether its root pane binds Escape (false: OpenRocket's dialog has no
+  Escape, which QtRocket adds), its width and height after `pack()` and the 600-pixel rule, and the split pane's
+  divider location (300) and resize weight (0.4). The sizes are FlatLaf's on xvfb's fonts: a test compares the rules
+  (at least 600 wide, the divider at 300), never the pixels;
+- "walk": the dialog's widgets in `SwingFacts`' format (`SwingEntryPin`): the options' rows in order (each label,
+  colour button with its colour, spinner with its editor's text, its model's value and unit, unit selector and check
+  box, with its tool tip, enabled state and MigLayout constraints), the tab "Components", the tree and the buttons in
+  order: Select All, Select None, Cancel, OK;
+- "options": what OK would answer for the fields as they open (`getExportOptions()`), in the form of "stored". With
+  the defaults and with "crosshair" it is "stored" (both lie within the fields' bounds; a stored stroke width outside
+  0.001 to 10 mm, where Java's field and its answer differ, is no case: `dialogs/SvgOptionPanel.h` says what QtRocket
+  shows there);
+- "tree": its "rows" (every row is shown: the tree is expanded), each with its golden path, depth, name, Java class
+  and "offered" (drawn enabled by `SelectableComponentTreeRenderer` and selectable in `ToggleTreeSelectionModel`, which
+  the generator checks to agree), and the components selected, by golden path in the order OK would answer them
+  (`getSelectedComponents()`): "opened" (as the dialog opens: the offered ones of "selection"), "selectAll" (after the
+  button's `doClick()`: every offered row, the Rocket's too) and "selectNone" (none).
+
+The generator checks the records against each other and against the SVG export goldens (`tools/openrocket-interchange`,
+family `svg-export`): the preferences a case stored are the goldens' option set ("dialog", the defaults, or
+"crosshair"); the rows are the design's components, the same in the case's three states; the offered rows are the
+components the goldens' export of the example offers (`example-a-simple-model-rocket/export.json`'s "offered": golden
+path, Java class and name, in order); the three selections are those above; and the walk holds one tree, one tab and
+the four buttons in order. It writes no value of its own.
+
+`SvgOptionsDialogGolden` (`tests/gui/dialogs/svg_options_dialog_golden_tests.cpp`, through `SvgOptionsDialogPins.h`)
+makes QtRocket's dialog over the same design, settled, with each case's stored options and selection, and compares it
+line by line (`SvgOptionsDialogTestSupport.h`: the title, the panel's rows, the tab, the tree's rows, the buttons, the
+default button, the selection), with no line left out: its texts, tool tips, colours, values, units, states and tree
+rows are OpenRocket's; then the components' golden paths and Java classes, the options OK answers and the selections of
+Select All and Select None. It does not compare the texts' keys, the MigLayout constraints and the dialog's size in
+pixels. What differs is named in the test (each documented where it is made, and in `docs/gui-differences.md`, "SVG
+export"): the title and the Cancel and OK buttons go through `tr()` (the table's entries of the two buttons have no key:
+literals of the Java source) and Escape closes the dialog (`dialogs/SvgOptionsDialog.h`); a change of the dialog's width
+is shared by the split's sides in proportion to their widths, not 40 % to the options; and the tree's deviations are
+`tree/SelectableComponentTreeView.h`'s (no drag and drop, bug 134; Shift and the arrow keys), which no row shows.
+
 ## Regenerating
 
 Requirements:
@@ -1649,9 +1712,9 @@ Requirements:
   and refuses classes of another commit (`ALLOW_OTHER_COMMIT=1` overrides).
 - `python3`, `clang-format` and, for `rocket-panel`, `thrust-curves`, `flight-config`, `preset-chooser`,
   `open-designs`, `simulation-table`, `simulation-dialog`, `plot-dialog`, `scale-dialog`, `design-tab`,
-  `appearance-panel` and `materials`, `xvfb-run`; for `design-tab`, an Xvfb whose GLX gives OpenGL 3.3 (Mesa's
-  llvmpipe does: OpenRocket's 3D view is made for its Milestone 6 surfaces; LWJGL's natives come from the jars of the
-  class path).
+  `appearance-panel`, `materials` and `svg-options-dialog`, `xvfb-run`; for `design-tab`, an Xvfb whose GLX gives
+  OpenGL 3.3 (Mesa's llvmpipe does: OpenRocket's 3D view is made for its Milestone 6 surfaces; LWJGL's natives come
+  from the jars of the class path).
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-gui-pins/generate.sh        # every family
@@ -1809,6 +1872,9 @@ directory, byte for byte. Its run is a fresh flight, of which nothing but the ty
 `simulation-extensions` (Milestone 7) reseeds from the design's name before each load (the table shows no UUID); its
 dialogs are answered from a timer, but what it prints does not depend on when the timer fires (each answer runs inside
 the dialog's modal loop), and it prints no size and no time. Two runs gave the same table.
+`svg-options-dialog` (Milestone 8) reseeds from the design's file name before each load (`OptimizerEnvironment.
+loadSettled()`; the table shows no UUID); the dialog is never shown, and its width and height, which follow OpenRocket's
+UI font, are those outside any desktop session, where the family runs as the others do. Two runs gave the same table.
 `figure3d-meshes` (Milestone 6) reseeds from the design's name before each design and from "case <name>" before each
 case (a case builds its design, which draws UUIDs; nothing it prints depends on them: the components are printed in
 tree order); it runs headless, outside any desktop session as the other families, and prints nothing that depends on
@@ -2035,6 +2101,10 @@ custom expressions in the simulation dialog's plot and export tabs). Two runs of
 Milestone 7's run 4, part T3, added `simulation-extensions` (OpenRocket's simulation options tab and configurators over
 the simulations of the examples that hold extensions, and the edits of `SimulationExtensionsExitGolden`), with
 QtRocket's fixes of OpenRocket bugs 136, 139 and 140 applied by the generator. Two runs of `--check` gave the same table.
+
+Milestone 8's run 2, part G5, added `svg-options-dialog` (OpenRocket's SVG Export Options dialog over "A simple model
+rocket", with and without a component selected, with the default options and with another set stored), checked against
+the SVG export goldens of `tools/openrocket-interchange`. Two runs of `--check` gave the same table.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

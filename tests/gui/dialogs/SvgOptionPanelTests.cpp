@@ -1,9 +1,9 @@
 // The fields of the SVG export's options (dialogs/SvgOptionPanel) against OpenRocket's
 // SVGOptionPanel (swing gui/components/SVGOptionPanel.java, as SVGOptionPanel(true) makes it) and
 // its texts (core l10n/messages.properties): every expectation names the Java line it is read
-// from. A walk of OpenRocket's own panel (a pin table) needs a display to be generated and comes
-// later; svgOptionPanelLines() (SvgOptionsDialogTestSupport.h) is the form it will be compared
-// in.
+// from. svg_options_dialog_golden_tests.cpp compares the panel, in the same form
+// (svgOptionPanelLines(), SvgOptionsDialogTestSupport.h), with a walk of OpenRocket's own, in its
+// dialog (SvgOptionsDialogPins.h).
 
 #include "QtRocket/gui/dialogs/SvgOptionPanel.h"
 
