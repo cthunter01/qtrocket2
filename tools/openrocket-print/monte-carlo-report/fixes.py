@@ -3,8 +3,8 @@
 family monte-carlo-report; README.md, "The family monte-carlo-report").
 
 The family pins what QtRocket prints: OpenRocket's Monte Carlo report and its charts, but where QtRocket fixes one of
-six defects (FIXES below; none has a bug number yet, each is named by its marker). A fix is an exact edit of a copy
-of OpenRocket's swing source at the goldens' commit (EDITS below: the text the edit replaces, how often it must occur
+six OpenRocket bugs (FIXES below: 159, 208, 240, 241, 242 and 243). A fix is an exact edit of a copy of
+OpenRocket's swing source at the goldens' commit (EDITS below: the text the edit replaces, how often it must occur
 in the file at the time the edit is made, and its replacement), behind a switch,
 printgoldens.PrintFixes.on("<switch>"), so that the generator can make OpenRocket's output (every switch off), each
 fix alone and QtRocket's (every switch on) in one run. The edit is the rule.
@@ -17,7 +17,7 @@ that no golden pins a digit that another platform's arithmetic may round the oth
 Run as a script, it copies OpenRocket's MonteCarloReport and MonteCarloReportCharts into OUT_DIR as
 FixedMonteCarloReport and FixedMonteCarloReportCharts (in their own package, info.openrocket.swing.gui.print, so that
 they compile against OpenRocket's classes beside the originals), applies the edits, and writes OUT_DIR/fixes.txt: one
-line per fix, in FIXES' order, its switch, its marker, where OpenRocket does it, what Java does, what QtRocket does
+line per fix, in FIXES' order, its switch, its bug, where OpenRocket does it, what Java does, what QtRocket does
 and the rule, separated by tabs; and OUT_DIR/kept.txt: one line per entry of KEPT (what stays as OpenRocket has it),
 the case that shows it, what shows it there and the text, separated by tabs.
 
@@ -38,14 +38,14 @@ COPIES = [
 ON = 'printgoldens.PrintFixes.on("{}")'
 REC = "printgoldens.MonteCarloReportRecorder"
 
-# Each fix: its switch, its marker (the defect has no bug number yet; the marker stays unbroken on its line, so
-# that it is found when it gets one), where OpenRocket makes the defect, what Java does, what QtRocket does and the
-# rule, stated exactly: parts M5 and M6 of Milestone 8 run 2 implement the rules in C++ (MonteCarloReportModel and
-# MonteCarloReportCharts).
+# Each fix: its switch, the number of the OpenRocket bug it fixes, where OpenRocket makes the defect, what Java does,
+# what QtRocket does and the rule, stated exactly: parts M5 and M6 of Milestone 8 run 2 implement the rules in C++
+# (MonteCarloReportModel and MonteCarloReportCharts).
 FIXES = [
     {
         "id": "mc-report-empty-table",
-        "bug": "OpenRocket bug (to be numbered): A table without a body row is not printed",
+        # OpenRocket bug 242: A table without a body row is not printed.
+        "bug": "242",
         "source": "MonteCarloReport.java:123-140 (writeSimulationOverview) and :203-236 (addMetricSummary)",
         "java": "The outcomes table of a result without a landing body and a flight branch, and the metrics table "
                 "of a flight branch none of whose metrics has a value, hold their header row alone, and iText "
@@ -60,7 +60,8 @@ FIXES = [
     },
     {
         "id": "mc-report-locale",
-        "bug": "OpenRocket bug (to be numbered): The report's numbers follow the JVM's locale",
+        # OpenRocket bug 208 again: The report's numbers follow the JVM's locale.
+        "bug": "208",
         "source": "MonteCarloReport.java:49 (NUMBER_FORMAT)",
         "java": "new DecimalFormat(\"0.###\") takes the decimal separator of the JVM's default locale: a report "
                 "printed under a German locale holds '1,5 s' beside the units' own texts, which OpenRocket "
@@ -72,7 +73,8 @@ FIXES = [
     },
     {
         "id": "mc-report-degrees",
-        "bug": "OpenRocket bug (to be numbered): Degrees are printed two ways in one report",
+        # OpenRocket bug 243: Degrees are printed two ways in one report.
+        "bug": "243",
         "source": "MonteCarloReport.java:302-304 (format) against :171, :177 and :185 (the bearings)",
         "java": "format() puts a blank between a number and every unit's name, so that the spread of an angle is "
                 "'5 \u00b0', while the bearings of the same report are written as the number with '\u00b0' right "
@@ -85,7 +87,8 @@ FIXES = [
     },
     {
         "id": "mc-report-landing-scale",
-        "bug": "OpenRocket bug (to be numbered): The report's landing chart is not drawn to scale",
+        # OpenRocket bug 240: The report's landing chart is not drawn to scale.
+        "bug": "240",
         "source": "MonteCarloReportCharts.java:118-162 (landingChart)",
         "java": "The chart sets no range: JFreeChart ranges its two axes each for itself over the points (their "
                 "extremes and a margin of 5 %, the north axis with 0 in it, the east axis without it on purpose), "
@@ -106,7 +109,8 @@ FIXES = [
     },
     {
         "id": "mc-report-nominal-range",
-        "bug": "OpenRocket bug (to be numbered): The Nominal line is off the report's histogram and box plot",
+        # OpenRocket bug 159 again: The Nominal line is off the report's histogram and box plot.
+        "bug": "159",
         "source": "MonteCarloReportCharts.java:240-286 (addMetricMarkers and addBoxMetricMarkers)",
         "java": "JFreeChart leaves the markers out of an automatic range (OpenRocket bug 159, which the results "
                 "dialog has too): a nominal value outside the runs' values is not on the chart, while the legend "
@@ -120,7 +124,8 @@ FIXES = [
     },
     {
         "id": "mc-report-chart-size",
-        "bug": "OpenRocket bug (to be numbered): The report's charts have a fixed size and run off small or landscape pages",
+        # OpenRocket bug 241: The report's charts have a fixed size and run off small or landscape pages.
+        "bug": "241",
         "source": "MonteCarloReport.java:238-263 (addChart and addMetricChartPair)",
         "java": "Every image is scaled into the same rectangle whatever the page: a landing chart into 520 by 430 "
                 "points, the picture of a metric's two charts into 520 by 680. A page of A5 or A6 is narrower "

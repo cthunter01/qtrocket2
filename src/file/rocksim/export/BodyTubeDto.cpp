@@ -151,9 +151,7 @@ void BodyTubeDto::addChild(RocketComponent& child, RockSimExportContext& context
     }
     else
     {
-        // clang-format off
-        // OpenRocket bug (to be numbered): Rail buttons are left out of the RockSim export without a word
-        // clang-format on
+        // OpenRocket bug 210: Rail buttons are left out of the RockSim export without a word.
         // Fixed: Java's chain ends without an else, and a child of a kind it does not test for,
         // which in a design is a rail button, is left out without a word.
         context.warnings().add(RockSimExportContext::componentLeftOut(child.getName()));

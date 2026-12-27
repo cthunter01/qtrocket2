@@ -619,7 +619,7 @@ struct ExpectedStyle
 
 // ----------------------------------------------------------------- the fixes of the charts' axes
 
-/// The marker of an OpenRocket bug of the charts and the cases that show it.
+/// The number of an OpenRocket bug of the charts and the cases that show it.
 struct ChartFix
 {
     std::string_view         switchName;
@@ -627,25 +627,22 @@ struct ChartFix
     std::vector<std::string> cases;
 };
 
-/// The fixes of the charts' axes as the manifest has them. Each marker is on one line, unbroken,
-/// so that it is found when the bugs get their numbers.
+/// The fixes of the charts' axes as the manifest has them.
 [[nodiscard]] std::vector<ChartFix> chartFixes()
 {
-    // clang-format off
     return {
         {.switchName = "mc-report-landing-scale",
-         .bug = "OpenRocket bug (to be numbered): The report's landing chart is not drawn to scale",
+         .bug        = "240",
          .cases = {"junit-a4", "junit-a4-landscape", "junit-a5", "junit-a6",
                    "simple-default-spreads", "simple-mixed-distributions", "two-stage-high-power",
                    "dual-parachute-deployment", "edge-two-entries", "edge-one-landing",
                    "edge-empty-branch", "edge-no-nominal", "edge-every-spread",
                    "edge-no-uncertainties", "edge-constant-metric", "edge-nominal-outside"}},
         {.switchName = "mc-report-nominal-range",
-         .bug = "OpenRocket bug (to be numbered): The Nominal line is off the report's histogram and box plot",
+         .bug        = "159",
          .cases = {"junit-a4", "junit-a4-landscape", "junit-a5", "junit-a6", "edge-one-landing",
                    "edge-nominal-outside"}},
     };
-    // clang-format on
 }
 
 /// The value axis of a metric's chart: of @p java, the chart as OpenRocket makes it, or of
@@ -751,9 +748,9 @@ struct ChartFix
 
 }  // namespace
 
-// The fixes of the charts' axes, with their markers and the cases that show them. The manifest's
-// other fixes, those of the pages, are MonteCarloReportGolden's.
-TEST(MonteCarloReportChartsGolden, TheFixesOfTheAxesHaveTheirMarkersAndCases)
+// The fixes of the charts' axes, with their bugs' numbers and the cases that show them. The
+// manifest's other fixes, those of the pages, are MonteCarloReportGolden's.
+TEST(MonteCarloReportChartsGolden, TheFixesOfTheAxesHaveTheirBugsAndCases)
 {
     const MonteCarloReportManifest& manifest = chartManifestOrFail();
     ASSERT_EQ(manifest.toolFixes.size(), 6U);

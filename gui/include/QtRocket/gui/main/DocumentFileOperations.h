@@ -117,16 +117,16 @@ class WindowManager;
 /// patterns ("OpenRocket designs (*.ork *.ork.gz)"; Java: "OpenRocket designs (*.ork)", which takes
 /// ".ork.gz" too; so with FileNames::allDesignsFilter() and rockSimDesignFilter(), and the filter
 /// of all designs is without RASAero's *.CDX1, which QtRocket does not read);
-/// OpenRocket bug (to be numbered): Save as sets the file type to OPENROCKET before a save that
-/// can fail (BasicFrame.java:2234: after a failed Save as of a design opened from a RockSim file
-/// the document's type stayed OPENROCKET, so the next Save wrote "<name>.rkt.ork" beside the
-/// RockSim file without a file question; here the document's type changes only after the save
-/// succeeded, saveAsOpenRocket(), and after a failed save the document's options hold no preview
-/// image, where Java's keep the one of the failed save until the next); the decal question has
-/// the window as its parent (Java: none); a missing decal that names no image of the document
-/// (which no design QtRocket loads can have) fails as an I/O error, where Java would ask again
-/// forever; the text of an I/O error is QtRocket's error text (Java: the exception's toString(),
-/// "java.io.IOException: ..."); the window does not ask for the focus back after the questions
+/// OpenRocket bug 225: Save as sets the file type to OPENROCKET before a save that can fail
+/// (BasicFrame.java:2234: after a failed Save as of a design opened from a RockSim file the
+/// document's type stayed OPENROCKET, so the next Save wrote "<name>.rkt.ork" beside the RockSim
+/// file without a file question; here the document's type changes only after the save succeeded,
+/// saveAsOpenRocket(), and after a failed save the document's options hold no preview image, where
+/// Java's keep the one of the failed save until the next); the decal question has the window as its
+/// parent (Java: none); a missing decal that names no image of the document (which no design
+/// QtRocket loads can have) fails as an I/O error, where Java would ask again forever; the text of
+/// an I/O error is QtRocket's error text (Java: the exception's toString(), "java.io.IOException:
+/// ..."); the window does not ask for the focus back after the questions
 /// (BasicFrame.restoreFocus(), for macOS: Qt gives it back when a modal dialog closes); a load and
 /// a save run on the GUI thread under a wait cursor, without SwingWorkerDialog's progress dialog
 /// and its Cancel (O15).

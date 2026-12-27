@@ -8,9 +8,6 @@
 namespace QtRocket
 {
 
-// The comment is formatted by hand: the markers of the OpenRocket bugs stay on one line each,
-// unbroken, so that they are found when the bugs get their numbers.
-// clang-format off
 /// Where the design report has its figure, the design's side view, and where the text below it
 /// starts: the numbers of OpenRocket's DesignReport.writeToDocument() and paintRocketDiagram()
 /// (DesignReport.java:225-251 and :335-369) with PrintFigure and RocketFigure.updateCanvasOrigin()
@@ -41,24 +38,21 @@ namespace QtRocket
 /// The two rules that are not OpenRocket's (the scale's second term and diagramHeight's second
 /// form):
 ///
-/// OpenRocket bug (to be numbered): A slim rocket's data lines are printed over the figure; a wide rocket pushes the text off the page
-///
-/// OpenRocket's scale is PW x 2.2 / width whatever the height, and its lines start 70 +
-/// figureHeightPoints + 16 below the Graphics2D's origin, while the figure is centred in a band
-/// half a page high: a slim rocket's lines run across its figure, and a rocket with a wide fin
-/// span gets a figure higher than the page, which pushes the lines and the tables off it.
+/// OpenRocket bug 234: A slim rocket's data lines are printed over the figure; a wide rocket pushes
+/// the text off the page. OpenRocket's scale is PW x 2.2 / width whatever the height, and its lines
+/// start 70 + figureHeightPoints + 16 below the Graphics2D's origin, while the figure is centred in
+/// a band half a page high: a slim rocket's lines run across its figure, and a rocket with a wide
+/// fin span gets a figure higher than the page, which pushes the lines and the tables off it.
 ///
 /// A subject without a width (0, negative or not finite; no design gives one: a design without
 /// components has the subject (0, -0, 1, 0)) has no scale:
 ///
-/// OpenRocket bug (to be numbered): An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero figure width
-///
-/// OpenRocket would divide by it. Here the scale is then 0, and everything else follows from it
-/// as above: figureHeightPoints 0, the text where the empty design has it. (The stability text
-/// is kept as OpenRocket prints it: DesignReportPhysics.) drawn() is false for it, and for any
-/// subject whose box on the page lacks a width or a height (the empty design: its height is 0):
-/// the report then has no FIGURE item.
-// clang-format on
+/// OpenRocket bug 236: An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero
+/// figure width. OpenRocket would divide by it. Here the scale is then 0, and everything else
+/// follows from it as above: figureHeightPoints 0, the text where the empty design has it. (The
+/// stability text is kept as OpenRocket prints it: DesignReportPhysics.) drawn() is false for it,
+/// and for any subject whose box on the page lacks a width or a height (the empty design: its
+/// height is 0): the report then has no FIGURE item.
 class DesignReportFigure
 {
 public:

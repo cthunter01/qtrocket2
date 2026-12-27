@@ -132,9 +132,9 @@ TEST(ReportTextMeasurer, MeasuresEveryTextOfTheProbeAsITextsPdfHoldsIt)
 
 TEST(ReportTextMeasurer, ACharacterTheFontLacksKeepsItsPlace)
 {
-    // OpenRocket bug (to be numbered): Characters DejaVu Serif lacks vanish from the reports.
-    // iText measures the Chinese character as nothing (the probe: "A\u4E2DB" is 1456 units,
-    // "AB"), and leaves it out of the PDF; QtRocket measures the box the font shows instead.
+    // OpenRocket bug 239: Characters DejaVu Serif lacks vanish from the reports. iText measures the
+    // Chinese character as nothing (the probe: "A\u4E2DB" is 1456 units, "AB"), and leaves it out
+    // of the PDF; QtRocket measures the box the font shows instead.
     const ReportTextMeasurer& measurer = bundledReportMeasurer();
     const ReportFontMetrics&  font     = bundledReportFont();
     ASSERT_FALSE(font.hasGlyph(U'\u4E2D'));

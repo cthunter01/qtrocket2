@@ -10,12 +10,12 @@
 #                     with QtRocket's fixes of OpenRocket's bugs 192-198 made by copies of OpenRocket's sources that
 #                     print-templates/fixes.py edits
 #   print-report      the design report and the parts detail, read back from the PDF OpenRocket writes
-#                     (PrintReportGoldens), with QtRocket's fixes of seven OpenRocket bugs (to be numbered) made by
-#                     copies of OpenRocket's sources that print-report/fixes.py edits
+#                     (PrintReportGoldens), with QtRocket's fixes of OpenRocket's bugs 230, 232-234, 237, 238 and
+#                     254 made by copies of OpenRocket's sources that print-report/fixes.py edits
 #   monte-carlo-report  the Monte Carlo report, read back from the PDF OpenRocket writes (MonteCarloReportGoldens),
 #                     of analyses flown here (the four cases of tools/openrocket-analysis' family monte-carlo among
 #                     them, which must come out as their committed goldens) and of results made by hand, with
-#                     QtRocket's fixes of six OpenRocket bugs (to be numbered) made by copies of OpenRocket's
+#                     QtRocket's fixes of OpenRocket's bugs 159, 208 and 240-243 made by copies of OpenRocket's
 #                     sources that monte-carlo-report/fixes.py edits, and what the report's charts show, read off
 #                     OpenRocket's chart objects (never drawn); it compiles tools/openrocket-analysis' shared/ and
 #                     monte-carlo/ sources and print-report's ReportJson

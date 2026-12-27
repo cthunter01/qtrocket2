@@ -164,8 +164,8 @@ TEST(DesignReportPhysics, ItsTextsAreInTheDefaultUnits)
     EXPECT_EQ(physics.cpText, "13.014 in");
 }
 
-// The defect "The design report's mass, stability, CG and CP are of the stages active in the
-// design view" (DesignReportPhysics.h): the numbers are of the configuration given, and the
+// OpenRocket bug 233, "The design report's mass, stability, CG and CP are of the stages active in
+// the design view" (DesignReportPhysics.h): the numbers are of the configuration given, and the
 // report gives one with every stage. The design's booster is inactive in its selected
 // configuration.
 TEST(DesignReportPhysics, IsOfTheStagesOfTheConfigurationItIsGiven)
@@ -196,9 +196,9 @@ TEST(DesignReportPhysics, IsOfTheStagesOfTheConfigurationItIsGiven)
 }
 
 // A design without components: no mass and no CP, so both centres are 0, the stability is 0 and
-// its percentage of a length of 0 is not a number. (Kept as OpenRocket prints it; the defect
-// "An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero figure width" is the
-// figure's, DesignReportFigure.h.)
+// its percentage of a length of 0 is not a number. (Kept as OpenRocket prints it; OpenRocket bug
+// 236, "An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero figure width" is
+// the figure's, DesignReportFigure.h.)
 TEST(DesignReportPhysics, AnEmptyDesignHasNoCentres)
 {
     const Result<LoadedDocument> loaded = loadDesignReportDesign("report-empty");

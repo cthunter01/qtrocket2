@@ -18,7 +18,7 @@
   "toolFixes": [
     {
       "switch": "design-report-dropped-configuration",
-      "bug": "OpenRocket bug (to be numbered): The design report drops a configuration that has no simulation data",
+      "bug": "230",
       "kind": "design-report",
       "source": "DesignReport.java:297-316 (writeToDocument) and :532-591 (addFlightData)",
       "java": "addFlightData() adds the configuration's heading and the flight table's cell only when the configuration has flight data; without it the parent table's row holds the motor table's cell alone, and iText drops a row that is not complete: neither the heading nor the motors of such a configuration are printed.",
@@ -28,7 +28,7 @@
     },
     {
       "switch": "design-report-first-simulation-with-data",
-      "bug": "OpenRocket bug (to be numbered): The first simulation of a configuration is taken even when it has no data",
+      "bug": "237",
       "kind": "design-report",
       "source": "DesignReport.java:602-612 (findSimulation)",
       "java": "findSimulation() stops at the first simulation of the configuration and returns its simulated data, null when that simulation has none, although a later simulation of the configuration has data.",
@@ -38,7 +38,7 @@
     },
     {
       "switch": "design-report-all-stages",
-      "bug": "OpenRocket bug (to be numbered): The design report's mass, stability, CG and CP are of the stages active in the design view",
+      "bug": "233",
       "kind": "design-report",
       "source": "DesignReport.java:209 (the constructor's RocketPanel) and :231-243 (writeToDocument)",
       "java": "The mass, the stability, CG, CP and the two carets are those of the RocketPanel made in the constructor, computed for the selected configuration with the stages that were active then; writeToDocument() makes every stage active afterwards (setAllStages(), which fires no event and leaves the configuration's cached length and reference length as they were), so the figure shows every stage while the numbers and the carets are of the stages of the design view.",
@@ -48,7 +48,7 @@
     },
     {
       "switch": "design-report-figure-band",
-      "bug": "OpenRocket bug (to be numbered): A slim rocket's data lines are printed over the figure; a wide rocket pushes the text off the page",
+      "bug": "234",
       "kind": "design-report",
       "source": "DesignReport.java:243-251 (writeToDocument) and :344-346 (paintRocketDiagram)",
       "java": "The scale is PW x 2.2 / figureWidth whatever the figure's height, and the first data line is 70 + figHeightPts + 16 points below the Graphics2D's origin, where figHeightPts is the figure's height on the page, while the figure is centred in a band half a page high: a slim rocket's lines start above the figure's bottom and run across it, and a rocket with a wide fin span gets a figure taller than the page, which pushes the lines and the tables off it.",
@@ -75,7 +75,7 @@
     },
     {
       "switch": "design-report-strip-brackets",
-      "bug": "OpenRocket bug (to be numbered): stripBrackets removes every bracket of a configuration's name",
+      "bug": "238",
       "kind": "design-report",
       "source": "DesignReport.java:765-789 (stripBrackets, stripLeftBracket, stripRightBracket)",
       "java": "Every '[' and every ']' of the configuration's name is removed, wherever it is: 'Test [calm]' is printed as 'Test calm' and '[A8-3] windy' as 'A8-3 windy'.",
@@ -85,7 +85,7 @@
     },
     {
       "switch": "parts-detail-stage-selection",
-      "bug": "OpenRocket bug (to be numbered): The parts detail ignores the stage selection",
+      "bug": "232",
       "kind": "parts-detail",
       "source": "PartsDetailVisitorStrategy.java:89 and :117-122 (the field stages, assigned and never read)",
       "java": "The stages ticked in the print dialog are kept in a field that nothing reads: the parts of every stage are printed whatever is ticked.",
@@ -95,7 +95,7 @@
     },
     {
       "switch": "design-report-heading-with-table",
-      "bug": "OpenRocket bug (to be numbered): A configuration's heading is left alone at a page's foot",
+      "bug": "254",
       "kind": "design-report",
       "source": "DesignReport.java:552 (addFlightData) and :313 (writeToDocument)",
       "java": "The heading is added to the document before its table is built; iText moves a table whose first row does not fit the page's rest to the next page and leaves the heading behind, alone at the page's foot.",

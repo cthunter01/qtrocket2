@@ -261,14 +261,12 @@ Result<std::vector<std::byte>> GeneralRocketSaver::rockSimFile(const OpenRocketD
     Result<std::string> text = RockSimSaver::marshalToRockSim(document, m_warnings);
     if (!text.has_value())
     {
-        // clang-format off
-        // OpenRocket bug (to be numbered): Numbers that are no numbers are written as INF and NaN, and a failed export is a bug report
-        // clang-format on
-        // Fixed (the defect's second half): Java adds "Could not export RockSim file." to the
-        // ErrorSet and throws a BugException, OpenRocket's bug report (RockSimSaver.java:75-78);
-        // here the failure is the save's Error, with the saver's own message among the errors,
-        // and no file is made or replaced. No design makes RockSimSaver fail: this is for a
-        // failure a later change gives it.
+        // OpenRocket bug 219: Numbers that are no numbers are written as INF and NaN, and a failed
+        // export is a bug report. Fixed (the defect's second half): Java adds "Could not export
+        // RockSim file." to the ErrorSet and throws a BugException, OpenRocket's bug report
+        // (RockSimSaver.java:75-78); here the failure is the save's Error, with the saver's own
+        // message among the errors, and no file is made or replaced. No design makes RockSimSaver
+        // fail: this is for a failure a later change gives it.
         m_errors.add(text.error().message);
         return std::unexpected(text.error());
     }

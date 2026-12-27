@@ -14,9 +14,6 @@
 namespace QtRocket
 {
 
-// The comment is formatted by hand: the markers of the OpenRocket bugs stay on one line each,
-// unbroken, so that they are found when the bugs get their numbers.
-// clang-format off
 /// The parts detail of Print design info ("Parts detail"): OpenRocket's
 /// PartsDetailVisitorStrategy (swing gui/print/visitor/PartsDetailVisitorStrategy.java) as pages
 /// of PrintItems, Qt-free. The GUI paints the items into the PDF and each component's icon into
@@ -44,19 +41,18 @@ namespace QtRocket
 /// - the grid stays the current one after an assembly's own parts: a part that follows a pod
 ///   set among its siblings is a row of the pod set's grid (as in OpenRocket).
 ///
-/// OpenRocket bug (to be numbered): The parts detail ignores the stage selection
-/// OpenRocket's visitor takes the stages ticked in the print dialog and never reads them: every
-/// stage is printed. QtRocket skips a stage (an AxialStage, a ParallelStage among them) whose
-/// stage number is not in the set with everything below it: neither its line nor a part or an
-/// assembly under it is printed, a ticked stage below it included. An empty set prints the
-/// title alone (AbstractPrintStrategy::shouldPrintStage()).
+/// OpenRocket bug 232: The parts detail ignores the stage selection. OpenRocket's visitor takes the
+/// stages ticked in the print dialog and never reads them: every stage is printed. QtRocket skips a
+/// stage (an AxialStage, a ParallelStage among them) whose stage number is not in the set with
+/// everything below it: neither its line nor a part or an assembly under it is printed, a ticked
+/// stage below it included. An empty set prints the title alone
+/// (AbstractPrintStrategy::shouldPrintStage()).
 ///
-/// OpenRocket bug (to be numbered): Printing switches the application to the light theme and can leave it there; the parts detail's icons follow the theme
-/// OpenRocket takes a part's icon from ComponentIcons, whose images are those of the theme the
-/// application is in while it prints. An ICON item here holds the component's kind alone
-/// (PrintItem::iconKind()): which image is painted is the GUI's, and it paints the light
-/// theme's icon whatever the application's theme, switching nothing.
-// clang-format on
+/// OpenRocket bug 235: Printing switches the application to the light theme and can leave it there;
+/// the parts detail's icons follow the theme. OpenRocket takes a part's icon from ComponentIcons,
+/// whose images are those of the theme the application is in while it prints. An ICON item here
+/// holds the component's kind alone (PrintItem::iconKind()): which image is painted is the GUI's,
+/// and it paints the light theme's icon whatever the application's theme, switching nothing.
 class PartsDetail
 {
 public:

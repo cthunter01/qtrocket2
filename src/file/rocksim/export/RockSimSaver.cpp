@@ -71,11 +71,9 @@ constexpr int kStage1Count = 3;
 void warnOfTheRocketsOverrides(const Rocket& rocket, RockSimExportContext& context)
 {
     context.warnOfSubcomponentOverride(rocket);
-    // clang-format off
-    // OpenRocket bug (to be numbered): A mass override of the rocket itself is lost in the export
-    // clang-format on
-    // Fixed by the warning: the file is Java's, which exports the stages alone. A CG override that
-    // does not cover the parts changes nothing: the rocket has no mass of its own.
+    // OpenRocket bug 256: A mass override of the rocket itself is lost in the export. Fixed by the
+    // warning: the file is Java's, which exports the stages alone. A CG override that does not
+    // cover the parts changes nothing: the rocket has no mass of its own.
     const bool massCovers = rocket.getChildCount() > 0 && rocket.isSubcomponentsOverriddenMass();
     if (rocket.isMassOverridden() && !massCovers)
     {
@@ -102,12 +100,10 @@ void warnOfTheRocketsOverrides(const Rocket& rocket, RockSimExportContext& conte
     const std::size_t stageCount = axialStages.size();
 
     result.setName(rocket.getName());
-    // clang-format off
-    // OpenRocket bug (to be numbered): A design of more than three stages is exported with its real StageCount but three stages
-    // clang-format on
-    // Fixed: Java writes the count of the rocket's stages, also when it exports only three of
-    // them (RockSimSaver.java:143). The count is that of the stages the file holds, and each
-    // stage beyond the third, which Java drops without a word, gives a warning below.
+    // OpenRocket bug 213: A design of more than three stages is exported with its real StageCount
+    // but three stages. Fixed: Java writes the count of the rocket's stages, also when it exports
+    // only three of them (RockSimSaver.java:143). The count is that of the stages the file holds,
+    // and each stage beyond the third, which Java drops without a word, gives a warning below.
     result.setStageCount(static_cast<int>(std::min(stageCount, kMaxStages)));
     if (stageCount > 0)
     {
@@ -284,21 +280,17 @@ Result<std::string> RockSimSaver::marshalToRockSim(const OpenRocketDocument& doc
     RockSimXmlWriter writer;
     result.write(writer);
 
-    // clang-format off
-    // OpenRocket bug (to be numbered): A character XML 1.0 forbids in a name makes an export no reader opens
-    // clang-format on
-    // Fixed: the writer left the characters XML 1.0 forbids out of the texts, and the export
-    // says so, as the .ork save does.
+    // OpenRocket bug 214: A character XML 1.0 forbids in a name makes an export no reader opens.
+    // Fixed: the writer left the characters XML 1.0 forbids out of the texts, and the export says
+    // so, as the .ork save does.
     if (writer.droppedCharacters() > 0)
     {
         context.warnings().add(OpenRocketSaver::kDroppedCharacters);
     }
-    // clang-format off
-    // OpenRocket bug (to be numbered): Numbers that are no numbers are written as INF and NaN, and a failed export is a bug report
-    // clang-format on
-    // Fixed: a NaN or an infinity is written as Java writes it, and the export warns of it. (The
-    // other half of the defect: a failure of this function is a Result, where Java's save()
-    // throws a BugException.)
+    // OpenRocket bug 219: Numbers that are no numbers are written as INF and NaN, and a failed
+    // export is a bug report. Fixed: a NaN or an infinity is written as Java writes it, and the
+    // export warns of it. (The other half of the defect: a failure of this function is a Result,
+    // where Java's save() throws a BugException.)
     if (writer.wroteNonFinite())
     {
         context.warnings().add(RockSimExportContext::kNonFiniteNumbers);

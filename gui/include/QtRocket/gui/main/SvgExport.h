@@ -64,21 +64,21 @@ class MainWindow;
 /// name, with several "components"; from the File menu the rocket's name.
 ///
 /// The three OpenRocket bugs fixed here, in the order of the steps:
-/// OpenRocket bug (to be numbered): The SVG options are stored in two halves. Java's dialog
-/// stores the part spacing and the crosshair size itself when OK is pressed
-/// (SVGOptionPanel.storePreferences(), SVGOptionPanel.java:271-277), and BasicFrame stores the
-/// other six only after the file question and the overwrite question (BasicFrame.java:2100-2106),
-/// so that a cancelled file question keeps two of the options chosen and loses six. QtRocket
-/// stores all eight once the options dialog is accepted (step b); a cancelled dialog stores none.
-/// OpenRocket bug (to be numbered): An SVG export of nothing is refused only after the file was
-/// chosen and its overwrite confirmed. Java learns that the components chosen draw no part from
-/// the exporter's IllegalStateException (BasicFrame.java:2108-2130), after the user chose a file
-/// and agreed to replace it. QtRocket looks before it asks for the file (step c).
-/// OpenRocket bug (to be numbered): The proposed SVG file name is the component's or rocket's
-/// name as it is. Java proposes new File(directory, name + "-profile.svg") whatever the name
-/// holds (BasicFrame.java:2057-2086): a name with a path separator ("Fins 1/4") proposes a file
-/// of a directory that does not exist, which the chooser answers by going up to one that does
-/// and proposing the rest of the name. QtRocket proposes a name only when a save chooser would
+/// OpenRocket bug 226: The SVG options are stored in two halves. Java's dialog stores the part
+/// spacing and the crosshair size itself when OK is pressed (SVGOptionPanel.storePreferences(),
+/// SVGOptionPanel.java:271-277), and BasicFrame stores the other six only after the file question
+/// and the overwrite question (BasicFrame.java:2100-2106), so that a cancelled file question keeps
+/// two of the options chosen and loses six. QtRocket stores all eight once the options dialog is
+/// accepted (step b); a cancelled dialog stores none.
+/// OpenRocket bug 227: An SVG export of nothing is refused only after the file was chosen and its
+/// overwrite confirmed. Java learns that the components chosen draw no part from the exporter's
+/// IllegalStateException (BasicFrame.java:2108-2130), after the user chose a file and agreed to
+/// replace it. QtRocket looks before it asks for the file (step c).
+/// OpenRocket bug 228: The proposed SVG file name is the component's or rocket's name as it is.
+/// Java proposes new File(directory, name + "-profile.svg") whatever the name holds
+/// (BasicFrame.java:2057-2086): a name with a path separator ("Fins 1/4") proposes a file of a
+/// directory that does not exist, which the chooser answers by going up to one that does and
+/// proposing the rest of the name. QtRocket proposes a name only when a save chooser would
 /// (SaveFileNames::isProposable(): none of / \ : * ? " < > | in it), and otherwise the fallback
 /// Java has for a blank name: the component's kind ("Trapezoidal Fin Set") or "rocket".
 ///

@@ -84,11 +84,14 @@ More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
   name as it is (`main/WidgetUserPrompts.h`).
 - **A paste that fits nowhere.** OpenRocket adds an empty undo step, whose name then labels the next change.
   QtRocket adds none (`main/ComponentEditing.h`).
-- **OpenRocket bug (to be numbered): Save as sets the file type to OPENROCKET before a save that can fail.**
-  OpenRocket marks a design as an OpenRocket file before it writes it. When the Save as of a design opened from a
-  RockSim file then fails ("Saving failed"), the next Save no longer asks for a file: it writes
-  `<name>.rkt.ork` beside the RockSim file. In QtRocket the design becomes an OpenRocket file only once it is
-  written, so after a failed save Save asks for the file again (`main/DocumentFileOperations.h`).
+
+Found while porting, and numbered later:
+
+225. **Save as sets the file type to OPENROCKET before a save that can fail.** OpenRocket marks a design as an
+     OpenRocket file before it writes it. When the Save as of a design opened from a RockSim file then fails ("Saving
+     failed"), the next Save no longer asks for a file: it writes `<name>.rkt.ork` beside the RockSim file. In
+     QtRocket the design becomes an OpenRocket file only once it is written, so after a failed save Save asks for the
+     file again (`main/DocumentFileOperations.h`).
 
 ### Motors, flight configurations and component presets
 
@@ -1135,29 +1138,25 @@ Found while porting, and numbered later:
      ("rgb(128,128,128)") in the digits of the language the system is set to. Where that language has digits of its
      own (Arabic as in Saudi Arabia), the sheet names colours that no SVG reader knows. QtRocket writes the digits
      0 to 9 in every language (`file/svg/SvgBuilder.h` in the core).
-
-More OpenRocket bugs, found while porting, that QtRocket fixes the same way:
-
-- **OpenRocket bug (to be numbered): SvgOptionsDialog's title and buttons are hard-coded English; no Escape.**
-  The title "SVG Export Options" and the buttons "Cancel" and "OK" of OpenRocket's options dialog are English in
-  every language, where the dialog's other texts are translated, and Escape does nothing. In QtRocket the three
-  texts can be translated as the others, and Escape closes the dialog as Cancel does
-  (`dialogs/SvgOptionsDialog.h`).
-- **OpenRocket bug (to be numbered): The SVG options are stored in two halves.**
-  OpenRocket stores the part spacing and the crosshair size when the options dialog's OK is pressed, and the other
-  six options only after the file was chosen and, for a file that exists, its overwrite confirmed: an export
-  cancelled at the file keeps two of the options chosen and loses six. QtRocket stores all eight once the options
-  dialog is accepted, and none when it is cancelled (`main/SvgExport.h`).
-- **OpenRocket bug (to be numbered): An SVG export of nothing is refused only after the file was chosen and its overwrite confirmed.**
-  When the components chosen draw no part (only a stage without components), OpenRocket says "This design does not
-  contain components to export." only after the user chose a file and agreed to replace it. QtRocket says so right
-  after the options dialog and asks for no file (`main/SvgExport.h`).
-- **OpenRocket bug (to be numbered): The proposed SVG file name is the component's or rocket's name as it is.**
-  OpenRocket proposes the component's or the rocket's name followed by "-profile.svg", whatever the name holds: for
-  a name with a path separator ("Fins 1/4") that is a file of a folder that does not exist, which its file chooser
-  answers by going up to a folder that does and proposing the rest of the name. QtRocket proposes a name only when
-  it holds none of `/ \ : * ? " < > |`, and otherwise what both propose for a blank name: the component's kind
-  ("Trapezoidal Fin Set") or "rocket" (`main/SvgExport.h`).
+226. **The SVG options are stored in two halves.** OpenRocket stores the part spacing and the crosshair size when the
+     options dialog's OK is pressed, and the other six options only after the file was chosen and, for a file that
+     exists, its overwrite confirmed: an export cancelled at the file keeps two of the options chosen and loses six.
+     QtRocket stores all eight once the options dialog is accepted, and none when it is cancelled
+     (`main/SvgExport.h`).
+227. **An SVG export of nothing is refused only after the file was chosen and its overwrite confirmed.** When the
+     components chosen draw no part (only a stage without components), OpenRocket says "This design does not contain
+     components to export." only after the user chose a file and agreed to replace it. QtRocket says so right after
+     the options dialog and asks for no file (`main/SvgExport.h`).
+228. **The proposed SVG file name is the component's or rocket's name as it is.** OpenRocket proposes the component's
+     or the rocket's name followed by "-profile.svg", whatever the name holds: for a name with a path separator ("Fins
+     1/4") that is a file of a folder that does not exist, which its file chooser answers by going up to a folder that
+     does and proposing the rest of the name. QtRocket proposes a name only when it holds none of `/ \ : * ? " < > |`,
+     and otherwise what both propose for a blank name: the component's kind ("Trapezoidal Fin Set") or "rocket"
+     (`main/SvgExport.h`).
+229. **SvgOptionsDialog's title and buttons are hard-coded English; no Escape.** The title "SVG Export Options" and
+     the buttons "Cancel" and "OK" of OpenRocket's options dialog are English in every language, where the dialog's
+     other texts are translated, and Escape does nothing. In QtRocket the three texts can be translated as the others,
+     and Escape closes the dialog as Cancel does (`dialogs/SvgOptionsDialog.h`).
 
 ## Editing several components at once
 

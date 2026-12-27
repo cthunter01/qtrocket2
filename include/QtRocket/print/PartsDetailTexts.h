@@ -12,7 +12,6 @@ namespace QtRocket
 /// The texts of the parts detail (PartsDetail), each with OpenRocket's English text as its
 /// default (PartsDetailVisitorStrategy.java:96-108).
 ///
-/// OpenRocket bug (to be numbered): The reports' labels are English constants without message keys
 /// OpenRocket prints these labels in English whatever the language of its window: they are Java
 /// constants, not messages. QtRocket's report takes them from its caller, so that the GUI gives
 /// the tr() of each (the core is Qt-free and translates nothing). A label keeps the blanks

@@ -18,10 +18,8 @@ LaunchLugDto::LaunchLugDto(const LaunchLug& theORLaunchLug, RockSimExportContext
 {
     setRadialAngle(theORLaunchLug.getAngleOffset());
 
-    // clang-format off
-    // OpenRocket bug (to be numbered): A launch lug of several instances is exported as one
-    // clang-format on
-    // Fixed by the warning: the file holds one lug, as Java writes it.
+    // OpenRocket bug 220: A launch lug of several instances is exported as one. Fixed by the
+    // warning: the file holds one lug, as Java writes it.
     if (theORLaunchLug.getInstanceCount() > 1)
     {
         context.warnings().add(RockSimExportContext::launchLugInstances(

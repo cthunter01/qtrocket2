@@ -14,7 +14,7 @@
 // the plan of Milestone 8) differ in two lines for BodyTubeChildrenTest, SubAssemblyTest and
 // rocksimTestRocket3, the streamers' Len, which Java writes as the packed length and reads as the
 // strip's, and turn the shock cords of TubeFins1 and TubeFins2 into mass components; with
-// QtRocket's fixes of those two defects neither happens here.
+// QtRocket's fixes of those two (bugs 217 and 212) neither happens here.
 //
 // What the first import loses shows in no line here, as all three designs lack it: a launch lug's
 // outer diameter becomes its inner diameter and twice the default wall of 1 mm, whatever the

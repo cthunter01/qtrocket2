@@ -36,9 +36,9 @@ class RocketComponent;
 ///
 /// A child of a kind Java has no test for, which in a design is a rail button, makes no part;
 /// Java leaves it out without a word, and here the export gives the warning
-/// RockSimExportContext::componentLeftOut() (the defect is named in RockSimExportContext.h).
-/// Before a child's part is made the context is asked for the warning of an override that
-/// covers the child's subcomponents (RockSimExportContext::warnOfSubcomponentOverride()).
+/// RockSimExportContext::componentLeftOut() (OpenRocket bug 210). Before a child's part is made the
+/// context is asked for the warning of an override that covers the child's subcomponents
+/// (RockSimExportContext::warnOfSubcomponentOverride()).
 ///
 /// A pod set and a parallel stage are attached as one pod for each of their instances
 /// (PodSetDto::generatePodSetDtos(), ParallelStageDto::generateParallelStageDtos()), in the

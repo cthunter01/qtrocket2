@@ -10,11 +10,8 @@
 namespace QtRocket
 {
 
-// The defect RockSimXmlWriter's one deviation from JAXB's text fixes, by its marker until it has a
-// number (the marker stays on one line):
-// clang-format off
-// OpenRocket bug (to be numbered): A character XML 1.0 forbids in a name makes an export no reader opens
-// clang-format on
+// The defect RockSimXmlWriter's one deviation from JAXB's text fixes:
+// OpenRocket bug 214: A character XML 1.0 forbids in a name makes an export no reader opens.
 
 /// The text writer of the RockSim export: what JAXB's marshaller writes for RockSimSaver
 /// (RockSimSaver.java:48-64, marshalToRockSim(): JAXB_FRAGMENT and JAXB_FORMATTED_OUTPUT), by
@@ -40,9 +37,9 @@ namespace QtRocket
 /// a tab, a line feed (so a text of several lines has continuation lines without indentation)
 /// and blanks stay, and so does every other character, U+007F and U+0085 among them.
 ///
-/// Deviation from OpenRocket (the defect named above this comment): JAXB writes a forbidden
-/// character as it is, and no XML reader opens the file. QtRocket drops it; the saver gives one
-/// warning for an export that dropped anything.
+/// Deviation from OpenRocket (OpenRocket bug 214): JAXB writes a forbidden character as it is, and
+/// no XML reader opens the file. QtRocket drops it; the saver gives one warning for an export that
+/// dropped anything.
 ///
 /// Numbers: a double is what JAXB's DatatypeConverter prints for an xsd:double, Java's
 /// Double.toString() (Strings::javaDoubleToString(): "0.0", "-0.0", "1.0E-4", "1.0E7") with

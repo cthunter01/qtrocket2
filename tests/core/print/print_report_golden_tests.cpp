@@ -32,13 +32,13 @@
 // bugs applied by the generator (tool fixes: copies of DesignReport and
 // PartsDetailVisitorStrategy with each fix behind a switch); the reports' models compare with it
 // (printReportPageDifferences()). Here: the cases are the ones the plan names and every file is
-// one of theirs; the tool fixes are the seven switches, each with its marker and the cases it
+// one of theirs; the tool fixes are the seven switches, each with its bug's number and the cases it
 // changes; a case names a fix exactly when OpenRocket's own pages differ from QtRocket's; every
 // design loads and settles; every text is as wide as the reports' font makes it
 // (ReportTextMeasurer, so no golden holds a character DejaVu Serif lacks: iText gives such a
 // character no width, QtRocket the missing glyph's); a design report has its title, its six data
-// lines and a figure record that says where they are, a parts detail its title; and what is kept
-// as OpenRocket has it is there to be seen.
+// lines and a figure record that says where they are, a parts detail its title; and what is kept as
+// OpenRocket has it is there to be seen.
 
 namespace
 {
@@ -81,34 +81,30 @@ using QtRocket::Test::PrintReportValues;
 
 using Problems = std::vector<std::string>;
 
-/// A switch of the generator and the marker of the OpenRocket bug it fixes.
-struct SwitchMarker
+/// A switch of the generator and the number of the OpenRocket bug it fixes.
+struct ExpectedSwitch
 {
     std::string_view switchName;
     std::string_view kind;
     std::string_view bug;
 };
 
-// The seven tool fixes, in the manifest's order. Each marker is on one line, unbroken, so that it
-// is found when the bugs get their numbers.
-// clang-format off
-constexpr std::array<SwitchMarker, 7> kSwitches{{
-    {.switchName = "design-report-dropped-configuration", .kind = kPrintReportDesignReport,
-     .bug = "OpenRocket bug (to be numbered): The design report drops a configuration that has no simulation data"},
-    {.switchName = "design-report-first-simulation-with-data", .kind = kPrintReportDesignReport,
-     .bug = "OpenRocket bug (to be numbered): The first simulation of a configuration is taken even when it has no data"},
-    {.switchName = "design-report-all-stages", .kind = kPrintReportDesignReport,
-     .bug = "OpenRocket bug (to be numbered): The design report's mass, stability, CG and CP are of the stages active in the design view"},
-    {.switchName = "design-report-figure-band", .kind = kPrintReportDesignReport,
-     .bug = "OpenRocket bug (to be numbered): A slim rocket's data lines are printed over the figure; a wide rocket pushes the text off the page"},
-    {.switchName = "design-report-strip-brackets", .kind = kPrintReportDesignReport,
-     .bug = "OpenRocket bug (to be numbered): stripBrackets removes every bracket of a configuration's name"},
-    {.switchName = "parts-detail-stage-selection", .kind = kPrintReportPartsDetail,
-     .bug = "OpenRocket bug (to be numbered): The parts detail ignores the stage selection"},
-    {.switchName = "design-report-heading-with-table", .kind = kPrintReportDesignReport,
-     .bug = "OpenRocket bug (to be numbered): A configuration's heading is left alone at a page's foot"},
+/// The seven tool fixes, in the manifest's order.
+constexpr std::array<ExpectedSwitch, 7> kSwitches{{
+    {.switchName = "design-report-dropped-configuration",
+     .kind       = kPrintReportDesignReport,
+     .bug        = "230"},
+    {.switchName = "design-report-first-simulation-with-data",
+     .kind       = kPrintReportDesignReport,
+     .bug        = "237"},
+    {.switchName = "design-report-all-stages", .kind = kPrintReportDesignReport, .bug = "233"},
+    {.switchName = "design-report-figure-band", .kind = kPrintReportDesignReport, .bug = "234"},
+    {.switchName = "design-report-strip-brackets", .kind = kPrintReportDesignReport, .bug = "238"},
+    {.switchName = "parts-detail-stage-selection", .kind = kPrintReportPartsDetail, .bug = "232"},
+    {.switchName = "design-report-heading-with-table",
+     .kind       = kPrintReportDesignReport,
+     .bug        = "254"},
 }};
-// clang-format on
 
 /// The three examples whose design report is also printed on other papers and turned, and the
 /// ends of those cases' names.
@@ -314,14 +310,14 @@ constexpr std::string_view kLandscape = "-landscape";
     for (std::size_t i = 0; i < kSwitches.size(); ++i)
     {
         const PrintReportToolFix& fix      = manifest.toolFixes[i];
-        const SwitchMarker&       expected = kSwitches.at(i);
+        const ExpectedSwitch&     expected = kSwitches.at(i);
         if (fix.switchName != expected.switchName || fix.kind != expected.kind)
         {
             problems.push_back(std::format("the fix {} is {} of {}", i, fix.switchName, fix.kind));
         }
         if (fix.bug != expected.bug)
         {
-            problems.push_back(std::format("{}: the marker is \"{}\"", fix.switchName, fix.bug));
+            problems.push_back(std::format("{}: the bug is \"{}\"", fix.switchName, fix.bug));
         }
         if (fix.source.empty() || fix.java.empty() || fix.qtrocket.empty() || fix.rule.empty())
         {

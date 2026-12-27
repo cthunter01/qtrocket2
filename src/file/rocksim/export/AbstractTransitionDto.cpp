@@ -123,11 +123,9 @@ void AbstractTransitionDto::addChild(RocketComponent& child, RockSimExportContex
     }
     else
     {
-        // clang-format off
-        // OpenRocket bug (to be numbered): Rail buttons are left out of the RockSim export without a word
-        // clang-format on
-        // Fixed: Java's chain ends without an else. A transition admits no child of another
-        // kind, so this is a safety net.
+        // OpenRocket bug 210: Rail buttons are left out of the RockSim export without a word.
+        // Fixed: Java's chain ends without an else. A transition admits no child of another kind,
+        // so this is a safety net.
         context.warnings().add(RockSimExportContext::componentLeftOut(child.getName()));
     }
 }

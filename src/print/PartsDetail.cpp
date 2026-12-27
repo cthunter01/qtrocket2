@@ -174,8 +174,8 @@ private:
     /// order, and its children where Java visits them.
     void handle(const RocketComponent& component)
     {
-        // OpenRocket bug (to be numbered): The parts detail ignores the stage selection
-        // A stage that is not ticked is skipped with everything below it, its line too.
+        // OpenRocket bug 232: The parts detail ignores the stage selection. A stage that is not
+        // ticked is skipped with everything below it, its line too.
         if (const auto* stage = dynamic_cast<const AxialStage*>(&component);
             stage != nullptr &&
             !AbstractPrintStrategy::shouldPrintStage(*m_stages, stage->getStageNumber()))
@@ -335,13 +335,10 @@ private:
     /// an empty cell where the other rows have the length.
     void addFinSetRow(const FinSet& finSet)
     {
-        // The comment is formatted by hand: the marker stays on one line, unbroken.
-        // clang-format off
-        // OpenRocket bug (to be numbered): The parts detail computes each fin set's image and throws it away
-        // handleFins() draws the fin set (PrintableFinSet.createImage()), makes an iText image
-        // of the drawing and adds it to a cell that it never adds to the grid: the work of a
-        // template for nothing. Not ported; the cell that is added in its place is empty.
-        // clang-format on
+        // OpenRocket's handleFins() draws the fin set (PrintableFinSet.createImage()), makes an
+        // iText image of the drawing and adds it to a cell that it never adds to the grid: the
+        // work of a template for nothing. Not ported; the cell that is added in its place is
+        // empty.
         m_grid.addCell(iconCell(finSet.kind()));
         m_grid.addCell(
             nameCell(std::format("{} ({})", finSet.getName(), finSet.getFinCount()), nullptr));

@@ -11,21 +11,18 @@ class LaunchLug;
 class RockSimExportContext;
 class RockSimXmlWriter;
 
-// The defect of OpenRocket's RockSim export that LaunchLugDto answers with a save warning, by its
-// marker until it has a number (the marker stays on one line):
-// clang-format off
-// OpenRocket bug (to be numbered): A launch lug of several instances is exported as one
-// clang-format on
+// The defect of OpenRocket's RockSim export that LaunchLugDto answers with a save warning:
+// OpenRocket bug 220: A launch lug of several instances is exported as one.
 
 /// This class models an XML element for a RockSim LaunchLug, <LaunchLug> (OpenRocket's
 /// file/rocksim/export/LaunchLugDTO). After the base part's fields: OD and ID (the outer and
 /// inner diameters, in mm). The base part's RadialAngle is the lug's getAngleOffset(), in
 /// radians.
 ///
-/// The defect named above this comment: a launch lug of the design can be several lugs in a row
-/// (getInstanceCount(), getInstanceSeparation()), and Java writes one, the first, without a word.
-/// RockSim's lug has no instances; the file holds the one lug Java writes, and the export gives
-/// the warning RockSimExportContext::launchLugInstances() for a lug of more than one instance.
+/// OpenRocket bug 220: a launch lug of the design can be several lugs in a row (getInstanceCount(),
+/// getInstanceSeparation()), and Java writes one, the first, without a word. RockSim's lug has no
+/// instances; the file holds the one lug Java writes, and the export gives the warning
+/// RockSimExportContext::launchLugInstances() for a lug of more than one instance.
 ///
 /// Differences from Java: the constructor takes the export's context (BasePartDto), to which it
 /// gives that warning; Java's constructor without a component and the bean accessors are not

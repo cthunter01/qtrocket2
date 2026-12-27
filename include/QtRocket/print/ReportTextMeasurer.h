@@ -19,14 +19,14 @@ namespace QtRocket
 /// style changes no width (ReportTextStyle).
 ///
 /// A character the font has no glyph for:
-/// OpenRocket bug (to be numbered): Characters DejaVu Serif lacks vanish from the reports
-/// iText gives such a character the width 0 and leaves it out of the PDF, so a name in a script
-/// DejaVu Serif lacks (Chinese, Japanese, Korean, ...) is printed as nothing at all, or as the
-/// Latin letters and digits it happens to hold. QtRocket keeps a character from U+0020 up in the
-/// text, and forFont() measures it as wide as the font's glyph 0, the box a font shows for a
-/// missing character (ReportFontMetrics::missingGlyphWidth()), which is what the GUI then draws.
-/// A control character below U+0020 (a tab) keeps the width 0, and the layout leaves it out
-/// (ReportParagraph), as iText does.
+/// OpenRocket bug 239: Characters DejaVu Serif lacks vanish from the reports. iText gives such a
+/// character the width 0 and leaves it out of the PDF, so a name in a script DejaVu Serif lacks
+/// (Chinese, Japanese, Korean, ...) is printed as nothing at all, or as the Latin letters and
+/// digits it happens to hold. QtRocket keeps a character from U+0020 up in the text, and forFont()
+/// measures it as wide as the font's glyph 0, the box a font shows for a missing character
+/// (ReportFontMetrics::missingGlyphWidth()), which is what the GUI then draws. A control character
+/// below U+0020 (a tab) keeps the width 0, and the layout leaves it out (ReportParagraph), as iText
+/// does.
 class ReportTextMeasurer
 {
 public:

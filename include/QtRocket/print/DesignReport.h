@@ -20,9 +20,6 @@
 namespace QtRocket
 {
 
-// The comment is formatted by hand: the markers of the OpenRocket bugs stay on one line each,
-// unbroken, so that they are found when the bugs get their numbers.
-// clang-format off
 /// The design report of Print design info ("Design Report"): OpenRocket's DesignReport
 /// (swing gui/print/DesignReport.java) as pages of PrintItems, Qt-free. The GUI paints the
 /// items into the PDF and the figure into the FIGURE item's place.
@@ -56,43 +53,37 @@ namespace QtRocket
 /// The document is const and nothing is flown: whoever wants the simulations run first does
 /// that before (DesignReportSimulations::updateActionOf()).
 ///
-/// OpenRocket bug (to be numbered): Printing the design report changes the design: every simulation out of date, the active stages reset
+/// OpenRocket bug 231: Printing the design report changes the design: every simulation out of date,
+/// the active stages reset. OpenRocket makes every stage of the selected configuration active
+/// (DesignReport.java:233) and activates the stages of every configuration one after the other for
+/// its motor table (:428), in the design itself, where they stay: every simulation is out of date
+/// after a print, and the design view shows other stages. Here the figure, the physics and each
+/// motor table work on clones of the configurations (FlightConfiguration::clone()), a heading that
+/// needs every stage active on a copy of the rocket, and no configuration is created (:414).
 ///
-/// OpenRocket makes every stage of the selected configuration active (DesignReport.java:233) and
-/// activates the stages of every configuration one after the other for its motor table (:428),
-/// in the design itself, where they stay: every simulation is out of date after a print, and the
-/// design view shows other stages. Here the figure, the physics and each motor table work on
-/// clones of the configurations (FlightConfiguration::clone()), a heading that needs every stage
-/// active on a copy of the rocket, and no configuration is created (:414).
-///
-/// OpenRocket bug (to be numbered): The design report drops a configuration that has no simulation data
-///
+/// OpenRocket bug 230: The design report drops a configuration that has no simulation data.
 /// OpenRocket adds a configuration's heading and its flight data's cell only when it has flight
-/// data (:535); without them the table's row lacks a cell and iText drops it: neither the name
-/// nor the motors of the configuration are printed. Here every configuration has its heading,
-/// and one without flight data an empty cell with the flight cell's border in place of the
-/// flight data.
+/// data (:535); without them the table's row lacks a cell and iText drops it: neither the name nor
+/// the motors of the configuration are printed. Here every configuration has its heading, and one
+/// without flight data an empty cell with the flight cell's border in place of the flight data.
 ///
-/// OpenRocket bug (to be numbered): A configuration's heading is left alone at a page's foot
+/// OpenRocket bug 254: A configuration's heading is left alone at a page's foot. OpenRocket adds
+/// the heading before its table is made (:552, :313), and iText moves a table that does not fit to
+/// the next page without it. Here a heading starts a new page when its table's row does not fit
+/// below it, and a table higher than a page starts below its heading (ReportFlow::add(heading,
+/// table)).
 ///
-/// OpenRocket adds the heading before its table is made (:552, :313), and iText moves a table
-/// that does not fit to the next page without it. Here a heading starts a new page when its
-/// table's row does not fit below it, and a table higher than a page starts below its heading
-/// (ReportFlow::add(heading, table)).
+/// Two more things of OpenRocket's report have nothing to port, as the report is a model without
+/// a view or a theme and its texts are black:
 ///
-/// Two more defects of OpenRocket's report have nothing to port, as the report is a model
-/// without a view or a theme and its texts are black:
+/// OpenRocket makes a hidden design view for each design report (DesignReport.java:209: a
+/// RocketPanel, for its CG, CP and RocketInfo), which stays a listener of the document and is
+/// never released. Here DesignReportPhysics computes them, without a view.
 ///
-/// OpenRocket bug (to be numbered): Each design report makes a hidden design view that is never released
-///
-/// (DesignReport.java:209: a RocketPanel per report, for its CG, CP and RocketInfo, which stays
-/// a listener of the document. DesignReportPhysics computes them.)
-///
-/// OpenRocket bug (to be numbered): Printing switches the application to the light theme and can leave it there; the parts detail's icons follow the theme
-///
-/// (DesignReport.java:205 and :371-373, PrintController.java:101-105: the theme is set for the
-/// figure's colours and set back outside a finally. The GUI paints the figure in fixed colours.)
-// clang-format on
+/// OpenRocket bug 235: Printing switches the application to the light theme and can leave it there;
+/// the parts detail's icons follow the theme. (DesignReport.java:205 and :371-373,
+/// PrintController.java:101-105: the theme is set for the figure's colours and set back outside a
+/// finally. The GUI paints the figure in fixed colours.)
 class DesignReport
 {
 public:
@@ -182,18 +173,14 @@ public:
                                                      const ReportTextMeasurer& measurer,
                                                      const DesignReportTexts&  texts = {});
 
-    // The comment is formatted by hand: the marker stays on one line, unbroken.
-    // clang-format off
     /// The heading of a configuration named @p name: without the brackets around the whole name.
     /// A name whose first character is a '[' that its last character, a ']', closes loses the
     /// two (one of each: "[A8-3]" gives "A8-3", "[[x]]" gives "[x]"); any other name stays
     /// ("Test [calm]", "[A8-3] windy", and "[A8-3] [calm]", where two pairs stand side by side).
     ///
-    /// OpenRocket bug (to be numbered): stripBrackets removes every bracket of a configuration's name
-    ///
+    /// OpenRocket bug 238: stripBrackets removes every bracket of a configuration's name.
     /// OpenRocket removes every '[' and ']' wherever it stands (DesignReport.java:765-789, meant
     /// for the brackets of the default name "[{motors}]"): "Test [calm]" is printed "Test calm".
-    // clang-format on
     [[nodiscard]] static std::string strippedOfBrackets(std::string_view name);
 
     /// The pages, each its items in the order they are drawn (PrintItem's frame: points from

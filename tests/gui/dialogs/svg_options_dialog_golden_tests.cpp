@@ -598,8 +598,7 @@ TEST_F(SvgOptionsDialogGoldenTable, HoldsTheMessageOfOkWithNothingSelected)
               pins().noSelectionMessage);
 }
 
-// OpenRocket bug (to be numbered): SvgOptionsDialog's title and buttons are hard-coded English; no
-// Escape.
+// OpenRocket bug 229: SvgOptionsDialog's title and buttons are hard-coded English; no Escape.
 TEST_F(SvgOptionsDialogGoldenTable, ClosesOnEscapeWhereOpenRocketBindsNoKeyAndHoldsLiterals)
 {
     const SvgOptionsDialogCasePin* const pin = findCase(pins(), kCaseNames.front());

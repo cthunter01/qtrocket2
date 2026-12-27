@@ -13,18 +13,19 @@ namespace QtRocket
 
 class RocketComponent;
 
-// The defects of OpenRocket's RockSim export for which the export gives a save warning, by their
-// markers until they have numbers (each marker stays on one line):
-// clang-format off
-// OpenRocket bug (to be numbered): Rail buttons are left out of the RockSim export without a word
-// OpenRocket bug (to be numbered): An override that covers subcomponents is lost in the export
-// OpenRocket bug (to be numbered): A launch lug of several instances is exported as one
-// OpenRocket bug (to be numbered): A simulation's engines are filed by a stage number that counts parallel stages
-// OpenRocket bug (to be numbered): The export leaves motors out without telling (a fourth stage, a motor that never ignites)
-// OpenRocket bug (to be numbered): The components inside a mass component are left out of the RockSim export without a word
-// OpenRocket bug (to be numbered): A mass override of the rocket itself is lost in the export
-// OpenRocket bug (to be numbered): A stage's override that does not cover its subcomponents is exported as that of the whole stage
-// clang-format on
+// The defects of OpenRocket's RockSim export for which the export gives a save warning:
+// - OpenRocket bug 210: Rail buttons are left out of the RockSim export without a word.
+// - OpenRocket bug 218: An override that covers subcomponents is lost in the export.
+// - OpenRocket bug 220: A launch lug of several instances is exported as one.
+// - OpenRocket bug 215: A simulation's engines are filed by a stage number that counts parallel
+//   stages.
+// - OpenRocket bug 216: The export leaves motors out without telling (a fourth stage, a motor that
+//   never ignites).
+// - OpenRocket bug 255: The components inside a mass component are left out of the RockSim export
+//   without a word.
+// - OpenRocket bug 256: A mass override of the rocket itself is lost in the export.
+// - OpenRocket bug 257: A stage's override that does not cover its subcomponents is exported as
+//   that of the whole stage.
 
 /// The state of one RockSim export (OpenRocket's file/rocksim/export/RockSimExportContext): what
 /// links the motor mounts and recovery devices of the design to the serial numbers of the RockSim
@@ -117,13 +118,13 @@ public:
 
     /// The save warning for a component, named @p name, of a kind the export makes no part of
     /// where it is: "The component '<name>' was left out of the RockSim file: the format has no
-    /// place for it there." The first defect named above this class (fixed): Java's chains of
-    /// instanceof tests end without an else, so a child of a kind they do not test for is left
-    /// out without a word. In a design a user can make that is a rail button on a body tube
-    /// (every other parent whose children the export takes admits only kinds its chain has a
-    /// branch for); the final else of every chain gives the warning. The sixth defect (fixed by
-    /// the same warning): the export takes no child of a mass component, which admits every
-    /// internal component; MassObjectDto gives the warning for each component below it.
+    /// place for it there." OpenRocket bug 210 (fixed): Java's chains of instanceof tests end
+    /// without an else, so a child of a kind they do not test for is left out without a word. In a
+    /// design a user can make that is a rail button on a body tube (every other parent whose
+    /// children the export takes admits only kinds its chain has a branch for); the final else of
+    /// every chain gives the warning. OpenRocket bug 255 (fixed by the same warning): the export
+    /// takes no child of a mass component, which admits every internal component; MassObjectDto
+    /// gives the warning for each component below it.
     [[nodiscard]] static std::string componentLeftOut(std::string_view name);
 
     /// The save warning for a component, named @p name, whose mass or CG override covers its
@@ -132,17 +133,17 @@ public:
     [[nodiscard]] static std::string subcomponentOverride(std::string_view name);
 
     /// The save warning for a launch lug, named @p name, of @p count instances: "The launch lug
-    /// '<name>' has <count> instances; the RockSim file holds one." The third defect named above
-    /// this class (fixed by the warning; the file holds one lug, as Java writes it).
+    /// '<name>' has <count> instances; the RockSim file holds one." OpenRocket bug 220 (fixed by
+    /// the warning; the file holds one lug, as Java writes it).
     [[nodiscard]] static std::string launchLugInstances(std::string_view name, int count);
 
     /// Gives the warning subcomponentOverride() of @p component when it has at least one child
     /// and its mass override covers its subcomponents (isMassOverridden() and
     /// isSubcomponentsOverriddenMass()) or its CG override does (isCGOverridden() and
-    /// isSubcomponentsOverriddenCG()). The second defect named above this class (fixed by the
-    /// warning): RockSim has an override of a part and none that stands for the parts inside it,
-    /// so Java exports the component with its override and each of its subcomponents with its
-    /// own mass and CG, without a word, and the file's rocket is heavier than the design's.
+    /// isSubcomponentsOverriddenCG()). OpenRocket bug 218 (fixed by the warning): RockSim has an
+    /// override of a part and none that stands for the parts inside it, so Java exports the
+    /// component with its override and each of its subcomponents with its own mass and CG, without
+    /// a word, and the file's rocket is heavier than the design's.
     ///
     /// Every chain that takes the children of a component calls this for each child before it
     /// makes the child's part: for the component of the design, before a cluster, a pod set or
@@ -163,27 +164,26 @@ public:
 
     /// The save warning for a mass override of the rocket itself, named @p name, that does not
     /// cover its subcomponents: "The mass override of the rocket '<name>' was left out of the
-    /// RockSim file: the format has no place for it." The seventh defect named above this class
-    /// (fixed by the warning): the design adds the override's mass to that of its parts, and Java
-    /// exports the parts alone, without a word. (One that covers its subcomponents gives
-    /// subcomponentOverride(), and so does a covering CG override. A CG override of the rocket
-    /// that does not cover them changes nothing in the design, as the rocket has no mass of its
-    /// own, and gives no warning.) RockSimSaver gives it.
+    /// RockSim file: the format has no place for it." OpenRocket bug 256 (fixed by the warning):
+    /// the design adds the override's mass to that of its parts, and Java exports the parts alone,
+    /// without a word. (One that covers its subcomponents gives subcomponentOverride(), and so does
+    /// a covering CG override. A CG override of the rocket that does not cover them changes nothing
+    /// in the design, as the rocket has no mass of its own, and gives no warning.) RockSimSaver
+    /// gives it.
     [[nodiscard]] static std::string rocketOverride(std::string_view name);
 
     /// The save warning for a direct stage of the rocket, named @p name, that holds parts and
     /// has a mass or CG override that does not cover them: "The override of the stage '<name>'
     /// does not cover its subcomponents; the RockSim file holds it as that of the whole stage."
-    /// The eighth defect named above this class (fixed by the warning; the file is Java's):
-    /// StageDto.
+    /// OpenRocket bug 257 (fixed by the warning; the file is Java's): StageDto.
     [[nodiscard]] static std::string stageOverride(std::string_view name);
 
     /// The save warning for a motor, of the code @p code in the mount named @p mountName, that a
     /// simulation named @p simulationName files under @p element (Stage3Engines, Stage2Engines or
     /// Stage1Engines), the engines of a stage of the file that does not hold the mount: "The
     /// motor <code> of '<mount>' in the simulation '<simulation>' is filed under <element>, a
-    /// RockSim stage that does not hold its mount." The fourth defect named above this class
-    /// (kept as Java files the engines, with the warning): SimulationResultsDto.
+    /// RockSim stage that does not hold its mount." OpenRocket bug 215 (kept as Java files the
+    /// engines, with the warning): SimulationResultsDto.
     [[nodiscard]] static std::string motorMisfiled(std::string_view code,
                                                    std::string_view mountName,
                                                    std::string_view simulationName,
@@ -193,8 +193,8 @@ public:
     /// simulation named @p simulationName has and the file's record of it lacks, for the reason
     /// @p reason (kMotorNeverIgnites, kMotorMountNotInFile or kMotorStageBeyondThird): "The motor
     /// <code> of '<mount>' in the simulation '<simulation>' was left out of the RockSim file:
-    /// <reason>." The fifth defect named above this class (fixed by the warning; the file is
-    /// Java's): SimulationResultsDto.
+    /// <reason>." OpenRocket bug 216 (fixed by the warning; the file is Java's):
+    /// SimulationResultsDto.
     [[nodiscard]] static std::string motorLeftOut(std::string_view code, std::string_view mountName,
                                                   std::string_view simulationName,
                                                   std::string_view reason);

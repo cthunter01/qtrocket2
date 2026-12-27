@@ -1,15 +1,14 @@
 #include "QtRocket/file/rocksim/export/RockSimSaver.h"
 
 // The RockSim export of a design, rule by rule (OpenRocket's RockSimSaver.java:95-157), with
-// QtRocket's fixes of OpenRocket bug 183 and of the four defects RockSimSaver.h names. Of
-// OpenRocket's JUnit tests of the export, RockSimDocumentDTOTest's testTubeCouplerChildrenExport
-// is ported in TubeCouplerDtoTests.cpp, the cluster half of
-// testInstancedComponentsExportPreservesMiddleOffsets in InnerBodyTubeDtoTests.cpp, testPodsExport
-// and that test whole in PodSetDtoTests.cpp, and RockSimSimulationExportTest in
-// rocksim_simulation_export_tests.cpp; testRoundTrip, which saves a file, is ported in
-// rocksim_export_round_trip_tests.cpp. The golden suite RockSimExportGolden compares a whole
-// export with OpenRocket's. The save warnings for the bounds of QtRocket's own loader, which
-// Java's export does not have, are at the end.
+// QtRocket's fixes of OpenRocket bugs 183, 213, 214, 219 and 256. Of OpenRocket's JUnit tests of
+// the export, RockSimDocumentDTOTest's testTubeCouplerChildrenExport is ported in
+// TubeCouplerDtoTests.cpp, the cluster half of testInstancedComponentsExportPreservesMiddleOffsets
+// in InnerBodyTubeDtoTests.cpp, testPodsExport and that test whole in PodSetDtoTests.cpp, and
+// RockSimSimulationExportTest in rocksim_simulation_export_tests.cpp; testRoundTrip, which saves a
+// file, is ported in rocksim_export_round_trip_tests.cpp. The golden suite RockSimExportGolden
+// compares a whole export with OpenRocket's. The save warnings for the bounds of QtRocket's own
+// loader, which Java's export does not have, are at the end.
 
 #include <cstddef>
 #include <cstdint>

@@ -2,8 +2,8 @@
 
 // The body tube of the RockSim export, rule by rule (OpenRocket's BodyTubeDTO.java:92-166), with
 // QtRocket's warnings for a child the format has no place for and for an override that covers
-// subcomponents, the defects RockSimExportContext.h names. OpenRocket's JUnit tests pin none of
-// this: the expectations are the Java source's.
+// subcomponents (OpenRocket bugs 210 and 218). OpenRocket's JUnit tests pin none of this: the
+// expectations are the Java source's.
 
 #include <cstddef>
 #include <limits>

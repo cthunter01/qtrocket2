@@ -43,9 +43,6 @@ struct MonteCarloReportChart
     [[nodiscard]] bool operator==(const MonteCarloReportChart&) const = default;
 };
 
-// The comment is formatted by hand: the markers of the OpenRocket bugs stay on one line each,
-// unbroken, so that they are found when the bugs get their numbers.
-// clang-format off
 /// The Monte Carlo report of Print design info ("Monte Carlo report"): OpenRocket's
 /// MonteCarloReport (swing gui/print/MonteCarloReport.java) as pages of PrintItems, Qt-free. The
 /// GUI paints the items into the PDF and each chart into its CHART item's place.
@@ -92,35 +89,34 @@ struct MonteCarloReportChart
 /// top, the box plot the image's 24 pixels (kChartPairGapPixel, 8.914 points on A4) below the
 /// histogram's bottom. What a chart shows is MonteCarloReportCharts'.
 ///
-/// OpenRocket bug (to be numbered): The report's charts have a fixed size and run off small or landscape pages
+/// OpenRocket bug 241: The report's charts have a fixed size and run off small or landscape pages.
 /// OpenRocket fits every chart into the same rectangle whatever the page is: on A5 and on a
 /// landscape page a chart runs over the page's edges and is cut. QtRocket fits it into what the
 /// page has between the reports' margins too (chartSize(), chartPairSize()). On A4 and Letter
-/// upright, and on every larger page, the sizes are OpenRocket's. A picture that does not fit
-/// what its page has left starts a new page (ReportFlow::addBox()).
+/// upright, and on every larger page, the sizes are OpenRocket's. A picture that does not fit what
+/// its page has left starts a new page (ReportFlow::addBox()).
 ///
-/// OpenRocket bug (to be numbered): A table without a body row is not printed
-/// The outcomes table of a result without a landing body and a flight branch, and the metrics
-/// table of a branch none of whose metrics has a value, hold their header row alone in
-/// OpenRocket, and iText prints nothing of such a table: a subheading or a heading stands over
-/// nothing. QtRocket gives the table one row that says why it has no other: one cell over the
-/// outcomes table's 4 columns with MonteCarloReportTexts::noOutcome, one over the metrics
-/// table's 8 columns with MonteCarloReportTexts::noMetric.
+/// OpenRocket bug 242: A table without a body row is not printed. The outcomes table of a result
+/// without a landing body and a flight branch, and the metrics table of a branch none of whose
+/// metrics has a value, hold their header row alone in OpenRocket, and iText prints nothing of such
+/// a table: a subheading or a heading stands over nothing. QtRocket gives the table one row that
+/// says why it has no other: one cell over the outcomes table's 4 columns with
+/// MonteCarloReportTexts::noOutcome, one over the metrics table's 8 columns with
+/// MonteCarloReportTexts::noMetric.
 ///
-/// OpenRocket bug (to be numbered): The report's numbers follow the JVM's locale
-/// OpenRocket's NUMBER_FORMAT takes the decimal separator of the JVM's default locale ("1,5 s"
-/// under a German one). QtRocket's numbers have a point in every locale: util/DecimalFormat has
-/// none, and neither the C nor the C++ global locale reaches it.
+/// OpenRocket bug 208 again: The report's numbers follow the JVM's locale. OpenRocket's
+/// NUMBER_FORMAT takes the decimal separator of the JVM's default locale ("1,5 s" under a German
+/// one). QtRocket's numbers have a point in every locale: util/DecimalFormat has none, and neither
+/// the C nor the C++ global locale reaches it.
 ///
-/// OpenRocket bug (to be numbered): Degrees are printed two ways in one report
-/// OpenRocket's format() puts a blank between a number and every unit's name, so that an
-/// angle's spread is "5 " and the degree sign while the bearings of the same report are "5" and
-/// the degree sign. QtRocket puts the blank only where the unit has one (Unit::hasSpace()).
+/// OpenRocket bug 243: Degrees are printed two ways in one report. OpenRocket's format() puts a
+/// blank between a number and every unit's name, so that an angle's spread is "5 " and the degree
+/// sign while the bearings of the same report are "5" and the degree sign. QtRocket puts the blank
+/// only where the unit has one (Unit::hasSpace()).
 ///
 /// Kept as OpenRocket has it: a metric's label is its name, " (", its unit's name and ")", also
 /// for a metric without a unit. The maximum Mach number's unit is the coefficients', whose name
 /// is a zero width space (Chars::kZwsp), which is not printed: "Maximum Mach number ()".
-// clang-format on
 class MonteCarloReportModel
 {
 public:

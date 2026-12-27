@@ -200,7 +200,7 @@ struct MonteCarloReportToolFix
 {
     /// Its switch ("mc-report-empty-table").
     std::string switchName;
-    /// Its marker: what names the OpenRocket bug it fixes, before the bug has its number.
+    /// The number of the OpenRocket bug it fixes ("242").
     std::string bug;
     std::string source;
     std::string java;

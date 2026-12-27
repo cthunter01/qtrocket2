@@ -284,7 +284,7 @@ struct PrintReportToolFix
 {
     /// Its switch ("design-report-figure-band").
     std::string switchName;
-    /// Its marker: what names the OpenRocket bug it fixes, before the bug has its number.
+    /// The number of the OpenRocket bug it fixes ("234").
     std::string bug;
     /// The kind of the cases it can change.
     std::string kind;

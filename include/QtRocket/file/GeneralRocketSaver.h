@@ -23,11 +23,9 @@ class OpenRocketDocument;
 class Preferences;
 
 // The defect of OpenRocket's RockSim export whose second half GeneralRocketSaver fixes (a failed
-// export is the save's Error; the first half is RockSimSaver's), by its marker until it has a
-// number (the marker stays on one line):
-// clang-format off
-// OpenRocket bug (to be numbered): Numbers that are no numbers are written as INF and NaN, and a failed export is a bug report
-// clang-format on
+// export is the save's Error; the first half is RockSimSaver's):
+// OpenRocket bug 219: Numbers that are no numbers are written as INF and NaN, and a failed export
+// is a bug report.
 
 /// Saves a document as a design file: the public entry of the file subsystem for saving
 /// (OpenRocket's file/GeneralRocketSaver), the counterpart of GeneralRocketLoader.

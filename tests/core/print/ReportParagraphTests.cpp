@@ -318,9 +318,9 @@ TEST(ReportParagraph, AControlCharacterIsNotPrinted)
               (Lines{"abcdefgh", "ij"}));
 }
 
-// OpenRocket bug (to be numbered): Characters DejaVu Serif lacks vanish from the reports. iText
-// lays the probe's "A\u4e2dB tab[\t] end" out as "AB tab[] end", 57.438 points wide; QtRocket
-// keeps the character, as wide as the font's box for a missing one (5.4 points at 9).
+// OpenRocket bug 239: Characters DejaVu Serif lacks vanish from the reports. iText lays the probe's
+// "A\u4e2dB tab[\t] end" out as "AB tab[] end", 57.438 points wide; QtRocket keeps the character,
+// as wide as the font's box for a missing one (5.4 points at 9).
 TEST(ReportParagraph, ACharacterTheFontLacksStaysInItsLineAndTakesRoom)
 {
     const std::vector<ReportLine> lines =

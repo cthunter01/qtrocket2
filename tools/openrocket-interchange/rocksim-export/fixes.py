@@ -31,10 +31,8 @@ SOURCE_COUNT = 30
 
 ON = 'RockSimExportFixes.on("{}")'
 
-# Each fix: its id (the switch), the OpenRocket bug it fixes (a number, or the marker of a defect that has none yet
-# with the defect's title: the whole marker on one line, as the join replaces it), the defect's title, where
-# OpenRocket makes it, what Java does and what QtRocket does. The edits of the copies follow (EDITS: file, old text,
-# new text).
+# Each fix: its id (the switch), the number of the OpenRocket bug it fixes, the bug's title, where OpenRocket makes
+# it, what Java does and what QtRocket does. The edits of the copies follow (EDITS: file, old text, new text).
 FIXES = [
     {
         "id": "stage-cg",
@@ -50,7 +48,7 @@ FIXES = [
     },
     {
         "id": "stage-count",
-        "bug": "OpenRocket bug (to be numbered): A design of more than three stages is exported with its real StageCount but three stages",
+        "bug": "213",
         "title": "A design of more than three stages is exported with its real StageCount but three stages",
         "source": "RockSimSaver.java:143 (toRocketDesignDTO)",
         "java": "StageCount is the number of the rocket's axial stages, of which only the first three are exported: "
@@ -59,7 +57,7 @@ FIXES = [
     },
     {
         "id": "mass-object-location-mode",
-        "bug": "OpenRocket bug (to be numbered): A mass object is exported without its LocationMode",
+        "bug": "211",
         "title": "A mass object is exported without its LocationMode",
         "source": "MassObjectDTO.java:33-41 with BasePartDTO.java:136-188",
         "java": "A mass component or shock cord is written with LocationMode 0 whatever its axial method, while "
@@ -69,7 +67,7 @@ FIXES = [
     },
     {
         "id": "shock-cord",
-        "bug": "OpenRocket bug (to be numbered): A shock cord is exported as a plain mass object",
+        "bug": "212",
         "title": "A shock cord is exported as a plain mass object",
         "source": "MassObjectDTO.java:18 and :33-41",
         "java": "A shock cord is written as a plain mass object: TypeCode 0, Len its packed length, no material, "
@@ -80,7 +78,7 @@ FIXES = [
     },
     {
         "id": "streamer-length",
-        "bug": "OpenRocket bug (to be numbered): A streamer's Len is its packed length, not its strip's",
+        "bug": "217",
         "title": "A streamer's Len is its packed length, not its strip's",
         "source": "StreamerDTO.java:45-52 with BasePartDTO.java:128-130",
         "java": "A streamer's Len is its packed length (RocketComponent.getLength()), which the import reads as "
@@ -89,7 +87,7 @@ FIXES = [
     },
     {
         "id": "forbidden-characters",
-        "bug": "OpenRocket bug (to be numbered): A character XML 1.0 forbids in a name makes an export no reader opens",
+        "bug": "214",
         "title": "A character XML 1.0 forbids in a name makes an export no reader opens",
         "source": "RockSimSaver.java:48-64 (marshalToRockSim: JAXB's default escaping)",
         "java": "JAXB writes a character XML 1.0 forbids in a document (one below U+0020 other than tab, line "

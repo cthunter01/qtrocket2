@@ -36,10 +36,8 @@ void warnOfTheStagesOverride(const AxialStage& stage, RockSimExportContext& cont
     {
         return;
     }
-    // clang-format off
-    // OpenRocket bug (to be numbered): A stage's override that does not cover its subcomponents is exported as that of the whole stage
-    // clang-format on
-    // Fixed by the warning: the file holds the override as Java writes it.
+    // OpenRocket bug 257: A stage's override that does not cover its subcomponents is exported as
+    // that of the whole stage. Fixed by the warning: the file holds the override as Java writes it.
     const bool massIsItsOwn = stage.isMassOverridden() && !stage.isSubcomponentsOverriddenMass();
     const bool cgIsItsOwn   = stage.isCGOverridden() && !stage.isSubcomponentsOverriddenCG();
     if (massIsItsOwn || cgIsItsOwn)
@@ -134,9 +132,7 @@ void StageDto::addChild(RocketComponent& child, RockSimExportContext& context)
     }
     else
     {
-        // clang-format off
-        // OpenRocket bug (to be numbered): Rail buttons are left out of the RockSim export without a word
-        // clang-format on
+        // OpenRocket bug 210: Rail buttons are left out of the RockSim export without a word.
         // Fixed: Java's chain ends without an else. A stage admits no child of another kind, so
         // this is a safety net.
         context.warnings().add(RockSimExportContext::componentLeftOut(child.getName()));

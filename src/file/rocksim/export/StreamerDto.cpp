@@ -17,10 +17,8 @@ StreamerDto::StreamerDto(const Streamer& theORStreamer, RockSimExportContext& co
     m_dragCoefficient(theORStreamer.getCD())
 {
     context.registerRecoveryDevice(theORStreamer.getId(), getSerialNumber());
-    // clang-format off
-    // OpenRocket bug (to be numbered): A streamer's Len is its packed length, not its strip's
-    // clang-format on
-    // Fixed: Len is the strip's length, as the import reads it (Java leaves the packed length).
+    // OpenRocket bug 217: A streamer's Len is its packed length, not its strip's. Fixed: Len is the
+    // strip's length, as the import reads it (Java leaves the packed length).
     setLen(theORStreamer.getStripLength() * RockSimCommonConstants::kRockSimToOpenRocketLength);
 }
 

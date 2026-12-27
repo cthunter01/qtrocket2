@@ -34,17 +34,13 @@ MassObjectDto::MassObjectDto(const MassObject& mo, RockSimExportContext& context
     setKnownCG(getXb());
     setUseKnownCG(1);
 
-    // clang-format off
-    // OpenRocket bug (to be numbered): A mass object is exported without its LocationMode
-    // clang-format on
-    // Fixed: the mode Xb was computed for (Java leaves 0).
+    // OpenRocket bug 211: A mass object is exported without its LocationMode. Fixed: the mode Xb
+    // was computed for (Java leaves 0).
     setLocationMode(rockSimLocationModeToCode(mo.getAxialMethod()));
 
-    // clang-format off
-    // OpenRocket bug (to be numbered): A shock cord is exported as a plain mass object
-    // clang-format on
-    // Fixed: RockSim's shock cord, with the cord's length and line material (Java writes a
-    // general mass object of the packed length, without a material).
+    // OpenRocket bug 212: A shock cord is exported as a plain mass object. Fixed: RockSim's shock
+    // cord, with the cord's length and line material (Java writes a general mass object of the
+    // packed length, without a material).
     if (const auto* const cord = dynamic_cast<const ShockCord*>(&mo))
     {
         m_typeCode = kShockCordTypeCode;
@@ -60,10 +56,9 @@ MassObjectDto::MassObjectDto(const MassObject& mo, RockSimExportContext& context
         setDensityType(rockSimDensityTypeToCode(Material::Type::LINE));
     }
 
-    // clang-format off
-    // OpenRocket bug (to be numbered): The components inside a mass component are left out of the RockSim export without a word
-    // clang-format on
-    // Fixed by the warnings: the file holds the mass component alone, as Java writes it.
+    // OpenRocket bug 255: The components inside a mass component are left out of the RockSim export
+    // without a word. Fixed by the warnings: the file holds the mass component alone, as Java
+    // writes it.
     for (const RocketComponent* const inside : mo.getAllChildren())
     {
         context.warnings().add(RockSimExportContext::componentLeftOut(inside->getName()));

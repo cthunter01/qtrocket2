@@ -373,8 +373,7 @@ private:
     BracketTranslator m_translator;
 };
 
-// OpenRocket bug (to be numbered): SvgOptionsDialog's title and buttons are hard-coded English; no
-// Escape.
+// OpenRocket bug 229: SvgOptionsDialog's title and buttons are hard-coded English; no Escape.
 TEST_F(SvgOptionsDialogTest, TheTitleAndTheButtonsAreTranslatableTexts)
 {
     // Java: super(owner, "SVG Export Options", true) (SvgOptionsDialog.java:50), new
@@ -766,8 +765,7 @@ TEST_F(SvgOptionsDialogTest, CancelAndTheCloseButtonGiveNoAnswer)
     EXPECT_TRUE(prompts.prompts().empty());
 }
 
-// OpenRocket bug (to be numbered): SvgOptionsDialog's title and buttons are hard-coded English; no
-// Escape.
+// OpenRocket bug 229: SvgOptionsDialog's title and buttons are hard-coded English; no Escape.
 TEST_F(SvgOptionsDialogTest, EscapeClosesTheDialogWithoutAnAnswer)
 {
     // Java's dialog binds no key: Escape does nothing there. Here it closes the dialog as its
@@ -791,8 +789,7 @@ TEST_F(SvgOptionsDialogTest, EscapeClosesTheDialogWithoutAnAnswer)
     EXPECT_TRUE(prompts.prompts().empty());
 }
 
-// OpenRocket bug (to be numbered): SvgOptionsDialog's title and buttons are hard-coded English; no
-// Escape.
+// OpenRocket bug 229: SvgOptionsDialog's title and buttons are hard-coded English; no Escape.
 TEST_F(SvgOptionsDialogTest, ReturnInAFieldCommitsItAndPressesNoButton)
 {
     // No default button, as in Java (no getRootPane().setDefaultButton()): Return in a field

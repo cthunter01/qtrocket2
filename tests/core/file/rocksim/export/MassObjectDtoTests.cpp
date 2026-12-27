@@ -1,8 +1,8 @@
 #include "QtRocket/file/rocksim/export/MassObjectDto.h"
 
 // The mass object of the RockSim export, rule by rule (OpenRocket's MassObjectDTO.java:31-39),
-// with QtRocket's fixes of the three defects MassObjectDto.h names: the location mode, the shock
-// cord and the components inside a mass component. OpenRocket's JUnit tests pin none of this: the
+// with QtRocket's fixes of OpenRocket bugs 211, 212 and 255: the location mode, the shock cord and
+// the components inside a mass component. OpenRocket's JUnit tests pin none of this: the
 // expectations are the Java source's.
 
 #include <algorithm>

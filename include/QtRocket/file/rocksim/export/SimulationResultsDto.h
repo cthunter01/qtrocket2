@@ -19,11 +19,11 @@ class Simulation;
 class SimulationOptions;
 
 // The defects of OpenRocket's RockSim export of a simulation's engines for which the export gives
-// a save warning, by their markers until they have numbers (each marker stays on one line):
-// clang-format off
-// OpenRocket bug (to be numbered): A simulation's engines are filed by a stage number that counts parallel stages
-// OpenRocket bug (to be numbered): The export leaves motors out without telling (a fourth stage, a motor that never ignites)
-// clang-format on
+// a save warning:
+// - OpenRocket bug 215: A simulation's engines are filed by a stage number that counts parallel
+//   stages.
+// - OpenRocket bug 216: The export leaves motors out without telling (a fourth stage, a motor that
+//   never ignites).
 
 /// RockSim's combined simulation-input and simulation-results record, <SimulationResults>
 /// (OpenRocket's file/rocksim/export/SimulationResultsDTO). OpenRocket exports the inputs that
@@ -97,21 +97,20 @@ class SimulationOptions;
 ///   at least 0.0; else 0.0 (RockSim cannot ignite an upper-stage motor before the stage
 ///   separates).
 ///
-/// The first defect named above this comment (kept as Java has it, with a warning): a parallel
-/// stage has a stage number of its own, so the stage numbers count the boosters while the
-/// file's stages, Stage3Parts, Stage2Parts and Stage1Parts, are the rocket's direct stages alone.
-/// A motor whose mount is in the n-th numbered stage is filed under the engines of the file's
-/// n-th stage, which holds that mount only when no parallel stage comes before it: the engines
-/// of a booster on the sustainer go under Stage2Engines, with those of the second stage or
-/// without a stage at all. The user decided to keep Java's filing and Java's delays (decision
-/// O4); the export gives one warning for each motor filed under a stage that does not hold its
-/// mount, RockSimExportContext::motorMisfiled().
+/// OpenRocket bug 215 (kept as Java has it, with a warning): a parallel stage has a stage number of
+/// its own, so the stage numbers count the boosters while the file's stages, Stage3Parts,
+/// Stage2Parts and Stage1Parts, are the rocket's direct stages alone. A motor whose mount is in the
+/// n-th numbered stage is filed under the engines of the file's n-th stage, which holds that mount
+/// only when no parallel stage comes before it: the engines of a booster on the sustainer go under
+/// Stage2Engines, with those of the second stage or without a stage at all. The user decided to
+/// keep Java's filing and Java's delays (decision O4); the export gives one warning for each motor
+/// filed under a stage that does not hold its mount, RockSimExportContext::motorMisfiled().
 ///
-/// The second (fixed by a warning): Java leaves a motor out without a word when it never
-/// ignites, when its mount has no part in the file (a mount in a stage beyond the third, or in
-/// a part the export leaves out) and when its stage number is above 2. The export gives one
-/// warning for each such motor, RockSimExportContext::motorLeftOut(), with the first of these
-/// reasons that holds, in this order.
+/// OpenRocket bug 216 (fixed by a warning): Java leaves a motor out without a word when it never
+/// ignites, when its mount has no part in the file (a mount in a stage beyond the third, or in a
+/// part the export leaves out) and when its stage number is above 2. The export gives one warning
+/// for each such motor, RockSimExportContext::motorLeftOut(), with the first of these reasons that
+/// holds, in this order.
 ///
 /// A WarningSet keeps one of equal texts: the two engines of a cluster or of a booster of two
 /// instances give one warning.

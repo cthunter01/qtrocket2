@@ -71,9 +71,9 @@ class SvgOptionPanel;
 /// - getSelectedTab() and the tab index OK looks at: the dialog has one tab, and OK always wants a
 ///   component selected.
 ///
-/// OpenRocket bug (to be numbered): SvgOptionsDialog's title and buttons are hard-coded English; no
-/// Escape. Java gives the title "SVG Export Options" (SvgOptionsDialog.java:50) and the buttons
-/// "Cancel" and "OK" (:106-107) as literals, where every other text of the dialog comes from
+/// OpenRocket bug 229: SvgOptionsDialog's title and buttons are hard-coded English; no Escape. Java
+/// gives the title "SVG Export Options" (SvgOptionsDialog.java:50) and the buttons "Cancel" and
+/// "OK" (:106-107) as literals, where every other text of the dialog comes from
 /// messages.properties, and binds no key, so that Escape does nothing. Here the three texts go
 /// through tr(), and Escape closes the dialog as its close button does. No button is a default
 /// button, as in Java: Return in a field commits the field and presses nothing.

@@ -50,10 +50,9 @@ inline constexpr int kGoldenRockSimExportSchemaVersion = 1;
 inline constexpr double kGoldenRockSimExportRelativeTolerance = 1e-9;
 inline constexpr double kGoldenRockSimExportAbsoluteFloor     = 1e-9;
 
-/// A tool fix: its switch (RockSimExportFixes' id), the OpenRocket bug it fixes ("183", or the
-/// marker of a defect without a number yet), the defect's title, OpenRocket's lines, what
-/// OpenRocket writes, what the fix writes, and the exports whose bytes it changes
-/// ("<input>/<file>").
+/// A tool fix: its switch (RockSimExportFixes' id), the number of the OpenRocket bug it fixes
+/// ("183"), the bug's title, OpenRocket's lines, what OpenRocket writes, what the fix writes, and
+/// the exports whose bytes it changes ("<input>/<file>").
 struct GoldenRockSimToolFix
 {
     std::string              id;

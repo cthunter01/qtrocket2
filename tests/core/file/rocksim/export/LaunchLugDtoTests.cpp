@@ -1,8 +1,8 @@
 #include "QtRocket/file/rocksim/export/LaunchLugDto.h"
 
 // The launch lug of the RockSim export, rule by rule (OpenRocket's LaunchLugDTO.java:36-41), with
-// QtRocket's warning for a lug of several instances, the defect LaunchLugDto.h names.
-// OpenRocket's JUnit tests pin none of this: the expectations are the Java source's.
+// QtRocket's warning for a lug of several instances (OpenRocket bug 220). OpenRocket's JUnit tests
+// pin none of this: the expectations are the Java source's.
 
 #include <memory>
 #include <numbers>

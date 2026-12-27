@@ -130,13 +130,9 @@ struct MonteCarloReportTexts
     std::array<std::string, kMonteCarloMetricCount> metricLabels{
         MonteCarloChartText::englishMetricLabels()};
 
-    // The comment is formatted by hand: the marker stays on one line, unbroken, so that it is
-    // found when the bug gets its number.
-    // clang-format off
     /// LandingDispersionResultsDlg.metrics.noMetric: the row of a metrics table without a metric.
-    /// OpenRocket bug (to be numbered): A table without a body row is not printed
-    /// OpenRocket's table has no row there, and nothing of it is printed (MonteCarloReportModel).
-    // clang-format on
+    /// OpenRocket bug 242: A table without a body row is not printed. OpenRocket's table has no row
+    /// there, and nothing of it is printed (MonteCarloReportModel).
     std::string noMetric{"No flight metric available"};
     /// The row of an outcomes table without a landing body and a flight branch, for the same
     /// bug: QtRocket's own text (OpenRocket has no message for it).

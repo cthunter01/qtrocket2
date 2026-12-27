@@ -39,20 +39,19 @@
 // OpenRocket's (design_report_golden_tests.cpp); these tests say what each rule is, on the
 // family's synthetic designs, each made to show one of them.
 //
-// The defects, each where its rule is made (the markers stay on one line each, unbroken):
-// clang-format off
-//
-// OpenRocket bug (to be numbered): The design report drops a configuration that has no simulation data
-// OpenRocket bug (to be numbered): The first simulation of a configuration is taken even when it has no data
-// OpenRocket bug (to be numbered): The design report's mass, stability, CG and CP are of the stages active in the design view
-// OpenRocket bug (to be numbered): A configuration's heading is left alone at a page's foot
-// OpenRocket bug (to be numbered): A slim rocket's data lines are printed over the figure; a wide rocket pushes the text off the page
-// OpenRocket bug (to be numbered): stripBrackets removes every bracket of a configuration's name
-// OpenRocket bug (to be numbered): Printing the design report changes the design: every simulation out of date, the active stages reset
-// OpenRocket bug (to be numbered): An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero figure width
-// OpenRocket bug (to be numbered): The reports' labels are English constants without message keys
-//
-// clang-format on
+// The defects, each where its rule is made:
+// - OpenRocket bug 230: The design report drops a configuration that has no simulation data.
+// - OpenRocket bug 237: The first simulation of a configuration is taken even when it has no data.
+// - OpenRocket bug 233: The design report's mass, stability, CG and CP are of the stages active in
+//   the design view.
+// - OpenRocket bug 254: A configuration's heading is left alone at a page's foot.
+// - OpenRocket bug 234: A slim rocket's data lines are printed over the figure; a wide rocket
+//   pushes the text off the page.
+// - OpenRocket bug 238: stripBrackets removes every bracket of a configuration's name.
+// - OpenRocket bug 231: Printing the design report changes the design: every simulation out of
+//   date, the active stages reset.
+// - OpenRocket bug 236: An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero
+//   figure width.
 
 namespace
 {
@@ -407,8 +406,8 @@ TEST(DesignReport, PrintsAConfigurationsFlightDataAndMotors)
     EXPECT_FALSE(configuration.total.has_value());
 }
 
-// The defect "The design report drops a configuration that has no simulation data": the third
-// configuration, C6-5, has no simulation. OpenRocket prints neither its name nor its motor.
+// OpenRocket bug 230, "The design report drops a configuration that has no simulation data": the
+// third configuration, C6-5, has no simulation. OpenRocket prints neither its name nor its motor.
 TEST(DesignReport, KeepsAConfigurationThatHasNoFlightData)
 {
     const Result<DesignReport> report = letterReportOfDesign("report-no-data");
@@ -430,8 +429,8 @@ TEST(DesignReport, KeepsAConfigurationThatHasNoFlightData)
     EXPECT_FALSE(holds(texts, "Landing Velocity"));
 }
 
-// The defect "The first simulation of a configuration is taken even when it has no data": the
-// second configuration's first simulation was never run, its second has an apogee of 121 m.
+// OpenRocket bug 237, "The first simulation of a configuration is taken even when it has no data":
+// the second configuration's first simulation was never run, its second has an apogee of 121 m.
 TEST(DesignReport, PrintsTheDataOfTheFirstSimulationThatHasSome)
 {
     const Result<DesignReport> report = letterReportOfDesign("report-no-data");
@@ -445,8 +444,8 @@ TEST(DesignReport, PrintsTheDataOfTheFirstSimulationThatHasSome)
     EXPECT_TRUE(holds(designReportTextsOf(report->pages().front()), "121 m"));
 }
 
-// The defect "The design report's mass, stability, CG and CP are of the stages active in the
-// design view": the design's booster is inactive in its selected configuration, and OpenRocket
+// OpenRocket bug 233, "The design report's mass, stability, CG and CP are of the stages active in
+// the design view": the design's booster is inactive in its selected configuration, and OpenRocket
 // prints the sustainer's 60.1 g below a figure of both stages.
 TEST(DesignReport, ItsNumbersAreOfEveryStage)
 {
@@ -502,9 +501,9 @@ TEST(DesignReport, TheSelectedConfigurationsHeadingNamesEveryStagesMotors)
     EXPECT_EQ(designReportTextAfter(first, "Total:"), "6.48 Ns");
 }
 
-// The defect "A configuration's heading is left alone at a page's foot": the design has twelve
-// configurations, and OpenRocket prints the heading B6-6 at the foot of the second page and its
-// table on the third.
+// OpenRocket bug 254, "A configuration's heading is left alone at a page's foot": the design has
+// twelve configurations, and OpenRocket prints the heading B6-6 at the foot of the second page and
+// its table on the third.
 TEST(DesignReport, KeepsAHeadingWithItsTable)
 {
     const Result<DesignReport> report = letterReportOfDesign("report-many-configurations");
@@ -521,8 +520,8 @@ TEST(DesignReport, KeepsAHeadingWithItsTable)
     EXPECT_EQ(designReportTextOrigin(report->pages()[2], "B6-6"), (Point2D{36.0, 61.0}));
 }
 
-// The defect "A slim rocket's data lines are printed over the figure; a wide rocket pushes the
-// text off the page", its first half: the lines start below the figure.
+// OpenRocket bug 234, "A slim rocket's data lines are printed over the figure; a wide rocket pushes
+// the text off the page", its first half: the lines start below the figure.
 TEST(DesignReport, PutsTheLinesBelowASlimRocketsFigure)
 {
     const Result<DesignReport> report = letterReportOfDesign("report-slim");
@@ -559,7 +558,7 @@ TEST(DesignReport, KeepsAWideRocketsTextOnThePage)
     EXPECT_NEAR(figure.bounds().y + figure.bounds().height, 474.9, 1e-9);
 }
 
-// The defect "stripBrackets removes every bracket of a configuration's name".
+// OpenRocket bug 238, "stripBrackets removes every bracket of a configuration's name".
 TEST(DesignReport, StripsTheBracketsAroundAWholeNameAlone)
 {
     EXPECT_EQ(DesignReport::strippedOfBrackets("[A8-3]"), "A8-3");
@@ -591,8 +590,8 @@ TEST(DesignReport, AHeadingKeepsTheBracketsInsideItsName)
               (std::vector<Texts>{{"Test [calm]", "[A8-3] windy"}, {"[A8-3] [calm]", "B6-4"}}));
 }
 
-// The defect "Printing the design report changes the design: every simulation out of date, the
-// active stages reset": no change event of the rocket or of the document, the simulations'
+// OpenRocket bug 231, "Printing the design report changes the design: every simulation out of date,
+// the active stages reset": no change event of the rocket or of the document, the simulations'
 // stored statuses, the configurations' active stages and the rocket's modification ids as they
 // were.
 TEST(DesignReport, ChangesNothingOfTheDesign)
@@ -615,8 +614,8 @@ TEST(DesignReport, DoesNotWorkOutTheSimulationsStatuses)
     EXPECT_TRUE(aReportChangesNothingOf("example-three-stage-low-power-rocket", true));
 }
 
-// The defect "An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero figure
-// width": a design without components has no figure, finite numbers and its six lines; the
+// OpenRocket bug 236, "An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero
+// figure width": a design without components has no figure, finite numbers and its six lines; the
 // stability's text is kept as OpenRocket prints it.
 TEST(DesignReport, AnEmptyDesignHasItsLinesAndNoFigure)
 {
@@ -637,8 +636,8 @@ TEST(DesignReport, AnEmptyDesignHasItsLinesAndNoFigure)
     EXPECT_FALSE(report->hasMotors());
 }
 
-// The defect "The reports' labels are English constants without message keys": the texts are
-// the caller's.
+// OpenRocket's labels are English constants without message keys; here the texts are the
+// caller's.
 TEST(DesignReport, PrintsTheTextsItIsGiven)
 {
     const std::array<std::string, 25> english = allOf(DesignReportTexts{});

@@ -336,11 +336,11 @@ TEST(MonteCarloReportCharts, EachEntryHasItsOwnCharts)
 
 // ---------------------------------------------------------- the OpenRocket bugs fixed, and kept
 
-// OpenRocket bug (to be numbered): The report's landing chart is not drawn to scale
-// JFreeChart ranges each axis for itself: here -3.15 to 0 m east and up to about 500 m north
-// would fill the plot alike, the launch pad on its edge. QtRocket's ranges are the results
-// dialog's fit, at least 10 m of each axis, and the chart is painted to scale: the axis whose
-// range is too short for the plot's shape is widened about its middle.
+// OpenRocket bug 240: The report's landing chart is not drawn to scale. JFreeChart ranges each axis
+// for itself: here -3.15 to 0 m east and up to about 500 m north would fill the plot alike, the
+// launch pad on its edge. QtRocket's ranges are the results dialog's fit, at least 10 m of each
+// axis, and the chart is painted to scale: the axis whose range is too short for the plot's shape
+// is widened about its middle.
 TEST(MonteCarloReportCharts, TheLandingChartIsToScale)
 {
     const DefaultUnitsGuard  units;
@@ -369,10 +369,9 @@ TEST(MonteCarloReportCharts, TheLandingChartIsToScale)
     EXPECT_NEAR((fitted.x.lower + fitted.x.upper) / 2.0, -1.5, 1e-9);
 }
 
-// OpenRocket bug (to be numbered): The Nominal line is off the report's histogram and box plot
-// JFreeChart leaves the markers out of an axis' automatic range: with runs between 100 and 120 m
-// a nominal apogee of 200 m, or of 20 m, is in the legend and not on the chart. QtRocket's axes
-// hold it.
+// OpenRocket bug 159 again: The Nominal line is off the report's histogram and box plot. JFreeChart
+// leaves the markers out of an axis' automatic range: with runs between 100 and 120 m a nominal
+// apogee of 200 m, or of 20 m, is in the legend and not on the chart. QtRocket's axes hold it.
 TEST(MonteCarloReportCharts, TheNominalLineIsOnTheCharts)
 {
     const DefaultUnitsGuard units;
@@ -399,13 +398,10 @@ TEST(MonteCarloReportCharts, WithoutANominalValueTheMeanIsAlone)
     EXPECT_EQ(charts[2].legend(), std::vector<std::string>{"Mean"});
 }
 
-// The comment is formatted by hand: the marker stays on one line, unbroken.
-// clang-format off
-// OpenRocket bug (to be numbered): The report's charts have a fixed size and run off small or landscape pages
+// OpenRocket bug 241: The report's charts have a fixed size and run off small or landscape pages.
 // OpenRocket's charts are 520 points wide on every page. QtRocket's fit the page between its
 // margins: on A4 and Letter upright nothing changes, on smaller pages the picture is smaller, its
 // shape kept.
-// clang-format on
 TEST(MonteCarloReportCharts, TheirBoxesFitThePage)
 {
     for (const ChartSizeCase& size : chartSizeCases())

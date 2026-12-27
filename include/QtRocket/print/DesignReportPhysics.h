@@ -10,9 +10,6 @@
 namespace QtRocket
 {
 
-// The comment is formatted by hand: the marker of the OpenRocket bug stays on one line, unbroken,
-// so that it is found when the bug gets its number.
-// clang-format off
 /// The mass and the stability the design report prints below its figure, and where its figure
 /// has the two carets: what OpenRocket's DesignReport reads from the RocketInfo and the carets of
 /// a hidden design view (RocketPanel.updateExtras(), RocketPanel.java:1472-1565, with
@@ -26,12 +23,10 @@ namespace QtRocket
 /// compute() is given the configuration to report on. The design report gives it a copy of the
 /// selected configuration with every stage active (DesignReport):
 ///
-/// OpenRocket bug (to be numbered): The design report's mass, stability, CG and CP are of the stages active in the design view
-///
-/// OpenRocket takes the numbers and the carets from the design view made when the report is
-/// made, for the stages active then, and makes every stage active only afterwards
+/// OpenRocket bug 233: The design report's mass, stability, CG and CP are of the stages active in
+/// the design view. OpenRocket takes the numbers and the carets from the design view made when the
+/// report is made, for the stages active then, and makes every stage active only afterwards
 /// (DesignReport.java:209 and :231-243): the figure shows every stage, the numbers do not.
-// clang-format on
 struct DesignReportPhysics
 {
     /// The mass at launch, with the motors, in kg (RocketInfo's massWithMotors: the weight of

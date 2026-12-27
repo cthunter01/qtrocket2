@@ -494,18 +494,17 @@ bool DocumentFileOperations::saveAsOpenRocket(MainWindow&                  windo
     // Generate file preview image: the design view's image of the view FilePreviewViewType names
     // (the 2D figure, or the 3D view's frame with its overlay while that view shows), or none.
     std::optional<std::vector<std::byte>> preview = previewImage(window);
-    // OpenRocket bug (to be numbered): Save as sets the file type to OPENROCKET before a save
-    // that can fail. BasicFrame.java:2234 sets the type OPENROCKET on the document's own options
-    // before the save: after a failed Save as of a design opened from a RockSim file (the type
-    // ROCKSIM) the type stayed OPENROCKET, and the next Save wrote "<name>.rkt.ork" beside the
-    // RockSim file without a file question (save() asks only for a design without a file or of
-    // the types ROCKSIM and RASAERO). The save takes a copy of the document's options instead,
-    // made once the storage options are settled, with the preview and the type OPENROCKET, the
-    // same copy at every retry; the document's own options get the type only after the save
-    // succeeded, and no preview (GeneralRocketSaver clears only the options it was given).
-    // The copy is made before the document's own preview is removed: GCC's -O3
-    // -Wmaybe-uninitialized (ci-gcc) takes the copy of an optional that was reset just before it
-    // for a read of the vector the reset destroyed.
+    // OpenRocket bug 225: Save as sets the file type to OPENROCKET before a save that can fail.
+    // BasicFrame.java:2234 sets the type OPENROCKET on the document's own options before the save:
+    // after a failed Save as of a design opened from a RockSim file (the type ROCKSIM) the type
+    // stayed OPENROCKET, and the next Save wrote "<name>.rkt.ork" beside the RockSim file without a
+    // file question (save() asks only for a design without a file or of the types ROCKSIM and
+    // RASAERO). The save takes a copy of the document's options instead, made once the storage
+    // options are settled, with the preview and the type OPENROCKET, the same copy at every retry;
+    // the document's own options get the type only after the save succeeded, and no preview
+    // (GeneralRocketSaver clears only the options it was given). The copy is made before the
+    // document's own preview is removed: GCC's -O3 -Wmaybe-uninitialized (ci-gcc) takes the copy of
+    // an optional that was reset just before it for a read of the vector the reset destroyed.
     StorageOptions& ownOptions = document.getDefaultStorageOptions();
     StorageOptions  options    = ownOptions;
     ownOptions.clearPreviewImage();

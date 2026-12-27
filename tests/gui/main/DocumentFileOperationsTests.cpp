@@ -794,11 +794,11 @@ TEST_F(DocumentFileOperationsTest, AFailedSaveOfADesignWithAFileKeepsItsFile)
 
 TEST_F(DocumentFileOperationsTest, AFailedSaveOfARockSimDesignLeavesItARockSimDesign)
 {
-    // OpenRocket bug (to be numbered): Save as sets the file type to OPENROCKET before a save that
-    // can fail. BasicFrame.java:2234 sets the type before the save, so after a failed save of a
-    // design opened from a RockSim file the next Save took the design for an OpenRocket file and
-    // wrote "PodTest.rkt.ork" beside the RockSim file, without a file question. Here the type
-    // changes only once the file is written.
+    // OpenRocket bug 225: Save as sets the file type to OPENROCKET before a save that can fail.
+    // BasicFrame.java:2234 sets the type before the save, so after a failed save of a design opened
+    // from a RockSim file the next Save took the design for an OpenRocket file and wrote
+    // "PodTest.rkt.ork" beside the RockSim file, without a file question. Here the type changes
+    // only once the file is written.
     const std::filesystem::path rkt    = copyRockSimDesign("PodTest.rkt");
     MainWindow* const           window = operations().open(rkt, nullptr);
     ASSERT_NE(window, nullptr);
@@ -1064,11 +1064,11 @@ private:
 
 TEST_F(DocumentFileOperationsTest, AMissingDecalIsAskedForWhileTheDesignKeepsItsFileType)
 {
-    // OpenRocket bug (to be numbered): Save as sets the file type to OPENROCKET before a save that
-    // can fail. The save that meets a missing decal file has written nothing yet: at the
-    // DecalNotFoundDialog's question the design is still the RockSim design it was (a window
-    // closed there leaves it so), and it is an OpenRocket design once the save, tried again
-    // without the image, has written the file.
+    // OpenRocket bug 225: Save as sets the file type to OPENROCKET before a save that can fail. The
+    // save that meets a missing decal file has written nothing yet: at the DecalNotFoundDialog's
+    // question the design is still the RockSim design it was (a window closed there leaves it so),
+    // and it is an OpenRocket design once the save, tried again without the image, has written the
+    // file.
     MissingDecal design(directory().resolve("gone.png"));
     design.document->setFile(directory().resolve("decal.rkt"));
     design.document->getDefaultStorageOptions().setFileType(StorageOptions::FileType::ROCKSIM);

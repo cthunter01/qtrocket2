@@ -35,13 +35,13 @@
 // read back from iText's PDF, with QtRocket's fixes of six OpenRocket bugs applied by the
 // generator (tool fixes: copies of MonteCarloReport and MonteCarloReportCharts with each fix
 // behind a switch). Here: the cases are the ones the plan names and every file is one of theirs;
-// the tool fixes are the six switches, each with its marker and the cases it changes (the
-// locale's changes none: the generator runs in en_US, where OpenRocket's numbers have a point
-// too); a case names a fix exactly when it holds OpenRocket's own pages or charts, which then
-// differ from QtRocket's; every text is as wide as the reports' font makes it
-// (ReportTextMeasurer); the charts' boxes are the sizes the model computes for the page; what is
-// kept as OpenRocket has it is there to be seen; and for every case MonteCarloReportModel lays
-// the file's results out as the file's pages, with the file's charts. What the charts show is
+// the tool fixes are the six switches, each with its bug's number and the cases it changes (the
+// locale's changes none: the generator runs in en_US, where OpenRocket's numbers have a point too);
+// a case names a fix exactly when it holds OpenRocket's own pages or charts, which then differ from
+// QtRocket's; every text is as wide as the reports' font makes it (ReportTextMeasurer); the charts'
+// boxes are the sizes the model computes for the page; what is kept as OpenRocket has it is there
+// to be seen; and for every case MonteCarloReportModel lays the file's results out as the file's
+// pages, with the file's charts. What the charts show is
 // monte_carlo_report_charts_golden_tests.cpp's.
 
 namespace
@@ -90,8 +90,8 @@ using QtRocket::Test::PrintReportText;
 
 using Problems = std::vector<std::string>;
 
-/// A switch of the generator and the marker of the OpenRocket bug it fixes.
-struct SwitchMarker
+/// A switch of the generator and the number of the OpenRocket bug it fixes.
+struct ExpectedSwitch
 {
     std::string_view switchName;
     std::string_view bug;
@@ -99,25 +99,15 @@ struct SwitchMarker
     bool changesACase{true};
 };
 
-// The six tool fixes, in the manifest's order. Each marker is on one line, unbroken, so that it
-// is found when the bugs get their numbers.
-// clang-format off
-constexpr std::array<SwitchMarker, 6> kSwitches{{
-    {.switchName = "mc-report-empty-table",
-     .bug = "OpenRocket bug (to be numbered): A table without a body row is not printed"},
-    {.switchName = "mc-report-locale",
-     .bug = "OpenRocket bug (to be numbered): The report's numbers follow the JVM's locale",
-     .changesACase = false},
-    {.switchName = "mc-report-degrees",
-     .bug = "OpenRocket bug (to be numbered): Degrees are printed two ways in one report"},
-    {.switchName = "mc-report-landing-scale",
-     .bug = "OpenRocket bug (to be numbered): The report's landing chart is not drawn to scale"},
-    {.switchName = "mc-report-nominal-range",
-     .bug = "OpenRocket bug (to be numbered): The Nominal line is off the report's histogram and box plot"},
-    {.switchName = "mc-report-chart-size",
-     .bug = "OpenRocket bug (to be numbered): The report's charts have a fixed size and run off small or landscape pages"},
+/// The six tool fixes, in the manifest's order.
+constexpr std::array<ExpectedSwitch, 6> kSwitches{{
+    {.switchName = "mc-report-empty-table", .bug = "242"},
+    {.switchName = "mc-report-locale", .bug = "208", .changesACase = false},
+    {.switchName = "mc-report-degrees", .bug = "243"},
+    {.switchName = "mc-report-landing-scale", .bug = "240"},
+    {.switchName = "mc-report-nominal-range", .bug = "159"},
+    {.switchName = "mc-report-chart-size", .bug = "241"},
 }};
-// clang-format on
 
 /// The family's hand-made cases, in the manifest's order.
 constexpr std::array<std::string_view, 11> kHandMade{
@@ -282,7 +272,7 @@ constexpr std::array<JUnitCase, 4> kJUnitCases{{
     for (std::size_t i = 0; i < kSwitches.size(); ++i)
     {
         const MonteCarloReportToolFix& fix      = manifest.toolFixes[i];
-        const SwitchMarker&            expected = kSwitches.at(i);
+        const ExpectedSwitch&          expected = kSwitches.at(i);
         if (fix.switchName != expected.switchName || fix.bug != expected.bug)
         {
             problems.push_back(std::format("the fix {} is {}: \"{}\"", i, fix.switchName, fix.bug));
@@ -678,7 +668,7 @@ TEST(MonteCarloReportGolden, EveryFileIsACasesOrTheManifest)
     EXPECT_EQ(filesIn(monteCarloReportGoldenDir()), promised);
 }
 
-TEST(MonteCarloReportGolden, TheToolFixesAreTheSixSwitchesWithTheirMarkers)
+TEST(MonteCarloReportGolden, TheToolFixesAreTheSixSwitchesWithTheirBugs)
 {
     EXPECT_EQ(toolFixProblems(manifestOrFail()), Problems{});
 }

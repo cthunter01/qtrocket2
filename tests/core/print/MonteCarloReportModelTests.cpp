@@ -1034,10 +1034,10 @@ TEST(MonteCarloReportModel, TheChartsAreTheBoxesReferencesInTheReportsOrder)
 
 // ------------------------------------------------------------------------ the three fixed bugs
 
-// OpenRocket bug (to be numbered): A table without a body row is not printed
-// A result in which no trajectory gave a landing body or a flight branch: OpenRocket's outcomes
-// table is its header row alone, of which iText prints nothing, so the subheading stands over
-// nothing. QtRocket's has one row that says so.
+// OpenRocket bug 242: A table without a body row is not printed. A result in which no trajectory
+// gave a landing body or a flight branch: OpenRocket's outcomes table is its header row alone, of
+// which iText prints nothing, so the subheading stands over nothing. QtRocket's has one row that
+// says so.
 TEST(MonteCarloReportModel, AnOutcomesTableWithoutARowSaysSo)
 {
     const MonteCarloReportModel model = modelOf(handMadeReportData(
@@ -1060,10 +1060,10 @@ TEST(MonteCarloReportModel, AnOutcomesTableWithoutARowSaysSo)
     EXPECT_EQ(countOf(modelOf(handMadeReportData(twoLandingsOfThree())), row.text), 0);
 }
 
-// OpenRocket bug (to be numbered): A table without a body row is not printed
-// A flight branch none of whose metrics has a value: OpenRocket's metrics table is its header
-// row alone, and the branch's page holds its heading and nothing else. QtRocket's has one row
-// that says so, and the branch has no chart.
+// OpenRocket bug 242: A table without a body row is not printed. A flight branch none of whose
+// metrics has a value: OpenRocket's metrics table is its header row alone, and the branch's page
+// holds its heading and nothing else. QtRocket's has one row that says so, and the branch has no
+// chart.
 TEST(MonteCarloReportModel, AMetricsTableWithoutARowSaysSo)
 {
     HandMadeTrajectory noValues = nothingObserved();
@@ -1104,9 +1104,9 @@ TEST(MonteCarloReportModel, TheRowsOfTheTablesWithoutOneAreTheTextsGiven)
               1);
 }
 
-// OpenRocket bug (to be numbered): The report's numbers follow the JVM's locale
-// OpenRocket's numbers take the decimal separator of the JVM's default locale ("1,5 s" under a
-// German one). QtRocket's have a point whatever the process's locale is.
+// OpenRocket bug 208 again: The report's numbers follow the JVM's locale. OpenRocket's numbers take
+// the decimal separator of the JVM's default locale ("1,5 s" under a German one). QtRocket's have a
+// point whatever the process's locale is.
 TEST(MonteCarloReportModel, TheNumbersHaveAPointInEveryLocale)
 {
     const DefaultUnitsGuard        units;
@@ -1128,10 +1128,10 @@ TEST(MonteCarloReportModel, TheNumbersHaveAPointInEveryLocale)
     EXPECT_FALSE(anyHolds(textsOf(model), ","));
 }
 
-// OpenRocket bug (to be numbered): Degrees are printed two ways in one report
-// OpenRocket's format() puts a blank before every unit's name: an angle's spread is "5 " and the
-// degree sign, the bearings of the same report "5" and the sign. QtRocket puts the blank only
-// where the unit has one (Unit::hasSpace()): no text of the report has a blank before the sign.
+// OpenRocket bug 243: Degrees are printed two ways in one report. OpenRocket's format() puts a
+// blank before every unit's name: an angle's spread is "5 " and the degree sign, the bearings of
+// the same report "5" and the sign. QtRocket puts the blank only where the unit has one
+// (Unit::hasSpace()): no text of the report has a blank before the sign.
 TEST(MonteCarloReportModel, DegreesHaveNoBlankBeforeTheirSign)
 {
     const DefaultUnitsGuard     units;

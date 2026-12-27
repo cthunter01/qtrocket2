@@ -74,25 +74,34 @@ constexpr std::array<std::string_view, 4> kSyntheticDesigns{
 /// The input of the trees made by hand, the manifest's last.
 constexpr std::string_view kTextRules = "text-rules";
 
-/// A tool fix as the manifest must hold it: its switch and its OpenRocket bug.
+/// A tool fix as the manifest must hold it: its switch and its OpenRocket bug, by number and title.
 struct ExpectedToolFix
 {
     std::string_view id;
     std::string_view bug;
+    std::string_view title;
 };
 
-// The six fixes in the manifest's order. Bug 183 by its number; the others by their marker until
-// they have one (each marker stays on one line).
-// clang-format off
+/// The six fixes in the manifest's order.
 constexpr std::array<ExpectedToolFix, 6> kToolFixes{{
-    {.id = "stage-cg", .bug = "183"},
-    {.id = "stage-count", .bug = "OpenRocket bug (to be numbered): A design of more than three stages is exported with its real StageCount but three stages"},
-    {.id = "mass-object-location-mode", .bug = "OpenRocket bug (to be numbered): A mass object is exported without its LocationMode"},
-    {.id = "shock-cord", .bug = "OpenRocket bug (to be numbered): A shock cord is exported as a plain mass object"},
-    {.id = "streamer-length", .bug = "OpenRocket bug (to be numbered): A streamer's Len is its packed length, not its strip's"},
-    {.id = "forbidden-characters", .bug = "OpenRocket bug (to be numbered): A character XML 1.0 forbids in a name makes an export no reader opens"},
+    {.id    = "stage-cg",
+     .bug   = "183",
+     .title = "The computed CG is written as Stage3CG, which the import takes as a stage override"},
+    {.id    = "stage-count",
+     .bug   = "213",
+     .title = "A design of more than three stages is exported with its real StageCount but three "
+              "stages"},
+    {.id    = "mass-object-location-mode",
+     .bug   = "211",
+     .title = "A mass object is exported without its LocationMode"},
+    {.id = "shock-cord", .bug = "212", .title = "A shock cord is exported as a plain mass object"},
+    {.id    = "streamer-length",
+     .bug   = "217",
+     .title = "A streamer's Len is its packed length, not its strip's"},
+    {.id    = "forbidden-characters",
+     .bug   = "214",
+     .title = "A character XML 1.0 forbids in a name makes an export no reader opens"},
 }};
-// clang-format on
 
 /// The manifest, or an empty one after reporting why it cannot be read.
 [[nodiscard]] const GoldenRockSimExportManifest& rktManifestOrFail()
@@ -334,8 +343,8 @@ TEST(RockSimExportGoldenTables, EveryTableHoldsItsExportsWithoutAFinalLineFeed)
     EXPECT_EQ(everyTablesProblems(), std::vector<std::string>{});
 }
 
-/// How the manifest's tool fixes are not kToolFixes in their order, each with a title (a marker's
-/// own), OpenRocket's lines and what the two programs write.
+/// How the manifest's tool fixes are not kToolFixes in their order, each with OpenRocket's lines
+/// and what the two programs write.
 [[nodiscard]] std::vector<std::string> toolFixProblems(const GoldenRockSimExportManifest& manifest)
 {
     std::vector<std::string> problems;
@@ -353,21 +362,19 @@ TEST(RockSimExportGoldenTables, EveryTableHoldsItsExportsWithoutAFinalLineFeed)
             problems.push_back(std::format(R"(fix {}: {} of "{}", expected {} of "{}")", i + 1,
                                            fix.id, fix.bug, expected.id, expected.bug));
         }
-        // A defect without a number is named by its marker, which ends with its title.
-        if (expected.bug != "183" && !fix.bug.ends_with(": " + fix.title))
+        if (fix.title != expected.title)
         {
-            problems.push_back(fix.id + ": the marker does not end with the title");
+            problems.push_back(std::format(R"({}: the title is "{}")", fix.id, fix.title));
         }
-        if (fix.title.empty() || fix.source.empty() || fix.java.empty() || fix.qtrocket.empty())
+        if (fix.source.empty() || fix.java.empty() || fix.qtrocket.empty())
         {
-            problems.push_back(fix.id + ": no title, source, java or qtrocket");
+            problems.push_back(fix.id + ": no source, java or qtrocket");
         }
     }
     return problems;
 }
 
-// The six fixes by their switch and their OpenRocket bug: 183 by its number, the five without a
-// number yet by their marker, which ends with the defect's title.
+// The six fixes by their switch and their OpenRocket bug, its number and its title.
 TEST(RockSimExportGoldenTables, TheToolFixesAreTheSixByIdAndBug)
 {
     EXPECT_EQ(toolFixProblems(rktManifestOrFail()), std::vector<std::string>{});

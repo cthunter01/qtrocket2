@@ -11,14 +11,13 @@ namespace QtRocket
 
 class OpenRocketDocument;
 
-// The defects of OpenRocket's RockSim export that RockSimSaver fixes, besides bug 183, by their
-// markers until they have numbers (each marker stays on one line):
-// clang-format off
-// OpenRocket bug (to be numbered): A design of more than three stages is exported with its real StageCount but three stages
-// OpenRocket bug (to be numbered): A character XML 1.0 forbids in a name makes an export no reader opens
-// OpenRocket bug (to be numbered): Numbers that are no numbers are written as INF and NaN, and a failed export is a bug report
-// OpenRocket bug (to be numbered): A mass override of the rocket itself is lost in the export
-// clang-format on
+// The defects of OpenRocket's RockSim export that RockSimSaver fixes, besides bug 183:
+// - OpenRocket bug 213: A design of more than three stages is exported with its real StageCount but
+//   three stages.
+// - OpenRocket bug 214: A character XML 1.0 forbids in a name makes an export no reader opens.
+// - OpenRocket bug 219: Numbers that are no numbers are written as INF and NaN, and a failed export
+//   is a bug report.
+// - OpenRocket bug 256: A mass override of the rocket itself is lost in the export.
 
 /// Converts a design to a RockSim design file, .rkt (OpenRocket's
 /// file/rocksim/export/RockSimSaver, File > Export as > RockSim): the text of the element
@@ -50,28 +49,27 @@ class OpenRocketDocument;
 /// CG override (StageDto), else 0.0, and Stage32CG and Stage321CG always as 0.0. The CG of the
 /// structure is therefore not computed at all (see RockSimSaver.cpp).
 ///
-/// The first defect named above this comment (fixed): Java writes the number of the rocket's
-/// direct stages as StageCount and exports the first three (RockSimSaver.java:133-152), so a
-/// design of four stages says 4 and holds three. QtRocket writes the smaller of that number and
-/// 3, and gives one warning for each stage beyond the third
-/// (RockSimExportContext::stageLeftOut()).
+/// OpenRocket bug 213 (fixed): Java writes the number of the rocket's direct stages as StageCount
+/// and exports the first three (RockSimSaver.java:133-152), so a design of four stages says 4 and
+/// holds three. QtRocket writes the smaller of that number and 3, and gives one warning for each
+/// stage beyond the third (RockSimExportContext::stageLeftOut()).
 ///
-/// The second (fixed): JAXB writes a character XML 1.0 forbids as it is, and no XML reader
-/// opens the file. RockSimXmlWriter leaves such characters out; an export that left any out
-/// gives one warning, OpenRocketSaver::kDroppedCharacters, the .ork save's.
+/// OpenRocket bug 214 (fixed): JAXB writes a character XML 1.0 forbids as it is, and no XML reader
+/// opens the file. RockSimXmlWriter leaves such characters out; an export that left any out gives
+/// one warning, OpenRocketSaver::kDroppedCharacters, the .ork save's.
 ///
-/// The third (fixed): a value of the design that is NaN or an infinity is written as JAXB writes
-/// it, "NaN", "INF" or "-INF" (in a wind table or a fin's PointList, whose texts Java makes
+/// OpenRocket bug 219 (fixed): a value of the design that is NaN or an infinity is written as JAXB
+/// writes it, "NaN", "INF" or "-INF" (in a wind table or a fin's PointList, whose texts Java makes
 /// itself, as Double.toString() writes it, "Infinity"), which RockSim's elements cannot hold; an
 /// export that wrote any gives one warning, RockSimExportContext::kNonFiniteNumbers. And a failed
-/// export would be an ordinary failure, which marshalToRockSim() returns (Java logs the
-/// exception, returns null, and save() then throws a BugException, "Could not export RockSim
-/// file.", which is OpenRocket's bug report dialog). QtRocket's export has no failure of its own:
-/// every design is written. An invariant broken while the design is read is still a BugError,
-/// which is not caught here.
+/// export would be an ordinary failure, which marshalToRockSim() returns (Java logs the exception,
+/// returns null, and save() then throws a BugException, "Could not export RockSim file.", which is
+/// OpenRocket's bug report dialog). QtRocket's export has no failure of its own: every design is
+/// written. An invariant broken while the design is read is still a BugError, which is not caught
+/// here.
 ///
-/// The fourth (fixed by a warning): a mass override can be set on the rocket itself too, and
-/// neither RockSim's design nor Java's export has a place for it: a design whose rocket weighs
+/// OpenRocket bug 256 (fixed by a warning): a mass override can be set on the rocket itself too,
+/// and neither RockSim's design nor Java's export has a place for it: a design whose rocket weighs
 /// more than its parts comes back with the mass of its parts. The export gives
 /// RockSimExportContext::rocketOverride(), and for an override of the rocket's mass or CG that
 /// covers its subcomponents RockSimExportContext::subcomponentOverride(), as for any other

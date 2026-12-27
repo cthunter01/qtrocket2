@@ -3,8 +3,8 @@
 sources (the family print-report; README.md, "The family print-report").
 
 The family pins what QtRocket prints: OpenRocket's design report and parts detail, but where QtRocket fixes one of
-seven defects (FIXES below; none has a bug number yet, each is named by its marker). A fix is an exact edit of a copy
-of OpenRocket's swing source at the goldens' commit (EDITS below: the text the edit replaces, which must occur
+seven OpenRocket bugs (FIXES below: 230, 232, 233, 234, 237, 238 and 254). A fix is an exact edit of a copy of
+OpenRocket's swing source at the goldens' commit (EDITS below: the text the edit replaces, which must occur
 exactly once in the file at the time the edit is made, and its replacement), behind a switch,
 printgoldens.PrintFixes.on("<switch>"), so that the generator can make OpenRocket's output (every switch off), each
 fix alone and QtRocket's (every switch on) in one run. The edit is the rule.
@@ -19,7 +19,7 @@ pins what another platform's arithmetic may decide the other way.
 Run as a script, it copies OpenRocket's DesignReport and PartsDetailVisitorStrategy into OUT_DIR as
 FixedDesignReport and FixedPartsDetailVisitorStrategy (in their own packages, info.openrocket.swing.gui.print and
 info.openrocket.swing.gui.print.visitor, so that they compile against OpenRocket's classes beside the originals),
-applies the edits, and writes OUT_DIR/fixes.txt: one line per fix, in FIXES' order, its switch, its marker, where
+applies the edits, and writes OUT_DIR/fixes.txt: one line per fix, in FIXES' order, its switch, its bug, where
 OpenRocket does it, what Java does, what QtRocket does and the rule, separated by tabs; and OUT_DIR/kept.txt: one
 line per entry of KEPT (what stays as OpenRocket has it), the case that shows it and the text, separated by a tab.
 
@@ -40,13 +40,13 @@ COPIES = [
 ON = 'printgoldens.PrintFixes.on("{}")'
 REC = "printgoldens.ReportRecorder"
 
-# Each fix: its switch, its marker (the defect has no bug number yet; the marker stays unbroken on its line, so
-# that it is found when it gets one), where OpenRocket makes the defect, what Java does, what QtRocket does and the
-# rule, stated exactly: parts M3 and M4 of Milestone 8 run 2 implement the rules in C++.
+# Each fix: its switch, the number of the OpenRocket bug it fixes, where OpenRocket makes the defect, what Java does,
+# what QtRocket does and the rule, stated exactly: parts M3 and M4 of Milestone 8 run 2 implement the rules in C++.
 FIXES = [
     {
         "id": "design-report-dropped-configuration",
-        "bug": "OpenRocket bug (to be numbered): The design report drops a configuration that has no simulation data",
+        # OpenRocket bug 230: The design report drops a configuration that has no simulation data.
+        "bug": "230",
         "source": "DesignReport.java:297-316 (writeToDocument) and :532-591 (addFlightData)",
         "java": "addFlightData() adds the configuration's heading and the flight table's cell only when the "
                 "configuration has flight data; without it the parent table's row holds the motor table's cell "
@@ -63,7 +63,8 @@ FIXES = [
     },
     {
         "id": "design-report-first-simulation-with-data",
-        "bug": "OpenRocket bug (to be numbered): The first simulation of a configuration is taken even when it has no data",
+        # OpenRocket bug 237: The first simulation of a configuration is taken even when it has no data.
+        "bug": "237",
         "source": "DesignReport.java:602-612 (findSimulation)",
         "java": "findSimulation() stops at the first simulation of the configuration and returns its simulated "
                 "data, null when that simulation has none, although a later simulation of the configuration has "
@@ -75,7 +76,9 @@ FIXES = [
     },
     {
         "id": "design-report-all-stages",
-        "bug": "OpenRocket bug (to be numbered): The design report's mass, stability, CG and CP are of the stages active in the design view",
+        # OpenRocket bug 233: The design report's mass, stability, CG and CP are of the stages active in the design
+        # view.
+        "bug": "233",
         "source": "DesignReport.java:209 (the constructor's RocketPanel) and :231-243 (writeToDocument)",
         "java": "The mass, the stability, CG, CP and the two carets are those of the RocketPanel made in the "
                 "constructor, computed for the selected configuration with the stages that were active then; "
@@ -95,7 +98,9 @@ FIXES = [
     },
     {
         "id": "design-report-figure-band",
-        "bug": "OpenRocket bug (to be numbered): A slim rocket's data lines are printed over the figure; a wide rocket pushes the text off the page",
+        # OpenRocket bug 234: A slim rocket's data lines are printed over the figure; a wide rocket pushes the text
+        # off the page.
+        "bug": "234",
         "source": "DesignReport.java:243-251 (writeToDocument) and :344-346 (paintRocketDiagram)",
         "java": "The scale is PW x 2.2 / figureWidth whatever the figure's height, and the first data line is "
                 "70 + figHeightPts + 16 points below the Graphics2D's origin, where figHeightPts is the "
@@ -116,7 +121,8 @@ FIXES = [
     },
     {
         "id": "design-report-strip-brackets",
-        "bug": "OpenRocket bug (to be numbered): stripBrackets removes every bracket of a configuration's name",
+        # OpenRocket bug 238: stripBrackets removes every bracket of a configuration's name.
+        "bug": "238",
         "source": "DesignReport.java:765-789 (stripBrackets, stripLeftBracket, stripRightBracket)",
         "java": "Every '[' and every ']' of the configuration's name is removed, wherever it is: 'Test [calm]' "
                 "is printed as 'Test calm' and '[A8-3] windy' as 'A8-3 windy'.",
@@ -128,7 +134,8 @@ FIXES = [
     },
     {
         "id": "parts-detail-stage-selection",
-        "bug": "OpenRocket bug (to be numbered): The parts detail ignores the stage selection",
+        # OpenRocket bug 232: The parts detail ignores the stage selection.
+        "bug": "232",
         "source": "PartsDetailVisitorStrategy.java:89 and :117-122 (the field stages, assigned and never read)",
         "java": "The stages ticked in the print dialog are kept in a field that nothing reads: the parts of "
                 "every stage are printed whatever is ticked.",
@@ -139,7 +146,8 @@ FIXES = [
     },
     {
         "id": "design-report-heading-with-table",
-        "bug": "OpenRocket bug (to be numbered): A configuration's heading is left alone at a page's foot",
+        # OpenRocket bug 254: A configuration's heading is left alone at a page's foot.
+        "bug": "254",
         "source": "DesignReport.java:552 (addFlightData) and :313 (writeToDocument)",
         "java": "The heading is added to the document before its table is built; iText moves a table whose "
                 "first row does not fit the page's rest to the next page and leaves the heading behind, alone "

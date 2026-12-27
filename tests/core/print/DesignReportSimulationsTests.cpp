@@ -144,9 +144,9 @@ TEST(DesignReportSimulations, PrintsTheDataOfAConfigurationsSimulation)
     EXPECT_EQ(printedApogeeOf(*loaded->document, 0), 60.5);
 }
 
-// The defect "The first simulation of a configuration is taken even when it has no data"
-// (DesignReportSimulations.h): the configuration's first simulation, "Never run", has no data,
-// and OpenRocket prints none for the configuration.
+// OpenRocket bug 237, "The first simulation of a configuration is taken even when it has no data"
+// (DesignReportSimulations.h): the configuration's first simulation, "Never run", has no data, and
+// OpenRocket prints none for the configuration.
 TEST(DesignReportSimulations, PassesASimulationWithoutDataForALaterOneWithData)
 {
     const Result<LoadedDocument> loaded = loadDesignReportDesign("report-no-data");

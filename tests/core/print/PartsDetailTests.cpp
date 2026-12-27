@@ -49,14 +49,10 @@
 // OpenRocket's (parts_detail_golden_tests.cpp); these tests say what each rule is, on the
 // family's designs and on designs made here.
 //
-// The defects, each where its rule is made (the markers stay on one line each, unbroken):
-// clang-format off
-//
-// OpenRocket bug (to be numbered): The parts detail ignores the stage selection
-// OpenRocket bug (to be numbered): The reports' labels are English constants without message keys
-// OpenRocket bug (to be numbered): Printing switches the application to the light theme and can leave it there; the parts detail's icons follow the theme
-//
-// clang-format on
+// The defects, each where its rule is made:
+// - OpenRocket bug 232: The parts detail ignores the stage selection.
+// - OpenRocket bug 235: Printing switches the application to the light theme and can leave it
+//   there; the parts detail's icons follow the theme.
 
 namespace
 {
@@ -540,8 +536,8 @@ TEST(PartsDetail, PrintsTheTitleThenAStagesLineAndItsParts)
     EXPECT_EQ(density.pointSize(), 6.0F);
 }
 
-// The defect "The parts detail ignores the stage selection": a stage that is not ticked is not
-// printed, neither its line nor its parts.
+// OpenRocket bug 232, "The parts detail ignores the stage selection": a stage that is not ticked is
+// not printed, neither its line nor its parts.
 TEST(PartsDetail, PrintsTheTickedStagesAlone)
 {
     // Three stages in a row: "Sustainer", "Booster stage" and "Booster stage".
@@ -642,8 +638,8 @@ TEST(PartsDetail, ChangesNothingOfTheDesign)
     EXPECT_TRUE(aPartsDetailChangesNothingOf(kThreeStages, true));
 }
 
-// The defect "The reports' labels are English constants without message keys": the report
-// prints the texts it is given, the labels and the two names OpenRocket translates.
+// OpenRocket's labels are English constants without message keys; here the report prints the
+// texts it is given, the labels and the two names OpenRocket translates.
 TEST(PartsDetail, PrintsTheTextsItIsGiven)
 {
     const PartsDetailTexts other   = otherTexts();

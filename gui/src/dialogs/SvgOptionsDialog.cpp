@@ -63,9 +63,9 @@ SvgOptionsDialog::SvgOptionsDialog(const UserPrompts::SvgExportOptionsRequest& r
   : QDialog(parent), m_prompts(&prompts), m_offered(offeredBy(request))
 {
     setObjectName(QStringLiteral("SvgOptionsDialog"));
-    // OpenRocket bug (to be numbered): SvgOptionsDialog's title and buttons are hard-coded
-    // English; no Escape. The title is tr() here, as the two buttons' texts in makeButtons(), and
-    // QDialog's Escape is left as it is: it closes the dialog as the close button does.
+    // OpenRocket bug 229: SvgOptionsDialog's title and buttons are hard-coded English; no Escape.
+    // The title is tr() here, as the two buttons' texts in makeButtons(), and QDialog's Escape is
+    // left as it is: it closes the dialog as the close button does.
     //: Hard-coded English in OpenRocket (SvgOptionsDialog): the dialog's title
     setWindowTitle(tr("SVG Export Options"));
     // super(owner, "SVG Export Options", true): modal.

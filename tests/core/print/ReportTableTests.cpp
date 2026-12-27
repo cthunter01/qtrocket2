@@ -1102,12 +1102,11 @@ TEST(ReportTable, LaysOutThePartsDetailsRowsAsITextDoes)
             .text   = std::string(text)};
 }
 
-// OpenRocket bug (to be numbered): Characters DejaVu Serif lacks vanish from the reports. The
-// probe's case "missing-glyph" shows iText's page: "AB tab[] end", "cell  end",
-// "composite  tab[] end" and " wraps  where" on one line. QtRocket's page keeps the characters,
-// each as wide as the font's box for a missing one (5.4 points at 9, 3.6 at 6), so the narrow
-// cell needs its second line for them; the tabs are gone as in iText's, and everything else
-// stands where iText puts it.
+// OpenRocket bug 239: Characters DejaVu Serif lacks vanish from the reports. The probe's case
+// "missing-glyph" shows iText's page: "AB tab[] end", "cell  end", "composite  tab[] end" and
+// " wraps  where" on one line. QtRocket's page keeps the characters, each as wide as the font's
+// box for a missing one (5.4 points at 9, 3.6 at 6), so the narrow cell needs its second line for
+// them; the tabs are gone as in iText's, and everything else stands where iText puts it.
 TEST(ReportTable, KeepsTheCharactersTheFontLacks)
 {
     ReportProbePage page;

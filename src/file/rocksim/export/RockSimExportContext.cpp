@@ -110,11 +110,9 @@ void RockSimExportContext::warnOfSubcomponentOverride(const RocketComponent& com
     {
         return;
     }
-    // clang-format off
-    // OpenRocket bug (to be numbered): An override that covers subcomponents is lost in the export
-    // clang-format on
-    // Fixed by the warning: the file holds the component's override and its subcomponents' own
-    // masses, as Java writes them.
+    // OpenRocket bug 218: An override that covers subcomponents is lost in the export. Fixed by the
+    // warning: the file holds the component's override and its subcomponents' own masses, as Java
+    // writes them.
     const bool massCovers =
         component.isMassOverridden() && component.isSubcomponentsOverriddenMass();
     const bool cgCovers = component.isCGOverridden() && component.isSubcomponentsOverriddenCG();

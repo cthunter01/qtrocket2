@@ -66,12 +66,9 @@ static_assert(MonteCarloReportCharts::kRasterWidth ==
     {
         bug("The Monte Carlo report has no landing body " + chart.id);
     }
-    // The comment is formatted by hand: the marker stays on one line, unbroken.
-    // clang-format off
-    // OpenRocket bug (to be numbered): The report's landing chart is not drawn to scale
-    // Java sets the axes no range. The model's homeRanges() are the results dialog's fit, and
-    // Chart::aspectRatio() asks for a painting to scale.
-    // clang-format on
+    // OpenRocket bug 240: The report's landing chart is not drawn to scale. Java sets the axes no
+    // range. The model's homeRanges() are the results dialog's fit, and Chart::aspectRatio() asks
+    // for a painting to scale.
     return std::make_shared<const LandingDispersionPlotModel>(
         LandingDispersionPlotModel::inputOf(result, &*body, entry.simulationName), unit,
         texts.landingTexts());
@@ -89,12 +86,9 @@ static_assert(MonteCarloReportCharts::kRasterWidth ==
     {
         bug("The Monte Carlo report has no flight branch " + chart.id);
     }
-    // The comment is formatted by hand: the marker stays on one line, unbroken.
-    // clang-format off
-    // OpenRocket bug (to be numbered): The Nominal line is off the report's histogram and box plot
-    // Java leaves the value axes to JFreeChart, which ranges them without the markers. The
-    // model's home ranges hold the nominal value (bug 159's rule).
-    // clang-format on
+    // OpenRocket bug 159 again: The Nominal line is off the report's histogram and box plot. Java
+    // leaves the value axes to JFreeChart, which ranges them without the markers. The model's home
+    // ranges hold the nominal value (bug 159's rule).
     return std::make_shared<const MonteCarloMetricPlotModel>(
         MonteCarloMetricPlotModel::inputOf(result, *branch, chart.metric, entry.simulationName),
         unit, texts.metricTexts());

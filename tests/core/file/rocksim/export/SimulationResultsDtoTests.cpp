@@ -1051,11 +1051,9 @@ TEST(SimulationResultsDto, TheStageBelowIsTheNearestActiveOne)
 
 // ============================================================================== the save warnings
 
-// clang-format off
-// OpenRocket bug (to be numbered): The export leaves motors out without telling (a fourth stage, a motor that never ignites)
-// clang-format on
-// RockSim has no motor that never ignites: the motor is left out of the record, as in Java, and
-// the export says so, which Java does not.
+// OpenRocket bug 216: The export leaves motors out without telling (a fourth stage, a motor that
+// never ignites). RockSim has no motor that never ignites: the motor is left out of the record, as
+// in Java, and the export says so, which Java does not.
 TEST(SimulationResultsDto, AMotorThatNeverIgnitesIsLeftOutWithAWarning)
 {
     Flight flight(2);
@@ -1167,14 +1165,12 @@ TEST(SimulationResultsDto, StagesInARowAreFiledWithoutAWarning)
                                         serialNumbersOfTubes(exported.text, "Mount 3").at(0)}));
 }
 
-// clang-format off
-// OpenRocket bug (to be numbered): A simulation's engines are filed by a stage number that counts parallel stages
-// clang-format on
-// Boosters between two stages in a row. The stage numbers count the boosters, 1, so the stage
-// below them has the number 2: Java files the boosters' engines under Stage2Engines, though
-// their mounts are parts of the top stage, Stage3Parts, and the engines of the second stage of
-// the file, Stage2Parts, under Stage1Engines. The file is Java's (decision O4); the export warns
-// of each motor, which Java does not.
+// OpenRocket bug 215: A simulation's engines are filed by a stage number that counts parallel
+// stages. Boosters between two stages in a row. The stage numbers count the boosters, 1, so the
+// stage below them has the number 2: Java files the boosters' engines under Stage2Engines, though
+// their mounts are parts of the top stage, Stage3Parts, and the engines of the second stage of the
+// file, Stage2Parts, under Stage1Engines. The file is Java's (decision O4); the export warns of
+// each motor, which Java does not.
 TEST(SimulationResultsDto, EnginesFiledByAStageNumberThatCountsBoostersGiveAWarning)
 {
     const Flight flight(2, true);

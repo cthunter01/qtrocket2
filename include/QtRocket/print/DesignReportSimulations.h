@@ -53,18 +53,13 @@ public:
     /// itself asks with its getStatus().
     [[nodiscard]] static UpdateAction updateActionOf(const Simulation& simulation) noexcept;
 
-    // The comment is formatted by hand: the marker of the OpenRocket bug stays on one line,
-    // unbroken, so that it is found when the bug gets its number.
-    // clang-format off
     /// The flight data the report prints for the flight configuration @p fcid of @p document:
     /// the simulated data of the first simulation of that configuration (Simulation::getId()),
     /// in the document's order, that has data; null when there is none.
     ///
-    /// OpenRocket bug (to be numbered): The first simulation of a configuration is taken even when it has no data
-    ///
-    /// OpenRocket's findSimulation() stops at the first simulation of the configuration and
+    /// OpenRocket bug 237: The first simulation of a configuration is taken even when it has no
+    /// data. OpenRocket's findSimulation() stops at the first simulation of the configuration and
     /// returns its data, none when that simulation has none, although a later one has.
-    // clang-format on
     [[nodiscard]] static std::shared_ptr<const FlightData> flightDataOf(
         const OpenRocketDocument& document, const FlightConfigurationId& fcid);
 };

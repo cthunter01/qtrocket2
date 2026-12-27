@@ -11,13 +11,11 @@ class MassObject;
 class RockSimExportContext;
 class RockSimXmlWriter;
 
-// The defects of OpenRocket's RockSim export that MassObjectDto fixes, by their markers until
-// they have numbers (each marker stays on one line):
-// clang-format off
-// OpenRocket bug (to be numbered): A mass object is exported without its LocationMode
-// OpenRocket bug (to be numbered): A shock cord is exported as a plain mass object
-// OpenRocket bug (to be numbered): The components inside a mass component are left out of the RockSim export without a word
-// clang-format on
+// The defects of OpenRocket's RockSim export that MassObjectDto fixes:
+// - OpenRocket bug 211: A mass object is exported without its LocationMode.
+// - OpenRocket bug 212: A shock cord is exported as a plain mass object.
+// - OpenRocket bug 255: The components inside a mass component are left out of the RockSim export
+//   without a word.
 
 /// Class that models a RockSim MassObject (OpenRocket's file/rocksim/export/MassObjectDTO): the
 /// RockSim XML element <MassObject> of a mass component or a shock cord. After the base part's
@@ -28,29 +26,28 @@ class RockSimXmlWriter;
 /// part's Xb and UseKnownCG 1 (RockSim's mass object is a point at its position; KnownMass is the
 /// base part's, the component's mass).
 ///
-/// The first defect named above this comment (fixed): Java leaves LocationMode at 0, the front
-/// of the owning part, whatever the component's axial method, while its Xb follows that method
-/// (BasePartDTO.java:134-151 sets the mode only for external, structural and recovery
-/// components): a mass object placed from the bottom or absolutely, and every one inside a tube
-/// coupler, comes back elsewhere. Here LocationMode is rockSimLocationModeToCode() of the axial
-/// method, as for the other kinds.
+/// OpenRocket bug 211 (fixed): Java leaves LocationMode at 0, the front of the owning part,
+/// whatever the component's axial method, while its Xb follows that method
+/// (BasePartDTO.java:134-151 sets the mode only for external, structural and recovery components):
+/// a mass object placed from the bottom or absolutely, and every one inside a tube coupler, comes
+/// back elsewhere. Here LocationMode is rockSimLocationModeToCode() of the axial method, as for the
+/// other kinds.
 ///
-/// The second (fixed): Java writes a shock cord as a general mass object, TypeCode 0, its Len the
-/// packed length and no material, and it comes back a mass component. Here a ShockCord gets
+/// OpenRocket bug 212 (fixed): Java writes a shock cord as a general mass object, TypeCode 0, its
+/// Len the packed length and no material, and it comes back a mass component. Here a ShockCord gets
 /// TypeCode 1, Len its cord length (getCordLength(), in mm), Material the cord material's name
 /// without RockSimCommonConstants::kMaterialPrefix, Density that material's density times
 /// kRockSimToOpenRocketLineDensity and DensityType 2, a line's, which is what the import reads a
 /// shock cord from.
 ///
-/// The third (fixed by a warning): a mass component of the design admits every internal component
-/// as a child (MassComponent::isCompatible()): a parachute, an inner tube with a motor, another
-/// mass component. RockSim's mass object holds no parts, and Java writes the mass component alone
-/// and never looks at its children (MassObjectDTO.java:33-41): neither they nor what they hold is
-/// in the file. The file is Java's; the constructor gives the export's warnings
-/// RockSimExportContext::componentLeftOut() for every component below the mass object, in
-/// pre-order (by name: what the copies of a cluster or a pod set repeat is one warning). A motor
-/// in there has the warning of its simulation too (SimulationResultsDto: its mount is not in the
-/// file).
+/// OpenRocket bug 255 (fixed by a warning): a mass component of the design admits every internal
+/// component as a child (MassComponent::isCompatible()): a parachute, an inner tube with a motor,
+/// another mass component. RockSim's mass object holds no parts, and Java writes the mass component
+/// alone and never looks at its children (MassObjectDTO.java:33-41): neither they nor what they
+/// hold is in the file. The file is Java's; the constructor gives the export's warnings
+/// RockSimExportContext::componentLeftOut() for every component below the mass object, in pre-order
+/// (by name: what the copies of a cluster or a pod set repeat is one warning). A motor in there has
+/// the warning of its simulation too (SimulationResultsDto: its mount is not in the file).
 ///
 /// A parachute and a streamer are MassObjects of the design, with parts of their own
 /// (ParachuteDto, StreamerDto): the chains test for them first.

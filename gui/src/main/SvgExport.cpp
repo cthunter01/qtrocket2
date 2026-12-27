@@ -59,8 +59,8 @@ namespace
 /// @p directory: not when it is blank (Java's fallbacks, BasicFrame.java:2062-2064 and
 /// 2071-2073), nor when a save chooser would not propose its file: the file's name holds one of
 /// the characters no chooser proposes, or the chooser's rule refuses the file.
-/// OpenRocket bug (to be numbered): The proposed SVG file name is the component's or rocket's
-/// name as it is (Java proposes it whatever it holds).
+/// OpenRocket bug 228: The proposed SVG file name is the component's or rocket's name as it is
+/// (Java proposes it whatever it holds).
 [[nodiscard]] bool isProposableName(std::string_view name, const std::filesystem::path& directory)
 {
     if (Strings::javaIsBlank(name))
@@ -199,15 +199,15 @@ void SvgExport::exportParts(MainWindow& window, const GuiServices& services,
     }
 
     // b. All eight preferences, now.
-    // OpenRocket bug (to be numbered): The SVG options are stored in two halves
+    // OpenRocket bug 226: The SVG options are stored in two halves
     // (SVGOptionPanel.storePreferences() at the dialog's OK: the part spacing and the crosshair
     // size; BasicFrame.java:2100-2106, after the file and overwrite questions: the other six).
     storeOptions(preferences, choice->options);
 
     // c. Nothing to draw: said before a file is asked for.
-    // OpenRocket bug (to be numbered): An SVG export of nothing is refused only after the file
-    // was chosen and its overwrite confirmed (BasicFrame.java:2108-2130: the exporter's
-    // IllegalStateException, caught after both questions).
+    // OpenRocket bug 227: An SVG export of nothing is refused only after the file was chosen and
+    // its overwrite confirmed (BasicFrame.java:2108-2130: the exporter's IllegalStateException,
+    // caught after both questions).
     if (SvgRocketPartsExporter::collectParts(window.document().getRocket(), choice->componentIds)
             .empty())
     {
@@ -217,8 +217,8 @@ void SvgExport::exportParts(MainWindow& window, const GuiServices& services,
 
     // d and e. "Now show file chooser". The name is that of the entry's components, never of
     // those chosen in the dialog (BasicFrame.java:2057-2075 reads the parameter).
-    // OpenRocket bug (to be numbered): The proposed SVG file name is the component's or rocket's
-    // name as it is (proposedFileName()).
+    // OpenRocket bug 228: The proposed SVG file name is the component's or rocket's name as it is
+    // (proposedFileName()).
     const QString proposed =
         proposedFileName(window.document().getRocket(), selection, source,
                          SaveFileNames::chooserDirectory(defaultDirectory(preferences)));

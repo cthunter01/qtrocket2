@@ -4,7 +4,7 @@
 // in the preferences and on the disk: Cancel of the options, nothing to draw, Cancel of the file
 // question, No at the overwrite question, a file that cannot be written and the sheet written; a
 // design that changes and a window that closes during a question. Three OpenRocket bugs are fixed
-// in the flow, each pinned here where its marker stands.
+// in the flow, 226, 227 and 228, each pinned here where a test names it.
 
 #include "QtRocket/gui/main/SvgExport.h"
 
@@ -363,11 +363,11 @@ TEST_F(SvgExportNames, AComponentThatWentIsLeftOut)
 
 TEST_F(SvgExportNames, ANameNoSaveChooserProposesGivesWayToItsFallback)
 {
-    // OpenRocket bug (to be numbered): The proposed SVG file name is the component's or rocket's
-    // name as it is (BasicFrame.java:2057-2086 proposes new File(directory, name +
-    // "-profile.svg") whatever the name holds). A name with a path separator, or with another of
-    // the characters / \ : * ? " < > | that no save chooser proposes, gives way to the fallback
-    // Java has for a blank name.
+    // OpenRocket bug 228: The proposed SVG file name is the component's or rocket's name as it is
+    // (BasicFrame.java:2057-2086 proposes new File(directory, name + "-profile.svg") whatever the
+    // name holds). A name with a path separator, or with another of the characters
+    // / \ : * ? " < > | that no save chooser proposes, gives way to the fallback Java has for a
+    // blank name.
     EXPECT_EQ(proposedName(NameSource::COMPONENTS, {"Fins"}, "Probe", "Fins 1/4"),
               "Trapezoidal Fin Set");
     EXPECT_EQ(proposedName(NameSource::COMPONENTS, {"Fins"}, "Probe", "/Fins"),
@@ -460,10 +460,10 @@ TEST_F(SvgExportTest, CancelOfTheOptionsStoresNothingAndAsksNoFile)
 
 TEST_F(SvgExportTest, TheEightOptionsAreStoredOnceTheDialogIsAcceptedWhateverTheFileQuestionGives)
 {
-    // OpenRocket bug (to be numbered): The SVG options are stored in two halves
-    // (SVGOptionPanel.java:271-277 stores the part spacing and the crosshair size at OK,
-    // BasicFrame.java:2100-2106 the other six only after the file and overwrite questions): OK,
-    // then Cancel of the file question, leaves all eight stored.
+    // OpenRocket bug 226: The SVG options are stored in two halves (SVGOptionPanel.java:271-277
+    // stores the part spacing and the crosshair size at OK, BasicFrame.java:2100-2106 the other six
+    // only after the file and overwrite questions): OK, then Cancel of the file question, leaves
+    // all eight stored.
     MainWindow& window = open();
     chooseComponents(window, {"BT1"});
     prompts().answerSaveFile(std::nullopt);
@@ -479,9 +479,9 @@ TEST_F(SvgExportTest, TheEightOptionsAreStoredOnceTheDialogIsAcceptedWhateverThe
 
 TEST_F(SvgExportTest, AnExportOfNothingIsToldBeforeAnyFileIsAskedFor)
 {
-    // OpenRocket bug (to be numbered): An SVG export of nothing is refused only after the file
-    // was chosen and its overwrite confirmed (BasicFrame.java:2108-2130: the exporter's
-    // IllegalStateException). Only an empty stage chosen: the message, and no file question.
+    // OpenRocket bug 227: An SVG export of nothing is refused only after the file was chosen and
+    // its overwrite confirmed (BasicFrame.java:2108-2130: the exporter's IllegalStateException).
+    // Only an empty stage chosen: the message, and no file question.
     MainWindow& window = open();
     preferences().setDefaultDirectory(directory().path());
     chooseComponents(window, {"Booster"});
@@ -573,8 +573,8 @@ TEST_F(SvgExportTest, TheNameProposedIsTheEntrysNeverTheDialogsChoice)
 
 TEST_F(SvgExportTest, AnUnproposableNameIsNotProposedToTheFileDialog)
 {
-    // OpenRocket bug (to be numbered): The proposed SVG file name is the component's or rocket's
-    // name as it is. A component named with a path separator: its kind is proposed.
+    // OpenRocket bug 228: The proposed SVG file name is the component's or rocket's name as it is.
+    // A component named with a path separator: its kind is proposed.
     MainWindow& window = open();
     preferences().setDefaultDirectory(directory().path());
     const std::vector<Uuid> fins = ids(window, {"Fins"});

@@ -66,30 +66,24 @@ constexpr double kR95 = 0.95;
     return std::isfinite(length) && length > 2.0F * ReportFlow::kMargin;
 }
 
-// The comment is formatted by hand: the marker stays on one line, unbroken.
-// clang-format off
 /// NUMBER_FORMAT.format(value): the pattern "0.###".
 ///
-/// OpenRocket bug (to be numbered): The report's numbers follow the JVM's locale
-/// Java's DecimalFormat takes its symbols from the default locale. util/DecimalFormat has no
-/// locale: a point in every one, whatever the C or the C++ global locale is.
-// clang-format on
+/// OpenRocket bug 208 again: The report's numbers follow the JVM's locale. Java's DecimalFormat
+/// takes its symbols from the default locale. util/DecimalFormat has no locale: a point in every
+/// one, whatever the C or the C++ global locale is.
 [[nodiscard]] std::string number(double value)
 {
     static const DecimalFormat kNumberFormat("0.###");
     return kNumberFormat.format(value);
 }
 
-// The comment is formatted by hand: the marker stays on one line, unbroken.
-// clang-format off
 /// MonteCarloReport.format(value, unit): the number and the unit's name, neither blank nor name
 /// for a unit whose name is blank (String.isBlank()).
 ///
-/// OpenRocket bug (to be numbered): Degrees are printed two ways in one report
-/// OpenRocket puts a blank before every unit's name, the degree sign too, while the report's
-/// bearings have the sign right after the number. Here the blank stands only where the unit has
-/// one (Unit::hasSpace(): not for degrees).
-// clang-format on
+/// OpenRocket bug 243: Degrees are printed two ways in one report. OpenRocket puts a blank before
+/// every unit's name, the degree sign too, while the report's bearings have the sign right after
+/// the number. Here the blank stands only where the unit has one (Unit::hasSpace(): not for
+/// degrees).
 [[nodiscard]] std::string format(double value, const Unit& unit)
 {
     std::string text = number(value);
@@ -334,15 +328,11 @@ private:
         return table;
     }
 
-    // The comment is formatted by hand: the marker stays on one line, unbroken.
-    // clang-format off
     /// The outcomes table: a row per landing body, then one per flight branch.
     ///
-    /// OpenRocket bug (to be numbered): A table without a body row is not printed
-    /// A result without a landing body and a flight branch (every trajectory failed) gives a
-    /// table of its header row alone, which iText does not print. Here it has one cell over its
-    /// 4 columns that says so.
-    // clang-format on
+    /// OpenRocket bug 242: A table without a body row is not printed. A result without a landing
+    /// body and a flight branch (every trajectory failed) gives a table of its header row alone,
+    /// which iText does not print. Here it has one cell over its 4 columns that says so.
     [[nodiscard]] ReportTable outcomesTable(const MonteCarloResult& result) const
     {
         const int                             runCount = result.getSettings().getRunCount();
@@ -459,19 +449,16 @@ private:
         }
     }
 
-    // The comment is formatted by hand: the marker stays on one line, unbroken.
-    // clang-format off
     /// MonteCarloReport.addMetricSummary(): the metrics table of @p branch, a row per metric
     /// that has a value, and those metrics in @p available.
     ///
-    /// OpenRocket bug (to be numbered): A table without a body row is not printed
-    /// A branch none of whose metrics has a value gives a table of its header row alone, which
-    /// iText does not print. Here it has one cell over its 8 columns that says so.
+    /// OpenRocket bug 242: A table without a body row is not printed. A branch none of whose
+    /// metrics has a value gives a table of its header row alone, which iText does not print. Here
+    /// it has one cell over its 8 columns that says so.
     ///
     /// Kept as OpenRocket has it: the label is the metric's name, " (", its unit's name and ")",
     /// also for the Mach number, whose unit's name is a zero width space: "Maximum Mach number
     /// ()" on the page.
-    // clang-format on
     [[nodiscard]] ReportTable metricSummary(const MonteCarloResult&        result,
                                             const MonteCarloFlightBranch&  branch,
                                             std::vector<MonteCarloMetric>& available) const
@@ -632,15 +619,12 @@ private:
     return items;
 }
 
-// The comment is formatted by hand: the marker stays on one line, unbroken.
-// clang-format off
 /// A picture of a chart's width and @p pixelHeight pixels fitted into the charts' width by
 /// @p maximumHeight points, and into the page.
 ///
-/// OpenRocket bug (to be numbered): The report's charts have a fixed size and run off small or landscape pages
+/// OpenRocket bug 241: The report's charts have a fixed size and run off small or landscape pages.
 /// Java's scaleToFit() has no more than the two maxima. Here the page's width and height between
 /// its margins bound them, the height less the drop of a chart below what is above it.
-// clang-format on
 [[nodiscard]] MonteCarloReportModel::FittedSize fittedIntoThePage(float           pixelHeight,
                                                                   float           maximumHeight,
                                                                   const PageSize& pageSize) noexcept

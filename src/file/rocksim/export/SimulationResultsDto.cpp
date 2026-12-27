@@ -229,8 +229,8 @@ void writeWindTable(RockSimXmlWriter& writer, std::string_view name, std::span<c
 }
 
 /// Gives the warning of the motor of @p motorConfiguration when Java leaves it out without a
-/// word or files it under a stage that does not hold its mount: the two defects
-/// SimulationResultsDto.h names. @p serialNumbers are those of the parts made for its mount and
+/// word or files it under a stage that does not hold its mount: OpenRocket bugs 216 and 215
+/// (SimulationResultsDto.h). @p serialNumbers are those of the parts made for its mount and
 /// @p stageNumber is the number of its mount's stage.
 void warnOfTheFiling(const MotorConfiguration& motorConfiguration, const Simulation& simulation,
                      const std::vector<int>& serialNumbers, int stageNumber,
@@ -239,10 +239,9 @@ void warnOfTheFiling(const MotorConfiguration& motorConfiguration, const Simulat
     const RocketComponent& mount = asComponent(motorConfiguration.getMount());
     const std::string      code  = EngineSetDto::engineCodeOf(*motorConfiguration.getMotor());
     const std::optional<std::string_view> element = engineElementOf(stageNumber);
-    // clang-format off
-    // OpenRocket bug (to be numbered): The export leaves motors out without telling (a fourth stage, a motor that never ignites)
-    // clang-format on
-    // Fixed by the warning: the file is Java's, and the export says which motor it lacks.
+    // OpenRocket bug 216: The export leaves motors out without telling (a fourth stage, a motor
+    // that never ignites). Fixed by the warning: the file is Java's, and the export says which
+    // motor it lacks.
     if (motorConfiguration.getIgnitionEvent() == IgnitionEvent::NEVER)
     {
         context.warnings().add(RockSimExportContext::motorLeftOut(
@@ -260,11 +259,9 @@ void warnOfTheFiling(const MotorConfiguration& motorConfiguration, const Simulat
             RockSimExportContext::motorLeftOut(code, mount.getName(), simulation.getName(),
                                                RockSimExportContext::kMotorStageBeyondThird));
     }
-    // clang-format off
-    // OpenRocket bug (to be numbered): A simulation's engines are filed by a stage number that counts parallel stages
-    // clang-format on
-    // Kept as Java files them (decision O4), with a warning: the stage numbers count the parallel
-    // stages, the file's stages are the rocket's direct ones.
+    // OpenRocket bug 215: A simulation's engines are filed by a stage number that counts parallel
+    // stages. Kept as Java files them (decision O4), with a warning: the stage numbers count the
+    // parallel stages, the file's stages are the rocket's direct ones.
     else if (directStageIndexOf(simulation.getRocket(), mount) != stageNumber)
     {
         context.warnings().add(RockSimExportContext::motorMisfiled(code, mount.getName(),

@@ -1,8 +1,8 @@
 #include "QtRocket/file/rocksim/export/StreamerDto.h"
 
 // The streamer of the RockSim export, rule by rule (OpenRocket's StreamerDTO.java:45-52), with
-// QtRocket's fix of the defect StreamerDto.h names: Len is the strip's length. OpenRocket's JUnit
-// tests pin none of this: the expectations are the Java source's.
+// QtRocket's fix of OpenRocket bug 217: Len is the strip's length. OpenRocket's JUnit tests pin
+// none of this: the expectations are the Java source's.
 
 #include <memory>
 #include <string>

@@ -60,9 +60,6 @@ struct MonteCarloReportSeriesStyle
     [[nodiscard]] bool operator==(const MonteCarloReportSeriesStyle&) const = default;
 };
 
-// The comment is formatted by hand: the markers of the OpenRocket bugs stay on one line each,
-// unbroken, so that they are found when the bugs get their numbers.
-// clang-format off
 /// The charts of the Monte Carlo report: what OpenRocket's MonteCarloReportCharts (swing
 /// gui/print/MonteCarloReportCharts.java) makes as JFreeChart charts, as descriptions without
 /// Qt. The GUI paints each into the place MonteCarloReportModel gives it, its CHART item.
@@ -90,21 +87,20 @@ struct MonteCarloReportSeriesStyle
 /// under the data (both axes' in the landing chart and the histogram, the value axis' alone in
 /// the box plot), the markers over it.
 ///
-/// OpenRocket bug (to be numbered): The report's landing chart is not drawn to scale
-/// OpenRocket sets the landing chart's axes no range: JFreeChart ranges each for itself and both
-/// fill the plot, so that a metre east and a metre north have different lengths on the page, a
-/// round landing pattern is printed flat, and the launch pad sits on the plot's edge when every
-/// landing lies on one side of it. Here the ranges are the results dialog's
-/// (LandingDispersionPlotModel::homeRanges(): every point and the pad with 15 % to spare, 10 m at
-/// least), and the chart is painted with aspectRatio() 1: the painter widens one of the two for
-/// the plot area it has (LandingDispersionPlotModel::fittedRanges() of the area's width over its
-/// height), so that a metre is as long on both axes.
+/// OpenRocket bug 240: The report's landing chart is not drawn to scale. OpenRocket sets the
+/// landing chart's axes no range: JFreeChart ranges each for itself and both fill the plot, so that
+/// a metre east and a metre north have different lengths on the page, a round landing pattern is
+/// printed flat, and the launch pad sits on the plot's edge when every landing lies on one side of
+/// it. Here the ranges are the results dialog's (LandingDispersionPlotModel::homeRanges(): every
+/// point and the pad with 15 % to spare, 10 m at least), and the chart is painted with
+/// aspectRatio() 1: the painter widens one of the two for the plot area it has
+/// (LandingDispersionPlotModel::fittedRanges() of the area's width over its height), so that a
+/// metre is as long on both axes.
 ///
-/// OpenRocket bug (to be numbered): The Nominal line is off the report's histogram and box plot
-/// OpenRocket bug 159 on paper: JFreeChart leaves the markers out of an axis' automatic range, so
-/// that a nominal value outside the runs' values is in the legend and not on the chart. Here the
-/// value axes hold the nominal value (MonteCarloMetricPlotModel's home ranges, its class comment
-/// has the rule).
+/// OpenRocket bug 159 again: The Nominal line is off the report's histogram and box plot.
+/// JFreeChart leaves the markers out of an axis' automatic range, so that a nominal value outside
+/// the runs' values is in the legend and not on the chart. Here the value axes hold the nominal
+/// value (MonteCarloMetricPlotModel's home ranges, its class comment has the rule).
 ///
 /// Kept as OpenRocket has it: the box plot of a metric that has one value in every run has a
 /// value axis 1e-8 wide (JFreeChart's smallest automatic range), on which every tick has the same
@@ -116,7 +112,6 @@ struct MonteCarloReportSeriesStyle
 /// vectors. And a metric whose values overflow (MonteCarloMetricPlotModel::hasChart() false:
 /// beyond about 1e305, which no flight gives) has the placeholder's title and no data, where
 /// OpenRocket fails to print the report.
-// clang-format on
 class MonteCarloReportCharts
 {
 public:

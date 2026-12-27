@@ -240,8 +240,9 @@ TEST(DesignReportFigure, AnEmptyDesignsFigureIsNotDrawn)
     EXPECT_EQ(figure.lineBaseline(0), 159.0F);
 }
 
-// The defect "An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero figure
-// width" (DesignReportFigure.h): a subject without a width has the scale 0 and finite numbers.
+// OpenRocket bug 236, "An empty design prints 'Stability: 0 cal / NaN %' and divides by a zero
+// figure width" (DesignReportFigure.h): a subject without a width has the scale 0 and finite
+// numbers.
 TEST(DesignReportFigure, ASubjectWithoutAWidthHasNoScale)
 {
     constexpr double kInfinity = std::numeric_limits<double>::infinity();
