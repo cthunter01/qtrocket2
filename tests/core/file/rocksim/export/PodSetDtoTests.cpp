@@ -582,24 +582,54 @@ TEST(PodSetDto, ThePodsAngleIsAddedToTheAnglesBelowIt)
     EXPECT_EQ(lug.getAngleOffset(), 0.5);
 }
 
-// Kept as OpenRocket has it: a launch lug clamps its angle to [-pi, pi], so the default lug, at
-// pi, stays at pi on every pod with an angle above 0, where the sum is a place across the pod's
-// tube; on a pod with an angle below 0 it is where it should be. A fin set at pi is reduced.
-TEST(PodSetDto, ALugsAngleBeyondHalfATurnIsClampedAsInOpenRocket)
+// OpenRocket bug 260 (fixed): a lug's angle and its pod's that add up to more than half a turn are
+// reduced to the same angle within it, as a fin set's are. OpenRocket's launch lug clamps the sum
+// to [-pi, pi]: the default lug, at pi, stays at pi on every pod with an angle above 0, and a lug
+// at -pi at -pi on every pod with an angle below 0. Within half a turn the sum is written as it is.
+TEST(PodSetDto, ALugsAngleBeyondHalfATurnIsTheSameAngleWithinIt)
 {
     const TubeWithAPod design;
-    const auto&        lug = rktAddNamed<QtRocket::LaunchLug>(*design.podTube, "Lug");
+    auto&              lug = rktAddNamed<QtRocket::LaunchLug>(*design.podTube, "Lug");
     EXPECT_EQ(lug.getAngleOffset(), std::numbers::pi);
     auto& fins = rktAddNamed<QtRocket::TrapezoidFinSet>(*design.podTube, "Fins");
     fins.setBaseRotation(3.0);
     design.pod->setAngleOffset(0.5);
-    EXPECT_EQ(rktElementText(rktPartNamed(design.podText(), "Lug"), "RadialAngle"),
-              "3.141592653589793");
+    EXPECT_NEAR(rktElementNumber(rktPartNamed(design.podText(), "Lug"), "RadialAngle"),
+                0.5 - std::numbers::pi, 0.0001);
     EXPECT_NEAR(rktElementNumber(rktPartNamed(design.podText(), "Fins"), "RadialAngle"),
                 3.5 - (2 * std::numbers::pi), 0.0001);
     design.pod->setAngleOffset(-0.5);
     EXPECT_NEAR(rktElementNumber(rktPartNamed(design.podText(), "Lug"), "RadialAngle"),
                 std::numbers::pi - 0.5, 0.0001);
+    lug.setAngleOffset(-std::numbers::pi);
+    EXPECT_NEAR(rktElementNumber(rktPartNamed(design.podText(), "Lug"), "RadialAngle"),
+                std::numbers::pi - 0.5, 0.0001);
+}
+
+/// The angles <RadialAngle> of the launch lugs of the export @p xml, in their order.
+[[nodiscard]] std::vector<std::string> lugAnglesOf(std::string_view xml)
+{
+    std::vector<std::string> angles;
+    for (const std::string& lug : rktElementsNamed(xml, "LaunchLug"))
+    {
+        angles.push_back(rktElementText(lug, "RadialAngle").value_or(""));
+    }
+    return angles;
+}
+
+// OpenRocket bug 260 (fixed) in a set of four pods, at 0, 1/4, 1/2 and 3/4 of a turn, whose lugs
+// are the default ones, at half a turn: the lugs are written a quarter of a turn apart, the
+// sums beyond half a turn as the same angles within it, and half a turn itself as it is.
+TEST(PodSetDto, TheLugsOfFourPodsAreAQuarterOfATurnApart)
+{
+    const TubeWithAPod design;
+    design.pod->setInstanceCount(4);
+    rktAddNamed<QtRocket::LaunchLug>(*design.podTube, "Lug");
+    const RktExport exported = rktExportOf(*design.document);
+    ASSERT_EQ(exported.error, "");
+    EXPECT_EQ(lugAnglesOf(exported.text),
+              (std::vector<std::string>{"3.141592653589793", "-1.5707963267948966", "0.0",
+                                        "1.5707963267948966"}));
 }
 
 // A component assembly below a pod takes the pod's angle itself, and what is below that assembly

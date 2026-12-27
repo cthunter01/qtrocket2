@@ -15,6 +15,7 @@
 #include "QtRocket/file/rocksim/export/TransitionDto.h"
 #include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/ComponentAssembly.h"
+#include "QtRocket/rocket/LaunchLug.h"
 #include "QtRocket/rocket/NoseCone.h"
 #include "QtRocket/rocket/PodSet.h"
 #include "QtRocket/rocket/RocketComponent.h"
@@ -22,6 +23,7 @@
 #include "QtRocket/rocket/position/AnglePositionable.h"
 #include "QtRocket/rocket/position/AxialMethod.h"
 #include "QtRocket/rocket/position/RadiusMethod.h"
+#include "QtRocket/util/MathUtil.h"
 
 namespace QtRocket
 {
@@ -39,9 +41,16 @@ void addAngleOffsetToChildren(RocketComponent& component, double angleOffset)
         RocketComponent& child = component.getChild(i);
         if (auto* const anglePositionable = dynamic_cast<AnglePositionable*>(&child))
         {
-            // Kept as OpenRocket has it: a launch lug clamps the sum to [-pi, pi] (see the class
-            // comment).
-            anglePositionable->setAngleOffset(anglePositionable->getAngleOffset() + angleOffset);
+            double angle = anglePositionable->getAngleOffset() + angleOffset;
+            if (dynamic_cast<const LaunchLug*>(&child) != nullptr)
+            {
+                // OpenRocket bug 260: A launch lug whose angle and its pod's exceed half a turn is
+                // exported at half a turn. Fixed: the same angle within half a turn, as a fin set
+                // reduces the sum itself; Java gives the lug the sum, which it clamps to
+                // [-pi, pi].
+                angle = MathUtil::reducePi(angle);
+            }
+            anglePositionable->setAngleOffset(angle);
         }
         // No need to add an offset to the children of a component assembly. When the component
         // assembly is converted to a PodSetDto, its angle offset will be applied to the children

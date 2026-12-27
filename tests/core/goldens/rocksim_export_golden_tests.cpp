@@ -82,8 +82,8 @@ struct ExpectedToolFix
     std::string_view title;
 };
 
-/// The six fixes in the manifest's order.
-constexpr std::array<ExpectedToolFix, 6> kToolFixes{{
+/// The nine fixes in the manifest's order.
+constexpr std::array<ExpectedToolFix, 9> kToolFixes{{
     {.id    = "stage-cg",
      .bug   = "183",
      .title = "The computed CG is written as Stage3CG, which the import takes as a stage override"},
@@ -101,6 +101,18 @@ constexpr std::array<ExpectedToolFix, 6> kToolFixes{{
     {.id    = "forbidden-characters",
      .bug   = "214",
      .title = "A character XML 1.0 forbids in a name makes an export no reader opens"},
+    {.id    = "cluster-radial-place",
+     .bug   = "258",
+     .title = "A cluster in a pod or a booster is exported with the pod's distance from the axis "
+              "counted twice"},
+    {.id    = "cluster-coupler-place",
+     .bug   = "259",
+     .title = "The parts in a tube coupler of a clustered tube are exported at a wrong place along "
+              "the rocket"},
+    {.id    = "launch-lug-angle",
+     .bug   = "260",
+     .title = "A launch lug whose angle and its pod's exceed half a turn is exported at half a "
+              "turn"},
 }};
 
 /// The manifest, or an empty one after reporting why it cannot be read.
@@ -374,8 +386,8 @@ TEST(RockSimExportGoldenTables, EveryTableHoldsItsExportsWithoutAFinalLineFeed)
     return problems;
 }
 
-// The six fixes by their switch and their OpenRocket bug, its number and its title.
-TEST(RockSimExportGoldenTables, TheToolFixesAreTheSixByIdAndBug)
+// The nine fixes by their switch and their OpenRocket bug, its number and its title.
+TEST(RockSimExportGoldenTables, TheToolFixesAreTheNineByIdAndBug)
 {
     EXPECT_EQ(toolFixProblems(rktManifestOrFail()), std::vector<std::string>{});
 }
@@ -474,6 +486,19 @@ TEST(RockSimExportGoldenTables, TheSyntheticDesignsShowTheOtherFixes)
     EXPECT_TRUE(fixChangesDesign("shock-cord", "example-a-simple-model-rocket"));
     EXPECT_TRUE(fixChangesDesign("streamer-length", "synthetic-attachments"));
     EXPECT_TRUE(fixChangesDesign("streamer-length", "synthetic-simulations"));
+}
+
+// The three fixes of places (bugs 258 to 260) change the synthetic designs that hold a cluster and
+// a launch lug on turned boosters and a coupler with contents in a cluster, and none of the sixteen
+// examples: a cluster on the rocket's axis, for one, is written as OpenRocket writes it.
+TEST(RockSimExportGoldenTables, TheFixesOfPlacesChangeNoExample)
+{
+    EXPECT_EQ(changesOfFix("cluster-radial-place"),
+              std::vector<std::string>{"synthetic-pods-and-boosters/export.rkt"});
+    EXPECT_EQ(changesOfFix("cluster-coupler-place"),
+              std::vector<std::string>{"synthetic-attachments/export.rkt"});
+    EXPECT_EQ(changesOfFix("launch-lug-angle"),
+              std::vector<std::string>{"synthetic-pods-and-boosters/export.rkt"});
 }
 
 // hand-made.rkt is OpenRocket's own text, byte for byte; texts.rkt is OpenRocket's without the
@@ -1776,17 +1801,13 @@ void addPlaces(const QtRocket::RocketComponent& component, PlacesByName& places)
 }
 
 /// The components of the design @p input that do not come back at their places, as
-/// placeDifferences() words them, by their causes. The export writes OpenRocket's numbers for all
-/// of them.
+/// placeDifferences() words them, by their causes. The places the export writes are right.
 /// - Not in the file, or fewer than the design has, each with a save warning: a rail button,
 ///   whatever is inside a mass component, a launch lug's second instance.
 /// - Read by the import, as by OpenRocket's, from what the file holds: a launch lug as 2 mm wider
 ///   than its inside, so that its axis moves out; a canted fin set without its cant; the packed
 ///   size of a parachute (approximated) and of a shock cord (a hundredth of the cord), whose
 ///   fronts move when they are placed from the bottom.
-/// - Written at a wrong place, kept as OpenRocket writes them: the mass inside a tube coupler of
-///   a clustered inner tube (TubeCouplerDto), a cluster in a booster (InnerBodyTubeDto) and a
-///   launch lug in a booster at more than half a turn (PodSetDto).
 [[nodiscard]] std::vector<std::string> pinnedPlaceDifferences(std::string_view input)
 {
     if (input == "example-chute-release" || input == "example-dual-parachute-deployment" ||
@@ -1818,17 +1839,12 @@ void addPlaces(const QtRocket::RocketComponent& component, PlacesByName& places)
             "Boxed parachute: not in the file",
             "Boxed tube: not in the file",
             "Lug: up to 0.70 mm off",
-            "Mass in the cluster coupler: up to 480.00 mm off",
             "Nose parachute: up to 18.75 mm off",
             "Rail buttons: not in the file",
             "Shock cord of 1.25 m: up to 17.50 mm off",
             "Trapezoidal fins, tab & cant: up to 1.40 mm off",
             "Two lugs: 1 places where 2 are expected",
         };
-    }
-    if (input == "synthetic-pods-and-boosters")
-    {
-        return {"Booster cluster: up to 32.88 mm off", "Booster lug: up to 24.75 mm off"};
     }
     return {};
 }

@@ -29,6 +29,7 @@
 #include "QtRocket/rocket/Streamer.h"
 #include "QtRocket/rocket/Transition.h"
 #include "QtRocket/rocket/TubeCoupler.h"
+#include "QtRocket/rocket/position/AxialMethod.h"
 #include "QtRocket/util/Coordinate.h"
 
 namespace QtRocket
@@ -37,17 +38,42 @@ namespace QtRocket
 namespace
 {
 
+/// Places what the tube couplers at and below @p component hold absolutely, as
+/// TubeCouplerDto::attachTo() does when it moves it out of them: from the tip of the nose, while
+/// @p component is still in the rocket (OpenRocket bug 259, handleCluster()).
+void placeCouplerChildrenAbsolutely(RocketComponent& component)
+{
+    const bool isCoupler = dynamic_cast<const TubeCoupler*>(&component) != nullptr;
+    // Placing a component leaves the list of the children as it is.
+    for (std::size_t i = 0; i < component.getChildCount(); ++i)
+    {
+        RocketComponent& child = component.getChild(i);
+        if (isCoupler)
+        {
+            child.setAxialMethod(AxialMethod::ABSOLUTE);
+        }
+        placeCouplerChildrenAbsolutely(child);
+    }
+}
+
 /// Handle the inner tube as a cluster (Java: handleCluster()). This amounts to splitting it up so
 /// that each motor mount in the cluster is created individually to support RockSim's view of
 /// clusters: for each tube of the cluster @p it a tube of its own, whose part is attached to
 /// @p p, the collection (the parent's attached parts really) to which all cluster tubes are
 /// added.
-void handleCluster(const InnerTube& it, AttachableParts& p, RockSimExportContext& context)
+void handleCluster(InnerTube& it, AttachableParts& p, RockSimExportContext& context)
 {
-    // Kept as OpenRocket has it: these are places in the rocket's frame, which the copies take as
-    // places from the axis of the part that holds the cluster. They are the same only on the
-    // rocket's axis (see the class comment).
-    const std::vector<Coordinate> coords = it.getComponentLocations();
+    // OpenRocket bug 258: A cluster in a pod or a booster is exported with the pod's distance from
+    // the axis counted twice. Fixed: the places of the tubes from the axis of the part that holds
+    // the cluster, which the copies' radial position and direction are. Java takes
+    // getComponentLocations(), the places in the rocket's frame.
+    const std::vector<Coordinate> coords = it.getInstanceOffsets();
+
+    // OpenRocket bug 259: The parts in a tube coupler of a clustered tube are exported at a wrong
+    // place along the rocket. Fixed: they get their absolute places here, while the cluster is in
+    // the rocket. In the copies below, which are in no tree, TubeCouplerDto finds them placed so
+    // and changes nothing; Java computes the places there, from the front of the copy.
+    placeCouplerChildrenAbsolutely(it);
 
     for (std::size_t x = 0; x < coords.size(); ++x)
     {

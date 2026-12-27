@@ -3,7 +3,7 @@
 // The RockSim export goldens: OpenRocket's RockSim export (File > Export as > RockSim; core
 // file/rocksim/export, RockSimSaver and its data transfer objects marshalled by JAXB) of the 16
 // example designs, of four synthetic designs and of two trees of the data transfer objects made
-// by hand, with QtRocket's six fixes applied, which tools/openrocket-interchange (family
+// by hand, with QtRocket's nine fixes applied, which tools/openrocket-interchange (family
 // rocksim-export) writes into tests/data/goldens/interchange/rocksim-export/ (its README.md says
 // how they are made and what they hold). Test-only, Qt-free: QtRocket_test_support.
 //

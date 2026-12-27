@@ -25,12 +25,12 @@ class TubeCoupler;
 /// (TubeCoupler::isCompatible()), and a child of another kind would be left out with the warning
 /// RockSimExportContext::componentLeftOut().
 ///
-/// Kept as OpenRocket has it: inside a clustered inner tube the place of a coupler's children is
-/// wrong. Each tube of a cluster is exported from a copy that is in no tree (InnerBodyTubeDto), so
-/// the absolute place of a coupler's child there is measured from the front of that copy of the
-/// inner tube, and it is written all the same with the location mode of a place from the tip of
-/// the nose: the child comes back too far forward by the tube's distance from the tip. No warning
-/// is given: every number is one Java writes too, and no part is lost.
+/// OpenRocket bug 259 (fixed): The parts in a tube coupler of a clustered tube are exported at a
+/// wrong place along the rocket. Each tube of a cluster is exported from a copy that is in no tree,
+/// where Java's setAxialMethod() (:68) measures the absolute place from the front of that copy: the
+/// child came back too far forward by the tube's distance from the tip. InnerBodyTubeDto places
+/// the children absolutely before it makes the copies, so that here they have the place from the
+/// tip of the nose already.
 ///
 /// Differences from Java:
 /// - attachTo() stands for Java's constructor TubeCouplerDTO(TubeCoupler, AttachableParts,

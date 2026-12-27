@@ -428,7 +428,7 @@ final class RockSimSyntheticDesigns {
 		clusterCoupler.setLength(0.04);
 		place(clusterCoupler, AxialMethod.TOP, 0.03);
 		clusterCoupler.setName("Cluster coupler");
-		// The export moves it out of the coupler, to a place from the front of the cluster's tube.
+		// The export moves it out of the coupler, to a place from the tip of the nose.
 		MassComponent couplerMass = new MassComponent(0.01, 0.004, 0.003);
 		clusterCoupler.addChild(couplerMass);
 		place(couplerMass, AxialMethod.TOP, 0.01);

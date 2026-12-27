@@ -95,6 +95,41 @@ FIXES = [
         "qtrocket": "Those characters are removed (here from the marshalled text, where JAXB wrote them raw; "
                     "QtRocket's writer drops them from each text and counts them for a save warning).",
     },
+    {
+        "id": "cluster-radial-place",
+        "bug": "258",
+        "title": "A cluster in a pod or a booster is exported with the pod's distance from the axis counted twice",
+        "source": "InnerBodyTubeDTO.java:123-140 (handleCluster)",
+        "java": "Each tube of a cluster gets its RadialLoc and RadialAngle from getComponentLocations(), its place in "
+                "the rocket's frame, while the file's reader takes them from the axis of the part that holds the "
+                "tube: in a pod, a booster or an inner tube off its parent's axis that part's distance is counted "
+                "twice.",
+        "qtrocket": "The places are getInstanceOffsets(), from the axis of the part that holds the cluster, as a "
+                    "single inner tube's getRadialPosition() and getRadialDirection() are.",
+    },
+    {
+        "id": "cluster-coupler-place",
+        "bug": "259",
+        "title": "The parts in a tube coupler of a clustered tube are exported at a wrong place along the rocket",
+        "source": "TubeCouplerDTO.java:67-68 with InnerBodyTubeDTO.java:123-140 (handleCluster)",
+        "java": "Each tube of a cluster is exported from a copy that is in no tree, and there "
+                "setAxialMethod(AxialMethod.ABSOLUTE) of a tube coupler's child measures its place from the front of "
+                "that copy, which the file says is from the tip of the nose: the child comes back too far forward by "
+                "the clustered tube's distance from the tip.",
+        "qtrocket": "The children of every tube coupler below the cluster are placed absolutely before the cluster is "
+                    "split, while it is in the rocket; the copies keep those places.",
+    },
+    {
+        "id": "launch-lug-angle",
+        "bug": "260",
+        "title": "A launch lug whose angle and its pod's exceed half a turn is exported at half a turn",
+        "source": "PodSetDTO.java:129-141 (addAngleOffsetToChildren) with LaunchLug.java:106-118",
+        "java": "The pod's angle is added to a launch lug's with setAngleOffset(), which clamps the sum to [-pi, pi]: "
+                "a sum beyond half a turn, as of the default lug (at pi) on every pod with an angle above 0, is "
+                "written as pi or -pi.",
+        "qtrocket": "The sum is reduced to the same angle within half a turn (MathUtil.reducePi()), as fin sets and "
+                    "tube fin sets reduce theirs.",
+    },
 ]
 
 SAVER_EDITS = [
@@ -189,7 +224,52 @@ STREAMER_EDITS = [
      "        setWidth(theORStreamer.getStripWidth() * RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_LENGTH);\n"),
 ]
 
-EDITS = SAVER_EDITS + MASS_OBJECT_EDITS + STREAMER_EDITS
+CLUSTER_EDITS = [
+    # cluster-radial-place and cluster-coupler-place: the places of the tubes and of what their couplers hold.
+    ("InnerBodyTubeDTO.java",
+     "\t\tCoordinateIF[] coords = it.getComponentLocations();\n",
+     "\t\t// QtRocket's fix of OpenRocket bug 258 (cluster-radial-place): the places from the axis of the part that\n"
+     "\t\t// holds the cluster, which the copies' radial position and direction are.\n"
+     "\t\tCoordinateIF[] coords = " + ON.format("cluster-radial-place") + "\n"
+     "\t\t\t\t? it.getInstanceOffsets() : it.getComponentLocations();\n"
+     "\t\tif (" + ON.format("cluster-coupler-place") + ") {\n"
+     "\t\t\tplaceCouplerChildrenAbsolutely(it);\n"
+     "\t\t}\n"),
+    ("InnerBodyTubeDTO.java",
+     "\t@Override\n"
+     "\tpublic void addAttachedPart(BasePartDTO part) {\n",
+     "\t/**\n"
+     "\t * QtRocket's fix of OpenRocket bug 259 (cluster-coupler-place): places what the tube couplers below the\n"
+     "\t * component hold absolutely, as TubeCouplerDTO does, while the component is still in the rocket.\n"
+     "\t */\n"
+     "\tprivate static void placeCouplerChildrenAbsolutely(RocketComponent component) {\n"
+     "\t\tfor (RocketComponent child : component.getChildren()) {\n"
+     "\t\t\tif (component instanceof TubeCoupler) {\n"
+     "\t\t\t\tchild.setAxialMethod(info.openrocket.core.rocketcomponent.position.AxialMethod.ABSOLUTE);\n"
+     "\t\t\t}\n"
+     "\t\t\tplaceCouplerChildrenAbsolutely(child);\n"
+     "\t\t}\n"
+     "\t}\n"
+     "\n"
+     "\t@Override\n"
+     "\tpublic void addAttachedPart(BasePartDTO part) {\n"),
+]
+
+POD_EDITS = [
+    # launch-lug-angle: a launch lug clamps what it is given.
+    ("PodSetDTO.java",
+     "                anglePositionable.setAngleOffset(anglePositionable.getAngleOffset() + angleOffset);\n",
+     "                double childAngle = anglePositionable.getAngleOffset() + angleOffset;\n"
+     "                if (" + ON.format("launch-lug-angle") + "\n"
+     "                        && child instanceof info.openrocket.core.rocketcomponent.LaunchLug) {\n"
+     "                    // QtRocket's fix of OpenRocket bug 260 (launch-lug-angle): the same angle within half a\n"
+     "                    // turn, which the lug does not clamp.\n"
+     "                    childAngle = info.openrocket.core.util.MathUtil.reducePi(childAngle);\n"
+     "                }\n"
+     "                anglePositionable.setAngleOffset(childAngle);\n"),
+]
+
+EDITS = SAVER_EDITS + MASS_OBJECT_EDITS + STREAMER_EDITS + CLUSTER_EDITS + POD_EDITS
 
 
 def copy_sources(openrocket):

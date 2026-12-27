@@ -6,7 +6,7 @@
  "description": "one stage: a bulkhead, a mass component and a parachute in the nose cone; a freeform fin set, an inner tube and a centering ring on a transition; in a body tube a motor mount with an engine block and a ring, a cluster of three with an engine block and a tube coupler that holds a mass component, the tube couplers of RockSimDocumentDTOTest.makeTubeCouplerRocket() with their children, a ring, a bulkhead, an engine block, launch lugs of one and of two instances, a rail button, a parachute with a line material of RockSim's prefix, a streamer, a shock cord, mass components at each axial method and one that holds a parachute and an inner tube with a mass component, and trapezoidal (tab, cant), elliptical, freeform and tube fin sets; a second body tube whose mass override covers its subcomponents",
  "source": "design.ork",
  "exports": [
-  {"file":"export.rkt","description":null,"size":84423,"sha256":"af4169b26181f376495e9a07c16607178cefda1dab1a2ef4ad44a16eb741b8af","openRocket":{"size":84366,"sha256":"5296fef147ff0819759850ea5f3190c62ca2696256a2db46b0f1850735e8266f"}}
+  {"file":"export.rkt","description":null,"size":84429,"sha256":"c484d7caf34b661bf7eac890c3aa8f7ec15367f26b02a3e13b3cec7c1945c4dc","openRocket":{"size":84366,"sha256":"5296fef147ff0819759850ea5f3190c62ca2696256a2db46b0f1850735e8266f"}}
  ],
  "reimports": [
   {"file":"export.rkt","loads":true,"error":null,"warnings":[]}

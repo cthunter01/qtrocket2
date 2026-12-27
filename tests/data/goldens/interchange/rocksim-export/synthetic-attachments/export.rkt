@@ -460,9 +460,9 @@
                                     <Density>0.0</Density>
                                     <Material></Material>
                                     <Name>Mass in the cluster coupler</Name>
-                                    <KnownCG>40.0</KnownCG>
+                                    <KnownCG>520.0</KnownCG>
                                     <UseKnownCG>1</UseKnownCG>
-                                    <Xb>40.0</Xb>
+                                    <Xb>520.0</Xb>
                                     <CalcMass>0.0</CalcMass>
                                     <CalcCG>0.0</CalcCG>
                                     <DensityType>0</DensityType>
@@ -565,9 +565,9 @@
                                     <Density>0.0</Density>
                                     <Material></Material>
                                     <Name>Mass in the cluster coupler</Name>
-                                    <KnownCG>40.0</KnownCG>
+                                    <KnownCG>520.0</KnownCG>
                                     <UseKnownCG>1</UseKnownCG>
-                                    <Xb>40.0</Xb>
+                                    <Xb>520.0</Xb>
                                     <CalcMass>0.0</CalcMass>
                                     <CalcCG>0.0</CalcCG>
                                     <DensityType>0</DensityType>
@@ -670,9 +670,9 @@
                                     <Density>0.0</Density>
                                     <Material></Material>
                                     <Name>Mass in the cluster coupler</Name>
-                                    <KnownCG>40.0</KnownCG>
+                                    <KnownCG>520.0</KnownCG>
                                     <UseKnownCG>1</UseKnownCG>
-                                    <Xb>40.0</Xb>
+                                    <Xb>520.0</Xb>
                                     <CalcMass>0.0</CalcMass>
                                     <CalcCG>0.0</CalcCG>
                                     <DensityType>0</DensityType>

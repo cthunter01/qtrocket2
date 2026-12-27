@@ -28,7 +28,7 @@ class RocketComponent;
 /// :123-140): RockSim represents each cluster member as a separate tube. The part made for the
 /// cluster itself takes its serial number and is dropped: it is not attached, not registered as a
 /// motor mount, and its children are not converted. For each of the cluster's
-/// getComponentLocations(), in their order, one tube is made as a component of its own
+/// getInstanceOffsets(), in their order, one tube is made as a component of its own
 /// (InnerTube::makeIndividualClusterComponent(), named "<name> #<n>", n from 1), said to stand
 /// for the cluster (RockSimExportContext::registerSplitComponentTree(): its serial number, and
 /// those of the recovery devices inside it, are filed under the cluster's components), and its
@@ -37,17 +37,22 @@ class RocketComponent;
 /// is BasePartDto's for a part without a parent, and it lives no longer than the making of its
 /// part, which holds no component.
 ///
-/// Kept as OpenRocket has it, two places of a cluster that the file gets wrong (both without a
-/// warning: every number is one Java writes too):
-/// - A cluster off the rocket's axis, in a tube of a pod or a booster or in an inner tube off the
-///   axis of its body tube. getComponentLocations() are places in the rocket's frame, and
-///   makeIndividualClusterComponent() makes the copy's radial position and direction of them,
-///   while RadialLoc and RadialAngle are read, by RockSim as by the import, from the axis of the
-///   part that holds the tube. The distance of that part from the rocket's axis is counted twice:
-///   two tubes 6 mm to either side of the axis of a booster at 60 mm are written at 54 and 66 mm
-///   from the booster's axis. (On the rocket's axis the two frames are one. A getInstanceOffsets()
-///   in the place of getComponentLocations() would give the places from the part's axis.)
-/// - The parts inside a tube coupler of a cluster, which have an absolute place: TubeCouplerDto.
+/// Two defects of OpenRocket's in the places of a cluster, fixed:
+/// - OpenRocket bug 258: A cluster in a pod or a booster is exported with the pod's distance from
+///   the axis counted twice. The import reads RadialLoc and RadialAngle from the axis of the part
+///   that holds the tube, in that part's own frame, as a single inner tube's are written, and
+///   makeIndividualClusterComponent() makes them of the place it is given. That is one of
+///   getInstanceOffsets(), which are from that axis; Java (InnerBodyTubeDTO.java:130) gives it one
+///   of getComponentLocations(), the places in the rocket's frame. Of two tubes 6 mm to either side
+///   of the axis of a booster at 60 mm Java writes 54 and 66 mm, QtRocket 6 mm each. The same goes
+///   for a cluster in an inner tube off its body tube's axis, and in a tube of another cluster. On
+///   the rocket's axis the two are the same places. (RockSim's own files have a RadialLoc from the
+///   axis of the pod too; none at hand shows its RadialAngle of an inner tube in a turned pod.)
+/// - OpenRocket bug 259: The parts in a tube coupler of a clustered tube are exported at a wrong
+///   place along the rocket. TubeCouplerDto places them absolutely (TubeCouplerDTO.java:68), which
+///   in a copy that is in no tree is from the copy's front. So the children of every tube coupler
+///   below the cluster are placed absolutely before the copies are made, while the cluster is in
+///   the rocket: the copies keep those places, and TubeCouplerDto changes nothing in them.
 ///
 /// Whoever converts the children of a component attaches an inner tube with attachTo(), which
 /// makes the part and attaches it only when the tube is no cluster (Java: "Only add the inner
@@ -57,9 +62,9 @@ class RocketComponent;
 /// - Java's constructor of a cluster ends with parent.removeAttachedPart(this), which removes
 ///   nothing, as no caller has attached the cluster's part yet; here the part of a cluster is
 ///   never handed over, and AttachableParts has no removeAttachedPart().
-/// - The components are changed (a tube coupler in the tube places its children absolutely):
-///   the constructor takes the tube without const, as the export works on its own copy of the
-///   rocket (RockSimSaver).
+/// - The components are changed (what a tube coupler in the tube holds is placed absolutely, in a
+///   cluster before it is split): the constructor takes the tube without const, as the export
+///   works on its own copy of the rocket (RockSimSaver).
 class InnerBodyTubeDto final : public BodyTubeDto
 {
 public:

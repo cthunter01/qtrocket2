@@ -16,7 +16,8 @@ public final class RockSimExportFixes {
 
 	/** The ids of the fixes, in fixes.py's order. */
 	public static final List<String> IDS = List.of("stage-cg", "stage-count", "mass-object-location-mode",
-			"shock-cord", "streamer-length", "forbidden-characters");
+			"shock-cord", "streamer-length", "forbidden-characters", "cluster-radial-place", "cluster-coupler-place",
+			"launch-lug-angle");
 
 	private static final Set<String> on = new LinkedHashSet<>();
 

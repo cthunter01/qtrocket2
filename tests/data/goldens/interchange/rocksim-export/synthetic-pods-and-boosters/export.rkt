@@ -1098,8 +1098,8 @@
                                             <CalcMass>0.49219960422322007</CalcMass>
                                             <CalcCG>30.0</CalcCG>
                                             <DensityType>0</DensityType>
-                                            <RadialLoc>32.50000000000001</RadialLoc>
-                                            <RadialAngle>1.5707963267948966</RadialAngle>
+                                            <RadialLoc>5.0</RadialLoc>
+                                            <RadialAngle>3.141592653589793</RadialAngle>
                                             <Opacity>1.0</Opacity>
                                             <DiffuseColor>rgb(170,0,100)</DiffuseColor>
                                             <UseSingleColor>1</UseSingleColor>
@@ -1127,8 +1127,8 @@
                                             <CalcMass>0.49219960422322007</CalcMass>
                                             <CalcCG>30.0</CalcCG>
                                             <DensityType>0</DensityType>
-                                            <RadialLoc>42.5</RadialLoc>
-                                            <RadialAngle>1.5707963267948966</RadialAngle>
+                                            <RadialLoc>5.0</RadialLoc>
+                                            <RadialAngle>0.0</RadialAngle>
                                             <Opacity>1.0</Opacity>
                                             <DiffuseColor>rgb(170,0,100)</DiffuseColor>
                                             <UseSingleColor>1</UseSingleColor>
@@ -1157,7 +1157,7 @@
                                             <CalcCG>15.0</CalcCG>
                                             <DensityType>0</DensityType>
                                             <RadialLoc>0.0</RadialLoc>
-                                            <RadialAngle>3.141592653589793</RadialAngle>
+                                            <RadialAngle>-1.5707963267948966</RadialAngle>
                                             <Opacity>1.0</Opacity>
                                             <DiffuseColor>rgb(0,0,180)</DiffuseColor>
                                             <UseSingleColor>1</UseSingleColor>
@@ -1297,8 +1297,8 @@
                                             <CalcMass>0.49219960422322007</CalcMass>
                                             <CalcCG>30.0</CalcCG>
                                             <DensityType>0</DensityType>
-                                            <RadialLoc>32.50000000000001</RadialLoc>
-                                            <RadialAngle>-1.5707963267948966</RadialAngle>
+                                            <RadialLoc>5.0</RadialLoc>
+                                            <RadialAngle>3.141592653589793</RadialAngle>
                                             <Opacity>1.0</Opacity>
                                             <DiffuseColor>rgb(170,0,100)</DiffuseColor>
                                             <UseSingleColor>1</UseSingleColor>
@@ -1326,8 +1326,8 @@
                                             <CalcMass>0.49219960422322007</CalcMass>
                                             <CalcCG>30.0</CalcCG>
                                             <DensityType>0</DensityType>
-                                            <RadialLoc>42.5</RadialLoc>
-                                            <RadialAngle>-1.5707963267948966</RadialAngle>
+                                            <RadialLoc>5.0</RadialLoc>
+                                            <RadialAngle>0.0</RadialAngle>
                                             <Opacity>1.0</Opacity>
                                             <DiffuseColor>rgb(170,0,100)</DiffuseColor>
                                             <UseSingleColor>1</UseSingleColor>

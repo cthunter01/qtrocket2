@@ -6,7 +6,7 @@
  "description": "two axial stages: on the sustainer's tube the three pod sets of RockSimDocumentDTOTest.makePodsRocket(), the pod of two holding a tube with a fin set, a nose cone and a flipped one, and on that tube a pod set of two (a nested split); a pod with a mass override; two parallel boosters, each a nose cone and a tube with an inner-tube motor mount, a cluster of two and a launch lug at its default angle",
  "source": "design.ork",
  "exports": [
-  {"file":"export.rkt","description":null,"size":93477,"sha256":"d06cfdf82fce61071ccd25bea37d3d1c3f6e9e053dd98504a5122d878658bc10","openRocket":{"size":93491,"sha256":"1acf244a75b2117a4afdfaed9e3f1b30eee128aae02237094755172ea5651c6f"}}
+  {"file":"export.rkt","description":null,"size":93415,"sha256":"7c3834a595a47a9b5656d535f677b35aca5e88b24ba58cbab490f7e3cb60fc51","openRocket":{"size":93491,"sha256":"1acf244a75b2117a4afdfaed9e3f1b30eee128aae02237094755172ea5651c6f"}}
  ],
  "reimports": [
   {"file":"export.rkt","loads":true,"error":null,"warnings":[]}

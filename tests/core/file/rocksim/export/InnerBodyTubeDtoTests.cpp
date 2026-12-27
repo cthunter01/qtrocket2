@@ -35,6 +35,7 @@
 #include "QtRocket/rocket/TubeCoupler.h"
 #include "QtRocket/rocket/position/AxialMethod.h"
 #include "QtRocket/rocket/position/RadiusMethod.h"
+#include "QtRocket/util/Coordinate.h"
 #include "file/openrocket/HandlerTestSupport.h"
 #include "file/rocksim/export/RockSimAttachedPartsTestSupport.h"
 #include "file/rocksim/export/RockSimExportTestSupport.h"
@@ -435,12 +436,12 @@ TEST(InnerBodyTubeDto, AClusterInAnInnerTubeIsSplitIntoThatTube)
     EXPECT_EQ(rktElementTexts(text, "SerialNo"), (std::vector<std::string>{"2", "4", "5"}));
 }
 
-// Kept as OpenRocket has it: a cluster off the rocket's axis, here in the tube of a booster 60 mm
-// from it. The places of the cluster's tubes are written as they are from the rocket's axis, 6 mm
-// to either side of the booster's, where the file's reader takes them from the axis of the tube
-// they are in: the booster's distance is counted twice. The numbers are those OpenRocket's export
-// of the same design writes. A single tube there is where it is, on the booster's axis.
-TEST(InnerBodyTubeDto, AClusterInABoosterIsWrittenAtItsPlacesFromTheRocketsAxis)
+// OpenRocket bug 258 (fixed): a cluster off the rocket's axis, here in the tube of a booster 60 mm
+// from it. The places of the cluster's tubes are written from the axis of the tube they are in, as
+// the file's reader takes them, 6 mm to either side of it. OpenRocket writes their places from the
+// rocket's axis, 54 and 66 mm at the booster's angle: the booster's distance is counted twice. A
+// single tube there is where it is, on the booster's axis.
+TEST(InnerBodyTubeDto, AClusterInABoosterIsWrittenAtItsPlacesFromTheBoostersAxis)
 {
     const std::unique_ptr<OpenRocketDocument> document = QtRocket::Test::rktDocumentOfATube();
     auto&                                     booster =
@@ -464,10 +465,45 @@ TEST(InnerBodyTubeDto, AClusterInABoosterIsWrittenAtItsPlacesFromTheRocketsAxis)
     EXPECT_NEAR(rktElementNumber(pod, "RadialLoc"), 60.0, 0.0001);
     const std::string first  = rktPartNamed(exported.text, "Cluster #1");
     const std::string second = rktPartNamed(exported.text, "Cluster #2");
-    EXPECT_NEAR(rktElementNumber(first, "RadialLoc"), 54.0, 0.0001);
-    EXPECT_NEAR(rktElementNumber(second, "RadialLoc"), 66.0, 0.0001);
-    EXPECT_NEAR(rktElementNumber(first, "RadialAngle"), 0.5, 0.0001);
-    EXPECT_NEAR(rktElementNumber(second, "RadialAngle"), 0.5, 0.0001);
+    EXPECT_NEAR(rktElementNumber(first, "RadialLoc"), 6.0, 0.0001);
+    EXPECT_NEAR(rktElementNumber(second, "RadialLoc"), 6.0, 0.0001);
+    EXPECT_NEAR(rktElementNumber(first, "RadialAngle"), std::numbers::pi, 0.0001);
+    EXPECT_NEAR(rktElementNumber(second, "RadialAngle"), 0.0, 0.0001);
+}
+
+// OpenRocket bug 258 (fixed), without a pod: a cluster, itself off its tube's axis, turned and
+// spread, in an inner tube 10 mm off the axis of the body tube. Its tubes are written at their
+// places from the inner tube's axis; OpenRocket adds the inner tube's 10 mm to them.
+TEST(InnerBodyTubeDto, AClusterInATubeOffTheAxisIsWrittenAtItsPlacesFromThatTubesAxis)
+{
+    const std::unique_ptr<OpenRocketDocument> document = QtRocket::Test::rktDocumentOfATube();
+    auto& outer = rktAddNamed<InnerTube>(QtRocket::Test::rktTubeOf(*document), "Outer");
+    outer.setOuterRadius(0.012);
+    outer.setRadialPosition(0.01);
+    outer.setRadialDirection(0.8);
+    auto& cluster = rktAddNamed<InnerTube>(outer, "Cluster");
+    cluster.setOuterRadius(0.003);
+    cluster.setClusterConfiguration(ClusterConfiguration::configurations()[1]);
+    cluster.setClusterRotation(0.4);
+    cluster.setClusterScale(1.5);
+    cluster.setRadialPosition(0.002);
+    cluster.setRadialDirection(1.1);
+
+    const RktExport exported = rktExportOf(*document);
+    ASSERT_EQ(exported.error, "");
+    // Each tube is 1.5 * 3 mm from the cluster's middle, which is 2 mm from the outer tube's axis;
+    // the line of the two is turned by the cluster's direction less its rotation.
+    const QtRocket::Coordinate middle{0.0, 2.0 * std::cos(1.1), 2.0 * std::sin(1.1)};
+    const QtRocket::Coordinate arm{0.0, 4.5 * std::cos(1.1 - 0.4), 4.5 * std::sin(1.1 - 0.4)};
+    const std::vector<QtRocket::Coordinate> places{middle.sub(arm), middle.add(arm)};
+    for (std::size_t i = 0; i < places.size(); ++i)
+    {
+        const std::string tube  = rktPartNamed(exported.text, "Cluster #" + std::to_string(i + 1));
+        const double      loc   = rktElementNumber(tube, "RadialLoc");
+        const double      angle = rktElementNumber(tube, "RadialAngle");
+        EXPECT_NEAR(loc * std::cos(angle), places[i].y, 0.0001) << i;
+        EXPECT_NEAR(loc * std::sin(angle), places[i].z, 0.0001) << i;
+    }
 }
 
 // ============================================================================== the warnings

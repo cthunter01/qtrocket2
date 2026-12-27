@@ -6,8 +6,10 @@
 // other expectations are the Java source's.
 
 #include <cstddef>
+#include <limits>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -56,6 +58,7 @@ using QtRocket::TubeCoupler;
 using QtRocket::TubeCouplerDto;
 using QtRocket::Test::rktAddNamed;
 using QtRocket::Test::rktElementNumber;
+using QtRocket::Test::rktElementsNamed;
 using QtRocket::Test::rktElementText;
 using QtRocket::Test::rktElementTexts;
 using QtRocket::Test::RktExport;
@@ -306,14 +309,99 @@ TEST(TubeCouplerDto, AMovedChildIsPlacedFromTheTipOfTheNose)
     return rktElementNumber(text, "Xb");
 }
 
-// Kept as OpenRocket has it: a coupler in an inner tube. In a single tube its child's place is
-// from the tip of the nose, 100 + 30 + 50 + 10 mm; in a cluster each tube is exported from a copy
-// that stands in no tree, so the place is only from the tube's front, 50 + 10 mm, though the file
-// says from the tip of the nose. The numbers are those of OpenRocket's export of the same design.
-TEST(TubeCouplerDto, AChildOfACouplerInAClusterIsPlacedFromTheFrontOfItsTube)
+// OpenRocket bug 259 (fixed): a coupler in an inner tube. Its child's place is from the tip of the
+// nose, 100 + 30 + 50 + 10 mm, in a single tube and in a cluster, whose tubes are exported from
+// copies that stand in no tree. There OpenRocket writes the place from the tube's front,
+// 50 + 10 mm, though the file says from the tip of the nose.
+TEST(TubeCouplerDto, AChildOfACouplerInAClusterIsPlacedFromTheTipOfTheNose)
 {
     EXPECT_NEAR(xbOfAMassInACouplerInTubes(0), 190.0, 0.0001);
-    EXPECT_NEAR(xbOfAMassInACouplerInTubes(1), 60.0, 0.0001);
+    EXPECT_NEAR(xbOfAMassInACouplerInTubes(1), 190.0, 0.0001);
+}
+
+/// The places Xb of the parts named @p name of the export @p xml that are of the element
+/// @p element, in their order; NaN for one without the location mode 1, from the tip of the nose.
+[[nodiscard]] std::vector<double> absolutePlacesOf(std::string_view xml, std::string_view element,
+                                                   std::string_view name)
+{
+    std::vector<double> places;
+    for (const std::string& part : rktElementsNamed(xml, element))
+    {
+        if (rktElementText(part, "Name") == name)
+        {
+            places.push_back(rktElementText(part, "LocationMode") == "1"
+                                 ? rktElementNumber(part, "Xb")
+                                 : std::numeric_limits<double>::quiet_NaN());
+        }
+    }
+    return places;
+}
+
+// OpenRocket bug 259 (fixed), however the parts are placed: in a clustered tube placed from its
+// parent's end, a coupler with a mass in its middle, a coupler in it with a mass at its end, and
+// a cluster in that one whose own coupler holds a mass. Every tube of a cluster has the same
+// places, from the tip of the nose.
+TEST(TubeCouplerDto, ThePartsOfNestedCouplersInAClusterArePlacedFromTheTipOfTheNose)
+{
+    const std::unique_ptr<OpenRocketDocument> document = QtRocket::Test::rktDocumentOfATube();
+    const auto placed = [](RocketComponent& component, AxialMethod method, double offset) {
+        component.setAxialMethod(method);
+        component.setAxialOffset(offset);
+    };
+    BodyTube& tube  = QtRocket::Test::rktTubeOf(*document);
+    auto&     outer = rktAddNamed<QtRocket::InnerTube>(tube, "Outer");
+    outer.setLength(0.2);
+    outer.setOuterRadius(0.01);
+    outer.setClusterConfiguration(QtRocket::ClusterConfiguration::configurations()[1]);
+    placed(outer, AxialMethod::BOTTOM, -0.01);
+    auto& coupler = rktAddNamed<TubeCoupler>(outer, "Coupler");
+    coupler.setLength(0.1);
+    placed(coupler, AxialMethod::BOTTOM, -0.02);
+    auto& middle = rktAddNamed<QtRocket::MassComponent>(coupler, "Middle");
+    middle.setLength(0.01);
+    placed(middle, AxialMethod::MIDDLE, 0.003);
+    auto& inside = rktAddNamed<TubeCoupler>(coupler, "Inside");
+    inside.setLength(0.06);
+    placed(inside, AxialMethod::TOP, 0.03);
+    auto& end = rktAddNamed<QtRocket::MassComponent>(inside, "End");
+    end.setLength(0.01);
+    placed(end, AxialMethod::BOTTOM, -0.001);
+    auto& nested = rktAddNamed<QtRocket::InnerTube>(inside, "Nested");
+    nested.setLength(0.05);
+    nested.setOuterRadius(0.003);
+    nested.setClusterConfiguration(QtRocket::ClusterConfiguration::configurations()[1]);
+    placed(nested, AxialMethod::TOP, 0.004);
+    auto& nestedCoupler = rktAddNamed<TubeCoupler>(nested, "Nested coupler");
+    nestedCoupler.setLength(0.03);
+    placed(nestedCoupler, AxialMethod::TOP, 0.005);
+    auto& deepest = rktAddNamed<QtRocket::MassComponent>(nestedCoupler, "Deepest");
+    placed(deepest, AxialMethod::TOP, 0.006);
+    const auto fromTheTip = [](const RocketComponent& component) {
+        return component.getComponentLocations().front().x * 1000.0;
+    };
+    const double middleX  = fromTheTip(middle);
+    const double insideX  = fromTheTip(inside);
+    const double endX     = fromTheTip(end);
+    const double nestedX  = fromTheTip(nested);
+    const double deepestX = fromTheTip(deepest);
+
+    const RktExport exported = rktExportOf(*document);
+    ASSERT_EQ(exported.error, "");
+    const auto expectEach = [&exported](std::string_view element, std::string_view name,
+                                        std::size_t count, double place) {
+        const std::vector<double> places = absolutePlacesOf(exported.text, element, name);
+        EXPECT_EQ(places.size(), count) << name;
+        for (const double written : places)
+        {
+            EXPECT_NEAR(written, place, 0.0001) << name;
+        }
+    };
+    expectEach("MassObject", "Middle", 2, middleX);
+    expectEach("Ring", "Inside", 2, insideX);
+    expectEach("MassObject", "End", 2, endX);
+    expectEach("BodyTube", "Nested #1", 2, nestedX);
+    expectEach("BodyTube", "Nested #2", 2, nestedX);
+    expectEach("MassObject", "Deepest", 4, deepestX);
 }
 
 /// What the part named @p name of @p xml is: its element's name, with the usage code of a ring
