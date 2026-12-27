@@ -8,7 +8,9 @@
 #include <vector>
 
 #include "QtRocket/figure/IntRectangle.h"
+#include "QtRocket/print/DesignReportFigure.h"
 #include "QtRocket/print/FinMarkingGuide.h"
+#include "QtRocket/print/MonteCarloReportCharts.h"
 #include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PrintItem.h"
 #include "QtRocket/print/PrintableComponent.h"
@@ -22,12 +24,24 @@ namespace QtRocket
 class PrintSelection;
 class PrintSettings;
 class Rocket;
+struct ReportInputs;
 
-/// The pages Print design info prints of the templates, in the order OpenRocket's Swing
-/// gui/print/PrintController writes them (print(), PrintController.java:77-183: its template
-/// branches), with the places of the parts on them. The report items' pages (the design report,
-/// the Monte Carlo report and the parts detail) are not made here: each has its slot, a section
-/// without pages, where the report printer writes them.
+/// The pages Print design info prints, in the order OpenRocket's Swing gui/print/PrintController
+/// writes them (print(), PrintController.java:77-183): the reports' pages, each a list of drawing
+/// items, and the templates' pages with the places of the parts on them.
+///
+/// The plan is made in one of two ways. create() of a rocket makes the templates' pages alone:
+/// each report item (the design report, the Monte Carlo report and the parts detail) has its
+/// slot, a section without pages. create() of ReportInputs makes the reports' pages too, in
+/// PrintController's order (PrintController.java:99-124): the design report's (DesignReport), the
+/// Monte Carlo report's (MonteCarloReportModel, of the analyses the inputs hold; without one it
+/// is the page that says so) and the parts detail's (PartsDetail, with the stages ticked for the
+/// item) are the pages of their sections, pages of the kind REPORT, each with its items and no
+/// placement, laid out on the plan's page (the settings' paper in its orientation).
+/// PrintController starts a new page after each report (idoc.newPage()); here a report's pages
+/// are its own, so whatever follows starts on a new page, and as each report has at least its
+/// title no page between is empty. The design report's FIGURE item refers to
+/// designReportFigure(), the Monte Carlo report's CHART items to monteCarloCharts().
 ///
 /// PrintController walks the chosen items in their kinds' order (PrintSelection::entries()); so
 /// the PDF is [design report][Monte Carlo report][parts detail][oversized nose cones, tiled]
@@ -47,8 +61,8 @@ class Rocket;
 /// A page of a part that draws nothing is still a page (a zero-size part keeps its place in the
 /// page-fit layout and draws nothing, as Java's), but for the guide (OpenRocket bug 194,
 /// FinMarkingGuideStrategy::layoutOf()). A PDF of no page at all gets a blank one (iText's
-/// setPageEmpty(false), PrintController.java:165-168): the printer's, as the report pages come
-/// first.
+/// setPageEmpty(false), PrintController.java:165-168): the printer's, as a plan without a page
+/// has none to give.
 ///
 /// The parts are made from the rocket's values when the plan is made (snapshots, no pointer into
 /// the design) and their drawing is given on request (drawingOf()), so that a plan of many pages
@@ -130,6 +144,9 @@ public:
         ONE_PAGE,
         /// A page of the page-fit layout.
         PAGE_FIT,
+        /// A page of a report (the design report, the Monte Carlo report or the parts detail):
+        /// its drawing is the page's items, and it has no placement.
+        REPORT,
     };
 
     /// A page of the plan.
@@ -137,8 +154,15 @@ public:
     {
         PageKind kind{PageKind::PAGE_FIT};
         /// What is drawn on it, in order: one placement on a tile or the guide's page, the parts
-        /// in the order PageFitLayout placed them on a page-fit page.
+        /// in the order PageFitLayout placed them on a page-fit page; none on a REPORT page.
         std::vector<Placement> placements;
+        /// A REPORT page's drawing, in page points, in the order the report laid it out: texts,
+        /// a table's border lines, and the boxes the GUI paints a picture into (the design
+        /// report's FIGURE item, reference DesignReport::kFigureReference: designReportFigure();
+        /// the Monte Carlo report's CHART items, each an index into monteCarloCharts(); the
+        /// parts detail's ICON items, each a component kind's icon). Empty on the other pages.
+        // NOLINTNEXTLINE(readability-redundant-member-init): a designated initializer omits it
+        std::vector<PrintItem> items{};
 
         [[nodiscard]] bool operator==(const Page&) const = default;
     };
@@ -148,18 +172,34 @@ public:
     {
         /// The chosen item, or none for the page-fit pages, the last section.
         std::optional<PrintableKind> item;
-        /// Its pages: none for a report item (DESIGN_REPORT, MONTE_CARLO_REPORT, PARTS_DETAIL),
-        /// whose pages the report printer writes in its place; a template item's tiled parts'
-        /// pages (none when every part went to the page-fit pages); the guide's page or tiles.
+        /// Its pages: a report item's (DESIGN_REPORT, MONTE_CARLO_REPORT, PARTS_DETAIL) REPORT
+        /// pages in a plan made of ReportInputs, and none in a plan made of a rocket alone; a
+        /// template item's tiled parts' pages (none when every part went to the page-fit
+        /// pages); the guide's page or tiles.
         std::vector<Page> pages;
     };
 
     /// The plan of printing @p selection's items of @p rocket on @p settings' paper in its
     /// orientation (PrintSettings::getPageSize()), the fin templates in its template colours.
     /// Every chosen item has a section, in the kinds' order, and the page-fit pages are the last
-    /// section (without pages when nothing went there). An error (INVALID_ARGUMENT) when the tiles
-    /// would take more than kMaxTiledPages pages.
+    /// section (without pages when nothing went there). The report items' sections have no
+    /// pages. An error (INVALID_ARGUMENT) when the tiles would take more than kMaxTiledPages
+    /// pages.
     [[nodiscard]] static Result<TemplatePrintPlan> create(const Rocket&         rocket,
+                                                          const PrintSelection& selection,
+                                                          const PrintSettings&  settings);
+
+    /// The plan of printing @p selection's items of @p inputs' design, the reports among them:
+    /// what create() of the design's rocket gives, with the design report's pages in the
+    /// DESIGN_REPORT section, the Monte Carlo report's in the MONTE_CARLO_REPORT section and the
+    /// parts detail's, of the stages ticked for it, in the PARTS_DETAIL section (the class
+    /// comment). Nothing of the design is changed.
+    ///
+    /// An error (INVALID_ARGUMENT) for a paper a report cannot be laid out on
+    /// (DesignReport::create(), MonteCarloReportModel::create(), PartsDetail::create()), for a
+    /// chosen Monte Carlo report with an entry without a result and when the tiles would take
+    /// more than kMaxTiledPages pages.
+    [[nodiscard]] static Result<TemplatePrintPlan> create(const ReportInputs&   inputs,
                                                           const PrintSelection& selection,
                                                           const PrintSettings&  settings);
 
@@ -202,6 +242,25 @@ public:
         return m_finMarkingGuide.has_value() ? &*m_finMarkingGuide : nullptr;
     }
 
+    /// The design report's figure, what the REPORT pages' FIGURE item of the reference
+    /// DesignReport::kFigureReference shows, when the plan has the design report's pages (a plan
+    /// made of ReportInputs with DESIGN_REPORT chosen); nothing otherwise. A figure that is not
+    /// drawn (DesignReportFigure::drawn(), a design without components) has no FIGURE item.
+    [[nodiscard]] const std::optional<DesignReportFigure>& designReportFigure() const noexcept
+    {
+        return m_designReportFigure;
+    }
+
+    /// The Monte Carlo report's charts, what the REPORT pages' CHART items show: an item's
+    /// reference is an index into it. In the default units of when the plan was made, as the
+    /// report's numbers. Empty in a plan without the Monte Carlo report's pages, and when no
+    /// analysis gave a chart.
+    [[nodiscard]] const std::vector<MonteCarloReportCharts::Chart>& monteCarloCharts()
+        const noexcept
+    {
+        return m_monteCarloCharts;
+    }
+
 private:
     /// What create() makes the plan with (the strategies' walk, the page-fit layout, the count
     /// of tiled pages).
@@ -213,6 +272,8 @@ private:
     std::vector<Part>                                m_parts;
     std::vector<std::unique_ptr<PrintableComponent>> m_printables;
     std::optional<FinMarkingGuide>                   m_finMarkingGuide;
+    std::optional<DesignReportFigure>                m_designReportFigure;
+    std::vector<MonteCarloReportCharts::Chart>       m_monteCarloCharts;
     std::vector<Section>                             m_sections;
     bool                                             m_addsRule{false};
 };

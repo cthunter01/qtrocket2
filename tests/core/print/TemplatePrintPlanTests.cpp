@@ -1,11 +1,15 @@
 #include "QtRocket/print/TemplatePrintPlan.h"
 
+#include <cstddef>
 #include <filesystem>
 #include <format>
 #include <memory>
 #include <optional>
+#include <set>
+#include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -15,14 +19,24 @@
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/figure/IntRectangle.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/print/DesignReport.h"
+#include "QtRocket/print/DesignReportFigure.h"
 #include "QtRocket/print/FinMarkingGuide.h"
+#include "QtRocket/print/MonteCarloReportCharts.h"
+#include "QtRocket/print/MonteCarloReportData.h"
+#include "QtRocket/print/MonteCarloReportModel.h"
+#include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PaperOrientation.h"
 #include "QtRocket/print/PaperSize.h"
+#include "QtRocket/print/PartsDetail.h"
+#include "QtRocket/print/PartsDetailTexts.h"
 #include "QtRocket/print/PrintItem.h"
 #include "QtRocket/print/PrintSelection.h"
 #include "QtRocket/print/PrintSettings.h"
 #include "QtRocket/print/PrintableComponent.h"
 #include "QtRocket/print/PrintableKind.h"
+#include "QtRocket/print/ReportInputs.h"
 #include "QtRocket/print/Rule.h"
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/NoseCone.h"
@@ -31,7 +45,10 @@
 #include "QtRocket/rocket/TransitionShape.h"
 #include "QtRocket/util/Error.h"
 #include "TestPaths.h"
+#include "print/MonteCarloReportTestSupport.h"
 #include "print/PrintTemplateDesigns.h"
+#include "print/PrintedDesignState.h"
+#include "print/ReportLayoutProbeTranscript.h"
 
 // TemplatePrintPlan: the template pages of Print design info as OpenRocket's PrintController
 // writes them. The pages of the examples are OpenRocket's (commit 5f164fd0e), from the
@@ -119,6 +136,8 @@ using PageKind = TemplatePrintPlan::PageKind;
             return "ONE_PAGE";
         case PageKind::PAGE_FIT:
             return "PAGE_FIT";
+        case PageKind::REPORT:
+            return "REPORT";
     }
     return "?";
 }
@@ -545,6 +564,605 @@ TEST(TemplatePrintPlan, APartToTileWithoutAreaGetsNoPage)
     EXPECT_LT(plan->getParts().at(0).width, 0);
     EXPECT_EQ(planLines(*plan), (std::vector<std::string>{"[NOSE_CONE_TEMPLATE]", "[PAGE_FIT]",
                                                           "PAGE_FIT", "  RULE 21,21"}));
+}
+
+// The report pages of the plan (Milestone 8 run 2): create() of ReportInputs puts the design
+// report's, the Monte Carlo report's and the parts detail's pages into their sections, in
+// PrintController's order, before the templates' pages, which stay what create() of the rocket
+// alone gives.
+
+using QtRocket::DesignReport;
+using QtRocket::DesignReportFigure;
+using QtRocket::InMemoryPreferences;
+using QtRocket::MonteCarloReportCharts;
+using QtRocket::MonteCarloReportData;
+using QtRocket::MonteCarloReportModel;
+using QtRocket::PageSize;
+using QtRocket::PartsDetail;
+using QtRocket::ReportInputs;
+using QtRocket::Test::bundledReportMeasurer;
+using QtRocket::Test::editAPart;
+using QtRocket::Test::handMadeLandingAt;
+using QtRocket::Test::handMadeReportData;
+using QtRocket::Test::handMadeResult;
+using QtRocket::Test::leavesTheDesignAsItWas;
+using QtRocket::Test::storesAnOldStatus;
+
+using PlanPages = std::vector<std::vector<PrintItem>>;
+
+// A page is copied where a section's pages grow (MSVC copies an element that is not
+// nothrow-movable).
+static_assert(std::is_copy_constructible_v<TemplatePrintPlan::Page>);
+static_assert(std::is_copy_assignable_v<TemplatePrintPlan::Page>);
+
+/// What the reports of @p document are made from in these tests: the figure turned by
+/// @p rotation, @p preferences and the bundled font's widths.
+[[nodiscard]] ReportInputs reportInputsOf(const OpenRocketDocument&  document,
+                                          const InMemoryPreferences& preferences,
+                                          double                     rotation = 0.0)
+{
+    return ReportInputs{.document       = document,
+                        .figureRotation = rotation,
+                        .preferences    = preferences,
+                        .measurer       = bundledReportMeasurer()};
+}
+
+/// The plan of @p selection of @p inputs' design with its reports on @p settings' paper (a
+/// failure, and null, when it is refused).
+[[nodiscard]] std::unique_ptr<TemplatePrintPlan> reportPlan(
+    const ReportInputs& inputs, const PrintSelection& selection,
+    const PrintSettings& settings = PrintSettings(PaperSize::LETTER))
+{
+    Result<TemplatePrintPlan> plan = TemplatePrintPlan::create(inputs, selection, settings);
+    if (!plan)
+    {
+        ADD_FAILURE() << plan.error().message;
+        return nullptr;
+    }
+    return std::make_unique<TemplatePrintPlan>(std::move(*plan));
+}
+
+/// The first text of @p items; "(no text)" without one.
+[[nodiscard]] std::string firstTextOf(const std::vector<PrintItem>& items)
+{
+    for (const PrintItem& item : items)
+    {
+        if (item.kind() == PrintItem::Kind::TEXT)
+        {
+            return std::string(item.textString());
+        }
+    }
+    return "(no text)";
+}
+
+/// The plan as planLines() gives it, but each report page as "REPORT <its first text>".
+[[nodiscard]] std::vector<std::string> reportPlanLines(const TemplatePrintPlan& plan)
+{
+    std::vector<std::string> lines;
+    for (const TemplatePrintPlan::Section& section : plan.getSections())
+    {
+        lines.push_back(std::format("[{}]", section.item.has_value()
+                                                ? QtRocket::printableKindName(*section.item)
+                                                : std::string_view("PAGE_FIT")));
+        for (const TemplatePrintPlan::Page& page : section.pages)
+        {
+            if (page.kind == PageKind::REPORT)
+            {
+                lines.push_back("REPORT " + firstTextOf(page.items));
+                continue;
+            }
+            lines.emplace_back(pageKindText(page.kind));
+            for (const TemplatePrintPlan::Placement& placement : page.placements)
+            {
+                lines.push_back("  " + placementText(plan, placement));
+            }
+        }
+    }
+    return lines;
+}
+
+/// The pages of the section of @p item in @p plan (none, with a failure, without the section).
+[[nodiscard]] std::vector<TemplatePrintPlan::Page> pagesOfItem(const TemplatePrintPlan& plan,
+                                                               PrintableKind            item)
+{
+    for (const TemplatePrintPlan::Section& section : plan.getSections())
+    {
+        if (section.item == item)
+        {
+            return section.pages;
+        }
+    }
+    ADD_FAILURE() << "no section " << QtRocket::printableKindName(item);
+    return {};
+}
+
+/// The items of the pages of the section of @p item in @p plan.
+[[nodiscard]] PlanPages itemsOfItem(const TemplatePrintPlan& plan, PrintableKind item)
+{
+    PlanPages pages;
+    for (const TemplatePrintPlan::Page& page : pagesOfItem(plan, item))
+    {
+        pages.push_back(page.items);
+    }
+    return pages;
+}
+
+/// @p pages as a vector of their own.
+[[nodiscard]] PlanPages pagesOf(std::span<const std::vector<PrintItem>> pages)
+{
+    return {pages.begin(), pages.end()};
+}
+
+/// How many of the pages of @p plan are report pages that come after a page that is none, are
+/// without items or have a placement: what no plan has.
+[[nodiscard]] std::size_t misplacedReportPages(const TemplatePrintPlan& plan)
+{
+    std::size_t misplaced = 0;
+    bool        templates = false;
+    for (const TemplatePrintPlan::Page* const page : plan.getPages())
+    {
+        if (page->kind != PageKind::REPORT)
+        {
+            templates = true;
+            misplaced += page->items.empty() ? 0U : 1U;
+        }
+        else if (templates || page->items.empty() || !page->placements.empty())
+        {
+            ++misplaced;
+        }
+    }
+    return misplaced;
+}
+
+/// How many pages of @p plan are report pages.
+[[nodiscard]] std::size_t reportPageCount(const TemplatePrintPlan& plan)
+{
+    std::size_t count = 0;
+    for (const TemplatePrintPlan::Page* const page : plan.getPages())
+    {
+        count += page->kind == PageKind::REPORT ? 1U : 0U;
+    }
+    return count;
+}
+
+/// The FIGURE items of @p pages.
+[[nodiscard]] std::vector<PrintItem> figureItemsIn(const PlanPages& pages)
+{
+    std::vector<PrintItem> figures;
+    for (const std::vector<PrintItem>& page : pages)
+    {
+        for (const PrintItem& item : page)
+        {
+            if (item.kind() == PrintItem::Kind::FIGURE)
+            {
+                figures.push_back(item);
+            }
+        }
+    }
+    return figures;
+}
+
+/// The names of the template items whose sections' pages are not the same in @p a and @p b.
+[[nodiscard]] std::vector<std::string> templateItemsWithOtherPages(const TemplatePrintPlan& a,
+                                                                   const TemplatePrintPlan& b)
+{
+    std::vector<std::string> different;
+    for (const PrintableKind item :
+         {PrintableKind::NOSE_CONE_TEMPLATE, PrintableKind::TRANSITION_TEMPLATE,
+          PrintableKind::CENTERING_RING_TEMPLATE, PrintableKind::FIN_TEMPLATE,
+          PrintableKind::FIN_MARKING_GUIDE})
+    {
+        if (pagesOfItem(a, item) != pagesOfItem(b, item))
+        {
+            different.emplace_back(QtRocket::printableKindName(item));
+        }
+    }
+    return different;
+}
+
+/// Every template of @p rocket with the design report and the parts detail of the stage 0.
+[[nodiscard]] PrintSelection everyTemplateAndBothReports(const Rocket& rocket)
+{
+    PrintSelection selection = everyTemplate(rocket);
+    selection.add(0, PrintableKind::PARTS_DETAIL);
+    selection.add(std::nullopt, PrintableKind::DESIGN_REPORT);
+    return selection;
+}
+
+TEST(TemplatePrintPlan, TheReportsPagesComeInOrderBeforeTheTemplatesPages)
+{
+    // "ARC payload rocket" on Letter: the design report's page and the parts detail's, then the
+    // pages of ThePartsThatFitShareThePagesWrittenLast.
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("ARC payload rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences                preferences;
+    const std::unique_ptr<TemplatePrintPlan> plan = reportPlan(
+        reportInputsOf(*design, preferences), everyTemplateAndBothReports(design->getRocket()));
+    ASSERT_NE(plan, nullptr);
+    const std::vector<std::string> expected{
+        "[DESIGN_REPORT]",
+        "REPORT Rocket Design",
+        "[PARTS_DETAIL]",
+        "REPORT Parts Detail",
+        "[NOSE_CONE_TEMPLATE]",
+        "[TRANSITION_TEMPLATE]",
+        "[CENTERING_RING_TEMPLATE]",
+        "[FIN_TEMPLATE]",
+        "[FIN_MARKING_GUIDE]",
+        "ONE_PAGE",
+        "  FIN_MARKING_GUIDE 0,0",
+        "[PAGE_FIT]",
+        "PAGE_FIT",
+        "  FIN_SET Trapezoidal fin set #1 21,21",
+        "  FIN_SET Trapezoidal fin set #2 256,21",
+        "  FIN_SET Trapezoidal fin set #3 21,221",
+        "  RULE 256,221",
+        "  CENTERING_RING Centering ring 21,439",
+        "  CENTERING_RING Centering ring 198,439",
+        "PAGE_FIT",
+        "  NOSE_CONE Nose cone 21,21",
+    };
+    EXPECT_EQ(reportPlanLines(*plan), expected);
+    EXPECT_EQ(plan->getPageCount(), 5U);
+    EXPECT_EQ(reportPageCount(*plan), 2U);
+    // A report's page has its items and no placement, and none comes after a template's page:
+    // what follows a report starts on a new page, and no page between is empty.
+    EXPECT_EQ(misplacedReportPages(*plan), 0U);
+}
+
+TEST(TemplatePrintPlan, TheTemplatesPagesAreTheSameWithTheReports)
+{
+    // The plan of the rocket alone has the reports' slots without pages; the plan with the
+    // reports has the same parts and, but for the reports' pages, the same pages.
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("ARC payload rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const PrintSelection selection = everyTemplateAndBothReports(design->getRocket());
+    const std::unique_ptr<TemplatePrintPlan> templates = letterPlan(design->getRocket(), selection);
+    const InMemoryPreferences                preferences;
+    const std::unique_ptr<TemplatePrintPlan> reports =
+        reportPlan(reportInputsOf(*design, preferences), selection);
+    ASSERT_NE(templates, nullptr);
+    ASSERT_NE(reports, nullptr);
+
+    EXPECT_EQ(reportPageCount(*templates), 0U);
+    EXPECT_EQ(misplacedReportPages(*templates), 0U);
+    EXPECT_FALSE(templates->designReportFigure().has_value());
+    EXPECT_EQ(pagesOfItem(*templates, PrintableKind::DESIGN_REPORT).size(), 0U);
+    EXPECT_EQ(pagesOfItem(*templates, PrintableKind::PARTS_DETAIL).size(), 0U);
+    EXPECT_EQ(templates->getPageCount(), 3U);
+
+    EXPECT_EQ(reports->getPageSize(), templates->getPageSize());
+    EXPECT_EQ(reports->getParts().size(), templates->getParts().size());
+    EXPECT_EQ(reports->addsRule(), templates->addsRule());
+    ASSERT_EQ(reports->getSections().size(), templates->getSections().size());
+    EXPECT_EQ(templateItemsWithOtherPages(*reports, *templates), std::vector<std::string>{});
+    EXPECT_EQ(reports->getSections().back().pages, templates->getSections().back().pages);
+}
+
+TEST(TemplatePrintPlan, TheDesignReportAloneIsDesignReportsPages)
+{
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences                preferences;
+    const double                             rotation = 0.5;
+    const std::unique_ptr<TemplatePrintPlan> plan     = reportPlan(
+        reportInputsOf(*design, preferences, rotation), only(PrintableKind::DESIGN_REPORT));
+    ASSERT_NE(plan, nullptr);
+
+    const Result<DesignReport> report =
+        DesignReport::create(*design, QtRocket::paperPageSize(PaperSize::LETTER), rotation,
+                             preferences, bundledReportMeasurer());
+    ASSERT_TRUE(report.has_value()) << report.error().message;
+    ASSERT_EQ(report->pages().size(), 2U);
+
+    // The report's section, its second page beginning with a configuration's heading, and the
+    // page-fit pages' section, which has none.
+    EXPECT_EQ(reportPlanLines(*plan),
+              (std::vector<std::string>{"[DESIGN_REPORT]", "REPORT Rocket Design", "REPORT C6-3",
+                                        "[PAGE_FIT]"}));
+    const PlanPages pages = itemsOfItem(*plan, PrintableKind::DESIGN_REPORT);
+    EXPECT_EQ(pages, pagesOf(report->pages()));
+    EXPECT_EQ(plan->getPageCount(), 2U);
+    EXPECT_EQ(misplacedReportPages(*plan), 0U);
+    EXPECT_TRUE(plan->getParts().empty());
+    EXPECT_FALSE(plan->addsRule());
+
+    // The figure the FIGURE item refers to, turned as the inputs say.
+    const std::optional<DesignReportFigure>& figure = plan->designReportFigure();
+    ASSERT_TRUE(figure.has_value());
+    EXPECT_EQ(figure.value_or(report->figure()).rotation(), rotation);
+    EXPECT_EQ(figure.value_or(report->figure()).bounds(), report->figure().bounds());
+    EXPECT_EQ(figure.value_or(report->figure()).scale(), report->figure().scale());
+    const std::vector<PrintItem> figures = figureItemsIn(pages);
+    ASSERT_EQ(figures.size(), 1U);
+    EXPECT_EQ(figures.front().reference(), DesignReport::kFigureReference);
+    EXPECT_EQ(figures.front().bounds(), report->figure().bounds());
+    EXPECT_EQ(figureItemsIn({pages.front()}).size(), 1U);
+}
+
+/// Success when the plan of every template and both reports of the example @p file, edited after
+/// it was loaded, fires no change event and leaves the design as it was, the statuses its
+/// simulations have stored among it (leavesTheDesignAsItWas()).
+[[nodiscard]] ::testing::AssertionResult aPlanChangesNothingOf(std::string_view file)
+{
+    const std::unique_ptr<OpenRocketDocument> design = loadExample(file);
+    if (design == nullptr)
+    {
+        return ::testing::AssertionFailure() << file << " does not load";
+    }
+    OpenRocketDocument& document = *design;
+    editAPart(document);
+    const InMemoryPreferences        preferences;
+    const PrintSelection             selection = everyTemplateAndBothReports(document.getRocket());
+    const ::testing::AssertionResult unchanged = leavesTheDesignAsItWas(document, [&] {
+        return TemplatePrintPlan::create(reportInputsOf(document, preferences), selection,
+                                         PrintSettings(PaperSize::LETTER));
+    });
+    if (unchanged && !storesAnOldStatus(document))
+    {
+        return ::testing::AssertionFailure() << file << " stores no status a plan could renew";
+    }
+    return unchanged;
+}
+
+// The reports' and the templates' models read the design: no change event, the active stages, the
+// modification ids and the simulations' stored statuses as they were (OpenRocket's design report
+// leaves the simulations out of date and the active stages reset, DesignReport.h).
+TEST(TemplatePrintPlan, ThePlanOfTheReportsChangesNothingOfTheDesign)
+{
+    EXPECT_TRUE(aPlanChangesNothingOf("A simple model rocket.ork"));
+    EXPECT_TRUE(aPlanChangesNothingOf("Three stage low power rocket.ork"));
+}
+
+TEST(TemplatePrintPlan, TheReportsAreLaidOutOnThePlansPage)
+{
+    // A4 turned: the plan's page is the settings' paper in its orientation, the reports' too.
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    PrintSettings settings(PaperSize::A4);
+    settings.setPaperOrientation(QtRocket::PaperOrientation::LANDSCAPE);
+    const PageSize page{.width = 842.0F, .height = 595.0F, .rotation = 90};
+    ASSERT_EQ(settings.getPageSize(), page);
+    PrintSelection selection = only(PrintableKind::DESIGN_REPORT);
+    selection.add(0, PrintableKind::PARTS_DETAIL);
+    const InMemoryPreferences                preferences;
+    const std::unique_ptr<TemplatePrintPlan> plan =
+        reportPlan(reportInputsOf(*design, preferences), selection, settings);
+    ASSERT_NE(plan, nullptr);
+    EXPECT_EQ(plan->getPageSize(), page);
+
+    const Result<DesignReport> report =
+        DesignReport::create(*design, page, 0.0, preferences, bundledReportMeasurer());
+    const Result<PartsDetail> detail =
+        PartsDetail::create(design->getRocket(), {0}, page, bundledReportMeasurer());
+    ASSERT_TRUE(report.has_value()) << report.error().message;
+    ASSERT_TRUE(detail.has_value()) << detail.error().message;
+    EXPECT_EQ(itemsOfItem(*plan, PrintableKind::DESIGN_REPORT), pagesOf(report->pages()));
+    EXPECT_EQ(itemsOfItem(*plan, PrintableKind::PARTS_DETAIL), pagesOf(detail->pages()));
+    // Not what Letter gives.
+    const Result<PartsDetail> letter =
+        PartsDetail::create(design->getRocket(), {0}, QtRocket::paperPageSize(PaperSize::LETTER),
+                            bundledReportMeasurer());
+    ASSERT_TRUE(letter.has_value()) << letter.error().message;
+    EXPECT_NE(itemsOfItem(*plan, PrintableKind::PARTS_DETAIL), pagesOf(letter->pages()));
+}
+
+TEST(TemplatePrintPlan, TheStagesReachThePartsDetail)
+{
+    // "Three stage low power rocket": the parts detail of the second stage alone.
+    const std::unique_ptr<OpenRocketDocument> design =
+        loadExample("Three stage low power rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences preferences;
+    const ReportInputs        inputs = reportInputsOf(*design, preferences);
+    const PageSize            letter = QtRocket::paperPageSize(PaperSize::LETTER);
+    PrintSelection            second;
+    second.add(1, PrintableKind::PARTS_DETAIL);
+    const std::unique_ptr<TemplatePrintPlan> plan = reportPlan(inputs, second);
+    ASSERT_NE(plan, nullptr);
+
+    const Result<PartsDetail> ofSecond =
+        PartsDetail::create(design->getRocket(), {1}, letter, bundledReportMeasurer());
+    const Result<PartsDetail> ofAll =
+        PartsDetail::create(design->getRocket(), {0, 1, 2}, letter, bundledReportMeasurer());
+    ASSERT_TRUE(ofSecond.has_value()) << ofSecond.error().message;
+    ASSERT_TRUE(ofAll.has_value()) << ofAll.error().message;
+    ASSERT_NE(pagesOf(ofSecond->pages()), pagesOf(ofAll->pages()));
+    EXPECT_EQ(itemsOfItem(*plan, PrintableKind::PARTS_DETAIL), pagesOf(ofSecond->pages()));
+    EXPECT_FALSE(plan->designReportFigure().has_value());
+
+    // Every stage ticked.
+    PrintSelection all;
+    all.add(0, PrintableKind::PARTS_DETAIL);
+    all.add(2, PrintableKind::PARTS_DETAIL);
+    all.add(1, PrintableKind::PARTS_DETAIL);
+    const std::unique_ptr<TemplatePrintPlan> planOfAll = reportPlan(inputs, all);
+    ASSERT_NE(planOfAll, nullptr);
+    EXPECT_EQ(itemsOfItem(*planOfAll, PrintableKind::PARTS_DETAIL), pagesOf(ofAll->pages()));
+
+    // The item without a stage: the title alone.
+    const std::unique_ptr<TemplatePrintPlan> planOfNone =
+        reportPlan(inputs, only(PrintableKind::PARTS_DETAIL));
+    ASSERT_NE(planOfNone, nullptr);
+    EXPECT_EQ(reportPlanLines(*planOfNone),
+              (std::vector<std::string>{"[PARTS_DETAIL]", "REPORT Parts Detail", "[PAGE_FIT]"}));
+    const PlanPages none = itemsOfItem(*planOfNone, PrintableKind::PARTS_DETAIL);
+    ASSERT_EQ(none.size(), 1U);
+    EXPECT_EQ(none.front().size(), 1U);
+}
+
+TEST(TemplatePrintPlan, TheReportsTextsReachTheReports)
+{
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences preferences;
+    ReportInputs              inputs      = reportInputsOf(*design, preferences);
+    inputs.designReportTexts.rocketDesign = "Der Entwurf";
+    inputs.partsDetailTexts.partsDetail   = "Die Teile";
+    PrintSelection selection              = only(PrintableKind::DESIGN_REPORT);
+    selection.add(0, PrintableKind::PARTS_DETAIL);
+    const std::unique_ptr<TemplatePrintPlan> plan = reportPlan(inputs, selection);
+    ASSERT_NE(plan, nullptr);
+    EXPECT_EQ(reportPlanLines(*plan),
+              (std::vector<std::string>{"[DESIGN_REPORT]", "REPORT Der Entwurf", "REPORT C6-3",
+                                        "[PARTS_DETAIL]", "REPORT Die Teile", "[PAGE_FIT]"}));
+}
+
+/// The data of a Monte Carlo report of one analysis: two landings of the sustainer.
+[[nodiscard]] MonteCarloReportData oneAnalysis()
+{
+    return handMadeReportData(
+        handMadeResult(handMadeLandingAt(-3.0, 0.0, 120.0), {handMadeLandingAt(0.0, 100.0, 110.0),
+                                                             handMadeLandingAt(0.0, 300.0, 130.0)}),
+        "Wind survey");
+}
+
+/// The references of the CHART items of @p pages, in their order.
+[[nodiscard]] std::vector<int> chartReferencesIn(const PlanPages& pages)
+{
+    std::vector<int> references;
+    for (const std::vector<PrintItem>& page : pages)
+    {
+        for (const PrintItem& item : page)
+        {
+            if (item.kind() == PrintItem::Kind::CHART)
+            {
+                references.push_back(item.reference());
+            }
+        }
+    }
+    return references;
+}
+
+TEST(TemplatePrintPlan, TheThreeReportsComeInPrintControllersOrder)
+{
+    // The design report, the Monte Carlo report, the parts detail (PrintController's cases 1, 2
+    // and 3), whatever the order they were chosen in, then the templates.
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("ARC payload rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences preferences;
+    ReportInputs              inputs = reportInputsOf(*design, preferences);
+    inputs.monteCarloReportData      = oneAnalysis();
+    PrintSelection selection         = only(PrintableKind::FIN_MARKING_GUIDE);
+    selection.add(0, PrintableKind::PARTS_DETAIL);
+    selection.add(std::nullopt, PrintableKind::MONTE_CARLO_REPORT);
+    selection.add(std::nullopt, PrintableKind::DESIGN_REPORT);
+    const std::unique_ptr<TemplatePrintPlan> plan = reportPlan(inputs, selection);
+    ASSERT_NE(plan, nullptr);
+    // The analysis' overview, its landing section, the metrics' table and the charts of the one
+    // metric.
+    const std::vector<std::string> expected{
+        "[DESIGN_REPORT]",
+        "REPORT Rocket Design",
+        "[MONTE_CARLO_REPORT]",
+        "REPORT Monte Carlo analysis report",
+        "REPORT Landing dispersion - Sustainer",
+        "REPORT Flight metrics - Sustainer",
+        "REPORT (no text)",
+        "[PARTS_DETAIL]",
+        "REPORT Parts Detail",
+        "[FIN_MARKING_GUIDE]",
+        "ONE_PAGE",
+        "  FIN_MARKING_GUIDE 0,0",
+        "[PAGE_FIT]",
+        "PAGE_FIT",
+        "  RULE 21,21",
+    };
+    EXPECT_EQ(reportPlanLines(*plan), expected);
+    EXPECT_EQ(reportPageCount(*plan), 6U);
+    EXPECT_EQ(misplacedReportPages(*plan), 0U);
+
+    // The plan of the rocket alone keeps the item's slot, without pages or charts.
+    const std::unique_ptr<TemplatePrintPlan> templates = letterPlan(design->getRocket(), selection);
+    ASSERT_NE(templates, nullptr);
+    EXPECT_EQ(pagesOfItem(*templates, PrintableKind::MONTE_CARLO_REPORT).size(), 0U);
+    EXPECT_TRUE(templates->monteCarloCharts().empty());
+}
+
+TEST(TemplatePrintPlan, TheMonteCarloReportsPagesAreTheModels)
+{
+    // On A4 turned, where the charts are smaller: the plan's page is the model's.
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences preferences;
+    ReportInputs              inputs = reportInputsOf(*design, preferences);
+    inputs.monteCarloReportData      = oneAnalysis();
+    PrintSettings settings(PaperSize::A4);
+    settings.setPaperOrientation(QtRocket::PaperOrientation::LANDSCAPE);
+    const std::unique_ptr<TemplatePrintPlan> plan =
+        reportPlan(inputs, only(PrintableKind::MONTE_CARLO_REPORT), settings);
+    ASSERT_NE(plan, nullptr);
+    const Result<MonteCarloReportModel> model = MonteCarloReportModel::create(
+        inputs.monteCarloReportData, settings.getPageSize(), bundledReportMeasurer());
+    ASSERT_TRUE(model.has_value()) << model.error().message;
+    const PlanPages pages = itemsOfItem(*plan, PrintableKind::MONTE_CARLO_REPORT);
+    EXPECT_EQ(pages, pagesOf(model->pages()));
+    EXPECT_EQ(plan->getPageCount(), pages.size());
+    EXPECT_FALSE(plan->designReportFigure().has_value());
+
+    // A CHART item's reference is an index into monteCarloCharts(): the model's charts, each
+    // once, in the pages' order.
+    const std::vector<MonteCarloReportCharts::Chart>& charts = plan->monteCarloCharts();
+    ASSERT_EQ(charts.size(), model->charts().size());
+    EXPECT_EQ(chartReferencesIn(pages), (std::vector<int>{0, 1, 2}));
+    for (std::size_t i = 0; i < charts.size(); ++i)
+    {
+        EXPECT_EQ(charts[i].chart(), model->charts()[i]) << i;
+    }
+    EXPECT_EQ(charts.front().title(), "Monte Carlo landing dispersion - Wind survey");
+}
+
+TEST(TemplatePrintPlan, WithoutAnAnalysisTheMonteCarloReportSaysSo)
+{
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences                preferences;
+    const std::unique_ptr<TemplatePrintPlan> plan =
+        reportPlan(reportInputsOf(*design, preferences), only(PrintableKind::MONTE_CARLO_REPORT));
+    ASSERT_NE(plan, nullptr);
+    EXPECT_EQ(reportPlanLines(*plan),
+              (std::vector<std::string>{"[MONTE_CARLO_REPORT]",
+                                        "REPORT Monte Carlo analysis report", "[PAGE_FIT]"}));
+    const PlanPages pages = itemsOfItem(*plan, PrintableKind::MONTE_CARLO_REPORT);
+    ASSERT_EQ(pages.size(), 1U);
+    // The title and the sentence that there are no results, in as many lines as it takes.
+    EXPECT_GE(pages.front().size(), 2U);
+    EXPECT_EQ(chartReferencesIn(pages), std::vector<int>{});
+    EXPECT_TRUE(plan->monteCarloCharts().empty());
+}
+
+TEST(TemplatePrintPlan, TheMonteCarloReportsTextsReachItAndItsCharts)
+{
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences preferences;
+    ReportInputs              inputs               = reportInputsOf(*design, preferences);
+    inputs.monteCarloReportData                    = oneAnalysis();
+    inputs.monteCarloReportTexts.title             = "Der Bericht";
+    inputs.monteCarloReportChartTexts.landingTitle = "Landungen: %1";
+    const std::unique_ptr<TemplatePrintPlan> plan =
+        reportPlan(inputs, only(PrintableKind::MONTE_CARLO_REPORT));
+    ASSERT_NE(plan, nullptr);
+    EXPECT_EQ(firstTextOf(itemsOfItem(*plan, PrintableKind::MONTE_CARLO_REPORT).front()),
+              "Der Bericht");
+    ASSERT_FALSE(plan->monteCarloCharts().empty());
+    EXPECT_EQ(plan->monteCarloCharts().front().title(), "Landungen: Wind survey");
+}
+
+TEST(TemplatePrintPlan, AnEntryWithoutAResultIsRefused)
+{
+    // The Monte Carlo report's error is the plan's, but only when the report is chosen.
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences preferences;
+    ReportInputs              inputs        = reportInputsOf(*design, preferences);
+    inputs.monteCarloReportData             = handMadeReportData(nullptr, "Never analysed");
+    const Result<TemplatePrintPlan> refused = TemplatePrintPlan::create(
+        inputs, only(PrintableKind::MONTE_CARLO_REPORT), PrintSettings(PaperSize::LETTER));
+    ASSERT_FALSE(refused.has_value());
+    EXPECT_EQ(refused.error().code, QtRocket::ErrorCode::INVALID_ARGUMENT);
+    EXPECT_NE(refused.error().message.find("Never analysed"), std::string::npos);
+    EXPECT_NE(reportPlan(inputs, only(PrintableKind::DESIGN_REPORT)), nullptr);
 }
 
 }  // namespace

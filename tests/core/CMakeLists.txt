@@ -46,8 +46,12 @@ add_library(QtRocket_test_support STATIC
     plot/M7ChartPins.cpp
     plot/OptimizationPlotTestSupport.cpp
     plot/SimulationPlotGoldens.cpp
+    print/MonteCarloReportGoldens.cpp
+    print/MonteCarloReportTestSupport.cpp
     print/PrintItemTranscript.cpp
+    print/PrintReportGoldens.cpp
     print/PrintTemplatesGoldens.cpp
+    print/ReportLayoutProbeTranscript.cpp
     cli/CliRunSupport.cpp
     goldens/AppearancePanelPins.cpp
     goldens/DesignTabPins.cpp
@@ -797,13 +801,28 @@ add_executable(QtRocket_core_tests
     print/AbstractPrintableTests.cpp
     print/AbstractPrintStrategyTests.cpp
     print/CenteringRingStrategyTests.cpp
+    print/design_report_golden_tests.cpp
+    print/DesignReportFigureTests.cpp
+    print/DesignReportPhysicsTests.cpp
+    print/DesignReportSimulationsTests.cpp
+    print/DesignReportTests.cpp
     print/FinMarkingGuideStrategyTests.cpp
     print/FinMarkingGuideTests.cpp
     print/FinSetPrintStrategyTests.cpp
+    print/monte_carlo_report_charts_golden_tests.cpp
+    print/monte_carlo_report_golden_tests.cpp
+    print/MonteCarloReportChartsTests.cpp
+    print/MonteCarloReportColorsTests.cpp
+    print/MonteCarloReportDataTests.cpp
+    print/MonteCarloReportModelTests.cpp
+    print/MonteCarloReportTextsTests.cpp
     print/PageFitLayoutTests.cpp
     print/PageTilingTests.cpp
     print/PaperOrientationTests.cpp
     print/PaperSizeTests.cpp
+    print/parts_detail_golden_tests.cpp
+    print/PartsDetailTests.cpp
+    print/print_report_golden_tests.cpp
     print/print_templates_examples_tests.cpp
     print/print_templates_golden_tests.cpp
     print/PrintableCenteringRingTests.cpp
@@ -813,10 +832,16 @@ add_executable(QtRocket_core_tests
     print/PrintableNoseConeTests.cpp
     print/PrintableTransitionTests.cpp
     print/PrintItemTests.cpp
+    print/PrintReportGoldensTests.cpp
     print/PrintSelectionTests.cpp
     print/PrintSettingsTests.cpp
     print/PrintStrokeTests.cpp
     print/PrintUnitTests.cpp
+    print/ReportFlowTests.cpp
+    print/ReportFontMetricsTests.cpp
+    print/ReportParagraphTests.cpp
+    print/ReportTableTests.cpp
+    print/ReportTextMeasurerTests.cpp
     print/RuleTests.cpp
     print/TemplatePrintPlanTests.cpp
     print/TransitionStrategyTests.cpp
@@ -893,6 +918,7 @@ include(GoogleTest)
 # Their safety nets (simulation/SimulationRunnerSupport.h) give up well within it.
 set(QTROCKET_THREADED_SUITES
     "SimulationRunner.*:SimulationThreading.*:RunSampleListener.*:CustomExpressionSimulationListenerThreading.*:CSVSaveThreading.*:MonteCarloVariationListenerThreading.*:MonteCarloAnalysisThreading.*:LandingDispersionCsvExportThreading.*")
+string(APPEND QTROCKET_THREADED_SUITES ":MonteCarloReportModelThreading.*")
 gtest_discover_tests(QtRocket_core_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60
     TEST_FILTER "-*Golden*.*:${QTROCKET_THREADED_SUITES}")
 # The golden suite MonteCarloGolden (goldens/monte_carlo_golden_tests.cpp: OpenRocket's landing-dispersion analyses

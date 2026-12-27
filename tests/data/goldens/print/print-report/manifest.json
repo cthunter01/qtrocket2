@@ -1,0 +1,891 @@
+{
+  "family": "print-report",
+  "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf","buildVersion":"26.xx-SNAPSHOT-5f164fd0e","dirty":false},
+  "itext": "5.5.13.3",
+  "constants": {"pointsPerMetre":2834.6456664,"iconScale":0.6},
+  "papers": [
+    {"name":"A1","width":1684.0,"height":2384.0},
+    {"name":"A2","width":1191.0,"height":1684.0},
+    {"name":"A3","width":842.0,"height":1191.0},
+    {"name":"A4","width":595.0,"height":842.0},
+    {"name":"A5","width":420.0,"height":595.0},
+    {"name":"ANSI_D","width":1584.0,"height":2448.0},
+    {"name":"ANSI_C","width":1224.0,"height":1584.0},
+    {"name":"TABLOID","width":792.0,"height":1224.0},
+    {"name":"LEGAL","width":612.0,"height":1008.0},
+    {"name":"LETTER","width":612.0,"height":792.0}
+  ],
+  "toolFixes": [
+    {
+      "switch": "design-report-dropped-configuration",
+      "bug": "OpenRocket bug (to be numbered): The design report drops a configuration that has no simulation data",
+      "kind": "design-report",
+      "source": "DesignReport.java:297-316 (writeToDocument) and :532-591 (addFlightData)",
+      "java": "addFlightData() adds the configuration's heading and the flight table's cell only when the configuration has flight data; without it the parent table's row holds the motor table's cell alone, and iText drops a row that is not complete: neither the heading nor the motors of such a configuration are printed.",
+      "qtrocket": "Every configuration is printed: its heading always, and without flight data an empty cell in place of the flight table's.",
+      "rule": "For each flight configuration, in the order of the rocket's ids: the heading (the stripped name in BOLD, leading 0 for the first configuration of the rocket and 25 for every other, spacing after 3) is added whether or not there is flight data. Without flight data the parent table's first cell is an empty cell (a PdfPCell without content, padding 2) with the flight cell's frame: setBorder(RIGHT), setBorderWidthTop(0), the border 0.5 wide; the motor table's cell follows as ever, so the row is complete and is printed.",
+      "cases": ["report-no-data","report-no-motors"]
+    },
+    {
+      "switch": "design-report-first-simulation-with-data",
+      "bug": "OpenRocket bug (to be numbered): The first simulation of a configuration is taken even when it has no data",
+      "kind": "design-report",
+      "source": "DesignReport.java:602-612 (findSimulation)",
+      "java": "findSimulation() stops at the first simulation of the configuration and returns its simulated data, null when that simulation has none, although a later simulation of the configuration has data.",
+      "qtrocket": "The flight data is that of the configuration's first simulation that has data.",
+      "rule": "The simulations are searched in the document's order; the flight data of a configuration is the simulated data of the first simulation whose configuration id is the configuration's and whose simulated data is not null; none when there is no such simulation.",
+      "cases": ["report-no-data"]
+    },
+    {
+      "switch": "design-report-all-stages",
+      "bug": "OpenRocket bug (to be numbered): The design report's mass, stability, CG and CP are of the stages active in the design view",
+      "kind": "design-report",
+      "source": "DesignReport.java:209 (the constructor's RocketPanel) and :231-243 (writeToDocument)",
+      "java": "The mass, the stability, CG, CP and the two carets are those of the RocketPanel made in the constructor, computed for the selected configuration with the stages that were active then; writeToDocument() makes every stage active afterwards (setAllStages(), which fires no event and leaves the configuration's cached length and reference length as they were), so the figure shows every stage while the numbers and the carets are of the stages of the design view.",
+      "qtrocket": "The figure, the six lines and the carets are computed on a copy of the selected configuration with every stage active.",
+      "rule": "With every stage of the selected configuration active and nothing cached from before: the mass with motors, CG and CP (RocketPanel.updateExtras(): FlightConditions of the configuration at the default Mach number, angle of attack 0, roll rate 0, the worst CP over theta; CG and mass of MassCalculator.calculateLaunch()), both stability values in their units and the carets' positions are computed for that state. 'Mass (with motors)', 'Mass (with motor)' or 'Mass (Empty)' is chosen in that state too, as in Java (hasMotors() of every stage). No heading changes: the selected configuration's is its name with every stage active, as Java prints it (setAllStages() comes first), the others' with their own active stages.",
+      "cases": ["report-inactive-stage"]
+    },
+    {
+      "switch": "design-report-figure-band",
+      "bug": "OpenRocket bug (to be numbered): A slim rocket's data lines are printed over the figure; a wide rocket pushes the text off the page",
+      "kind": "design-report",
+      "source": "DesignReport.java:243-251 (writeToDocument) and :344-346 (paintRocketDiagram)",
+      "java": "The scale is PW x 2.2 / figureWidth whatever the figure's height, and the first data line is 70 + figHeightPts + 16 points below the Graphics2D's origin, where figHeightPts is the figure's height on the page, while the figure is centred in a band half a page high: a slim rocket's lines start above the figure's bottom and run across it, and a rocket with a wide fin span gets a figure taller than the page, which pushes the lines and the tables off it.",
+      "qtrocket": "The figure is at most half a page high, and the data lines start below it.",
+      "rule": "scale = min(PW x 2.2 / figureWidth, PH / (0.4 x figureHeight)), the first alone when the figure's height is 0 (PW and PH are pageImageableWidth and pageImageableHeight, the figure's width and height in metres). figHeightPts = (int) (toPoints(figureHeight) x 0.4 x (scale / toPoints(1))) and diagramHeight = 2 x PH - 70 - figHeightPts from that scale, as Java computes them; but when the second scale is the smaller one, figHeightPts = PH (the value Java's expression has but for its rounding, which would give PH or PH - 1). With B = the translation's y + 0.4 x (the figure's origin y in pixels + scale x figureHeight / 2), the figure's bottom below the Graphics2D's origin, and L0 = 70 + figHeightPts + 16, the first line: when L0 < B, diagramHeight = 2 x PH - (int) ceil(B) - 9 + 16; else it is unchanged. The lines and the spacer paragraph follow from diagramHeight as in Java.",
+      "cases": [
+        "example-arc-payload-rocket",
+        "example-airstart-timing",
+        "example-deployable-payload",
+        "example-dual-parachute-deployment",
+        "example-parallel-booster-staging",
+        "example-tube-fin-rocket",
+        "example-a-simple-model-rocket-a4",
+        "example-three-stage-low-power-rocket-a4",
+        "example-three-stage-low-power-rocket-a5",
+        "example-parallel-booster-staging-a4",
+        "example-parallel-booster-staging-letter-rotated",
+        "example-parallel-booster-staging-a5",
+        "report-empty",
+        "report-slim",
+        "report-wide",
+        "report-many-motors"
+      ]
+    },
+    {
+      "switch": "design-report-strip-brackets",
+      "bug": "OpenRocket bug (to be numbered): stripBrackets removes every bracket of a configuration's name",
+      "kind": "design-report",
+      "source": "DesignReport.java:765-789 (stripBrackets, stripLeftBracket, stripRightBracket)",
+      "java": "Every '[' and every ']' of the configuration's name is removed, wherever it is: 'Test [calm]' is printed as 'Test calm' and '[A8-3] windy' as 'A8-3 windy'.",
+      "qtrocket": "Only the brackets around the whole name are removed.",
+      "rule": "When the name starts with '[' and that bracket is closed by the name's last character, a ']' (the count of '[' less that of ']' reaches 0 there and not before), its first and its last character are removed (one of each: '[[x]]' gives '[x]'); any other name is printed as it is, '[A8-3] [calm]' with its two pairs side by side among them.",
+      "cases": ["report-brackets"]
+    },
+    {
+      "switch": "parts-detail-stage-selection",
+      "bug": "OpenRocket bug (to be numbered): The parts detail ignores the stage selection",
+      "kind": "parts-detail",
+      "source": "PartsDetailVisitorStrategy.java:89 and :117-122 (the field stages, assigned and never read)",
+      "java": "The stages ticked in the print dialog are kept in a field that nothing reads: the parts of every stage are printed whatever is ticked.",
+      "qtrocket": "Only the ticked stages are printed.",
+      "rule": "A stage (an AxialStage, a ParallelStage among them) whose stage number is not in the set is skipped with everything below it: neither its line nor a part or assembly under it is printed, a ticked stage below it included.",
+      "cases": ["example-three-stage-low-power-rocket-stage-2"]
+    },
+    {
+      "switch": "design-report-heading-with-table",
+      "bug": "OpenRocket bug (to be numbered): A configuration's heading is left alone at a page's foot",
+      "kind": "design-report",
+      "source": "DesignReport.java:552 (addFlightData) and :313 (writeToDocument)",
+      "java": "The heading is added to the document before its table is built; iText moves a table whose first row does not fit the page's rest to the next page and leaves the heading behind, alone at the page's foot.",
+      "qtrocket": "A heading starts a new page when its table does not fit below it, and a table higher than a page starts below its heading.",
+      "rule": "The parent table is built first. On a page that is not empty, when the heading's lines (each its leading high), its spacing after (3) and the parent's row together are higher than what is left of the page above the bottom margin, a new page starts before the heading; then the heading and the parent are added as ever, but the parent may split its row on the first page it tries (PdfPTable.setSplitLate(false)): a row that does not fit below its heading on an empty page either is split there and goes on to the next page, where iText as OpenRocket uses it would move the row whole and leave the heading alone (QtRocket's ReportFlow::add(heading, table)).",
+      "cases": [
+        "example-3d-printable-nose-cone-and-fins",
+        "example-a-simple-model-rocket",
+        "example-airstart-timing",
+        "example-clustered-motors",
+        "example-deployable-payload",
+        "example-dual-parachute-deployment",
+        "example-pods-airframes-and-winglets",
+        "example-three-stage-low-power-rocket",
+        "example-a-simple-model-rocket-a4",
+        "example-a-simple-model-rocket-letter-rotated",
+        "example-a-simple-model-rocket-a5",
+        "example-a-simple-model-rocket-letter-landscape",
+        "example-a-simple-model-rocket-a5-landscape",
+        "example-three-stage-low-power-rocket-a4",
+        "example-three-stage-low-power-rocket-a3-landscape",
+        "example-three-stage-low-power-rocket-letter-rotated",
+        "example-three-stage-low-power-rocket-a5",
+        "example-three-stage-low-power-rocket-letter-landscape",
+        "example-three-stage-low-power-rocket-a4-landscape",
+        "example-three-stage-low-power-rocket-a5-landscape",
+        "example-parallel-booster-staging-letter-landscape",
+        "example-parallel-booster-staging-a4-landscape",
+        "example-parallel-booster-staging-a5-landscape",
+        "report-many-configurations",
+        "report-many-motors"
+      ]
+    }
+  ],
+  "kept": [
+    {"case":"report-parallel","kept":"The 'Total:' row's thrust-to-weight is the last stage's alone, also for parallel stages that burn together (addMotorData() sets totalTTW to 0 at every stage)."},
+    {
+      "case": "example-clustered-motors",
+      "kept": "'Mass (with motors): ' or 'Mass (with motor): ' is chosen by the configuration's stage count, not by its motor count: one stage with a cluster of four motors prints 'Mass (with motor): '."
+    },
+    {"case":"report-empty","kept":"The empty design's stability is printed as it is computed: 0 cal and NaN %."}
+  ],
+  "designs": [
+    {
+      "name": "report-no-data",
+      "source": "tests/data/goldens/print/print-report/designs/report-no-data.ork",
+      "about": "three configurations: one with flight data, one whose first simulation has none and whose second has, one without a simulation"
+    },
+    {"name":"report-inactive-stage","source":"tests/data/goldens/print/print-report/designs/report-inactive-stage.ork","about":"two stages, the booster inactive in the selected configuration"},
+    {
+      "name": "report-many-configurations",
+      "source": "tests/data/goldens/print/print-report/designs/report-many-configurations.ork",
+      "about": "twelve configurations with flight data: their tables run over several pages, and OpenRocket leaves a heading alone at a page's foot"
+    },
+    {
+      "name": "report-no-motors",
+      "source": "tests/data/goldens/print/print-report/designs/report-no-motors.ork",
+      "about": "a configuration without motors, selected (Mass (Empty)), beside one with a motor and flight data"
+    },
+    {"name":"report-empty","source":"tests/data/goldens/print/print-report/designs/report-empty.ork","about":"one empty stage: no figure, 'Stability: 0 cal / NaN %'"},
+    {"name":"report-slim","source":"tests/data/goldens/print/print-report/designs/report-slim.ork","about":"3 m long and 24 mm wide: a figure 6 points high"},
+    {"name":"report-wide","source":"tests/data/goldens/print/print-report/designs/report-wide.ork","about":"fins of 1 m span on a rocket 0.3 m long: a figure taller than the page"},
+    {
+      "name": "report-brackets",
+      "source": "tests/data/goldens/print/print-report/designs/report-brackets.ork",
+      "about": "configurations named 'Test [calm]', '[A8-3] windy' and '[A8-3] [calm]', and one with its default name"
+    },
+    {"name":"report-parallel","source":"tests/data/goldens/print/print-report/designs/report-parallel.ork","about":"three parallel boosters around a sustainer, motors in both stages: the Total row"},
+    {
+      "name": "report-many-motors",
+      "source": "tests/data/goldens/print/print-report/designs/report-many-motors.ork",
+      "about": "a configuration with a motor in each of 60 tubes, whose table is higher than a page of any paper but A3, between two of one motor"
+    },
+    {
+      "name": "parts-every-kind",
+      "source": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "about": "every kind of component the parts detail has a row for, three levels deep, in a stage, a pod set and a booster, with names that wrap"
+    }
+  ],
+  "cases": [
+    {
+      "name": "example-3d-printable-nose-cone-and-fins",
+      "kind": "design-report",
+      "design": "data/examples/3D printable nose cone and fins.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-3d-printable-nose-cone-and-fins.json",
+      "pages": 2
+    },
+    {
+      "name": "example-a-simple-model-rocket",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket.json",
+      "pages": 2
+    },
+    {
+      "name": "example-arc-payload-rocket",
+      "kind": "design-report",
+      "design": "data/examples/ARC payload rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-arc-payload-rocket.json",
+      "pages": 1
+    },
+    {
+      "name": "example-airstart-timing",
+      "kind": "design-report",
+      "design": "data/examples/Airstart timing.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-airstart-timing.json",
+      "pages": 2
+    },
+    {
+      "name": "example-chute-release",
+      "kind": "design-report",
+      "design": "data/examples/Chute release.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-chute-release.json",
+      "pages": 1
+    },
+    {
+      "name": "example-clustered-motors",
+      "kind": "design-report",
+      "design": "data/examples/Clustered motors.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-clustered-motors.json",
+      "pages": 2
+    },
+    {
+      "name": "example-deployable-payload",
+      "kind": "design-report",
+      "design": "data/examples/Deployable payload.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-deployable-payload.json",
+      "pages": 2
+    },
+    {
+      "name": "example-dual-parachute-deployment",
+      "kind": "design-report",
+      "design": "data/examples/Dual parachute deployment.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-dual-parachute-deployment.json",
+      "pages": 3
+    },
+    {
+      "name": "example-parallel-booster-staging",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging.json",
+      "pages": 1
+    },
+    {
+      "name": "example-pods-airframes-and-winglets",
+      "kind": "design-report",
+      "design": "data/examples/Pods--airframes and winglets.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-pods-airframes-and-winglets.json",
+      "pages": 3
+    },
+    {
+      "name": "example-pods-powered-with-recovery-deployment",
+      "kind": "design-report",
+      "design": "data/examples/Pods--powered with recovery deployment.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-pods-powered-with-recovery-deployment.json",
+      "pages": 1
+    },
+    {
+      "name": "example-simulation-extensions",
+      "kind": "design-report",
+      "design": "data/examples/Simulation extensions.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-simulation-extensions.json",
+      "pages": 1
+    },
+    {
+      "name": "example-simulation-scripting",
+      "kind": "design-report",
+      "design": "data/examples/Simulation scripting.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-simulation-scripting.json",
+      "pages": 1
+    },
+    {
+      "name": "example-three-stage-low-power-rocket",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket.json",
+      "pages": 2
+    },
+    {
+      "name": "example-tube-fin-rocket",
+      "kind": "design-report",
+      "design": "data/examples/Tube fin rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-tube-fin-rocket.json",
+      "pages": 1
+    },
+    {
+      "name": "example-two-stage-high-power-rocket",
+      "kind": "design-report",
+      "design": "data/examples/Two stage high power rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-two-stage-high-power-rocket.json",
+      "pages": 1
+    },
+    {
+      "name": "example-a-simple-model-rocket-a4",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket-a4.json",
+      "pages": 2
+    },
+    {
+      "name": "example-a-simple-model-rocket-a3-landscape",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "A3",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket-a3-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "example-a-simple-model-rocket-letter-rotated",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 1.5707963267948966,
+      "file": "design-report-example-a-simple-model-rocket-letter-rotated.json",
+      "pages": 2
+    },
+    {
+      "name": "example-a-simple-model-rocket-a5",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "A5",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket-a5.json",
+      "pages": 6
+    },
+    {
+      "name": "example-a-simple-model-rocket-letter-landscape",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "LETTER",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket-letter-landscape.json",
+      "pages": 3
+    },
+    {
+      "name": "example-a-simple-model-rocket-a4-landscape",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "A4",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket-a4-landscape.json",
+      "pages": 3
+    },
+    {
+      "name": "example-a-simple-model-rocket-a5-landscape",
+      "kind": "design-report",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "A5",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-a-simple-model-rocket-a5-landscape.json",
+      "pages": 6
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-a4",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket-a4.json",
+      "pages": 2
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-a3-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "A3",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket-a3-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-letter-rotated",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 1.5707963267948966,
+      "file": "design-report-example-three-stage-low-power-rocket-letter-rotated.json",
+      "pages": 2
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-a5",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "A5",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket-a5.json",
+      "pages": 4
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-letter-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "LETTER",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket-letter-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-a4-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "A4",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket-a4-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-a5-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "A5",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-three-stage-low-power-rocket-a5-landscape.json",
+      "pages": 4
+    },
+    {
+      "name": "example-parallel-booster-staging-a4",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging-a4.json",
+      "pages": 1
+    },
+    {
+      "name": "example-parallel-booster-staging-a3-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "A3",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging-a3-landscape.json",
+      "pages": 1
+    },
+    {
+      "name": "example-parallel-booster-staging-letter-rotated",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 1.5707963267948966,
+      "file": "design-report-example-parallel-booster-staging-letter-rotated.json",
+      "pages": 1
+    },
+    {
+      "name": "example-parallel-booster-staging-a5",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "A5",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging-a5.json",
+      "pages": 3
+    },
+    {
+      "name": "example-parallel-booster-staging-letter-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "LETTER",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging-letter-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "example-parallel-booster-staging-a4-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "A4",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging-a4-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "example-parallel-booster-staging-a5-landscape",
+      "kind": "design-report",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "A5",
+      "orientation": "LANDSCAPE",
+      "rotation": 0.0,
+      "file": "design-report-example-parallel-booster-staging-a5-landscape.json",
+      "pages": 3
+    },
+    {
+      "name": "report-no-data",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-no-data.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-no-data.json",
+      "pages": 2
+    },
+    {
+      "name": "report-inactive-stage",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-inactive-stage.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-inactive-stage.json",
+      "pages": 1
+    },
+    {
+      "name": "report-many-configurations",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-many-configurations.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-many-configurations.json",
+      "pages": 5
+    },
+    {
+      "name": "report-no-motors",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-no-motors.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-no-motors.json",
+      "pages": 1
+    },
+    {
+      "name": "report-empty",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-empty.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-empty.json",
+      "pages": 1
+    },
+    {
+      "name": "report-slim",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-slim.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-slim.json",
+      "pages": 1
+    },
+    {
+      "name": "report-wide",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-wide.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-wide.json",
+      "pages": 1
+    },
+    {
+      "name": "report-brackets",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-brackets.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-brackets.json",
+      "pages": 2
+    },
+    {
+      "name": "report-parallel",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-parallel.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-parallel.json",
+      "pages": 1
+    },
+    {
+      "name": "report-many-motors",
+      "kind": "design-report",
+      "design": "tests/data/goldens/print/print-report/designs/report-many-motors.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "rotation": 0.0,
+      "file": "design-report-report-many-motors.json",
+      "pages": 3
+    },
+    {
+      "name": "example-3d-printable-nose-cone-and-fins",
+      "kind": "parts-detail",
+      "design": "data/examples/3D printable nose cone and fins.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-3d-printable-nose-cone-and-fins.json",
+      "pages": 1
+    },
+    {
+      "name": "example-a-simple-model-rocket",
+      "kind": "parts-detail",
+      "design": "data/examples/A simple model rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-a-simple-model-rocket.json",
+      "pages": 1
+    },
+    {
+      "name": "example-arc-payload-rocket",
+      "kind": "parts-detail",
+      "design": "data/examples/ARC payload rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0,1],
+      "file": "parts-detail-example-arc-payload-rocket.json",
+      "pages": 1
+    },
+    {
+      "name": "example-airstart-timing",
+      "kind": "parts-detail",
+      "design": "data/examples/Airstart timing.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-airstart-timing.json",
+      "pages": 1
+    },
+    {
+      "name": "example-chute-release",
+      "kind": "parts-detail",
+      "design": "data/examples/Chute release.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-chute-release.json",
+      "pages": 1
+    },
+    {
+      "name": "example-clustered-motors",
+      "kind": "parts-detail",
+      "design": "data/examples/Clustered motors.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-clustered-motors.json",
+      "pages": 1
+    },
+    {
+      "name": "example-deployable-payload",
+      "kind": "parts-detail",
+      "design": "data/examples/Deployable payload.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0,1],
+      "file": "parts-detail-example-deployable-payload.json",
+      "pages": 1
+    },
+    {
+      "name": "example-dual-parachute-deployment",
+      "kind": "parts-detail",
+      "design": "data/examples/Dual parachute deployment.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-dual-parachute-deployment.json",
+      "pages": 2
+    },
+    {
+      "name": "example-parallel-booster-staging",
+      "kind": "parts-detail",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0,1],
+      "file": "parts-detail-example-parallel-booster-staging.json",
+      "pages": 1
+    },
+    {
+      "name": "example-pods-airframes-and-winglets",
+      "kind": "parts-detail",
+      "design": "data/examples/Pods--airframes and winglets.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-pods-airframes-and-winglets.json",
+      "pages": 2
+    },
+    {
+      "name": "example-pods-powered-with-recovery-deployment",
+      "kind": "parts-detail",
+      "design": "data/examples/Pods--powered with recovery deployment.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-pods-powered-with-recovery-deployment.json",
+      "pages": 1
+    },
+    {
+      "name": "example-simulation-extensions",
+      "kind": "parts-detail",
+      "design": "data/examples/Simulation extensions.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-simulation-extensions.json",
+      "pages": 2
+    },
+    {
+      "name": "example-simulation-scripting",
+      "kind": "parts-detail",
+      "design": "data/examples/Simulation scripting.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-simulation-scripting.json",
+      "pages": 2
+    },
+    {
+      "name": "example-three-stage-low-power-rocket",
+      "kind": "parts-detail",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0,1,2],
+      "file": "parts-detail-example-three-stage-low-power-rocket.json",
+      "pages": 2
+    },
+    {
+      "name": "example-tube-fin-rocket",
+      "kind": "parts-detail",
+      "design": "data/examples/Tube fin rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "file": "parts-detail-example-tube-fin-rocket.json",
+      "pages": 1
+    },
+    {
+      "name": "example-two-stage-high-power-rocket",
+      "kind": "parts-detail",
+      "design": "data/examples/Two stage high power rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0,1],
+      "file": "parts-detail-example-two-stage-high-power-rocket.json",
+      "pages": 4
+    },
+    {
+      "name": "parts-every-kind",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind.json",
+      "pages": 2
+    },
+    {
+      "name": "parts-every-kind-a4",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind-a4.json",
+      "pages": 2
+    },
+    {
+      "name": "parts-every-kind-a5",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "A5",
+      "orientation": "PORTRAIT",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind-a5.json",
+      "pages": 4
+    },
+    {
+      "name": "parts-every-kind-letter-landscape",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "LETTER",
+      "orientation": "LANDSCAPE",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind-letter-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "parts-every-kind-a4-landscape",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "A4",
+      "orientation": "LANDSCAPE",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind-a4-landscape.json",
+      "pages": 2
+    },
+    {
+      "name": "parts-every-kind-a5-landscape",
+      "kind": "parts-detail",
+      "design": "tests/data/goldens/print/print-report/designs/parts-every-kind.ork",
+      "paper": "A5",
+      "orientation": "LANDSCAPE",
+      "stages": [0,1,2],
+      "file": "parts-detail-parts-every-kind-a5-landscape.json",
+      "pages": 4
+    },
+    {
+      "name": "example-three-stage-low-power-rocket-stage-2",
+      "kind": "parts-detail",
+      "design": "data/examples/Three stage low power rocket.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [1],
+      "file": "parts-detail-example-three-stage-low-power-rocket-stage-2.json",
+      "pages": 1
+    },
+    {
+      "name": "parts-presets",
+      "kind": "parts-detail",
+      "design": "data/examples/Pods--powered with recovery deployment.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [0],
+      "presets": "examples",
+      "file": "parts-detail-parts-presets.json",
+      "pages": 1
+    }
+  ]
+}

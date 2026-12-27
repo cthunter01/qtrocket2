@@ -1,8 +1,6 @@
 #include "QtRocket/unit/Unit.h"
 
 #include <limits>
-#include <locale>
-#include <string>
 
 #include <gtest/gtest.h>
 
@@ -14,6 +12,7 @@
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/unit/Value.h"
 #include "QtRocket/util/BugError.h"
+#include "unit/CommaDecimalGlobalLocale.h"
 
 namespace
 {
@@ -27,6 +26,7 @@ using QtRocket::Tick;
 using QtRocket::Unit;
 using QtRocket::unitGroup;
 using QtRocket::UnitGroupId;
+using QtRocket::Test::CommaDecimalGlobalLocale;
 
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 constexpr double kInf = std::numeric_limits<double>::infinity();
@@ -194,43 +194,6 @@ TEST(UnitToString, NegativeToString)
     EXPECT_EQ("-1.23E6", Unit::noUnit().toString(-1234567.89));
     EXPECT_EQ("-1.23E7", Unit::noUnit().toString(-12345678.9));
 }
-
-/// A German-style number format (decimal comma, point grouping) that needs no installed locale.
-/// Constructed with refs = 1, so no std::locale ever deletes it.
-class CommaDecimalPoint : public std::numpunct<char>
-{
-public:
-    CommaDecimalPoint() : std::numpunct<char>(1) { }
-
-protected:
-    [[nodiscard]] char        do_decimal_point() const override { return ','; }
-    [[nodiscard]] char        do_thousands_sep() const override { return '.'; }
-    [[nodiscard]] std::string do_grouping() const override { return "\3"; }
-};
-
-/// Makes a comma-decimal locale the global C++ locale until destroyed.
-class CommaDecimalGlobalLocale
-{
-public:
-    CommaDecimalGlobalLocale()
-      : m_previous(std::locale::global(std::locale(std::locale::classic(), &facet())))
-    {
-    }
-    ~CommaDecimalGlobalLocale() { std::locale::global(m_previous); }
-    CommaDecimalGlobalLocale(const CommaDecimalGlobalLocale&)            = delete;
-    CommaDecimalGlobalLocale& operator=(const CommaDecimalGlobalLocale&) = delete;
-    CommaDecimalGlobalLocale(CommaDecimalGlobalLocale&&)                 = delete;
-    CommaDecimalGlobalLocale& operator=(CommaDecimalGlobalLocale&&)      = delete;
-
-private:
-    [[nodiscard]] static CommaDecimalPoint& facet()
-    {
-        static CommaDecimalPoint s_facet;
-        return s_facet;
-    }
-
-    std::locale m_previous;
-};
 
 // testLocaleChangeAfterUnitInitialization: OpenRocket formats with the default locale, so under
 // Locale.GERMANY it gives "-0,001". Deviation: QtRocket always writes a point, whatever the

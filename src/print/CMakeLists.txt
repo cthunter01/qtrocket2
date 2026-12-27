@@ -2,13 +2,22 @@ target_sources(QtRocket_core PRIVATE
     AbstractPrintable.cpp
     AbstractPrintStrategy.cpp
     CenteringRingStrategy.cpp
+    DesignReport.cpp
+    DesignReportFigure.cpp
+    DesignReportPhysics.cpp
+    DesignReportSimulations.cpp
     FinMarkingGuide.cpp
     FinMarkingGuideStrategy.cpp
     FinSetPrintStrategy.cpp
+    MonteCarloReportCharts.cpp
+    MonteCarloReportChartTexts.cpp
+    MonteCarloReportData.cpp
+    MonteCarloReportModel.cpp
     PageFitLayout.cpp
     PageTiling.cpp
     PaperOrientation.cpp
     PaperSize.cpp
+    PartsDetail.cpp
     PrintableCenteringRing.cpp
     PrintableComponent.cpp
     PrintableFinSet.cpp
@@ -20,6 +29,11 @@ target_sources(QtRocket_core PRIVATE
     PrintSettings.cpp
     PrintStroke.cpp
     PrintUnit.cpp
+    ReportFlow.cpp
+    ReportFontMetrics.cpp
+    ReportParagraph.cpp
+    ReportTable.cpp
+    ReportTextMeasurer.cpp
     Rule.cpp
     TemplatePrintPlan.cpp
     TransitionStrategy.cpp

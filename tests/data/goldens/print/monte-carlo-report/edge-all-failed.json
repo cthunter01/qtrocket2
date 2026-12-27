@@ -1,0 +1,147 @@
+{
+  "case": "edge-all-failed",
+  "kind": "hand-made",
+  "about": "Every trajectory failed, the nominal one too: no landing body and no flight branch, so the outcomes table has its header row alone (QtRocket's fix: one cell that says so), and no landing or metrics section follows.",
+  "paper": "A4",
+  "orientation": "PORTRAIT",
+  "pageSize": {"width":595.0,"height":842.0,"rotation":0},
+  "fixes": ["mc-report-empty-table"],
+  "omitted": [],
+  "entries": [
+    {
+      "simulation": "Too heavy",
+      "configuration": "[A8-0]",
+      "elapsedMillis": 250,
+      "result": {
+        "schema": "monte-carlo",
+        "schemaVersion": 1,
+        "case": "edge-all-failed",
+        "description": "Every trajectory failed, the nominal one too: no landing body and no flight branch, so the outcomes table has its header row alone (QtRocket's fix: one cell that says so), and no landing or metrics section follows.",
+        "input": "",
+        "example": "",
+        "simulation": {"index":0,"name":"Too heavy"},
+        "flightOptions": {"timeStep":0.05,"windModel":"AVERAGE","windAverage":2.0,"windDirection":1.5707963267948966,"windStandardDeviation":0.2,"windLevels":1},
+        "settings": {"runCount":3,"seed":404,"threadCount":1,"uncertainties":[["TOTAL_MASS","NORMAL",0.02]]},
+        "nominal": {
+          "run": 0,
+          "simulationSeed": 12524,
+          "variations": [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+          "failure": "Simulation aborted: the rocket left the launch guide too slowly",
+          "maximumAltitude": "NaN",
+          "flightTime": "NaN",
+          "landingPoints": [],
+          "bodyFailures": [],
+          "branches": []
+        },
+        "runs": [
+          {
+            "run": 1,
+            "simulationSeed": 12525,
+            "variations": [0.0,0.0,0.0,0.0,0.0,0.017919771072381328,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+            "failure": "Simulation aborted: the rocket left the launch guide too slowly",
+            "maximumAltitude": "NaN",
+            "flightTime": "NaN",
+            "landingPoints": [],
+            "bodyFailures": [],
+            "branches": []
+          },
+          {
+            "run": 2,
+            "simulationSeed": 12526,
+            "variations": [0.0,0.0,0.0,0.0,0.0,0.012687858486075895,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+            "failure": "Simulation aborted: the rocket left the launch guide too slowly",
+            "maximumAltitude": "NaN",
+            "flightTime": "NaN",
+            "landingPoints": [],
+            "bodyFailures": [],
+            "branches": []
+          },
+          {
+            "run": 3,
+            "simulationSeed": 12527,
+            "variations": [0.0,0.0,0.0,0.0,0.0,0.005214894681245164,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+            "failure": "Simulation aborted: the rocket left the launch guide too slowly",
+            "maximumAltitude": "NaN",
+            "flightTime": "NaN",
+            "landingPoints": [],
+            "bodyFailures": [],
+            "branches": []
+          }
+        ],
+        "landingBodies": [],
+        "flightBranches": [],
+        "dispersion": [],
+        "metrics": [],
+        "csv": "\"analysis_seed\",\"configured_run_count\",\"uncertainty_settings_si\",\"run\",\"simulation_seed\",\"status\",\"failure_message\",\"branch_id\",\"branch_index\",\"branch_name\",\"east_m\",\"north_m\",\"range_from_pad_m\",\"apogee_altitude_m\",\"maximum_velocity_m_per_s\",\"maximum_mach_coefficient\",\"maximum_acceleration_m_per_s2\",\"time_to_apogee_s\",\"flight_time_s\",\"landing_velocity_m_per_s\",\"wind_speed_delta_m_per_s\",\"wind_direction_delta_rad\",\"air_density_delta_relative\",\"launch_guide_angle_delta_rad\",\"launch_guide_direction_delta_rad\",\"total_mass_delta_relative\",\"cg_axial_delta_m\",\"axial_drag_delta_relative\",\"normal_force_delta_relative\",\"thrust_delta_relative\",\"ignition_delay_delta_s\",\"recovery_drag_delta_relative\",\"deployment_delay_delta_s\"\n\"404\",\"3\",\"TOTAL_MASS:NORMAL:0.02\",\"0\",\"12524\",\"failed\",\"Simulation aborted: the rocket left the launch guide too slowly\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\"\n\"404\",\"3\",\"TOTAL_MASS:NORMAL:0.02\",\"1\",\"12525\",\"failed\",\"Simulation aborted: the rocket left the launch guide too slowly\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.017919771072381328\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\"\n\"404\",\"3\",\"TOTAL_MASS:NORMAL:0.02\",\"2\",\"12526\",\"failed\",\"Simulation aborted: the rocket left the launch guide too slowly\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.012687858486075895\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\"\n\"404\",\"3\",\"TOTAL_MASS:NORMAL:0.02\",\"3\",\"12527\",\"failed\",\"Simulation aborted: the rocket left the launch guide too slowly\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.005214894681245164\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\",\"0.0\"\n"
+      }
+    }
+  ],
+  "charts": [],
+  "pages": [
+    {
+      "texts": [
+        {"text":"Monte Carlo analysis report","x":36.0,"y":54.0,"width":170.712,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Too heavy","x":36.0,"y":88.0,"width":61.752,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Input uncertainties","x":36.0,"y":169.5,"width":87.678,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"Trajectory outcomes","x":36.0,"y":233.0,"width":93.816,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"Flight","x":39.0,"y":111.0,"width":27.144,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"configuration","x":39.0,"y":120.0,"width":61.371,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"[A8-0]","x":128.66,"y":108.0,"width":18.666,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Seed","x":300.5,"y":111.0,"width":22.563,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"404","x":390.16,"y":108.0,"width":11.448,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Dispersed runs","x":39.0,"y":135.0,"width":69.138,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"3","x":128.66,"y":132.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Analysis runtime","x":300.5,"y":135.0,"width":76.788,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"0.25 s","x":390.16,"y":132.0,"width":18.33,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Parameter","x":145.47,"y":186.5,"width":32.106,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Distribution","x":342.02,"y":186.5,"width":36.486,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Spread","x":485.35,"y":186.5,"width":21.78,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Total mass","x":39.0,"y":198.5,"width":32.826,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Normal (1\u03c3)","x":290.04,"y":198.5,"width":37.398,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2%","x":436.48,"y":198.5,"width":9.516,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Flight branch or landing body","x":106.7,"y":250.0,"width":91.044,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Valid","x":309.08,"y":250.0,"width":15.576,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Failed or missing","x":387.42,"y":250.0,"width":52.608,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Total","x":502.82,"y":250.0,"width":15.504,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"No landing body or flight branch was observed.","x":39.0,"y":262.0,"width":145.074,"size":6.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [
+        {"x1":36.0,"y1":189.5,"x2":287.04,"y2":189.5,"width":0.5},
+        {"x1":287.04,"y1":189.5,"x2":433.48,"y2":189.5,"width":0.5},
+        {"x1":433.48,"y1":189.5,"x2":559.0,"y2":189.5,"width":0.5},
+        {"x1":36.0,"y1":253.0,"x2":268.44,"y2":253.0,"width":0.5},
+        {"x1":268.44,"y1":253.0,"x2":365.3,"y2":253.0,"width":0.5},
+        {"x1":365.3,"y1":253.0,"x2":462.15,"y2":253.0,"width":0.5},
+        {"x1":462.15,"y1":253.0,"x2":559.0,"y2":253.0,"width":0.5}
+      ],
+      "boxes": []
+    }
+  ],
+  "javaPages": [
+    {
+      "texts": [
+        {"text":"Monte Carlo analysis report","x":36.0,"y":54.0,"width":170.712,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Too heavy","x":36.0,"y":88.0,"width":61.752,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"Input uncertainties","x":36.0,"y":169.5,"width":87.678,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"Trajectory outcomes","x":36.0,"y":233.0,"width":93.816,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"Flight","x":39.0,"y":111.0,"width":27.144,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"configuration","x":39.0,"y":120.0,"width":61.371,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"[A8-0]","x":128.66,"y":108.0,"width":18.666,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Seed","x":300.5,"y":111.0,"width":22.563,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"404","x":390.16,"y":108.0,"width":11.448,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Dispersed runs","x":39.0,"y":135.0,"width":69.138,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"3","x":128.66,"y":132.0,"width":3.816,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Analysis runtime","x":300.5,"y":135.0,"width":76.788,"size":9.0,"bold":true,"color":[0,0,0]},
+        {"text":"0.25 s","x":390.16,"y":132.0,"width":18.33,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Parameter","x":145.47,"y":186.5,"width":32.106,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Distribution","x":342.02,"y":186.5,"width":36.486,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Spread","x":485.35,"y":186.5,"width":21.78,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Total mass","x":39.0,"y":198.5,"width":32.826,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"Normal (1\u03c3)","x":290.04,"y":198.5,"width":37.398,"size":6.0,"bold":false,"color":[0,0,0]},
+        {"text":"2%","x":436.48,"y":198.5,"width":9.516,"size":6.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [{"x1":36.0,"y1":189.5,"x2":287.04,"y2":189.5,"width":0.5},{"x1":287.04,"y1":189.5,"x2":433.48,"y2":189.5,"width":0.5},{"x1":433.48,"y1":189.5,"x2":559.0,"y2":189.5,"width":0.5}],
+      "boxes": []
+    }
+  ]
+}

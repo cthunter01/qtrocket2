@@ -1,0 +1,22 @@
+{
+  "case": "edge-no-results",
+  "kind": "hand-made",
+  "about": "No entry and no omitted simulation: the title and the paragraph that says so.",
+  "paper": "A4",
+  "orientation": "PORTRAIT",
+  "pageSize": {"width":595.0,"height":842.0,"rotation":0},
+  "fixes": [],
+  "omitted": [],
+  "entries": [],
+  "charts": [],
+  "pages": [
+    {
+      "texts": [
+        {"text":"Monte Carlo analysis report","x":36.0,"y":54.0,"width":170.712,"size":12.0,"bold":true,"color":[0,0,0]},
+        {"text":"No Monte Carlo results were available for this report.","x":36.0,"y":77.5,"width":246.438,"size":9.0,"bold":false,"color":[0,0,0]}
+      ],
+      "lines": [],
+      "boxes": []
+    }
+  ]
+}

@@ -66,6 +66,11 @@ inline constexpr std::array<PrintableKind, 8> kAllPrintableKinds{
 /// isStageSpecific(): true for PARTS_DETAIL and FIN_TEMPLATE, which are printed per stage.
 [[nodiscard]] bool isStageSpecific(PrintableKind kind) noexcept;
 
+/// Whether the print dialog's tree shows the kind checked when it opens
+/// (RocketPrintTree.isInitiallySelected(), RocketPrintTree.java:191-193): every kind but
+/// MONTE_CARLO_REPORT, which may take long to make.
+[[nodiscard]] bool isInitiallySelected(PrintableKind kind) noexcept;
+
 /// getPrintOrder(): 1 for DESIGN_REPORT up to 8 for FIN_MARKING_GUIDE, the declaration order.
 [[nodiscard]] int printOrder(PrintableKind kind) noexcept;
 

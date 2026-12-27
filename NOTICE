@@ -46,6 +46,13 @@ the openrocket-database (https://github.com/openrocket/openrocket-database), its
 contributors of the openrocket-database. Licensed under the Apache License, Version 2.0, whose text is
 data/components/database/LICENSE beside them (with the database's README.md); it has no NOTICE file.
 
+The font of the printed reports in data/fonts/dejavu/ (installed to share/QtRocket/fonts/dejavu/) is DejaVu Serif
+of the DejaVu fonts 2.33 (https://dejavu-fonts.github.io), the file DejaVuSerif.ttf as OpenRocket bundles it,
+unchanged: the fonts are Copyright (c) 2003 by Bitstream, Inc. (Bitstream Vera, a trademark of Bitstream, Inc.), the
+DejaVu changes are in the public domain, and the glyphs imported from the Arev fonts are Copyright (c) 2006 by
+Tavmjong Bah. It is licensed under the terms of the Bitstream Vera Fonts copyright and the Arev Fonts copyright,
+whose text is data/fonts/dejavu/LICENSE beside it (with the fonts' README).
+
 The tests also use GoogleTest (BSD 3-Clause License) and nlohmann/json (MIT License); neither is part of the
 program.
 

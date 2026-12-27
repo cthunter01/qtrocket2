@@ -96,6 +96,11 @@ bool isStageSpecific(PrintableKind kind) noexcept
     return kind == PrintableKind::PARTS_DETAIL || kind == PrintableKind::FIN_TEMPLATE;
 }
 
+bool isInitiallySelected(PrintableKind kind) noexcept
+{
+    return kind != PrintableKind::MONTE_CARLO_REPORT;
+}
+
 int printOrder(PrintableKind kind) noexcept
 {
     switch (kind)

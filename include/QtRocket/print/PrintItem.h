@@ -6,6 +6,7 @@
 
 #include "QtRocket/figure/FigurePath.h"
 #include "QtRocket/print/PrintStroke.h"
+#include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Geometry2D.h"
 
@@ -32,6 +33,20 @@ namespace QtRocket
 /// with the metrics' int values), the item gives the anchor and the rule, and the GUI measures
 /// the text with its own font: the origin is then (x - 3, y - 3), the alignment RIGHT and
 /// HALF_LINE_BELOW.
+///
+/// The printed reports (the design report, the parts detail and the Monte Carlo report, which
+/// OpenRocket hands to iText as paragraphs, tables and images) add what a template does not
+/// draw; ReportFlow lays them out into these items, in the same frame:
+/// - a report's text, reportText(): a TEXT whose font() is REPORT_SERIF, the DejaVu Serif that
+///   OpenRocket and QtRocket bundle (ReportFontMetrics), plain or bold(), with the width() the
+///   layout measured it with. The text is final (VERBATIM: the reports' models hold the
+///   translated texts) and starts at origin() on its baseline. The font file has no bold face:
+///   iText draws a bold text filled and stroked with a line of kReportBoldStrokeFactor times the
+///   font size, and so does the GUI;
+/// - FIGURE, CHART and ICON, box(): a picture the GUI paints into bounds(), the design report's
+///   rocket figure, a chart of the Monte Carlo report or a component's icon of the parts detail.
+///   reference() says which one: the report's model numbers its figures and charts, and an
+///   ICON's is the component's kind, iconKind().
 class PrintItem
 {
 public:
@@ -44,6 +59,21 @@ public:
         FILL,
         /// A text.
         TEXT,
+        /// A report's figure: the GUI paints it into bounds().
+        FIGURE,
+        /// A report's chart: the GUI paints it into bounds().
+        CHART,
+        /// A component's icon in a report: the GUI paints it into bounds().
+        ICON,
+    };
+
+    /// The font of a TEXT.
+    enum class Font
+    {
+        /// The sans-serif font of the templates' texts (Java's Graphics default).
+        SANS_SERIF,
+        /// The reports' font, the bundled DejaVu Serif.
+        REPORT_SERIF,
     };
 
     /// Which text a TEXT item shows.
@@ -85,6 +115,19 @@ public:
     /// The default text size, Java2D's default font's 12 points.
     static constexpr float kDefaultPointSize = 12.0F;
 
+    /// The width of the line a bold report text is stroked with, as a part of its font size
+    /// (iText's simulated bold for a font without a bold face: text render mode 2 with a line
+    /// of size / 30: 0.3 points at 9, 0.4 at 12, as the probe report-layout reads them back).
+    static constexpr float kReportBoldStrokeFactor = 1.0F / 30.0F;
+
+    /// The width of the line a bold report text of @p pointSize points is stroked with: the size
+    /// divided by 30, in float as iText computes it (kReportBoldStrokeFactor times the size but
+    /// for the last bit).
+    [[nodiscard]] static constexpr float reportBoldStrokeWidth(float pointSize) noexcept
+    {
+        return pointSize / 30.0F;
+    }
+
     /// A STROKE of @p path with @p pen in @p color.
     [[nodiscard]] static PrintItem stroke(FigurePath path, PrintStroke pen, const Color& color);
 
@@ -100,6 +143,20 @@ public:
     [[nodiscard]] static PrintItem verbatimText(std::string content, Point2D origin,
                                                 float pointSize, const Color& color);
 
+    /// A report's text: a VERBATIM TEXT of @p content in the reports' font (REPORT_SERIF) of
+    /// @p pointSize points, plain or @p bold, whose baseline starts at @p baselineStart (LEFT,
+    /// BASELINE, unrotated) and which the layout measured @p width points wide.
+    [[nodiscard]] static PrintItem reportText(std::string content, Point2D baselineStart,
+                                              float pointSize, bool bold, const Color& color,
+                                              float width);
+
+    /// A FIGURE, CHART or ICON (@p kind; BugError for another kind): the picture @p reference
+    /// in @p bounds. An ICON's reference is its ComponentKind (icon()).
+    [[nodiscard]] static PrintItem box(Kind kind, const Rectangle2D& bounds, int reference);
+
+    /// The ICON of a component of @p component's kind in @p bounds.
+    [[nodiscard]] static PrintItem icon(const Rectangle2D& bounds, ComponentKind component);
+
     /// This TEXT turned by @p rotation radians about its origin (BugError for another kind).
     [[nodiscard]] PrintItem rotated(double rotation) const;
 
@@ -110,8 +167,8 @@ public:
     /// This item moved by (@p dx, @p dy), as a Graphics2D translated by them draws it: every point
     /// of a STROKE's or FILL's path (a new Path2D.Double of the moved points, which keeps the
     /// winding rule: a Path2D.Float's floats move in double arithmetic, as Java's device
-    /// coordinates do), or a TEXT's origin. A move by (0, 0) changes nothing (Java's identity
-    /// transform leaves the coordinates as they are).
+    /// coordinates do), a TEXT's origin, or the bounds of a FIGURE, CHART or ICON. A move by
+    /// (0, 0) changes nothing (Java's identity transform leaves the coordinates as they are).
     [[nodiscard]] PrintItem translated(double dx, double dy) const;
 
     [[nodiscard]] Kind kind() const noexcept { return m_kind; }
@@ -139,6 +196,24 @@ public:
     {
         return m_verticalAlignment;
     }
+    /// The font of a TEXT: REPORT_SERIF for a report's text, SANS_SERIF for every other item.
+    [[nodiscard]] Font font() const noexcept { return m_font; }
+    /// True for a report's text in the bold style.
+    [[nodiscard]] bool bold() const noexcept { return m_bold; }
+    /// The width the layout measured a report's text with, in points (0 for every other item,
+    /// whose text the GUI measures).
+    [[nodiscard]] float width() const noexcept { return m_width; }
+    /// True for a FIGURE, CHART or ICON.
+    [[nodiscard]] bool isBox() const noexcept
+    {
+        return m_kind == Kind::FIGURE || m_kind == Kind::CHART || m_kind == Kind::ICON;
+    }
+    /// Where a FIGURE, CHART or ICON is painted (an empty rectangle at (0, 0) for the others).
+    [[nodiscard]] const Rectangle2D& bounds() const noexcept { return m_bounds; }
+    /// Which picture a FIGURE, CHART or ICON shows (0 for the others).
+    [[nodiscard]] int reference() const noexcept { return m_reference; }
+    /// The kind of the component whose icon an ICON shows (BugError for another kind).
+    [[nodiscard]] ComponentKind iconKind() const;
 
     /// The translation key of a fixed text ("FinMarkingGuide.lbl.Front"); empty for a text
     /// OpenRocket writes without a key and for VERBATIM.
@@ -164,10 +239,16 @@ private:
     float               m_pointSize{kDefaultPointSize};
     HorizontalAlignment m_horizontalAlignment{HorizontalAlignment::LEFT};
     VerticalAlignment   m_verticalAlignment{VerticalAlignment::BASELINE};
+    Font                m_font{Font::SANS_SERIF};
+    bool                m_bold{false};
+    float               m_width{0.0F};
+    Rectangle2D         m_bounds;
+    int                 m_reference{0};
 };
 
 /// Writes the item for a test's failure message: its kind, colour and path segments, or its text,
-/// origin, size, rotation and alignments.
+/// origin, size, rotation and alignments (a report's text: also its style and width), or a box's
+/// bounds and reference. A template's item prints as it did before the reports' items existed.
 std::ostream& operator<<(std::ostream& os, const PrintItem& item);
 
 }  // namespace QtRocket

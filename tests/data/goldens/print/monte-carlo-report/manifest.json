@@ -1,0 +1,397 @@
+{
+  "family": "monte-carlo-report",
+  "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf","buildVersion":"26.xx-SNAPSHOT-5f164fd0e","dirty":false},
+  "itext": "5.5.13.3",
+  "constants": {"chartPixelWidth":1400,"chartPixelHeight":820,"chartPairGapPixels":24,"chartMaximumWidth":520.0,"chartMaximumHeight":430.0,"pairMaximumHeight":680.0,"margin":36.0,"imageDrop":9.0,"nearTie":1.0E-9},
+  "chartStyle": {
+    "fonts": {
+      "subtitle": {"family":"SansSerif","bold":false,"size":24},
+      "axisLabel": {"family":"SansSerif","bold":true,"size":26},
+      "tick": {"family":"SansSerif","bold":false,"size":22},
+      "title": {"family":"SansSerif","bold":true,"size":32},
+      "legend": {"family":"SansSerif","bold":false,"size":22}
+    },
+    "colors": {
+      "text": [32,32,32,255],
+      "background": [255,255,255,255],
+      "grid": [196,196,196,255],
+      "landing": [0,114,178,155],
+      "nominal": [230,159,0,255],
+      "mean": [213,94,0,255],
+      "launchPad": [170,40,145,255],
+      "ellipse": [0,125,90,255],
+      "interval": [0,125,90,55],
+      "histogram": [0,114,178,255],
+      "boxFill": [0,114,178,85],
+      "median": [32,32,32,255]
+    },
+    "frame": {
+      "axisLineStroke": {"width":0.5},
+      "axisLineVisible": true,
+      "tickMarkStroke": {"width":0.5},
+      "tickMarkLength": 2.0,
+      "legendPosition": "BOTTOM",
+      "padding": {"top":24.0,"left":16.0,"bottom":16.0,"right":16.0},
+      "antiAlias": true,
+      "gridStroke": {"width":0.5,"dashes":[2.0,2.0]},
+      "outlineStroke": {"width":0.5},
+      "axisOffset": {"top":4.0,"left":4.0,"bottom":4.0,"right":4.0}
+    },
+    "landing": {
+      "domainGridLines": true,
+      "rangeGridLines": true,
+      "series": [
+        {"shape":"CIRCLE","size":5.0,"color":[0,114,178,155]},
+        {"shape":"SQUARE","size":10.0,"color":[230,159,0,255]},
+        {"shape":"CIRCLE","size":10.0,"color":[213,94,0,255]},
+        {"shape":"DIAMOND","size":12.0,"color":[170,40,145,255]},
+        {"line":{"width":1.8},"color":[0,125,90,255]},
+        {"line":{"width":1.8,"dashes":[6.0,4.0]},"color":[0,125,90,255]},
+        {"line":{"width":1.8,"dashes":[8.0,3.0,2.0,3.0]},"color":[0,125,90,255]}
+      ],
+      "seriesLineAsPath": true,
+      "legendLine": 24.0
+    },
+    "histogram": {"domainGridLines":true,"rangeGridLines":true,"barOutline":false,"barMargin":0.0},
+    "markers": {"legendLine":14.0,"intervalAlpha":0.8,"valueStroke":{"width":2.0},"valueAlpha":1.0},
+    "boxPlot": {"domainGridLines":false,"rangeGridLines":true,"outlineStroke":{"width":2.4},"lowerMargin":0.4,"upperMargin":0.4,"maximumBarWidth":0.14,"whiskerWidth":0.8}
+  },
+  "papers": [
+    {"name":"A1","width":1684.0,"height":2384.0},
+    {"name":"A2","width":1191.0,"height":1684.0},
+    {"name":"A3","width":842.0,"height":1191.0},
+    {"name":"A4","width":595.0,"height":842.0},
+    {"name":"A5","width":420.0,"height":595.0},
+    {"name":"ANSI_D","width":1584.0,"height":2448.0},
+    {"name":"ANSI_C","width":1224.0,"height":1584.0},
+    {"name":"TABLOID","width":792.0,"height":1224.0},
+    {"name":"LEGAL","width":612.0,"height":1008.0},
+    {"name":"LETTER","width":612.0,"height":792.0}
+  ],
+  "toolFixes": [
+    {
+      "switch": "mc-report-empty-table",
+      "bug": "OpenRocket bug (to be numbered): A table without a body row is not printed",
+      "source": "MonteCarloReport.java:123-140 (writeSimulationOverview) and :203-236 (addMetricSummary)",
+      "java": "The outcomes table of a result without a landing body and a flight branch, and the metrics table of a flight branch none of whose metrics has a value, hold their header row alone, and iText does not print a table that has no row but its header rows: the subheading 'Trajectory outcomes' and the heading 'Flight metrics - <branch>' stand over nothing.",
+      "qtrocket": "Such a table is printed with one row that says why it has no other.",
+      "rule": "The outcomes table of a result that has neither a landing body nor a flight branch gets one body cell over its 4 columns with the text 'No landing body or flight branch was observed.' (QtRocket's own); the metrics table of a branch without a metric that has a value gets one body cell over its 8 columns with the text of LandingDispersionResultsDlg.metrics.noMetric, 'No flight metric available'. A body cell: SMALL, no border, padding 3, aligned left.",
+      "cases": ["edge-all-failed","edge-empty-branch"]
+    },
+    {
+      "switch": "mc-report-locale",
+      "bug": "OpenRocket bug (to be numbered): The report's numbers follow the JVM's locale",
+      "source": "MonteCarloReport.java:49 (NUMBER_FORMAT)",
+      "java": "new DecimalFormat(\"0.###\") takes the decimal separator of the JVM's default locale: a report printed under a German locale holds '1,5 s' beside the units' own texts, which OpenRocket formats with a point.",
+      "qtrocket": "The report's numbers have a point as their decimal separator in every locale.",
+      "rule": "Every number of the report that Java formats with NUMBER_FORMAT is formatted with the pattern 0.### and Locale.ROOT's symbols (QtRocket's util/DecimalFormat, which has no locale). The generator runs in en_US, whose symbols are the same: the switch changes no case of the family.",
+      "cases": []
+    },
+    {
+      "switch": "mc-report-degrees",
+      "bug": "OpenRocket bug (to be numbered): Degrees are printed two ways in one report",
+      "source": "MonteCarloReport.java:302-304 (format) against :171, :177 and :185 (the bearings)",
+      "java": "format() puts a blank between a number and every unit's name, so that the spread of an angle is '5 \u00b0', while the bearings of the same report are written as the number with '\u00b0' right after it, '5\u00b0', as OpenRocket's degree unit itself prints (Unit.hasSpace() is false for it).",
+      "qtrocket": "A number and its unit are separated as the unit says: degrees follow their number without a blank everywhere in the report.",
+      "rule": "format(value, unit) is the number, then, unless the unit's name is blank, a blank where Unit.hasSpace() is true and the unit's name: '5\u00b0', '1.25 m/s'.",
+      "cases": [
+        "junit-a4",
+        "junit-a4-landscape",
+        "junit-a5",
+        "junit-a6",
+        "simple-default-spreads",
+        "simple-mixed-distributions",
+        "two-stage-high-power",
+        "dual-parachute-deployment",
+        "edge-two-entries",
+        "edge-one-landing",
+        "edge-every-spread",
+        "edge-constant-metric"
+      ]
+    },
+    {
+      "switch": "mc-report-landing-scale",
+      "bug": "OpenRocket bug (to be numbered): The report's landing chart is not drawn to scale",
+      "source": "MonteCarloReportCharts.java:118-162 (landingChart)",
+      "java": "The chart sets no range: JFreeChart ranges its two axes each for itself over the points (their extremes and a margin of 5 %, the north axis with 0 in it, the east axis without it on purpose), and both fill the plot area. A metre to the east and a metre to the north have different lengths on the page: a round landing pattern is printed as a flat one, the ellipses' axes and the bearings of the table cannot be read off the chart, and the launch pad sits on the plot's edge when every landing lies on one side of it (no margin is added beyond 0). The results dialog fits its chart to scale (LandingDispersionResultsDialog.fitAxisRanges()).",
+      "qtrocket": "The report's landing chart is drawn to scale, fitted as the results dialog fits its own.",
+      "rule": "The home ranges, fitAxisRanges() before its aspect rule: of the points of every series the smallest and largest east and north, each begun at 0; each span the larger of 10 m (in the display unit) and 1.15 times largest less smallest; each range its span about the middle of smallest and largest. The chart records of this family hold these ranges. The chart is painted with an aspect ratio of 1: of the two spans the one too short for the plot area's width over its height is widened about its middle until a metre is as long on both axes (the rest of fitAxisRanges(), QtRocket's LandingDispersionPlotModel::fittedRanges()), which depends on the plot area and is not in the records.",
+      "cases": [
+        "junit-a4",
+        "junit-a4-landscape",
+        "junit-a5",
+        "junit-a6",
+        "simple-default-spreads",
+        "simple-mixed-distributions",
+        "two-stage-high-power",
+        "dual-parachute-deployment",
+        "edge-two-entries",
+        "edge-one-landing",
+        "edge-empty-branch",
+        "edge-no-nominal",
+        "edge-every-spread",
+        "edge-no-uncertainties",
+        "edge-constant-metric",
+        "edge-nominal-outside"
+      ]
+    },
+    {
+      "switch": "mc-report-nominal-range",
+      "bug": "OpenRocket bug (to be numbered): The Nominal line is off the report's histogram and box plot",
+      "source": "MonteCarloReportCharts.java:240-286 (addMetricMarkers and addBoxMetricMarkers)",
+      "java": "JFreeChart leaves the markers out of an automatic range (OpenRocket bug 159, which the results dialog has too): a nominal value outside the runs' values is not on the chart, while the legend below it still lists 'Nominal'.",
+      "qtrocket": "The value axis of a metric's two charts holds the nominal value.",
+      "rule": "With a finite nominal value the bounds the value axis is ranged over (the histogram's first bin's start and last bin's end; the box plot's whiskers' ends) are widened to hold it, and JFreeChart's own automatic range is taken of them: a margin of 5 % on both sides, at least 1e-8 wide, 0 not drawn in on purpose. The histogram's count axis is ranged over the widened value axis. Nothing changes when the nominal value lies within the bounds.",
+      "cases": ["junit-a4","junit-a4-landscape","junit-a5","junit-a6","edge-one-landing","edge-nominal-outside"]
+    },
+    {
+      "switch": "mc-report-chart-size",
+      "bug": "OpenRocket bug (to be numbered): The report's charts have a fixed size and run off small or landscape pages",
+      "source": "MonteCarloReport.java:238-263 (addChart and addMetricChartPair)",
+      "java": "Every image is scaled into the same rectangle whatever the page: a landing chart into 520 by 430 points, the picture of a metric's two charts into 520 by 680. A page of A5 or A6 is narrower than 520 points and a landscape page of A4 lower than 618: the image runs over the page's edges and is cut there.",
+      "qtrocket": "A chart is scaled into the page between its margins, at most to the size OpenRocket gives it.",
+      "rule": "With W' and H' the page's width and height less its margins (36 points on each side): a landing chart is 1400 by 820 pixels fitted into min(520, W') by min(430, H' - 9) points, the picture of a metric's two charts (1400 by 1664 pixels, the gap of 24 between them included) into min(520, W') by min(680, H' - 9), the smaller of the two scales for both sides. The 9 points are half the leading of 18 the page's last text left, by which iText sets an image lower than what is above it. An image that does not fit what its page has left starts a new page, as iText itself does under PrintController's strict image sequence. On A4 and Letter portrait, and on every larger page, the sizes are OpenRocket's.",
+      "cases": ["junit-a4-landscape","junit-a5","junit-a6"]
+    }
+  ],
+  "kept": [
+    {
+      "case": "junit-a4",
+      "kept": "A metric without a unit is labelled with empty parentheses: the maximum Mach number's unit has the name U+200B, a zero width space, which is not printed: 'Maximum Mach number ()'."
+    },
+    {
+      "case": "edge-constant-metric",
+      "kept": "The box plot of a metric that has one value in every run has a value axis 1e-8 wide, JFreeChart's smallest automatic range, where the histogram above it pads the value by 1 %."
+    }
+  ],
+  "cases": [
+    {
+      "name": "junit-a4",
+      "kind": "junit",
+      "about": "The scenario of OpenRocket's MonteCarloReportTest: TestRockets.makeEstesAlphaIII(), the simulation 'Report simulation' of the configuration TEST_FCID_0, 2 runs with the seed 1234 and a uniform wind direction uncertainty of 5 degrees, flown at the stable options (a time step of 0.01 s, no turbulence)",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "junit-a4.json",
+      "pages": 10,
+      "charts": 15
+    },
+    {
+      "name": "junit-a4-landscape",
+      "kind": "junit",
+      "about": "The analysis of junit-a4 on a landscape page of A4, lower than OpenRocket's picture of a metric's two charts",
+      "paper": "A4",
+      "orientation": "LANDSCAPE",
+      "entries": 1,
+      "omitted": 0,
+      "file": "junit-a4-landscape.json",
+      "pages": 10,
+      "charts": 15
+    },
+    {
+      "name": "junit-a5",
+      "kind": "junit",
+      "about": "The analysis of junit-a4 on a page of A5, narrower than OpenRocket's charts",
+      "paper": "A5",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "junit-a5.json",
+      "pages": 10,
+      "charts": 15
+    },
+    {
+      "name": "junit-a6",
+      "kind": "junit",
+      "about": "The analysis of junit-a4 on a page of A6, which OpenRocket's print settings do not offer: the smallest of the family, on which the tables' words are broken as well",
+      "paper": "A6",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "junit-a6.json",
+      "pages": 11,
+      "charts": 15
+    },
+    {
+      "name": "simple-default-spreads",
+      "kind": "monte-carlo",
+      "about": "A simple model rocket: 20 runs of the 13 parameters at the dialog's default spreads, all normal",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "simple-default-spreads.json",
+      "pages": 10,
+      "charts": 15
+    },
+    {
+      "name": "simple-mixed-distributions",
+      "kind": "monte-carlo",
+      "about": "A simple model rocket: 20 runs of the 13 parameters at the default spreads, uniform and log-normal where OpenRocket allows them",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "simple-mixed-distributions.json",
+      "pages": 10,
+      "charts": 15
+    },
+    {
+      "name": "two-stage-high-power",
+      "kind": "monte-carlo",
+      "about": "Two stage high power rocket: 10 runs of the 13 parameters at the default spreads, two landing bodies",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "two-stage-high-power.json",
+      "pages": 19,
+      "charts": 30
+    },
+    {
+      "name": "dual-parachute-deployment",
+      "kind": "monte-carlo",
+      "about": "Dual parachute deployment: 10 runs of the 13 parameters at the default spreads, a drogue and a main parachute",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "dual-parachute-deployment.json",
+      "pages": 10,
+      "charts": 15
+    },
+    {
+      "name": "edge-no-results",
+      "kind": "hand-made",
+      "about": "No entry and no omitted simulation: the title and the paragraph that says so.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 0,
+      "omitted": 0,
+      "file": "edge-no-results.json",
+      "pages": 1,
+      "charts": 0
+    },
+    {
+      "name": "edge-omitted",
+      "kind": "hand-made",
+      "about": "No entry and two omitted simulations: their heading and paragraph come before the paragraph that says there are no results.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 0,
+      "omitted": 2,
+      "file": "edge-omitted.json",
+      "pages": 1,
+      "charts": 0
+    },
+    {
+      "name": "edge-two-entries",
+      "kind": "hand-made",
+      "about": "Two entries and an omitted simulation: the second entry starts a page; the first has a runtime of 1.5 s and a branch with two metrics, the second two landing bodies and two branches, a negative seed and a configuration with a name of its own.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 2,
+      "omitted": 1,
+      "file": "edge-two-entries.json",
+      "pages": 14,
+      "charts": 15
+    },
+    {
+      "name": "edge-all-failed",
+      "kind": "hand-made",
+      "about": "Every trajectory failed, the nominal one too: no landing body and no flight branch, so the outcomes table has its header row alone (QtRocket's fix: one cell that says so), and no landing or metrics section follows.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-all-failed.json",
+      "pages": 1,
+      "charts": 0
+    },
+    {
+      "name": "edge-one-landing",
+      "kind": "hand-made",
+      "about": "One landing point of two runs: its statistics are of one point (the radii and the ellipses are 0), and every metric has one value (a standard deviation of 0).",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-one-landing.json",
+      "pages": 10,
+      "charts": 15
+    },
+    {
+      "name": "edge-empty-branch",
+      "kind": "hand-made",
+      "about": "A landing body without a landing point (its section is the paragraph that says so, without a table or a chart) and a flight branch without a metric value (its metrics table has its header row alone; QtRocket's fix: one cell that says so), after a body and a branch that have theirs.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-empty-branch.json",
+      "pages": 6,
+      "charts": 3
+    },
+    {
+      "name": "edge-no-nominal",
+      "kind": "hand-made",
+      "about": "The nominal trajectory failed: the nominal range, the nominal bearing and every metric's nominal value are '-'.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-no-nominal.json",
+      "pages": 10,
+      "charts": 15
+    },
+    {
+      "name": "edge-every-spread",
+      "kind": "hand-made",
+      "about": "An uncertainty of each of the 13 parameters, in the three distributions: every spread's unit (a percentage, the wind speed's, the angle's, the motor dimensions', the short time's). The spreads of the three angles are where OpenRocket writes '7.5 \u00b0' and QtRocket '7.5\u00b0'. Its branch has the landing velocity alone.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-every-spread.json",
+      "pages": 4,
+      "charts": 3
+    },
+    {
+      "name": "edge-no-uncertainties",
+      "kind": "hand-made",
+      "about": "No uncertainty: the uncertainties table's one cell that says so; every run is the nominal trajectory (a landing cloud of one point, a metric of one value).",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-no-uncertainties.json",
+      "pages": 4,
+      "charts": 3
+    },
+    {
+      "name": "edge-constant-metric",
+      "kind": "hand-made",
+      "about": "Every run has the same apogee, the nominal trajectory too: the histogram pads the value by 1 %, the box plot's value axis is JFreeChart's smallest, 1e-8 wide (kept as OpenRocket has it). The flight time beside it varies.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-constant-metric.json",
+      "pages": 5,
+      "charts": 5
+    },
+    {
+      "name": "edge-nominal-outside",
+      "kind": "hand-made",
+      "about": "The nominal apogee lies above every run's and the nominal flight time below: OpenRocket's axes leave the two lines out of the charts whose legend names them (QtRocket's fix: the value axes hold them). The nominal landing velocity lies within the runs' and changes nothing. One flight time is an outlier, which pulls the mean beyond the box plot's whiskers and so off its axis, as in the results dialog.",
+      "paper": "A4",
+      "orientation": "PORTRAIT",
+      "entries": 1,
+      "omitted": 0,
+      "file": "edge-nominal-outside.json",
+      "pages": 6,
+      "charts": 7
+    }
+  ]
+}

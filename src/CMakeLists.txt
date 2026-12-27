@@ -47,18 +47,19 @@ QtRocket_configure_target(QtRocket_core)
 # plot/ (the model of the simulation plots: what a plot shows, its automatic axes and ranges and
 # its presets, which OpenRocket keeps in its swing package) comes after figure3d/: it reads
 # simulations and their flight data (simulation/), the component analysis (componentanalysis/) and
-# the optimizer's results (optimization/), and nothing of the core uses it yet (print/'s report
-# models will: Milestone 8 run 2). It needs nothing from figure/ either. The GUI's plots and the
-# plot goldens build on it.
+# the optimizer's results (optimization/), and of the core only print/'s Monte Carlo report uses
+# it. It needs nothing from figure/ either. The GUI's plots and the plot goldens build on it.
 # print/ (Print design info: the paper sizes, orientations and print units, the print settings,
 # the templates of the parts with the rule and the fin marking guide and their page layout, and
-# from Milestone 8 run 2 the models of the reports, which OpenRocket keeps in its swing package
-# under gui/print and draws on iText's PDF Graphics2D) comes last, after plot/, and may include
-# every subsystem before it: a template is a list of drawing items in PDF points that it computes
-# from the rocket model with figure/'s geometry (the nose cone's outline is the 2D figure's), and
-# the reports' models will read the document, its simulations and plot/'s Monte Carlo chart
-# models. It is Qt-free, as the whole core: the GUI's area print paints its items and writes the
-# PDF with Qt, and nothing of the core uses it.
+# the models of the three reports, which OpenRocket keeps in its swing package under gui/print and
+# draws on iText's PDF Graphics2D) comes last, after plot/, and may include every subsystem before
+# it: a template is a list of drawing items in PDF points that it computes from the rocket model
+# with figure/'s geometry (the nose cone's outline is the 2D figure's), and the reports' models
+# read the document, its simulations and plot/'s Monte Carlo chart models. A report is laid out
+# here too, where OpenRocket leaves that to iText: its paragraphs, tables and pictures become the
+# same drawing items, page by page, measured with the metrics of the bundled DejaVu Serif
+# (data/fonts/dejavu/, read without a font library). It is Qt-free, as the whole core: the GUI's
+# area print paints its items and writes the PDF with Qt, and nothing of the core uses it.
 add_subdirectory(util)
 add_subdirectory(unit)
 add_subdirectory(logging)

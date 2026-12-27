@@ -15,6 +15,7 @@ namespace
 
 using QtRocket::descriptionKey;
 using QtRocket::englishDescription;
+using QtRocket::isInitiallySelected;
 using QtRocket::isStageSpecific;
 using QtRocket::kAllPrintableKinds;
 using QtRocket::PrintableKind;
@@ -121,6 +122,24 @@ TEST(PrintableKind, UnstagedKindsInOrder)
                   PrintableKind::DESIGN_REPORT, PrintableKind::MONTE_CARLO_REPORT,
                   PrintableKind::NOSE_CONE_TEMPLATE, PrintableKind::TRANSITION_TEMPLATE,
                   PrintableKind::CENTERING_RING_TEMPLATE, PrintableKind::FIN_MARKING_GUIDE}));
+}
+
+// Port of RocketPrintTreeTest.leavesThePotentiallyExpensiveMonteCarloReportUnselectedByDefault
+// (swing/src/test/java/info/openrocket/swing/gui/print/components/RocketPrintTreeTest.java).
+TEST(PrintableKind, LeavesThePotentiallyExpensiveMonteCarloReportUnselectedByDefault)
+{
+    EXPECT_FALSE(isInitiallySelected(PrintableKind::MONTE_CARLO_REPORT));
+    EXPECT_TRUE(isInitiallySelected(PrintableKind::DESIGN_REPORT));
+}
+
+TEST(PrintableKind, EveryOtherKindIsInitiallySelected)
+{
+    // RocketPrintTree.isInitiallySelected(): printable != MONTE_CARLO_REPORT.
+    for (const PrintableKind kind : kAllPrintableKinds)
+    {
+        EXPECT_EQ(isInitiallySelected(kind), kind != PrintableKind::MONTE_CARLO_REPORT)
+            << printableKindName(kind);
+    }
 }
 
 TEST(PrintableKind, UnknownNameIsNone)
